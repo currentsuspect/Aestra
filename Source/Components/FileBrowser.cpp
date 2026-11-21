@@ -510,7 +510,7 @@ void FileBrowser::renderHoverOverlays(NUIRenderer& renderer) {
 
     if (hoveredChromeHit_ >= 0 && hoveredChromeHit_ < static_cast<int>(chromeHits_.size())) {
         const auto& h = chromeHits_[static_cast<size_t>(hoveredChromeHit_)];
-        if (!h.ownHover) renderer.fillRoundedRect(h.bounds, h.hoverRadius, themeProps.hover); // theme hover, its shape
+        if (!h.ownHover) Depth::hoverFill(renderer, h.bounds, h.hoverRadius, themeProps.hover); // theme hover, its shape
     }
 
     const BrowserLayout layout = computeBrowserLayout();
