@@ -5429,6 +5429,8 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         TransportPillGeometryTest
         TimelineMinimapGhostTest
         SegmentedControlSyncTest
+        HoverShapeGuardTest
+        HoverFillShapeTest
     )
     foreach(_t IN LISTS AESTRA_REQUIRED_UI_TESTS)
         if(NOT TARGET ${_t})
