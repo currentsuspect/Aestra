@@ -779,6 +779,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin ${CMAKE_SOURCE_DIR}/AestraCore/include)
     add_test(NAME NativeWindowOcclusionTest COMMAND NativeWindowOcclusionTest)
     set_tests_properties(NativeWindowOcclusionTest PROPERTIES LABELS "unit;ui;plugin;regression;contract:plugins" TIMEOUT 30)
+endif()
 
 # An instrument that is playing keeps its editor and survives a save, over and over. Needs a real plugin and an X server:
 # it runs only when AESTRA_STRESS_PLUGIN and AESTRA_STRESS_PLUGIN_ID are set, and skips otherwise.
