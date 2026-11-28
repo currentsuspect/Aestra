@@ -771,6 +771,7 @@ if(UNIX AND NOT APPLE AND TARGET AestraPluginHost)
             ${CMAKE_SOURCE_DIR}/AestraCore/include
             ${X11_INCLUDE_DIR})
         target_link_libraries(SandboxEditorStressTest PRIVATE AestraAudio ${X11_LIBRARIES})
+        add_dependencies(SandboxEditorStressTest AestraPluginHost) # the test drives the real helper
         add_test(NAME SandboxEditorStressTest COMMAND SandboxEditorStressTest $<TARGET_FILE:AestraPluginHost>)
         set_tests_properties(SandboxEditorStressTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 180
             LABELS "audio;plugins;regression;contract:plugins")

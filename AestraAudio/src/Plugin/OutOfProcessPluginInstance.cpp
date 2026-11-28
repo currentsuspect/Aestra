@@ -8,6 +8,7 @@
 
 #include <cstdio>
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
@@ -341,7 +342,8 @@ private:
     ScopedHandle m_stdinWrite;  // our end of the child's stdin
     ScopedHandle m_stdoutRead;  // our end of the child's stdout
 #else
-    pid_t m_pid = -1;
+    // Written when the helper is reaped, read from the worker and the UI without a lock (isRunning): atomic.
+    std::atomic<pid_t> m_pid{-1};
     int m_stdinFd = -1;
     int m_stdoutFd = -1;
 #endif
