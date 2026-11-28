@@ -184,6 +184,7 @@ private:
 
     PluginInfo m_info;
     std::string m_hostExecutablePath;
+    bool helperRunning() const; ///< the helper process is alive (PluginHostProcess is private to the .cpp)
     std::unique_ptr<PluginHostProcess> m_process;
     std::unique_ptr<SharedAudioBlock> m_shm; ///< null: the block travels hex-encoded over the pipe
     std::unique_ptr<WorkerWake> m_wake;

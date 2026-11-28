@@ -1166,13 +1166,6 @@ bool OutOfProcessPluginInstance::loadState(const std::vector<uint8_t>& state) {
     return sendCommand(command.str(), &response, std::chrono::seconds(5)) && response.find("OK") == 0;
 }
 
-std::string OutOfProcessPluginInstance::editorUnavailableReason() const {
-    if (m_crashed.load(std::memory_order_acquire)) return "the plugin was marked crashed";
-    if (!m_loaded.load(std::memory_order_acquire)) return "the plugin is not loaded";
-    if (!m_process || !m_process->isRunning()) return "the helper process is not running";
-    return "the helper is running and the plugin is loaded";
-}
-
 bool OutOfProcessPluginInstance::hasEditor() const {
 #if defined(__linux__) || defined(_WIN32)
     return (m_info.format == PluginFormat::VST3 || m_info.format == PluginFormat::CLAP) &&
@@ -1468,21 +1461,7 @@ bool OutOfProcessPluginInstance::processBlockInHelper(const std::vector<float>& 
 }
 
 uint64_t OutOfProcessPluginInstance::helperPipeReadCount() const { return m_process ? m_process->readCalls() : 0; }
-
-void OutOfProcessPluginInstance::markCrashed() {
-    // Said once, on the way in: a plugin that is marked crashed is bypassed and loses its editor for good, and nothing
-    // else in the log says it happened (the editor then falls back to the generic one with no reason given).
-    if (!m_crashed.exchange(true, std::memory_order_acq_rel)) {
-        Log::warning("[PluginHost] " + m_info.name + " (" + m_info.id + ") marked crashed: helper " +
-                     (m_process && m_process->isRunning() ? "still running, a block or command failed"
-                                                          : "is no longer running") +
-                     "; it is bypassed and its editor is unavailable until it is reloaded");
-    }
-    m_crashed.store(true, std::memory_order_release);
-    m_active.store(false, std::memory_order_release);
-    m_watchdogBypassed.store(true, std::memory_order_release);
-    m_watchdogViolationCount.fetch_add(1, std::memory_order_acq_rel);
-}
+bool OutOfProcessPluginInstance::helperRunning() const { return m_process && m_process->isRunning(); }
 
 void OutOfProcessPluginInstance::passThrough(const float* const* inputs, float** outputs, uint32_t numInputChannels,
                                              uint32_t numOutputChannels, uint32_t numFrames) const {
