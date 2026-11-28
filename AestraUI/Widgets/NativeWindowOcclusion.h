@@ -29,9 +29,11 @@ inline bool overlaps(const NUIRect& a, const NUIRect& b) {
 }
 
 // Whether @p c, or something inside it, is an opaque panel over @p view. A layer is transparent: only what it holds counts.
+// Children are always looked at: a child is drawn without clipping to its parent, so it can cover the view while the
+// parent's own bounds miss it.
 inline bool occludes(const NUIComponent& c, const NUIRect& view) {
-    if (!c.isVisible() || !overlaps(c.getBounds(), view)) return false;
-    if (c.occludesNativeWindows()) return true;
+    if (!c.isVisible()) return false;
+    if (c.occludesNativeWindows() && overlaps(c.getBounds(), view)) return true;
     for (const auto& child : c.getChildren()) {
         if (child && occludes(*child, view)) return true;
     }

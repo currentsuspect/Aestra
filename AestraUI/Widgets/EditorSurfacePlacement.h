@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <vector>
 #include <string>
 
 namespace AestraUI {
@@ -60,6 +61,49 @@ inline Layout::NUIAnchoredRect cascadedOpenPreference(const Layout::NUIAnchoredR
     result.anchorX = std::clamp(base.anchorX + step * kCascadeStepPx / freeWidth, 0.0, 1.0);
     result.anchorY = std::clamp(base.anchorY + step * kCascadeStepPx / freeHeight, 0.0, 1.0);
     return result;
+}
+
+/** @brief The strip at the top of an editor that must stay clickable: its header (title, close, drag). */
+constexpr double kTitleStripPx = 24.0;
+
+/** @brief An editor already open, in the placement region's own pixels (its top-left is 0,0). */
+struct OpenEditor {
+    double x, y, w, h;
+};
+
+/**
+ * @brief Where a NEW editor with no stored position opens, given where the open ones ARE (CodeRabbit, #1508).
+ *
+ * A step down and to the right of the centre for each try, the first place where no open editor's title strip is wholly
+ * covered and no open editor starts at the same spot. Counting open editors alone put a new one exactly on an older one
+ * after a middle editor closed, and a bigger editor could cover a smaller one's title bar. When the room to move is small
+ * the step shrinks to fit, so the tries stay distinct. Falls back to cascadedOpenPreference when no try is clear.
+ * @p regionWidth / @p regionHeight are the placement region; only the anchor moves, the size is never touched.
+ */
+inline Layout::NUIAnchoredRect cascadedOpenPlacement(const Layout::NUIAnchoredRect& base, const std::vector<OpenEditor>& open,
+                                                     double regionWidth, double regionHeight) {
+    const double freeW = regionWidth - base.width, freeH = regionHeight - base.height;
+    if (open.empty() || freeW <= 0.0 || freeH <= 0.0) return base;
+    const int tries = 4 * kCascadeSteps;
+    const double step = std::max(2.0, std::min(kCascadeStepPx, std::min(freeW, freeH) / static_cast<double>(kCascadeSteps)));
+    const double x0 = base.anchorX * freeW, y0 = base.anchorY * freeH;
+    const auto clear = [&](double x, double y) {
+        for (const auto& o : open) {
+            if (std::abs(x - o.x) < 1.0 && std::abs(y - o.y) < 1.0) return false; // the same spot
+            const bool coversTitle = x <= o.x && y <= o.y && x + base.width >= o.x + o.w && y + base.height >= o.y + kTitleStripPx;
+            if (coversTitle) return false;
+        }
+        return true;
+    };
+    for (int k = 0; k <= tries; ++k) {
+        const double x = std::clamp(x0 + k * step, 0.0, freeW), y = std::clamp(y0 + k * step, 0.0, freeH);
+        if (!clear(x, y)) continue;
+        Layout::NUIAnchoredRect result = base;
+        result.anchorX = x / freeW;
+        result.anchorY = y / freeH;
+        return result;
+    }
+    return cascadedOpenPreference(base, static_cast<int>(open.size()), freeW, freeH);
 }
 
 /**

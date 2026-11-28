@@ -14,6 +14,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <vector>
 
 using namespace AestraUI;
 
@@ -176,6 +177,58 @@ int main() {
         const auto tight = EditorPlacement::cascadedOpenPreference(centred, 3, 0.0, 0.0);
         check(tight.anchorX == 0.5 && tight.anchorY == 0.5, "with no room to move, it stays where it was");
         check(tight.width == 400.0 && tight.height == 300.0, "and the size is never touched");
+    }
+
+    // --- a new editor never lands on an open one: placement looks at where they ARE, not how many (CodeRabbit, #1508) -----
+    {
+        using EditorPlacement::OpenEditor;
+        using EditorPlacement::cascadedOpenPlacement;
+        const double W = 1200.0, H = 800.0;
+        const auto topLeft = [&](const Layout::NUIAnchoredRect& p) {
+            return std::pair<double, double>{p.anchorX * (W - p.width), p.anchorY * (H - p.height)};
+        };
+        const auto titleVisible = [](const OpenEditor& older, double x, double y, double w, double h) {
+            // the older one's title strip is clickable unless the new rect covers all of it
+            const bool covered = x <= older.x && y <= older.y && x + w >= older.x + older.w && y + h >= older.y + EditorPlacement::kTitleStripPx;
+            return !covered;
+        };
+        // Three equal editors A (centre), B (+1 step), C (+2 steps); B closes; a new D must not take C's place.
+        const Layout::NUIAnchoredRect eq{0.5, 0.5, 400.0, 300.0};
+        const double cx = (W - 400.0) / 2.0, cy = (H - 300.0) / 2.0, st = EditorPlacement::kCascadeStepPx;
+        const std::vector<OpenEditor> ac{{cx, cy, 400.0, 300.0}, {cx + 2 * st, cy + 2 * st, 400.0, 300.0}};
+        const auto d = cascadedOpenPlacement(eq, ac, W, H);
+        const auto [dx, dy] = topLeft(d);
+        check(!(std::abs(dx - (cx + 2 * st)) < 1.0 && std::abs(dy - (cy + 2 * st)) < 1.0), "after a middle editor closes, a new one does not land exactly on another");
+        bool allVisible = true;
+        for (const auto& o : ac) allVisible = allVisible && titleVisible(o, dx, dy, 400.0, 300.0);
+        check(allVisible, "and every open editor's title bar stays clickable");
+        // Different sizes: a small centred editor, then a big one must not cover its title bar.
+        const std::vector<OpenEditor> small{{(W - 400.0) / 2.0, (H - 300.0) / 2.0, 400.0, 300.0}};
+        const Layout::NUIAnchoredRect big{0.5, 0.5, 800.0, 500.0};
+        const auto b = cascadedOpenPlacement(big, small, W, H);
+        const auto [bx, by] = topLeft(b);
+        check(titleVisible(small.front(), bx, by, 800.0, 500.0), "a bigger editor opening over a smaller one leaves its title bar clickable");
+        check(b.width == 800.0 && b.height == 500.0, "and its own size is never touched");
+        // Tight room (40 px to move): two cascaded editors still get distinct places.
+        const Layout::NUIAnchoredRect fat{0.5, 0.5, W - 40.0, H - 40.0};
+        const std::vector<OpenEditor> one{{20.0, 20.0, W - 40.0, H - 40.0}};
+        const auto t1 = cascadedOpenPlacement(fat, one, W, H);
+        const std::vector<OpenEditor> two{{20.0, 20.0, W - 40.0, H - 40.0}, {topLeft(t1).first, topLeft(t1).second, W - 40.0, H - 40.0}};
+        const auto t2 = cascadedOpenPlacement(fat, two, W, H);
+        check(std::abs(topLeft(t1).first - topLeft(t2).first) >= 1.0 || std::abs(topLeft(t1).second - topLeft(t2).second) >= 1.0,
+              "with little room, cascade positions stay distinct instead of piling on one spot");
+        check(cascadedOpenPlacement(eq, {}, W, H).anchorX == 0.5, "with nothing open, the editor opens centred");
+    }
+
+    // --- a child that sticks out of a transparent parent still counts (CodeRabbit, #1508) ----------------------------------
+    {
+        auto root = std::make_shared<Layer>(NUIRect{0, 0, 1000, 800});
+        auto behind = std::make_shared<Layer>(NUIRect{100, 100, 300, 200});
+        root->addChild(behind);
+        auto layer = std::make_shared<Layer>(NUIRect{600, 600, 50, 50}); // its own bounds miss the view
+        root->addChild(layer);
+        layer->addChild(std::make_shared<Panel>(NUIRect{150, 150, 200, 100})); // drawn unclipped, over the view
+        check(coveredByPanelAbove(*behind, behind->getBounds()), "a panel outside its layer's bounds still covers the view");
     }
 
     if (g_failures > 0) {

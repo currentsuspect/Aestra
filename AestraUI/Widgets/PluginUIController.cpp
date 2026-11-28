@@ -765,13 +765,15 @@ void PluginUIController::openPluginEditor(
         Layout::NUIAnchoredRect preference =
             EditorPlacement::editorOpenPreference(stored, intrinsic.width, intrinsic.height);
         if (!stored.has_value()) {
-            // Never placed by the user: step down and right of the centre for each editor already showing, so an older one's
-            // title bar stays visible and clickable (it can be brought forward from there).
-            int showing = 0;
-            for (const auto& other : m_activeEditors)
-                if (other && other != editorComp && other->isVisible() && other->getParent() == m_popupLayer) ++showing;
-            preference = EditorPlacement::cascadedOpenPreference(preference, showing, below.width - intrinsic.width,
-                                                                 below.height - intrinsic.height);
+            // Never placed by the user: step down and right of the centre, to the first place where no editor already showing
+            // has its title bar covered or starts at the same spot, so an older one can still be clicked forward.
+            std::vector<EditorPlacement::OpenEditor> showing;
+            for (const auto& other : m_activeEditors) {
+                if (!other || other == editorComp || !other->isVisible() || other->getParent() != m_popupLayer) continue;
+                const auto b = other->getBounds(); // window-absolute; the region is in the layer's own space
+                showing.push_back({b.x - layerBounds.x - below.x, b.y - layerBounds.y - below.y, b.width, b.height});
+            }
+            preference = EditorPlacement::cascadedOpenPlacement(preference, showing, below.width, below.height);
         }
         const Layout::NUILocalRect localRegion(below.x, below.y, below.width, below.height);
         const bool holdSize = std::dynamic_pointer_cast<NativePluginPanel>(editorComp) != nullptr;
