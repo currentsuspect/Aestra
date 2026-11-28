@@ -7,6 +7,9 @@
 #include "Plugin/HelperCommandMailbox.h"
 
 #include <atomic>
+#ifndef _WIN32
+#include <poll.h>
+#endif
 #include <chrono>
 #include <iostream>
 #include <string>
@@ -35,6 +38,17 @@ bool takeWithin(CommandMailbox& box, std::string& out, std::chrono::milliseconds
     }
     return false;
 }
+
+// Wait for a condition, bounded: readiness, never a guess from elapsed time.
+template <typename F>
+bool within(F condition, std::chrono::milliseconds limit = 1000ms) {
+    const auto end = std::chrono::steady_clock::now() + limit;
+    while (std::chrono::steady_clock::now() < end) {
+        if (condition()) return true;
+        std::this_thread::sleep_for(1ms);
+    }
+    return condition();
+}
 } // namespace
 
 int main() {
@@ -46,10 +60,13 @@ int main() {
             returned = true;
         });
         std::string got;
-        check(takeWithin(box, got) && got == "LOAD a", "the main thread gets the posted command");
-        std::this_thread::sleep_for(50ms);
-        check(!returned.load(), "the pipe thread is held while the command runs");
-        box.finish();
+        const bool taken = takeWithin(box, got);
+        check(taken && got == "LOAD a", "the main thread gets the posted command");
+        // Proof, not timing: the poster is inside the completion wait while the command runs.
+        check(taken && within([&] { return box.waitingPosters() == 1; }) && !returned.load(),
+              "the pipe thread is held in the completion wait while the command runs");
+        if (taken) box.finish();
+        else box.close(); // a failed take must not leave the poster waiting while we join
         poster.join();
         check(returned.load(), "and released when it is finished");
     }
@@ -69,6 +86,7 @@ int main() {
             seen.push_back(got);
             box.finish();
         }
+        if (seen.size() < 3) box.close(); // a take that timed out must not leave the poster waiting while we join
         poster.join();
         check(seen == std::vector<std::string>({"ONE", "TWO", "THREE"}), "commands arrive in the order they were posted");
         check(box.closed(), "after the last one, a closed mailbox reads as closed");
@@ -86,7 +104,8 @@ int main() {
         // Closing with a command still waiting: the main thread still gets it before it sees the end.
         CommandMailbox box;
         std::thread poster([&] { box.postAndWait("LAST"); });
-        std::this_thread::sleep_for(50ms);
+        // Wait until it is posted (without taking it), so the close meets a waiting command, not an empty mailbox.
+        check(within([&] { return box.hasPosted(); }), "the command is posted before the close");
         box.close();
         std::string got;
         check(!box.closed(), "a posted command is not lost to the close");
@@ -101,20 +120,18 @@ int main() {
         // The wake descriptor (POSIX) becomes readable when something is posted, so a poll on it wakes the main thread.
 #ifndef _WIN32
         CommandMailbox box;
+        check(box.wakeReady() && box.wakeFd() >= 0, "a wake descriptor is set up for the main thread's poll");
         std::thread poster([&] { box.postAndWait("WAKE"); });
-        bool woke = false;
-        const auto end = std::chrono::steady_clock::now() + 1000ms;
-        while (std::chrono::steady_clock::now() < end && !woke) {
-            std::string got;
-            if (box.take(got)) {
-                woke = true;
-                box.finish();
-            } else {
-                std::this_thread::sleep_for(1ms);
-            }
-        }
+        // The notification the host waits on: the descriptor must report POLLIN once something is posted.
+        pollfd p{box.wakeFd(), POLLIN, 0};
+        const bool readable = ::poll(&p, 1, 1000) == 1 && (p.revents & POLLIN);
+        check(readable, "posting makes the wake descriptor readable");
+        std::string got;
+        const bool taken = box.take(got);
+        check(taken && got == "WAKE", "and the command is there to take");
+        if (taken) box.finish();
+        else box.close();
         poster.join();
-        check(woke && box.wakeFd() >= 0, "a descriptor is provided for the main thread's poll");
         box.drainWake();
 #endif
     }

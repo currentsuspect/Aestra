@@ -88,14 +88,24 @@ int main(int argc, char** argv) {
     check(reply.rfind("OK", 0) == 0, "premise: an idle helper answers a block");
     check(idleMs < 200.0, "premise: and does it quickly");
 
-    // The case: the helper's main thread is busy for 600 ms right after it replies.
-    check(instance.sendRawCommandForTest("TESTPAINT 600") == "OK", "the helper is asked to stay busy for 600 ms");
-    const double busyMs = timedMs(instance, block, reply);
+    // The case: the helper's main thread is busy for 600 ms right after it replies. The block must land inside that window:
+    // a PING sent straight after it is answered only by the main thread, so a PING that is held back proves the main thread
+    // was still busy when the block came back. If this process stalled past the window, the overlap is not proven: try again,
+    // and fail rather than pass if it never overlaps.
+    bool overlapped = false;
+    double busyMs = 0.0, pingMs = 0.0;
+    for (int attempt = 0; attempt < 3 && !overlapped; ++attempt) {
+        if (instance.sendRawCommandForTest("TESTPAINT 600") != "OK") break;
+        busyMs = timedMs(instance, block, reply);
+        std::string pong;
+        pingMs = timedMs(instance, "PING", pong); // waits for the rest of the busy period
+        overlapped = reply.rfind("OK", 0) == 0 && pingMs > 100.0;
+    }
+    check(overlapped, "the block was sent while the main thread was busy (a PING after it waited " + std::to_string(pingMs) + " ms)");
     check(reply.rfind("OK", 0) == 0, "a block sent while the main thread is busy is still answered");
     check(busyMs < 200.0, "and long before the busy period ends (took " + std::to_string(busyMs) + " ms)");
 
-    // Afterwards everything is back to normal, in order.
-    std::this_thread::sleep_for(std::chrono::milliseconds(700));
+    // Afterwards everything is back to normal, in order (the PING above already waited out the busy period).
     check(instance.sendRawCommandForTest("PING").rfind("OK", 0) == 0, "an ordinary command works after the busy period");
     check(timedMs(instance, block, reply) < 200.0 && reply.rfind("OK", 0) == 0, "and so does the next block");
 

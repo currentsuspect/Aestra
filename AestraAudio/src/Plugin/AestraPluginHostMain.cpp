@@ -397,6 +397,8 @@ int main(int argc, char** argv) {
             processBuffer.assign(sharedBlock.input(), sharedBlock.input() + sampleCount);
             midiBuffer.assign(sharedBlock.midi(), sharedBlock.midi() + midiBytes);
         } else {
+            // The hex transport is the fallback for a system without shared memory: it allocates per block (decode and
+            // encode), which the shared block avoids. Kept so such a system still plays.
             std::string payloadHex;
             std::string midiHex;
             input >> payloadHex;
@@ -496,13 +498,18 @@ int main(int argc, char** argv) {
 #endif
         AestraHelper::LineReader lineReader;
         std::string text;
+        // Kept for the thread's life and re-pointed at each line: a stream and a name made per line allocated on every audio
+        // block (a PROCESSSHM line with its transport is ~100 bytes, past the small-string buffer). Reused, they grow once.
+        std::istringstream parsed;
+        std::string name;
         for (;;) {
             if (!lineReader.next(text, [](auto&&...) {}, [] {})) break;
             // Binary stdin (above) means getline no longer strips a '\r' for us. The parent frames with '\n' alone, so
             // this is belt-and-braces on an untrusted parse boundary rather than a live case.
             if (!text.empty() && text.back() == '\r') text.pop_back();
-            std::istringstream parsed(text);
-            std::string name;
+            parsed.clear();
+            parsed.str(text);
+            name.clear();
             parsed >> name;
             if (name == "PROCESS" || name == "PROCESSMIDI" || name == "PROCESSSHM") {
                 handleProcess(name, parsed);
@@ -551,6 +558,8 @@ int main(int argc, char** argv) {
 #if defined(AESTRA_HELPER_HAS_EDITORS)
             editorHost.pollFds(fds, timeoutMs);
 #endif
+            // No wake pipe: a posted command could never wake this poll, so it waits a short while at most.
+            if (!mailbox.wakeReady()) timeoutMs = timeoutMs < 0 ? 5 : std::min(timeoutMs, 5);
             ::poll(fds.data(), static_cast<nfds_t>(fds.size()), timeoutMs);
             mailbox.drainWake();
 #endif
@@ -1101,6 +1110,9 @@ int main(int argc, char** argv) {
                 reply("ERR shm");
                 continue;
             }
+            // The audio thread copies each block into these: sized now, so assign() never grows them mid-playback.
+            processBuffer.reserve(maxSamples);
+            midiBuffer.reserve(maxMidiBytes);
             reply("OK SHM");
         } else if (command == "PROCESS" || command == "PROCESSMIDI" || command == "PROCESSSHM") {
             handleProcess(command, input);
