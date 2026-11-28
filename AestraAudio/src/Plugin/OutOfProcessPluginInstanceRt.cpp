@@ -292,5 +292,30 @@ bool OutOfProcessPluginInstance::appendToPendingChunk() {
     return true;
 }
 
+// The hand-off buffers and timeline, before the first block or when the plugin is prepared again (the worker is stopped).
+void OutOfProcessPluginInstance::resetHandOff(double sampleRate, uint32_t maxBlockSize) {
+    m_sampleRate = sampleRate;
+    m_maxBlockSize = maxBlockSize;
+    const size_t capacity = static_cast<size_t>(std::max<uint32_t>(1, maxBlockSize)) * m_transportChannels;
+    m_pendingInput.assign(capacity, 0.0f);
+    m_workerInput.assign(capacity, 0.0f);
+    m_workerOutput.assign(capacity, 0.0f);
+    m_readyOutput.assign(capacity, 0.0f);
+    m_pendingMidiData.assign(MidiBuffer::kMaxEvents * 8, 0);
+    m_workerMidiData.assign(MidiBuffer::kMaxEvents * 8, 0);
+    m_pendingMidiBytes.store(0, std::memory_order_release);
+    m_pendingFrames.store(0, std::memory_order_release);
+    m_readyFrames.store(0, std::memory_order_release);
+    m_pendingState.store(0, std::memory_order_release);
+    m_readyState.store(0, std::memory_order_release);
+    // Room for a chunk in flight plus two callbacks either side (see process()).
+    m_inFifo.reset(static_cast<size_t>(std::max<uint32_t>(1, maxBlockSize)) * 3, m_transportChannels);
+    m_outFifo.reset(static_cast<size_t>(std::max<uint32_t>(1, maxBlockSize)) * 3, m_transportChannels);
+    m_midiQueue.clear();
+    m_inFifoEnd = 0;
+    m_chunkFrames.store(0, std::memory_order_release);
+    m_outStart = 0;
+}
+
 } // namespace Audio
 } // namespace Aestra

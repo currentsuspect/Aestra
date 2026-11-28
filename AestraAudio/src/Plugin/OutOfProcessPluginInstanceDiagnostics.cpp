@@ -11,6 +11,36 @@
 namespace Aestra {
 namespace Audio {
 
+std::string OutOfProcessPluginInstance::editorUnavailableReason() const {
+    if (m_crashed.load(std::memory_order_acquire)) return "the plugin was marked crashed";
+    if (!m_loaded.load(std::memory_order_acquire)) return "the plugin is not loaded";
+    if (!helperRunning()) return "the helper process is not running";
+    // The same conditions as hasEditor(), so a healthy plugin with no editor says why.
+#if !defined(__linux__) && !defined(_WIN32)
+    return "plugin editors are not hosted on this platform yet";
+#else
+    if (m_info.format != PluginFormat::VST3 && m_info.format != PluginFormat::CLAP) return "only VST3 and CLAP plugins have editors";
+    return "the helper is running and the plugin is loaded";
+#endif
+}
+
+void OutOfProcessPluginInstance::markCrashed() {
+    // Said once, on the way in: a plugin that is marked crashed is bypassed and loses its editor for good, and nothing
+    // else in the log says it happened (the editor then falls back to the generic one with no reason given).
+    if (!m_crashed.exchange(true, std::memory_order_acq_rel)) {
+        // resetWatchdog() clears the bypass always, and the crash only while the helper runs with its framing intact.
+        Log::warning("[PluginHost] " + m_info.name + " (" + m_info.id + ") marked crashed: " +
+                     (helperRunning() ? std::string("helper still running, a block or command failed; it is bypassed until a reset "
+                                                    "(which recovers it only while the helper still answers in step) or a reload")
+                                      : std::string("helper is no longer running; it is bypassed and its editor is unavailable "
+                                                    "until it is reloaded")));
+    }
+    m_crashed.store(true, std::memory_order_release);
+    m_active.store(false, std::memory_order_release);
+    m_watchdogBypassed.store(true, std::memory_order_release);
+    m_watchdogViolationCount.fetch_add(1, std::memory_order_acq_rel);
+}
+
 void OutOfProcessPluginInstance::reportLostBlocks() {
     // A late block plays dry and an unsent one is skipped: to the ear that is crackle on a quiet DSP meter. Nothing else says
     // which plugin it is or when it started, so say it here, off the audio thread, and only while it is happening.
