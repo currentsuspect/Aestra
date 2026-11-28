@@ -877,6 +877,9 @@ bool OutOfProcessPluginInstance::initialize(double sampleRate, uint32_t maxBlock
     if (!load()) {
         return false;
     }
+    // Prepared again while running (an export changes the sample rate; a device change does too): the worker copies out of the
+    // hand-off buffers and the shared block, so it stops before they are replaced and starts again below (TSan, #1510).
+    stopWorker();
     resetHandOff(sampleRate, maxBlockSize);
 
     std::ostringstream command;
