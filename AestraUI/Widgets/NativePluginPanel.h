@@ -55,6 +55,7 @@ private:
     NUIRect viewRect() const;
     bool shownInTree() const;
     void place(bool force);
+    void returnFocusWhenPointerLeaves(double deltaTime);
     NUIRect gripRect() const;
 
     std::weak_ptr<Aestra::Audio::IPluginInstance> m_instance;
@@ -74,6 +75,8 @@ private:
     double m_sizePoll = 0.0;
     double m_coveredSeconds = 0.0; ///< how long another panel has been over this one
     bool m_covered = false;        ///< covered long enough that the plugin's window is hidden
+    double m_focusPoll = 0.0;     ///< since the focus rule was last asked
+    double m_pointerAway = 0.0;   ///< seconds the pointer has been away from the plugin while it holds focus
     bool m_resizing = false;
     NUIPoint m_resizeStart;
     int m_resizeStartW = 0;
