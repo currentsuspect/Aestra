@@ -758,6 +758,11 @@ add_executable(PressPairerTest AestraUI/PressPairerTest.cpp)
 add_test(NAME PressPairerTest COMMAND PressPairerTest)
 set_tests_properties(PressPairerTest PROPERTIES LABELS "unit;ui;input;regression;contract:plugins" TIMEOUT 30)
 
+# The pointer leaving an embedded plugin editor hands keyboard focus back to Aestra, so Space plays again.
+add_executable(PluginFocusReturnTest AestraUI/PluginFocusReturnTest.cpp)
+add_test(NAME PluginFocusReturnTest COMMAND PluginFocusReturnTest)
+set_tests_properties(PluginFocusReturnTest PROPERTIES LABELS "unit;plugin;input;regression;contract:plugins" TIMEOUT 30)
+
 # CLAP editor resize follows the negotiation (adjust_size, set_size with that size, window takes it): RF-16VU did not resize.
 add_executable(ClapGuiResizeTest AestraAudio/ClapGuiResizeTest.cpp)
 target_include_directories(ClapGuiResizeTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraAudio/src)
