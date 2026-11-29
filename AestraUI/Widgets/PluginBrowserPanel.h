@@ -443,6 +443,7 @@ private:
     // Paired here as well as trusting NUIMouseEvent::doubleClick (house pattern, NUIDoubleClick.h),
     // so the reset does not depend on the backend flagging it.
     NUIDoubleClickTracker m_knobClickTracker;
+    int m_knobClickSlot = -1; // the knob the tracker's last press was on: a double-click is two on the same one
 
     std::function<void(int)> m_onSlotClicked;
     std::function<void(int, bool)> m_onSlotBypassToggled;

@@ -98,7 +98,8 @@ void UIMixerPluginDropdown::showAt(const NUIRect& triggerRect, float panelBottom
         onRequestRefresh();
     }
     // A fixed height: the list changes as you type, the box under your eye does not.
-    const float totalH = kHeight;
+    // The full height when the panel has room; in a short panel, what it has (the list shrinks, the footer stays).
+    const float totalH = std::min(kHeight, std::max(SEARCH_H + FOOTER_H + ROW_H, panelBottomY - panelTopY - 8.0f));
     float x = triggerRect.x;
     float y = triggerRect.bottom() + 4.0f;
     m_openUpward = false;
@@ -441,6 +442,8 @@ bool UIMixerPluginDropdown::onMouseEvent(const NUIMouseEvent& event) {
         m_scrollOffset = DropdownScroll::applyWheel(m_scrollOffset, event.wheelDelta, kWheelNotchPx, contentHeight(),
                                                     listViewportH());
         m_hoveredRow = hitTestRow(event.position);
+        if (m_hoveredRow >= 0)
+            m_selectedRow = m_hoveredRow; // one lit row: the one under the pointer, as when the pointer moves
         repaint();
         return true;
     }
@@ -475,7 +478,7 @@ bool UIMixerPluginDropdown::onMouseEvent(const NUIMouseEvent& event) {
             requestFullList();
             return true;
         }
-        if (m_scanLink.contains(event.position)) {
+        if (offersScan() && m_scanLink.contains(event.position)) { // the rect is from the last render
             requestScan();
             return true;
         }

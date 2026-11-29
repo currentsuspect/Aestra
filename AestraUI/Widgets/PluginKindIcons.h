@@ -96,7 +96,7 @@ inline uint32_t pluginKindHue(Aestra::Components::PluginKind kind) {
     case K::Delay:
         return 0x5aa0c8;
     case K::Modulation:
-        return 0xb07ac2;
+        return 0xc27ab0;
     case K::ChannelStrip:
         return 0xc2a15a;
     case K::Analysis:

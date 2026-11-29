@@ -121,7 +121,8 @@ UIMixerPanel::UIMixerPanel(std::shared_ptr<Aestra::MixerViewModel> viewModel,
     m_pluginDropdown = std::make_shared<UIMixerPluginDropdown>();
     m_pluginDropdown->setId("UIMixerPluginDropdown");
     m_pluginDropdown->onPluginSelected = [this](const std::string& pluginId, const std::string&) {
-        loadPluginToSelectedChannel(pluginId);
+        // The channel that opened the finder, like the full list below; by id, so a removed one is a no-op.
+        if (m_viewModel) loadPluginToChannel(m_viewModel->getChannelById(m_finderChannelId), pluginId);
     };
     m_pluginDropdown->onBrowseAllRequested = [this](const std::string& searchQuery) {
         if (m_inspector) {
@@ -131,7 +132,9 @@ UIMixerPanel::UIMixerPanel(std::shared_ptr<Aestra::MixerViewModel> viewModel,
         // The full list inserts on the channel the finder was opened for, named on its button; by id, so a
         // channel removed meanwhile is a no-op rather than a dangling pointer.
         Aestra::Components::PaletteInsertTarget target;
-        if (const auto* ch = m_viewModel->getSelectedChannel()) {
+        // The channel the finder was opened for, not the selection now: the routing map can change the selection
+        // while the finder stays open (CodeRabbit, #1512).
+        if (const auto* ch = m_viewModel->getChannelById(m_finderChannelId)) {
             const uint32_t id = ch->id;
             target.label = "Insert on " + channelDisplayName(id, ch->name);
             target.insert = [this, id](const std::string& pluginId, const std::string&) {
@@ -1003,6 +1006,7 @@ void UIMixerPanel::showPluginDropdown(uint32_t channelId)
 
     // Select the channel first
     m_viewModel->setSelectedChannelId(static_cast<int32_t>(channelId));
+    m_finderChannelId = channelId; // Browse everything inserts here, whatever is selected by then
 
     // Find the strip that triggered this so we can anchor to its FX summary button
     UIMixerStrip* triggerStrip = nullptr;
@@ -1039,13 +1043,6 @@ void UIMixerPanel::showPluginDropdown(uint32_t channelId)
 
     m_pluginDropdown->bringToFront();
     m_pluginDropdown->showAt(anchor, panelBounds.bottom(), panelBounds.y);
-}
-
-void UIMixerPanel::loadPluginToSelectedChannel(const std::string& pluginId)
-{
-    if (!m_viewModel)
-        return;
-    loadPluginToChannel(m_viewModel->getSelectedChannel(), pluginId);
 }
 
 bool UIMixerPanel::loadPluginToChannel(Aestra::ChannelViewModel* vmChannel, const std::string& pluginId) {

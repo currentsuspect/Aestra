@@ -99,6 +99,32 @@ void testKnobDoubleClickResetsToWet() {
     check(rack->getSlot(0).dryWet == 1.0f, "and the row reads wet");
 }
 
+// CodeRabbit (#1512): one tracker served every slot's knob, so a quick press on one knob then another reset the second
+// and did not drag it. A double-click is two presses on the same knob.
+void testDoubleClickNeedsTheSameKnob() {
+    auto rack = populatedRack();
+    EffectChainRack::EffectSlotInfo second;
+    second.name = "Aestra Verb";
+    second.isEmpty = false;
+    second.dryWet = 0.4f;
+    rack->setSlot(1, second);
+    std::vector<std::pair<int, float>> mixes;
+    rack->setOnSlotMixChanged([&mixes](int slot, float mix) { mixes.emplace_back(slot, mix); });
+
+    const NUIPoint first(kKnobX, kRowMid), other(kKnobX, kRowMid + EffectChainRack::rowHeight());
+    rack->onMouseEvent(press(first, NUIMouseButton::Left));
+    rack->onMouseEvent(release(first, NUIMouseButton::Left));
+    rack->onMouseEvent(press(other, NUIMouseButton::Left));
+    check(mixes.empty(), "a press on another knob soon after is not a double-click: nothing resets");
+    NUIMouseEvent drag;
+    drag.type = NUIMouseEventType::Drag;
+    drag.button = NUIMouseButton::Left;
+    drag.position = other;
+    drag.delta = NUIPoint(-20.0f, 0.0f);
+    rack->onMouseEvent(drag);
+    check(!mixes.empty() && mixes.back().first == 1 && mixes.back().second < 0.4f, "it starts a drag on that knob instead");
+}
+
 // The platform's own doubleClick flag works too, for a backend that sets it.
 void testPlatformDoubleClickFlagResets() {
     auto rack = populatedRack();
@@ -264,6 +290,7 @@ void testRowsSitEvenlyInTheirWell() {
 int main() {
     testKnobDoubleClickResetsToWet();
     testPlatformDoubleClickFlagResets();
+    testDoubleClickNeedsTheSameKnob();
     testSinglePressStillDrags();
     testContextMenuOffersReplace();
     testContextMenuDeleteAndBypassStillFire();

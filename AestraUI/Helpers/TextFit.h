@@ -7,6 +7,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 namespace AestraUI::TextFit {
 
@@ -18,19 +19,24 @@ template <typename Measure> std::string fitToWidth(const std::string& text, floa
     static const std::string kDots = "...";
     if (width(kDots) > maxWidth)
         return {};
-    size_t lo = 0, hi = text.size(); // largest prefix length that fits, found by bisection
+    // Bisect over the places a character starts, never inside one: a renderer stops decoding at a cut character,
+    // so a prefix ending mid-character would measure short and could be accepted although it does not fit.
+    std::vector<size_t> cuts; // prefix lengths that end on a character boundary
+    for (size_t i = 0; i < text.size(); ++i)
+        if ((static_cast<unsigned char>(text[i]) & 0xC0) != 0x80)
+            cuts.push_back(i);
+    size_t lo = 0, hi = cuts.size() - 1; // indices into cuts; cuts[0] == 0 always fits ("..." alone)
     while (lo < hi) {
         const size_t mid = (lo + hi + 1) / 2;
-        if (width(text.substr(0, mid) + kDots) <= maxWidth)
+        if (width(text.substr(0, cuts[mid]) + kDots) <= maxWidth)
             lo = mid;
         else
             hi = mid - 1;
     }
-    while (lo > 0 && (static_cast<unsigned char>(text[lo]) & 0xC0) == 0x80)
-        --lo; // back off a continuation byte
-    while (lo > 0 && text[lo - 1] == ' ')
-        --lo; // no "Multiband ..."
-    return text.substr(0, lo) + kDots;
+    size_t len = cuts[lo];
+    while (len > 0 && text[len - 1] == ' ')
+        --len; // no "Multiband ..."
+    return text.substr(0, len) + kDots;
 }
 
 } // namespace AestraUI::TextFit

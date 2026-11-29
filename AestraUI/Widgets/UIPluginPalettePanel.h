@@ -74,6 +74,8 @@ public:
     void insertSelected();
     void toggleFavoriteSelected();
     NUITextInput* searchInput() const { return m_searchInput.get(); }
+    /// The plugin list's area as last laid out, for tests.
+    NUIRect listBounds() const { return m_list; }
 
 private:
     static constexpr float kMaxW = 980.0f;
@@ -109,13 +111,15 @@ private:
 
     // Layout, refreshed every render (chip widths need the renderer).
     std::vector<Chip> m_chips;
+    std::string m_makersNote; // "+12 makers: type a name" when the maker chips ran out of rows
+    NUIPoint m_makersNoteAt;
     NUIRect m_box, m_list, m_detail, m_close, m_insertButton, m_starButton;
     std::vector<std::pair<NUIRect, std::string>> m_variantButtons;
     NUIDoubleClickTracker m_doubleClick;
     int m_lastPressedRow{-1};
 
-    NUIColor m_scrim, m_bg, m_well, m_border, m_divider, m_text, m_text2, m_muted, m_accent, m_accentInk, m_row,
-        m_raised;
+    NUIColor m_scrim, m_bg, m_well, m_border, m_divider, m_text, m_text2, m_muted, m_accent, m_accentInk, m_selEdge,
+        m_row, m_raised;
     std::shared_ptr<NUITextInput> m_searchInput;
 
     void cacheThemeColors();

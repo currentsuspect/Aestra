@@ -65,6 +65,7 @@ void UIPluginPalettePanel::cacheThemeColors() {
     m_muted = theme.getColor("textMuted");
     m_accent = theme.getColor("primary");
     m_accentInk = theme.getColor("textOnPrimary");
+    m_selEdge = theme.getColor("selectionEdge");
     m_row = theme.getColor("surfaceTertiary");
     m_raised = theme.getColor("surfaceRaised");
 }
@@ -112,7 +113,10 @@ void UIPluginPalettePanel::setCatalog(std::vector<Aestra::Components::MixerPlugi
         const auto& g = m_families[static_cast<size_t>(m_visible[i])];
         if (g.name == name && g.maker == maker) {
             m_selected = static_cast<int>(i);
-            m_variant = variant;
+            const bool stillThere =
+                std::any_of(g.variants.begin(), g.variants.end(),
+                            [&](const Aestra::Components::PluginVariant& v) { return v.label == variant; });
+            m_variant = stillThere ? variant : g.variants[g.defaultVariant].label;
             scrollSelectedIntoView();
             break;
         }
@@ -257,27 +261,66 @@ void UIPluginPalettePanel::layoutChips(NUIRenderer& renderer) {
                            {},
                            {},
                            m_filter.kind && *m_filter.kind == k});
-    for (const auto& maker : Aestra::Components::makersPresent(m_families))
-        m_chips.push_back({Kind::Maker, maker, 0, maker, {}, m_filter.maker == maker});
+    std::vector<std::string> makers = Aestra::Components::makersPresent(m_families);
 
-    // Wrap into lines; a wider gap between the three groups.
-    float x = m_box.x + 16.0f, y = m_box.y + TOP_H + 10.0f;
-    const float right = m_box.right() - 16.0f;
+    // Wrap into at most kMaxChipRows lines (CodeRabbit, #1512: with enough makers the chips pushed the list to zero
+    // height); a wider gap between the three groups. Makers that do not fit get no chip: a muted note says how many,
+    // and their names still match a search. The active maker always keeps its chip.
+    constexpr int kMaxChipRows = 3;
+    const float left = m_box.x + 16.0f, right = m_box.right() - 16.0f, top = m_box.y + TOP_H + 10.0f;
+    float x = left, y = top;
+    int row = 0;
     Kind group = Kind::Scope;
-    for (auto& c : m_chips) {
+    auto place = [&](Chip& c, float reserve) {
         const float w = PaletteDraw::chipWidth(renderer, c.label, 12.0f);
-        if (c.kind != group) {
-            x += 10.0f;
-            group = c.kind;
+        float gx = x + (c.kind != group ? 10.0f : 0.0f);
+        int r = row;
+        float gy = y;
+        if (gx + w + reserve > right) {
+            gx = left;
+            gy += CHIP_H + 6.0f;
+            ++r;
         }
-        if (x + w > right) {
-            x = m_box.x + 16.0f;
-            y += CHIP_H + 6.0f;
+        if (r >= kMaxChipRows)
+            return false;
+        group = c.kind;
+        x = gx + w + 6.0f;
+        y = gy;
+        row = r;
+        c.rect = {gx, gy, w, CHIP_H};
+        return true;
+    };
+    for (auto& c : m_chips)
+        place(c, 0.0f); // scopes and kinds: a handful, always fit
+    m_makersNote.clear();
+    for (size_t i = 0; i < makers.size(); ++i) {
+        Chip c{Kind::Maker, makers[i], 0, makers[i], {}, m_filter.maker == makers[i]};
+        const size_t rest = makers.size() - i - 1;
+        const float reserve =
+            rest > 0
+                ? renderer.measureText("+" + std::to_string(rest + 1) + " makers: type a name", 11.5f).width + 10.0f
+                : 0.0f;
+        if (!place(c, i + 1 < makers.size() ? reserve : 0.0f)) {
+            // Out of rows. The active maker, if still to come, takes the last placed maker chip's place.
+            const auto active =
+                std::find(makers.begin() + static_cast<std::ptrdiff_t>(i), makers.end(), m_filter.maker);
+            if (!m_filter.maker.empty() && active != makers.end() && !m_chips.empty() &&
+                m_chips.back().kind == Kind::Maker) {
+                Chip& last = m_chips.back();
+                last.label = last.maker = *active;
+                last.on = true;
+                last.rect.width = PaletteDraw::chipWidth(renderer, last.label, 12.0f);
+            }
+            m_makersNote = "+" + std::to_string(makers.size() - i) + " makers: type a name";
+            m_makersNoteAt = {x + 4.0f, y};
+            break;
         }
-        c.rect = {x, y, w, CHIP_H};
-        x += w + 6.0f;
+        m_chips.push_back(c);
     }
-    const float chipsBottom = (m_chips.empty() ? m_box.y + TOP_H : m_chips.back().rect.bottom()) + 10.0f;
+    float chipsBottom = top - 10.0f;
+    for (const auto& c : m_chips)
+        chipsBottom = std::max(chipsBottom, c.rect.bottom());
+    chipsBottom += 10.0f;
     m_list = {m_box.x, chipsBottom, m_box.width - DETAIL_W, m_box.bottom() - chipsBottom};
     m_detail = {m_list.right(), chipsBottom, DETAIL_W, m_list.height};
 }
@@ -352,6 +395,10 @@ void UIPluginPalettePanel::renderChips(NUIRenderer& renderer) {
         renderer.fillRoundedRect(c.rect, CHIP_H * 0.5f, m_well);
         renderer.strokeRoundedRect(c.rect, CHIP_H * 0.5f, 1.0f, m_divider);
         renderer.drawTextCentered(c.label, c.rect, 12.0f, m_text2);
+    }
+    if (!m_makersNote.empty()) {
+        const NUIRect noteRow{m_makersNoteAt.x, m_makersNoteAt.y, 400.0f, CHIP_H};
+        renderer.drawText(m_makersNote, {noteRow.x, SlotText::slotTextY(renderer, noteRow, 11.5f)}, 11.5f, m_muted);
     }
 }
 
@@ -465,7 +512,7 @@ void UIPluginPalettePanel::renderDetail(NUIRenderer& renderer) {
         const std::string label = formatLabel(fmt);
         const float bw = PaletteDraw::chipWidth(renderer, label, 10.5f, 6.0f);
         const NUIRect r{fx, y, bw, 18.0f};
-        renderer.strokeRoundedRect(r, 4.0f, 1.0f, fmt == "Internal" ? m_accent.withAlpha(0.5f) : m_divider);
+        renderer.strokeRoundedRect(r, 4.0f, 1.0f, fmt == "Internal" ? m_selEdge : m_divider);
         renderer.drawTextCentered(label, r, 10.5f, fmt == "Internal" ? m_accent : m_muted);
         fx += bw + 6.0f;
     }

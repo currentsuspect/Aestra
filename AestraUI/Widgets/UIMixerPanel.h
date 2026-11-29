@@ -102,6 +102,8 @@ public:
     std::vector<std::string> groupHeaderLabels() const;
     /// Where a channel's strip is laid out, or nullptr when there is none.
     const UIMixerStrip* stripForChannel(uint32_t channelId) const;
+    /// The "+ insert" plugin finder this panel owns (hidden until a strip opens it).
+    UIMixerPluginDropdown* pluginFinder() const { return m_pluginDropdown.get(); }
 
     /**
      * @brief Replace the plugin dropdown's catalog.
@@ -217,7 +219,6 @@ private:
     float navigatorBlock() const;
 
     void showPluginDropdown(uint32_t channelId);
-    void loadPluginToSelectedChannel(const std::string& pluginId);
     bool loadPluginToChannel(Aestra::ChannelViewModel* vmChannel, const std::string& pluginId);
 
     /// Strip under a screen position (channel strips + master), honoring the
@@ -271,6 +272,7 @@ private:
 
     /// Plugin finder dropdown (topmost, shown on Add Insert click)
     std::shared_ptr<UIMixerPluginDropdown> m_pluginDropdown;
+    uint32_t m_finderChannelId{0}; ///< the channel the open finder inserts on (set when it opens)
 
     // Drag-and-drop state (#395)
     bool m_dropTargetRegistered{false};

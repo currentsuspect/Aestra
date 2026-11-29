@@ -127,6 +127,11 @@ int main() {
         list.setRows({{"A", false}, {"B", false}, {"C", false}, {"D", false}, {"E", false}});
         check(list.drawnRowsBounds().bottom() == 50.0f + 2.0f * AestraUI::UIMixerInsertList::kRowH + AestraUI::UIMixerInsertList::kChipH,
               "an overflowing chain draws as many rows as fit, the last being + N more");
+        // CodeRabbit (#1512): with room for one row, two inserts draw one row and "+1 more" under it.
+        list.setBounds({10, 50, 100, AestraUI::UIMixerInsertList::heightForRows(1)});
+        list.setRows({{"A", false}, {"B", false}});
+        check(list.drawnRowsBounds().bottom() == 50.0f + AestraUI::UIMixerInsertList::kRowH + AestraUI::UIMixerInsertList::kChipH,
+              "a one-row list that overflows draws two rows: the insert and + N more");
         list.setRows({});
         list.setBounds({0, 0, 100, AestraUI::UIMixerInsertList::heightForRows(1)});
         bool clicked = false;

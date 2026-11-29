@@ -91,6 +91,8 @@ public:
     const std::vector<Aestra::Components::PluginFamily>& families() const { return m_families; }
     const std::vector<Aestra::Components::PaletteRow>& rows() const { return m_rows; }
     int selectedRow() const { return m_selectedRow; }
+    /// Where the scan offer was last drawn (empty when none), for tests.
+    NUIRect scanLinkRect() const { return m_scanLink; }
 
 private:
     static constexpr float SEARCH_H = 40.0f;

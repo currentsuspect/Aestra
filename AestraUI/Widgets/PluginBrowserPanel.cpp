@@ -1101,7 +1101,11 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
                  // A double-click puts the insert back to fully wet, the way every
                  // other knob in the kit returns to its default. Paired here as well
                  // as trusting the platform flag (house pattern, NUIDoubleClick.h).
-                 if (m_knobClickTracker.registerPress() || event.doubleClick) {
+                 // Two presses on the SAME knob (the tracker alone cannot tell slots apart); the platform's flag
+                 // already pairs presses by position.
+                 const bool again = m_knobClickTracker.registerPress() && slotIdx == m_knobClickSlot;
+                 m_knobClickSlot = slotIdx;
+                 if (again || event.doubleClick) {
                      if (m_slots[slotIdx].dryWet != kDefaultDryWet) {
                          m_slots[slotIdx].dryWet = kDefaultDryWet;
                          if (m_onSlotMixChanged) m_onSlotMixChanged(slotIdx, kDefaultDryWet);

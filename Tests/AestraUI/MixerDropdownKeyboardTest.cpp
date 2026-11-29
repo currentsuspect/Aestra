@@ -7,6 +7,7 @@
 #include "../../AestraUI/Base/NUITextInput.h"
 #include "../../AestraUI/Helpers/MixerPluginListPolicy.h"
 #include "../../AestraUI/Widgets/UIMixerPluginDropdown.h"
+#include "../Support/NullRenderer.h"
 
 #include <iostream>
 #include <string>
@@ -172,11 +173,14 @@ int main() {
         search->onKeyEvent(keyDown(NUIKeyCode::Enter));
         expect(loaded.size() == 1 && loaded.back() == "comp",
                "after clearing the search Enter inserts the first plugin again");
+        // The Enter above closed the finder: reopen it, so the no-match Enter below meets an open finder (CodeRabbit).
+        showMenu(menu);
         search->setText("zzz");
-        expect(menu.selectedRow() == -1, "no match, no selection");
+        expect(menu.isOpen() && menu.selectedRow() == -1, "no match, no selection, finder open");
         loaded.clear();
         search->onKeyEvent(keyDown(NUIKeyCode::Enter));
-        expect(loaded.empty(), "Enter with nothing matching inserts nothing");
+        expect(loaded.empty() && menu.isOpen(),
+               "Enter with nothing matching inserts nothing and leaves the finder open");
     }
 
     {
@@ -233,6 +237,58 @@ int main() {
         menu.setPluginEntries(more);
         expect(menu.isOpen() && search->getText() == "vital" && !menu.offersScan() && menu.selectedRow() >= 0,
                "a finished scan keeps the finder open on the same search, now finding the new plugin");
+    }
+
+    {
+        // CodeRabbit (#1512): in a short panel the fixed 380 px box ran past the panel and the footer was clipped.
+        UIMixerPluginDropdown menu;
+        menu.setPluginEntries(catalog());
+        menu.showAt(NUIRect(0.0f, 200.0f, 100.0f, 20.0f), /*panelBottomY=*/300.0f, /*panelTopY=*/0.0f);
+        const NUIRect b = menu.getBounds();
+        expect(b.y >= 0.0f && b.bottom() <= 300.0f, "the finder stays inside a short panel, footer included");
+        menu.showAt(NUIRect(0.0f, 0.0f, 100.0f, 30.0f), 800.0f, 0.0f);
+        expect(menu.getBounds().height == UIMixerPluginDropdown::kHeight, "with room it keeps its full height");
+    }
+
+    {
+        // CodeRabbit (#1512): a wheel that leaves the pointer over another row lit that row and the keyboard's
+        // selection both. The row under the pointer takes the selection, as it does when the pointer moves.
+        UIMixerPluginDropdown menu;
+        std::vector<std::string> loaded;
+        menu.onPluginSelected = [&loaded](const std::string& id, const std::string&) { loaded.push_back(id); };
+        showMenu(menu); // rows: [Aestra] Comp Delay EQ Verb [hint]; Comp selected
+        NUIMouseEvent wheel;
+        wheel.type = NUIMouseEventType::Scroll;
+        wheel.position = NUIPoint(50.0f, 34.0f + 40.0f + 75.0f); // the box top, the search bar, then Delay's row
+        wheel.wheelDelta = -1.0f;
+        menu.onMouseEvent(wheel);
+        expect(menu.selectedRow() == 2, "the row under the pointer after a wheel is the one selected");
+        findSearchInput(menu)->onKeyEvent(keyDown(NUIKeyCode::Enter));
+        expect(loaded.size() == 1 && loaded.back() == "delay", "and Enter inserts it");
+    }
+
+    {
+        // CodeRabbit (#1512): a catalog republished after a scan rebuilt the rows but kept the old scan-link
+        // rectangle until the next render; a click there started another scan instead of reaching the new row.
+        UIMixerPluginDropdown menu;
+        int scans = 0;
+        menu.onScanRequested = [&scans]() { ++scans; };
+        showMenu(menu);
+        findSearchInput(menu)->setText("chorus");
+        Aestra::Testing::NullRenderer renderer;
+        menu.onRender(renderer);
+        const NUIRect link = menu.scanLinkRect();
+        expect(link.width > 0.0f, "no match: the scan offer is drawn");
+        auto more = catalog();
+        more.push_back(entry("chorus", "Chorus", "Modulation"));
+        menu.setPluginEntries(more); // the scan found it; no render yet
+        NUIMouseEvent click;
+        click.type = NUIMouseEventType::Down;
+        click.button = NUIMouseButton::Left;
+        click.pressed = true;
+        click.position = NUIPoint(link.x + link.width * 0.5f, link.y + link.height * 0.5f);
+        menu.onMouseEvent(click);
+        expect(scans == 0, "a click where the offer was, once it is gone, starts no scan");
     }
 
     if (g_failures == 0) {

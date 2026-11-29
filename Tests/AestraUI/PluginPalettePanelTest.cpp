@@ -5,6 +5,7 @@
 
 #include "../../AestraUI/Base/NUITextInput.h"
 #include "../../AestraUI/Widgets/UIPluginPalettePanel.h"
+#include "../Support/NullRenderer.h"
 
 #include <algorithm>
 #include <iostream>
@@ -182,6 +183,41 @@ int main() {
         expect(h.panel->searchInput()->getText() == "vital" && h.panel->filter().kind == PluginKind::Modulation &&
                    h.panel->visible().size() == 1 && !h.panel->offersScan(),
                "the new plugin shows under the same search and chip");
+    }
+    {
+        // CodeRabbit (#1512): a rescan that removes the chosen variant kept its label, so the default build went in
+        // under the removed build's name.
+        Host h;
+        h.open("parametric");
+        h.panel->selectVariant("x16 MidSide");
+        auto fewer = catalog();
+        fewer.erase(
+            std::remove_if(fewer.begin(), fewer.end(), [](const MixerPluginEntry& e) { return e.id == "peq16ms"; }),
+            fewer.end());
+        h.panel->setCatalog(fewer);
+        h.panel->insertSelected();
+        expect(h.inserted.size() == 1 && h.inserted[0].first == "peq8s" &&
+                   h.inserted[0].second == "Parametric Equalizer x8 Stereo",
+               "a variant the rescan removed falls back to the default, by id and by name");
+    }
+    {
+        // CodeRabbit (#1512): maker chips wrapped without a limit; with many makers they pushed the list to zero
+        // height. The list keeps room, and a maker without a chip is still found by typing its name.
+        Host h;
+        std::vector<MixerPluginEntry> many = catalog();
+        for (int i = 0; i < 150; ++i) {
+            const std::string maker = "Maker Number " + std::to_string(i);
+            many.push_back({"m" + std::to_string(i), "Effect " + std::to_string(i), "audio-effect|reverb", "Effect",
+                            maker, "CLAP", "m" + std::to_string(i)});
+        }
+        Aestra::Components::PaletteInsertTarget target;
+        target.insert = [](const std::string&, const std::string&) {};
+        h.panel->open(many, "", std::move(target));
+        Aestra::Testing::NullRenderer renderer;
+        h.panel->onRender(renderer);
+        expect(h.panel->listBounds().height >= 150.0f, "150 makers leave the list at least 150 px tall");
+        h.panel->searchInput()->setText("maker number 149");
+        expect(h.panel->visible().size() == 1, "a maker past the chips is found by its name");
     }
     if (g_failures) {
         std::cout << g_failures << " palette panel check(s) failed\n";
