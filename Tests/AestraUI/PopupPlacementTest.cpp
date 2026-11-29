@@ -17,10 +17,15 @@ namespace {
 int g_failures = 0;
 void expect(bool c, const std::string& m) {
     std::cout << (c ? "PASS: " : "FAIL: ") << m << "\n";
-    if (!c) ++g_failures;
+    if (!c)
+        ++g_failures;
 }
-bool near(float a, float b) { return std::fabs(a - b) < 0.01f; }
-bool overlaps(float x, float w, float l, float r) { return x < r && x + w > l; }
+bool near(float a, float b) {
+    return std::fabs(a - b) < 0.01f;
+}
+bool overlaps(float x, float w, float l, float r) {
+    return x < r && x + w > l;
+}
 } // namespace
 
 int main() {
@@ -45,7 +50,10 @@ int main() {
     // Never off the left of the view.
     expect(hangX(100.0f, 150.0f, w, viewL, viewR) >= viewL, "never left of the view");
 
-    if (g_failures) { std::cout << g_failures << " placement check(s) failed\n"; return 1; }
+    if (g_failures) {
+        std::cout << g_failures << " placement check(s) failed\n";
+        return 1;
+    }
     std::cout << "All popup placement checks passed\n";
     return 0;
 }

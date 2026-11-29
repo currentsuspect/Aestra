@@ -34,21 +34,44 @@
 
 namespace Aestra::Components {
 
-enum class PluginKind : uint8_t { Dynamics, EQ, Filter, Saturation, Reverb, Delay, Modulation, ChannelStrip, Analysis, Utility, MultiEffect };
+enum class PluginKind : uint8_t {
+    Dynamics,
+    EQ,
+    Filter,
+    Saturation,
+    Reverb,
+    Delay,
+    Modulation,
+    ChannelStrip,
+    Analysis,
+    Utility,
+    MultiEffect
+};
 
 inline const char* pluginKindLabel(PluginKind kind) {
     switch (kind) {
-    case PluginKind::Dynamics: return "Dynamics";
-    case PluginKind::EQ: return "EQ";
-    case PluginKind::Filter: return "Filter";
-    case PluginKind::Saturation: return "Saturation";
-    case PluginKind::Reverb: return "Reverb";
-    case PluginKind::Delay: return "Delay";
-    case PluginKind::Modulation: return "Modulation";
-    case PluginKind::ChannelStrip: return "Channel strip";
-    case PluginKind::Analysis: return "Analysis";
-    case PluginKind::Utility: return "Utility";
-    case PluginKind::MultiEffect: return "Multi-effect";
+    case PluginKind::Dynamics:
+        return "Dynamics";
+    case PluginKind::EQ:
+        return "EQ";
+    case PluginKind::Filter:
+        return "Filter";
+    case PluginKind::Saturation:
+        return "Saturation";
+    case PluginKind::Reverb:
+        return "Reverb";
+    case PluginKind::Delay:
+        return "Delay";
+    case PluginKind::Modulation:
+        return "Modulation";
+    case PluginKind::ChannelStrip:
+        return "Channel strip";
+    case PluginKind::Analysis:
+        return "Analysis";
+    case PluginKind::Utility:
+        return "Utility";
+    case PluginKind::MultiEffect:
+        return "Multi-effect";
     }
     return "Utility";
 }
@@ -65,13 +88,15 @@ inline std::vector<std::string> split(const std::string& s, char sep) {
     std::string cur;
     for (char c : s) {
         if (c == sep) {
-            if (!cur.empty()) out.push_back(cur);
+            if (!cur.empty())
+                out.push_back(cur);
             cur.clear();
         } else {
             cur += c;
         }
     }
-    if (!cur.empty()) out.push_back(cur);
+    if (!cur.empty())
+        out.push_back(cur);
     return out;
 }
 
@@ -85,27 +110,47 @@ inline std::vector<std::string> words(const std::string& name) {
 inline bool hasWord(const std::vector<std::string>& ws, std::initializer_list<const char*> any) {
     for (const auto& w : ws)
         for (const char* a : any)
-            if (w == a) return true;
+            if (w == a)
+                return true;
     return false;
 }
 
 /// One feature tag or internal category, lowercased; Utility for a tag that names no kind (stereo, mono, ...).
 inline bool kindForTag(const std::string& tag, PluginKind& out) {
     static const std::map<std::string, PluginKind> kTags = {
-        {"compressor", PluginKind::Dynamics},  {"limiter", PluginKind::Dynamics},    {"de-esser", PluginKind::Dynamics},
-        {"expander", PluginKind::Dynamics},    {"gate", PluginKind::Dynamics},       {"transient", PluginKind::Dynamics},
-        {"dynamics", PluginKind::Dynamics},    {"mastering", PluginKind::Dynamics},  {"equalizer", PluginKind::EQ},
-        {"eq", PluginKind::EQ},                {"filter", PluginKind::Filter},       {"distortion", PluginKind::Saturation},
-        {"saturation", PluginKind::Saturation}, {"reverb", PluginKind::Reverb},      {"delay", PluginKind::Delay},
-        {"chorus", PluginKind::Modulation},    {"flanger", PluginKind::Modulation},  {"phaser", PluginKind::Modulation},
-        {"tremolo", PluginKind::Modulation},   {"vibrato", PluginKind::Modulation},  {"rotary speaker", PluginKind::Modulation},
-        {"frequency-shifter", PluginKind::Modulation}, {"pitch-shifter", PluginKind::Modulation},
-        {"pitch shifter", PluginKind::Modulation}, {"ring-modulator", PluginKind::Modulation},
-        {"modulation", PluginKind::Modulation}, {"analyzer", PluginKind::Analysis},  {"utility", PluginKind::Utility},
+        {"compressor", PluginKind::Dynamics},
+        {"limiter", PluginKind::Dynamics},
+        {"de-esser", PluginKind::Dynamics},
+        {"expander", PluginKind::Dynamics},
+        {"gate", PluginKind::Dynamics},
+        {"transient", PluginKind::Dynamics},
+        {"dynamics", PluginKind::Dynamics},
+        {"mastering", PluginKind::Dynamics},
+        {"equalizer", PluginKind::EQ},
+        {"eq", PluginKind::EQ},
+        {"filter", PluginKind::Filter},
+        {"distortion", PluginKind::Saturation},
+        {"saturation", PluginKind::Saturation},
+        {"reverb", PluginKind::Reverb},
+        {"delay", PluginKind::Delay},
+        {"chorus", PluginKind::Modulation},
+        {"flanger", PluginKind::Modulation},
+        {"phaser", PluginKind::Modulation},
+        {"tremolo", PluginKind::Modulation},
+        {"vibrato", PluginKind::Modulation},
+        {"rotary speaker", PluginKind::Modulation},
+        {"frequency-shifter", PluginKind::Modulation},
+        {"pitch-shifter", PluginKind::Modulation},
+        {"pitch shifter", PluginKind::Modulation},
+        {"ring-modulator", PluginKind::Modulation},
+        {"modulation", PluginKind::Modulation},
+        {"analyzer", PluginKind::Analysis},
+        {"utility", PluginKind::Utility},
         {"mixing", PluginKind::Utility},
     };
     const auto it = kTags.find(tag);
-    if (it == kTags.end()) return false;
+    if (it == kTags.end())
+        return false;
     out = it->second;
     return true;
 }
@@ -119,32 +164,46 @@ inline PluginKind inferPluginKind(const std::string& name, const std::string& ca
     using namespace palette_detail;
     const auto tags = split(lower(category), '|');
     const auto ws = words(name);
-    if (std::find(tags.begin(), tags.end(), "multi-effects") != tags.end()) return PluginKind::MultiEffect;
+    if (std::find(tags.begin(), tags.end(), "multi-effects") != tags.end())
+        return PluginKind::MultiEffect;
     // The name outranks the tags where the tags describe the parts, not the plugin: a channel strip is tagged
     // equalizer|compressor, LSP's Filter is tagged equalizer, its Delay Compensator is tagged delay.
-    if (hasWord(ws, {"strip"})) return PluginKind::ChannelStrip;
-    if (hasWord(ws, {"compensator"})) return PluginKind::Utility;
-    if (hasWord(ws, {"filter"})) return PluginKind::Filter;
+    if (hasWord(ws, {"strip"}))
+        return PluginKind::ChannelStrip;
+    if (hasWord(ws, {"compensator"}))
+        return PluginKind::Utility;
+    if (hasWord(ws, {"filter"}))
+        return PluginKind::Filter;
     for (const auto& tag : tags) { // the first tag that names a kind: a tape echo is delay|reverb
         PluginKind kind;
-        if (kindForTag(tag, kind)) return kind;
+        if (kindForTag(tag, kind))
+            return kind;
     }
-    if (hasWord(ws, {"compressor", "comp", "limiter", "limit", "gate", "expander", "dynamics", "transient", "ott", "deesser", "clipper"}))
+    if (hasWord(ws, {"compressor", "comp", "limiter", "limit", "gate", "expander", "dynamics", "transient", "ott",
+                     "deesser", "clipper"}))
         return PluginKind::Dynamics;
-    if (hasWord(ws, {"eq", "equalizer", "equaliser"})) return PluginKind::EQ;
-    if (hasWord(ws, {"reverb", "rvrb", "verb", "room", "hall", "plate"})) return PluginKind::Reverb;
-    if (hasWord(ws, {"delay", "dly", "echo"})) return PluginKind::Delay;
-    if (hasWord(ws, {"sat", "saturation", "saturator", "tape", "distortion", "drive", "overdrive", "fuzz"})) return PluginKind::Saturation;
-    if (hasWord(ws, {"chorus", "flanger", "phaser", "tremolo", "lfo", "vibrato"})) return PluginKind::Modulation;
-    if (hasWord(ws, {"analyzer", "analyser", "scope", "oscilloscope", "meter", "spectrum"})) return PluginKind::Analysis;
+    if (hasWord(ws, {"eq", "equalizer", "equaliser"}))
+        return PluginKind::EQ;
+    if (hasWord(ws, {"reverb", "rvrb", "verb", "room", "hall", "plate"}))
+        return PluginKind::Reverb;
+    if (hasWord(ws, {"delay", "dly", "echo"}))
+        return PluginKind::Delay;
+    if (hasWord(ws, {"sat", "saturation", "saturator", "tape", "distortion", "drive", "overdrive", "fuzz"}))
+        return PluginKind::Saturation;
+    if (hasWord(ws, {"chorus", "flanger", "phaser", "tremolo", "lfo", "vibrato"}))
+        return PluginKind::Modulation;
+    if (hasWord(ws, {"analyzer", "analyser", "scope", "oscilloscope", "meter", "spectrum"}))
+        return PluginKind::Analysis;
     return PluginKind::Utility;
 }
 
 /// A vendor the way a producer says it: no format word ("LSP CLAP" -> "LSP"), Aestra's own as "Aestra",
 /// and nothing at all for a VST3 row's "Unknown".
 inline std::string displayMaker(const std::string& vendor) {
-    if (vendor.empty() || vendor == "Unknown") return {};
-    if (vendor == "Aestra Studios") return "Aestra";
+    if (vendor.empty() || vendor == "Unknown")
+        return {};
+    if (vendor == "Aestra Studios")
+        return "Aestra";
     for (const char* suffix : {" CLAP", " VST3", " VST"}) {
         const std::string s(suffix);
         if (vendor.size() > s.size() && vendor.compare(vendor.size() - s.size(), s.size(), s) == 0)
@@ -175,10 +234,12 @@ inline bool isChannelWord(const std::string& w) {
 }
 /// "x16" -> 16; -1 for anything else.
 inline int bandCount(const std::string& w) {
-    if (w.size() < 2 || w[0] != 'x') return -1;
+    if (w.size() < 2 || w[0] != 'x')
+        return -1;
     int n = 0;
     for (size_t i = 1; i < w.size(); ++i) {
-        if (!std::isdigit(static_cast<unsigned char>(w[i])) || n > 9999) return -1;
+        if (!std::isdigit(static_cast<unsigned char>(w[i])) || n > 9999)
+            return -1;
         n = n * 10 + (w[i] - '0');
     }
     return n;
@@ -187,12 +248,14 @@ inline int bandCount(const std::string& w) {
 inline void splitVariant(const std::string& name, std::string& base, std::string& variant) {
     auto ws = split(name, ' ');
     size_t keep = ws.size();
-    while (keep > 1 && (isChannelWord(ws[keep - 1]) || bandCount(ws[keep - 1]) >= 0)) --keep;
+    while (keep > 1 && (isChannelWord(ws[keep - 1]) || bandCount(ws[keep - 1]) >= 0))
+        --keep;
     base.clear();
     variant.clear();
     for (size_t i = 0; i < ws.size(); ++i) {
         std::string& out = i < keep ? base : variant;
-        if (!out.empty()) out += ' ';
+        if (!out.empty())
+            out += ' ';
         out += ws[i];
     }
 }
@@ -200,12 +263,18 @@ inline void splitVariant(const std::string& name, std::string& base, std::string
 inline std::tuple<int, int, std::string> variantKey(const std::string& label) {
     int bands = 0, channel = 9;
     for (const auto& w : split(label, ' ')) {
-        if (const int n = bandCount(w); n >= 0) bands = n;
-        else if (w == "Stereo") channel = 0;
-        else if (w == "Mono") channel = 1;
-        else if (w == "LeftRight") channel = 2;
-        else if (w == "MidSide") channel = 3;
-        else if (w == "DirectOut") channel = 4;
+        if (const int n = bandCount(w); n >= 0)
+            bands = n;
+        else if (w == "Stereo")
+            channel = 0;
+        else if (w == "Mono")
+            channel = 1;
+        else if (w == "LeftRight")
+            channel = 2;
+        else if (w == "MidSide")
+            channel = 3;
+        else if (w == "DirectOut")
+            channel = 4;
     }
     return {bands, channel, label};
 }
@@ -229,7 +298,8 @@ inline std::vector<PluginFamily> buildPluginPalette(std::vector<MixerPluginEntry
 
     // 1. Formats fold: a VST3 file with a CLAP twin is that plugin.
     std::set<std::string> clapBundles;
-    std::map<std::string, std::set<std::string>> clapBundleNames; // bundle -> distinct names, to credit VST3 to a one-plugin file
+    std::map<std::string, std::set<std::string>>
+        clapBundleNames; // bundle -> distinct names, to credit VST3 to a one-plugin file
     for (const auto& e : entries) {
         if (e.format == "CLAP" && !e.bundle.empty()) {
             clapBundles.insert(lower(e.bundle));
@@ -244,17 +314,23 @@ inline std::vector<PluginFamily> buildPluginPalette(std::vector<MixerPluginEntry
             alsoVst3.insert(lower(e.bundle));
             continue;
         }
-        if (!isMixerInsertPlugin(e) || !seenIds.insert(e.id).second) continue; // 2. only effects are inserts
+        if (!isMixerInsertPlugin(e) || !seenIds.insert(e.id).second)
+            continue; // 2. only effects are inserts
         kept.push_back(std::move(e));
     }
 
     // 3. Builds fold, within one maker and format; a base shared by a single row keeps its full name.
-    struct Row { const MixerPluginEntry* e; std::string base, variant; };
+    struct Row {
+        const MixerPluginEntry* e;
+        std::string base, variant;
+    };
     std::map<std::tuple<std::string, std::string, std::string>, std::vector<Row>> groups;
     for (const auto& e : kept) {
         Row r{&e, {}, {}};
-        if (e.format == "Internal") r.base = e.name;
-        else splitVariant(e.name, r.base, r.variant);
+        if (e.format == "Internal")
+            r.base = e.name;
+        else
+            splitVariant(e.name, r.base, r.variant);
         groups[{e.vendor, e.format, r.base}].push_back(r);
     }
     std::vector<PluginFamily> out;
@@ -263,25 +339,30 @@ inline std::vector<PluginFamily> buildPluginPalette(std::vector<MixerPluginEntry
             rows[0].base = rows[0].e->name;
             rows[0].variant.clear();
         }
-        std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return variantKey(a.variant) < variantKey(b.variant); });
+        std::sort(rows.begin(), rows.end(),
+                  [](const Row& a, const Row& b) { return variantKey(a.variant) < variantKey(b.variant); });
         PluginFamily f;
         f.name = rows[0].base;
         f.maker = displayMaker(rows[0].e->vendor);
         f.kind = inferPluginKind(f.name, rows[0].e->category);
-        for (const auto& r : rows) f.variants.push_back({r.e->id, r.variant});
+        for (const auto& r : rows)
+            f.variants.push_back({r.e->id, r.variant});
         f.defaultVariant = static_cast<size_t>(
-            std::min_element(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return defaultKey(a.variant) < defaultKey(b.variant); }) -
+            std::min_element(rows.begin(), rows.end(),
+                             [](const Row& a, const Row& b) { return defaultKey(a.variant) < defaultKey(b.variant); }) -
             rows.begin());
         const auto& e0 = *rows[0].e;
         f.formats.push_back(e0.format);
         const std::string b = lower(e0.bundle);
         // A VST3 twin is credited only where the CLAP file holds this one plugin: lsp-plugins.vst3 is one opaque
         // row, so it cannot be said which LSP plugin it duplicates.
-        if (e0.format == "CLAP" && alsoVst3.count(b) && clapBundleNames[b].size() == 1) f.formats.push_back("VST3");
+        if (e0.format == "CLAP" && alsoVst3.count(b) && clapBundleNames[b].size() == 1)
+            f.formats.push_back("VST3");
         out.push_back(std::move(f));
     }
     std::sort(out.begin(), out.end(), [](const PluginFamily& a, const PluginFamily& b) {
-        return std::make_tuple(lower(a.name), a.maker, a.defaultId()) < std::make_tuple(lower(b.name), b.maker, b.defaultId());
+        return std::make_tuple(lower(a.name), a.maker, a.defaultId()) <
+               std::make_tuple(lower(b.name), b.maker, b.defaultId());
     });
     return out;
 }

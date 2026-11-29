@@ -44,7 +44,10 @@ public:
     /// "Not finding it? Scan for plugins" (the app runs it; see setScanState / setCatalog).
     std::function<void()> onScanRequested;
 
-    void setScanState(Aestra::Components::PluginScanState state) { m_scan = state; repaint(); }
+    void setScanState(Aestra::Components::PluginScanState state) {
+        m_scan = state;
+        repaint();
+    }
     /// A new catalog (a scan finished): the search, the chips and, where it still shows, the selection stay.
     void setCatalog(std::vector<Aestra::Components::MixerPluginEntry> catalog);
     /// Nothing shows for this search and these chips: the list offers a scan.
@@ -52,7 +55,10 @@ public:
     void requestScan();
 
     void onRender(NUIRenderer& renderer) override;
-    void onThemeChanged(const NUIThemeProperties& theme) override { cacheThemeColors(); NUIComponent::onThemeChanged(theme); }
+    void onThemeChanged(const NUIThemeProperties& theme) override {
+        cacheThemeColors();
+        NUIComponent::onThemeChanged(theme);
+    }
     bool onMouseEvent(const NUIMouseEvent& event) override;
     bool onKeyEvent(const NUIKeyEvent& event) override;
 
@@ -96,7 +102,7 @@ private:
     std::vector<int> m_visible; // catalog indices, in list order
     int m_selected{-1};         // index into m_visible
     int m_hovered{-1};
-    std::string m_variant;      // the selected plugin's chosen variant label
+    std::string m_variant; // the selected plugin's chosen variant label
     float m_scroll{0.0f};
     Aestra::Components::PluginScanState m_scan;
     NUIRect m_scanLink;
@@ -108,7 +114,8 @@ private:
     NUIDoubleClickTracker m_doubleClick;
     int m_lastPressedRow{-1};
 
-    NUIColor m_scrim, m_bg, m_well, m_border, m_divider, m_text, m_text2, m_muted, m_accent, m_accentInk, m_row, m_raised;
+    NUIColor m_scrim, m_bg, m_well, m_border, m_divider, m_text, m_text2, m_muted, m_accent, m_accentInk, m_row,
+        m_raised;
     std::shared_ptr<NUITextInput> m_searchInput;
 
     void cacheThemeColors();

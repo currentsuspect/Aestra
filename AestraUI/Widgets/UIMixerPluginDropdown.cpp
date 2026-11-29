@@ -25,8 +25,7 @@ std::string displayName(const PluginFamily& f) {
 
 } // namespace
 
-UIMixerPluginDropdown::UIMixerPluginDropdown()
-{
+UIMixerPluginDropdown::UIMixerPluginDropdown() {
     cacheThemeColors();
     setVisible(false);
 
@@ -55,8 +54,7 @@ UIMixerPluginDropdown::UIMixerPluginDropdown()
     addChild(m_searchInput);
 }
 
-void UIMixerPluginDropdown::cacheThemeColors()
-{
+void UIMixerPluginDropdown::cacheThemeColors() {
     auto& theme = NUIThemeManager::getInstance();
     m_bg = theme.getColor("backgroundPrimary");
     m_bgSecondary = theme.getColor("backgroundSecondary");
@@ -75,8 +73,7 @@ void UIMixerPluginDropdown::setPluginEntries(std::vector<Aestra::Components::Mix
     rebuildRows();
 }
 
-void UIMixerPluginDropdown::rebuildRows()
-{
+void UIMixerPluginDropdown::rebuildRows() {
     const Aestra::Components::PalettePicks picks = m_picks.read ? m_picks.read() : Aestra::Components::PalettePicks{};
     m_rows = Aestra::Components::buildPaletteRows(m_families, m_searchQuery, picks);
     // The best match is ready for Enter: type three letters, press Return.
@@ -133,9 +130,9 @@ void UIMixerPluginDropdown::showAt(const NUIRect& triggerRect, float panelBottom
     repaint();
 }
 
-void UIMixerPluginDropdown::hide()
-{
-    if (!m_open) return;
+void UIMixerPluginDropdown::hide() {
+    if (!m_open)
+        return;
     m_open = false;
     setPopupOpen(this, false);
     setVisible(false);
@@ -144,20 +141,21 @@ void UIMixerPluginDropdown::hide()
     m_hoveredFooter = false;
 }
 
-void UIMixerPluginDropdown::dismiss()
-{
+void UIMixerPluginDropdown::dismiss() {
     hide();
-    if (onDismissed) onDismissed();
+    if (onDismissed)
+        onDismissed();
 }
 
-void UIMixerPluginDropdown::moveSelection(int direction)
-{
-    if (!m_open || m_rows.empty()) return;
+void UIMixerPluginDropdown::moveSelection(int direction) {
+    if (!m_open || m_rows.empty())
+        return;
     const int count = static_cast<int>(m_rows.size());
     int next = m_selectedRow < 0 ? (direction < 0 ? count : -1) : m_selectedRow;
     do {
         next += direction < 0 ? -1 : 1;
-        if (next < 0 || next >= count) return; // clamped at the ends
+        if (next < 0 || next >= count)
+            return; // clamped at the ends
     } while (m_rows[static_cast<size_t>(next)].type != PaletteRow::Type::Item);
     m_selectedRow = next;
     m_hoveredRow = -1; // the keyboard owns the highlight until the pointer moves
@@ -165,61 +163,67 @@ void UIMixerPluginDropdown::moveSelection(int direction)
     repaint();
 }
 
-void UIMixerPluginDropdown::activateSelected()
-{
-    if (m_open && m_selectedRow >= 0) insertRow(m_selectedRow);
+void UIMixerPluginDropdown::activateSelected() {
+    if (m_open && m_selectedRow >= 0)
+        insertRow(m_selectedRow);
 }
 
-void UIMixerPluginDropdown::insertRow(int rowIndex)
-{
-    if (rowIndex < 0 || rowIndex >= static_cast<int>(m_rows.size())) return;
+void UIMixerPluginDropdown::insertRow(int rowIndex) {
+    if (rowIndex < 0 || rowIndex >= static_cast<int>(m_rows.size()))
+        return;
     const auto& row = m_rows[static_cast<size_t>(rowIndex)];
-    if (row.type != PaletteRow::Type::Item) return;
+    if (row.type != PaletteRow::Type::Item)
+        return;
     const auto& family = m_families[static_cast<size_t>(row.family)];
     const std::string pluginId = family.defaultId();
     const std::string pluginName = displayName(family);
     auto selected = onPluginSelected;
     auto record = m_picks.recordUse;
     dismiss();
-    if (record) record(pluginId);
-    if (selected) selected(pluginId, pluginName);
+    if (record)
+        record(pluginId);
+    if (selected)
+        selected(pluginId, pluginName);
 }
 
-bool UIMixerPluginDropdown::offersScan() const
-{
-    if (!m_open) return false;
+bool UIMixerPluginDropdown::offersScan() const {
+    if (!m_open)
+        return false;
     for (const auto& r : m_rows)
-        if (r.type == PaletteRow::Type::Item) return false;
+        if (r.type == PaletteRow::Type::Item)
+            return false;
     return !m_searchQuery.empty() || m_families.empty();
 }
 
-void UIMixerPluginDropdown::requestScan()
-{
-    if (m_scan.scanning || !onScanRequested) return;
+void UIMixerPluginDropdown::requestScan() {
+    if (m_scan.scanning || !onScanRequested)
+        return;
     onScanRequested();
 }
 
-void UIMixerPluginDropdown::requestFullList()
-{
-    if (!m_open) return;
+void UIMixerPluginDropdown::requestFullList() {
+    if (!m_open)
+        return;
     const std::string query = m_searchQuery;
     auto browse = onBrowseAllRequested;
     dismiss();
-    if (browse) browse(query);
+    if (browse)
+        browse(query);
 }
 
-float UIMixerPluginDropdown::rowHeight(const PaletteRow& row) const
-{
+float UIMixerPluginDropdown::rowHeight(const PaletteRow& row) const {
     switch (row.type) {
-    case PaletteRow::Type::Header: return HEADER_H;
-    case PaletteRow::Type::Hint: return HINT_H;
-    case PaletteRow::Type::Item: break;
+    case PaletteRow::Type::Header:
+        return HEADER_H;
+    case PaletteRow::Type::Hint:
+        return HINT_H;
+    case PaletteRow::Type::Item:
+        break;
     }
     return ROW_H;
 }
 
-std::vector<DropdownScroll::Span> UIMixerPluginDropdown::spans() const
-{
+std::vector<DropdownScroll::Span> UIMixerPluginDropdown::spans() const {
     std::vector<DropdownScroll::Span> out;
     out.reserve(m_rows.size());
     float y = 4.0f; // breathing room under the search divider
@@ -230,21 +234,19 @@ std::vector<DropdownScroll::Span> UIMixerPluginDropdown::spans() const
     return out;
 }
 
-float UIMixerPluginDropdown::listViewportH() const
-{
+float UIMixerPluginDropdown::listViewportH() const {
     return std::max(0.0f, getBounds().height - SEARCH_H - FOOTER_H);
 }
 
-float UIMixerPluginDropdown::contentHeight() const
-{
+float UIMixerPluginDropdown::contentHeight() const {
     const auto s = spans();
     return s.empty() ? 0.0f : s.back().y + s.back().h + 4.0f;
 }
 
-void UIMixerPluginDropdown::scrollRowIntoView(int rowIndex)
-{
+void UIMixerPluginDropdown::scrollRowIntoView(int rowIndex) {
     const auto s = spans();
-    if (rowIndex < 0 || rowIndex >= static_cast<int>(s.size())) return;
+    if (rowIndex < 0 || rowIndex >= static_cast<int>(s.size()))
+        return;
     // The first plugin of a section brings its header into view with it.
     float top = s[static_cast<size_t>(rowIndex)].y;
     float h = s[static_cast<size_t>(rowIndex)].h;
@@ -255,31 +257,32 @@ void UIMixerPluginDropdown::scrollRowIntoView(int rowIndex)
     m_scrollOffset = DropdownScroll::ensureVisible(m_scrollOffset, top, h, contentHeight(), listViewportH());
 }
 
-int UIMixerPluginDropdown::hitTestRow(const NUIPoint& p) const
-{
+int UIMixerPluginDropdown::hitTestRow(const NUIPoint& p) const {
     const auto b = getBounds();
-    if (!b.contains(p)) return -1;
+    if (!b.contains(p))
+        return -1;
     const int hit = DropdownScroll::hitTest(spans(), p.y - (b.y + SEARCH_H), m_scrollOffset, listViewportH());
-    if (hit < 0 || m_rows[static_cast<size_t>(hit)].type != PaletteRow::Type::Item) return -1;
+    if (hit < 0 || m_rows[static_cast<size_t>(hit)].type != PaletteRow::Type::Item)
+        return -1;
     return hit;
 }
 
-bool UIMixerPluginDropdown::hitTestFooter(const NUIPoint& p) const
-{
+bool UIMixerPluginDropdown::hitTestFooter(const NUIPoint& p) const {
     const auto b = getBounds();
     const float fy = b.bottom() - FOOTER_H;
     return p.y >= fy && p.y < b.bottom() && p.x >= b.x && p.x < b.right();
 }
 
-void UIMixerPluginDropdown::renderItem(NUIRenderer& renderer, const PaletteRow& row, const NUIRect& rect, bool hot)
-{
+void UIMixerPluginDropdown::renderItem(NUIRenderer& renderer, const PaletteRow& row, const NUIRect& rect, bool hot) {
     const auto& family = m_families[static_cast<size_t>(row.family)];
-    if (hot) renderer.fillRoundedRect(rect, 6.0f, m_rowHover);
+    if (hot)
+        renderer.fillRoundedRect(rect, 6.0f, m_rowHover);
     constexpr float kFont = 13.0f;
     constexpr float kMetaFont = 11.0f;
     const float midY = rect.y + rect.height * 0.5f;
 
-    PaletteDraw::icon(renderer, pluginKindIconSvg(family.kind), {rect.x + 8.0f, midY - 8.0f, 16.0f, 16.0f}, hot ? m_accent : m_textMuted);
+    PaletteDraw::icon(renderer, pluginKindIconSvg(family.kind), {rect.x + 8.0f, midY - 8.0f, 16.0f, 16.0f},
+                      hot ? m_accent : m_textMuted);
 
     // Right side first, so the name knows how much room it has: with a search, the kind as a chip (why it
     // matched is often the kind); without, the maker.
@@ -292,9 +295,8 @@ void UIMixerPluginDropdown::renderItem(NUIRenderer& renderer, const PaletteRow& 
         renderer.drawTextCentered(kind, chip, kMetaFont, m_textSecondary);
         right = chip.x - 8.0f;
     } else if (!family.maker.empty()) {
-        const std::string maker = TextFit::fitToWidth(family.maker, 96.0f, [&](const std::string& s) {
-            return renderer.measureText(s, kMetaFont).width;
-        });
+        const std::string maker = TextFit::fitToWidth(
+            family.maker, 96.0f, [&](const std::string& s) { return renderer.measureText(s, kMetaFont).width; });
         const float w = renderer.measureText(maker, kMetaFont).width;
         renderer.drawText(maker, {right - w, SlotText::slotTextY(renderer, rect, kMetaFont)}, kMetaFont, m_textMuted);
         right -= w + 8.0f;
@@ -333,17 +335,19 @@ void UIMixerPluginDropdown::renderItem(NUIRenderer& renderer, const PaletteRow& 
     renderer.drawText(after, {x, ty}, kFont, m_textPrimary);
 }
 
-void UIMixerPluginDropdown::onRender(NUIRenderer& renderer)
-{
-    if (!m_open) return;
+void UIMixerPluginDropdown::onRender(NUIRenderer& renderer) {
+    if (!m_open)
+        return;
     const auto b = getBounds();
-    if (b.isEmpty()) return;
+    if (b.isEmpty())
+        return;
 
     renderer.fillRoundedRect(b, RADIUS, m_bg);
     renderer.setClipRect(b);
 
     // Search: the glass, the field, and the way out.
-    PaletteDraw::icon(renderer, PaletteDraw::kSearchSvg, {b.x + 12.0f, b.y + SEARCH_H * 0.5f - 7.0f, 14.0f, 14.0f}, m_textMuted);
+    PaletteDraw::icon(renderer, PaletteDraw::kSearchSvg, {b.x + 12.0f, b.y + SEARCH_H * 0.5f - 7.0f, 14.0f, 14.0f},
+                      m_textMuted);
     renderChildren(renderer);
     PaletteDraw::keyCap(renderer, "Esc", b.right() - 12.0f, b.y + SEARCH_H * 0.5f, m_chip, m_textSecondary);
     renderer.drawLine({b.x, b.y + SEARCH_H}, {b.right(), b.y + SEARCH_H}, 1.0f, m_divider);
@@ -357,7 +361,8 @@ void UIMixerPluginDropdown::onRender(NUIRenderer& renderer)
     for (size_t i = 0; i < m_rows.size(); ++i) {
         const auto& row = m_rows[i];
         const NUIRect rect{b.x + 6.0f, listTop + s[i].y - m_scrollOffset, b.width - 12.0f, s[i].h};
-        if (rect.bottom() < listTop || rect.y > listTop + listH) continue;
+        if (rect.bottom() < listTop || rect.y > listTop + listH)
+            continue;
         switch (row.type) {
         case PaletteRow::Type::Header: {
             const NUIRect label{rect.x + 6.0f, rect.y + 6.0f, rect.width, rect.height - 6.0f};
@@ -368,20 +373,23 @@ void UIMixerPluginDropdown::onRender(NUIRenderer& renderer)
             renderer.drawTextCentered(row.text, rect, 12.0f, m_textMuted);
             break;
         case PaletteRow::Type::Item:
-            renderItem(renderer, row, rect, static_cast<int>(i) == m_hoveredRow || static_cast<int>(i) == m_selectedRow);
+            renderItem(renderer, row, rect,
+                       static_cast<int>(i) == m_hoveredRow || static_cast<int>(i) == m_selectedRow);
             break;
         }
     }
     m_scanLink = {};
     if (offersScan()) {
         // Nothing for this search: say so, and offer the way to more (a plugin installed since the last scan).
-        const std::string msg = m_searchQuery.empty() ? "No effects found yet" : "Nothing matches \"" + m_searchQuery + "\"";
+        const std::string msg =
+            m_searchQuery.empty() ? "No effects found yet" : "Nothing matches \"" + m_searchQuery + "\"";
         const float midY = listTop + listH * 0.42f;
         renderer.drawTextCentered(msg, NUIRect{b.x, midY - 22.0f, b.width, 20.0f}, 13.0f, m_textSecondary);
         const std::string offer = scanOfferText();
         const float w = renderer.measureText(offer, 12.5f).width + 20.0f;
         m_scanLink = {b.x + (b.width - w) * 0.5f, midY + 2.0f, w, 26.0f};
-        if (!m_scan.scanning && m_hoveredScanLink) renderer.fillRoundedRect(m_scanLink, 6.0f, m_chip);
+        if (!m_scan.scanning && m_hoveredScanLink)
+            renderer.fillRoundedRect(m_scanLink, 6.0f, m_chip);
         renderer.drawTextCentered(offer, m_scanLink, 12.5f, m_scan.scanning ? m_textMuted : m_accent);
     }
     renderer.setClipRect(b);
@@ -399,12 +407,14 @@ void UIMixerPluginDropdown::onRender(NUIRenderer& renderer)
     // Footer: the way to everything, and its key.
     const float fy = b.bottom() - FOOTER_H;
     const NUIRect footer{b.x, fy, b.width, FOOTER_H};
-    if (m_hoveredFooter) renderer.fillRect(footer, m_chip);
+    if (m_hoveredFooter)
+        renderer.fillRect(footer, m_chip);
     renderer.drawLine({b.x, fy}, {b.right(), fy}, 1.0f, m_divider);
     const char* label = m_searchQuery.empty() ? "Browse everything" : "See all results";
     renderer.drawText(label, {b.x + 14.0f, SlotText::slotTextY(renderer, footer, 12.5f)}, 12.5f,
                       m_hoveredFooter ? m_textPrimary : m_textSecondary);
-    const float capX = PaletteDraw::keyCap(renderer, "Tab", b.right() - 12.0f, fy + FOOTER_H * 0.5f, m_chip, m_textSecondary);
+    const float capX =
+        PaletteDraw::keyCap(renderer, "Tab", b.right() - 12.0f, fy + FOOTER_H * 0.5f, m_chip, m_textSecondary);
     const std::string count = std::to_string(m_families.size());
     const float cw = renderer.measureText(count, 11.0f).width;
     renderer.drawText(count, {capX - 8.0f - cw, SlotText::slotTextY(renderer, footer, 11.0f)}, 11.0f, m_textMuted);
@@ -413,21 +423,23 @@ void UIMixerPluginDropdown::onRender(NUIRenderer& renderer)
     renderer.strokeRoundedRect(b, RADIUS, 1.0f, m_border);
 }
 
-bool UIMixerPluginDropdown::onMouseEvent(const NUIMouseEvent& event)
-{
-    if (!m_open) return false;
+bool UIMixerPluginDropdown::onMouseEvent(const NUIMouseEvent& event) {
+    if (!m_open)
+        return false;
     const auto b = getBounds();
 
     if (event.pressed && !b.contains(event.position)) { // a click outside dismisses
         dismiss();
         return true;
     }
-    if (!b.contains(event.position)) return false;
+    if (!b.contains(event.position))
+        return false;
 
     // Wheel over the dropdown scrolls its list and is consumed here, so it
     // never reaches the mixer's horizontal channel scroll underneath.
     if (event.wheelDelta != 0.0f) {
-        m_scrollOffset = DropdownScroll::applyWheel(m_scrollOffset, event.wheelDelta, kWheelNotchPx, contentHeight(), listViewportH());
+        m_scrollOffset = DropdownScroll::applyWheel(m_scrollOffset, event.wheelDelta, kWheelNotchPx, contentHeight(),
+                                                    listViewportH());
         m_hoveredRow = hitTestRow(event.position);
         repaint();
         return true;
@@ -438,7 +450,8 @@ bool UIMixerPluginDropdown::onMouseEvent(const NUIMouseEvent& event)
     const int row = hitTestRow(event.position);
     if (row != m_hoveredRow) {
         m_hoveredRow = row;
-        if (row >= 0) m_selectedRow = row;
+        if (row >= 0)
+            m_selectedRow = row;
         repaint();
     }
     const bool overScan = m_scanLink.contains(event.position);
@@ -453,7 +466,8 @@ bool UIMixerPluginDropdown::onMouseEvent(const NUIMouseEvent& event)
     }
 
     if (m_searchInput && m_searchInput->isVisible() && m_searchInput->getBounds().contains(event.position)) {
-        if (m_searchInput->onMouseEvent(event)) return true;
+        if (m_searchInput->onMouseEvent(event))
+            return true;
     }
 
     if (event.pressed && event.button == NUIMouseButton::Left) {
@@ -473,9 +487,9 @@ bool UIMixerPluginDropdown::onMouseEvent(const NUIMouseEvent& event)
     return true; // consume events while open
 }
 
-bool UIMixerPluginDropdown::onKeyEvent(const NUIKeyEvent& event)
-{
-    if (!m_open) return false;
+bool UIMixerPluginDropdown::onKeyEvent(const NUIKeyEvent& event) {
+    if (!m_open)
+        return false;
     if (event.pressed && event.keyCode == NUIKeyCode::Escape) {
         dismiss();
         return true;

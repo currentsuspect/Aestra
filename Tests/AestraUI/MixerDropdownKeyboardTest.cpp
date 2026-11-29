@@ -4,9 +4,9 @@
 // selected as soon as there is one, arrows move the selection (skipping section headers), Enter inserts it, Tab
 // opens the full list with the search, Esc closes. Spec 1 item 4b, redone for Palette (2026-11-29).
 
-#include "../../AestraUI/Widgets/UIMixerPluginDropdown.h"
 #include "../../AestraUI/Base/NUITextInput.h"
 #include "../../AestraUI/Helpers/MixerPluginListPolicy.h"
+#include "../../AestraUI/Widgets/UIMixerPluginDropdown.h"
 
 #include <iostream>
 #include <string>
@@ -70,12 +70,15 @@ int main() {
     {
         UIMixerPluginDropdown menu;
         std::vector<std::pair<std::string, std::string>> loaded;
-        menu.onPluginSelected = [&loaded](const std::string& id, const std::string& name) { loaded.emplace_back(id, name); };
+        menu.onPluginSelected = [&loaded](const std::string& id, const std::string& name) {
+            loaded.emplace_back(id, name);
+        };
         showMenu(menu);
         NUITextInput* search = findSearchInput(menu);
         expect(search != nullptr, "dropdown exposes its search field");
         search->onKeyEvent(keyDown(NUIKeyCode::Enter));
-        expect(loaded.size() == 1 && loaded.back().first == "comp", "Enter on open inserts the first plugin: it is selected");
+        expect(loaded.size() == 1 && loaded.back().first == "comp",
+               "Enter on open inserts the first plugin: it is selected");
     }
 
     {
@@ -96,14 +99,17 @@ int main() {
         menu.onPluginSelected = [&loaded](const std::string& id, const std::string&) { loaded.push_back(id); };
         showMenu(menu);
         NUITextInput* search = findSearchInput(menu);
-        for (int i = 0; i < 10; ++i) search->onKeyEvent(keyDown(NUIKeyCode::Down));
+        for (int i = 0; i < 10; ++i)
+            search->onKeyEvent(keyDown(NUIKeyCode::Down));
         search->onKeyEvent(keyDown(NUIKeyCode::Enter));
-        expect(loaded.size() == 1 && loaded.back() == "verb", "Down clamps at the last plugin (the hint is not selectable)");
+        expect(loaded.size() == 1 && loaded.back() == "verb",
+               "Down clamps at the last plugin (the hint is not selectable)");
         loaded.clear();
         showMenu(menu);
         search->onKeyEvent(keyDown(NUIKeyCode::Up));
         search->onKeyEvent(keyDown(NUIKeyCode::Enter));
-        expect(loaded.size() == 1 && loaded.back() == "comp", "Up clamps at the first plugin (the header is not selectable)");
+        expect(loaded.size() == 1 && loaded.back() == "comp",
+               "Up clamps at the first plugin (the header is not selectable)");
     }
 
     {
@@ -128,10 +134,13 @@ int main() {
         auto menu = std::make_shared<UIMixerPluginDropdown>();
         std::vector<std::pair<std::string, std::string>> loaded;
         std::vector<std::string> used;
-        menu->onPluginSelected = [&loaded](const std::string& id, const std::string& name) { loaded.emplace_back(id, name); };
+        menu->onPluginSelected = [&loaded](const std::string& id, const std::string& name) {
+            loaded.emplace_back(id, name);
+        };
         menu->setPicksSource({nullptr, [&used](const std::string& id) { used.push_back(id); }});
         menu->onDismissed = [&menu]() {
-            if (auto* parent = menu->getParent()) parent->removeChild(menu);
+            if (auto* parent = menu->getParent())
+                parent->removeChild(menu);
             menu.reset();
         };
         menu->setPluginEntries(catalog());
@@ -161,7 +170,8 @@ int main() {
         search->onKeyEvent(keyDown(NUIKeyCode::Down));
         search->setText("");
         search->onKeyEvent(keyDown(NUIKeyCode::Enter));
-        expect(loaded.size() == 1 && loaded.back() == "comp", "after clearing the search Enter inserts the first plugin again");
+        expect(loaded.size() == 1 && loaded.back() == "comp",
+               "after clearing the search Enter inserts the first plugin again");
         search->setText("zzz");
         expect(menu.selectedRow() == -1, "no match, no selection");
         loaded.clear();
@@ -208,7 +218,8 @@ int main() {
         NUITextInput* search = findSearchInput(menu);
         expect(!menu.offersScan(), "no offer while the search finds plugins");
         search->setText("vital");
-        expect(menu.offersScan() && menu.scanOfferText() == "Not finding it? Scan for plugins", "no match: the finder offers a scan");
+        expect(menu.offersScan() && menu.scanOfferText() == "Not finding it? Scan for plugins",
+               "no match: the finder offers a scan");
         menu.requestScan();
         expect(scans == 1, "asking runs one scan");
         menu.setScanState({true, 0.34f});

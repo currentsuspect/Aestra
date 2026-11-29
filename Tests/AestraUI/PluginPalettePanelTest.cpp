@@ -3,8 +3,8 @@
 // The Palette finder's full list (UIPluginPalettePanel): opens on the finder's search, filters by chips, inserts
 // the chosen variant where the finder was opened, stars without flooding Favorites, and closes on Esc.
 
-#include "../../AestraUI/Widgets/UIPluginPalettePanel.h"
 #include "../../AestraUI/Base/NUITextInput.h"
+#include "../../AestraUI/Widgets/UIPluginPalettePanel.h"
 
 #include <algorithm>
 #include <iostream>
@@ -21,7 +21,8 @@ namespace {
 int g_failures = 0;
 void expect(bool ok, const std::string& what) {
     std::cout << (ok ? "PASS: " : "FAIL: ") << what << "\n";
-    if (!ok) ++g_failures;
+    if (!ok)
+        ++g_failures;
 }
 MixerPluginEntry lsp(const std::string& id, const std::string& name, const std::string& tags) {
     return {id, name, tags, "Effect", "LSP CLAP", "CLAP", "lsp-plugins"};
@@ -30,11 +31,13 @@ MixerPluginEntry aestra(const std::string& id, const std::string& name, const st
     return {id, name, category, "Effect", "Aestra Studios", "Internal", ""};
 }
 std::vector<MixerPluginEntry> catalog() {
-    return {aestra("comp", "Aestra Compressor", "Dynamics"), aestra("verb", "Aestra Verb", "Reverb"),
+    return {aestra("comp", "Aestra Compressor", "Dynamics"),
+            aestra("verb", "Aestra Verb", "Reverb"),
             lsp("peq8s", "Parametric Equalizer x8 Stereo", "audio-effect|equalizer|stereo"),
             lsp("peq16s", "Parametric Equalizer x16 Stereo", "audio-effect|equalizer|stereo"),
             lsp("peq16ms", "Parametric Equalizer x16 MidSide", "audio-effect|equalizer|stereo"),
-            lsp("gate", "Gate Stereo", "audio-effect|stereo"), lsp("gatem", "Gate Mono", "audio-effect|mono")};
+            lsp("gate", "Gate Stereo", "audio-effect|stereo"),
+            lsp("gatem", "Gate Mono", "audio-effect|mono")};
 }
 NUIKeyEvent key(NUIKeyCode code) {
     NUIKeyEvent e;
@@ -57,8 +60,10 @@ struct Host {
             for (const auto& id : ids) {
                 auto& f = picks.favoriteIds;
                 const auto it = std::find(f.begin(), f.end(), id);
-                if (on && it == f.end()) f.push_back(id);
-                if (!on && it != f.end()) f.erase(it);
+                if (on && it == f.end())
+                    f.push_back(id);
+                if (!on && it != f.end())
+                    f.erase(it);
             }
         };
     }
@@ -69,7 +74,10 @@ struct Host {
         panel->open(catalog(), query, std::move(target));
     }
     std::string selectedName() const {
-        return panel->selected() < 0 ? "" : panel->families()[static_cast<size_t>(panel->visible()[static_cast<size_t>(panel->selected())])].name;
+        return panel->selected() < 0
+                   ? ""
+                   : panel->families()[static_cast<size_t>(panel->visible()[static_cast<size_t>(panel->selected())])]
+                         .name;
     }
 };
 } // namespace
@@ -94,10 +102,12 @@ int main() {
         PaletteFilter eq;
         eq.kind = PluginKind::EQ;
         h.panel->setFilter(eq);
-        expect(h.panel->visible().size() == 1 && h.selectedName() == "Parametric Equalizer", "the EQ chip leaves the equalizer");
+        expect(h.panel->visible().size() == 1 && h.selectedName() == "Parametric Equalizer",
+               "the EQ chip leaves the equalizer");
         h.panel->selectVariant("x16 MidSide");
         h.panel->insertSelected();
-        expect(h.inserted.size() == 1 && h.inserted[0].first == "peq16ms" && h.inserted[0].second == "Parametric Equalizer x16 MidSide",
+        expect(h.inserted.size() == 1 && h.inserted[0].first == "peq16ms" &&
+                   h.inserted[0].second == "Parametric Equalizer x16 MidSide",
                "the chosen variant is the one inserted");
     }
     {
@@ -129,7 +139,8 @@ int main() {
         h.open("");
         h.panel->moveSelection(1);
         expect(h.selectedName() == "Aestra Verb", "Down moves the selection");
-        for (int i = 0; i < 9; ++i) h.panel->moveSelection(1);
+        for (int i = 0; i < 9; ++i)
+            h.panel->moveSelection(1);
         expect(h.selectedName() == "Parametric Equalizer", "and clamps at the last plugin");
         bool closed = false;
         h.panel->onClosed = [&closed]() { closed = true; };
@@ -147,7 +158,8 @@ int main() {
         h.open("comp");
         auto* field = h.panel->searchInput();
         field->onKeyEvent(key(NUIKeyCode::Enter));
-        expect(h.inserted.size() == 1 && h.inserted[0].first == "comp" && !h.panel, "insert survives a host that destroys the panel on close");
+        expect(h.inserted.size() == 1 && h.inserted[0].first == "comp" && !h.panel,
+               "insert survives a host that destroys the panel on close");
     }
     {
         // The full list offers the same scan when nothing shows, and a finished scan keeps the search and chips.
@@ -171,7 +183,10 @@ int main() {
                    h.panel->visible().size() == 1 && !h.panel->offersScan(),
                "the new plugin shows under the same search and chip");
     }
-    if (g_failures) { std::cout << g_failures << " palette panel check(s) failed\n"; return 1; }
+    if (g_failures) {
+        std::cout << g_failures << " palette panel check(s) failed\n";
+        return 1;
+    }
     std::cout << "All palette panel checks passed\n";
     return 0;
 }

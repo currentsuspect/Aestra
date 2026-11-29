@@ -52,17 +52,28 @@ inline constexpr const char* kPluginKindMultiEffectSvg =
 inline const char* pluginKindIconSvg(Aestra::Components::PluginKind kind) {
     using K = Aestra::Components::PluginKind;
     switch (kind) {
-    case K::Dynamics: return kPluginKindDynamicsSvg;
-    case K::EQ: return kPluginKindEQSvg;
-    case K::Filter: return kPluginKindFilterSvg;
-    case K::Saturation: return kPluginKindSaturationSvg;
-    case K::Reverb: return kPluginKindReverbSvg;
-    case K::Delay: return kPluginKindDelaySvg;
-    case K::Modulation: return kPluginKindModulationSvg;
-    case K::ChannelStrip: return kPluginKindChannelStripSvg;
-    case K::Analysis: return kPluginKindAnalysisSvg;
-    case K::Utility: return kPluginKindUtilitySvg;
-    case K::MultiEffect: return kPluginKindMultiEffectSvg;
+    case K::Dynamics:
+        return kPluginKindDynamicsSvg;
+    case K::EQ:
+        return kPluginKindEQSvg;
+    case K::Filter:
+        return kPluginKindFilterSvg;
+    case K::Saturation:
+        return kPluginKindSaturationSvg;
+    case K::Reverb:
+        return kPluginKindReverbSvg;
+    case K::Delay:
+        return kPluginKindDelaySvg;
+    case K::Modulation:
+        return kPluginKindModulationSvg;
+    case K::ChannelStrip:
+        return kPluginKindChannelStripSvg;
+    case K::Analysis:
+        return kPluginKindAnalysisSvg;
+    case K::Utility:
+        return kPluginKindUtilitySvg;
+    case K::MultiEffect:
+        return kPluginKindMultiEffectSvg;
     }
     return kPluginKindUtilitySvg;
 }
@@ -72,17 +83,28 @@ inline const char* pluginKindIconSvg(Aestra::Components::PluginKind kind) {
 inline uint32_t pluginKindHue(Aestra::Components::PluginKind kind) {
     using K = Aestra::Components::PluginKind;
     switch (kind) {
-    case K::Dynamics: return 0x74b25c;
-    case K::EQ: return 0x46a592;
-    case K::Filter: return 0x9ab04a;
-    case K::Saturation: return 0xc98a4b;
-    case K::Reverb: return 0x7f8fd0;
-    case K::Delay: return 0x5aa0c8;
-    case K::Modulation: return 0xb07ac2;
-    case K::ChannelStrip: return 0xc2a15a;
-    case K::Analysis: return 0x8a948d;
-    case K::Utility: return 0x8a948d;
-    case K::MultiEffect: return 0xc27a7a;
+    case K::Dynamics:
+        return 0x74b25c;
+    case K::EQ:
+        return 0x46a592;
+    case K::Filter:
+        return 0x9ab04a;
+    case K::Saturation:
+        return 0xc98a4b;
+    case K::Reverb:
+        return 0x7f8fd0;
+    case K::Delay:
+        return 0x5aa0c8;
+    case K::Modulation:
+        return 0xb07ac2;
+    case K::ChannelStrip:
+        return 0xc2a15a;
+    case K::Analysis:
+        return 0x8a948d;
+    case K::Utility:
+        return 0x8a948d;
+    case K::MultiEffect:
+        return 0xc27a7a;
     }
     return 0x8a948d;
 }

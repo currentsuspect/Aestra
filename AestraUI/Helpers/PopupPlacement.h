@@ -15,7 +15,8 @@ namespace AestraUI::PopupPlacement {
 /// and stays under what was clicked. A view narrower than the popup pins it to the view's left edge.
 inline float hangX(float triggerLeft, float triggerRight, float width, float viewLeft, float viewRight) {
     float x = triggerLeft;
-    if (x + width > viewRight) x = triggerRight - width;
+    if (x + width > viewRight)
+        x = triggerRight - width;
     x = std::min(x, viewRight - width);
     return std::max(x, viewLeft);
 }

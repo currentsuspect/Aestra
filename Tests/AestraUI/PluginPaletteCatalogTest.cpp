@@ -7,6 +7,7 @@
 // the insert list.
 
 #include "Helpers/PluginPaletteCatalog.h"
+
 #include "Helpers/PluginPaletteRows.h"
 
 #include <algorithm>
@@ -20,14 +21,17 @@ namespace {
 int g_failures = 0;
 void check(bool ok, const std::string& what) {
     std::cout << (ok ? "  PASS: " : "  FAIL: ") << what << "\n";
-    if (!ok) ++g_failures;
+    if (!ok)
+        ++g_failures;
 }
 
-MixerPluginEntry clap(const std::string& id, const std::string& name, const std::string& vendor, const std::string& tags,
-                      const std::string& bundle, const std::string& type = "Effect") {
+MixerPluginEntry clap(const std::string& id, const std::string& name, const std::string& vendor,
+                      const std::string& tags, const std::string& bundle, const std::string& type = "Effect") {
     return {id, name, tags, type, vendor, "CLAP", bundle};
 }
-MixerPluginEntry vst3(const std::string& name) { return {name, name, "Effect", "Effect", "Unknown", "VST3", name}; }
+MixerPluginEntry vst3(const std::string& name) {
+    return {name, name, "Effect", "Effect", "Unknown", "VST3", name};
+}
 MixerPluginEntry internal(const std::string& id, const std::string& name, const std::string& category,
                           const std::string& type = "Effect") {
     return {id, name, category, type, "Aestra Studios", "Internal", ""};
@@ -38,36 +42,60 @@ std::vector<MixerPluginEntry> realCatalog() {
         clap("audio.riverflux.rf76", "RF-76 COMP", "Riverflux Audio", "audio-effect|compressor|stereo", "RF-76"),
         clap("audio.riverflux.rf1073", "RF-73 EQ", "Riverflux Audio", "audio-effect|equalizer|stereo", "RF-73"),
         clap("audio.riverflux.rf201", "RF-201 DLY", "Riverflux Audio", "audio-effect|delay|reverb|stereo", "RF-201"),
-        clap("audio.riverflux.rfe", "RF-E STRIP", "Riverflux Audio", "audio-effect|equalizer|compressor|stereo", "RF-E"),
+        clap("audio.riverflux.rfe", "RF-E STRIP", "Riverflux Audio", "audio-effect|equalizer|compressor|stereo",
+             "RF-E"),
         clap("audio.riverflux.rfaa800", "RF-A80 TAPE", "Riverflux Audio", "audio-effect|distortion|stereo", "RF-A80"),
         clap("com.airwindows.consolidated", "Airwindows Consolidated", "Airwindows",
-             "audio-effect|filter|phaser|rotary speaker|equalizer|granular|frequency-shifter|distortion|flanger|chorus|delay|reverb|multi-effects|stereo|free and open source",
+             "audio-effect|filter|phaser|rotary "
+             "speaker|equalizer|granular|frequency-shifter|distortion|flanger|chorus|delay|reverb|multi-effects|stereo|"
+             "free and open source",
              "Airwindows Consolidated"),
         clap("audio.vital.synth", "Vital", "Vital Audio", "instrument|wavetable|spectral", "Vital", "Instrument"),
         clap("com.digital-suburban.dexed", "Dexed", "Digital Suburban", "instrument|FM|DX7", "Dexed", "Instrument"),
-        vst3("RF-76"), vst3("RF-73"), vst3("RF-201"), vst3("RF-E"), vst3("RF-A80"), vst3("Airwindows Consolidated"),
-        vst3("Vital"), vst3("Dexed"), vst3("lsp-plugins"),
-        clap("in.lsp-plug.para_equalizer_x8_stereo", "Parametric Equalizer x8 Stereo", "LSP CLAP", "audio-effect|equalizer|stereo", "lsp-plugins"),
-        clap("in.lsp-plug.para_equalizer_x8_mono", "Parametric Equalizer x8 Mono", "LSP CLAP", "audio-effect|equalizer|mono", "lsp-plugins"),
-        clap("in.lsp-plug.para_equalizer_x16_stereo", "Parametric Equalizer x16 Stereo", "LSP CLAP", "audio-effect|equalizer|stereo", "lsp-plugins"),
-        clap("in.lsp-plug.para_equalizer_x16_ms", "Parametric Equalizer x16 MidSide", "LSP CLAP", "audio-effect|equalizer|stereo", "lsp-plugins"),
-        clap("in.lsp-plug.para_equalizer_x32_lr", "Parametric Equalizer x32 LeftRight", "LSP CLAP", "audio-effect|equalizer|stereo", "lsp-plugins"),
-        clap("in.lsp-plug.comp_delay_mono", "Delay Compensator Mono", "LSP CLAP", "audio-effect|delay|mono", "lsp-plugins"),
-        clap("in.lsp-plug.comp_delay_x2_stereo", "Delay Compensator x2 Stereo", "LSP CLAP", "audio-effect|delay|stereo", "lsp-plugins"),
-        clap("in.lsp-plug.crossover_stereo", "Crossover Stereo x8", "LSP CLAP", "audio-effect|utility|stereo", "lsp-plugins"),
-        clap("in.lsp-plug.crossover_ms", "Crossover MidSide x8", "LSP CLAP", "audio-effect|utility|stereo", "lsp-plugins"),
+        vst3("RF-76"),
+        vst3("RF-73"),
+        vst3("RF-201"),
+        vst3("RF-E"),
+        vst3("RF-A80"),
+        vst3("Airwindows Consolidated"),
+        vst3("Vital"),
+        vst3("Dexed"),
+        vst3("lsp-plugins"),
+        clap("in.lsp-plug.para_equalizer_x8_stereo", "Parametric Equalizer x8 Stereo", "LSP CLAP",
+             "audio-effect|equalizer|stereo", "lsp-plugins"),
+        clap("in.lsp-plug.para_equalizer_x8_mono", "Parametric Equalizer x8 Mono", "LSP CLAP",
+             "audio-effect|equalizer|mono", "lsp-plugins"),
+        clap("in.lsp-plug.para_equalizer_x16_stereo", "Parametric Equalizer x16 Stereo", "LSP CLAP",
+             "audio-effect|equalizer|stereo", "lsp-plugins"),
+        clap("in.lsp-plug.para_equalizer_x16_ms", "Parametric Equalizer x16 MidSide", "LSP CLAP",
+             "audio-effect|equalizer|stereo", "lsp-plugins"),
+        clap("in.lsp-plug.para_equalizer_x32_lr", "Parametric Equalizer x32 LeftRight", "LSP CLAP",
+             "audio-effect|equalizer|stereo", "lsp-plugins"),
+        clap("in.lsp-plug.comp_delay_mono", "Delay Compensator Mono", "LSP CLAP", "audio-effect|delay|mono",
+             "lsp-plugins"),
+        clap("in.lsp-plug.comp_delay_x2_stereo", "Delay Compensator x2 Stereo", "LSP CLAP", "audio-effect|delay|stereo",
+             "lsp-plugins"),
+        clap("in.lsp-plug.crossover_stereo", "Crossover Stereo x8", "LSP CLAP", "audio-effect|utility|stereo",
+             "lsp-plugins"),
+        clap("in.lsp-plug.crossover_ms", "Crossover MidSide x8", "LSP CLAP", "audio-effect|utility|stereo",
+             "lsp-plugins"),
         clap("in.lsp-plug.gate_mono", "Gate Mono", "LSP CLAP", "audio-effect|mono", "lsp-plugins"),
         clap("in.lsp-plug.gate_stereo", "Gate Stereo", "LSP CLAP", "audio-effect|stereo", "lsp-plugins"),
-        clap("in.lsp-plug.sc_compressor_stereo", "Sidechain Compressor Stereo", "LSP CLAP", "audio-effect|compressor|stereo", "lsp-plugins"),
-        clap("in.lsp-plug.sc_compressor_mono", "Sidechain Compressor Mono", "LSP CLAP", "audio-effect|compressor|mono", "lsp-plugins"),
+        clap("in.lsp-plug.sc_compressor_stereo", "Sidechain Compressor Stereo", "LSP CLAP",
+             "audio-effect|compressor|stereo", "lsp-plugins"),
+        clap("in.lsp-plug.sc_compressor_mono", "Sidechain Compressor Mono", "LSP CLAP", "audio-effect|compressor|mono",
+             "lsp-plugins"),
         clap("in.lsp-plug.filter_stereo", "Filter Stereo", "LSP CLAP", "audio-effect|equalizer|stereo", "lsp-plugins"),
         clap("in.lsp-plug.filter_mono", "Filter Mono", "LSP CLAP", "audio-effect|equalizer|mono", "lsp-plugins"),
         clap("in.lsp-plug.spectrum_analyzer_x1", "Spectrum Analyzer x1", "LSP CLAP", "analyzer|utility", "lsp-plugins"),
-        clap("in.lsp-plug.spectrum_analyzer_x12", "Spectrum Analyzer x12", "LSP CLAP", "analyzer|utility", "lsp-plugins"),
+        clap("in.lsp-plug.spectrum_analyzer_x12", "Spectrum Analyzer x12", "LSP CLAP", "analyzer|utility",
+             "lsp-plugins"),
         clap("in.lsp-plug.spectrum_analyzer_x2", "Spectrum Analyzer x2", "LSP CLAP", "analyzer|utility", "lsp-plugins"),
         clap("in.lsp-plug.latency_meter", "Latency Meter", "LSP CLAP", "analyzer|utility|mono", "lsp-plugins"),
-        clap("in.lsp-plug.sampler_stereo", "Sampler Stereo", "LSP CLAP", "instrument|sampler|drum-machine|stereo", "lsp-plugins", "Instrument"),
-        clap("in.lsp-plug.sampler_mono", "Sampler Mono", "LSP CLAP", "instrument|sampler|drum-machine|mono", "lsp-plugins", "Instrument"),
+        clap("in.lsp-plug.sampler_stereo", "Sampler Stereo", "LSP CLAP", "instrument|sampler|drum-machine|stereo",
+             "lsp-plugins", "Instrument"),
+        clap("in.lsp-plug.sampler_mono", "Sampler Mono", "LSP CLAP", "instrument|sampler|drum-machine|mono",
+             "lsp-plugins", "Instrument"),
         internal("com.Aestrastudios.comp", "Aestra Compressor", "Dynamics"),
         internal("com.Aestrastudios.sat", "Aestra Sat", "Distortion"),
         internal("com.Aestrastudios.eq", "Aestra EQ", "Equalizer"),
@@ -78,7 +106,8 @@ std::vector<MixerPluginEntry> realCatalog() {
 
 const PluginFamily* find(const std::vector<PluginFamily>& fs, const std::string& name, const std::string& maker = "") {
     for (const auto& f : fs)
-        if (f.name == name && (maker.empty() || f.maker == maker)) return &f;
+        if (f.name == name && (maker.empty() || f.maker == maker))
+            return &f;
     return nullptr;
 }
 bool hasFormat(const PluginFamily* f, const std::string& fmt) {
@@ -89,7 +118,8 @@ void testFormatsFold() {
     std::cout << "[1] a plugin installed as VST3 and CLAP is one row, inserting CLAP\n";
     const auto fs = buildPluginPalette(realCatalog());
     const auto* rf76 = find(fs, "RF-76 COMP");
-    check(rf76 && rf76->variants.size() == 1 && rf76->defaultId() == "audio.riverflux.rf76", "RF-76 inserts its CLAP build");
+    check(rf76 && rf76->variants.size() == 1 && rf76->defaultId() == "audio.riverflux.rf76",
+          "RF-76 inserts its CLAP build");
     check(hasFormat(rf76, "CLAP") && hasFormat(rf76, "VST3"), "and says it is installed as both");
     check(!find(fs, "RF-76"), "the VST3 row with no metadata is gone");
     check(!find(fs, "lsp-plugins"), "the VST3 bundle of a multi-plugin CLAP is gone");
@@ -114,7 +144,8 @@ void testVariantsFold() {
     check(xo && xo->variants.size() == 2 && xo->variants[xo->defaultVariant].label == "Stereo x8",
           "band count after the channel word folds (Stereo x8)");
     const auto* sa = find(fs, "Spectrum Analyzer");
-    check(sa && sa->variants.size() == 3 && sa->variants[sa->defaultVariant].label == "x1", "count-only variants default to the smallest");
+    check(sa && sa->variants.size() == 3 && sa->variants[sa->defaultVariant].label == "x1",
+          "count-only variants default to the smallest");
     check(sa && sa->variants[0].label == "x1" && sa->variants[1].label == "x2" && sa->variants[2].label == "x12",
           "variants are ordered by number, not text (x2 before x12)");
     check(find(fs, "Sidechain Compressor") && find(fs, "Gate"), "different plugins with shared words stay apart");
@@ -126,7 +157,10 @@ void testVariantsFold() {
 void testKinds() {
     std::cout << "[4] every plugin gets a kind, from its tags or its name\n";
     const auto fs = buildPluginPalette(realCatalog());
-    auto kind = [&](const std::string& n) { const auto* f = find(fs, n); return f ? f->kind : PluginKind::MultiEffect; };
+    auto kind = [&](const std::string& n) {
+        const auto* f = find(fs, n);
+        return f ? f->kind : PluginKind::MultiEffect;
+    };
     check(kind("RF-76 COMP") == PluginKind::Dynamics, "compressor tag -> Dynamics");
     check(kind("RF-73 EQ") == PluginKind::EQ, "equalizer tag -> EQ");
     check(kind("RF-201 DLY") == PluginKind::Delay, "delay|reverb (a tape echo) -> Delay, the first tag");
@@ -142,7 +176,8 @@ void testKinds() {
     check(kind("Aestra EQ") == PluginKind::EQ, "internal Equalizer -> EQ");
     check(inferPluginKind("RF-76", "Effect") == PluginKind::Utility, "a VST3 row with nothing to go on -> Utility");
     check(inferPluginKind("Some RVRB", "Effect") == PluginKind::Reverb, "RVRB in a name -> Reverb");
-    check(std::string(pluginKindLabel(PluginKind::ChannelStrip)) == "Channel strip", "kinds have producer-facing labels");
+    check(std::string(pluginKindLabel(PluginKind::ChannelStrip)) == "Channel strip",
+          "kinds have producer-facing labels");
 }
 
 void testMakers() {
@@ -161,7 +196,8 @@ void testDeterministic() {
     const auto fa = buildPluginPalette(a), fb = buildPluginPalette(b);
     bool same = fa.size() == fb.size() && !fa.empty();
     for (size_t i = 0; same && i < fa.size(); ++i)
-        same = fa[i].name == fb[i].name && fa[i].defaultId() == fb[i].defaultId() && fa[i].variants.size() == fb[i].variants.size();
+        same = fa[i].name == fb[i].name && fa[i].defaultId() == fb[i].defaultId() &&
+               fa[i].variants.size() == fb[i].variants.size();
     check(same, "reversed scan order gives the same families, defaults and variants");
     auto dup = a;
     dup.push_back(dup.front());
@@ -172,13 +208,15 @@ void testDeterministic() {
 std::vector<std::string> itemNames(const std::vector<PluginFamily>& fs, const std::vector<PaletteRow>& rows) {
     std::vector<std::string> out;
     for (const auto& r : rows)
-        if (r.type == PaletteRow::Type::Item) out.push_back(fs[static_cast<size_t>(r.family)].name);
+        if (r.type == PaletteRow::Type::Item)
+            out.push_back(fs[static_cast<size_t>(r.family)].name);
     return out;
 }
 std::vector<std::string> headers(const std::vector<PaletteRow>& rows) {
     std::vector<std::string> out;
     for (const auto& r : rows)
-        if (r.type == PaletteRow::Type::Header) out.push_back(r.text);
+        if (r.type == PaletteRow::Type::Header)
+            out.push_back(r.text);
     return out;
 }
 
@@ -186,7 +224,8 @@ void testEmptyQueryIsShort() {
     std::cout << "[7] with no search the finder shows Recent and Favorites, not the whole catalog\n";
     const auto fs = buildPluginPalette(realCatalog());
     PalettePicks picks;
-    picks.recentIds = {"in.lsp-plug.para_equalizer_x16_ms", "audio.riverflux.rf76", "audio.riverflux.rf76", "gone.plugin"};
+    picks.recentIds = {"in.lsp-plug.para_equalizer_x16_ms", "audio.riverflux.rf76", "audio.riverflux.rf76",
+                       "gone.plugin"};
     picks.favoriteIds = {"com.Aestrastudios.sat"};
     const auto rows = buildPaletteRows(fs, "", picks);
     check(headers(rows) == std::vector<std::string>({"Recent", "Favorites"}), "two sections: Recent, then Favorites");
@@ -196,7 +235,8 @@ void testEmptyQueryIsShort() {
               rows.back().text == "Type to search " + std::to_string(fs.size()) + " plugins",
           "it ends with a hint naming how many plugins a search covers");
     picks.recentIds.clear();
-    for (int i = 0; i < 9; ++i) picks.recentIds.push_back(fs[static_cast<size_t>(i)].defaultId());
+    for (int i = 0; i < 9; ++i)
+        picks.recentIds.push_back(fs[static_cast<size_t>(i)].defaultId());
     check(itemNames(fs, buildPaletteRows(fs, "", picks)).size() == 5 + 1, "Recent stops at five");
 }
 
@@ -226,8 +266,10 @@ void testSearchRanks() {
     three[0].name = "Allpass";    // contains "pass"
     three[1].name = "Band Pass";  // a word starts with it
     three[2].name = "Passive EQ"; // the name starts with it
-    for (auto& f : three) f.variants = {{f.name, ""}};
-    check(itemNames(three, buildPaletteRows(three, "pass", {})) == std::vector<std::string>({"Passive EQ", "Band Pass", "Allpass"}),
+    for (auto& f : three)
+        f.variants = {{f.name, ""}};
+    check(itemNames(three, buildPaletteRows(three, "pass", {})) ==
+              std::vector<std::string>({"Passive EQ", "Band Pass", "Allpass"}),
           "name starts > a word starts > name contains, whatever the alphabet says");
     const auto par = itemNames(fs, buildPaletteRows(fs, "par", {}));
     check(!par.empty() && par.front() == "Parametric Equalizer", "the start of a name beats everything");
@@ -236,7 +278,8 @@ void testSearchRanks() {
     const auto rfDelay = itemNames(fs, buildPaletteRows(fs, "rf delay", {}));
     check(rfDelay == std::vector<std::string>({"RF-201 DLY"}), "several words must all match: name, maker or kind");
     check(buildPaletteRows(fs, "zzzz", {}).empty(), "no match, no rows: the widget says so");
-    check(headers(buildPaletteRows(fs, "  gate ", {})) == std::vector<std::string>({"Best match"}), "spaces around a query are ignored");
+    check(headers(buildPaletteRows(fs, "  gate ", {})) == std::vector<std::string>({"Best match"}),
+          "spaces around a query are ignored");
 }
 
 void testHighlight() {
@@ -245,7 +288,8 @@ void testHighlight() {
     const auto rows = buildPaletteRows(fs, "COMP", {});
     bool found = false;
     for (const auto& r : rows) {
-        if (r.type != PaletteRow::Type::Item || fs[static_cast<size_t>(r.family)].name != "Aestra Compressor") continue;
+        if (r.type != PaletteRow::Type::Item || fs[static_cast<size_t>(r.family)].name != "Aestra Compressor")
+            continue;
         found = r.matchStart == 7 && r.matchLength == 4;
     }
     check(found, "Aestra Compressor highlights 'Comp' at 7, whatever the query's case");
@@ -257,7 +301,8 @@ void testHighlight() {
 
 std::vector<std::string> namesOf(const std::vector<PluginFamily>& fs, const std::vector<int>& idx) {
     std::vector<std::string> out;
-    for (int i : idx) out.push_back(fs[static_cast<size_t>(i)].name);
+    for (int i : idx)
+        out.push_back(fs[static_cast<size_t>(i)].name);
     return out;
 }
 
@@ -271,9 +316,10 @@ void testFullListFilters() {
     PaletteFilter all;
     check(filterPalette(fs, "", all, picks).size() == fs.size(), "no filter: every plugin");
     const auto byName = namesOf(fs, filterPalette(fs, "", all, picks));
-    check(std::is_sorted(byName.begin(), byName.end(), [](const std::string& a, const std::string& b) {
-              return palette_detail::lower(a) < palette_detail::lower(b);
-          }),
+    check(std::is_sorted(byName.begin(), byName.end(),
+                         [](const std::string& a, const std::string& b) {
+                             return palette_detail::lower(a) < palette_detail::lower(b);
+                         }),
           "no search: by name");
 
     PaletteFilter recent;
@@ -284,18 +330,23 @@ void testFullListFilters() {
     PaletteFilter favs;
     favs.scope = PaletteFilter::Scope::Favorites;
     const auto favNames = namesOf(fs, filterPalette(fs, "", favs, picks));
-    check(favNames == std::vector<std::string>({"Aestra Sat", "Parametric Equalizer"}), "Favorites: by name; a variant's star marks its plugin");
+    check(favNames == std::vector<std::string>({"Aestra Sat", "Parametric Equalizer"}),
+          "Favorites: by name; a variant's star marks its plugin");
 
     PaletteFilter eq;
     eq.kind = PluginKind::EQ;
-    for (int i : filterPalette(fs, "", eq, picks)) check(fs[static_cast<size_t>(i)].kind == PluginKind::EQ, "EQ chip: only EQs (" + fs[static_cast<size_t>(i)].name + ")");
+    for (int i : filterPalette(fs, "", eq, picks))
+        check(fs[static_cast<size_t>(i)].kind == PluginKind::EQ,
+              "EQ chip: only EQs (" + fs[static_cast<size_t>(i)].name + ")");
 
     PaletteFilter lspDynamics;
     lspDynamics.kind = PluginKind::Dynamics;
     lspDynamics.maker = "LSP";
-    check(namesOf(fs, filterPalette(fs, "", lspDynamics, picks)) == std::vector<std::string>({"Gate", "Sidechain Compressor"}),
+    check(namesOf(fs, filterPalette(fs, "", lspDynamics, picks)) ==
+              std::vector<std::string>({"Gate", "Sidechain Compressor"}),
           "kind and maker together narrow both ways");
-    check(namesOf(fs, filterPalette(fs, "comp", lspDynamics, picks)) == std::vector<std::string>({"Sidechain Compressor"}),
+    check(namesOf(fs, filterPalette(fs, "comp", lspDynamics, picks)) ==
+              std::vector<std::string>({"Sidechain Compressor"}),
           "a search runs inside the chips");
     check(filterPalette(fs, "zzz", all, picks).empty(), "no match, nothing");
 
@@ -307,7 +358,8 @@ void testFullListFilters() {
               std::find(kinds.begin(), kinds.end(), PluginKind::Reverb) == kinds.end(),
           "kind chips: only kinds that have plugins, in a fixed order");
     const auto makers = makersPresent(fs);
-    check(!makers.empty() && makers.front() == "Aestra" && std::find(makers.begin(), makers.end(), "LSP") != makers.end(),
+    check(!makers.empty() && makers.front() == "Aestra" &&
+              std::find(makers.begin(), makers.end(), "LSP") != makers.end(),
           "maker chips: Aestra first, then the others by name");
 }
 
@@ -326,7 +378,10 @@ int main() {
     testSearchRanks();
     testHighlight();
     testFullListFilters();
-    if (g_failures) { std::cout << g_failures << " check(s) failed\n"; return 1; }
+    if (g_failures) {
+        std::cout << g_failures << " check(s) failed\n";
+        return 1;
+    }
     std::cout << "All plugin palette catalog checks passed\n";
     return 0;
 }

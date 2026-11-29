@@ -12,9 +12,12 @@ namespace {
 int g_failures = 0;
 void check(bool ok, const std::string& what) {
     std::cout << (ok ? "PASS: " : "FAIL: ") << what << "\n";
-    if (!ok) ++g_failures;
+    if (!ok)
+        ++g_failures;
 }
-float px(const std::string& s) { return 6.0f * static_cast<float>(s.size()); }
+float px(const std::string& s) {
+    return 6.0f * static_cast<float>(s.size());
+}
 } // namespace
 
 int main() {
@@ -29,7 +32,10 @@ int main() {
     const std::string utf8 = "Caf\xC3\xA9 Reverb"; // é is two bytes
     const std::string u = fitToWidth(utf8, 42.0f, px);
     check(u == "Caf...", "a two-byte character is dropped whole, not split: '" + u + "'");
-    if (g_failures) { std::cout << g_failures << " text fit check(s) failed\n"; return 1; }
+    if (g_failures) {
+        std::cout << g_failures << " text fit check(s) failed\n";
+        return 1;
+    }
     std::cout << "All text fit checks passed\n";
     return 0;
 }

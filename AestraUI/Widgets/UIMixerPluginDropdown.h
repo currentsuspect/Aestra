@@ -8,6 +8,7 @@
 #include "NUIComponent.h"
 #include "NUITextInput.h"
 #include "NUITypes.h"
+
 #include <functional>
 #include <memory>
 #include <string>
@@ -31,7 +32,10 @@ public:
     UIMixerPluginDropdown();
 
     void onRender(NUIRenderer& renderer) override;
-    void onThemeChanged(const NUIThemeProperties& theme) override { cacheThemeColors(); NUIComponent::onThemeChanged(theme); }
+    void onThemeChanged(const NUIThemeProperties& theme) override {
+        cacheThemeColors();
+        NUIComponent::onThemeChanged(theme);
+    }
     bool onMouseEvent(const NUIMouseEvent& event) override;
     bool onKeyEvent(const NUIKeyEvent& event) override;
 
@@ -62,7 +66,10 @@ public:
     // republishes the catalog (setPluginEntries), which re-runs the search in place.
     std::function<void()> onScanRequested;
 
-    void setScanState(Aestra::Components::PluginScanState state) { m_scan = state; repaint(); }
+    void setScanState(Aestra::Components::PluginScanState state) {
+        m_scan = state;
+        repaint();
+    }
     /// Nothing to list for this search (or no effects at all): the finder offers a scan.
     bool offersScan() const;
     std::string scanOfferText() const { return Aestra::Components::scanOfferText(m_scan); }
@@ -97,7 +104,7 @@ private:
     bool m_openUpward{false};
 
     std::string m_searchQuery;
-    int m_hoveredRow{-1};       // index into m_rows
+    int m_hoveredRow{-1}; // index into m_rows
     bool m_hoveredFooter{false};
     bool m_hoveredScanLink{false};
     int m_selectedRow{-1};      // index into m_rows; always a plugin row or -1

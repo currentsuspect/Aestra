@@ -44,13 +44,15 @@ struct PaletteRow {
 namespace palette_detail {
 
 inline size_t findNoCase(const std::string& hay, const std::string& needle) {
-    if (needle.empty() || needle.size() > hay.size()) return std::string::npos;
+    if (needle.empty() || needle.size() > hay.size())
+        return std::string::npos;
     return lower(hay).find(lower(needle));
 }
 
 inline std::string trimmed(const std::string& s) {
     const auto a = s.find_first_not_of(' ');
-    if (a == std::string::npos) return {};
+    if (a == std::string::npos)
+        return {};
     return s.substr(a, s.find_last_not_of(' ') - a + 1);
 }
 
@@ -61,19 +63,26 @@ inline std::string trimmed(const std::string& s) {
 inline int paletteMatchScore(const PluginFamily& f, const std::string& query) {
     using namespace palette_detail;
     const std::string q = lower(trimmed(query));
-    if (q.empty()) return 0;
+    if (q.empty())
+        return 0;
     const std::string name = lower(f.name);
-    if (name.rfind(q, 0) == 0) return 4;
+    if (name.rfind(q, 0) == 0)
+        return 4;
     for (size_t i = 1; i < name.size(); ++i)
-        if ((name[i - 1] == ' ' || name[i - 1] == '-') && name.compare(i, q.size(), q) == 0) return 3;
-    if (name.find(q) != std::string::npos) return 2;
+        if ((name[i - 1] == ' ' || name[i - 1] == '-') && name.compare(i, q.size(), q) == 0)
+            return 3;
+    if (name.find(q) != std::string::npos)
+        return 2;
     const std::string rest = lower(f.maker) + " " + lower(pluginKindLabel(f.kind));
-    if (rest.find(q) != std::string::npos) return 1;
+    if (rest.find(q) != std::string::npos)
+        return 1;
     const auto qs = split(q, ' ');
-    if (qs.size() < 2) return 0;
+    if (qs.size() < 2)
+        return 0;
     const std::string all = name + " " + rest;
     for (const auto& w : qs)
-        if (all.find(w) == std::string::npos) return 0;
+        if (all.find(w) == std::string::npos)
+            return 0;
     return 1;
 }
 
@@ -97,29 +106,37 @@ inline std::vector<PaletteRow> buildPaletteRows(const std::vector<PluginFamily>&
         std::vector<std::tuple<int, int, std::string, int>> ranked; // -score, aestra last=1, name, index
         for (size_t i = 0; i < families.size(); ++i)
             if (const int s = paletteMatchScore(families[i], q); s > 0)
-                ranked.emplace_back(-s, families[i].maker == "Aestra" ? 0 : 1, lower(families[i].name), static_cast<int>(i));
+                ranked.emplace_back(-s, families[i].maker == "Aestra" ? 0 : 1, lower(families[i].name),
+                                    static_cast<int>(i));
         std::sort(ranked.begin(), ranked.end());
-        if (ranked.empty()) return rows;
+        if (ranked.empty())
+            return rows;
         header("Best match");
-        for (const auto& r : ranked) item(std::get<3>(r), q);
+        for (const auto& r : ranked)
+            item(std::get<3>(r), q);
         return rows;
     }
 
     // Any variant's id names its family: a recent "x16 Stereo" brings back the Parametric Equalizer row.
     std::unordered_map<std::string, int> byId;
     for (size_t i = 0; i < families.size(); ++i)
-        for (const auto& v : families[i].variants) byId.emplace(v.id, static_cast<int>(i));
+        for (const auto& v : families[i].variants)
+            byId.emplace(v.id, static_cast<int>(i));
     auto section = [&](const std::string& title, const std::vector<std::string>& ids, size_t cap) {
         std::vector<int> picked;
         for (const auto& id : ids) {
             const auto it = byId.find(id);
-            if (it == byId.end() || std::find(picked.begin(), picked.end(), it->second) != picked.end()) continue;
+            if (it == byId.end() || std::find(picked.begin(), picked.end(), it->second) != picked.end())
+                continue;
             picked.push_back(it->second);
-            if (picked.size() == cap) break;
+            if (picked.size() == cap)
+                break;
         }
-        if (picked.empty()) return false;
+        if (picked.empty())
+            return false;
         header(title);
-        for (int i : picked) item(i, {});
+        for (int i : picked)
+            item(i, {});
         return true;
     };
     const bool hasRecent = section("Recent", picks.recentIds, maxRecent);
@@ -127,14 +144,17 @@ inline std::vector<PaletteRow> buildPaletteRows(const std::vector<PluginFamily>&
     if (!hasRecent && !hasFavorites) {
         bool any = false;
         for (size_t i = 0; i < families.size(); ++i) {
-            if (families[i].maker != "Aestra") continue;
-            if (!any) header("Aestra");
+            if (families[i].maker != "Aestra")
+                continue;
+            if (!any)
+                header("Aestra");
             any = true;
             item(static_cast<int>(i), {});
         }
     }
     if (!families.empty())
-        rows.push_back({PaletteRow::Type::Hint, "Type to search " + std::to_string(families.size()) + " plugins", -1, 0, 0});
+        rows.push_back(
+            {PaletteRow::Type::Hint, "Type to search " + std::to_string(families.size()) + " plugins", -1, 0, 0});
     return rows;
 }
 
@@ -158,7 +178,8 @@ struct PaletteFilter {
 /// A plugin is a favorite when any of its variants is: a star given to "x16 Stereo" marks the Parametric Equalizer.
 inline bool isFavoriteFamily(const PluginFamily& f, const PalettePicks& picks) {
     for (const auto& v : f.variants)
-        if (std::find(picks.favoriteIds.begin(), picks.favoriteIds.end(), v.id) != picks.favoriteIds.end()) return true;
+        if (std::find(picks.favoriteIds.begin(), picks.favoriteIds.end(), v.id) != picks.favoriteIds.end())
+            return true;
     return false;
 }
 
@@ -172,14 +193,18 @@ inline std::vector<int> filterPalette(const std::vector<PluginFamily>& families,
         for (const auto& id : picks.recentIds)
             for (size_t i = 0; i < families.size(); ++i)
                 for (const auto& v : families[i].variants)
-                    if (v.id == id && std::find(recentOrder.begin(), recentOrder.end(), static_cast<int>(i)) == recentOrder.end())
+                    if (v.id == id &&
+                        std::find(recentOrder.begin(), recentOrder.end(), static_cast<int>(i)) == recentOrder.end())
                         recentOrder.push_back(static_cast<int>(i));
     }
     auto passes = [&](size_t i) {
         const auto& f = families[i];
-        if (filter.kind && f.kind != *filter.kind) return false;
-        if (!filter.maker.empty() && f.maker != filter.maker) return false;
-        if (filter.scope == PaletteFilter::Scope::Favorites && !isFavoriteFamily(f, picks)) return false;
+        if (filter.kind && f.kind != *filter.kind)
+            return false;
+        if (!filter.maker.empty() && f.maker != filter.maker)
+            return false;
+        if (filter.scope == PaletteFilter::Scope::Favorites && !isFavoriteFamily(f, picks))
+            return false;
         if (filter.scope == PaletteFilter::Scope::Recent &&
             std::find(recentOrder.begin(), recentOrder.end(), static_cast<int>(i)) == recentOrder.end())
             return false;
@@ -192,18 +217,22 @@ inline std::vector<int> filterPalette(const std::vector<PluginFamily>& families,
         for (size_t i = 0; i < families.size(); ++i)
             if (passes(i))
                 if (const int s = paletteMatchScore(families[i], q); s > 0)
-                    ranked.emplace_back(-s, families[i].maker == "Aestra" ? 0 : 1, lower(families[i].name), static_cast<int>(i));
+                    ranked.emplace_back(-s, families[i].maker == "Aestra" ? 0 : 1, lower(families[i].name),
+                                        static_cast<int>(i));
         std::sort(ranked.begin(), ranked.end());
-        for (const auto& r : ranked) out.push_back(std::get<3>(r));
+        for (const auto& r : ranked)
+            out.push_back(std::get<3>(r));
         return out;
     }
     if (filter.scope == PaletteFilter::Scope::Recent) {
         for (int i : recentOrder)
-            if (passes(static_cast<size_t>(i))) out.push_back(i);
+            if (passes(static_cast<size_t>(i)))
+                out.push_back(i);
         return out;
     }
     for (size_t i = 0; i < families.size(); ++i) // the catalog is already in name order
-        if (passes(i)) out.push_back(static_cast<int>(i));
+        if (passes(i))
+            out.push_back(static_cast<int>(i));
     return out;
 }
 
@@ -222,7 +251,8 @@ inline int scanPercent(const PluginScanState& state) {
 
 /// The offer's words: an invitation, or how far a running scan is.
 inline std::string scanOfferText(const PluginScanState& state) {
-    if (!state.scanning) return "Not finding it? Scan for plugins";
+    if (!state.scanning)
+        return "Not finding it? Scan for plugins";
     return "Scanning for plugins... " + std::to_string(scanPercent(state)) + "%";
 }
 
@@ -243,11 +273,14 @@ inline std::vector<std::string> makersPresent(const std::vector<PluginFamily>& f
     std::set<std::string> others;
     bool aestra = false;
     for (const auto& f : families) {
-        if (f.maker == "Aestra") aestra = true;
-        else if (!f.maker.empty()) others.insert(f.maker);
+        if (f.maker == "Aestra")
+            aestra = true;
+        else if (!f.maker.empty())
+            others.insert(f.maker);
     }
     std::vector<std::string> out;
-    if (aestra) out.push_back("Aestra");
+    if (aestra)
+        out.push_back("Aestra");
     out.insert(out.end(), others.begin(), others.end());
     return out;
 }

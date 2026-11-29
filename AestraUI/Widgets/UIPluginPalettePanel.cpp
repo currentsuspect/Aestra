@@ -23,7 +23,9 @@ std::string fit(NUIRenderer& renderer, const std::string& text, float width, flo
     return TextFit::fitToWidth(text, width, [&](const std::string& s) { return renderer.measureText(s, font).width; });
 }
 
-const char* formatLabel(const std::string& format) { return format == "Internal" ? "Aestra" : format.c_str(); }
+const char* formatLabel(const std::string& format) {
+    return format == "Internal" ? "Aestra" : format.c_str();
+}
 
 } // namespace
 
@@ -74,7 +76,8 @@ void UIPluginPalettePanel::open(std::vector<Aestra::Components::MixerPluginEntry
     m_filter = {};
     m_query = query;
     m_open = true;
-    if (auto* parent = getParent()) setBounds(parent->getBounds());
+    if (auto* parent = getParent())
+        setBounds(parent->getBounds());
     layoutBox();
     refreshPicks();
     m_searchInput->setText(query); // emits the change callback, which refilters
@@ -87,13 +90,15 @@ void UIPluginPalettePanel::open(std::vector<Aestra::Components::MixerPluginEntry
 }
 
 void UIPluginPalettePanel::close() {
-    if (!m_open) return;
+    if (!m_open)
+        return;
     m_open = false;
     m_searchInput->setFocused(false);
     setPopupOpen(this, false);
     setVisible(false);
     auto closed = onClosed;
-    if (closed) closed();
+    if (closed)
+        closed();
 }
 
 void UIPluginPalettePanel::setCatalog(std::vector<Aestra::Components::MixerPluginEntry> catalog) {
@@ -116,11 +121,14 @@ void UIPluginPalettePanel::setCatalog(std::vector<Aestra::Components::MixerPlugi
 }
 
 void UIPluginPalettePanel::requestScan() {
-    if (m_scan.scanning || !onScanRequested) return;
+    if (m_scan.scanning || !onScanRequested)
+        return;
     onScanRequested();
 }
 
-void UIPluginPalettePanel::refreshPicks() { m_picks = readPicks ? readPicks() : Aestra::Components::PalettePicks{}; }
+void UIPluginPalettePanel::refreshPicks() {
+    m_picks = readPicks ? readPicks() : Aestra::Components::PalettePicks{};
+}
 
 void UIPluginPalettePanel::setFilter(PaletteFilter filter) {
     m_filter = std::move(filter);
@@ -134,26 +142,32 @@ void UIPluginPalettePanel::refilter(bool keepSelection) {
     m_selected = m_visible.empty() ? -1 : 0;
     if (keep >= 0) {
         const auto it = std::find(m_visible.begin(), m_visible.end(), keep);
-        if (it != m_visible.end()) m_selected = static_cast<int>(it - m_visible.begin());
+        if (it != m_visible.end())
+            m_selected = static_cast<int>(it - m_visible.begin());
     }
-    if (!keepSelection) m_scroll = 0.0f;
+    if (!keepSelection)
+        m_scroll = 0.0f;
     // The same plugin still selected keeps the variant chosen for it (starring re-filters); a new one starts on
     // its default.
     const bool same = keep >= 0 && current() && m_visible[static_cast<size_t>(m_selected)] == keep;
-    if (const auto* f = current(); f && !same) m_variant = f->variants[f->defaultVariant].label;
+    if (const auto* f = current(); f && !same)
+        m_variant = f->variants[f->defaultVariant].label;
     m_hovered = -1;
 }
 
 const PluginFamily* UIPluginPalettePanel::current() const {
-    if (m_selected < 0 || m_selected >= static_cast<int>(m_visible.size())) return nullptr;
+    if (m_selected < 0 || m_selected >= static_cast<int>(m_visible.size()))
+        return nullptr;
     return &m_families[static_cast<size_t>(m_visible[static_cast<size_t>(m_selected)])];
 }
 
 std::string UIPluginPalettePanel::currentVariantId() const {
     const auto* f = current();
-    if (!f) return {};
+    if (!f)
+        return {};
     for (const auto& v : f->variants)
-        if (v.label == m_variant) return v.id;
+        if (v.label == m_variant)
+            return v.id;
     return f->defaultId();
 }
 
@@ -163,36 +177,46 @@ void UIPluginPalettePanel::selectVariant(const std::string& label) {
 }
 
 void UIPluginPalettePanel::moveSelection(int direction) {
-    if (m_visible.empty()) return;
+    if (m_visible.empty())
+        return;
     const int next = std::clamp(m_selected + (direction < 0 ? -1 : 1), 0, static_cast<int>(m_visible.size()) - 1);
-    if (next == m_selected) return;
+    if (next == m_selected)
+        return;
     m_selected = next;
-    if (const auto* f = current()) m_variant = f->variants[f->defaultVariant].label;
+    if (const auto* f = current())
+        m_variant = f->variants[f->defaultVariant].label;
     scrollSelectedIntoView();
     repaint();
 }
 
 void UIPluginPalettePanel::insertSelected() {
     const auto* f = current();
-    if (!f) return;
+    if (!f)
+        return;
     const std::string id = currentVariantId();
     const std::string name = f->variants.size() > 1 ? f->name + " " + m_variant : f->name;
     auto insert = m_target.insert;
     auto record = recordUse;
     close();
-    if (record) record(id);
-    if (insert) insert(id, name);
+    if (record)
+        record(id);
+    if (insert)
+        insert(id, name);
 }
 
 void UIPluginPalettePanel::toggleFavoriteSelected() {
     const auto* f = current();
-    if (!f || !setFavorite) return;
+    if (!f || !setFavorite)
+        return;
     // Starring marks the variant in view (twelve starred LSP equalizers would flood the library's Favorites);
     // unstarring clears every starred variant, since any one of them makes the plugin a favorite.
     const bool star = !Aestra::Components::isFavoriteFamily(*f, m_picks);
     std::vector<std::string> ids;
-    if (star) ids.push_back(currentVariantId());
-    else for (const auto& v : f->variants) ids.push_back(v.id);
+    if (star)
+        ids.push_back(currentVariantId());
+    else
+        for (const auto& v : f->variants)
+            ids.push_back(v.id);
     setFavorite(ids, star);
     refreshPicks();
     refilter(true); // the Favorites chip may now hide or show it
@@ -214,12 +238,24 @@ void UIPluginPalettePanel::layoutBox() {
 void UIPluginPalettePanel::layoutChips(NUIRenderer& renderer) {
     m_chips.clear();
     using Kind = Chip::Kind;
-    m_chips.push_back({Kind::Scope, "Favorites", static_cast<int>(PaletteFilter::Scope::Favorites), {}, {},
+    m_chips.push_back({Kind::Scope,
+                       "Favorites",
+                       static_cast<int>(PaletteFilter::Scope::Favorites),
+                       {},
+                       {},
                        m_filter.scope == PaletteFilter::Scope::Favorites});
-    m_chips.push_back({Kind::Scope, "Recent", static_cast<int>(PaletteFilter::Scope::Recent), {}, {},
+    m_chips.push_back({Kind::Scope,
+                       "Recent",
+                       static_cast<int>(PaletteFilter::Scope::Recent),
+                       {},
+                       {},
                        m_filter.scope == PaletteFilter::Scope::Recent});
     for (PluginKind k : Aestra::Components::kindsPresent(m_families))
-        m_chips.push_back({Kind::PluginKind, Aestra::Components::pluginKindLabel(k), static_cast<int>(k), {}, {},
+        m_chips.push_back({Kind::PluginKind,
+                           Aestra::Components::pluginKindLabel(k),
+                           static_cast<int>(k),
+                           {},
+                           {},
                            m_filter.kind && *m_filter.kind == k});
     for (const auto& maker : Aestra::Components::makersPresent(m_families))
         m_chips.push_back({Kind::Maker, maker, 0, maker, {}, m_filter.maker == maker});
@@ -247,22 +283,27 @@ void UIPluginPalettePanel::layoutChips(NUIRenderer& renderer) {
 }
 
 int UIPluginPalettePanel::rowAt(const NUIPoint& p) const {
-    if (!m_list.contains(p)) return -1;
+    if (!m_list.contains(p))
+        return -1;
     const float y = p.y - m_list.y - 4.0f + m_scroll;
-    if (y < 0.0f) return -1;
+    if (y < 0.0f)
+        return -1;
     const int i = static_cast<int>(y / ROW_H);
     return i < static_cast<int>(m_visible.size()) ? i : -1;
 }
 
 void UIPluginPalettePanel::scrollSelectedIntoView() {
-    if (m_selected < 0) return;
-    m_scroll = DropdownScroll::ensureVisible(m_scroll, 4.0f + m_selected * ROW_H, ROW_H, contentHeight(), m_list.height);
+    if (m_selected < 0)
+        return;
+    m_scroll =
+        DropdownScroll::ensureVisible(m_scroll, 4.0f + m_selected * ROW_H, ROW_H, contentHeight(), m_list.height);
 }
 
 // ---------------------------------------------------------------- render
 
 void UIPluginPalettePanel::onRender(NUIRenderer& renderer) {
-    if (!m_open) return;
+    if (!m_open)
+        return;
     const NUIRect host = getParent() ? getParent()->getBounds() : getBounds();
     const NUIRect self = getBounds();
     if (host.x != self.x || host.y != self.y || host.width != self.width || host.height != self.height) {
@@ -277,15 +318,18 @@ void UIPluginPalettePanel::onRender(NUIRenderer& renderer) {
     const NUIRect top{m_box.x, m_box.y, m_box.width, TOP_H};
     renderer.drawText("Find an effect", {m_box.x + 18.0f, SlotText::slotTextY(renderer, top, 15.0f)}, 15.0f, m_text);
     const float titleW = renderer.measureText("Find an effect", 15.0f).width;
-    const std::string count = m_scan.scanning ? "Scanning " + std::to_string(Aestra::Components::scanPercent(m_scan)) + "%"
-                                              : std::to_string(m_families.size()) + " plugins";
-    renderer.drawText(fit(renderer, count, 170.0f - titleW, 12.0f), {m_box.x + 26.0f + titleW, SlotText::slotTextY(renderer, top, 12.0f)},
-                      12.0f, m_scan.scanning ? m_accent : m_muted);
+    const std::string count = m_scan.scanning
+                                  ? "Scanning " + std::to_string(Aestra::Components::scanPercent(m_scan)) + "%"
+                                  : std::to_string(m_families.size()) + " plugins";
+    renderer.drawText(fit(renderer, count, 170.0f - titleW, 12.0f),
+                      {m_box.x + 26.0f + titleW, SlotText::slotTextY(renderer, top, 12.0f)}, 12.0f,
+                      m_scan.scanning ? m_accent : m_muted);
     const NUIRect field = m_searchInput->getBounds();
     const NUIRect fieldWell{field.x - 28.0f, field.y, field.width + 32.0f, field.height};
     renderer.fillRoundedRect(fieldWell, 8.0f, m_well);
     renderer.strokeRoundedRect(fieldWell, 8.0f, 1.0f, m_divider);
-    PaletteDraw::icon(renderer, PaletteDraw::kSearchSvg, {fieldWell.x + 10.0f, fieldWell.y + 9.0f, 14.0f, 14.0f}, m_muted);
+    PaletteDraw::icon(renderer, PaletteDraw::kSearchSvg, {fieldWell.x + 10.0f, fieldWell.y + 9.0f, 14.0f, 14.0f},
+                      m_muted);
     renderChildren(renderer);
     PaletteDraw::icon(renderer, PaletteDraw::kCloseSvg, {m_close.x + 7.0f, m_close.y + 7.0f, 14.0f, 14.0f}, m_text2);
     renderer.drawLine({m_box.x, m_box.y + TOP_H}, {m_box.right(), m_box.y + TOP_H}, 1.0f, m_divider);
@@ -316,10 +360,12 @@ void UIPluginPalettePanel::renderList(NUIRenderer& renderer) {
     renderer.setClipRect(m_list);
     for (int i = 0; i < static_cast<int>(m_visible.size()); ++i) {
         const NUIRect row{m_list.x + 6.0f, m_list.y + 4.0f + i * ROW_H - m_scroll, m_list.width - 12.0f, ROW_H};
-        if (row.bottom() < m_list.y || row.y > m_list.bottom()) continue;
+        if (row.bottom() < m_list.y || row.y > m_list.bottom())
+            continue;
         const auto& f = m_families[static_cast<size_t>(m_visible[static_cast<size_t>(i)])];
         const bool hot = i == m_selected || i == m_hovered;
-        if (hot) renderer.fillRoundedRect(row, 6.0f, i == m_selected ? m_raised : m_row);
+        if (hot)
+            renderer.fillRoundedRect(row, 6.0f, i == m_selected ? m_raised : m_row);
         const float midY = row.y + row.height * 0.5f;
         PaletteDraw::icon(renderer, pluginKindIconSvg(f.kind), {row.x + 10.0f, midY - 8.0f, 16.0f, 16.0f},
                           NUIColor::fromHex(pluginKindHue(f.kind)));
@@ -341,7 +387,8 @@ void UIPluginPalettePanel::renderList(NUIRenderer& renderer) {
             right -= 20.0f;
         }
         const float nameX = row.x + 36.0f;
-        renderer.drawText(fit(renderer, f.name, right - nameX, 13.0f), {nameX, SlotText::slotTextY(renderer, row, 13.0f)}, 13.0f, m_text);
+        renderer.drawText(fit(renderer, f.name, right - nameX, 13.0f),
+                          {nameX, SlotText::slotTextY(renderer, row, 13.0f)}, 13.0f, m_text);
     }
     m_scanLink = {};
     if (m_visible.empty()) {
@@ -359,7 +406,8 @@ void UIPluginPalettePanel::renderList(NUIRenderer& renderer) {
     renderer.clearClipRect();
     const auto t = DropdownScroll::thumb(m_scroll, contentHeight(), m_list.height, m_list.height - 8.0f);
     if (t.height > 0.0f) {
-        renderer.fillRoundedRect({m_list.right() - 5.0f, m_list.y + 4.0f + t.top, 2.0f, t.height}, 1.0f, m_muted.withAlpha(0.6f));
+        renderer.fillRoundedRect({m_list.right() - 5.0f, m_list.y + 4.0f + t.top, 2.0f, t.height}, 1.0f,
+                                 m_muted.withAlpha(0.6f));
     }
 }
 
@@ -373,18 +421,21 @@ void UIPluginPalettePanel::renderDetail(NUIRenderer& renderer) {
     if (!f) {
         const NUIRect tile{x, y, w, 84.0f};
         renderer.fillRoundedRect(tile, 8.0f, m_well);
-        PaletteDraw::icon(renderer, PaletteDraw::kSearchSvg, {tile.x + w * 0.5f - 14.0f, tile.y + 28.0f, 28.0f, 28.0f}, m_muted);
+        PaletteDraw::icon(renderer, PaletteDraw::kSearchSvg, {tile.x + w * 0.5f - 14.0f, tile.y + 28.0f, 28.0f, 28.0f},
+                          m_muted);
         renderer.drawText("Pick a plugin to see its variants.", {x, tile.bottom() + 14.0f}, 12.5f, m_muted);
         return;
     }
     const NUIColor hue = NUIColor::fromHex(pluginKindHue(f->kind));
     const NUIRect tile{x, y, w, 84.0f};
     renderer.fillRoundedRect(tile, 8.0f, hue.withAlpha(0.10f));
-    PaletteDraw::icon(renderer, pluginKindIconSvg(f->kind), {tile.x + w * 0.5f - 18.0f, tile.y + 24.0f, 36.0f, 36.0f}, hue);
+    PaletteDraw::icon(renderer, pluginKindIconSvg(f->kind), {tile.x + w * 0.5f - 18.0f, tile.y + 24.0f, 36.0f, 36.0f},
+                      hue);
     y = tile.bottom() + 16.0f;
     renderer.drawText(fit(renderer, f->name, w, 17.0f), {x, y}, 17.0f, m_text);
     y += 26.0f;
-    const std::string by = (f->maker.empty() ? std::string() : f->maker + "  ·  ") + Aestra::Components::pluginKindLabel(f->kind);
+    const std::string by =
+        (f->maker.empty() ? std::string() : f->maker + "  ·  ") + Aestra::Components::pluginKindLabel(f->kind);
     renderer.drawText(fit(renderer, by, w, 12.5f), {x, y}, 12.5f, m_text2);
     y += 28.0f;
 
@@ -401,7 +452,8 @@ void UIPluginPalettePanel::renderDetail(NUIRenderer& renderer) {
             const NUIRect r{vx, y, bw, 24.0f};
             const bool on = v.label == m_variant;
             renderer.fillRoundedRect(r, 6.0f, m_row);
-            if (on) renderer.strokeRoundedRect(r, 6.0f, 1.0f, m_accent);
+            if (on)
+                renderer.strokeRoundedRect(r, 6.0f, 1.0f, m_accent);
             renderer.drawTextCentered(v.label, r, 12.0f, on ? m_text : m_text2);
             m_variantButtons.emplace_back(r, v.label);
             vx += bw + 6.0f;
@@ -424,7 +476,8 @@ void UIPluginPalettePanel::renderDetail(NUIRenderer& renderer) {
     m_insertButton = {x, by2, w - 42.0f, 34.0f};
     renderer.fillRoundedRect(m_insertButton, 8.0f, m_accent);
     const std::string label = m_target.label.empty() ? "Insert" : m_target.label;
-    renderer.drawTextCentered(fit(renderer, label, m_insertButton.width - 16.0f, 13.0f), m_insertButton, 13.0f, m_accentInk);
+    renderer.drawTextCentered(fit(renderer, label, m_insertButton.width - 16.0f, 13.0f), m_insertButton, 13.0f,
+                              m_accentInk);
     const bool fav = Aestra::Components::isFavoriteFamily(*f, m_picks);
     renderer.fillRoundedRect(m_starButton, 8.0f, m_raised);
     PaletteDraw::icon(renderer, PaletteDraw::kStarSvg, {m_starButton.x + 10.0f, m_starButton.y + 10.0f, 14.0f, 14.0f},
@@ -434,7 +487,8 @@ void UIPluginPalettePanel::renderDetail(NUIRenderer& renderer) {
 // ---------------------------------------------------------------- input
 
 bool UIPluginPalettePanel::onMouseEvent(const NUIMouseEvent& event) {
-    if (!m_open) return false;
+    if (!m_open)
+        return false;
     const NUIPoint p = event.position;
 
     if (event.pressed && !m_box.contains(p)) { // the scrim: a click outside closes
@@ -442,7 +496,8 @@ bool UIPluginPalettePanel::onMouseEvent(const NUIMouseEvent& event) {
         return true;
     }
     if (event.wheelDelta != 0.0f && m_list.contains(p)) {
-        m_scroll = DropdownScroll::applyWheel(m_scroll, event.wheelDelta, kWheelNotchPx, contentHeight(), m_list.height);
+        m_scroll =
+            DropdownScroll::applyWheel(m_scroll, event.wheelDelta, kWheelNotchPx, contentHeight(), m_list.height);
         m_hovered = rowAt(p);
         repaint();
         return true;
@@ -452,8 +507,10 @@ bool UIPluginPalettePanel::onMouseEvent(const NUIMouseEvent& event) {
         m_hovered = row;
         repaint();
     }
-    if (m_searchInput->getBounds().contains(p) && m_searchInput->onMouseEvent(event)) return true;
-    if (!event.pressed || event.button != NUIMouseButton::Left) return true; // modal: nothing reaches below
+    if (m_searchInput->getBounds().contains(p) && m_searchInput->onMouseEvent(event))
+        return true;
+    if (!event.pressed || event.button != NUIMouseButton::Left)
+        return true; // modal: nothing reaches below
 
     if (m_close.contains(p)) {
         close();
@@ -464,7 +521,8 @@ bool UIPluginPalettePanel::onMouseEvent(const NUIMouseEvent& event) {
         return true;
     }
     for (const auto& c : m_chips) {
-        if (!c.rect.contains(p)) continue;
+        if (!c.rect.contains(p))
+            continue;
         PaletteFilter f = m_filter;
         switch (c.kind) {
         case Chip::Kind::Scope: {
@@ -473,8 +531,10 @@ bool UIPluginPalettePanel::onMouseEvent(const NUIMouseEvent& event) {
             break;
         }
         case Chip::Kind::PluginKind:
-            if (f.kind && *f.kind == static_cast<PluginKind>(c.value)) f.kind.reset();
-            else f.kind = static_cast<PluginKind>(c.value);
+            if (f.kind && *f.kind == static_cast<PluginKind>(c.value))
+                f.kind.reset();
+            else
+                f.kind = static_cast<PluginKind>(c.value);
             break;
         case Chip::Kind::Maker:
             f.maker = f.maker == c.maker ? std::string() : c.maker;
@@ -508,7 +568,8 @@ bool UIPluginPalettePanel::onMouseEvent(const NUIMouseEvent& event) {
         }
         if (row != m_selected) {
             m_selected = row;
-            if (const auto* f = current()) m_variant = f->variants[f->defaultVariant].label;
+            if (const auto* f = current())
+                m_variant = f->variants[f->defaultVariant].label;
         }
         repaint();
     }
@@ -516,7 +577,8 @@ bool UIPluginPalettePanel::onMouseEvent(const NUIMouseEvent& event) {
 }
 
 bool UIPluginPalettePanel::onKeyEvent(const NUIKeyEvent& event) {
-    if (!m_open) return false;
+    if (!m_open)
+        return false;
     if (event.pressed && event.keyCode == NUIKeyCode::Escape) {
         close();
         return true;

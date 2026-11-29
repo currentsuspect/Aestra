@@ -19,7 +19,8 @@ namespace AestraUI::PaletteDraw {
 inline void icon(NUIRenderer& renderer, const char* svg, const NUIRect& at, const NUIColor& color) {
     static std::unordered_map<const char*, std::shared_ptr<NUIIcon>> cache;
     auto& glyph = cache[svg];
-    if (!glyph) glyph = std::make_shared<NUIIcon>(svg);
+    if (!glyph)
+        glyph = std::make_shared<NUIIcon>(svg);
     glyph->setIconSize(at.width, at.height);
     glyph->setColor(color);
     glyph->setBounds(at);
@@ -27,7 +28,8 @@ inline void icon(NUIRenderer& renderer, const char* svg, const NUIRect& at, cons
 }
 
 /// A key cap ("Tab", "Esc"), right-aligned at @p right and centred on @p midY. Returns its left edge.
-inline float keyCap(NUIRenderer& renderer, const char* label, float right, float midY, const NUIColor& fill, const NUIColor& ink) {
+inline float keyCap(NUIRenderer& renderer, const char* label, float right, float midY, const NUIColor& fill,
+                    const NUIColor& ink) {
     constexpr float kFont = 10.0f;
     const float w = renderer.measureText(label, kFont).width + 10.0f;
     const NUIRect cap{right - w, midY - 8.0f, w, 16.0f};
@@ -42,8 +44,8 @@ inline float chipWidth(NUIRenderer& renderer, const std::string& label, float fo
 }
 
 /// A rounded chip with @p label centred in @p rect.
-inline void chip(NUIRenderer& renderer, const NUIRect& rect, const std::string& label, float fontSize, const NUIColor& fill,
-                 const NUIColor& ink, float radius = 4.0f) {
+inline void chip(NUIRenderer& renderer, const NUIRect& rect, const std::string& label, float fontSize,
+                 const NUIColor& fill, const NUIColor& ink, float radius = 4.0f) {
     renderer.fillRoundedRect(rect, radius, fill);
     renderer.drawTextCentered(label, rect, fontSize, ink);
 }
