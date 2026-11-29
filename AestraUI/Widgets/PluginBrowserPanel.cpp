@@ -830,6 +830,9 @@ EffectChainRack::~EffectChainRack() {
     if (m_platformBridge && m_platformBridge->isCursorCaptureOwner(this)) {
         m_platformBridge->cancelCursorCapture();
     }
+    // The menu is a child of the root, so nothing else takes it down with us, and
+    // its items capture this rack.
+    closeContextMenu();
 }
 
 void EffectChainRack::onRender(NUIRenderer& renderer) {
@@ -1094,6 +1097,17 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
              // 1. Knob Hit Test (non-empty slots only; an empty slot's knob
              // region must not swallow the add-effect click below).
              if (!m_slots[slotIdx].isEmpty && isOverKnob(slotIdx)) {
+                 // A double-click puts the insert back to fully wet, the way every
+                 // other knob in the kit returns to its default. Paired here as well
+                 // as trusting the platform flag (house pattern, NUIDoubleClick.h).
+                 if (m_knobClickTracker.registerPress() || event.doubleClick) {
+                     if (m_slots[slotIdx].dryWet != kDefaultDryWet) {
+                         m_slots[slotIdx].dryWet = kDefaultDryWet;
+                         if (m_onSlotMixChanged) m_onSlotMixChanged(slotIdx, kDefaultDryWet);
+                     }
+                     repaint();
+                     return true;
+                 }
                  m_activeKnobSlot = slotIdx;
                  if (m_platformBridge) {
                      m_platformBridge->beginCursorCapture(
@@ -1147,56 +1161,38 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
     else if (event.pressed && event.button == NUIMouseButton::Right) {
          if (slotIdx >= 0 && slotIdx < MAX_SLOTS && !m_slots[slotIdx].isEmpty) {
             // Close existing menu properly if it exists
-            if (m_contextMenu) {
-                if (m_contextMenu->getParent()) m_contextMenu->getParent()->removeChild(m_contextMenu);
-                // Also try local remove just in case
-                removeChild(m_contextMenu);
-                m_contextMenu = nullptr;
-            }
+            closeContextMenu();
 
-            m_contextMenuSlot = slotIdx;
             m_contextMenu = std::make_shared<NUIContextMenu>();
 
-            // DELETE ACTION
-            auto deleteItem = std::make_shared<NUIContextMenuItem>("Delete", NUIContextMenuItem::Type::Normal);
-            deleteItem->setOnClick([this]() {
-                if (m_onSlotRemoveRequested) {
-                    if (m_contextMenuSlot >= 0) {
-                        m_onSlotRemoveRequested(m_contextMenuSlot);
-                    }
-                } else {
-                    Aestra::Log::warning("[Rack] m_onSlotRemoveRequested is NULL! Callback not bound.");
-                }
-                if (m_contextMenu) {
-                    if (m_contextMenu->getParent()) m_contextMenu->getParent()->removeChild(m_contextMenu);
-                    removeChild(m_contextMenu);
-                    m_contextMenu = nullptr;
-                }
-                m_contextMenuSlot = -1;
+            // REPLACE ACTION: pick a different plugin for this slot and keep the chain's order,
+            // so swapping an insert does not mean delete-then-add in two steps.
+            m_contextMenu->addItem("Replace...", [this, slotIdx]() {
+                if (m_onSlotReplaceRequested) m_onSlotReplaceRequested(slotIdx);
+                repaint();
             });
-            m_contextMenu->addItem(deleteItem);
 
             // BYPASS ACTION
             bool currentBypass = m_slots[slotIdx].bypassed;
-            auto bypassItem = std::make_shared<NUIContextMenuItem>(
-                currentBypass ? "Enable" : "Bypass",
-                NUIContextMenuItem::Type::Normal
-            );
-            bypassItem->setOnClick([this, slotIdx, currentBypass]() {
+            m_contextMenu->addItem(currentBypass ? "Enable" : "Bypass", [this, slotIdx, currentBypass]() {
                 bool newState = !currentBypass;
                 m_slots[slotIdx].bypassed = newState;
                 m_bypassOverride[slotIdx] = newState ? 1 : 0;
                 if (m_onSlotBypassToggled) {
                     m_onSlotBypassToggled(slotIdx, newState);
                 }
-                if (m_contextMenu) {
-                    if (m_contextMenu->getParent()) m_contextMenu->getParent()->removeChild(m_contextMenu);
-                    removeChild(m_contextMenu);
-                    m_contextMenu = nullptr;
-                }
                 repaint();
             });
-            m_contextMenu->addItem(bypassItem);
+
+            // DELETE ACTION. It destroys the insert, so it reads in the error colour, last behind a divider.
+            m_contextMenu->addSeparator();
+            m_contextMenu->addItem("Delete", [this, slotIdx]() {
+                if (m_onSlotRemoveRequested) {
+                    m_onSlotRemoveRequested(slotIdx);
+                } else {
+                    Aestra::Log::warning("[Rack] m_onSlotRemoveRequested is NULL! Callback not bound.");
+                }
+            });
 
             // ADD TO ROOT (The only robust way to handle context menus to avoid clipping and coordinate hell)
             NUIComponent* root = this;
@@ -1294,6 +1290,17 @@ void EffectChainRack::setOnSlotBypassToggled(std::function<void(int, bool)> call
 
 void EffectChainRack::setOnSlotRemoveRequested(std::function<void(int)> callback) {
     m_onSlotRemoveRequested = std::move(callback);
+}
+
+void EffectChainRack::setOnSlotReplaceRequested(std::function<void(int)> callback) {
+    m_onSlotReplaceRequested = std::move(callback);
+}
+
+void EffectChainRack::closeContextMenu() {
+    if (!m_contextMenu) return;
+    if (auto* parent = m_contextMenu->getParent()) parent->removeChild(m_contextMenu);
+    removeChild(m_contextMenu);
+    m_contextMenu.reset();
 }
 
 void EffectChainRack::setOnAddPluginRequested(std::function<void(int)> callback) {

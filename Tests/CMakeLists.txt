@@ -4270,6 +4270,21 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(PluginBrowserSelectionTest PROPERTIES LABELS "ui;plugin-browser;regression;contract:application")
 endif()
 
+# The inspector's insert rack: replacing a plugin in place from its right-click menu, and the dry/wet
+# knob returning to fully wet on a double-click.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(InsertRackReplaceAndResetTest AestraUI_Core AestraUI_Platform)
+    add_executable(InsertRackReplaceAndResetTest AestraUI/InsertRackReplaceAndResetTest.cpp)
+    target_link_libraries(InsertRackReplaceAndResetTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(InsertRackReplaceAndResetTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+    )
+    add_test(NAME InsertRackReplaceAndResetTest COMMAND InsertRackReplaceAndResetTest)
+    set_tests_properties(InsertRackReplaceAndResetTest PROPERTIES LABELS "ui;mixer;inserts;regression;contract:application")
+endif()
+
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(UIInsertRoutePickerTest AestraUI_Core)
     add_executable(UIInsertRoutePickerTest AestraUI/UIInsertRoutePickerTest.cpp)
@@ -5156,6 +5171,7 @@ if(AESTRA_ENABLE_UI)
         WindowPanelRaiseTest
         TakesHistoryPanelTest
         PluginBrowserSelectionTest
+        InsertRackReplaceAndResetTest
         UIInsertRoutePickerTest
         NUITextInputLayoutTest
         NUITextInputEditingTest

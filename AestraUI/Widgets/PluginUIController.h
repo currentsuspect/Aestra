@@ -318,6 +318,16 @@ private:
     /** Resolve the live chain for a bound rack, or nullptr when the channel
      * (or its chain) no longer exists. Channel id 0 = master channel. */
     Aestra::Audio::EffectChain* resolveBoundChain(EffectChainRack* rack);
+
+    /**
+     * @brief Open the plugin finder for a rack slot.
+     * @param rack Rack whose slot is being filled.
+     * @param slot Slot index to fill.
+     * @param replacing True when the slot already holds a plugin that the choice
+     *        replaces in place (its editor closes, the chain order is kept);
+     *        false for the empty slot's "Add an effect" row.
+     */
+    void openPluginPicker(EffectChainRack* rack, int slot, bool replacing);
     
     // effectChainChanged is a scoped subscription signal for effect-chain mutations.
     std::function<void(int)> m_onScanComplete;
