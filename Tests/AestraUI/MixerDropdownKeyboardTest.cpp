@@ -1,8 +1,8 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 //
-// Spec 1 item 4b: the mixer insert dropdown answers the keyboard without
-// leaving its search field — arrows move selection (skipping category
-// headers), Enter loads the highlighted row (same as click).
+// The mixer's plugin finder (Palette) answers the keyboard without leaving its search field: the best match is
+// selected as soon as there is one, arrows move the selection (skipping section headers), Enter inserts it, Tab
+// opens the full list with the search, Esc closes. Spec 1 item 4b, redone for Palette (2026-11-29).
 
 #include "../../AestraUI/Widgets/UIMixerPluginDropdown.h"
 #include "../../AestraUI/Base/NUITextInput.h"
@@ -32,7 +32,14 @@ Aestra::Components::MixerPluginEntry entry(const char* id, const char* name, con
     e.name = name;
     e.category = category;
     e.typeName = "Effect";
+    e.vendor = "Aestra Studios";
+    e.format = "Internal";
     return e;
+}
+
+std::vector<Aestra::Components::MixerPluginEntry> catalog() {
+    return {entry("comp", "Comp", "Dynamics"), entry("delay", "Delay", "Delay"), entry("eq", "EQ", "Equalizer"),
+            entry("verb", "Verb", "Reverb")};
 }
 
 NUIKeyEvent keyDown(NUIKeyCode code) {
@@ -51,31 +58,24 @@ NUITextInput* findSearchInput(UIMixerPluginDropdown& menu) {
     return nullptr;
 }
 
+// A fresh install (nothing used yet) lists Aestra's own, by name: [Aestra] Comp Delay EQ Verb [hint].
 void showMenu(UIMixerPluginDropdown& menu) {
-    menu.setPluginEntries({entry("comp", "Comp", "Compressor"), entry("delay", "Delay", "Delay"),
-                           entry("eq", "EQ", "Equalizer"), entry("verb", "Verb", "Reverb")});
+    menu.setPluginEntries(catalog());
     menu.showAt(NUIRect(0.0f, 0.0f, 100.0f, 30.0f), 800.0f, 0.0f);
 }
 
 } // namespace
 
 int main() {
-    // Flat order after grouping: [DYNAMICS Comp] [TIME Delay] [SPECTRAL EQ Verb].
     {
         UIMixerPluginDropdown menu;
         std::vector<std::pair<std::string, std::string>> loaded;
-        menu.onPluginSelected = [&loaded](const std::string& id, const std::string& name) {
-            loaded.emplace_back(id, name);
-        };
+        menu.onPluginSelected = [&loaded](const std::string& id, const std::string& name) { loaded.emplace_back(id, name); };
         showMenu(menu);
         NUITextInput* search = findSearchInput(menu);
         expect(search != nullptr, "dropdown exposes its search field");
-
-        search->onKeyEvent(keyDown(NUIKeyCode::Down));
-        search->onKeyEvent(keyDown(NUIKeyCode::Down));
         search->onKeyEvent(keyDown(NUIKeyCode::Enter));
-        expect(loaded.size() == 1 && loaded.back().first == "delay",
-               "Down,Down,Enter loads Delay (category headers skipped)");
+        expect(loaded.size() == 1 && loaded.back().first == "comp", "Enter on open inserts the first plugin: it is selected");
     }
 
     {
@@ -84,25 +84,38 @@ int main() {
         menu.onPluginSelected = [&loaded](const std::string& id, const std::string&) { loaded.push_back(id); };
         showMenu(menu);
         NUITextInput* search = findSearchInput(menu);
+        search->onKeyEvent(keyDown(NUIKeyCode::Down));
+        search->onKeyEvent(keyDown(NUIKeyCode::Down));
+        search->onKeyEvent(keyDown(NUIKeyCode::Enter));
+        expect(loaded.size() == 1 && loaded.back() == "eq", "Down, Down, Enter inserts the third plugin");
+    }
+
+    {
+        UIMixerPluginDropdown menu;
+        std::vector<std::string> loaded;
+        menu.onPluginSelected = [&loaded](const std::string& id, const std::string&) { loaded.push_back(id); };
+        showMenu(menu);
+        NUITextInput* search = findSearchInput(menu);
+        for (int i = 0; i < 10; ++i) search->onKeyEvent(keyDown(NUIKeyCode::Down));
+        search->onKeyEvent(keyDown(NUIKeyCode::Enter));
+        expect(loaded.size() == 1 && loaded.back() == "verb", "Down clamps at the last plugin (the hint is not selectable)");
+        loaded.clear();
+        showMenu(menu);
         search->onKeyEvent(keyDown(NUIKeyCode::Up));
         search->onKeyEvent(keyDown(NUIKeyCode::Enter));
-        expect(loaded.size() == 1 && loaded.back() == "verb", "Up from empty starts at the last item");
+        expect(loaded.size() == 1 && loaded.back() == "comp", "Up clamps at the first plugin (the header is not selectable)");
     }
 
     {
+        // Type, Enter: the best match is selected as the results change.
         UIMixerPluginDropdown menu;
         std::vector<std::string> loaded;
         menu.onPluginSelected = [&loaded](const std::string& id, const std::string&) { loaded.push_back(id); };
         showMenu(menu);
         NUITextInput* search = findSearchInput(menu);
+        search->setText("ver");
         search->onKeyEvent(keyDown(NUIKeyCode::Enter));
-        expect(loaded.empty(), "Enter with no selection loads nothing");
-
-        for (int i = 0; i < 10; ++i) {
-            search->onKeyEvent(keyDown(NUIKeyCode::Down));
-        }
-        search->onKeyEvent(keyDown(NUIKeyCode::Enter));
-        expect(loaded.size() == 1 && loaded.back() == "verb", "Down clamps at the last item");
+        expect(loaded.size() == 1 && loaded.back() == "verb", "typing 'ver' then Enter inserts Verb");
     }
 
     {
@@ -114,46 +127,75 @@ int main() {
         auto root = std::make_shared<NUIComponent>();
         auto menu = std::make_shared<UIMixerPluginDropdown>();
         std::vector<std::pair<std::string, std::string>> loaded;
-        menu->onPluginSelected = [&loaded](const std::string& id, const std::string& name) {
-            loaded.emplace_back(id, name);
-        };
-        menu->onDismissed = [&root, &menu]() {
-            if (auto* parent = menu->getParent()) {
-                parent->removeChild(menu);
-            }
+        std::vector<std::string> used;
+        menu->onPluginSelected = [&loaded](const std::string& id, const std::string& name) { loaded.emplace_back(id, name); };
+        menu->setPicksSource({nullptr, [&used](const std::string& id) { used.push_back(id); }});
+        menu->onDismissed = [&menu]() {
+            if (auto* parent = menu->getParent()) parent->removeChild(menu);
             menu.reset();
         };
-        menu->setPluginEntries({entry("comp", "Comp", "Compressor"), entry("delay", "Delay", "Delay"),
-                                entry("eq", "EQ", "Equalizer"), entry("verb", "Verb", "Reverb")});
+        menu->setPluginEntries(catalog());
         root->addChild(menu);
         menu->showAt(NUIRect(0.0f, 0.0f, 100.0f, 30.0f), 800.0f, 0.0f);
         NUITextInput* search = findSearchInput(*menu);
         expect(search != nullptr, "host-owned dropdown exposes its search field");
-
-        search->onKeyEvent(keyDown(NUIKeyCode::Down));
         search->onKeyEvent(keyDown(NUIKeyCode::Down));
         search->onKeyEvent(keyDown(NUIKeyCode::Enter));
         expect(loaded.size() == 1 && loaded.back().first == "delay" && loaded.back().second == "Delay",
-               "Enter delivers the highlighted row even though dismiss destroyed the menu first");
+               "Enter delivers the highlighted plugin even though dismiss destroyed the menu first");
+        expect(used == std::vector<std::string>({"delay"}), "and records the use, also after the menu is gone");
         expect(menu == nullptr, "host teardown released the menu");
         expect(root->getChildren().empty(), "host teardown detached the menu");
     }
 
     {
-        // Clearing the search restores a different row set: the selection
-        // resets so Enter cannot activate a stale index in the restored rows.
+        // Changing the search replaces the rows: the selection moves to the first row of the new set, never a
+        // stale index into it.
         UIMixerPluginDropdown menu;
         std::vector<std::string> loaded;
         menu.onPluginSelected = [&loaded](const std::string& id, const std::string&) { loaded.push_back(id); };
         showMenu(menu);
         NUITextInput* search = findSearchInput(menu);
-        expect(search != nullptr, "search field present for the clear-selection case");
-
         search->setText("e");
+        search->onKeyEvent(keyDown(NUIKeyCode::Down));
         search->onKeyEvent(keyDown(NUIKeyCode::Down));
         search->setText("");
         search->onKeyEvent(keyDown(NUIKeyCode::Enter));
-        expect(loaded.empty(), "Enter after clearing search loads nothing (selection reset)");
+        expect(loaded.size() == 1 && loaded.back() == "comp", "after clearing the search Enter inserts the first plugin again");
+        search->setText("zzz");
+        expect(menu.selectedRow() == -1, "no match, no selection");
+        loaded.clear();
+        search->onKeyEvent(keyDown(NUIKeyCode::Enter));
+        expect(loaded.empty(), "Enter with nothing matching inserts nothing");
+    }
+
+    {
+        // Tab opens the full list with the search, from inside the search field.
+        UIMixerPluginDropdown menu;
+        std::vector<std::string> browsed;
+        bool dismissed = false;
+        menu.onBrowseAllRequested = [&browsed](const std::string& q) { browsed.push_back(q); };
+        menu.onDismissed = [&dismissed]() { dismissed = true; };
+        showMenu(menu);
+        NUITextInput* search = findSearchInput(menu);
+        search->setText("comp");
+        search->onKeyEvent(keyDown(NUIKeyCode::Tab));
+        expect(browsed == std::vector<std::string>({"comp"}), "Tab asks for the full list with the search");
+        expect(dismissed && !menu.isOpen(), "and closes the finder");
+        expect(search->getText() == "comp", "Tab does not type into the search");
+    }
+
+    {
+        // Recent comes from the picks source, read each time the finder opens.
+        UIMixerPluginDropdown menu;
+        Aestra::Components::PalettePicks picks;
+        menu.setPicksSource({[&picks]() { return picks; }, nullptr});
+        std::vector<std::string> loaded;
+        menu.onPluginSelected = [&loaded](const std::string& id, const std::string&) { loaded.push_back(id); };
+        picks.recentIds = {"verb"};
+        showMenu(menu);
+        findSearchInput(menu)->onKeyEvent(keyDown(NUIKeyCode::Enter));
+        expect(loaded.size() == 1 && loaded.back() == "verb", "the most recent plugin is first and selected");
     }
 
     if (g_failures == 0) {

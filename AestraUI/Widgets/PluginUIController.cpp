@@ -413,6 +413,8 @@ void PluginUIController::openPluginPicker(EffectChainRack* rack, int slot, bool 
     // This menu is created per click, so it never receives the catalog
     // republish the mixer strip's persistent dropdown gets — feed it the
     // current catalog here or it opens with search + footer only.
+    m_activeMenu->setPicksSource({m_finderPicksRead, m_finderRecordUse});
+    m_activeMenu->onBrowseAllRequested = m_onBrowseAllPlugins; // was unset: the inspector finder's footer did nothing
     if (m_mixerCatalogProvider) {
         m_activeMenu->setPluginEntries(m_mixerCatalogProvider());
     }
@@ -427,7 +429,7 @@ void PluginUIController::openPluginPicker(EffectChainRack* rack, int slot, bool 
     // Use the actual slot's rendered bounds as the anchor (not manual arithmetic).
     NUIRect slotBounds = rack->getSlotBounds(slot);
 
-    constexpr float DROP_W = 240.0f;
+    constexpr float DROP_W = UIMixerPluginDropdown::kWidth;
     float dropX = slotBounds.x;
     // Inspector rack is on the right side — flip dropdown to its left so it
     // never overlaps the inspector panel.

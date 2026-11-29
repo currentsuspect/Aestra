@@ -5804,6 +5804,14 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/PopupPlacementTest.cpp")
     set_tests_properties(PopupPlacementTest PROPERTIES LABELS "ui;input;regression;contract:application")
 endif()
 
+# Shortening a label to a width with "...": fits, keeps the most it can, never splits a UTF-8 character.
+# Header-only, links nothing.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/TextFitTest.cpp")
+    add_executable(TextFitTest AestraUI/TextFitTest.cpp)
+    add_test(NAME TextFitTest COMMAND TextFitTest)
+    set_tests_properties(TextFitTest PROPERTIES LABELS "ui;regression;contract:application")
+endif()
+
 # X input focus: when a left press on Aestra's own window takes focus back from an embedded plugin editor.
 # Header-only policy, links nothing.
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/InputFocusPolicyTest.cpp")

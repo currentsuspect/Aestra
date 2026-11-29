@@ -1015,7 +1015,7 @@ void UIMixerPanel::showPluginDropdown(uint32_t channelId)
     // Hang the finder from the strip that opened it: left edges lined up, or right edges when a strip near
     // the right (the Master) has no room. It used to park at the mixer's far left instead, ~900px from the
     // button on the founder's screen, which read as the finder opening somewhere random.
-    constexpr float DROP_W = 240.0f;
+    constexpr float DROP_W = UIMixerPluginDropdown::kWidth;
     const float dropX = PopupPlacement::hangX(triggerBounds.x, triggerBounds.right(), DROP_W, panelBounds.x,
                                               panelBounds.right());
 

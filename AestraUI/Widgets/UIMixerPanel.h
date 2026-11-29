@@ -115,6 +115,13 @@ public:
         }
     }
 
+    /// The finder's Recent and Favorites, owned by the plugin browser (see UIMixerPluginDropdown::PicksSource).
+    void setFinderPicks(UIMixerPluginDropdown::PicksSource source) {
+        if (m_pluginDropdown) {
+            m_pluginDropdown->setPicksSource(std::move(source));
+        }
+    }
+
     /// Fired by the dropdown's "Browse all plugins" footer. The app layer
     /// opens the full plugin browser; the current search query is passed so
     /// the browser opens with the same terms the user typed.

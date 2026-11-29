@@ -391,7 +391,7 @@ AestraContent::AestraContent()
     wireEditorMode();
     // The inspector rack's per-click "+ Add Insert" menu is created on demand,
     // so it pulls the catalog here instead of via refreshPluginList().
-    m_pluginController->setMixerCatalogProvider([this]() { return buildMixerCatalogEntries(); });
+    wirePluginFinders();
     // Editor-anchor persistence (V8-C14 step 5b): the controller resolves and
     // captures anchors, the app owns the store. Size crossing the boundary is
     // always the current intrinsic size — the record is anchor-only in
@@ -1023,26 +1023,7 @@ void AestraContent::setupMixerPanels() {
     m_mixerPanel->setVisible(false);
     m_mixerPanel->setOnClose([this]() { setViewOpen(Audio::ViewType::Mixer, false); }); // close, never toggle: a covered panel's toggle raises it
     if (const auto mixerUI = m_mixerPanel->getMixerUI()) {
-        // The mixer dropdown's "Browse all plugins" opens the full plugin
-        // browser (internal + VST3/CLAP) in the library pane, with the same
-        // search query the user typed so a dead-end search lands on results.
-        mixerUI->onBrowseAllPlugins = [this](const std::string& searchQuery) {
-            if (!m_fileBrowser || !m_pluginBrowser) {
-                return;
-            }
-            m_fileBrowser->setVisible(true);
-            m_pluginBrowser->setVisible(true);
-            if (!searchQuery.empty()) {
-                m_pluginBrowser->setSearchQuery(searchQuery);
-            }
-            m_fileBrowser->selectNavAction(AestraUI::FileBrowser::BrowserNavAction::Plugins);
-            onResize(static_cast<int>(getBounds().width), static_cast<int>(getBounds().height));
-        };
-        // Republish the catalog so the dropdown has data even when the
-        // initial setup-time refresh ran before the async plugin scan
-        // completed. The mixer panel calls this when the user opens the
-        // dropdown and finds the catalog empty.
-        mixerUI->onCatalogRefresh = [this]() { refreshPluginList(); };
+        wireMixerFinder(*mixerUI); // catalog refresh, Recent/Favorites, the full list (AestraContentPluginCatalog.cpp)
     }
 
     // setupBrowserPanels() ran before the mixer existed, so the initial

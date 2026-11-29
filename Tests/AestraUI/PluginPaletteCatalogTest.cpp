@@ -7,6 +7,7 @@
 // the insert list.
 
 #include "Helpers/PluginPaletteCatalog.h"
+#include "Helpers/PluginPaletteRows.h"
 
 #include <algorithm>
 #include <iostream>
@@ -166,6 +167,92 @@ void testDeterministic() {
     dup.push_back(dup.front());
     check(buildPluginPalette(dup).size() == fa.size(), "a duplicate id adds nothing");
 }
+// ---- the Palette finder's rows (PluginPaletteRows.h) ----
+
+std::vector<std::string> itemNames(const std::vector<PluginFamily>& fs, const std::vector<PaletteRow>& rows) {
+    std::vector<std::string> out;
+    for (const auto& r : rows)
+        if (r.type == PaletteRow::Type::Item) out.push_back(fs[static_cast<size_t>(r.family)].name);
+    return out;
+}
+std::vector<std::string> headers(const std::vector<PaletteRow>& rows) {
+    std::vector<std::string> out;
+    for (const auto& r : rows)
+        if (r.type == PaletteRow::Type::Header) out.push_back(r.text);
+    return out;
+}
+
+void testEmptyQueryIsShort() {
+    std::cout << "[7] with no search the finder shows Recent and Favorites, not the whole catalog\n";
+    const auto fs = buildPluginPalette(realCatalog());
+    PalettePicks picks;
+    picks.recentIds = {"in.lsp-plug.para_equalizer_x16_ms", "audio.riverflux.rf76", "audio.riverflux.rf76", "gone.plugin"};
+    picks.favoriteIds = {"com.Aestrastudios.sat"};
+    const auto rows = buildPaletteRows(fs, "", picks);
+    check(headers(rows) == std::vector<std::string>({"Recent", "Favorites"}), "two sections: Recent, then Favorites");
+    check(itemNames(fs, rows) == std::vector<std::string>({"Parametric Equalizer", "RF-76 COMP", "Aestra Sat"}),
+          "a variant's id brings back its family; repeats and uninstalled plugins are skipped");
+    check(!rows.empty() && rows.back().type == PaletteRow::Type::Hint &&
+              rows.back().text == "Type to search " + std::to_string(fs.size()) + " plugins",
+          "it ends with a hint naming how many plugins a search covers");
+    picks.recentIds.clear();
+    for (int i = 0; i < 9; ++i) picks.recentIds.push_back(fs[static_cast<size_t>(i)].defaultId());
+    check(itemNames(fs, buildPaletteRows(fs, "", picks)).size() == 5 + 1, "Recent stops at five");
+}
+
+void testFreshInstallShowsAestra() {
+    std::cout << "[8] a fresh install, with nothing used yet, shows Aestra's own plugins\n";
+    const auto fs = buildPluginPalette(realCatalog());
+    const auto rows = buildPaletteRows(fs, "", {});
+    check(headers(rows) == std::vector<std::string>({"Aestra"}), "one Aestra section");
+    const auto names = itemNames(fs, rows);
+    check(names.size() == 4 && std::find(names.begin(), names.end(), "Aestra Compressor") != names.end(),
+          "every built-in effect is there");
+    check(buildPaletteRows({}, "", {}).empty(), "an empty catalog has no rows at all, not a hint about 0 plugins");
+}
+
+void testSearchRanks() {
+    std::cout << "[9] a search ranks every plugin, best first\n";
+    const auto fs = buildPluginPalette(realCatalog());
+    const auto comp = itemNames(fs, buildPaletteRows(fs, "comp", {}));
+    // "comp": nothing starts with it; a word of the name does for Aestra Compressor, RF-76 COMP, Sidechain
+    // Compressor and Delay Compensator. Aestra's own comes first among equals.
+    check(!comp.empty() && comp.front() == "Aestra Compressor", "Aestra's own wins a tie");
+    const auto eq = itemNames(fs, buildPaletteRows(fs, "eq", {}));
+    check(eq == std::vector<std::string>({"Aestra EQ", "Parametric Equalizer", "RF-73 EQ"}),
+          "eq: every word that starts with it, Aestra first, then by name");
+    // Alphabetical order is the reverse of the ranking here, so a sort that ignored the score would fail.
+    std::vector<PluginFamily> three(3);
+    three[0].name = "Allpass";    // contains "pass"
+    three[1].name = "Band Pass";  // a word starts with it
+    three[2].name = "Passive EQ"; // the name starts with it
+    for (auto& f : three) f.variants = {{f.name, ""}};
+    check(itemNames(three, buildPaletteRows(three, "pass", {})) == std::vector<std::string>({"Passive EQ", "Band Pass", "Allpass"}),
+          "name starts > a word starts > name contains, whatever the alphabet says");
+    const auto par = itemNames(fs, buildPaletteRows(fs, "par", {}));
+    check(!par.empty() && par.front() == "Parametric Equalizer", "the start of a name beats everything");
+    const auto riv = itemNames(fs, buildPaletteRows(fs, "riverflux", {}));
+    check(riv.size() == 5, "a maker's name finds its plugins");
+    const auto rfDelay = itemNames(fs, buildPaletteRows(fs, "rf delay", {}));
+    check(rfDelay == std::vector<std::string>({"RF-201 DLY"}), "several words must all match: name, maker or kind");
+    check(buildPaletteRows(fs, "zzzz", {}).empty(), "no match, no rows: the widget says so");
+    check(headers(buildPaletteRows(fs, "  gate ", {})) == std::vector<std::string>({"Best match"}), "spaces around a query are ignored");
+}
+
+void testHighlight() {
+    std::cout << "[10] the matched part of a name is marked for highlighting\n";
+    const auto fs = buildPluginPalette(realCatalog());
+    const auto rows = buildPaletteRows(fs, "COMP", {});
+    bool found = false;
+    for (const auto& r : rows) {
+        if (r.type != PaletteRow::Type::Item || fs[static_cast<size_t>(r.family)].name != "Aestra Compressor") continue;
+        found = r.matchStart == 7 && r.matchLength == 4;
+    }
+    check(found, "Aestra Compressor highlights 'Comp' at 7, whatever the query's case");
+    const auto riv = buildPaletteRows(fs, "riverflux", {});
+    check(riv.size() > 1 && riv[1].matchLength == 0, "a maker match highlights nothing in the name");
+}
+
 } // namespace
 
 int main() {
@@ -176,6 +263,10 @@ int main() {
     testKinds();
     testMakers();
     testDeterministic();
+    testEmptyQueryIsShort();
+    testFreshInstallShowsAestra();
+    testSearchRanks();
+    testHighlight();
     if (g_failures) { std::cout << g_failures << " check(s) failed\n"; return 1; }
     std::cout << "All plugin palette catalog checks passed\n";
     return 0;

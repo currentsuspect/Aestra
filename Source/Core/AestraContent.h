@@ -58,6 +58,7 @@ namespace AestraUI {
     class FileItem;
     class AudioVisualizer;
     class PluginUIController;
+    class UIMixerPanel;
     class NotificationToast;
 }
 
@@ -449,6 +450,12 @@ public:
     void refreshPluginList();
     /** @brief Map the scanned plugins onto the mixer dropdown's entry type. */
     std::vector<Aestra::Components::MixerPluginEntry> buildMixerCatalogEntries() const;
+    /** @brief Give the inspector's per-click plugin finder its catalog, Recent/Favorites and full-list action. */
+    void wirePluginFinders();
+    /** @brief The same for the mixer strips' finder, plus the catalog refresh it asks for. */
+    void wireMixerFinder(AestraUI::UIMixerPanel& mixerUI);
+    /** @brief Open the full plugin list, seeded with a finder's search. */
+    void openFullPluginList(const std::string& searchQuery);
     /** @brief Refresh track/pattern/arsenal UI after an external project load. */
     void refreshProjectViews();
 

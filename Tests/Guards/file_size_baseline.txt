@@ -6,7 +6,7 @@
 2342 AestraAudio/include/Plugin/AestraEQ.h
 1984 AestraAudio/include/Plugin/AestraVerb.h
 4352 AestraAudio/src/Core/AudioEngine.cpp
-1525 AestraUI/Base/NUITextInput.cpp
+1528 AestraUI/Base/NUITextInput.cpp
 3588 AestraUI/Graphics/OpenGL/NUIRendererGL.cpp
 5646 AestraUI/Widgets/AestraEQEditor.cpp
 1585 AestraUI/Widgets/AestraVerbEditor.cpp
@@ -15,6 +15,6 @@
 2579 Source/App/AestraApp.cpp
 3839 Source/Components/FileBrowser.cpp
 3190 Source/Components/TrackUIComponent.cpp
-4889 Source/Core/AestraContent.cpp
+4870 Source/Core/AestraContent.cpp
 2880 Source/Core/ProjectSerializer.cpp
 2097 Source/Panels/ArsenalPanel.cpp

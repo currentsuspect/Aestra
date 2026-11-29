@@ -5,6 +5,7 @@
 #include "NUITypes.h"
 #include <chrono>
 #include <functional>
+#include <utility>
 #include <string>
 
 namespace AestraUI {
@@ -166,6 +167,9 @@ public:
     // as before. Lets popup lists with an embedded search field (mixer
     // insert dropdown) move selection without stealing focus from typing.
     void setOnArrowKey(std::function<void(int direction)> callback);
+    // Fired for Tab. Null by default, and an unwired input ignores Tab as it always has. Lets the plugin finder's
+    // search field open the full list without leaving the field.
+    void setOnTabKey(std::function<void()> callback) { m_onTabKeyCallback = std::move(callback); }
     void setOnFocusGained(std::function<void()> callback);
     void setOnFocusLost(std::function<void()> callback);
 
@@ -316,6 +320,7 @@ private:
     std::function<void()> m_onReturnKeyCallback;
     std::function<void(int direction)> m_onArrowKeyCallback;
     std::function<void()> m_onEscapeKeyCallback;
+    std::function<void()> m_onTabKeyCallback;
     std::function<void()> m_onFocusGainedCallback;
     std::function<void()> m_onFocusLostCallback;
 };

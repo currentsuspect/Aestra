@@ -3,6 +3,7 @@
 
 #include "GenericPluginEditor.h"
 #include "Helpers/MixerPluginListPolicy.h"
+#include "Helpers/PluginPaletteRows.h"
 #include "NUIComponent.h"
 #include "NUITypes.h"
 #include "PluginBrowserPanel.h"
@@ -100,6 +101,14 @@ public:
      * owns the scanned-plugin → MixerPluginEntry mapping.
      */
     void setMixerCatalogProvider(std::function<std::vector<Aestra::Components::MixerPluginEntry>()> provider);
+
+    /// The finder's Recent and Favorites (read) and where a use is recorded (the plugin browser owns both),
+    /// and what Tab / the footer opens. Applied to every finder this controller opens.
+    void setFinderPicks(std::function<Aestra::Components::PalettePicks()> read, std::function<void(const std::string&)> recordUse) {
+        m_finderPicksRead = std::move(read);
+        m_finderRecordUse = std::move(recordUse);
+    }
+    void setOnBrowseAllPlugins(std::function<void(const std::string& query)> callback) { m_onBrowseAllPlugins = std::move(callback); }
 
     /**
      * @brief Provide editor-anchor persistence (V8-C14 step 5b).
@@ -353,6 +362,9 @@ private:
 
     // Catalog source for on-demand popup menus (see setMixerCatalogProvider)
     std::function<std::vector<Aestra::Components::MixerPluginEntry>()> m_mixerCatalogProvider;
+    std::function<Aestra::Components::PalettePicks()> m_finderPicksRead;
+    std::function<void(const std::string&)> m_finderRecordUse;
+    std::function<void(const std::string&)> m_onBrowseAllPlugins;
 
     // Editor-anchor persistence (V8-C14 step 5b; provided by the app layer).
     EditorAnchorGetter m_editorAnchorGetter;

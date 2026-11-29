@@ -3,6 +3,8 @@
 
 #include "Helpers/DropdownScroll.h"
 #include "Helpers/MixerPluginListPolicy.h"
+#include "Helpers/PluginPaletteCatalog.h"
+#include "Helpers/PluginPaletteRows.h"
 #include "NUIComponent.h"
 #include "NUITextInput.h"
 #include "NUITypes.h"
@@ -14,13 +16,18 @@
 namespace AestraUI {
 
 /**
- * @brief Compact plugin finder dropdown anchored to an Add Insert button.
+ * @brief The Palette plugin finder, anchored to a mixer "+ insert".
  *
- * Shows built-in plugins grouped by category with real-time search.
- * Fires onPluginSelected when a row is clicked.
+ * Type-first: with no search it shows Recent and Favorites (Aestra's own on a fresh install); typing ranks every
+ * plugin, best first, with the first result ready for Enter. Tab or the footer opens the full list. What it lists
+ * and in what order is PluginPaletteCatalog.h and PluginPaletteRows.h; this widget draws those rows.
  */
 class UIMixerPluginDropdown : public NUIComponent {
 public:
+    /// Width of the finder, for hosts that place it (PopupPlacement::hangX).
+    static constexpr float kWidth = 340.0f;
+    static constexpr float kHeight = 380.0f;
+
     UIMixerPluginDropdown();
 
     void onRender(NUIRenderer& renderer) override;
@@ -35,25 +42,15 @@ public:
     void showAt(const NUIRect& triggerRect, float panelBottomY, float panelTopY = 0.0f);
     void hide();
 
-    /**
-     * @brief Move keyboard selection through item rows (spec item 4b).
-     *
-     * Category headers are skipped; clamped at the ends. Highlights like
-     * hover so there is one visible selection.
-     */
+    /// Move the selection through the plugin rows (section headers and the hint are skipped); clamped at the ends.
     void moveSelection(int direction);
-
-    /**
-     * @brief Load the keyboard-selected row (same as click).
-     */
+    /// Insert the selected plugin (same as a click).
     void activateSelected();
     bool isOpen() const { return m_open; }
 
-    // Callback: plugin ID, display name
+    // Callback: plugin ID (the default variant's), display name
     std::function<void(const std::string& pluginId, const std::string& pluginName)> onPluginSelected;
-    // Callback: user clicked "Browse all plugins" — current search query is
-    // passed so the host can pre-seed the full browser with the same terms
-    // and the user lands on the right results, not a blank search.
+    // Callback: Tab or the footer — open the full list, seeded with the current search.
     std::function<void(const std::string& searchQuery)> onBrowseAllRequested;
     // Callback: the host should re-publish the current plugin catalog
     // (used when the dropdown opens with an empty catalog because the
@@ -62,82 +59,71 @@ public:
     // Callback: dropdown was dismissed
     std::function<void()> onDismissed;
 
-    /// Replace the dropdown's catalog (app layer injects from the plugin
-    /// scanner: internal registry + VST3/CLAP). Grouping, mixer-insert
-    /// filtering and ordering are the policy's job (MixerPluginListPolicy.h).
+    /// Replace the catalog (app layer injects from the plugin scanner: internal registry + VST3/CLAP).
     void setPluginEntries(std::vector<Aestra::Components::MixerPluginEntry> entries);
 
+    /// Where Recent and Favorites come from, and where a use is recorded. The plugin browser owns both lists; the
+    /// app hands the finder a view of them so there is one store, not two.
+    struct PicksSource {
+        std::function<Aestra::Components::PalettePicks()> read;
+        std::function<void(const std::string& pluginId)> recordUse;
+    };
+    void setPicksSource(PicksSource source) { m_picks = std::move(source); }
+
+    /// What the finder lists now, for tests and hosts.
+    const std::vector<Aestra::Components::PluginFamily>& families() const { return m_families; }
+    const std::vector<Aestra::Components::PaletteRow>& rows() const { return m_rows; }
+    int selectedRow() const { return m_selectedRow; }
+
 private:
-    struct PluginItem {
-        std::string id;
-        std::string name;
-        std::string typeLabel;
-        std::string category;
-        std::string iconName;
-    };
-
-    struct Category {
-        std::string label;
-        std::vector<PluginItem> items;
-    };
-
-    static constexpr float DROP_W = 240.0f;
-    static constexpr float MAX_LIST_H = 280.0f;
-    static constexpr float SEARCH_H = 38.0f;
-    static constexpr float CAT_HEADER_H = 22.0f;
-    static constexpr float ROW_H = 34.0f;
-    static constexpr float FOOTER_H = 36.0f;
-    static constexpr float PAD = 8.0f;
-    static constexpr float RADIUS = 8.0f;
+    static constexpr float SEARCH_H = 40.0f;
+    static constexpr float HEADER_H = 26.0f;
+    static constexpr float ROW_H = 30.0f;
+    static constexpr float HINT_H = 40.0f;
+    static constexpr float FOOTER_H = 38.0f;
+    static constexpr float RADIUS = 10.0f;
 
     bool m_open{false};
     bool m_openUpward{false};
 
     std::string m_searchQuery;
-    int m_hoveredRow{-1};     // -1 = none, 0+ = flat index across all visible rows
-    int m_hoveredFooter{-1};  // -1 = none, 0 = browse link
-    int m_selectedRow{-1};    // keyboard selection; highlighted like hover, loads on Enter
+    int m_hoveredRow{-1};       // index into m_rows
+    bool m_hoveredFooter{false};
+    int m_selectedRow{-1};      // index into m_rows; always a plugin row or -1
     float m_scrollOffset{0.0f}; // px the list has slid up under its viewport (0 = top)
-    std::vector<Category> m_categories;
-    std::vector<Category> m_filtered;
+    std::vector<Aestra::Components::PluginFamily> m_families;
+    std::vector<Aestra::Components::PaletteRow> m_rows;
+    PicksSource m_picks;
 
     NUIColor m_bg;
     NUIColor m_bgSecondary;
     NUIColor m_border;
-    NUIColor m_borderTertiary;
+    NUIColor m_divider;
     NUIColor m_textPrimary;
     NUIColor m_textSecondary;
-    NUIColor m_textTertiary;
+    NUIColor m_textMuted;
     NUIColor m_accent;
     NUIColor m_rowHover;
-    NUIColor m_searchBg;
+    NUIColor m_chip;
     std::shared_ptr<NUITextInput> m_searchInput;
 
     void cacheThemeColors();
-    void filter();
+    /// Rebuild m_rows from the catalog, the query and the picks; select the first plugin row.
+    void rebuildRows();
     void dismiss();
+    void insertRow(int rowIndex);
+    void requestFullList();
 
-    // Display source for render / hit-test / click: normally m_filtered,
-    // which setPluginEntries()/filter()/showAt() keep valid. If m_filtered
-    // is ever stale-empty while the catalog has rows, the fallback view is
-    // recomputed into scratch so the dropdown can't render blank — without
-    // copying the catalog on the per-frame paths.
-    const std::vector<Category>& displayCategories() const;
-
-    // Flat row access for hit testing / rendering. `y` is in list CONTENT space
-    // (0 = top of the first header); the viewport begins SEARCH_H below the box top.
-    struct FlatRow { bool isCategory; int catIndex; int itemIndex; float y; float h; };
-    std::vector<FlatRow> flatten(const std::vector<Category>& cats) const;
+    // Row geometry, in list CONTENT space (0 = top of the first row); the viewport begins SEARCH_H below the top.
+    std::vector<DropdownScroll::Span> spans() const;
+    float rowHeight(const Aestra::Components::PaletteRow& row) const;
     int hitTestRow(const NUIPoint& p) const;
     bool hitTestFooter(const NUIPoint& p) const;
-
-    // Scrolling (pure math lives in Helpers/DropdownScroll.h).
     float listViewportH() const;
-    float contentHeight(const std::vector<FlatRow>& rows) const;
-    void scrollRowIntoView(int flatIndex);
+    float contentHeight() const;
+    void scrollRowIntoView(int rowIndex);
 
-    // Scratch for displayCategories()' rare fallback path (const method).
-    mutable std::vector<Category> m_displayFallback;
+    void renderItem(NUIRenderer& renderer, const Aestra::Components::PaletteRow& row, const NUIRect& rect, bool hot);
 };
 
 } // namespace AestraUI
