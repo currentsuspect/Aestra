@@ -496,6 +496,7 @@ int main(int argc, char** argv) {
         sched_param param{};
         param.sched_priority = (sched_get_priority_max(SCHED_FIFO) + sched_get_priority_min(SCHED_FIFO)) / 2 - 2;
         pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
+        pthread_setname_np(pthread_self(), "aestra-audio"); // so a test (and top -H) can find this thread
 #endif
         AestraHelper::LineReader lineReader;
         std::string text;

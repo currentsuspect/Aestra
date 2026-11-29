@@ -761,6 +761,7 @@ target_include_directories(SandboxAudioThreadTest PRIVATE
     ${CMAKE_SOURCE_DIR}/AestraCore/include)
 target_compile_definitions(SandboxAudioThreadTest PRIVATE AESTRA_ENABLE_TEST_HOOKS)
 target_link_libraries(SandboxAudioThreadTest PRIVATE AestraAudio)
+add_dependencies(SandboxAudioThreadTest AestraPluginHost) # the test drives the real helper
 add_test(NAME SandboxAudioThreadTest COMMAND SandboxAudioThreadTest $<TARGET_FILE:AestraPluginHost>)
 set_tests_properties(SandboxAudioThreadTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
     LABELS "audio;plugins;rt-safety;regression;contract:plugins")
