@@ -7,7 +7,8 @@
 //
 // The audio thread is the one named "aestra-audio". The helper asks for SCHED_FIFO at (max + min) / 2 - 2; where the system
 // allows that priority this thread must have it. This test starts the helper from a normal-policy baseline, so a policy the
-// helper merely inherited cannot pass it. Where that priority is not allowed, the test skips.
+// helper merely inherited cannot pass it. Whether the priority is allowed is probed (a child asks for it); where it is not,
+// the test skips.
 
 #include <chrono>
 #include <csignal>
@@ -51,6 +52,21 @@ std::string commOf(const std::string& path) {
     return name;
 }
 
+/// Whether a process started like the helper may switch itself to SCHED_FIFO at @p priority: a forked child asks and exits
+/// with the answer. Fork failure counts as not allowed (the test skips rather than guessing).
+bool fifoPriorityAllowed(int priority) {
+    const pid_t probe = fork();
+    if (probe < 0) return false;
+    if (probe == 0) {
+        sched_param p{};
+        p.sched_priority = priority;
+        _exit(sched_setscheduler(0, SCHED_FIFO, &p) == 0 ? 0 : 1);
+    }
+    int status = 0;
+    if (waitpid(probe, &status, 0) != probe) return false;
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+
 bool readLine(int fd, std::string& line, int timeoutMs) {
     line.clear();
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutMs);
@@ -69,15 +85,19 @@ bool readLine(int fd, std::string& line, int timeoutMs) {
 int main() {
     std::signal(SIGPIPE, SIG_IGN);
     const int wanted = (sched_get_priority_max(SCHED_FIFO) + sched_get_priority_min(SCHED_FIFO)) / 2 - 2;
-    rlimit rt{};
-    const bool allowed = geteuid() == 0 || (getrlimit(RLIMIT_RTPRIO, &rt) == 0 && rt.rlim_cur >= static_cast<rlim_t>(wanted));
-    if (!allowed) {
-        std::cout << "SCHED_FIFO priority " << wanted << " is not allowed here (RLIMIT_RTPRIO " << rt.rlim_cur << "); skipping.\n";
-        return 77;
-    }
     // A normal-policy baseline: the helper must not pass by inheriting real-time scheduling from this process.
     sched_param normal{};
     sched_setscheduler(0, SCHED_OTHER, &normal);
+    // Whether that priority is allowed is asked of the system, not guessed: a disposable child, starting from the same
+    // normal-policy baseline, requests it and reports. That answers for RLIMIT_RTPRIO, root and CAP_SYS_NICE alike (root
+    // without CAP_SYS_NICE is refused; a non-root process holding it is not), and this process's scheduling never changes.
+    if (!fifoPriorityAllowed(wanted)) {
+        rlimit rt{};
+        getrlimit(RLIMIT_RTPRIO, &rt);
+        std::cout << "SCHED_FIFO priority " << wanted << " is not allowed here (RLIMIT_RTPRIO " << rt.rlim_cur << ", euid "
+                  << geteuid() << "); skipping.\n";
+        return 77;
+    }
 
     int in[2] = {-1, -1}, out[2] = {-1, -1};
     if (pipe(in) != 0) return 1;
