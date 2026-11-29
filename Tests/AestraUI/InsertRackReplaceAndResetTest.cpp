@@ -47,10 +47,10 @@ NUIMouseEvent release(const NUIPoint& at, NUIMouseButton button) {
     return e;
 }
 
-// The rack's first row: y = bounds.y + 8, and the dry/wet knob sits at the row's right edge.
-constexpr float kRackTop = 8.0f;
+// The rack's first row: y = bounds.y + 6 (the well inset), and the dry/wet knob sits at the row's right edge.
+constexpr float kRackTop = 6.0f;
 constexpr float kRowMid = kRackTop + EffectChainRack::rowHeight() * 0.5f;
-constexpr float kKnobX = 300.0f - 8.0f - 22.0f + 9.0f; // slotRect.right() - knobSize - 4 + half the knob
+constexpr float kKnobX = 300.0f - 6.0f - 22.0f + 9.0f; // slotRect.right() - knobSize - 4 + half the knob
 
 std::shared_ptr<EffectChainRack> populatedRack() {
     auto rack = std::make_shared<EffectChainRack>();
@@ -203,7 +203,7 @@ void testEmptyInsertsAreFilledWithHoverBounds() {
     auto rack = std::make_shared<EffectChainRack>();
     rack->setBounds(NUIRect(100.0f, 50.0f, 240.0f, 400.0f));
     // One empty slot is drawn when nothing is inserted: the "Add an effect" row.
-    const NUIRect kSlot(104.0f, 58.0f, 232.0f, 28.0f); // rack inset 4, first row at y+8, 28 high
+    const NUIRect kSlot(106.0f, 56.0f, 228.0f, 28.0f); // well inset 6 on every side, 28 high
 
     FillRecorder atRest;
     rack->onRender(atRest);
@@ -213,7 +213,7 @@ void testEmptyInsertsAreFilledWithHoverBounds() {
     NUIMouseEvent move;
     move.type = NUIMouseEventType::Move;
     move.button = NUIMouseButton::None;
-    move.position = NUIPoint(120.0f, 58.0f + 14.0f);
+    move.position = NUIPoint(120.0f, 56.0f + 14.0f);
     rack->onMouseEvent(move);
 
     FillRecorder hovered;
@@ -232,6 +232,33 @@ void testEmptyInsertsAreFilledWithHoverBounds() {
     check(resting && filledFill && *resting == *filledFill, "an empty insert rests at the filled insert's colour");
 }
 
+// The founder: the "Add an effect" row looked unaligned in its well. The rack sat its first row 8px below the
+// top, 4px in from the sides, and flush against the bottom. A row now has the same gap on all four sides, at
+// every row count the inspector sizes the rack for.
+void testRowsSitEvenlyInTheirWell() {
+    for (int rows = 1; rows <= 3; ++rows) {
+        auto rack = std::make_shared<EffectChainRack>();
+        for (int i = 0; i < rows - 1; ++i) {
+            EffectChainRack::EffectSlotInfo slot;
+            slot.name = "Aestra EQ";
+            slot.isEmpty = false;
+            rack->setSlot(i, slot);
+        }
+        const NUIRect bounds(100.0f, 50.0f, 240.0f, EffectChainRack::heightForRows(rows));
+        rack->setBounds(bounds);
+        const NUIRect first = rack->getSlotBounds(0);
+        const NUIRect last = rack->getSlotBounds(rows - 1);
+        const float left = first.x - bounds.x;
+        const float right = bounds.right() - first.right();
+        const float top = first.y - bounds.y;
+        const float bottom = bounds.bottom() - last.bottom();
+        const std::string n = std::to_string(rows) + " row(s): ";
+        check(left > 0.0f && left == right, n + "the side gaps match");
+        check(top == left, n + "the top gap matches the sides");
+        check(bottom == left, n + "the bottom gap matches the sides");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -242,6 +269,7 @@ int main() {
     testContextMenuDeleteAndBypassStillFire();
     testEmptySlotOpensNoMenu();
     testEmptyInsertsAreFilledWithHoverBounds();
+    testRowsSitEvenlyInTheirWell();
 
     if (failures != 0) {
         std::cout << failures << " insert-rack check(s) failed\n";

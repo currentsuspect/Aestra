@@ -847,7 +847,7 @@ void EffectChainRack::onRender(NUIRenderer& renderer) {
 
     const int visible = visibleSlotCount();
     for (int i = 0; i < visible; ++i) {
-        renderSlot(renderer, i, bounds.y + 8 + i * SLOT_HEIGHT - m_scrollOffset);
+        renderSlot(renderer, i, bounds.y + kWellInset + i * SLOT_HEIGHT - m_scrollOffset);
     }
 
     renderer.clearClipRect();
@@ -949,12 +949,12 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
 
 NUIRect EffectChainRack::slotRectForTop(float slotY) const {
     auto bounds = getBounds();
-    return {bounds.x + 4.0f, slotY, bounds.width - 8.0f, SLOT_HEIGHT - 6.0f};
+    return {bounds.x + kWellInset, slotY, bounds.width - 2.0f * kWellInset, SLOT_HEIGHT - kRowGap};
 }
 
 NUIRect EffectChainRack::getSlotBounds(int index) const {
     auto bounds = getBounds();
-    return slotRectForTop(bounds.y + 8.0f + index * SLOT_HEIGHT - m_scrollOffset);
+    return slotRectForTop(bounds.y + kWellInset + index * SLOT_HEIGHT - m_scrollOffset);
 }
 
 bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
@@ -982,7 +982,7 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
         // Clamp against the rows actually drawn, not MAX_SLOTS. Bounding by ten
         // rows let the offset run past the compact row set, and hitTestSlot then
         // rejected the blank area — the rack looked empty until you scrolled back.
-        float contentHeight = visibleSlotCount() * SLOT_HEIGHT + 10;
+        float contentHeight = heightForRows(visibleSlotCount());
         float viewHeight = getBounds().height;
         m_scrollOffset = std::clamp(m_scrollOffset, 0.0f, std::max(0.0f, contentHeight - viewHeight));
 
@@ -1028,7 +1028,7 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
         // Handle Reorder Drop or Click
         if (m_isDraggingReorder && m_draggingSlotIndex != -1) {
              // Fix: Must account for scroll offset to map visual position back to slot index
-             float contentY = event.position.y - (bounds.y + 8) + m_scrollOffset;
+             float contentY = event.position.y - (bounds.y + kWellInset) + m_scrollOffset;
              int currentTarget = static_cast<int>(contentY / SLOT_HEIGHT);
 
              if (currentTarget >= 0 && currentTarget < MAX_SLOTS && currentTarget != m_draggingSlotIndex) {
@@ -1264,7 +1264,7 @@ void EffectChainRack::setSlot(int index, const EffectSlotInfo& info) {
 }
 
 void EffectChainRack::clampScrollToContent() {
-    const float contentHeight = visibleSlotCount() * SLOT_HEIGHT + 10.0f;
+    const float contentHeight = heightForRows(visibleSlotCount());
     const float viewHeight = getBounds().height;
     m_scrollOffset = std::clamp(m_scrollOffset, 0.0f, std::max(0.0f, contentHeight - viewHeight));
 }
@@ -1333,7 +1333,7 @@ int EffectChainRack::visibleSlotCount() const {
 
 int EffectChainRack::hitTestSlot(float y) const {
     auto bounds = getBounds();
-    float relativeY = y - bounds.y - 8 + m_scrollOffset;
+    float relativeY = y - bounds.y - kWellInset + m_scrollOffset;
     if (relativeY < 0.0f) {
         return -1;
     }

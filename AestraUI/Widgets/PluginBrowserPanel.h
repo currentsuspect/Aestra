@@ -394,6 +394,10 @@ public:
     /// Rows the rack draws (populated slots plus the add row) and each row's height, so a host can size it to fit.
     int visibleRowCount() const { return visibleSlotCount(); }
     static constexpr float rowHeight() { return SLOT_HEIGHT; }
+    /// The rack height that fits `rows` rows with an even gap around them.
+    static constexpr float heightForRows(int rows) {
+        return static_cast<float>(rows) * SLOT_HEIGHT - kRowGap + 2.0f * kWellInset;
+    }
 
 private:
     void renderSlot(NUIRenderer& renderer, int index, float slotY);
@@ -456,7 +460,10 @@ private:
     // Context Menu State
     std::shared_ptr<NUIContextMenu> m_contextMenu;
 
-    static constexpr float SLOT_HEIGHT = 34.0f;
+    static constexpr float SLOT_HEIGHT = 34.0f; // row pitch: a 28px row plus the gap to the next
+    static constexpr float kRowGap = 6.0f;
+    /// A row's gap to the well's edge, the same on all four sides and the same as the gap between rows.
+    static constexpr float kWellInset = 6.0f;
     /// What a slot's dry/wet knob returns to on a double-click: fully wet, the value a
     /// freshly inserted plugin starts at (EffectSlot::dryWetMix, InsertViewModel::mix).
     static constexpr float kDefaultDryWet = 1.0f;
