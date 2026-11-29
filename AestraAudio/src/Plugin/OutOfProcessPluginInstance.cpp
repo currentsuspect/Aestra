@@ -908,22 +908,6 @@ void OutOfProcessPluginInstance::setupSharedBlock() {
     m_shm = std::move(block);
 }
 
-void OutOfProcessPluginInstance::refreshPluginLatency() {
-    std::string response;
-    uint32_t latency = 0;
-    if (sendCommand("LATENCY", &response) && response.rfind("OK LATENCY ", 0) == 0) {
-        try {
-            // A hostile or broken helper must not be able to claim an absurd delay: more than ten seconds at 192 kHz
-            // is not a latency, it is garbage, and PDC would delay every other track by it.
-            const unsigned long parsed = std::stoul(response.substr(11));
-            latency = static_cast<uint32_t>(std::min<unsigned long>(parsed, 1920000UL));
-        } catch (const std::exception&) {
-            latency = 0;
-        }
-    }
-    m_pluginLatency.store(latency, std::memory_order_release);
-}
-
 void OutOfProcessPluginInstance::shutdown() {
     m_active.store(false, std::memory_order_release);
     m_editorOpen.store(false, std::memory_order_release); // the helper closes its window with it
@@ -947,8 +931,11 @@ void OutOfProcessPluginInstance::activate() {
 }
 
 void OutOfProcessPluginInstance::deactivate() {
-    sendCommand("DEACTIVATE", nullptr);
+    // The flag goes down under the IPC mutex, before DEACTIVATE is sent, so the worker's "active, then send" transaction
+    // (workerLoop) cannot interleave with it.
+    std::lock_guard<std::mutex> lock(m_ipcMutex);
     m_active.store(false, std::memory_order_release);
+    sendCommandLocked("DEACTIVATE", nullptr);
 }
 
 // process() — the audio-thread side of the hand-over — lives in OutOfProcessPluginInstanceRt.cpp.
@@ -1044,24 +1031,6 @@ void OutOfProcessPluginInstance::applyAutomation(uint32_t id, float normalizedVa
     RecentAutomation& slot = m_recentAutomation[m_recentAutomationNext++ % m_recentAutomation.size()];
     slot = {id, normalizedValue, true};
     m_autoQueue.push(ParamChange{id, normalizedValue});
-}
-
-std::vector<OutOfProcessPluginInstance::ParameterEdit> OutOfProcessPluginInstance::takeEditedParameters() {
-    std::vector<ParameterEdit> edits;
-    if (!m_editorOpen.load(std::memory_order_acquire)) return edits; // edits only come from the window
-    std::string response;
-    if (!sendCommand("EDITS", &response) || response.rfind("OK EDITS", 0) != 0) return edits;
-    std::istringstream in(response.substr(8));
-    std::string token;
-    while (in >> token) {
-        const size_t colon = token.find(':');
-        if (colon == std::string::npos) continue;
-        ParameterEdit e;
-        e.id = static_cast<uint32_t>(std::strtoul(token.c_str(), nullptr, 10));
-        e.value = std::strtof(token.c_str() + colon + 1, nullptr);
-        edits.push_back(e);
-    }
-    return edits;
 }
 
 void OutOfProcessPluginInstance::setParameter(uint32_t id, float value) {
@@ -1265,6 +1234,11 @@ void OutOfProcessPluginInstance::resetWatchdog() {
 bool OutOfProcessPluginInstance::sendCommand(const std::string& command, std::string* response,
                                              std::chrono::milliseconds timeout) {
     std::lock_guard<std::mutex> lock(m_ipcMutex);
+    return sendCommandLocked(command, response, timeout);
+}
+
+bool OutOfProcessPluginInstance::sendCommandLocked(const std::string& command, std::string* response,
+                                                   std::chrono::milliseconds timeout) {
     if (!m_process || !m_process->isRunning()) {
         return false;
     }
@@ -1359,9 +1333,29 @@ void OutOfProcessPluginInstance::workerLoop() {
         m_workerBusy.store(true, std::memory_order_release); // before the slot is freed: a render start waits for this call
         m_pendingState.store(0, std::memory_order_release);
 
-        if (sampleCount > m_workerInput.size() || midiBytes > m_workerMidiData.size() ||
-            !processBlockInHelper(m_workerInput, m_transportChannels, frames, m_workerMidiData, midiBytes,
-                                  m_workerTransport, m_workerOutput)) {
+        // Deactivated while this block was queued (a double stop resets every plugin: deactivate, then activate). The
+        // helper answers ERR for a deactivated plugin, and a failed block marks the plugin crashed for good. So "is it
+        // active" and the send are ONE transaction under the IPC mutex, and deactivate() clears the flag under the same
+        // lock before it sends DEACTIVATE: either this block reaches a plugin that is still active, or it is dropped (the
+        // next callback plays that audio dry). Checking first and sending later left a gap deactivate() could slip into.
+        const bool oversize = sampleCount > m_workerInput.size() || midiBytes > m_workerMidiData.size();
+        bool dropped = false;
+        bool answered = false;
+        {
+            std::lock_guard<std::mutex> lock(m_ipcMutex);
+            if (!m_active.load(std::memory_order_acquire)) {
+                dropped = true;
+            } else if (!oversize) {
+                answered = processBlockInHelper(m_workerInput, m_transportChannels, frames, m_workerMidiData, midiBytes,
+                                                m_workerTransport, m_workerOutput);
+            }
+        }
+        if (dropped) {
+            // Dropped, not in flight: a render start waiting on m_workerBusy must not wait for a block that never comes.
+            m_workerBusy.store(false, std::memory_order_release);
+            continue;
+        }
+        if (oversize || !answered) {
             markCrashed();
             m_workerBusy.store(false, std::memory_order_release);
             continue;
@@ -1435,7 +1429,7 @@ bool OutOfProcessPluginInstance::processBlockInHelper(const std::vector<float>& 
         const std::string command = "PROCESSSHM " + std::to_string(channels) + " " + std::to_string(frames) + " " +
                                     std::to_string(midiBytes) + transport.toWire();
         std::string response;
-        if (!sendCommand(command, &response, blockTimeout) || response != "OK") {
+        if (!sendCommandLocked(command, &response, blockTimeout) || response != "OK") {
             return false;
         }
         if (output.size() < sampleCount) {
@@ -1455,7 +1449,7 @@ bool OutOfProcessPluginInstance::processBlockInHelper(const std::vector<float>& 
     }
     command << transport.toWire();
     std::string response;
-    if (!sendCommand(command.str(), &response, blockTimeout)) {
+    if (!sendCommandLocked(command.str(), &response, blockTimeout)) {
         return false;
     }
     constexpr const char* kPrefix = "OK ";
