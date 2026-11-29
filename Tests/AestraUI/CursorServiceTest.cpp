@@ -35,8 +35,9 @@ struct FakeHost : NUICursorHost {
     std::vector<std::string> calls;
     void hostHideCursor() override { calls.push_back("hide"); }
     void hostShowCursor() override { calls.push_back("show"); }
-    void hostWarpCursor(int x, int y) override {
+    bool hostWarpCursor(int x, int y) override {
         calls.push_back("warp:" + std::to_string(x) + "," + std::to_string(y));
+        return false; // like SDL: whether the warp landed is known only from its echo
     }
     void hostSetPointerGrab(bool g) override { calls.push_back(g ? "grab" : "ungrab"); }
 };
@@ -111,8 +112,9 @@ void testReentrantBeginRefused() {
             // so the old capture fully reaches idle first.
             if (svc) reentrantResult = svc->beginDragCapture(NUICursorRestorePolicy::KnobCenter, 5, 5);
         }
-        void hostWarpCursor(int x, int y) override {
+        bool hostWarpCursor(int x, int y) override {
             calls.push_back("warp:" + std::to_string(x) + "," + std::to_string(y));
+            return false;
         }
         void hostSetPointerGrab(bool g) override { calls.push_back(g ? "grab" : "ungrab"); }
     };
@@ -179,7 +181,10 @@ void testSilentWarpDoesNotAccelerate() {
         int warps = 0;
         void hostHideCursor() override {}
         void hostShowCursor() override {}
-        void hostWarpCursor(int, int) override { ++warps; } // asked for, never lands
+        bool hostWarpCursor(int, int) override { // asked for, never lands
+            ++warps;
+            return false;
+        }
         void hostSetPointerGrab(bool) override {}
     } host;
     NUICursorService svc(host);
@@ -198,6 +203,42 @@ void testSilentWarpDoesNotAccelerate() {
     std::puts("  silent warp does not accelerate: ok");
 }
 
+// Win32: SetCursorPos lands at once, but its WM_MOUSEMOVE echo reports wherever the pointer is when the message is
+// retrieved. If the hand moves before then, the echo is the anchor plus that motion, not the anchor. Measured from the
+// pre-warp reading, steady motion then reported almost nothing (each reading minus the last) and the motion was lost
+// (CodeRabbit on #1504). A host that confirms the landing makes the anchor the reference at once.
+void testConfirmedWarpMeasuresFromTheAnchor() {
+    struct Win32LikeHost : NUICursorHost {
+        int warps = 0;
+        void hostHideCursor() override {}
+        void hostShowCursor() override {}
+        bool hostWarpCursor(int, int) override {
+            ++warps;
+            return true; // the platform says the pointer is at the anchor now
+        }
+        void hostSetPointerGrab(bool) override {}
+    } host;
+    NUICursorService svc(host);
+    svc.beginDragCapture(NUICursorRestorePolicy::KnobCenter, 100, 100);
+
+    // A steady 3 px per reading upward. Every reading after a recenter is the anchor plus the 3 px moved since,
+    // including the warp's own echo, which never sits exactly on the anchor.
+    int total = 0;
+    bool eachIsThree = true;
+    for (int i = 0; i < 4; ++i) {
+        const auto d = svc.feedPhysicalMotion(100, 97);
+        total += -d.dy;
+        eachIsThree = eachIsThree && d.dy == -3 && d.dx == 0;
+    }
+    CHECK(host.warps == 4);   // premise: each reading recentered
+    CHECK(eachIsThree);       // each reading is the 3 px the hand moved since the warp
+    CHECK(total == 12);       // nothing lost
+    // An echo that does sit on the anchor is no motion and asks for no warp.
+    const auto still = svc.feedPhysicalMotion(100, 100);
+    CHECK(still.dx == 0 && still.dy == 0 && host.warps == 4);
+    std::puts("  confirmed warp measures from the anchor: ok");
+}
+
 } // namespace
 
 int main() {
@@ -209,6 +250,7 @@ int main() {
     testReentrantBeginRefused();
     testFeedMotionDeltaAndRecenter();
     testSilentWarpDoesNotAccelerate();
+    testConfirmedWarpMeasuresFromTheAnchor();
     if (g_failures == 0) {
         std::puts("CursorServiceTest: PASS");
         return 0;
