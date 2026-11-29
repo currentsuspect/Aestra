@@ -768,6 +768,11 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(KnobDoubleClickResetTest PROPERTIES LABELS "unit;ui;plugin;regression;contract:plugins" TIMEOUT 30)
 endif()
 
+# The bridge sets NUIMouseEvent::doubleClick (nothing ever did), so flag-only controls such as plugin knobs can reset on double-click.
+add_executable(PressPairerTest AestraUI/PressPairerTest.cpp)
+add_test(NAME PressPairerTest COMMAND PressPairerTest)
+set_tests_properties(PressPairerTest PROPERTIES LABELS "unit;ui;input;regression;contract:plugins" TIMEOUT 30)
+
 # deactivate() then activate() (a double stop's EffectChain::reset) leaves a sandboxed CLAP plugin working, not crashed.
 add_executable(SandboxReactivateTest AestraAudio/SandboxReactivateTest.cpp)
 target_include_directories(SandboxReactivateTest PRIVATE
