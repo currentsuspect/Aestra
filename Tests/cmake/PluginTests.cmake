@@ -792,6 +792,21 @@ if(UNIX AND NOT APPLE AND TARGET AestraPluginHost)
         LABELS "audio;plugins;rt-safety;regression;contract:plugins")
 endif()
 
+# A double-click on a knob of one of Aestra's own plugins resets it to the plugin's default (nine editors share the helper).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(KnobDoubleClickResetTest AestraUI_Core AestraUI_Platform)
+    add_executable(KnobDoubleClickResetTest AestraUI/KnobDoubleClickResetTest.cpp)
+    target_link_libraries(KnobDoubleClickResetTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(KnobDoubleClickResetTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include)
+    add_test(NAME KnobDoubleClickResetTest COMMAND KnobDoubleClickResetTest)
+    set_tests_properties(KnobDoubleClickResetTest PROPERTIES LABELS "unit;ui;plugin;regression;contract:plugins" TIMEOUT 30)
+endif()
+
 # The bridge sets NUIMouseEvent::doubleClick (nothing ever did), so flag-only controls such as plugin knobs can reset on double-click.
 add_executable(PressPairerTest AestraUI/PressPairerTest.cpp)
 add_test(NAME PressPairerTest COMMAND PressPairerTest)
@@ -846,6 +861,35 @@ add_executable(EditorWindowIdentityTest AestraAudio/EditorWindowIdentityTest.cpp
 target_include_directories(EditorWindowIdentityTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
 add_test(NAME EditorWindowIdentityTest COMMAND EditorWindowIdentityTest)
 set_tests_properties(EditorWindowIdentityTest PROPERTIES LABELS "audio;plugins;editor;regression;contract:plugins" TIMEOUT 30)
+
+# An offline render (bounce, freeze, export) through a sandboxed plugin is exact: the plugin waits for the helper instead of dropping blocks.
+add_executable(SandboxOfflineRenderTest AestraAudio/SandboxOfflineRenderTest.cpp)
+target_include_directories(SandboxOfflineRenderTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include)
+target_compile_definitions(SandboxOfflineRenderTest PRIVATE AESTRA_ENABLE_TEST_HOOKS)
+target_link_libraries(SandboxOfflineRenderTest PRIVATE AestraAudio)
+add_test(NAME SandboxOfflineRenderTest COMMAND SandboxOfflineRenderTest $<TARGET_FILE:AestraPluginHost>)
+set_tests_properties(SandboxOfflineRenderTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120
+    LABELS "audio;plugins;regression;contract:plugins")
+
+# Preparing an already-active CLAP plugin deactivates it first (the exporter's sample-rate change re-inits every plugin).
+add_executable(ClapInitTwiceTest AestraAudio/ClapInitTwiceTest.cpp)
+target_include_directories(ClapInitTwiceTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraAudio/src ${CMAKE_SOURCE_DIR}/AestraAudio/src/Plugin)
+add_test(NAME ClapInitTwiceTest COMMAND ClapInitTwiceTest)
+set_tests_properties(ClapInitTwiceTest PROPERTIES LABELS "audio;plugins;regression;contract:plugins" TIMEOUT 30)
+
+# A real plugin sounds the same live before and after a render, and after being prepared again (needs AESTRA_STRESS_PLUGIN).
+add_executable(SandboxRenderBoundaryRealPluginTest AestraAudio/SandboxRenderBoundaryRealPluginTest.cpp)
+target_include_directories(SandboxRenderBoundaryRealPluginTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include)
+target_link_libraries(SandboxRenderBoundaryRealPluginTest PRIVATE AestraAudio)
+add_test(NAME SandboxRenderBoundaryRealPluginTest COMMAND SandboxRenderBoundaryRealPluginTest $<TARGET_FILE:AestraPluginHost>)
+set_tests_properties(SandboxRenderBoundaryRealPluginTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120
+    LABELS "audio;plugins;regression;contract:plugins")
 
 # An instrument that is playing keeps its editor and survives a save, over and over. Needs a real plugin and an X server:
 # it runs only when AESTRA_STRESS_PLUGIN and AESTRA_STRESS_PLUGIN_ID are set, and skips otherwise.
