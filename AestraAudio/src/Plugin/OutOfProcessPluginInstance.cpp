@@ -1,6 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
 #include "Plugin/OutOfProcessPluginInstance.h"
+#include "Plugin/OfflineRenderMode.h"
 
 #include "AestraLog.h"
 #include "Plugin/PluginHostStatus.h"
@@ -850,34 +851,13 @@ bool OutOfProcessPluginInstance::load() {
     return true;
 }
 
-void OutOfProcessPluginInstance::resetHandOff(double sampleRate, uint32_t maxBlockSize) {
-    m_sampleRate = sampleRate;
-    m_maxBlockSize = maxBlockSize;
-    const size_t capacity = static_cast<size_t>(std::max<uint32_t>(1, maxBlockSize)) * m_transportChannels;
-    m_pendingInput.assign(capacity, 0.0f);
-    m_workerInput.assign(capacity, 0.0f);
-    m_workerOutput.assign(capacity, 0.0f);
-    m_readyOutput.assign(capacity, 0.0f);
-    m_pendingMidiData.assign(MidiBuffer::kMaxEvents * 8, 0);
-    m_workerMidiData.assign(MidiBuffer::kMaxEvents * 8, 0);
-    m_pendingMidiBytes.store(0, std::memory_order_release);
-    m_pendingFrames.store(0, std::memory_order_release);
-    m_readyFrames.store(0, std::memory_order_release);
-    m_pendingState.store(0, std::memory_order_release);
-    m_readyState.store(0, std::memory_order_release);
-    // Room for a chunk in flight plus two callbacks either side (see process()).
-    m_inFifo.reset(static_cast<size_t>(std::max<uint32_t>(1, maxBlockSize)) * 3, m_transportChannels);
-    m_outFifo.reset(static_cast<size_t>(std::max<uint32_t>(1, maxBlockSize)) * 3, m_transportChannels);
-    m_midiQueue.clear();
-    m_inFifoEnd = 0;
-    m_chunkFrames.store(0, std::memory_order_release);
-    m_outStart = 0;
-}
-
 bool OutOfProcessPluginInstance::initialize(double sampleRate, uint32_t maxBlockSize) {
     if (!load()) {
         return false;
     }
+    // Prepared again while running (an export changes the sample rate; a device change does too): the worker copies out of the
+    // hand-off buffers and the shared block, so it stops before they are replaced and starts again below (TSan, #1510).
+    stopWorker();
     resetHandOff(sampleRate, maxBlockSize);
 
     std::ostringstream command;
@@ -928,22 +908,6 @@ void OutOfProcessPluginInstance::setupSharedBlock() {
     m_shm = std::move(block);
 }
 
-void OutOfProcessPluginInstance::refreshPluginLatency() {
-    std::string response;
-    uint32_t latency = 0;
-    if (sendCommand("LATENCY", &response) && response.rfind("OK LATENCY ", 0) == 0) {
-        try {
-            // A hostile or broken helper must not be able to claim an absurd delay: more than ten seconds at 192 kHz
-            // is not a latency, it is garbage, and PDC would delay every other track by it.
-            const unsigned long parsed = std::stoul(response.substr(11));
-            latency = static_cast<uint32_t>(std::min<unsigned long>(parsed, 1920000UL));
-        } catch (const std::exception&) {
-            latency = 0;
-        }
-    }
-    m_pluginLatency.store(latency, std::memory_order_release);
-}
-
 void OutOfProcessPluginInstance::shutdown() {
     m_active.store(false, std::memory_order_release);
     m_editorOpen.store(false, std::memory_order_release); // the helper closes its window with it
@@ -967,8 +931,11 @@ void OutOfProcessPluginInstance::activate() {
 }
 
 void OutOfProcessPluginInstance::deactivate() {
-    sendCommand("DEACTIVATE", nullptr);
+    // The flag goes down under the IPC mutex, before DEACTIVATE is sent, so the worker's "active, then send" transaction
+    // (workerLoop) cannot interleave with it.
+    std::lock_guard<std::mutex> lock(m_ipcMutex);
     m_active.store(false, std::memory_order_release);
+    sendCommandLocked("DEACTIVATE", nullptr);
 }
 
 // process() — the audio-thread side of the hand-over — lives in OutOfProcessPluginInstanceRt.cpp.
@@ -1064,24 +1031,6 @@ void OutOfProcessPluginInstance::applyAutomation(uint32_t id, float normalizedVa
     RecentAutomation& slot = m_recentAutomation[m_recentAutomationNext++ % m_recentAutomation.size()];
     slot = {id, normalizedValue, true};
     m_autoQueue.push(ParamChange{id, normalizedValue});
-}
-
-std::vector<OutOfProcessPluginInstance::ParameterEdit> OutOfProcessPluginInstance::takeEditedParameters() {
-    std::vector<ParameterEdit> edits;
-    if (!m_editorOpen.load(std::memory_order_acquire)) return edits; // edits only come from the window
-    std::string response;
-    if (!sendCommand("EDITS", &response) || response.rfind("OK EDITS", 0) != 0) return edits;
-    std::istringstream in(response.substr(8));
-    std::string token;
-    while (in >> token) {
-        const size_t colon = token.find(':');
-        if (colon == std::string::npos) continue;
-        ParameterEdit e;
-        e.id = static_cast<uint32_t>(std::strtoul(token.c_str(), nullptr, 10));
-        e.value = std::strtof(token.c_str() + colon + 1, nullptr);
-        edits.push_back(e);
-    }
-    return edits;
 }
 
 void OutOfProcessPluginInstance::setParameter(uint32_t id, float value) {
@@ -1285,6 +1234,11 @@ void OutOfProcessPluginInstance::resetWatchdog() {
 bool OutOfProcessPluginInstance::sendCommand(const std::string& command, std::string* response,
                                              std::chrono::milliseconds timeout) {
     std::lock_guard<std::mutex> lock(m_ipcMutex);
+    return sendCommandLocked(command, response, timeout);
+}
+
+bool OutOfProcessPluginInstance::sendCommandLocked(const std::string& command, std::string* response,
+                                                   std::chrono::milliseconds timeout) {
     if (!m_process || !m_process->isRunning()) {
         return false;
     }
@@ -1343,6 +1297,7 @@ void OutOfProcessPluginInstance::stopWorker() {
 
 void OutOfProcessPluginInstance::workerLoop() {
     while (!m_workerStop.load(std::memory_order_acquire)) {
+        reportLostBlocks();
         if (m_crashed.load(std::memory_order_acquire)) {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
@@ -1375,22 +1330,61 @@ void OutOfProcessPluginInstance::workerLoop() {
         }
         m_workerTransport = m_pendingTransport;
         m_workerStart = m_pendingStart;
+        m_workerBusy.store(true, std::memory_order_release); // before the slot is freed: a render start waits for this call
         m_pendingState.store(0, std::memory_order_release);
 
-        if (sampleCount > m_workerInput.size() || midiBytes > m_workerMidiData.size() ||
-            !processBlockInHelper(m_workerInput, m_transportChannels, frames, m_workerMidiData, midiBytes,
-                                  m_workerTransport, m_workerOutput)) {
+        // Deactivated while this block was queued (a double stop resets every plugin: deactivate, then activate). The
+        // helper answers ERR for a deactivated plugin, and a failed block marks the plugin crashed for good. So "is it
+        // active" and the send are ONE transaction under the IPC mutex, and deactivate() clears the flag under the same
+        // lock before it sends DEACTIVATE: either this block reaches a plugin that is still active, or it is dropped (the
+        // next callback plays that audio dry). Checking first and sending later left a gap deactivate() could slip into.
+        const bool oversize = sampleCount > m_workerInput.size() || midiBytes > m_workerMidiData.size();
+        bool dropped = false;
+        bool answered = false;
+        {
+            std::lock_guard<std::mutex> lock(m_ipcMutex);
+            if (!m_active.load(std::memory_order_acquire)) {
+                dropped = true;
+            } else if (!oversize) {
+                answered = processBlockInHelper(m_workerInput, m_transportChannels, frames, m_workerMidiData, midiBytes,
+                                                m_workerTransport, m_workerOutput);
+            }
+        }
+        if (dropped) {
+            // Dropped, not in flight: a render start waiting on m_workerBusy must not wait for a block that never comes.
+            m_workerBusy.store(false, std::memory_order_release);
+            continue;
+        }
+        if (oversize || !answered) {
             markCrashed();
+            m_workerBusy.store(false, std::memory_order_release);
             continue;
         }
 
         uint8_t readyEmpty = 0;
+        bool posted = false;
         if (m_readyState.compare_exchange_strong(readyEmpty, 1, std::memory_order_acq_rel)) {
             const size_t outputSamples = std::min(sampleCount, m_workerOutput.size());
             std::copy_n(m_workerOutput.data(), outputSamples, m_readyOutput.data());
             m_readyStart = m_workerStart;
             m_readyFrames.store(frames, std::memory_order_release);
             m_readyState.store(2, std::memory_order_release);
+            posted = true;
+        } else if (uint8_t readyFull = 2; m_readyState.compare_exchange_strong(readyFull, 1, std::memory_order_acq_rel)) {
+            // The previous result has not been played yet (the two parts of a split callback were sent apart): this one
+            // follows it on the timeline, so it joins it, if it fits. Otherwise it is lost, as before.
+            const uint32_t have = m_readyFrames.load(std::memory_order_acquire);
+            const size_t at = static_cast<size_t>(have) * m_transportChannels;
+            if (m_workerStart == m_readyStart + have && at + sampleCount <= m_readyOutput.size() &&
+                sampleCount <= m_workerOutput.size()) {
+                std::copy_n(m_workerOutput.data(), sampleCount, m_readyOutput.data() + at);
+                m_readyFrames.store(have + frames, std::memory_order_release);
+                posted = true;
+            }
+            m_readyState.store(2, std::memory_order_release);
+        }
+        m_workerBusy.store(false, std::memory_order_release); // published, or lost: either way no longer in flight
+        if (posted) {
             // Published last, so an observer that sees this advance is guaranteed
             // to find the result readable rather than half-written.
             const uint64_t blocks = m_processedBlocks.fetch_add(1, std::memory_order_acq_rel) + 1;
@@ -1420,6 +1414,9 @@ bool OutOfProcessPluginInstance::processBlockInHelper(const std::vector<float>& 
                                                       size_t midiBytes, const HostTransport& transport,
                                                       std::vector<float>& output) {
     const size_t sampleCount = static_cast<size_t>(channels) * frames;
+    // A render waits up to 5 s for each block (OutOfProcessPluginInstanceRt.cpp); the request must allow as long, or a heavy plugin
+    // is marked crashed half-way through a bounce. Live keeps the short deadline.
+    const auto blockTimeout = OfflineRenderMode::active() ? std::chrono::milliseconds(5000) : std::chrono::milliseconds(500);
     if (sampleCount > input.size()) {
         return false;
     }
@@ -1432,7 +1429,7 @@ bool OutOfProcessPluginInstance::processBlockInHelper(const std::vector<float>& 
         const std::string command = "PROCESSSHM " + std::to_string(channels) + " " + std::to_string(frames) + " " +
                                     std::to_string(midiBytes) + transport.toWire();
         std::string response;
-        if (!sendCommand(command, &response) || response != "OK") {
+        if (!sendCommandLocked(command, &response, blockTimeout) || response != "OK") {
             return false;
         }
         if (output.size() < sampleCount) {
@@ -1452,7 +1449,7 @@ bool OutOfProcessPluginInstance::processBlockInHelper(const std::vector<float>& 
     }
     command << transport.toWire();
     std::string response;
-    if (!sendCommand(command.str(), &response)) {
+    if (!sendCommandLocked(command.str(), &response, blockTimeout)) {
         return false;
     }
     constexpr const char* kPrefix = "OK ";
