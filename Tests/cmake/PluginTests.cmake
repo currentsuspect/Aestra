@@ -791,6 +791,12 @@ if(UNIX AND NOT APPLE AND TARGET AestraPluginHost)
         LABELS "audio;plugins;rt-safety;regression;contract:plugins")
 endif()
 
+# After a CLAP plugin loads state the helper reactivates it: the Riverflux plugins crash on the next block otherwise.
+add_executable(ClapReactivateTest AestraAudio/ClapReactivateTest.cpp)
+target_include_directories(ClapReactivateTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraAudio/src)
+add_test(NAME ClapReactivateTest COMMAND ClapReactivateTest)
+set_tests_properties(ClapReactivateTest PROPERTIES LABELS "audio;plugins;regression;contract:plugins" TIMEOUT 30)
+
 # The generic plugin editor uses the same two-row header as every other plugin window (founder report: RF-480R RVRB).
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(GenericPluginEditorHeaderTest AestraUI_Core AestraUI_Platform)
