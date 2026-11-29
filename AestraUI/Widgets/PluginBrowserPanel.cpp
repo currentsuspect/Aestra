@@ -873,10 +873,11 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
     const NUIColor muted = theme.textMuted;
 
     if (slot.isEmpty && !isBeingDragged) {
-        // The single trailing empty row is the rack's call to action, so it is always labelled. Spare slots exposed
-        // during a reorder drag stay quiet and only name themselves on hover.
+        // An empty insert is a quiet row with the same bounds as a filled one, not a hole in the chain; hover
+        // lifts it the way it lifts a filled insert. The single trailing empty row is the rack's call to action,
+        // so it is always labelled. Spare slots exposed during a reorder drag only name themselves on hover.
         const bool isAddRow = (index == lastPopulatedSlot() + 1);
-        if (isHovered) renderer.fillRoundedRect(slotRect, 6.0f, theme.surfaceTertiary);
+        renderer.fillRoundedRect(slotRect, 6.0f, isHovered ? theme.surfaceRaised : theme.surfaceTertiary);
         if (isAddRow || isHovered) {
             const NUIColor ink = isHovered ? theme.textPrimary : muted;
             const float px = slotRect.x + 14.0f;

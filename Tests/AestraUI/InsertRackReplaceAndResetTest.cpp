@@ -9,6 +9,7 @@
 
 #include "Widgets/PluginBrowserPanel.h"
 #include "NUIContextMenu.h"
+#include "../Support/NullRenderer.h"
 
 #include <iostream>
 #include <memory>
@@ -169,11 +170,66 @@ void testContextMenuDeleteAndBypassStillFire() {
     }
 }
 
+
+// Records rounded-rect fills so the row's painted bounds can be asserted.
+class FillRecorder : public Aestra::Testing::NullRenderer {
+public:
+    std::vector<std::pair<NUIRect, NUIColor>> rounded;
+    void fillRoundedRect(const NUIRect& rect, float, const NUIColor& color) override { rounded.emplace_back(rect, color); }
+};
+
+bool sameRect(const NUIRect& a, const NUIRect& b) {
+    return a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
+}
+
+// The row fill on @p slot, or nullptr when nothing was painted for it.
+const NUIColor* rowFill(const FillRecorder& rec, const NUIRect& slot) {
+    for (const auto& [rect, color] : rec.rounded) {
+        if (sameRect(rect, slot)) return &color;
+    }
+    return nullptr;
+}
+
 // An empty slot's row is the add row, not a menu target.
 void testEmptySlotOpensNoMenu() {
     auto rack = std::make_shared<EffectChainRack>();
     rack->setBounds(NUIRect(0.0f, 0.0f, 300.0f, 400.0f));
     check(openMenu(*rack, kRowMid) == nullptr, "right-clicking the add row opens no menu");
+}
+
+
+// An empty insert is a quiet row with the same bounds as a filled one, not a hole; hover lifts it the same way.
+void testEmptyInsertsAreFilledWithHoverBounds() {
+    auto rack = std::make_shared<EffectChainRack>();
+    rack->setBounds(NUIRect(100.0f, 50.0f, 240.0f, 400.0f));
+    // One empty slot is drawn when nothing is inserted: the "Add an effect" row.
+    const NUIRect kSlot(104.0f, 58.0f, 232.0f, 28.0f); // rack inset 4, first row at y+8, 28 high
+
+    FillRecorder atRest;
+    rack->onRender(atRest);
+    const NUIColor* resting = rowFill(atRest, kSlot);
+    check(resting != nullptr, "an empty insert paints a row, not nothing");
+
+    NUIMouseEvent move;
+    move.type = NUIMouseEventType::Move;
+    move.button = NUIMouseButton::None;
+    move.position = NUIPoint(120.0f, 58.0f + 14.0f);
+    rack->onMouseEvent(move);
+
+    FillRecorder hovered;
+    rack->onRender(hovered);
+    const NUIColor* hoverFill = rowFill(hovered, kSlot);
+    check(hoverFill != nullptr, "hovering the empty insert paints the same row");
+    check(resting && hoverFill && *resting != *hoverFill, "and lifts it the way a filled insert lifts on hover");
+
+    // Same bounds as a filled insert, resting and hovered.
+    auto filled = populatedRack();
+    filled->setBounds(NUIRect(100.0f, 50.0f, 240.0f, 400.0f));
+    FillRecorder filledRest;
+    filled->onRender(filledRest);
+    const NUIColor* filledFill = rowFill(filledRest, kSlot);
+    check(filledFill != nullptr, "a filled insert paints the same row");
+    check(resting && filledFill && *resting == *filledFill, "an empty insert rests at the filled insert's colour");
 }
 
 } // namespace
@@ -185,6 +241,7 @@ int main() {
     testContextMenuOffersReplace();
     testContextMenuDeleteAndBypassStillFire();
     testEmptySlotOpensNoMenu();
+    testEmptyInsertsAreFilledWithHoverBounds();
 
     if (failures != 0) {
         std::cout << failures << " insert-rack check(s) failed\n";
