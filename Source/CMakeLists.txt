@@ -373,8 +373,6 @@ set(AESTRA_DESKTOP_FONT_FILES
 	Geist/Geist-Bold.ttf
 	Geist/Geist-Medium.ttf
 	Geist/Geist-Regular.ttf
-	Manrope/Manrope-Bold.ttf
-	Manrope/Manrope-Medium.ttf
 	Manrope/Manrope-Regular.ttf
 )
 
