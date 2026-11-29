@@ -4513,34 +4513,6 @@ AestraUI::PluginLoadResult AestraContent::loadInstrumentIntoArsenalUnit(UnitID u
     return {};
 }
 
-std::vector<Aestra::Components::MixerPluginEntry> AestraContent::buildMixerCatalogEntries() const {
-    const auto& scannedPlugins = Aestra::Audio::PluginManager::getInstance().getScanner().getScannedPlugins();
-    std::vector<Aestra::Components::MixerPluginEntry> mixerEntries;
-    mixerEntries.reserve(scannedPlugins.size());
-    for (const auto& plugin : scannedPlugins) {
-        Aestra::Components::MixerPluginEntry entry;
-        entry.id = plugin.id;
-        entry.name = plugin.name;
-        entry.category = plugin.category;
-        switch (plugin.type) {
-        case Aestra::Audio::PluginType::Effect:
-            entry.typeName = "Effect";
-            break;
-        case Aestra::Audio::PluginType::Instrument:
-            entry.typeName = "Instrument";
-            break;
-        case Aestra::Audio::PluginType::MidiEffect:
-            entry.typeName = "MidiEffect";
-            break;
-        case Aestra::Audio::PluginType::Analyzer:
-            entry.typeName = "Analyzer";
-            break;
-        }
-        mixerEntries.push_back(std::move(entry));
-    }
-    return mixerEntries;
-}
-
 void AestraContent::refreshPluginList() {
     auto& pm = Aestra::Audio::PluginManager::getInstance();
     if (!m_pluginBrowser && !m_mixerPanel) {

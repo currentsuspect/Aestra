@@ -2948,6 +2948,15 @@ target_include_directories(MixerPluginListPolicyTest PRIVATE
 add_test(NAME MixerPluginListPolicyTest COMMAND MixerPluginListPolicyTest)
 set_tests_properties(MixerPluginListPolicyTest PROPERTIES LABELS "ui;mixer;regression;contract:application")
 
+# What the mixer's plugin finder lists: formats and variants folded, instruments kept out, a kind for every plugin.
+# Header-only, fixtures from a real scan cache.
+add_executable(PluginPaletteCatalogTest AestraUI/PluginPaletteCatalogTest.cpp)
+target_include_directories(PluginPaletteCatalogTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI
+)
+add_test(NAME PluginPaletteCatalogTest COMMAND PluginPaletteCatalogTest)
+set_tests_properties(PluginPaletteCatalogTest PROPERTIES LABELS "ui;mixer;regression;contract:application")
+
 add_executable(TimelineGeometryTest AestraUI/TimelineGeometryTest.cpp)
 target_include_directories(TimelineGeometryTest PRIVATE
     ${CMAKE_SOURCE_DIR}/Source/Components

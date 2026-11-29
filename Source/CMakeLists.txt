@@ -44,6 +44,7 @@ set(Aestra_SOURCES
 	Core/AestraContentImport.cpp
 	Core/AestraContentPanelMode.cpp
 	Core/AestraContentPresets.cpp
+	Core/AestraContentPluginCatalog.cpp
 	Core/AestraContentPlacement.cpp
 	Core/AestraContentRouting.cpp
 	Core/WorkspaceFocus.h

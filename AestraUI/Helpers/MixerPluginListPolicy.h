@@ -29,6 +29,9 @@ struct MixerPluginEntry {
     std::string name;
     std::string category; // plugin's own category string ("Dynamics", "Reverb", ...)
     std::string typeName; // "Effect", "Instrument", "MidiEffect", "Analyzer"
+    std::string vendor{}; // as scanned: "LSP CLAP", "Riverflux Audio", "Unknown" (VST3 without a moduleinfo vendor)
+    std::string format{}; // "CLAP", "VST3", "Internal"
+    std::string bundle{}; // the plugin file's name without extension ("RF-76", "lsp-plugins"); empty for internal
 };
 
 struct MixerPluginGroup {
