@@ -8,6 +8,7 @@
 
 #include <cstdio>
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
@@ -341,7 +342,8 @@ private:
     ScopedHandle m_stdinWrite;  // our end of the child's stdin
     ScopedHandle m_stdoutRead;  // our end of the child's stdout
 #else
-    pid_t m_pid = -1;
+    // Written when the helper is reaped, read from the worker and the UI without a lock (isRunning): atomic.
+    std::atomic<pid_t> m_pid{-1};
     int m_stdinFd = -1;
     int m_stdoutFd = -1;
 #endif
@@ -1180,11 +1182,21 @@ bool OutOfProcessPluginInstance::hasEditor() const {
 
 bool OutOfProcessPluginInstance::openEditor(void* parentWindow) {
     (void)parentWindow; // the helper makes the window; there is nothing of the app's to embed into
-    if (!hasEditor()) return false;
+    if (!hasEditor()) {
+        Log::warning("[PluginHost] " + m_info.name + ": no editor to open: " + editorUnavailableReason());
+        return false;
+    }
     std::string response;
-    if (!sendCommand("EDITOR OPEN " + hexEncode(m_info.name), &response, std::chrono::seconds(15))) return false;
+    if (!sendCommand("EDITOR OPEN " + hexEncode(m_info.name), &response, std::chrono::seconds(15))) {
+        Log::warning("[PluginHost] " + m_info.name + ": EDITOR OPEN got no answer from the helper (" +
+                     editorUnavailableReason() + ")");
+        return false;
+    }
     int width = 0, height = 0;
-    if (std::sscanf(response.c_str(), "OK EDITOR %d %d", &width, &height) != 2) return false;
+    if (std::sscanf(response.c_str(), "OK EDITOR %d %d", &width, &height) != 2) {
+        Log::warning("[PluginHost] " + m_info.name + ": the helper refused EDITOR OPEN: \"" + response.substr(0, 120) + "\"");
+        return false;
+    }
     m_editorWidth.store(width, std::memory_order_relaxed);
     m_editorHeight.store(height, std::memory_order_relaxed);
     m_editorOpen.store(true, std::memory_order_release);
@@ -1197,16 +1209,25 @@ void OutOfProcessPluginInstance::closeEditor() {
 }
 
 std::uintptr_t OutOfProcessPluginInstance::openEditorEmbedded(std::uintptr_t parentWindow) {
-    if (!parentWindow || !hasEditor()) return 0;
+    if (!parentWindow) return 0;
+    if (!hasEditor()) {
+        Log::warning("[PluginHost] " + m_info.name + ": no editor to embed: " + editorUnavailableReason());
+        return 0;
+    }
     std::string response;
     if (!sendCommand("EDITOR EMBED " + hexEncode(m_info.name) + " " +
                          std::to_string(static_cast<unsigned long long>(parentWindow)),
-                     &response, std::chrono::seconds(15)))
+                     &response, std::chrono::seconds(15))) {
+        Log::warning("[PluginHost] " + m_info.name + ": EDITOR EMBED got no answer from the helper (" +
+                     editorUnavailableReason() + ")");
         return 0;
+    }
     int width = 0, height = 0, resizable = 0;
     unsigned long long window = 0;
-    if (std::sscanf(response.c_str(), "OK EDITOR %d %d %llu %d", &width, &height, &window, &resizable) != 4 || !window)
+    if (std::sscanf(response.c_str(), "OK EDITOR %d %d %llu %d", &width, &height, &window, &resizable) != 4 || !window) {
+        Log::warning("[PluginHost] " + m_info.name + ": the helper refused EDITOR EMBED: \"" + response.substr(0, 120) + "\"");
         return 0;
+    }
     m_editorWidth.store(width, std::memory_order_relaxed);
     m_editorHeight.store(height, std::memory_order_relaxed);
     m_editorResizable.store(resizable != 0, std::memory_order_relaxed);
@@ -1468,13 +1489,7 @@ bool OutOfProcessPluginInstance::processBlockInHelper(const std::vector<float>& 
 }
 
 uint64_t OutOfProcessPluginInstance::helperPipeReadCount() const { return m_process ? m_process->readCalls() : 0; }
-
-void OutOfProcessPluginInstance::markCrashed() {
-    m_crashed.store(true, std::memory_order_release);
-    m_active.store(false, std::memory_order_release);
-    m_watchdogBypassed.store(true, std::memory_order_release);
-    m_watchdogViolationCount.fetch_add(1, std::memory_order_acq_rel);
-}
+bool OutOfProcessPluginInstance::helperRunning() const { return m_process && m_process->isRunning(); }
 
 void OutOfProcessPluginInstance::passThrough(const float* const* inputs, float** outputs, uint32_t numInputChannels,
                                              uint32_t numOutputChannels, uint32_t numFrames) const {

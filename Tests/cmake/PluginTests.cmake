@@ -765,6 +765,21 @@ add_test(NAME SandboxReactivateTest COMMAND SandboxReactivateTest $<TARGET_FILE:
 set_tests_properties(SandboxReactivateTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
     LABELS "audio;plugins;regression;contract:plugins")
 
+# The generic plugin editor uses the same two-row header as every other plugin window (founder report: RF-480R RVRB).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(GenericPluginEditorHeaderTest AestraUI_Core AestraUI_Platform)
+    add_executable(GenericPluginEditorHeaderTest AestraUI/GenericPluginEditorHeaderTest.cpp)
+    target_link_libraries(GenericPluginEditorHeaderTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(GenericPluginEditorHeaderTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include)
+    add_test(NAME GenericPluginEditorHeaderTest COMMAND GenericPluginEditorHeaderTest)
+    set_tests_properties(GenericPluginEditorHeaderTest PROPERTIES LABELS "unit;ui;plugin;regression;contract:plugins" TIMEOUT 30)
+endif()
+
 # The pointer leaving an embedded plugin editor hands keyboard focus back to Aestra, so Space plays again.
 add_executable(PluginFocusReturnTest AestraUI/PluginFocusReturnTest.cpp)
 add_test(NAME PluginFocusReturnTest COMMAND PluginFocusReturnTest)
@@ -781,3 +796,22 @@ add_executable(EditorWindowIdentityTest AestraAudio/EditorWindowIdentityTest.cpp
 target_include_directories(EditorWindowIdentityTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
 add_test(NAME EditorWindowIdentityTest COMMAND EditorWindowIdentityTest)
 set_tests_properties(EditorWindowIdentityTest PROPERTIES LABELS "audio;plugins;editor;regression;contract:plugins" TIMEOUT 30)
+
+# An instrument that is playing keeps its editor and survives a save, over and over. Needs a real plugin and an X server:
+# it runs only when AESTRA_STRESS_PLUGIN and AESTRA_STRESS_PLUGIN_ID are set, and skips otherwise.
+if(UNIX AND NOT APPLE AND TARGET AestraPluginHost)
+    find_package(X11)
+    if(X11_FOUND)
+        add_executable(SandboxEditorStressTest AestraAudio/SandboxEditorStressTest.cpp)
+        target_include_directories(SandboxEditorStressTest PRIVATE
+            ${CMAKE_SOURCE_DIR}/AestraAudio/include
+            ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+            ${CMAKE_SOURCE_DIR}/AestraCore/include
+            ${X11_INCLUDE_DIR})
+        target_link_libraries(SandboxEditorStressTest PRIVATE AestraAudio ${X11_LIBRARIES})
+        add_dependencies(SandboxEditorStressTest AestraPluginHost) # the test drives the real helper
+        add_test(NAME SandboxEditorStressTest COMMAND SandboxEditorStressTest $<TARGET_FILE:AestraPluginHost>)
+        set_tests_properties(SandboxEditorStressTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 180
+            LABELS "audio;plugins;regression;contract:plugins")
+    endif()
+endif()
