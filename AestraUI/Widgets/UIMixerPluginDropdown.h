@@ -58,6 +58,16 @@ public:
     std::function<void()> onRequestRefresh;
     // Callback: dropdown was dismissed
     std::function<void()> onDismissed;
+    // Callback: "Not finding it? Scan for plugins". The app runs the scan and reports back with setScanState(), then
+    // republishes the catalog (setPluginEntries), which re-runs the search in place.
+    std::function<void()> onScanRequested;
+
+    void setScanState(Aestra::Components::PluginScanState state) { m_scan = state; repaint(); }
+    /// Nothing to list for this search (or no effects at all): the finder offers a scan.
+    bool offersScan() const;
+    std::string scanOfferText() const { return Aestra::Components::scanOfferText(m_scan); }
+    /// Ask for a scan, unless one is running.
+    void requestScan();
 
     /// Replace the catalog (app layer injects from the plugin scanner: internal registry + VST3/CLAP).
     void setPluginEntries(std::vector<Aestra::Components::MixerPluginEntry> entries);
@@ -89,11 +99,14 @@ private:
     std::string m_searchQuery;
     int m_hoveredRow{-1};       // index into m_rows
     bool m_hoveredFooter{false};
+    bool m_hoveredScanLink{false};
     int m_selectedRow{-1};      // index into m_rows; always a plugin row or -1
     float m_scrollOffset{0.0f}; // px the list has slid up under its viewport (0 = top)
     std::vector<Aestra::Components::PluginFamily> m_families;
     std::vector<Aestra::Components::PaletteRow> m_rows;
     PicksSource m_picks;
+    Aestra::Components::PluginScanState m_scan;
+    NUIRect m_scanLink; // the offer's clickable line, laid out in render
 
     NUIColor m_bg;
     NUIColor m_bgSecondary;

@@ -149,6 +149,28 @@ int main() {
         field->onKeyEvent(key(NUIKeyCode::Enter));
         expect(h.inserted.size() == 1 && h.inserted[0].first == "comp" && !h.panel, "insert survives a host that destroys the panel on close");
     }
+    {
+        // The full list offers the same scan when nothing shows, and a finished scan keeps the search and chips.
+        Host h;
+        int scans = 0;
+        h.panel->onScanRequested = [&scans]() { ++scans; };
+        h.open("vital");
+        PaletteFilter mod;
+        mod.kind = PluginKind::Modulation;
+        h.panel->setFilter(mod);
+        expect(h.panel->offersScan(), "nothing shows: the list offers a scan");
+        h.panel->requestScan();
+        h.panel->setScanState({true, 0.5f});
+        h.panel->requestScan();
+        expect(scans == 1, "one scan, however often it is asked");
+        auto more = catalog();
+        more.push_back(aestra("vital.fx", "Vital Chorus", "Modulation"));
+        h.panel->setScanState({false, 0.0f});
+        h.panel->setCatalog(more);
+        expect(h.panel->searchInput()->getText() == "vital" && h.panel->filter().kind == PluginKind::Modulation &&
+                   h.panel->visible().size() == 1 && !h.panel->offersScan(),
+               "the new plugin shows under the same search and chip");
+    }
     if (g_failures) { std::cout << g_failures << " palette panel check(s) failed\n"; return 1; }
     std::cout << "All palette panel checks passed\n";
     return 0;

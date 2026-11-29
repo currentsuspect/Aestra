@@ -458,6 +458,10 @@ public:
     void wireMixerFinder(AestraUI::UIMixerPanel& mixerUI);
     /** @brief Open the full plugin list, seeded with a finder's search. */
     void openFullPluginList(const std::string& searchQuery, Aestra::Components::PaletteInsertTarget target);
+    /** @brief Scan for plugins (the library's Scan button, the finders' "Scan for plugins"); one at a time. */
+    void scanPlugins();
+    /** @brief Show where a scan is on every surface that offers one. */
+    void publishScanState(Aestra::Components::PluginScanState state, const std::string& status);
     /** @brief The full plugin list is open: it is modal, so nothing is drawn over it. */
     bool pluginPaletteOpen() const;
     /** @brief Refresh track/pattern/arsenal UI after an external project load. */

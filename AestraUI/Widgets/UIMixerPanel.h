@@ -116,6 +116,13 @@ public:
     }
 
     /// The finder's Recent and Favorites, owned by the plugin browser (see UIMixerPluginDropdown::PicksSource).
+    /// Where a plugin scan is (the app runs it), for the finder's "Scan for plugins" offer.
+    void setFinderScanState(Aestra::Components::PluginScanState state) {
+        if (m_pluginDropdown) m_pluginDropdown->setScanState(state);
+    }
+    /// The finder asked for a scan. The app layer runs it.
+    std::function<void()> onScanPlugins;
+
     void setFinderPicks(UIMixerPluginDropdown::PicksSource source) {
         if (m_pluginDropdown) {
             m_pluginDropdown->setPicksSource(std::move(source));

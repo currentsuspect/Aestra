@@ -108,6 +108,11 @@ public:
         m_finderPicksRead = std::move(read);
         m_finderRecordUse = std::move(recordUse);
     }
+    /// The finder's "Scan for plugins": who runs it, and where it is (kept for finders opened later).
+    void setOnScanPlugins(std::function<void()> callback) { m_onScanPlugins = std::move(callback); }
+    void setFinderScanState(Aestra::Components::PluginScanState state);
+    /// A scan finished: an open finder takes the new catalog and re-runs its search in place.
+    void refreshOpenPicker(std::vector<Aestra::Components::MixerPluginEntry> entries);
     using BrowseAllHandler = std::function<void(const std::string& query, Aestra::Components::PaletteInsertTarget target)>;
     void setOnBrowseAllPlugins(BrowseAllHandler callback) { m_onBrowseAllPlugins = std::move(callback); }
 
@@ -366,6 +371,8 @@ private:
     std::function<Aestra::Components::PalettePicks()> m_finderPicksRead;
     std::function<void(const std::string&)> m_finderRecordUse;
     BrowseAllHandler m_onBrowseAllPlugins;
+    std::function<void()> m_onScanPlugins;
+    Aestra::Components::PluginScanState m_scanState;
     /// "Insert on Vox" / "Replace insert 2": what the full list's button says for a rack slot.
     std::string pickerTargetLabel(EffectChainRack* rack, int slot, bool replacing) const;
     /// Seat @p pluginId in @p slot of @p rack's chain (replacing closes the old plugin's editor first).

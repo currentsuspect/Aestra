@@ -96,6 +96,30 @@ void UIPluginPalettePanel::close() {
     if (closed) closed();
 }
 
+void UIPluginPalettePanel::setCatalog(std::vector<Aestra::Components::MixerPluginEntry> catalog) {
+    // Keep the selected plugin by name and maker: indices move when the catalog grows.
+    const auto* f = current();
+    const std::string name = f ? f->name : std::string(), maker = f ? f->maker : std::string();
+    const std::string variant = m_variant;
+    m_families = Aestra::Components::buildPluginPalette(std::move(catalog));
+    refilter(false);
+    for (size_t i = 0; f && i < m_visible.size(); ++i) {
+        const auto& g = m_families[static_cast<size_t>(m_visible[i])];
+        if (g.name == name && g.maker == maker) {
+            m_selected = static_cast<int>(i);
+            m_variant = variant;
+            scrollSelectedIntoView();
+            break;
+        }
+    }
+    repaint();
+}
+
+void UIPluginPalettePanel::requestScan() {
+    if (m_scan.scanning || !onScanRequested) return;
+    onScanRequested();
+}
+
 void UIPluginPalettePanel::refreshPicks() { m_picks = readPicks ? readPicks() : Aestra::Components::PalettePicks{}; }
 
 void UIPluginPalettePanel::setFilter(PaletteFilter filter) {
@@ -253,8 +277,10 @@ void UIPluginPalettePanel::onRender(NUIRenderer& renderer) {
     const NUIRect top{m_box.x, m_box.y, m_box.width, TOP_H};
     renderer.drawText("Find an effect", {m_box.x + 18.0f, SlotText::slotTextY(renderer, top, 15.0f)}, 15.0f, m_text);
     const float titleW = renderer.measureText("Find an effect", 15.0f).width;
-    renderer.drawText(std::to_string(m_families.size()) + " plugins",
-                      {m_box.x + 26.0f + titleW, SlotText::slotTextY(renderer, top, 12.0f)}, 12.0f, m_muted);
+    const std::string count = m_scan.scanning ? "Scanning " + std::to_string(Aestra::Components::scanPercent(m_scan)) + "%"
+                                              : std::to_string(m_families.size()) + " plugins";
+    renderer.drawText(fit(renderer, count, 170.0f - titleW, 12.0f), {m_box.x + 26.0f + titleW, SlotText::slotTextY(renderer, top, 12.0f)},
+                      12.0f, m_scan.scanning ? m_accent : m_muted);
     const NUIRect field = m_searchInput->getBounds();
     const NUIRect fieldWell{field.x - 28.0f, field.y, field.width + 32.0f, field.height};
     renderer.fillRoundedRect(fieldWell, 8.0f, m_well);
@@ -317,11 +343,18 @@ void UIPluginPalettePanel::renderList(NUIRenderer& renderer) {
         const float nameX = row.x + 36.0f;
         renderer.drawText(fit(renderer, f.name, right - nameX, 13.0f), {nameX, SlotText::slotTextY(renderer, row, 13.0f)}, 13.0f, m_text);
     }
+    m_scanLink = {};
     if (m_visible.empty()) {
         const char* msg = m_filter.scope == PaletteFilter::Scope::Favorites && m_query.empty()
                               ? "No favorites yet. Star a plugin on the right to keep it here."
                               : "Nothing here. Clear a chip or the search.";
-        renderer.drawTextCentered(msg, m_list, 13.0f, m_muted);
+        const float midY = m_list.y + m_list.height * 0.42f;
+        renderer.drawTextCentered(msg, {m_list.x, midY - 22.0f, m_list.width, 20.0f}, 13.0f, m_text2);
+        // A plugin installed since the last scan is not missing, only unscanned.
+        const std::string offer = Aestra::Components::scanOfferText(m_scan);
+        const float w = renderer.measureText(offer, 12.5f).width + 20.0f;
+        m_scanLink = {m_list.x + (m_list.width - w) * 0.5f, midY + 2.0f, w, 26.0f};
+        renderer.drawTextCentered(offer, m_scanLink, 12.5f, m_scan.scanning ? m_muted : m_accent);
     }
     renderer.clearClipRect();
     const auto t = DropdownScroll::thumb(m_scroll, contentHeight(), m_list.height, m_list.height - 8.0f);
@@ -424,6 +457,10 @@ bool UIPluginPalettePanel::onMouseEvent(const NUIMouseEvent& event) {
 
     if (m_close.contains(p)) {
         close();
+        return true;
+    }
+    if (m_scanLink.contains(p)) {
+        requestScan();
         return true;
     }
     for (const auto& c : m_chips) {

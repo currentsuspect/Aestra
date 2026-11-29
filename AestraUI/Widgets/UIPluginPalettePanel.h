@@ -41,6 +41,15 @@ public:
     /// A plugin was inserted from here.
     std::function<void(const std::string& pluginId)> recordUse;
     std::function<void()> onClosed;
+    /// "Not finding it? Scan for plugins" (the app runs it; see setScanState / setCatalog).
+    std::function<void()> onScanRequested;
+
+    void setScanState(Aestra::Components::PluginScanState state) { m_scan = state; repaint(); }
+    /// A new catalog (a scan finished): the search, the chips and, where it still shows, the selection stay.
+    void setCatalog(std::vector<Aestra::Components::MixerPluginEntry> catalog);
+    /// Nothing shows for this search and these chips: the list offers a scan.
+    bool offersScan() const { return m_open && m_visible.empty(); }
+    void requestScan();
 
     void onRender(NUIRenderer& renderer) override;
     void onThemeChanged(const NUIThemeProperties& theme) override { cacheThemeColors(); NUIComponent::onThemeChanged(theme); }
@@ -89,6 +98,8 @@ private:
     int m_hovered{-1};
     std::string m_variant;      // the selected plugin's chosen variant label
     float m_scroll{0.0f};
+    Aestra::Components::PluginScanState m_scan;
+    NUIRect m_scanLink;
 
     // Layout, refreshed every render (chip widths need the renderer).
     std::vector<Chip> m_chips;

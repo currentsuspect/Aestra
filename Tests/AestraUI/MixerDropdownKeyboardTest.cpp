@@ -198,6 +198,32 @@ int main() {
         expect(loaded.size() == 1 && loaded.back() == "verb", "the most recent plugin is first and selected");
     }
 
+    {
+        // "Not finding it? Scan for plugins": a search with no match offers a scan; it runs once; when it is done
+        // the same search runs over the new catalog.
+        UIMixerPluginDropdown menu;
+        int scans = 0;
+        menu.onScanRequested = [&scans]() { ++scans; };
+        showMenu(menu);
+        NUITextInput* search = findSearchInput(menu);
+        expect(!menu.offersScan(), "no offer while the search finds plugins");
+        search->setText("vital");
+        expect(menu.offersScan() && menu.scanOfferText() == "Not finding it? Scan for plugins", "no match: the finder offers a scan");
+        menu.requestScan();
+        expect(scans == 1, "asking runs one scan");
+        menu.setScanState({true, 0.34f});
+        expect(menu.scanOfferText() == "Scanning for plugins... 34%", "while it runs, the offer says how far it is");
+        menu.requestScan();
+        expect(scans == 1, "and cannot start a second one");
+        auto more = catalog();
+        Aestra::Components::MixerPluginEntry vital = entry("vital.fx", "Vital Chorus", "Modulation");
+        more.push_back(vital);
+        menu.setScanState({false, 0.0f});
+        menu.setPluginEntries(more);
+        expect(menu.isOpen() && search->getText() == "vital" && !menu.offersScan() && menu.selectedRow() >= 0,
+               "a finished scan keeps the finder open on the same search, now finding the new plugin");
+    }
+
     if (g_failures == 0) {
         std::cout << "All MixerDropdownKeyboard tests passed.\n";
         return 0;

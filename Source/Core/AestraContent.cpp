@@ -847,52 +847,8 @@ void AestraContent::setupBrowserPanels() {
     m_pluginBrowser->setPluginList({}); // Initialize empty, refresh called later
     refreshPluginList();
 
-    // Scan callback
-    m_pluginBrowser->setOnScanRequested([this]() {
-        auto& pm = Aestra::Audio::PluginManager::getInstance();
-
-        // Prevent spam-clicking: don't start a new scan if one is already running
-        if (pm.getScanner().isScanning()) {
-            AESTRA_LOG_DEBUG("Scan already in progress, ignoring request.");
-            return;
-        }
-
-        AESTRA_LOG_DEBUG("Scan requested by user.");
-
-        // Set UI to scanning state
-        if (m_pluginBrowser) {
-            m_pluginBrowser->setScanning(true, 0.0f);
-            m_pluginBrowser->setScanStatus("Scanning...");
-        }
-
-        pm.getScanner().scanAsync(
-            [this](const std::string& path, int current, int total) {
-                // Update progress
-                if (m_pluginBrowser && total > 0) {
-                    float progress = static_cast<float>(current) / static_cast<float>(total);
-                    m_pluginBrowser->setScanning(true, progress);
-                    m_pluginBrowser->setScanStatus("Scanning: " + path);
-                }
-            },
-            [this](const std::vector<Aestra::Audio::PluginInfo>& results, bool success) {
-                // Clear scanning state
-                if (m_pluginBrowser) {
-                    m_pluginBrowser->setScanning(false, 0.0f);
-                    m_pluginBrowser->setScanStatus("");
-                }
-
-                if (success) {
-                    // The scanner has already stored the results by the time
-                    // this callback runs, so one refreshPluginList() covers
-                    // both surfaces: the browser list and the mixer's
-                    // quick-add dropdown (which shares the catalog).
-                    refreshPluginList();
-                    AESTRA_LOG_DEBUG("Scan complete. UI updated with " + std::to_string(results.size()) + " plugins.");
-                } else {
-                    AESTRA_LOG_ERROR("Plugin scan failed or cancelled.");
-                }
-            });
-    });
+    // Scan: one path for the library's Scan button and the finders' "Scan for plugins" (AestraContentPluginCatalog.cpp).
+    m_pluginBrowser->setOnScanRequested([this]() { scanPlugins(); });
 
     // Plugin load callback (double-click)
     m_pluginBrowser->setOnPluginLoadRequested([this](const AestraUI::PluginListItem& plugin) {

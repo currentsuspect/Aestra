@@ -140,6 +140,9 @@ UIMixerPanel::UIMixerPanel(std::shared_ptr<Aestra::MixerViewModel> viewModel,
         }
         onBrowseAllPlugins(searchQuery, std::move(target));
     };
+    m_pluginDropdown->onScanRequested = [this]() {
+        if (onScanPlugins) onScanPlugins();
+    };
     m_pluginDropdown->onRequestRefresh = [this]() {
         if (onCatalogRefresh) {
             onCatalogRefresh();

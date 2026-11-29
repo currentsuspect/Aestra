@@ -394,6 +394,15 @@ void PluginUIController::unbindEffectRack(EffectChainRack* rack) {
         m_rackBindings.end());
 }
 
+void PluginUIController::setFinderScanState(Aestra::Components::PluginScanState state) {
+    m_scanState = state;
+    if (m_activeMenu) m_activeMenu->setScanState(state);
+}
+
+void PluginUIController::refreshOpenPicker(std::vector<Aestra::Components::MixerPluginEntry> entries) {
+    if (m_activeMenu && m_activeMenu->isOpen()) m_activeMenu->setPluginEntries(std::move(entries));
+}
+
 void PluginUIController::insertFromPicker(EffectChainRack* rack, int slot, bool replacing, const std::string& pluginId) {
     auto* chain = resolveBoundChain(rack);
     if (!chain) return;
@@ -438,6 +447,8 @@ void PluginUIController::openPluginPicker(EffectChainRack* rack, int slot, bool 
     // republish the mixer strip's persistent dropdown gets — feed it the
     // current catalog here or it opens with search + footer only.
     m_activeMenu->setPicksSource({m_finderPicksRead, m_finderRecordUse});
+    m_activeMenu->setScanState(m_scanState);
+    m_activeMenu->onScanRequested = m_onScanPlugins;
     // Was unset: the inspector finder's footer did nothing. The full list inserts into this same slot.
     m_activeMenu->onBrowseAllRequested = [this, rack, slot, replacing](const std::string& query) {
         if (!m_onBrowseAllPlugins) return;

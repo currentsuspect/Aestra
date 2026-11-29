@@ -185,6 +185,20 @@ void UIMixerPluginDropdown::insertRow(int rowIndex)
     if (selected) selected(pluginId, pluginName);
 }
 
+bool UIMixerPluginDropdown::offersScan() const
+{
+    if (!m_open) return false;
+    for (const auto& r : m_rows)
+        if (r.type == PaletteRow::Type::Item) return false;
+    return !m_searchQuery.empty() || m_families.empty();
+}
+
+void UIMixerPluginDropdown::requestScan()
+{
+    if (m_scan.scanning || !onScanRequested) return;
+    onScanRequested();
+}
+
 void UIMixerPluginDropdown::requestFullList()
 {
     if (!m_open) return;
@@ -358,9 +372,17 @@ void UIMixerPluginDropdown::onRender(NUIRenderer& renderer)
             break;
         }
     }
-    if (m_rows.empty()) {
+    m_scanLink = {};
+    if (offersScan()) {
+        // Nothing for this search: say so, and offer the way to more (a plugin installed since the last scan).
         const std::string msg = m_searchQuery.empty() ? "No effects found yet" : "Nothing matches \"" + m_searchQuery + "\"";
-        renderer.drawTextCentered(msg, NUIRect{b.x, listTop, b.width, listH}, 13.0f, m_textMuted);
+        const float midY = listTop + listH * 0.42f;
+        renderer.drawTextCentered(msg, NUIRect{b.x, midY - 22.0f, b.width, 20.0f}, 13.0f, m_textSecondary);
+        const std::string offer = scanOfferText();
+        const float w = renderer.measureText(offer, 12.5f).width + 20.0f;
+        m_scanLink = {b.x + (b.width - w) * 0.5f, midY + 2.0f, w, 26.0f};
+        if (!m_scan.scanning && m_hoveredScanLink) renderer.fillRoundedRect(m_scanLink, 6.0f, m_chip);
+        renderer.drawTextCentered(offer, m_scanLink, 12.5f, m_scan.scanning ? m_textMuted : m_accent);
     }
     renderer.setClipRect(b);
 
@@ -419,6 +441,11 @@ bool UIMixerPluginDropdown::onMouseEvent(const NUIMouseEvent& event)
         if (row >= 0) m_selectedRow = row;
         repaint();
     }
+    const bool overScan = m_scanLink.contains(event.position);
+    if (overScan != m_hoveredScanLink) {
+        m_hoveredScanLink = overScan;
+        repaint();
+    }
     const bool footer = hitTestFooter(event.position);
     if (footer != m_hoveredFooter) {
         m_hoveredFooter = footer;
@@ -432,6 +459,10 @@ bool UIMixerPluginDropdown::onMouseEvent(const NUIMouseEvent& event)
     if (event.pressed && event.button == NUIMouseButton::Left) {
         if (hitTestFooter(event.position)) {
             requestFullList();
+            return true;
+        }
+        if (m_scanLink.contains(event.position)) {
+            requestScan();
             return true;
         }
         if (const int pressed = hitTestRow(event.position); pressed >= 0) { // the live position, not stale hover

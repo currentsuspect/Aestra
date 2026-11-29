@@ -10,6 +10,7 @@
 #include "../AestraUI/Widgets/PluginUIController.h"
 #include "../AestraUI/Widgets/UIMixerPanel.h"
 #include "../AestraUI/Widgets/UIPluginPalettePanel.h"
+#include "MixerPanel.h"
 
 std::vector<Aestra::Components::MixerPluginEntry> AestraContent::buildMixerCatalogEntries() const {
     const auto& scannedPlugins = Aestra::Audio::PluginManager::getInstance().getScanner().getScannedPlugins();
@@ -75,6 +76,7 @@ void AestraContent::wirePluginFinders() {
     m_pluginController->setMixerCatalogProvider([this]() { return buildMixerCatalogEntries(); });
     m_pluginController->setFinderPicks([this]() { return picksFrom(m_pluginBrowser.get()); },
                                        [this](const std::string& id) { if (m_pluginBrowser) m_pluginBrowser->recordRecent(id); });
+    m_pluginController->setOnScanPlugins([this]() { scanPlugins(); });
     m_pluginController->setOnBrowseAllPlugins([this](const std::string& query, Aestra::Components::PaletteInsertTarget target) {
         openFullPluginList(query, std::move(target));
     });
@@ -87,6 +89,7 @@ void AestraContent::wireMixerFinder(AestraUI::UIMixerPanel& mixerUI) {
     // Republish the catalog so the finder has data even when the setup-time refresh ran before the async plugin
     // scan completed; the mixer asks when it opens the finder and finds the catalog empty.
     mixerUI.onCatalogRefresh = [this]() { refreshPluginList(); };
+    mixerUI.onScanPlugins = [this]() { scanPlugins(); };
     mixerUI.setFinderPicks({[this]() { return picksFrom(m_pluginBrowser.get()); },
                             [this](const std::string& id) { if (m_pluginBrowser) m_pluginBrowser->recordRecent(id); }});
 }
@@ -109,9 +112,70 @@ void AestraContent::openFullPluginList(const std::string& searchQuery, Aestra::C
         };
         // In the overlay with the panels and toasts (AestraContent renders only its layers); open() brings it to
         // the front there, and onRender skips the dock rail while it is open.
+        m_pluginPalette->onScanRequested = [this]() { scanPlugins(); };
         m_overlayLayer->addChild(m_pluginPalette);
     }
     m_pluginPalette->open(buildMixerCatalogEntries(), searchQuery, std::move(target));
 }
 
 bool AestraContent::pluginPaletteOpen() const { return m_pluginPalette && m_pluginPalette->isOpen(); }
+
+void AestraContent::publishScanState(Aestra::Components::PluginScanState state, const std::string& status) {
+    if (m_pluginBrowser) {
+        m_pluginBrowser->setScanning(state.scanning, state.progress);
+        m_pluginBrowser->setScanStatus(status);
+    }
+    if (m_mixerPanel)
+        if (const auto mixerUI = m_mixerPanel->getMixerUI()) mixerUI->setFinderScanState(state);
+    if (m_pluginController) m_pluginController->setFinderScanState(state);
+    if (m_pluginPalette) m_pluginPalette->setScanState(state);
+}
+
+void AestraContent::scanPlugins() {
+    auto& pm = Aestra::Audio::PluginManager::getInstance();
+    // One scan at a time: the library's button, a finder's offer and the full list's all land here.
+    if (pm.getScanner().isScanning()) {
+        AESTRA_LOG_DEBUG("Scan already in progress, ignoring request.");
+        return;
+    }
+    AESTRA_LOG_DEBUG("Scan requested by user.");
+    publishScanState({true, 0.0f}, "Scanning...");
+
+    // Scanner callbacks fire on the scanner worker thread. Never touch UI from there: hand each update to the main
+    // thread (enqueueMainThreadTask). The worker holds only a weak reference; locking it keeps this alive while
+    // the task is queued, and the task itself re-checks, so a scan outliving the content updates nothing.
+    const std::weak_ptr<AestraUI::NUIComponent> weakSelf = weak_from_this();
+    pm.getScanner().scanAsync(
+        [weakSelf](const std::string& path, int current, int total) {
+            auto self = std::dynamic_pointer_cast<AestraContent>(weakSelf.lock());
+            if (!self || total <= 0) return;
+            const float progress = static_cast<float>(current) / static_cast<float>(total);
+            self->enqueueMainThreadTask([weakSelf, path, progress]() {
+                if (auto live = std::dynamic_pointer_cast<AestraContent>(weakSelf.lock()))
+                    live->publishScanState({true, progress}, "Scanning: " + path);
+            });
+        },
+        [weakSelf](const std::vector<Aestra::Audio::PluginInfo>& results, bool success) {
+            auto self = std::dynamic_pointer_cast<AestraContent>(weakSelf.lock());
+            if (!self) return; // destroyed before the scan finished: nothing to update
+            const size_t resultCount = results.size();
+            self->enqueueMainThreadTask([weakSelf, resultCount, success]() {
+                auto live = std::dynamic_pointer_cast<AestraContent>(weakSelf.lock());
+                if (!live) return;
+                // Clear scanning state whenever the scan finished, appropriate or not.
+                live->publishScanState({false, 0.0f}, "");
+                if (!success) {
+                    AESTRA_LOG_ERROR("Plugin scan failed or cancelled.");
+                    return;
+                }
+                // The scanner has stored the results by now. refreshPluginList() republishes to the library
+                // browser and the strip finder; an open inspector finder and the full list take the catalog here,
+                // so a search that found nothing runs again over what the scan found.
+                live->refreshPluginList();
+                auto entries = live->buildMixerCatalogEntries();
+                if (live->m_pluginController) live->m_pluginController->refreshOpenPicker(entries);
+                if (live->m_pluginPalette && live->m_pluginPalette->isOpen()) live->m_pluginPalette->setCatalog(std::move(entries));
+                AESTRA_LOG_DEBUG("Scan complete. UI updated with " + std::to_string(resultCount) + " plugins.");
+            });
+        });
+}

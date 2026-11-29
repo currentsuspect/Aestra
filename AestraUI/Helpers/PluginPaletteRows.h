@@ -207,6 +207,25 @@ inline std::vector<int> filterPalette(const std::vector<PluginFamily>& families,
     return out;
 }
 
+/// Where a plugin scan is, for the finder's "Not finding it? Scan for plugins" offer. The app owns the scan
+/// (AestraContent::scanPlugins); the finder and the full list show it and can ask for one.
+struct PluginScanState {
+    bool scanning{false};
+    float progress{0.0f}; // 0..1
+};
+
+/// How far a running scan is, as a whole percent (0 for nonsense progress).
+inline int scanPercent(const PluginScanState& state) {
+    const float p = state.progress > 0.0f && state.progress <= 1.0f ? state.progress : 0.0f;
+    return static_cast<int>(p * 100.0f + 0.5f);
+}
+
+/// The offer's words: an invitation, or how far a running scan is.
+inline std::string scanOfferText(const PluginScanState& state) {
+    if (!state.scanning) return "Not finding it? Scan for plugins";
+    return "Scanning for plugins... " + std::to_string(scanPercent(state)) + "%";
+}
+
 /// The kinds that have plugins, in PluginKind order: a chip for each.
 inline std::vector<PluginKind> kindsPresent(const std::vector<PluginFamily>& families) {
     std::vector<PluginKind> out;
