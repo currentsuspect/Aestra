@@ -5788,6 +5788,13 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/DropdownScrollTest.cpp")
     set_tests_properties(DropdownScrollTest PROPERTIES LABELS "ui;input;regression;contract:application")
 endif()
 
+# Where a popup hangs from the control that opened it (the mixer's plugin finder). Header-only, links nothing.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/PopupPlacementTest.cpp")
+    add_executable(PopupPlacementTest AestraUI/PopupPlacementTest.cpp)
+    add_test(NAME PopupPlacementTest COMMAND PopupPlacementTest)
+    set_tests_properties(PopupPlacementTest PROPERTIES LABELS "ui;input;regression;contract:application")
+endif()
+
 # X input focus: when a left press on Aestra's own window takes focus back from an embedded plugin editor.
 # Header-only policy, links nothing.
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/InputFocusPolicyTest.cpp")

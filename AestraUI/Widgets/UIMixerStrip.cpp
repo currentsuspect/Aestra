@@ -972,6 +972,11 @@ NUIRect UIMixerStrip::getFXSummaryBounds() const
     return m_insertList ? m_insertList->getBounds() : NUIRect{};
 }
 
+NUIRect UIMixerStrip::getInsertRowsBounds() const
+{
+    return m_insertList ? m_insertList->drawnRowsBounds() : NUIRect{};
+}
+
 void UIMixerStrip::dismissFaderEdit(const NUIPoint& position)
 {
     if (m_fader) {

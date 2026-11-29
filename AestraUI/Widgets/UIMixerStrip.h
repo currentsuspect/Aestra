@@ -66,6 +66,8 @@ public:
 
     /// Bounds of the insert list (the Add Insert target) in strip-local space.
     NUIRect getFXSummaryBounds() const;
+    /// The insert rows the strip actually draws: what the plugin finder hangs from.
+    NUIRect getInsertRowsBounds() const;
 
     /// Close this strip's inline fader entry when a press lands outside it.
     void dismissFaderEdit(const NUIPoint& position);

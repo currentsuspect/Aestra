@@ -114,6 +114,21 @@ int main() {
         check(list.visibleRowCapacity() == 3, "three rows of height hold three rows");
         list.setBounds({0, 0, 100, AestraUI::UIMixerInsertList::heightForRows(1)});
         check(list.visibleRowCapacity() == 1, "one row of height holds one");
+
+        // The plugin finder hangs from the rows the list draws, not from its whole box: an empty chain in a
+        // three-row box draws one "+ insert" row, and the finder used to open two empty rows below it.
+        list.setBounds({10, 50, 100, AestraUI::UIMixerInsertList::heightForRows(3)});
+        const auto invite = list.drawnRowsBounds();
+        check(invite.y == 50.0f && invite.height == AestraUI::UIMixerInsertList::kChipH,
+              "an empty chain's drawn rows are its one + insert row");
+        list.setRows({{"EQ", false}, {"Comp", false}});
+        check(list.drawnRowsBounds().bottom() == 50.0f + AestraUI::UIMixerInsertList::kRowH + AestraUI::UIMixerInsertList::kChipH,
+              "two inserts draw two rows");
+        list.setRows({{"A", false}, {"B", false}, {"C", false}, {"D", false}, {"E", false}});
+        check(list.drawnRowsBounds().bottom() == 50.0f + 2.0f * AestraUI::UIMixerInsertList::kRowH + AestraUI::UIMixerInsertList::kChipH,
+              "an overflowing chain draws as many rows as fit, the last being + N more");
+        list.setRows({});
+        list.setBounds({0, 0, 100, AestraUI::UIMixerInsertList::heightForRows(1)});
         bool clicked = false;
         list.onClicked = [&] { clicked = true; };
         AestraUI::NUIMouseEvent down;

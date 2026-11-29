@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIMixerPanel.h"
+#include "Helpers/PopupPlacement.h"
 #include "InspectorHandle.h"
 #include "MixerMinimal.h"
 #include "../Graphics/NUIDepth.h"
@@ -1005,20 +1006,18 @@ void UIMixerPanel::showPluginDropdown(uint32_t channelId)
 
     // Anchor dropdown to the left edge of the strip, below the Add Insert button.
     auto triggerBounds = triggerStrip->getBounds();
-    auto fxBounds     = triggerStrip->getFXSummaryBounds();
+    // The rows the strip draws, not the insert list's whole box: an empty chain's box is taller than its one
+    // "+ insert" row, and the finder opened below that empty space.
+    auto fxBounds     = triggerStrip->getInsertRowsBounds();
 
     auto panelBounds = getBounds();
-    const TrailingLayout trailing = trailingLayout();
-    const float viewportRight = trailing.inspectorRect.x - STRIP_SPACING;
 
+    // Hang the finder from the strip that opened it: left edges lined up, or right edges when a strip near
+    // the right (the Master) has no room. It used to park at the mixer's far left instead, ~900px from the
+    // button on the founder's screen, which read as the finder opening somewhere random.
     constexpr float DROP_W = 240.0f;
-    float dropX = triggerBounds.x; // left edge of strip, per design spec
-    if (dropX + DROP_W > viewportRight) {
-        // Strip is too far right – park dropdown on the left side of the viewport
-        // so it is unmistakably clear of the inspector.
-        dropX = panelBounds.x + 40.0f;
-    }
-    dropX = std::max(dropX, panelBounds.x);
+    const float dropX = PopupPlacement::hangX(triggerBounds.x, triggerBounds.right(), DROP_W, panelBounds.x,
+                                              panelBounds.right());
 
     // The mixer renders in absolute window coordinates end to end (strips and
     // their children are laid out with the parent origin included), so the
