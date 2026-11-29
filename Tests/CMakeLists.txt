@@ -5162,6 +5162,7 @@ if(AESTRA_ENABLE_UI)
         MixerViewModelDynamicInsertsTest
         MasterInsertParityTest
         MixerDropdownKeyboardTest
+        PluginPalettePanelTest
         BPMEditorPaintTest
         TransportClockFormatTest
         PanelResizeLayoutTest
