@@ -9,6 +9,7 @@
 #include "PanelModeMenu.h"
 #include "../Platform/NUIPlatformBridge.h"
 #include "UIMixerPluginDropdown.h"
+#include "ChannelDisplayName.h"
 #include "GenericPluginEditor.h"
 #include "AestraEQEditor.h"
 #include "AestraCompEditor.h"
@@ -393,6 +394,29 @@ void PluginUIController::unbindEffectRack(EffectChainRack* rack) {
         m_rackBindings.end());
 }
 
+void PluginUIController::insertFromPicker(EffectChainRack* rack, int slot, bool replacing, const std::string& pluginId) {
+    auto* chain = resolveBoundChain(rack);
+    if (!chain) return;
+    // A replaced plugin's window would otherwise stay on screen with no slot behind
+    // it: the instance it drew is no longer in the chain.
+    if (replacing) closeNativeEditorsFor(chain->getPlugin(static_cast<size_t>(slot)));
+    // insertPlugin() seats the new plugin in this slot, so the chain's order and
+    // every other slot are untouched — the replacement keeps the position it had.
+    loadPluginToSlot(pluginId, chain, slot);
+}
+
+std::string PluginUIController::pickerTargetLabel(EffectChainRack* rack, int slot, bool replacing) const {
+    if (replacing) return "Replace insert " + std::to_string(slot + 1);
+    for (const auto& binding : m_rackBindings) {
+        if (binding.rack != rack) continue;
+        const Aestra::Audio::MixerChannel* channel = binding.channelId == 0
+                                                         ? binding.trackManager->getMasterChannel()
+                                                         : binding.trackManager->getChannelById(binding.channelId);
+        return "Insert on " + channelDisplayName(binding.channelId, channel ? channel->getName() : std::string());
+    }
+    return "Insert";
+}
+
 void PluginUIController::openPluginPicker(EffectChainRack* rack, int slot, bool replacing) {
     // Remove existing menu if any
     if (m_activeMenu) {
@@ -414,7 +438,16 @@ void PluginUIController::openPluginPicker(EffectChainRack* rack, int slot, bool 
     // republish the mixer strip's persistent dropdown gets — feed it the
     // current catalog here or it opens with search + footer only.
     m_activeMenu->setPicksSource({m_finderPicksRead, m_finderRecordUse});
-    m_activeMenu->onBrowseAllRequested = m_onBrowseAllPlugins; // was unset: the inspector finder's footer did nothing
+    // Was unset: the inspector finder's footer did nothing. The full list inserts into this same slot.
+    m_activeMenu->onBrowseAllRequested = [this, rack, slot, replacing](const std::string& query) {
+        if (!m_onBrowseAllPlugins) return;
+        Aestra::Components::PaletteInsertTarget target;
+        target.label = pickerTargetLabel(rack, slot, replacing);
+        target.insert = [this, rack, slot, replacing](const std::string& pluginId, const std::string&) {
+            insertFromPicker(rack, slot, replacing, pluginId);
+        };
+        m_onBrowseAllPlugins(query, std::move(target));
+    };
     if (m_mixerCatalogProvider) {
         m_activeMenu->setPluginEntries(m_mixerCatalogProvider());
     }
@@ -450,15 +483,7 @@ void PluginUIController::openPluginPicker(EffectChainRack* rack, int slot, bool 
 
     // Handle selection
     m_activeMenu->onPluginSelected = [this, rack, slot, replacing](const std::string& pluginId, const std::string&) {
-        auto* chain = resolveBoundChain(rack);
-        if (chain) {
-            // A replaced plugin's window would otherwise stay on screen with no slot behind
-            // it: the instance it drew is no longer in the chain.
-            if (replacing) closeNativeEditorsFor(chain->getPlugin(static_cast<size_t>(slot)));
-            // insertPlugin() seats the new plugin in this slot, so the chain's order and
-            // every other slot are untouched — the replacement keeps the position it had.
-            loadPluginToSlot(pluginId, chain, slot);
-        }
+        insertFromPicker(rack, slot, replacing, pluginId);
 
         // Close menu
         if (m_activeMenu) {

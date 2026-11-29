@@ -25,6 +25,7 @@
 #include "../AestraUI/Core/NUIComponent.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Helpers/MixerPluginListPolicy.h"
+#include "../AestraUI/Helpers/PluginPaletteRows.h"
 #include "../AestraUI/Widgets/UIRoutingMap.h"
 #include "../AestraUI/Widgets/UnitRow.h" // AestraUI::PluginLoadResult, named by the load functions below
 #include "Events/Connection.h"
@@ -59,6 +60,7 @@ namespace AestraUI {
     class AudioVisualizer;
     class PluginUIController;
     class UIMixerPanel;
+    class UIPluginPalettePanel;
     class NotificationToast;
 }
 
@@ -455,7 +457,9 @@ public:
     /** @brief The same for the mixer strips' finder, plus the catalog refresh it asks for. */
     void wireMixerFinder(AestraUI::UIMixerPanel& mixerUI);
     /** @brief Open the full plugin list, seeded with a finder's search. */
-    void openFullPluginList(const std::string& searchQuery);
+    void openFullPluginList(const std::string& searchQuery, Aestra::Components::PaletteInsertTarget target);
+    /** @brief The full plugin list is open: it is modal, so nothing is drawn over it. */
+    bool pluginPaletteOpen() const;
     /** @brief Refresh track/pattern/arsenal UI after an external project load. */
     void refreshProjectViews();
 
@@ -551,6 +555,7 @@ private:
     std::shared_ptr<AestraUI::NUISegmentedControl> m_browserToggle;
     std::shared_ptr<AestraUI::FileBrowser> m_fileBrowser;
     std::shared_ptr<AestraUI::PluginBrowserPanel> m_pluginBrowser;
+    std::shared_ptr<AestraUI::UIPluginPalettePanel> m_pluginPalette; ///< the finder's full list, made on first use
     std::shared_ptr<AestraUI::FilePreviewPanel> m_previewPanel;
     std::shared_ptr<Aestra::Audio::PatternBrowserPanel> m_patternBrowser;
     bool m_pluginScanWasRunning{false};

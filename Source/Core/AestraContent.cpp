@@ -1965,7 +1965,8 @@ void AestraContent::onRender(AestraUI::NUIRenderer& renderer) {
         m_overlayLayer->onRender(renderer);
     }
 
-    // Keep the dock divider visible over floating panels such as Arsenal.
+    // Keep the dock divider visible over floating panels such as Arsenal (not over the modal full plugin list).
+    if (pluginPaletteOpen()) return;
     if (m_fileBrowser && m_fileBrowser->isVisible()) {
         drawDividerRail(m_fileBrowser);
     } else if (m_pluginBrowser && m_pluginBrowser->isVisible()) {

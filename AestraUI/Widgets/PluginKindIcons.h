@@ -11,6 +11,8 @@
 
 #include "Helpers/PluginPaletteCatalog.h"
 
+#include <cstdint>
+
 namespace AestraUI {
 /// Dynamics: a level squeezed between two arrows.
 inline constexpr const char* kPluginKindDynamicsSvg =
@@ -63,6 +65,26 @@ inline const char* pluginKindIconSvg(Aestra::Components::PluginKind kind) {
     case K::MultiEffect: return kPluginKindMultiEffectSvg;
     }
     return kPluginKindUtilitySvg;
+}
+
+/// The kind's hue (0xRRGGBB), as in the approved full list: the glyph tint there and in the detail pane. Mid-tone so it
+/// reads on a dark and a light theme; the finder keeps its glyphs muted and does not use these.
+inline uint32_t pluginKindHue(Aestra::Components::PluginKind kind) {
+    using K = Aestra::Components::PluginKind;
+    switch (kind) {
+    case K::Dynamics: return 0x74b25c;
+    case K::EQ: return 0x46a592;
+    case K::Filter: return 0x9ab04a;
+    case K::Saturation: return 0xc98a4b;
+    case K::Reverb: return 0x7f8fd0;
+    case K::Delay: return 0x5aa0c8;
+    case K::Modulation: return 0xb07ac2;
+    case K::ChannelStrip: return 0xc2a15a;
+    case K::Analysis: return 0x8a948d;
+    case K::Utility: return 0x8a948d;
+    case K::MultiEffect: return 0xc27a7a;
+    }
+    return 0x8a948d;
 }
 
 } // namespace AestraUI

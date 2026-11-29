@@ -253,6 +253,64 @@ void testHighlight() {
     check(riv.size() > 1 && riv[1].matchLength == 0, "a maker match highlights nothing in the name");
 }
 
+// ---- the full list's filters (PluginPaletteRows.h) ----
+
+std::vector<std::string> namesOf(const std::vector<PluginFamily>& fs, const std::vector<int>& idx) {
+    std::vector<std::string> out;
+    for (int i : idx) out.push_back(fs[static_cast<size_t>(i)].name);
+    return out;
+}
+
+void testFullListFilters() {
+    std::cout << "[11] the full list filters by scope, kind and maker, and searches inside them\n";
+    const auto fs = buildPluginPalette(realCatalog());
+    PalettePicks picks;
+    picks.recentIds = {"audio.riverflux.rf76", "in.lsp-plug.gate_mono"};
+    picks.favoriteIds = {"com.Aestrastudios.sat", "in.lsp-plug.para_equalizer_x16_ms"};
+
+    PaletteFilter all;
+    check(filterPalette(fs, "", all, picks).size() == fs.size(), "no filter: every plugin");
+    const auto byName = namesOf(fs, filterPalette(fs, "", all, picks));
+    check(std::is_sorted(byName.begin(), byName.end(), [](const std::string& a, const std::string& b) {
+              return palette_detail::lower(a) < palette_detail::lower(b);
+          }),
+          "no search: by name");
+
+    PaletteFilter recent;
+    recent.scope = PaletteFilter::Scope::Recent;
+    check(namesOf(fs, filterPalette(fs, "", recent, picks)) == std::vector<std::string>({"RF-76 COMP", "Gate"}),
+          "Recent: most recent first, every one of them (no cap of five here)");
+
+    PaletteFilter favs;
+    favs.scope = PaletteFilter::Scope::Favorites;
+    const auto favNames = namesOf(fs, filterPalette(fs, "", favs, picks));
+    check(favNames == std::vector<std::string>({"Aestra Sat", "Parametric Equalizer"}), "Favorites: by name; a variant's star marks its plugin");
+
+    PaletteFilter eq;
+    eq.kind = PluginKind::EQ;
+    for (int i : filterPalette(fs, "", eq, picks)) check(fs[static_cast<size_t>(i)].kind == PluginKind::EQ, "EQ chip: only EQs (" + fs[static_cast<size_t>(i)].name + ")");
+
+    PaletteFilter lspDynamics;
+    lspDynamics.kind = PluginKind::Dynamics;
+    lspDynamics.maker = "LSP";
+    check(namesOf(fs, filterPalette(fs, "", lspDynamics, picks)) == std::vector<std::string>({"Gate", "Sidechain Compressor"}),
+          "kind and maker together narrow both ways");
+    check(namesOf(fs, filterPalette(fs, "comp", lspDynamics, picks)) == std::vector<std::string>({"Sidechain Compressor"}),
+          "a search runs inside the chips");
+    check(filterPalette(fs, "zzz", all, picks).empty(), "no match, nothing");
+
+    check(isFavoriteFamily(*find(fs, "Parametric Equalizer"), picks), "a favorite variant makes its plugin a favorite");
+    check(!isFavoriteFamily(*find(fs, "Gate"), picks), "a plugin with no starred variant is not one");
+
+    const auto kinds = kindsPresent(fs);
+    check(!kinds.empty() && kinds.front() == PluginKind::Dynamics &&
+              std::find(kinds.begin(), kinds.end(), PluginKind::Reverb) == kinds.end(),
+          "kind chips: only kinds that have plugins, in a fixed order");
+    const auto makers = makersPresent(fs);
+    check(!makers.empty() && makers.front() == "Aestra" && std::find(makers.begin(), makers.end(), "LSP") != makers.end(),
+          "maker chips: Aestra first, then the others by name");
+}
+
 } // namespace
 
 int main() {
@@ -267,6 +325,7 @@ int main() {
     testFreshInstallShowsAestra();
     testSearchRanks();
     testHighlight();
+    testFullListFilters();
     if (g_failures) { std::cout << g_failures << " check(s) failed\n"; return 1; }
     std::cout << "All plugin palette catalog checks passed\n";
     return 0;

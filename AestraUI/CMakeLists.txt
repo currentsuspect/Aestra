@@ -147,6 +147,7 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/UIMixerInspector.cpp
     Widgets/UIMixerPluginDropdown.h
     Widgets/UIMixerPluginDropdown.cpp
+    Widgets/UIPluginPalettePanel.cpp
     Widgets/UIInsertRoutePicker.h
     Widgets/UIInsertRoutePicker.cpp
     Widgets/UIRoutingMap.h

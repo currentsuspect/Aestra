@@ -1,0 +1,155 @@
+// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+//
+// The Palette finder's full list (UIPluginPalettePanel): opens on the finder's search, filters by chips, inserts
+// the chosen variant where the finder was opened, stars without flooding Favorites, and closes on Esc.
+
+#include "../../AestraUI/Widgets/UIPluginPalettePanel.h"
+#include "../../AestraUI/Base/NUITextInput.h"
+
+#include <algorithm>
+#include <iostream>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace AestraUI;
+using Aestra::Components::MixerPluginEntry;
+using Aestra::Components::PaletteFilter;
+using Aestra::Components::PluginKind;
+
+namespace {
+int g_failures = 0;
+void expect(bool ok, const std::string& what) {
+    std::cout << (ok ? "PASS: " : "FAIL: ") << what << "\n";
+    if (!ok) ++g_failures;
+}
+MixerPluginEntry lsp(const std::string& id, const std::string& name, const std::string& tags) {
+    return {id, name, tags, "Effect", "LSP CLAP", "CLAP", "lsp-plugins"};
+}
+MixerPluginEntry aestra(const std::string& id, const std::string& name, const std::string& category) {
+    return {id, name, category, "Effect", "Aestra Studios", "Internal", ""};
+}
+std::vector<MixerPluginEntry> catalog() {
+    return {aestra("comp", "Aestra Compressor", "Dynamics"), aestra("verb", "Aestra Verb", "Reverb"),
+            lsp("peq8s", "Parametric Equalizer x8 Stereo", "audio-effect|equalizer|stereo"),
+            lsp("peq16s", "Parametric Equalizer x16 Stereo", "audio-effect|equalizer|stereo"),
+            lsp("peq16ms", "Parametric Equalizer x16 MidSide", "audio-effect|equalizer|stereo"),
+            lsp("gate", "Gate Stereo", "audio-effect|stereo"), lsp("gatem", "Gate Mono", "audio-effect|mono")};
+}
+NUIKeyEvent key(NUIKeyCode code) {
+    NUIKeyEvent e;
+    e.keyCode = code;
+    e.pressed = true;
+    return e;
+}
+struct Host {
+    std::shared_ptr<NUIComponent> root = std::make_shared<NUIComponent>();
+    std::shared_ptr<UIPluginPalettePanel> panel = std::make_shared<UIPluginPalettePanel>();
+    Aestra::Components::PalettePicks picks;
+    std::vector<std::pair<std::string, std::string>> inserted;
+    std::vector<std::string> used;
+    Host() {
+        root->setBounds({0, 0, 1366, 768});
+        root->addChild(panel);
+        panel->readPicks = [this]() { return picks; };
+        panel->recordUse = [this](const std::string& id) { used.push_back(id); };
+        panel->setFavorite = [this](const std::vector<std::string>& ids, bool on) {
+            for (const auto& id : ids) {
+                auto& f = picks.favoriteIds;
+                const auto it = std::find(f.begin(), f.end(), id);
+                if (on && it == f.end()) f.push_back(id);
+                if (!on && it != f.end()) f.erase(it);
+            }
+        };
+    }
+    void open(const std::string& query) {
+        Aestra::Components::PaletteInsertTarget target;
+        target.label = "Insert on Vox";
+        target.insert = [this](const std::string& id, const std::string& name) { inserted.emplace_back(id, name); };
+        panel->open(catalog(), query, std::move(target));
+    }
+    std::string selectedName() const {
+        return panel->selected() < 0 ? "" : panel->families()[static_cast<size_t>(panel->visible()[static_cast<size_t>(panel->selected())])].name;
+    }
+};
+} // namespace
+
+int main() {
+    {
+        Host h;
+        h.open("gate");
+        expect(h.panel->isOpen() && h.panel->getBounds().width == 1366.0f, "opens over the whole host");
+        expect(h.panel->searchInput()->getText() == "gate", "on the finder's search");
+        expect(h.panel->visible().size() == 1 && h.selectedName() == "Gate", "showing what it matches, selected");
+        h.panel->searchInput()->onKeyEvent(key(NUIKeyCode::Enter));
+        expect(h.inserted.size() == 1 && h.inserted[0].first == "gate" && h.inserted[0].second == "Gate Stereo",
+               "Enter inserts the default variant (Stereo) through the finder's target");
+        expect(h.used == std::vector<std::string>({"gate"}), "and records the use");
+        expect(!h.panel->isOpen(), "and closes");
+    }
+    {
+        Host h;
+        h.open("");
+        expect(h.panel->visible().size() == 4, "no search: every plugin (7 builds fold into 4)");
+        PaletteFilter eq;
+        eq.kind = PluginKind::EQ;
+        h.panel->setFilter(eq);
+        expect(h.panel->visible().size() == 1 && h.selectedName() == "Parametric Equalizer", "the EQ chip leaves the equalizer");
+        h.panel->selectVariant("x16 MidSide");
+        h.panel->insertSelected();
+        expect(h.inserted.size() == 1 && h.inserted[0].first == "peq16ms" && h.inserted[0].second == "Parametric Equalizer x16 MidSide",
+               "the chosen variant is the one inserted");
+    }
+    {
+        Host h;
+        h.open("parametric");
+        h.panel->selectVariant("x16 Stereo");
+        h.panel->toggleFavoriteSelected();
+        expect(h.picks.favoriteIds == std::vector<std::string>({"peq16s"}), "starring marks only the variant in view");
+        h.picks.favoriteIds.push_back("peq8s");
+        h.panel->toggleFavoriteSelected();
+        expect(h.picks.favoriteIds.empty(), "unstarring clears every starred variant of it");
+        PaletteFilter favs;
+        favs.scope = PaletteFilter::Scope::Favorites;
+        h.panel->setFilter(favs);
+        expect(h.panel->visible().empty(), "and it leaves the Favorites chip");
+    }
+    {
+        // Found on screen: choose a variant, star the plugin, insert. The star re-filters the list (the Favorites
+        // chip may hide it), and that reset the variant to the default, so the wrong build went in.
+        Host h;
+        h.open("parametric");
+        h.panel->selectVariant("x16 MidSide");
+        h.panel->toggleFavoriteSelected();
+        h.panel->insertSelected();
+        expect(h.inserted.size() == 1 && h.inserted[0].first == "peq16ms", "starring keeps the chosen variant");
+    }
+    {
+        Host h;
+        h.open("");
+        h.panel->moveSelection(1);
+        expect(h.selectedName() == "Aestra Verb", "Down moves the selection");
+        for (int i = 0; i < 9; ++i) h.panel->moveSelection(1);
+        expect(h.selectedName() == "Parametric Equalizer", "and clamps at the last plugin");
+        bool closed = false;
+        h.panel->onClosed = [&closed]() { closed = true; };
+        h.panel->onKeyEvent(key(NUIKeyCode::Escape));
+        expect(closed && !h.panel->isOpen() && h.inserted.empty(), "Esc closes without inserting");
+    }
+    {
+        // A host that drops the panel when it closes, while Enter is on the stack: insert reads nothing of the
+        // panel after close().
+        Host h;
+        h.panel->onClosed = [&h]() {
+            h.root->removeChild(h.panel);
+            h.panel.reset();
+        };
+        h.open("comp");
+        auto* field = h.panel->searchInput();
+        field->onKeyEvent(key(NUIKeyCode::Enter));
+        expect(h.inserted.size() == 1 && h.inserted[0].first == "comp" && !h.panel, "insert survives a host that destroys the panel on close");
+    }
+    if (g_failures) { std::cout << g_failures << " palette panel check(s) failed\n"; return 1; }
+    std::cout << "All palette panel checks passed\n";
+    return 0;
+}

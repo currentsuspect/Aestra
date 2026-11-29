@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIMixerPanel.h"
 #include "Helpers/PopupPlacement.h"
+#include "ChannelDisplayName.h"
 #include "InspectorHandle.h"
 #include "MixerMinimal.h"
 #include "../Graphics/NUIDepth.h"
@@ -126,9 +127,18 @@ UIMixerPanel::UIMixerPanel(std::shared_ptr<Aestra::MixerViewModel> viewModel,
         if (m_inspector) {
             m_inspector->setActiveTab(UIMixerInspector::Tab::Inserts);
         }
-        if (onBrowseAllPlugins) {
-            onBrowseAllPlugins(searchQuery);
+        if (!onBrowseAllPlugins || !m_viewModel) return;
+        // The full list inserts on the channel the finder was opened for, named on its button; by id, so a
+        // channel removed meanwhile is a no-op rather than a dangling pointer.
+        Aestra::Components::PaletteInsertTarget target;
+        if (const auto* ch = m_viewModel->getSelectedChannel()) {
+            const uint32_t id = ch->id;
+            target.label = "Insert on " + channelDisplayName(id, ch->name);
+            target.insert = [this, id](const std::string& pluginId, const std::string&) {
+                loadPluginToChannel(m_viewModel ? m_viewModel->getChannelById(id) : nullptr, pluginId);
+            };
         }
+        onBrowseAllPlugins(searchQuery, std::move(target));
     };
     m_pluginDropdown->onRequestRefresh = [this]() {
         if (onCatalogRefresh) {

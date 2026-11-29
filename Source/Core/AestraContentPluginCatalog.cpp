@@ -3,11 +3,13 @@
 
 #include "AestraContent.h"
 
+#include <algorithm>
+
 #include "PluginManager.h"
 #include "../AestraUI/Widgets/PluginBrowserPanel.h"
 #include "../AestraUI/Widgets/PluginUIController.h"
 #include "../AestraUI/Widgets/UIMixerPanel.h"
-#include "FileBrowser.h"
+#include "../AestraUI/Widgets/UIPluginPalettePanel.h"
 
 std::vector<Aestra::Components::MixerPluginEntry> AestraContent::buildMixerCatalogEntries() const {
     const auto& scannedPlugins = Aestra::Audio::PluginManager::getInstance().getScanner().getScannedPlugins();
@@ -73,11 +75,15 @@ void AestraContent::wirePluginFinders() {
     m_pluginController->setMixerCatalogProvider([this]() { return buildMixerCatalogEntries(); });
     m_pluginController->setFinderPicks([this]() { return picksFrom(m_pluginBrowser.get()); },
                                        [this](const std::string& id) { if (m_pluginBrowser) m_pluginBrowser->recordRecent(id); });
-    m_pluginController->setOnBrowseAllPlugins([this](const std::string& query) { openFullPluginList(query); });
+    m_pluginController->setOnBrowseAllPlugins([this](const std::string& query, Aestra::Components::PaletteInsertTarget target) {
+        openFullPluginList(query, std::move(target));
+    });
 }
 
 void AestraContent::wireMixerFinder(AestraUI::UIMixerPanel& mixerUI) {
-    mixerUI.onBrowseAllPlugins = [this](const std::string& query) { openFullPluginList(query); };
+    mixerUI.onBrowseAllPlugins = [this](const std::string& query, Aestra::Components::PaletteInsertTarget target) {
+        openFullPluginList(query, std::move(target));
+    };
     // Republish the catalog so the finder has data even when the setup-time refresh ran before the async plugin
     // scan completed; the mixer asks when it opens the finder and finds the catalog empty.
     mixerUI.onCatalogRefresh = [this]() { refreshPluginList(); };
@@ -85,13 +91,27 @@ void AestraContent::wireMixerFinder(AestraUI::UIMixerPanel& mixerUI) {
                             [this](const std::string& id) { if (m_pluginBrowser) m_pluginBrowser->recordRecent(id); }});
 }
 
-void AestraContent::openFullPluginList(const std::string& searchQuery) {
-    // Today the full list is the library pane's plugin browser (internal + VST3/CLAP), opened on the same search
-    // so a dead-end search lands on results.
-    if (!m_fileBrowser || !m_pluginBrowser) return;
-    m_fileBrowser->setVisible(true);
-    m_pluginBrowser->setVisible(true);
-    if (!searchQuery.empty()) m_pluginBrowser->setSearchQuery(searchQuery);
-    m_fileBrowser->selectNavAction(AestraUI::FileBrowser::BrowserNavAction::Plugins);
-    onResize(static_cast<int>(getBounds().width), static_cast<int>(getBounds().height));
+void AestraContent::openFullPluginList(const std::string& searchQuery, Aestra::Components::PaletteInsertTarget target) {
+    // The Palette finder's full list: over the whole window, on the finder's search, inserting where the finder
+    // was opened. Recent and Favorites stay the plugin browser's (one store).
+    if (!m_overlayLayer) return;
+    if (!m_pluginPalette) {
+        m_pluginPalette = std::make_shared<AestraUI::UIPluginPalettePanel>();
+        m_pluginPalette->readPicks = [this]() { return picksFrom(m_pluginBrowser.get()); };
+        m_pluginPalette->recordUse = [this](const std::string& id) { if (m_pluginBrowser) m_pluginBrowser->recordRecent(id); };
+        m_pluginPalette->setFavorite = [this](const std::vector<std::string>& ids, bool favorite) {
+            if (!m_pluginBrowser) return;
+            for (const auto& id : ids) {
+                const auto favs = m_pluginBrowser->getFavorites();
+                const bool has = std::find(favs.begin(), favs.end(), id) != favs.end();
+                if (has != favorite) m_pluginBrowser->toggleFavorite(id);
+            }
+        };
+        // In the overlay with the panels and toasts (AestraContent renders only its layers); open() brings it to
+        // the front there, and onRender skips the dock rail while it is open.
+        m_overlayLayer->addChild(m_pluginPalette);
+    }
+    m_pluginPalette->open(buildMixerCatalogEntries(), searchQuery, std::move(target));
 }
+
+bool AestraContent::pluginPaletteOpen() const { return m_pluginPalette && m_pluginPalette->isOpen(); }

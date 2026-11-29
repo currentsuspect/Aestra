@@ -15,6 +15,9 @@
 #include "Helpers/PluginPaletteCatalog.h"
 
 #include <algorithm>
+#include <functional>
+#include <optional>
+#include <set>
 #include <string>
 #include <tuple>
 #include <unordered_map>
@@ -133,6 +136,101 @@ inline std::vector<PaletteRow> buildPaletteRows(const std::vector<PluginFamily>&
     if (!families.empty())
         rows.push_back({PaletteRow::Type::Hint, "Type to search " + std::to_string(families.size()) + " plugins", -1, 0, 0});
     return rows;
+}
+
+// ---- the full list (Tab or "Browse everything" from the finder) ----
+
+/// Where a plugin chosen in the full list goes: the finder that opened it says. @p label names it on the button
+/// ("Insert on Vox", "Replace insert 2"); @p insert does it, with the variant's id and a display name.
+struct PaletteInsertTarget {
+    std::string label;
+    std::function<void(const std::string& pluginId, const std::string& displayName)> insert;
+};
+
+/// The full list's chips: a scope, then at most one kind and one maker. They combine; a search runs inside them.
+struct PaletteFilter {
+    enum class Scope { All, Recent, Favorites };
+    Scope scope{Scope::All};
+    std::optional<PluginKind> kind;
+    std::string maker; // empty: any maker
+};
+
+/// A plugin is a favorite when any of its variants is: a star given to "x16 Stereo" marks the Parametric Equalizer.
+inline bool isFavoriteFamily(const PluginFamily& f, const PalettePicks& picks) {
+    for (const auto& v : f.variants)
+        if (std::find(picks.favoriteIds.begin(), picks.favoriteIds.end(), v.id) != picks.favoriteIds.end()) return true;
+    return false;
+}
+
+/// The full list's rows, as catalog indices. A search ranks (as in the finder); without one, Recent keeps its
+/// most-recent-first order and everything else goes by name.
+inline std::vector<int> filterPalette(const std::vector<PluginFamily>& families, const std::string& query,
+                                      const PaletteFilter& filter, const PalettePicks& picks) {
+    using namespace palette_detail;
+    std::vector<int> recentOrder; // catalog index by recency
+    if (filter.scope == PaletteFilter::Scope::Recent) {
+        for (const auto& id : picks.recentIds)
+            for (size_t i = 0; i < families.size(); ++i)
+                for (const auto& v : families[i].variants)
+                    if (v.id == id && std::find(recentOrder.begin(), recentOrder.end(), static_cast<int>(i)) == recentOrder.end())
+                        recentOrder.push_back(static_cast<int>(i));
+    }
+    auto passes = [&](size_t i) {
+        const auto& f = families[i];
+        if (filter.kind && f.kind != *filter.kind) return false;
+        if (!filter.maker.empty() && f.maker != filter.maker) return false;
+        if (filter.scope == PaletteFilter::Scope::Favorites && !isFavoriteFamily(f, picks)) return false;
+        if (filter.scope == PaletteFilter::Scope::Recent &&
+            std::find(recentOrder.begin(), recentOrder.end(), static_cast<int>(i)) == recentOrder.end())
+            return false;
+        return true;
+    };
+    std::vector<int> out;
+    const std::string q = trimmed(query);
+    if (!q.empty()) {
+        std::vector<std::tuple<int, int, std::string, int>> ranked;
+        for (size_t i = 0; i < families.size(); ++i)
+            if (passes(i))
+                if (const int s = paletteMatchScore(families[i], q); s > 0)
+                    ranked.emplace_back(-s, families[i].maker == "Aestra" ? 0 : 1, lower(families[i].name), static_cast<int>(i));
+        std::sort(ranked.begin(), ranked.end());
+        for (const auto& r : ranked) out.push_back(std::get<3>(r));
+        return out;
+    }
+    if (filter.scope == PaletteFilter::Scope::Recent) {
+        for (int i : recentOrder)
+            if (passes(static_cast<size_t>(i))) out.push_back(i);
+        return out;
+    }
+    for (size_t i = 0; i < families.size(); ++i) // the catalog is already in name order
+        if (passes(i)) out.push_back(static_cast<int>(i));
+    return out;
+}
+
+/// The kinds that have plugins, in PluginKind order: a chip for each.
+inline std::vector<PluginKind> kindsPresent(const std::vector<PluginFamily>& families) {
+    std::vector<PluginKind> out;
+    for (int k = 0; k <= static_cast<int>(PluginKind::MultiEffect); ++k)
+        for (const auto& f : families)
+            if (f.kind == static_cast<PluginKind>(k)) {
+                out.push_back(f.kind);
+                break;
+            }
+    return out;
+}
+
+/// The makers that have plugins: Aestra first, then by name. Plugins with no known maker get no chip.
+inline std::vector<std::string> makersPresent(const std::vector<PluginFamily>& families) {
+    std::set<std::string> others;
+    bool aestra = false;
+    for (const auto& f : families) {
+        if (f.maker == "Aestra") aestra = true;
+        else if (!f.maker.empty()) others.insert(f.maker);
+    }
+    std::vector<std::string> out;
+    if (aestra) out.push_back("Aestra");
+    out.insert(out.end(), others.begin(), others.end());
+    return out;
 }
 
 } // namespace Aestra::Components

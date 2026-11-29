@@ -3,15 +3,14 @@
 
 #include "../../AestraCore/include/AestraLog.h"
 #include "Helpers/TextFit.h"
-#include "NUIIcon.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
 #include "NUIWheel.h"
+#include "PaletteDraw.h"
 #include "PluginKindIcons.h"
 #include "SlotText.h"
 
 #include <algorithm>
-#include <unordered_map>
 
 namespace AestraUI {
 
@@ -19,34 +18,6 @@ using Aestra::Components::PaletteRow;
 using Aestra::Components::PluginFamily;
 
 namespace {
-
-constexpr const char* kSearchSvg =
-    R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/></svg>)";
-
-std::shared_ptr<NUIIcon> iconFor(const char* svg) {
-    static std::unordered_map<const char*, std::shared_ptr<NUIIcon>> cache;
-    auto& icon = cache[svg];
-    if (!icon) icon = std::make_shared<NUIIcon>(svg);
-    return icon;
-}
-
-void drawIcon(NUIRenderer& renderer, const char* svg, const NUIRect& at, const NUIColor& color) {
-    auto icon = iconFor(svg);
-    icon->setIconSize(at.width, at.height);
-    icon->setColor(color);
-    icon->setBounds(at);
-    icon->onRender(renderer);
-}
-
-/// A key cap: "Tab", "Esc". Right-aligned at @p right; returns its left edge.
-float drawKeyCap(NUIRenderer& renderer, const char* label, float right, float midY, const NUIColor& fill, const NUIColor& ink) {
-    constexpr float kFont = 10.0f;
-    const float w = renderer.measureText(label, kFont).width + 10.0f;
-    const NUIRect cap{right - w, midY - 8.0f, w, 16.0f};
-    renderer.fillRoundedRect(cap, 4.0f, fill);
-    renderer.drawTextCentered(label, cap, kFont, ink);
-    return cap.x;
-}
 
 std::string displayName(const PluginFamily& f) {
     return f.variants.size() > 1 ? f.name + " " + f.variants[f.defaultVariant].label : f.name;
@@ -294,7 +265,7 @@ void UIMixerPluginDropdown::renderItem(NUIRenderer& renderer, const PaletteRow& 
     constexpr float kMetaFont = 11.0f;
     const float midY = rect.y + rect.height * 0.5f;
 
-    drawIcon(renderer, pluginKindIconSvg(family.kind), {rect.x + 8.0f, midY - 8.0f, 16.0f, 16.0f}, hot ? m_accent : m_textMuted);
+    PaletteDraw::icon(renderer, pluginKindIconSvg(family.kind), {rect.x + 8.0f, midY - 8.0f, 16.0f, 16.0f}, hot ? m_accent : m_textMuted);
 
     // Right side first, so the name knows how much room it has: with a search, the kind as a chip (why it
     // matched is often the kind); without, the maker.
@@ -358,9 +329,9 @@ void UIMixerPluginDropdown::onRender(NUIRenderer& renderer)
     renderer.setClipRect(b);
 
     // Search: the glass, the field, and the way out.
-    drawIcon(renderer, kSearchSvg, {b.x + 12.0f, b.y + SEARCH_H * 0.5f - 7.0f, 14.0f, 14.0f}, m_textMuted);
+    PaletteDraw::icon(renderer, PaletteDraw::kSearchSvg, {b.x + 12.0f, b.y + SEARCH_H * 0.5f - 7.0f, 14.0f, 14.0f}, m_textMuted);
     renderChildren(renderer);
-    drawKeyCap(renderer, "Esc", b.right() - 12.0f, b.y + SEARCH_H * 0.5f, m_chip, m_textSecondary);
+    PaletteDraw::keyCap(renderer, "Esc", b.right() - 12.0f, b.y + SEARCH_H * 0.5f, m_chip, m_textSecondary);
     renderer.drawLine({b.x, b.y + SEARCH_H}, {b.right(), b.y + SEARCH_H}, 1.0f, m_divider);
 
     // The list.
@@ -411,7 +382,7 @@ void UIMixerPluginDropdown::onRender(NUIRenderer& renderer)
     const char* label = m_searchQuery.empty() ? "Browse everything" : "See all results";
     renderer.drawText(label, {b.x + 14.0f, SlotText::slotTextY(renderer, footer, 12.5f)}, 12.5f,
                       m_hoveredFooter ? m_textPrimary : m_textSecondary);
-    const float capX = drawKeyCap(renderer, "Tab", b.right() - 12.0f, fy + FOOTER_H * 0.5f, m_chip, m_textSecondary);
+    const float capX = PaletteDraw::keyCap(renderer, "Tab", b.right() - 12.0f, fy + FOOTER_H * 0.5f, m_chip, m_textSecondary);
     const std::string count = std::to_string(m_families.size());
     const float cw = renderer.measureText(count, 11.0f).width;
     renderer.drawText(count, {capX - 8.0f - cw, SlotText::slotTextY(renderer, footer, 11.0f)}, 11.0f, m_textMuted);

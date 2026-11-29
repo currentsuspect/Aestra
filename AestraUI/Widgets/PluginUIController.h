@@ -108,7 +108,8 @@ public:
         m_finderPicksRead = std::move(read);
         m_finderRecordUse = std::move(recordUse);
     }
-    void setOnBrowseAllPlugins(std::function<void(const std::string& query)> callback) { m_onBrowseAllPlugins = std::move(callback); }
+    using BrowseAllHandler = std::function<void(const std::string& query, Aestra::Components::PaletteInsertTarget target)>;
+    void setOnBrowseAllPlugins(BrowseAllHandler callback) { m_onBrowseAllPlugins = std::move(callback); }
 
     /**
      * @brief Provide editor-anchor persistence (V8-C14 step 5b).
@@ -364,7 +365,11 @@ private:
     std::function<std::vector<Aestra::Components::MixerPluginEntry>()> m_mixerCatalogProvider;
     std::function<Aestra::Components::PalettePicks()> m_finderPicksRead;
     std::function<void(const std::string&)> m_finderRecordUse;
-    std::function<void(const std::string&)> m_onBrowseAllPlugins;
+    BrowseAllHandler m_onBrowseAllPlugins;
+    /// "Insert on Vox" / "Replace insert 2": what the full list's button says for a rack slot.
+    std::string pickerTargetLabel(EffectChainRack* rack, int slot, bool replacing) const;
+    /// Seat @p pluginId in @p slot of @p rack's chain (replacing closes the old plugin's editor first).
+    void insertFromPicker(EffectChainRack* rack, int slot, bool replacing, const std::string& pluginId);
 
     // Editor-anchor persistence (V8-C14 step 5b; provided by the app layer).
     EditorAnchorGetter m_editorAnchorGetter;

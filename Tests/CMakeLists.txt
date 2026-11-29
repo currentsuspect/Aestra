@@ -3615,6 +3615,24 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(MixerDropdownKeyboardTest PROPERTIES LABELS "ui;input;regression;contract:application")
 endif()
 
+# The Palette finder's full list: chips, variant choice, insert into the finder's target, favourites, Esc.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(PluginPalettePanelTest AestraUI_Core AestraUI_Platform)
+    add_executable(PluginPalettePanelTest
+        AestraUI/PluginPalettePanelTest.cpp
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets/UIPluginPalettePanel.cpp
+    )
+    target_link_libraries(PluginPalettePanelTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(PluginPalettePanelTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME PluginPalettePanelTest COMMAND PluginPalettePanelTest)
+    set_tests_properties(PluginPalettePanelTest PROPERTIES LABELS "ui;input;mixer;regression;contract:application")
+endif()
+
 # Spec 1 item 2: transport clock time/musical dual-mode formatting + toggle.
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(TransportClockFormatTest AestraUI_Core AestraUI_Platform)
