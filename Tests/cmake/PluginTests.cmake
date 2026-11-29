@@ -771,6 +771,18 @@ target_include_directories(ConfirmationDialogWrapTest PRIVATE ${CMAKE_SOURCE_DIR
 add_test(NAME ConfirmationDialogWrapTest COMMAND ConfirmationDialogWrapTest)
 set_tests_properties(ConfirmationDialogWrapTest PROPERTIES LABELS "unit;dialog;plugin;contract:security")
 
+# deactivate() then activate() (a double stop's EffectChain::reset) leaves a sandboxed CLAP plugin working, not crashed.
+add_executable(SandboxReactivateTest AestraAudio/SandboxReactivateTest.cpp)
+target_include_directories(SandboxReactivateTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include)
+target_compile_definitions(SandboxReactivateTest PRIVATE AESTRA_ENABLE_TEST_HOOKS)
+target_link_libraries(SandboxReactivateTest PRIVATE AestraAudio)
+add_test(NAME SandboxReactivateTest COMMAND SandboxReactivateTest $<TARGET_FILE:AestraPluginHost>)
+set_tests_properties(SandboxReactivateTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
+    LABELS "audio;plugins;regression;contract:plugins")
+
 # After a CLAP plugin loads state the helper reactivates it: the Riverflux plugins crash on the next block otherwise.
 add_executable(ClapReactivateTest AestraAudio/ClapReactivateTest.cpp)
 target_include_directories(ClapReactivateTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraAudio/src)
