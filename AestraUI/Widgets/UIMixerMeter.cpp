@@ -339,7 +339,8 @@ void UIMixerMeter::onRender(NUIRenderer& renderer)
         return;
     }
 
-    const bool showCompactReadout = isHovered() || m_clipL || m_clipR;
+    // Shown while the channel plays (not only on hover), and while hovered or clipped.
+    const bool showCompactReadout = showsLevelReadout(isHovered(), m_clipL || m_clipR, getDisplayPeakDb());
     if (!showCompactReadout) {
         renderChildren(renderer);
         return;

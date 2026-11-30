@@ -8,7 +8,6 @@
 
 #include "NUIThemeSystem.h"
 #include "NUIRenderer.h"
-#include "NUITextInput.h"
 #include "../Platform/NUIPlatformBridge.h"
 
 #include <algorithm>
@@ -16,10 +15,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
-#include <iterator>
-#include <exception>
-#include <locale>
-#include <sstream>
 #include <string>
 
 namespace AestraUI {
@@ -180,6 +175,19 @@ NUIRect UIMixerFader::handleRectAt(float handleY) const
     return NUIRect{bounds.x + MixerLane::slotCentre() - handleW * 0.5f, handleY, handleW, kCapH};
 }
 
+float UIMixerFader::capTop() const
+{
+    const auto bounds = getBounds();
+    const float trackTop = bounds.y + topPad();
+    const float trackBottom = bounds.y + bounds.height - bottomPad();
+    const float trackHeight = std::max(1.0f, trackBottom - trackTop);
+    const float hh = capHeight();
+    return std::clamp(trackBottom - normFromDb(m_valueDb) * trackHeight - hh * 0.5f, trackTop - hh * 0.5f,
+                      trackBottom - hh * 0.5f);
+}
+
+NUIRect UIMixerFader::capRect() const { return handleRectAt(capTop()); }
+
 float UIMixerFader::dbToY(float db, float trackTop, float trackHeight) const
 {
     return trackTop + (1.0f - normFromDb(db)) * trackHeight;
@@ -220,10 +228,11 @@ void UIMixerFader::onRender(NUIRenderer& renderer)
 {
     // Safe point to free a committed/cancelled editor: we are no longer inside
     // any NUITextInput callback.
-    m_retiredInput.reset();
+    m_entry.releaseClosed();
 
     if (m_overlay) {
         renderOverlay(renderer);
+        m_entry.render(renderer);
         return;
     }
 
@@ -245,29 +254,21 @@ void UIMixerFader::onRender(NUIRenderer& renderer)
     // 2. The slot, cut into the strip (Design Spec: a sunk bed).
     drawGrooveSlot(renderer, trackRect);
 
-    // 3. Filled Portion — neutral. This is control state, not signal.
-    const float filledH = normFromDb(m_valueDb) * trackHeight;
-
-    // 4. Fader Handle (distinct grab block)
-    const float handleY = std::clamp(trackBottom - filledH - kCapH * 0.5f,
-                                     trackTop - kCapH * 0.5f,
-                                     trackBottom - kCapH * 0.5f);
-
-    const float handleW = handleWidth();
-    const float handleX = bounds.x + (bounds.width - handleW) * 0.5f;
-    const float handleH = kCapH;
-
-    NUIRect handleRect{handleX, handleY, handleW, handleH};
-    // The cap is an object (Design Spec, Mixer): one dished 24 by 34 cap, the master's index line in primary.
+    // 3. The cap rides the slot: drawn at capRect(), the same rectangle the drag hit-tests. It used to be centred on
+    //    the whole widget, whose left 21 px are the printed scale, so it sat 10.5 px left of its slot and the part
+    //    you could grab was not the part you could see. The cap is an object (Design Spec, Mixer): one dished
+    //    24 by 34 cap, the master's index line in primary.
+    const NUIRect handleRect = capRect();
+    const float handleX = handleRect.x, handleY = handleRect.y, handleW = handleRect.width, handleH = handleRect.height;
     Depth::consoleCap(renderer, handleRect, m_showScaleLabels, m_dragging);
 
     // 5. dB readout at top. It remains available for exact entry, but recedes
     //    on ordinary channel strips so the control shape and the adjacent meter
     //    retain visual priority. The master strip keeps a stronger readout.
-    if (!m_showScaleLabels) {
+    if (m_entry.isOpen()) {
+        m_entry.render(renderer); // over the master's readout, or over a channel's footer pill
+    } else if (!m_showScaleLabels) {
         // A channel's gain reads in its footer; only the master keeps the readout above the travel.
-    } else if (m_editing && m_textInput) {
-        renderChildren(renderer);
     } else {
         const bool valueActive = isHovered() || m_dragging || m_showScaleLabels;
         const float fontSize = m_showScaleLabels ? 11.0f : 10.0f;
@@ -340,131 +341,39 @@ void UIMixerFader::setPlatformBridge(NUIPlatformBridge* bridge)
     m_platformBridge = bridge;
 }
 
-void UIMixerFader::beginEdit()
+void UIMixerFader::beginEdit() { beginEditAt(readoutRect()); }
+
+void UIMixerFader::beginEditAt(const NUIRect& field)
 {
-    if (m_editing && m_textInput) {
+    if (m_entry.isOpen())
         return;
-    }
-
-    m_editing = true;
-
-    // Seed with the plain number so the user can just type over it. "−∞" is not
-    // round-trippable, so an inaudible fader starts from an empty field.
-    std::string seed;
-    if (m_valueDb > FADER_FLOOR_THRESHOLD) {
-        char buf[16];
-        std::snprintf(buf, sizeof(buf), "%.1f", m_valueDb);
-        seed = buf;
-    }
-
-    auto& theme = NUIThemeManager::getInstance();
-    m_textInput = std::make_shared<NUITextInput>(seed);
-
-    // NUITextInput always draws its text and caret at the theme's "m" size, and
-    // sizes the caret to that font's full line height. The 14 px readout band is
-    // shorter than that, so the caret overflowed the field. Give the editor the
-    // height the font actually needs; it grows down over the top of the track,
-    // which is fine for a transient editor.
-    const float fontM = theme.getFontSize("m");
-    const float editH = std::max(readoutRect().height, std::ceil(fontM * 1.9f) + 4.0f);
-    const NUIRect readout = readoutRect();
-    m_textInput->setBounds(NUIRect{readout.x, getBounds().y, readout.width, editH});
-    // Default 8 px padding on each side leaves almost nothing in a ~66 px strip.
-    m_textInput->setPadding(4.0f);
-    m_textInput->setInputType(NUITextInput::InputType::Number);
-    m_textInput->setJustification(NUITextInput::Justification::Center);
-    m_textInput->setTextColor(theme.getColor("textPrimary"));
-    m_textInput->setBackgroundColor(theme.getColor("inputBgDefault"));
-    m_textInput->setBorderColor(theme.getColor("inputBorderFocus"));
-    m_textInput->setBorderWidth(1.0f);
-    m_textInput->setBorderRadius(3.0f);
-    m_textInput->setFocusedBorderColor(m_accent);
-
-    m_textInput->setOnReturnKey([this]() { commitEdit(); });
-    m_textInput->setOnEscapeKey([this]() { cancelEdit(); });
-    m_textInput->setOnFocusLost([this]() { commitEdit(); });
-
-    addChild(m_textInput);
-    // Printable characters are routed to the globally focused component, so the
-    // field must take focus or it will never see any input.
-    m_textInput->setFocused(true);
-    m_textInput->setCaretPosition(static_cast<int>(seed.length()));
-    m_textInput->selectAll();
-    repaint();
-}
-
-void UIMixerFader::commitEdit()
-{
-    if (!m_editing) {
-        return;
-    }
-
-    const std::string entered = m_textInput ? m_textInput->getText() : std::string{};
-    m_editing = false;
-    if (m_textInput) {
-        removeChild(m_textInput);
-        // Park, don't free: this can run from the editor's own onFocusLost.
-        m_retiredInput = std::move(m_textInput);
-        m_textInput.reset();
-    }
-
-    // An empty field means "silence"; anything unparseable leaves the value alone.
-    if (entered.find_first_not_of(" \t") == std::string::npos) {
-        setValueDb(m_minDb);
-    } else {
-        // Parsed in the C locale, not the process locale. A DAW loads arbitrary
-        // third-party plugin binaries, and a plugin that calls
-        // setlocale(LC_ALL, "") on a comma-decimal system would otherwise make
-        // std::stof read "-6.5" as -6.
-        std::istringstream stream(entered);
-        stream.imbue(std::locale::classic());
-        float parsed = 0.0f;
-        stream >> parsed;
-
-        // Reject "nan"/"inf": clampDb happens to swallow those today only
-        // because of its comparison order, and that is not a guarantee worth
-        // depending on. Garbage input leaves the current value alone.
-        if (!stream.fail() && std::isfinite(parsed)) {
-            setValueDb(parsed);
-        }
-    }
-
-    repaint();
-}
-
-void UIMixerFader::cancelEdit()
-{
-    if (!m_editing) {
-        return;
-    }
-
-    m_editing = false;
-    if (m_textInput) {
-        removeChild(m_textInput);
-        // Park, don't free: this can run from the editor's own onFocusLost.
-        m_retiredInput = std::move(m_textInput);
-        m_textInput.reset();
-    }
-    repaint();
+    m_entry.onCommit = [this](std::optional<float> db) {
+        // Empty means silence; setValueDb clamps to the range and fires onValueChanged once (one undo step).
+        setValueDb(db ? *db : m_minDb);
+    };
+    m_entry.onClosed = [this]() {
+        repaint();
+        if (onEditClosed)
+            onEditClosed();
+    };
+    m_entry.open(*this, field, m_valueDb, FADER_FLOOR_THRESHOLD, m_accent);
 }
 
 void UIMixerFader::dismissEditAt(const NUIPoint& position)
 {
-    if (!m_editing) {
+    if (!m_entry.isOpen()) {
         return;
     }
-    if (getBounds().contains(position)) {
+    // The field can sit outside the fader (a channel's footer pill), so a press in it is not a press elsewhere.
+    if (getBounds().contains(position) || m_entry.fieldRect().contains(position)) {
         return;
     }
-    commitEdit();
+    m_entry.commit();
 }
 
 bool UIMixerFader::onKeyEvent(const NUIKeyEvent& event)
 {
-    if (m_editing && m_textInput) {
-        return m_textInput->onKeyEvent(event);
-    }
-    return false;
+    return m_entry.onKeyEvent(event);
 }
 
 UIMixerFader::~UIMixerFader() {
@@ -473,17 +382,7 @@ UIMixerFader::~UIMixerFader() {
     if (m_platformBridge && m_platformBridge->isCursorCaptureOwner(this)) {
         m_platformBridge->cancelCursorCapture();
     }
-
-    // Torn down mid-edit: the editor's callbacks capture `this`, and it can
-    // outlive the fader — removeChild() defers while an event is dispatching,
-    // parking a strong reference elsewhere. Nothing fires focus loss during
-    // teardown today, so this is not a live crash; dropping the callbacks makes
-    // that independent of a future change to component destruction order.
-    if (m_textInput) {
-        m_textInput->setOnReturnKey(nullptr);
-        m_textInput->setOnEscapeKey(nullptr);
-        m_textInput->setOnFocusLost(nullptr);
-    }
+    // A field open at teardown drops its callbacks in ~InlineDbEntry.
 }
 
 bool UIMixerFader::onMouseEvent(const NUIMouseEvent& event)
@@ -493,12 +392,12 @@ bool UIMixerFader::onMouseEvent(const NUIMouseEvent& event)
     auto bounds = getBounds();
 
     // While the value is being typed, the field owns the pointer.
-    if (m_editing && m_textInput) {
-        if (m_textInput->onMouseEvent(event)) {
+    if (m_entry.isOpen()) {
+        if (m_entry.onMouseEvent(event)) {
             return true;
         }
-        if (event.pressed && !bounds.contains(event.position)) {
-            commitEdit();
+        if (bounds.contains(event.position) && event.pressed) {
+            return true; // a press on the fader itself closes the field (committed above), not a drag
         }
         return false;
     }
@@ -533,11 +432,7 @@ bool UIMixerFader::onMouseEvent(const NUIMouseEvent& event)
         const float trackTop = bounds.y + topPad();
         const float trackBottom = bounds.y + bounds.height - bottomPad();
         const float trackHeight = std::max(1.0f, trackBottom - trackTop);
-        const float filledH = normFromDb(m_valueDb) * trackHeight;
-        const float handleY = std::clamp(trackBottom - filledH - capHeight() * 0.5f,
-                                         trackTop - capHeight() * 0.5f,
-                                         trackBottom - capHeight() * 0.5f);
-        const NUIRect handleRect = handleRectAt(handleY);
+        const NUIRect handleRect = capRect();
 
         if (!handleRect.contains(event.position)) {
             const float norm = std::clamp(1.0f - (event.position.y - trackTop) / trackHeight, 0.0f, 1.0f);
@@ -565,22 +460,13 @@ bool UIMixerFader::onMouseEvent(const NUIMouseEvent& event)
         if (m_platformBridge) {
             // Warp cursor to the fader handle position (matches current value),
             // not to the click origin — user expects cursor at the slider thumb.
-            auto bounds = getBounds();
-            const float trackTop = bounds.y + topPad();
-            const float trackBottom = bounds.y + bounds.height - bottomPad();
-            const float trackHeight = std::max(1.0f, trackBottom - trackTop);
-            const float filledH = normFromDb(m_valueDb) * trackHeight;
-            const float hh = capHeight();
-            const float handleY = std::clamp(trackBottom - filledH - hh * 0.5f, trackTop - hh * 0.5f, trackBottom - hh * 0.5f);
-            const NUIRect handleR = handleRectAt(handleY);
-            const float handleW = handleR.width;
-            const float handleX = handleR.x;
+            const NUIRect handleR = capRect();
 
             // End capture: service warps to the handle, unhides, releases
             // confinement — in that order.
             m_platformBridge->endCursorCapture(
-                static_cast<int>(handleX + handleW * 0.5f),
-                static_cast<int>(handleY + hh * 0.5f));
+                static_cast<int>(handleR.x + handleR.width * 0.5f),
+                static_cast<int>(handleR.y + handleR.height * 0.5f));
         }
 
         return true;
