@@ -164,6 +164,7 @@ private:
     /// Wired at startup; the dialog itself is built on first use (it lived in the lazy builder, so until Settings or
     /// Export had been opened such deletes ran unasked).
     void wireTimelineConfirmations();
+    void wireArsenalConfirmations();
     void applyTimelineView(const ProjectSerializer::UIState& state);
     void requestClose();
     /// Save, or Save As when the document has no path yet. Save As shows a
@@ -292,6 +293,7 @@ private:
     std::shared_ptr<Aestra::UpdateNotifier> m_updateNotifier;
     // Audio interface lost / back (AestraAppAudioStatus.cpp, #650): tells the user in a toast.
     void watchAudioDevice();
+    void announceAudioUnavailableAtStart(bool streamOpened); // no real device at startup: say so, once
     Aestra::AudioDeviceNoticeState m_audioDeviceNotice;
 
     // Declared before m_content so it outlives every surface that reads it (reverse destruction order).

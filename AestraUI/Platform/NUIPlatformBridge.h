@@ -5,6 +5,7 @@
 
 #include "../../AestraPlat/include/AestraPlatform.h"
 #include "NUICursorService.h"
+#include "../Core/NUIPressPairer.h"
 #include "NUICursorStyle.h"
 #include "NUITypes.h"
 #include <functional>
@@ -91,7 +92,13 @@ public:
     // Native handles
     void* getNativeHandle() const;
     /// A plugin's editor window, made by the helper as a child of ours: place, show or hide it (window pixels).
+    /// Takes X input focus back from an embedded plugin editor (no-op elsewhere or when Aestra already holds it).
+    void reclaimInputFocus();
+    bool queryPointer(int& x, int& y, bool& anyButtonDown) const;
+    bool inputFocusInsideChild(std::uintptr_t child) const;
     bool placeChildWindow(std::uintptr_t child, int x, int y, int width, int height, bool visible);
+    /// Arrow pointer on a plugin's window and all windows below it (the native pointer is hidden over Aestra's own).
+    bool applyArrowCursorToSubtree(std::uintptr_t child);
     bool getChildWindowSize(std::uintptr_t child, int& width, int& height) const;
     void* getNativeDeviceContext() const;
     void* getNativeGLContext() const;
@@ -194,6 +201,7 @@ private:
     // service holds a reference to the host).
     CursorHostImpl m_cursorHost{*this};
     NUICursorService m_cursorService{m_cursorHost};
+    NUIPressPairer m_pressPairer; // sets NUIMouseEvent::doubleClick, which nothing else ever did
     // Component that owns the active capture; all mouse events route here
     // while the service is captured.
     NUIComponent* m_cursorCaptureOwner = nullptr;

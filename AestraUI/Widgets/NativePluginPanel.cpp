@@ -1,9 +1,12 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "NativePluginPanel.h"
 
+#include "../Base/NUIContextMenu.h"
 #include "../Core/NUIThemeSystem.h"
 #include "../Graphics/NUIRenderer.h"
 #include "../Platform/NUIPlatformBridge.h"
+#include "EditorSurfacePlacement.h"
+#include "PluginFocusReturn.h"
 
 #include <algorithm>
 #include <cmath>
@@ -51,6 +54,9 @@ NativePluginPanel::~NativePluginPanel() {
         m_bridge->placeChildWindow(m_child, 0, 0, 1, 1, false);
     if (auto instance = m_instance.lock())
         instance->closeEditor();
+    // The plugin's window may have held X input focus, and X hands it to nobody in particular when that window dies.
+    if (m_bridge && m_child)
+        m_bridge->reclaimInputFocus();
 }
 
 NUISize NativePluginPanel::panelSizeFor(int width, int height) const {
@@ -87,7 +93,12 @@ void NativePluginPanel::place(bool force) {
         return;
     // A child window always draws over the app. While the panel's own preset fold or menu is open it would cover
     // the fold, so the plugin steps aside until the fold closes.
-    const bool popoverOpen = titleAccessory() && titleAccessory()->wantsKeys();
+    // The header's "..." menu is an Aestra component in the same layer; the plugin's window would hide it too.
+    bool popoverOpen = titleAccessory() && titleAccessory()->wantsKeys();
+    if (!popoverOpen && getParent())
+        for (const auto& sibling : getParent()->getChildren())
+            if (auto* menu = dynamic_cast<NUIContextMenu*>(sibling.get()); menu && menu->isVisible())
+                popoverOpen = true;
     const bool visible = shownInTree() && !m_instance.expired() && !popoverOpen;
     const NUIRect view = viewRect();
     if (!force && m_everPlaced && visible == m_placedVisible && view.x == m_placed.x && view.y == m_placed.y &&
@@ -103,11 +114,28 @@ void NativePluginPanel::place(bool force) {
     m_placed = view;
     m_placedVisible = visible;
     m_everPlaced = true;
+    // First placement: the arrow on the container (and whatever inner windows exist yet). onUpdate repeats it twice
+    // more, once the plugin has made the rest; not continuously, so a plugin's own hover cursors stay.
+    if (!m_cursorPasses) {
+        m_bridge->applyArrowCursorToSubtree(m_child);
+        m_cursorPasses = 1;
+    }
 }
 
 void NativePluginPanel::onUpdate(double deltaTime) {
     AestraPanelWindow::onUpdate(deltaTime);
     place(false);
+
+    // The plugin makes its inner windows after the editor opens; give them the arrow at ~0.5 s and ~2 s.
+    if (m_cursorPasses > 0 && m_cursorPasses < 3 && m_bridge && m_child) {
+        m_sinceOpen += deltaTime;
+        if (m_sinceOpen >= (m_cursorPasses == 1 ? 0.5 : 2.0)) {
+            m_bridge->applyArrowCursorToSubtree(m_child);
+            ++m_cursorPasses;
+        }
+    }
+
+    returnFocusWhenPointerLeaves(deltaTime);
 
     // The plugin can change its own size (a zoom menu, a page with more controls). Ask the window system now and then
     // and follow, unless the user is dragging the grip, whose size wins.
@@ -137,6 +165,36 @@ void NativePluginPanel::onUpdate(double deltaTime) {
     }
 }
 
+// Clicking the plugin gives its window keyboard focus and nothing gave it back, so Space stopped playing. While the pointer
+// is over the plugin, keys stay with it; a moment after the pointer leaves, with no button held, Aestra takes focus back
+// (PluginFocusReturn.h). Asked about 20 times a second, and only of the window system, never of the plugin.
+void NativePluginPanel::returnFocusWhenPointerLeaves(double deltaTime) {
+    m_focusPoll += deltaTime;
+    if (m_focusPoll < 0.05 || !m_bridge || !m_child)
+        return;
+    const double elapsed = m_focusPoll;
+    m_focusPoll = 0.0;
+    if (!m_bridge->inputFocusInsideChild(m_child)) {
+        m_pointerAway = 0.0; // not this plugin's focus: nothing to give back
+        return;
+    }
+    int px = 0, py = 0;
+    bool buttonDown = false;
+    if (!m_bridge->queryPointer(px, py, buttonDown))
+        return;
+    float scale = m_bridge->getDPIScale();
+    if (scale <= 0.0f)
+        scale = 1.0f;
+    const NUIRect view = viewRect();
+    const bool over = px >= view.x * scale && px < (view.x + view.width) * scale && py >= view.y * scale &&
+                      py < (view.y + view.height) * scale;
+    m_pointerAway = EditorFocus::awaySeconds(m_pointerAway, elapsed, over);
+    if (EditorFocus::shouldReturnFocusToApp(true, over, buttonDown, m_pointerAway)) {
+        m_bridge->reclaimInputFocus();
+        m_pointerAway = 0.0;
+    }
+}
+
 void NativePluginPanel::onRender(NUIRenderer& renderer) {
     AestraPanelWindow::onRender(renderer);
     // The view itself is the plugin's window, drawn over this area by the window system. What shows here is the grip.
@@ -156,6 +214,12 @@ void NativePluginPanel::drawContent(NUIRenderer& renderer, const NUIRect& conten
     // Behind the plugin's window: the bed, in case the plugin is slow to draw its first frame.
     const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
     renderer.fillRect(contentRect, t.backgroundPrimary);
+}
+
+bool NativePluginPanel::isInsideForOutsideClick(const NUIPoint& p) const {
+    const NUIRect b = getBounds();
+    const NUIRect v = viewRect();
+    return EditorPlacement::pressInsidePanel(p.x, p.y, b.x, b.y, b.width, b.height, true, v.x, v.y, v.width, v.height);
 }
 
 bool NativePluginPanel::onMouseEvent(const NUIMouseEvent& event) {

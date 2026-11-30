@@ -94,8 +94,9 @@ WindowPanel::WindowPanel(const std::string& title)
     m_maximizeButton->setStyle(AestraUI::NUIButton::Style::Text);
     m_maximizeButton->setText("");
     m_maximizeButton->setBackgroundColor(AestraUI::NUIColor::transparent());
-    m_maximizeButton->setHoverColor(theme.getColor("primary").withAlpha(0.20f));
-    m_maximizeButton->setPressedColor(theme.getColor("primary").withAlpha(0.14f));
+    // Quiet, flat and neutral (no accent wash): a pointer crossing the corner on its way to close barely registers.
+    m_maximizeButton->setHoverColor(theme.getColor("hover"));
+    m_maximizeButton->setPressedColor(theme.getColor("pressed"));
     m_maximizeButton->setTextColor(AestraUI::NUIColor::transparent());
     m_maximizeButton->setOnClick([this]() {
         onMaximizeClicked();
@@ -107,8 +108,9 @@ WindowPanel::WindowPanel(const std::string& title)
     m_minimizeButton->setStyle(AestraUI::NUIButton::Style::Text);
     m_minimizeButton->setText("");
     m_minimizeButton->setBackgroundColor(AestraUI::NUIColor::transparent());
-    m_minimizeButton->setHoverColor(theme.getColor("primary").withAlpha(0.20f));
-    m_minimizeButton->setPressedColor(theme.getColor("primary").withAlpha(0.14f));
+    // Quiet, flat and neutral (no accent wash): a pointer crossing the corner on its way to close barely registers.
+    m_minimizeButton->setHoverColor(theme.getColor("hover"));
+    m_minimizeButton->setPressedColor(theme.getColor("pressed"));
     m_minimizeButton->setTextColor(AestraUI::NUIColor::transparent());
     m_minimizeButton->setOnClick([this]() {
         onMinimizeClicked();
@@ -199,6 +201,15 @@ void WindowPanel::setTitle(const std::string& title) {
 void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     auto& theme = AestraUI::NUIThemeManager::getInstance();
     auto bounds = getBounds();
+    // The key-owner tick: 3 x 10 px, rounded, accent, in the padding before the title (or the header's first control).
+    // It is there or it is not, so it reads by shape as well as colour; nothing moves when it appears.
+    const bool ownsKeys = m_keyOwnerRole != WorkspaceFocusModel::KeyOwner::None &&
+                          WorkspaceFocusModel::currentKeyOwner() == m_keyOwnerRole;
+    const auto drawKeyTick = [&]() {
+        if (!ownsKeys) return;
+        const float x = bounds.x + 5.0f, y = bounds.y + (m_titleBarHeight - 10.0f) * 0.5f;
+        renderer.fillRoundedRect({x, y, 3.0f, 10.0f}, 1.5f, theme.getColor("selected"));
+    };
     
     // Draw title bar
     AestraUI::NUIRect titleBarRect(bounds.x, bounds.y, bounds.width, m_titleBarHeight);
@@ -206,7 +217,9 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     
     // Unified panel shell + flat titlebar treatment
     const float windowRadius = std::min(theme.getRadius("m"), 2.0f); // 2 px, as the clips, pads and mixer strips
-    auto bodyColor = theme.getColor("surfaceTertiary");
+    // The body is the bed (backgroundPrimary, the page's #0a0a0a in Ink): rows, cards and keys rise from it as lighter
+    // surfaces instead of sitting inside a flat mid-grey slab. The border keeps the frame.
+    auto bodyColor = theme.getColor("backgroundPrimary");
     // Title bar shares the transport bar's charcoal (backgroundSecondary) so all
     // docked-panel chrome reads as one consistent surface.
     auto titleBarColor = theme.getColor("backgroundSecondary");
@@ -221,6 +234,7 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
         renderer.drawLine(AestraUI::NUIPoint(bounds.x, bounds.y + m_titleBarHeight - 0.5f),
                           AestraUI::NUIPoint(bounds.right(), bounds.y + m_titleBarHeight - 0.5f), 1.0f, borderColor);
         renderChildren(renderer);
+        drawKeyTick();
         if (m_closeButton && m_closeButton->isVisible()) {
             const auto cb = m_closeButton->getBounds();
             renderer.strokeRect(cb, 1.0f, borderColor);
@@ -238,7 +252,7 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     if (!m_minimized) {
         renderer.fillRoundedRect(bounds, windowRadius, bodyColor);
         renderer.strokeRoundedRect(bounds, windowRadius, 1.0f, borderColor);
-        renderer.fillRect(titleBarRect, titleBarColor.withAlpha(0.98f));
+        renderer.fillRect(titleBarRect, titleBarColor);
         
         // Separator for title bar
         renderer.drawLine(
@@ -249,7 +263,7 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
         );
     } else {
         // Minimized: titlebar only
-        renderer.fillRoundedRect(titleBarRect, windowRadius, titleBarColor.withAlpha(0.98f));
+        renderer.fillRoundedRect(titleBarRect, windowRadius, titleBarColor);
         renderer.strokeRoundedRect(titleBarRect, windowRadius, 1.0f, borderColor);
     }
     
@@ -262,6 +276,7 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     float textX = bounds.x + 12.0f;
     float textY = bounds.y + (m_titleBarHeight - titleSize.height) * 0.5f;
     renderer.drawText(caps, AestraUI::NUIPoint(textX, textY), fontSize, textColor);
+    drawKeyTick();
     
     // Render children (content + buttons)
     renderChildren(renderer);
