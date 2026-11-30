@@ -76,6 +76,14 @@ public:
     NUITextInput* searchInput() const { return m_searchInput.get(); }
     /// The plugin list's area as last laid out, for tests.
     NUIRect listBounds() const { return m_list; }
+    /// The panel and its filter chips (label, rectangle) as last laid out, for tests.
+    NUIRect boxBounds() const { return m_box; }
+    std::vector<std::pair<std::string, NUIRect>> chipBounds() const {
+        std::vector<std::pair<std::string, NUIRect>> out;
+        for (const auto& c : m_chips)
+            out.emplace_back(c.label, c.rect);
+        return out;
+    }
 
 private:
     static constexpr float kMaxW = 980.0f;

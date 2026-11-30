@@ -219,6 +219,65 @@ int main() {
         h.panel->searchInput()->setText("maker number 149");
         expect(h.panel->visible().size() == 1, "a maker past the chips is found by its name");
     }
+    {
+        // CodeRabbit (#1512): a chip wrapped to a fresh row was placed at full width, so a maker name wider than the
+        // row ran past the palette's right edge. Maker names come from plugin metadata, uncapped. The chip shortens
+        // its label to fit, and filtering still uses the whole name.
+        Host h;
+        std::vector<MixerPluginEntry> wide = catalog();
+        const std::string longMaker(400, 'W');
+        wide.push_back({"wide", "Wide Effect", "audio-effect|reverb", "Effect", longMaker, "CLAP", "wide"});
+        Aestra::Components::PaletteInsertTarget target;
+        target.insert = [](const std::string&, const std::string&) {};
+        h.panel->open(wide, "", std::move(target));
+        Aestra::Testing::NullRenderer renderer;
+        h.panel->onRender(renderer);
+        const NUIRect box = h.panel->boxBounds();
+        const auto chips = h.panel->chipBounds();
+        const auto wideChip =
+            std::find_if(chips.begin(), chips.end(), [](const auto& c) { return c.first.rfind("WWWW", 0) == 0; });
+        expect(wideChip != chips.end(), "the long maker gets a chip");
+        bool inside = true;
+        for (const auto& [label, r] : chips)
+            inside = inside && r.x >= box.x && r.right() <= box.right() - 16.0f;
+        expect(inside, "every chip, the long maker's too, stays inside the palette's padding");
+        expect(wideChip != chips.end() && wideChip->first.size() < longMaker.size() &&
+                   wideChip->first.substr(wideChip->first.size() - 3) == "...",
+               "the long maker's chip shows a shortened label");
+
+        Aestra::Components::PaletteFilter f = h.panel->filter();
+        f.maker = longMaker;
+        h.panel->setFilter(f);
+        h.panel->onRender(renderer);
+        expect(h.panel->visible().size() == 1, "the shortened chip still filters by the maker's whole name");
+    }
+    {
+        // Out of rows, the active maker takes the last placed chip's place; that chip is bounded too.
+        Host h;
+        std::vector<MixerPluginEntry> many = catalog();
+        for (int i = 0; i < 150; ++i)
+            many.push_back({"m" + std::to_string(i), "Effect " + std::to_string(i), "audio-effect|reverb", "Effect",
+                            "Maker Number " + std::to_string(i), "CLAP", "m" + std::to_string(i)});
+        const std::string longMaker(400, 'W');
+        many.push_back({"wide", "Wide Effect", "audio-effect|reverb", "Effect", longMaker, "CLAP", "wide"});
+        Aestra::Components::PaletteInsertTarget target;
+        target.insert = [](const std::string&, const std::string&) {};
+        h.panel->open(many, "", std::move(target));
+        Aestra::Components::PaletteFilter f = h.panel->filter();
+        f.maker = longMaker;
+        h.panel->setFilter(f);
+        Aestra::Testing::NullRenderer renderer;
+        h.panel->onRender(renderer);
+        const NUIRect box = h.panel->boxBounds();
+        const auto chips = h.panel->chipBounds();
+        const bool swapped =
+            std::any_of(chips.begin(), chips.end(), [](const auto& c) { return c.first.rfind("WWWW", 0) == 0; });
+        expect(swapped, "the active long maker keeps a chip when the rows run out");
+        bool inside = true;
+        for (const auto& [label, r] : chips)
+            inside = inside && r.x >= box.x && r.right() <= box.right() - 16.0f;
+        expect(inside, "the swapped-in active maker's chip stays inside the palette's padding");
+    }
     if (g_failures) {
         std::cout << g_failures << " palette panel check(s) failed\n";
         return 1;

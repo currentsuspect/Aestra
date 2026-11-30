@@ -271,8 +271,9 @@ void UIPluginPalettePanel::layoutChips(NUIRenderer& renderer) {
     float x = left, y = top;
     int row = 0;
     Kind group = Kind::Scope;
+    constexpr float kChipPad = 10.0f; // PaletteDraw::chipWidth's default side padding
     auto place = [&](Chip& c, float reserve) {
-        const float w = PaletteDraw::chipWidth(renderer, c.label, 12.0f);
+        float w = PaletteDraw::chipWidth(renderer, c.label, 12.0f);
         float gx = x + (c.kind != group ? 10.0f : 0.0f);
         int r = row;
         float gy = y;
@@ -283,6 +284,12 @@ void UIPluginPalettePanel::layoutChips(NUIRenderer& renderer) {
         }
         if (r >= kMaxChipRows)
             return false;
+        if (gx + w > right) {
+            // Wider than a whole row (CodeRabbit, #1512: maker names come from plugin metadata, uncapped): the
+            // label shortens to fit. Only the label: a maker chip filters by c.maker, the whole name.
+            c.label = fit(renderer, c.label, right - gx - 2.0f * kChipPad, 12.0f);
+            w = PaletteDraw::chipWidth(renderer, c.label, 12.0f);
+        }
         group = c.kind;
         x = gx + w + 6.0f;
         y = gy;
@@ -304,14 +311,18 @@ void UIPluginPalettePanel::layoutChips(NUIRenderer& renderer) {
             // Out of rows. The active maker, if still to come, takes the last placed maker chip's place.
             const auto active =
                 std::find(makers.begin() + static_cast<std::ptrdiff_t>(i), makers.end(), m_filter.maker);
+            m_makersNote = "+" + std::to_string(makers.size() - i) + " makers: type a name";
             if (!m_filter.maker.empty() && active != makers.end() && !m_chips.empty() &&
                 m_chips.back().kind == Kind::Maker) {
+                // Bounded like any chip, leaving the note its room after it on the same row.
                 Chip& last = m_chips.back();
-                last.label = last.maker = *active;
+                const float noteRoom = renderer.measureText(m_makersNote, 11.5f).width + 10.0f;
+                last.maker = *active;
+                last.label = fit(renderer, *active, right - noteRoom - last.rect.x - 2.0f * kChipPad, 12.0f);
                 last.on = true;
                 last.rect.width = PaletteDraw::chipWidth(renderer, last.label, 12.0f);
+                x = last.rect.right() + 6.0f;
             }
-            m_makersNote = "+" + std::to_string(makers.size() - i) + " makers: type a name";
             m_makersNoteAt = {x + 4.0f, y};
             break;
         }
