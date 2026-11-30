@@ -199,14 +199,7 @@ FileBrowser::FileBrowser()
     navHistory_.push_back(currentPath_);
     navHistoryIndex_ = 0;
 
-    // Load Theme Colors (Consistent with AestraTheme)
-    backgroundColor_ = themeManager.getColor("backgroundPrimary"); // Deep Void from theme
-    textColor_ = themeManager.getColor("textPrimary");
-
-    // Use theme accent for selection (consistent with the rest of the app)
-    selectedColor_ = themeManager.getColor("accentPrimary");
-
-    hoverColor_ = themeManager.getColor("buttonBgHover").withAlpha(0.72f);
+    applyThemeColors(); // FileBrowserTheme.cpp: also what a theme change runs
     // Perform initial layout now that all members (icons, search input) are initialized
     // This initializes scrollbarTrackHeight_ and other layout vars needed by updateScrollbarVisibility
     onResize(static_cast<int>(getWidth()), static_cast<int>(getHeight()));
@@ -447,7 +440,7 @@ void FileBrowser::renderStaticContent(NUIRenderer& renderer, const NUIRect& boun
     // Search row sits ON the surface (DESIGN.md rule 4: no recessed dark
     // well); the single quiet divider below it explains the boundary.
     renderer.fillRect(NUIRect(bounds.x, bounds.y, bounds.width, browserLayout.searchBar.bottom() - bounds.y),
-                      themeManager.getColor("backgroundSecondary"));
+                      themeManager.getColor("backgroundPrimary"));
     renderer.drawLine({browserLayout.searchBar.x, browserLayout.searchBar.bottom() - 1.0f},
                       {browserLayout.searchBar.right(), browserLayout.searchBar.bottom() - 1.0f},
                       1.0f, themeManager.getColor("border").withAlpha(0.30f));
@@ -476,7 +469,7 @@ void FileBrowser::renderStaticContent(NUIRenderer& renderer, const NUIRect& boun
     renderNavigationPane(renderer, browserLayout);
     if (isFocused() && (!searchInput_ || !searchInput_->isFocused())) {
         renderer.strokeRoundedRect(browserLayout.list, 2.0f, 1.0f,
-                                   themeManager.getColor("accentPrimary").withAlpha(0.28f));
+                                   themeManager.getColor("focusRing"));
     }
 }
 
@@ -1798,15 +1791,6 @@ void FileBrowser::openFolder(const std::string& path) {
 // -----------------------------------------------------------------------------
 
 
-NUIColor FileBrowser::collectionColor(const std::string& name) const {
-    static constexpr uint32_t kPalette[] = {0x7c3aed, 0xf97316, 0x22c55e, 0x3b82f6,
-                                            0xec4899, 0x14b8a6, 0xeab308, 0xef4444};
-    const auto it = std::find(collections_.begin(), collections_.end(), name);
-    if (it == collections_.end()) return NUIColor(0.42f, 0.42f, 0.42f, 1.0f); // a plain tag
-    const size_t index = static_cast<size_t>(it - collections_.begin());
-    return NUIColor::fromHex(kPalette[index % (sizeof(kPalette) / sizeof(kPalette[0]))]);
-}
-
 void FileBrowser::addTaggingSubmenus(const std::string& path) {
     auto collectionsMenu = std::make_shared<NUIContextMenu>();
     for (const auto& name : collections_) {
@@ -2318,7 +2302,7 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
 
     const NUIColor evenRow = themeManager.getColor("backgroundPrimary"); // flat rows: no zebra
     const NUIColor selectedRow = themeManager.getColor("selected"); // selection is the wash, never an edge
-    const NUIColor secondarySelectedRow = selectedRow.withAlpha(selectedRow.a * 0.6f);
+    const NUIColor secondarySelectedRow = themeManager.getColor("selectionFill"); // opaque: the other selected rows
     const NUIColor text = themeManager.getColor("textSecondary"); // files secondary, folders primary
     const NUIColor folderText = themeManager.getColor("textPrimary");
     const NUIColor muted = themeManager.getColor("textSecondary").withAlpha(0.56f);
@@ -2335,8 +2319,8 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
         const bool primarySelected = i == selectedIndex_;
         const bool selected = primarySelected ||
                               std::find(selectedIndices_.begin(), selectedIndices_.end(), i) != selectedIndices_.end();
-        renderer.fillRect(itemRect, evenRow);
-        if (selected) renderer.fillRect(itemRect, primarySelected ? selectedRow : secondarySelectedRow);
+        renderer.fillRect(itemRect, evenRow); if (selected) renderer.fillRect(itemRect, primarySelected ? selectedRow : secondarySelectedRow);
+        const bool lit = primarySelected && selectedIsSolid(); const NUIColor onLit = themeProps.textOnPrimary; // solid selection: ink on the lit row; paler secondary rows keep light text
         // Hover wash is drawn by renderHoverOverlays() OUTSIDE the FBO cache —
         // hover must never invalidate the cache (rebuilding the whole list per
         // row crossing cost ~11 ms/frame of the mouse-active render budget).
@@ -2346,8 +2330,8 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
         if (playbackActive) {
             // FD-47: the sound that is playing is tinted, with teal bars where the
             // play glyph would be — teal is what "live" means everywhere in Aestra.
-            renderer.fillRect(itemRect, themeManager.getColor("accentPrimary").withAlpha(0.14f));
-            const NUIColor live = themeManager.getColor("accentCyan");
+            if (!selected) renderer.fillRect(itemRect, themeManager.getColor("selectionTint")); // opaque, under the row text
+            const NUIColor live = lit ? onLit : themeManager.getColor("accentCyan");
             const float bx = itemRect.x + 5.0f, cy = itemRect.y + itemRect.height * 0.5f;
             renderer.fillRect({bx, cy - 3.0f, 2.0f, 6.0f}, live);
             renderer.fillRect({bx + 3.0f, cy - 5.0f, 2.0f, 10.0f}, live);
@@ -2362,7 +2346,7 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
             const float cx = contentX + 5.0f;
             const float cy = itemRect.y + itemRect.height * 0.5f;
             const float s = 3.0f; // the spec's 10px disclosure chevron
-            const NUIColor chevronColor = themeProps.textMuted;
+            const NUIColor chevronColor = lit ? onLit : themeProps.textMuted;
             if (item->isExpanded) {
                 renderer.drawLine({cx - s, cy - s * 0.5f}, {cx, cy + s * 0.5f}, 1.3f, chevronColor);
                 renderer.drawLine({cx, cy + s * 0.5f}, {cx + s, cy - s * 0.5f}, 1.3f, chevronColor);
@@ -2384,7 +2368,7 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
             NUIRect iconRect(contentX, std::round(itemRect.y + (itemRect.height - ROW_ICON_SIZE) * 0.5f), ROW_ICON_SIZE,
                              ROW_ICON_SIZE);
             // renderAt: the shared per-file-type icon was re-tinted per row, invalidating it per frame.
-            icon->renderAt(renderer, iconRect, selected ? themeProps.textPrimary
+            icon->renderAt(renderer, iconRect, lit ? onLit : selected ? themeProps.textPrimary
                                                : (item->isDirectory && item->isExpanded ? themeProps.textSecondary : themeProps.textMuted));
         }
         contentX += 20.0f;
@@ -2408,7 +2392,7 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
         if (!lengthText.empty()) {
             const float w = renderer.measureText(lengthText, factFont).width;
             renderer.drawText(lengthText, {itemRect.right() - 12.0f - w, std::round(renderer.calculateTextY(itemRect, factFont))},
-                              factFont, muted.withAlpha(0.75f));
+                              factFont, lit ? onLit : muted.withAlpha(0.75f));
         }
         if (!keyText.empty()) { // the key on a small chip
             const NUIRect chip{itemRect.right() - 12.0f - lengthColW - keyColW, itemRect.y + itemRect.height * 0.5f - 8.0f, keyColW - 2.0f, 16.0f};
@@ -2435,8 +2419,8 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
         }
 
         const NUIColor itemTextColor = item->isPlaceholder
-                                           ? muted.withAlpha(0.60f)
-                                           : selected ? themeManager.getColor("textPrimary")
+                                           ? (lit ? onLit : muted.withAlpha(0.60f))
+                                           : lit ? onLit : selected ? themeManager.getColor("textPrimary")
                                                       : item->isDirectory ? folderText : text;
         renderer.drawText(displayName, {contentX, std::round(renderer.calculateTextY(itemRect, labelFont))},
                           labelFont, itemTextColor);
@@ -2454,7 +2438,7 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
                 if (!folder.empty() && room > 40.0f) {
                     const std::string hint = ellipsizeEnd(renderer, folder, hintFont, room);
                     renderer.drawText(hint, {afterNameX + 8.0f, std::round(renderer.calculateTextY(itemRect, hintFont))},
-                                      hintFont, muted.withAlpha(0.62f));
+                                      hintFont, lit ? onLit : muted.withAlpha(0.62f));
                     afterNameX += 8.0f + renderer.measureText(hint, hintFont).width;
                 }
             }
@@ -3438,8 +3422,8 @@ void FileBrowser::renderInteractiveBreadcrumbs(NUIRenderer& renderer) {
              renderer.fillRoundedRect(partRect, chipRadius, hoverColor_);
              renderer.strokeRoundedRect(partRect, chipRadius, 1, hoverColor_.lightened(0.2f));
         } else if (isLast) {
-             renderer.fillRoundedRect(partRect, chipRadius, selectedColor_.withAlpha(0.15f));
-             renderer.strokeRoundedRect(partRect, chipRadius, 1, selectedColor_.withAlpha(0.3f));
+             renderer.fillRoundedRect(partRect, chipRadius, NUIThemeManager::getInstance().getColor("selectionTint"));
+             renderer.strokeRoundedRect(partRect, chipRadius, 1, NUIThemeManager::getInstance().getColor("controlGuide"));
          } else {
              renderer.fillRoundedRect(partRect, chipRadius, NUIThemeManager::getInstance().getColor("hover").withAlpha(0.44f));
         }
@@ -3529,8 +3513,8 @@ void FileBrowser::renderInteractiveBreadcrumbs(NUIRenderer& renderer) {
             renderer.fillRoundedRect(partRect, chipRadius, hoverColor_);
             renderer.strokeRoundedRect(partRect, chipRadius, 1, hoverColor_.lightened(0.2f));
         } else if (isLast) {
-            renderer.fillRoundedRect(partRect, chipRadius, selectedColor_.withAlpha(0.15f));
-            renderer.strokeRoundedRect(partRect, chipRadius, 1, selectedColor_.withAlpha(0.3f));
+            renderer.fillRoundedRect(partRect, chipRadius, NUIThemeManager::getInstance().getColor("selectionTint"));
+            renderer.strokeRoundedRect(partRect, chipRadius, 1, NUIThemeManager::getInstance().getColor("controlGuide"));
         } else {
             renderer.fillRoundedRect(partRect, chipRadius, NUIThemeManager::getInstance().getColor("hover").withAlpha(0.44f));
         }
@@ -3670,14 +3654,13 @@ bool FileBrowser::loadState(const std::string& filePath) {
         return false;
     }
 
-    // Non-const on purpose: AestraJSON's const asArray()/asObject() return empty stubs.
-    Aestra::JSON& j = *parsed;
+    const Aestra::JSON& j = *parsed;
     if (!j.isObject()) return false;
 
     const auto readStrings = [&](const char* key, std::vector<std::string>& out) {
         if (!j.has(key) || !j[key].isArray()) return false;
         out.clear();
-        for (auto& v : j[key].asArray()) {
+        for (const auto& v : j[key].asArray()) {
             if (v.isString() && !v.asString().empty()) out.push_back(v.asString());
         }
         return true;
@@ -3717,10 +3700,10 @@ bool FileBrowser::loadState(const std::string& filePath) {
 
     if (j.has("tagsByPath") && j["tagsByPath"].isObject()) {
         tagsByPath_.clear();
-        for (auto& [pathKey, val] : j["tagsByPath"].asObject()) {
+        for (const auto& [pathKey, val] : j["tagsByPath"].asObject()) {
             if (pathKey.empty() || !val.isArray()) continue;
             std::vector<std::string> tags;
-            for (auto& t : val.asArray()) {
+            for (const auto& t : val.asArray()) {
                 if (t.isString() && !t.asString().empty()) tags.push_back(t.asString());
             }
             if (!tags.empty()) tagsByPath_[mapKeyForPath(pathKey)] = std::move(tags);

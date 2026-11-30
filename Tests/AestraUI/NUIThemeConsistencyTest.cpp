@@ -438,8 +438,9 @@ void testEditorNeutralsFollowTheme() {
     auto& manager = NUIThemeManager::getInstance();
 
     // Ember is a warm black, so an editor's tuned gray must come out warm
-    // (red >= green >= blue) at the same lightness, not as a cool gray.
-    manager.setActiveTheme("Aestra-dark");
+    // (red >= green >= blue) at the same lightness, not as a cool gray. (Ink, the default since 21 Nov 2026, is
+    // pure neutral: see the exact-greys check below.)
+    manager.setActiveTheme("ember-dark");
     const NUIColor warm = editorNeutral(0.045f, 0.9f);
     check(warm.r > warm.b, "a dark editor surface leans toward the theme's warmth");
     check(nearlyEqual((warm.r + warm.g + warm.b) / 3.0f, 0.045f, 0.002f), "tinting keeps the tuned lightness");
@@ -455,7 +456,16 @@ void testEditorNeutralsFollowTheme() {
     check(colorsEqual(editorNeutral(0.045f, 0.9f), NUIColor(0.045f, 0.045f, 0.045f, 0.9f)),
           "a neutral theme leaves editor grays untouched");
 
+    // Ink dark is a warm charcoal ladder (clay charcoal, 23 Nov), and it is what the old names resolve to: not a neutral
+    // grey ramp, so the editors' near-blacks take its warm surface temperature like any tinted theme.
     manager.setActiveTheme("Aestra-dark");
+    check(manager.getCurrentTheme().backgroundPrimary.r > manager.getCurrentTheme().backgroundPrimary.b,
+          "the default dark theme is a warm-tinted ramp, not a neutral grey one");
+    check(editorNeutral(0.045f, 0.9f).r > editorNeutral(0.045f, 0.9f).b && std::fabs(editorNeutral(0.045f, 0.9f).a - 0.9f) < 1e-5f,
+          "Ink's editor near-blacks take the warm temperature");
+    check(colorsEqual(manager.getColor("backgroundSecondary"), NUIColor::fromHex(0x211e1c)) &&
+              colorsEqual(manager.getColor("surfaceRaised"), NUIColor::fromHex(0x3d3835)),
+          "the default dark surfaces are Ink's warm card and raised steps");
 }
 
 void testControlKitTokens() {
