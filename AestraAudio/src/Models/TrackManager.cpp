@@ -26,6 +26,12 @@ TrackManager::~TrackManager() { stopTakeDrainThread(); }
 // CompStateCommand for undo.
 bool TrackManager::moveClipWithComp(ClipInstanceID clipId, double newStartBeat, PlaylistLaneID newLaneId) {
     const PlaylistLaneID from = m_playlistModel.findClipLane(clipId);
+    // Capture the clip's span before the move so the comp redirect targets the
+    // take's own comp intervals, not unrelated ranges that happen to overlap
+    // the destination span (combined time+lane moves).
+    const ClipInstance* beforeClip = m_playlistModel.getClip(clipId);
+    const double oldStart = beforeClip ? beforeClip->startBeat : newStartBeat;
+    const double oldEnd = beforeClip ? (beforeClip->startBeat + beforeClip->durationBeats) : newStartBeat;
     m_playlistModel.moveClip(clipId, newStartBeat, newLaneId);
 
     const ClipInstance* clip = m_playlistModel.getClip(clipId);
@@ -38,8 +44,7 @@ bool TrackManager::moveClipWithComp(ClipInstanceID clipId, double newStartBeat, 
     Track* track = getTrack(fromLane->trackId);
     if (!track) return false;
 
-    const double end = clip->startBeat + clip->durationBeats;
-    if (!followCompForClipLaneChange(m_playlistModel, *track, from, newLaneId, clip->startBeat, end)) return false;
+    if (!followCompForClipLaneChange(m_playlistModel, *track, from, newLaneId, oldStart, oldEnd)) return false;
 
     m_modified.store(true, std::memory_order_relaxed);
     requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);

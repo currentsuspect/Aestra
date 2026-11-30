@@ -43,6 +43,8 @@ inline constexpr float kChevronHeight = 24.0f;
 inline constexpr float kLabelGutter = 8.0f;
 // The name never shrinks below this; a region that would eat into it is not placed.
 inline constexpr float kMinNameWidth = 24.0f;
+// Minimum controls width that keeps the name at kMinNameWidth even with no optional slot placed.
+inline constexpr float kMinControlsWidth = 143.0f;
 // The second line sits this far under the name, and is one 10 px line box tall.
 inline constexpr float kSourceLineGap = 2.0f;
 inline constexpr float kSourceLineHeight = 12.0f;
@@ -94,7 +96,7 @@ inline HeaderRowLayout computeRow(const HeaderRowInput& in) {
 
     HeaderRowLayout out;
     const float h = std::max(0.0f, in.rowHeight);
-    const float controls = std::max(0.0f, in.controlsWidth);
+    const float controls = std::max(kMinControlsWidth, std::max(0.0f, in.controlsWidth));
 
     // --- right-hand cluster: M/S/R (nested rows carry M/S only) ---------------------------------------------
     const int numButtons = in.nested ? 2 : 3;

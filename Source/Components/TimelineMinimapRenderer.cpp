@@ -164,6 +164,8 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
         trackH = std::max(minTrackH, std::min(maxTrackH, rowH - gap));
     }
 
+    std::vector<char> prevPresent(TimelineSummaryBucket::kTrackLaneCount, 0);
+
     for (int px = 0; px < W; ++px) {
         const int a = std::clamp(static_cast<int>((static_cast<int64_t>(px) * N) / W), 0, N - 1);
         const int b = std::clamp(static_cast<int>(((static_cast<int64_t>(px + 1) * N) / W) - 1), 0, N - 1);
@@ -226,6 +228,8 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
              }
              
              if (isPresent) {
+                 const bool runStart = (prevPresent[i] == 0);
+                 prevPresent[i] = 1;
                  float currentY = barTop + (static_cast<float>(i) * rowH);
                  
                  // Stop drawing if out of bounds (culling)
@@ -254,13 +258,17 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
                  float tickY = currentY;
                  float tickH = trackH;
                  if (hidden) {
-                     if ((px & 1) != 0) continue; // every other column: the ghost dashed pattern
+                     // Dashed ghost pattern, but keep at least one tick for every
+                     // occupied run (including a one-column run at either parity).
+                     if (!runStart && (px & 1) != 0) continue; // dash gap within a longer run
                      tickH = std::max(1.0f, std::round(trackH * 0.5f));
                      tickY = currentY + (trackH - tickH) * 0.5f;
                  }
 
                  NUIRect lineRect(x, tickY, 1.0f, tickH);
                  renderer.fillRect(lineRect, lineTint);
+             } else {
+                 prevPresent[i] = 0;
              }
         }
     }

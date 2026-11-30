@@ -14,6 +14,7 @@
 #include "Commands/AddChannelCommand.h"
 #include "Commands/AddClipCommand.h"
 #include "Commands/CommandTransaction.h"
+#include "Commands/CompSync.h"
 #include "Commands/CreateLaneCommand.h"
 #include "Commands/DeleteSilenceCommand.h"
 #include "Commands/DuplicateClipCommand.h"
@@ -31,6 +32,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <set>
 #include <memory>
 
 #include "TrackManagerUIInternal.h"
@@ -138,16 +140,86 @@ bool TrackManagerUI::applyGroupMove(const std::vector<GroupDragEntry>& origin, d
     laneDelta = (laneCount > 0 && minLane >= 0) ? std::clamp(laneDelta, -minLane, (laneCount - 1) - maxLane) : 0;
 
     auto& playlist = m_trackManager->getPlaylistModel();
+
+    // Capture each affected track's comp before any move, so redirects are computed from a single snapshot
+    // (order-independent: no clip's redirect can alter another clip's source intervals).
+    std::map<uint64_t, CompRanges> beforeComp;
+    std::set<uint64_t> affectedTracks;
+    for (const auto& e : origin) {
+        const PlaylistLane* lane = e.lane.isValid() ? playlist.getLane(e.lane) : nullptr;
+        if (lane && lane->trackId != 0) affectedTracks.insert(lane->trackId);
+    }
+    for (uint64_t tid : affectedTracks) {
+        if (Track* t = m_trackManager->getTrack(tid)) {
+            beforeComp[tid] = t->comp;
+        }
+    }
+
+    // Resolve targets first.
+    struct MoveInfo { const GroupDragEntry* e; PlaylistLaneID target; double newStart; };
+    std::vector<MoveInfo> moves;
     for (const auto& e : origin) {
         const int li = e.laneIndex + laneDelta;
         PlaylistLaneID target = e.lane;
         if (e.laneIndex >= 0 && li >= 0 && li < laneCount && m_trackUIComponents[static_cast<size_t>(li)]) {
             target = m_trackUIComponents[static_cast<size_t>(li)]->getLaneId();
         }
-        // moveClipWithComp, not moveClip: a clip that changes lane takes its comp range with it, so a studio
-        // move between takes cannot quietly turn the clip "inactive" in the comp it is part of.
-        m_trackManager->moveClipWithComp(e.id, e.startBeat + beatDelta, target);
+        moves.push_back({&e, target, e.startBeat + beatDelta});
     }
+
+    // Move clips (model only; comp untouched).
+    for (const auto& m : moves) {
+        playlist.moveClip(m.e->id, m.newStart, m.target);
+    }
+
+    // Compute redirects from the snapshot, then apply them all (order-independent).
+    struct Redirect { uint64_t trackId; PlaylistLaneID from; PlaylistLaneID to; double a; double b; };
+    std::vector<Redirect> redirects;
+    for (const auto& m : moves) {
+        const PlaylistLane* fromLane = m.e->lane.isValid() ? playlist.getLane(m.e->lane) : nullptr;
+        const PlaylistLane* toLane = m.target.isValid() ? playlist.getLane(m.target) : nullptr;
+        if (!fromLane || !toLane || fromLane->trackId == 0 || fromLane->trackId != toLane->trackId) continue;
+        if (fromLane->trackId == 0) continue;
+        uint64_t tid = fromLane->trackId;
+        Track* track = m_trackManager->getTrack(tid);
+        if (!track) continue;
+        if (!track->compLaneId.isValid() || track->comp.empty()) continue;
+        if (m.e->lane == track->compLaneId || m.target == track->compLaneId) continue;
+        auto it = std::find(track->laneIds.begin(), track->laneIds.end(), m.target);
+        if (it == track->laneIds.end()) continue;
+        // clip span (original start preserved in e.startBeat; duration unchanged by the move).
+        const ClipInstance* clip = playlist.getClip(m.e->id);
+        const double origStart = m.e->startBeat;
+        const double origEnd = m.e->startBeat + (clip ? clip->durationBeats : 0.0);
+
+        auto bit = beforeComp.find(tid);
+        if (bit == beforeComp.end()) continue;
+        const CompRanges& snap = bit->second;
+        for (const CompRange& r : snap.ranges()) {
+            if (r.laneId != m.e->lane) continue;
+            double a = std::max(r.startBeat, origStart);
+            double b = std::min(r.endBeat, origEnd);
+            if (b - a <= 1e-9) continue;
+            redirects.push_back({tid, m.e->lane, m.target, a, b});
+        }
+    }
+
+    // Apply redirects to live comp.
+    for (const auto& rd : redirects) {
+        Track* track = m_trackManager->getTrack(rd.trackId);
+        if (!track) continue;
+        track->comp.set(rd.a, rd.b, rd.to);
+    }
+
+    // Rebuild master for affected tracks that had redirects.
+    std::set<uint64_t> rebuilt;
+    for (const auto& rd : redirects) {
+        if (rebuilt.count(rd.trackId)) continue;
+        Track* track = m_trackManager->getTrack(rd.trackId);
+        if (track) { rebuildComp(playlist, *track); rebuilt.insert(rd.trackId); }
+    }
+
+    m_trackManager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
     return true;
 }
 
@@ -313,6 +385,21 @@ void TrackManagerUI::updateInstantClipDrag(const AestraUI::NUIPoint& currentPos)
 
         auto targetLaneId = m_trackUIComponents[targetTrackIndex]->getLaneId();
         if (targetLaneId.isValid()) {
+            // Capture the destination track's comp on first entry so undo can restore it.
+            if (m_trackManager) {
+                auto& pl = m_trackManager->getPlaylistModel();
+                if (const PlaylistLane* tl = targetLaneId.isValid() ? pl.getLane(targetLaneId) : nullptr) {
+                    if (tl && tl->trackId != 0) {
+                        const bool already = std::any_of(m_dragCompCaptures.begin(), m_dragCompCaptures.end(),
+                                                         [&](const CompDragCapture& c){ return c.trackId == tl->trackId; });
+                        if (!already) {
+                            std::vector<PlaylistLaneID> one{targetLaneId};
+                            auto extra = captureCompForLanes(one);
+                            m_dragCompCaptures.insert(m_dragCompCaptures.end(), extra.begin(), extra.end());
+                        }
+                    }
+                }
+            }
             // The comp follows the clip: dragging a take into another lane of its own track keeps the range that
             // plays it on the clip (TrackManager::moveClipWithComp), instead of leaving the moved take greyed out.
             m_trackManager->moveClipWithComp(m_draggedClipId, newStartBeat, targetLaneId);
@@ -487,6 +574,14 @@ void TrackManagerUI::finishInstantClipDrag() {
             } else {
                 m_trackManager->getCommandHistory().pushAndExecute(macro);
             }
+        } else {
+            // Net-zero clip move may still have changed the comp (e.g. drag away and back). Record a
+            // comp-only undo step so the change is reversible; untouched drags stay history-free.
+            auto macro = std::make_shared<Aestra::Audio::MacroCommand>("Move Clip");
+            const size_t compSteps = appendCompStateCommands(m_dragCompCaptures, *macro);
+            if (compSteps > 0) {
+                m_trackManager->getCommandHistory().pushAndExecute(macro);
+            }
         }
         m_dragCompCaptures.clear();
     }
@@ -557,6 +652,16 @@ void TrackManagerUI::cancelInstantClipDrag() {
         if (laneId.isValid() && m_clipOriginalLaneId.isValid()) {
             // Through the comp-aware move, so a cancelled drag puts the comp range back with the clip.
             m_trackManager->moveClipWithComp(m_draggedClipId, m_clipOriginalStartTime, m_clipOriginalLaneId);
+        }
+    }
+    // Restore captured comp snapshots so ranges, master clips and mute states return to pre-drag state.
+    if (m_trackManager) {
+        auto& playlist = m_trackManager->getPlaylistModel();
+        for (const auto& capture : m_dragCompCaptures) {
+            Track* track = m_trackManager->getTrack(capture.trackId);
+            if (track) {
+                restoreComp(playlist, *track, capture.before);
+            }
         }
     }
     m_dragCompCaptures.clear();
