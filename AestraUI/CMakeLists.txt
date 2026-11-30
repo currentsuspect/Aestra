@@ -156,6 +156,7 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/RoutingGraphLayout.h
     Widgets/UnitRow.h
     Widgets/UnitRow.cpp
+    Widgets/UnitRowRouting.cpp
     Widgets/UnitNameLabel.h
     Widgets/UnitNameLabel.cpp
     Widgets/UnitColorPicker.h

@@ -1750,7 +1750,7 @@ void UnitRow::showMixerRoutingMenu(const NUIPoint& pos) {
         addRouteItem(channel->getChannelId(), std::to_string(i + 1) + " · " + channel->getName(), resolveTrackColorIndex(channel->getTrackColorIndex(), channel->getColor(), i));
     }
 
-    m_mixerRoutingMenu->addSeparator();
+    m_mixerRoutingMenu->addSeparator(); m_mixerRoutingMenu->addItem("+ Add Channel", [this]() { routeToNewMixerChannel(); });
     m_mixerRoutingMenu->addItem("Assign to First Free Channel", [this]() { routeToFirstFreeMixerChannel(); });
     attachAndShowContextMenu(this, m_mixerRoutingMenu, pos);
 }

@@ -198,6 +198,11 @@ void UIMixerRoutePicker::updatePopupBounds() {
         m_searchInput->setBounds(
             {m_popupBounds.x + 8.0f, m_popupBounds.y + 6.0f, m_popupBounds.width - 16.0f, kSearchHeight - 12.0f});
     }
+    const float footerY = m_popupBounds.bottom() - kFooterHeight;
+    m_addChannelBounds = m_onAddChannelRequested
+                             ? NUIRect{m_popupBounds.right() - kAddChannelWidth - 8.0f, footerY + 3.0f,
+                                       kAddChannelWidth, kFooterHeight - 6.0f}
+                             : NUIRect{};
 }
 
 void UIMixerRoutePicker::selectRoute(uint32_t routeId) {
@@ -321,6 +326,9 @@ void UIMixerRoutePicker::onRender(NUIRenderer& renderer) {
                                    ? std::to_string(m_filteredIndices.size()) + " matches  •  wheel to browse"
                                    : "Type a number or name  •  Enter routes";
     renderer.drawText(footer, {m_popupBounds.x + 10.0f, footerY + 10.0f}, 10.0f, textSecondary);
+    if (m_onAddChannelRequested && !m_addChannelBounds.isEmpty()) {
+        renderer.drawTextCentered("+ Add Channel", m_addChannelBounds, 10.0f, accentText);
+    }
     setDirty(false);
 }
 
@@ -346,6 +354,13 @@ bool UIMixerRoutePicker::onMouseEvent(const NUIMouseEvent& event) {
         m_firstVisible = std::clamp(m_firstVisible + direction, 0, maximumFirst);
         m_hoveredVisibleRow = hitTestVisibleRow(event.position);
         repaint();
+        return true;
+    }
+
+    if (m_onAddChannelRequested && event.pressed && event.button == NUIMouseButton::Left &&
+        m_addChannelBounds.contains(event.position)) {
+        close();
+        m_onAddChannelRequested();
         return true;
     }
 
