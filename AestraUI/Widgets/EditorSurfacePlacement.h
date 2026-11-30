@@ -55,11 +55,11 @@ constexpr int kCascadeSteps = 5;
  */
 inline Layout::NUIAnchoredRect cascadedOpenPreference(const Layout::NUIAnchoredRect& base, int openCount, double freeWidth,
                                                       double freeHeight) {
-    if (openCount <= 0 || freeWidth <= 0.0 || freeHeight <= 0.0) return base;
+    if (openCount <= 0 || (freeWidth <= 0.0 && freeHeight <= 0.0)) return base;
     const int step = ((openCount - 1) % kCascadeSteps) + 1;
-    Layout::NUIAnchoredRect result = base;
-    result.anchorX = std::clamp(base.anchorX + step * kCascadeStepPx / freeWidth, 0.0, 1.0);
-    result.anchorY = std::clamp(base.anchorY + step * kCascadeStepPx / freeHeight, 0.0, 1.0);
+    Layout::NUIAnchoredRect result = base; // an axis with no room keeps its anchor
+    if (freeWidth > 0.0) result.anchorX = std::clamp(base.anchorX + step * kCascadeStepPx / freeWidth, 0.0, 1.0);
+    if (freeHeight > 0.0) result.anchorY = std::clamp(base.anchorY + step * kCascadeStepPx / freeHeight, 0.0, 1.0);
     return result;
 }
 
@@ -83,10 +83,14 @@ struct OpenEditor {
 inline Layout::NUIAnchoredRect cascadedOpenPlacement(const Layout::NUIAnchoredRect& base, const std::vector<OpenEditor>& open,
                                                      double regionWidth, double regionHeight) {
     const double freeW = regionWidth - base.width, freeH = regionHeight - base.height;
-    if (open.empty() || freeW <= 0.0 || freeH <= 0.0) return base;
+    // The axes move independently (CodeRabbit, #1508): an editor as wide as the region still cascades down. An axis with
+    // no room stays at the region's start, where the resolve puts it, and keeps its anchor (no divide by zero).
+    const bool moveX = freeW > 0.0, moveY = freeH > 0.0;
+    if (open.empty() || (!moveX && !moveY)) return base;
     const int tries = 4 * kCascadeSteps;
-    const double step = std::max(2.0, std::min(kCascadeStepPx, std::min(freeW, freeH) / static_cast<double>(kCascadeSteps)));
-    const double x0 = base.anchorX * freeW, y0 = base.anchorY * freeH;
+    const double room = std::min(moveX ? freeW : freeH, moveY ? freeH : freeW); // the smaller room of the axes that move
+    const double step = std::max(2.0, std::min(kCascadeStepPx, room / static_cast<double>(kCascadeSteps)));
+    const double x0 = moveX ? base.anchorX * freeW : 0.0, y0 = moveY ? base.anchorY * freeH : 0.0;
     const auto clear = [&](double x, double y) {
         for (const auto& o : open) {
             if (std::abs(x - o.x) < 1.0 && std::abs(y - o.y) < 1.0) return false; // the same spot
@@ -96,11 +100,12 @@ inline Layout::NUIAnchoredRect cascadedOpenPlacement(const Layout::NUIAnchoredRe
         return true;
     };
     for (int k = 0; k <= tries; ++k) {
-        const double x = std::clamp(x0 + k * step, 0.0, freeW), y = std::clamp(y0 + k * step, 0.0, freeH);
+        const double x = moveX ? std::clamp(x0 + k * step, 0.0, freeW) : 0.0;
+        const double y = moveY ? std::clamp(y0 + k * step, 0.0, freeH) : 0.0;
         if (!clear(x, y)) continue;
         Layout::NUIAnchoredRect result = base;
-        result.anchorX = x / freeW;
-        result.anchorY = y / freeH;
+        if (moveX) result.anchorX = x / freeW;
+        if (moveY) result.anchorY = y / freeH;
         return result;
     }
     return cascadedOpenPreference(base, static_cast<int>(open.size()), freeW, freeH);

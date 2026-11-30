@@ -770,8 +770,10 @@ void PluginUIController::openPluginEditor(
             std::vector<EditorPlacement::OpenEditor> showing;
             for (const auto& other : m_activeEditors) {
                 if (!other || other == editorComp || !other->isVisible() || other->getParent() != m_popupLayer) continue;
-                const auto b = other->getBounds(); // window-absolute; the region is in the layer's own space
-                showing.push_back({b.x - layerBounds.x - below.x, b.y - layerBounds.y - below.y, b.width, b.height});
+                // Layer-local, as this function sets them (setBounds of windowToLocal below) and as drag end reads them;
+                // only the region's offset in the layer is taken off (CodeRabbit, #1508: not the layer's origin too).
+                const auto b = other->getBounds();
+                showing.push_back({b.x - below.x, b.y - below.y, b.width, b.height});
             }
             preference = EditorPlacement::cascadedOpenPlacement(preference, showing, below.width, below.height);
         }

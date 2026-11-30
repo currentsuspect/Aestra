@@ -218,6 +218,20 @@ int main() {
         check(std::abs(topLeft(t1).first - topLeft(t2).first) >= 1.0 || std::abs(topLeft(t1).second - topLeft(t2).second) >= 1.0,
               "with little room, cascade positions stay distinct instead of piling on one spot");
         check(cascadedOpenPlacement(eq, {}, W, H).anchorX == 0.5, "with nothing open, the editor opens centred");
+        // CodeRabbit (#1508): an editor as wide as the region (no room across) still has room down; it cascades there
+        // instead of landing on an equal one, and the axis with no room stays at the region's start.
+        const Layout::NUIAnchoredRect wide{0.5, 0.5, W, 300.0};
+        const std::vector<OpenEditor> wideOpen{{0.0, (H - 300.0) / 2.0, W, 300.0}};
+        const auto w2 = cascadedOpenPlacement(wide, wideOpen, W, H);
+        const double w2y = w2.anchorY * (H - 300.0);
+        check(std::abs(w2y - wideOpen.front().y) >= 1.0 && titleVisible(wideOpen.front(), 0.0, w2y, W, 300.0),
+              "a full-width editor cascades down, leaving the older one's title bar clickable");
+        check(std::isfinite(w2.anchorX) && std::isfinite(w2.anchorY) && w2.width == W && w2.height == 300.0,
+              "and the axis with no room gives a finite anchor and the size is untouched");
+        // Neither axis has room: nowhere to move, the preference is returned as it is.
+        const Layout::NUIAnchoredRect full{0.5, 0.5, W, H};
+        const auto f2 = cascadedOpenPlacement(full, {{0.0, 0.0, W, H}}, W, H);
+        check(f2.anchorX == 0.5 && f2.anchorY == 0.5, "an editor filling the region stays where it was asked");
     }
 
     // --- a child that sticks out of a transparent parent still counts (CodeRabbit, #1508) ----------------------------------
