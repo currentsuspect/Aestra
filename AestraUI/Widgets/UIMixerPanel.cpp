@@ -1,5 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIMixerPanel.h"
+#include "Helpers/PopupPlacement.h"
+#include "ChannelDisplayName.h"
 #include "InspectorHandle.h"
 #include "MixerMinimal.h"
 #include "../Graphics/NUIDepth.h"
@@ -119,15 +121,30 @@ UIMixerPanel::UIMixerPanel(std::shared_ptr<Aestra::MixerViewModel> viewModel,
     m_pluginDropdown = std::make_shared<UIMixerPluginDropdown>();
     m_pluginDropdown->setId("UIMixerPluginDropdown");
     m_pluginDropdown->onPluginSelected = [this](const std::string& pluginId, const std::string&) {
-        loadPluginToSelectedChannel(pluginId);
+        // The channel that opened the finder, like the full list below; by id, so a removed one is a no-op.
+        if (m_viewModel) loadPluginToChannel(m_viewModel->getChannelById(m_finderChannelId), pluginId);
     };
     m_pluginDropdown->onBrowseAllRequested = [this](const std::string& searchQuery) {
         if (m_inspector) {
             m_inspector->setActiveTab(UIMixerInspector::Tab::Inserts);
         }
-        if (onBrowseAllPlugins) {
-            onBrowseAllPlugins(searchQuery);
+        if (!onBrowseAllPlugins || !m_viewModel) return;
+        // The full list inserts on the channel the finder was opened for, named on its button; by id, so a
+        // channel removed meanwhile is a no-op rather than a dangling pointer.
+        Aestra::Components::PaletteInsertTarget target;
+        // The channel the finder was opened for, not the selection now: the routing map can change the selection
+        // while the finder stays open (CodeRabbit, #1512).
+        if (const auto* ch = m_viewModel->getChannelById(m_finderChannelId)) {
+            const uint32_t id = ch->id;
+            target.label = "Insert on " + channelDisplayName(id, ch->name);
+            target.insert = [this, id](const std::string& pluginId, const std::string&) {
+                loadPluginToChannel(m_viewModel ? m_viewModel->getChannelById(id) : nullptr, pluginId);
+            };
         }
+        onBrowseAllPlugins(searchQuery, std::move(target));
+    };
+    m_pluginDropdown->onScanRequested = [this]() {
+        if (onScanPlugins) onScanPlugins();
     };
     m_pluginDropdown->onRequestRefresh = [this]() {
         if (onCatalogRefresh) {
@@ -989,6 +1006,7 @@ void UIMixerPanel::showPluginDropdown(uint32_t channelId)
 
     // Select the channel first
     m_viewModel->setSelectedChannelId(static_cast<int32_t>(channelId));
+    m_finderChannelId = channelId; // Browse everything inserts here, whatever is selected by then
 
     // Find the strip that triggered this so we can anchor to its FX summary button
     UIMixerStrip* triggerStrip = nullptr;
@@ -1005,20 +1023,18 @@ void UIMixerPanel::showPluginDropdown(uint32_t channelId)
 
     // Anchor dropdown to the left edge of the strip, below the Add Insert button.
     auto triggerBounds = triggerStrip->getBounds();
-    auto fxBounds     = triggerStrip->getFXSummaryBounds();
+    // The rows the strip draws, not the insert list's whole box: an empty chain's box is taller than its one
+    // "+ insert" row, and the finder opened below that empty space.
+    auto fxBounds     = triggerStrip->getInsertRowsBounds();
 
     auto panelBounds = getBounds();
-    const TrailingLayout trailing = trailingLayout();
-    const float viewportRight = trailing.inspectorRect.x - STRIP_SPACING;
 
-    constexpr float DROP_W = 240.0f;
-    float dropX = triggerBounds.x; // left edge of strip, per design spec
-    if (dropX + DROP_W > viewportRight) {
-        // Strip is too far right – park dropdown on the left side of the viewport
-        // so it is unmistakably clear of the inspector.
-        dropX = panelBounds.x + 40.0f;
-    }
-    dropX = std::max(dropX, panelBounds.x);
+    // Hang the finder from the strip that opened it: left edges lined up, or right edges when a strip near
+    // the right (the Master) has no room. It used to park at the mixer's far left instead, ~900px from the
+    // button on the founder's screen, which read as the finder opening somewhere random.
+    constexpr float DROP_W = UIMixerPluginDropdown::kWidth;
+    const float dropX = PopupPlacement::hangX(triggerBounds.x, triggerBounds.right(), DROP_W, panelBounds.x,
+                                              panelBounds.right());
 
     // The mixer renders in absolute window coordinates end to end (strips and
     // their children are laid out with the parent origin included), so the
@@ -1027,13 +1043,6 @@ void UIMixerPanel::showPluginDropdown(uint32_t channelId)
 
     m_pluginDropdown->bringToFront();
     m_pluginDropdown->showAt(anchor, panelBounds.bottom(), panelBounds.y);
-}
-
-void UIMixerPanel::loadPluginToSelectedChannel(const std::string& pluginId)
-{
-    if (!m_viewModel)
-        return;
-    loadPluginToChannel(m_viewModel->getSelectedChannel(), pluginId);
 }
 
 bool UIMixerPanel::loadPluginToChannel(Aestra::ChannelViewModel* vmChannel, const std::string& pluginId) {

@@ -147,6 +147,7 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/UIMixerInspector.cpp
     Widgets/UIMixerPluginDropdown.h
     Widgets/UIMixerPluginDropdown.cpp
+    Widgets/UIPluginPalettePanel.cpp
     Widgets/UIInsertRoutePicker.h
     Widgets/UIInsertRoutePicker.cpp
     Widgets/UIRoutingMap.h
@@ -177,7 +178,9 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/GenericPluginEditor.cpp
     Widgets/NativePluginPanel.cpp
     Widgets/AestraEQEditor.h
+    Widgets/AestraEQEditorInternal.h
     Widgets/AestraEQEditor.cpp
+    Widgets/AestraEQEditorMouse.cpp
     Widgets/AestraCompEditor.h
     Widgets/AestraCompEditor.cpp
     Widgets/AestraVerbEditor.h

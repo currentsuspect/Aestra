@@ -483,9 +483,9 @@ void UIMixerStrip::layoutChildren()
 
 void UIMixerStrip::renderWash(NUIRenderer& renderer, const NUIRect& bounds)
 {
-    // The top tint (StripWash.h): a flat solid tint of the track's colour (the master's textSecondary) over the top
-    // half of the strip, a hard edge, nothing below. Buses and returns the same. The first rows are laid one by
-    // one so they follow the strip's rounded top corners.
+    // The top tint (StripWash.h): a flat solid tint of the track's colour (the master's textSecondary) over the
+    // channel name, a hard edge, nothing below. Buses, returns and the master the same. The first rows are laid one
+    // by one so they follow the strip's rounded top corners.
     auto& theme = NUIThemeManager::getInstance();
     const NUIColor tc = m_channelId == 0 ? theme.getColor("textSecondary")
                         : m_trackColorIndex >= 0 ? trackColorFromIndex(m_trackColorIndex) : theme.getColor("accentPrimary");
@@ -962,14 +962,24 @@ NUIRect UIMixerStrip::meterBarsRect() const
 float UIMixerStrip::tintHeight() const
 {
     const auto b = getBounds();
-    const auto well = meterBarsRect();
-    if (well.isEmpty()) return 0.0f;
-    return StripWash::tintHeight(well.y - b.y, b.height);
+    const auto name = nameRect();
+    if (name.isEmpty()) return 0.0f;
+    return StripWash::tintHeight(name.bottom() - b.y, b.height);
+}
+
+NUIRect UIMixerStrip::nameRect() const
+{
+    return m_header ? m_header->getBounds() : NUIRect{};
 }
 
 NUIRect UIMixerStrip::getFXSummaryBounds() const
 {
     return m_insertList ? m_insertList->getBounds() : NUIRect{};
+}
+
+NUIRect UIMixerStrip::getInsertRowsBounds() const
+{
+    return m_insertList ? m_insertList->drawnRowsBounds() : NUIRect{};
 }
 
 void UIMixerStrip::dismissFaderEdit(const NUIPoint& position)

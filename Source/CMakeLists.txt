@@ -44,6 +44,7 @@ set(Aestra_SOURCES
 	Core/AestraContentImport.cpp
 	Core/AestraContentPanelMode.cpp
 	Core/AestraContentPresets.cpp
+	Core/AestraContentPluginCatalog.cpp
 	Core/AestraContentPlacement.cpp
 	Core/AestraContentRouting.cpp
 	Core/WorkspaceFocus.h
@@ -374,8 +375,6 @@ set(AESTRA_DESKTOP_FONT_FILES
 	Geist/Geist-Bold.ttf
 	Geist/Geist-Medium.ttf
 	Geist/Geist-Regular.ttf
-	Manrope/Manrope-Bold.ttf
-	Manrope/Manrope-Medium.ttf
 	Manrope/Manrope-Regular.ttf
 )
 

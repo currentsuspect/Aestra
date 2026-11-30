@@ -9,6 +9,7 @@
 #include "PanelModeMenu.h"
 #include "../Platform/NUIPlatformBridge.h"
 #include "UIMixerPluginDropdown.h"
+#include "ChannelDisplayName.h"
 #include "GenericPluginEditor.h"
 #include "AestraEQEditor.h"
 #include "AestraCompEditor.h"
@@ -347,86 +348,9 @@ void PluginUIController::bindEffectRack(EffectChainRack* rack,
         }
     });
     
-    rack->setOnAddPluginRequested([this, rack](int slot) {
-        // Remove existing menu if any
-        if (m_activeMenu) {
-            if (auto parent = m_activeMenu->getParent()) {
-                parent->removeChild(m_activeMenu);
-            }
-            m_activeMenu.reset();
-        }
-        auto* chain = resolveBoundChain(rack);
-        if (!chain) {
-            m_activeMenu.reset();
-            return;
-        }
+    rack->setOnAddPluginRequested([this, rack](int slot) { openPluginPicker(rack, slot, /*replacing=*/false); });
+    rack->setOnSlotReplaceRequested([this, rack](int slot) { openPluginPicker(rack, slot, /*replacing=*/true); });
 
-        // Create new dropdown
-        m_activeMenu = std::make_shared<UIMixerPluginDropdown>();
-
-        // This menu is created per click, so it never receives the catalog
-        // republish the mixer strip's persistent dropdown gets — feed it the
-        // current catalog here or it opens with search + footer only.
-        if (m_mixerCatalogProvider) {
-            m_activeMenu->setPluginEntries(m_mixerCatalogProvider());
-        }
-
-        // Add to popup layer if available, otherwise fallback to rack's parent
-        if (m_popupLayer) {
-            m_popupLayer->addChild(std::static_pointer_cast<NUIComponent>(m_activeMenu));
-        } else if (auto parent = rack->getParent()) {
-            parent->addChild(std::static_pointer_cast<NUIComponent>(m_activeMenu));
-        }
-
-        // Use the actual slot's rendered bounds as the anchor (not manual arithmetic).
-        NUIRect slotBounds = rack->getSlotBounds(slot);
-
-        constexpr float DROP_W = 240.0f;
-        float dropX = slotBounds.x;
-        // Inspector rack is on the right side — flip dropdown to its left so it
-        // never overlaps the inspector panel.
-        if (m_popupLayer) {
-            auto layerBounds = m_popupLayer->getBounds();
-            if (dropX > layerBounds.width * 0.5f) {
-                dropX = std::max(4.0f, slotBounds.x - DROP_W - 4.0f);
-            }
-        }
-
-        NUIRect triggerRect{dropX, slotBounds.y, DROP_W, slotBounds.height};
-
-        // Flip boundary = popup layer bottom (full window) so the dropdown always
-        // opens upward when it would otherwise run off-screen.
-        float flipBoundary = m_popupLayer ? m_popupLayer->getBounds().bottom()
-                                           : rack->getBounds().bottom();
-        m_activeMenu->showAt(triggerRect, flipBoundary);
-
-        // Handle selection
-        m_activeMenu->onPluginSelected = [this, rack, slot](const std::string& pluginId, const std::string&) {
-            auto* chain = resolveBoundChain(rack);
-            if (chain) {
-                loadPluginToSlot(pluginId, chain, slot);
-            }
-
-            // Close menu
-            if (m_activeMenu) {
-                if (auto parent = m_activeMenu->getParent()) {
-                    parent->removeChild(m_activeMenu);
-                }
-                m_activeMenu.reset();
-            }
-        };
-
-        // Handle dismissal
-        m_activeMenu->onDismissed = [this]() {
-            if (m_activeMenu) {
-                if (auto parent = m_activeMenu->getParent()) {
-                    parent->removeChild(m_activeMenu);
-                }
-                m_activeMenu.reset();
-            }
-        };
-    });
-    
     rack->setOnSlotBypassToggled([this, rack](int slot, bool bypassed) {
         auto* chain = resolveBoundChain(rack);
         if (!chain) return;
@@ -459,6 +383,7 @@ void PluginUIController::unbindEffectRack(EffectChainRack* rack) {
     
     rack->setOnSlotClicked(nullptr);
     rack->setOnAddPluginRequested(nullptr);
+    rack->setOnSlotReplaceRequested(nullptr);
     rack->setOnSlotBypassToggled(nullptr);
     rack->setOnSlotRemoveRequested(nullptr);
     
@@ -467,6 +392,128 @@ void PluginUIController::unbindEffectRack(EffectChainRack* rack) {
         std::remove_if(m_rackBindings.begin(), m_rackBindings.end(),
                        [rack](const RackBinding& b) { return b.rack == rack; }),
         m_rackBindings.end());
+}
+
+void PluginUIController::setFinderScanState(Aestra::Components::PluginScanState state) {
+    m_scanState = state;
+    if (m_activeMenu) m_activeMenu->setScanState(state);
+}
+
+void PluginUIController::refreshOpenPicker(std::vector<Aestra::Components::MixerPluginEntry> entries) {
+    if (m_activeMenu && m_activeMenu->isOpen()) m_activeMenu->setPluginEntries(std::move(entries));
+}
+
+void PluginUIController::insertFromPicker(EffectChainRack* rack, int slot, bool replacing, const std::string& pluginId) {
+    auto* chain = resolveBoundChain(rack);
+    if (!chain) return;
+    // A replaced plugin's window would otherwise stay on screen with no slot behind
+    // it: the instance it drew is no longer in the chain.
+    if (replacing) closeNativeEditorsFor(chain->getPlugin(static_cast<size_t>(slot)));
+    // insertPlugin() seats the new plugin in this slot, so the chain's order and
+    // every other slot are untouched — the replacement keeps the position it had.
+    loadPluginToSlot(pluginId, chain, slot);
+}
+
+std::string PluginUIController::pickerTargetLabel(EffectChainRack* rack, int slot, bool replacing) const {
+    if (replacing) return "Replace insert " + std::to_string(slot + 1);
+    for (const auto& binding : m_rackBindings) {
+        if (binding.rack != rack) continue;
+        const Aestra::Audio::MixerChannel* channel = binding.channelId == 0
+                                                         ? binding.trackManager->getMasterChannel()
+                                                         : binding.trackManager->getChannelById(binding.channelId);
+        return "Insert on " + channelDisplayName(binding.channelId, channel ? channel->getName() : std::string());
+    }
+    return "Insert";
+}
+
+void PluginUIController::openPluginPicker(EffectChainRack* rack, int slot, bool replacing) {
+    // Remove existing menu if any
+    if (m_activeMenu) {
+        if (auto parent = m_activeMenu->getParent()) {
+            parent->removeChild(m_activeMenu);
+        }
+        m_activeMenu.reset();
+    }
+    auto* chain = resolveBoundChain(rack);
+    if (!chain) {
+        m_activeMenu.reset();
+        return;
+    }
+
+    // Create new dropdown
+    m_activeMenu = std::make_shared<UIMixerPluginDropdown>();
+
+    // This menu is created per click, so it never receives the catalog
+    // republish the mixer strip's persistent dropdown gets — feed it the
+    // current catalog here or it opens with search + footer only.
+    m_activeMenu->setPicksSource({m_finderPicksRead, m_finderRecordUse});
+    m_activeMenu->setScanState(m_scanState);
+    m_activeMenu->onScanRequested = m_onScanPlugins;
+    // Was unset: the inspector finder's footer did nothing. The full list inserts into this same slot.
+    m_activeMenu->onBrowseAllRequested = [this, rack, slot, replacing](const std::string& query) {
+        if (!m_onBrowseAllPlugins) return;
+        Aestra::Components::PaletteInsertTarget target;
+        target.label = pickerTargetLabel(rack, slot, replacing);
+        target.insert = [this, rack, slot, replacing](const std::string& pluginId, const std::string&) {
+            insertFromPicker(rack, slot, replacing, pluginId);
+        };
+        m_onBrowseAllPlugins(query, std::move(target));
+    };
+    if (m_mixerCatalogProvider) {
+        m_activeMenu->setPluginEntries(m_mixerCatalogProvider());
+    }
+
+    // Add to popup layer if available, otherwise fallback to rack's parent
+    if (m_popupLayer) {
+        m_popupLayer->addChild(std::static_pointer_cast<NUIComponent>(m_activeMenu));
+    } else if (auto parent = rack->getParent()) {
+        parent->addChild(std::static_pointer_cast<NUIComponent>(m_activeMenu));
+    }
+
+    // Use the actual slot's rendered bounds as the anchor (not manual arithmetic).
+    NUIRect slotBounds = rack->getSlotBounds(slot);
+
+    constexpr float DROP_W = UIMixerPluginDropdown::kWidth;
+    float dropX = slotBounds.x;
+    // Inspector rack is on the right side — flip dropdown to its left so it
+    // never overlaps the inspector panel.
+    if (m_popupLayer) {
+        auto layerBounds = m_popupLayer->getBounds();
+        if (dropX > layerBounds.width * 0.5f) {
+            dropX = std::max(4.0f, slotBounds.x - DROP_W - 4.0f);
+        }
+    }
+
+    NUIRect triggerRect{dropX, slotBounds.y, DROP_W, slotBounds.height};
+
+    // Flip boundary = popup layer bottom (full window) so the dropdown always
+    // opens upward when it would otherwise run off-screen.
+    float flipBoundary = m_popupLayer ? m_popupLayer->getBounds().bottom()
+                                       : rack->getBounds().bottom();
+    m_activeMenu->showAt(triggerRect, flipBoundary);
+
+    // Handle selection
+    m_activeMenu->onPluginSelected = [this, rack, slot, replacing](const std::string& pluginId, const std::string&) {
+        insertFromPicker(rack, slot, replacing, pluginId);
+
+        // Close menu
+        if (m_activeMenu) {
+            if (auto parent = m_activeMenu->getParent()) {
+                parent->removeChild(m_activeMenu);
+            }
+            m_activeMenu.reset();
+        }
+    };
+
+    // Handle dismissal
+    m_activeMenu->onDismissed = [this]() {
+        if (m_activeMenu) {
+            if (auto parent = m_activeMenu->getParent()) {
+                parent->removeChild(m_activeMenu);
+            }
+            m_activeMenu.reset();
+        }
+    };
 }
 
 void PluginUIController::refreshRackDisplay(EffectChainRack* rack) {
@@ -1135,6 +1182,8 @@ void PluginEditorWindow::setOnClose(std::function<void()> callback) {
 void PluginUIController::attachPresetBar(const std::shared_ptr<AestraPanelWindow>& editor,
                                          const std::shared_ptr<Aestra::Audio::IPluginInstance>& instance) {
     if (!editor || !instance || !m_presetContext) return;
+    // A double-click on one of this window's knobs puts it back to the plugin's default (AestraPanelWindow::handleKnobDrag).
+    editor->setKnobDefaultsFrom(instance);
     auto context = m_presetContext(instance);
     if (!context) return;
     if (!m_presetLibrary)
