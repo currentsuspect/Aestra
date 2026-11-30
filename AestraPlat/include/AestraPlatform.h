@@ -283,6 +283,13 @@ public:
     /** @brief Query the current cursor position in WINDOW-RELATIVE coordinates. */
     virtual void getCursorPosition(int& x, int& y) const = 0;
 
+    /**
+     * @brief True when setCursorPosition() moves the pointer before it returns, so getCursorPosition() right after it
+     * tells whether the warp landed. Win32's SetCursorPos does; SDL's warp may land later or, on native Wayland without
+     * a pointer lock, never, and its mouse state is a cache. Default false: "not known".
+     */
+    virtual bool cursorWarpIsSynchronous() const { return false; }
+
     /** @brief Capture or release the mouse for drag operations outside the window. */
     virtual void setMouseCapture(bool captured) {}
 
