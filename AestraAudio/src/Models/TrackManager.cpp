@@ -3,6 +3,7 @@
 #include "TrackManager.h"
 #include "LoopRecordPasses.h"
 #include "Commands/CompSync.h"
+#include "Commands/CompStateCommand.h"
 #include <unordered_map>
 #include <algorithm>
 
@@ -168,7 +169,17 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
         clip.sourceId = patternId.value;
         clip.edits.gainLinear = 1.0f;
 
-        if (recordTakeInPlace(m_playlistModel, m_commandHistory, *track, clip)) { // the armed lane, if the span is free
+        const bool compedActive = track->compLaneId.isValid() && track->activeLaneId != track->compLaneId &&
+                                  std::find(track->laneIds.begin(), track->laneIds.end(), track->activeLaneId) != track->laneIds.end();
+        CompSnapshot beforeCompActive;
+        auto captureBeforeActive = [&]() { if (compedActive) beforeCompActive = captureComp(m_playlistModel, *track); };
+        auto finalizeCompActive = [&]() -> std::shared_ptr<ICommand> {
+            if (!compedActive) return nullptr;
+            rebuildComp(m_playlistModel, *track);
+            CompSnapshot after = captureComp(m_playlistModel, *track);
+            return std::make_shared<CompStateCommand>(m_playlistModel, *this, track->trackId, beforeCompActive, after);
+        };
+        if (recordTakeInPlace(m_playlistModel, m_commandHistory, *track, clip, captureBeforeActive, finalizeCompActive)) { // the armed lane, if the span is free
             requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged); m_modified.store(true, std::memory_order_relaxed);
             Log::info("[TrackManager] Recorded take committed in the track's own lane: " + takePath);
             if (m_onTakeCommitted) m_onTakeCommitted(track->activeLaneId);
@@ -178,7 +189,20 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
         // lane whose span is already taken): no unnecessary lane proliferation, ordering preserved.
         if (const PlaylistLaneID reusable =
                 findReusableTakeLane(m_playlistModel, *track, clip, track->activeLaneId);
-            reusable.isValid() && recordTakeOnLane(m_playlistModel, m_commandHistory, track->trackId, reusable, clip)) {
+            reusable.isValid() && [&, reusable]() {
+                const bool compedReusable = track->compLaneId.isValid() && reusable != track->compLaneId &&
+                                            std::find(track->laneIds.begin(), track->laneIds.end(), reusable) != track->laneIds.end();
+                CompSnapshot beforeCompReusable;
+                auto captureBeforeReusable = [&]() { if (compedReusable) beforeCompReusable = captureComp(m_playlistModel, *track); };
+                auto finalizeCompReusable = [&]() -> std::shared_ptr<ICommand> {
+                    if (!compedReusable) return nullptr;
+                    rebuildComp(m_playlistModel, *track);
+                    CompSnapshot after = captureComp(m_playlistModel, *track);
+                    return std::make_shared<CompStateCommand>(m_playlistModel, *this, track->trackId, beforeCompReusable, after);
+                };
+                return recordTakeOnLane(m_playlistModel, m_commandHistory, track->trackId, reusable, clip,
+                                       captureBeforeReusable, finalizeCompReusable);
+            }()) {
             requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged); m_modified.store(true, std::memory_order_relaxed);
             Log::info("[TrackManager] Recorded take committed on existing take lane: " + takePath);
             if (m_onTakeCommitted) m_onTakeCommitted(reusable);

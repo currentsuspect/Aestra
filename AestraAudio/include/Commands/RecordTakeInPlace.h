@@ -14,6 +14,7 @@
 #include "../Models/Track.h"
 
 #include <algorithm>
+#include <functional>
 #include <memory>
 
 namespace Aestra {
@@ -30,14 +31,20 @@ inline bool takeFitsOnLane(const PlaylistLane& lane, const ClipInstance& clip) {
 /// Put a take on `laneId` as one undoable "Record Take". Returns false, with nothing changed, when the lane is
 /// missing, not on `track`, the span is taken, or history refuses it.
 inline bool recordTakeOnLane(PlaylistModel& playlist, CommandHistory& history, uint64_t trackId, PlaylistLaneID laneId,
-                             const ClipInstance& clip) {
+                             const ClipInstance& clip,
+                             std::function<void()> captureBefore = nullptr,
+                             std::function<std::shared_ptr<ICommand>()> finalizeComp = nullptr) {
     const PlaylistLane* lane = laneId.isValid() ? playlist.getLane(laneId) : nullptr;
     if (!lane || lane->trackId != trackId || !takeFitsOnLane(*lane, clip)) return false;
+    if (captureBefore) captureBefore();
     auto add = std::make_shared<AddClipCommand>(playlist, laneId, clip);
     add->execute();
     if (!playlist.getClip(clip.id)) return false;
     auto transaction = std::make_shared<CommandTransaction>("Record Take");
     transaction->add(add);
+    if (finalizeComp) {
+        if (auto cmd = finalizeComp()) transaction->add(cmd);
+    }
     transaction->markExecuted();
     if (history.pushExecuted(transaction)) return true;
     add->undo(); // history refused it: take it back out
@@ -46,8 +53,10 @@ inline bool recordTakeOnLane(PlaylistModel& playlist, CommandHistory& history, u
 
 /// Put the take on the track's own (active) lane as one undoable "Record Take". Returns false, with nothing changed,
 /// when there is no such lane, the span is taken, or history refuses it; the caller then makes a take lane.
-inline bool recordTakeInPlace(PlaylistModel& playlist, CommandHistory& history, const Track& track, const ClipInstance& clip) {
-    return recordTakeOnLane(playlist, history, track.trackId, track.activeLaneId, clip);
+inline bool recordTakeInPlace(PlaylistModel& playlist, CommandHistory& history, const Track& track, const ClipInstance& clip,
+                             std::function<void()> captureBefore = nullptr,
+                             std::function<std::shared_ptr<ICommand>()> finalizeComp = nullptr) {
+    return recordTakeOnLane(playlist, history, track.trackId, track.activeLaneId, clip, captureBefore, finalizeComp);
 }
 
 /// First existing lane/take slot that can hold `clip` without overwriting anything, scanned top-down in the order
