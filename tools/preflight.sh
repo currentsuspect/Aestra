@@ -92,8 +92,12 @@ python3 "$REPO_ROOT/scripts/ci/verify-test-contracts.py" \
 
 step "Run the app-size and headless-memory budget gate"
 # Multi-config generators (Ninja Multi-Config) put binaries under bin/Release; single-config trees use bin.
+# The current configuration decides, not what is on disk: a tree reconfigured from a multi-config generator to a
+# single-config one keeps a stale bin/Release, and measuring that would miss a regression (CodeRabbit, #1480).
 BIN_DIR="$APP_BUILD/bin"
-[ -d "$APP_BUILD/bin/Release" ] && BIN_DIR="$APP_BUILD/bin/Release"
+if grep -qE '^CMAKE_CONFIGURATION_TYPES:[A-Z]+=.+' "$APP_BUILD/CMakeCache.txt" 2>/dev/null; then
+    BIN_DIR="$APP_BUILD/bin/Release"
+fi
 python3 "$REPO_ROOT/scripts/ci/check-budgets.py" --bin-dir "$BIN_DIR"
 
 printf '\nPreflight passed: file-size ratchet, test-contract coverage, and build budgets.\n'
