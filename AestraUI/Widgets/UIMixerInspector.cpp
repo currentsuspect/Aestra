@@ -320,7 +320,7 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
     y += kHeadH;
     if (m_effectRack) {
         const int rows = std::clamp(m_effectRack->visibleRowCount(), 1, 8);
-        m_rackRect = NUIRect{x, y, w, rows * EffectChainRack::rowHeight() + 2.0f};
+        m_rackRect = NUIRect{x, y, w, EffectChainRack::heightForRows(rows)};
         m_effectRack->setBounds(m_rackRect);
         y += m_rackRect.height;
     }

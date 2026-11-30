@@ -58,14 +58,18 @@ public:
     const UIParamBar* panBar() const { return m_panBar.get(); }
     /// The meters' own bars (below the clip lamp): the height the shared dB scale is drawn against.
     NUIRect meterBarsRect() const;
-    /// Height of the solid top tint: from the strip's top to the top of the meter well, where the lane starts.
+    /// Height of the solid top tint: from the strip's top to 4px under the channel name (StripWash.h).
     float tintHeight() const;
+    /// The channel name's box (the header): what the top tint covers.
+    NUIRect nameRect() const;
 
     // Platform bridge propagation for cursor warp
     void setPlatformBridge(NUIPlatformBridge* bridge);
 
     /// Bounds of the insert list (the Add Insert target) in strip-local space.
     NUIRect getFXSummaryBounds() const;
+    /// The insert rows the strip actually draws: what the plugin finder hangs from.
+    NUIRect getInsertRowsBounds() const;
 
     /// Close this strip's inline fader entry when a press lands outside it.
     void dismissFaderEdit(const NUIPoint& position);
@@ -145,7 +149,7 @@ private:
     void layoutChildren();
     void invalidateStaticCache();
     void renderStaticLayer(NUIRenderer& renderer);
-    /// The top tint: a flat solid tint of the track colour over the strip's top half (StripWash.h).
+    /// The top tint: a flat solid tint of the track colour over the channel name (StripWash.h).
     void renderWash(NUIRenderer& renderer, const NUIRect& bounds);
     void renderMasterReadout(NUIRenderer& renderer, const Aestra::ChannelViewModel& channel);
 };

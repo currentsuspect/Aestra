@@ -2948,6 +2948,15 @@ target_include_directories(MixerPluginListPolicyTest PRIVATE
 add_test(NAME MixerPluginListPolicyTest COMMAND MixerPluginListPolicyTest)
 set_tests_properties(MixerPluginListPolicyTest PROPERTIES LABELS "ui;mixer;regression;contract:application")
 
+# What the mixer's plugin finder lists: formats and variants folded, instruments kept out, a kind for every plugin.
+# Header-only, fixtures from a real scan cache.
+add_executable(PluginPaletteCatalogTest AestraUI/PluginPaletteCatalogTest.cpp)
+target_include_directories(PluginPaletteCatalogTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI
+)
+add_test(NAME PluginPaletteCatalogTest COMMAND PluginPaletteCatalogTest)
+set_tests_properties(PluginPaletteCatalogTest PROPERTIES LABELS "ui;mixer;regression;contract:application")
+
 add_executable(TimelineGeometryTest AestraUI/TimelineGeometryTest.cpp)
 target_include_directories(TimelineGeometryTest PRIVATE
     ${CMAKE_SOURCE_DIR}/Source/Components
@@ -3604,6 +3613,24 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME MixerDropdownKeyboardTest COMMAND MixerDropdownKeyboardTest)
     set_tests_properties(MixerDropdownKeyboardTest PROPERTIES LABELS "ui;input;regression;contract:application")
+endif()
+
+# The Palette finder's full list: chips, variant choice, insert into the finder's target, favourites, Esc.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(PluginPalettePanelTest AestraUI_Core AestraUI_Platform)
+    add_executable(PluginPalettePanelTest
+        AestraUI/PluginPalettePanelTest.cpp
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets/UIPluginPalettePanel.cpp
+    )
+    target_link_libraries(PluginPalettePanelTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(PluginPalettePanelTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME PluginPalettePanelTest COMMAND PluginPalettePanelTest)
+    set_tests_properties(PluginPalettePanelTest PROPERTIES LABELS "ui;input;mixer;regression;contract:application")
 endif()
 
 # Spec 1 item 2: transport clock time/musical dual-mode formatting + toggle.
@@ -4268,6 +4295,21 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME PluginBrowserSelectionTest COMMAND PluginBrowserSelectionTest)
     set_tests_properties(PluginBrowserSelectionTest PROPERTIES LABELS "ui;plugin-browser;regression;contract:application")
+endif()
+
+# The inspector's insert rack: replacing a plugin in place from its right-click menu, and the dry/wet
+# knob returning to fully wet on a double-click.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(InsertRackReplaceAndResetTest AestraUI_Core AestraUI_Platform)
+    add_executable(InsertRackReplaceAndResetTest AestraUI/InsertRackReplaceAndResetTest.cpp)
+    target_link_libraries(InsertRackReplaceAndResetTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(InsertRackReplaceAndResetTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+    )
+    add_test(NAME InsertRackReplaceAndResetTest COMMAND InsertRackReplaceAndResetTest)
+    set_tests_properties(InsertRackReplaceAndResetTest PROPERTIES LABELS "ui;mixer;inserts;regression;contract:application")
 endif()
 
 if(AESTRA_ENABLE_UI)
@@ -5120,6 +5162,7 @@ if(AESTRA_ENABLE_UI)
         MixerViewModelDynamicInsertsTest
         MasterInsertParityTest
         MixerDropdownKeyboardTest
+        PluginPalettePanelTest
         BPMEditorPaintTest
         TransportClockFormatTest
         PanelResizeLayoutTest
@@ -5156,6 +5199,7 @@ if(AESTRA_ENABLE_UI)
         WindowPanelRaiseTest
         TakesHistoryPanelTest
         PluginBrowserSelectionTest
+        InsertRackReplaceAndResetTest
         UIInsertRoutePickerTest
         NUITextInputLayoutTest
         NUITextInputEditingTest
@@ -5770,6 +5814,21 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/DropdownScrollTest.cpp")
     add_executable(DropdownScrollTest AestraUI/DropdownScrollTest.cpp)
     add_test(NAME DropdownScrollTest COMMAND DropdownScrollTest)
     set_tests_properties(DropdownScrollTest PROPERTIES LABELS "ui;input;regression;contract:application")
+endif()
+
+# Where a popup hangs from the control that opened it (the mixer's plugin finder). Header-only, links nothing.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/PopupPlacementTest.cpp")
+    add_executable(PopupPlacementTest AestraUI/PopupPlacementTest.cpp)
+    add_test(NAME PopupPlacementTest COMMAND PopupPlacementTest)
+    set_tests_properties(PopupPlacementTest PROPERTIES LABELS "ui;input;regression;contract:application")
+endif()
+
+# Shortening a label to a width with "...": fits, keeps the most it can, never splits a UTF-8 character.
+# Header-only, links nothing.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/TextFitTest.cpp")
+    add_executable(TextFitTest AestraUI/TextFitTest.cpp)
+    add_test(NAME TextFitTest COMMAND TextFitTest)
+    set_tests_properties(TextFitTest PROPERTIES LABELS "ui;regression;contract:application")
 endif()
 
 # X input focus: when a left press on Aestra's own window takes focus back from an embedded plugin editor.

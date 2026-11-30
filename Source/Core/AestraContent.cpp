@@ -391,7 +391,7 @@ AestraContent::AestraContent()
     wireEditorMode();
     // The inspector rack's per-click "+ Add Insert" menu is created on demand,
     // so it pulls the catalog here instead of via refreshPluginList().
-    m_pluginController->setMixerCatalogProvider([this]() { return buildMixerCatalogEntries(); });
+    wirePluginFinders();
     // Editor-anchor persistence (V8-C14 step 5b): the controller resolves and
     // captures anchors, the app owns the store. Size crossing the boundary is
     // always the current intrinsic size — the record is anchor-only in
@@ -847,52 +847,8 @@ void AestraContent::setupBrowserPanels() {
     m_pluginBrowser->setPluginList({}); // Initialize empty, refresh called later
     refreshPluginList();
 
-    // Scan callback
-    m_pluginBrowser->setOnScanRequested([this]() {
-        auto& pm = Aestra::Audio::PluginManager::getInstance();
-
-        // Prevent spam-clicking: don't start a new scan if one is already running
-        if (pm.getScanner().isScanning()) {
-            AESTRA_LOG_DEBUG("Scan already in progress, ignoring request.");
-            return;
-        }
-
-        AESTRA_LOG_DEBUG("Scan requested by user.");
-
-        // Set UI to scanning state
-        if (m_pluginBrowser) {
-            m_pluginBrowser->setScanning(true, 0.0f);
-            m_pluginBrowser->setScanStatus("Scanning...");
-        }
-
-        pm.getScanner().scanAsync(
-            [this](const std::string& path, int current, int total) {
-                // Update progress
-                if (m_pluginBrowser && total > 0) {
-                    float progress = static_cast<float>(current) / static_cast<float>(total);
-                    m_pluginBrowser->setScanning(true, progress);
-                    m_pluginBrowser->setScanStatus("Scanning: " + path);
-                }
-            },
-            [this](const std::vector<Aestra::Audio::PluginInfo>& results, bool success) {
-                // Clear scanning state
-                if (m_pluginBrowser) {
-                    m_pluginBrowser->setScanning(false, 0.0f);
-                    m_pluginBrowser->setScanStatus("");
-                }
-
-                if (success) {
-                    // The scanner has already stored the results by the time
-                    // this callback runs, so one refreshPluginList() covers
-                    // both surfaces: the browser list and the mixer's
-                    // quick-add dropdown (which shares the catalog).
-                    refreshPluginList();
-                    AESTRA_LOG_DEBUG("Scan complete. UI updated with " + std::to_string(results.size()) + " plugins.");
-                } else {
-                    AESTRA_LOG_ERROR("Plugin scan failed or cancelled.");
-                }
-            });
-    });
+    // Scan: one path for the library's Scan button and the finders' "Scan for plugins" (AestraContentPluginCatalog.cpp).
+    m_pluginBrowser->setOnScanRequested([this]() { scanPlugins(); });
 
     // Plugin load callback (double-click)
     m_pluginBrowser->setOnPluginLoadRequested([this](const AestraUI::PluginListItem& plugin) {
@@ -1023,26 +979,7 @@ void AestraContent::setupMixerPanels() {
     m_mixerPanel->setVisible(false);
     m_mixerPanel->setOnClose([this]() { setViewOpen(Audio::ViewType::Mixer, false); }); // close, never toggle: a covered panel's toggle raises it
     if (const auto mixerUI = m_mixerPanel->getMixerUI()) {
-        // The mixer dropdown's "Browse all plugins" opens the full plugin
-        // browser (internal + VST3/CLAP) in the library pane, with the same
-        // search query the user typed so a dead-end search lands on results.
-        mixerUI->onBrowseAllPlugins = [this](const std::string& searchQuery) {
-            if (!m_fileBrowser || !m_pluginBrowser) {
-                return;
-            }
-            m_fileBrowser->setVisible(true);
-            m_pluginBrowser->setVisible(true);
-            if (!searchQuery.empty()) {
-                m_pluginBrowser->setSearchQuery(searchQuery);
-            }
-            m_fileBrowser->selectNavAction(AestraUI::FileBrowser::BrowserNavAction::Plugins);
-            onResize(static_cast<int>(getBounds().width), static_cast<int>(getBounds().height));
-        };
-        // Republish the catalog so the dropdown has data even when the
-        // initial setup-time refresh ran before the async plugin scan
-        // completed. The mixer panel calls this when the user opens the
-        // dropdown and finds the catalog empty.
-        mixerUI->onCatalogRefresh = [this]() { refreshPluginList(); };
+        wireMixerFinder(*mixerUI); // catalog refresh, Recent/Favorites, the full list (AestraContentPluginCatalog.cpp)
     }
 
     // setupBrowserPanels() ran before the mixer existed, so the initial
@@ -1984,7 +1921,8 @@ void AestraContent::onRender(AestraUI::NUIRenderer& renderer) {
         m_overlayLayer->onRender(renderer);
     }
 
-    // Keep the dock divider visible over floating panels such as Arsenal.
+    // Keep the dock divider visible over floating panels such as Arsenal (not over the modal full plugin list).
+    if (pluginPaletteOpen()) return;
     if (m_fileBrowser && m_fileBrowser->isVisible()) {
         drawDividerRail(m_fileBrowser);
     } else if (m_pluginBrowser && m_pluginBrowser->isVisible()) {
@@ -4511,34 +4449,6 @@ AestraUI::PluginLoadResult AestraContent::loadInstrumentIntoArsenalUnit(UnitID u
 
     AESTRA_LOG_DEBUG("Attached instrument '" + unitName + "' to Arsenal Unit " + std::to_string(unitId));
     return {};
-}
-
-std::vector<Aestra::Components::MixerPluginEntry> AestraContent::buildMixerCatalogEntries() const {
-    const auto& scannedPlugins = Aestra::Audio::PluginManager::getInstance().getScanner().getScannedPlugins();
-    std::vector<Aestra::Components::MixerPluginEntry> mixerEntries;
-    mixerEntries.reserve(scannedPlugins.size());
-    for (const auto& plugin : scannedPlugins) {
-        Aestra::Components::MixerPluginEntry entry;
-        entry.id = plugin.id;
-        entry.name = plugin.name;
-        entry.category = plugin.category;
-        switch (plugin.type) {
-        case Aestra::Audio::PluginType::Effect:
-            entry.typeName = "Effect";
-            break;
-        case Aestra::Audio::PluginType::Instrument:
-            entry.typeName = "Instrument";
-            break;
-        case Aestra::Audio::PluginType::MidiEffect:
-            entry.typeName = "MidiEffect";
-            break;
-        case Aestra::Audio::PluginType::Analyzer:
-            entry.typeName = "Analyzer";
-            break;
-        }
-        mixerEntries.push_back(std::move(entry));
-    }
-    return mixerEntries;
 }
 
 void AestraContent::refreshPluginList() {
