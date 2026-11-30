@@ -61,6 +61,10 @@ public:
      * @brief Refresh cached unit state from the backing managers.
      */
     void updateState();
+    /** @brief Create a new mixer channel and route this unit to it in one undoable step. */
+    void routeToNewMixerChannel();
+    /** @brief Open the mixer-routing menu for this unit at a screen position. */
+    void showMixerRoutingMenu(const NUIPoint& pos);
     /** @brief Route this unit to the first unused mixer insert, creating one when needed. */
     bool routeToFirstFreeMixerChannel();
 
@@ -260,7 +264,6 @@ private:
     // === Internal State ===
     void layoutNameLabel();
     void showRowContextMenu(const NUIPoint& pos);
-    void showMixerRoutingMenu(const NUIPoint& pos);
     void routeToMixerChannel(uint32_t channelId);
     void showDeleteConfirmation(const NUIPoint& pos);
 
