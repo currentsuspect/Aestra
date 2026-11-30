@@ -241,9 +241,25 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
                  const bool known = model.laneColors && i < model.laneColorCount && model.laneColors[i].a > 0.0f;
                  const NUIColor laneColour = known ? model.laneColors[i]
                                                    : NUIColor::fromARGB(paletteIndexToARGB(assignablePaletteIndex(i)));
-                 const NUIColor lineTint = restrainLaneIdentityColor(laneColour, 0.9f);
+                 // A lane with no row on the timeline (a collapsed track's takes) still sounds, so it
+                 // stays on the map — but as ghost ink. At 2-3 px the alpha alone would not carry the
+                 // difference, so the dash pattern and the half-height tick do the work: a visible
+                 // lane is a solid full-height line, a hidden one is a dashed half-height one.
+                 const bool hidden =
+                     model.laneFlags && i < model.laneFlagCount &&
+                     (model.laneFlags[i] & TimelineMinimapModel::kLaneHidden) != 0;
+                 const NUIColor lineTint = hidden ? restrainDawColor(laneColour, 0.84f, 0.34f, 0.34f)
+                                                  : restrainLaneIdentityColor(laneColour, 0.9f);
 
-                 NUIRect lineRect(x, currentY, 1.0f, trackH);
+                 float tickY = currentY;
+                 float tickH = trackH;
+                 if (hidden) {
+                     if ((px & 1) != 0) continue; // every other column: the ghost dashed pattern
+                     tickH = std::max(1.0f, std::round(trackH * 0.5f));
+                     tickY = currentY + (trackH - tickH) * 0.5f;
+                 }
+
+                 NUIRect lineRect(x, tickY, 1.0f, tickH);
                  renderer.fillRect(lineRect, lineTint);
              }
         }

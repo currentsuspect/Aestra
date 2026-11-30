@@ -392,7 +392,9 @@ void TrackManagerUI::updateTimelineMinimap(double deltaTime) {
     // Each lane's clip colour, exactly as the lane row paints it, indexed like the spans'
     // trackIndex (the lane order). A lane with no clips gets a transparent entry (palette fallback).
     m_minimapLaneColors.clear();
+    m_minimapLaneFlags.clear();
     uint64_t laneColorsHash = 1469598103934665603ull; // FNV-1a over the colour bits
+    uint64_t laneFlagsHash = 1469598103934665603ull;
     const auto& minimapLaneIds = playlist.getLaneIDs();
     // Rows are matched by lane id, not position: a lane can own secondary rows. The first row
     // for a lane wins, so emplace (which never overwrites) keeps that rule.
@@ -407,25 +409,35 @@ void TrackManagerUI::updateTimelineMinimap(double deltaTime) {
         std::min(minimapLaneIds.size(), static_cast<size_t>(AestraUI::TimelineSummaryBucket::kTrackLaneCount));
     for (size_t i = 0; i < minimapLaneCount; ++i) {
         AestraUI::NUIColor colour(0.0f, 0.0f, 0.0f, 0.0f);
+        uint8_t flags = 0;
         const auto* lane = playlist.getLane(minimapLaneIds[i]);
         if (lane && !lane->clips.empty()) {
             const auto rowIt = m_minimapRowByLane.find(minimapLaneIds[i]);
             if (rowIt != m_minimapRowByLane.end()) {
                 colour = rowIt->second->resolveClipDisplayColor(lane->clips.front());
+            } else {
+                // Holds clips, has no row: a collapsed track's take lanes. Present on the map (it
+                // sounds), but ghost ink — otherwise the map advertises material the timeline hides.
+                flags |= AestraUI::TimelineMinimapModel::kLaneHidden;
             }
         }
         m_minimapLaneColors.push_back(colour);
+        m_minimapLaneFlags.push_back(flags);
         for (const float channel : {colour.r, colour.g, colour.b, colour.a}) {
             uint32_t bits = 0;
             std::memcpy(&bits, &channel, sizeof(bits));
             laneColorsHash = (laneColorsHash ^ bits) * 1099511628211ull;
         }
+        laneFlagsHash = (laneFlagsHash ^ flags) * 1099511628211ull;
     }
     // While pending, publish no colours: the renderer falls back to its palette for that short window.
     const bool laneColorsMatchSummary = !m_minimapLaneColorsPending;
     model.laneColors = laneColorsMatchSummary ? m_minimapLaneColors.data() : nullptr;
     model.laneColorCount = laneColorsMatchSummary ? m_minimapLaneColors.size() : 0;
     model.laneColorsHash = laneColorsMatchSummary ? laneColorsHash : 0;
+    model.laneFlags = laneColorsMatchSummary ? m_minimapLaneFlags.data() : nullptr;
+    model.laneFlagCount = laneColorsMatchSummary ? m_minimapLaneFlags.size() : 0;
+    model.laneFlagsHash = laneColorsMatchSummary ? laneFlagsHash : 0;
 
     m_timelineMinimap->setModel(model);
 }

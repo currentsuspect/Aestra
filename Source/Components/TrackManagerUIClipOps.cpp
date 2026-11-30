@@ -60,6 +60,10 @@ void TrackManagerUI::startInstantClipDrag(TrackUIComponent* trackComp, ClipInsta
     m_clipOriginalStartTime = clip->startBeat;
     m_clipOriginalLaneId = playlist.findClipLane(clipId);
 
+    // Comping follows the clip, not the lane: whatever this drag makes the comps rewrite has to be undoable with
+    // the move it came from. Captured before the first motion touches anything.
+    m_dragCompCaptures.clear();
+
     // Calculate offset (Cursor Beat - Clip Start Beat)
     auto& themeManager = AestraUI::NUIThemeManager::getInstance();
     float controlAreaWidth = themeManager.getLayoutDimensions().trackControlsWidth;
@@ -87,6 +91,13 @@ void TrackManagerUI::startInstantClipDrag(TrackUIComponent* trackComp, ClipInsta
         }
         m_groupDragAnchorStart = clip->startBeat;
         m_groupDragAnchorLaneIndex = laneIndexOf(m_clipOriginalLaneId);
+    }
+
+    {
+        std::vector<PlaylistLaneID> dragLanes{m_clipOriginalLaneId};
+        for (const auto& entry : m_groupDrag)
+            dragLanes.push_back(entry.lane);
+        m_dragCompCaptures = captureCompForLanes(dragLanes);
     }
 
     if (m_window) {
@@ -133,9 +144,59 @@ bool TrackManagerUI::applyGroupMove(const std::vector<GroupDragEntry>& origin, d
         if (e.laneIndex >= 0 && li >= 0 && li < laneCount && m_trackUIComponents[static_cast<size_t>(li)]) {
             target = m_trackUIComponents[static_cast<size_t>(li)]->getLaneId();
         }
-        playlist.moveClip(e.id, e.startBeat + beatDelta, target);
+        // moveClipWithComp, not moveClip: a clip that changes lane takes its comp range with it, so a studio
+        // move between takes cannot quietly turn the clip "inactive" in the comp it is part of.
+        m_trackManager->moveClipWithComp(e.id, e.startBeat + beatDelta, target);
     }
     return true;
+}
+
+std::vector<TrackManagerUI::CompDragCapture> TrackManagerUI::captureCompForLanes(
+    const std::vector<PlaylistLaneID>& lanes) {
+    std::vector<CompDragCapture> captures;
+    if (!m_trackManager) {
+        return captures;
+    }
+    auto& playlist = m_trackManager->getPlaylistModel();
+    for (const PlaylistLaneID& laneId : lanes) {
+        const PlaylistLane* lane = laneId.isValid() ? playlist.getLane(laneId) : nullptr;
+        if (!lane || lane->trackId == 0) {
+            continue;
+        }
+        const bool already = std::any_of(captures.begin(), captures.end(),
+                                         [&](const CompDragCapture& c) { return c.trackId == lane->trackId; });
+        if (already) {
+            continue;
+        }
+        Track* track = m_trackManager->getTrack(lane->trackId);
+        if (!track || !track->compLaneId.isValid()) {
+            continue; // no comp: nothing to follow, nothing to undo
+        }
+        captures.push_back(CompDragCapture{track->trackId, captureComp(playlist, *track)});
+    }
+    return captures;
+}
+
+size_t TrackManagerUI::appendCompStateCommands(const std::vector<CompDragCapture>& captured, MacroCommand& macro) {
+    size_t added = 0;
+    if (!m_trackManager || captured.empty()) {
+        return added;
+    }
+    auto& playlist = m_trackManager->getPlaylistModel();
+    for (const CompDragCapture& capture : captured) {
+        Track* track = m_trackManager->getTrack(capture.trackId);
+        if (!track) {
+            continue;
+        }
+        CompSnapshot after = captureComp(playlist, *track);
+        if (compStatesEqual(capture.before, after)) {
+            continue; // the gesture stayed off the comp; no undo step for it
+        }
+        macro.addCommand(std::make_shared<CompStateCommand>(playlist, *m_trackManager, capture.trackId,
+                                                           capture.before, std::move(after)));
+        ++added;
+    }
+    return added;
 }
 
 void TrackManagerUI::resolvePendingGroupClick(ClipInstanceID clickedClip) {
@@ -172,6 +233,14 @@ bool TrackManagerUI::nudgeSelectedClips(double beats, int laneDelta) {
         return false;
     }
 
+    // Captured before the move: a nudge that changes lane carries comp ranges with it, and the undo step has to
+    // put them back.
+    std::vector<PlaylistLaneID> originLanes;
+    originLanes.reserve(origin.size());
+    for (const auto& e : origin)
+        originLanes.push_back(e.lane);
+    const std::vector<CompDragCapture> compCaptures = captureCompForLanes(originLanes);
+
     applyGroupMove(origin, beats, laneDelta);
 
     // One undo step for the whole nudge; the model is already there, so only clips that actually moved get a command.
@@ -190,6 +259,7 @@ bool TrackManagerUI::nudgeSelectedClips(double beats, int laneDelta) {
     if (macro->empty()) {
         return true; // clamped at an edge: the key is consumed, nothing moved
     }
+    appendCompStateCommands(compCaptures, *macro);
     m_trackManager->getCommandHistory().pushAndExecute(macro);
     m_trackManager->refreshTimelinePatternInstances();
     refreshTracks();
@@ -243,7 +313,9 @@ void TrackManagerUI::updateInstantClipDrag(const AestraUI::NUIPoint& currentPos)
 
         auto targetLaneId = m_trackUIComponents[targetTrackIndex]->getLaneId();
         if (targetLaneId.isValid()) {
-            playlist.moveClip(m_draggedClipId, newStartBeat, targetLaneId);
+            // The comp follows the clip: dragging a take into another lane of its own track keeps the range that
+            // plays it on the clip (TrackManager::moveClipWithComp), instead of leaving the moved take greyed out.
+            m_trackManager->moveClipWithComp(m_draggedClipId, newStartBeat, targetLaneId);
         }
     } else {
         // Fallback if no tracks? (Unlikely)
@@ -383,9 +455,13 @@ void TrackManagerUI::finishInstantClipDrag() {
                 landed.push_back(e.id);
             for (auto& cmd : autoCrossfadeCommands(playlist, m_trackManager->getPatternManager(), landed))
                 macro->addCommand(cmd);
+            // …and so does the comp the move made follow a clip, or Ctrl+Z would leave the ranges pointing at the
+            // lane the clip just left.
+            appendCompStateCommands(m_dragCompCaptures, *macro);
             m_trackManager->getCommandHistory().pushAndExecute(macro);
         }
         m_groupDrag.clear();
+        m_dragCompCaptures.clear();
     } else if (m_trackManager && m_draggedClipId.isValid()) {
         auto& playlist = m_trackManager->getPlaylistModel();
         if (const auto* clip = playlist.getClip(m_draggedClipId)) {
@@ -400,16 +476,19 @@ void TrackManagerUI::finishInstantClipDrag() {
                                                          m_clipOriginalLaneId, finalStartBeat, finalLaneId);
             // Landing a clip on another crossfades them, in the same undo step as the move (FD-94).
             const auto crossfades = autoCrossfadeCommands(playlist, m_trackManager->getPatternManager(), {m_draggedClipId});
-            if (crossfades.empty()) {
+            auto macro = std::make_shared<Aestra::Audio::MacroCommand>("Move Clip");
+            macro->addCommand(cmd);
+            for (const auto& c : crossfades)
+                macro->addCommand(c);
+            const size_t compSteps = appendCompStateCommands(m_dragCompCaptures, *macro);
+            // A lone clip move stays a plain MoveClipCommand, as before; anything else is one named step.
+            if (crossfades.empty() && compSteps == 0) {
                 m_trackManager->getCommandHistory().pushAndExecute(cmd);
             } else {
-                auto macro = std::make_shared<Aestra::Audio::MacroCommand>("Move Clip");
-                macro->addCommand(cmd);
-                for (const auto& c : crossfades)
-                    macro->addCommand(c);
                 m_trackManager->getCommandHistory().pushAndExecute(macro);
             }
         }
+        m_dragCompCaptures.clear();
     }
 
     // The timeline takes the release before the row does, so the row would keep "dragging" (the closed hand stuck).
@@ -476,9 +555,11 @@ void TrackManagerUI::cancelInstantClipDrag() {
         auto& playlist = m_trackManager->getPlaylistModel();
         auto laneId = playlist.findClipLane(m_draggedClipId);
         if (laneId.isValid() && m_clipOriginalLaneId.isValid()) {
-            playlist.moveClip(m_draggedClipId, m_clipOriginalStartTime, m_clipOriginalLaneId);
+            // Through the comp-aware move, so a cancelled drag puts the comp range back with the clip.
+            m_trackManager->moveClipWithComp(m_draggedClipId, m_clipOriginalStartTime, m_clipOriginalLaneId);
         }
     }
+    m_dragCompCaptures.clear();
 
     // The timeline takes the release before the row does, so the row would keep "dragging" (the closed hand stuck).
     if (m_draggedClipTrack) {

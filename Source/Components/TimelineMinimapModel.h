@@ -82,6 +82,17 @@ struct TimelineMinimapModel
     const NUIColor* laneColors = nullptr;
     size_t laneColorCount = 0;
     uint64_t laneColorsHash = 0;
+
+    // Per-lane render hints, indexed like laneColors / the spans' trackIndex.
+    // A lane can hold clips and have no row on the timeline — a collapsed track's take lanes
+    // still sound in the arrangement while the timeline shows none of them. The minimap keeps
+    // such a lane present (dropping it would make the map disagree with the project) but draws
+    // it as ghost ink: dashed, half height, desaturated. The difference has to survive a 2-3 px
+    // tick, so the pattern, not the alpha, carries it.
+    static constexpr uint8_t kLaneHidden = 1u << 0;
+    const uint8_t* laneFlags = nullptr;
+    size_t laneFlagCount = 0;
+    uint64_t laneFlagsHash = 0;
 };
 
 } // namespace AestraUI

@@ -89,5 +89,51 @@ inline void compAfterLaneRemoved(PlaylistModel& playlist, Track& track, Playlist
     rebuildComp(playlist, track);
 }
 
+/// A clip changed lane inside its own track: the comp follows the clip, not the lane. Every range that plays from
+/// `from` within the clip's span is re-pointed at `to` (and only within that span — a range that reaches past the clip
+/// keeps its remainder on the old lane), then the master is re-derived.
+///
+/// Without this a lane 3 → lane 2 move left the range on lane 3: the moved clip painted dimmed — not part of the comp
+/// as far as the overlay could tell — while the master kept playing a copy of it, and the next rebuild turned that span
+/// into a gap. The range is keyed by lane id, so nothing here depends on lane order.
+///
+/// Returns true when at least one range moved. Refuses the master lane in either direction (the master's clips are
+/// derived from the comp, not part of it) and lanes that are not owned by `track`.
+inline bool followCompForClipLaneChange(PlaylistModel& playlist, Track& track, PlaylistLaneID from, PlaylistLaneID to,
+                                        double startBeat, double endBeat) {
+    if (!track.compLaneId.isValid() || track.comp.empty()) return false;
+    if (!from.isValid() || !to.isValid() || from == to) return false;
+    if (from == track.compLaneId || to == track.compLaneId) return false;
+    if (std::find(track.laneIds.begin(), track.laneIds.end(), to) == track.laneIds.end()) return false;
+    if (!compUsesLane(track, from)) return false;
+
+    // set() rewrites the vector we would be iterating.
+    const std::vector<CompRange> ranges = track.comp.ranges();
+    bool moved = false;
+    for (const CompRange& r : ranges) {
+        if (r.laneId != from) continue;
+        const double a = std::max(r.startBeat, startBeat);
+        const double b = std::min(r.endBeat, endBeat);
+        if (b - a <= kCompEpsilon) continue;
+        track.comp.set(a, b, to);
+        moved = true;
+    }
+    if (moved) rebuildComp(playlist, track);
+    return moved;
+}
+
+/// Two comp snapshots describing the same state: same ranges on the same lanes, same master, same master clips,
+/// same take mutes. Used to decide whether a gesture owes an undo step for the comp at all.
+inline bool compStatesEqual(const CompSnapshot& a, const CompSnapshot& b) {
+    if (!(a.comp == b.comp) || a.compLaneId != b.compLaneId) return false;
+    if (a.clips.size() != b.clips.size()) return false;
+    for (size_t i = 0; i < a.clips.size(); ++i)
+        if (a.clips[i].id != b.clips[i].id) return false;
+    if (a.muted.size() != b.muted.size()) return false;
+    for (size_t i = 0; i < a.muted.size(); ++i)
+        if (a.muted[i].first != b.muted[i].first || a.muted[i].second != b.muted[i].second) return false;
+    return true;
+}
+
 } // namespace Audio
 } // namespace Aestra
