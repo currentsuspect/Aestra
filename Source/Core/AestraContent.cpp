@@ -722,6 +722,16 @@ void AestraContent::setupTransportBar() {
             return;
         }
         const bool isRecordArmed = m_trackManager->isRecordArmed();
+        // Nothing to record on: say so and don't arm. Arming first would set the record-armed flag with no
+        // track to capture, so a later press on a new track would toggle it back off instead of recording.
+        if (recording && !m_trackManager->hasArmedTracks()) {
+            if (m_trackManager->getTrackCount() == 0) {
+                showToast("No tracks — there is nothing to record onto. Add a track and arm it.");
+            } else {
+                showToast("No armed tracks — recording will capture nothing. Arm a track in the playlist.");
+            }
+            return;
+        }
         if (recording != isRecordArmed) {
             // Through the playback context: an armed record ignores the piano-roll loop zone, so
             // the Arsenal loop is re-applied with the arm, not at the next play.
@@ -730,10 +740,6 @@ void AestraContent::setupTransportBar() {
             } else {
                 m_trackManager->record();
             }
-        }
-        if (recording && !m_trackManager->hasArmedTracks()) {
-            showToast("No armed tracks — recording will capture nothing. Arm a track in the playlist.");
-            return;
         }
         if (!recording) {
             // Disarming cancels any pending count-in so the transport does not
