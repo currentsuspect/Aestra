@@ -143,6 +143,7 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/UIMixerStrip.cpp
     Widgets/UIMixerFooter.h
     Widgets/UIMixerFooter.cpp
+    Widgets/InlineDbEntry.cpp
     Widgets/UIMixerInspector.h
     Widgets/UIMixerInspector.cpp
     Widgets/UIMixerPluginDropdown.h

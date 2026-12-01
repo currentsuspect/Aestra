@@ -4,11 +4,13 @@
 // parameter bar (the strip's pan, the inspector's trim and width), the footer's gain and peak, the send list's
 // level text, and the fader's overlay mode (cap across the meters, on the same scale as the meters).
 
+#include "InlineDbEntry.h"
 #include "MixerDensity.h"
 #include "MixerLane.h"
 #include "MixerScale.h"
 #include "UIMixerFader.h"
 #include "UIMixerFooter.h"
+#include "UIMixerMeter.h"
 #include "UIMixerSendList.h"
 #include "UIParamBar.h"
 
@@ -43,6 +45,22 @@ void pauseBetweenGestures() { std::this_thread::sleep_for(std::chrono::milliseco
 NUIMouseEvent down(float x, float y) { return mouse(NUIMouseEventType::Down, x, y, NUIMouseButton::Left, true, false); }
 NUIMouseEvent up(float x, float y) { return mouse(NUIMouseEventType::Up, x, y, NUIMouseButton::Left, false, true); }
 NUIMouseEvent move(float x, float y) { return mouse(NUIMouseEventType::Move, x, y, NUIMouseButton::None, false, false); }
+NUIKeyEvent key(NUIKeyCode code, char c = 0) {
+    NUIKeyEvent e;
+    e.keyCode = code;
+    e.character = c;
+    e.pressed = true;
+    return e;
+}
+// Type into the open field through the fader, as the focused field would be: select all, then the characters.
+void typeInto(UIMixerFader& fader, const std::string& text) {
+    for (char c : text)
+        fader.onKeyEvent(key(NUIKeyCode::Unknown, c));
+}
+void clearField(UIMixerFader& fader) {
+    for (int i = 0; i < 12; ++i)
+        fader.onKeyEvent(key(NUIKeyCode::Backspace));
+}
 
 } // namespace
 
@@ -226,6 +244,125 @@ int main() {
         check(fader.getValueDb() <= -60.0f, "the very bottom is minus infinity (the fader range floor)");
         fader.onMouseEvent(up(110, trackBottom + 8.0f));
         (void)seen;
+    }
+
+    std::cout << "[7] the cap rides its slot (owner report: the fader leans left of the strip it glides on)\n";
+    {
+        UIMixerFader fader;
+        fader.setRangeDb(-90.0f, 6.0f);
+        fader.setBounds({100, 100, MixerLane::kFaderW, 400});
+        const float slotCentreX = 100.0f + MixerLane::slotCentre();
+        for (float db : {-90.0f, -12.0f, 0.0f, 6.0f}) {
+            fader.setValueDb(db);
+            const NUIRect cap = fader.capRect();
+            check(std::fabs((cap.x + cap.width * 0.5f) - slotCentreX) < 0.01f,
+                  "at " + std::to_string(static_cast<int>(db)) + " dB the cap is centred on the slot (cap centre " +
+                      std::to_string(cap.x + cap.width * 0.5f) + ", slot " + std::to_string(slotCentreX) + ")");
+        }
+        // The track spans the lane's 38 px after the 21 px scale column; the cap sits inside it, not over the labels.
+        const NUIRect cap = fader.capRect();
+        check(cap.x >= 100.0f + MixerLane::kLabelW + MixerLane::kGap &&
+                  cap.right() <= 100.0f + MixerLane::kFaderW,
+              "the cap stays inside the track, clear of the scale labels");
+        // What you see is what you grab: a press on the drawn cap's centre does not jump the value.
+        fader.setValueDb(-12.0f);
+        const NUIPoint c{cap.x + cap.width * 0.5f, fader.capRect().y + fader.capRect().height * 0.5f};
+        fader.onMouseEvent(down(c.x, c.y));
+        check(std::fabs(fader.getValueDb() + 12.0f) < 0.01f, "pressing the drawn cap grabs it without a jump");
+        fader.onMouseEvent(up(c.x, c.y));
+        pauseBetweenGestures();
+    }
+
+    std::cout << "[8] a playing channel keeps its level readout without a hover\n";
+    {
+        check(UIMixerMeter::showsLevelReadout(false, false, -12.0f), "signal at -12 dBFS: the readout shows");
+        check(UIMixerMeter::showsLevelReadout(false, false, -60.0f), "a quiet tail at -60 dBFS still shows");
+        check(!UIMixerMeter::showsLevelReadout(false, false, -90.0f), "silence: the readout steps back");
+        check(UIMixerMeter::showsLevelReadout(true, false, -90.0f), "hovering a silent channel shows it");
+        check(UIMixerMeter::showsLevelReadout(false, true, -90.0f), "a latched clip shows it");
+    }
+
+    std::cout << "[9] type a gain: double-click the footer pill, Enter, Escape, clamping, one change per commit\n";
+    {
+        check(UIMixerFooter::formatDb(-6.5f) == "\xE2\x88\x92" "6.5", "the pill prints a real minus sign");
+        bool ok = false;
+        check(InlineDbEntry::parse("\xE2\x88\x92" "6.5", ok).value_or(0.0f) == -6.5f && ok, "and it reads back");
+        check(InlineDbEntry::parse("-3 dB", ok).value_or(0.0f) == -3.0f && ok, "a trailing dB is fine");
+        check(!InlineDbEntry::parse("   ", ok).has_value() && ok, "empty means silence");
+        InlineDbEntry::parse("abc", ok);
+        check(!ok, "garbage is refused");
+        InlineDbEntry::parse("nan", ok);
+        check(!ok, "nan is refused");
+        InlineDbEntry::parse("-6x", ok);
+        check(!ok, "trailing junk is refused");
+
+        UIMixerFader fader;
+        fader.setRangeDb(-90.0f, 6.0f);
+        fader.setBounds({100, 100, MixerLane::kFaderW, 400});
+        UIMixerFooter footer;
+        footer.setBounds({100, 520, 76, 23});
+        int changes = 0;
+        float last = 99.0f;
+        fader.onValueChanged = [&](float db) { ++changes; last = db; };
+        // The strip's wiring (UIMixerStrip): the pill asks, the fader's entry opens over it, the pill steps aside.
+        footer.onGainEditRequested = [&](const NUIRect& field) {
+            fader.beginEditAt(field);
+            footer.setGainEditing(fader.isEditing());
+        };
+        bool closed = false;
+        fader.onEditClosed = [&] { closed = true; footer.setGainEditing(false); };
+        fader.setValueDb(-10.0f);
+        changes = 0;
+
+        footer.onMouseEvent(down(110, 530));
+        check(!fader.isEditing(), "one click on the gain does not open the field");
+        footer.onMouseEvent(down(110, 530));
+        check(fader.isEditing(), "a double-click on the gain opens the field");
+        const NUIRect pill = footer.gainPillRect();
+        check(pill.x == 100.0f && pill.width >= 58.0f, "the field covers the gain pill");
+
+        fader.onKeyEvent(key(NUIKeyCode::Escape));
+        check(!fader.isEditing() && closed && changes == 0 && fader.getValueDb() == -10.0f,
+              "Escape closes it and changes nothing");
+        pauseBetweenGestures();
+
+        const auto entry = [&](const std::string& text) {
+            closed = false;
+            footer.onMouseEvent(down(110, 530));
+            footer.onMouseEvent(down(110, 530));
+            clearField(fader);
+            typeInto(fader, text);
+            fader.onKeyEvent(key(NUIKeyCode::Enter));
+            pauseBetweenGestures();
+        };
+        entry("-6.5");
+        check(!fader.isEditing() && fader.getValueDb() == -6.5f && changes == 1 && last == -6.5f,
+              "Enter commits -6.5 as one change (one undo step)");
+        entry("20");
+        check(fader.getValueDb() == 6.0f && changes == 2, "20 is clamped to the fader's +6 dB top");
+        entry("-200");
+        check(fader.getValueDb() == -90.0f && changes == 3, "-200 is clamped to the floor");
+        entry("-3");
+        entry("");
+        check(fader.getValueDb() == -90.0f, "an empty field means silence");
+        entry("..");
+        check(fader.getValueDb() == -90.0f && !fader.isEditing(), "an unreadable entry leaves the gain alone");
+
+        footer.onMouseEvent(down(110, 530));
+        footer.onMouseEvent(down(110, 530));
+        clearField(fader);
+        typeInto(fader, "-4");
+        fader.dismissEditAt({pill.x + 4.0f, pill.y + pill.height * 0.5f});
+        check(fader.isEditing(), "a press inside the field is not a press elsewhere");
+        fader.dismissEditAt({600.0f, 50.0f});
+        check(!fader.isEditing() && fader.getValueDb() == -4.0f, "a press elsewhere commits what was typed");
+        pauseBetweenGestures();
+
+        bool reset = false;
+        footer.onResetPeakRequested = [&] { reset = true; };
+        footer.onMouseEvent(down(170, 530));
+        footer.onMouseEvent(down(170, 530));
+        check(reset && !fader.isEditing(), "the peak side still resets the peak and never opens the field");
     }
 
     std::cout << "[6] density widths and the saved name\n";

@@ -284,6 +284,16 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
         if (m_meterSnapshots) m_meterSnapshots->clearClip(channel->slotIndex);
         if (m_meter) m_meter->setClipLatch(false, false);
     };
+    // Double-click the gain pill to type a gain: the fader's own entry opens over the pill, so it commits through
+    // setValueDb (clamped, one undo step) like a drag does. The pill steps aside while the field covers it.
+    m_footer->onGainEditRequested = [this](const NUIRect& field) {
+        if (!m_fader) return;
+        m_fader->beginEditAt(field);
+        if (m_fader->isEditing()) m_footer->setGainEditing(true);
+    };
+    m_fader->onEditClosed = [this]() {
+        if (m_footer) m_footer->setGainEditing(false);
+    };
     addChild(m_footer);
 
     // Clip clear callback
