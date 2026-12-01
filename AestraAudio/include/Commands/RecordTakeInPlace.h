@@ -42,12 +42,12 @@ inline bool recordTakeOnLane(PlaylistModel& playlist, CommandHistory& history, u
     if (!playlist.getClip(clip.id)) return false;
     auto transaction = std::make_shared<CommandTransaction>("Record Take");
     transaction->add(add);
-    if (finalizeComp) {
-        if (auto cmd = finalizeComp()) transaction->add(cmd);
-    }
+    std::shared_ptr<ICommand> compCommand = finalizeComp ? finalizeComp() : nullptr;
+    if (compCommand) transaction->add(compCommand);
     transaction->markExecuted();
     if (history.pushExecuted(transaction)) return true;
-    add->undo(); // history refused it: take it back out
+    if (compCommand) compCommand->undo(); // history refused it: restore the comp the rebuild replaced
+    add->undo();                         // history refused it: take it back out
     return false;
 }
 

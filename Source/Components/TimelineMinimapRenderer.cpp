@@ -165,6 +165,7 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
     }
 
     std::vector<char> prevPresent(TimelineSummaryBucket::kTrackLaneCount, 0);
+    std::vector<uint32_t> runLen(TimelineSummaryBucket::kTrackLaneCount, 0); // contiguous occupied columns per lane
 
     for (int px = 0; px < W; ++px) {
         const int a = std::clamp(static_cast<int>((static_cast<int64_t>(px) * N) / W), 0, N - 1);
@@ -229,6 +230,7 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
              
              if (isPresent) {
                  const bool runStart = (prevPresent[i] == 0);
+                 const uint32_t runPos = runStart ? 0u : runLen[i]; // dash phase relative to the run's first column
                  prevPresent[i] = 1;
                  float currentY = barTop + (static_cast<float>(i) * rowH);
                  
@@ -260,15 +262,20 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
                  if (hidden) {
                      // Dashed ghost pattern, but keep at least one tick for every
                      // occupied run (including a one-column run at either parity).
-                     if (!runStart && (px & 1) != 0) continue; // dash gap within a longer run
+                     if (!runStart && (runPos & 1u) != 0u) { // dash gap within a longer run, phase anchored to its start
+                         runLen[i] = runPos + 1;
+                         continue;
+                     }
                      tickH = std::max(1.0f, std::round(trackH * 0.5f));
                      tickY = currentY + (trackH - tickH) * 0.5f;
                  }
+                 runLen[i] = runPos + 1;
 
                  NUIRect lineRect(x, tickY, 1.0f, tickH);
                  renderer.fillRect(lineRect, lineTint);
              } else {
                  prevPresent[i] = 0;
+                 runLen[i] = 0;
              }
         }
     }
