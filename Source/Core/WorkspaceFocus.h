@@ -278,4 +278,38 @@ inline KeyOwner& publishedKeyOwner() {
 inline KeyOwner currentKeyOwner() { return publishedKeyOwner(); }
 inline void setCurrentKeyOwner(KeyOwner owner) { publishedKeyOwner() = owner; }
 
+/**
+ * @brief What a user's click on a workspace tab asks of the Arsenal's panels.
+ *
+ * Mode and panel visibility are separate states. Only a click on a tab asks anything of a panel; a programmatic
+ * focus change (Muse "play in arsenal", a project restore, leaving the routing map) changes the mode and nothing
+ * else. Owner ruling 2026-12-01: the Arsenal tab shows the rack (opens it, or raises it when covered) unless the
+ * piano roll is open, where the producer is editing notes and only wants the engine in pattern mode. The Timeline
+ * tab is the way back to the arrangement, so it clears both Arsenal panels — the piano roll is part of Arsenal mode,
+ * and a rack left open (floating as much as maximized) covers the timeline and makes the tab look like it did nothing.
+ */
+enum class TabPanelRequest { None, ShowArsenal, HideArsenalPanels };
+
+inline constexpr TabPanelRequest panelRequestForTabClick(ViewFocus target, bool pianoRollOpen, bool arsenalOpen) {
+    if (target == ViewFocus::Arsenal)
+        return pianoRollOpen ? TabPanelRequest::None : TabPanelRequest::ShowArsenal;
+    if (target == ViewFocus::Timeline && (pianoRollOpen || arsenalOpen))
+        return TabPanelRequest::HideArsenalPanels;
+    return TabPanelRequest::None;
+}
+
+/**
+ * @brief How a panel's switch shows it: closed, open under another panel, or open in front.
+ *
+ * Front is an action over the open state (raise), not a third open flag, so a closed panel is Closed however the
+ * layer is stacked. A panel nothing overlaps from above counts as in front (see AestraContent::isCovered).
+ */
+enum class PanelPresence { Closed, Covered, Front };
+
+inline constexpr PanelPresence panelPresence(bool open, bool covered) {
+    if (!open)
+        return PanelPresence::Closed;
+    return covered ? PanelPresence::Covered : PanelPresence::Front;
+}
+
 } // namespace WorkspaceFocusModel

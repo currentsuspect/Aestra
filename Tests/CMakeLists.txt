@@ -2214,6 +2214,17 @@ target_include_directories(RecordingTakeLengthTest PRIVATE
 add_test(NAME RecordingTakeLengthTest COMMAND RecordingTakeLengthTest)
 set_tests_properties(RecordingTakeLengthTest PROPERTIES LABELS "audio;recording;regression;durability;contract:audio")
 
+add_executable(RecordTakeInPlaceTest
+    AestraAudio/RecordTakeInPlaceTest.cpp
+)
+target_link_libraries(RecordTakeInPlaceTest PRIVATE AestraAudioCore)
+target_include_directories(RecordTakeInPlaceTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME RecordTakeInPlaceTest COMMAND RecordTakeInPlaceTest)
+set_tests_properties(RecordTakeInPlaceTest PROPERTIES LABELS "audio;recording;routing;regression;contract:audio")
+
 # Loop record: one take per pass of the timeline loop.
 add_executable(LoopRecordTest
     AestraAudio/LoopRecordTest.cpp
@@ -3017,6 +3028,15 @@ target_include_directories(TrackHeaderTextTest PRIVATE
 add_test(NAME TrackHeaderTextTest COMMAND TrackHeaderTextTest)
 set_tests_properties(TrackHeaderTextTest PROPERTIES LABELS "ui;timeline;regression;contract:application")
 
+# FD-14 §10 row header geometry: the chevron owns a slot, the counter yields to the name, and the name's two lines
+# are centred as one block. Header-only, so AESTRA_CI=ON cannot skip it.
+add_executable(TrackHeaderLayoutTest AestraUI/TrackHeaderLayoutTest.cpp)
+target_include_directories(TrackHeaderLayoutTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Components
+)
+add_test(NAME TrackHeaderLayoutTest COMMAND TrackHeaderLayoutTest)
+set_tests_properties(TrackHeaderLayoutTest PROPERTIES LABELS "ui;timeline;layout;regression;contract:application")
+
 # V8-X2b phase 4: the timeline's regions and track rows come from the layout
 # system (TrackManagerUILayout.h); proven equal to the hand-written arithmetic
 # they replaced. Header-only, so AESTRA_CI=ON cannot skip it.
@@ -3155,6 +3175,27 @@ function(aestra_require_ui_targets test_name)
         endif()
     endforeach()
 endfunction()
+
+# FD-14 §10: a collapsed track's take lanes have no row but still hold clips. The minimap keeps them
+# present and paints them as ghost ink (dashed, half height, desaturated) so they never read as a lane
+# you can see. Paint contract, not just the flag.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(TimelineMinimapGhostTest AestraUI_Core)
+    add_executable(TimelineMinimapGhostTest
+        AestraUI/TimelineMinimapGhostTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapRenderer.cpp
+    )
+    target_link_libraries(TimelineMinimapGhostTest PRIVATE AestraUI_Core)
+    target_include_directories(TimelineMinimapGhostTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Components
+    )
+    add_test(NAME TimelineMinimapGhostTest COMMAND TimelineMinimapGhostTest)
+    set_tests_properties(TimelineMinimapGhostTest PROPERTIES LABELS "ui;timeline;minimap;regression;contract:application")
+endif()
 if(NOT AESTRA_ENABLE_UI)
     message(STATUS "UI tests not configured: AESTRA_ENABLE_UI is OFF")
 endif()
@@ -5172,6 +5213,20 @@ if(AESTRA_ENABLE_UI)
 endif()
 
 if(AESTRA_ENABLE_UI)
+
+# A segmented control's selection callback is the user's click; syncSelectedIndex() mirrors state without it, so
+# a programmatic workspace switch no longer runs the tab's open-the-rack side effect.
+aestra_require_ui_targets(SegmentedControlSyncTest AestraUI_Core)
+add_executable(SegmentedControlSyncTest AestraUI/SegmentedControlSyncTest.cpp)
+target_link_libraries(SegmentedControlSyncTest PRIVATE AestraUI_Core)
+target_include_directories(SegmentedControlSyncTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI
+    ${CMAKE_SOURCE_DIR}/AestraUI/Base
+    ${CMAKE_SOURCE_DIR}/AestraUI/Core
+)
+add_test(NAME SegmentedControlSyncTest COMMAND SegmentedControlSyncTest)
+set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regression;contract:application")
+
     set(AESTRA_REQUIRED_UI_TESTS
         NUIDirtyRegionTest
         NUIComponentInvalidationTest
@@ -5260,6 +5315,8 @@ if(AESTRA_ENABLE_UI)
         ThemeChangeCacheTest
         SelectionTokenGuardTest
         TransportPillGeometryTest
+        TimelineMinimapGhostTest
+        SegmentedControlSyncTest
     )
     foreach(_t IN LISTS AESTRA_REQUIRED_UI_TESTS)
         if(NOT TARGET ${_t})
@@ -6031,3 +6088,4 @@ add_executable(CursorOwnershipTest AestraUI/CursorOwnershipTest.cpp)
 target_include_directories(CursorOwnershipTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Core)
 add_test(NAME CursorOwnershipTest COMMAND CursorOwnershipTest)
 set_tests_properties(CursorOwnershipTest PROPERTIES LABELS "unit;cursor;contract:core")
+

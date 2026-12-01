@@ -669,6 +669,23 @@ set_tests_properties(CompDeleteLaneTest PROPERTIES
     LABELS "audio;comping;lanes;command;regression;contract:audio"
     TIMEOUT 120)
 
+# CompClipLaneMoveTest: a take moved between lanes keeps the comp playing it (SPEC-022, FD-70/FD-71).
+add_executable(CompClipLaneMoveTest
+    AestraAudio/CompClipLaneMoveTest.cpp
+)
+target_link_libraries(CompClipLaneMoveTest PRIVATE AestraAudio)
+target_include_directories(CompClipLaneMoveTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME CompClipLaneMoveTest COMMAND CompClipLaneMoveTest)
+set_tests_properties(CompClipLaneMoveTest PROPERTIES
+    LABELS "audio;comping;lanes;clip;regression;contract:audio"
+    TIMEOUT 120)
+
 # PresetProjectRoundTripTest: "This project only" presets survive save and load (V83-S2, FD-72).
 add_executable(PresetProjectRoundTripTest
     Integration/PresetProjectRoundTripTest.cpp

@@ -616,17 +616,20 @@ void TransportBar::updateMetronomePose() {
     }
 }
 
-void TransportBar::setViewToggled(Audio::ViewType view, bool active) {
+void TransportBar::setViewPresence(Audio::ViewType view, WorkspaceFocusModel::PanelPresence presence) {
+    WorkspaceFocusModel::PanelPresence* slot = nullptr;
     switch (view) {
-        case Audio::ViewType::Mixer: m_mixerActive = active; break;
-        case Audio::ViewType::Sequencer: m_sequencerActive = active; break;
-        case Audio::ViewType::PianoRoll: m_pianoRollActive = active; break;
+        case Audio::ViewType::Mixer: slot = &m_mixerPresence; break;
+        case Audio::ViewType::Sequencer: slot = &m_sequencerPresence; break;
+        case Audio::ViewType::PianoRoll: slot = &m_pianoRollPresence; break;
         // Timeline has no toolbar control to light up — the title-bar tab owns it.
         case Audio::ViewType::Playlist: break;
         // Versions has no toolbar control either; Count is a sentinel.
         case Audio::ViewType::Takes:
         case Audio::ViewType::Count: break;
     }
+    if (!slot || *slot == presence) return; // polled every frame: an unchanged key must not keep the app awake
+    *slot = presence;
     setDirty(true);
 }
 
@@ -792,24 +795,34 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
     lampChip(m_loopRecordButton, m_loopRecordActive, TRANSPORT_LABEL_LOOP_REC, nullptr);
     lampChip(m_metronomeButton, m_metronomeActive, nullptr, m_metronomeIcon);
 
-    // Panel switches: the three share one sunk bed, like the view switcher; an open panel is a thumb in the selection
-    // colour with the selected-text glyph, so a token swap changes it. The glyph is centred in its cell.
+    // Panel switches: the three share one sunk bed, like the view switcher. A panel in front is a thumb in the
+    // selection colour with the selected-text glyph; a panel that is open but under another one is a ring in the
+    // selection colour around the same thumb, so the key says "open, press to bring it forward" (owner ruling
+    // 2026-12-01: outline vs filled). Both read tokens, so a theme swap changes them. The glyph is centred in its cell.
     if (m_mixerButton && m_mixerButton->isVisible() && m_pianoRollButton) {
         const AestraUI::NUIRect bed = Aestra::TransportPill::groupBed(m_mixerButton->getBounds(), m_pianoRollButton->getBounds());
         AestraUI::Depth::bed(renderer, bed, Aestra::TransportPill::radius(bed), AestraUI::Depth::Cut::Shallow);
     }
     const AestraUI::NUIColor selectedInk = theme.getColor("selectedText");
+    constexpr float kCoveredRing = 1.5f;
     const auto panelKey = [&](const std::shared_ptr<AestraUI::NUIButton>& btn,
-                              const std::shared_ptr<AestraUI::NUIIcon>& icon, bool open) {
+                              const std::shared_ptr<AestraUI::NUIIcon>& icon, WorkspaceFocusModel::PanelPresence presence) {
         if (!btn || !btn->isVisible()) return;
         const AestraUI::NUIRect rect = btn->getBounds();
         const bool hovered = btn->isHovered() && btn->isEnabled();
-        pillFace(rect, rect, open || btn->isPressed(), hovered, true);
-        drawIcon(icon, rect, PANEL_ICON, open ? selectedInk : (hovered ? ink : inkQuiet), Aestra::TransportPill::kGlyphOpticalDy);
+        const bool front = presence == WorkspaceFocusModel::PanelPresence::Front;
+        const bool covered = presence == WorkspaceFocusModel::PanelPresence::Covered;
+        pillFace(rect, rect, front || btn->isPressed(), hovered, true);
+        if (covered && !btn->isPressed()) {
+            const AestraUI::NUIRect t = Aestra::TransportPill::thumb(rect);
+            renderer.strokeRoundedRect(t, Aestra::TransportPill::radius(t), kCoveredRing, selectedFill);
+        }
+        drawIcon(icon, rect, PANEL_ICON, front ? selectedInk : ((covered || hovered) ? ink : inkQuiet),
+                 Aestra::TransportPill::kGlyphOpticalDy);
     };
-    panelKey(m_mixerButton, m_mixerIcon, m_mixerActive);
-    panelKey(m_sequencerButton, m_sequencerIcon, m_sequencerActive);
-    panelKey(m_pianoRollButton, m_pianoRollIcon, m_pianoRollActive);
+    panelKey(m_mixerButton, m_mixerIcon, m_mixerPresence);
+    panelKey(m_sequencerButton, m_sequencerIcon, m_sequencerPresence);
+    panelKey(m_pianoRollButton, m_pianoRollIcon, m_pianoRollPresence);
 }
 
 // =============================================================================

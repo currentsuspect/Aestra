@@ -482,6 +482,9 @@ public:
         return true;
     }
 
+    /// Live clip move whose comp range follows it to the new lane (TrackManager.cpp). True when the comp changed.
+    bool moveClipWithComp(ClipInstanceID clipId, double newStartBeat, PlaylistLaneID newLaneId);
+
     /** @brief Move an owned lane to a position within its track's lane order
      *  (undo position fidelity for DeleteLaneCommand). The lane must already
      *  be owned by the track. Out-of-range targets clamp. */

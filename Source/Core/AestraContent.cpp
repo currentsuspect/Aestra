@@ -492,15 +492,26 @@ AestraContent::AestraContent()
     m_viewToggle->setAccentColor(theme.getColor("primary"));        // tokenized: theme accent
     m_viewToggle->setOnSelectionChanged([this](size_t index) {
         ViewFocus newFocus = WorkspaceFocusModel::focusForSegmentIndex(index);
+
+        // What the producer can see at the moment of the click, before the switch moves anything: the request is
+        // about the panels on screen, not about remembered-open flags a hidden workspace (Audition) left behind.
+        const bool pianoRollOpen = isViewOpen(Audio::ViewType::PianoRoll);
+        const bool arsenalOpen = isViewOpen(Audio::ViewType::Sequencer);
+
+        // This callback is the user's click: setViewFocus() mirrors programmatic switches into the tabs with
+        // syncSelectedIndex(), which does not land here, so a mode change alone never opens a panel.
         setViewFocus(newFocus);
 
-        // The Arsenal tab opens the Arsenal panel; the Timeline tab takes a
-        // full-width one away again, or it covers the timeline and the tab
-        // looks like it did nothing. A floating Arsenal stays where it is.
-        if (newFocus == ViewFocus::Arsenal) {
-            setArsenalPanelVisible(true);
-        } else if (newFocus == ViewFocus::Timeline && panelPreference(Audio::ViewType::Sequencer).maximized) {
+        switch (WorkspaceFocusModel::panelRequestForTabClick(newFocus, pianoRollOpen, arsenalOpen)) {
+        case WorkspaceFocusModel::TabPanelRequest::ShowArsenal:
+            setArsenalPanelVisible(true); // opens it, or raises it when it is open but covered
+            break;
+        case WorkspaceFocusModel::TabPanelRequest::HideArsenalPanels:
+            setViewOpen(Audio::ViewType::PianoRoll, false); // the piano roll is an Arsenal editor, not a workspace
             setArsenalPanelVisible(false);
+            break;
+        case WorkspaceFocusModel::TabPanelRequest::None:
+            break;
         }
     });
 
@@ -1516,10 +1527,7 @@ void AestraContent::setupArsenalPanels() {
     });
     m_sequencerPanel->setOnRequestPlaybackActivation([this]() {
         if (m_viewFocus != ViewFocus::Arsenal) {
-            setViewFocus(ViewFocus::Arsenal);
-            if (m_viewToggle) {
-                m_viewToggle->setSelectedIndex(0);
-            }
+            setViewFocus(ViewFocus::Arsenal); // syncs the tabs itself
         } else if (m_audioEngine && m_sequencerPanel) {
             // Use actual pattern length, not step count
             double lengthBeats = getActivePatternLengthBeats();
@@ -1642,6 +1650,7 @@ void AestraContent::onUpdate(double dt) {
     syncKeyOwner();
     updateEmptySoundNotice();
     closeContextualPanels();
+    syncPanelPresence();
     updatePendingCountIn();
     logModeStateIfChanged();
     updateFrameServices(dt); // DSP load readout, MIDI hot-plug poll (AestraContentMeters.cpp)
@@ -2496,12 +2505,7 @@ void AestraContent::toggleFileBrowser() {
 }
 
 void AestraContent::syncViewState() {
-    if (m_transportBar) {
-        m_transportBar->setViewToggled(Audio::ViewType::Mixer, m_viewState.mixerOpen);
-        m_transportBar->setViewToggled(Audio::ViewType::PianoRoll, m_viewState.pianoRollOpen);
-        m_transportBar->setViewToggled(Audio::ViewType::Sequencer, m_viewState.sequencerOpen);
-        m_transportBar->setViewToggled(Audio::ViewType::Playlist, m_viewState.playlistActive);
-    }
+    syncPanelPresence(); // the Timeline has no transport key: the title-bar tab owns it
 }
 
 // =============================================================================
@@ -2888,7 +2892,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
             // RoutingMap doesn't map to a toggle segment; leave prior selection
             size_t idx = 0;
             if (WorkspaceFocusModel::segmentIndexForFocus(focus, idx)) {
-                m_viewToggle->setSelectedIndex(idx);
+                m_viewToggle->syncSelectedIndex(idx); // mirror only: the tab's click handler is not a mode hook
             }
         }
 
@@ -2904,10 +2908,8 @@ void AestraContent::setViewFocus(ViewFocus focus) {
         }
     }
 
-    // Update transport bar mode indicator (mode only, no panel visibility)
-    if (m_transportBar) {
-        m_transportBar->setViewToggled(Audio::ViewType::Sequencer, focus == ViewFocus::Arsenal);
-    }
+    // The transport's Arsenal key shows the panel (syncPanelPresence), not the mode: the title-bar tab shows the
+    // mode. Writing the mode here fought syncViewState(), which wrote the panel state to the same key.
 
     // Hot-swap playback on focus switch. Only Arsenal<->Timeline re-arms the
     // transport (pattern == arrangement); Audition and RoutingMap transitions

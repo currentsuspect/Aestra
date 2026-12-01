@@ -364,6 +364,10 @@ public:
     std::shared_ptr<Aestra::Audio::WindowPanel> panelForView(Aestra::Audio::ViewType view);
     /** @brief Bring an open panel forward when another panel overlaps it from above; false if it was already in front (or closed). */
     bool raiseIfCovered(Aestra::Audio::ViewType view);
+    /** @brief True when an open panel has another visible panel overlapping it from above (it is not in front). */
+    bool isCovered(Aestra::Audio::ViewType view);
+    /** @brief Push each panel key's Closed / Covered / Front look to the transport; redraws only on a change. */
+    void syncPanelPresence();
 
     // One accessor per floating panel, existing so the descriptor table can name
     // a panel without friendship or type erasure. The five members are distinct
