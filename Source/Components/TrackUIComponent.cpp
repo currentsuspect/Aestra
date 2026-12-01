@@ -3146,6 +3146,9 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     // (drawn backwards / hard-clipped once full). `peakStartX + span/samplesPerPixel` keeps oldest→newest forward.
     const double peakStartX = endX - (static_cast<double>(ringSamples) / samplesPerPixel);
 
+    // Clip to the timeline grid only: don't spill over the track-name column, don't drop growing samples.
+    // (clip drawing uses renderer.setClipRect; restore `bounds` so the parent's clip isn't cleared.)
+    renderer.setClipRect(AestraUI::NUIRect(gridStartX, bounds.y, bounds.right() - gridStartX, bounds.height));
     for (size_t b = 0; b < bucketCount; ++b) {
         const size_t spanStart = b * bucketStride;
         const size_t spanEnd = std::min(spanStart + bucketStride, ringSamples);
@@ -3187,6 +3190,7 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
         lastCenterX = xR;
         drewAny = true;
     }
+    renderer.setClipRect(bounds); // restore track bounds inside parent's clip
 
     if (drewAny) {
         renderer.drawLine(
