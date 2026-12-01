@@ -3057,10 +3057,21 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
 
 void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds, float controlAreaWidth) {
     // No mixer channel needed (it used to return when the lane had none, which is always, so the preview never drew).
+    static int drawDbgEnter = 0;
+    const bool drawDbgTickEnter = (drawDbgEnter++ % 60) == 0;
+    if (drawDbgTickEnter && m_trackManager)
+        Log::info("[drawdbg] liveWaveform enter isRecording=" + std::string(m_trackManager->isRecording() ? "1" : "0"));
     if (!m_trackManager || !m_trackManager->isRecording()) return;
     auto* lane = m_trackManager->getPlaylistModel().getLane(m_laneId);
     auto* track = lane ? m_trackManager->getTrack(lane->trackId) : nullptr;
-    if (!track || !track->armed || m_isAutomationRow || lane->id != track->activeLaneId) return; // only the lane the take lands on
+    if (!track || !track->armed || m_isAutomationRow || lane->id != track->activeLaneId) {
+        if (drawDbgTickEnter)
+            Log::info(std::string("[drawdbg] liveWaveform skip: track=") + (track ? "1" : "0") +
+                      " armed=" + std::string(track && track->armed ? "1" : "0") +
+                      " automation=" + std::string(m_isAutomationRow ? "1" : "0") +
+                      " activeLane=" + std::string((lane && track && lane->id == track->activeLaneId) ? "1" : "0"));
+        return; // only the lane the take lands on
+    }
 
     // Bounded decimated read (#846/#849): min/max pairs instead of copying
     // the whole capture ring every frame (~3 MB/track at default limits).
@@ -3069,6 +3080,15 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     size_t ringSamples = 0;
     const uint32_t maxPoints = static_cast<uint32_t>(bounds.width) + 2;
     bool gotSnapshot = m_trackManager->getRecordingDataPeaks(track->trackId, maxPoints, peaks, startBeat, ringSamples);
+
+    // [drawdbg] throttled: which track, why no draw, and the growing-take geometry, ~1/sec per call site.
+    static int drawDbgCount = 0;
+    const bool drawDbgTick = (drawDbgCount++ % 60) == 0;
+    if (drawDbgTick) {
+        Log::info("[drawdbg] liveWaveform gotSnapshot=" + std::string(gotSnapshot ? "1" : "0") +
+                  " peaks=" + std::to_string(peaks.size()) + " ringSamples=" + std::to_string(ringSamples) +
+                  " startBeat=" + std::to_string(startBeat) + " bpm=" + std::to_string(m_trackManager->getPlaylistModel().getBPM()));
+    }
 
     if (!gotSnapshot || peaks.empty()) return;
 
@@ -3092,6 +3112,13 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     
     float endX = startX + (ringSamples / static_cast<float>(samplesPerPixel));
     
+    // [drawdbg] horizontal extent vs viewport + cache state (does the take keep growing?).
+    if (drawDbgTick) {
+        Log::info("[drawdbg] liveWaveform startX=" + std::to_string(startX) + " endX=" + std::to_string(endX) +
+                  " gridStartX=" + std::to_string(gridStartX) + " bounds.right=" + std::to_string(bounds.right()) +
+                  " samplesPerPixel=" + std::to_string(samplesPerPixel) + " ppb=" + std::to_string(m_pixelsPerBeat));
+    }
+
     if (endX < gridStartX || startX > bounds.right()) return;
 
     // Drawing Loop — one filled envelope per decimated bucket (#846/#849).

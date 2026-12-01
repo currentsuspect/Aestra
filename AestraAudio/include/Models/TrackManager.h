@@ -808,6 +808,14 @@ public:
         }
         startBeat = capture->startBeat.load(std::memory_order_acquire);
         ringSamplesOut = size;
+        // [drawdbg] ring truth: size vs capacity vs true total vs startBeat (is 'ringSamples' capping growth?).
+        static int peakDbg = 0;
+        if ((peakDbg++ % 60) == 0)
+            Log::info("[drawdbg] getRecordingDataPeaks size=" + std::to_string(size) +
+                      " capacity=" + std::to_string(capture->capacity) +
+                      " head=" + std::to_string(capture->headIndex.load(std::memory_order_relaxed)) +
+                      " totalCapturedFrames=" + std::to_string(capture->totalCapturedFrames.load(std::memory_order_relaxed)) +
+                      " startBeat=" + std::to_string(startBeat));
 
         peaksOut.clear();
         peaksOut.reserve(static_cast<size_t>(maxPoints) * 2);
