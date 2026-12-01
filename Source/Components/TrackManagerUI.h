@@ -260,7 +260,6 @@ public:
     /// Delete the row's whole track (lanes, track, its own channel), asking first when it holds clips; one undo step.
     void deleteTrack(PlaylistLaneID rowLane);
     /// Rename the track on @p row in place (header double-click, or "Rename Track" in its menu); one undo step.
-    void renameTrack(TrackUIComponent* row);
     void beginTrackRename(TrackUIComponent* row);
     bool isRenamingTrack() const { return m_trackRename.active(); }
 
