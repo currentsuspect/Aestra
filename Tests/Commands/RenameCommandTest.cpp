@@ -1,6 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
-// RenameCommandTest — rename tracks and mixer channels: one undo step; a track and its channel that shared a name
-// keep sharing it; a channel named on its own keeps its name.
+// RenameCommandTest — rename tracks, lanes and mixer channels: one undo step; each is independent.
+// forTrack -> Track.name only, forLane -> Lane.name only, forChannel -> Channel.name only.
 
 #include "Commands/RenameCommand.h"
 #include "Models/TrackManager.h"
@@ -34,28 +34,36 @@ int main() {
     check(RenameCommand::cleaned("   ").empty(), "blank is empty");
     check(RenameCommand::cleaned(std::string(100, 'a')).size() == RenameCommand::kMaxNameBytes, "capped");
 
-    std::cout << "[2] renaming a track renames its channel when they shared the name\n";
+    std::cout << "[2] renaming a track renames ONLY the track\n";
     tm.getCommandHistory().pushAndExecute(RenameCommand::forTrack(tm, vox, " Lead Vox "));
-    check(pl.getLane(vox)->name == "Lead Vox" && tm.getTrack(voxTrack)->name == "Lead Vox", "lane and track renamed");
-    check(voxCh->getName() == "Lead Vox", "the mixer strip follows");
+    check(tm.getTrack(voxTrack)->name == "Lead Vox", "track renamed");
+    check(pl.getLane(vox)->name == "Vox", "lane name unchanged");
+    check(voxCh->getName() == "Vox", "channel name unchanged");
     tm.getCommandHistory().undo();
-    check(pl.getLane(vox)->name == "Vox" && voxCh->getName() == "Vox", "one undo puts both back");
+    check(tm.getTrack(voxTrack)->name == "Vox", "one undo puts the track back");
     tm.getCommandHistory().redo();
-    check(voxCh->getName() == "Lead Vox", "redo renames both again");
+    check(tm.getTrack(voxTrack)->name == "Lead Vox", "redo renames the track again");
 
-    std::cout << "[3] a channel named on its own keeps its name\n";
-    tm.getCommandHistory().pushAndExecute(RenameCommand::forTrack(tm, bass, "Sub"));
-    check(pl.getLane(bass)->name == "Sub" && bassCh->getName() == "Low end bus", "track renamed, bus name kept");
+    std::cout << "[3] renaming a lane renames ONLY the lane\n";
+    tm.getCommandHistory().pushAndExecute(RenameCommand::forLane(tm, vox, "Lead Vox Lane"));
+    check(pl.getLane(vox)->name == "Lead Vox Lane", "lane renamed");
+    check(tm.getTrack(voxTrack)->name == "Lead Vox", "track name unchanged");
+    check(voxCh->getName() == "Vox", "channel name unchanged");
+    tm.getCommandHistory().undo();
+    check(pl.getLane(vox)->name == "Vox", "one undo puts the lane back");
 
-    std::cout << "[4] renaming a channel renames the track that shared its name\n";
+    std::cout << "[4] renaming a channel renames ONLY the channel\n";
     tm.getCommandHistory().pushAndExecute(RenameCommand::forChannel(tm, voxCh->getChannelId(), "Hook"));
-    check(voxCh->getName() == "Hook" && pl.getLane(vox)->name == "Hook", "channel and track renamed");
+    check(voxCh->getName() == "Hook", "channel renamed");
+    check(pl.getLane(vox)->name == "Vox" && tm.getTrack(voxTrack)->name == "Lead Vox", "lane and track unchanged");
     tm.getCommandHistory().pushAndExecute(RenameCommand::forChannel(tm, bassCh->getChannelId(), "808 bus"));
-    check(bassCh->getName() == "808 bus" && pl.getLane(bass)->name == "Sub", "a track with its own name keeps it");
+    check(bassCh->getName() == "808 bus" && pl.getLane(bass)->name == "Bass", "a separately-named channel keeps its own name");
 
     std::cout << "[5] no-ops\n";
-    check(RenameCommand::forTrack(tm, vox, "Hook")->empty(), "same name: nothing to do");
-    check(RenameCommand::forTrack(tm, vox, "  ")->empty(), "blank name: nothing to do");
+    check(RenameCommand::forTrack(tm, vox, "Lead Vox")->empty(), "same track name: nothing to do");
+    check(RenameCommand::forTrack(tm, vox, "  ")->empty(), "blank track name: nothing to do");
+    check(RenameCommand::forLane(tm, vox, "Vox")->empty(), "same lane name: nothing to do");
+    check(RenameCommand::forLane(tm, vox, " ")->empty(), "blank lane name: nothing to do");
     check(RenameCommand::forChannel(tm, 0, "Main")->empty(), "the master is not renamed");
 
     if (g_failures) {

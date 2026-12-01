@@ -913,7 +913,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
         }
         menu->addSeparator();
 
-        menu->addItem("Rename Track", [this, selectedTrack]() { beginTrackRename(selectedTrack); });
+        menu->addItem("Rename Track", [this, selectedTrack]() { renameTrack(selectedTrack); });
         if (lane->trackId != 0)
             menu->addItem("Duplicate Track", [this, laneId]() {
                 auto cmd = std::make_shared<DuplicateTrackCommand>(*m_trackManager, laneId);
@@ -987,6 +987,24 @@ void TrackManagerUI::addSendSelectionToAudition(AestraUI::NUIContextMenu& menu) 
     });
 }
 
+void TrackManagerUI::renameTrack(TrackUIComponent* row) {
+    if (!row || !m_trackManager) return;
+    const PlaylistLaneID laneId = row->getLaneId();
+    const auto* lane = m_trackManager->getPlaylistModel().getLane(laneId);
+    const auto* track = lane && lane->trackId != 0 ? m_trackManager->getTrack(lane->trackId) : nullptr;
+    if (!track) return;
+    AestraUI::NUIRect field = row->getNameBounds();
+    field.width = std::max(field.width, 120.0f);
+    field.height = std::max(field.height, 22.0f);
+    m_trackRename.begin(field, track->name, [this, laneId](const std::string& name) {
+        auto cmd = RenameCommand::forTrack(*m_trackManager, laneId, name);
+        if (cmd->empty()) return;
+        m_trackManager->getCommandHistory().pushAndExecute(cmd);
+        refreshTracks();
+        invalidateCache();
+    }, [this]() { repaint(); });
+}
+
 void TrackManagerUI::beginTrackRename(TrackUIComponent* row) {
     if (!row || !m_trackManager) return;
     const PlaylistLaneID laneId = row->getLaneId();
@@ -998,7 +1016,7 @@ void TrackManagerUI::beginTrackRename(TrackUIComponent* row) {
     field.width = std::max(field.width, 120.0f);
     field.height = std::max(field.height, 22.0f);
     m_trackRename.begin(field, head->name, [this, laneId](const std::string& name) {
-        auto cmd = RenameCommand::forTrack(*m_trackManager, laneId, name);
+        auto cmd = RenameCommand::forLane(*m_trackManager, laneId, name);
         if (cmd->empty()) return;
         m_trackManager->getCommandHistory().pushAndExecute(cmd);
         refreshTracks();

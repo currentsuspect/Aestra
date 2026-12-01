@@ -34,41 +34,35 @@ public:
         return name;
     }
 
-    /// Rename the row whose lane is @p rowLane (any lane of the track).
+    /// Rename TRACK @p rowLane's owning Track only. Lane names and channel names are separate (see forLane/forChannel).
     static std::shared_ptr<RenameCommand> forTrack(TrackManager& tm, PlaylistLaneID rowLane, const std::string& newName) {
         auto cmd = std::shared_ptr<RenameCommand>(new RenameCommand(tm, cleaned(newName), "Rename Track"));
         auto& playlist = tm.getPlaylistModel();
         const auto* lane = playlist.getLane(rowLane);
         if (!lane || cmd->m_name.empty()) return cmd;
         const Track* track = lane->trackId != 0 ? tm.getTrack(lane->trackId) : nullptr;
-        const PlaylistLaneID head = track && !track->laneIds.empty() ? track->laneIds.front() : rowLane;
-        const auto* headLane = playlist.getLane(head);
-        const std::string old = headLane ? headLane->name : lane->name;
-        if (old == cmd->m_name) return cmd;
-        cmd->m_edits.push_back({Edit::Lane, 0, head, 0, old});
-        if (track) {
-            cmd->m_edits.push_back({Edit::TrackName, track->trackId, {}, 0, track->name, track->role});
-            if (const auto* ch = tm.getChannelById(track->channelId); ch && track->channelId != 0 &&
-                                                                      (ch->getName() == old || ch->getName() == track->name))
-                cmd->m_edits.push_back({Edit::Channel, 0, {}, track->channelId, ch->getName()});
-        }
+        if (!track) return cmd;
+        if (track->name == cmd->m_name) return cmd;
+        cmd->m_edits.push_back({Edit::TrackName, track->trackId, {}, 0, track->name, track->role});
         return cmd;
     }
 
-    /// Rename mixer channel @p channelId; tracks routed to it that carried its name follow.
+    /// Rename LANE @p laneId only; the owning track and mixer channel keep their names.
+    static std::shared_ptr<RenameCommand> forLane(TrackManager& tm, PlaylistLaneID laneId, const std::string& newName) {
+        auto cmd = std::shared_ptr<RenameCommand>(new RenameCommand(tm, cleaned(newName), "Rename Lane"));
+        if (cmd->m_name.empty()) return cmd;
+        const auto* lane = tm.getPlaylistModel().getLane(laneId);
+        if (!lane || lane->name == cmd->m_name) return cmd;
+        cmd->m_edits.push_back({Edit::Lane, 0, laneId, 0, lane->name});
+        return cmd;
+    }
+
+    /// Rename mixer channel @p channelId only; track and lane names are separate.
     static std::shared_ptr<RenameCommand> forChannel(TrackManager& tm, uint32_t channelId, const std::string& newName) {
         auto cmd = std::shared_ptr<RenameCommand>(new RenameCommand(tm, cleaned(newName), "Rename Channel"));
         const auto* ch = tm.getChannelById(channelId);
         if (!ch || channelId == 0 || cmd->m_name.empty() || ch->getName() == cmd->m_name) return cmd;
-        const std::string old = ch->getName();
-        cmd->m_edits.push_back({Edit::Channel, 0, {}, channelId, old});
-        for (const Track* track : tm.getTracks()) {
-            if (!track || track->channelId != channelId || track->laneIds.empty()) continue;
-            const auto* head = tm.getPlaylistModel().getLane(track->laneIds.front());
-            if (!head || (head->name != old && track->name != old)) continue;
-            cmd->m_edits.push_back({Edit::Lane, 0, track->laneIds.front(), 0, head->name});
-            cmd->m_edits.push_back({Edit::TrackName, track->trackId, {}, 0, track->name, track->role});
-        }
+        cmd->m_edits.push_back({Edit::Channel, 0, {}, channelId, ch->getName()});
         return cmd;
     }
 
