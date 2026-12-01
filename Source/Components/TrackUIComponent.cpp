@@ -700,13 +700,20 @@ MixerChannel* TrackUIComponent::resolveMonitorChannel() const {
         return m_channel.get();
     }
     if (!m_trackManager) {
+        Log::info("[TrackUIComponent][recdbg] resolveMonitorChannel: no trackManager");
         return nullptr;
     }
     auto* track = m_trackManager->getTrackForLane(m_laneId);
     if (!track) {
+        Log::info("[TrackUIComponent][recdbg] resolveMonitorChannel: no track for lane (lane->trackId unset/unknown)");
         return nullptr;
     }
-    return m_trackManager->getChannelById(static_cast<uint32_t>(track->channelId));
+    auto* channel = m_trackManager->getChannelById(static_cast<uint32_t>(track->channelId));
+    if (!channel) {
+        Log::info("[TrackUIComponent][recdbg] resolveMonitorChannel: no channel for channelId " +
+                  std::to_string(track->channelId));
+    }
+    return channel;
 }
 
 std::string TrackUIComponent::recordButtonTooltipText() const {
