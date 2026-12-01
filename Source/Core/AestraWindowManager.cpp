@@ -2,6 +2,7 @@
 #include "AestraWindowManager.h"
 #include "CursorOwnership.h"
 #include "../AestraUI/Base/NUITextInput.h"
+#include "KeyRouting.h"
 #include "AestraRootComponent.h"
 #include "AestraContent.h"
 #include "UnifiedHUD.h"
@@ -508,8 +509,10 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             const bool arsenalSelectionKey = event.keyCode == AestraUI::NUIKeyCode::Escape ||
                 event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace ||
                 event.keyCode == AestraUI::NUIKeyCode::F2;
-            if ((event.keyCode == AestraUI::NUIKeyCode::Space && !typingInField) || event.released || arsenalSelectionKey ||
-                (event.modifiers & AestraUI::NUIModifiers::Ctrl)) {
+            // A field being typed in hears Space, Escape, Delete and Backspace before the app (KeyRouting.h).
+            if (Aestra::KeyRouting::appKeyGoesFirst(
+                    event.released, (event.modifiers & AestraUI::NUIModifiers::Ctrl),
+                    event.keyCode == AestraUI::NUIKeyCode::Space, arsenalSelectionKey, typingInField)) {
                 if (m_content->onKeyEvent(event))
                     return;
             }

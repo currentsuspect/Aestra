@@ -2,6 +2,7 @@
 #pragma once
 
 #include "NUIComponent.h"
+#include "InlineDbEntry.h"
 #include "NUIDoubleClick.h"
 #include "NUITypes.h"
 #include "MixerScale.h"
@@ -13,7 +14,6 @@ namespace AestraUI {
 
 // Forward declaration
 class NUIPlatformBridge;
-class NUITextInput;
 
 /**
  * @brief Vertical dB fader widget for the modern mixer UI.
@@ -22,7 +22,7 @@ class NUITextInput;
  * - Shift drag: fine mode (0.1x sensitivity)
  * - Ctrl/Alt drag: snap mode (0.5 dB increments)
  * - Double-click: reset to 0 dB
- * - Click the dB readout: type an exact value
+ * - Click the master's dB readout, or double-click a channel's gain pill (UIMixerFooter): type an exact value
  *
  * The rail reads as *control state* only: it is deliberately neutral so the
  * adjacent meter stays the sole carrier of live signal colour. The per-channel
@@ -71,7 +71,20 @@ public:
     static constexpr float FADER_FLOOR_THRESHOLD = MixerScale::kFloorDb;
 
     bool isDragging() const { return m_dragging; }
-    bool isEditing() const { return m_editing; }
+    bool isEditing() const { return m_entry.isOpen(); }
+
+    /**
+     * @brief Open the type-a-gain field over @p field (strip coordinates), e.g. the channel's gain pill under the
+     *        fader. Enter commits through setValueDb (clamped to the range, one onValueChanged, so one undo step);
+     *        Escape cancels; a press elsewhere commits. An empty field means silence.
+     */
+    void beginEditAt(const NUIRect& field);
+    /// Closed (committed or cancelled): the owner can show what the field covered again.
+    std::function<void()> onEditClosed;
+
+    /// The cap as drawn, which is also its drag hit-box: centred on the slot (MixerLane::slotCentre), not on the
+    /// widget, whose left 21 px are the printed scale.
+    NUIRect capRect() const;
 
     /**
      * @brief Commit an open inline edit when a press lands outside this fader.
@@ -98,17 +111,8 @@ private:
     NUIPoint m_dragStartPos{};
     float m_dragStartDb{0.0f};
 
-    // Inline numeric entry (same transient-NUITextInput pattern as UnitNameLabel).
-    bool m_editing{false};
-    std::shared_ptr<NUITextInput> m_textInput;
-
-    /// Editor kept alive until the next frame.
-    ///
-    /// commitEdit() runs from NUITextInput::onFocusLost(), which touches its own
-    /// members again after the callback returns. Dropping the last reference
-    /// inside that callback would free the object mid-call, so the retired
-    /// editor parks here and is released in onRender(), off that stack.
-    std::shared_ptr<NUITextInput> m_retiredInput;
+    // Type-a-gain entry, shared with the channel's footer pill (InlineDbEntry.h).
+    InlineDbEntry m_entry;
 
     // The platform never populates NUIMouseEvent::doubleClick.
     NUIDoubleClickTracker m_clickTracker;
@@ -163,8 +167,8 @@ private:
                      float trackTop, float trackHeight, bool showLabels);
 
     void beginEdit();
-    void commitEdit();
-    void cancelEdit();
+    /// Top edge of the cap for the current value.
+    float capTop() const;
 };
 
 } // namespace AestraUI

@@ -236,6 +236,14 @@ target_include_directories(WorkspaceFocusModelTest PRIVATE
 add_test(NAME WorkspaceFocusModelTest COMMAND WorkspaceFocusModelTest)
 set_tests_properties(WorkspaceFocusModelTest PROPERTIES LABELS "unit;workspace;focus;contract:core")
 
+# Who hears a key first, the app or the focused widget: one rule for both dispatchers (KeyRouting.h). Pure header.
+add_executable(KeyRoutingTest Integration/KeyRoutingTest.cpp)
+target_include_directories(KeyRoutingTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Core
+)
+add_test(NAME KeyRoutingTest COMMAND KeyRoutingTest)
+set_tests_properties(KeyRoutingTest PROPERTIES LABELS "unit;workspace;focus;contract:core")
+
 # The one selection model: single select across surfaces, the exempt Audition slot, select modes, pressedIn,
 # removeIds, subscription delivery and affectedKeys. Pure header, no libraries.
 add_executable(SelectionModelTest Integration/SelectionModelTest.cpp)
