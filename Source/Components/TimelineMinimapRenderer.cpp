@@ -164,6 +164,9 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
         trackH = std::max(minTrackH, std::min(maxTrackH, rowH - gap));
     }
 
+    std::vector<char> prevPresent(TimelineSummaryBucket::kTrackLaneCount, 0);
+    std::vector<uint32_t> runLen(TimelineSummaryBucket::kTrackLaneCount, 0); // contiguous occupied columns per lane
+
     for (int px = 0; px < W; ++px) {
         const int a = std::clamp(static_cast<int>((static_cast<int64_t>(px) * N) / W), 0, N - 1);
         const int b = std::clamp(static_cast<int>(((static_cast<int64_t>(px + 1) * N) / W) - 1), 0, N - 1);
@@ -226,6 +229,9 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
              }
              
              if (isPresent) {
+                 const bool runStart = (prevPresent[i] == 0);
+                 const uint32_t runPos = runStart ? 0u : runLen[i]; // dash phase relative to the run's first column
+                 prevPresent[i] = 1;
                  float currentY = barTop + (static_cast<float>(i) * rowH);
                  
                  // Stop drawing if out of bounds (culling)
@@ -241,10 +247,35 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
                  const bool known = model.laneColors && i < model.laneColorCount && model.laneColors[i].a > 0.0f;
                  const NUIColor laneColour = known ? model.laneColors[i]
                                                    : NUIColor::fromARGB(paletteIndexToARGB(assignablePaletteIndex(i)));
-                 const NUIColor lineTint = restrainLaneIdentityColor(laneColour, 0.9f);
+                 // A lane with no row on the timeline (a collapsed track's takes) still sounds, so it
+                 // stays on the map — but as ghost ink. At 2-3 px the alpha alone would not carry the
+                 // difference, so the dash pattern and the half-height tick do the work: a visible
+                 // lane is a solid full-height line, a hidden one is a dashed half-height one.
+                 const bool hidden =
+                     model.laneFlags && i < model.laneFlagCount &&
+                     (model.laneFlags[i] & TimelineMinimapModel::kLaneHidden) != 0;
+                 const NUIColor lineTint = hidden ? restrainDawColor(laneColour, 0.84f, 0.34f, 0.34f)
+                                                  : restrainLaneIdentityColor(laneColour, 0.9f);
 
-                 NUIRect lineRect(x, currentY, 1.0f, trackH);
+                 float tickY = currentY;
+                 float tickH = trackH;
+                 if (hidden) {
+                     // Dashed ghost pattern, but keep at least one tick for every
+                     // occupied run (including a one-column run at either parity).
+                     if (!runStart && (runPos & 1u) != 0u) { // dash gap within a longer run, phase anchored to its start
+                         runLen[i] = runPos + 1;
+                         continue;
+                     }
+                     tickH = std::max(1.0f, std::round(trackH * 0.5f));
+                     tickY = currentY + (trackH - tickH) * 0.5f;
+                 }
+                 runLen[i] = runPos + 1;
+
+                 NUIRect lineRect(x, tickY, 1.0f, tickH);
                  renderer.fillRect(lineRect, lineTint);
+             } else {
+                 prevPresent[i] = 0;
+                 runLen[i] = 0;
              }
         }
     }

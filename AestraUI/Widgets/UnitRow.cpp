@@ -9,6 +9,8 @@
 #include "Commands/CreateRoleBusCommand.h"
 #include "Commands/SetRoleCommand.h"
 #include "Commands/SetUnitMixerChannelCommand.h"
+#include "Commands/SetUnitMuteCommand.h"
+#include "Commands/SetUnitSoloCommand.h"
 #include "UnitGroupMenu.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
@@ -1045,13 +1047,23 @@ void UnitRow::handleControlClick(const NUIMouseEvent& event, const NUIRect& boun
         return;
     }
     if (muteRect.contains(rowLocalPoint)) {
-        m_manager.setUnitMute(m_unitId, !m_isMuted);
+        if (m_trackManager) {
+            auto command = std::make_shared<Aestra::Audio::SetUnitMuteCommand>(m_manager, m_unitId, !m_isMuted);
+            m_trackManager->getCommandHistory().pushAndExecute(command);
+        } else {
+            m_manager.setUnitMute(m_unitId, !m_isMuted);
+        }
         updateState();
         invalidateVisuals();
         return;
     }
     if (soloRect.contains(rowLocalPoint)) {
-        m_manager.setUnitSolo(m_unitId, !m_isSolo);
+        if (m_trackManager) {
+            auto command = std::make_shared<Aestra::Audio::SetUnitSoloCommand>(m_manager, m_unitId, !m_isSolo);
+            m_trackManager->getCommandHistory().pushAndExecute(command);
+        } else {
+            m_manager.setUnitSolo(m_unitId, !m_isSolo);
+        }
         updateState();
         invalidateVisuals();
         return;

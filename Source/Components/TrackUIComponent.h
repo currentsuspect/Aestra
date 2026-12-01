@@ -5,6 +5,7 @@
 #include "ClipInstance.h"
 #include "PlaylistModel.h"
 #include "TimelineInteractionPolicy.h"
+#include "TrackHeaderLayout.h"
 #include "WaveformCache.h"
 #include "AutomationClipLayer.h"
 
@@ -70,6 +71,9 @@ public:
     void setIsNestedLane(bool nested) { m_isNestedLane = nested; }
     bool isNestedLane() const { return m_isNestedLane; }
     void setTrackCollapsed(bool collapsed) { m_trackCollapsed = collapsed; }
+    /// Where this row's header pieces were last laid out (TrackHeaderLayout.h): the chevron's own slot, the
+    /// name band and the counter. Paint reads it, and the headless test pins it.
+    const Aestra::Audio::TrackHeader::HeaderRowLayout& headerLayout() const { return m_headerLayout; }
 
     // V82-T1 (FD-50 board 8): a row of its own under the track that shows one automation curve, instead of the
     // old view that drew every curve over every track's clips. Same lane as the track row above it; it draws no
@@ -253,6 +257,10 @@ protected:
 
 private:
     TrackManager* m_trackManager; // For coordinating solo exclusivity
+    /// Places the header's pieces (chevron, counter, name, buttons) from TrackHeaderLayout.h. Called on resize and
+    /// whenever a piece becomes visible or hidden — visibility decides which slots are claimed, so it is part of
+    /// the geometry, not a paint-time detail.
+    void layoutHeaderControls();
     bool m_selected = false; // Track selection state
     ClipInstanceID m_selectedClipId; // Persistent clip selection supplied by TrackManagerUI
     const TimelineClipSelection* m_selectedClips{nullptr}; // Multi-select view (#848)
@@ -270,6 +278,7 @@ private:
     AestraUI::NUIRect m_hiddenAutomationMarkRect;
     std::shared_ptr<AestraUI::NUIContextMenu> m_automationTargetMenu;
     bool m_trackCollapsed = false; // Owning track's collapse state (chevron glyph)
+    Aestra::Audio::TrackHeader::HeaderRowLayout m_headerLayout; // last computed header geometry
     std::function<void()> m_onExpandToggled;
     bool m_anyPlaylistLaneSoloed = false;
     bool m_isLoading = false;

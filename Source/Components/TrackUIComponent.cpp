@@ -772,6 +772,8 @@ void TrackUIComponent::updateUI() {
     if (m_laneCountLabel && m_laneCountIcon) {
         const bool isPrimaryRow = track && !track->laneIds.empty() && track->primaryLaneId() == m_laneId;
         const bool multiLaneTrack = track && track->laneIds.size() > 1;
+        const bool chevronWasVisible = m_expandButton && m_expandButton->isVisible();
+        const bool counterWasVisible = m_laneCountLabel->isVisible();
         if (m_expandButton) {
             m_expandButton->setVisible(isPrimaryRow && multiLaneTrack);
         }
@@ -787,6 +789,12 @@ void TrackUIComponent::updateUI() {
         } else {
             m_laneCountLabel->setVisible(false);
             m_laneCountIcon->setVisible(false);
+        }
+        // Slots are claimed by visibility, so a row that gained or lost the chevron/counter has to be laid out
+        // again — otherwise the name keeps a width the new slots no longer leave it.
+        if (chevronWasVisible != (m_expandButton && m_expandButton->isVisible()) ||
+            counterWasVisible != m_laneCountLabel->isVisible()) {
+            if (!getBounds().isEmpty()) layoutHeaderControls();
         }
     }
     if (m_isAutomationRow) hideTrackControlsForAutomationRow(); // its header is its own (V82-T1)
@@ -1816,15 +1824,16 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
     }
 
     // FD-14 §10 expansion chevron; visibility set during updateUI (primary row
-    // of a multi-lane track only).
-    if (m_expandButton && m_expandButton->isVisible()) {
+    // of a multi-lane track only), slot set by layoutHeaderControls (a header
+    // too narrow for it leaves the slot empty rather than covering the name).
+    if (m_expandButton && m_expandButton->isVisible() && m_headerLayout.chevronDrawn) {
         const auto* doc = trackControlIcon(m_trackCollapsed ? kChevronDownSvg : kChevronUpSvg);
         if (doc) {
-            const auto rect = m_expandButton->getBounds();
             const float iconSize = 12.0f;
-            const AestraUI::NUIRect iconRect(std::round(rect.x + (rect.width - iconSize) * 0.5f),
-                                             std::round(rect.y + (rect.height - iconSize) * 0.5f),
-                                             iconSize, iconSize);
+            const AestraUI::NUIRect iconRect(
+                bounds.x + std::round(m_headerLayout.chevronX + (m_headerLayout.chevronW - iconSize) * 0.5f),
+                bounds.y + std::round(m_headerLayout.chevronY + (m_headerLayout.chevronH - iconSize) * 0.5f), iconSize,
+                iconSize);
             AestraUI::NUISVGRenderer::render(renderer, *doc, iconRect,
                                              themeManager.getColor("textSecondary").withAlpha(0.42f));
         }
@@ -1919,107 +1928,66 @@ void TrackUIComponent::onUpdate(double deltaTime) {
 }
 
 void TrackUIComponent::onResize(int width, int height) {
+    layoutHeaderControls();
+    AestraUI::NUIComponent::onResize(width, height);
+}
+
+// TrackHeaderLayout.h owns the arithmetic: the name keeps its floor, the chevron is a slot of its own at the row's
+// centre, and the lane counter is what gives way when the header is narrow. This used to be a literal chain whose
+// "name at least 40 px" step drew the name across the chevron at the shipped controls width.
+void TrackUIComponent::layoutHeaderControls() {
     AestraUI::NUIRect bounds = getBounds();
-    
+
     auto& themeManager = AestraUI::NUIThemeManager::getInstance();
     const auto& layout = themeManager.getLayoutDimensions();
-
     const float controlAreaWidth = std::min(layout.trackControlsWidth, bounds.width);
 
-    // Buttons cluster (horizontal, right-aligned within the control area)
-    // Keep the glyphs visually quiet while meeting a standard 24px pointer
-    // target. The hover shell reveals the full interactive area.
-    const float buttonW = 24.0f;
-    const float buttonH = 24.0f;
-    const float spacing = 2.0f;
-    // Every lane owns M/S; the record arm button is track-owned and renders
-    // without a channel too. No volume slot in the header: volume lives in
-    // the mixer only.
-    const int numButtons = m_isNestedLane ? 2 : 3; // a nested lane has M/S only, so its name gets the freed width
-    const float buttonsTotalW = numButtons * buttonW + (numButtons - 1) * spacing;
+    Aestra::Audio::TrackHeader::HeaderRowInput input;
+    input.rowHeight = bounds.height;
+    input.controlsWidth = controlAreaWidth;
+    input.nested = m_isNestedLane;
+    input.showChevron = m_expandButton && m_expandButton->isVisible();
+    input.showLaneCount = m_laneCountLabel && m_laneCountLabel->isVisible();
+    input.nameLineHeight = std::max(14.0f, layout.trackLabelHeight - 2.0f);
+    const Aestra::Audio::TrackHeader::HeaderRowLayout placed = Aestra::Audio::TrackHeader::computeRow(input);
+    m_headerLayout = placed;
 
-    // Spec 2 §8: the row's footprint shrinks by taking it out of padding and the
-    // dead span between the name and the button cluster, not out of information.
-    const float leftPad = 10.0f;
-    const float rightPad = 6.0f;
-    const float trackNumberWidth = 14.0f;
-    const float numberNameGap = 5.0f;
-
-    // FD-14 §10: nested rows pull their chrome inward so the lane reads as
-    // indented while the timeline grid stays globally aligned across lanes —
-    // a row-x indent would shift clip snapping against the other rows.
-    const float chromeIndent = m_isNestedLane ? kNestedLaneIndent : 0.0f;
-
-    // Position relative to component origin, then add absolute offset
-    const float localButtonsXStart = controlAreaWidth - rightPad - buttonsTotalW - chromeIndent;
-    const float localButtonsY = (bounds.height - buttonH) * 0.5f;
-
-    // Lane-count indicator (FD-14 scope §10) sits just left of the buttons on
-    // the track's primary row; the name label flexes around it.
-    const float laneIndicatorWidth = 62.0f;
-    const float laneIndicatorGap = 6.0f;
-    const float laneIndicatorX = localButtonsXStart - laneIndicatorGap - laneIndicatorWidth;
-
-    // FD-14 §10 expansion chevron sits between the indicator and the buttons.
-    const float expandButtonW = 20.0f;
-    const float expandButtonX = laneIndicatorX - laneIndicatorGap - expandButtonW;
     if (m_expandButton) {
-        m_expandButton->setBounds(
-            AestraUI::NUIRect(bounds.x + expandButtonX, bounds.y + localButtonsY, expandButtonW, buttonH));
+        // A slot that the name could not spare is not a control: keep the hit box at zero size rather than let
+        // an invisible target sit over the label.
+        m_expandButton->setBounds(placed.chevronDrawn
+                                      ? AestraUI::NUIRect(bounds.x + placed.chevronX, bounds.y + placed.chevronY,
+                                                          placed.chevronW, placed.chevronH)
+                                      : AestraUI::NUIRect());
     }
-
-    // Keep track number + name anchored to the left, with flexible space to buttons.
-    // Nested lane rows (FD-14 §10) indent for the "Lane N" prefix.
-    const float laneNumberPrefixWidth = 48.0f;
-    const float localLabelLeft = leftPad + trackNumberWidth + numberNameGap + (m_isNestedLane ? laneNumberPrefixWidth : 0.0f);
-    // Reserve space only for widgets actually visible on this row: the
-    // indicator/chevron only exist on multi-lane primary rows, so hidden ones
-    // must not starve the name label down to its 40px floor.
-    const float inlineRightEdge = [&]() {
-        if (m_expandButton && m_expandButton->isVisible()) {
-            return expandButtonX;
-        }
-        if (m_laneCountLabel && m_laneCountLabel->isVisible()) {
-            return laneIndicatorX;
-        }
-        return localButtonsXStart;
-    }();
-    const float localInlineRight = inlineRightEdge - 8.0f;
-    const float localInlineWidth = std::max(0.0f, localInlineRight - localLabelLeft);
-    const float localNameHeight = std::max(14.0f, layout.trackLabelHeight - 2.0f);
-    // Tall rows carry a second line (what plays the track, where it goes) under the name, so the name sits above
-    // the row's centre; short rows keep it centred on the buttons (FD-50 board 8).
-    const float localNameY = Aestra::Audio::TrackHeader::showsSourceLine(bounds.height)
-                                 ? std::round(bounds.height * 0.5f - localNameHeight + 2.0f)
-                                 : localButtonsY + std::max(0.0f, (buttonH - localNameHeight) * 0.5f);
-    const float localLabelWidth = std::max(40.0f, localInlineWidth);
 
     // Name label: our bounds are window-absolute, so offset by bounds.x/y
     if (m_nameLabel) {
-        m_nameLabel->setBounds(AestraUI::NUIRect(bounds.x + localLabelLeft, bounds.y + localNameY, localLabelWidth, localNameHeight));
+        m_nameLabel->setBounds(AestraUI::NUIRect(bounds.x + placed.labelX, bounds.y + placed.labelY, placed.labelW,
+                                                 placed.labelH));
     }
     if (m_laneCountLabel && m_laneCountIcon) {
-        const float laneIconY = localButtonsY + std::max(0.0f, (buttonH - 13.0f) * 0.5f);
+        const float laneIconY = placed.buttonsY + std::max(0.0f, (24.0f - 13.0f) * 0.5f);
         m_laneCountIcon->setBounds(
-            AestraUI::NUIRect(bounds.x + laneIndicatorX, bounds.y + laneIconY, 13.0f, 13.0f));
-        m_laneCountLabel->setBounds(AestraUI::NUIRect(
-            bounds.x + laneIndicatorX, bounds.y + localNameY, laneIndicatorWidth, localNameHeight));
+            AestraUI::NUIRect(bounds.x + placed.laneCountX, bounds.y + laneIconY, 13.0f, 13.0f));
+        m_laneCountLabel->setBounds(AestraUI::NUIRect(bounds.x + placed.laneCountX, bounds.y + placed.laneCountY,
+                                                      placed.laneCountW, placed.laneCountH));
     }
 
-    float xCursor = localButtonsXStart;
+    const float buttonW = Aestra::Audio::TrackHeader::HeaderMetrics::kButton;
+    const float spacing = Aestra::Audio::TrackHeader::HeaderMetrics::kButtonGap;
+    float xCursor = placed.buttonsX;
     if (m_muteButton) {
-        m_muteButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + localButtonsY, buttonW, buttonH));
+        m_muteButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + placed.buttonsY, buttonW, buttonW));
         xCursor += buttonW + spacing;
     }
     if (m_soloButton) {
-        m_soloButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + localButtonsY, buttonW, buttonH));
+        m_soloButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + placed.buttonsY, buttonW, buttonW));
         xCursor += buttonW + spacing;
     }
     if (m_recordButton) {
-        m_recordButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + localButtonsY, buttonW, buttonH));
+        m_recordButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + placed.buttonsY, buttonW, buttonW));
     }
-
-    AestraUI::NUIComponent::onResize(width, height);
 }
 
 // =============================================================================

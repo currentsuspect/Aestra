@@ -106,7 +106,7 @@ void AestraContent::closeContextualPanels() {
 // A panel button, F-key or open request on a panel that is open but under another one raises it instead of closing
 // it (owner report, 2026-10-18: the Arsenal button closed an Arsenal that sat behind the piano roll). Only a panel
 // nothing overlaps from above counts as in front, so the button still closes the panel you are looking at.
-bool AestraContent::raiseIfCovered(Audio::ViewType view) {
+bool AestraContent::isCovered(Audio::ViewType view) {
     auto panel = panelForView(view);
     if (!panel || !panel->isVisible() || !m_overlayLayer)
         return false;
@@ -114,16 +114,35 @@ bool AestraContent::raiseIfCovered(Audio::ViewType view) {
     auto it = std::find(layer.begin(), layer.end(), std::static_pointer_cast<AestraUI::NUIComponent>(panel));
     if (it == layer.end())
         return false;
-    const bool covered = std::any_of(std::next(it), layer.end(), [&panel](const auto& above) {
+    return std::any_of(std::next(it), layer.end(), [&panel](const auto& above) {
         return std::dynamic_pointer_cast<Audio::WindowPanel>(above) && above->isVisible() &&
                above->getBounds().intersects(panel->getBounds());
     });
-    if (covered) {
-        ++m_viewChangeSerial; // a raise is a view change: the button press must not then close a contextual panel
-        panel->bringToFrontPriority();
-        setDirty(true);
-    }
-    return covered;
+}
+
+bool AestraContent::raiseIfCovered(Audio::ViewType view) {
+    if (!isCovered(view))
+        return false;
+    ++m_viewChangeSerial; // a raise is a view change: the button press must not then close a contextual panel
+    panelForView(view)->bringToFrontPriority();
+    setDirty(true);
+    return true;
+}
+
+// The transport's panel keys show Closed / Covered / Front. Polled per frame because the stacking changes from
+// places that never call back here: a press raises its own panel, and bringToFrontPriority() drains after the
+// event dispatch. The transport only redraws when a presence actually changes, so an idle app stays idle.
+void AestraContent::syncPanelPresence() {
+    if (!m_transportBar)
+        return;
+    const auto presence = [this](Audio::ViewType view, bool open) {
+        return WorkspaceFocusModel::panelPresence(open, isCovered(view));
+    };
+    m_transportBar->setViewPresence(Audio::ViewType::Mixer, presence(Audio::ViewType::Mixer, m_viewState.mixerOpen));
+    m_transportBar->setViewPresence(Audio::ViewType::PianoRoll,
+                                    presence(Audio::ViewType::PianoRoll, m_viewState.pianoRollOpen));
+    m_transportBar->setViewPresence(Audio::ViewType::Sequencer,
+                                    presence(Audio::ViewType::Sequencer, m_viewState.sequencerOpen));
 }
 
 void AestraContent::gatherPanels() {

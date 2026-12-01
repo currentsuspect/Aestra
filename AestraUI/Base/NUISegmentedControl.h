@@ -37,7 +37,17 @@ public:
         setId("SegmentedControl");
     }
     
-    void setSelectedIndex(size_t index, bool animate = true) {
+    /** @brief Select a segment and fire the selection callback, as a click does. */
+    void setSelectedIndex(size_t index, bool animate = true) { select(index, animate, true); }
+
+    /**
+     * @brief Mirror a selection made elsewhere without firing the callback. The callback is the user's choice;
+     *        a control that only reflects state (the workspace tabs following setViewFocus) must not re-run it.
+     */
+    void syncSelectedIndex(size_t index, bool animate = true) { select(index, animate, false); }
+
+private:
+    void select(size_t index, bool animate, bool notify) {
         if (index >= segments_.size()) return;
         if (index == selectedIndex_) {
             if (!animate) {
@@ -50,12 +60,13 @@ public:
         if (!animate) {
             indicator_.snapTo(static_cast<float>(index));
         }
-        if (onSelectionChanged_) {
+        if (notify && onSelectionChanged_) {
             onSelectionChanged_(selectedIndex_);
         }
         setDirty(true);
     }
-    
+
+public:
     size_t getSelectedIndex() const { return selectedIndex_; }
     
     void setOnSelectionChanged(std::function<void(size_t)> callback) {
@@ -153,8 +164,15 @@ public:
                 float segmentWidth = bounds.width / static_cast<float>(segments_.size());
                 size_t clickedIndex = static_cast<size_t>(relativeX / segmentWidth);
                 
-                if (clickedIndex < segments_.size() && clickedIndex != selectedIndex_) {
-                    setSelectedIndex(clickedIndex, true);
+                if (clickedIndex < segments_.size()) {
+                    // A press on the segment already chosen is still the user picking it: the selection does not
+                    // move, so nothing would fire, and a handler that also acts on the tab (the workspace tabs open
+                    // the Arsenal rack) would never run. The callback is idempotent for every other switch here.
+                    if (clickedIndex != selectedIndex_) {
+                        setSelectedIndex(clickedIndex, true);
+                    } else if (onSelectionChanged_) {
+                        onSelectionChanged_(clickedIndex);
+                    }
                 }
                 return true;
             }

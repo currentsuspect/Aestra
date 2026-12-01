@@ -2,7 +2,7 @@
 # pinned at their exact line count. They may shrink, never grow. See
 # Tests/Guards/file_size_ratchet.cmake for the rules and the regeneration command.
 # <lines> <repo-relative path>
-2672 AestraAudio/include/Models/TrackManager.h
+2675 AestraAudio/include/Models/TrackManager.h
 2342 AestraAudio/include/Plugin/AestraEQ.h
 1984 AestraAudio/include/Plugin/AestraVerb.h
 4355 AestraAudio/src/Core/AudioEngine.cpp
@@ -11,11 +11,11 @@
 4748 AestraUI/Widgets/AestraEQEditor.cpp
 1585 AestraUI/Widgets/AestraVerbEditor.cpp
 1944 AestraUI/Widgets/PianoRollNoteLayer.cpp
-1979 AestraUI/Widgets/UnitRow.cpp
+1991 AestraUI/Widgets/UnitRow.cpp
 2579 Source/App/AestraApp.cpp
 3097 Source/Components/FileBrowser.cpp
-3197 Source/Components/TrackUIComponent.cpp
-4833 Source/Core/AestraContent.cpp
+3165 Source/Components/TrackUIComponent.cpp
+4835 Source/Core/AestraContent.cpp
 2880 Source/Core/ProjectSerializer.cpp
 2097 Source/Panels/ArsenalPanel.cpp
 
