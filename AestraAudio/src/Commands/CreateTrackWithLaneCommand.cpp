@@ -53,8 +53,7 @@ void CreateTrackWithLaneCommand::undo() {
         m_trackId = 0;
     }
     if (m_channelId != MASTER_MIXER_CHANNEL_ID) {
-        m_trackManager.removeChannelById(m_channelId); // the channel this execute() created
-        m_channelId = MASTER_MIXER_CHANNEL_ID;
+        m_trackManager.removeChannelById(m_channelId); // the channel this execute() created; id kept for redo
     }
     m_model.removeLane(m_laneId);
     m_executed = false;
@@ -68,7 +67,11 @@ void CreateTrackWithLaneCommand::redo() {
     if (!m_laneId.isValid()) {
         return;
     }
-    auto* channel = m_trackManager.addChannel(m_name.empty() ? "Channel" : m_name);
+    // Reuse the same channel id across redo (like the lane id): routing commands recorded after creation store
+    // this channel id, so undo+redo must not renumber it (SetMainOutputCommand/AddSendCommand would dangle).
+    MixerChannel* channel = m_channelId != MASTER_MIXER_CHANNEL_ID
+        ? m_trackManager.addChannelWithId(m_name.empty() ? "Channel" : m_name, m_channelId)
+        : m_trackManager.addChannel(m_name.empty() ? "Channel" : m_name);
     m_channelId = channel ? channel->getChannelId() : MASTER_MIXER_CHANNEL_ID;
     m_trackId = m_trackManager.createTrack(m_laneId, m_name, m_channelId);
     m_executed = true;
