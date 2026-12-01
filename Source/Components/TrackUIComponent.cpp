@@ -3079,7 +3079,8 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     double startBeat = 0.0;
     size_t ringSamples = 0;
     const uint32_t maxPoints = static_cast<uint32_t>(bounds.width) + 2;
-    bool gotSnapshot = m_trackManager->getRecordingDataPeaks(track->trackId, maxPoints, peaks, startBeat, ringSamples);
+    size_t totalFrames = 0;
+    bool gotSnapshot = m_trackManager->getRecordingDataPeaks(track->trackId, maxPoints, peaks, startBeat, ringSamples, &totalFrames);
 
     // [drawdbg] throttled: which track, why no draw, and the growing-take geometry, ~1/sec per call site.
     static int drawDbgCount = 0;
@@ -3110,7 +3111,8 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     // Calculate start X in screen coordinates
     float startX = gridStartX + (static_cast<float>(startBeat) * m_pixelsPerBeat) - m_timelineScrollOffset;
     
-    float endX = startX + (ringSamples / static_cast<float>(samplesPerPixel));
+    // The take's right edge follows the true total captured, not the capped preview ring (size stops at capacity).
+    float endX = startX + (static_cast<double>(totalFrames) / samplesPerPixel);
     
     // [drawdbg] horizontal extent vs viewport + cache state (does the take keep growing?).
     if (drawDbgTick) {

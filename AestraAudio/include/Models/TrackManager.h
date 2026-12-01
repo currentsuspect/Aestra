@@ -792,7 +792,7 @@ public:
      * bucket index → time.
      */
     bool getRecordingDataPeaks(uint64_t trackId, uint32_t maxPoints, std::vector<float>& peaksOut,
-                               double& startBeat, size_t& ringSamplesOut) {
+                               double& startBeat, size_t& ringSamplesOut, size_t* totalFramesOut = nullptr) {
         if (maxPoints == 0) {
             return false;
         }
@@ -808,6 +808,7 @@ public:
         }
         startBeat = capture->startBeat.load(std::memory_order_acquire);
         ringSamplesOut = size;
+        if (totalFramesOut) *totalFramesOut = capture->totalCapturedFrames.load(std::memory_order_relaxed);
         // [drawdbg] ring truth: size vs capacity vs true total vs startBeat (is 'ringSamples' capping growth?).
         static int peakDbg = 0;
         if ((peakDbg++ % 60) == 0)
