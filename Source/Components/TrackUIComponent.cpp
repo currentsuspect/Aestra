@@ -3088,6 +3088,7 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     if (drawDbgTick) {
         Log::info("[drawdbg] liveWaveform gotSnapshot=" + std::string(gotSnapshot ? "1" : "0") +
                   " peaks=" + std::to_string(peaks.size()) + " ringSamples=" + std::to_string(ringSamples) +
+                  " totalFrames=" + std::to_string(totalFrames) +
                   " startBeat=" + std::to_string(startBeat) + " bpm=" + std::to_string(m_trackManager->getPlaylistModel().getBPM()));
     }
 
