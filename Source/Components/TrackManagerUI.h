@@ -261,7 +261,6 @@ public:
     void deleteTrack(PlaylistLaneID rowLane);
     /// Rename the track on @p row in place (header double-click, or "Rename Track" in its menu); one undo step.
     void renameTrack(TrackUIComponent* row);
-    /// Rename a LANE in place; one undo step.
     void beginTrackRename(TrackUIComponent* row);
     bool isRenamingTrack() const { return m_trackRename.active(); }
 
