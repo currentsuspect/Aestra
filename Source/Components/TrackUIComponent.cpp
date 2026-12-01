@@ -3175,8 +3175,10 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
         const float hiC = std::clamp(std::max(loRaw, hiRaw), -1.0f, 1.0f);
         const float loC = std::clamp(std::min(loRaw, hiRaw), -1.0f, 1.0f);
 
-        const float xL = static_cast<float>(std::max(spanStartX, viewLeft));
-        const float xR = static_cast<float>(std::min(spanEndX, viewRight));
+        // Don't clamp to viewLeft/viewRight: the renderer clips, and the left part of a sample must not be
+        // trimmed away as it scrolls. Full span, like clip drawing; only the whole-take check returns early.
+        const float xL = static_cast<float>(spanStartX);
+        const float xR = static_cast<float>(spanEndX);
         const float width = std::max(1.0f, xR - xL);
 
         // True interval band: top edge at the max extent, bottom edge at the
