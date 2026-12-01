@@ -3169,9 +3169,9 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
         const float hiC = std::clamp(std::max(loRaw, hiRaw), -1.0f, 1.0f);
         const float loC = std::clamp(std::min(loRaw, hiRaw), -1.0f, 1.0f);
 
-        // Don't clamp to viewLeft/viewRight: the renderer clips, and the left part of a sample must not be
-        // trimmed away as it scrolls. Full span, like clip drawing; only the whole-take check returns early.
-        const float xL = static_cast<float>(spanStartX);
+        // Keep the growing left part + don't drop scrolled-out samples, but don't spill over the track-name
+        // column: clamp LEFT to the grid, leave the right open, let the renderer clip the rest. (clip drawing)
+        const float xL = static_cast<float>(std::max(spanStartX, static_cast<double>(gridStartX)));
         const float xR = static_cast<float>(spanEndX);
         const float width = std::max(1.0f, xR - xL);
 
