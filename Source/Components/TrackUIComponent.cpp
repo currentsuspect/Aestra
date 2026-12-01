@@ -3156,12 +3156,6 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
         const double spanEndX =
             peakStartX + static_cast<double>(spanEnd) / samplesPerPixel;
 
-        // Keep every growing sample: don't drop buckets that are currently off-viewport (auto-scroll moves a
-        // bucket out then back in); the renderer clips. Only stop when the whole take is genuinely off-screen.
-        const double viewLeft = static_cast<double>(gridStartX);
-        const double viewRight = static_cast<double>(bounds.right());
-        (void)viewLeft; (void)viewRight;
-
         // Signed envelope (#854 round 2): render the bucket's TRUE interval
         // [min, max] — clamped to ±1 — without mirroring to center.
         // Non-finite pairs are skipped slots from the reader: they keep their
