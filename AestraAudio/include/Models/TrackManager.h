@@ -809,14 +809,6 @@ public:
         startBeat = capture->startBeat.load(std::memory_order_acquire);
         ringSamplesOut = size;
         if (totalFramesOut) *totalFramesOut = capture->totalCapturedFrames.load(std::memory_order_relaxed);
-        // [drawdbg] ring truth: size vs capacity vs true total vs startBeat (is 'ringSamples' capping growth?).
-        static int peakDbg = 0;
-        if ((peakDbg++ % 60) == 0)
-            Log::info("[drawdbg] getRecordingDataPeaks size=" + std::to_string(size) +
-                      " capacity=" + std::to_string(capture->capacity) +
-                      " head=" + std::to_string(capture->headIndex.load(std::memory_order_relaxed)) +
-                      " totalCapturedFrames=" + std::to_string(capture->totalCapturedFrames.load(std::memory_order_relaxed)) +
-                      " startBeat=" + std::to_string(startBeat));
 
         peaksOut.clear();
         peaksOut.reserve(static_cast<size_t>(maxPoints) * 2);
@@ -2220,19 +2212,14 @@ private:
         const size_t maxSamplesPerCapture = maxRecordingSamplesPerCapture();
         for (const auto& [trackId, track] : m_tracks) {
             if (!track.armed) {
-                Log::info("[TrackManager][recdbg] skip track " + std::to_string(trackId) + ": not armed");
                 continue;
             }
             auto* channel = getChannelById(track.channelId);
             if (!channel) {
-                Log::info("[TrackManager][recdbg] skip track " + std::to_string(trackId) +
-                          ": no channel for channelId " + std::to_string(track.channelId));
                 continue;
             }
             const int requestedInput = channel->getInputChannelIndex();
             if (requestedInput == -1) {
-                Log::info("[TrackManager][recdbg] skip track " + std::to_string(trackId) +
-                          ": inputChannelIndex == -1 (None)");
                 continue;
             }
             auto capture = std::make_unique<RecordingCapture>();
@@ -2270,20 +2257,7 @@ private:
         publishRecordingCaptureSnapshot();
         startTakeDrainThread();
         Log::info("[TrackManager] Recording session started. Armed tracks: " + std::to_string(getTrackArmedCount()) +
-                  ", input channels: " + std::to_string(m_inputChannelCount));
-        // [recdbg] exactly what capture was created, and the gates that got us here.
-        Log::info("[TrackManager][recdbg] beginCaptureSession: captures=" + std::to_string(m_recordingCaptures.size()) +
-                  " routeCount=" + std::to_string(m_recordingCaptureRouteCounts[m_activeRecordingCaptureSnapshot.load(std::memory_order_relaxed)].load(std::memory_order_relaxed)) +
-                  " accepting=" + std::string(m_recordingCaptureAccepting.load(std::memory_order_relaxed) ? "1" : "0") +
-                  " transportPlayingConfirmed=" + std::string(m_transportPlayingConfirmed.load(std::memory_order_relaxed) ? "1" : "0") +
-                  " recordArmed=" + std::string(m_recordArmed.load(std::memory_order_relaxed) ? "1" : "0") +
-                  " inputChannels=" + std::to_string(m_inputChannelCount));
-        for (const auto& [trackId, capture] : m_recordingCaptures) {
-            (void)trackId;
-            if (capture)
-                Log::info("[TrackManager][recdbg]   capture track=" + std::to_string(capture->trackId) +
-                          " inputIndex=" + std::to_string(capture->inputIndex));
-        }
+  ", input channels: " + std::to_string(m_inputChannelCount));
     }
 
     void finalizeCaptureSession() {
@@ -2329,19 +2303,6 @@ private:
         clearNextCapturePlacementStartBeat();
 
         Log::info("[TrackManager] Recording session stopped. Captured tracks: " + std::to_string(captures.size()));
-        // [recdbg] state at stop, to see why a started session captured nothing.
-        Log::info("[TrackManager][recdbg] finalizeCaptureSession: captures=" + std::to_string(captures.size()) +
-                  " accepting=" + std::string(m_recordingCaptureAccepting.load(std::memory_order_relaxed) ? "1" : "0") +
-                  " writers=" + std::to_string(m_recordingWriters.load(std::memory_order_relaxed)) +
-                  " isCapturing=" + std::string(m_isCapturing.load(std::memory_order_relaxed) ? "1" : "0"));
-        for (const auto& [trackId, capture] : captures) {
-            if (!capture) continue;
-            Log::info("[TrackManager][recdbg]   capture track=" + std::to_string(trackId) +
-                      " inputIndex=" + std::to_string(capture->inputIndex) +
-                      " size=" + std::to_string(capture->size.load(std::memory_order_relaxed)) +
-                      " totalCapturedFrames=" + std::to_string(capture->totalCapturedFrames.load(std::memory_order_relaxed)) +
-                      " hasStarted=" + std::string(capture->hasStarted.load(std::memory_order_relaxed) ? "1" : "0"));
-        }
 
         for (const auto& [channelId, capture] : captures) {
             (void)channelId;
