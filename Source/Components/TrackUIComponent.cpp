@@ -174,11 +174,7 @@ TrackUIComponent::TrackUIComponent(PlaylistLaneID laneId, std::shared_ptr<MixerC
     
     std::string name = "Track";
     if (m_trackManager) {
-        auto* lane = m_trackManager->getPlaylistModel().getLane(m_laneId);
-        // The track header shows the TRACK name, not a lane's. Lanes are named separately.
-        if (auto* track = lane && lane->trackId != 0 ? m_trackManager->getTrack(lane->trackId) : nullptr) {
-            name = track->name;
-        } else if (lane) {
+        if (auto lane = m_trackManager->getPlaylistModel().getLane(m_laneId)) {
             name = lane->name;
         }
     }
