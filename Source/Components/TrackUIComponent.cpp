@@ -3140,15 +3140,20 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     bool drewAny = false;
     float lastCenterX = 0.0f;
 
+    // `peaks` are the LAST `ringSamples` captured samples, not the first. Anchor them to the take's right edge:
+    // when `ringSamples` caps at `capacity`, drawing from `startX` puts recent audio back at the take's start
+    // (drawn backwards / hard-clipped once full). `peakStartX + span/samplesPerPixel` keeps oldest→newest forward.
+    const double peakStartX = endX - (static_cast<double>(ringSamples) / samplesPerPixel);
+
     for (size_t b = 0; b < bucketCount; ++b) {
         const size_t spanStart = b * bucketStride;
         const size_t spanEnd = std::min(spanStart + bucketStride, ringSamples);
         if (spanStart >= ringSamples) break;
 
         const double spanStartX =
-            startX + static_cast<double>(spanStart) / samplesPerPixel;
+            peakStartX + static_cast<double>(spanStart) / samplesPerPixel;
         const double spanEndX =
-            startX + static_cast<double>(spanEnd) / samplesPerPixel;
+            peakStartX + static_cast<double>(spanEnd) / samplesPerPixel;
 
         // Viewport culling in time space.
         const double viewLeft = static_cast<double>(gridStartX);
