@@ -5205,6 +5205,20 @@ if(AESTRA_ENABLE_UI)
 endif()
 
 if(AESTRA_ENABLE_UI)
+
+# A segmented control's selection callback is the user's click; syncSelectedIndex() mirrors state without it, so
+# a programmatic workspace switch no longer runs the tab's open-the-rack side effect.
+aestra_require_ui_targets(SegmentedControlSyncTest AestraUI_Core)
+add_executable(SegmentedControlSyncTest AestraUI/SegmentedControlSyncTest.cpp)
+target_link_libraries(SegmentedControlSyncTest PRIVATE AestraUI_Core)
+target_include_directories(SegmentedControlSyncTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI
+    ${CMAKE_SOURCE_DIR}/AestraUI/Base
+    ${CMAKE_SOURCE_DIR}/AestraUI/Core
+)
+add_test(NAME SegmentedControlSyncTest COMMAND SegmentedControlSyncTest)
+set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regression;contract:application")
+
     set(AESTRA_REQUIRED_UI_TESTS
         NUIDirtyRegionTest
         NUIComponentInvalidationTest
@@ -5293,6 +5307,8 @@ if(AESTRA_ENABLE_UI)
         ThemeChangeCacheTest
         SelectionTokenGuardTest
         TransportPillGeometryTest
+        TimelineMinimapGhostTest
+        SegmentedControlSyncTest
     )
     foreach(_t IN LISTS AESTRA_REQUIRED_UI_TESTS)
         if(NOT TARGET ${_t})
@@ -6065,17 +6081,3 @@ target_include_directories(CursorOwnershipTest PRIVATE ${CMAKE_SOURCE_DIR}/Sourc
 add_test(NAME CursorOwnershipTest COMMAND CursorOwnershipTest)
 set_tests_properties(CursorOwnershipTest PROPERTIES LABELS "unit;cursor;contract:core")
 
-# A segmented control's selection callback is the user's click; syncSelectedIndex() mirrors state without it, so
-# a programmatic workspace switch no longer runs the tab's open-the-rack side effect.
-if(AESTRA_ENABLE_UI)
-    aestra_require_ui_targets(SegmentedControlSyncTest AestraUI_Core)
-    add_executable(SegmentedControlSyncTest AestraUI/SegmentedControlSyncTest.cpp)
-    target_link_libraries(SegmentedControlSyncTest PRIVATE AestraUI_Core)
-    target_include_directories(SegmentedControlSyncTest PRIVATE
-        ${CMAKE_SOURCE_DIR}/AestraUI
-        ${CMAKE_SOURCE_DIR}/AestraUI/Base
-        ${CMAKE_SOURCE_DIR}/AestraUI/Core
-    )
-    add_test(NAME SegmentedControlSyncTest COMMAND SegmentedControlSyncTest)
-    set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regression;contract:application")
-endif()
