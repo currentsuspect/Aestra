@@ -1888,6 +1888,13 @@ public:
      * @brief Push a raw audio command to the live engine.
      * @param cmd Command payload for the audio thread.
      */
+    void pushRecordingState(bool recording) {
+        AudioQueueCommand cmd{};
+        cmd.type = AudioQueueCommandType::SetRecording;
+        cmd.value1 = recording ? 1.0f : 0.0f;
+        pushAudioCommand(cmd);
+    }
+
     void pushAudioCommand(const AudioQueueCommand& cmd) {
         if (m_commandSink) {
             m_commandSink(cmd);
@@ -2245,6 +2252,7 @@ private:
         }
         m_recordingCaptureAccepting.store(true, std::memory_order_release);
         m_isCapturing.store(true, std::memory_order_relaxed);
+        pushRecordingState(true); // a take isn't itself looping: don't wrap the playhead at the loop end
         publishRecordingCaptureSnapshot();
         startTakeDrainThread();
         Log::info("[TrackManager] Recording session started. Armed tracks: " + std::to_string(getTrackArmedCount()) +
@@ -2269,6 +2277,7 @@ private:
         }
 
         m_isCapturing.store(false, std::memory_order_relaxed);
+        pushRecordingState(false); // recording ended: looping resumes
         stopTakeDrainThread();
 
         // Publish empty snapshot so RT thread stops referencing captures.

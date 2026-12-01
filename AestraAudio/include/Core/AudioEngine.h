@@ -458,6 +458,10 @@ public:
     void setLoopEnabled(bool enabled) { m_loopEnabled.store(enabled, std::memory_order_relaxed); }
     /** @brief Check whether transport looping is enabled. */
     bool isLoopEnabled() const { return m_loopEnabled.load(std::memory_order_relaxed); }
+    /** @brief Set whether a recording session is active (playhead does not wrap at the loop end while recording). */
+    void setRecording(bool recording) { m_isRecording.store(recording, std::memory_order_relaxed); }
+    /** @brief Check whether a recording session is active. */
+    bool isRecording() const { return m_isRecording.load(std::memory_order_relaxed); }
     /** @brief Set the loop region in beats. */
     void setLoopRegion(double startBeat, double endBeat);
     /** @brief Get the loop start position in beats. */
@@ -1277,6 +1281,8 @@ private:
 
     // Loop state
     std::atomic<bool> m_loopEnabled{false};
+    // A recording session suppresses playhead wrap at the loop end; scheduling is unaffected.
+    std::atomic<bool> m_isRecording{false};
     std::atomic<double> m_loopStartBeat{0.0};
     std::atomic<double> m_loopEndBeat{4.0}; // Default: 1 bar (4 beats)
 
