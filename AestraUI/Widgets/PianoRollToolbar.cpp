@@ -513,6 +513,17 @@ void PianoRollToolbar::applyHarmonyContextEdit(int rootKey, ScaleType scaleType,
 }
 
 
+namespace {
+// Truncate @p text with an ellipsis so its measured width fits @p maxWidth. Nothing is drawn past its slot.
+std::string truncateToWidth(AestraUI::NUIRenderer& renderer, const std::string& text, float fontSize, float maxWidth) {
+    if (maxWidth <= 0.0f) return std::string();
+    if (renderer.measureText(text, fontSize).width <= maxWidth) return text;
+    std::string t = text;
+    while (t.length() > 3 && renderer.measureText(t + "...", fontSize).width > maxWidth) t.pop_back();
+    return t.length() > 3 ? t + "..." : t;
+}
+} // namespace
+
 void PianoRollToolbar::onRender(NUIRenderer& renderer) {
     auto b = getBounds();
     auto& themeManager = NUIThemeManager::getInstance();
@@ -559,16 +570,26 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
     renderer.fillRoundedRect(NUIRect(x, std::round(y + (hRow - 10.0f) * 0.5f), 10.0f, 10.0f), 5.0f, m_unitColor);
     x += 18.0f;
     {
+        // Reserve the right-aligned controls (Muse switch + More) so left items never overflow into them.
+        const float fsm = fs;
+        const float moreReserve = 28.0f + 8.0f; // m_menuBtn + gap
+        float museSegW = 6.0f + 22.0f + 22.0f + renderer.measureText("Quiet", fsm).width + renderer.measureText("Off", fsm).width;
+        const float museLabelW = renderer.measureText("Muse", fsm).width + 10.0f;
+        const float museReserve = 28.0f + 10.0f + museSegW + museLabelW + 8.0f;
+        const float rightReserve = b.right() - (moreReserve + museReserve);
         // Each name is a chip with a chevron, so it reads as the dropdown it is (both open their list).
+        // The chip's text is truncated to fit its own slot; nothing overflows into the next control.
         const auto crumbChip = [&](const std::string& label, float labelSize, float maxTextW, const std::shared_ptr<NUIButton>& button,
                                    const NUIColor& ink) {
-            const float tw = std::min(renderer.measureText(label, labelSize).width, maxTextW);
+            const float cap = std::min(maxTextW, std::max(24.0f, rightReserve - x - 34.0f));
+            const std::string shown = truncateToWidth(renderer, label, labelSize, cap);
+            const float tw = std::min(renderer.measureText(shown, labelSize).width, cap);
             const float w = tw + 34.0f;
             const NUIRect r(x, std::round(y + (hRow - 26.0f) * 0.5f), w, 26.0f);
             button->setBounds(r);
             Depth::bed(renderer, r, Depth::Radius::pill(r.height), Depth::Cut::Shallow);
             if (button->isHovered()) renderer.fillRoundedRect(r, Depth::Radius::pill(r.height), themeManager.getColor("hover"));
-            renderer.drawText(label, NUIPoint(r.x + 11.0f, textY(r, labelSize)), labelSize, ink);
+            renderer.drawText(shown, NUIPoint(r.x + 11.0f, textY(r, labelSize)), labelSize, ink);
             const float cx = r.right() - 13.0f, cy = r.y + r.height * 0.5f;
             renderer.drawLine({cx - 3.5f, cy - 1.5f}, {cx, cy + 2.0f}, 1.5f, muted);
             renderer.drawLine({cx, cy + 2.0f}, {cx + 3.5f, cy - 1.5f}, 1.5f, muted);
@@ -623,12 +644,15 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
                               const NUIColor& valueColor) {
         renderer.drawText(label, NUIPoint(x, textY(NUIRect(x, y, 1.0f, hRow), fs)), fs, secondary);
         x += renderer.measureText(label, fs).width + 6.0f;
-        const float w = renderer.measureText(value, fs).width + 34.0f;
+        // Keep each field inside its own slot: truncate the value, cap the width.
+        const float valueCap = 160.0f;
+        const std::string shownValue = truncateToWidth(renderer, value, fs, valueCap);
+        const float w = std::min(renderer.measureText(shownValue, fs).width, valueCap) + 34.0f;
         const NUIRect r(x, std::round(y + (hRow - 26.0f) * 0.5f), w, 26.0f);
         button->setBounds(r);
         Depth::bed(renderer, r, Depth::Radius::pill(r.height), Depth::Cut::Shallow);
         if (button->isHovered()) renderer.fillRoundedRect(r, Depth::Radius::pill(r.height), themeManager.getColor("hover"));
-        renderer.drawText(value, NUIPoint(r.x + 11.0f, textY(r, fs)), fs, valueColor);
+        renderer.drawText(shownValue, NUIPoint(r.x + 11.0f, textY(r, fs)), fs, valueColor);
         const float cx = r.right() - 13.0f, cy = r.y + r.height * 0.5f;
         renderer.drawLine({cx - 3.5f, cy - 1.5f}, {cx, cy + 2.0f}, 1.5f, muted);
         renderer.drawLine({cx, cy + 2.0f}, {cx + 3.5f, cy - 1.5f}, 1.5f, muted);
@@ -737,6 +761,15 @@ bool PianoRollToolbar::onMouseEvent(const NUIMouseEvent& event) {
     if (m_eraserBtn->onMouseEvent(event)) return true;
     if (m_lengthDownBtn->onMouseEvent(event)) return true;
     if (m_lengthUpBtn->onMouseEvent(event)) return true;
+
+    // The title-bar controls (Pattern / Unit crumb chips, Snap, Muse) are plain
+    // children; forward to them too. Returning false without this left the piano
+    // roll's Pattern / Sample / Snap controls unable to open.
+    if (m_patternCrumbBtn && m_patternCrumbBtn->onMouseEvent(event)) return true;
+    if (m_unitCrumbBtn && m_unitCrumbBtn->onMouseEvent(event)) return true;
+    if (m_snapBtn && m_snapBtn->onMouseEvent(event)) return true;
+    if (m_museQuietBtn && m_museQuietBtn->onMouseEvent(event)) return true;
+    if (m_museOffBtn && m_museOffBtn->onMouseEvent(event)) return true;
 
     return false;
 }

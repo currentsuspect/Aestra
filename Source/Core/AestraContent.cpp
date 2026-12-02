@@ -355,7 +355,7 @@ void AestraContent::savePanelPreference(Audio::ViewType view, const Aestra::UISu
 AestraUI::NUIRect AestraContent::applyPanelPreference(Audio::ViewType view) {
     auto panel = panelForView(view);
     if (!panel) return {};
-    if (placeFullWindowPanel(*panel)) return panel->getBounds(); // FD-63: the piano roll fills the window
+    if (placeFullWindowPanel(*panel)) return panel->getBounds(); // a full-area editor fills the window
     const Content::FloatingPanelGeometry& spec = floatingPanelSpec(view);
     const UISurfaceGeometry preference = panelPreference(view);
     const Layout::NUIWindowRect region = toWindowRect(computePlacementRegion());
@@ -2061,14 +2061,14 @@ void AestraContent::onResize(int width, int height) {
     const float maxPatternWidth =
         patternRailVisible ? std::max(minPatternWidth, std::min(width * 0.24f, 280.0f)) : 0.0f;
     const float maxFileByTrack = std::max(kMinFileBrowserWidth, width - kMinTrackAreaWidth - minPatternWidth);
-    const float fileBrowserWidth = isAuditionMode ? 0.0f  // Audition holds the file browser itself
-        : std::clamp(*activeBrowserWidthPref, kMinFileBrowserWidth, std::min(maxFileBrowserWidth, maxFileByTrack));
+    const float fileBrowserWidth = fileBrowserReservedWidth(!isAuditionMode && m_fileBrowser && m_fileBrowser->isVisible(),
+                                                           *activeBrowserWidthPref, kMinFileBrowserWidth, std::min(maxFileBrowserWidth, maxFileByTrack));
     const float maxPatternByTrack = std::max(minPatternWidth, width - kMinTrackAreaWidth - fileBrowserWidth);
     const float patternBrowserWidth = patternRailVisible ? std::clamp(m_patternBrowserWidthPref, minPatternWidth,
                                                                       std::min(maxPatternWidth, maxPatternByTrack))
                                                          : 0.0f;
 
-    if (!isAuditionMode) *activeBrowserWidthPref = fileBrowserWidth;  // the stored width is the user's, not Audition's 0
+    if (fileBrowserWidth > 0.0f) *activeBrowserWidthPref = fileBrowserWidth;  // the stored width is the user's, not Audition's or a hidden browser's 0
     if (patternRailVisible) {
         m_patternBrowserWidthPref = patternBrowserWidth;
     }

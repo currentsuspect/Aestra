@@ -70,6 +70,13 @@ int main() {
         check(contextualViewsToClose(std::vector<int>{}, false, open).empty(), "no press, nothing to close");
     }
 
+    std::cout << "[4] a hidden file browser reserves no column\n";
+    check(fileBrowserReservedWidth(false, 260.0f, 200.0f, 560.0f) == 0.0f, "hidden browser reserves nothing");
+    check(fileBrowserReservedWidth(true, 260.0f, 200.0f, 560.0f) == 260.0f, "visible browser reserves its stored width");
+    check(fileBrowserReservedWidth(true, 80.0f, 200.0f, 560.0f) == 200.0f, "stored width clamps up to the minimum");
+    check(fileBrowserReservedWidth(true, 900.0f, 200.0f, 560.0f) == 560.0f, "stored width clamps down to the maximum");
+    check(fileBrowserReservedWidth(true, 300.0f, 200.0f, 100.0f) == 200.0f, "max below min still yields the minimum");
+
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");
     return g_failures == 0 ? 0 : 1;
 }

@@ -3259,6 +3259,25 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/KeyboardNoteInputTest.cpp")
     set_tests_properties(KeyboardNoteInputTest PROPERTIES LABELS "ui;input;midi;contract:application")
 endif()
 
+# PianoRollToolbarDropdownTest - title-bar Pattern/Unit/Snap controls drop down (contract:* labels).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(PianoRollToolbarDropdownTest AestraUI_Core AestraUI_Platform)
+    add_executable(PianoRollToolbarDropdownTest AestraUI/PianoRollToolbarDropdownTest.cpp)
+    target_link_libraries(PianoRollToolbarDropdownTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(PianoRollToolbarDropdownTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Common
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/AestraPlat/include
+        ${CMAKE_SOURCE_DIR}/Tests
+    )
+    add_test(NAME PianoRollToolbarDropdownTest COMMAND PianoRollToolbarDropdownTest)
+    set_tests_properties(PianoRollToolbarDropdownTest PROPERTIES LABELS "contract:application;interaction;ui" TIMEOUT 60)
+endif()
+
 # PianoRollInteraction Test - tests for pure helper functions
 # Guarded on AESTRA_ENABLE_UI: headless/CI disables the AestraUI subtree.
 if(AESTRA_ENABLE_UI)
@@ -5243,6 +5262,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         MarkerRulerTest
         ModalDialogInteractionTest
         PianoRollInteractionTest
+        PianoRollToolbarDropdownTest
         PianoRollDuplicateTest
         PianoRollPanelPersistenceTest
         PianoRollStrokeInteractionTest
