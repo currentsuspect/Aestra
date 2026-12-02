@@ -127,7 +127,9 @@ void TrackUIComponent::paintHeaderIdentity(AestraUI::NUIRenderer& renderer,
     }
 
     // What plays it → where it goes, under the name, when the row is tall enough for two lines.
-    if (m_nameLabel && TrackHeader::showsSourceLine(controlAreaBounds.height)) {
+    // The y comes from the header layout, not from the name's bottom + 2: the name and this line are one block,
+    // centred in the row (TrackHeaderLayout.h), so hard-coding the gap here would only agree by luck.
+    if (m_nameLabel && m_headerLayout.sourceLineDrawn) {
         const std::string& line = headerSourceLine();
         if (!line.empty()) {
             const auto name = m_nameLabel->getBounds();
@@ -146,7 +148,8 @@ void TrackUIComponent::paintHeaderIdentity(AestraUI::NUIRenderer& renderer,
                 }
                 shown = shown.empty() ? std::string{} : shown + ellipsis;
             }
-            renderer.drawText(shown, AestraUI::NUIPoint(name.x, name.bottom() + 2.0f), fontSize,
+            renderer.drawText(shown,
+                              AestraUI::NUIPoint(name.x, controlAreaBounds.y + m_headerLayout.sourceLineY), fontSize,
                               theme.getColor("textSecondary").withAlpha(m_selected ? 0.72f : 0.52f));
         }
     }

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "ClipInstance.h"
+#include "Commands/CompStateCommand.h"
 #include "Commands/DeleteSilenceCommand.h"
 #include "MixerPanel.h"
 #include "PianoRollPanel.h"
@@ -158,6 +159,8 @@ public:
     // Cursor visibility callback (for custom cursor support)
     void setOnCursorVisibilityChanged(std::function<void(bool)> callback) { m_onCursorVisibilityChanged = callback; }
     bool isMinimapResizeCursorActive() const;
+    /** @brief True while the timeline wants its trim-edge glyph (the white left-right arrow) drawn at the pointer. */
+    bool isTrimCursorShown() const;
     bool isCustomCursorActive() const; // Returns true if any tool/resize cursor is active
 
     // --- Track heights (TrackManagerUIView.cpp) ---
@@ -539,6 +542,7 @@ private:
     ::AestraUI::TimelineSummaryCache m_timelineSummaryCache;
     ::AestraUI::TimelineSummarySnapshot m_timelineSummarySnapshot;
     std::vector<::AestraUI::NUIColor> m_minimapLaneColors; // each lane's clip display colour, by lane index
+    std::vector<uint8_t> m_minimapLaneFlags; // per-lane render hints (TimelineMinimapModel::kLaneHidden)
     std::unordered_map<PlaylistLaneID, TrackUIComponent*> m_minimapRowByLane; // reused per update
     ::AestraUI::TimelineMinimapMode m_minimapMode{::AestraUI::TimelineMinimapMode::Clips};
     ::AestraUI::TimelineMinimapAggregation m_minimapAggregation{::AestraUI::TimelineMinimapAggregation::MaxPresence};
@@ -647,6 +651,20 @@ private:
     bool applyGroupMove(const std::vector<GroupDragEntry>& origin, double beatDelta, int laneDelta); // clamped; live model move
     int m_clipOriginalTrackIndex = -1;    // Original track before drag
     PlaylistLaneID m_clipOriginalLaneId;  // Original lane before drag
+
+    /// Comping: a track whose comp a move can change, and the state to put back on undo. A clip that changes lane
+    /// takes its comp range with it (TrackManager::moveClipWithComp); the gesture owns that state change, so it is
+    /// captured before the first motion and restored by a CompStateCommand in the same undo step as the move.
+    struct CompDragCapture {
+        uint64_t trackId = 0;
+        CompSnapshot before;
+    };
+    std::vector<CompDragCapture> m_dragCompCaptures;
+    /// Captures the comp of every track owning one of @p lanes that has a comp. Deduplicated by track.
+    std::vector<CompDragCapture> captureCompForLanes(const std::vector<PlaylistLaneID>& lanes);
+    /// Adds one CompStateCommand per capture whose comp the gesture actually changed.
+    /// Returns how many commands it added.
+    size_t appendCompStateCommands(const std::vector<CompDragCapture>& captured, MacroCommand& macro);
 
     // Split tool cursor position
     float m_splitCursorX = 0.0f;

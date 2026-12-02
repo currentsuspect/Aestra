@@ -221,4 +221,95 @@ inline constexpr const char* previewAddLabel(PreviewAddTarget target) {
     return target == PreviewAddTarget::Timeline ? "Add to Timeline" : "Add to Arsenal";
 }
 
+/**
+ * @brief The surface the user last pressed in. Focus decides where Delete, Backspace, Escape, F2 and Ctrl+A go.
+ *
+ * The piano roll is an overlay that never takes widget focus and leaves the owning ViewFocus untouched, so the
+ * view focus alone cannot say which surface the user is working in. A press inside the piano roll makes it the
+ * key surface; a press anywhere else hands the keys back to the workspace.
+ */
+enum class KeySurface { Workspace, PianoRoll };
+
+/** @brief True when the Arsenal should interpret the selection-level keys (Delete, Backspace, Escape, F2, Ctrl+A). */
+inline constexpr bool arsenalOwnsSelectionKeys(ViewFocus focus, bool pianoRollVisible, KeySurface lastPressed) {
+    return focus == ViewFocus::Arsenal && !(pianoRollVisible && lastPressed == KeySurface::PianoRoll);
+}
+
+/**
+ * @brief What can change which surface owns the keys. One reducer, so every path through the app obeys the same rules.
+ *
+ *  - the piano roll becoming visible (button, F7, a double-click on a pattern, a workspace switch that restores it) makes it
+ *    the key surface at once; becoming hidden hands the keys back to the workspace (the Arsenal);
+ *  - a left press inside a panel makes that panel the owner;
+ *  - the pointer merely moving over a panel never does;
+ *  - a unit added with "+ Add a sound" is an Arsenal action, so the keys go to the Arsenal (F2 renames the new row).
+ */
+enum class KeySurfaceEvent { PianoRollOpened, PianoRollClosed, PressInPianoRoll, PressElsewhere, PointerHover, UnitAdded };
+
+inline constexpr KeySurface nextKeySurface(KeySurface current, KeySurfaceEvent event) {
+    switch (event) {
+    case KeySurfaceEvent::PianoRollOpened:
+    case KeySurfaceEvent::PressInPianoRoll:
+        return KeySurface::PianoRoll;
+    case KeySurfaceEvent::PianoRollClosed:
+    case KeySurfaceEvent::PressElsewhere:
+    case KeySurfaceEvent::UnitAdded:
+        return KeySurface::Workspace;
+    case KeySurfaceEvent::PointerHover:
+        return current;
+    }
+    return current;
+}
+
+/// The panel that owns the keys, for the key-owner tick. At most one: the tick is drawn on that panel's title only.
+enum class KeyOwner { None, Arsenal, PianoRoll };
+
+inline constexpr KeyOwner keyOwner(ViewFocus focus, bool pianoRollVisible, KeySurface lastPressed) {
+    if (pianoRollVisible && lastPressed == KeySurface::PianoRoll) return KeyOwner::PianoRoll;
+    return arsenalOwnsSelectionKeys(focus, pianoRollVisible, lastPressed) ? KeyOwner::Arsenal : KeyOwner::None;
+}
+
+/// The app publishes the owner here once per frame so a panel can ask "do I own the keys?" while drawing its title,
+/// without knowing about AestraContent. UI thread only.
+inline KeyOwner& publishedKeyOwner() {
+    static KeyOwner owner = KeyOwner::None;
+    return owner;
+}
+inline KeyOwner currentKeyOwner() { return publishedKeyOwner(); }
+inline void setCurrentKeyOwner(KeyOwner owner) { publishedKeyOwner() = owner; }
+
+/**
+ * @brief What a user's click on a workspace tab asks of the Arsenal's panels.
+ *
+ * Mode and panel visibility are separate states. Only a click on a tab asks anything of a panel; a programmatic
+ * focus change (Muse "play in arsenal", a project restore, leaving the routing map) changes the mode and nothing
+ * else. Owner ruling 2026-12-01: the Arsenal tab shows the rack (opens it, or raises it when covered) unless the
+ * piano roll is open, where the producer is editing notes and only wants the engine in pattern mode. The Timeline
+ * tab is the way back to the arrangement, so it clears both Arsenal panels — the piano roll is part of Arsenal mode,
+ * and a rack left open (floating as much as maximized) covers the timeline and makes the tab look like it did nothing.
+ */
+enum class TabPanelRequest { None, ShowArsenal, HideArsenalPanels };
+
+inline constexpr TabPanelRequest panelRequestForTabClick(ViewFocus target, bool pianoRollOpen, bool arsenalOpen) {
+    if (target == ViewFocus::Arsenal)
+        return pianoRollOpen ? TabPanelRequest::None : TabPanelRequest::ShowArsenal;
+    if (target == ViewFocus::Timeline && (pianoRollOpen || arsenalOpen))
+        return TabPanelRequest::HideArsenalPanels;
+    return TabPanelRequest::None;
+}
+
+/**
+ * @brief How a panel's switch shows it: closed, open under another panel, or open in front.
+ *
+ * Front is an action over the open state (raise), not a third open flag, so a closed panel is Closed however the
+ * layer is stacked. A panel nothing overlaps from above counts as in front (see AestraContent::isCovered).
+ */
+enum class PanelPresence { Closed, Covered, Front };
+
+inline constexpr PanelPresence panelPresence(bool open, bool covered) {
+    if (!open)
+        return PanelPresence::Closed;
+    return covered ? PanelPresence::Covered : PanelPresence::Front;
+}
+
 } // namespace WorkspaceFocusModel

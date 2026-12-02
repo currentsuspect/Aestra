@@ -52,6 +52,7 @@ private:
     std::string m_name;
     PlaylistLaneID m_laneId;
     uint64_t m_trackId{0};
+    uint32_t m_channelId{0}; // MASTER_MIXER_CHANNEL_ID; own channel created in execute()/redo()
     bool m_executed = false;
 };
 

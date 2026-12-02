@@ -517,10 +517,9 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
     auto b = getBounds();
     auto& themeManager = NUIThemeManager::getInstance();
 
-    const auto toolbarBg = themeManager.getColor("backgroundSecondary").darkened(0.015f);
+    const auto toolbarBg = themeManager.getColor("backgroundSecondary"); // exactly the card, not a shade of it
     const auto border = themeManager.getColor("border");
     const auto text = themeManager.getColor("textPrimary");
-    const auto accent = themeManager.getColor("accentPrimary");
 
     // Hosted in a title bar, the strip draws no surface of its own: the bar already is one.
     if (!m_hostedInTitleBar) {
@@ -668,7 +667,7 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         }
         // "Muse" names the switch; the switch is the accent kind, so the chosen mode sits on the primary thumb.
         const NUIRect seg(b.right() - 28.0f - 10.0f - segW, sy, segW, segH);
-        renderer.drawText("Muse", NUIPoint(seg.x - labelW, textY(seg, fs)), fs, themeManager.getColor("secondary"));
+        renderer.drawText("Muse", NUIPoint(seg.x - labelW, textY(seg, fs)), fs, themeManager.getColor("accentText"));
         segTrack(seg);
         float mx = seg.x + 3.0f;
         for (int i = 0; i < 2; ++i) {
@@ -698,7 +697,6 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
             m_menuIcon->onRender(renderer);
         }
     }
-    (void)accent;
 }
 
 void PianoRollToolbar::setGrid(std::shared_ptr<PianoRollGrid> grid) {
@@ -739,6 +737,15 @@ bool PianoRollToolbar::onMouseEvent(const NUIMouseEvent& event) {
     if (m_eraserBtn->onMouseEvent(event)) return true;
     if (m_lengthDownBtn->onMouseEvent(event)) return true;
     if (m_lengthUpBtn->onMouseEvent(event)) return true;
+
+    // The title-bar controls (Pattern / Unit crumb chips, Snap, Muse) are plain
+    // children; forward to them too. Returning false without this left the piano
+    // roll's Pattern / Sample / Snap controls unable to open.
+    if (m_patternCrumbBtn && m_patternCrumbBtn->onMouseEvent(event)) return true;
+    if (m_unitCrumbBtn && m_unitCrumbBtn->onMouseEvent(event)) return true;
+    if (m_snapBtn && m_snapBtn->onMouseEvent(event)) return true;
+    if (m_museQuietBtn && m_museQuietBtn->onMouseEvent(event)) return true;
+    if (m_museOffBtn && m_museOffBtn->onMouseEvent(event)) return true;
 
     return false;
 }

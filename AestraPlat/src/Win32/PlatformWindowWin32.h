@@ -55,6 +55,7 @@ public:
 
     // Set cursor position (screen coordinates)
     void setCursorPosition(int x, int y) override;
+    bool cursorWarpIsSynchronous() const override { return true; } // SetCursorPos moves it at once
     void setCursorClip(bool clipped) override;
     void setCursorClipRect(int x, int y, int w, int h) override;
     void getCursorPosition(int& x, int& y) const override;

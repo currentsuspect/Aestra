@@ -44,7 +44,10 @@ public:
     virtual ~NUICursorHost() = default;
     virtual void hostHideCursor() = 0;                 ///< Style-channel hide (Hidden).
     virtual void hostShowCursor() = 0;                 ///< Style-channel restore (Arrow).
-    virtual void hostWarpCursor(int x, int y) = 0;     ///< Window-relative UI coords.
+    /// Warp to window-relative UI coords. Returns true only when the platform confirms, synchronously, that the pointer
+    /// is now there (Win32: SetCursorPos moves it at once). False means "not known": the warp may land later, or never
+    /// (native Wayland without a pointer lock ignores it), and the service then waits for the warp's echo.
+    virtual bool hostWarpCursor(int x, int y) = 0;
     virtual void hostSetPointerGrab(bool grabbed) = 0; ///< Confine pointer to window.
 };
 

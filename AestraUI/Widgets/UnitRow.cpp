@@ -4,9 +4,13 @@
 #include "../../AestraCore/include/AestraLog.h"
 #include "AudioEngine.h"
 #include "Commands/AssignUnitToFirstFreeInsertCommand.h"
+#include "Commands/CommandTransaction.h"
 #include "Commands/EditPatternNotesCommand.h"
+#include "Commands/CreateRoleBusCommand.h"
 #include "Commands/SetRoleCommand.h"
 #include "Commands/SetUnitMixerChannelCommand.h"
+#include "Commands/SetUnitMuteCommand.h"
+#include "Commands/SetUnitSoloCommand.h"
 #include "UnitGroupMenu.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
@@ -148,8 +152,12 @@ void UnitRow::updateState() {
         layoutNameLabel();
 
         m_nameLabel->m_onOpenEditor = [this]() {
-            if (m_onEditUnit)
+            if ((m_type == Aestra::Audio::UnitType::Sampler ||
+                 m_type == Aestra::Audio::UnitType::PitchedSampler) && m_onRequestSampleEditor) {
+                m_onRequestSampleEditor(m_unitId);
+            } else if (m_onEditUnit) {
                 m_onEditUnit(m_unitId);
+            }
         };
         m_nameLabel->m_onRename = [this](const std::string& name) {
             if (m_onRenameUnit)
@@ -240,23 +248,18 @@ void UnitRow::drawContent(NUIRenderer& renderer) {
     const auto& themeProps = theme.getCurrentTheme();
     const float radius = 6.0f; // the board's row radius
     const NUIColor unitAccent = identityColor();
-    NUIColor cardBg = theme.getColor("backgroundSecondary");
-    NUIColor border = theme.getColor("border").withAlpha(0.08f);
-    if (m_isDropHighlighted) {
-        cardBg = theme.getColor("accentPrimary").withAlpha(0.18f);
-        border = theme.getColor("accentPrimary").withAlpha(0.95f);
-    } else if (m_isSelected) {
-        cardBg = NUIColor::lerp(cardBg, theme.getColor("accentPrimary"), 0.28f); // the locked board's selection wash
-        border = theme.getColor("accentPrimary").withAlpha(0.40f);
-    } else if (m_isHovered) {
-        cardBg = theme.getColor("surfaceRaised");
-        border = theme.getColor("accentPrimary").withAlpha(0.22f);
-    }
-
-    renderer.fillRoundedRect(cardBounds, radius, cardBg);
-    renderer.strokeRoundedRect(cardBounds, radius, m_isDropHighlighted ? 2.0f : 1.0f, border);
-    renderer.fillRoundedRect({cardBounds.x + 1.0f, cardBounds.y + 8.0f, 4.0f, cardBounds.height - 16.0f}, 2.0f,
-                             unitAccent.withAlpha(m_isEnabled ? 0.95f : 0.35f));
+    // Ink, variant B: a selected row is the solid lit primary with ink on it (UnitRowLook.h owns every colour here).
+    m_look = UnitRowLook::row(themeProps, {m_isSelected, m_isHovered, m_isDropHighlighted, m_isEnabled}, unitAccent);
+    if (m_nameLabel) m_nameLabel->setInk(m_look.name, m_look.kind, m_look.kindGuess);
+    renderer.fillRoundedRect(cardBounds, radius, m_look.fill);
+    // The unit's colour strip: a short, rounded bar centred on the card's left edge (the mock and the owner's
+    // sketch). It is drawn after the outline and starts at the outline itself, so the two conjoin: the bar reads
+    // as a thick stretch of the edge, not a pill floating inside the card and not a line running across it.
+    if (m_look.edge.a > 0.0f) renderer.strokeRoundedRect(cardBounds, radius, m_look.edgeWidth, m_look.edge);
+    constexpr float kStripW = 5.0f, kStripInset = 8.0f;
+    const NUIRect strip{cardBounds.x, cardBounds.y + kStripInset, kStripW, cardBounds.height - kStripInset * 2.0f};
+    renderer.fillRoundedRect(strip, kStripW * 0.5f, unitAccent.withAlpha(m_isEnabled ? 0.95f : 0.35f));
+    if (m_look.stripRingWidth > 0.0f) renderer.strokeRoundedRect(strip, kStripW * 0.5f, m_look.stripRingWidth, m_look.stripRing); // the colour strip stays findable on the lit card
 
     // Density-derived control floor (responsive contract): narrow rows give
     // the grid the width back instead of clipping it against a fixed 220.
@@ -281,7 +284,7 @@ void UnitRow::drawContent(NUIRenderer& renderer) {
 
 void UnitRow::drawDragHandle(NUIRenderer& renderer, const NUIRect& bounds) {
     auto& theme = NUIThemeManager::getInstance();
-    const NUIColor gripColor = theme.getColor("textSecondary").withAlpha(m_isHovered || m_isSelected ? 0.70f : 0.28f);
+    const NUIColor gripColor = m_look.grip;
     const float clusterX = bounds.x + bounds.width * 0.5f - 3.0f;
     const float clusterY = bounds.y + bounds.height * 0.5f - 6.0f;
     for (int row = 0; row < 3; ++row) {
@@ -293,18 +296,18 @@ void UnitRow::drawDragHandle(NUIRenderer& renderer, const NUIRect& bounds) {
 }
 
 // A lettered key as the board draws it: a filled surfaceTertiary key, no outline, solid in its colour when on.
-static void drawKey(NUIRenderer& renderer, const NUIRect& bounds, const char* label, bool active, bool engaged, const char* activeToken) {
+static void drawKey(NUIRenderer& renderer, const NUIRect& bounds, const char* label, bool active, const UnitRowLook::Row& look, const char* activeToken) {
     auto& theme = NUIThemeManager::getInstance();
     const NUIColor on = theme.getColor(activeToken);
     const float radius = theme.getRadius("xs");
     if (active) renderer.fillRoundedRect(bounds, radius, on);
-    else renderer.fillRoundedRect(bounds, radius, theme.getColor("surfaceTertiary"));
-    renderer.drawTextCentered(label, bounds, 10.0f, active ? theme.getContrastColor(on) : theme.getColor("textSecondary"));
+    else renderer.fillRoundedRect(bounds, radius, look.keyFill);
+    renderer.drawTextCentered(label, bounds, 10.0f, active ? theme.getContrastColor(on) : look.keyLabel);
 }
 
-void UnitRow::drawMuteIcon(NUIRenderer& renderer, const NUIRect& bounds, bool active, bool engaged) { drawKey(renderer, bounds, "M", active, engaged, "warning"); }
+void UnitRow::drawMuteIcon(NUIRenderer& renderer, const NUIRect& bounds, bool active, bool engaged) { drawKey(renderer, bounds, "M", active, m_look, "warning"); }
 
-void UnitRow::drawSoloIcon(NUIRenderer& renderer, const NUIRect& bounds, bool active, bool engaged) { drawKey(renderer, bounds, "S", active, engaged, "success"); }
+void UnitRow::drawSoloIcon(NUIRenderer& renderer, const NUIRect& bounds, bool active, bool engaged) { drawKey(renderer, bounds, "S", active, m_look, "success"); }
 
 std::array<NUIRect, 3> UnitRow::controlPillRects(const NUIRect& controlBounds) const {
     // The mock: M and S close the row's head; the output chip ends the row. The control rect starts 42 px in, in
@@ -316,7 +319,7 @@ std::array<NUIRect, 3> UnitRow::controlPillRects(const NUIRect& controlBounds) c
     const float bandRight = controlBounds.right() - 8.0f - (minimal ? 19.0f : 23.0f); // the open-lanes key sits after S
     const float rowRight = controlBounds.x - 42.0f + getBounds().width;
     return {
-        NUIRect(rowRight - 16.0f - routeW, pillY, routeW, 20.0f), // output chip, row's right end
+        NUIRect(UnitRowLook::routeChipX(rowRight, routeW), pillY, routeW, 20.0f), // output chip: as far from the lane as from the card edge
         NUIRect(bandRight - keyW - 3.0f - keyW, pillY, keyW, 20.0f), // mute
         NUIRect(bandRight - keyW, pillY, keyW, 20.0f),               // solo
     };
@@ -325,7 +328,6 @@ std::array<NUIRect, 3> UnitRow::controlPillRects(const NUIRect& controlBounds) c
 void UnitRow::drawControlBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     auto& theme = NUIThemeManager::getInstance();
     const float nameX = bounds.x + 12.0f;
-    const NUIColor unitAccent = identityColor();
     const bool engaged = m_isHovered || m_isSelected;
 
     // Center the status dot on the primary name line ("Sampler 2"), using the
@@ -334,7 +336,7 @@ void UnitRow::drawControlBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     const float nameTopY = m_nameLabel ? m_nameLabel->getBounds().y + 3.0f : bounds.y + 11.0f;
     const float nameLineCenterY = nameTopY + renderer.getFontMetrics(12.0f).lineHeight * 0.5f;
     renderer.fillCircle(NUIPoint(nameX, nameLineCenterY), 3.0f,
-                        m_isEnabled ? unitAccent : theme.getColor("textDisabled").withAlpha(0.45f));
+                        m_look.dot);
 
     // Name + type label are rendered by the UnitNameLabel child component.
 
@@ -350,16 +352,18 @@ void UnitRow::drawControlBlock(NUIRenderer& renderer, const NUIRect& bounds) {
         renderer.drawTextCentered(m_mixerRouteShortLabel, routeRect, 7.5f, routeText);
     } else {
         // A colour dot for the destination, then its name, cut with an ellipsis to fit.
-        NUIColor dot = theme.getColor("accentPrimary");
+        NUIColor dot = theme.getColor("textMuted"); // no channel colour yet: neutral, never the selection violet
         if (m_mixerRouteColorIndex >= 0) dot = colorFromUnitValue(paletteIndexToARGB(m_mixerRouteColorIndex));
-        renderer.fillRect(NUIRect{routeRect.x + 8.0f, routeRect.y + routeRect.height * 0.5f - 3.0f, 6.0f, 6.0f}, dot);
         std::string label = m_mixerRouteName;
-        const float room = routeRect.width - 40.0f;
-        bool cut = false;
-        while (label.size() > 1 && renderer.measureText(label, 10.5f).width > room) { label.pop_back(); cut = true; }
+        const float room = UnitRowLook::routeChipTextRoom(routeRect.width);
+        const bool cut = renderer.measureText(label, 10.5f).width > room;
+        while (cut && label.size() > 1 && renderer.measureText(label + "\xE2\x80\xA6", 10.5f).width > room) label.pop_back(); // the ellipsis counts against the room
         if (cut) label += "\xE2\x80\xA6";
-        renderer.drawText(label, {routeRect.x + 20.0f, routeRect.y + routeRect.height * 0.5f - 6.0f}, 10.5f, routeText);
-        for (float side : {-3.0f, 3.0f}) renderer.drawLine({routeRect.right() - 12.0f + side, routeRect.y + routeRect.height * 0.5f - 1.5f}, {routeRect.right() - 12.0f, routeRect.y + routeRect.height * 0.5f + 1.5f}, 1.4f, theme.getColor("textMuted")); // the board's trailing chevron
+        const auto chip = UnitRowLook::routeChip(routeRect.x, routeRect.width, renderer.measureText(label, 10.5f).width); // dot, name and chevron as one centred group
+        const float cy = routeRect.y + routeRect.height * 0.5f;
+        renderer.fillRect(NUIRect{chip.dotX, cy - UnitRowLook::kRouteDot * 0.5f, UnitRowLook::kRouteDot, UnitRowLook::kRouteDot}, dot);
+        renderer.drawText(label, {chip.textX, cy - 6.0f}, 10.5f, routeText);
+        for (float side : {-UnitRowLook::kRouteChevHalf, UnitRowLook::kRouteChevHalf}) renderer.drawLine({chip.chevX + side, cy - 1.5f}, {chip.chevX, cy + 1.5f}, 1.4f, theme.getColor("textMuted")); // the board's trailing chevron
     }
     drawMuteIcon(renderer, muteRect, m_isMuted, engaged);
     drawSoloIcon(renderer, soloRect, m_isSolo, engaged);
@@ -440,15 +444,15 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     // transport is currently over so the user can track it and time their edits.
     const double playBeat = playheadBeatInPattern();
     const int playStep = (playBeat >= 0.0) ? static_cast<int>(std::floor(playBeat / 0.25)) : -1;
-    const NUIColor playheadAccent = theme.getColor("accentPrimary");
+    const auto pads = UnitRowLook::pads(themeProps); // neutral pads: violet is only ever the selection and the playhead
 
     // Design Spec, Arsenal (locked 13 Nov): resting pads come in beat groups of four that alternate shade (beats 1, 3
     // surfaceTertiary; 2, 4 surfaceRaised), so "the 2" is a place you see, not count to. No pad outlines.
-    const NUIColor restEven = theme.getColor("surfaceTertiary"), restOdd = theme.getColor("surfaceRaised").lightened(0.10f);
+    const NUIColor restEven = pads.restEven, restOdd = pads.restOdd;
     const auto restFill = [&](int step) { return ((step / 4) & 1) != 0 ? restOdd : restEven; };
 
     if (m_type == Aestra::Audio::UnitType::Sampler && !noteRollMode) {
-        const NUIColor activeFill = identityColor();
+        const NUIColor activeFill = pads.active;
         const float cellGap = padGap(stepWidth);
         const float cellRadius = 2.0f; // flat pads (the Arsenal mock: sharp, opaque)
         const float cellHeight = std::max(10.0f, timelineStrip.height - 6.0f);
@@ -468,9 +472,7 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
             const bool isSelected = isStepSelected(step);
             NUIRect cellRect(cellX, cellY, cellWidth, cellHeight);
             NUIColor cellFill = isActive ? activeFill : restFill(step);
-            if (isPlayhead && isActive) {
-                cellFill = activeFill.lightened(0.35f); // note lights up under the playhead
-            }
+            if (isPlayhead && isActive) cellFill = pads.playheadFill; // the note under the playhead fills with the primary
             if (isSelected) {
                 cellFill = cellFill.lightened(0.28f); // selection brightens the note
             }
@@ -478,8 +480,8 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
                 // Velocity meter: dim base + a brighter bar rising from the
                 // bottom to the note's velocity, so accents read at a glance
                 // and vertical drag has an obvious target.
-                renderer.fillRoundedRect(cellRect, cellRadius, cellFill.withAlpha(0.26f));
-                const float v = std::clamp(stepVelocity[step], kMinStepVelocity, 1.0f);
+                renderer.fillRoundedRect(cellRect, cellRadius, isPlayhead ? cellFill : UnitRowLook::velocityBase(pads, restFill(step))); // opaque base, never an alpha wash
+                const float v = isPlayhead ? 1.0f : std::clamp(stepVelocity[step], kMinStepVelocity, 1.0f);
                 const float fillH = std::max(2.0f, cellHeight * v);
                 const NUIRect velRect(cellX, cellY + cellHeight - fillH, cellWidth, fillH);
                 renderer.fillRoundedRect(velRect, cellRadius, cellFill);
@@ -501,12 +503,11 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
                                            theme.getColor("textPrimary").withAlpha(0.9f));
             }
             if (isPlayhead) {
-                renderer.strokeRoundedRect(cellRect, cellRadius, 1.5f,
-                                           playheadAccent.withAlpha(isActive ? 0.95f : 0.45f));
+                renderer.strokeRoundedRect(cellRect, cellRadius, 1.5f, pads.playhead);
             }
         }
     } else if (m_type == Aestra::Audio::UnitType::PitchedSampler) {
-        const NUIColor activeFill = identityColor();
+        const NUIColor activeFill = pads.active;
         const NUIColor pitchText = theme.getColor("textSecondary").withAlpha(0.72f);
         const float cellGap = padGap(stepWidth);
         const float topHeight = std::max(8.0f, timelineStrip.height * 0.58f);
@@ -530,9 +531,7 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
             const bool isSelected = isStepSelected(step);
             NUIRect cellRect(cellX, topY, cellWidth, topHeight);
             NUIColor cellFill = isActive ? activeFill : restFill(step);
-            if (isPlayhead && isActive) {
-                cellFill = activeFill.lightened(0.35f);
-            }
+            if (isPlayhead && isActive) cellFill = pads.playheadFill;
             if (isSelected) {
                 cellFill = cellFill.lightened(0.28f); // selection brightens the note
             }
@@ -544,7 +543,7 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
                                            theme.getColor("textPrimary").withAlpha(0.9f));
             }
             if (isPlayhead) {
-                renderer.strokeRoundedRect(cellRect, 3.0f, 1.5f, playheadAccent.withAlpha(isActive ? 0.95f : 0.45f));
+                renderer.strokeRoundedRect(cellRect, 3.0f, 1.5f, pads.playhead);
             }
 
             const NUIRect pitchRect(cellX, pitchY, cellWidth, pitchLaneHeight);
@@ -586,7 +585,7 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
         minPitch = std::max(0, minPitch - 2);
         maxPitch = std::min(127, maxPitch + 2);
         const int pitchRange = std::max(12, maxPitch - minPitch);
-        const NUIColor noteFill = identityColor().withAlpha(0.95f);
+        const NUIColor noteFill = pads.active;
         const NUIColor noteStroke = theme.getColor("border").withAlpha(0.10f);
         const float noteHeight = 4.0f;
 
@@ -606,8 +605,8 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
                           (normalizedPitch * (timelineStrip.height - noteHeight - 4.0f)) - noteHeight;
             NUIRect noteRect(startX, noteY, width, noteHeight);
             const bool isPlaying = (playBeat >= 0.0 && playBeat >= span.startBeat && playBeat < span.endBeat);
-            renderer.fillRoundedRect(noteRect, 2.0f, isPlaying ? playheadAccent : noteFill);
-            renderer.strokeRoundedRect(noteRect, 2.0f, 1.0f, isPlaying ? playheadAccent : noteStroke);
+            renderer.fillRoundedRect(noteRect, 2.0f, isPlaying ? pads.playheadFill : noteFill);
+            renderer.strokeRoundedRect(noteRect, 2.0f, 1.0f, isPlaying ? pads.playhead : noteStroke);
         }
     } else if (m_type == Aestra::Audio::UnitType::Audio) {
         if (!m_audioPreviewWaveform.empty()) {
@@ -844,6 +843,7 @@ bool UnitRow::onMouseEvent(const NUIMouseEvent& event) {
             m_stepGestureMode = StepGestureMode::None;
             m_stepGestureChanged = false;
             invalidateVisuals();
+            if (m_onStepGestureEnd) m_onStepGestureEnd(m_unitId); // last: the callback may rebuild the rows
             return true;
         }
 
@@ -896,6 +896,9 @@ bool UnitRow::onMouseEvent(const NUIMouseEvent& event) {
         }
 
         if (event.button == NUIMouseButton::Left) {
+            if (bounds.contains(event.position) && m_onSelectUnit) {
+                m_onSelectUnit(m_unitId, event.modifiers);
+            }
             // Note: NUITextInput handles its own focus loss/commit.
             // We just handle clicks on other elements.
 
@@ -998,6 +1001,9 @@ bool UnitRow::onMouseEvent(const NUIMouseEvent& event) {
                 // The row menu opens from anywhere on the row except the step grid, where a right-press
                 // is the erase gesture (it used to open only from the name label).
                 if (!localGridRect.contains(localPoint)) {
+                    // A context menu acts on the current selection when its row is already selected. Right-clicking
+                    // an unselected row first makes that row the selection, matching desktop list behavior.
+                    if (!m_isSelected && m_onSelectUnit) m_onSelectUnit(m_unitId, event.modifiers);
                     showRowContextMenu(event.position);
                 }
                 return true;
@@ -1041,13 +1047,23 @@ void UnitRow::handleControlClick(const NUIMouseEvent& event, const NUIRect& boun
         return;
     }
     if (muteRect.contains(rowLocalPoint)) {
-        m_manager.setUnitMute(m_unitId, !m_isMuted);
+        if (m_trackManager) {
+            auto command = std::make_shared<Aestra::Audio::SetUnitMuteCommand>(m_manager, m_unitId, !m_isMuted);
+            m_trackManager->getCommandHistory().pushAndExecute(command);
+        } else {
+            m_manager.setUnitMute(m_unitId, !m_isMuted);
+        }
         updateState();
         invalidateVisuals();
         return;
     }
     if (soloRect.contains(rowLocalPoint)) {
-        m_manager.setUnitSolo(m_unitId, !m_isSolo);
+        if (m_trackManager) {
+            auto command = std::make_shared<Aestra::Audio::SetUnitSoloCommand>(m_manager, m_unitId, !m_isSolo);
+            m_trackManager->getCommandHistory().pushAndExecute(command);
+        } else {
+            m_manager.setUnitSolo(m_unitId, !m_isSolo);
+        }
         updateState();
         invalidateVisuals();
         return;
@@ -1609,12 +1625,13 @@ DropResult UnitRow::onDrop(const DragData& data, const NUIPoint& position) {
         }
 
         if (m_onPluginDropped) {
-            m_onPluginDropped(m_unitId, data.sourceClipIdString);
+            const PluginLoadResult loaded = m_onPluginDropped(m_unitId, data.sourceClipIdString);
             updateState();
             invalidateVisuals();
-            result.accepted = true;
-            result.message = "Instrument loaded into Arsenal";
-            Aestra::Log::info("[UnitRow] Plugin dropped: " + data.sourceClipIdString);
+            result.accepted = loaded.ok;
+            result.message = loaded.ok ? "Instrument loaded into Arsenal" : loaded.message;
+            Aestra::Log::info("[UnitRow] Plugin dropped: " + data.sourceClipIdString +
+                              (loaded.ok ? "" : " (refused: " + loaded.message + ")"));
         }
         return result;
     }
@@ -1630,9 +1647,8 @@ DropResult UnitRow::onDrop(const DragData& data, const NUIPoint& position) {
             // Remove extension
             filename = filename.substr(0, filename.find_last_of('.'));
 
-            // Update unit name and load sample
+            // Update the display name; sample loading is owned by the panel callback so it can be async and undoable.
             m_manager.setUnitName(m_unitId, filename);
-            m_manager.setUnitAudioClip(m_unitId, path);
 
             // Trigger callback if set
             if (m_onSampleDropped) {
@@ -1683,7 +1699,7 @@ void UnitRow::layoutNameLabel() {
     float labelX = 54.0f; // 42 (control block) + 12 (name indent)
     // The label ends before the pill band; the band width follows the tier.
     const float pillBand = (m_density == Density::Minimal) ? 57.0f : 71.0f; // the M, S and open-lanes keys
-    float labelWidth = std::max(16.0f, (controlWidth - 48.0f) - pillBand - 6.0f);
+    float labelWidth = std::max(16.0f, (controlWidth - 48.0f) - pillBand - 10.0f); // 10 px to the M key, as the chip pads
     m_nameLabel->setBounds(NUIRect(labelX, 7.0f, labelWidth, 30.0f));
     m_nameLabel->setCompact(m_density != Density::Full);
 }
@@ -1746,7 +1762,7 @@ void UnitRow::showMixerRoutingMenu(const NUIPoint& pos) {
         addRouteItem(channel->getChannelId(), std::to_string(i + 1) + " · " + channel->getName(), resolveTrackColorIndex(channel->getTrackColorIndex(), channel->getColor(), i));
     }
 
-    m_mixerRoutingMenu->addSeparator();
+    m_mixerRoutingMenu->addSeparator(); m_mixerRoutingMenu->addItem("+ Add Channel", [this]() { routeToNewMixerChannel(); });
     m_mixerRoutingMenu->addItem("Assign to First Free Channel", [this]() { routeToFirstFreeMixerChannel(); });
     attachAndShowContextMenu(this, m_mixerRoutingMenu, pos);
 }
@@ -1755,11 +1771,16 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
     detachContextMenu(m_rowContextMenu);
 
     bool hasPattern = false;
+    bool hasSound = false;
     Aestra::Audio::UnitType type = Aestra::Audio::UnitType::Sampler;
     if (auto* unit = m_manager.getUnit(m_unitId)) {
         hasPattern = unit->defaultPatternId.isValid();
         type = unit->type;
+        // A sample or a plugin is a sound already; an empty sampler is a slot
+        // waiting for one, so the menu says Load there and Replace everywhere else.
+        hasSound = !unit->pluginId.empty() || !unit->audioClipPath.empty();
     }
+    const char* const instrumentVerb = hasSound ? "Replace instrument" : "Load instrument";
 
     m_rowContextMenu = std::make_shared<NUIContextMenu>();
     m_rowContextMenu->setOnHide([this]() { detachContextMenu(m_rowContextMenu); });
@@ -1805,47 +1826,145 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
         });
     }
 
+    // Instruments are loaded into this existing Arsenal unit through the
+    // same callback used by plugin drag-and-drop. The row only owns the
+    // presentation; ArsenalPanel supplies the discovered plugin catalog.
+    if (m_instrumentPluginProvider) {
+        auto instruments = m_instrumentPluginProvider();
+        auto instrumentMenu = std::make_shared<NUIContextMenu>();
+        instrumentMenu->setMaxHeight(360.0f);
+        instrumentMenu->setScrollable(true);
+
+        std::sort(instruments.begin(), instruments.end(),
+                  [](const auto& a, const auto& b) { return a.first < b.first; });
+
+        size_t validInstrumentCount = 0;
+
+        for (const auto& [name, pluginId] : instruments) {
+            if (pluginId.empty())
+                continue;
+
+            ++validInstrumentCount;
+            const std::string label = name.empty() ? pluginId : name;
+            instrumentMenu->addItem(label, [this, pluginId]() {
+                if (!m_manager.getUnit(m_unitId))
+                    return;
+                if (m_onPluginDropped)
+                    m_onPluginDropped(m_unitId, pluginId);
+            });
+        }
+
+        if (validInstrumentCount > 0) {
+            m_rowContextMenu->addSubmenu(instrumentVerb, instrumentMenu);
+        } else {
+            auto loadInstrument = std::make_shared<NUIContextMenuItem>(instrumentVerb);
+            loadInstrument->setEnabled(false);
+            m_rowContextMenu->addItem(loadInstrument);
+        }
+    }
+
     m_rowContextMenu->addSeparator();
-    m_rowContextMenu->addItem("Rename", [this]() {
+    auto rename = std::make_shared<NUIContextMenuItem>("Rename");
+    rename->setEnabled(!m_hasMultipleSelection || !m_hasMultipleSelection());
+    rename->setOnClick([this]() {
         if (!m_manager.getUnit(m_unitId))
             return;
         if (m_nameLabel)
             m_nameLabel->beginRename();
     });
+    m_rowContextMenu->addItem(rename);
+
+    auto categoryMenu = std::make_shared<NUIContextMenu>();
+    auto groupMenu = std::make_shared<NUIContextMenu>();
+    const auto addGroup = [this, &groupMenu](const char* label, Aestra::Audio::UnitGroup group) {
+        auto item = std::make_shared<NUIContextMenuItem>(label);
+        item->setOnClick([this, group]() {
+            if (m_onMoveSelectedToGroup) m_onMoveSelectedToGroup(m_unitId, group);
+        });
+        groupMenu->addItem(item);
+    };
+    addGroup("Drums", Aestra::Audio::UnitGroup::Drums);
+    addGroup("Synth", Aestra::Audio::UnitGroup::Synth);
+    addGroup("Audio", Aestra::Audio::UnitGroup::Audio);
+    const size_t selectedCount = m_getSelectedUnitIds ? m_getSelectedUnitIds().size() : 1;
 
     // Category: what this sound is in the song. "Auto" reads it from the name; picking one is the user's own
     // choice, which outranks any name. One undo step.
+    auto roleMenu = std::make_shared<NUIContextMenu>();
     {
         using namespace Aestra::Audio;
         const MusicalRole current = m_manager.unitRole(m_unitId);
-        auto categoryMenu = std::make_shared<NUIContextMenu>();
         const auto choose = [this](const MusicalRole& role) {
             if (!m_trackManager || !m_manager.getUnit(m_unitId)) return;
-            m_trackManager->getCommandHistory().pushAndExecute(
-                std::make_shared<SetUnitRoleCommand>(m_trackManager->getUnitManager(), m_unitId, role));
+            std::vector<UnitID> targets = m_getSelectedUnitIds ? m_getSelectedUnitIds() : std::vector<UnitID>{};
+            if (std::find(targets.begin(), targets.end(), m_unitId) == targets.end()) targets = {m_unitId};
+            if (targets.size() == 1) {
+                m_trackManager->getCommandHistory().pushAndExecute(
+                    std::make_shared<SetUnitRoleCommand>(m_trackManager->getUnitManager(), targets.front(), role));
+                return;
+            }
+            auto transaction = std::make_shared<CommandTransaction>("Set Category for Selected Units");
+            for (const UnitID id : targets)
+                transaction->add(std::make_shared<SetUnitRoleCommand>(m_trackManager->getUnitManager(), id, role));
+            m_trackManager->getCommandHistory().pushAndExecute(transaction);
         };
         auto autoItem = std::make_shared<NUIContextMenuItem>("Auto (from the name)");
         autoItem->setChecked(current.source != RoleSource::User);
         autoItem->setOnClick([choose]() { choose(MusicalRole{}); });
-        categoryMenu->addItem(autoItem);
-        categoryMenu->addSeparator();
-        for (const auto& entry : roleCategoryTable()) {
+        roleMenu->addItem(autoItem);
+        roleMenu->addSeparator();
+        static constexpr RoleCategory roleOrder[] = {
+            RoleCategory::Drums, RoleCategory::Percussion, RoleCategory::Bass, RoleCategory::Keys,
+            RoleCategory::Synth, RoleCategory::Guitar, RoleCategory::Strings, RoleCategory::Vocals,
+            RoleCategory::Fx};
+        for (const RoleCategory orderedCategory : roleOrder) {
+            const auto entryIt = std::find_if(roleCategoryTable().begin(), roleCategoryTable().end(),
+                                              [orderedCategory](const RoleNameEntry& entry) {
+                                                  return entry.category == orderedCategory;
+                                              });
+            if (entryIt == roleCategoryTable().end()) continue;
+            const auto& entry = *entryIt;
             auto item = std::make_shared<NUIContextMenuItem>(entry.label);
-            item->setChecked(current.source == RoleSource::User && current.category == entry.category);
+            item->setChecked(selectedCount <= 1 && current.source == RoleSource::User && current.category == entry.category);
             const RoleCategory category = entry.category;
             const RoleSub keepSub = current.category == category ? current.sub : RoleSub::None; // "Kick 01" chosen as Drums stays Kick
             item->setOnClick([choose, category, keepSub]() { choose(userRole(category, keepSub)); });
-            categoryMenu->addItem(item);
+            roleMenu->addItem(item);
         }
-        m_rowContextMenu->addSubmenu("Category", categoryMenu);
+        // The offer: sounds that share a role can share a bus. Made on a sound that would go into it, when there
+        // are at least two. One undo step; every member keeps its own channel.
+        if (m_trackManager && current.known()) {
+            const RoleBusPlan plan = planRoleBus(*m_trackManager, current.category);
+            if (plan.worthOffering() && planIncludesUnit(plan, *m_trackManager, m_unitId)) {
+                m_rowContextMenu->addItem("Create " + plan.name + " (" + std::to_string(plan.members.size()) + " sounds)", [this, plan]() {
+                    if (!m_trackManager) return;
+                    auto command = std::make_shared<CreateRoleBusCommand>(*m_trackManager, plan);
+                    m_trackManager->getCommandHistory().pushAndExecute(command);
+                    if (command->busChannelId() != 0 && m_onNotify)
+                        m_onNotify("Created " + plan.name + " with " + std::to_string(command->memberCount()) + " sounds. Undo takes it back.");
+                });
+            }
+        }
     }
+    categoryMenu->addSubmenu("Move to group", groupMenu);
+    categoryMenu->addSeparator();
+    categoryMenu->addSubmenu("Musical role", roleMenu);
+    m_rowContextMenu->addSubmenu(selectedCount > 1
+        ? "Organize " + std::to_string(selectedCount) + " units"
+        : "Organize unit", categoryMenu);
 
-    m_rowContextMenu->addItem("Duplicate Unit", [this]() { if (m_manager.getUnit(m_unitId) && m_onDuplicateUnit) m_onDuplicateUnit(m_unitId); });
+    m_rowContextMenu->addItem(m_hasMultipleSelection && m_hasMultipleSelection()
+                                  ? "Duplicate Selected Units"
+                                  : "Duplicate Unit", [this]() {
+        if (!m_manager.getUnit(m_unitId))
+            return;
+        if (m_onDuplicateUnit)
+            m_onDuplicateUnit(m_unitId);
+    });
     addUnitGroupMoveItem(*m_rowContextMenu, m_trackManager.get(), m_unitId, m_onGroupChanged); // the first group was a guess
 
-
     m_rowContextMenu->addSeparator();
-    m_rowContextMenu->addItem("Delete Unit", [this, pos]() {
+    m_rowContextMenu->addItem(selectedCount > 1 ? "Delete Selected Units" : "Delete Unit", [this, pos]() {
         if (!m_manager.getUnit(m_unitId))
             return;
         showDeleteConfirmation(pos);
@@ -1856,13 +1975,15 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
 
 void UnitRow::showDeleteConfirmation(const NUIPoint& pos) {
     auto confirm = std::make_shared<NUIContextMenu>();
-    confirm->addItem("Confirm Delete", [this]() {
+    const size_t selectedCount = m_getSelectedUnitIds ? m_getSelectedUnitIds().size() : 1;
+    confirm->addItem(selectedCount > 1 ? "Confirm Delete " + std::to_string(selectedCount) + " Units" : "Confirm Delete",
+      [this]() {
         // Verify unit still exists (defensive check against use-after-free)
         if (!m_manager.getUnit(m_unitId))
             return;
         if (m_onDeleteUnit)
             m_onDeleteUnit(m_unitId);
-    });
+      });
     confirm->addItem("Cancel", []() {});
     attachAndShowContextMenu(this, confirm, pos);
 }

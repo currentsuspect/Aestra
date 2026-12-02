@@ -1,21 +1,40 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraPanelWindow.h"
+#include "Plugin/PluginHost.h"
 #include "../Platform/NUIPlatformBridge.h"
 #include "NUIThemeSystem.h"
 #include "NUIRenderer.h"
 #include "PluginEditorKit.h"
+#include "../../AestraPlat/include/AestraInputTrace.h"
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace AestraUI {
 
+namespace {
+std::vector<const AestraPanelWindow*>& livePanels() {
+    static std::vector<const AestraPanelWindow*> panels;
+    return panels;
+}
+} // namespace
+
+const AestraPanelWindow* AestraPanelWindow::panelContaining(const NUIPoint& p) {
+    for (const auto* panel : livePanels())
+        if (panel->isVisible() && panel->isInsideForOutsideClick(p)) return panel;
+    return nullptr;
+}
+
 AestraPanelWindow::AestraPanelWindow()
 {
+    livePanels().push_back(this);
     cacheThemeColors();
 }
 
 AestraPanelWindow::~AestraPanelWindow()
 {
+    auto& panels = livePanels();
+    panels.erase(std::remove(panels.begin(), panels.end(), this), panels.end());
     // Torn down mid-drag: cancel the capture so the bridge never routes to a
     // dangling owner and the cursor is never stranded hidden.
     if (m_platformBridge && m_platformBridge->isCursorCaptureOwner(this)) {
@@ -69,6 +88,22 @@ bool AestraPanelWindow::handleKnobDrag(const NUIMouseEvent& event, const KnobTar
             set(id, std::clamp(get(id) + knobDragStep(event, rangePx), 0.0f, 1.0f));
             setDirty();
             return true;
+        }
+    }
+    // A double-click on a knob puts it back to the plugin's default and takes no drag. Without a plugin to ask, or a
+    // default for that parameter, it falls through to an ordinary press.
+    if (event.pressed && event.button == NUIMouseButton::Left && event.doubleClick) {
+        if (const auto plugin = m_knobPlugin.lock()) {
+            for (size_t i = 0; i < count; ++i) {
+                if (!targets[i].rect.contains(event.position)) continue;
+                for (const auto& parameter : plugin->getParameters()) {
+                    if (parameter.id != targets[i].paramId) continue;
+                    set(parameter.id, std::clamp(parameter.defaultValue, 0.0f, 1.0f));
+                    setDirty();
+                    return true;
+                }
+                break;
+            }
         }
     }
     if (event.pressed && event.button == NUIMouseButton::Left) {
@@ -291,7 +326,11 @@ bool AestraPanelWindow::onMouseEvent(const NUIMouseEvent& event)
 
     // Close on outside click
     if (m_closeOnOutsideClick && event.pressed && event.button == NUIMouseButton::Left
-        && !b.contains(event.position) && !m_isDraggingWindow) {
+        && !isInsideForOutsideClick(event.position) && !m_isDraggingWindow) {
+        if (Aestra::InputTrace::enabled())
+            Aestra::InputTrace::log("panel auto-close fired by press at (" + std::to_string(event.position.x) + "," +
+                            std::to_string(event.position.y) + ") outside panel bounds (" + std::to_string(b.x) + "," +
+                            std::to_string(b.y) + " " + std::to_string(b.width) + "x" + std::to_string(b.height) + ")");
         if (m_onClose) m_onClose();
         return false;
     }

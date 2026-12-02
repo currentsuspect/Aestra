@@ -34,6 +34,8 @@ public:
     void drawContent(NUIRenderer& renderer, const NUIRect& contentRect) override;
     void onRender(NUIRenderer& renderer) override;
     bool onMouseEvent(const NUIMouseEvent& event) override;
+    /// The plugin's X child is not clipped to the panel: a press on it is never an outside press.
+    bool isInsideForOutsideClick(const NUIPoint& p) const override;
 
     std::shared_ptr<Aestra::Audio::IPluginInstance> instance() const { return m_instance.lock(); }
     /// Whether the plugin's editor window is still there (it can close its own editor and leave the panel behind).
@@ -53,6 +55,7 @@ private:
     NUIRect viewRect() const;
     bool shownInTree() const;
     void place(bool force);
+    void returnFocusWhenPointerLeaves(double deltaTime);
     NUIRect gripRect() const;
 
     std::weak_ptr<Aestra::Audio::IPluginInstance> m_instance;
@@ -67,7 +70,11 @@ private:
     bool m_placedVisible = false;
     bool m_everPlaced = false;
 
+    int m_cursorPasses = 0;     ///< arrow-cursor passes done: 0 none, 1 at placement, 2 at ~0.5 s, 3 at ~2 s
+    double m_sinceOpen = 0.0;
     double m_sizePoll = 0.0;
+    double m_focusPoll = 0.0;     ///< since the focus rule was last asked
+    double m_pointerAway = 0.0;   ///< seconds the pointer has been away from the plugin while it holds focus
     bool m_resizing = false;
     NUIPoint m_resizeStart;
     int m_resizeStartW = 0;

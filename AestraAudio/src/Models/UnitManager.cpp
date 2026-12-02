@@ -1,6 +1,7 @@
 #include "UnitManager.h"
 
 #include "GarbageCollector.h"
+#include "RealtimeThreadGuard.h"
 #include "Models/PatternManager.h"
 #include "IO/MetadataParser.h"
 #include "IO/MiniAudioDecoder.h"
@@ -23,7 +24,17 @@ namespace Aestra {
 namespace Audio {
 
 bool shouldRestoreArsenalPluginFromProject(const PluginInfo& plugin) noexcept {
-    return plugin.format == PluginFormat::Internal;
+    // Every format this build knows. The unit names a plugin by id and the caller restores only one that is in this machine's
+    // scanned catalog, so a project cannot introduce a binary, only choose among plugins installed (and approved) here, and
+    // VST3/CLAP plugins are always created in the sandbox helper (HybridPluginFactory). PR #340 restored built-in plugins only,
+    // which left every third-party instrument a name with nothing behind it after a reopen; mixer effects were never restricted.
+    switch (plugin.format) {
+    case PluginFormat::Internal:
+    case PluginFormat::VST3:
+    case PluginFormat::CLAP:
+        return true;
+    }
+    return false; // a format from a newer file
 }
 
 namespace {
@@ -310,6 +321,9 @@ void UnitManager::publishSnapshot() {
 }
 
 std::shared_ptr<const AudioArsenalSnapshot> UnitManager::getAudioSnapshot() const {
+    // Control threads only. AtomicSharedPtr is not guaranteed lock-free (a pooled mutex in a C++17 build, a
+    // lock bit in std::atomic<shared_ptr>), so the audio thread reads readAudioSnapshotRt() instead.
+    reportRealtimeMisuse("UnitManager::getAudioSnapshot");
     auto snapshot = m_publishedSnapshot.load(std::memory_order_acquire);
     return std::const_pointer_cast<const AudioArsenalSnapshot>(snapshot);
 }
@@ -383,10 +397,17 @@ UnitID UnitManager::duplicateUnit(UnitID sourceId) {
     dst->pluginId         = src->pluginId;
     dst->pluginState      = src->pluginState;
 
-    // Duplicate pattern if source has one
+    // createUnit() minted an empty default pattern for the new unit. Replace
+    // that temporary pattern with the source's cloned pad pattern so a unit
+    // duplicate does not leave an orphan pattern behind.
     if (src->defaultPatternId.isValid() && m_patternManager) {
+        const PatternID generatedPatternId = dst->defaultPatternId;
         PatternID newPatternId = m_patternManager->clonePattern(src->defaultPatternId);
-        dst->defaultPatternId = newPatternId;
+        if (newPatternId.isValid()) {
+            dst->defaultPatternId = newPatternId;
+            if (generatedPatternId.isValid() && generatedPatternId != newPatternId)
+                m_patternManager->removePattern(generatedPatternId);
+        }
     }
 
     // Re-instantiate plugin if source has one
@@ -467,6 +488,19 @@ void UnitManager::setUnitFollowsKey(UnitID id, std::optional<bool> follows) {
     if (!unit || unit->followsKeyOverride == follows) return;
     unit->followsKeyOverride = follows;
     publishSnapshot();
+}
+
+bool UnitManager::restoreUnit(const UnitInfo& info, size_t index) {
+    if (info.id == 0 || m_units.find(info.id) != m_units.end()) {
+        return false;
+    }
+    UnitInfo restored = info;
+    m_units[restored.id] = std::move(restored);
+    index = std::min(index, m_unitOrder.size());
+    m_unitOrder.insert(m_unitOrder.begin() + static_cast<std::ptrdiff_t>(index), info.id);
+    nextId = std::max(nextId, info.id + 1);
+    publishSnapshot();
+    return true;
 }
 
 void UnitManager::clear() {
@@ -621,6 +655,11 @@ void UnitManager::setUnitAudioClip(UnitID id, const std::string& path) {
     u->audioPreviewWaveform.clear();
 
     if (path.empty()) {
+        if (auto sampler = std::dynamic_pointer_cast<Plugins::SamplerPlugin>(u->plugin)) {
+            sampler->clearSample();
+            u->pluginState = sampler->saveState();
+        }
+        publishSnapshot();
         return;
     }
 
@@ -686,6 +725,10 @@ bool UnitManager::setUnitAudioClipFromDecoded(UnitID id, const std::string& path
     u->audioPreviewWaveform = std::move(previewWaveform);
 
     if (path.empty()) {
+        if (auto sampler = std::dynamic_pointer_cast<Plugins::SamplerPlugin>(u->plugin)) {
+            sampler->clearSample();
+            u->pluginState = sampler->saveState();
+        }
         publishSnapshot();
         return true;
     }
@@ -726,7 +769,12 @@ bool UnitManager::setUnitAudioClipFromDecoded(UnitID id, const std::string& path
     return loaded;
 }
 void UnitManager::setUnitColor(UnitID id, uint32_t color) { if (auto* u = getUnit(id)) u->color = color; }
-void UnitManager::setUnitGroup(UnitID id, UnitGroup group) { if (auto* u = getUnit(id)) u->group = std::move(group); }
+void UnitManager::setUnitGroup(UnitID id, UnitGroup group) {
+    if (auto* unit = getUnit(id); unit && unit->group != group) {
+        unit->group = group;
+        publishSnapshot();
+    }
+}
 bool UnitManager::setUnitType(UnitID id, UnitType type) {
     auto* unit = getUnit(id);
     if (!unit) {
@@ -1006,12 +1054,13 @@ void UnitManager::loadFromJSON(const JSON& json) {
             if (category != RoleCategory::Unknown) unit.role = userRole(category, sub); // an unknown id (a newer file) is ignored
         }
 
-        if (ju.has("group")) {
+        const bool hasStoredGroup = ju.has("group");
+        if (hasStoredGroup) {
             unit.group = unitGroupFromJson(ju["group"]);
         }
         unit.type = ju.has("type") ? unitTypeFromJson(ju["type"]) : unitTypeFromGroup(unit.group);
         // A saved group is the user's (or the first guess they kept): only a file without one falls back to the type.
-        if (!ju.has("group") || unit.group == UnitGroup::Unknown) unit.group = unitGroupForType(unit.type);
+        if (!hasStoredGroup || unit.group == UnitGroup::Unknown) unit.group = unitGroupForType(unit.type);
 
         unit.pluginId = ju.has("pluginId") ? ju["pluginId"].asString() : std::string{};
         if (ju.has("pluginStateHex") && ju["pluginStateHex"].isString()) {
@@ -1023,8 +1072,8 @@ void UnitManager::loadFromJSON(const JSON& json) {
             if (pluginInfo && shouldRestoreArsenalPluginFromProject(*pluginInfo)) {
                 unit.plugin = pluginManager.createInstance(*pluginInfo);
             } else if (pluginInfo) {
-                Aestra::Log::warning("[UnitManager] Skipping external Arsenal plugin restore from project for unit " +
-                                     std::to_string(unit.id) + ": " + unit.pluginId);
+                Aestra::Log::warning("[UnitManager] Not restoring Arsenal plugin for unit " + std::to_string(unit.id) + ": " +
+                                     unit.pluginId + " has a plugin format this build does not know");
             } else {
                 Aestra::Log::warning("[UnitManager] Missing Arsenal plugin during project restore for unit " +
                                      std::to_string(unit.id) + ": " + unit.pluginId);

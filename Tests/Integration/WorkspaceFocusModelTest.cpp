@@ -145,9 +145,130 @@ void testPreviewAddFollowsTheMode() {
     require(std::string(WorkspaceFocusModel::previewAddLabel(PreviewAddTarget::Arsenal)) == "Add to Arsenal", "the button says where it goes (Arsenal)");
 }
 
+void testSelectionKeysFollowTheSurfaceLastPressed() {
+    using WorkspaceFocusModel::arsenalOwnsSelectionKeys;
+    using WorkspaceFocusModel::KeySurface;
+    // The bug: with the Arsenal as the view and the piano roll in use, Delete removed Arsenal units.
+    require(!arsenalOwnsSelectionKeys(ViewFocus::Arsenal, true, KeySurface::PianoRoll),
+            "after a press in the piano roll, Delete/Backspace/Esc/F2/Ctrl+A must not reach the Arsenal");
+    // Pressing back in the Arsenal hands the keys back, even with the piano roll still open.
+    require(arsenalOwnsSelectionKeys(ViewFocus::Arsenal, true, KeySurface::Workspace),
+            "a press outside the piano roll returns the keys to the Arsenal");
+    // No piano roll on screen: a stale PianoRoll marker must not strand the keys.
+    require(arsenalOwnsSelectionKeys(ViewFocus::Arsenal, false, KeySurface::PianoRoll),
+            "a hidden piano roll cannot hold the keys");
+    require(arsenalOwnsSelectionKeys(ViewFocus::Arsenal, false, KeySurface::Workspace),
+            "plain Arsenal keeps its keys");
+    // Other workspaces never give the Arsenal these keys.
+    require(!arsenalOwnsSelectionKeys(ViewFocus::Timeline, false, KeySurface::Workspace),
+            "Timeline does not route selection keys to the Arsenal");
+    require(!arsenalOwnsSelectionKeys(ViewFocus::Audition, false, KeySurface::Workspace),
+            "Audition does not route selection keys to the Arsenal");
+    require(!arsenalOwnsSelectionKeys(ViewFocus::RoutingMap, false, KeySurface::Workspace),
+            "RoutingMap does not route selection keys to the Arsenal");
+}
+
+void testKeySurfaceTransitions() {
+    using namespace WorkspaceFocusModel;
+    const KeySurface all[] = {KeySurface::Workspace, KeySurface::PianoRoll};
+    for (const KeySurface from : all) {
+        // (i) opening the piano roll, by any path, makes it the key surface at once.
+        require(nextKeySurface(from, KeySurfaceEvent::PianoRollOpened) == KeySurface::PianoRoll,
+                "opening the piano roll hands it the keys");
+        // (iii) closing or hiding it hands the keys back to the Arsenal (the workspace).
+        require(nextKeySurface(from, KeySurfaceEvent::PianoRollClosed) == KeySurface::Workspace,
+                "closing the piano roll hands the keys back");
+        // (ii) a left press inside a panel makes that panel the owner.
+        require(nextKeySurface(from, KeySurfaceEvent::PressInPianoRoll) == KeySurface::PianoRoll,
+                "a press inside the piano roll makes it the owner");
+        require(nextKeySurface(from, KeySurfaceEvent::PressElsewhere) == KeySurface::Workspace,
+                "a press outside it hands the keys to the workspace");
+        // (iv) pointer hover never changes ownership.
+        require(nextKeySurface(from, KeySurfaceEvent::PointerHover) == from, "hover never changes who owns the keys");
+        // A unit added with '+ Add a sound' is an Arsenal action: F2 and Delete then act on the new row.
+        require(nextKeySurface(from, KeySurfaceEvent::UnitAdded) == KeySurface::Workspace,
+                "adding a unit gives the keys to the Arsenal");
+    }
+}
+
+void testKeyOwnerForTheTick() {
+    using namespace WorkspaceFocusModel;
+    // Exactly one owner at a time; the tick is drawn on that panel only.
+    require(keyOwner(ViewFocus::Arsenal, false, KeySurface::Workspace) == KeyOwner::Arsenal, "plain Arsenal owns the keys");
+    require(keyOwner(ViewFocus::Arsenal, true, KeySurface::Workspace) == KeyOwner::Arsenal, "Arsenal keeps them with the piano roll open behind a press");
+    require(keyOwner(ViewFocus::Arsenal, true, KeySurface::PianoRoll) == KeyOwner::PianoRoll, "the piano roll owns them once opened or pressed");
+    require(keyOwner(ViewFocus::Arsenal, false, KeySurface::PianoRoll) == KeyOwner::Arsenal, "a hidden piano roll cannot hold the keys");
+    require(keyOwner(ViewFocus::Timeline, true, KeySurface::PianoRoll) == KeyOwner::PianoRoll, "the piano roll can own them over the Timeline");
+    require(keyOwner(ViewFocus::Timeline, false, KeySurface::Workspace) == KeyOwner::None, "the Timeline alone shows no tick");
+    require(keyOwner(ViewFocus::Audition, false, KeySurface::Workspace) == KeyOwner::None, "Audition shows no tick");
+    require(keyOwner(ViewFocus::RoutingMap, false, KeySurface::Workspace) == KeyOwner::None, "the routing map shows no tick");
+    // It agrees with the routing rule: the Arsenal tick shows exactly when the Arsenal interprets the keys.
+    const ViewFocus foci[] = {ViewFocus::Arsenal, ViewFocus::Timeline, ViewFocus::Audition, ViewFocus::RoutingMap};
+    for (const ViewFocus f : foci)
+        for (const bool shown : {false, true})
+            for (const KeySurface surface : {KeySurface::Workspace, KeySurface::PianoRoll})
+                require((keyOwner(f, shown, surface) == KeyOwner::Arsenal) == arsenalOwnsSelectionKeys(f, shown, surface),
+                        "the Arsenal tick shows exactly when the Arsenal owns the selection keys");
+}
+
+void testKeyOwnerIsPublishedToThePanels() {
+    using namespace WorkspaceFocusModel;
+    require(currentKeyOwner() == KeyOwner::None, "nothing is published before the app sets it");
+    setCurrentKeyOwner(KeyOwner::PianoRoll);
+    require(currentKeyOwner() == KeyOwner::PianoRoll, "a panel reads what the app set");
+    setCurrentKeyOwner(KeyOwner::Arsenal);
+    require(currentKeyOwner() == KeyOwner::Arsenal, "and the latest value wins");
+    setCurrentKeyOwner(KeyOwner::None);
+}
+
 } // namespace
 
+void testTabClickPanelRequest() {
+    using WorkspaceFocusModel::TabPanelRequest;
+    using WorkspaceFocusModel::panelRequestForTabClick;
+    // Owner ruling 2026-12-01: the Arsenal tab opens (or raises) the rack, unless the piano roll is
+    // open: then the producer is editing notes and only wants the engine in pattern mode.
+    require(panelRequestForTabClick(ViewFocus::Arsenal, false, false) == TabPanelRequest::ShowArsenal,
+            "Arsenal tab with no piano roll shows the rack");
+    require(panelRequestForTabClick(ViewFocus::Arsenal, false, true) == TabPanelRequest::ShowArsenal,
+            "Arsenal tab raises an already-open rack too");
+    require(panelRequestForTabClick(ViewFocus::Arsenal, true, false) == TabPanelRequest::None,
+            "Arsenal tab over an open piano roll switches the mode only");
+    require(panelRequestForTabClick(ViewFocus::Arsenal, true, true) == TabPanelRequest::None,
+            "Arsenal tab over an open piano roll leaves the rack alone");
+    // The Timeline tab is the way back to the arrangement: it clears what Arsenal mode puts on screen, whichever
+    // way that is stacked, or the panel covers the timeline and the tab looks like it did nothing.
+    require(panelRequestForTabClick(ViewFocus::Timeline, false, true) == TabPanelRequest::HideArsenalPanels,
+            "Timeline tab clears an open rack");
+    require(panelRequestForTabClick(ViewFocus::Timeline, true, false) == TabPanelRequest::HideArsenalPanels,
+            "Timeline tab clears an open piano roll");
+    require(panelRequestForTabClick(ViewFocus::Timeline, true, true) == TabPanelRequest::HideArsenalPanels,
+            "Timeline tab clears both");
+    require(panelRequestForTabClick(ViewFocus::Timeline, false, false) == TabPanelRequest::None,
+            "Timeline tab with nothing open asks nothing");
+    require(panelRequestForTabClick(ViewFocus::Audition, true, true) == TabPanelRequest::None,
+            "Audition tab asks nothing of the rack (Audition hides overlays itself)");
+    require(panelRequestForTabClick(ViewFocus::RoutingMap, true, true) == TabPanelRequest::None,
+            "RoutingMap has no tab and asks nothing");
+}
+
+void testPanelPresence() {
+    using WorkspaceFocusModel::PanelPresence;
+    using WorkspaceFocusModel::panelPresence;
+    // Front is an action over Open, not a third open flag: a closed panel is Closed however it is stacked.
+    require(panelPresence(false, false) == PanelPresence::Closed, "closed panel is Closed");
+    require(panelPresence(false, true) == PanelPresence::Closed, "closed panel is Closed even if 'covered'");
+    require(panelPresence(true, true) == PanelPresence::Covered, "open panel under another is Covered");
+    require(panelPresence(true, false) == PanelPresence::Front, "open panel nothing overlaps is Front");
+}
+
 int main() {
+    testTabClickPanelRequest();
+    testPanelPresence();
+    testKeySurfaceTransitions();
+    testKeyOwnerForTheTick();
+    testKeyOwnerIsPublishedToThePanels();
+    testSelectionKeysFollowTheSurfaceLastPressed();
     testPreviewAddFollowsTheMode();
     testSegmentMapping();
     testTransitionClassification();
