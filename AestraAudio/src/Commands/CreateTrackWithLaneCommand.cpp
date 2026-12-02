@@ -24,10 +24,18 @@ void CreateTrackWithLaneCommand::execute() {
     if (!m_laneId.isValid()) {
         return;
     }
-    m_trackId = m_trackManager.createTrack(m_laneId, m_name);
+    // FD-14 ownership: a track carries its routing, its own channel preserves the pairing. Without one,
+    // track->channelId stays MASTER (0), getChannelById() finds no MixerChannel, and record arm is a silent
+    // no-op (nothing to capture onto, no monitor channel). The app's other track-creation path does the same.
+    auto* channel = m_trackManager.addChannel(m_name.empty() ? "Channel" : m_name);
+    m_channelId = channel ? channel->getChannelId() : MASTER_MIXER_CHANNEL_ID;
+    m_trackId = m_trackManager.createTrack(m_laneId, m_name, m_channelId);
     if (m_trackId == 0) {
         // Lane created but the track mint failed: roll back so execute() is
         // atomic — no half of the pair may outlive the other.
+        if (channel)
+            m_trackManager.removeChannelById(m_channelId);
+        m_channelId = MASTER_MIXER_CHANNEL_ID;
         m_model.removeLane(m_laneId);
         m_laneId = PlaylistLaneID{};
         return;
@@ -44,6 +52,9 @@ void CreateTrackWithLaneCommand::undo() {
         m_trackManager.removeTrack(m_trackId);
         m_trackId = 0;
     }
+    if (m_channelId != MASTER_MIXER_CHANNEL_ID) {
+        m_trackManager.removeChannelById(m_channelId); // the channel this execute() created; id kept for redo
+    }
     m_model.removeLane(m_laneId);
     m_executed = false;
 }
@@ -56,7 +67,13 @@ void CreateTrackWithLaneCommand::redo() {
     if (!m_laneId.isValid()) {
         return;
     }
-    m_trackId = m_trackManager.createTrack(m_laneId, m_name);
+    // Reuse the same channel id across redo (like the lane id): routing commands recorded after creation store
+    // this channel id, so undo+redo must not renumber it (SetMainOutputCommand/AddSendCommand would dangle).
+    MixerChannel* channel = m_channelId != MASTER_MIXER_CHANNEL_ID
+        ? m_trackManager.addChannelWithId(m_name.empty() ? "Channel" : m_name, m_channelId)
+        : m_trackManager.addChannel(m_name.empty() ? "Channel" : m_name);
+    m_channelId = channel ? channel->getChannelId() : MASTER_MIXER_CHANNEL_ID;
+    m_trackId = m_trackManager.createTrack(m_laneId, m_name, m_channelId);
     m_executed = true;
 }
 

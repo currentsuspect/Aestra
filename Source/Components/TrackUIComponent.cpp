@@ -3029,7 +3029,8 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     double startBeat = 0.0;
     size_t ringSamples = 0;
     const uint32_t maxPoints = static_cast<uint32_t>(bounds.width) + 2;
-    bool gotSnapshot = m_trackManager->getRecordingDataPeaks(track->trackId, maxPoints, peaks, startBeat, ringSamples);
+    size_t totalFrames = 0;
+    bool gotSnapshot = m_trackManager->getRecordingDataPeaks(track->trackId, maxPoints, peaks, startBeat, ringSamples, &totalFrames);
 
     if (!gotSnapshot || peaks.empty()) return;
 
@@ -3051,8 +3052,9 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     // Calculate start X in screen coordinates
     float startX = gridStartX + (static_cast<float>(startBeat) * m_pixelsPerBeat) - m_timelineScrollOffset;
     
-    float endX = startX + (ringSamples / static_cast<float>(samplesPerPixel));
-    
+    // The take's right edge follows the true total captured, not the capped preview ring (size stops at capacity).
+    float endX = startX + (static_cast<double>(totalFrames) / samplesPerPixel);
+
     if (endX < gridStartX || startX > bounds.right()) return;
 
     // Drawing Loop — one filled envelope per decimated bucket (#846/#849).
@@ -3072,21 +3074,23 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     bool drewAny = false;
     float lastCenterX = 0.0f;
 
+    // `peaks` are the LAST `ringSamples` captured samples, not the first. Anchor them to the take's right edge:
+    // when `ringSamples` caps at `capacity`, drawing from `startX` puts recent audio back at the take's start
+    // (drawn backwards / hard-clipped once full). `peakStartX + span/samplesPerPixel` keeps oldest→newest forward.
+    const double peakStartX = endX - (static_cast<double>(ringSamples) / samplesPerPixel);
+
+    // Clip to the timeline grid only: don't spill over the track-name column, don't drop growing samples.
+    // (clip drawing uses renderer.setClipRect; restore `bounds` so the parent's clip isn't cleared.)
+    renderer.setClipRect(AestraUI::NUIRect(gridStartX, bounds.y, bounds.right() - gridStartX, bounds.height));
     for (size_t b = 0; b < bucketCount; ++b) {
         const size_t spanStart = b * bucketStride;
         const size_t spanEnd = std::min(spanStart + bucketStride, ringSamples);
         if (spanStart >= ringSamples) break;
 
         const double spanStartX =
-            startX + static_cast<double>(spanStart) / samplesPerPixel;
+            peakStartX + static_cast<double>(spanStart) / samplesPerPixel;
         const double spanEndX =
-            startX + static_cast<double>(spanEnd) / samplesPerPixel;
-
-        // Viewport culling in time space.
-        const double viewLeft = static_cast<double>(gridStartX);
-        const double viewRight = static_cast<double>(bounds.right());
-        if (spanEndX <= viewLeft) continue;
-        if (spanStartX >= viewRight) break;
+            peakStartX + static_cast<double>(spanEnd) / samplesPerPixel;
 
         // Signed envelope (#854 round 2): render the bucket's TRUE interval
         // [min, max] — clamped to ±1 — without mirroring to center.
@@ -3101,8 +3105,12 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
         const float hiC = std::clamp(std::max(loRaw, hiRaw), -1.0f, 1.0f);
         const float loC = std::clamp(std::min(loRaw, hiRaw), -1.0f, 1.0f);
 
-        const float xL = static_cast<float>(std::max(spanStartX, viewLeft));
-        const float xR = static_cast<float>(std::min(spanEndX, viewRight));
+        // Skip a bucket fully left of the grid (don't paint a false stripe inside it); partially visible kept.
+        if (spanEndX <= static_cast<double>(gridStartX)) continue;
+        // Keep the growing left part + don't drop scrolled-out samples, but don't spill over the track-name
+        // column: clamp LEFT to the grid, leave the right open, let the renderer clip the rest. (clip drawing)
+        const float xL = static_cast<float>(std::max(spanStartX, static_cast<double>(gridStartX)));
+        const float xR = static_cast<float>(spanEndX);
         const float width = std::max(1.0f, xR - xL);
 
         // True interval band: top edge at the max extent, bottom edge at the
@@ -3117,6 +3125,7 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
         lastCenterX = xR;
         drewAny = true;
     }
+    renderer.setClipRect(bounds); // restore track bounds inside parent's clip
 
     if (drewAny) {
         renderer.drawLine(
