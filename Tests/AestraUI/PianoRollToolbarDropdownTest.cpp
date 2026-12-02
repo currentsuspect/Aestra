@@ -41,10 +41,12 @@ int countVisibleMenus(const std::shared_ptr<NUIComponent>& c) {
 }
 
 bool click(NUIComponent& target, const NUIPoint& at) {
+    // Use the guarded dispatcher: a menu opened by a press appends children to the
+    // parent while it is iterating; dispatchMouseEvent defers that until dispatch completes.
     NUIMouseEvent down; down.type = NUIMouseEventType::Down; down.pressed = true; down.button = NUIMouseButton::Left; down.position = at;
-    target.onMouseEvent(down);
+    NUIComponent::dispatchMouseEvent(&target, down);
     NUIMouseEvent up = down; up.type = NUIMouseEventType::Up; up.pressed = false; up.released = true;
-    return target.onMouseEvent(up);
+    return NUIComponent::dispatchMouseEvent(&target, up);
 }
 } // namespace
 
