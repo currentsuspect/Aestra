@@ -184,7 +184,7 @@ public:
      *  consumed before they reached the timeline. Hover cursor claims are only
      *  honoured while it matches the timeline's own last-seen position. */
     void setWindowPointerPosition(float x, float y);
-    void onWindowMouseReleased();
+    void onWindowMouseReleased(float x = 0.0f, float y = 0.0f);
     /** @brief The timeline's cursor glyph (hand, trim, tool), painted by the window last so nothing covers it. */
     void renderCursorOverlay(::AestraUI::NUIRenderer& renderer); // the window saw a left release, which may never have reached the timeline
 
@@ -333,7 +333,10 @@ public:
     // Instant clip dragging
     void startInstantClipDrag(TrackUIComponent* trackComp, ClipInstanceID clipId, const ::AestraUI::NUIPoint& clickPos);
     void updateInstantClipDrag(const ::AestraUI::NUIPoint& currentPos);
-    void finishInstantClipDrag();
+    // releasePos (optional): pointer position at release; release in empty grid space below
+    // the last track creates a new track and moves the dragged clip there.
+    void finishInstantClipDrag(const ::AestraUI::NUIPoint* releasePos = nullptr);
+    bool moveDraggedClipToNewTrack(); // create a track + move the dragged clip there, one undo step
     void cancelInstantClipDrag();
     bool isInstantClipDragActive() const { return m_isDraggingClipInstant; }
     /** @brief Apply an intent to a batch of clips and push the set to rows (#848). */

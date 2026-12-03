@@ -69,6 +69,7 @@ public:
     void setIsPrimaryForLane(bool isPrimary) { m_isPrimaryForLane = isPrimary; }
     bool isPrimaryForLane() const { return m_isPrimaryForLane; }
     void setIsNestedLane(bool nested) { m_isNestedLane = nested; }
+    size_t trackNumberForLane() const; // place among tracks, not lanes
     bool isNestedLane() const { return m_isNestedLane; }
     void setTrackCollapsed(bool collapsed) { m_trackCollapsed = collapsed; }
     /// Where this row's header pieces were last laid out (TrackHeaderLayout.h): the chevron's own slot, the

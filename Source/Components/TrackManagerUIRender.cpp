@@ -337,12 +337,8 @@ void TrackManagerUI::renderTrackManagerStatic(AestraUI::NUIRenderer& renderer) {
         if (trackBounds.bottom() < viewportTop || trackBounds.y > viewportBottom)
             continue;
 
-        // FD-14 §10: nested lane rows carry a faint containment tint so the
-        // expanded lanes read as one block under their track. Translucent, so
-        // the shared grid plane shows through.
-        if (track->isNestedLane()) {
-            renderer.fillRect(trackBounds, themeManager.getColor("selectionTint"));
-        }
+        // Nested lane rows are not highlighted: nesting reads from indentation
+        // and layout alone, not a per-row tint.
 
         track->renderStatic(renderer);
 
