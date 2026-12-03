@@ -16,6 +16,7 @@
 #include "Commands/CommandTransaction.h"
 #include "Commands/CompSync.h"
 #include "Commands/CreateLaneCommand.h"
+#include "Commands/CreateTrackWithLaneCommand.h"
 #include "Commands/DeleteSilenceCommand.h"
 #include "Commands/DuplicateClipCommand.h"
 #include "Commands/MacroCommand.h"
@@ -509,7 +510,43 @@ bool TrackManagerUI::placePatternOnTimeline(PatternID patternId) {
     return dropResult.accepted;
 }
 
-void TrackManagerUI::finishInstantClipDrag() {
+bool TrackManagerUI::moveDraggedClipToNewTrack() {
+    if (!m_trackManager || !m_draggedClipId.isValid()) {
+        return false;
+    }
+    auto& playlist = m_trackManager->getPlaylistModel();
+    const ClipInstanceID clipId = m_draggedClipId;
+    const PlaylistLaneID originalLane = m_clipOriginalLaneId;
+    const double originalStart = m_clipOriginalStartTime;
+
+    // Final snapped position captured from the live (clamped) drag, if any.
+    double finalStart = originalStart;
+    if (const auto* clip = playlist.getClip(clipId)) {
+        finalStart = clip->startBeat;
+    }
+
+    // Restore the live-clamped drag to the original, then rebuild the move as one transaction.
+    playlist.moveClip(clipId, originalStart, originalLane);
+
+    const std::string name = "Track " + std::to_string(playlist.getLaneCount() + 1);
+    auto laneCmd = std::make_shared<CreateTrackWithLaneCommand>(*m_trackManager, name);
+    laneCmd->execute();
+    const PlaylistLaneID newLane = laneCmd->getLaneId();
+    if (!newLane.isValid()) {
+        laneCmd->undo();
+        playlist.moveClip(clipId, finalStart, originalLane); // keep clip where drag left it on failure
+        return false;
+    }
+
+    auto moveCmd = std::make_shared<MoveClipCommand>(playlist, clipId, finalStart, newLane);
+    auto transaction = std::make_shared<CommandTransaction>("Move Clip to New Track");
+    transaction->add(laneCmd);
+    transaction->add(moveCmd);
+    m_trackManager->getCommandHistory().pushAndExecute(transaction);
+    return true;
+}
+
+void TrackManagerUI::finishInstantClipDrag(const AestraUI::NUIPoint* releasePos) {
     if (!m_isDraggingClipInstant)
         return;
 
@@ -519,6 +556,20 @@ void TrackManagerUI::finishInstantClipDrag() {
     double finalStartBeat = 0.0;
     PlaylistLaneID finalLaneId;
     bool moved = true; // unknown state (clip gone mid-drag) takes the full refresh
+
+    // Bug three: releasing a single dragged clip in empty grid space below the last
+    // track creates a new track and moves the clip onto it, in one undo step.
+    bool handledNewTrack = false;
+    if (releasePos && m_trackManager && m_draggedClipId.isValid() && m_groupDrag.empty()) {
+        const int trackCount = static_cast<int>(m_trackUIComponents.size());
+        if (getTrackAtPosition(releasePos->y) >= trackCount) {
+            handledNewTrack = moveDraggedClipToNewTrack();
+            moved = handledNewTrack;
+            m_dragCompCaptures.clear();
+        }
+    }
+
+    if (!handledNewTrack) {
     if (m_trackManager && !m_groupDrag.empty()) {
         // The whole selection was dragged: one undo step holding a move per clip that actually moved.
         auto& playlist = m_trackManager->getPlaylistModel();
@@ -585,6 +636,7 @@ void TrackManagerUI::finishInstantClipDrag() {
         }
         m_dragCompCaptures.clear();
     }
+    } // if (!handledNewTrack)
 
     // The timeline takes the release before the row does, so the row would keep "dragging" (the closed hand stuck).
     if (m_draggedClipTrack) {

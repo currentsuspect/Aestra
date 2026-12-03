@@ -74,6 +74,24 @@ void testAttachLaneTrackLocalNumbering() {
     check(tm.getTrack(track2)->laneNumber(other) == 1, "track 2 numbering starts at 1 independently");
 }
 
+
+void testNestedLaneNumberingStartsAtOne() {
+    std::cout << "[model] nested lane numbering starts at 1 (excludes primary)\n";
+    TrackManager tm;
+    PlaylistLaneID lane1 = tm.getPlaylistModel().createLane("T1 Lane 1");
+    PlaylistLaneID lane2 = tm.getPlaylistModel().createLane("T1 Lane 2");
+    PlaylistLaneID lane3 = tm.getPlaylistModel().createLane("T1 Lane 3");
+    uint64_t trackId = tm.createTrack(lane1, "Track 1");
+    check(tm.attachLaneToTrack(trackId, lane2), "second lane attached");
+    check(tm.attachLaneToTrack(trackId, lane3), "third lane attached");
+    Track* track = tm.getTrack(trackId);
+    check(track, "track exists");
+    check(track->nestedLaneNumber(lane1) == 0, "primary row is not a nested lane (0)");
+    check(track->nestedLaneNumber(lane2) == 1, "first nested lane is 1, not 2");
+    check(track->nestedLaneNumber(lane3) == 2, "second nested lane is 2");
+    check(track->nestedLaneNumber(PlaylistLaneID::generate()) == 0, "unknown lane is 0");
+}
+
 void testTrackArmState() {
     std::cout << "[model] track arm state (FD-14 #6)\n";
     TrackManager tm;
@@ -244,6 +262,7 @@ int main() {
     std::cout << "=== Track Ownership (FD-14 PR-1) ===\n";
     testCreateTrackOwnsLane();
     testAttachLaneTrackLocalNumbering();
+    testNestedLaneNumberingStartsAtOne();
     testTrackArmState();
     testRestoreTrackExactIds();
     testSerializeRoundtrip();

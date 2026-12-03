@@ -1725,7 +1725,6 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
 
     const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
 
-    if (m_isNestedLane) renderer.fillRect(controlAreaBounds, AestraUI::NUIColor::white().withAlpha(0.03f)); // one step lighter than its track
     // Apply highlight overlay (Selection / Solo / Mute)
     if (lane) {
         const bool soloSuppressed = m_anyPlaylistLaneSoloed && !lane->solo;
@@ -1856,7 +1855,7 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
         std::string numberText;
         if (m_isNestedLane) {
             const auto* nestedTrack = m_trackManager ? m_trackManager->getTrack(lane->trackId) : nullptr;
-            numberText = "Lane " + std::to_string(nestedTrack ? nestedTrack->laneNumber(m_laneId) : 0);
+            numberText = "Lane " + std::to_string(nestedTrack ? std::max(1, nestedTrack->nestedLaneNumber(m_laneId)) : 1);
         } else {
             numberText = std::to_string(timelineTrackNumber(m_nameLabel->getText(), lane->index)); // TimelineFold.h
         }
@@ -2528,7 +2527,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         if (m_isDraggingClip || m_clipDragPotential) {
              if (auto parentMgr = dynamic_cast<TrackManagerUI*>(getParent())) {
                  if (m_isDraggingClip) {
-                     parentMgr->finishInstantClipDrag();
+                     parentMgr->finishInstantClipDrag(&event.position);
                      if (auto win = parentMgr->getPlatformWindow()) win->setMouseCapture(false);
                  } else {
                      parentMgr->resolvePendingGroupClick(m_activeClipId);

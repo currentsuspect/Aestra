@@ -333,7 +333,10 @@ public:
     // Instant clip dragging
     void startInstantClipDrag(TrackUIComponent* trackComp, ClipInstanceID clipId, const ::AestraUI::NUIPoint& clickPos);
     void updateInstantClipDrag(const ::AestraUI::NUIPoint& currentPos);
-    void finishInstantClipDrag();
+    // releasePos (optional): pointer position at release; release in empty grid space below
+    // the last track creates a new track and moves the dragged clip there.
+    void finishInstantClipDrag(const ::AestraUI::NUIPoint* releasePos = nullptr);
+    bool moveDraggedClipToNewTrack(); // create a track + move the dragged clip there, one undo step
     void cancelInstantClipDrag();
     bool isInstantClipDragActive() const { return m_isDraggingClipInstant; }
     /** @brief Apply an intent to a batch of clips and push the set to rows (#848). */

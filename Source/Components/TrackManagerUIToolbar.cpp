@@ -497,12 +497,17 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
 
     // The ruler row's left corner (the old toolbar home) names the track count, as board 7 does.
     {
+        // A track is its own entity; nested lanes are not tracks. Count them separately.
         size_t tracks = 0;
+        size_t lanes = 0;
         for (const auto& row : m_trackUIComponents) {
-            if (row && row->isPrimaryForLane() && !row->isAutomationRow()) ++tracks;
+            if (!row || row->isAutomationRow()) continue;
+            if (row->isNestedLane()) ++lanes;
+            else ++tracks;
         }
         const AestraUI::NUIRect corner(bounds.x + 10.0f, bounds.y + kTimelineRulerTop, 160.0f, kTimelineRulerHeight);
         std::string count = std::to_string(tracks) + (tracks == 1 ? " TRACK" : " TRACKS");
+        if (lanes > 0) count += ", " + std::to_string(lanes) + (lanes == 1 ? " LANE" : " LANES");
         if (m_foldedEmptyTracks > 0)
             count += " \xc2\xb7 " + std::to_string(m_foldedEmptyTracks) + " EMPTY";
         renderer.drawText(count, {corner.x, renderer.calculateTextY(corner, smallSize)}, smallSize,
