@@ -109,13 +109,11 @@ inline std::vector<JustifiedLine> wrapJustifiedParagraphs(const std::string& tex
         for (size_t i = 0; i < wrapped.size(); ++i) {
             JustifiedLine line;
             line.words = wrapped[i];
-            std::string joined;
-            for (size_t w = 0; w < line.words.size(); ++w) {
-                if (w > 0)
-                    joined.push_back(' ');
-                joined += line.words[w];
-            }
-            line.naturalWidth = measure(joined);
+            line.naturalWidth = 0.0f;
+            for (const std::string& word : line.words)
+                line.naturalWidth += measure(word);
+            if (line.words.size() > 1)
+                line.naturalWidth += sp * static_cast<float>(line.words.size() - 1);
             line.lastInParagraph = (i + 1 == wrapped.size());
             lines.push_back(line);
         }
