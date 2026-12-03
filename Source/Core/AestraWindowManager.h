@@ -22,6 +22,7 @@
 namespace Aestra {
     class SettingsDialog;
     class ConfirmationDialog;
+    class AboutPanel;
     class RecoveryDialog;
     class MissingAssetsDialog;
 }
@@ -92,6 +93,8 @@ public:
     void setOnMembershipClicked(std::function<void()> callback);
     /** @brief Attach the confirmation dialog. */
     void setConfirmationDialog(std::shared_ptr<Aestra::ConfirmationDialog> dialog);
+
+    void setAboutPanel(std::shared_ptr<Aestra::AboutPanel> dialog);
     /** @brief Attach the recovery dialog. */
     void setRecoveryDialog(std::shared_ptr<Aestra::RecoveryDialog> dialog);
     /** @brief Attach the missing-assets dialog (T-7 relink/recovery). */
@@ -104,6 +107,8 @@ public:
     std::shared_ptr<Aestra::SettingsDialog> getSettingsDialog() { return m_settingsDialog; }
     /** @brief Get the confirmation dialog. */
     std::shared_ptr<Aestra::ConfirmationDialog> getConfirmationDialog() { return m_confirmationDialog; }
+
+    std::shared_ptr<Aestra::AboutPanel> getAboutPanel() { return m_aboutPanel; }
     /** @brief Get the recovery dialog. */
     std::shared_ptr<Aestra::RecoveryDialog> getRecoveryDialog() { return m_recoveryDialog; }
     /** @brief Get the missing-assets dialog. */
@@ -212,6 +217,8 @@ private:
     /** True while any modal dialog covers the content (it then owns the cursor, not the content). */
     bool isModalDialogOpen() const;
     std::shared_ptr<Aestra::ConfirmationDialog> m_confirmationDialog;
+
+    std::shared_ptr<Aestra::AboutPanel> m_aboutPanel;
     bool m_confirmationDialogRaised{false};
     std::shared_ptr<Aestra::RecoveryDialog> m_recoveryDialog;
     std::shared_ptr<Aestra::MissingAssetsDialog> m_missingAssetsDialog;

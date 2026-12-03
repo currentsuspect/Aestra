@@ -99,6 +99,8 @@ set(Aestra_SOURCES
 	Settings/SettingsForm.cpp
 	Settings/ConfirmationDialog.h
 	Settings/ConfirmationDialog.cpp
+	Settings/AboutPanel.h
+	Settings/AboutPanel.cpp
 	Settings/RecoveryDialog.h
 	Settings/RecoveryDialog.cpp
 	Settings/MissingAssetsDialog.h
@@ -393,6 +395,14 @@ foreach(font_relative_path IN LISTS AESTRA_DESKTOP_FONT_FILES)
 			"$<TARGET_FILE_DIR:Aestra>/AestraAssets/fonts/${font_relative_path}"
 	)
 endforeach()
+
+# Deploy the Aestra brand mark beside the executable; AboutPanel resolves AestraAssets/brand.
+add_custom_command(TARGET Aestra POST_BUILD
+	COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Aestra>/AestraAssets/brand"
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different
+		"${CMAKE_SOURCE_DIR}/AestraAssets/brand/aestra-mark.svg"
+		"$<TARGET_FILE_DIR:Aestra>/AestraAssets/brand/aestra-mark.svg"
+)
 
 # Copy mock license file alongside binary for contributors
 add_custom_command(TARGET Aestra POST_BUILD

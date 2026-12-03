@@ -1551,6 +1551,11 @@ target_include_directories(DriverRegistrationFailureTest PRIVATE
 add_test(NAME DriverRegistrationFailureTest COMMAND DriverRegistrationFailureTest)
 set_tests_properties(DriverRegistrationFailureTest PROPERTIES LABELS "audio;device;regression;contract:audio" TIMEOUT 60)
 
+add_executable(AboutPanelLayoutTest App/AboutPanelLayoutTest.cpp)
+target_include_directories(AboutPanelLayoutTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
+add_test(NAME AboutPanelLayoutTest COMMAND AboutPanelLayoutTest)
+set_tests_properties(AboutPanelLayoutTest PROPERTIES LABELS "ui;layout;regression;contract:application" TIMEOUT 30)
+
 add_executable(AudioDeviceNoticeTest App/AudioDeviceNoticeTest.cpp)
 target_include_directories(AudioDeviceNoticeTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME AudioDeviceNoticeTest COMMAND AudioDeviceNoticeTest)
