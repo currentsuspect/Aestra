@@ -22,6 +22,7 @@ void CreateTrackWithLaneCommand::execute() {
     std::string trackName = m_name;
     if (trackName.empty()) {
         trackName = "Track " + std::to_string(m_trackManager.getTracks().size() + 1);
+        m_name = trackName; // redo restores the same resolved name (not an empty default)
     }
 
     // Identity-stable lane restore, same rule as CreateLaneCommand: a

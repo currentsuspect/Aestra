@@ -184,7 +184,7 @@ public:
      *  consumed before they reached the timeline. Hover cursor claims are only
      *  honoured while it matches the timeline's own last-seen position. */
     void setWindowPointerPosition(float x, float y);
-    void onWindowMouseReleased();
+    void onWindowMouseReleased(float x = 0.0f, float y = 0.0f);
     /** @brief The timeline's cursor glyph (hand, trim, tool), painted by the window last so nothing covers it. */
     void renderCursorOverlay(::AestraUI::NUIRenderer& renderer); // the window saw a left release, which may never have reached the timeline
 

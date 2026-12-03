@@ -525,7 +525,7 @@ bool TrackManagerUI::moveDraggedClipToNewTrack() {
         finalStart = clip->startBeat;
     }
 
-    // Restore the live-clamped drag to the original, then rebuild the move as one transaction.
+    // Restore the live-clamped drag to the original, then rebuild as one undo step.
     playlist.moveClip(clipId, originalStart, originalLane);
 
     auto laneCmd = std::make_shared<CreateTrackWithLaneCommand>(*m_trackManager, std::string()); // name from track count
@@ -537,11 +537,18 @@ bool TrackManagerUI::moveDraggedClipToNewTrack() {
         return false;
     }
 
-    auto moveCmd = std::make_shared<MoveClipCommand>(playlist, clipId, finalStart, newLane);
-    auto transaction = std::make_shared<CommandTransaction>("Move Clip to New Track");
-    transaction->add(laneCmd);
-    transaction->add(moveCmd);
-    m_trackManager->getCommandHistory().pushAndExecute(transaction);
+    // Move live to the new track, syncing comp, then record move + comp in ONE step so
+    // Ctrl+Z restores both the clip and any comp ranges the drag moved (mirrors normal release).
+    m_trackManager->moveClipWithComp(clipId, finalStart, newLane);
+
+    auto macro = std::make_shared<Aestra::Audio::MacroCommand>("Move Clip to New Track");
+    macro->addCommand(laneCmd);                                        // already executed
+    macro->addCommand(std::make_shared<MoveClipCommand>(playlist, clipId, originalStart, originalLane,
+                                                        finalStart, newLane));
+    // comp change captured against current (post-move) state; restored on undo
+    appendCompStateCommands(m_dragCompCaptures, *macro);
+    m_trackManager->getCommandHistory().pushExecuted(macro);
+    m_dragCompCaptures.clear();
     return true;
 }
 
@@ -561,10 +568,13 @@ void TrackManagerUI::finishInstantClipDrag(const AestraUI::NUIPoint* releasePos)
     bool handledNewTrack = false;
     if (releasePos && m_trackManager && m_draggedClipId.isValid() && m_groupDrag.empty()) {
         const int trackCount = static_cast<int>(m_trackUIComponents.size());
-        if (getTrackAtPosition(releasePos->y) >= trackCount) {
+        // Empty grid space only: not the track-control column to the left of the grid.
+        auto& theme = AestraUI::NUIThemeManager::getInstance();
+        const float gridStartX = getBounds().x + theme.getLayoutDimensions().trackControlsWidth + kTimelineGridInsetX;
+        if (releasePos->x >= gridStartX && getTrackAtPosition(releasePos->y) >= trackCount) {
             handledNewTrack = moveDraggedClipToNewTrack();
             moved = handledNewTrack;
-            m_dragCompCaptures.clear();
+            if (!handledNewTrack) m_dragCompCaptures.clear(); // else comp restored inside
         }
     }
 
