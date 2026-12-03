@@ -505,7 +505,9 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             return; // Block all other key handling while missing-assets dialog is shown
         }
 
-        // AboutPanel is modal - consume all key events when visible
+        // AboutPanel is modal - consume key presses when visible; key releases
+        // still reach the app so a musical-typing note held while opening
+        // cannot stick.
         if (m_aboutPanel && m_aboutPanel->isDialogVisible()) {
             AestraUI::NUIKeyEvent event;
             event.keyCode = convertToNUIKeyCode(key);
@@ -513,7 +515,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.released = !pressed;
             event.modifiers = m_keyModifiers;
             m_aboutPanel->onKeyEvent(event);
-            return;
+            if (pressed) return;
         }
 
         if (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) {
