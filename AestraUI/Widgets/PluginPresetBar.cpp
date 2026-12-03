@@ -348,7 +348,6 @@ void PluginPresetBar::render(NUIRenderer& r, const NUIRect& titleBar) {
     const bool cmp = m_session->comparing();
     const int slot = m_session->activeSlot();
     static const std::string kAB[2] = {"A", "B"};
-    advanceAB();
     EditorKit::drawSegmented(r, l.ab, kAB, 2, (!cmp || slot == 0) ? 0 : 1, -1, false, {}, m_abIndicator.position());
 }
 
@@ -403,7 +402,6 @@ void PluginPresetBar::renderTwoRow(NUIRenderer& r, const NUIRect&) {
     const bool cmp = m_session->comparing();
     const int slot = m_session->activeSlot();
     static const std::string kAB[2] = {"A", "B"};
-    advanceAB();
     EditorKit::drawSegmented(r, l.ab, kAB, 2, (!cmp || slot == 0) ? 0 : 1, -1, false, {}, m_abIndicator.position());
 
     // ···
@@ -740,13 +738,12 @@ bool PluginPresetBar::onKeyEvent(const NUIKeyEvent& e) {
 }
 
 
-void PluginPresetBar::advanceAB() {
+bool PluginPresetBar::onUpdate(double deltaTime) {
     const bool cmp = m_session->comparing();
     const float target = (!cmp || m_session->activeSlot() == 0) ? 0.0f : 1.0f;
-    const auto now = std::chrono::steady_clock::now();
-    double dt = m_abLast == std::chrono::steady_clock::time_point{} ? 0.0 : std::chrono::duration<double>(now - m_abLast).count();
-    m_abLast = now;
-    m_abIndicator.sync(target, dt, NUISegmentedControl::kIndicatorSpeed);
+    // Cap dt so an idle period between paints can't snap the thumb in one frame; matches per-frame animation elsewhere.
+    const double dt = std::clamp(deltaTime, 0.0, 1.0 / 30.0);
+    return m_abIndicator.sync(target, dt, NUISegmentedControl::kIndicatorSpeed);
 }
 
 } // namespace AestraUI

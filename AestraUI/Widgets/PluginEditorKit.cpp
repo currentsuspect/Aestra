@@ -240,7 +240,7 @@ void drawSegmented(NUIRenderer& renderer, const NUIRect& rect, const std::string
     const int ti0 = std::min(count - 1, static_cast<int>(pi0));
     const int ti1 = std::min(count - 1, ti0 + 1);
     const float frac = pos - pi0;
-    const bool drawThumb = (position >= 0.0f) || (selected >= 0 && selected < count);
+    const bool drawThumb = selected >= 0 && selected < count;
     if (drawThumb) {
         const float tx0 = std::round(rect.x + cellW * static_cast<float>(ti0)) + kPad + (std::round(rect.x + cellW * static_cast<float>(ti1)) - std::round(rect.x + cellW * static_cast<float>(ti0))) * frac;
         const float thumbW = cellW - kPad * 2.0f;

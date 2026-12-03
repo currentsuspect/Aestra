@@ -404,6 +404,8 @@ void AestraPanelWindow::onUpdate(double deltaTime)
 {
     NUIComponent::onUpdate(deltaTime);
 
+    if (m_accessory && m_accessory->onUpdate(deltaTime)) repaint();
+
     if (!m_enforceParentBounds || isDraggingWindow()) return;
 
     if (auto* parent = getParent()) {

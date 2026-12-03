@@ -76,6 +76,8 @@ public:
     virtual bool wantsKeys() const = 0;
     /// Narrower title bars do not show it.
     virtual float minimumWidth() const = 0;
+    /// Per-frame update; return true to request a repaint of the window.
+    virtual bool onUpdate(double /*deltaTime*/) { return false; }
     /// True when the panel gives it a second header row of its own (the two-row header, FD-73) instead of the
     /// title bar's free space. render() then gets that row.
     virtual void setHeaderMode(bool /*twoRow*/) {}

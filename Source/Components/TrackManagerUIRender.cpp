@@ -548,7 +548,7 @@ void TrackManagerUI::onUpdate(double deltaTime) {
         }
         if (toolSeg >= 0 &&
             m_toolIndicator.sync(static_cast<float>(toolSeg), deltaTime, AestraUI::NUISegmentedControl::kIndicatorSpeed))
-            setDirty(true);
+            AestraUI::NUIComponent::setDirty(true); // thumb only; don't invalidate the playlist cache
     }
     if (m_namesDirty->exchange(false) && m_trackManager) {
         for (auto& row : m_trackUIComponents) {
