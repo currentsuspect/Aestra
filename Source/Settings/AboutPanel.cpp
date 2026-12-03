@@ -22,11 +22,11 @@ namespace Aestra {
 namespace {
 
 const std::string kBodyText =
-    "Aestra is a Digital Audio Workstation.\n"
+    "Aestra is a Digital Audio Workstation built for flow.\n"
     "\n"
     "I built this DAW because I couldn’t find one that worked the way I wanted (and was free). So here we are today.\n"
     "\n"
-    "It’s lightweight, and it’s working its way toward becoming a tool.\n"
+    "It’s lightweight, and it’s working its way toward becoming a tool you find yourself picking up more and more each day.\n"
     "\n"
     "I hope you make your best music here, and that Aestra becomes a home for you.\n"
     "\n"
