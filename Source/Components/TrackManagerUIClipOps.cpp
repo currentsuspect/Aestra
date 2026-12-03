@@ -528,8 +528,7 @@ bool TrackManagerUI::moveDraggedClipToNewTrack() {
     // Restore the live-clamped drag to the original, then rebuild the move as one transaction.
     playlist.moveClip(clipId, originalStart, originalLane);
 
-    const std::string name = "Track " + std::to_string(playlist.getLaneCount() + 1);
-    auto laneCmd = std::make_shared<CreateTrackWithLaneCommand>(*m_trackManager, name);
+    auto laneCmd = std::make_shared<CreateTrackWithLaneCommand>(*m_trackManager, std::string()); // name from track count
     laneCmd->execute();
     const PlaylistLaneID newLane = laneCmd->getLaneId();
     if (!newLane.isValid()) {

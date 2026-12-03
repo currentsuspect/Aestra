@@ -16,20 +16,28 @@ void CreateTrackWithLaneCommand::execute() {
         return;
     }
 
+    // A new track's number is its place among TRACKS, not lanes: recording passes
+    // create track-local lanes on existing tracks, so a lane-count would name the
+    // next track past what is happening. FD-14: track vs lane are distinct.
+    std::string trackName = m_name;
+    if (trackName.empty()) {
+        trackName = "Track " + std::to_string(m_trackManager.getTracks().size() + 1);
+    }
+
     // Identity-stable lane restore, same rule as CreateLaneCommand: a
     // CommandTransaction replays execute() after an undo, and its clip member
     // still holds the ORIGINAL lane id — a fresh id would silently drop the
     // clip onto a lane that no longer exists.
-    m_laneId = m_model.createLaneWithId(m_laneId, m_name);
+    m_laneId = m_model.createLaneWithId(m_laneId, trackName);
     if (!m_laneId.isValid()) {
         return;
     }
     // FD-14 ownership: a track carries its routing, its own channel preserves the pairing. Without one,
     // track->channelId stays MASTER (0), getChannelById() finds no MixerChannel, and record arm is a silent
     // no-op (nothing to capture onto, no monitor channel). The app's other track-creation path does the same.
-    auto* channel = m_trackManager.addChannel(m_name.empty() ? "Channel" : m_name);
+    auto* channel = m_trackManager.addChannel(trackName);
     m_channelId = channel ? channel->getChannelId() : MASTER_MIXER_CHANNEL_ID;
-    m_trackId = m_trackManager.createTrack(m_laneId, m_name, m_channelId);
+    m_trackId = m_trackManager.createTrack(m_laneId, trackName, m_channelId);
     if (m_trackId == 0) {
         // Lane created but the track mint failed: roll back so execute() is
         // atomic — no half of the pair may outlive the other.

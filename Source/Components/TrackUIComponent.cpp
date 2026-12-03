@@ -860,7 +860,7 @@ void TrackUIComponent::drawWaveformForClip(AestraUI::NUIRenderer& renderer, cons
     // Use the same project-rate source start as the runtime snapshot. This is
     // what keeps a split/trim waveform on the same source region as playback,
     // including legacy beat-domain clips and instance-level slips.
-    const auto& playlist = m_trackManager->getPlaylistModel();
+    auto& playlist = m_trackManager->getPlaylistModel();
     const double projectSampleRate = playlist.getProjectSampleRate();
     if (!std::isfinite(projectSampleRate) || projectSampleRate <= 0.0) return;
     const double scaledSourceOffset =
@@ -1857,7 +1857,9 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
             const auto* nestedTrack = m_trackManager ? m_trackManager->getTrack(lane->trackId) : nullptr;
             numberText = "Lane " + std::to_string(nestedTrack ? std::max(1, nestedTrack->nestedLaneNumber(m_laneId)) : 1);
         } else {
-            numberText = std::to_string(timelineTrackNumber(m_nameLabel->getText(), lane->index)); // TimelineFold.h
+            // The number beside a track's name is its place among tracks — NOT the
+            // global lane index (nested lanes would push it up; FD-14 track vs lane).
+            numberText = std::to_string(timelineTrackNumber(m_nameLabel->getText(), trackNumberForLane()));
         }
         // Centred on the name's row by cap height (SPEC 3 §3.2), not `nameBounds.y + 2` (1.5 px low).
         const float numberFontSize = themeManager.getFontSize("xs");
@@ -1867,6 +1869,25 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
                           numberFontSize,
                           themeManager.getColor("textSecondary").withAlpha(m_selected ? 0.58f : 0.36f));
     }
+}
+
+size_t TrackUIComponent::trackNumberForLane() const {
+    // 0-based place among tracks (not lanes): nested lanes do not advance track
+    // numbering, and a track's place follows its primary lane order (rendered order).
+    if (!m_trackManager) return 0;
+    const Track* self = m_trackManager->getTrackForLane(m_laneId);
+    if (!self) return 0;
+    auto& playlist = m_trackManager->getPlaylistModel();
+    auto orderKey = [&](const Track* t) -> int {
+        if (const PlaylistLane* l = playlist.getLane(t->primaryLaneId())) return l->index;
+        return INT32_MAX;
+    };
+    const int selfKey = orderKey(self);
+    size_t n = 0;
+    for (const Track* t : m_trackManager->getTracks()) {
+        if (orderKey(t) < selfKey) ++n;
+    }
+    return n;
 }
 
 void TrackUIComponent::onMouseEnter() {

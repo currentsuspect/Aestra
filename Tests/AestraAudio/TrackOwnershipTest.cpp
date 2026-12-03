@@ -8,6 +8,7 @@
 //   Lane  ──── belongs ──> Track
 
 #include "Models/TrackManager.h"
+#include "Commands/CreateTrackWithLaneCommand.h"
 #include "Core/MixerChannel.h"
 #include "../../Source/Core/ProjectSerializer.h"
 
@@ -90,6 +91,26 @@ void testNestedLaneNumberingStartsAtOne() {
     check(track->nestedLaneNumber(lane2) == 1, "first nested lane is 1, not 2");
     check(track->nestedLaneNumber(lane3) == 2, "second nested lane is 2");
     check(track->nestedLaneNumber(PlaylistLaneID::generate()) == 0, "unknown lane is 0");
+}
+
+
+void testNewTrackNumberingCountsTracksNotLanes() {
+    std::cout << "[model] new track number counts tracks, not lanes (FD-14)\n";
+    TrackManager tm;
+    // First track + a lane created (e.g. a recording pass creates track-local lanes).
+    PlaylistLaneID lane1 = tm.getPlaylistModel().createLane("Track 1");
+    uint64_t track1 = tm.createTrack(lane1, "Track 1");
+    PlaylistLaneID nested = tm.getPlaylistModel().createLane("take");
+    check(tm.attachLaneToTrack(track1, nested), "nested lane attached");
+    check(tm.getTracks().size() == 1, "one track, two lanes");
+    // A new track must not count the nested lane in its name.
+    Aestra::Audio::CreateTrackWithLaneCommand cmd(tm, "");
+    cmd.execute();
+    const PlaylistLaneID newLane = cmd.getLaneId();
+    const PlaylistLane* l = tm.getPlaylistModel().getLane(newLane);
+    check(l, "new lane exists");
+    check(l && l->name == "Track 2", "new track numbered Track 2, not counting lanes -> Track 3");
+    check(tm.getTracks().size() == 2, "two tracks");
 }
 
 void testTrackArmState() {
@@ -263,6 +284,7 @@ int main() {
     testCreateTrackOwnsLane();
     testAttachLaneTrackLocalNumbering();
     testNestedLaneNumberingStartsAtOne();
+    testNewTrackNumberingCountsTracksNotLanes();
     testTrackArmState();
     testRestoreTrackExactIds();
     testSerializeRoundtrip();
