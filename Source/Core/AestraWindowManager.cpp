@@ -8,6 +8,7 @@
 #include "UnifiedHUD.h"
 #include "SettingsDialog.h"
 #include "ConfirmationDialog.h"
+#include "../Settings/AboutPanel.h"
 #include "RecoveryDialog.h"
 #include "../Settings/MissingAssetsDialog.h"
 #include "../Settings/ExportDialog.h"
@@ -262,7 +263,8 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     m_window->setRootInputBlockedCallback([this]() {
         return (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) ||
                (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) ||
-               (m_confirmationDialog && m_confirmationDialog->isDialogVisible());
+               (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) ||
+               (m_aboutPanel && m_aboutPanel->isDialogVisible());
     });
 
     // Input Callbacks
@@ -329,6 +331,17 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             return;
         }
 
+        // AboutPanel is modal - consume mouse move when visible
+        if (m_aboutPanel && m_aboutPanel->isDialogVisible()) {
+            AestraUI::NUIMouseEvent event;
+            event.type = AestraUI::NUIMouseEventType::Move;
+            event.position = AestraUI::NUIPoint(static_cast<float>(x), static_cast<float>(y));
+            event.button = AestraUI::NUIMouseButton::None;
+            event.pressed = false;
+            AestraUI::NUIComponent::dispatchMouseEvent(m_aboutPanel.get(), event);
+            return;
+        }
+
         if (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) {
             AestraUI::NUIMouseEvent event;
             event.type = AestraUI::NUIMouseEventType::Move;
@@ -390,6 +403,20 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.released = !pressed;
             AestraUI::NUIComponent::dispatchMouseEvent(m_missingAssetsDialog.get(), event);
             return; // Block all other mouse handling while missing-assets dialog is shown
+        }
+
+        // AboutPanel is modal - consume all mouse events when visible
+        if (m_aboutPanel && m_aboutPanel->isDialogVisible()) {
+            AestraUI::NUIMouseEvent event;
+            event.type = pressed ? AestraUI::NUIMouseEventType::Down : AestraUI::NUIMouseEventType::Up;
+            event.position = AestraUI::NUIPoint(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
+            event.button = (button == 0)   ? AestraUI::NUIMouseButton::Left
+                           : (button == 1) ? AestraUI::NUIMouseButton::Right
+                                           : AestraUI::NUIMouseButton::Middle;
+            event.pressed = pressed;
+            event.released = !pressed;
+            AestraUI::NUIComponent::dispatchMouseEvent(m_aboutPanel.get(), event);
+            return;
         }
 
         if (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) {
@@ -476,6 +503,19 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.pressed = pressed;
             m_missingAssetsDialog->onKeyEvent(event);
             return; // Block all other key handling while missing-assets dialog is shown
+        }
+
+        // AboutPanel is modal - consume key presses when visible; key releases
+        // still reach the app so a musical-typing note held while opening
+        // cannot stick.
+        if (m_aboutPanel && m_aboutPanel->isDialogVisible()) {
+            AestraUI::NUIKeyEvent event;
+            event.keyCode = convertToNUIKeyCode(key);
+            event.pressed = pressed;
+            event.released = !pressed;
+            event.modifiers = m_keyModifiers;
+            m_aboutPanel->onKeyEvent(event);
+            if (pressed) return;
         }
 
         if (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) {
@@ -718,6 +758,12 @@ void AestraWindowManager::setConfirmationDialog(std::shared_ptr<Aestra::Confirma
     if (m_rootComponent && m_confirmationDialog) m_rootComponent->addChild(m_confirmationDialog);
 }
 
+void AestraWindowManager::setAboutPanel(std::shared_ptr<Aestra::AboutPanel> dialog) {
+    m_aboutPanel = dialog;
+    // Same manual render treatment as RecoveryDialog: drawn last so it sits
+    // on top of everything while visible.
+}
+
 void AestraWindowManager::setRecoveryDialog(std::shared_ptr<Aestra::RecoveryDialog> dialog) {
     m_recoveryDialog = dialog;
     // Note: RecoveryDialog is NOT added as a child - it's rendered manually
@@ -958,6 +1004,14 @@ void AestraWindowManager::render() {
         m_recoveryDialog->onRender(*m_renderer);
     }
 
+    // About panel renders on top of everything while visible.
+    if (m_aboutPanel && m_aboutPanel->isDialogVisible()) {
+        if (m_rootComponent) {
+            m_aboutPanel->setBounds(m_rootComponent->getBounds());
+        }
+        m_aboutPanel->onRender(*m_renderer);
+    }
+
     // Same treatment for the missing-assets dialog (T-7).
     if (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) {
         if (m_rootComponent) {
@@ -1078,6 +1132,7 @@ void AestraWindowManager::setInputHold(std::function<bool()> held) {
 bool AestraWindowManager::isModalDialogOpen() const {
     return (m_settingsDialog && m_settingsDialog->isVisible()) || (m_exportDialog && m_exportDialog->isVisible()) ||
            (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) ||
+           (m_aboutPanel && m_aboutPanel->isDialogVisible()) ||
            (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) ||
            (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible());
 }
