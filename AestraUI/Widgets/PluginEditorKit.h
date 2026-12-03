@@ -120,7 +120,7 @@ void drawEmberKnob(NUIRenderer& renderer, const NUIPoint& cell, KnobSize size, f
 /// @p glyph, when set, draws a small mark in the left 30 px of cell i (centre x, centre y, colour).
 using SegmentGlyph = std::function<void(NUIRenderer&, int, float, float, NUIColor)>;
 void drawSegmented(NUIRenderer& renderer, const NUIRect& rect, const std::string* labels, int count, int selected,
-                   int hovered, bool bypassed, const SegmentGlyph& glyph = {});
+                   int hovered, bool bypassed, const SegmentGlyph& glyph = {}, float position = -1.0f);
 /// A labelled on/off button with a square indicator.
 void drawToggleButton(NUIRenderer& renderer, const NUIRect& rect, const std::string& label, bool on, bool hovered,
                       bool bypassed);

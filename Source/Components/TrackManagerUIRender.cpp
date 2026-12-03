@@ -2,6 +2,7 @@
 // TrackManagerUI — rendering: main render entry, ruler, loop markers, playhead, caches.
 // Split out of the former monolithic TrackManagerUI.cpp — bodies moved verbatim.
 #include "TrackManagerUI.h"
+#include "NUISegmentedControl.h"
 #include "../../AestraUI/Widgets/PlayheadMarker.h"
 
 #include "../AestraCore/include/AestraLog.h"
@@ -536,6 +537,19 @@ void TrackManagerUI::renderChildren(AestraUI::NUIRenderer& renderer) {
 
 void TrackManagerUI::onUpdate(double deltaTime) {
     m_trackRename.onUpdate(deltaTime);
+    {
+        int toolSeg = -1;
+        switch (m_currentTool) {
+        case PlaylistTool::Select: toolSeg = 0; break;
+        case PlaylistTool::Paint: toolSeg = 1; break;
+        case PlaylistTool::Split: toolSeg = 2; break;
+        case PlaylistTool::Mute: toolSeg = 3; break;
+        default: break;
+        }
+        if (toolSeg >= 0 &&
+            m_toolIndicator.sync(static_cast<float>(toolSeg), deltaTime, AestraUI::NUISegmentedControl::kIndicatorSpeed))
+            setDirty(true);
+    }
     if (m_namesDirty->exchange(false) && m_trackManager) {
         for (auto& row : m_trackUIComponents) {
             if (const auto* lane = row ? m_trackManager->getPlaylistModel().getLane(row->getLaneId()) : nullptr)

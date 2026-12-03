@@ -3,6 +3,8 @@
 
 #include "AestraPanelWindow.h"
 #include "NUITypes.h"
+#include "NUISlidingIndicator.h"
+#include <chrono>
 
 #include "Presets/PresetSession.h"
 
@@ -116,6 +118,9 @@ private:
 
     int m_hoverControl = -1;
     bool m_twoRow = false;
+    NUISlidingIndicator m_abIndicator;
+    std::chrono::steady_clock::time_point m_abLast{};
+    void advanceAB();
     HeaderActions m_actions;
 };
 

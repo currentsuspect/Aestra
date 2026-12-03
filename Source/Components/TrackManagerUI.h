@@ -14,6 +14,7 @@
 #include "MusicHelpers.h"
 #include "NUIButton.h"
 #include "NUIComponent.h"
+#include "NUISlidingIndicator.h"
 #include "NUIContextMenu.h"
 #include "NUIDragDrop.h"
 #include "NUIDropdown.h" // Full type for shared_ptr usage
@@ -604,6 +605,7 @@ private:
     bool m_splitToolHovered = false;
     bool m_multiSelectToolHovered = false;
     bool m_paintToolHovered = false;
+    ::AestraUI::NUISlidingIndicator m_toolIndicator;
     // FD-50 board 7 toolbar row: Erase, the snap value, Fit song (TrackManagerUIToolbar.cpp).
     ::AestraUI::NUIRect m_muteToolBounds;
     ::AestraUI::NUIRect m_snapBounds;

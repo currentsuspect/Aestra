@@ -225,27 +225,36 @@ void drawEmberKnob(NUIRenderer& renderer, const NUIPoint& cell, KnobSize size, f
 }
 
 void drawSegmented(NUIRenderer& renderer, const NUIRect& rect, const std::string* labels, int count, int selected,
-                   int hovered, bool bypassed, const SegmentGlyph& glyph) {
+                   int hovered, bool bypassed, const SegmentGlyph& glyph, float position) {
     if (count <= 0) return;
     const auto c = emberColors();
     // Design Spec, Segment switch (locked): a sunk pill track with 3px of padding and no outline; the choice sits on
     // a lit thumb. Unchosen labels are muted; the chosen one and the one under the pointer are full ink. Hover is
-    // quiet: no fill.
+    // quiet: no fill. The thumb slides: position (segment-index space, e.g. NUISlidingIndicator) when >= 0,
+    // otherwise it snaps to selected.
     Depth::bed(renderer, rect, Depth::Radius::pill(rect.height), Depth::Cut::Shallow);
     constexpr float kPad = 3.0f;
     const float cellW = rect.width / static_cast<float>(count);
+    const float pos = position >= 0.0f ? std::clamp(position, 0.0f, static_cast<float>(count - 1)) : static_cast<float>(selected);
+    const float pi0 = std::floor(pos);
+    const int ti0 = std::min(count - 1, static_cast<int>(pi0));
+    const int ti1 = std::min(count - 1, ti0 + 1);
+    const float frac = pos - pi0;
+    const bool drawThumb = (position >= 0.0f) || (selected >= 0 && selected < count);
+    if (drawThumb) {
+        const float tx0 = std::round(rect.x + cellW * static_cast<float>(ti0)) + kPad + (std::round(rect.x + cellW * static_cast<float>(ti1)) - std::round(rect.x + cellW * static_cast<float>(ti0))) * frac;
+        const float thumbW = cellW - kPad * 2.0f;
+        const NUIRect thumb(tx0, rect.y + kPad, thumbW, rect.height - kPad * 2.0f);
+        Depth::ObjectLook look;
+        look.base = bypassed ? c.control : c.raised;
+        Depth::object(renderer, thumb, Depth::Radius::pill(thumb.height), look);
+    }
     for (int i = 0; i < count; ++i) {
         const float x0 = std::round(rect.x + cellW * static_cast<float>(i));
         const float x1 = std::round(rect.x + cellW * static_cast<float>(i + 1));
         const NUIRect cell(x0, rect.y, x1 - x0, rect.height);
         const bool on = i == selected;
         const bool hot = i == hovered;
-        if (on) {
-            const NUIRect thumb(x0 + kPad, rect.y + kPad, cell.width - kPad * 2.0f, rect.height - kPad * 2.0f);
-            Depth::ObjectLook look;
-            look.base = bypassed ? c.control : c.raised;
-            Depth::object(renderer, thumb, Depth::Radius::pill(thumb.height), look);
-        }
         const NUIColor ink = (on || hot) ? c.ink : c.inkMuted;
         if (glyph) {
             glyph(renderer, i, cell.x + 10.0f, rect.y + rect.height * 0.5f, ink);

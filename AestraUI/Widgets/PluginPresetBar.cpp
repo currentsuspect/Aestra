@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "PluginPresetBar.h"
+#include "NUISegmentedControl.h"
 #include "../Graphics/NUIDepth.h"
 
 #include "NUIRenderer.h"
@@ -347,7 +348,8 @@ void PluginPresetBar::render(NUIRenderer& r, const NUIRect& titleBar) {
     const bool cmp = m_session->comparing();
     const int slot = m_session->activeSlot();
     static const std::string kAB[2] = {"A", "B"};
-    EditorKit::drawSegmented(r, l.ab, kAB, 2, (!cmp || slot == 0) ? 0 : 1, -1, false);
+    advanceAB();
+    EditorKit::drawSegmented(r, l.ab, kAB, 2, (!cmp || slot == 0) ? 0 : 1, -1, false, {}, m_abIndicator.position());
 }
 
 // The FD-73 look: flat, sharp, one edge colour, painted by the shared control kit's colours.
@@ -401,7 +403,8 @@ void PluginPresetBar::renderTwoRow(NUIRenderer& r, const NUIRect&) {
     const bool cmp = m_session->comparing();
     const int slot = m_session->activeSlot();
     static const std::string kAB[2] = {"A", "B"};
-    EditorKit::drawSegmented(r, l.ab, kAB, 2, (!cmp || slot == 0) ? 0 : 1, -1, false);
+    advanceAB();
+    EditorKit::drawSegmented(r, l.ab, kAB, 2, (!cmp || slot == 0) ? 0 : 1, -1, false, {}, m_abIndicator.position());
 
     // ···
     button(l.more, m_hoverControl == 6, false);
@@ -734,6 +737,16 @@ bool PluginPresetBar::onKeyEvent(const NUIKeyEvent& e) {
         return true;
     }
     return false;
+}
+
+
+void PluginPresetBar::advanceAB() {
+    const bool cmp = m_session->comparing();
+    const float target = (!cmp || m_session->activeSlot() == 0) ? 0.0f : 1.0f;
+    const auto now = std::chrono::steady_clock::now();
+    double dt = m_abLast == std::chrono::steady_clock::time_point{} ? 0.0 : std::chrono::duration<double>(now - m_abLast).count();
+    m_abLast = now;
+    m_abIndicator.sync(target, dt, NUISegmentedControl::kIndicatorSpeed);
 }
 
 } // namespace AestraUI
