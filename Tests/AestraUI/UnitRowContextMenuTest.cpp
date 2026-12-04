@@ -129,6 +129,32 @@ int main() {
         r.row->onMouseEvent(rightPress(kGridX, kRowY));
         check(r.visibleMenu() == nullptr, "a right-press on the step grid is still the erase gesture and opens no menu");
     }
+    {
+        // "+ Add Channel" in the Arsenal router: create a mixer channel and route this unit to it, one undoable step.
+        Rig r(Aestra::Audio::UnitType::Sampler);
+        auto& units = r.tm->getUnitManager();
+        const size_t channelsBefore = r.tm->getChannelCount();
+        const Aestra::Audio::UnitID unitId = r.row->getUnitId();
+        const uint32_t originalRoute = units.getUnitMixerChannel(unitId);
+
+        r.row->showMixerRoutingMenu({0.0f, 0.0f});
+        auto menu = r.visibleMenu();
+        const int idx = menu ? Rig::indexOf(menu, "+ Add Channel") : -1;
+        check(menu != nullptr, "routing menu opens");
+        check(idx >= 0, "Arsenal router offers '+ Add Channel'");
+        if (menu && idx >= 0) {
+            if (auto cb = menu->getItem(idx)->getOnClick()) cb();
+            check(r.tm->getChannelCount() == channelsBefore + 1, "+ Add Channel creates a mixer channel");
+            const uint32_t routed = units.getUnitMixerChannel(unitId);
+            check(routed != originalRoute, "unit re-routed off its previous channel");
+            check(r.tm->getChannelById(routed) != nullptr, "unit routed to the newly created channel");
+            check(r.row->outputName() != "Master", "output selection updates to the new channel");
+
+            r.tm->getCommandHistory().undo();
+            check(r.tm->getChannelCount() == channelsBefore, "undo removes the created channel");
+            check(units.getUnitMixerChannel(unitId) == originalRoute, "undo restores routing");
+        }
+    }
     std::cout << (g_failures == 0 ? "[PASS] UnitRowContextMenuTest\n" : "[FAIL] UnitRowContextMenuTest\n");
     return g_failures == 0 ? 0 : 1;
 }

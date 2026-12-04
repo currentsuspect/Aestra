@@ -351,7 +351,16 @@ void testClearedLoopZoneDoesNotPinTheStoppedPlayhead() {
            "after the zone is cleared and the transport reset, the playhead is back at bar 1");
 }
 
+// The piano roll is an ordinary floating panel like the rest: not full-window
+// (it sits in the same placement region, respects the file browser).
+void testPanelShellMatchesOtherPanels() {
+    auto trackManager = std::make_shared<TrackManager>();
+    PianoRollPanel editor(trackManager);
+    expect(!editor.isFullWindow(), "the piano roll is not a full-window editor");
+}
+
 int main() {
+    testPanelShellMatchesOtherPanels();
     testDuplicateKeepsChanceAndRatchet();
     testChordsReachTheRulerAndFollowEdits();
     testMuseIdeasAfterAPause();

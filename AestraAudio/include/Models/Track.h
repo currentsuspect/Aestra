@@ -51,6 +51,27 @@ struct Track {
         return laneIds.empty() ? PlaylistLaneID{} : laneIds.front();
     }
 
+    /** Nested (non-primary) lane number, 1-based among nested lanes; 0 when the lane
+     *  is the primary row or not owned. Nested lane numbering starts at Lane 1
+     *  (track numbering itself is separate; FD-14 track-local lane order unchanged). */
+    int nestedLaneNumber(PlaylistLaneID laneId) const {
+        const PlaylistLaneID primary = primaryLaneId();
+        if (laneId == primary) {
+            return 0;
+        }
+        int n = 0;
+        for (const auto& id : laneIds) {
+            if (id == primary) {
+                continue;
+            }
+            ++n;
+            if (id == laneId) {
+                return n;
+            }
+        }
+        return 0;
+    }
+
     /** The take lanes under the primary row, newest first (the comp lane, if any, is not one of them). */
     std::vector<PlaylistLaneID> takeLanesNewestFirst() const {
         std::vector<PlaylistLaneID> out;

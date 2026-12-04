@@ -6,9 +6,11 @@
 #include "UnitManager.h"
 #include "PatternSource.h" // For PatternID (value type, can't forward-declare)
 #include "UnitNameLabel.h"
+#include "UnitRowLook.h"
 #include "NUIContextMenu.h"
 #include <functional>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace Aestra { 
@@ -18,6 +20,12 @@ namespace Aestra {
 }
 
 namespace AestraUI {
+
+/// What loading a dropped plugin came to. A refused drop carries the reason for the person.
+struct PluginLoadResult {
+    bool ok = true;
+    std::string message;
+};
 
 class UnitRow : public NUIComponent, public IDropTarget {
 public:
@@ -53,6 +61,10 @@ public:
      * @brief Refresh cached unit state from the backing managers.
      */
     void updateState();
+    /** @brief Create a new mixer channel and route this unit to it in one undoable step. */
+    void routeToNewMixerChannel();
+    /** @brief Open the mixer-routing menu for this unit at a screen position. */
+    void showMixerRoutingMenu(const NUIPoint& pos);
     /** @brief Route this unit to the first unused mixer insert, creating one when needed. */
     bool routeToFirstFreeMixerChannel();
 
@@ -70,7 +82,9 @@ public:
     /** @brief Callback fired when a sample path is dropped directly onto the unit. */
     std::function<void(Aestra::Audio::UnitID, const std::string&)> m_onSampleDropped; // Direct sample path
     /** @brief Callback fired when a plugin identifier is dropped onto the unit. */
-    std::function<void(Aestra::Audio::UnitID, const std::string&)> m_onPluginDropped;
+    std::function<PluginLoadResult(Aestra::Audio::UnitID, const std::string&)> m_onPluginDropped;
+    /** @brief Provides the currently discovered instruments for the row context menu. */
+    std::function<std::vector<std::pair<std::string, std::string>>()> m_instrumentPluginProvider;
     /** @brief Callback fired after the shared pattern backing this row is edited. */
     std::function<void(Aestra::Audio::PatternID)> m_onPatternEdited;
     std::function<void(Aestra::Audio::UnitID)> m_onStepGestureEnd;
@@ -96,7 +110,8 @@ public:
     void setOnRequestSampleEditor(std::function<void(Aestra::Audio::UnitID)> cb) { m_onRequestSampleEditor = cb; }
     void setOnLoadUnitSample(std::function<void(Aestra::Audio::UnitID)> cb) { m_onLoadUnitSample = cb; }
     void setOnSampleDropped(std::function<void(Aestra::Audio::UnitID, const std::string&)> cb) { m_onSampleDropped = cb; }
-    void setOnPluginDropped(std::function<void(Aestra::Audio::UnitID, const std::string&)> cb) { m_onPluginDropped = cb; }
+    void setOnPluginDropped(std::function<PluginLoadResult(Aestra::Audio::UnitID, const std::string&)> cb) { m_onPluginDropped = cb; }
+    void setInstrumentPluginProvider(std::function<std::vector<std::pair<std::string, std::string>>()> cb) { m_instrumentPluginProvider = std::move(cb); }
     void setOnPatternEdited(std::function<void(Aestra::Audio::PatternID)> cb) { m_onPatternEdited = cb; }
     /** @brief Called when a press on the step grid is released (a pad was pressed and let go on this row). */
     void setOnStepGestureEnd(std::function<void(Aestra::Audio::UnitID)> cb) { m_onStepGestureEnd = cb; }
@@ -152,7 +167,7 @@ public:
     /// The output chip's column at the row's right end (the chip, its 16 px margin, a gap): the grid stops before it.
     /// Where the head (stripe, name, M S and the open-lanes key) ends, from the row's left edge.
     float headRight() const { return m_controlWidth; }
-    float routeColumn() const { return (m_density == Density::Minimal ? 24.0f : m_density == Density::Compact ? 64.0f : 96.0f) + 24.0f; }
+    float routeColumn() const { return UnitRowLook::routeColumnWidth(m_density == Density::Minimal ? 24.0f : m_density == Density::Compact ? 64.0f : 96.0f); }
     NUIRect stepStrip() const {
         const auto b = getBounds();
         const float sepX = m_controlWidth; // refreshed on every render and pointer event
@@ -249,7 +264,6 @@ private:
     // === Internal State ===
     void layoutNameLabel();
     void showRowContextMenu(const NUIPoint& pos);
-    void showMixerRoutingMenu(const NUIPoint& pos);
     void routeToMixerChannel(uint32_t channelId);
     void showDeleteConfirmation(const NUIPoint& pos);
 
@@ -302,6 +316,7 @@ private:
     bool m_isDragging = false;
     bool m_isSelected = false;
     bool m_isDropHighlighted = false;
+    UnitRowLook::Row m_look; ///< this frame's row colours (UnitRowLook.h), set at the top of drawContent
     NUIPoint m_dragStartPos;
 
     // Step gesture session. A vertical drag edits velocity; a horizontal drag

@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "PluginPresetBar.h"
+#include "NUISegmentedControl.h"
 #include "../Graphics/NUIDepth.h"
 
 #include "NUIRenderer.h"
@@ -92,7 +93,7 @@ void pickerPill(NUIRenderer& r, const NUIRect& prev, const NUIRect& name, const 
 // Draws @p text with the first case-insensitive match of @p query lit (Design Spec, Menu: matched letters in
 // `secondary`).
 void drawMatched(NUIRenderer& r, const std::string& text, const NUIPoint& at, float size, const NUIColor& ink,
-                 const NUIColor& lit, const std::string& query) {
+                 const NUIColor& lit, const std::string& query, bool underline = false) {
     const size_t pos = query.empty() ? std::string::npos : lower(text).find(lower(query));
     if (pos == std::string::npos) {
         r.drawText(text, at, size, ink);
@@ -103,7 +104,10 @@ void drawMatched(NUIRenderer& r, const std::string& text, const NUIPoint& at, fl
     r.drawText(head, {x, at.y}, size, ink);
     x += r.measureText(head, size).width;
     r.drawText(hit, {x, at.y}, size, lit);
-    x += r.measureText(hit, size).width;
+    const float hitW = r.measureText(hit, size).width;
+    // On a lit row the match shares the label colour, so it is underlined instead.
+    if (underline) r.drawLine({x, at.y + size + 1.0f}, {x + hitW, at.y + size + 1.0f}, 1.0f, lit);
+    x += hitW;
     r.drawText(tail, {x, at.y}, size, ink);
 }
 
@@ -344,7 +348,7 @@ void PluginPresetBar::render(NUIRenderer& r, const NUIRect& titleBar) {
     const bool cmp = m_session->comparing();
     const int slot = m_session->activeSlot();
     static const std::string kAB[2] = {"A", "B"};
-    EditorKit::drawSegmented(r, l.ab, kAB, 2, (!cmp || slot == 0) ? 0 : 1, -1, false);
+    EditorKit::drawSegmented(r, l.ab, kAB, 2, (!cmp || slot == 0) ? 0 : 1, -1, false, {}, m_abIndicator.position());
 }
 
 // The FD-73 look: flat, sharp, one edge colour, painted by the shared control kit's colours.
@@ -398,7 +402,7 @@ void PluginPresetBar::renderTwoRow(NUIRenderer& r, const NUIRect&) {
     const bool cmp = m_session->comparing();
     const int slot = m_session->activeSlot();
     static const std::string kAB[2] = {"A", "B"};
-    EditorKit::drawSegmented(r, l.ab, kAB, 2, (!cmp || slot == 0) ? 0 : 1, -1, false);
+    EditorKit::drawSegmented(r, l.ab, kAB, 2, (!cmp || slot == 0) ? 0 : 1, -1, false, {}, m_abIndicator.position());
 
     // ···
     button(l.more, m_hoverControl == 6, false);
@@ -452,7 +456,7 @@ void PluginPresetBar::renderOverlay(NUIRenderer& r, const NUIRect& window) {
             const NUIRect chip = filterChipRect(p, i);
             const bool on = m_filter == i;
             if (on) r.fillRoundedRect(chip, kChipH * 0.5f, NUIThemeManager::getInstance().getColor("selected"));
-            r.drawTextCentered(kFilterNames[i], chip, 11.0f, on ? c.text : c.text2);
+            r.drawTextCentered(kFilterNames[i], chip, 11.0f, on ? labelOnSelected(c.text) : c.text2);
         }
 
         // rows
@@ -478,21 +482,23 @@ void PluginPresetBar::renderOverlay(NUIRenderer& r, const NUIRect& window) {
             else if (wasCurrent || (m_hoverRow && *m_hoverRow == idx))
                 r.fillRoundedRect(row, kRowRadius, tm.getColor("hover"));
             const float by = r.calculateTextY(row, 12.0f);
+            const NUIColor rowText = isHeard ? labelOnSelected(c.text) : c.text, rowText2 = isHeard ? labelOnSelected(c.text2) : c.text2;
+            const NUIColor rowAccent = isHeard ? labelOnSelected(c.accent) : c.accent;
             if (isHeard) {
                 // a small speaker: this is the one on the track now
                 const float sx = row.x + 12.0f, cy = row.y + row.height * 0.5f;
-                r.fillRect({sx, cy - 2.0f, 3.0f, 4.0f}, c.accent);
-                r.drawLine({sx + 3.0f, cy - 2.0f}, {sx + 6.0f, cy - 5.0f}, 1.3f, c.accent);
-                r.drawLine({sx + 3.0f, cy + 2.0f}, {sx + 6.0f, cy + 5.0f}, 1.3f, c.accent);
-                r.drawLine({sx + 6.0f, cy - 5.0f}, {sx + 6.0f, cy + 5.0f}, 1.3f, c.accent);
+                r.fillRect({sx, cy - 2.0f, 3.0f, 4.0f}, rowAccent);
+                r.drawLine({sx + 3.0f, cy - 2.0f}, {sx + 6.0f, cy - 5.0f}, 1.3f, rowAccent);
+                r.drawLine({sx + 3.0f, cy + 2.0f}, {sx + 6.0f, cy + 5.0f}, 1.3f, rowAccent);
+                r.drawLine({sx + 6.0f, cy - 5.0f}, {sx + 6.0f, cy + 5.0f}, 1.3f, rowAccent);
             }
-            drawMatched(r, fit(r, pr.name, 12.0f, 150.0f), {row.x + 28.0f, by}, 12.0f, c.text,
-                        NUIThemeManager::getInstance().getColor("secondary"), m_search);
+            drawMatched(r, fit(r, pr.name, 12.0f, 150.0f), {row.x + 28.0f, by}, 12.0f, rowText,
+                        isHeard ? labelOnSelected(NUIThemeManager::getInstance().getColor("accentText")) : NUIThemeManager::getInstance().getColor("accentText"), m_search, isHeard);
             const std::string desc = !pr.description.empty() ? pr.description : pr.category;
             if (!desc.empty())
-                r.drawText(fit(r, desc, 11.0f, p.width - 28.0f - 160.0f - 90.0f), {row.x + 188.0f, by}, 11.0f, c.text2);
+                r.drawText(fit(r, desc, 11.0f, p.width - 28.0f - 160.0f - 90.0f), {row.x + 188.0f, by}, 11.0f, rowText2);
             const char* src = presetSourceName(pr.source);
-            r.drawText(src, {row.right() - 14.0f - r.measureText(src, 10.5f).width, by}, 10.5f, c.text2);
+            r.drawText(src, {row.right() - 14.0f - r.measureText(src, 10.5f).width, by}, 10.5f, rowText2);
         }
 
         // footer
@@ -729,6 +735,15 @@ bool PluginPresetBar::onKeyEvent(const NUIKeyEvent& e) {
         return true;
     }
     return false;
+}
+
+
+bool PluginPresetBar::onUpdate(double deltaTime) {
+    const bool cmp = m_session->comparing();
+    const float target = (!cmp || m_session->activeSlot() == 0) ? 0.0f : 1.0f;
+    // Cap dt so an idle period between paints can't snap the thumb in one frame; matches per-frame animation elsewhere.
+    const double dt = std::clamp(deltaTime, 0.0, 1.0 / 30.0);
+    return m_abIndicator.sync(target, dt, NUISegmentedControl::kIndicatorSpeed);
 }
 
 } // namespace AestraUI

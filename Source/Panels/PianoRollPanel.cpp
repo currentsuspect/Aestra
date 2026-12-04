@@ -37,6 +37,8 @@ double quantizePatternLengthBeats(double contentEndBeat, int beatsPerBar) {
     const double barsNeeded = std::max(1.0, std::ceil(safeContentEnd / barBeats));
     return barsNeeded * barBeats;
 }
+// Space reserved left of the tool strip for the "PIANO ROLL" title on the panel shell.
+constexpr float kPianoRollTitleZoneWidth = 96.0f;
 } // namespace
 
 PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
@@ -239,9 +241,8 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
     // right, and repeating it would cost width the strip needs.
     if (auto toolbar = m_pianoRoll->detachToolbarForHost()) {
         toolbar->setHostedInTitleBar(true);
-        // FD-63: the piano roll fills the window, and the tool strip is its 40 px header (board A + C).
-        setFullWindow(true);
-        setTitleBarAccessory(toolbar, 32.0f, 0.0f);
+        // Same panel shell as the rest of the floating panels; the tool strip is its 40 px header row.
+        setTitleBarAccessory(toolbar, 32.0f, kPianoRollTitleZoneWidth);
     }
 }
 

@@ -26,6 +26,7 @@
 #include "UnifiedHUD.h"
 #include "RecoveryDialog.h"
 #include "ConfirmationDialog.h"
+#include "../Settings/AboutPanel.h"
 #include "../Settings/MissingAssetsDialog.h"
 #include "../Settings/ExportDialog.h"
 #include "PluginManager.h"
@@ -818,6 +819,15 @@ void AestraApp::ensureSettingsAndDialogs() {
 // so neither depends on the other having built the (lazily created) dialog first.
 // @p pageId selects a page first (show() keeps the active page); empty keeps whichever page
 // the dialog was last on, which is what File -> Settings does.
+void AestraApp::openAboutPanel() {
+    if (!m_windowManager) return;
+    if (!m_aboutPanel) {
+        m_aboutPanel = std::make_shared<AboutPanel>();
+        m_windowManager->setAboutPanel(m_aboutPanel);
+    }
+    m_aboutPanel->show();
+}
+
 void AestraApp::openSettings(const std::string& pageId) {
     ensureSettingsAndDialogs();
     if (auto dialog = m_windowManager->getSettingsDialog()) {
@@ -961,9 +971,7 @@ void AestraApp::buildMenuBar() {
     // Help Menu
     menuBar->addItem("Help", [this]() {
         auto menu = std::make_shared<AestraUI::NUIContextMenu>();
-        menu->addItem("About Aestra", []() {
-            Log::info("Aestra Help: About requested");
-        });
+        menu->addItem("About Aestra", [this]() { openAboutPanel(); });
         m_windowManager->showDropdownMenu(menu, 145.0f);
     });
 
@@ -1194,7 +1202,8 @@ void AestraApp::finalizeAudioSetup() {
     StartupTimer t("Deferred audio stream start");
     // Pass nullptr so openDefaultStream falls back to 'this' (the controller)
     // as the audio-callback userData, which the callback expects.
-    if (m_audioController->openDefaultStream(nullptr)) {
+    const bool streamOpened = m_audioController->openDefaultStream(nullptr);
+    if (streamOpened) {
         // Establish the effective DSP configuration BEFORE the stream starts
         // producing callbacks. This is not merely tidier ordering: setThreadCount
         // replaces the engine's thread pool outright
@@ -1216,6 +1225,7 @@ void AestraApp::finalizeAudioSetup() {
             hud->setAudioEngine(m_audioController->getEngine());
         }
     }
+    announceAudioUnavailableAtStart(streamOpened);
 }
 
 // Apply the persisted DSP configuration once the engine exists (#649).

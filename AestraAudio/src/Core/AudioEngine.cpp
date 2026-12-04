@@ -378,6 +378,9 @@ void AudioEngine::applyPendingCommands() {
         case AudioQueueCommandType::SetMetronomeEnabled:
             setMetronomeEnabled(static_cast<bool>(cmd.value1));
             break;
+        case AudioQueueCommandType::SetRecording:
+            m_isRecording.store(cmd.value1 != 0.0f, std::memory_order_relaxed);
+            break;
         case AudioQueueCommandType::SetPlaybackContext:
             // Stores only. The scheduler rewind a mode or length change needs already ran on
             // the main thread when the context was requested (see requestPlaybackContext).
@@ -464,7 +467,7 @@ void AudioEngine::applyPendingCommands() {
         // must never be handled on the RT audio thread — they involve I/O, allocation,
         // thread joins, or async decode. They are intentionally dropped here; route them
         // to the UI/main thread before reaching the audio queue. Do NOT add logging here
-        // (AGENTS.md §10 forbids logging in the RT path).
+        // (AGENTS.md "Critical Areas" forbids logging in the RT path).
         default:
             break;
         }
@@ -1183,7 +1186,7 @@ int AudioEngine::processBlockWithinCapacity(float* outputBuffer, const float* in
             const bool crossesFromInside = currentGlobalPos < loopEndSample ||
                                            (currentGlobalPos == loopEndSample && !transportRestart);
             if (nextGlobalPos > loopEndSample && loopEndSample > loopStartSample &&
-                (patternMode || crossesFromInside)) {
+                (patternMode || crossesFromInside) && !m_isRecording.load(std::memory_order_relaxed)) {
                 // Loop Triggered!
                 // Calculate wrap
                 // Case 1: Standard crossing (inside -> outside)

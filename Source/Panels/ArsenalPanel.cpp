@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "ArsenalPanel.h"
 
+#include "PluginManager.h"
 #include "ArsenalEmptyNotice.h"
 #include "UnitGroupMenu.h"
 #include "ArsenalGridScroll.h"
@@ -167,7 +168,7 @@ ArsenalPanel::ArsenalPanel(std::shared_ptr<TrackManager> trackManager)
     ensureDefaultPattern(); // Auto-create Pattern 1
     if (m_trackManager) {
         m_lanes.setOnSwap([this](UnitID unit, const std::string& path) { if (m_onSampleDroppedToUnit) m_onSampleDroppedToUnit(unit, path); }); // step to a neighbouring sound
-        m_trackManager->getUnitManager().setDefaultColorProvider([](size_t n) { return AestraUI::paletteIndexToARGB(static_cast<int>(n % AestraUI::PALETTE_SIZE)); }); // new units rotate the Ember hues
+        m_trackManager->getUnitManager().setDefaultColorProvider([](size_t n) { return AestraUI::paletteIndexToARGB(AestraUI::assignablePaletteIndex(n)); }); // new units rotate the Ember hues
     }
     ensureDefaultUnit(); // Sampler 1, so a fresh project plays straight away
     // Fit or Scroll is how this user works the grid, so it is remembered like the mixer's density and the
@@ -407,11 +408,27 @@ void ArsenalPanel::refreshUnits() {
             if (m_onRequestLoadSample) m_onRequestLoadSample(id);
         });
 
-        row->setOnPluginDropped([this](UnitID unitId, const std::string& pluginId) {
+        row->setOnPluginDropped([this](UnitID unitId, const std::string& pluginId) -> AestraUI::PluginLoadResult {
             if (m_onPluginDroppedToUnit) {
-                m_onPluginDroppedToUnit(unitId, pluginId);
+                return m_onPluginDroppedToUnit(unitId, pluginId);
             }
+            return {false, "No Arsenal plugin drop handler bound"};
         });
+
+        row->setInstrumentPluginProvider([]() {
+            const auto plugins = PluginManager::getInstance().getPluginsByType(PluginType::Instrument);
+
+            std::vector<std::pair<std::string, std::string>> entries;
+            entries.reserve(plugins.size());
+
+            for (const auto& plugin : plugins) {
+                if (!plugin.id.empty())
+                    entries.emplace_back(plugin.name, plugin.id);
+            }
+
+            return entries;
+        });
+
         row->setOnSampleDropped([this](UnitID unitId, const std::string& samplePath) {
             if (m_trackManager) {
                 m_trackManager->getUnitManager().setUnitEnabled(unitId, true);
@@ -1077,7 +1094,7 @@ void ArsenalPanel::drawCommandHeader(NUIRenderer& renderer) {
     // One flat band: the scenes on the left, the view toggle on the right (the Arsenal mock).
     renderer.fillRect(m_commandHeaderRect, theme.getColor("backgroundPrimary"));
     renderer.fillRect({m_commandHeaderRect.x, m_commandHeaderRect.bottom() - 1.0f, m_commandHeaderRect.width, 1.0f}, theme.getColor("border").withAlpha(0.6f));
-    Aestra::drawArsenalFitToggle(renderer, m_fitToggleRect, m_fitModeRect, m_scrollModeRect, m_fitToWidth, m_fitHover);
+    Aestra::drawArsenalFitToggle(renderer, m_fitToggleRect, m_fitModeRect, m_scrollModeRect, m_fitToWidth, m_fitHover, m_fitIndicator.position());
 }
 
 void ArsenalPanel::layoutUnits() {
@@ -1165,6 +1182,7 @@ float ArsenalPanel::maxScrollY() const {
 
 void ArsenalPanel::onUpdate(double dt) {
     WindowPanel::onUpdate(dt);
+    if (m_fitIndicator.sync(m_fitToWidth ? 0.0f : 1.0f, dt, AestraUI::NUISegmentedControl::kIndicatorSpeed)) repaint();
     if (auto folder = m_kitPicker.takeResult()) loadKitFromFolder(*folder); // the kit picker closed
     const float maxScroll = maxScrollY();
     m_targetScrollY = safeClampPanelScroll(m_targetScrollY, maxScroll);
@@ -1659,12 +1677,12 @@ AestraUI::DropResult ArsenalPanel::onDrop(const AestraUI::DragData& data, const 
         if (m_onSelectedUnitChanged) {
             m_onSelectedUnitChanged(targetUnit);
         }
-        m_onPluginDroppedToUnit(targetUnit, data.sourceClipIdString);
+        const AestraUI::PluginLoadResult loaded = m_onPluginDroppedToUnit(targetUnit, data.sourceClipIdString);
         refreshUnits();
-        result.accepted = true;
-        result.message = "Loaded instrument into Arsenal unit";
-        Log::info("[Arsenal] Plugin dropped into unit " + std::to_string(targetUnit) +
-                  ": " + data.sourceClipIdString);
+        result.accepted = loaded.ok;
+        result.message = loaded.ok ? "Loaded instrument into Arsenal unit" : loaded.message;
+        Log::info("[Arsenal] Plugin dropped into unit " + std::to_string(targetUnit) + ": " + data.sourceClipIdString +
+                  (loaded.ok ? "" : " (refused: " + loaded.message + ")"));
         return result;
     }
 
@@ -1674,10 +1692,11 @@ AestraUI::DropResult ArsenalPanel::onDrop(const AestraUI::DragData& data, const 
         return result;
     }
 
-    m_onPluginDropped(data.sourceClipIdString);
-    result.accepted = true;
-    result.message = "Loaded instrument into Arsenal";
-    Log::info("[Arsenal] Plugin dropped into Arsenal: " + data.sourceClipIdString);
+    const AestraUI::PluginLoadResult loaded = m_onPluginDropped(data.sourceClipIdString);
+    result.accepted = loaded.ok;
+    result.message = loaded.ok ? "Loaded instrument into Arsenal" : loaded.message;
+    Log::info("[Arsenal] Plugin dropped into Arsenal: " + data.sourceClipIdString +
+              (loaded.ok ? "" : " (refused: " + loaded.message + ")"));
     return result;
 }
 

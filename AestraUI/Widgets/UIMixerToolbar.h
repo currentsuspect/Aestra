@@ -2,6 +2,7 @@
 #pragma once
 
 #include "MixerDensity.h"
+#include "NUISlidingIndicator.h"
 #include "../Core/NUIButtonMotion.h"
 #include "NUIComponent.h"
 #include "NUITypes.h"
@@ -52,6 +53,7 @@ private:
     float addW() const;
 
     MixerDensity m_density{MixerDensity::Normal};
+    NUISlidingIndicator m_densityIndicator;
     bool m_group{true};
     std::string m_summary;
     ButtonMotion m_resetMotion{ButtonGroup::Action}; ///< the two pills share the Action group's motion

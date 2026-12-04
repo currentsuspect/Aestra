@@ -10,6 +10,7 @@
 #include <cmath>
 #include "NUIButton.h"
 #include "NUIContextMenu.h"
+#include "NUISegmentedControl.h"
 #include "NUIDropdown.h"
 #include "NUIIcon.h"
 
@@ -20,6 +21,14 @@ namespace AestraUI {
 // =============================================================================
 PianoRollToolbar::PianoRollToolbar() {
     setupUI();
+}
+
+void PianoRollToolbar::onUpdate(double deltaTime) {
+    const int seg = activeTool_ == GlobalTool::Pencil ? 0
+                    : activeTool_ == GlobalTool::Pointer ? 1
+                    : activeTool_ == GlobalTool::Eraser ? 2 : 0;
+    if (m_toolIndicator.sync(static_cast<float>(seg), deltaTime, NUISegmentedControl::kIndicatorSpeed)) setDirty(true);
+    NUIComponent::onUpdate(deltaTime);
 }
 
 void PianoRollToolbar::closeActiveContextMenu() {
@@ -513,14 +522,24 @@ void PianoRollToolbar::applyHarmonyContextEdit(int rootKey, ScaleType scaleType,
 }
 
 
+namespace {
+// Truncate @p text with an ellipsis so its measured width fits @p maxWidth. Nothing is drawn past its slot.
+std::string truncateToWidth(AestraUI::NUIRenderer& renderer, const std::string& text, float fontSize, float maxWidth) {
+    if (maxWidth <= 0.0f) return std::string();
+    if (renderer.measureText(text, fontSize).width <= maxWidth) return text;
+    std::string t = text;
+    while (t.length() > 3 && renderer.measureText(t + "...", fontSize).width > maxWidth) t.pop_back();
+    return t.length() > 3 ? t + "..." : t;
+}
+} // namespace
+
 void PianoRollToolbar::onRender(NUIRenderer& renderer) {
     auto b = getBounds();
     auto& themeManager = NUIThemeManager::getInstance();
 
-    const auto toolbarBg = themeManager.getColor("backgroundSecondary").darkened(0.015f);
+    const auto toolbarBg = themeManager.getColor("backgroundSecondary"); // exactly the card, not a shade of it
     const auto border = themeManager.getColor("border");
     const auto text = themeManager.getColor("textPrimary");
-    const auto accent = themeManager.getColor("accentPrimary");
 
     // Hosted in a title bar, the strip draws no surface of its own: the bar already is one.
     if (!m_hostedInTitleBar) {
@@ -560,16 +579,26 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
     renderer.fillRoundedRect(NUIRect(x, std::round(y + (hRow - 10.0f) * 0.5f), 10.0f, 10.0f), 5.0f, m_unitColor);
     x += 18.0f;
     {
+        // Reserve the right-aligned controls (Muse switch + More) so left items never overflow into them.
+        const float fsm = fs;
+        const float moreReserve = 28.0f + 8.0f; // m_menuBtn + gap
+        float museSegW = 6.0f + 22.0f + 22.0f + renderer.measureText("Quiet", fsm).width + renderer.measureText("Off", fsm).width;
+        const float museLabelW = renderer.measureText("Muse", fsm).width + 10.0f;
+        const float museReserve = 28.0f + 10.0f + museSegW + museLabelW + 8.0f;
+        const float rightReserve = b.right() - (moreReserve + museReserve);
         // Each name is a chip with a chevron, so it reads as the dropdown it is (both open their list).
+        // The chip's text is truncated to fit its own slot; nothing overflows into the next control.
         const auto crumbChip = [&](const std::string& label, float labelSize, float maxTextW, const std::shared_ptr<NUIButton>& button,
                                    const NUIColor& ink) {
-            const float tw = std::min(renderer.measureText(label, labelSize).width, maxTextW);
+            const float cap = std::min(maxTextW, std::max(24.0f, rightReserve - x - 34.0f));
+            const std::string shown = truncateToWidth(renderer, label, labelSize, cap);
+            const float tw = std::min(renderer.measureText(shown, labelSize).width, cap);
             const float w = tw + 34.0f;
             const NUIRect r(x, std::round(y + (hRow - 26.0f) * 0.5f), w, 26.0f);
             button->setBounds(r);
             Depth::bed(renderer, r, Depth::Radius::pill(r.height), Depth::Cut::Shallow);
             if (button->isHovered()) renderer.fillRoundedRect(r, Depth::Radius::pill(r.height), themeManager.getColor("hover"));
-            renderer.drawText(label, NUIPoint(r.x + 11.0f, textY(r, labelSize)), labelSize, ink);
+            renderer.drawText(shown, NUIPoint(r.x + 11.0f, textY(r, labelSize)), labelSize, ink);
             const float cx = r.right() - 13.0f, cy = r.y + r.height * 0.5f;
             renderer.drawLine({cx - 3.5f, cy - 1.5f}, {cx, cy + 2.0f}, 1.5f, muted);
             renderer.drawLine({cx, cy + 2.0f}, {cx + 3.5f, cy - 1.5f}, 1.5f, muted);
@@ -605,16 +634,28 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         }
         const NUIRect seg(x, sy, segW, segH);
         segTrack(seg);
+        // Sliding thumb (same NUISlidingIndicator + speed as every segmented switch); track rects each frame.
+        NUIRect cells[3];
         float tx = x + 3.0f;
         for (int i = 0; i < 3; ++i) {
             const NUIRect r(tx, sy + 3.0f, widths[i], segH - 6.0f);
+            cells[i] = r;
             tools[i].button->setBounds(r);
             tools[i].button->setText("");
-            const bool active = activeTool_ == tools[i].tool;
-            if (active) segThumb(r, false);
-            renderer.drawText(tools[i].name, NUIPoint(r.x + 12.0f, textY(r, fs)), fs,
-                              active || tools[i].button->isHovered() ? text : muted);
             tx += widths[i];
+        }
+        const float tpos = std::clamp(m_toolIndicator.position(), 0.0f, 2.0f);
+        const int ti0 = std::min(2, static_cast<int>(tpos));
+        const int ti1 = std::min(2, ti0 + 1);
+        const float tfrac = tpos - static_cast<float>(ti0);
+        const NUIRect& c0 = cells[ti0];
+        const NUIRect& c1 = cells[ti1];
+        const NUIRect thumb(c0.x + (c1.x - c0.x) * tfrac, c0.y, c0.width + (c1.width - c0.width) * tfrac, c0.height);
+        segThumb(thumb, false);
+        for (int i = 0; i < 3; ++i) {
+            const bool active = activeTool_ == tools[i].tool;
+            renderer.drawText(tools[i].name, NUIPoint(cells[i].x + 12.0f, textY(cells[i], fs)), fs,
+                              active || tools[i].button->isHovered() ? text : muted);
         }
         x += segW + 14.0f;
     }
@@ -624,12 +665,15 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
                               const NUIColor& valueColor) {
         renderer.drawText(label, NUIPoint(x, textY(NUIRect(x, y, 1.0f, hRow), fs)), fs, secondary);
         x += renderer.measureText(label, fs).width + 6.0f;
-        const float w = renderer.measureText(value, fs).width + 34.0f;
+        // Keep each field inside its own slot: truncate the value, cap the width.
+        const float valueCap = 160.0f;
+        const std::string shownValue = truncateToWidth(renderer, value, fs, valueCap);
+        const float w = std::min(renderer.measureText(shownValue, fs).width, valueCap) + 34.0f;
         const NUIRect r(x, std::round(y + (hRow - 26.0f) * 0.5f), w, 26.0f);
         button->setBounds(r);
         Depth::bed(renderer, r, Depth::Radius::pill(r.height), Depth::Cut::Shallow);
         if (button->isHovered()) renderer.fillRoundedRect(r, Depth::Radius::pill(r.height), themeManager.getColor("hover"));
-        renderer.drawText(value, NUIPoint(r.x + 11.0f, textY(r, fs)), fs, valueColor);
+        renderer.drawText(shownValue, NUIPoint(r.x + 11.0f, textY(r, fs)), fs, valueColor);
         const float cx = r.right() - 13.0f, cy = r.y + r.height * 0.5f;
         renderer.drawLine({cx - 3.5f, cy - 1.5f}, {cx, cy + 2.0f}, 1.5f, muted);
         renderer.drawLine({cx, cy + 2.0f}, {cx + 3.5f, cy - 1.5f}, 1.5f, muted);
@@ -668,7 +712,7 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         }
         // "Muse" names the switch; the switch is the accent kind, so the chosen mode sits on the primary thumb.
         const NUIRect seg(b.right() - 28.0f - 10.0f - segW, sy, segW, segH);
-        renderer.drawText("Muse", NUIPoint(seg.x - labelW, textY(seg, fs)), fs, themeManager.getColor("secondary"));
+        renderer.drawText("Muse", NUIPoint(seg.x - labelW, textY(seg, fs)), fs, themeManager.getColor("accentText"));
         segTrack(seg);
         float mx = seg.x + 3.0f;
         for (int i = 0; i < 2; ++i) {
@@ -698,7 +742,6 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
             m_menuIcon->onRender(renderer);
         }
     }
-    (void)accent;
 }
 
 void PianoRollToolbar::setGrid(std::shared_ptr<PianoRollGrid> grid) {
@@ -739,6 +782,15 @@ bool PianoRollToolbar::onMouseEvent(const NUIMouseEvent& event) {
     if (m_eraserBtn->onMouseEvent(event)) return true;
     if (m_lengthDownBtn->onMouseEvent(event)) return true;
     if (m_lengthUpBtn->onMouseEvent(event)) return true;
+
+    // The title-bar controls (Pattern / Unit crumb chips, Snap, Muse) are plain
+    // children; forward to them too. Returning false without this left the piano
+    // roll's Pattern / Sample / Snap controls unable to open.
+    if (m_patternCrumbBtn && m_patternCrumbBtn->onMouseEvent(event)) return true;
+    if (m_unitCrumbBtn && m_unitCrumbBtn->onMouseEvent(event)) return true;
+    if (m_snapBtn && m_snapBtn->onMouseEvent(event)) return true;
+    if (m_museQuietBtn && m_museQuietBtn->onMouseEvent(event)) return true;
+    if (m_museOffBtn && m_museOffBtn->onMouseEvent(event)) return true;
 
     return false;
 }

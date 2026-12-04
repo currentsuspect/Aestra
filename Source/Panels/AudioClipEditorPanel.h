@@ -37,6 +37,9 @@ public:
     bool openClip(ClipInstanceID clipId);
     ClipInstanceID getClipId() const { return m_clipId; }
 
+    /// Output "+ Add Channel": create a mixer channel and route this clip's source pattern to it (one undo step).
+    void addChannelAndRoute();
+
     /** @brief Fired after committed clip edits reach the model (slider commit or discrete edit). */
     void setOnClipEditsCommitted(std::function<void()> callback) { m_onClipEditsCommitted = std::move(callback); }
     /// Preview: play the clip's part of its source at the clip's speed, pitch and gain (path, start s, length s, rate,

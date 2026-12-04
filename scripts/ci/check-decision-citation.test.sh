@@ -61,6 +61,27 @@ Kind:       planned
 Reversal:   —
 EOF
 
+expect pass "a three-digit decision number" <<'EOF'
+Objective:  A1 — example objective
+Decision:   FD-100 @ a30696a
+Kind:       planned
+Reversal:   —
+EOF
+
+expect pass "a three-digit reversal authorisation" <<'EOF'
+Objective:  A1 — example objective
+Decision:   FD-100 @ a30696a
+Kind:       unparked
+Reversal:   FD-101 — authorised by decision entry
+EOF
+
+expect fail "a one-digit decision number is still not a citation" <<'EOF'
+Objective:  A1 — example objective
+Decision:   FD-4 @ a30696a
+Kind:       planned
+Reversal:   —
+EOF
+
 expect pass "corrective work needs no objective" <<'EOF'
 Objective:  —
 Decision:   FD-06 @ a30696a858b2f723030c3732e7a9deb80bb103c5
@@ -308,6 +329,31 @@ Decision:   nonsense
 Kind:       planned
 
 Decision:   FD-04 @ a30696a
+EOF
+
+# ---------------------------------------------------------------------------
+
+# Self-authorisation must not be dodged with zero padding: FD-04 and FD-004 are
+# the same entry, so compare the numeric id, not the raw string.
+expect fail "self-authorisation with zero-padded reversal id" <<'EOF'
+Objective:  A4 — example objective
+Decision:   FD-04 @ a30696a
+Kind:       unparked
+Reversal:   FD-004
+EOF
+
+expect fail "zero-padded governing decision cannot authorise its own reversal" <<'EOF'
+Objective:  A4 — example objective
+Decision:   FD-004 @ a30696a
+Kind:       unparked
+Reversal:   FD-04
+EOF
+
+expect pass "a genuinely different zero-padded reversal entry" <<'EOF'
+Objective:  A4 — example objective
+Decision:   FD-04 @ a30696a
+Kind:       unparked
+Reversal:   FD-005
 EOF
 
 # ---------------------------------------------------------------------------

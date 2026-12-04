@@ -223,7 +223,48 @@ void testKeyOwnerIsPublishedToThePanels() {
 
 } // namespace
 
+void testTabClickPanelRequest() {
+    using WorkspaceFocusModel::TabPanelRequest;
+    using WorkspaceFocusModel::panelRequestForTabClick;
+    // Owner ruling 2026-12-01: the Arsenal tab opens (or raises) the rack, unless the piano roll is
+    // open: then the producer is editing notes and only wants the engine in pattern mode.
+    require(panelRequestForTabClick(ViewFocus::Arsenal, false, false) == TabPanelRequest::ShowArsenal,
+            "Arsenal tab with no piano roll shows the rack");
+    require(panelRequestForTabClick(ViewFocus::Arsenal, false, true) == TabPanelRequest::ShowArsenal,
+            "Arsenal tab raises an already-open rack too");
+    require(panelRequestForTabClick(ViewFocus::Arsenal, true, false) == TabPanelRequest::None,
+            "Arsenal tab over an open piano roll switches the mode only");
+    require(panelRequestForTabClick(ViewFocus::Arsenal, true, true) == TabPanelRequest::None,
+            "Arsenal tab over an open piano roll leaves the rack alone");
+    // The Timeline tab is the way back to the arrangement: it clears what Arsenal mode puts on screen, whichever
+    // way that is stacked, or the panel covers the timeline and the tab looks like it did nothing.
+    require(panelRequestForTabClick(ViewFocus::Timeline, false, true) == TabPanelRequest::HideArsenalPanels,
+            "Timeline tab clears an open rack");
+    require(panelRequestForTabClick(ViewFocus::Timeline, true, false) == TabPanelRequest::HideArsenalPanels,
+            "Timeline tab clears an open piano roll");
+    require(panelRequestForTabClick(ViewFocus::Timeline, true, true) == TabPanelRequest::HideArsenalPanels,
+            "Timeline tab clears both");
+    require(panelRequestForTabClick(ViewFocus::Timeline, false, false) == TabPanelRequest::None,
+            "Timeline tab with nothing open asks nothing");
+    require(panelRequestForTabClick(ViewFocus::Audition, true, true) == TabPanelRequest::None,
+            "Audition tab asks nothing of the rack (Audition hides overlays itself)");
+    require(panelRequestForTabClick(ViewFocus::RoutingMap, true, true) == TabPanelRequest::None,
+            "RoutingMap has no tab and asks nothing");
+}
+
+void testPanelPresence() {
+    using WorkspaceFocusModel::PanelPresence;
+    using WorkspaceFocusModel::panelPresence;
+    // Front is an action over Open, not a third open flag: a closed panel is Closed however it is stacked.
+    require(panelPresence(false, false) == PanelPresence::Closed, "closed panel is Closed");
+    require(panelPresence(false, true) == PanelPresence::Closed, "closed panel is Closed even if 'covered'");
+    require(panelPresence(true, true) == PanelPresence::Covered, "open panel under another is Covered");
+    require(panelPresence(true, false) == PanelPresence::Front, "open panel nothing overlaps is Front");
+}
+
 int main() {
+    testTabClickPanelRequest();
+    testPanelPresence();
     testKeySurfaceTransitions();
     testKeyOwnerForTheTick();
     testKeyOwnerIsPublishedToThePanels();

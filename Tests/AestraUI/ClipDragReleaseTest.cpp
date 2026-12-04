@@ -177,6 +177,40 @@ void testRealMoveStillReschedules() {
     check(findLane(*f.manager) != laneBefore, "real move: the rows are rebuilt (the observable works)");
 }
 
+
+// Bug three: dragging a clip into empty space below the tracks creates a new track.
+void testDragClipToEmptyAreaCreatesNewTrack() {
+    Fixture f;
+    if (!f.build()) {
+        return;
+    }
+    auto& playlist = f.trackManager->getPlaylistModel();
+    const PlaylistLaneID originalLane = f.laneId;
+    const size_t lanesBefore = playlist.getLaneCount();
+    const size_t undo = f.undoDepth();
+    const float gridBottom = f.manager->getBounds().bottom();
+
+    // Release in empty grid space below the last track row.
+    const auto b = f.lane->getBounds();
+    const AestraUI::NUIPoint release(b.x + b.width * 0.5f, gridBottom - 8.0f);
+
+    f.manager->startInstantClipDrag(f.lane.get(), f.clipId, f.grabPoint());
+    // production dispatch: a real release event through onMouseEvent
+    AestraUI::NUIMouseEvent rel; rel.type = AestraUI::NUIMouseEventType::Up; rel.released = true; rel.button = AestraUI::NUIMouseButton::Left; rel.position = release;
+    f.manager->onMouseEvent(rel);
+
+    check(playlist.getLaneCount() == lanesBefore + 1, "empty-area drop: a new track is created");
+    check(playlist.findClipLane(f.clipId) != originalLane, "empty-area drop: the clip moved off its original lane");
+    check(playlist.findClipLane(f.clipId) != PlaylistLaneID{}, "empty-area drop: the clip is on a real lane");
+    check(f.undoDepth() == undo + 1, "empty-area drop: one undo step");
+
+    const PlaylistLaneID newLane = playlist.findClipLane(f.clipId);
+    f.trackManager->getCommandHistory().undo();
+    check(playlist.getLaneCount() == lanesBefore, "undo removes the created track");
+    check(playlist.findClipLane(f.clipId) == originalLane, "undo restores the clip to its original lane");
+    (void)newLane;
+}
+
 // ---- Mute tool (owner, 2026-10-20): one clip goes quiet, its track and its neighbours do not. -------------------------
 
 // Muting one pattern clip: that clip only, one named undo step, playback refreshed while playing, fully undoable.
@@ -479,6 +513,7 @@ int main() {
     testClickReleaseIsANoOp();
     testDragAwayAndBackIsANoOp();
     testRealMoveStillReschedules();
+    testDragClipToEmptyAreaCreatesNewTrack();
     testMutingOneClipLeavesTheTrackAndNeighboursAlone();
     testSettingTheStateItAlreadyHasIsNotAChange();
     testMuteToolAndShortcuts();

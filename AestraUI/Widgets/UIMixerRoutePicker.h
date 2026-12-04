@@ -38,6 +38,18 @@ public:
     void setCompactChipStyle(bool compact) { m_compactChipStyle = compact; repaint(); }
     void setOnRouteSelected(std::function<void(uint32_t)> callback) { m_onRouteSelected = std::move(callback); }
 
+    /**
+     * Offer a "+ Add Channel" action at the bottom of the popup.
+     * The picker only renders it and reports the click; creating the channel
+     * and routing to it is the owner's job.
+     */
+    void setOnAddChannelRequested(std::function<void()> callback) {
+        m_onAddChannelRequested = std::move(callback);
+        updatePopupBounds();
+        repaint();
+    }
+    bool hasAddChannelAction() const { return static_cast<bool>(m_onAddChannelRequested); }
+
     void setSearchQuery(const std::string& query);
     std::vector<uint32_t> getFilteredRouteIds() const;
     bool routeFirstMatch();
@@ -54,6 +66,7 @@ private:
     static constexpr float kSearchHeight = 42.0f;
     static constexpr float kRowHeight = 36.0f;
     static constexpr float kFooterHeight = 30.0f;
+    static constexpr float kAddChannelWidth = 104.0f;
     static constexpr int kVisibleRows = 6;
 
     std::vector<Route> m_routes;
@@ -69,6 +82,8 @@ private:
 
     std::shared_ptr<NUITextInput> m_searchInput;
     std::function<void(uint32_t)> m_onRouteSelected;
+    std::function<void()> m_onAddChannelRequested;
+    NUIRect m_addChannelBounds;
 
     void open();
     void rebuildFilter();
