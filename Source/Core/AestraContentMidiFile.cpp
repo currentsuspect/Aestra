@@ -14,6 +14,8 @@
 #include "../Panels/ArsenalPanel.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -26,15 +28,32 @@ namespace {
 
 constexpr uintmax_t kMaxMidiFileBytes = 64u * 1024u * 1024u;
 
-// Write to "<path>.tmp", flush it to disk, then rename over the target, so a failed export never leaves half a file
-// where the user's old one was.
+// A sibling temp name nobody else is likely to hold: "<file>.tmp.<stamp>-<n>". Unique so an old
+// temp file left by an earlier failed export is never truncated along with the new one.
+std::filesystem::path uniqueSiblingTemp(const std::filesystem::path& path) {
+    static std::atomic<uint64_t> counter{0};
+    const auto stamp = static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count());
+    std::error_code ec;
+    for (int attempt = 0; attempt < 32; ++attempt) {
+        std::filesystem::path candidate = path;
+        candidate += ".tmp." + std::to_string(stamp) + "-" +
+                     std::to_string(counter.fetch_add(1, std::memory_order_relaxed));
+        if (!std::filesystem::exists(candidate, ec)) return candidate;
+    }
+    std::filesystem::path fallback = path;
+    fallback += ".tmp";
+    return fallback;
+}
+
+// Write to a sibling temp, flush it to disk, then rename over the target, so a failed export never
+// leaves half a file where the user's old one was.
 bool writeBytesAtomic(const std::filesystem::path& path, const std::vector<uint8_t>& bytes) {
-    const std::string tmp = path.string() + ".tmp";
+    const std::filesystem::path tmp = uniqueSiblingTemp(path);
     {
         std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out) return false;
         out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-        if (!Aestra::syncOfstream(out, tmp)) {
+        if (!Aestra::syncOfstream(out, tmp.string())) {
             out.close();
             std::error_code ec;
             std::filesystem::remove(tmp, ec);
@@ -88,12 +107,15 @@ bool AestraContent::importMidiFile(const std::string& path) {
     }
 
     // Notes go to the unit being edited (the active pattern's, else the selected one), else the first row.
+    // With no rows at all there is nothing to route to: unit 0 means "no unit", a row added later never
+    // claims those notes, and the import would look successful while staying silent. Ask for a row first.
     auto& units = m_trackManager->getUnitManager();
-    UnitID unit = resolveEditingUnitForPattern(getActivePatternID());
-    if (!units.getUnit(unit)) {
-        const auto all = units.getAllUnitIDs();
-        unit = all.empty() ? 0 : all.front();
+    if (units.getAllUnitIDs().empty()) {
+        showToast("Add an instrument to the Arsenal first, then import " + fsPath.filename().string());
+        return false;
     }
+    UnitID unit = resolveEditingUnitForPattern(getActivePatternID());
+    if (!units.getUnit(unit)) unit = units.getAllUnitIDs().front();
 
     auto plan = Midi::planPatternImport(parsed.data, fsPath.stem().string(), unit);
     if (plan.empty()) {
@@ -114,7 +136,23 @@ bool AestraContent::importMidiFile(const std::string& path) {
     }
 
     const size_t count = plan.size();
-    auto cmd = std::make_shared<ImportMidiPatternsCommand>(patterns, std::move(plan));
+    // The tempo the import will set (if any) is part of the same undo step, so undo has to put the old
+    // one back. All four tempo consumers move together, as they do when the user drags the BPM.
+    const double projectBpm = m_audioEngine ? static_cast<double>(m_audioEngine->getBPM())
+                                            : m_trackManager->getPlaylistModel().getBPM();
+    double importBpm = 0.0;
+    if (!parsed.data.tempos.empty()) {
+        const double fileBpm = parsed.data.tempos.front().bpm;
+        if (empty && fileBpm >= 20.0 && fileBpm <= 999.0) importBpm = fileBpm;
+    }
+    auto setProjectTempo = [this](double bpm) {
+        if (m_audioEngine) m_audioEngine->setBPM(static_cast<float>(bpm));
+        setPluginTempo(static_cast<float>(bpm));
+        m_trackManager->getPlaylistModel().setBPM(bpm);
+        m_trackManager->getTimelineClock().setTempo(bpm);
+    };
+    auto cmd = std::make_shared<ImportMidiPatternsCommand>(patterns, std::move(plan), setProjectTempo,
+                                                           projectBpm, importBpm);
     m_trackManager->getCommandHistory().pushAndExecute(cmd);
     if (cmd->createdIds().empty()) return false;
     refreshAfterHistoryChange();
@@ -123,19 +161,12 @@ bool AestraContent::importMidiFile(const std::string& path) {
                           fsPath.filename().string();
     if (!parsed.data.tempos.empty()) {
         const double fileBpm = parsed.data.tempos.front().bpm;
-        const double projectBpm = m_audioEngine ? static_cast<double>(m_audioEngine->getBPM())
-                                                : m_trackManager->getPlaylistModel().getBPM();
-        if (empty && fileBpm >= 20.0 && fileBpm <= 999.0) {
-            if (m_audioEngine) m_audioEngine->setBPM(static_cast<float>(fileBpm));
-            setPluginTempo(static_cast<float>(fileBpm));
-            m_trackManager->getPlaylistModel().setBPM(fileBpm);
-            m_trackManager->getTimelineClock().setTempo(fileBpm);
+        if (importBpm > 0.0) {
             message += ". Tempo set to " + bpmText(fileBpm) + " BPM from the file";
         } else if (std::fabs(fileBpm - projectBpm) >= 0.5) {
             message += ". The file is " + bpmText(fileBpm) + " BPM; the project stays at " + bpmText(projectBpm);
         }
     }
-    if (unit == 0) message += ". Add a row to the Arsenal to hear the notes";
     showToast(message);
     return true;
 }

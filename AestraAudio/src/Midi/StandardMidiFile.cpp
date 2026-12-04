@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
+#include <utility>
 
 namespace Aestra {
 namespace Audio {
@@ -55,11 +57,28 @@ struct OpenNote {
     uint8_t velocity;
 };
 
+// FIFO of the notes still sounding on one (channel, pitch). The read head moves instead of the
+// elements, so closing a note is constant time however many note-ons were stacked before it.
+struct OpenQueue {
+    std::vector<OpenNote> items;
+    size_t head{0};
+    bool empty() const { return head >= items.size(); }
+    const OpenNote& front() const { return items[head]; }
+    void push(const OpenNote& n) { items.push_back(n); }
+    void pop() {
+        ++head;
+        if (head == items.size()) {
+            items.clear();
+            head = 0;
+        }
+    }
+};
+
 bool parseTrack(Cursor c, uint32_t ppq, SmfData& out, SmfTrack& track, std::string& err) {
     uint64_t tick = 0;
     uint8_t running = 0;
     // One FIFO of open notes per (channel, pitch); note-offs close the oldest.
-    std::vector<std::vector<OpenNote>> open(16 * 128);
+    std::vector<OpenQueue> open(16 * 128);
     auto beat = [&](uint64_t t) { return static_cast<double>(t) / static_cast<double>(ppq); };
     auto emit = [&](int ch, int pitch, const OpenNote& on, uint64_t endTick) {
         SmfNote n;
@@ -91,12 +110,12 @@ bool parseTrack(Cursor c, uint32_t ppq, SmfData& out, SmfTrack& track, std::stri
             if (type != 0xC0 && type != 0xD0 && !c.u8(d2)) { err = "truncated channel event"; return false; }
             if ((d1 & 0x80) || (d2 & 0x80)) { err = "channel event data byte out of range"; return false; }
             if (type == 0x90 && d2 != 0) {
-                open[ch * 128 + d1].push_back({tick, d2});
+                open[ch * 128 + d1].push({tick, d2});
             } else if (type == 0x80 || type == 0x90) {
                 auto& q = open[ch * 128 + d1];
                 if (!q.empty()) {
                     emit(ch, d1, q.front(), tick);
-                    q.erase(q.begin());
+                    q.pop();
                 }
             }
             continue;
@@ -125,10 +144,18 @@ bool parseTrack(Cursor c, uint32_t ppq, SmfData& out, SmfTrack& track, std::stri
             if (d[1] < 16) out.timeSignatures.push_back({beat(tick), d[0], 1 << d[1]});
         }
     }
+    // A track that stops before its End of Track is truncated, not just odd: refuse it rather than
+    // turning a half-written event stream into notes.
+    if (!sawEnd) {
+        err = "track ends without an End of Track event";
+        return false;
+    }
     // Notes still sounding when the track ends are closed at its end.
     for (int ch = 0; ch < 16; ++ch)
-        for (int p = 0; p < 128; ++p)
-            for (const auto& on : open[ch * 128 + p]) emit(ch, p, on, std::max(tick, on.startTick));
+        for (int p = 0; p < 128; ++p) {
+            const auto& q = open[ch * 128 + p];
+            for (size_t i = q.head; i < q.items.size(); ++i) emit(ch, p, q.items[i], std::max(tick, q.items[i].startTick));
+        }
     std::stable_sort(track.notes.begin(), track.notes.end(), [](const SmfNote& a, const SmfNote& b) {
         return a.note.startBeat < b.note.startBeat;
     });
@@ -159,6 +186,14 @@ uint64_t toTick(double beat) {
     if (!(beat > 0.0)) return 0;
     const double t = std::llround(beat * kWriterPpq);
     return t > 0x0FFFFFFF ? 0x0FFFFFFF : static_cast<uint64_t>(t);
+}
+
+// Two notes on the same channel and pitch are safe to write when their on/off order agrees: the
+// reader closes notes first-in-first-out, so [0,4)+[1,2) would come back as [0,2)+[1,4). Identical
+// duplicates survive too (same times, same result). Anything else is ambiguous.
+bool pairsCleanly(uint64_t on1, uint64_t off1, uint64_t on2, uint64_t off2) {
+    if (on1 == on2 && off1 == off2) return true;
+    return (on1 < on2 && off1 <= off2) || (on2 < on1 && off2 <= off1);
 }
 
 struct Ev {
@@ -229,6 +264,10 @@ SmfReadResult readStandardMidiFile(const uint8_t* bytes, size_t size) {
         c.skip(len);
     }
     if (r.data.tracks.empty()) return fail("file contains no tracks");
+    if (tracksRead != ntrks) {
+        return fail("file declares " + std::to_string(ntrks) + " tracks but contains " +
+                    std::to_string(tracksRead));
+    }
     std::stable_sort(r.data.tempos.begin(), r.data.tempos.end(),
                      [](const TempoChange& a, const TempoChange& b) { return a.beat < b.beat; });
     std::stable_sort(r.data.timeSignatures.begin(), r.data.timeSignatures.end(),
@@ -260,18 +299,50 @@ std::vector<uint8_t> writeStandardMidiFile(const SmfData& data) {
 
     for (const auto& t : data.tracks) {
         std::vector<Ev> evs;
-        for (const auto& n : t.notes) {
+        // Interval per (channel, pitch) already written, so a note that would be misread on its own
+        // channel can move to a free one instead of silently losing its duration.
+        struct Span {
+            uint64_t on, off;
+        };
+        std::map<std::pair<int, int>, std::vector<Span>> taken;
+        std::vector<const SmfNote*> ordered;
+        ordered.reserve(t.notes.size());
+        for (const auto& n : t.notes) ordered.push_back(&n);
+        std::stable_sort(ordered.begin(), ordered.end(), [](const SmfNote* a, const SmfNote* b) {
+            return a->note.startBeat < b->note.startBeat;
+        });
+        for (const auto* np : ordered) {
+            const auto& n = *np;
             const int pitch = std::clamp(n.note.pitch, 0, 127);
             const int vel = std::clamp(static_cast<int>(std::lround(n.note.velocity * 127.0f)), 1, 127);
-            const uint8_t ch = n.channel & 0x0F;
             const uint64_t on = toTick(n.note.startBeat);
             const uint64_t off = on + toTick(n.note.durationBeats);
+            int ch = n.channel & 0x0F;
+            for (int c = ch, tried = 0; tried < 16; ++tried) {
+                const int candidate = tried == 0 ? ch : (ch + tried) & 0x0F;
+                bool clean = true;
+                const auto found = taken.find({candidate, pitch});
+                if (found != taken.end()) {
+                    for (const auto& s : found->second) {
+                        if (!pairsCleanly(s.on, s.off, on, off)) {
+                            clean = false;
+                            break;
+                        }
+                    }
+                }
+                if (clean) {
+                    ch = candidate;
+                    break;
+                }
+            }
+            taken[{ch, pitch}].push_back({on, off});
+            const uint8_t chb = static_cast<uint8_t>(ch);
             if (off == on) {
                 // Zero length: on and off back to back, kept together by sorting them as one event.
-                evs.push_back({on, 2, {uint8_t(0x90 | ch), uint8_t(pitch), uint8_t(vel), 0x00, uint8_t(0x80 | ch), uint8_t(pitch), 0}});
+                evs.push_back({on, 2, {uint8_t(0x90 | chb), uint8_t(pitch), uint8_t(vel), 0x00, uint8_t(0x80 | chb), uint8_t(pitch), 0}});
             } else {
-                evs.push_back({on, 2, {uint8_t(0x90 | ch), uint8_t(pitch), uint8_t(vel)}});
-                evs.push_back({off, 0, {uint8_t(0x80 | ch), uint8_t(pitch), 0}});
+                evs.push_back({on, 2, {uint8_t(0x90 | chb), uint8_t(pitch), uint8_t(vel)}});
+                evs.push_back({off, 0, {uint8_t(0x80 | chb), uint8_t(pitch), 0}});
             }
         }
         emitTrack(f, evs, t.name);

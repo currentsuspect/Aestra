@@ -15,6 +15,7 @@ using namespace Aestra::Audio::Midi;
 namespace {
 int g_failures = 0;
 void check(bool c, const std::string& w) { if (!c) { std::cerr << "[FAIL] " << w << "\n"; ++g_failures; } }
+bool near(double a, double b) { return std::fabs(a - b) < 1e-9; }
 
 SmfNote mk(int pitch, double start, double dur) {
     SmfNote n; n.note.pitch = pitch; n.note.startBeat = start; n.note.durationBeats = dur; n.note.velocity = 0.8f; return n;
@@ -79,12 +80,76 @@ void testExportRoundTrip() {
     auto empty = buildPatternExport("Empty", {}, 120.0, nullptr);
     check(readStandardMidiFile(writeStandardMidiFile(empty)).ok, "empty pattern still exports a valid file");
 }
+
+void testImportTempoIsOneUndoStep() {
+    PatternManager pm; CommandHistory history;
+    double projectBpm = 120.0;
+    auto setTempo = [&](double bpm) { projectBpm = bpm; };
+    auto cmd = std::make_shared<ImportMidiPatternsCommand>(pm, planPatternImport(sample(), "Groove", 7), setTempo,
+                                                           120.0, 133.0);
+    history.pushAndExecute(cmd);
+    check(cmd->changesTempo() && near(projectBpm, 133.0), "import applies the file tempo");
+    check(history.undo(), "tempo: undo works");
+    check(near(projectBpm, 120.0), "undo puts the old tempo back");
+    check(history.redo(), "tempo: redo works");
+    check(near(projectBpm, 133.0), "redo applies the file tempo again");
+
+    // No tempo callback (project not empty): the tempo must not move at all.
+    PatternManager pm2; CommandHistory h2;
+    double untouched = 120.0;
+    auto cmd2 = std::make_shared<ImportMidiPatternsCommand>(pm2, planPatternImport(sample(), "G", 1));
+    h2.pushAndExecute(cmd2);
+    check(!cmd2->changesTempo() && near(untouched, 120.0), "no tempo callback, no tempo change");
+    h2.undo();
+    check(near(untouched, 120.0), "undo without a tempo change leaves the tempo alone");
+}
+
+void testRedoSurvivesIdCollision() {
+    // detachPattern frees the id; a fresh import can claim it while our patterns are detached.
+    PatternManager pm; CommandHistory history;
+    auto cmd = std::make_shared<ImportMidiPatternsCommand>(pm, planPatternImport(sample(), "Groove", 7));
+    history.pushAndExecute(cmd);
+    const auto ids = cmd->createdIds();
+    check(ids.size() == 3, "collision: three created");
+    check(history.undo(), "collision: undo");
+    // Steal the first imported id, as createMidiPatternWithId would during a project load.
+    MidiPayload payload;
+    MidiNote stolen; stolen.pitch = 1; stolen.startBeat = 0.0; stolen.durationBeats = 1.0; stolen.velocity = 1.0f;
+    payload.notes = {stolen};
+    const auto thief = pm.createMidiPatternWithId(ids[0], "Thief", 4.0, payload);
+    check(thief == ids[0], "collision: id really was taken");
+    check(history.redo(), "collision: redo still reports success");
+    check(pm.getAllPatterns().size() == 4, "collision: nothing dropped (thief + three imports)");
+    check(cmd->createdIds().size() == 3, "collision: ids follow what landed");
+    check(pm.getPattern(cmd->createdIds()[0]) != nullptr, "collision: every reported id resolves");
+    check(pm.getPattern(ids[0])->name == "Thief", "collision: the thief keeps its id");
+    size_t restored = 0;
+    for (auto id : cmd->createdIds()) if (pm.getPattern(id) && pm.getPattern(id)->name == "Bass") ++restored;
+    check(restored == 1, "collision: the collided pattern came back under a fresh id");
+}
+
+void testSizeCountsNotes() {
+    PatternManager pm;
+    auto small = std::make_shared<ImportMidiPatternsCommand>(pm, planPatternImport(sample(), "Groove", 7));
+    size_t notes = 0;
+    for (const auto& p : planPatternImport(sample(), "Groove", 7)) notes += p.notes.size();
+    check(small->getSizeInBytes() >= notes * sizeof(MidiNote), "size includes the note payload");
+    // Bigger import, bigger estimate.
+    auto big = sample();
+    for (int i = 0; i < 500; ++i) big.tracks[1].notes.push_back(mk(48, i * 0.25, 0.25));
+    PatternManager pm2;
+    auto bigCmd = std::make_shared<ImportMidiPatternsCommand>(pm2, planPatternImport(big, "Big", 7));
+    check(bigCmd->getSizeInBytes() > small->getSizeInBytes() + 400 * sizeof(MidiNote), "size grows with notes");
+}
 } // namespace
 
 int main() {
     testPlan();
     testCommandIsOneUndoStep();
     testExportRoundTrip();
+    testImportTempoIsOneUndoStep();
+    testRedoSurvivesIdCollision();
+    testSizeCountsNotes();
     if (g_failures) { std::cerr << g_failures << " check(s) failed\n"; return 1; }
     std::cout << "MidiPatternBridgeTest passed\n";
     return 0;

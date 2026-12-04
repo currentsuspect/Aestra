@@ -151,6 +151,74 @@ void testOverlappingSamePitch() {
     }
 }
 
+void testRejectsMissingEndOfTrack() {
+    // A track that stops mid-stream is truncated, not merely odd: the note never gets an off.
+    const std::vector<std::pair<const char*, Bytes>> cases = {
+        {"note with no End of Track", file(0, 96, {{0x00, 0x90, 60, 90}})},
+        {"empty track with no End of Track", file(0, 96, {{}})},
+    };
+    for (const auto& [name, bytes] : cases) {
+        auto r = readStandardMidiFile(bytes);
+        check(!r.ok, std::string("no EOT rejected: ") + name);
+        check(!r.ok && r.error.find("End of Track") != std::string::npos,
+              std::string("no EOT explains itself: ") + name + " got: " + r.error);
+    }
+}
+
+void testRejectsMissingDeclaredTracks() {
+    // Header says two tracks, file carries one complete track and stops: an incomplete file.
+    Bytes one = track({0x00, 0x90, 60, 90, 0x60, 0x80, 60, 0, 0x00, 0xFF, 0x2F, 0x00});
+    auto r = readStandardMidiFile(cat({header(1, 2, 96), one}));
+    check(!r.ok, "declared track missing is rejected");
+    check(!r.ok && r.error.find("declares 2 tracks") != std::string::npos, "missing track is named: " + r.error);
+    // The same file with an honest header still parses.
+    check(readStandardMidiFile(cat({header(1, 1, 96), one})).ok, "honest header still parses");
+}
+
+void testNestedSamePitchKeepsDurations() {
+    // [0,4) with [1,2) inside it, same channel and pitch. Written naively (on,on,off,off) the reader
+    // pairs FIFO and returns [0,2) + [1,4): both durations silently change.
+    SmfData d;
+    SmfTrack t;
+    t.name = "Nest";
+    t.notes = {mk(60, 0.0, 4.0, 1.0f, 0), mk(60, 1.0, 1.0, 1.0f, 0)};
+    d.tracks = {t};
+    auto r = readStandardMidiFile(writeStandardMidiFile(d));
+    check(r.ok, "nest: output parses");
+    if (!r.ok) return;
+    auto& ns = r.data.tracks.back().notes;
+    check(ns.size() == 2, "nest: two notes back");
+    if (ns.size() != 2) return;
+    std::sort(ns.begin(), ns.end(), [](const SmfNote& a, const SmfNote& b) { return a.note.startBeat < b.note.startBeat; });
+    check(near(ns[0].note.startBeat, 0.0) && near(ns[0].note.durationBeats, 4.0), "nest: outer keeps its 4 beats");
+    check(near(ns[1].note.startBeat, 1.0) && near(ns[1].note.durationBeats, 1.0), "nest: inner keeps its 1 beat");
+
+    // A zero-length note inside a sustained one must not steal the sustained note's note-off.
+    SmfData z;
+    SmfTrack zt;
+    zt.notes = {mk(64, 0.0, 2.0, 1.0f, 0), mk(64, 0.5, 0.0, 1.0f, 0)};
+    z.tracks = {zt};
+    auto zr = readStandardMidiFile(writeStandardMidiFile(z));
+    check(zr.ok, "nest: zero-length output parses");
+    if (!zr.ok) return;
+    auto& zs = zr.data.tracks.back().notes;
+    check(zs.size() == 2, "nest: zero-length kept");
+    if (zs.size() != 2) return;
+    std::sort(zs.begin(), zs.end(), [](const SmfNote& a, const SmfNote& b) { return a.note.startBeat < b.note.startBeat; });
+    check(near(zs[0].note.startBeat, 0.0) && near(zs[0].note.durationBeats, 2.0), "nest: sustained keeps 2 beats");
+    check(near(zs[1].note.startBeat, 0.5) && near(zs[1].note.durationBeats, 0.0), "nest: zero-length stays zero");
+
+    // Crossed notes ([2,4) then [3,5)) read back correctly on one channel, so they must NOT be split.
+    SmfData c;
+    SmfTrack ct;
+    ct.notes = {mk(67, 2.0, 2.0, 1.0f, 3), mk(67, 3.0, 2.0, 1.0f, 3)};
+    c.tracks = {ct};
+    auto cr = readStandardMidiFile(writeStandardMidiFile(c));
+    check(cr.ok, "nest: crossed output parses");
+    if (!cr.ok) return;
+    for (const auto& n : cr.data.tracks.back().notes) check(n.channel == 3, "nest: crossed notes keep their channel");
+}
+
 void testDanglingNoteClosedAtEndOfTrack() {
     Bytes body = {0x00, 0x90, 60, 90, 0x60, 0xFF, 0x2F, 0x00};
     auto r = readStandardMidiFile(file(0, 96, {body}));
@@ -343,6 +411,9 @@ int main() {
     testRunningStatus();
     testMetaBreaksNothingButSysexSkipped();
     testOverlappingSamePitch();
+    testRejectsMissingEndOfTrack();
+    testRejectsMissingDeclaredTracks();
+    testNestedSamePitchKeepsDurations();
     testDanglingNoteClosedAtEndOfTrack();
     testTempoAndTimeSignatureIndependentBeats();
     testPpqScaling();
