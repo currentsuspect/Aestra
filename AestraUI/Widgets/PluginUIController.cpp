@@ -89,6 +89,9 @@ void PluginUIController::setPluginManager(Aestra::Audio::PluginManager* manager)
 
 void PluginUIController::setPopupLayer(NUIComponent* layer) {
     m_popupLayer = layer;
+    // Plugin editors are real X windows and always paint over Aestra, so nothing Aestra draws (the mixer, the other panels) may
+    // ever be raised over their layer: it stays on top of its siblings.
+    if (layer) layer->setAlwaysOnTop(true);
 }
 
 void PluginUIController::setMixerCatalogProvider(
@@ -803,12 +806,24 @@ void PluginUIController::openPluginEditor(
         if (m_editorAnchorGetter) {
             stored = m_editorAnchorGetter(key);
         }
-        const Layout::NUIAnchoredRect preference =
-            EditorPlacement::editorOpenPreference(stored, intrinsic.width, intrinsic.height);
-
         const auto layerBounds = m_popupLayer->getBounds();
         const auto below = EditorPlacement::editorPlacementRegion(layerBounds.y, layerBounds.width, layerBounds.height,
                                                                   editorContentTop());
+        Layout::NUIAnchoredRect preference =
+            EditorPlacement::editorOpenPreference(stored, intrinsic.width, intrinsic.height);
+        if (!stored.has_value()) {
+            // Never placed by the user: step down and right of the centre, to the first place where no editor already showing
+            // has its title bar covered or starts at the same spot, so an older one can still be clicked forward.
+            std::vector<EditorPlacement::OpenEditor> showing;
+            for (const auto& other : m_activeEditors) {
+                if (!other || other == editorComp || !other->isVisible() || other->getParent() != m_popupLayer) continue;
+                // Layer-local, as this function sets them (setBounds of windowToLocal below) and as drag end reads them;
+                // only the region's offset in the layer is taken off (CodeRabbit, #1508: not the layer's origin too).
+                const auto b = other->getBounds();
+                showing.push_back({b.x - below.x, b.y - below.y, b.width, b.height});
+            }
+            preference = EditorPlacement::cascadedOpenPlacement(preference, showing, below.width, below.height);
+        }
         const Layout::NUILocalRect localRegion(below.x, below.y, below.width, below.height);
         const bool holdSize = std::dynamic_pointer_cast<NativePluginPanel>(editorComp) != nullptr;
         const auto popupGlobal = m_popupLayer->getBounds(); // window-absolute: the layer's origin

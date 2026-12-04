@@ -840,6 +840,17 @@ target_include_directories(EditorWindowIdentityTest PRIVATE ${CMAKE_SOURCE_DIR}/
 add_test(NAME EditorWindowIdentityTest COMMAND EditorWindowIdentityTest)
 set_tests_properties(EditorWindowIdentityTest PROPERTIES LABELS "audio;plugins;editor;regression;contract:plugins" TIMEOUT 30)
 
+# A plugin editor's own window is hidden while another panel sits on top of it (it is an X window, so it always paints over Aestra).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(NativeWindowOcclusionTest AestraUI_Core AestraUI_Platform)
+    add_executable(NativeWindowOcclusionTest AestraUI/NativeWindowOcclusionTest.cpp)
+    target_link_libraries(NativeWindowOcclusionTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(NativeWindowOcclusionTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraUI ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin ${CMAKE_SOURCE_DIR}/AestraCore/include)
+    add_test(NAME NativeWindowOcclusionTest COMMAND NativeWindowOcclusionTest)
+    set_tests_properties(NativeWindowOcclusionTest PROPERTIES LABELS "unit;ui;plugin;regression;contract:plugins" TIMEOUT 30)
+endif()
+
 # An offline render (bounce, freeze, export) through a sandboxed plugin is exact: the plugin waits for the helper instead of dropping blocks.
 add_executable(SandboxOfflineRenderTest AestraAudio/SandboxOfflineRenderTest.cpp)
 target_include_directories(SandboxOfflineRenderTest PRIVATE
