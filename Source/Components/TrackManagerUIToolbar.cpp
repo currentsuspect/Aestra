@@ -459,12 +459,13 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
         {&m_muteToolBounds, PlaylistTool::Mute, "Mute", m_muteToolHovered},
     };
     constexpr float kGlyph = 14.0f;
+    {
+        const float thumbX = m_toolbarBounds.x + 3.0f + m_toolIndicator.position() * kToolButtonWidth;
+        const AestraUI::NUIRect thumb(thumbX, m_toolbarBounds.y + 3.0f, kToolButtonWidth - 2.0f, m_toolbarBounds.height - 6.0f);
+        AestraUI::Depth::object(renderer, thumb, thumb.height * 0.5f);
+    }
     for (const auto& t : tools) {
         const bool active = m_currentTool == t.tool;
-        if (active) {
-            const AestraUI::NUIRect thumb(t.r->x + 1.0f, m_toolbarBounds.y + 3.0f, t.r->width - 2.0f, m_toolbarBounds.height - 6.0f);
-            AestraUI::Depth::object(renderer, thumb, thumb.height * 0.5f);
-        }
         const auto& glyph = t.tool == PlaylistTool::Select ? m_selectToolIcon
                             : t.tool == PlaylistTool::Paint ? m_paintToolIcon
                             : t.tool == PlaylistTool::Split ? m_splitToolIcon

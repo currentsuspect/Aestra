@@ -67,6 +67,9 @@ private:
     }
 
 public:
+    /// Exponential-approach speed (1/s) for the sliding thumb; shared by every segmented switch.
+    static constexpr float kIndicatorSpeed = 12.0f;
+
     size_t getSelectedIndex() const { return selectedIndex_; }
     
     void setOnSelectionChanged(std::function<void(size_t)> callback) {
@@ -126,7 +129,6 @@ public:
         // The first sync snaps (nothing to animate from), later ones animate,
         // and an unchanged target does nothing — so layout, resize or segment
         // changes never replay a selection animation.
-        constexpr float kIndicatorSpeed = 12.0f;
         if (indicator_.sync(static_cast<float>(selectedIndex_), deltaTime, kIndicatorSpeed)) {
             setDirty(true);
         }

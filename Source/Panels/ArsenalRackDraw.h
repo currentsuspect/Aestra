@@ -41,7 +41,7 @@ inline void drawArsenalRackHeaders(AestraUI::NUIRenderer& renderer, const Arsena
 
 /// The Fit | Scroll segment switch as the board draws it: a sunk pill track, the chosen side a raised pill thumb.
 inline void drawArsenalFitToggle(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& toggle, const AestraUI::NUIRect& fitRect,
-                                 const AestraUI::NUIRect& scrollRect, bool fitToWidth, int hover = -1) {
+                                 const AestraUI::NUIRect& scrollRect, bool fitToWidth, int hover = -1, float position = -1.0f) {
     using namespace AestraUI;
     if (toggle.width <= 0.0f) return;
     auto& theme = NUIThemeManager::getInstance();
@@ -50,16 +50,24 @@ inline void drawArsenalFitToggle(AestraUI::NUIRenderer& renderer, const AestraUI
     Depth::bed(renderer, {toggle.x, y, toggle.width, h}, h * 0.5f, Depth::Cut::Shallow);
     const auto side = [&](const NUIRect& r, const char* text, bool on, bool hot) {
         if (r.width <= 0.0f) return;
-        const NUIRect thumb{r.x + 3.0f, y + 3.0f, r.width - 6.0f, h - 6.0f};
-        if (on) {
-            Depth::ObjectLook look;
-            look.base = theme.getCurrentTheme().surfaceRaised;
-            look.lightTop = 0.12f;
-            look.shadeBottom = 0.14f;
-            Depth::object(renderer, thumb, thumb.height * 0.5f, look);
-        }
-        renderer.drawTextCentered(text, thumb, 11.0f, theme.getColor(on || hot ? "textPrimary" : "textMuted")); // hover lights the label, as in the title-bar switcher
+        renderer.drawTextCentered(text, {r.x, y + 3.0f, r.width, h - 6.0f}, 11.0f,
+                                  theme.getColor(on || hot ? "textPrimary" : "textMuted")); // hover lights the label, as in the title-bar switcher
     };
+    const NUIRect fitCell{fitRect.x + 3.0f, y + 3.0f, fitRect.width - 6.0f, h - 6.0f};
+    const NUIRect scrollCell{scrollRect.x + 3.0f, y + 3.0f, scrollRect.width - 6.0f, h - 6.0f};
+    const NUIRect snapped = fitToWidth ? fitCell : scrollCell;
+    // The thumb slides between the two cells (same speed as the title-bar switcher); position<0 means snap.
+    NUIRect thumb = snapped;
+    if (position >= 0.0f) {
+        const float t = std::clamp(position, 0.0f, 1.0f);
+        thumb.x = fitCell.x + (scrollCell.x - fitCell.x) * t;
+        thumb.width = fitCell.width + (scrollCell.width - fitCell.width) * t;
+    }
+    Depth::ObjectLook look;
+    look.base = theme.getCurrentTheme().surfaceRaised;
+    look.lightTop = 0.12f;
+    look.shadeBottom = 0.14f;
+    Depth::object(renderer, thumb, thumb.height * 0.5f, look);
     side(fitRect, "Fit", fitToWidth, hover == 0);
     side(scrollRect, "Scroll", !fitToWidth, hover == 1);
 }

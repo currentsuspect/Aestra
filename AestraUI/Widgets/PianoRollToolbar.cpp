@@ -10,6 +10,7 @@
 #include <cmath>
 #include "NUIButton.h"
 #include "NUIContextMenu.h"
+#include "NUISegmentedControl.h"
 #include "NUIDropdown.h"
 #include "NUIIcon.h"
 
@@ -20,6 +21,14 @@ namespace AestraUI {
 // =============================================================================
 PianoRollToolbar::PianoRollToolbar() {
     setupUI();
+}
+
+void PianoRollToolbar::onUpdate(double deltaTime) {
+    const int seg = activeTool_ == GlobalTool::Pencil ? 0
+                    : activeTool_ == GlobalTool::Pointer ? 1
+                    : activeTool_ == GlobalTool::Eraser ? 2 : 0;
+    if (m_toolIndicator.sync(static_cast<float>(seg), deltaTime, NUISegmentedControl::kIndicatorSpeed)) setDirty(true);
+    NUIComponent::onUpdate(deltaTime);
 }
 
 void PianoRollToolbar::closeActiveContextMenu() {
@@ -625,16 +634,28 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         }
         const NUIRect seg(x, sy, segW, segH);
         segTrack(seg);
+        // Sliding thumb (same NUISlidingIndicator + speed as every segmented switch); track rects each frame.
+        NUIRect cells[3];
         float tx = x + 3.0f;
         for (int i = 0; i < 3; ++i) {
             const NUIRect r(tx, sy + 3.0f, widths[i], segH - 6.0f);
+            cells[i] = r;
             tools[i].button->setBounds(r);
             tools[i].button->setText("");
-            const bool active = activeTool_ == tools[i].tool;
-            if (active) segThumb(r, false);
-            renderer.drawText(tools[i].name, NUIPoint(r.x + 12.0f, textY(r, fs)), fs,
-                              active || tools[i].button->isHovered() ? text : muted);
             tx += widths[i];
+        }
+        const float tpos = std::clamp(m_toolIndicator.position(), 0.0f, 2.0f);
+        const int ti0 = std::min(2, static_cast<int>(tpos));
+        const int ti1 = std::min(2, ti0 + 1);
+        const float tfrac = tpos - static_cast<float>(ti0);
+        const NUIRect& c0 = cells[ti0];
+        const NUIRect& c1 = cells[ti1];
+        const NUIRect thumb(c0.x + (c1.x - c0.x) * tfrac, c0.y, c0.width + (c1.width - c0.width) * tfrac, c0.height);
+        segThumb(thumb, false);
+        for (int i = 0; i < 3; ++i) {
+            const bool active = activeTool_ == tools[i].tool;
+            renderer.drawText(tools[i].name, NUIPoint(cells[i].x + 12.0f, textY(cells[i], fs)), fs,
+                              active || tools[i].button->isHovered() ? text : muted);
         }
         x += segW + 14.0f;
     }

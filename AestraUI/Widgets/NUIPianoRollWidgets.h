@@ -2,6 +2,7 @@
 #pragma once
 
 #include "NUIComponent.h"
+#include "NUISlidingIndicator.h"
 #include "NUIScrollbar.h" // Include Scrollbar
 #include "../Platform/NUICursorStyle.h"
 #include "../Core/NUIHoverCursorClaim.h"
@@ -310,6 +311,8 @@ public:
     void setHostedInTitleBar(bool hosted) { m_hostedInTitleBar = hosted; setDirty(true); }
     bool isHostedInTitleBar() const { return m_hostedInTitleBar; }
 
+    void onUpdate(double deltaTime) override;
+
     struct PatternChoice {
         int value = 0;
         std::string label;
@@ -478,6 +481,7 @@ private:
     std::shared_ptr<NUILabel> m_patternLabel;
 
 private:
+    NUISlidingIndicator m_toolIndicator;
     bool m_hostedInTitleBar = false;
 };
 

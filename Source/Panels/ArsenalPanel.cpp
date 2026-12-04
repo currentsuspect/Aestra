@@ -1094,7 +1094,7 @@ void ArsenalPanel::drawCommandHeader(NUIRenderer& renderer) {
     // One flat band: the scenes on the left, the view toggle on the right (the Arsenal mock).
     renderer.fillRect(m_commandHeaderRect, theme.getColor("backgroundPrimary"));
     renderer.fillRect({m_commandHeaderRect.x, m_commandHeaderRect.bottom() - 1.0f, m_commandHeaderRect.width, 1.0f}, theme.getColor("border").withAlpha(0.6f));
-    Aestra::drawArsenalFitToggle(renderer, m_fitToggleRect, m_fitModeRect, m_scrollModeRect, m_fitToWidth, m_fitHover);
+    Aestra::drawArsenalFitToggle(renderer, m_fitToggleRect, m_fitModeRect, m_scrollModeRect, m_fitToWidth, m_fitHover, m_fitIndicator.position());
 }
 
 void ArsenalPanel::layoutUnits() {
@@ -1182,6 +1182,7 @@ float ArsenalPanel::maxScrollY() const {
 
 void ArsenalPanel::onUpdate(double dt) {
     WindowPanel::onUpdate(dt);
+    if (m_fitIndicator.sync(m_fitToWidth ? 0.0f : 1.0f, dt, AestraUI::NUISegmentedControl::kIndicatorSpeed)) repaint();
     if (auto folder = m_kitPicker.takeResult()) loadKitFromFolder(*folder); // the kit picker closed
     const float maxScroll = maxScrollY();
     m_targetScrollY = safeClampPanelScroll(m_targetScrollY, maxScroll);
