@@ -82,12 +82,11 @@ private:
                 restored.push_back(wantedId);
                 continue;
             }
-            const std::string name = detached->name;
-            const double lengthBeats = detached->lengthBeats;
-            MidiPayload payload;
-            payload.notes = detached->getMidiNotes();
-            detached.reset();
-            restored.push_back(m_patterns.createMidiPatternWithId(PatternID{}, name, lengthBeats, payload));
+            // The identity is taken. Keep the pattern object — it carries swing, scale overrides, the
+            // mixer channel and anything else it gained since import — and give it a fresh ID.
+            detached->id = m_patterns.mintId();
+            restored.push_back(detached->id);
+            m_patterns.reinsertPattern(detached);
         }
         m_detached.clear();
         m_ids = std::move(restored);

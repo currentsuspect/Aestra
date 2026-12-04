@@ -111,6 +111,11 @@ void testRedoSurvivesIdCollision() {
     history.pushAndExecute(cmd);
     const auto ids = cmd->createdIds();
     check(ids.size() == 3, "collision: three created");
+    // State the pattern gains after the import must survive a collided redo.
+    if (auto* first = pm.getPattern(ids[1])) {
+        first->swing = 0.75f;
+        first->setMixerChannelId(42);
+    }
     check(history.undo(), "collision: undo");
     // Steal the first imported id, as createMidiPatternWithId would during a project load.
     MidiPayload payload;
@@ -126,6 +131,14 @@ void testRedoSurvivesIdCollision() {
     size_t restored = 0;
     for (auto id : cmd->createdIds()) if (pm.getPattern(id) && pm.getPattern(id)->name == "Bass") ++restored;
     check(restored == 1, "collision: the collided pattern came back under a fresh id");
+    // Whatever the pattern became after the import survives the redo, not just its notes.
+    for (auto id : cmd->createdIds()) {
+        if (const auto* p = pm.getPattern(id); p && p->name == "Groove") {
+            check(p->swing == 0.75f, "collision: swing survives the redo");
+            check(p->getMixerChannelId() == 42, "collision: mixer channel survives the redo");
+            check(p->getMidiNotes().size() == 1, "collision: notes survive the redo");
+        }
+    }
 }
 
 void testSizeCountsNotes() {

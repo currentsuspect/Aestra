@@ -323,7 +323,13 @@ std::vector<uint8_t> writeStandardMidiFile(const SmfData& data) {
                 bool clean = true;
                 const auto found = taken.find({candidate, pitch});
                 if (found != taken.end()) {
-                    for (const auto& s : found->second) {
+                    auto& spans = found->second;
+                    // Notes are written in start order, so a span that ends at or before this onset can
+                    // never conflict with this note or any later one: retire it instead of rechecking.
+                    spans.erase(std::remove_if(spans.begin(), spans.end(),
+                                               [on](const Span& s) { return s.off <= on; }),
+                                spans.end());
+                    for (const auto& s : spans) {
                         if (!pairsCleanly(s.on, s.off, on, off)) {
                             clean = false;
                             break;
