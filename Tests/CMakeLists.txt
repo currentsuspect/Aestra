@@ -6107,10 +6107,25 @@ add_test(NAME AsyncFileDialogTest COMMAND AsyncFileDialogTest)
 set_tests_properties(AsyncFileDialogTest PROPERTIES LABELS "platform;dialog;threading;regression;contract:application" TIMEOUT 30
     SKIP_RETURN_CODE 77)
 
+# Standard MIDI File reader/writer: pure data, compiled straight from source (no engine link).
+add_executable(StandardMidiFileTest AestraAudio/StandardMidiFileTest.cpp
+    ${CMAKE_SOURCE_DIR}/AestraAudio/src/Midi/StandardMidiFile.cpp)
+target_include_directories(StandardMidiFileTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
+add_test(NAME StandardMidiFileTest COMMAND StandardMidiFileTest)
+set_tests_properties(StandardMidiFileTest PROPERTIES LABELS "unit;midi;io;contract:audio")
+
+# MIDI file <-> pattern bridge and the one-step import command (header-only plus the SMF reader).
+add_executable(MidiPatternBridgeTest AestraAudio/MidiPatternBridgeTest.cpp
+    ${CMAKE_SOURCE_DIR}/AestraAudio/src/Midi/StandardMidiFile.cpp
+    ${CMAKE_SOURCE_DIR}/AestraAudio/src/Commands/CommandHistory.cpp
+    ${CMAKE_SOURCE_DIR}/AestraAudio/src/Commands/CommandTransaction.cpp)
+target_include_directories(MidiPatternBridgeTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraCore/include)
+add_test(NAME MidiPatternBridgeTest COMMAND MidiPatternBridgeTest)
+set_tests_properties(MidiPatternBridgeTest PROPERTIES LABELS "unit;midi;pattern;command;contract:audio")
+
 # Who may own the cursor: panel edges yield to an open modal AND an open popup (File menu over a panel's edge).
 # Pure header, no UI libraries.
 add_executable(CursorOwnershipTest AestraUI/CursorOwnershipTest.cpp)
 target_include_directories(CursorOwnershipTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Core)
 add_test(NAME CursorOwnershipTest COMMAND CursorOwnershipTest)
 set_tests_properties(CursorOwnershipTest PROPERTIES LABELS "unit;cursor;contract:core")
-
