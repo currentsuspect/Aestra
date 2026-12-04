@@ -112,7 +112,7 @@ void testRedoSurvivesIdCollision() {
     const auto ids = cmd->createdIds();
     check(ids.size() == 3, "collision: three created");
     // State the pattern gains after the import must survive a collided redo.
-    if (auto* first = pm.getPattern(ids[1])) {
+    if (auto* first = pm.getPattern(ids[0])) {
         first->swing = 0.75f;
         first->setMixerChannelId(42);
     }
@@ -131,14 +131,18 @@ void testRedoSurvivesIdCollision() {
     size_t restored = 0;
     for (auto id : cmd->createdIds()) if (pm.getPattern(id) && pm.getPattern(id)->name == "Bass") ++restored;
     check(restored == 1, "collision: the collided pattern came back under a fresh id");
-    // Whatever the pattern became after the import survives the redo, not just its notes.
+    // Whatever the pattern became after the import survives the redo, not just its notes. The collided
+    // pattern is the one we edited, so we must find it again by its restored id.
+    bool foundEdited = false;
     for (auto id : cmd->createdIds()) {
-        if (const auto* p = pm.getPattern(id); p && p->name == "Groove") {
-            check(p->swing == 0.75f, "collision: swing survives the redo");
-            check(p->getMixerChannelId() == 42, "collision: mixer channel survives the redo");
-            check(p->getMidiNotes().size() == 1, "collision: notes survive the redo");
-        }
+        const auto* p = pm.getPattern(id);
+        if (!p || p->name != "Bass") continue;
+        foundEdited = true;
+        check(p->swing == 0.75f, "collision: swing survives the redo");
+        check(p->getMixerChannelId() == 42, "collision: mixer channel survives the redo");
+        check(p->getMidiNotes().size() == 2, "collision: notes survive the redo");
     }
+    check(foundEdited, "collision: the edited pattern is the one restored");
 }
 
 void testSizeCountsNotes() {
