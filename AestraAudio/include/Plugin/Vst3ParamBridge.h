@@ -12,6 +12,7 @@
 //  * OutputParameterChanges what the processor reports back (meters, its own automation), read by the host after process()
 //  * HostComponentHandler the controller's side: edits made in the plugin window become pending values
 
+#include "AestraThreading.h"
 #include "pluginterfaces/vst/ivsteditcontroller.h"
 #include "pluginterfaces/vst/ivstparameterchanges.h"
 
@@ -32,6 +33,37 @@ constexpr size_t kMaxParamChangesPerBlock = 128;
 struct ParamChange {
     uint32_t id = 0;
     double value = 0.0;
+};
+
+/// Values the processor reports back, hand to the controller. Single producer (the audio thread), single consumer
+/// (the main thread, pumpControllerSync). Bounded, preallocated, no lock: `push()` cannot block the audio thread and
+/// cannot lose a value to a main-thread producer because only the audio thread pushes here. A newer value for a
+/// parameter reported in the same drain supersedes the older one, only the latest matters.
+class LockFreeParamBridge {
+public:
+    void push(uint32_t id, double value) { (void)m_queue.push(ParamChange{id, value}); }
+
+    size_t drain(ParamChange* out, size_t max) {
+        ParamChange scratch[kMaxParamChangesPerBlock];
+        size_t n = 0;
+        ParamChange item;
+        const size_t cap = max < kMaxParamChangesPerBlock ? max : kMaxParamChangesPerBlock;
+        while (n < cap && m_queue.pop(item)) scratch[n++] = item;
+        size_t m = 0;
+        for (size_t i = 0; i < n; ++i) {
+            size_t j = 0;
+            for (; j < m; ++j)
+                if (out[j].id == scratch[i].id) {
+                    out[j].value = scratch[i].value;
+                    break;
+                }
+            if (j == m && m < max) out[m++] = scratch[i];
+        }
+        return m;
+    }
+
+private:
+    Aestra::LockFreeRingBuffer<ParamChange, 4096> m_queue;
 };
 
 class ParamBridge {

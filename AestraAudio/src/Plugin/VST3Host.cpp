@@ -277,7 +277,7 @@ static uint32_t countAudioBusChannels(IComponent* component, BusDirection direct
 /// What one VST3 instance needs to move parameter values between host, controller and processor.
 struct Vst3ParamState {
     ParamBridge toProcessor;     ///< values the processor must hear (host sets, window edits)
-    ParamBridge toController;    ///< values the processor reported, for the controller to show
+    LockFreeParamBridge toController; ///< values the processor reported, for the controller to show (lock-free SPSC)
     HostParameterChanges input;  ///< this block's IParameterChanges, rebuilt every block
     OutputParameterChanges output;
     std::mutex listenerMutex;
