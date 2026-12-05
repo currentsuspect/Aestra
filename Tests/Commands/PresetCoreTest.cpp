@@ -444,6 +444,7 @@ void testKeepMixWhileBrowsing() {
     verb->setParameter(decay, 0.50f);
     check(s.pick(dryAt) && near(verb->getParameter(mix), 0.33f), "on: picking keeps my Mix");
     check(near(verb->getParameter(decay), 0.20f), "on: the rest of the preset still loads");
+    check(s.changes() == 0, "on: a fresh pick shows no change (the kept Mix is the baseline)");
     check(s.step(+1) && near(verb->getParameter(mix), 0.33f), "on: stepping keeps my Mix");
     s.beginBrowse();
     check(s.audition(wetAt) && near(verb->getParameter(mix), 0.33f), "on: auditioning keeps my Mix");

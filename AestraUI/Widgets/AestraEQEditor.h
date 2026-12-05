@@ -229,7 +229,9 @@ private:
     EditorKit::EmberSliderControl m_outputSlider;
     LookMenu m_lookMenu = LookMenu::None;
     NUIRect m_lookMenuRect;
-    int m_slopeMenuBand = -1;
+    int m_slopeMenuSlot = -1;     ///< the slot (not the list position) the Slope menu edits
+    int m_inspectorDragSlot = -1; ///< the slot an inspector knob drag started on (Tab mid-drag cannot move it)
+    int bandIndexOfSlot(int slot) const;
     bool m_analyzerOff = false;   ///< the top row's Analyzer Off (an editor setting)
     bool m_dynamicView = false;   ///< Static / Dynamic: which half of an added slot the inspector shows
     NUIRect m_lastGraphInner;

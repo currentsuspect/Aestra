@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <cmath>
 #include <optional>
 #include <utility>
 
@@ -33,12 +34,38 @@ std::optional<uint32_t> mixParamOf(const IPluginInstance& plugin) {
 void PresetSession::setKeepMixWhileBrowsing(bool on) { g_keepMix.store(on, std::memory_order_relaxed); }
 bool PresetSession::keepMixWhileBrowsing() { return g_keepMix.load(std::memory_order_relaxed); }
 
-bool PresetSession::load(const Preset& preset) {
-    const auto mix = keepMixWhileBrowsing() ? mixParamOf(*m_plugin) : std::nullopt;
-    const float mixBefore = mix ? m_plugin->getParameter(*mix) : 0.0f;
-    if (!apply(*m_plugin, preset)) return false;
-    if (mix) m_plugin->setParameter(*mix, mixBefore);
-    return true;
+std::optional<Preset> PresetSession::load(const Preset& preset) {
+    const auto mixId = keepMixWhileBrowsing() ? mixParamOf(*m_plugin) : std::nullopt;
+    if (!mixId) {
+        if (!apply(*m_plugin, preset)) return std::nullopt;
+        return preset;
+    }
+    // The preset is loaded with the producer's Mix already in it, so its own Mix is never published (no moment of
+    // the preset's wet level, no queued write racing the restore on a sandboxed plugin). apply() loads a state blob
+    // first and parameters by name after, so the Mix entry here wins over the blob's.
+    std::string mixName;
+    for (const auto& p : m_plugin->getParameters())
+        if (p.id == *mixId) mixName = p.name;
+    const auto same = [](float x, float y) { return std::fabs(x - y) < 1.0e-4f; };
+    const float live = m_plugin->getParameter(*mixId);
+    float mix = live;
+    if (m_keptMix && (same(live, *m_keptMix) || (m_lastPresetMix && same(live, *m_lastPresetMix)))) mix = *m_keptMix;
+
+    Preset loaded = preset;
+    std::optional<float> presetMix;
+    bool written = false;
+    for (auto& p : loaded.params) {
+        if (p.id == *mixId || p.name == mixName) {
+            presetMix = p.value;
+            p.value = mix;
+            written = true;
+        }
+    }
+    if (!written) loaded.params.push_back({*mixId, mixName, mix});
+    if (!apply(*m_plugin, loaded)) return std::nullopt;
+    m_keptMix = mix;
+    m_lastPresetMix = presetMix;
+    return loaded;
 }
 
 PresetSession::PresetSession(std::shared_ptr<IPluginInstance> plugin, const PresetLibrary& library,
@@ -96,8 +123,9 @@ bool PresetSession::pick(size_t index) {
     if (browsing()) cancelBrowse();
     const Preset before = snapshot();
     const auto beforeCurrent = *m_current;
-    if (!load(m_presets[index])) return false;
-    *m_current = m_presets[index];
+    auto loaded = load(m_presets[index]);
+    if (!loaded) return false;
+    *m_current = std::move(*loaded); // with a kept Mix, the baseline carries it: a fresh pick shows no change
     record(before, beforeCurrent, *m_current, "Load Preset \"" + m_presets[index].name + "\"");
     notify();
     return true;
@@ -126,8 +154,10 @@ void PresetSession::beginBrowse() {
 bool PresetSession::audition(size_t index) {
     if (!m_plugin || index >= m_presets.size()) return false;
     if (!browsing()) beginBrowse();
-    if (!load(m_presets[index])) return false;
+    auto loaded = load(m_presets[index]);
+    if (!loaded) return false;
     m_auditioned = index;
+    m_auditionedLoaded = std::move(loaded);
     notify();
     return true;
 }
@@ -139,8 +169,9 @@ bool PresetSession::keepBrowse() {
     m_browseBefore.reset();
     m_browseFrom.reset();
     if (!m_auditioned) return false; // opened and closed without hearing anything: nothing changed
-    *m_current = m_presets[*m_auditioned];
+    *m_current = m_auditionedLoaded ? *m_auditionedLoaded : m_presets[*m_auditioned];
     m_auditioned.reset();
+    m_auditionedLoaded.reset();
     record(std::move(before), beforeCurrent, *m_current, "Load Preset \"" + (*m_current)->name + "\"");
     notify();
     return true;
@@ -153,6 +184,7 @@ void PresetSession::cancelBrowse() {
     m_browseBefore.reset();
     m_browseFrom.reset();
     m_auditioned.reset();
+    m_auditionedLoaded.reset();
     notify();
 }
 

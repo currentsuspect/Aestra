@@ -88,8 +88,15 @@ public:
     static bool keepMixWhileBrowsing();
 
 private:
-    /// apply() for a preset the producer is choosing: honours keepMixWhileBrowsing().
-    bool load(const Preset& preset);
+    /// apply() for a preset the producer is choosing: honours keepMixWhileBrowsing(). Returns the preset as it was
+    /// loaded (with the kept Mix written into it, so it is also the baseline "N changes" counts from), or nothing.
+    std::optional<Preset> load(const Preset& preset);
+    /// The Mix the switch kept last, and the Mix the preset it loaded carried. A sandboxed plugin's getParameter()
+    /// can still report a value a load published before its queued writes drain; reading either of these back means
+    /// "unchanged since the last load", so the kept Mix holds rather than the stale one.
+    std::optional<float> m_keptMix;
+    std::optional<float> m_lastPresetMix;
+    std::optional<Preset> m_auditionedLoaded; ///< the auditioned preset as loaded, for keepBrowse()
     Preset snapshot() const;
     void notify();
     /// Records a change that is already heard: undo returns `before` and the bar to `beforeCurrent`.

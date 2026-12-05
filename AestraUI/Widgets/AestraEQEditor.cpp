@@ -1180,7 +1180,7 @@ void AestraEQEditor::drawAnalyzerReadout(NUIRenderer& renderer, const NUIRect& b
 
     auto& theme = NUIThemeManager::getInstance();
     constexpr float kW = 104.0f;
-    const float x = inner.x + 10.0f;
+    const float x = inner.right() - kW - 12.0f; // top right: the source label holds the top left
     const float y = inner.y + 8.0f;
     renderer.drawTextCentered(m_cachedAnalyzerReadoutFreq, {x, y - 2.0f, 48.0f, 16.0f}, 8.8f,
                               theme.getColor("textSecondary").withAlpha(0.62f));
@@ -1601,14 +1601,20 @@ std::string AestraEQEditor::formatSlope(float norm) const {
 int AestraEQEditor::hitTestGraphNode(float x, float y) const {
     if (!m_graphBounds.contains({x, y}))
         return -1;
+    // An enabled node wins over a disabled one under the same pointer (the six fixed bands always have a node, on or
+    // off, so an off band can sit exactly on an on one); an isolated off node stays clickable.
     int best = -1;
     float bestD = 16.0f;
+    bool bestOn = false;
     for (size_t i = 0; i < m_bands.size(); ++i) {
         const NUIPoint n = graphNodePosition(i, m_graphBounds);
         const float d = std::hypot(n.x - x, n.y - y);
-        if (d <= bestD) {
+        const bool on = m_bands[i].enabled;
+        if (d > 16.0f || (bestOn && !on)) continue;
+        if ((on && !bestOn) || d <= bestD) {
             bestD = d;
             best = static_cast<int>(i);
+            bestOn = on;
         }
     }
     return best;
@@ -2733,6 +2739,12 @@ bool AestraEQEditor::onKeyEvent(const NUIKeyEvent& event) {
     if (routeKeyToAccessory(event)) return true; // the preset bar's browser or Save form takes typing first
     if (handleNumericEditKey(event))
         return true;
+    if (m_lookMenu != LookMenu::None && event.pressed && event.keyCode == NUIKeyCode::Escape) {
+        m_lookMenu = LookMenu::None;
+        m_slopeMenuSlot = -1;
+        setDirty(true);
+        return true;
+    }
     if (m_typeMenuBand >= 0 && event.pressed && event.keyCode == NUIKeyCode::Escape) {
         m_typeMenuBand = -1;
         m_typeMenuFromNodeQuickAction = false;
@@ -3060,7 +3072,7 @@ void AestraEQEditor::layoutInspector(float x, float y, float width) {
     };
     std::vector<Group> groups;
     const std::string id = bd.legacySlot ? bd.name : "Slot " + std::to_string(bd.slotIndex + 1u);
-    if (!bd.legacySlot && m_dynamicView) {
+    if (!bd.legacySlot && bd.usesGain && m_dynamicView) { // the detector acts only on gain-capable filters (AestraEQ)
         Group detector{id + " detector", {}, {}};
         control(detector, Kind::Toggle, Knob::DynamicEnable, 88.0f, "Dynamic");
         knob(detector, Knob::Threshold, "Thresh");
@@ -3248,6 +3260,7 @@ void AestraEQEditor::drawResponseCurve(NUIRenderer& renderer, const NUIRect& bou
     } else if (!m_analyzerOff) {
         EditorKit::drawTextLeft(renderer, m_analyzerSourceIndex == 0 ? "Analyzer: input" : "Analyzer: output",
                                 inner.x + 8.0f, inner.y + 10.0f, 11.0f, c.inkMuted);
+        if (m_lastAnalyzerSerial != 0) drawAnalyzerReadout(renderer, bounds); // the measured peak, top right
     }
     drawGraphNodes(renderer, bounds, bypassed);
     drawNodeHoverTooltip(renderer, bounds);
@@ -3302,13 +3315,20 @@ void AestraEQEditor::drawBandTabs(NUIRenderer& renderer, bool bypassed) {
         const bool hot = mouse && r.contains(*mouse);
         renderer.fillRect(r, selected ? c.selected : hot ? c.raised : c.body);
         if (selected) renderer.fillRect({r.x, r.bottom() - 2.0f, r.width, 2.0f}, bypassed ? c.inkOff : c.primary);
-        const NUIRect dot{r.x + 8.0f, r.y + 9.0f, 6.0f, 6.0f};
-        if (bd.enabled) renderer.fillRect(dot, bypassed ? c.inkOff : c.secondary);
-        else renderer.strokeRect(dot, 1.0f, c.inkMuted);
+        // Narrow tabs (many slots) drop the dot and centre a short label, so it stays inside its own tab; the on/off
+        // state then reads from the label's ink.
+        const bool compact = r.width < 40.0f;
+        if (!compact) {
+            const NUIRect dot{r.x + 8.0f, r.y + 9.0f, 6.0f, 6.0f};
+            if (bd.enabled) renderer.fillRect(dot, bypassed ? c.inkOff : c.secondary);
+            else renderer.strokeRect(dot, 1.0f, c.inkMuted);
+        }
         std::string label = bd.legacySlot ? bd.name : (r.width >= 52.0f ? "Slot " : "") + std::to_string(bd.slotIndex + 1u);
-        const float tw = renderer.measureText(label, 12.0f).width;
-        const float lx = r.x + 18.0f + std::max(0.0f, (r.width - 18.0f - tw) * 0.5f);
-        EditorKit::drawTextLeft(renderer, label, lx, r.y + 12.0f, 12.0f, selected || hot ? c.ink : c.inkSoft);
+        const float fs = compact ? 10.0f : 12.0f;
+        const float tw = renderer.measureText(label, fs).width;
+        const float lx = compact ? r.x + (r.width - tw) * 0.5f : r.x + 18.0f + std::max(0.0f, (r.width - 18.0f - tw) * 0.5f);
+        const NUIColor ink = selected || hot ? c.ink : (compact && !bd.enabled ? c.inkMuted : c.inkSoft);
+        EditorKit::drawTextLeft(renderer, label, lx, r.y + 12.0f, fs, ink);
     }
     auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
     const bool canAdd = eq && eq->findNextAvailableDynamicBandSlot() >= 0;
@@ -3319,7 +3339,8 @@ void AestraEQEditor::drawBandTabs(NUIRenderer& renderer, bool bypassed) {
 
     // Static / Dynamic: Dynamic works on added slots only; on a fixed band the switch shows Static, dimmed.
     const bool slot = m_selectedBand >= 0 && m_selectedBand < static_cast<int>(m_bands.size()) &&
-                      !m_bands[static_cast<size_t>(m_selectedBand)].legacySlot;
+                      !m_bands[static_cast<size_t>(m_selectedBand)].legacySlot &&
+                      m_bands[static_cast<size_t>(m_selectedBand)].usesGain; // Dynamic needs a gain-capable filter
     static const std::string kViews[] = {"Static", "Dynamic"};
     int hovered = -1;
     if (slot && mouse && m_viewSegRect.contains(*mouse))
@@ -3388,15 +3409,19 @@ std::vector<std::string> AestraEQEditor::lookMenuLabels() const {
 
 int AestraEQEditor::lookMenuCurrent() const {
     if (m_lookMenu == LookMenu::Range) return static_cast<int>(m_curveDbRangeIndex);
-    if (m_lookMenu == LookMenu::Slope && m_slopeMenuBand >= 0 && m_slopeMenuBand < static_cast<int>(m_bands.size()))
-        return static_cast<int>(std::lround(quantizeSlopeNorm(m_bands[static_cast<size_t>(m_slopeMenuBand)].q) * 6.0f));
+    if (m_lookMenu == LookMenu::Slope && bandIndexOfSlot(m_slopeMenuSlot) >= 0)
+        return static_cast<int>(std::lround(
+            quantizeSlopeNorm(m_bands[static_cast<size_t>(bandIndexOfSlot(m_slopeMenuSlot))].q) * 6.0f));
     return -1;
 }
 
 void AestraEQEditor::pickLookMenu(int row) {
     switch (m_lookMenu) {
     case LookMenu::Range: m_curveDbRangeIndex = static_cast<uint32_t>(std::clamp(row, 0, 3)); break;
-    case LookMenu::Slope: setBandValue(m_slopeMenuBand, Knob::Slope, static_cast<float>(row) / 6.0f); break;
+    case LookMenu::Slope:
+        if (const int idx = bandIndexOfSlot(m_slopeMenuSlot); idx >= 0)
+            setBandValue(idx, Knob::Slope, static_cast<float>(row) / 6.0f);
+        break;
     case LookMenu::Analyzer:
         if (row == 0) cycleAnalyzerTilt();
         else if (row == 1) cycleAnalyzerStereoMode();
@@ -3408,14 +3433,21 @@ void AestraEQEditor::pickLookMenu(int row) {
     case LookMenu::None: break;
     }
     m_lookMenu = LookMenu::None;
-    m_slopeMenuBand = -1;
+    m_slopeMenuSlot = -1;
     setDirty(true);
+}
+
+int AestraEQEditor::bandIndexOfSlot(int slot) const {
+    for (size_t i = 0; i < m_bands.size(); ++i)
+        if (static_cast<int>(m_bands[i].slotIndex) == slot) return static_cast<int>(i);
+    return -1;
 }
 
 void AestraEQEditor::drawContent(NUIRenderer& renderer, const NUIRect& /*contentRect*/) {
     updateSpectrumSnapshot();
     syncBandsFromPlugin();
     if (m_selectedBand < 0 || m_selectedBand >= static_cast<int>(m_bands.size())) m_selectedBand = m_bands.empty() ? -1 : 0;
+    if (m_lookMenu == LookMenu::Slope && bandIndexOfSlot(m_slopeMenuSlot) < 0) m_lookMenu = LookMenu::None; // slot gone
     // Recompute layout each frame so cached absolute rects follow window drag.
     layoutControls();
     const bool dynamicAnimating = std::any_of(m_bands.begin(), m_bands.end(), [](const Band& band) {

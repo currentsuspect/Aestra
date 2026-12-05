@@ -32,8 +32,20 @@ bool AestraEQEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (event.pressed && b.contains(event.position)) {
         setFocused(true);
     }
-    if (AestraPanelWindow::onMouseEvent(event))
+    // An Output drag in progress takes its own release first, even over the header (which would otherwise swallow it
+    // and leave the slider following the pointer with no button held).
+    if (m_instance && m_outputSlider.dragging && !event.pressed && m_outputSlider.onMouse(event, *m_instance)) {
+        setDirty(true);
         return true;
+    }
+    if (AestraPanelWindow::onMouseEvent(event)) {
+        if (event.pressed) { // the header's browser owns the screen now: no EQ list stays drawn over it
+            m_lookMenu = LookMenu::None;
+            m_typeMenuBand = m_stereoMenuBand = -1;
+            closeBandContextMenu();
+        }
+        return true;
+    }
     layoutControls();
 
     const bool contains = b.contains(event.position);
@@ -75,7 +87,7 @@ bool AestraEQEditor::handleRightClickActions(const NUIMouseEvent& event) {
     m_stereoMenuBand = -1;
     m_hoveredStereoOption = -1;
     m_lookMenu = LookMenu::None;
-    m_slopeMenuBand = -1;
+    m_slopeMenuSlot = -1;
     m_graphCursorVisible = false; // a menu is opening; the add preview would sit under it
     setDirty(true);
 
@@ -127,7 +139,7 @@ bool AestraEQEditor::handleOpenMenusClick(const NUIMouseEvent& event) {
         const int row = EditorKit::menuRowAt(m_lookMenuRect, lookMenuLabels().size(), event.position);
         if (row >= 0) pickLookMenu(row);
         m_lookMenu = LookMenu::None;
-        m_slopeMenuBand = -1;
+        m_slopeMenuSlot = -1;
         setDirty(true);
         return true; // a press outside an open list only closes it
     }
@@ -231,7 +243,7 @@ bool AestraEQEditor::handleTopRowAndTabsClick(const NUIMouseEvent& event) {
     }
     if (m_viewSegRect.contains(p)) {
         if (m_selectedBand >= 0 && m_selectedBand < static_cast<int>(m_bands.size()) &&
-            !m_bands[static_cast<size_t>(m_selectedBand)].legacySlot) {
+            !m_bands[static_cast<size_t>(m_selectedBand)].legacySlot && m_bands[static_cast<size_t>(m_selectedBand)].usesGain) {
             m_dynamicView = p.x >= m_viewSegRect.x + m_viewSegRect.width * 0.5f;
             setDirty(true);
         }
@@ -257,15 +269,21 @@ bool AestraEQEditor::handleInspectorMouse(const NUIMouseEvent& event) {
                 m_stereoMenuBand = item.knob == Knob::Stereo && m_stereoMenuBand != sel ? sel : -1;
                 const bool slope = item.knob == Knob::Slope && m_lookMenu != LookMenu::Slope;
                 m_lookMenu = slope ? LookMenu::Slope : LookMenu::None;
-                m_slopeMenuBand = slope ? sel : -1;
+                m_slopeMenuSlot = slope ? static_cast<int>(m_bands[static_cast<size_t>(sel)].slotIndex) : -1;
                 m_hoveredTypeOption = -1;
                 m_hoveredStereoOption = -1;
                 layoutControls();
                 setDirty(true);
                 return true;
             }
-            if (event.doubleClick) { // the kit's rule: a double-click on a knob puts its default back
-                resetBandControlToDefault(sel, item.knob);
+            if (event.doubleClick) {
+                // On the value text: type an exact value (Freq, Gain, Q). On the knob: the kit's reset to default.
+                const float discBottom = item.rect.y + EditorKit::emberKnobDiscSize(EditorKit::KnobSize::Medium);
+                const bool onValue = event.position.y > discBottom + 14.0f;
+                if (onValue && (item.knob == Knob::Freq || item.knob == Knob::Gain || item.knob == Knob::Q))
+                    beginNumericEdit(sel, item.knob);
+                else
+                    resetBandControlToDefault(sel, item.knob);
                 setDirty(true);
                 return true;
             }
@@ -275,9 +293,14 @@ bool AestraEQEditor::handleInspectorMouse(const NUIMouseEvent& event) {
     for (const auto& item : m_inspectorItems)
         if (item.kind == InspectorItem::Kind::Knob)
             knobs.push_back({item.rect, kInspectorKnobBase + static_cast<uint32_t>(item.knob)});
-    const auto get = [this, sel](uint32_t id) { return inspectorValue(sel, static_cast<Knob>(id - kInspectorKnobBase)); };
-    const auto set = [this, sel](uint32_t id, float v) { setBandValue(sel, static_cast<Knob>(id - kInspectorKnobBase), v); };
-    return handleKnobDrag(event, knobs.data(), knobs.size(), 160.0f, get, set);
+    // A drag stays on the band it started on, whatever the selection does meanwhile (Tab mid-drag).
+    const int dragBand = knobDragParam() >= 0 && bandIndexOfSlot(m_inspectorDragSlot) >= 0 ? bandIndexOfSlot(m_inspectorDragSlot) : sel;
+    const auto get = [this, dragBand](uint32_t id) { return inspectorValue(dragBand, static_cast<Knob>(id - kInspectorKnobBase)); };
+    const auto set = [this, dragBand](uint32_t id, float v) { setBandValue(dragBand, static_cast<Knob>(id - kInspectorKnobBase), v); };
+    const bool taken = handleKnobDrag(event, knobs.data(), knobs.size(), 160.0f, get, set);
+    if (knobDragParam() < 0) m_inspectorDragSlot = -1;
+    else if (m_inspectorDragSlot < 0) m_inspectorDragSlot = static_cast<int>(m_bands[static_cast<size_t>(dragBand)].slotIndex);
+    return taken;
 }
 
 bool AestraEQEditor::handleWheel(const NUIMouseEvent& event) {

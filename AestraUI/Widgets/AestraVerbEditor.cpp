@@ -19,6 +19,11 @@ using Verb = Aestra::Audio::Plugins::AestraVerb;
 constexpr float kDragRangePx = 160.0f;
 constexpr float kFreezeW = 96.0f;
 
+/// Pre Sync's step as the DSP reads it (round(v * 6)): a stray automation value such as 0.02 is Off everywhere.
+bool preSynced(const Aestra::Audio::IPluginInstance& p) {
+    return std::lround(p.getParameter(Verb::kPredelaySync) * (Verb::kPredelaySyncCount - 1)) > 0;
+}
+
 const std::vector<std::string>& modeLabels() {
     static const std::vector<std::string> labels = {"Room",    "Hall",        "Plate",    "Cathedral",   "Chamber",
                                                     "Bright Hall", "Ambience", "Scoring", "Smooth Plate"};
@@ -175,7 +180,7 @@ void AestraVerbEditor::drawContent(NUIRenderer& renderer, const NUIRect& content
     layoutControls();
     const auto c = EditorKit::emberColors();
     const bool bypassed = EditorKit::isBypassed(*m_instance, Verb::kBypass);
-    const bool synced = m_instance->getParameter(Verb::kPredelaySync) > 0.001f;
+    const bool synced = preSynced(*m_instance);
     const NUIPoint* mouse = hoverPoint();
 
     m_mode.draw(renderer, *m_instance, mouse, bypassed);
@@ -213,7 +218,16 @@ void AestraVerbEditor::drawOverlay(NUIRenderer& renderer) {
 
 bool AestraVerbEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible()) return false;
-    if (AestraPanelWindow::onMouseEvent(event)) return true;
+    // A Mix drag in progress takes its own release first, even over the header (which would otherwise swallow it
+    // and leave the slider following the pointer with no button held).
+    if (m_instance && m_mix.dragging && !event.pressed && m_mix.onMouse(event, *m_instance)) {
+        setDirty();
+        return true;
+    }
+    if (AestraPanelWindow::onMouseEvent(event)) {
+        if (event.pressed) m_mode.open = m_preSync.open = false; // the header's browser owns the screen now
+        return true;
+    }
     if (!m_instance) return false;
     layoutControls();
 
@@ -242,7 +256,7 @@ bool AestraVerbEditor::onMouseEvent(const NUIMouseEvent& event) {
         }
     }
 
-    const bool synced = m_instance->getParameter(Verb::kPredelaySync) > 0.001f;
+    const bool synced = preSynced(*m_instance);
     std::vector<KnobTarget> knobs;
     for (const auto* board : {&m_space, &m_motion})
         for (const auto& cell : board->cells())
