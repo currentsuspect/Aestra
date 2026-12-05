@@ -19,6 +19,8 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <memory>
+#include <cstring>
 #include <functional>
 #include <mutex>
 #include <utility>
@@ -36,12 +38,39 @@ struct ParamChange {
 };
 
 /// Values the processor reports back, hand to the controller. Single producer (the audio thread), single consumer
-/// (the main thread, pumpControllerSync). Bounded, preallocated, no lock: `push()` cannot block the audio thread and
-/// cannot lose a value to a main-thread producer because only the audio thread pushes here. A newer value for a
-/// parameter reported in the same drain supersedes the older one, only the latest matters.
+/// (the main thread, pumpControllerSync). Bounded, preallocated, no lock and no allocation on `push()`, so the audio
+/// thread never waits for editor work.
+///
+/// The queue fills while nobody drains (the plugin's window is closed). A value that does not fit is not dropped: it
+/// goes to a latest-value table, one slot per parameter, sized at load by `reserve()`. While a parameter has a value
+/// waiting there, its later values go there too, and the table is read only once the queue is empty, so the
+/// controller always ends with the newest value of every parameter (the guarantee the old locked bridge gave).
 class LockFreeParamBridge {
 public:
-    void push(uint32_t id, double value) { (void)m_queue.push(ParamChange{id, value}); }
+    LockFreeParamBridge() { reserve(0); }
+
+    /// Size the latest-value table for @p paramCount parameters. Main thread, before audio runs (it allocates).
+    void reserve(size_t paramCount) {
+        size_t cap = 64;
+        while (cap < paramCount * 2) cap <<= 1;
+        m_slots = std::make_unique<Slot[]>(cap);
+        m_mask = cap - 1;
+    }
+
+    void push(uint32_t id, double value) {
+        Slot* slot = find(id);
+        if (slot && slot->dirty.load(std::memory_order_acquire)) { // newer than anything still queued for it
+            store(*slot, value);
+            return;
+        }
+        if (m_queue.push(ParamChange{id, value})) return;
+        if (!slot) slot = claim(id);
+        if (!slot) { // more distinct parameters than reserve() was told about
+            m_dropped.fetch_add(1, std::memory_order_relaxed);
+            return;
+        }
+        store(*slot, value);
+    }
 
     size_t drain(ParamChange* out, size_t max) {
         ParamChange scratch[kMaxParamChangesPerBlock];
@@ -50,20 +79,78 @@ public:
         const size_t cap = max < kMaxParamChangesPerBlock ? max : kMaxParamChangesPerBlock;
         while (n < cap && m_queue.pop(item)) scratch[n++] = item;
         size_t m = 0;
-        for (size_t i = 0; i < n; ++i) {
-            size_t j = 0;
-            for (; j < m; ++j)
-                if (out[j].id == scratch[i].id) {
-                    out[j].value = scratch[i].value;
-                    break;
+        auto put = [&](const ParamChange& c) {
+            for (size_t j = 0; j < m; ++j)
+                if (out[j].id == c.id) {
+                    out[j].value = c.value; // only the latest matters
+                    return true;
                 }
-            if (j == m && m < max) out[m++] = scratch[i];
+            if (m == max) return false;
+            out[m++] = c;
+            return true;
+        };
+        for (size_t i = 0; i < n; ++i) put(scratch[i]);
+        if (n < cap) { // the queue is empty: everything older is applied, now the values that did not fit
+            for (size_t i = 0; i <= m_mask; ++i) {
+                Slot& slot = m_slots[i];
+                if (!slot.dirty.load(std::memory_order_acquire)) continue;
+                const uint32_t id = slot.id.load(std::memory_order_acquire);
+                bool room = false;
+                for (size_t j = 0; j < m && !room; ++j) room = out[j].id == id;
+                if (!room && m == max) break; // the rest next call
+                slot.dirty.store(false, std::memory_order_release);
+                double value;
+                const uint64_t bits = slot.bits.load(std::memory_order_acquire);
+                std::memcpy(&value, &bits, sizeof value);
+                put(ParamChange{id, value});
+            }
         }
         return m;
     }
 
+    /// Values lost because more distinct parameters overflowed than reserve() made room for (0 when sized right).
+    size_t dropped() const { return m_dropped.load(std::memory_order_relaxed); }
+
 private:
+    static constexpr uint32_t kEmpty = 0xFFFFFFFFu;
+    struct Slot {
+        std::atomic<uint32_t> id{kEmpty};
+        std::atomic<uint64_t> bits{0};
+        std::atomic<bool> dirty{false};
+    };
+    static size_t hash(uint32_t id) { return static_cast<size_t>(id * 2654435761u); }
+    Slot* find(uint32_t id) const { // producer and consumer
+        for (size_t i = 0, h = hash(id); i <= m_mask; ++i) {
+            Slot& slot = m_slots[(h + i) & m_mask];
+            const uint32_t at = slot.id.load(std::memory_order_acquire);
+            if (at == id) return &slot;
+            if (at == kEmpty) return nullptr;
+        }
+        return nullptr;
+    }
+    Slot* claim(uint32_t id) { // producer only, so no two claims race
+        for (size_t i = 0, h = hash(id); i <= m_mask; ++i) {
+            Slot& slot = m_slots[(h + i) & m_mask];
+            const uint32_t at = slot.id.load(std::memory_order_relaxed);
+            if (at == id) return &slot;
+            if (at == kEmpty) {
+                slot.id.store(id, std::memory_order_release);
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+    static void store(Slot& slot, double value) {
+        uint64_t bits;
+        std::memcpy(&bits, &value, sizeof bits);
+        slot.bits.store(bits, std::memory_order_release);
+        slot.dirty.store(true, std::memory_order_release); // after the value: a reader that sees dirty sees the value
+    }
+
     Aestra::LockFreeRingBuffer<ParamChange, 4096> m_queue;
+    std::unique_ptr<Slot[]> m_slots;
+    size_t m_mask = 0;
+    std::atomic<size_t> m_dropped{0};
 };
 
 class ParamBridge {
