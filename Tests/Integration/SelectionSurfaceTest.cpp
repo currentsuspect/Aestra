@@ -78,7 +78,14 @@ int main() {
         // Row 2 was the primary: it repaints, and so does row 7, which becomes the primary (its look changes too).
         check(rows(repaintRects(s, last)) == (std::vector<int>{2, 7}), "toggling the primary off repaints it and the row that becomes primary");
         m.select(S::ArsenalUnits, {101}, M::Toggle, R::Click);
-        check(rows(repaintRects(s, last)) == std::vector<int>{1}, "toggling a non-primary row off repaints that row only");
+        // Row 7 is now alone: it loses the outline members of a multi-selection carry, so its look changes too.
+        check(rows(repaintRects(s, last)) == (std::vector<int>{1, 7}),
+              "shrinking to one item repaints the row that left and the one that loses its multi outline");
+        m.select(S::ArsenalUnits, {104}, M::Add, R::Click);
+        check(rows(repaintRects(s, last)) == (std::vector<int>{4, 7}),
+              "growing from one to two repaints the new row and the one that gains its outline");
+        m.select(S::ArsenalUnits, {108}, M::Add, R::Click);
+        check(rows(repaintRects(s, last)) == std::vector<int>{8}, "staying several repaints only the added row");
     }
     // A press in another surface clears: the old surface repaints its rows, the new one is untouched.
     {

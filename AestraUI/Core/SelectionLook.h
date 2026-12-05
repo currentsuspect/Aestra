@@ -87,10 +87,25 @@ inline SelectionColors selectionLook(const NUIThemeProperties& t, const Selectio
     // The pointer lightens (or darkens) the lit fill toward the theme's hoverSelected, as far as the label still
     // reads on it. A theme whose hoverSelected would cost the label its 4.5:1 gets the nearest step that does, never
     // an unreadable hover and never a hover that looks like the resting state when a readable step exists.
-    NUIColor hover = solid(t.hoverSelected, under);
-    for (int step = 10; step >= 0 && selection_look_detail::ratio(t.selectedText, hover) < selection_look_detail::kText;
-         --step)
-        hover = NUIColor::lerp(lit, solid(t.hoverSelected, under), static_cast<float>(step) / 10.0f);
+    const NUIColor towards = solid(t.hoverSelected, under);
+    auto reads = [&](float k) {
+        return selection_look_detail::ratio(t.selectedText, NUIColor::lerp(lit, towards, k)) >=
+               selection_look_detail::kText;
+    };
+    // Coarse steps from the full hover down to the resting fill, then a bounded bisection between the last step that
+    // reads and the first that does not, so a readable hover close to the boundary is found instead of the resting fill.
+    float good = 1.0f;
+    if (!reads(1.0f)) {
+        int step = 9;
+        while (step > 0 && !reads(static_cast<float>(step) / 10.0f)) --step;
+        float lo = static_cast<float>(step) / 10.0f, hi = lo + 0.1f; // lo reads (or is the resting fill), hi does not
+        for (int i = 0; i < 16; ++i) {
+            const float mid = (lo + hi) * 0.5f;
+            (reads(mid) ? lo : hi) = mid;
+        }
+        good = lo;
+    }
+    NUIColor hover = NUIColor::lerp(lit, towards, good);
     c.hoverFill = hover;
     if (s.disabled) {
         // A disabled item that is selected still reads as selected, but quiet: the tint, not the lit fill.

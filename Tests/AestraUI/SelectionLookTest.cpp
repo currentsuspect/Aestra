@@ -9,6 +9,7 @@
 #include "NUIThemeSystem.h"
 #include "SelectionLook.h"
 
+#include <cmath>
 #include <iostream>
 #include <string>
 
@@ -30,7 +31,7 @@ float ratio(const NUIColor& a, const NUIColor& b) {
 void expectRatio(const NUIColor& fg, const NUIColor& bg, float floor, const std::string& what) {
     ++g_checks;
     const float r = ratio(fg, bg);
-    if (r < floor) {
+    if (!std::isfinite(r) || !(r >= floor)) { // a NaN ratio is a failure, not a pass
         std::cout << "  FAIL " << what << ": " << r << ":1 (needs " << floor << ")\n";
         ++g_failures;
     }
@@ -120,6 +121,22 @@ int main() {
               key + ": hovering and pressing an unselected item look different");
     }
     check(themes == 15, "the kit has fifteen variants");
+    // Near the contrast boundary a readable hover still exists and must be found, not given up for the resting fill:
+    // grey 0.46 under white text reads at about 4.6:1, grey 0.8 does not, and grey 0.461 still does (CodeRabbit).
+    {
+        NUIThemeProperties t = NUIThemePresets::createKitTheme(NUIThemePresets::kitThemes().front().key);
+        t.selected = NUIColor(0.46f, 0.46f, 0.46f, 1.0f);
+        t.hoverSelected = NUIColor(0.8f, 0.8f, 0.8f, 1.0f);
+        t.selectedText = NUIColor(1.0f, 1.0f, 1.0f, 1.0f);
+        t.textPrimary = NUIColor(1.0f, 1.0f, 1.0f, 1.0f);
+        SelectionState s;
+        s.selected = true;
+        s.hovered = true;
+        const SelectionColors c = selectionLook(t, s);
+        check(!same(c.hoverFill, t.selected), "a readable hover step exists near the boundary and is used");
+        expectRatio(c.text, c.fill, kText, "the hover found near the boundary keeps the label readable");
+    }
+
     std::cout << "SelectionLookTest: " << g_checks << " checks, " << g_failures << " failure(s)\n";
     if (g_failures == 0) std::cout << "ALL PASS\n";
     return g_failures == 0 ? 0 : 1;

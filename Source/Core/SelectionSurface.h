@@ -8,6 +8,7 @@
 #include "NUITypes.h"
 #include "SelectionModel.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -33,10 +34,20 @@ public:
 /// The rectangles of `surface` that `change` made stale: one per affected id this surface owns and has on screen.
 inline std::vector<AestraUI::NUIRect> repaintRects(const ISelectionSurface& surface, const SelectionChange& change) {
     std::vector<AestraUI::NUIRect> rects;
-    for (const SelectionKey& key : SelectionModel::affectedKeys(change)) {
-        if (key.surface != surface.surface()) continue;
-        if (const auto r = surface.boundsOf(key.id)) rects.push_back(*r);
-    }
+    std::vector<uint64_t> ids;
+    auto add = [&](uint64_t id) {
+        if (std::find(ids.begin(), ids.end(), id) == ids.end()) ids.push_back(id);
+    };
+    for (const SelectionKey& key : SelectionModel::affectedKeys(change))
+        if (key.surface == surface.surface()) add(key.id);
+    // The look outlines each member of a multi-selection. Crossing between one and several changes that outline on
+    // every item that stays selected, so they are stale too, though their selected state did not flip.
+    const bool sameSurface = change.before && change.after && change.before->surface == change.after->surface &&
+                             change.after->surface == surface.surface();
+    if (sameSurface && (change.before->ids.size() > 1) != (change.after->ids.size() > 1))
+        for (uint64_t id : change.after->ids) add(id);
+    for (uint64_t id : ids)
+        if (const auto r = surface.boundsOf(id)) rects.push_back(*r);
     return rects;
 }
 
