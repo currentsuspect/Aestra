@@ -196,6 +196,7 @@ void AestraAudioController::shutdown() {
     if (m_midiInput) {
         m_midiInput->stop();
     }
+    waitForDeferredOpen(); // an open still in flight finishes before the device manager is torn down
     if (m_initialized && m_audioManager) {
         stopStream();
         closeStream();
@@ -232,11 +233,65 @@ void AestraAudioController::setContent(std::shared_ptr<AestraContent> content) {
 }
 
 bool AestraAudioController::openDefaultStream(void* userData) {
-    // Override userData with this if null, but typically caller passes app?
-    // Actually, callback needs access to Controller.
-    // If we pass 'this' as userData, callback calls Controller methods.
+    waitForDeferredOpen();
+    return prepareDefaultStream(userData) && openPreparedStream();
+}
 
+void AestraAudioController::beginDeferredOpen(void* userData) {
+    waitForDeferredOpen();
+    m_deferredResult = -1;
+    if (!prepareDefaultStream(userData)) {
+        m_deferredResult = 0;
+        return;
+    }
+#if defined(__linux__)
+    m_deferredOpen = std::async(std::launch::async, [this]() {
+        const auto t0 = std::chrono::steady_clock::now();
+        const bool ok = openPreparedStream();
+        Log::info("[Startup] Audio stream open (off the UI thread): " +
+                  std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                     std::chrono::steady_clock::now() - t0).count()) + " ms");
+        return ok;
+    });
+#else
+    m_deferredResult = openPreparedStream() ? 1 : 0;
+#endif
+}
+
+bool AestraAudioController::pollDeferredOpen(bool& opened) {
+    if (m_deferredResult >= 0) {
+        opened = m_deferredResult == 1;
+        m_deferredResult = -1;
+        return true;
+    }
+    if (m_deferredOpen.valid() &&
+        m_deferredOpen.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        opened = m_deferredOpen.get();
+        return true;
+    }
+    return false;
+}
+
+bool AestraAudioController::openPreparedStream() {
+    try {
+        // Open audio stream
+        if (m_audioManager->openStream(m_streamConfig, audioCallback, m_preparedUserData)) {
+            Log::info("Audio stream opened");
+            m_initialized = true;
+            return true;
+        }
+        Log::warning("Failed to open audio stream");
+        return false;
+    } catch (const std::exception& e) {
+        Log::error("Exception while opening audio stream: " + std::string(e.what()));
+        return false;
+    }
+}
+
+bool AestraAudioController::prepareDefaultStream(void* userData) {
+    // The callback reaches the controller through its userData: 'this' unless the caller passes its own.
     void* callbackUserData = (userData) ? userData : this;
+    m_preparedUserData = callbackUserData;
 
     try {
         std::vector<AudioDeviceInfo> devices;
@@ -354,16 +409,7 @@ bool AestraAudioController::openDefaultStream(void* userData) {
         }
 
         m_streamConfig = config;
-
-        // Open audio stream
-        if (m_audioManager->openStream(config, audioCallback, callbackUserData)) {
-            Log::info("Audio stream opened");
-            m_initialized = true;
-            return true;
-        } else {
-            Log::warning("Failed to open audio stream");
-            return false;
-        }
+        return true;
     } catch (const std::exception& e) {
         Log::error("Exception while initializing audio: " + std::string(e.what()));
         return false;
@@ -493,6 +539,7 @@ void AestraAudioController::stopStream() {
 }
 
 void AestraAudioController::closeStream() {
+    waitForDeferredOpen(); // never close under an open still in flight
     if (m_audioManager) m_audioManager->closeStream();
     m_rtTrackManager.store(nullptr, std::memory_order_release);
     m_rtPreviewEngine.store(nullptr, std::memory_order_release);

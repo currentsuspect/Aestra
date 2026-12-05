@@ -411,6 +411,7 @@ void AestraPanelWindow::onUpdate(double deltaTime)
     NUIComponent::onUpdate(deltaTime);
 
     if (m_accessory && m_accessory->onUpdate(deltaTime)) repaint();
+    if (EditorKit::segmentsSliding()) repaint(); // a plugin's segment thumb is on its way to its new cell
 
     if (!m_enforceParentBounds || isDraggingWindow()) return;
 

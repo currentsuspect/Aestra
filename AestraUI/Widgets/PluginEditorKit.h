@@ -121,6 +121,9 @@ void drawEmberKnob(NUIRenderer& renderer, const NUIPoint& cell, KnobSize size, f
 /// The lit thumb requires a valid @p selected (0..count-1); @p position >= 0 slides it (segment-index space, e.g.
 /// NUISlidingIndicator), < 0 snaps it to @p selected; no thumb when @p selected is out of range.
 using SegmentGlyph = std::function<void(NUIRenderer&, int, float, float, NUIColor)>;
+/// True when a segment thumb drawn since the last call is still sliding; the editor window asks each frame and
+/// repaints while it is (drawSegmented animates any switch whose caller passes no position of its own).
+bool segmentsSliding();
 void drawSegmented(NUIRenderer& renderer, const NUIRect& rect, const std::string* labels, int count, int selected,
                    int hovered, bool bypassed, const SegmentGlyph& glyph = {}, float position = -1.0f);
 /// A labelled on/off button with a square indicator.

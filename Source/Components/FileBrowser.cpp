@@ -491,7 +491,8 @@ void FileBrowser::renderHoverOverlays(NUIRenderer& renderer) {
             const NUIRect itemRect(listClip.x, itemY, listClip.width, BROWSER_LIST_ROW_H);
             if (itemRect.bottom() > listClip.y && itemRect.y < listClip.bottom()) {
                 renderer.setClipRect(listClip);
-                renderer.fillRect(itemRect, NUIColor::white().withAlpha(0.045f));
+                renderer.fillRoundedRect({itemRect.x + 4.0f, itemRect.y + 1.0f, itemRect.width - 8.0f, itemRect.height - 2.0f},
+                                         6.0f, themeProps.hover); // inset like a menu row; theme hover, not a white wash
                 renderer.clearClipRect();
             }
         }
@@ -503,13 +504,13 @@ void FileBrowser::renderHoverOverlays(NUIRenderer& renderer) {
         const bool selected = activeNavAction_ == hit.action &&
                               (hit.action != BrowserNavAction::CustomPlace || activeNavPath_ == hit.path);
         if (!selected) {
-            renderer.fillRoundedRect(hit.bounds, themeProps.radiusS, NUIColor::white().withAlpha(0.065f));
+            renderer.fillRoundedRect(hit.bounds, themeProps.radiusS, themeProps.hover);
         }
     }
 
     if (hoveredChromeHit_ >= 0 && hoveredChromeHit_ < static_cast<int>(chromeHits_.size())) {
-        const NUIRect& r = chromeHits_[static_cast<size_t>(hoveredChromeHit_)].bounds;
-        renderer.fillRoundedRect(r, 3.0f, NUIColor::white().withAlpha(0.06f));
+        const auto& h = chromeHits_[static_cast<size_t>(hoveredChromeHit_)];
+        if (!h.ownHover) renderer.fillRoundedRect(h.bounds, h.hoverRadius, themeProps.hover); // theme hover, its shape
     }
 
     const BrowserLayout layout = computeBrowserLayout();
@@ -524,7 +525,7 @@ void FileBrowser::renderHoverOverlays(NUIRenderer& renderer) {
         case ChromeAction::None: break;
     }
     if (!chromeHover.isEmpty()) {
-        renderer.fillRoundedRect(chromeHover, themeProps.radiusS, NUIColor::white().withAlpha(0.07f));
+        renderer.fillRoundedRect(chromeHover, themeProps.radiusS, themeProps.hover);
     }
 }
 
@@ -675,8 +676,7 @@ void FileBrowser::onUpdate(double deltaTime) {
         loadDirectoryContents();
     }
 
-    // Loading animation removed - now handled by FilePreviewPanel
-
+    advanceKindIndicator(deltaTime);
     // Smooth scrolling with lerp
     float lerpSpeed = 12.0f;
     float snapThreshold = 0.5f;

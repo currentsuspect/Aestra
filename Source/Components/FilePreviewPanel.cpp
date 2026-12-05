@@ -97,7 +97,7 @@ void FilePreviewPanel::setFile(const FileItem* file) {
     m_currentFilePath.clear();
     m_currentFileBpm = 0;
     if (file) {
-        currentFile_ = *file;
+        currentFile_ = file->withoutChildren(); // never the folder's whole loaded subtree
         m_currentFilePath = file->path;
         m_currentFileBpm = file->detectedBpm;
     } else {
