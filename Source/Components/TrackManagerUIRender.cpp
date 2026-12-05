@@ -911,15 +911,24 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
     // it (a wash over them would thin them out), with a solid edge on each side. The loop gets it whether or not a ruler
     // zone is selected, so dropping the zone cannot hide a running loop. At rest an edge is 1 px; the edge the pointer is
     // near, or is dragging, lights up and thickens, which is also the cue that it can be grabbed.
-    const auto drawSpan = [&](double startBeat, double endBeat, bool startLit, bool endLit) {
-        // Convert beats to pixel positions
-        const float spanStartX = gridStartX + static_cast<float>(startBeat * m_pixelsPerBeat) - m_timelineScrollOffset;
-        const float spanEndX = gridStartX + static_cast<float>(endBeat * m_pixelsPerBeat) - m_timelineScrollOffset;
-        const float spanWidth = spanEndX - spanStartX;
-        if (spanWidth <= 0.0f)
+    // Both fills go down first, then every boundary, with the loop's last: opaque fills cannot hide each other's
+    // boundary, and the loop's grab cue is never covered by a zone.
+    const auto spanX = [&](double beat) {
+        return gridStartX + static_cast<float>(beat * m_pixelsPerBeat) - m_timelineScrollOffset;
+    };
+    const auto drawSpanFill = [&](double startBeat, double endBeat) {
+        const float spanStartX = spanX(startBeat);
+        const float spanEndX = spanX(endBeat);
+        if (spanEndX - spanStartX <= 0.0f)
             return; // the clip rect handles edge clipping
-        renderer.fillRect(AestraUI::NUIRect(spanStartX, rulerBounds.y, spanWidth, rulerBounds.height),
+        renderer.fillRect(AestraUI::NUIRect(spanStartX, rulerBounds.y, spanEndX - spanStartX, rulerBounds.height),
                           themeManager.getColor("selectionFill"));
+    };
+    const auto drawSpanEdges = [&](double startBeat, double endBeat, bool startLit, bool endLit) {
+        const float spanStartX = spanX(startBeat);
+        const float spanEndX = spanX(endBeat);
+        if (spanEndX - spanStartX <= 0.0f)
+            return; // the clip rect handles edge clipping
         const auto edge = [&](float x, bool lit) {
             if (lit) {
                 renderer.fillRect(AestraUI::NUIRect(x - 1.0f, rulerBounds.y, 2.0f, rulerBounds.height),
@@ -933,19 +942,26 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
         edge(spanEndX, endLit);
     };
     const bool loopShown = m_loopEnabled && m_loopEndBeat > m_loopStartBeat;
+    // A ruler zone that matches the loop is not a second span; only the loop is drawn.
+    double selStartBeat = 0.0;
+    double selEndBeat = 0.0;
+    bool zoneShown = false;
     if (m_isDraggingRulerSelection || m_hasRulerSelection) {
-        const double selStartBeat = std::min(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
-        const double selEndBeat = std::max(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
-        // A zone that matches the loop is skipped; the loop is drawn after this block.
+        selStartBeat = std::min(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
+        selEndBeat = std::max(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
         const bool sameAsLoop = loopShown && std::abs(selStartBeat - m_loopStartBeat) < 1e-3 &&
                                 std::abs(selEndBeat - m_loopEndBeat) < 1e-3;
-        if (!sameAsLoop)
-            drawSpan(selStartBeat, selEndBeat, false, false);
+        zoneShown = !sameAsLoop;
     }
-    if (loopShown) {
-        drawSpan(m_loopStartBeat, m_loopEndBeat, m_hoveringLoopStart || m_isDraggingLoopStart,
-                 m_hoveringLoopEnd || m_isDraggingLoopEnd);
-    }
+    if (zoneShown)
+        drawSpanFill(selStartBeat, selEndBeat);
+    if (loopShown)
+        drawSpanFill(m_loopStartBeat, m_loopEndBeat);
+    if (zoneShown)
+        drawSpanEdges(selStartBeat, selEndBeat, false, false);
+    if (loopShown)
+        drawSpanEdges(m_loopStartBeat, m_loopEndBeat, m_hoveringLoopStart || m_isDraggingLoopStart,
+                      m_hoveringLoopEnd || m_isDraggingLoopEnd);
 
 
     // Grid spacing - DYNAMIC based on zoom level
