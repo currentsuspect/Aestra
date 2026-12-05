@@ -97,7 +97,7 @@ void FilePreviewPanel::setFile(const FileItem* file) {
     m_currentFilePath.clear();
     m_currentFileBpm = 0;
     if (file) {
-        currentFile_ = *file;
+        currentFile_ = file->withoutChildren(); // never the folder's whole loaded subtree
         m_currentFilePath = file->path;
         m_currentFileBpm = file->detectedBpm;
     } else {
@@ -266,9 +266,9 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
     if (bounds.isEmpty()) return;
 
     const bool hasSelection = hasCurrentFile_;
-    NUIColor bgColor = theme.getColor("surfaceRaised");
+    NUIColor bgColor = theme.getColor("backgroundSecondary"); // a card at the foot of the browser, not a grey slab
     NUIColor borderColor = theme.getColor("borderSubtle").withAlpha(0.62f);
-    NUIColor accent = theme.getColor("accentPrimary");
+    NUIColor accent = theme.getColor("accentText");
 
     // Background fill
     renderer.fillRect(bounds, bgColor);
@@ -306,7 +306,7 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
         if (folderIcon_) {
             NUIRect iconRect(startX, centerY - iconSize * 0.5f, iconSize, iconSize);
             folderIcon_->setBounds(iconRect);
-            folderIcon_->setColor(accent.withAlpha(0.75f));
+            folderIcon_->setColor(accent);
             folderIcon_->onRender(renderer);
         }
 
@@ -427,13 +427,13 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
         renderer.drawText(t, NUIPoint(autoPlayBounds_.x + 16.0f, std::round(renderer.calculateTextY(autoPlayBounds_, xs))),
                           xs, autoPlay_ ? live : muted);
     }
-    if (onAddToArsenal_) {
-        const std::string t = "Add to Arsenal";
+    if (onAdd_) {
+        const std::string t = addLabel_ ? addLabel_() : "Add to Arsenal";
         const float w = renderer.measureText(t, xs).width + 18.0f;
         addBounds_ = NUIRect(bounds.right() - padX - w, rowY, w, 22.0f);
         if (addBounds_.x > autoPlayBounds_.right() + 6.0f) {
-            renderer.fillRoundedRect(addBounds_, 3.0f, theme.getColor("accentPrimary"));
-            renderer.drawTextCentered(t, addBounds_, xs, NUIColor::white());
+            renderer.fillRoundedRect(addBounds_, 3.0f, theme.getColor("selected"));
+            renderer.drawTextCentered(t, addBounds_, xs, theme.getColor("selectedText"));
         } else {
             addBounds_ = NUIRect();
         }
@@ -494,7 +494,7 @@ bool FilePreviewPanel::onMouseEvent(const NUIMouseEvent& event) {
             return true;
         }
         if (!addBounds_.isEmpty() && addBounds_.contains(event.position)) {
-            if (onAddToArsenal_) onAddToArsenal_(currentFile_);
+            if (onAdd_) onAdd_(currentFile_);
             return true;
         }
         if (playButtonBounds_.contains(event.position)) {

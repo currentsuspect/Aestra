@@ -2,6 +2,7 @@
 #pragma once
 
 #include "ClipInstance.h"
+#include "Commands/CompStateCommand.h"
 #include "Commands/DeleteSilenceCommand.h"
 #include "MixerPanel.h"
 #include "PianoRollPanel.h"
@@ -13,6 +14,7 @@
 #include "MusicHelpers.h"
 #include "NUIButton.h"
 #include "NUIComponent.h"
+#include "NUISlidingIndicator.h"
 #include "NUIContextMenu.h"
 #include "NUIDragDrop.h"
 #include "NUIDropdown.h" // Full type for shared_ptr usage
@@ -158,6 +160,8 @@ public:
     // Cursor visibility callback (for custom cursor support)
     void setOnCursorVisibilityChanged(std::function<void(bool)> callback) { m_onCursorVisibilityChanged = callback; }
     bool isMinimapResizeCursorActive() const;
+    /** @brief True while the timeline wants its trim-edge glyph (the white left-right arrow) drawn at the pointer. */
+    bool isTrimCursorShown() const;
     bool isCustomCursorActive() const; // Returns true if any tool/resize cursor is active
 
     // --- Track heights (TrackManagerUIView.cpp) ---
@@ -181,7 +185,7 @@ public:
      *  consumed before they reached the timeline. Hover cursor claims are only
      *  honoured while it matches the timeline's own last-seen position. */
     void setWindowPointerPosition(float x, float y);
-    void onWindowMouseReleased();
+    void onWindowMouseReleased(float x = 0.0f, float y = 0.0f);
     /** @brief The timeline's cursor glyph (hand, trim, tool), painted by the window last so nothing covers it. */
     void renderCursorOverlay(::AestraUI::NUIRenderer& renderer); // the window saw a left release, which may never have reached the timeline
 
@@ -330,7 +334,10 @@ public:
     // Instant clip dragging
     void startInstantClipDrag(TrackUIComponent* trackComp, ClipInstanceID clipId, const ::AestraUI::NUIPoint& clickPos);
     void updateInstantClipDrag(const ::AestraUI::NUIPoint& currentPos);
-    void finishInstantClipDrag();
+    // releasePos (optional): pointer position at release; release in empty grid space below
+    // the last track creates a new track and moves the dragged clip there.
+    void finishInstantClipDrag(const ::AestraUI::NUIPoint* releasePos = nullptr);
+    bool moveDraggedClipToNewTrack(); // create a track + move the dragged clip there, one undo step
     void cancelInstantClipDrag();
     bool isInstantClipDragActive() const { return m_isDraggingClipInstant; }
     /** @brief Apply an intent to a batch of clips and push the set to rows (#848). */
@@ -539,6 +546,7 @@ private:
     ::AestraUI::TimelineSummaryCache m_timelineSummaryCache;
     ::AestraUI::TimelineSummarySnapshot m_timelineSummarySnapshot;
     std::vector<::AestraUI::NUIColor> m_minimapLaneColors; // each lane's clip display colour, by lane index
+    std::vector<uint8_t> m_minimapLaneFlags; // per-lane render hints (TimelineMinimapModel::kLaneHidden)
     std::unordered_map<PlaylistLaneID, TrackUIComponent*> m_minimapRowByLane; // reused per update
     ::AestraUI::TimelineMinimapMode m_minimapMode{::AestraUI::TimelineMinimapMode::Clips};
     ::AestraUI::TimelineMinimapAggregation m_minimapAggregation{::AestraUI::TimelineMinimapAggregation::MaxPresence};
@@ -597,6 +605,7 @@ private:
     bool m_splitToolHovered = false;
     bool m_multiSelectToolHovered = false;
     bool m_paintToolHovered = false;
+    ::AestraUI::NUISlidingIndicator m_toolIndicator;
     // FD-50 board 7 toolbar row: Erase, the snap value, Fit song (TrackManagerUIToolbar.cpp).
     ::AestraUI::NUIRect m_muteToolBounds;
     ::AestraUI::NUIRect m_snapBounds;
@@ -647,6 +656,20 @@ private:
     bool applyGroupMove(const std::vector<GroupDragEntry>& origin, double beatDelta, int laneDelta); // clamped; live model move
     int m_clipOriginalTrackIndex = -1;    // Original track before drag
     PlaylistLaneID m_clipOriginalLaneId;  // Original lane before drag
+
+    /// Comping: a track whose comp a move can change, and the state to put back on undo. A clip that changes lane
+    /// takes its comp range with it (TrackManager::moveClipWithComp); the gesture owns that state change, so it is
+    /// captured before the first motion and restored by a CompStateCommand in the same undo step as the move.
+    struct CompDragCapture {
+        uint64_t trackId = 0;
+        CompSnapshot before;
+    };
+    std::vector<CompDragCapture> m_dragCompCaptures;
+    /// Captures the comp of every track owning one of @p lanes that has a comp. Deduplicated by track.
+    std::vector<CompDragCapture> captureCompForLanes(const std::vector<PlaylistLaneID>& lanes);
+    /// Adds one CompStateCommand per capture whose comp the gesture actually changed.
+    /// Returns how many commands it added.
+    size_t appendCompStateCommands(const std::vector<CompDragCapture>& captured, MacroCommand& macro);
 
     // Split tool cursor position
     float m_splitCursorX = 0.0f;
@@ -844,7 +867,6 @@ private:
     float getTimelineGridWidthPixels() const;
     double secondsToBeats(double seconds) const;
     void renderTimeRuler(::AestraUI::NUIRenderer& renderer, const ::AestraUI::NUIRect& rulerBounds);
-    void renderLoopMarkers(::AestraUI::NUIRenderer& renderer, const ::AestraUI::NUIRect& rulerBounds);
     void renderPlayhead(::AestraUI::NUIRenderer& renderer);
     void renderDropPreview(::AestraUI::NUIRenderer& renderer);         // Render drop zone highlight
     void renderDeleteAnimations(::AestraUI::NUIRenderer& renderer);    // Render FL-style ripple delete

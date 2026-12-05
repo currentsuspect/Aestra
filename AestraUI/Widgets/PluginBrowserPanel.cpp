@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
 #include "PluginBrowserPanel.h"
+#include "NUIWheel.h"
 #include "../Platform/NUIPlatformBridge.h"
 #include "NUIRenderer.h"
 #include "NUIDragDrop.h"
@@ -43,8 +44,9 @@ namespace Colors {
     static const NUIColor typeMidi      = NUIColor(0.957f, 0.447f, 0.714f, 1.0f);  // #f472b6
 
     // Format badge colors
-    static const NUIColor badgeVst3Bg   = NUIColor(0.655f, 0.545f, 0.980f, 0.20f);
-    static const NUIColor badgeVst3Text = NUIColor(0.655f, 0.545f, 0.980f, 1.0f);
+    // VST3 is the one format badge in the accent: read from the theme each time (a static would keep the first theme).
+    NUIColor badgeVst3Bg() { return NUIThemeManager::getInstance().getColor("selectionTint"); }
+    NUIColor badgeVst3Text() { return NUIThemeManager::getInstance().getColor("accentText"); }
     static const NUIColor badgeClapBg   = NUIColor(0.204f, 0.835f, 0.600f, 0.20f);
     static const NUIColor badgeClapText = NUIColor(0.204f, 0.835f, 0.600f, 1.0f);
 
@@ -56,8 +58,8 @@ namespace Colors {
     NUIColor pillInactiveText() { return NUIThemeManager::getInstance().getColor("textSecondary"); }
 
     // Favorite star
-    NUIColor starActive() { return NUIThemeManager::getInstance().getColor("accentPrimary"); }
-    NUIColor starGhost() { return NUIThemeManager::getInstance().getColor("accentPrimary").withAlpha(0.35f); }
+    NUIColor starActive() { return NUIThemeManager::getInstance().getColor("accentText"); }
+    NUIColor starGhost() { return NUIThemeManager::getInstance().getColor("controlGuide"); }
 }
 
 namespace {
@@ -142,15 +144,15 @@ void PluginBrowserPanel::renderHeaderBar(NUIRenderer& renderer) {
     NUIRect scanBtn = getScanButtonRect();
     const float scanRadius = 2.0f;
     if (m_scanning) {
-        renderer.fillRoundedRect(scanBtn, scanRadius, Colors::accentPrimary().withAlpha(0.10f));
+        renderer.fillRoundedRect(scanBtn, scanRadius, NUIThemeManager::getInstance().getColor("selectionTint"));
         auto dots = renderer.measureText("\xe2\x80\xa6", 11.0f); // ellipsis glyph
         renderer.drawText("\xe2\x80\xa6", {scanBtn.x + (scanBtn.width - dots.width) * 0.5f, scanBtn.y + 3.0f}, 11.0f,
-                          Colors::accentPrimary().withAlpha(0.75f));
+                          NUIThemeManager::getInstance().getColor("accentText"));
     } else {
-        renderer.fillRoundedRect(scanBtn, scanRadius, Colors::accentPrimary().withAlpha(0.16f));
+        renderer.fillRoundedRect(scanBtn, scanRadius, NUIThemeManager::getInstance().getColor("selectionFill"));
         auto label = renderer.measureText("Scan", 10.0f);
         renderer.drawText("Scan", {scanBtn.x + (scanBtn.width - label.width) * 0.5f, scanBtn.y + 4.5f}, 10.0f,
-                          Colors::accentPrimary());
+                          NUIThemeManager::getInstance().getColor("accentText"));
     }
 }
 
@@ -302,8 +304,8 @@ void PluginBrowserPanel::renderPluginRow(NUIRenderer& renderer,
     const bool external = (plugin.formatStr != "Int" && !plugin.formatStr.empty());
     if (external) {
         std::string badgeLabel = "VST3";
-        NUIColor badgeBg = Colors::badgeVst3Bg;
-        NUIColor badgeText = Colors::badgeVst3Text;
+        NUIColor badgeBg = Colors::badgeVst3Bg();
+        NUIColor badgeText = Colors::badgeVst3Text();
         if (plugin.formatStr.find("CLAP") != std::string::npos) {
             badgeLabel = "CLAP";
             badgeBg = Colors::badgeClapBg;
@@ -446,24 +448,12 @@ bool PluginBrowserPanel::onMouseEvent(const NUIMouseEvent& event) {
         if (m_isPressed) {
             // Was a click
             if (m_pressedIndex >= 0 && m_pressedIndex < static_cast<int>(m_filteredPlugins.size())) {
-                // Check for double-click (same index within 300ms)
-                auto now = std::chrono::steady_clock::now();
-                double elapsed = std::chrono::duration<double>(now.time_since_epoch()).count() - m_lastClickTime;
-
-                if (m_pressedIndex == m_lastClickIndex && elapsed < 0.3) {
-                    // Double-click detected - trigger load
-                    requestLoad(m_filteredPlugins[m_pressedIndex]);
-                    m_lastClickIndex = -1; // Reset to prevent triple-click triggering
-                    m_lastClickTime = 0.0;
-                } else {
-                    // Single click - select and record for double-click detection
-                    m_selectedIndex = m_pressedIndex;
-                    if (m_onPluginSelected) {
-                        m_onPluginSelected(m_filteredPlugins[m_pressedIndex]);
-                    }
-                    m_lastClickIndex = m_pressedIndex;
-                    m_lastClickTime = std::chrono::duration<double>(now.time_since_epoch()).count();
+                // Single click: select AND request load immediately (no double-click required).
+                m_selectedIndex = m_pressedIndex;
+                if (m_onPluginSelected) {
+                    m_onPluginSelected(m_filteredPlugins[m_pressedIndex]);
                 }
+                requestLoad(m_filteredPlugins[m_pressedIndex]);
             }
             m_isPressed = false;
             m_pressedIndex = -1;
@@ -514,7 +504,7 @@ bool PluginBrowserPanel::onMouseEvent(const NUIMouseEvent& event) {
         float listHeight = bounds.height - CONTENT_TOP_PAD - HEADER_BAR_HEIGHT - FILTER_BAR_HEIGHT - 4.0f;
         float contentHeight = m_filteredPlugins.size() * ROW_HEIGHT;
         float maxScroll = std::max(0.0f, contentHeight - listHeight);
-        m_targetScrollOffset -= event.wheelDelta * 40.0f;
+        m_targetScrollOffset -= event.wheelDelta * kWheelNotchPx;
         if (m_targetScrollOffset < 0.0f) m_targetScrollOffset = 0.0f;
         if (m_targetScrollOffset > maxScroll) m_targetScrollOffset = maxScroll;
         repaint();
@@ -840,6 +830,9 @@ EffectChainRack::~EffectChainRack() {
     if (m_platformBridge && m_platformBridge->isCursorCaptureOwner(this)) {
         m_platformBridge->cancelCursorCapture();
     }
+    // The menu is a child of the root, so nothing else takes it down with us, and
+    // its items capture this rack.
+    closeContextMenu();
 }
 
 void EffectChainRack::onRender(NUIRenderer& renderer) {
@@ -854,7 +847,7 @@ void EffectChainRack::onRender(NUIRenderer& renderer) {
 
     const int visible = visibleSlotCount();
     for (int i = 0; i < visible; ++i) {
-        renderSlot(renderer, i, bounds.y + 8 + i * SLOT_HEIGHT - m_scrollOffset);
+        renderSlot(renderer, i, bounds.y + kWellInset + i * SLOT_HEIGHT - m_scrollOffset);
     }
 
     renderer.clearClipRect();
@@ -880,10 +873,11 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
     const NUIColor muted = theme.textMuted;
 
     if (slot.isEmpty && !isBeingDragged) {
-        // The single trailing empty row is the rack's call to action, so it is always labelled. Spare slots exposed
-        // during a reorder drag stay quiet and only name themselves on hover.
+        // An empty insert is a quiet row with the same bounds as a filled one, not a hole in the chain; hover
+        // lifts it the way it lifts a filled insert. The single trailing empty row is the rack's call to action,
+        // so it is always labelled. Spare slots exposed during a reorder drag only name themselves on hover.
         const bool isAddRow = (index == lastPopulatedSlot() + 1);
-        if (isHovered) renderer.fillRoundedRect(slotRect, 6.0f, theme.surfaceTertiary);
+        renderer.fillRoundedRect(slotRect, 6.0f, isHovered ? theme.surfaceRaised : theme.surfaceTertiary);
         if (isAddRow || isHovered) {
             const NUIColor ink = isHovered ? theme.textPrimary : muted;
             const float px = slotRect.x + 14.0f;
@@ -955,12 +949,12 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
 
 NUIRect EffectChainRack::slotRectForTop(float slotY) const {
     auto bounds = getBounds();
-    return {bounds.x + 4.0f, slotY, bounds.width - 8.0f, SLOT_HEIGHT - 6.0f};
+    return {bounds.x + kWellInset, slotY, bounds.width - 2.0f * kWellInset, SLOT_HEIGHT - kRowGap};
 }
 
 NUIRect EffectChainRack::getSlotBounds(int index) const {
     auto bounds = getBounds();
-    return slotRectForTop(bounds.y + 8.0f + index * SLOT_HEIGHT - m_scrollOffset);
+    return slotRectForTop(bounds.y + kWellInset + index * SLOT_HEIGHT - m_scrollOffset);
 }
 
 bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
@@ -983,12 +977,12 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
 
     // Wheel support (Scroll)
     if (std::abs(event.wheelDelta) > 0.001f && m_activeKnobSlot == -1) {
-        m_scrollOffset -= event.wheelDelta * 20.0f;
+        m_scrollOffset -= event.wheelDelta * kWheelNotchPx;
 
         // Clamp against the rows actually drawn, not MAX_SLOTS. Bounding by ten
         // rows let the offset run past the compact row set, and hitTestSlot then
         // rejected the blank area — the rack looked empty until you scrolled back.
-        float contentHeight = visibleSlotCount() * SLOT_HEIGHT + 10;
+        float contentHeight = heightForRows(visibleSlotCount());
         float viewHeight = getBounds().height;
         m_scrollOffset = std::clamp(m_scrollOffset, 0.0f, std::max(0.0f, contentHeight - viewHeight));
 
@@ -1034,7 +1028,7 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
         // Handle Reorder Drop or Click
         if (m_isDraggingReorder && m_draggingSlotIndex != -1) {
              // Fix: Must account for scroll offset to map visual position back to slot index
-             float contentY = event.position.y - (bounds.y + 8) + m_scrollOffset;
+             float contentY = event.position.y - (bounds.y + kWellInset) + m_scrollOffset;
              int currentTarget = static_cast<int>(contentY / SLOT_HEIGHT);
 
              if (currentTarget >= 0 && currentTarget < MAX_SLOTS && currentTarget != m_draggingSlotIndex) {
@@ -1101,32 +1095,55 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
 
     if (event.pressed && event.button == NUIMouseButton::Left) {
         if (slotIdx >= 0 && slotIdx < MAX_SLOTS) {
-             // 1. Knob Hit Test
-             if (isOverKnob(slotIdx)) {
-                 if (!m_slots[slotIdx].isEmpty) {
-                     m_activeKnobSlot = slotIdx;
-                     if (m_platformBridge) {
-                         m_platformBridge->beginCursorCapture(
-                             this, NUICursorRestorePolicy::KnobCenter,
-                             static_cast<int>(event.position.x), static_cast<int>(event.position.y));
+             // 1. Knob Hit Test (non-empty slots only; an empty slot's knob
+             // region must not swallow the add-effect click below).
+             if (!m_slots[slotIdx].isEmpty && isOverKnob(slotIdx)) {
+                 // A double-click puts the insert back to fully wet, the way every
+                 // other knob in the kit returns to its default. Paired here as well
+                 // as trusting the platform flag (house pattern, NUIDoubleClick.h).
+                 // Two presses on the SAME knob (the tracker alone cannot tell slots apart); the platform's flag
+                 // already pairs presses by position.
+                 const bool again = m_knobClickTracker.registerPress() && slotIdx == m_knobClickSlot;
+                 m_knobClickSlot = slotIdx;
+                 if (again || event.doubleClick) {
+                     if (m_slots[slotIdx].dryWet != kDefaultDryWet) {
+                         m_slots[slotIdx].dryWet = kDefaultDryWet;
+                         if (m_onSlotMixChanged) m_onSlotMixChanged(slotIdx, kDefaultDryWet);
                      }
-                     return true;
-                 }
-             }
-             // 2. Bypass Hit Test
-             else if (isOverBypass(slotIdx)) {
-                 if (!m_slots[slotIdx].isEmpty) {
-                     bool newState = !m_slots[slotIdx].bypassed;
-                     m_slots[slotIdx].bypassed = newState;
-                     m_bypassOverride[slotIdx] = newState ? 1 : 0;
-                     if (m_onSlotBypassToggled) m_onSlotBypassToggled(slotIdx, newState);
                      repaint();
                      return true;
                  }
+                 m_activeKnobSlot = slotIdx;
+                 if (m_platformBridge) {
+                     m_platformBridge->beginCursorCapture(
+                         this, NUICursorRestorePolicy::KnobCenter,
+                         static_cast<int>(event.position.x), static_cast<int>(event.position.y));
+                 }
+                 return true;
+             }
+             // 2. Bypass Hit Test (non-empty slots only).
+             else if (!m_slots[slotIdx].isEmpty && isOverBypass(slotIdx)) {
+                 bool newState = !m_slots[slotIdx].bypassed;
+                 m_slots[slotIdx].bypassed = newState;
+                 m_bypassOverride[slotIdx] = newState ? 1 : 0;
+                 if (m_onSlotBypassToggled) m_onSlotBypassToggled(slotIdx, newState);
+                 repaint();
+                 return true;
              }
              // 3. Slot Click (Selection / Drag Start)
              else {
-                 // Double Click Check
+                 // Empty slot: add an effect on a single click. Reset any in-flight
+                 // gesture so a paired release can't swallow it or fire twice.
+                 if (m_slots[slotIdx].isEmpty) {
+                     m_activeKnobSlot = -1;
+                     m_draggingSlotIndex = -1;
+                     m_isDraggingReorder = false;
+                     m_lastClickSlot = -1;
+                     if (m_onAddPluginRequested) m_onAddPluginRequested(slotIdx);
+                     return true;
+                 }
+
+                 // Non-empty slot: double-click opens it; single press starts drag.
                  auto now = std::chrono::steady_clock::now();
                  auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - m_lastClickTime).count();
                  bool isDoubleClick = (slotIdx == m_lastClickSlot && elapsed < 300);
@@ -1135,18 +1152,12 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
                   m_lastClickSlot = slotIdx;
 
                   if (isDoubleClick) {
-                     if (!m_slots[slotIdx].isEmpty) {
-                        if (m_onSlotClicked) m_onSlotClicked(slotIdx);
-                     } else {
-                        if (m_onAddPluginRequested) m_onAddPluginRequested(slotIdx);
-                     }
+                     if (m_onSlotClicked) m_onSlotClicked(slotIdx);
                      m_lastClickSlot = -1; // Reset to avoid triple-click issues
                  } else {
                      // Single click - Prepare for Drag
-                     if (!m_slots[slotIdx].isEmpty) {
-                         m_draggingSlotIndex = slotIdx;
-                         m_dragStartPos = event.position;
-                     }
+                     m_draggingSlotIndex = slotIdx;
+                     m_dragStartPos = event.position;
                   }
                   return true;
               }
@@ -1155,56 +1166,38 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
     else if (event.pressed && event.button == NUIMouseButton::Right) {
          if (slotIdx >= 0 && slotIdx < MAX_SLOTS && !m_slots[slotIdx].isEmpty) {
             // Close existing menu properly if it exists
-            if (m_contextMenu) {
-                if (m_contextMenu->getParent()) m_contextMenu->getParent()->removeChild(m_contextMenu);
-                // Also try local remove just in case
-                removeChild(m_contextMenu);
-                m_contextMenu = nullptr;
-            }
+            closeContextMenu();
 
-            m_contextMenuSlot = slotIdx;
             m_contextMenu = std::make_shared<NUIContextMenu>();
 
-            // DELETE ACTION
-            auto deleteItem = std::make_shared<NUIContextMenuItem>("Delete", NUIContextMenuItem::Type::Normal);
-            deleteItem->setOnClick([this]() {
-                if (m_onSlotRemoveRequested) {
-                    if (m_contextMenuSlot >= 0) {
-                        m_onSlotRemoveRequested(m_contextMenuSlot);
-                    }
-                } else {
-                    Aestra::Log::warning("[Rack] m_onSlotRemoveRequested is NULL! Callback not bound.");
-                }
-                if (m_contextMenu) {
-                    if (m_contextMenu->getParent()) m_contextMenu->getParent()->removeChild(m_contextMenu);
-                    removeChild(m_contextMenu);
-                    m_contextMenu = nullptr;
-                }
-                m_contextMenuSlot = -1;
+            // REPLACE ACTION: pick a different plugin for this slot and keep the chain's order,
+            // so swapping an insert does not mean delete-then-add in two steps.
+            m_contextMenu->addItem("Replace...", [this, slotIdx]() {
+                if (m_onSlotReplaceRequested) m_onSlotReplaceRequested(slotIdx);
+                repaint();
             });
-            m_contextMenu->addItem(deleteItem);
 
             // BYPASS ACTION
             bool currentBypass = m_slots[slotIdx].bypassed;
-            auto bypassItem = std::make_shared<NUIContextMenuItem>(
-                currentBypass ? "Enable" : "Bypass",
-                NUIContextMenuItem::Type::Normal
-            );
-            bypassItem->setOnClick([this, slotIdx, currentBypass]() {
+            m_contextMenu->addItem(currentBypass ? "Enable" : "Bypass", [this, slotIdx, currentBypass]() {
                 bool newState = !currentBypass;
                 m_slots[slotIdx].bypassed = newState;
                 m_bypassOverride[slotIdx] = newState ? 1 : 0;
                 if (m_onSlotBypassToggled) {
                     m_onSlotBypassToggled(slotIdx, newState);
                 }
-                if (m_contextMenu) {
-                    if (m_contextMenu->getParent()) m_contextMenu->getParent()->removeChild(m_contextMenu);
-                    removeChild(m_contextMenu);
-                    m_contextMenu = nullptr;
-                }
                 repaint();
             });
-            m_contextMenu->addItem(bypassItem);
+
+            // DELETE ACTION. It destroys the insert, so it reads in the error colour, last behind a divider.
+            m_contextMenu->addSeparator();
+            m_contextMenu->addItem("Delete", [this, slotIdx]() {
+                if (m_onSlotRemoveRequested) {
+                    m_onSlotRemoveRequested(slotIdx);
+                } else {
+                    Aestra::Log::warning("[Rack] m_onSlotRemoveRequested is NULL! Callback not bound.");
+                }
+            });
 
             // ADD TO ROOT (The only robust way to handle context menus to avoid clipping and coordinate hell)
             NUIComponent* root = this;
@@ -1275,7 +1268,7 @@ void EffectChainRack::setSlot(int index, const EffectSlotInfo& info) {
 }
 
 void EffectChainRack::clampScrollToContent() {
-    const float contentHeight = visibleSlotCount() * SLOT_HEIGHT + 10.0f;
+    const float contentHeight = heightForRows(visibleSlotCount());
     const float viewHeight = getBounds().height;
     m_scrollOffset = std::clamp(m_scrollOffset, 0.0f, std::max(0.0f, contentHeight - viewHeight));
 }
@@ -1302,6 +1295,17 @@ void EffectChainRack::setOnSlotBypassToggled(std::function<void(int, bool)> call
 
 void EffectChainRack::setOnSlotRemoveRequested(std::function<void(int)> callback) {
     m_onSlotRemoveRequested = std::move(callback);
+}
+
+void EffectChainRack::setOnSlotReplaceRequested(std::function<void(int)> callback) {
+    m_onSlotReplaceRequested = std::move(callback);
+}
+
+void EffectChainRack::closeContextMenu() {
+    if (!m_contextMenu) return;
+    if (auto* parent = m_contextMenu->getParent()) parent->removeChild(m_contextMenu);
+    removeChild(m_contextMenu);
+    m_contextMenu.reset();
 }
 
 void EffectChainRack::setOnAddPluginRequested(std::function<void(int)> callback) {
@@ -1333,7 +1337,7 @@ int EffectChainRack::visibleSlotCount() const {
 
 int EffectChainRack::hitTestSlot(float y) const {
     auto bounds = getBounds();
-    float relativeY = y - bounds.y - 8 + m_scrollOffset;
+    float relativeY = y - bounds.y - kWellInset + m_scrollOffset;
     if (relativeY < 0.0f) {
         return -1;
     }

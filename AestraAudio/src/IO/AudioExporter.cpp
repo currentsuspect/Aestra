@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
+#include "Plugin/OfflineRenderMode.h"
 #include "AudioExporter.h"
 #include "Core/ManualRenderLease.h"
 #include "AudioGraphBuilder.h"
@@ -321,6 +322,7 @@ AudioExporter::Result AudioExporter::render(const Config& config) {
         ~EngineStateGuard() {
             self.m_engine.trackOutputTap().disarm();
             self.m_engine.setOfflineRenderActive(false);
+            OfflineRenderMode::setActive(false); // sandboxed plugins go back to the real-time hand-off
             // A note still releasing at the range end must not ring into whatever plays next.
             self.m_engine.resetCachedSamplerVoicesRt();
             self.m_engine.setTransportPlaying(false);
@@ -386,6 +388,9 @@ AudioExporter::Result AudioExporter::render(const Config& config) {
     // (parity with a warmed live engine and isolated bounces, #745). Restored
     // by engineStateGuard on every exit path.
     m_engine.setOfflineRenderActive(true);
+    // A sandboxed plugin must wait for its helper on every block while rendering: the real-time hand-off drops late blocks and
+    // plays them dry, which a render bakes into the audio (OfflineRenderMode.h). Cleared with the engine's flag, on every exit path.
+    OfflineRenderMode::setActive(true);
     if (captureChannel) {
         m_engine.trackOutputTap().arm(config.captureMixerChannelId, RENDER_BLOCK_FRAMES, config.captureAfterFader);
     }
@@ -424,6 +429,16 @@ AudioExporter::Result AudioExporter::render(const Config& config) {
             m_engine.setGraph(AudioGraphBuilder::buildFromTrackManager(m_trackManager, /*includeClips=*/false));
             sourcesSilenced = true;
         }
+        // The first block is short: about 3 ms. Starting the transport makes the engine's first block rewind the note
+        // scheduler, which throws away every note queued before it, so nothing could be queued for that block: a
+        // note on the first beat sounded only when the next refill came round, a whole block (4096 frames, about
+        // 90 ms) later. Live playback holds its first block until the notes are queued; an offline render has no
+        // clock to wait on, so it takes a short step, lets the scheduler plan from the new start, and goes on. The
+        // step is longer than the master limiter's 2 ms lookahead, so the limiter has warmed up before the first
+        // transient reaches it (a single-frame step let a first-beat hit through it, 1.7 dB over the ceiling).
+        // The beat-one note comes in about 3 ms late, not 90 (owner, 16 Nov 2026: Audition "cuts the intro off").
+        if (result.framesRendered == 0)
+            blockLimit = std::min<uint64_t>(blockLimit, std::max<uint64_t>(64, config.sampleRate * 3ull / 1000ull));
         uint32_t framesThisBlock = static_cast<uint32_t>(blockLimit);
 
         // Master bounce: use full live engine path with master stage

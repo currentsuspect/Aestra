@@ -69,6 +69,15 @@ target_include_directories(EditPatternNotesCommandTest PRIVATE
 add_test(NAME EditPatternNotesCommandTest COMMAND EditPatternNotesCommandTest)
 set_tests_properties(EditPatternNotesCommandTest PROPERTIES LABELS "commands;phase2;regression;contract:application")
 
+# Arsenal unit lifecycle: creation/deletion restore stable ids and owned default patterns.
+add_executable(ArsenalUnitCommandsTest Commands/ArsenalUnitCommandsTest.cpp)
+target_link_libraries(ArsenalUnitCommandsTest PRIVATE AestraAudioCore)
+target_include_directories(ArsenalUnitCommandsTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include)
+add_test(NAME ArsenalUnitCommandsTest COMMAND ArsenalUnitCommandsTest)
+set_tests_properties(ArsenalUnitCommandsTest PROPERTIES LABELS "commands;arsenal;regression;contract:ownership")
+
 # Arsenal pattern menu (V82-AR1, FD-52): Rename, Duplicate and Delete are one undo step each.
 add_executable(PatternMenuCommandsTest Commands/PatternMenuCommandsTest.cpp)
 target_link_libraries(PatternMenuCommandsTest PRIVATE AestraAudioCore)
@@ -147,6 +156,17 @@ target_include_directories(DeleteTrackUndoTest PRIVATE
 )
 add_test(NAME DeleteTrackUndoTest COMMAND DeleteTrackUndoTest)
 set_tests_properties(DeleteTrackUndoTest PROPERTIES LABELS "commands;regression;contract:application")
+
+# "+ Add Channel" (Clip Editor output + Arsenal router): create a mixer channel
+# and route the source to it in one undoable step.
+add_executable(AddChannelAndRouteCommandTest Commands/AddChannelAndRouteCommandTest.cpp)
+target_link_libraries(AddChannelAndRouteCommandTest PRIVATE AestraAudioCore)
+target_include_directories(AddChannelAndRouteCommandTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME AddChannelAndRouteCommandTest COMMAND AddChannelAndRouteCommandTest)
+set_tests_properties(AddChannelAndRouteCommandTest PROPERTIES LABELS "commands;mixer;routing;regression;contract:application")
 
 # --- Muse surface ------------------------------------------------------------
 # The JSON verb surface agents drive Aestra through, and its clients.
@@ -596,3 +616,15 @@ target_include_directories(MuseDiscoveryTest PRIVATE
 )
 add_test(NAME MuseDiscoveryTest COMMAND MuseDiscoveryTest)
 set_tests_properties(MuseDiscoveryTest PROPERTIES TIMEOUT 120 LABELS "commands;muse;contract:application")
+
+# MuseParamUnitsTest — effect parameters read and write in their own units (#1405):
+# get_effects publishes unit/min/max/curve/labels, set_effect_param accepts '3.5k',
+# refusals quote the range, and every declaration matches what the plugin prints.
+add_executable(MuseParamUnitsTest Commands/MuseParamUnitsTest.cpp)
+target_link_libraries(MuseParamUnitsTest PRIVATE AestraAudioCore)
+target_include_directories(MuseParamUnitsTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME MuseParamUnitsTest COMMAND MuseParamUnitsTest)
+set_tests_properties(MuseParamUnitsTest PROPERTIES TIMEOUT 120 LABELS "commands;muse;effects;contract:application")

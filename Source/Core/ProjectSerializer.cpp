@@ -868,6 +868,16 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
             }
             pjs.set("notes", notesArray);
             if (p->swing > 0.0f) pjs.set("swing", JSON(static_cast<double>(p->swing)));
+            if (!p->unitSwing.empty()) {
+                JSON unitSwingArray = JSON::array();
+                for (const auto& [unitId, amount] : p->unitSwing) {
+                    JSON entry = JSON::object();
+                    entry.set("unitId", JSON(static_cast<double>(unitId)));
+                    entry.set("amount", JSON(static_cast<double>(amount)));
+                    unitSwingArray.push(entry);
+                }
+                pjs.set("unitSwing", unitSwingArray);
+            }
 
             // Serialize scale context if present
             if (p->scaleOverride.has_value()) {
@@ -1109,6 +1119,13 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
             tjs.set("name", JSON(track->name));
             tjs.set("channelId", JSON(static_cast<double>(track->channelId)));
             tjs.set("armed", JSON(track->armed));
+            // Only a role the user chose is saved; a name-given role is read from the name again on load.
+            if (track->role.source == RoleSource::User && track->role.known()) {
+                JSON role = JSON::object();
+                role.set("category", JSON(std::string(roleCategoryId(track->role.category))));
+                if (track->role.sub != RoleSub::None) role.set("sub", JSON(std::string(roleSubId(track->role.sub))));
+                tjs.set("role", role);
+            }
             tjs.set("activeLaneId", JSON(track->activeLaneId.toString()));
             JSON laneIdsJson = JSON::array();
             for (const auto& laneId : track->laneIds) {
@@ -1818,7 +1835,18 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     // Restore serialized pattern identity (#446), as above.
                     PatternID newId = patternManager.createMidiPatternWithId(PatternID{oldId}, name, length, payload);
                     patternMap[oldId] = newId;
-                    if (PatternSource* sp = patternManager.getPattern(newId)) sp->swing = static_cast<float>(finiteNumberOr(pj[i], "swing", 0.0, 0.0, 1.0));
+                    if (PatternSource* sp = patternManager.getPattern(newId)) {
+                        sp->swing = static_cast<float>(finiteNumberOr(pj[i], "swing", 0.0, 0.0, 1.0));
+                        if (pj[i].has("unitSwing") && pj[i]["unitSwing"].isArray()) {
+                            const JSON& unitSwing = pj[i]["unitSwing"];
+                            for (size_t si = 0; si < unitSwing.size(); ++si) {
+                                if (!unitSwing[si].isObject()) continue;
+                                const uint64_t unitId = static_cast<uint64_t>(finiteNumberOr(unitSwing[si], "unitId", 0.0, 0.0, 9007199254740991.0));
+                                const float amount = static_cast<float>(finiteNumberOr(unitSwing[si], "amount", 0.0, 0.0, 1.0));
+                                if (unitId != 0) sp->setUnitSwing(unitId, amount);
+                            }
+                        }
+                    }
 
                     // Deserialize scale context if present
                     if (pj[i].has("scale") && pj[i]["scale"].isObject()) {
@@ -2670,6 +2698,14 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                         tj[t], "channelId", 0.0, 0.0, static_cast<double>(UINT32_MAX)));
                     track.armed = (tj[t].has("armed") && tj[t]["armed"].isBool()) ? tj[t]["armed"].asBool()
                                                                                   : false;
+                    track.role = roleFromName(track.name);
+                    if (tj[t].has("role") && tj[t]["role"].isObject() && tj[t]["role"].has("category") &&
+                        tj[t]["role"]["category"].isString()) {
+                        const RoleCategory category = roleCategoryFromId(tj[t]["role"]["category"].asString());
+                        const bool hasSub = tj[t]["role"].has("sub") && tj[t]["role"]["sub"].isString();
+                        const RoleSub sub = hasSub ? roleSubFromId(tj[t]["role"]["sub"].asString()) : RoleSub::None;
+                        if (category != RoleCategory::Unknown) track.role = userRole(category, sub); // unknown id: ignored
+                    }
                     if (tj[t].has("activeLaneId") && tj[t]["activeLaneId"].isString()) {
                         AestraUUID parsedActive;
                         if (AestraUUID::tryParse(tj[t]["activeLaneId"].asString(), parsedActive)) {

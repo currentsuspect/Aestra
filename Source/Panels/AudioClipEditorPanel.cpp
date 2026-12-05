@@ -2,6 +2,7 @@
 #include "AudioClipEditorPanel.h"
 
 #include "ChannelDisplayName.h"
+#include "Commands/AddChannelAndRouteCommand.h"
 #include "Commands/MakeAudioClipUniqueCommand.h"
 #include "Commands/RenderAudioClipCommand.h"
 #include "Commands/SetAudioPatternMixerChannelCommand.h"
@@ -100,7 +101,7 @@ public:
         const auto bounds = getBounds();
         // One panel colour. What you read (waveform, value wells) sits on the darker bed; there are no cards inside
         // the panel, only one-pixel rules between the regions and under each section title.
-        renderer.fillRect(bounds, surface1Color());
+        renderer.fillRect(bounds, canvasColor());
 
         const NUIColor rule = NUIThemeManager::getInstance().getColor("borderSubtle");
         const float controlsTop = bounds.bottom() - kControlsCardHeight;
@@ -193,6 +194,7 @@ void AudioClipEditorPanel::buildUI() {
     m_routePicker = std::make_shared<UIInsertRoutePicker>();
     m_routePicker->setCompactChipStyle(true);
     m_routePicker->setOnRouteSelected([this](uint32_t routeId) { selectRoute(routeId); });
+    m_routePicker->setOnAddChannelRequested([this]() { addChannelAndRoute(); });
 
     m_waveform = std::make_shared<WaveformDisplayComponent>();
     m_waveformTitleLabel = makeLabel("WAVEFORM", 10.5f);
@@ -209,7 +211,7 @@ void AudioClipEditorPanel::buildUI() {
     m_pitchLabel = makeLabel("Pitch");
     m_speedLabel = makeLabel("Speed");
     m_sourceStartLabel = makeLabel("Start");
-    m_gainValueLabel = makeLabel("-5.0 dB", 11.5f);
+    m_gainValueLabel = makeLabel("0.0 dB", 11.5f);
     m_panValueLabel = makeLabel("Center", 11.5f);
     m_fadeInValueLabel = makeLabel("0.00 beats", 11.5f);
     m_fadeOutValueLabel = makeLabel("0.00 beats", 11.5f);
@@ -752,6 +754,24 @@ void AudioClipEditorPanel::applyDiscreteEdit(const ClipEdits& edits) {
     syncControlsFromModel();
     if (m_onClipEditsCommitted)
         m_onClipEditsCommitted();
+}
+
+void AudioClipEditorPanel::addChannelAndRoute() {
+    if (!m_trackManager)
+        return;
+    const auto* pattern = m_trackManager->getPatternManager().getPattern(m_patternId);
+    if (!pattern || !pattern->isAudio())
+        return;
+
+    // Create the mixer channel and route this clip's source pattern to it in one undoable step.
+    auto command = std::make_shared<AddChannelAndRouteCommand>(
+        *m_trackManager, [this](uint32_t channelId) {
+            return std::make_shared<SetAudioPatternMixerChannelCommand>(*m_trackManager, m_patternId, channelId);
+        });
+    m_trackManager->getCommandHistory().pushAndExecute(command);
+    m_trackManager->markModified();
+    m_routeFingerprint = 0;
+    rebuildRoutes(true); // output selection updates immediately on the new channel
 }
 
 void AudioClipEditorPanel::selectRoute(uint32_t routeId) {

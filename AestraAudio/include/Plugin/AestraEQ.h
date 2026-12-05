@@ -8,6 +8,7 @@
 #include "Plugin/InternalPluginBase.h"
 #include "Plugin/PluginHost.h"
 #include "Plugin/EQFilters.h"
+#include "Plugin/ParamTextBuiltins.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -530,6 +531,19 @@ public:
         markDirtyForParam(id);
     }
 
+    // The other direction of the strings above (#1405): "3.5k" -> 0.512. The
+    // ranges live in ParamTextBuiltins.h, beside nothing else, so a parameter's
+    // displayed value and the value it accepts cannot disagree.
+    bool describeParameterText(uint32_t id, ParameterTextInfo& out) const override {
+        return ParamTextDetail::describeEQ<AestraEQ>(id, out);
+    }
+    bool parseParameterText(uint32_t id, const std::string& text, float& normalized,
+                           std::string& error) const override {
+        return ParamTextDetail::parseWith([this](uint32_t paramId, ParameterTextInfo& out) {
+            return describeParameterText(paramId, out);
+        }, id, text, normalized, error);
+    }
+
     std::string getParameterDisplay(uint32_t id) const {
         if (id >= kParamCount) return "";
         const float val = getParameter(id);
@@ -652,7 +666,7 @@ bool loadState(const std::vector<uint8_t>& state) {
         // not keeps its default (an added one).
         //
         // TWO PASSES, and the first one is not optional: a NaN in entry 5 must
-        // not leave entries 0-4 already written (AGENTS.md §12).
+        // not leave entries 0-4 already written (AGENTS.md, Project persistence).
         std::array<EQKeyedParam, kMaxInternalPluginParams> entries{};
         for (uint32_t i = 0; i < count; ++i) {
             std::memcpy(&entries[i], state.data() + kHeaderSize + sizeof(EQKeyedParam) * i, sizeof(EQKeyedParam));

@@ -64,6 +64,9 @@ public:
     bool hasEditor() const override;
     bool openEditor(void* parentWindow) override;
     bool ownsEditorWindow() const override { return true; } // the helper makes the window (V82-H3 / H8)
+    bool raiseEditor() override;
+    std::uintptr_t openEditorEmbedded(std::uintptr_t parentWindow) override;
+    bool canResizeEditor() const override { return m_editorResizable.load(std::memory_order_relaxed); }
     void closeEditor() override;
     bool isEditorOpen() const override { return m_editorOpen.load(std::memory_order_acquire); }
     std::pair<int, int> getEditorSize() const override;
@@ -163,13 +166,19 @@ public:
 private:
     bool sendCommand(const std::string& command, std::string* response = nullptr,
                      std::chrono::milliseconds timeout = std::chrono::milliseconds(500));
+    /// sendCommand() for a caller that already holds m_ipcMutex (std::mutex is not recursive). The worker needs it: "is the
+    /// plugin active" and the PROCESS that follows must be one transaction, or deactivate() can slip in between.
+    bool sendCommandLocked(const std::string& command, std::string* response = nullptr,
+                           std::chrono::milliseconds timeout = std::chrono::milliseconds(500));
     void startWorker();
     void stopWorker();
     void workerLoop();
+    /// The caller holds m_ipcMutex.
     bool processBlockInHelper(const std::vector<float>& input, uint32_t channels, uint32_t frames,
                               const std::vector<uint8_t>& midiData, size_t midiBytes, const HostTransport& transport,
                               std::vector<float>& output);
     void markCrashed();
+    std::string editorUnavailableReason() const; ///< for the log: why an editor could not be opened
     void setupSharedBlock();     ///< audio through shared memory when the helper can map it (V82-H7 follow-up)
     void resetHandOff(double sampleRate, uint32_t maxBlockSize); ///< the hand-off buffers and timeline, before INIT
     static void raiseWorkerPriority();
@@ -180,6 +189,7 @@ private:
 
     PluginInfo m_info;
     std::string m_hostExecutablePath;
+    bool helperRunning() const; ///< the helper process is alive (PluginHostProcess is private to the .cpp)
     std::unique_ptr<PluginHostProcess> m_process;
     std::unique_ptr<SharedAudioBlock> m_shm; ///< null: the block travels hex-encoded over the pipe
     std::unique_ptr<WorkerWake> m_wake;
@@ -192,6 +202,7 @@ private:
     std::atomic<uint64_t> m_watchdogViolationCount{0};
     std::atomic<bool> m_watchdogBypassed{false};
     std::atomic<bool> m_editorOpen{false};
+    std::atomic<bool> m_editorResizable{false};
     std::atomic<int> m_editorWidth{0};
     std::atomic<int> m_editorHeight{0};
     std::atomic<uint32_t> m_pluginLatency{0}; ///< the plugin's own latency in samples, from the helper
@@ -237,6 +248,11 @@ private:
     ChunkMidiQueue m_midiQueue;
     uint64_t m_inFifoEnd{0};                ///< frames ever queued into m_inFifo: the MIDI queue's timeline
     uint64_t m_outStart{0};                 ///< timeline position of m_outFifo's first frame
+    uint32_t m_sliceOffset = 0;              ///< audio thread: where the slice being processed starts in its render block
+    std::atomic<bool> m_workerBusy{false};   ///< the worker holds a chunk: from taking it until its result is published or dropped
+    uint32_t m_seenRenderEpoch = 0;          ///< OfflineRenderMode::epoch() this instance last flushed for
+    void flushForRenderBoundary(bool startingRender);
+    bool appendToPendingChunk(); ///< audio thread: the frames waiting join a chunk the helper has not picked up yet ///< empties the hand-off and silences the plugin when a render starts or ends
     std::atomic<uint32_t> m_chunkFrames{0}; ///< chunk size: the largest callback seen, 0 before the first
     std::atomic<uint64_t> m_midiDrops{0};
 
@@ -279,6 +295,9 @@ private:
     mutable bool m_paramListValid = false;
     std::atomic<uint64_t> m_paramDrops{0};
     std::atomic<uint64_t> m_helperBlocks{0};
+    void reportLostBlocks(); ///< worker thread: once a second, log blocks lost since the last report (nothing when none)
+    uint64_t m_reportedDry = 0, m_reportedUnsent = 0;
+    std::chrono::steady_clock::time_point m_lastLostReport{};
     std::atomic<uint64_t> m_dryBlocks{0};
     std::atomic<uint64_t> m_unsentBlocks{0};
 

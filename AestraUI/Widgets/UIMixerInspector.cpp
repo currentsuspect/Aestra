@@ -1,5 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIMixerInspector.h"
+#include "MixerMinimal.h"
+#include "SlotText.h"
+#include "NUIWheel.h"
 #include "MixerScale.h"
 #include "UIMixerSendList.h"
 
@@ -55,6 +58,17 @@ namespace {
             out.pop_back();
         }
         return out + ellipsis;
+    }
+
+    // A dropdown hidden while its popup is open keeps its registration in the popup registry, and
+    // that registration suppresses hover tooltips app-wide until something else closes it. A hidden
+    // dropdown cannot close itself by mouse input, so hide through here.
+    void setDropdownVisible(const std::shared_ptr<NUIDropdown>& dropdown, bool visible)
+    {
+        if (!dropdown) return;
+        if (!visible) dropdown->closeOpenPopup();
+        if (dropdown->isVisible() == visible) return;
+        dropdown->setVisible(visible);
     }
 
 }
@@ -191,7 +205,7 @@ void UIMixerInspector::cacheThemeColors()
     m_text = theme.getColor("textPrimary");
     m_textSecondary = theme.getColor("textSecondary");
     m_tabBg = theme.getColor("buttonBgDefault").withAlpha(0.98f);
-    m_tabActive = theme.getColor("buttonBgActive").withAlpha(0.99f);
+    m_tabActive = theme.getColor("selected");
     m_tabHover = theme.getColor("buttonBgHover").withAlpha(0.99f);
     m_addBg = theme.getColor("surfaceTertiary");
     m_addHover = theme.getColor("controlHover");
@@ -306,7 +320,7 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
     y += kHeadH;
     if (m_effectRack) {
         const int rows = std::clamp(m_effectRack->visibleRowCount(), 1, 8);
-        m_rackRect = NUIRect{x, y, w, rows * EffectChainRack::rowHeight() + 2.0f};
+        m_rackRect = NUIRect{x, y, w, EffectChainRack::heightForRows(rows)};
         m_effectRack->setBounds(m_rackRect);
         y += m_rackRect.height;
     }
@@ -369,8 +383,8 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
     if (m_trimBar) m_trimBar->setVisible(!master && inView(m_trimBar->getBounds()));
     if (m_widthBar) m_widthBar->setVisible(!master && inView(m_widthBar->getBounds()));
     if (m_effectRack) m_effectRack->setVisible(inView(m_rackRect));
-    if (m_mainOutputDropdown) m_mainOutputDropdown->setVisible(!master && inView(m_outputRowRect));
-    if (m_ioInputDropdown) m_ioInputDropdown->setVisible(!master && inView(m_inputRowRect));
+    if (m_mainOutputDropdown) setDropdownVisible(m_mainOutputDropdown, !master && inView(m_outputRowRect));
+    if (m_ioInputDropdown) setDropdownVisible(m_ioInputDropdown, !master && inView(m_inputRowRect));
     for (size_t i = 0; i < m_sendWidgets.size(); ++i) {
         m_sendWidgets[i]->setVisible(!master && static_cast<int>(i) == m_expandedSend && inView(m_sendWidgets[i]->getBounds()));
     }
@@ -503,7 +517,7 @@ void UIMixerInspector::rebuildSendWidgets(const Aestra::ChannelViewModel* channe
     for (size_t i = 0; i < channel->sends.size(); ++i) {
         auto& sendData = channel->sends[i];
         auto widget = std::make_shared<UIMixerSend>();
-        widget->setAccentColor(NUIThemeManager::getInstance().getColor("primary").withAlpha(0.92f));
+        widget->setAccentColor(NUIThemeManager::getInstance().getColor("selected"));
         
         widget->setSendIndex(static_cast<int>(i));
         widget->setLevel(sendData.gain);
@@ -595,9 +609,15 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
         NUIColor plate = th.surfaceRaised;
         if (channel->trackColorIndex >= 0) {
             const uint32_t argb = paletteIndexToARGB(channel->trackColorIndex);
-            plate = NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f);
+            plate = MixerMinimal::desaturate(
+                NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f),
+                MixerMinimal::kTintDesaturate);
         }
-        const NUIColor ink = channel->trackColorIndex >= 0 ? themeManager.getColor("textOnStatus") : m_text;
+        // Ink by the plate's own lightness: white on a dark plate, the theme's text on a pale one (a light theme's
+        // desaturated lilac master plate made white text vanish; polish pass).
+        const float plateLuma = 0.2126f * plate.r + 0.7152f * plate.g + 0.0722f * plate.b;
+        const NUIColor ink = channel->trackColorIndex >= 0 && plateLuma < 0.55f ? themeManager.getColor("textOnStatus")
+                                                                                 : themeManager.getColor("textPrimary");
         std::string dest = "Output";
         if (!master) {
             const auto* out = m_viewModel->getChannelById(channel->mainOutputId);
@@ -711,16 +731,18 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
                     const uint32_t argb = paletteIndexToARGB(target->trackColorIndex);
                     swatch = NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f);
                 }
-                renderer.fillRoundedRect(NUIRect{r.x + 8.0f, cy - 4.0f, 8.0f, 8.0f}, 4.0f, swatch.withAlpha(alpha));
+                renderer.fillRoundedRect(NUIRect{r.x + 8.0f, cy - 4.0f, 8.0f, 8.0f}, 4.0f, m_text.withAlpha(alpha)); // neutral: the name is beside it
             }
-            renderer.drawText(fitText(renderer, send.targetName, 11.0f, 64.0f), {r.x + 22.0f, cy - 6.5f}, 11.0f, m_text.withAlpha(alpha));
+            renderer.drawText(fitText(renderer, send.targetName, 11.0f, 64.0f), {r.x + 22.0f, SlotText::slotTextY(renderer, r, 11.0f)}, 11.0f,
+                              m_text.withAlpha(alpha));
             const std::string tag = send.sidechainOnly ? "SC" : (send.postFader ? "Post" : "Pre");
             const float tagW = renderer.measureText(tag, 9.0f).width;
             const float db = send.gain > 1e-6f ? 20.0f * std::log10(send.gain) : -90.0f;
             const std::string dbText = send.sidechainOnly ? std::string() : UIMixerSendList::formatLevel(db);
             const float dbW = renderer.measureText(dbText, 10.0f).width;
-            renderer.drawText(tag, {r.right() - 8.0f - tagW, cy - 5.0f}, 9.0f, muted.withAlpha(alpha));
-            if (!dbText.empty()) renderer.drawText(dbText, {r.right() - 8.0f - tagW - 6.0f - dbW, cy - 5.5f}, 10.0f, m_textSecondary.withAlpha(alpha));
+            renderer.drawText(tag, {r.right() - 8.0f - tagW, SlotText::slotTextY(renderer, r, 9.0f)}, 9.0f, muted.withAlpha(alpha));
+            if (!dbText.empty()) renderer.drawText(dbText, {r.right() - 8.0f - tagW - 6.0f - dbW, SlotText::slotTextY(renderer, r, 10.0f)}, 10.0f,
+                                                 m_textSecondary.withAlpha(alpha));
             const float barL = r.x + 22.0f + 66.0f;
             const float barR = r.right() - 8.0f - tagW - 6.0f - dbW - 8.0f;
             if (barR - barL > 10.0f) {
@@ -850,7 +872,7 @@ void UIMixerInspector::onUpdate(double deltaTime)
                 }
             }
         } else {
-            m_ioInputDropdown->setVisible(false);
+            setDropdownVisible(m_ioInputDropdown, false);
         }
     }
 
@@ -900,10 +922,10 @@ void UIMixerInspector::onUpdate(double deltaTime)
                 }
             }
         } else {
-            m_mainOutputDropdown->setVisible(false);
+            setDropdownVisible(m_mainOutputDropdown, false);
         }
-    } else if (m_mainOutputDropdown) {
-        m_mainOutputDropdown->setVisible(false);
+    } else {
+        setDropdownVisible(m_mainOutputDropdown, false);
     }
 }
 
@@ -919,7 +941,7 @@ bool UIMixerInspector::onMouseEvent(const NUIMouseEvent& event)
     }
 
     if (event.wheelDelta != 0.0f && m_viewportRect.contains(event.position)) {
-        m_targetScrollOffset -= event.wheelDelta * 36.0f;
+        m_targetScrollOffset -= event.wheelDelta * kWheelNotchPx;
         clampScrollOffsets();
         repaint();
         return true;

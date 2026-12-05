@@ -13,6 +13,9 @@
 #include "../Components/TransportModuleStyle.h"
 #include "../AestraUI/Graphics/NUIDepth.h"
 #include "DspLoadReadout.h"
+#include "TransportPillLook.h"
+#include "Commands/SetProjectKeyCommand.h"
+#include "Music/KeyPillText.h"
 
 #include <algorithm>
 #include <chrono>
@@ -43,9 +46,9 @@ constexpr float TRANSPORT_PRIMARY_ICON = 18.0f;
 constexpr const char* TRANSPORT_LABEL_COUNT_IN = "Count-in";
 constexpr const char* TRANSPORT_LABEL_WAIT = "Wait";
 constexpr const char* TRANSPORT_LABEL_LOOP_REC = "Loop record";
-constexpr float CHIP_H = 22.0f;
+constexpr float CHIP_H = TransportPill::kHeight; // one height for every pill
 constexpr float CHIP_FONT = 11.0f;
-constexpr float CHIP_PAD_X = 8.0f;
+constexpr float CHIP_PAD_X = 10.0f; // bed edge to lamp: the 3 px inset plus 7, as on both sides of the label
 constexpr float CHIP_LAMP = 6.0f;
 constexpr float CHIP_LAMP_GAP = 6.0f;
 constexpr float CHIP_GAP = 4.0f;
@@ -56,12 +59,16 @@ constexpr float CHIP_METRONOME_W = CHIP_PAD_X * 2.0f + CHIP_LAMP + CHIP_LAMP_GAP
 
 // Panel switches (mixer / Arsenal / piano roll): icon keys with tooltips.
 constexpr float PANEL_BTN_W = 28.0f;
-constexpr float PANEL_BTN_H = 24.0f;
+constexpr float PANEL_BTN_H = TransportPill::kHeight;
 constexpr float PANEL_GAP = 4.0f;
 constexpr float PANEL_ICON = 15.0f;
 
-constexpr float KEYS_MODULE_W = 72.0f;
-constexpr float KEYS_VALUE_SIZE = 13.0f;
+
+// Song key module (FD-98): [-] key name (+n) [+]
+constexpr float KEY_MODULE_W = 214.0f; // song key + the typing keyboard's root, one module
+constexpr float KEY_TYPING_W = 40.0f;
+constexpr float KEY_STEP_W = 22.0f;
+constexpr float KEY_VALUE_SIZE = 13.0f;
 
 // layoutComponents runs without a renderer, so chip label widths are
 // estimated rather than measured. Estimate high: the word is left-aligned
@@ -70,7 +77,7 @@ constexpr float KEYS_VALUE_SIZE = 13.0f;
 inline float chipTextWidth(const char* text) {
     float w = 0.0f;
     for (const char* p = text; *p != '\0'; ++p) {
-        w += (*p == ' ') ? CHIP_FONT * 0.30f : CHIP_FONT * 0.60f;
+        w += (*p == ' ') ? CHIP_FONT * 0.30f : CHIP_FONT * 0.54f;
     }
     return w;
 }
@@ -101,20 +108,20 @@ inline float panelsModuleWidth() {
 struct TransportLayoutTier {
     bool showRecord = true;
     bool showPanels = true;
-    bool showKeys = true;
+    bool showKey = true; ///< the key module (song key + typing keyboard root); goes after the panel switches
 };
 
 inline float tierWidth(const TransportLayoutTier& t) {
     return transportModuleWidth() + TransportInfoContainer::kPreferredWidth
          + (t.showRecord ? recordModuleWidth() : 0.0f)
          + (t.showPanels ? panelsModuleWidth() : 0.0f)
-         + (t.showKeys ? KEYS_MODULE_W : 0.0f);
+         + (t.showKey ? KEY_MODULE_W : 0.0f);
 }
 
 inline TransportLayoutTier transportTierFor(float availWidth) {
     const TransportLayoutTier ladder[] = {
         {true, true, true},
-        {true, true, false},
+        {true, false, true},
         {true, false, false},
         {false, false, false},
     };
@@ -190,7 +197,7 @@ TransportBar::TransportBar()
     m_musicalTypingLabel = std::make_shared<AestraUI::NUILabel>("KEYS C3");
     m_musicalTypingLabel->setFontSize(11.0f);
     m_musicalTypingLabel->setAlignment(AestraUI::NUILabel::Alignment::Center);
-    m_musicalTypingLabel->setTextColor(AestraUI::NUIThemeManager::getInstance().getColor("accentPrimary"));
+    m_musicalTypingLabel->setTextColor(AestraUI::NUIThemeManager::getInstance().getColor("accentText"));
     m_musicalTypingLabel->setBackgroundVisible(true);
     m_musicalTypingLabel->setBackgroundColor(
         AestraUI::NUIThemeManager::getInstance().getColor("surfaceTertiary").withAlpha(0.72f));
@@ -272,7 +279,7 @@ void TransportBar::createIcons() {
     )";
     m_recordIcon = std::make_shared<AestraUI::NUIIcon>(recordSvg);
     m_recordIcon->setIconSize(AestraUI::NUIIconSize::Medium);
-    m_recordIcon->setColorFromTheme("error");  // #ff4d4d - Clear red for recording
+    m_recordIcon->setColorFromTheme("recording");  // capture colour; the glyph is repainted each frame
 
     // Mixer icon (Stylized Sliders)
     const char* mixerSvg = R"(
@@ -398,8 +405,10 @@ void TransportBar::createButtons() {
         btn->setSize(TRANSPORT_BUTTON_W, TRANSPORT_BUTTON_H);
         
         btn->setBackgroundColor(AestraUI::NUIColor::transparent());
-        btn->setHoverColor(theme.getColor("primary").withAlpha(0.06f));
-        btn->setPressedColor(theme.getColor("primary").withAlpha(0.12f));
+        // The bar paints every key's face itself (keyFace / pillFace below): the button's own hover and press fills
+        // stay clear, or their violet shows round the face's corners as a halo (polish pass).
+        btn->setHoverColor(AestraUI::NUIColor::transparent());
+        btn->setPressedColor(AestraUI::NUIColor::transparent());
         btn->setBorderEnabled(false);
         btn->setCornerRadius(6.0f);
         btn->setGlowEnabled(false);
@@ -609,17 +618,20 @@ void TransportBar::updateMetronomePose() {
     }
 }
 
-void TransportBar::setViewToggled(Audio::ViewType view, bool active) {
+void TransportBar::setViewPresence(Audio::ViewType view, WorkspaceFocusModel::PanelPresence presence) {
+    WorkspaceFocusModel::PanelPresence* slot = nullptr;
     switch (view) {
-        case Audio::ViewType::Mixer: m_mixerActive = active; break;
-        case Audio::ViewType::Sequencer: m_sequencerActive = active; break;
-        case Audio::ViewType::PianoRoll: m_pianoRollActive = active; break;
+        case Audio::ViewType::Mixer: slot = &m_mixerPresence; break;
+        case Audio::ViewType::Sequencer: slot = &m_sequencerPresence; break;
+        case Audio::ViewType::PianoRoll: slot = &m_pianoRollPresence; break;
         // Timeline has no toolbar control to light up — the title-bar tab owns it.
         case Audio::ViewType::Playlist: break;
         // Versions has no toolbar control either; Count is a sentinel.
         case Audio::ViewType::Takes:
         case Audio::ViewType::Count: break;
     }
+    if (!slot || *slot == presence) return; // polled every frame: an unchanged key must not keep the app awake
+    *slot = presence;
     setDirty(true);
 }
 
@@ -689,15 +701,15 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
     const AestraUI::NUIColor raised = theme.getColor("surfaceRaised");
     const AestraUI::NUIColor ink = theme.getColor("textPrimary");
     const AestraUI::NUIColor inkQuiet = theme.getColor("textSecondary");
-    const AestraUI::NUIColor recordRed = theme.getColor("error");
+    const AestraUI::NUIColor recordRed = theme.getColor("recording");
     const AestraUI::NUIColor lampOn = theme.getColor("warning");
     const AestraUI::NUIColor lampOff = theme.getColor("textDisabled");
 
     const auto drawIcon = [&](const std::shared_ptr<AestraUI::NUIIcon>& icon, const AestraUI::NUIRect& area,
-                              float size, const AestraUI::NUIColor& color) {
+                              float size, const AestraUI::NUIColor& color, float opticalDy = 0.0f) {
         if (!icon) return;
         icon->setBounds(AestraUI::NUIRect(std::round(area.x + (area.width - size) * 0.5f),
-                                          std::round(area.y + (area.height - size) * 0.5f), size, size));
+                                          std::round(area.y + (area.height - size) * 0.5f + opticalDy), size, size));
         icon->setColor(color);
         icon->onRender(renderer);
     };
@@ -706,7 +718,7 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
     // hover. Engaging one pushes it into the surface: play while playing, record while armed, a key held down, an
     // open panel, a lit record aid. Nothing pops out and nothing carries an outline. The record glyph is red in
     // every state, so record never reads as play.
-    const AestraUI::NUIColor accentInk = theme.getColor("secondary");
+    const AestraUI::NUIColor accentInk = theme.getColor("accentText");
     const auto keyFace = [&](const AestraUI::NUIRect& rect, float radius, bool engaged, bool hovered, bool deep) {
         if (engaged) {
             AestraUI::Depth::bed(renderer, rect, radius, deep ? AestraUI::Depth::Cut::Deep : AestraUI::Depth::Cut::Shallow);
@@ -735,26 +747,49 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
         primaryKey(m_recordButton, m_recordIcon, m_recordButton->isToggled(), true);
     }
 
-    // Record aids: pill keys with a lamp. The lamp is the state; the word is the meaning. A lit aid is sunk.
+    // One look for every pill (TransportPillLook.h): the sunk bed of the title bar's view switcher, and a raised thumb
+    // inset 3 px when engaged. `lit` makes the thumb the selection colour (an open panel); otherwise it is the raised
+    // surface (a record aid that is on). Hover is a quiet fill of the thumb's footprint.
+    const AestraUI::NUIColor selectedFill = theme.getColor("selected");
+    const auto pillFace = [&](const AestraUI::NUIRect& pill, const AestraUI::NUIRect& cell, bool engaged, bool hovered, bool lit) {
+        namespace TP = Aestra::TransportPill;
+        if (engaged) {
+            AestraUI::Depth::ObjectLook look;
+            look.base = lit ? selectedFill : raised;
+            look.lightTop = 0.12f;
+            look.shadeBottom = 0.14f;
+            const AestraUI::NUIRect t = TP::thumb(cell);
+            AestraUI::Depth::object(renderer, t, TP::radius(t), look);
+        } else if (hovered) {
+            const AestraUI::NUIRect t = TP::thumb(cell);
+            renderer.fillRoundedRect(t, TP::radius(t), control);
+        }
+        (void)pill;
+    };
+
+    // Record aids: pills with a lamp. The lamp is the state; the word is the meaning. A lit aid is the raised thumb.
     const auto lampChip = [&](const std::shared_ptr<AestraUI::NUIButton>& btn, bool on, const char* label,
                               const std::shared_ptr<AestraUI::NUIIcon>& icon) {
         if (!btn || !btn->isVisible()) return;
         const AestraUI::NUIRect rect = btn->getBounds();
         const bool hovered = btn->isHovered() && btn->isEnabled();
-        keyFace(rect, rect.height * 0.5f, on || btn->isPressed(), hovered, false);
+        AestraUI::Depth::bed(renderer, rect, Aestra::TransportPill::radius(rect), AestraUI::Depth::Cut::Shallow);
+        pillFace(rect, rect, on || btn->isPressed(), hovered, false);
 
-        const AestraUI::NUIPoint lampCenter(rect.x + CHIP_PAD_X + CHIP_LAMP * 0.5f, rect.y + rect.height * 0.5f);
+        const float wordW = label ? renderer.measureText(label, CHIP_FONT).width : CHIP_ICON;
+        const float startX = Aestra::TransportPill::groupStartX(rect, CHIP_LAMP + CHIP_LAMP_GAP + wordW); // equal space either side
+        const AestraUI::NUIPoint lampCenter(startX + CHIP_LAMP * 0.5f, rect.y + rect.height * 0.5f);
         if (on) renderer.fillCircle(lampCenter, CHIP_LAMP, lampOn.withAlpha(0.22f));
         renderer.fillCircle(lampCenter, CHIP_LAMP * 0.5f, on ? lampOn : lampOff);
 
-        const float contentX = rect.x + CHIP_PAD_X + CHIP_LAMP + CHIP_LAMP_GAP;
+        const float contentX = startX + CHIP_LAMP + CHIP_LAMP_GAP;
         const AestraUI::NUIColor text = (on || hovered) ? ink : inkQuiet;
         if (label) {
             // Caps: centred by cap height, level with the lamp (SPEC 3 §3.2).
             renderer.drawText(label,
                               {contentX, std::round(renderer.calculateOpticalTextY(rect, CHIP_FONT))}, CHIP_FONT, text);
         } else {
-            drawIcon(icon, AestraUI::NUIRect(contentX, rect.y, CHIP_ICON, rect.height), CHIP_ICON, text);
+            drawIcon(icon, AestraUI::NUIRect(contentX, rect.y, CHIP_ICON, rect.height), CHIP_ICON, text, Aestra::TransportPill::kGlyphOpticalDy);
         }
     };
     lampChip(m_countInButton, m_countInActive, TRANSPORT_LABEL_COUNT_IN, nullptr);
@@ -762,21 +797,34 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
     lampChip(m_loopRecordButton, m_loopRecordActive, TRANSPORT_LABEL_LOOP_REC, nullptr);
     lampChip(m_metronomeButton, m_metronomeActive, nullptr, m_metronomeIcon);
 
-    // Panel switches: quiet at rest (a dense row), sunk with an accent glyph while the panel is open.
+    // Panel switches: the three share one sunk bed, like the view switcher. A panel in front is a thumb in the
+    // selection colour with the selected-text glyph; a panel that is open but under another one is a ring in the
+    // selection colour around the same thumb, so the key says "open, press to bring it forward" (owner ruling
+    // 2026-12-01: outline vs filled). Both read tokens, so a theme swap changes them. The glyph is centred in its cell.
+    if (m_mixerButton && m_mixerButton->isVisible() && m_pianoRollButton) {
+        const AestraUI::NUIRect bed = Aestra::TransportPill::groupBed(m_mixerButton->getBounds(), m_pianoRollButton->getBounds());
+        AestraUI::Depth::bed(renderer, bed, Aestra::TransportPill::radius(bed), AestraUI::Depth::Cut::Shallow);
+    }
+    const AestraUI::NUIColor selectedInk = theme.getColor("selectedText");
+    constexpr float kCoveredRing = 1.5f;
     const auto panelKey = [&](const std::shared_ptr<AestraUI::NUIButton>& btn,
-                              const std::shared_ptr<AestraUI::NUIIcon>& icon, bool open) {
+                              const std::shared_ptr<AestraUI::NUIIcon>& icon, WorkspaceFocusModel::PanelPresence presence) {
         if (!btn || !btn->isVisible()) return;
         const AestraUI::NUIRect rect = btn->getBounds();
         const bool hovered = btn->isHovered() && btn->isEnabled();
-        if (open || btn->isPressed())
-            AestraUI::Depth::bed(renderer, rect, 8.0f, AestraUI::Depth::Cut::Shallow);
-        else if (hovered)
-            renderer.fillRoundedRect(rect, 8.0f, control);
-        drawIcon(icon, rect, PANEL_ICON, open ? accentInk : (hovered ? ink : inkQuiet));
+        const bool front = presence == WorkspaceFocusModel::PanelPresence::Front;
+        const bool covered = presence == WorkspaceFocusModel::PanelPresence::Covered;
+        pillFace(rect, rect, front || btn->isPressed(), hovered, true);
+        if (covered && !btn->isPressed()) {
+            const AestraUI::NUIRect t = Aestra::TransportPill::thumb(rect);
+            renderer.strokeRoundedRect(t, Aestra::TransportPill::radius(t), kCoveredRing, selectedFill);
+        }
+        drawIcon(icon, rect, PANEL_ICON, front ? selectedInk : ((covered || hovered) ? ink : inkQuiet),
+                 Aestra::TransportPill::kGlyphOpticalDy);
     };
-    panelKey(m_mixerButton, m_mixerIcon, m_mixerActive);
-    panelKey(m_sequencerButton, m_sequencerIcon, m_sequencerActive);
-    panelKey(m_pianoRollButton, m_pianoRollIcon, m_pianoRollActive);
+    panelKey(m_mixerButton, m_mixerIcon, m_mixerPresence);
+    panelKey(m_sequencerButton, m_sequencerIcon, m_sequencerPresence);
+    panelKey(m_pianoRollButton, m_pianoRollIcon, m_pianoRollPresence);
 }
 
 // =============================================================================
@@ -786,7 +834,7 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
 // ... (Previous code)
 
 float TransportBar::requiredWidth(bool record, bool panels, bool keys) {
-    return tierWidth(TransportLayoutTier{record, panels, keys});
+    return tierWidth(TransportLayoutTier{record, panels, true});
 }
 
 void TransportBar::setRightReservedWidth(float width) {
@@ -820,9 +868,9 @@ void TransportBar::layoutComponents() {
         trace->scope("modules");
     }
     std::vector<float> moduleWidths{transportModuleWidth(), TransportInfoContainer::kPreferredWidth};
+    if (tier.showKey) moduleWidths.push_back(KEY_MODULE_W);
     if (tier.showRecord) moduleWidths.push_back(recordModuleWidth());
     if (tier.showPanels) moduleWidths.push_back(panelsModuleWidth());
-    if (tier.showKeys) moduleWidths.push_back(KEYS_MODULE_W);
     const auto modules =
         arrangeLeadingRow(NUILocalRect(0.0f, 0.0f, bounds.width, bounds.height), moduleWidths, bounds.height, 0.0f,
                           0.0f, trace);
@@ -854,6 +902,20 @@ void TransportBar::layoutComponents() {
     // ── Position | Tempo ──
     if (m_infoContainer) {
         m_infoContainer->setBounds(toWindow(modules[1]));
+    }
+
+    // ── Song key ──
+    m_showKey = tier.showKey;
+    if (tier.showKey) {
+        const auto& module = modules[next++];
+        m_moduleMarks.push_back({"KEY", module.x, module.width});
+        const float x = module.x + TM::kPadX;
+        const float w = module.width - TM::kPadX * 2.0f;
+        const float y = TM::kContentTop + std::round((TM::kContentHeight - 24.0f) * 0.5f);
+        m_keyMinusRect = AestraUI::NUIRect(x, y, KEY_STEP_W, 24.0f);
+        m_keyNameRect = AestraUI::NUIRect(x + KEY_STEP_W, y, w - KEY_STEP_W * 2.0f - KEY_TYPING_W, 24.0f);
+        m_keyPlusRect = AestraUI::NUIRect(m_keyNameRect.right(), y, KEY_STEP_W, 24.0f);
+        m_keyTypingRect = AestraUI::NUIRect(m_keyPlusRect.right(), y, KEY_TYPING_W, 24.0f);
     }
 
     // ── Record aids ── (a missing chip takes no slot, as before)
@@ -898,13 +960,6 @@ void TransportBar::layoutComponents() {
         m_moduleMarks.push_back({"PANELS", module.x, module.width});
     }
 
-    // ── Keys ──
-    m_showKeys = tier.showKeys;
-    if (tier.showKeys) {
-        const auto& module = modules[next++];
-        m_moduleMarks.push_back({"KEYS", module.x, KEYS_MODULE_W});
-        m_keysValueRect = TM::contentRect(module.x + TM::kPadX, KEYS_MODULE_W - TM::kPadX * 2.0f, 0.0f);
-    }
     finishLayoutPass(trace);
 
     if (m_musicalTypingLabel) {
@@ -917,7 +972,7 @@ void TransportBar::onRender(AestraUI::NUIRenderer& renderer) {
     const AestraUI::NUIRect bounds = getBounds();
     auto& theme = AestraUI::NUIThemeManager::getInstance();
 
-    renderer.fillRect(bounds, theme.getColor("backgroundSecondary"));
+    renderer.fillRect(bounds, theme.getColor("timelineBed"));
     renderer.drawLine({bounds.x, bounds.bottom() - 1.0f}, {bounds.right(), bounds.bottom() - 1.0f}, 1.0f,
                       theme.getColor("border"));
 
@@ -929,12 +984,31 @@ void TransportBar::onRender(AestraUI::NUIRenderer& renderer) {
         TM::drawLabel(renderer, mark.label, bounds.x + mark.x + TM::kPadX, bounds.y);
     }
 
-    if (m_showKeys) {
-        const AestraUI::NUIRect r(bounds.x + m_keysValueRect.x, bounds.y + m_keysValueRect.y,
-                                  m_keysValueRect.width, m_keysValueRect.height);
-        const std::string value = m_keysEnabled ? "C" + std::to_string(m_keysOctave) : "Off";
-        renderer.drawText(value, {r.x, renderer.calculateTextY(r, KEYS_VALUE_SIZE)}, KEYS_VALUE_SIZE,
-                          m_keysEnabled ? theme.getColor("secondary") : theme.getColor("textMuted"));
+    if (m_showKey) {
+        const auto abs = [&](const AestraUI::NUIRect& r) { return AestraUI::NUIRect(bounds.x + r.x, bounds.y + r.y, r.width, r.height); };
+        const bool keyed = m_harmony.hasKey();
+        const std::string name = Audio::keyName(m_harmony);
+        const std::string moved = Audio::transposeText(m_harmony);
+        const AestraUI::NUIRect nameRect = abs(m_keyNameRect);
+        const AestraUI::NUIColor ink = keyed ? theme.getColor("textPrimary") : theme.getColor("textMuted");
+        const float nameW = renderer.measureText(name, KEY_VALUE_SIZE).width;
+        renderer.drawText(name, {nameRect.x + 4.0f, renderer.calculateTextY(nameRect, KEY_VALUE_SIZE)}, KEY_VALUE_SIZE, ink);
+        if (!moved.empty())
+            renderer.drawText(moved, {nameRect.x + 4.0f + nameW + 6.0f, renderer.calculateTextY(nameRect, KEY_VALUE_SIZE)},
+                              KEY_VALUE_SIZE, theme.getColor("accentText"));
+        // The typing keyboard's root (right-click this module to change it): C3, or Off.
+        const AestraUI::NUIRect typing = abs(m_keyTypingRect);
+        const std::string root = m_keysEnabled ? "C" + std::to_string(m_keysOctave) : "Off";
+        renderer.drawText(root, {typing.x + 8.0f, renderer.calculateTextY(typing, KEY_VALUE_SIZE)}, KEY_VALUE_SIZE,
+                          m_keysEnabled ? theme.getColor("accentText") : theme.getColor("textMuted"));
+        const AestraUI::NUIColor stepInk = theme.getColor("textSecondary");
+        const std::pair<AestraUI::NUIRect, const char*> steps[] = {{m_keyMinusRect, "-"}, {m_keyPlusRect, "+"}};
+        for (const auto& [rect, glyph] : steps) {
+            const AestraUI::NUIRect r = abs(rect);
+            const float gw = renderer.measureText(glyph, KEY_VALUE_SIZE + 2.0f).width;
+            renderer.drawText(glyph, {r.x + (r.width - gw) * 0.5f, renderer.calculateTextY(r, KEY_VALUE_SIZE + 2.0f)},
+                              KEY_VALUE_SIZE + 2.0f, stepInk);
+        }
     }
 
     // The output scope and meter are siblings drawn over the reserved region;
@@ -966,6 +1040,15 @@ void TransportBar::setDspLoad(float percent) {
     const int shown = percent < 0.0f ? -1 : static_cast<int>(percent + 0.5f);
     if (shown == m_dspLoadShown)
         return; // repaint only when the number changes
+    // At idle the figure wobbles a point or two several times a second, and each change repainted the whole window
+    // (the profiler's DirtyWho at rest was this, 2-4 frames a second). A wobble under 3 points waits a second; a
+    // real jump, an overload, or showing / hiding the readout updates at once.
+    const auto now = std::chrono::steady_clock::now();
+    const bool wobble = shown >= 0 && m_dspLoadShown >= 0 && std::abs(shown - m_dspLoadShown) < 3 &&
+                        DspLoadReadout::levelFor(static_cast<float>(shown)) ==
+                            DspLoadReadout::levelFor(static_cast<float>(m_dspLoadShown));
+    if (wobble && now - m_dspLoadShownAt < std::chrono::seconds(1)) return;
+    m_dspLoadShownAt = now;
     m_dspLoadShown = shown;
     repaint();
 }
@@ -979,7 +1062,129 @@ void TransportBar::onResize(int width, int height) {
     AestraUI::NUIComponent::onResize(width, height);
 }
 
+void TransportBar::showKey(const Audio::ProjectHarmony& harmony) {
+    if (m_harmony == harmony) return;
+    m_harmony = harmony;
+    repaint();
+}
+
+void TransportBar::changeKey(const Audio::ProjectHarmony& next, const char* name) {
+    if (next == m_harmony) return;
+    m_harmony = next; // the owner's command re-confirms it on the next update; undo moves it back
+    if (m_onKeyChange) m_onKeyChange(next, name);
+    repaint();
+}
+
+void TransportBar::openTypingMenu() {
+    using Menu = AestraUI::NUIContextMenu;
+    if (m_keyMenu)
+        if (auto* parent = m_keyMenu->getParent()) parent->removeChild(m_keyMenu);
+    m_keyMenu = std::make_shared<Menu>();
+    AestraUI::NUIComponent::hideRemoteTooltip(this); // the hover tip would sit over the first item
+    const bool on = m_keysEnabled;
+    m_keyMenu->addItem(on ? "Computer keyboard: turn off" : "Computer keyboard: turn on", [this, on]() {
+        if (m_onTypingChange) m_onTypingChange(!on, m_keysOctave);
+    });
+    m_keyMenu->addSeparator();
+    for (int octave = 6; octave >= 0; --octave) {
+        auto item = std::make_shared<AestraUI::NUIContextMenuItem>("Root C" + std::to_string(octave));
+        item->setChecked(on && octave == m_keysOctave);
+        item->setOnClick([this, octave]() {
+            if (m_onTypingChange) m_onTypingChange(true, octave);
+        });
+        m_keyMenu->addItem(item);
+    }
+    m_keyMenu->setOnHide([this]() {
+        if (m_keyMenu)
+            if (auto* parent = m_keyMenu->getParent()) parent->removeChild(m_keyMenu);
+    });
+    AestraUI::NUIComponent* root = this;
+    while (root->getParent()) root = root->getParent();
+    root->addChild(m_keyMenu);
+    m_keyMenu->setOwner(weak_from_this());
+    const AestraUI::NUIRect bounds = getBounds();
+    m_keyMenu->showAt(AestraUI::NUIPoint(bounds.x + m_keyNameRect.x, bounds.y + m_keyNameRect.bottom() + 2.0f));
+    root->repaint();
+}
+
+void TransportBar::openKeyMenu() {
+    using Menu = AestraUI::NUIContextMenu;
+    if (m_keyMenu)
+        if (auto* parent = m_keyMenu->getParent()) parent->removeChild(m_keyMenu);
+    m_keyMenu = std::make_shared<Menu>();
+    AestraUI::NUIComponent::hideRemoteTooltip(this); // the hover tip would sit over the first item
+    const Audio::ProjectHarmony now = m_harmony;
+    // Two ways to the same key. Move them there turns the parts that follow the key; Just call it that only renames.
+    const auto keyList = [&](bool move) {
+        auto list = std::make_shared<Menu>();
+        for (const bool minor : {false, true}) {
+            for (int tonic = 0; tonic < 12; ++tonic) {
+                const std::string label = std::string(Audio::tonicName(tonic)) + (minor ? " min" : " maj");
+                list->addItem(label, [this, now, tonic, minor, move]() {
+                    changeKey(move ? Audio::movedToKey(now, tonic, minor) : Audio::calledKey(now, tonic, minor),
+                              move ? "Move to Key" : "Set Key");
+                });
+            }
+            if (!minor) list->addSeparator();
+        }
+        return list;
+    };
+    m_keyMenu->addSubmenu("Just call it that", keyList(false));
+    m_keyMenu->addSubmenu("Move them there", keyList(true));
+    if (now.transposeSemitones != 0)
+        m_keyMenu->addItem("Back to as written", [this, now]() {
+            Audio::ProjectHarmony back = now;
+            back.transposeSemitones = 0;
+            changeKey(back, "Reset Transpose");
+        });
+    m_keyMenu->setOnHide([this]() {
+        if (m_keyMenu)
+            if (auto* parent = m_keyMenu->getParent()) parent->removeChild(m_keyMenu);
+    });
+    AestraUI::NUIComponent* root = this;
+    while (root->getParent()) root = root->getParent();
+    root->addChild(m_keyMenu);
+    m_keyMenu->setOwner(weak_from_this());
+    const AestraUI::NUIRect bounds = getBounds();
+    m_keyMenu->showAt(AestraUI::NUIPoint(bounds.x + m_keyNameRect.x, bounds.y + m_keyNameRect.bottom() + 2.0f));
+    root->repaint();
+}
+
 bool TransportBar::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
+    if (m_showKey) {
+        const AestraUI::NUIRect bounds = getBounds();
+        const AestraUI::NUIPoint local(event.position.x - bounds.x, event.position.y - bounds.y);
+        const bool onMinus = m_keyMinusRect.contains(local), onPlus = m_keyPlusRect.contains(local),
+                   onName = m_keyNameRect.contains(local);
+        const AestraUI::NUIRect moduleRect(m_keyMinusRect.x, m_keyMinusRect.y, m_keyTypingRect.right() - m_keyMinusRect.x,
+                                           m_keyMinusRect.height);
+        if (event.pressed && event.button == AestraUI::NUIMouseButton::Right && moduleRect.contains(local)) {
+            openTypingMenu();
+            return true;
+        }
+        const bool onTyping = m_keyTypingRect.contains(local);
+        if (onTyping && event.pressed && event.button == AestraUI::NUIMouseButton::Left) {
+            openTypingMenu();
+            return true;
+        }
+        if (onTyping) {
+            if (m_platformBridge) m_platformBridge->setCursorStyle(AestraUI::NUICursorStyle::Hand);
+            AestraUI::NUIComponent::showRemoteTooltip("Computer keyboard root (right-click the key to change)", event.position, this);
+            return true;
+        }
+        if (onMinus || onPlus || onName) {
+            if (event.pressed && event.button == AestraUI::NUIMouseButton::Left) {
+                if (onName) openKeyMenu();
+                else changeKey(Audio::steppedTranspose(m_harmony, onPlus ? 1 : -1), "Transpose");
+                return true;
+            }
+            if (m_platformBridge) m_platformBridge->setCursorStyle(AestraUI::NUICursorStyle::Hand);
+            AestraUI::NUIComponent::showRemoteTooltip(onName ? "Song key: name it, or move the music there"
+                                                              : (onPlus ? "Up a semitone" : "Down a semitone"),
+                                                      event.position, this);
+            return true;
+        }
+    }
     // Standard event dispatch to children (respects Z-order: Buttons are on Top)
     const bool handled = AestraUI::NUIComponent::onMouseEvent(event);
     if (!getBounds().contains(event.position)) {

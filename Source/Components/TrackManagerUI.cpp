@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios All Rights Reserved. Licensed for personal & educational use only.
 #include "TrackManagerUI.h"
+#include "NUIMenuIcons.h"
 
 #include "../AestraCore/include/AestraLog.h"
 #include "../AestraCore/include/AestraUnifiedProfiler.h"
@@ -212,7 +213,9 @@ void TrackManagerUI::refreshTracks() {
             continue;
         }
         seenTracks.insert(track->trackId);
-        if (!m_showEmptyTracks && isFoldableEmptyLane(*lane, track->laneIds.size())) {
+        // The first row always shows, so a project is never an empty timeline behind "show". (A new project
+        // has just the one track; a saved one with a run of untouched tracks keeps the first and folds the rest.)
+        if (!m_showEmptyTracks && !orderedLaneIds.empty() && isFoldableEmptyLane(*lane, track->laneIds.size())) {
             ++m_foldedEmptyTracks; // V82-T2: folded into the last row
             continue;
         }
@@ -911,9 +914,15 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
         }
         menu->addSeparator();
 
-        menu->addItem("Rename Track", [this, selectedTrack]() { beginTrackRename(selectedTrack); });
+        auto withIcon = [&menu](const char* label, std::shared_ptr<AestraUI::NUIIcon> icon, std::function<void()> fn) {
+            auto item = std::make_shared<AestraUI::NUIContextMenuItem>(label);
+            item->setIconObject(std::move(icon));
+            item->setOnClick(std::move(fn));
+            menu->addItem(item);
+        };
+        withIcon("Rename Track", AestraUI::MenuIcons::rename(), [this, selectedTrack]() { beginTrackRename(selectedTrack); });
         if (lane->trackId != 0)
-            menu->addItem("Duplicate Track", [this, laneId]() {
+            withIcon("Duplicate Track", AestraUI::MenuIcons::duplicate(), [this, laneId]() {
                 auto cmd = std::make_shared<DuplicateTrackCommand>(*m_trackManager, laneId);
                 m_trackManager->getCommandHistory().pushAndExecute(cmd);
                 refreshTracks();
@@ -927,6 +936,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
             if (row) shown.push_back(row->getLaneId());
         for (const auto& [label, dir] : {std::pair{"Move Track Up", -1}, std::pair{"Move Track Down", 1}}) {
             auto item = std::make_shared<AestraUI::NUIContextMenuItem>(label);
+            item->setIconObject(dir < 0 ? AestraUI::MenuIcons::moveUp() : AestraUI::MenuIcons::moveDown());
             item->setEnabled(MoveTrackCommand::canMove(*m_trackManager, laneId, dir, shown));
             item->setOnClick([this, laneId, dir = dir, shown]() {
                 m_trackManager->getCommandHistory().pushAndExecute(
@@ -948,23 +958,36 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
         if (owningTrack) routingChannel = owningTrack->channelId;
         deleteLaneItem = std::make_shared<AestraUI::NUIContextMenuItem>("Delete Lane");
         deleteLaneItem->setDestructive(true);
+        deleteLaneItem->setIconObject(AestraUI::MenuIcons::trash());
         deleteLaneItem->setEnabled(deletable);
         deleteLaneItem->setOnClick([this, laneId]() { deleteLane(laneId); });
         deleteTrackItem = std::make_shared<AestraUI::NUIContextMenuItem>("Delete Track");
         deleteTrackItem->setDestructive(true);
+        deleteTrackItem->setIconObject(AestraUI::MenuIcons::trash());
         deleteTrackItem->setOnClick([this, laneId]() { deleteTrack(laneId); });
     }
 
-    menu->addItem("Send Track to Audition", [onSendToAudition]() {
-        if (onSendToAudition)
-            onSendToAudition();
-    });
+    {
+        auto send = std::make_shared<AestraUI::NUIContextMenuItem>("Send Track to Audition");
+        send->setIconObject(AestraUI::MenuIcons::listen());
+        send->setOnClick([onSendToAudition]() {
+            if (onSendToAudition)
+                onSendToAudition();
+        });
+        menu->addItem(send);
+    }
     addSendSelectionToAudition(*menu);
     if (routingChannel != 0 && m_onShowRoutingGraph)
-        menu->addItem("Show in Routing Graph", [this, routingChannel]() { m_onShowRoutingGraph(routingChannel); });
+    {
+        auto show = std::make_shared<AestraUI::NUIContextMenuItem>("Show in Routing Graph");
+        show->setIconObject(AestraUI::MenuIcons::routing());
+        show->setOnClick([this, routingChannel]() { m_onShowRoutingGraph(routingChannel); });
+        menu->addItem(show);
+    }
     menu->addSeparator();
     auto selectAllItem = std::make_shared<AestraUI::NUIContextMenuItem>("Select All Clips");
     selectAllItem->setShortcut("Ctrl+A");
+    selectAllItem->setIconObject(AestraUI::MenuIcons::selectAll());
     // Same command as the Ctrl+A keybinding (#848): selects all clips, with
     // the track-row fallback applying on an empty timeline.
     selectAllItem->setOnClick([this]() { selectAllClips(); });

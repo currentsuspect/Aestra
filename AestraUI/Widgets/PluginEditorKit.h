@@ -118,9 +118,14 @@ void drawEmberKnob(NUIRenderer& renderer, const NUIPoint& cell, KnobSize size, f
 
 /// Segmented control: one cell per label, the selected one filled with a primary underline.
 /// @p glyph, when set, draws a small mark in the left 30 px of cell i (centre x, centre y, colour).
+/// The lit thumb requires a valid @p selected (0..count-1); @p position >= 0 slides it (segment-index space, e.g.
+/// NUISlidingIndicator), < 0 snaps it to @p selected; no thumb when @p selected is out of range.
 using SegmentGlyph = std::function<void(NUIRenderer&, int, float, float, NUIColor)>;
+/// True when a segment thumb drawn since the last call is still sliding; the editor window asks each frame and
+/// repaints while it is (drawSegmented animates any switch whose caller passes no position of its own).
+bool segmentsSliding();
 void drawSegmented(NUIRenderer& renderer, const NUIRect& rect, const std::string* labels, int count, int selected,
-                   int hovered, bool bypassed, const SegmentGlyph& glyph = {});
+                   int hovered, bool bypassed, const SegmentGlyph& glyph = {}, float position = -1.0f);
 /// A labelled on/off button with a square indicator.
 void drawToggleButton(NUIRenderer& renderer, const NUIRect& rect, const std::string& label, bool on, bool hovered,
                       bool bypassed);
@@ -135,7 +140,8 @@ struct EmberSliderGeometry {
 };
 EmberSliderGeometry emberSliderGeometry(const NUIRect& rect, float labelWidth);
 void drawEmberSlider(NUIRenderer& renderer, const NUIRect& rect, float labelWidth, const std::string& label,
-                     float value, const std::string& valueText, ControlState state, bool bypassed);
+                     float value, const std::string& valueText, ControlState state, bool bypassed,
+                     float origin = 0.0f); ///< origin 0.5 fills from the centre (a bipolar slider)
 
 /// x for @p hz on a log axis that spans @p lo..@p hi across [x, x + width].
 float logFrequencyX(float hz, float x, float width, float lo = 20.0f, float hi = 20000.0f);

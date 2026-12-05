@@ -168,6 +168,20 @@ bool TrackManagerUI::isMinimapResizeCursorActive() const {
            m_timelineMinimap->getCursorHint() == AestraUI::TimelineMinimapCursorHint::ResizeHorizontal;
 }
 
+bool TrackManagerUI::isTrimCursorShown() const {
+    // One answer for the claim and for the paint. A row's trim hover only clears when the row hears the pointer
+    // move or leave, and the transport bar or a panel over the timeline takes those moves: the hover goes stale
+    // and the arrow rode the pointer along the whole transport (28 Nov 2026). The window reports every move, so
+    // a hover is only honoured from a current pointer position. An active trim owns the pointer wherever it goes.
+    const bool hoverCurrent = isHoverPointerCurrent();
+    for (const auto& trackUI : m_trackUIComponents) {
+        if (trackUI && (trackUI->isTrimming() || (hoverCurrent && trackUI->isHoveringTrimEdge()))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool TrackManagerUI::isRulerPointerActive() const {
     // A hidden timeline receives no mouse events, so m_lastMousePos freezes at
     // whatever position it had when the view switched — gating on visibility
@@ -216,12 +230,8 @@ bool TrackManagerUI::isCustomCursorActive() const {
     const bool hoverCurrent = isHoverPointerCurrent();
 
     // 1. Trim edge active, or hovered from a current pointer position
-    for (const auto& trackUI : m_trackUIComponents) {
-        if (!trackUI)
-            continue;
-        if (trackUI->isTrimming() || (hoverCurrent && trackUI->isHoveringTrimEdge())) {
-            return true;
-        }
+    if (isTrimCursorShown()) {
+        return true;
     }
 
     // 1b. A clip being moved, or hovered where a drag would move it → hand.
@@ -295,14 +305,21 @@ bool TrackManagerUI::minimapClaimsGrab() const {
     return m_timelineMinimap->isViewportPanActive() && isHoverPointerCurrent();
 }
 
-void TrackManagerUI::onWindowMouseReleased() {
+void TrackManagerUI::onWindowMouseReleased(float x, float y) {
     // A minimap drag released over the transport bar never hears the release: on Linux and macOS nothing else
     // ends it (the minimap's own button poll is Windows-only), so the drag, its claim and a closed hand stuck.
     if (m_timelineMinimap && m_timelineMinimap->isViewportDragActive()) {
         m_timelineMinimap->endDragFromOutside();
     }
     // Likewise a clip move. The dispatcher hands the row its release; this covers one the tree is never sent.
-    finishInstantClipDrag();
+    // Pass the release position through so an empty-area drop can create a track, and use the window hook's
+    // position-aware form BEFORE the timeline dispatch (which then no-ops on an already-ended drag).
+    if (m_isDraggingClipInstant) {
+        setWindowPointerPosition(x, y);
+        finishInstantClipDrag(m_hasWindowPointerPos ? &m_windowPointerPos : nullptr);
+    } else {
+        finishInstantClipDrag();
+    }
 }
 
 void TrackManagerUI::setWindowPointerPosition(float x, float y) {
@@ -416,9 +433,10 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     const float fontSize = theme.getFontSize("s");
     const float smallSize = theme.getFontSize("xs");
 
-    // The row: a raised strip with a hairline under it, so the band reads as toolbar, minimap, ruler.
+    // The row: the bed with a hairline under it, so the band reads as toolbar, minimap, ruler. (It was a raised-surface
+    // wash, which came out as a grey that is neither the bed nor a card: the slab the 21 Nov sweep removed.)
     const AestraUI::NUIRect row(bounds.x, bounds.y, bounds.width, kTimelineToolbarHeight);
-    renderer.fillRect(row, theme.getColor("surfaceRaised").withAlpha(0.35f));
+    renderer.fillRect(row, theme.getColor("backgroundPrimary"));
     renderer.fillRect({row.x, row.bottom() - 1.0f, row.width, 1.0f}, border.withAlpha(0.35f));
 
     // Design Spec: buttons in a toolbar are soft pills with the quiet hover (one step lighter, no outline).
@@ -441,12 +459,13 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
         {&m_muteToolBounds, PlaylistTool::Mute, "Mute", m_muteToolHovered},
     };
     constexpr float kGlyph = 14.0f;
+    {
+        const float thumbX = m_toolbarBounds.x + 3.0f + m_toolIndicator.position() * kToolButtonWidth;
+        const AestraUI::NUIRect thumb(thumbX, m_toolbarBounds.y + 3.0f, kToolButtonWidth - 2.0f, m_toolbarBounds.height - 6.0f);
+        AestraUI::Depth::object(renderer, thumb, thumb.height * 0.5f);
+    }
     for (const auto& t : tools) {
         const bool active = m_currentTool == t.tool;
-        if (active) {
-            const AestraUI::NUIRect thumb(t.r->x + 1.0f, m_toolbarBounds.y + 3.0f, t.r->width - 2.0f, m_toolbarBounds.height - 6.0f);
-            AestraUI::Depth::object(renderer, thumb, thumb.height * 0.5f);
-        }
         const auto& glyph = t.tool == PlaylistTool::Select ? m_selectToolIcon
                             : t.tool == PlaylistTool::Paint ? m_paintToolIcon
                             : t.tool == PlaylistTool::Split ? m_splitToolIcon
@@ -486,12 +505,17 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
 
     // The ruler row's left corner (the old toolbar home) names the track count, as board 7 does.
     {
+        // A track is its own entity; nested lanes are not tracks. Count them separately.
         size_t tracks = 0;
+        size_t lanes = 0;
         for (const auto& row : m_trackUIComponents) {
-            if (row && row->isPrimaryForLane() && !row->isAutomationRow()) ++tracks;
+            if (!row || row->isAutomationRow()) continue;
+            if (row->isNestedLane()) ++lanes;
+            else ++tracks;
         }
         const AestraUI::NUIRect corner(bounds.x + 10.0f, bounds.y + kTimelineRulerTop, 160.0f, kTimelineRulerHeight);
         std::string count = std::to_string(tracks) + (tracks == 1 ? " TRACK" : " TRACKS");
+        if (lanes > 0) count += ", " + std::to_string(lanes) + (lanes == 1 ? " LANE" : " LANES");
         if (m_foldedEmptyTracks > 0)
             count += " \xc2\xb7 " + std::to_string(m_foldedEmptyTracks) + " EMPTY";
         renderer.drawText(count, {corner.x, renderer.calculateTextY(corner, smallSize)}, smallSize,
@@ -764,23 +788,10 @@ bool TrackManagerUI::handleToolbarClick(const AestraUI::NUIPoint& position) {
 
 void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const AestraUI::NUIPoint& position) {
     // Check if any track is hovering a trim edge - render horizontal resize cursor
-    bool isHoveringTrimEdge = false;
-    bool isTrimming = false;
-    for (auto& trackUI : m_trackUIComponents) {
-        if (!trackUI)
-            continue;
-        if (trackUI->isHoveringTrimEdge() || trackUI->isTrimming()) {
-            isHoveringTrimEdge = true;
-            isTrimming = trackUI->isTrimming();
-            break;
-        }
-    }
-
-    if (isHoveringTrimEdge) {
+    if (isTrimCursorShown()) {
         // Render horizontal resize cursor — the canonical white ResizeEW glyph,
         // drawn untinted so it matches every other resize cursor. Hover and an
         // active trim share it; the clip edge itself shows the trim in progress.
-        (void)isTrimming;
         if (m_trimCursorIcon) {
             AestraUI::NUIRect iconRect(position.x - 9, position.y - 9, 18, 18);
             m_trimCursorIcon->setBounds(iconRect);
@@ -963,12 +974,8 @@ void TrackManagerUI::renderMinimapResizeCursor(AestraUI::NUIRenderer& renderer, 
     // === EXCLUSION: Don't render minimap resize cursor if any other custom cursor is active ===
 
     // 1. Check if trim cursor is active (hovering or actively trimming clip edges)
-    for (auto& trackUI : m_trackUIComponents) {
-        if (!trackUI)
-            continue;
-        if (trackUI->isHoveringTrimEdge() || trackUI->isTrimming()) {
-            return; // Trim cursor takes priority
-        }
+    if (isTrimCursorShown()) {
+        return; // Trim cursor takes priority
     }
 
     // 2. Split and Paint tools own the cursor while we're over the clip grid.

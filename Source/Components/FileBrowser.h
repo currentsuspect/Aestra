@@ -2,6 +2,7 @@
 #pragma once
 
 #include "../AestraUI/Core/NUIComponent.h"
+#include "NUISlidingIndicator.h"
 #include "NUIIcon.h"
 #include "../AestraUI/Core/NUIDragDrop.h"
 #include "BrowserLibrary.h"
@@ -57,7 +58,7 @@ struct FileFilter {
     // destructor to race. Lower-case, compared against a lower-cased extension.
     static constexpr std::array<std::string_view, 11> audioExtensions{
         ".wav", ".aif", ".aiff", ".mp3", ".flac", ".ogg", ".oga", ".opus", ".mp4", ".m4a", ".aac"};
-    static constexpr std::array<std::string_view, 2> projectExtensions{".madproj", ".Aestra"};
+    static constexpr std::array<std::string_view, 3> projectExtensions{".aes", ".aestra", ".madproj"}; // lower case: getType() lower-cases the extension before it compares
 
     template <size_t N>
     static bool contains(const std::array<std::string_view, N>& list, const std::string& ext) {
@@ -110,6 +111,24 @@ struct FileItem {
         : name(n), path(p), type(t), isDirectory(isDir), size(s), lastModified(modified) {}
         
     void invalidateCache() const { cacheValid = false; }
+
+    /// This item without its loaded subtree: what a view of one row (the preview panel) needs. Copying a whole
+    /// FileItem copies every loaded child recursively, which on an expanded library folder is the UI thread's time.
+    FileItem withoutChildren() const {
+        FileItem c(name, path, type, isDirectory, size, lastModified);
+        c.modifiedTime = modifiedTime;
+        c.isExpanded = isExpanded;
+        c.hasLoadedChildren = hasLoadedChildren;
+        c.isLoadingChildren = isLoadingChildren;
+        c.isPlaceholder = isPlaceholder;
+        c.depth = depth;
+        c.detectedBpm = detectedBpm;
+        c.durationSec = durationSec;
+        c.sampleRate = sampleRate;
+        c.channels = channels;
+        c.musicalKey = musicalKey;
+        return c;
+    }
 };
 
 /**
@@ -126,6 +145,12 @@ public:
     // Component interface
     void onRender(NUIRenderer& renderer) override;
     void onUpdate(double deltaTime) override;
+    void onThemeChanged(const NUIThemeProperties& theme) override; ///< FileBrowserTheme.cpp
+    /// The colours the browser keeps from the theme, and whether its rendered list is queued for a redraw (read by
+    /// FileBrowserLibraryTest to prove a theme change reaches them).
+    struct ThemeColors { NUIColor background, text, selected, hover; };
+    ThemeColors themeColors() const { return {backgroundColor_, textColor_, selectedColor_, hoverColor_}; }
+    bool listRedrawQueued() const { return m_cacheInvalidated; }
     void onResize(int width, int height) override;
     bool onMouseEvent(const NUIMouseEvent& event) override;
     bool onKeyEvent(const NUIKeyEvent& event) override;
@@ -506,6 +531,7 @@ public:
         std::string createUntitledCollection();
         void finishCollectionRename(bool accept);
         NUIColor collectionColor(const std::string& name) const;
+        void applyThemeColors(); ///< reads every cached colour from the active theme (FileBrowserTheme.cpp)
         std::vector<std::string> collections_{"Purple", "Drums", "Instruments", "Vocals"};
         std::function<std::vector<std::string>()> projectFilesProvider_;
         // Inline collection-name editor. A finished editor is parked in
@@ -618,11 +644,16 @@ public:
             bool hasTag = false;    //!< a tag chip; tag "" is All
             std::string tag;
             std::string path;       //!< a breadcrumb
+            float hoverRadius = 3.0f; //!< the hover fill follows the item's own shape (a pill chip is round)
+            bool ownHover = false;    //!< the item draws its own hover (a segment tab, a chosen chip): no fill
         };
         std::vector<ChromeHit> chromeHits_;
         int hoveredChromeHit_ = -1;
         void activateNav(const BrowserNavHit& hit);
         void renderKindTabs(NUIRenderer& renderer, const BrowserLayout& layout);
+        /// Slides the Sounds | Patterns | Plugins thumb toward the chosen kind (the kit's shared motion, #1523).
+        void advanceKindIndicator(double deltaTime);
+        NUISlidingIndicator kindIndicator_;
         void renderLocationRow(NUIRenderer& renderer, const BrowserLayout& layout);
         void renderTagChips(NUIRenderer& renderer, const BrowserLayout& layout);
         void renderSearchScope(NUIRenderer& renderer, const BrowserLayout& layout);

@@ -10,6 +10,12 @@
 #include <memory>
 #include <string>
 
+namespace Aestra {
+namespace Audio {
+class IPluginInstance;
+}
+} // namespace Aestra
+
 namespace AestraUI {
 
 // Forward declaration
@@ -70,6 +76,8 @@ public:
     virtual bool wantsKeys() const = 0;
     /// Narrower title bars do not show it.
     virtual float minimumWidth() const = 0;
+    /// Per-frame update; return true to request a repaint of the window.
+    virtual bool onUpdate(double /*deltaTime*/) { return false; }
     /// True when the panel gives it a second header row of its own (the two-row header, FD-73) instead of the
     /// title bar's free space. render() then gets that row.
     virtual void setHeaderMode(bool /*twoRow*/) {}
@@ -89,6 +97,7 @@ public:
  */
 class AestraPanelWindow : public NUIComponent {
 public:
+    bool occludesNativeWindows() const override { return true; } // an opaque panel: a plugin editor's window hides behind it
     AestraPanelWindow();
 
     void onRender(NUIRenderer& renderer) override;
@@ -114,6 +123,10 @@ public:
     /// Height of everything above the content: 32 px, or 64 px with the two-row header.
     float headerHeight() const { return m_twoRowHeader ? 2.0f * TITLE_BAR_H : TITLE_BAR_H; }
     void setOnClose(std::function<void()> callback) { m_onClose = std::move(callback); }
+    /// The live panel whose bounds contain @p p, if any (AESTRA_INPUT_TRACE: was a press inside a panel?).
+    static const AestraPanelWindow* panelContaining(const NUIPoint& p);
+    /// Whether a press at @p p belongs to this panel for the close-on-outside-click rule (default: inside its bounds).
+    virtual bool isInsideForOutsideClick(const NUIPoint& p) const { return getBounds().contains(p); }
     void setCloseOnOutsideClick(bool close) { m_closeOnOutsideClick = close; }
     bool closesOnOutsideClick() const { return m_closeOnOutsideClick; }
     // SPEC 3 section 1.1: a docked panel is locked where it is; a right-click on the title bar asks for its menu.
@@ -202,6 +215,13 @@ protected:
     // The parameter being dragged, or -1. Read-only for subclasses that draw a
     // drag highlight; handleKnobDrag() owns it.
     int knobDragParam() const { return m_knobDragParam; }
+
+public:
+    /// The plugin whose knobs this window shows, so a double-click on a knob can put it back to the plugin's default.
+    void setKnobDefaultsFrom(std::weak_ptr<Aestra::Audio::IPluginInstance> plugin) { m_knobPlugin = std::move(plugin); }
+
+protected:
+    std::weak_ptr<Aestra::Audio::IPluginInstance> m_knobPlugin;
 
     int m_knobDragParam = -1;
 

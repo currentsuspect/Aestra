@@ -516,13 +516,13 @@ void PianoRollNoteLayer::renderNoteProperties(NUIRenderer& renderer) {
     renderer.fillRoundedRect(r, 8.0f, theme.getColor("backgroundSecondary").withAlpha(0.98f));
     renderer.strokeRoundedRect(r, 8.0f, 1.0f, theme.getColor("border").withAlpha(0.85f));
 
-    const auto accent = theme.getColor("accentPrimary");
+    const auto accent = theme.getColor("accentText");
     const auto labelColor = theme.getColor("textSecondary").withAlpha(0.85f);
     const auto valueColor = theme.getColor("textPrimary").withAlpha(0.96f);
 
     const std::string title = "Note Properties - " + MusicTheory::getPitchName(n.pitch);
     renderer.drawText(title, NUIPoint(r.x + kPropPad + 2.0f, r.y + kPropPad + 2.0f), 10.5f,
-                      accent.withAlpha(0.95f));
+                      accent);
 
     // Row values
     const int velMidi = static_cast<int>(std::lround(std::clamp(n.velocity, 0.0f, 1.0f) * 127.0f));
@@ -557,14 +557,14 @@ void PianoRollNoteLayer::renderNoteProperties(NUIRenderer& renderer) {
     for (int i = 0; i < kPropRowCount; ++i) {
         const NUIRect rowRect(r.x + 4.0f, rowsTop + i * kPropRowH, r.width - 8.0f, kPropRowH);
         if (i == propDragField_) {
-            renderer.fillRoundedRect(rowRect, 4.0f, accent.withAlpha(0.16f));
+            renderer.fillRoundedRect(rowRect, 4.0f, theme.getColor("selectionTint"));
         }
         const float textY = rowRect.y + 5.0f;
         renderer.drawText(rows[i].label, NUIPoint(r.x + kPropPad + 2.0f, textY), 10.0f, labelColor);
         const auto valDim = renderer.measureText(rows[i].value, 10.0f);
         renderer.drawText(rows[i].value,
                           NUIPoint(r.right() - kPropPad - 2.0f - valDim.width, textY), 10.0f,
-                          i == propDragField_ ? accent.withAlpha(0.98f) : valueColor);
+                          i == propDragField_ ? accent : valueColor);
     }
 
     // Footer buttons
@@ -573,8 +573,8 @@ void PianoRollNoteLayer::renderNoteProperties(NUIRenderer& renderer) {
     const NUIRect acceptRect(r.right() - kPropPad - 88.0f, btnY, 88.0f, 22.0f);
     renderer.fillRoundedRect(resetRect, 5.0f, theme.getColor("surfaceRaised").withAlpha(0.9f));
     renderer.strokeRoundedRect(resetRect, 5.0f, 1.0f, theme.getColor("border").withAlpha(0.7f));
-    renderer.fillRoundedRect(acceptRect, 5.0f, accent.withAlpha(0.28f));
-    renderer.strokeRoundedRect(acceptRect, 5.0f, 1.0f, accent.withAlpha(0.8f));
+    renderer.fillRoundedRect(acceptRect, 5.0f, theme.getColor("selectionFill"));
+    renderer.strokeRoundedRect(acceptRect, 5.0f, 1.0f, theme.getColor("selectionEdge"));
     const auto resetDim = renderer.measureText("Reset", 10.0f);
     renderer.drawText("Reset",
                       NUIPoint(resetRect.x + (resetRect.width - resetDim.width) * 0.5f,
@@ -599,8 +599,8 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
     
     // 1. GHOST NOTES (Read-only backgrounds)
     for (const auto& ghost : ghostPatterns_) {
-        NUIColor gCol = ghost.color.withAlpha(ghost.fillAlpha);
-        NUIColor gBorder = ghost.color.withAlpha(ghost.strokeAlpha);
+        if (ghost.otherPattern && !showOtherPatterns_) continue; // off by default: your notes are the bright thing
+        const NUIColor gBorder = ghost.color.withAlpha(ghost.strokeAlpha);
         
         for (const auto& n : ghost.notes) {
             float x = snapRectX(beatToScreenX(n.startBeat, pixelsPerBeat_, scrollX_, b.x));
@@ -611,8 +611,7 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
             if (x + w < b.x || x > b.x + b.width || y + h < b.y || y > b.y + b.height) continue;
             
             NUIRect r(x, y + 1, std::max(4.0f, w - 1.0f), h - 2); // FD-63: an outline in the unit's colour, no fill
-            (void)gCol;
-            renderer.strokeRect(r, 1.0f, gBorder.withAlpha(std::max(gBorder.a, 0.5f)));
+            renderer.strokeRect(r, 1.0f, gBorder); // at its own strength: a ghost never matches a real note
         }
     }
     
@@ -650,12 +649,10 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
     // earliest selected start, preserving the phrase's internal rhythm.
     const NUIRect selectionBounds = selectionTimeBoundsRect();
     if (selectionBounds.width > 0.0f && selectionBounds.height > 0.0f) {
-        const auto accent = themeManager.getColor("accentSecondary");
-        renderer.strokeRoundedRect(selectionBounds, 3.0f, 1.0f, accent.withAlpha(0.68f));
+        renderer.strokeRoundedRect(selectionBounds, 3.0f, 1.0f, themeManager.getColor("selectionEdge"));
         const NUIRect handle = selectionStretchHandleRect();
         renderer.fillRoundedRect(handle, 3.0f,
-                                 accent.lightened(m_hoverOnSelectionStretch ? 0.24f : 0.10f)
-                                     .withAlpha(m_hoverOnSelectionStretch ? 1.0f : 0.88f));
+                                 themeManager.getColor(m_hoverOnSelectionStretch ? "hoverSelected" : "selected"));
         renderer.strokeRoundedRect(handle, 3.0f, 1.0f, NUIColor::white().withAlpha(0.82f));
     }
 
@@ -727,7 +724,7 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
         const float bubbleX = std::clamp(ax, b.x + 2.0f, b.right() - bubbleW - 2.0f);
         const NUIRect bubble(bubbleX, bubbleY, bubbleW, bubbleH);
         renderer.fillRoundedRect(bubble, 4.0f, NUIColor::black().withAlpha(0.92f));
-        renderer.strokeRoundedRect(bubble, 4.0f, 1.0f, themeManager.getColor("accentPrimary").withAlpha(0.80f));
+        renderer.strokeRoundedRect(bubble, 4.0f, 1.0f, themeManager.getColor("selectionEdge"));
         renderer.drawText(label,
                           NUIPoint(bubble.x + 6.0f, bubble.y + (bubble.height - measured.height) * 0.5f),
                           kFontSize,
@@ -751,7 +748,7 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
         const float bubbleX = std::clamp(vx, b.x + 2.0f, b.right() - bubbleW - 2.0f);
         const NUIRect bubble(bubbleX, bubbleY, bubbleW, bubbleH);
         renderer.fillRoundedRect(bubble, 4.0f, NUIColor::black().withAlpha(0.92f));
-        renderer.strokeRoundedRect(bubble, 4.0f, 1.0f, themeManager.getColor("accentPrimary").withAlpha(0.80f));
+        renderer.strokeRoundedRect(bubble, 4.0f, 1.0f, themeManager.getColor("selectionEdge"));
         renderer.drawText(label,
                           NUIPoint(bubble.x + 6.0f, bubble.y + (bubble.height - measured.height) * 0.5f),
                           kFontSize,
@@ -760,8 +757,8 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
 
     // Rubber-band selection rectangle (already normalized during drag)
     if (state_ == State::SelectingBox && selectionRect_.width > 0 && selectionRect_.height > 0) {
-        renderer.fillRoundedRect(selectionRect_, 2.0f, NUIThemeManager::getInstance().getColor("accentPrimary").withAlpha(0.15f));
-        renderer.strokeRoundedRect(selectionRect_, 2.0f, 1.0f, NUIThemeManager::getInstance().getColor("accentPrimary").withAlpha(0.55f));
+        // Drawn over the notes it selects, so an outline: a fill here would wash them out.
+        renderer.strokeRoundedRect(selectionRect_, 2.0f, 1.0f, NUIThemeManager::getInstance().getColor("selectionEdge"));
     }
 
     renderNoteProperties(renderer);
@@ -840,19 +837,38 @@ NUICursorStyle PianoRollNoteLayer::toolCursor() const {
     }
 }
 
+// Every cursor this layer sets goes through here. While any popup (menu, dropdown, picker) is open and no gesture
+// is running, the pointer belongs to the popup, not to the grid: the grid shows the arrow instead of the pencil,
+// eraser or edge handle it would otherwise draw under a menu it cannot see.
+void PianoRollNoteLayer::applyCursor(NUICursorStyle style) {
+    if (!platformBridge_) return;
+    const bool popupOwnsPointer = state_ == State::None && NUIComponent::isAnyPopupOpen();
+    platformBridge_->setCursorStyle(popupOwnsPointer ? NUICursorStyle::Arrow : style);
+}
+
+// A menu that opens on top of a pointer already over the grid sends the grid no further moves, so nothing else would
+// take the pencil back: hand it back on the next frame.
+void PianoRollNoteLayer::onUpdate(double deltaTime) {
+    NUIComponent::onUpdate(deltaTime);
+    if (pointerInside_ && state_ == State::None && NUIComponent::isAnyPopupOpen()) {
+        applyCursor(NUICursorStyle::Arrow);
+        pointerInside_ = false;
+    }
+}
+
 bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
     if (state_ == State::None && !getBounds().contains(event.position)) {
-        if (pointerInside_ && platformBridge_) platformBridge_->setCursorStyle(NUICursorStyle::Arrow); pointerInside_ = false; // leaving the grid hands the pencil/eraser back
+        if (pointerInside_ && platformBridge_) applyCursor(NUICursorStyle::Arrow); pointerInside_ = false; // leaving the grid hands the pencil/eraser back
         if (hoveredNoteIndex_ != -1) {
             hoveredNoteIndex_ = -1;
             hoverOnRightEdge_ = false;
             hoverOnLeftEdge_ = false;
-            if (platformBridge_) platformBridge_->setCursorStyle(NUICursorStyle::Arrow);
+            if (platformBridge_) applyCursor(NUICursorStyle::Arrow);
         }
         if (m_hoverOnSelectionStretch) {
             m_hoverOnSelectionStretch = false;
             if (platformBridge_)
-                platformBridge_->setCursorStyle(NUICursorStyle::Arrow);
+                applyCursor(NUICursorStyle::Arrow);
             repaint();
         }
         if (hoveredPitch_ != -1) {
@@ -907,7 +923,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
             hoverOnLeftEdge_ = false;
             hoverBeat_ = -1.0;
             if (platformBridge_)
-                platformBridge_->setCursorStyle(NUICursorStyle::ResizeEW);
+                applyCursor(NUICursorStyle::ResizeEW);
             return true;
         }
 
@@ -931,7 +947,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
                 repaint();
             }
             if (platformBridge_) {
-                platformBridge_->setCursorStyle(toolCursor());
+                applyCursor(toolCursor());
             }
         } else {
             const auto& n = notes_[hitIdx];
@@ -950,11 +966,11 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
             if (platformBridge_) {
                 // The eraser deletes what it touches: it never offers to grab or resize.
                 if (tool_ == GlobalTool::Eraser)
-                    platformBridge_->setCursorStyle(NUICursorStyle::Eraser);
+                    applyCursor(NUICursorStyle::Eraser);
                 else if (onLeftEdge || onRightEdge)
-                    platformBridge_->setCursorStyle(NUICursorStyle::ResizeEW);
+                    applyCursor(NUICursorStyle::ResizeEW);
                 else
-                    platformBridge_->setCursorStyle(NUICursorStyle::Grab);
+                    applyCursor(NUICursorStyle::Grab);
             }
         }
     }
@@ -1040,7 +1056,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
             dragStartNotes_ = notes_;
             m_hoverOnSelectionStretch = true;
             if (platformBridge_)
-                platformBridge_->setCursorStyle(NUICursorStyle::ResizeEW);
+                applyCursor(NUICursorStyle::ResizeEW);
             repaint();
             return true;
         }
@@ -1275,7 +1291,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
                 dragStartPos_ = event.position;
                 dragStartScrollX_ = scrollX_;
                 dragStartScrollY_ = scrollY_;
-                if (platformBridge_) platformBridge_->setCursorStyle(NUICursorStyle::Grabbing);
+                if (platformBridge_) applyCursor(NUICursorStyle::Grabbing);
                 repaint();
                 return true;
             }
@@ -1324,7 +1340,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
             lastNoteDuration_ = notes_[clickedIndex].durationBeats;
 
             if (platformBridge_) {
-                platformBridge_->setCursorStyle(
+                applyCursor(
                     (isLeftEdge || isRightEdge) ? NUICursorStyle::ResizeEW : NUICursorStyle::Grabbing);
             }
 
@@ -1576,7 +1592,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
             // and notes inside the box were selected during drag.
             state_ = State::None;
             selectionRect_ = NUIRect(0, 0, 0, 0);
-            if (platformBridge_) platformBridge_->setCursorStyle(NUICursorStyle::Arrow);
+            if (platformBridge_) applyCursor(NUICursorStyle::Arrow);
             repaint();
             return true;
         }
@@ -1598,7 +1614,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
             copyDragIndices_.clear();
             m_hoverOnSelectionStretch = false;
             m_selectionStretchChanged = false;
-            if (platformBridge_) platformBridge_->setCursorStyle(NUICursorStyle::Arrow);
+            if (platformBridge_) applyCursor(NUICursorStyle::Arrow);
             if (shouldCommit) {
                 continuingEdit_ = continuesCopyDrag;
                 commitNotes();

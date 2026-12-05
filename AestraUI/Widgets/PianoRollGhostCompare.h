@@ -15,7 +15,7 @@ inline bool sameGhostPatterns(const std::vector<PianoRollNoteLayer::GhostPattern
     for (size_t i = 0; i < a.size(); ++i) {
         const auto& x = a[i];
         const auto& y = b[i];
-        if (x.color != y.color || x.fillAlpha != y.fillAlpha || x.strokeAlpha != y.strokeAlpha ||
+        if (x.color != y.color || x.fillAlpha != y.fillAlpha || x.strokeAlpha != y.strokeAlpha || x.otherPattern != y.otherPattern ||
             x.notes.size() != y.notes.size()) {
             return false;
         }

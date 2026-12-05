@@ -102,6 +102,32 @@ int main() {
     panel.onMouseEvent(press(900, 700, NUIMouseButton::Right));
     check(outside == 1, "only a left press counts");
 
+    std::cout << "[6] a press on a title-bar control never starts a drag or resize\n";
+    {
+        WindowPanel p2("Accessory");
+        p2.setBounds({100, 100, 400, 300});
+        p2.setMinimumPanelSize(100, 100);
+        int drags = 0, resizes = 0, clicks = 0;
+        p2.setOnDragStart([&](const NUIPoint&) { ++drags; });
+        p2.setOnResizeStart([&]() { ++resizes; });
+        auto crumb = std::make_shared<NUIButton>("");
+        crumb->setOnClick([&]() { ++clicks; });
+        p2.setTitleBarAccessory(crumb, 32.0f, 96.0f);
+        // Top of the title bar, near the panel's top edge (within kResizeHit), inside the accessory.
+        const auto ab = crumb->getBounds();
+        const NUIPoint onControl{ab.x + ab.width * 0.5f, ab.y + 1.0f};
+        p2.onMouseEvent(press(onControl.x, onControl.y));
+        p2.onMouseEvent(release(onControl.x, onControl.y));
+        check(drags == 0, "no window drag is started");
+        check(resizes == 0, "no window resize is started");
+        check(clicks == 1, "the title-bar control receives the click");
+        // And a title-bar press outside any control still resizes from the top edge.
+        const NUIPoint topEdge{300.0f, 101.0f};
+        p2.onMouseEvent(press(topEdge.x, topEdge.y));
+        check(resizes == 1, "a top-edge press outside controls still resizes");
+        p2.onMouseEvent(release(topEdge.x, topEdge.y));
+    }
+
     std::cout << "[5] plugin editors (AestraPanelWindow)\n";
     {
         AestraPanelWindow editor;

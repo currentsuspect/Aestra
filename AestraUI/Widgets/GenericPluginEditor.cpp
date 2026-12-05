@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "GenericPluginEditor.h"
+#include "NUIWheel.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
 #include <algorithm>
@@ -13,13 +14,17 @@ GenericPluginEditor::GenericPluginEditor(std::shared_ptr<Aestra::Audio::IPluginI
 
     setId("GenericPluginEditor");
     setEnforceParentBounds(true);
+    // The two-row header every plugin window uses (FD-73): row one is the title, the context and close; row two is the
+    // preset bar. Without it the preset bar was squeezed beside the title and the close button had no room. On before the
+    // rows are laid out, because they start below the header.
+    setTwoRowHeader(true);
     buildParameterWidgets();
 
     std::string title = m_instance ? m_instance->getInfo().name : "Plugin Editor";
     setPanelTitle(title);
 
-    // Fixed reasonable size
-    setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
+    // Fixed reasonable size: the parameter area keeps its height, under a header that is now two rows tall.
+    setSize(WINDOW_WIDTH, WINDOW_HEIGHT + headerHeight() - AestraPanelWindow::TITLE_BAR_H);
 }
 
 GenericPluginEditor::~GenericPluginEditor() {
@@ -52,7 +57,7 @@ void GenericPluginEditor::buildParameterWidgets() {
 }
 
 void GenericPluginEditor::layoutParameters() {
-    float y = AestraPanelWindow::TITLE_BAR_H + PADDING - m_scrollOffset;
+    float y = headerHeight() + PADDING - m_scrollOffset;
 
     for (auto& p : m_parameters) {
         float x = PADDING;
@@ -85,11 +90,11 @@ void GenericPluginEditor::drawContent(NUIRenderer& renderer, const NUIRect& cont
         std::string msg = "No editable parameters";
         renderer.drawText(msg,
                          {bounds.x + bounds.width * 0.5f - 60,
-                          bounds.y + AestraPanelWindow::TITLE_BAR_H
-                              + (bounds.height - AestraPanelWindow::TITLE_BAR_H) * 0.5f},
+                          bounds.y + headerHeight()
+                              + (bounds.height - headerHeight()) * 0.5f},
                          11.0f, theme.getColor("textSecondary").withAlpha(0.5f));
     } else {
-        float viewportTop = AestraPanelWindow::TITLE_BAR_H;
+        float viewportTop = headerHeight();
         float viewportBottom = viewportTop + contentRect.height;
 
         for (size_t i = 0; i < m_parameters.size(); ++i) {
@@ -122,7 +127,7 @@ void GenericPluginEditor::drawParameter(NUIRenderer& renderer, const ParameterWi
         hovered || p.isDragging ? editorNeutral(0.181f, 0.92f)
                                 : editorNeutral(0.111f, 0.74f));
     renderer.strokeRoundedRect(rowRect, 9.0f, 1.0f,
-        hovered || p.isDragging ? theme.getColor("accentPrimary").withAlpha(0.30f)
+        hovered || p.isDragging ? theme.getColor("selectionEdge")
                                 : editorInk(0.05f));
 
     float labelY = offsetY + p.sliderBounds.y + (p.sliderBounds.height * 0.5f) - 5.0f; 
@@ -140,15 +145,8 @@ void GenericPluginEditor::drawParameter(NUIRenderer& renderer, const ParameterWi
     float fillWidth = track.width * p.normalizedValue;
     if (fillWidth > 0) {
         NUIRect fillRect(track.x, track.y, fillWidth, track.height);
-        NUIColor accent = theme.getColor("accentPrimary");
-        
-        if (hovered || p.isDragging) {
-             renderer.fillRoundedRect(fillRect, 3.0f, accent.withAlpha(0.95f));
-             renderer.fillRoundedRect({fillRect.x, fillRect.y - 1, fillRect.width, fillRect.height + 2}, 
-                                      4.0f, accent.withAlpha(0.22f));
-        } else {
-            renderer.fillRoundedRect(fillRect, 3.0f, accent.withAlpha(0.78f));
-        }
+        // Solid in both states; hover steps to the lighter selected shade instead of adding a glow wash.
+        renderer.fillRoundedRect(fillRect, 3.0f, theme.getColor(hovered || p.isDragging ? "hoverSelected" : "selected"));
     }
 
     float thumbSize = 12.0f;
@@ -159,7 +157,7 @@ void GenericPluginEditor::drawParameter(NUIRenderer& renderer, const ParameterWi
 
     if (hovered || p.isDragging) {
          renderer.fillRoundedRect(thumbRect, thumbSize * 0.5f, editorInk(1.0f));
-         renderer.strokeRoundedRect(thumbRect, thumbSize * 0.5f, 1.5f, theme.getColor("accentPrimary"));
+         renderer.strokeRoundedRect(thumbRect, thumbSize * 0.5f, 1.5f, theme.getColor("selectionEdge"));
     } else {
          float idleSize = 8.0f;
          float offset = (thumbSize - idleSize) * 0.5f;
@@ -192,11 +190,11 @@ bool GenericPluginEditor::onMouseEvent(const NUIMouseEvent& event) {
 
     // Mouse wheel scrolling
     if (event.wheelDelta != 0) {
-        m_scrollOffset -= event.wheelDelta * 15.0f;
+        m_scrollOffset -= event.wheelDelta * kWheelNotchPx;
 
         // Clamp scroll
         float contentHeight = m_parameters.size() * PARAMETER_HEIGHT + PADDING * 2;
-        float viewHeight = bounds.height - AestraPanelWindow::TITLE_BAR_H;
+        float viewHeight = bounds.height - headerHeight();
         m_scrollOffset = std::clamp(m_scrollOffset, 0.0f, std::max(0.0f, contentHeight - viewHeight));
 
         layoutParameters();

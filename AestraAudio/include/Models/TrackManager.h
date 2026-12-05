@@ -385,6 +385,7 @@ public:
         Track track;
         track.trackId = m_nextTrackId++;
         track.name = name.empty() ? ("Track " + std::to_string(track.trackId)) : name;
+        track.role = roleFromName(track.name); // "Kick 3" is drums; "Track 3" and "Audio 17" are not anything yet
         track.channelId = channelId;
         track.laneIds.push_back(laneId);
         track.activeLaneId = laneId;
@@ -480,6 +481,9 @@ public:
         }
         return true;
     }
+
+    /// Live clip move whose comp range follows it to the new lane (TrackManager.cpp). True when the comp changed.
+    bool moveClipWithComp(ClipInstanceID clipId, double newStartBeat, PlaylistLaneID newLaneId);
 
     /** @brief Move an owned lane to a position within its track's lane order
      *  (undo position fidelity for DeleteLaneCommand). The lane must already
@@ -791,7 +795,7 @@ public:
      * bucket index → time.
      */
     bool getRecordingDataPeaks(uint64_t trackId, uint32_t maxPoints, std::vector<float>& peaksOut,
-                               double& startBeat, size_t& ringSamplesOut) {
+                               double& startBeat, size_t& ringSamplesOut, size_t* totalFramesOut = nullptr) {
         if (maxPoints == 0) {
             return false;
         }
@@ -807,6 +811,7 @@ public:
         }
         startBeat = capture->startBeat.load(std::memory_order_acquire);
         ringSamplesOut = size;
+        if (totalFramesOut) *totalFramesOut = capture->totalCapturedFrames.load(std::memory_order_relaxed);
 
         peaksOut.clear();
         peaksOut.reserve(static_cast<size_t>(maxPoints) * 2);
@@ -1704,6 +1709,7 @@ public:
                 m_metronomeDirty.store(false, std::memory_order_relaxed);
             }
         }
+        resendRecordingState();
     }
 
     /**
@@ -1887,6 +1893,20 @@ public:
      * @brief Push a raw audio command to the live engine.
      * @param cmd Command payload for the audio thread.
      */
+    // A rejected (queue-full) SetRecording would leave the engine stale; mark dirty and resend on resync.
+    void pushRecordingState(bool recording) {
+        m_recordingState = recording;
+        m_recordingStateDirty.store(true, std::memory_order_relaxed);
+        resendRecordingState();
+    }
+    void resendRecordingState() {
+        if (!m_recordingStateDirty.load(std::memory_order_relaxed) || !m_commandSink) return;
+        AudioQueueCommand cmd{};
+        cmd.type = AudioQueueCommandType::SetRecording;
+        cmd.value1 = m_recordingState ? 1.0f : 0.0f;
+        if (m_commandSink(cmd)) m_recordingStateDirty.store(false, std::memory_order_relaxed);
+    }
+
     void pushAudioCommand(const AudioQueueCommand& cmd) {
         if (m_commandSink) {
             m_commandSink(cmd);
@@ -2244,10 +2264,11 @@ private:
         }
         m_recordingCaptureAccepting.store(true, std::memory_order_release);
         m_isCapturing.store(true, std::memory_order_relaxed);
+        pushRecordingState(true); // a take isn't itself looping: don't wrap the playhead at the loop end
         publishRecordingCaptureSnapshot();
         startTakeDrainThread();
         Log::info("[TrackManager] Recording session started. Armed tracks: " + std::to_string(getTrackArmedCount()) +
-                  ", input channels: " + std::to_string(m_inputChannelCount));
+  ", input channels: " + std::to_string(m_inputChannelCount));
     }
 
     void finalizeCaptureSession() {
@@ -2268,6 +2289,7 @@ private:
         }
 
         m_isCapturing.store(false, std::memory_order_relaxed);
+        pushRecordingState(false); // recording ended: looping resumes
         stopTakeDrainThread();
 
         // Publish empty snapshot so RT thread stops referencing captures.
@@ -2482,48 +2504,12 @@ private:
         return file.good();
     }
 
-    float computeRecordedTakeGain(const std::vector<float>& samples) const {
-        float peak = analyzePeak(samples);
-        if (peak <= 0.0f) {
-            return 1.0f;
-        }
-
-        constexpr float targetPeak = 0.35f;
-        return std::clamp(targetPeak / peak, 0.18f, 1.0f);
-    }
-
     float analyzePeak(const std::vector<float>& samples) const {
         float peak = 0.0f;
         for (float sample : samples) {
             peak = std::max(peak, std::abs(sample));
         }
         return peak;
-    }
-
-    void conditionRecordedTakeSamples(std::vector<float>& samples) const {
-        if (samples.empty()) {
-            return;
-        }
-
-        // Remove DC bias first so the recorded waveform sits more naturally around zero.
-        double mean = 0.0;
-        for (float sample : samples) {
-            mean += sample;
-        }
-        mean /= static_cast<double>(samples.size());
-        for (float& sample : samples) {
-            sample = static_cast<float>(sample - mean);
-        }
-
-        // If the capture came in too hot, scale it before it ever hits clip playback.
-        float peak = analyzePeak(samples);
-        constexpr float targetPeak = 0.85f;
-        if (peak > targetPeak && peak > 0.0f) {
-            const float scale = targetPeak / peak;
-            for (float& sample : samples) {
-                sample *= scale;
-            }
-        }
     }
 
     size_t findChannelIndexById(uint32_t channelId) const {
@@ -2650,6 +2636,8 @@ private:
     std::unordered_map<uint64_t, std::unique_ptr<RecordingCapture>> m_recordingCaptures;
     std::atomic<uint32_t> m_recordingWriters{0};
     std::atomic<bool> m_recordingCaptureAccepting{false};
+    bool m_recordingState{false}; // last pushed SetRecording value
+    std::atomic<bool> m_recordingStateDirty{false}; // a rejected SetRecording is resent on resync
     std::array<std::atomic<float>, 8> m_inputPeaks{};
     std::array<RtInputMonitorRoute, 32> m_inputMonitorSnapshots[2]{};
     std::array<std::atomic<uint32_t>, 2> m_inputMonitorRouteCounts{};

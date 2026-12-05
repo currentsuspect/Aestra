@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "TakesPanel.h"
+#include "../AestraUI/Core/NUIWheel.h"
 
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
@@ -161,10 +162,12 @@ bool TakesPanel::getBouncePlayCenter(NUIPoint& out) const {
 
 /// Steps made since the open version was saved: the undo side of the history beyond what the version recorded.
 void TakesPanel::updateUnsaved() {
-    int done = 0, recorded = 0;
-    for (const auto& step : m_steps) if (!step.undone) ++done;
-    for (const auto& row : m_takeRows) if (row.take.active) recorded = static_cast<int>(row.take.steps.size());
-    m_unsaved = std::max(0, done - recorded);
+    // The app owns this number (VersionEdits): it is the only side that knows which steps the open version
+    // recorded and where the undo cursor stands. Counting here would be a second, disagreeing answer.
+    // A panel with nothing plugged in has no evidence of edits: a clean, counted zero. Claiming otherwise makes
+    // the renderer draw "Edited" over a pristine project.
+    m_unsaved = m_unsavedProvider ? m_unsavedProvider() : UnsavedInfo{0, true};
+    m_unsaved.steps = std::max(0, m_unsaved.steps);
 }
 
 TakesPanel::Layout TakesPanel::computeLayout() const {
@@ -363,7 +366,13 @@ bool TakesPanel::requestOpenSelected() {
     const int row = getDockVersion();
     if (row < 0) return false;
     const std::string takeId = m_takeRows[static_cast<size_t>(row)].take.id;
-    return invokeAction([this, takeId]() { return m_onOpenTake && m_onOpenTake(takeId); }, "Could not open the version");
+    if (!m_onOpenTake) return false;
+    setStatus("");
+    const OpenVersionResult result = m_onOpenTake(takeId);
+    // A prompt the user answered with Cancel is not a failure, so only a real one gets reported.
+    if (result == OpenVersionResult::Failed) setStatus("Could not open the version");
+    refreshTakes();
+    return result == OpenVersionResult::Opened;
 }
 
 bool TakesPanel::requestDuplicateSelected() {
@@ -500,7 +509,7 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
     const uint64_t now = nowMs();
     const int shown = getDockVersion();
 
-    renderer.fillRect(NUIRect(bounds.x, layout.bar.y, bounds.width, bounds.bottom() - layout.bar.y), theme.getColor("backgroundSecondary"));
+    renderer.fillRect(NUIRect(bounds.x, layout.bar.y, bounds.width, bounds.bottom() - layout.bar.y), theme.getColor("backgroundPrimary")); // the panel body is the bed
     // Design Spec, "Panels: Versions": the map sits in the bed; branches are lanes, time runs left to right.
     Depth::bed(renderer, layout.timeline, 0.0f, Depth::Cut::Deep);
 
@@ -528,8 +537,8 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
     }
     const auto drawButton = [&](const NUIRect& r, const std::string& label, bool primary, bool danger, bool hot) {
         // Soft pills; Save version is the panel's one accent action.
-        NUIColor fill = primary ? theme.getColor("primary") : theme.getColor(hot ? "surfaceRaised" : "surfaceTertiary");
-        if (hot && primary) fill = fill.lightened(0.08f);
+        const NUIColor fill = primary ? theme.getColor(hot ? "hoverSelected" : "selected")
+                                      : theme.getColor(hot ? "surfaceRaised" : "surfaceTertiary");
         renderer.fillRoundedRect(r, Depth::Radius::pill(r.height), fill);
         const float tw = renderer.measureText(label, 12.0f).width;
         renderer.drawText(label, {r.x + (r.width - tw) * 0.5f, std::round(renderer.calculateTextY(r, 12.0f))}, 12.0f,
@@ -551,7 +560,7 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
         const auto& to = layout.nodes.nodes[static_cast<size_t>(link.to)];
         if (from.lane != to.lane) forkCurve(renderer, {from.x, from.y}, {to.x, to.y}, laneColor(to.lane));
     }
-    const int unsaved = m_unsaved;
+    const UnsavedInfo unsaved = m_unsaved;
     for (size_t i = 0; i < layout.nodes.nodes.size(); ++i) {
         const auto& n = layout.nodes.nodes[i];
         const auto& v = m_takeRows[i].take;
@@ -578,12 +587,17 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
         const std::string when = n.open ? std::string("Open now")
                                         : VersionsTimeline::timeLabel(v.updatedAtMs ? v.updatedAtMs : v.createdAtMs, now);
         const float ww = renderer.measureText(when, 10.0f).width;
-        renderer.drawText(when, {n.x - ww * 0.5f, labelY + 16.0f}, 10.0f, n.open ? theme.getColor("secondary") : quiet);
+        renderer.drawText(when, {n.x - ww * 0.5f, labelY + 16.0f}, 10.0f, n.open ? theme.getColor("accentText") : quiet);
         if (n.open) {
-            if (unsaved > 0) { // the dashed tail: what has been done since the version was saved
+            if (unsaved.steps > 0 || !unsaved.counted) { // the dashed tail: what has been done since the version was saved
                 const NUIPoint tailEnd{std::min(layout.timeline.right() - 24.0f, n.x + 150.0f), n.y};
                 dashedLine(renderer, {n.x + 16.0f, n.y}, tailEnd, muted.withAlpha(0.6f));
-                const std::string label = std::to_string(unsaved) + (unsaved == 1 ? " unsaved change" : " unsaved changes");
+                // A number only when it is exact: steps taken back leave no honest count, and the title bar
+                // says "Edited" too. A clean, counted zero draws no tail.
+                const std::string label = !unsaved.counted
+                                              ? std::string("Edited")
+                                              : std::to_string(unsaved.steps) +
+                                                    (unsaved.steps == 1 ? " unsaved change" : " unsaved changes");
                 const float lw = renderer.measureText(label, 11.0f).width;
                 const NUIRect chip{std::min(tailEnd.x + 8.0f, layout.timeline.right() - lw - 40.0f), n.y - 14.0f, lw + 34.0f, 28.0f};
                 renderer.fillRoundedRect(chip, Depth::Radius::pill(chip.height), theme.getColor("surfaceTertiary"));
@@ -660,7 +674,7 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
             Depth::bed(renderer, c, Depth::Radius::medium);
             const bool playing = m_bouncePlaying && m_bouncePlaying(bounce->path);
             const NUIRect& pb = layout.bouncePlay;
-            renderer.fillCircle({pb.x + pb.width * 0.5f, pb.y + pb.height * 0.5f}, pb.width * 0.5f, m_hoveredButton == "bounce-play" ? theme.getColor("accentPrimary").lightened(0.1f) : theme.getColor("accentPrimary"));
+            renderer.fillCircle({pb.x + pb.width * 0.5f, pb.y + pb.height * 0.5f}, pb.width * 0.5f, theme.getColor(m_hoveredButton == "bounce-play" ? "hoverSelected" : "selected"));
             const NUIPoint pc{pb.x + pb.width * 0.5f, pb.y + pb.height * 0.5f};
             if (playing) {
                 renderer.fillRect({pc.x - 6.0f, pc.y - 6.0f, 4.0f, 12.0f}, NUIColor::white());
@@ -697,12 +711,12 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
                 if (current) renderer.fillRoundedRect(row, 6.0f, theme.getColor("selected"));
                 else if (i == m_hoveredStep) renderer.fillRoundedRect(row, 6.0f, theme.getColor("hover"));
                 const bool undone = m_steps[static_cast<size_t>(i)].undone;
-                renderer.fillCircle({row.x + 12.0f, row.y + row.height * 0.5f}, 3.0f, current ? c : quiet);
+                renderer.fillCircle({row.x + 12.0f, row.y + row.height * 0.5f}, 3.0f, current ? labelOnSelected(c) : quiet);
                 renderer.drawText(m_steps[static_cast<size_t>(i)].label, {row.x + 24.0f, std::round(renderer.calculateTextY(row, 12.0f))}, 12.0f,
-                                  undone ? quiet : (current || i == m_hoveredStep ? text : muted));
+                                  undone ? quiet : (current ? labelOnSelected(text) : i == m_hoveredStep ? text : muted));
                 if (const std::string clock = VersionsTimeline::clockLabel(m_steps[static_cast<size_t>(i)].atMs); !clock.empty()) {
                     const float cw = renderer.measureText(clock, 10.0f).width;
-                    renderer.drawText(clock, {row.right() - 8.0f - cw, std::round(renderer.calculateTextY(row, 10.0f))}, 10.0f, quiet);
+                    renderer.drawText(clock, {row.right() - 8.0f - cw, std::round(renderer.calculateTextY(row, 10.0f))}, 10.0f, current ? labelOnSelected(quiet) : quiet);
                 }
             }
             if (m_steps.empty()) renderer.drawTextCentered("Nothing done in this version yet", layout.stepsList, 12.0f, quiet);
@@ -750,8 +764,9 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
             const NUIRect row{dx - 8.0f, layout.snapshotList.y + static_cast<float>(i) * SNAPSHOT_ROW_HEIGHT + 1.0f, dw + 16.0f, SNAPSHOT_ROW_HEIGHT - 2.0f};
             if (i == m_selectedSnapshot) renderer.fillRoundedRect(row, 6.0f, theme.getColor("selected"));
             else if (i == m_hoveredSnapshot) renderer.fillRoundedRect(row, 6.0f, theme.getColor("hover"));
-            renderer.fillCircle({dx + 4.0f, row.y + row.height * 0.5f}, 3.5f, theme.getColor("warning"));
-            renderer.drawText(m_snapshotRows[static_cast<size_t>(i)].label, {dx + 18.0f, std::round(renderer.calculateTextY(row, 11.0f))}, 11.0f, muted);
+            const bool chosen = i == m_selectedSnapshot;
+            renderer.fillCircle({dx + 4.0f, row.y + row.height * 0.5f}, 3.5f, chosen ? labelOnSelected(theme.getColor("warning")) : theme.getColor("warning"));
+            renderer.drawText(m_snapshotRows[static_cast<size_t>(i)].label, {dx + 18.0f, std::round(renderer.calculateTextY(row, 11.0f))}, 11.0f, chosen ? labelOnSelected(muted) : muted);
         }
     }
 
@@ -775,7 +790,7 @@ bool TakesPanel::onMouseEvent(const NUIMouseEvent& event) {
             if (l.cancelButton.contains(event.position)) m_hoveredButton = "cancel";
             setDirty(true);
         } else if (event.type == NUIMouseEventType::Scroll && l.list.contains(event.position)) {
-            m_bring->scrollBy(bringArea(), -event.wheelDelta * 40.0f);
+            m_bring->scrollBy(bringArea(), -event.wheelDelta * AestraUI::kWheelNotchPx);
             setDirty(true);
         } else if (event.pressed && event.button == NUIMouseButton::Left) {
             if (l.cancelButton.contains(event.position)) closeBringOver();
@@ -800,13 +815,13 @@ bool TakesPanel::onMouseEvent(const NUIMouseEvent& event) {
     }
 
     if (event.type == NUIMouseEventType::Scroll && layout.timeline.contains(event.position) && layout.nodes.maxScroll > 0.0f) {
-        m_timelineScroll = std::clamp(m_timelineScroll - event.wheelDelta * 60.0f, 0.0f, layout.nodes.maxScroll);
+        m_timelineScroll = std::clamp(m_timelineScroll - event.wheelDelta * AestraUI::kWheelNotchPx, 0.0f, layout.nodes.maxScroll);
         setDirty(true);
         return true;
     }
     if (event.type == NUIMouseEventType::Scroll && layout.stepsList.contains(event.position)) {
         const float contentH = static_cast<float>(m_steps.size()) * STEP_ROW_HEIGHT;
-        m_stepScroll = std::clamp(m_stepScroll - event.wheelDelta * 30.0f, 0.0f, std::max(0.0f, contentH - layout.stepsList.height));
+        m_stepScroll = std::clamp(m_stepScroll - event.wheelDelta * AestraUI::kWheelNotchPx, 0.0f, std::max(0.0f, contentH - layout.stepsList.height));
         setDirty(true);
         return true;
     }

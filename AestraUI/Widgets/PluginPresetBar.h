@@ -3,6 +3,7 @@
 
 #include "AestraPanelWindow.h"
 #include "NUITypes.h"
+#include "NUISlidingIndicator.h"
 
 #include "Presets/PresetSession.h"
 
@@ -38,6 +39,8 @@ public:
     bool wantsKeys() const override { return m_popover != Popover::None; }
     float minimumWidth() const override { return kBarMinWidth; }
     void setHeaderMode(bool twoRow) override { m_twoRow = twoRow; }
+
+    bool onUpdate(double deltaTime) override;
     bool twoRow() const { return m_twoRow; }
 
     /// What the two-row header's menu and power button do. The bar only draws and asks; the plugin window's
@@ -116,6 +119,7 @@ private:
 
     int m_hoverControl = -1;
     bool m_twoRow = false;
+    NUISlidingIndicator m_abIndicator;
     HeaderActions m_actions;
 };
 

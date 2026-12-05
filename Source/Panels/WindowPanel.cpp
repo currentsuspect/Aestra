@@ -94,8 +94,9 @@ WindowPanel::WindowPanel(const std::string& title)
     m_maximizeButton->setStyle(AestraUI::NUIButton::Style::Text);
     m_maximizeButton->setText("");
     m_maximizeButton->setBackgroundColor(AestraUI::NUIColor::transparent());
-    m_maximizeButton->setHoverColor(theme.getColor("primary").withAlpha(0.20f));
-    m_maximizeButton->setPressedColor(theme.getColor("primary").withAlpha(0.14f));
+    // Quiet, flat and neutral (no accent wash): a pointer crossing the corner on its way to close barely registers.
+    m_maximizeButton->setHoverColor(theme.getColor("hover"));
+    m_maximizeButton->setPressedColor(theme.getColor("pressed"));
     m_maximizeButton->setTextColor(AestraUI::NUIColor::transparent());
     m_maximizeButton->setOnClick([this]() {
         onMaximizeClicked();
@@ -107,8 +108,9 @@ WindowPanel::WindowPanel(const std::string& title)
     m_minimizeButton->setStyle(AestraUI::NUIButton::Style::Text);
     m_minimizeButton->setText("");
     m_minimizeButton->setBackgroundColor(AestraUI::NUIColor::transparent());
-    m_minimizeButton->setHoverColor(theme.getColor("primary").withAlpha(0.20f));
-    m_minimizeButton->setPressedColor(theme.getColor("primary").withAlpha(0.14f));
+    // Quiet, flat and neutral (no accent wash): a pointer crossing the corner on its way to close barely registers.
+    m_minimizeButton->setHoverColor(theme.getColor("hover"));
+    m_minimizeButton->setPressedColor(theme.getColor("pressed"));
     m_minimizeButton->setTextColor(AestraUI::NUIColor::transparent());
     m_minimizeButton->setOnClick([this]() {
         onMinimizeClicked();
@@ -199,6 +201,15 @@ void WindowPanel::setTitle(const std::string& title) {
 void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     auto& theme = AestraUI::NUIThemeManager::getInstance();
     auto bounds = getBounds();
+    // The key-owner tick: 3 x 10 px, rounded, accent, in the padding before the title (or the header's first control).
+    // It is there or it is not, so it reads by shape as well as colour; nothing moves when it appears.
+    const bool ownsKeys = m_keyOwnerRole != WorkspaceFocusModel::KeyOwner::None &&
+                          WorkspaceFocusModel::currentKeyOwner() == m_keyOwnerRole;
+    const auto drawKeyTick = [&]() {
+        if (!ownsKeys) return;
+        const float x = bounds.x + 5.0f, y = bounds.y + (m_titleBarHeight - 10.0f) * 0.5f;
+        renderer.fillRoundedRect({x, y, 3.0f, 10.0f}, 1.5f, theme.getColor("selected"));
+    };
     
     // Draw title bar
     AestraUI::NUIRect titleBarRect(bounds.x, bounds.y, bounds.width, m_titleBarHeight);
@@ -206,11 +217,18 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     
     // Unified panel shell + flat titlebar treatment
     const float windowRadius = std::min(theme.getRadius("m"), 2.0f); // 2 px, as the clips, pads and mixer strips
-    auto bodyColor = theme.getColor("surfaceTertiary");
+    // The body is the bed (backgroundPrimary, the page's #0a0a0a in Ink): rows, cards and keys rise from it as lighter
+    // surfaces instead of sitting inside a flat mid-grey slab. The border keeps the frame.
+    auto bodyColor = theme.getColor("backgroundPrimary");
     // Title bar shares the transport bar's charcoal (backgroundSecondary) so all
     // docked-panel chrome reads as one consistent surface.
     auto titleBarColor = theme.getColor("backgroundSecondary");
     auto borderColor = theme.getColor("border");
+    // The title-bar glyphs follow the theme drawn now, not the one the panel was built under: panels are built before
+    // a saved light theme applies, which left near-white glyphs on a light bar (polish pass).
+    const auto glyphInk = theme.getColor("textPrimary").withAlpha(0.92f);
+    for (const auto& icon : {m_minimizeIcon, m_maximizeIcon, m_restoreIcon, m_closeIcon})
+        if (icon) icon->setColor(glyphInk);
 
     // Flat: no panel drop shadow — border + surface separation carry the frame.
 
@@ -221,6 +239,7 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
         renderer.drawLine(AestraUI::NUIPoint(bounds.x, bounds.y + m_titleBarHeight - 0.5f),
                           AestraUI::NUIPoint(bounds.right(), bounds.y + m_titleBarHeight - 0.5f), 1.0f, borderColor);
         renderChildren(renderer);
+        drawKeyTick();
         if (m_closeButton && m_closeButton->isVisible()) {
             const auto cb = m_closeButton->getBounds();
             renderer.strokeRect(cb, 1.0f, borderColor);
@@ -238,7 +257,7 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     if (!m_minimized) {
         renderer.fillRoundedRect(bounds, windowRadius, bodyColor);
         renderer.strokeRoundedRect(bounds, windowRadius, 1.0f, borderColor);
-        renderer.fillRect(titleBarRect, titleBarColor.withAlpha(0.98f));
+        renderer.fillRect(titleBarRect, titleBarColor);
         
         // Separator for title bar
         renderer.drawLine(
@@ -249,7 +268,7 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
         );
     } else {
         // Minimized: titlebar only
-        renderer.fillRoundedRect(titleBarRect, windowRadius, titleBarColor.withAlpha(0.98f));
+        renderer.fillRoundedRect(titleBarRect, windowRadius, titleBarColor);
         renderer.strokeRoundedRect(titleBarRect, windowRadius, 1.0f, borderColor);
     }
     
@@ -262,6 +281,7 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     float textX = bounds.x + 12.0f;
     float textY = bounds.y + (m_titleBarHeight - titleSize.height) * 0.5f;
     renderer.drawText(caps, AestraUI::NUIPoint(textX, textY), fontSize, textColor);
+    drawKeyTick();
     
     // Render children (content + buttons)
     renderChildren(renderer);
@@ -378,8 +398,25 @@ bool WindowPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     }
 
     if (event.pressed && event.button == AestraUI::NUIMouseButton::Left) {
+        // Anything in the title bar that is itself interactive: the window
+        // buttons, and the accessory strip when a panel has put its controls up
+        // here. Edge-resize, drag and double-click-maximize must all decline
+        // these, because this whole branch runs BEFORE children are offered the
+        // event and returns true — so without this test a click on an accessory
+        // control starts a window drag/resize and the control never sees it at all.
+        const auto onTitleBarControl = [this](const AestraUI::NUIPoint& p) {
+            if (m_closeButton && m_closeButton->getBounds().contains(p)) return true;
+            if (m_maximizeButton && m_maximizeButton->getBounds().contains(p)) return true;
+            if (m_minimizeButton && m_minimizeButton->getBounds().contains(p)) return true;
+            if (m_titleBarAccessory && m_titleBarAccessory->isVisible() &&
+                m_titleBarAccessory->getBounds().contains(p)) {
+                return true;
+            }
+            return false;
+        };
+
         // Edge/corner resize handling (skip when minimized/maximized).
-        if (!m_minimized && !m_maximized && !m_locked) {
+        if (!m_minimized && !m_maximized && !m_locked && !onTitleBarControl(event.position)) {
             const int edges = getResizeEdgesAtPoint(event.position);
             if (edges != ResizeNone) {
                 m_resizing = true;
@@ -393,23 +430,6 @@ bool WindowPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
 
         // Double-click the title bar to toggle maximize (excluding its controls).
         bool insideTitle = m_titleBarBounds.contains(event.position);
-
-        // Anything in the title bar that is itself interactive: the window
-        // buttons, and the accessory strip when a panel has put its controls up
-        // here. Both drag and double-click-maximize must decline these, because
-        // this whole branch runs BEFORE children are offered the event and
-        // returns true — so without this test a click on an accessory control
-        // starts a window drag and the control never sees it at all.
-        const auto onTitleBarControl = [this](const AestraUI::NUIPoint& p) {
-            if (m_closeButton && m_closeButton->getBounds().contains(p)) return true;
-            if (m_maximizeButton && m_maximizeButton->getBounds().contains(p)) return true;
-            if (m_minimizeButton && m_minimizeButton->getBounds().contains(p)) return true;
-            if (m_titleBarAccessory && m_titleBarAccessory->isVisible() &&
-                m_titleBarAccessory->getBounds().contains(p)) {
-                return true;
-            }
-            return false;
-        };
 
         auto now = std::chrono::steady_clock::now();
         auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - m_lastTitleBarClickTime).count();

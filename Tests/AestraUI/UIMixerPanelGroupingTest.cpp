@@ -11,6 +11,9 @@
 #include "UIMixerToolbar.h"
 
 #include "Core/ChannelSlotMap.h"
+#include "Core/MixerChannel.h"
+#include "Plugin/PluginManager.h"
+#include "UIMixerPluginDropdown.h"
 #include "Models/TrackManager.h"
 
 #include <algorithm>
@@ -137,9 +140,9 @@ int main() {
         const uint32_t id = kick->getChannelId();
         check(panel.density() == AestraUI::MixerDensity::Normal, "Normal is the default");
         const auto* strip = panel.stripForChannel(id);
-        check(strip && std::fabs(strip->getBounds().width - 84.0f) < 0.5f, "a Normal strip is 84 px wide");
+        check(strip && std::fabs(strip->getBounds().width - 96.0f) < 0.5f, "a Normal strip is 96 px wide");
         panel.setDensity(AestraUI::MixerDensity::Wide);
-        check(std::fabs(panel.stripForChannel(id)->getBounds().width - 120.0f) < 0.5f, "Wide is 120 px");
+        check(std::fabs(panel.stripForChannel(id)->getBounds().width - 136.0f) < 0.5f, "Wide is 136 px");
         panel.setDensity(AestraUI::MixerDensity::Narrow);
         const auto* narrow = panel.stripForChannel(id);
         check(std::fabs(narrow->getBounds().width - 44.0f) < 0.5f, "Narrow is 44 px");
@@ -186,6 +189,14 @@ int main() {
             panel.onMouseEvent(click);
             check(vm->getChannelById(kick->getChannelId())->peakSinceResetDb <= MixerMath::DB_MIN + 0.01f,
                   "Reset peaks clears every channel's peak");
+
+            // The mixer starts with one strip and grows on request: "+ Channel" asks the owner to add one.
+            int addRequests = 0;
+            panel.onAddChannelRequested = [&addRequests]() { ++addRequests; };
+            const AestraUI::NUIRect addRect = tb->addRect();
+            click.position = {addRect.x + addRect.width * 0.5f, addRect.y + addRect.height * 0.5f};
+            panel.onMouseEvent(click);
+            check(addRequests == 1, "+ Channel asks the owner to add a channel");
         }
     }
 
@@ -237,10 +248,40 @@ int main() {
         const auto reset = tb.resetRect();
         check(narrow.right() <= group.x && group.right() <= reset.x && reset.right() <= 400.0f,
               "density, Group and Reset sit side by side without overlapping");
+        check(tb.addRect().right() <= wide.x && tb.addRect().x >= 8.0f + 30.0f,
+              "+ Channel sits left of the density segment and still leaves room for the Mixer title");
         check(wide.x >= 8.0f + 30.0f, "the density segment still leaves room for the Mixer title (x=" +
                                           std::to_string(wide.x) + ")");
         tb.setBounds({0, 0, 900, 28});
         check(tb.groupRect().width > group.width, "with room, the controls take their full labels again");
+    }
+
+    std::cout << "[11] the finder inserts on the channel that opened it, whatever is selected by then\n";
+    {
+        // CodeRabbit on #1512: the routing map can change the selection while the finder stays open.
+        check(Audio::PluginManager::getInstance().initialize(), "plugin registry initialises");
+        const auto* sKick = panel.stripForChannel(kick->getChannelId());
+        auto* finder = panel.pluginFinder();
+        check(sKick && sKick->onFXClicked && finder, "Kick's strip opens the panel's finder");
+        if (sKick && sKick->onFXClicked && finder) {
+            sKick->onFXClicked(kick->getChannelId());
+            vm->setSelectedChannelId(static_cast<int32_t>(pad->getChannelId()));
+
+            std::string label;
+            panel.onBrowseAllPlugins = [&label](const std::string&, Components::PaletteInsertTarget t) {
+                label = t.label;
+            };
+            check(static_cast<bool>(finder->onBrowseAllRequested), "the finder offers the full list");
+            if (finder->onBrowseAllRequested)
+                finder->onBrowseAllRequested("");
+            check(label == "Insert on Kick", "the full list inserts on Kick, not the selection ('" + label + "')");
+
+            check(static_cast<bool>(finder->onPluginSelected), "the finder inserts a row");
+            if (finder->onPluginSelected)
+                finder->onPluginSelected("com.Aestrastudios.eq", "Aestra EQ");
+            check(!kick->getEffectChain().isSlotEmpty(0), "the row lands on Kick");
+            check(pad->getEffectChain().isSlotEmpty(0), "and not on Pad, the selection now");
+        }
     }
 
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");

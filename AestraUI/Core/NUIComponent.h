@@ -91,6 +91,8 @@ public:
     // rather than calling onMouseEvent() directly so hierarchy mutations are
     // deferred until the full component traversal unwinds.
     static bool dispatchMouseEvent(NUIComponent* target, const NUIMouseEvent& event);
+    /// Deepest component that took the press now held (AESTRA_INPUT_TRACE reads it right after a press dispatch).
+    static const NUIComponent* heldPressOwner() { return s_pressOwner; }
 
     // Canonical key-event entry point. Same deferral contract as the mouse
     // path: a key handler may close/destroy its own popup (mixer insert
@@ -114,6 +116,17 @@ public:
      */
     void bringToFrontPriority();
     
+    /// An opaque panel that a plugin editor's own window must not draw over. That window is a real X window, so it always
+    /// paints above anything Aestra draws; a panel raised over an editor therefore has to hide it (see NativeWindowOcclusion.h).
+    /// False for layers and controls.
+    virtual bool occludesNativeWindows() const { return false; }
+
+    /// A child marked always-on-top stays last among its siblings: raising or adding another sibling never puts that one over it.
+    /// The plugin editors' layer uses it, because an editor's own window is a real X window that always paints over Aestra, so
+    /// nothing Aestra draws may ever sit over an editor's frame.
+    void setAlwaysOnTop(bool onTop) { alwaysOnTop_ = onTop; }
+    bool isAlwaysOnTop() const { return alwaysOnTop_; }
+
     NUIComponent* getParent() const { return parent_; }
     const std::vector<std::shared_ptr<NUIComponent>>& getChildren() const { return children_; }
     
@@ -196,6 +209,7 @@ public:
     NUIKeyCallback onKeyUp;
     
 protected:
+    void keepAlwaysOnTopLast();
     void renderChildren(NUIRenderer& renderer);
     void updateChildren(double deltaTime);
     bool containsPoint(const NUIPoint& point) const;
@@ -215,6 +229,7 @@ private:
     bool dirty_ = true;
     float opacity_ = 1.0f;
     bool hitTestVisible_ = true;
+    bool alwaysOnTop_ = false;
     bool dropPassThrough_ = false;
     NUILayer layer_ = NUILayer::Content;
     
@@ -226,6 +241,7 @@ private:
     
     // Static Global Tooltip State
     static TooltipState s_tooltipState;
+    static std::vector<const void*> s_openPopups; ///< Dropdowns, menus and pickers open now (setPopupOpen).
     static bool s_cursorCaptureActive;
     static unsigned s_pointerButtonsHeld; ///< One bit per NUIMouseButton currently down.
     // Press ownership (2026-11-08): who took the press hears its release, wherever it lands. See dispatchMouseEvent.
@@ -260,6 +276,15 @@ public:
                                   bool force = false);
     static void showRemoteTooltip(const std::string& text, const NUIPoint& position, const void* owner = nullptr, bool force = false);
     static void hideRemoteTooltip(const void* owner = nullptr);
+    /**
+     * @brief A dropdown, menu or picker tells the tooltip system it is open (or closed).
+     *
+     * While any popup is open, hover tooltips stay down: the controls under or beside a popup are not what the
+     * user is looking at, and a tooltip drawn from them landed on top of the popup. Opening one dismisses the
+     * tooltip on screen. Forced readouts (a drag's live value) still show. A destroyed popup is forgotten.
+     */
+    static void setPopupOpen(const void* popup, bool open);
+    static bool isAnyPopupOpen();
     static void renderGlobalTooltip(NUIRenderer& renderer, const NUIRect& viewport = {});
     /// A tooltip's label and its trailing shortcut, split from "Name (F6)". The key is empty when there is none.
     struct TooltipParts {

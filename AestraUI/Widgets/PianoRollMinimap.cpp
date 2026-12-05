@@ -137,8 +137,9 @@ void PianoRollMinimap::onRender(NUIRenderer& renderer) {
         NUIRect noteRect(x, y, std::min(wNote, maxW), visibleNoteH);
         renderer.fillRect(noteRect, noteFill);
     }
-    // Outside the window is dimmed, so the window reads as the part you are looking at.
-    const auto dim = NUIColor(0.0f, 0.0f, 0.0f, 0.5f);
+    // Outside the window fades toward the background, so the window reads as the part you are looking at. A fade,
+    // not a black wash: black turned the strip into a grey slab on light themes (polish pass).
+    const auto dim = theme.getColor("backgroundPrimary").withAlpha(0.62f);
     if (viewRect.x > b.x) renderer.fillRect(NUIRect(b.x, b.y, viewRect.x - b.x, b.height - 1.0f), dim);
     if (viewRect.right() < b.right()) renderer.fillRect(NUIRect(viewRect.right(), b.y, b.right() - viewRect.right(), b.height - 1.0f), dim);
     renderer.strokeRect(viewRect, 1.0f, viewOutline);

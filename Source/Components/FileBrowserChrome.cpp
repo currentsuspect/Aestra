@@ -5,6 +5,8 @@
 // Everything here is drawn into the static cache; the hit rects it records are
 // read by handleChromeHits() and washed on hover by renderHoverOverlays().
 #include "FileBrowserInternal.h"
+#include "../AestraUI/Graphics/NUIDepth.h"
+#include "NUISegmentedControl.h"
 
 using namespace Aestra;
 
@@ -71,23 +73,28 @@ void FileBrowser::renderKindTabs(NUIRenderer& renderer, const BrowserLayout& lay
     const auto& props = theme.getCurrentTheme();
     const NUIRect& first = layout.kinds[0];
     const NUIRect& last = layout.kinds[2];
+    // The same switch as the title bar's Arsenal | Timeline | Audition: one shared look (NUISegmentedControl::paintPill),
+    // not a copy. The hover index comes from the pointer over the tab rects.
     const NUIRect well(first.x - 2.0f, first.y - 2.0f, last.right() - first.x + 4.0f, first.height + 4.0f);
-    renderer.fillRoundedRect(well, 4.0f, theme.getColor("backgroundPrimary").darkened(0.35f));
-    renderer.strokeRoundedRect(well, 4.0f, 1.0f, theme.getColor("border").withAlpha(0.55f));
-
-    static const char* kNames[3] = {"Sounds", "Patterns", "Plugins"};
+    static const std::vector<std::string> kNames = {"Sounds", "Patterns", "Plugins"};
     const int active = kindOf(activeNavAction_);
+    const float position = kindIndicator_.isInitialized() ? kindIndicator_.position() : static_cast<float>(active);
+    NUISegmentedControl::paintPill(renderer, well, kNames, position, static_cast<size_t>(std::max(0, active)));
     for (int i = 0; i < 3; ++i) {
         const NUIRect& tab = layout.kinds[static_cast<size_t>(i)];
-        const bool on = i == active;
-        if (on) renderer.fillRoundedRect(tab, 3.0f, theme.getColor("accentPrimary").withAlpha(0.24f));
-        renderer.drawTextCentered(kNames[i], tab, props.fontSizeS,
-                                  on ? theme.getColor("textPrimary") : theme.getColor("textSecondary").withAlpha(0.80f));
         ChromeHit hit;
         hit.bounds = tab;
         hit.kind = i;
+        hit.ownHover = true; // the segment switch lights its own label on hover
         chromeHits_.push_back(hit);
     }
+}
+
+void FileBrowser::advanceKindIndicator(double deltaTime) {
+    const int active = kindOf(activeNavAction_);
+    if (active < 0) return;
+    if (kindIndicator_.sync(static_cast<float>(active), deltaTime, NUISegmentedControl::kIndicatorSpeed))
+        invalidateCache(); // the chrome is drawn from the browser's cache
 }
 
 void FileBrowser::renderSearchScope(NUIRenderer& renderer, const BrowserLayout& layout) {
@@ -96,20 +103,21 @@ void FileBrowser::renderSearchScope(NUIRenderer& renderer, const BrowserLayout& 
     // The field: a recessed well from the icon to the end of the band.
     const NUIRect field(layout.searchBar.x + 10.0f, layout.search.y, std::max(0.0f, layout.searchBar.width - 20.0f),
                         layout.search.height);
-    renderer.fillRoundedRect(field, 4.0f, theme.getColor("backgroundPrimary").darkened(0.35f));
-    renderer.strokeRoundedRect(field, 4.0f, 1.0f, theme.getColor("border").withAlpha(0.55f));
+    // One sunk well, no outline (polish pass): the field reads by depth, as the kit's fields do.
+    Depth::bed(renderer, field, Depth::Radius::pill(field.height), Depth::Cut::Shallow);
     if (kindOf(activeNavAction_) != 0) return; // Patterns and Plugins search their own list
 
     const std::string label = searchWholeLibrary_ ? "Everywhere" : "Here";
     const float w = renderer.measureText(label, props.fontSizeXS).width + 22.0f;
     const NUIRect chip(field.right() - w - 4.0f, field.y + (field.height - 20.0f) * 0.5f, w, 20.0f);
-    renderer.strokeRoundedRect(chip, 3.0f, 1.0f, theme.getColor("border").withAlpha(0.70f));
+    renderer.fillRoundedRect(chip, Depth::Radius::pill(chip.height), theme.getColor("surfaceRaised")); // a quiet tile in the well
     renderer.drawText(label, {chip.x + 7.0f, std::round(renderer.calculateTextY(chip, props.fontSizeXS))}, props.fontSizeXS,
                       theme.getColor("textSecondary"));
     drawDownChevron(renderer, chip.right() - 8.0f, chip.y + chip.height * 0.5f, theme.getColor("textSecondary"));
     ChromeHit hit;
     hit.bounds = chip;
     hit.scopeChip = true;
+    hit.hoverRadius = Depth::Radius::pill(chip.height);
     chromeHits_.push_back(hit);
 }
 
@@ -138,12 +146,12 @@ void FileBrowser::renderLocationRow(NUIRenderer& renderer, const BrowserLayout& 
     const std::string chipText = ellipsizeEnd(renderer, place, font, maxChip - 30.0f);
     const float chipW = renderer.measureText(chipText, font).width + 30.0f;
     const NUIRect chip(area.x, area.y, chipW, kChipH);
-    if (placesOpen_) renderer.fillRoundedRect(chip, 3.0f, theme.getColor("accentPrimary").withAlpha(0.20f));
+    if (placesOpen_) renderer.fillRoundedRect(chip, 3.0f, theme.getColor("selectionFill"));
     renderer.strokeRoundedRect(chip, 3.0f, 1.0f, theme.getColor("border").withAlpha(0.75f));
     const bool favourite = !placePath.empty() &&
                            std::find(favoritesPaths_.begin(), favoritesPaths_.end(), placePath) != favoritesPaths_.end();
     renderer.fillCircle({chip.x + 9.0f, chip.y + chip.height * 0.5f}, 3.0f,
-                        favourite ? theme.getColor("warning") : theme.getColor("accentPrimary"));
+                        favourite ? theme.getColor("warning") : theme.getColor("accentText"));
     renderer.drawText(chipText, {chip.x + 17.0f, std::round(renderer.calculateTextY(chip, font))}, font, text);
     drawDownChevron(renderer, chip.right() - 8.0f, chip.y + chip.height * 0.5f, muted);
     {
@@ -219,10 +227,16 @@ void FileBrowser::renderTagChips(NUIRenderer& renderer, const BrowserLayout& lay
         if (x + w > layout.chips.right() - 10.0f) return false;
         const NUIRect r(x, y, w, 20.0f);
         const bool on = activeTagFilter_ == tag;
+        const bool hot = !on && r.contains(lastMousePos_);
+        // The segment switch's language (polish pass): a sunk pill at rest, the theme hover fill over it on hover
+        // (drawn by the chrome hover pass), and the chosen chip as a raised thumb. No outlines.
+        Depth::bed(renderer, r, 10.0f, Depth::Cut::Shallow);
         if (on) {
-            renderer.fillRoundedRect(r, 10.0f, theme.getColor("textPrimary"));
-        } else {
-            renderer.strokeRoundedRect(r, 10.0f, 1.0f, theme.getColor("border").withAlpha(0.75f));
+            Depth::ObjectLook look;
+            look.base = theme.getColor("surfaceRaised");
+            look.lightTop = 0.12f;
+            look.shadeBottom = 0.14f;
+            Depth::object(renderer, NUIRect(r.x + 2.0f, r.y + 2.0f, r.width - 4.0f, r.height - 4.0f), 8.0f, look);
         }
         float tx = r.x + 9.0f;
         if (dot) {
@@ -230,9 +244,11 @@ void FileBrowser::renderTagChips(NUIRenderer& renderer, const BrowserLayout& lay
             tx += 10.0f;
         }
         renderer.drawText(label, {tx, std::round(renderer.calculateTextY(r, font))}, font,
-                          on ? theme.getColor("backgroundPrimary") : theme.getColor("textSecondary"));
+                          on || hot ? theme.getColor("textPrimary") : theme.getColor("textSecondary"));
         ChromeHit hit;
         hit.bounds = r;
+        hit.hoverRadius = 10.0f;
+        hit.ownHover = on;
         hit.hasTag = true;
         hit.tag = tag;
         chromeHits_.push_back(hit);
@@ -249,8 +265,11 @@ void FileBrowser::renderListHeader(NUIRenderer& renderer, const BrowserLayout& l
     auto& themeManager = NUIThemeManager::getInstance();
     const NUIColor border = themeManager.getColor("border").withAlpha(0.38f);
     const NUIColor muted = themeManager.getColor("textSecondary");
-    const NUIColor accent = themeManager.getColor("accentPrimary");
+    const NUIColor accent = themeManager.getColor("accentText");
     const auto& themeProps = themeManager.getCurrentTheme();
+
+    // Opaque: the rows are drawn first and scroll under this band.
+    renderer.fillRect(layout.listHeader, themeManager.getColor("backgroundPrimary"));
 
     // FD-47: spaced caps with a count, as the mixer and Arsenal label their lists.
     int sounds = 0, folders = 0;
@@ -277,7 +296,7 @@ void FileBrowser::renderListHeader(NUIRenderer& renderer, const BrowserLayout& l
                       1.0f, border);
 
     const bool filterActive = isFilterActive();
-    const NUIColor controlColor = filterActive ? accent.withAlpha(0.94f) : muted.withAlpha(0.62f);
+    const NUIColor controlColor = filterActive ? accent : muted.withAlpha(0.62f);
     const float filterCx = layout.filterButton.x + layout.filterButton.width * 0.5f;
     const float filterCy = layout.filterButton.y + layout.filterButton.height * 0.5f;
     renderer.drawLine({filterCx - 5.0f, filterCy - 4.0f}, {filterCx + 5.0f, filterCy - 4.0f}, 1.2f, controlColor);

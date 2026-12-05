@@ -3,6 +3,8 @@
 #include "AestraContent.h"
 #include "TrackManager.h"
 #include "AudioEngine.h"
+#include "KeyRouting.h"
+#include "../AestraUI/Base/NUITextInput.h"
 #include "../AestraCore/include/AestraLog.h"
 
 bool AestraRootComponent::onKeyEvent(const NUIKeyEvent& event) {
@@ -15,8 +17,12 @@ bool AestraRootComponent::onKeyEvent(const NUIKeyEvent& event) {
 
     // 1. Global app-level shortcuts and key releases go first. Releases must
     // reach musical typing even if focus moved after note-on.
-    const bool globalFirst = event.released || event.keyCode == NUIKeyCode::Space ||
-        (event.modifiers & NUIModifiers::Ctrl);
+    const bool arsenalSelectionKey = event.keyCode == NUIKeyCode::Escape ||
+        event.keyCode == NUIKeyCode::Delete || event.keyCode == NUIKeyCode::Backspace || event.keyCode == NUIKeyCode::F2;
+    const bool typingInField = dynamic_cast<AestraUI::NUITextInput*>(AestraUI::NUIComponent::getFocusedComponent()) != nullptr;
+    const bool globalFirst = Aestra::KeyRouting::appKeyGoesFirst(
+        event.released, (event.modifiers & NUIModifiers::Ctrl),
+        event.keyCode == NUIKeyCode::Space, arsenalSelectionKey, typingInField);
     if (globalFirst && m_rootContent) {
         if (m_rootContent->onKeyEvent(event)) {
             return true;

@@ -1,9 +1,11 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "PickableUndo.h"
 #include "ICommand.h"
 #include "CommandTransaction.h"
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -101,12 +103,44 @@ public:
     const std::vector<std::shared_ptr<ICommand>>& getUndoStack() const { return m_undoStack; }
     /** @brief Get the redo stack (most recent first). */
     const std::vector<std::shared_ptr<ICommand>>& getRedoStack() const { return m_redoStack; }
+    /**
+     * @brief Pickable undo (SPEC-026): undo step @p index of the undo stack (0 = oldest) and keep every step
+     * after it. If later steps touched what it touched, nothing changes and they are listed, unless
+     * @p withDependants, which undoes them too (newest first). The undone steps leave the stack inside one new
+     * step ("Undid: ..."), so undoing that brings them back. A failed undo leaves everything as it was.
+     */
+    PickedUndo undoJust(size_t index, bool withDependants = false);
+
     /** @brief Undo to a specific position in the undo stack. */
     void undoTo(int targetIndex);
     /** @brief Redo to a specific position in the redo stack. */
     void redoTo(int targetIndex);
 
     void clear();
+
+    /**
+     * @brief Bumped by every change to either stack (push, undo, redo, clear, truncation).
+     *
+     * Truer than the two depths, which a new command at the history limit leaves unchanged: the
+     * oldest command goes and the newest arrives. Callers that cache an answer computed from the
+     * history compare this instead of the sizes.
+     */
+    uint64_t mutationCount() const {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        return m_mutations;
+    }
+
+    /**
+     * @brief How many undo entries a history limit has thrown away, ever.
+     *
+     * A dropped entry's edit is still applied, so the stack stops describing everything that was done: a count
+     * of "steps since the save" measured from it would be short. Callers that cached a count compare this with
+     * the value they saw and stop claiming an exact number once it moves past it.
+     */
+    uint64_t droppedCount() const {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        return m_dropped;
+    }
 
     /**
      * @brief Set maximum number of commands in history
@@ -147,6 +181,8 @@ private:
     std::shared_ptr<CommandTransaction> m_activeTransaction;
     int m_transactionNestingLevel = 0;
 
+    uint64_t m_mutations = 0;
+    uint64_t m_dropped = 0; ///< undo entries a limit removed; never reset, so a cached count sees it move
     size_t m_maxHistorySize = 100;
     size_t m_maxHistoryMemory = 100 * 1024 * 1024; // 100MB default
 

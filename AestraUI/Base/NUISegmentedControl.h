@@ -6,6 +6,7 @@
 #include "NUIRenderer.h"
 #include "NUITypes.h"
 #include "NUIThemeSystem.h"
+#include <algorithm>
 #include <functional>
 #include <string>
 #include <vector>
@@ -36,7 +37,17 @@ public:
         setId("SegmentedControl");
     }
     
-    void setSelectedIndex(size_t index, bool animate = true) {
+    /** @brief Select a segment and fire the selection callback, as a click does. */
+    void setSelectedIndex(size_t index, bool animate = true) { select(index, animate, true); }
+
+    /**
+     * @brief Mirror a selection made elsewhere without firing the callback. The callback is the user's choice;
+     *        a control that only reflects state (the workspace tabs following setViewFocus) must not re-run it.
+     */
+    void syncSelectedIndex(size_t index, bool animate = true) { select(index, animate, false); }
+
+private:
+    void select(size_t index, bool animate, bool notify) {
         if (index >= segments_.size()) return;
         if (index == selectedIndex_) {
             if (!animate) {
@@ -49,12 +60,16 @@ public:
         if (!animate) {
             indicator_.snapTo(static_cast<float>(index));
         }
-        if (onSelectionChanged_) {
+        if (notify && onSelectionChanged_) {
             onSelectionChanged_(selectedIndex_);
         }
         setDirty(true);
     }
-    
+
+public:
+    /// Exponential-approach speed (1/s) for the sliding thumb; shared by every segmented switch.
+    static constexpr float kIndicatorSpeed = 12.0f;
+
     size_t getSelectedIndex() const { return selectedIndex_; }
     
     void setOnSelectionChanged(std::function<void(size_t)> callback) {
@@ -65,26 +80,26 @@ public:
     void setAccentColor(const NUIColor& color) { accentColor_ = color; setDirty(true); }
     void setVisualStyle(VisualStyle style) { visualStyle_ = style; setDirty(true); }
     
-    void onRender(NUIRenderer& renderer) override {
-        // Design Spec, Segment switch (locked 12 Nov 2026): one part for every "pick one of a few", tabs included. The
-        // track is sunk; the chosen option sits on a lit thumb that slides to a new choice; unchosen labels are
-        // textMuted and the chosen or hovered one textPrimary. No outline, no underline tabs, quiet hover.
-        auto bounds = getBounds();
+    /// The one look of every "pick one of a few" (the title-bar views, the browser's Sounds | Patterns | Plugins, Fit |
+    /// Scroll). Design Spec, Segment switch (locked 12 Nov 2026): the track is sunk; the chosen option sits on a lit thumb
+    /// that slides to a new choice (@p position, in segment-index space); unchosen labels are textMuted and the chosen or
+    /// hovered one textPrimary. No outline, no underline tabs, quiet hover. Anything that draws such a switch calls this
+    /// rather than keeping a copy of the look.
+    static void paintPill(NUIRenderer& renderer, const NUIRect& bounds, const std::vector<std::string>& labels,
+                          float position, size_t selected, int hovered = -1, bool enabled = true) {
         auto& theme = NUIThemeManager::getInstance();
         const auto& props = theme.getCurrentTheme();
         const float fontSize = props.fontSizeS;
-        const bool enabled = isEnabled();
         const float radius = bounds.height * 0.5f;
 
         Depth::bed(renderer, bounds, radius, Depth::Cut::Shallow);
-        if (segments_.empty()) {
-            NUIComponent::onRender(renderer);
-            return;
-        }
+        if (labels.empty()) return;
 
         constexpr float kPad = 3.0f;
-        const float segmentWidth = (bounds.width - kPad * 2.0f) / static_cast<float>(segments_.size());
-        const NUIRect thumb(bounds.x + kPad + indicator_.position() * segmentWidth, bounds.y + kPad, segmentWidth,
+        const float segmentWidth = (bounds.width - kPad * 2.0f) / static_cast<float>(labels.size());
+        // The thumb can never leave the track, whatever position it is handed.
+        const float clamped = std::clamp(position, 0.0f, static_cast<float>(labels.size() - 1));
+        const NUIRect thumb(bounds.x + kPad + clamped * segmentWidth, bounds.y + kPad, segmentWidth,
                             bounds.height - kPad * 2.0f);
         Depth::ObjectLook look;
         look.base = enabled ? props.surfaceRaised : props.surfaceTertiary;
@@ -92,16 +107,20 @@ public:
         look.shadeBottom = 0.14f;
         Depth::object(renderer, thumb, thumb.height * 0.5f, look);
 
-        for (size_t i = 0; i < segments_.size(); ++i) {
+        for (size_t i = 0; i < labels.size(); ++i) {
             const NUIRect segmentBounds(bounds.x + kPad + static_cast<float>(i) * segmentWidth, bounds.y, segmentWidth,
                                         bounds.height);
-            const bool isSelected = i == selectedIndex_;
-            const bool hovered = enabled && static_cast<int>(i) == hoveredIndex_;
+            const bool isSelected = i == selected;
+            const bool isHovered = enabled && static_cast<int>(i) == hovered;
             const NUIColor textColor = !enabled ? props.textDisabled
-                                       : (isSelected || hovered) ? props.textPrimary
-                                                                 : props.textMuted;
-            renderer.drawTextCentered(segments_[i], segmentBounds, fontSize, textColor);
+                                       : (isSelected || isHovered) ? props.textPrimary
+                                                                   : props.textMuted;
+            renderer.drawTextCentered(labels[i], segmentBounds, fontSize, textColor);
         }
+    }
+
+    void onRender(NUIRenderer& renderer) override {
+        paintPill(renderer, getBounds(), segments_, indicator_.position(), selectedIndex_, hoveredIndex_, isEnabled());
         NUIComponent::onRender(renderer);
     }
     
@@ -110,7 +129,6 @@ public:
         // The first sync snaps (nothing to animate from), later ones animate,
         // and an unchanged target does nothing — so layout, resize or segment
         // changes never replay a selection animation.
-        constexpr float kIndicatorSpeed = 12.0f;
         if (indicator_.sync(static_cast<float>(selectedIndex_), deltaTime, kIndicatorSpeed)) {
             setDirty(true);
         }
@@ -148,8 +166,15 @@ public:
                 float segmentWidth = bounds.width / static_cast<float>(segments_.size());
                 size_t clickedIndex = static_cast<size_t>(relativeX / segmentWidth);
                 
-                if (clickedIndex < segments_.size() && clickedIndex != selectedIndex_) {
-                    setSelectedIndex(clickedIndex, true);
+                if (clickedIndex < segments_.size()) {
+                    // A press on the segment already chosen is still the user picking it: the selection does not
+                    // move, so nothing would fire, and a handler that also acts on the tab (the workspace tabs open
+                    // the Arsenal rack) would never run. The callback is idempotent for every other switch here.
+                    if (clickedIndex != selectedIndex_) {
+                        setSelectedIndex(clickedIndex, true);
+                    } else if (onSelectionChanged_) {
+                        onSelectionChanged_(clickedIndex);
+                    }
                 }
                 return true;
             }

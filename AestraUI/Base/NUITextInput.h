@@ -5,6 +5,7 @@
 #include "NUITypes.h"
 #include <chrono>
 #include <functional>
+#include <utility>
 #include <string>
 
 namespace AestraUI {
@@ -166,6 +167,9 @@ public:
     // as before. Lets popup lists with an embedded search field (mixer
     // insert dropdown) move selection without stealing focus from typing.
     void setOnArrowKey(std::function<void(int direction)> callback);
+    // Fired for Tab. Null by default, and an unwired input ignores Tab as it always has. Lets the plugin finder's
+    // search field open the full list without leaving the field.
+    void setOnTabKey(std::function<void()> callback) { m_onTabKeyCallback = std::move(callback); }
     void setOnFocusGained(std::function<void()> callback);
     void setOnFocusLost(std::function<void()> callback);
 
@@ -219,6 +223,16 @@ protected:
     virtual bool isValidText(const std::string& text) const;
 
 private:
+    struct EditSnapshot {
+        std::string text;
+        int caret{0};
+        int selectionStart{0};
+        int selectionEnd{0};
+        bool hasSelection{false};
+    };
+    bool undoTextEdit();
+    bool redoTextEdit();
+    void restoreEditSnapshot(const EditSnapshot& snapshot);
     void updateCaretPosition();
     void updateSelection();
     void handleTextInput(const std::string& text);
@@ -238,6 +252,8 @@ private:
 
     // Text content
     std::string text_;
+    std::vector<EditSnapshot> m_undoEdits;
+    std::vector<EditSnapshot> m_redoEdits;
     std::string placeholderText_;
     bool showPlaceholderWhenFocused_ = false;
     InputType inputType_ = InputType::Text;
@@ -304,6 +320,7 @@ private:
     std::function<void()> m_onReturnKeyCallback;
     std::function<void(int direction)> m_onArrowKeyCallback;
     std::function<void()> m_onEscapeKeyCallback;
+    std::function<void()> m_onTabKeyCallback;
     std::function<void()> m_onFocusGainedCallback;
     std::function<void()> m_onFocusLostCallback;
 };

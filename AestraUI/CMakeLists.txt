@@ -70,6 +70,8 @@ set(AESTRAUI_CORE_SOURCES
     Base/NUIIcon.h
     Base/NUIIcon.cpp
     Base/NUIContextMenu.h
+    Base/NUIMenuIcons.h
+    Core/NUICanvasBed.h
     Base/NUIContextMenu.cpp
     Base/NUICustomWindow.h
     Base/NUICustomWindow.cpp
@@ -143,10 +145,12 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/UIMixerStrip.cpp
     Widgets/UIMixerFooter.h
     Widgets/UIMixerFooter.cpp
+    Widgets/InlineDbEntry.cpp
     Widgets/UIMixerInspector.h
     Widgets/UIMixerInspector.cpp
     Widgets/UIMixerPluginDropdown.h
     Widgets/UIMixerPluginDropdown.cpp
+    Widgets/UIPluginPalettePanel.cpp
     Widgets/UIInsertRoutePicker.h
     Widgets/UIInsertRoutePicker.cpp
     Widgets/UIRoutingMap.h
@@ -155,6 +159,7 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/RoutingGraphLayout.h
     Widgets/UnitRow.h
     Widgets/UnitRow.cpp
+    Widgets/UnitRowRouting.cpp
     Widgets/UnitNameLabel.h
     Widgets/UnitNameLabel.cpp
     Widgets/UnitColorPicker.h
@@ -175,8 +180,11 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/AestraDialogChrome.cpp
     Widgets/GenericPluginEditor.h
     Widgets/GenericPluginEditor.cpp
+    Widgets/NativePluginPanel.cpp
     Widgets/AestraEQEditor.h
+    Widgets/AestraEQEditorInternal.h
     Widgets/AestraEQEditor.cpp
+    Widgets/AestraEQEditorMouse.cpp
     Widgets/AestraCompEditor.h
     Widgets/AestraCompEditor.cpp
     Widgets/AestraVerbEditor.h
