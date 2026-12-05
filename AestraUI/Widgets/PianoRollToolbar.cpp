@@ -575,6 +575,7 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
     };
 
     float x = b.x + 14.0f;
+    float rightLimit = b.right(); // where the right-aligned Muse switch and More begin (set below)
     // ---- Breadcrumb: [colour] Pattern / Unit ----
     renderer.fillRoundedRect(NUIRect(x, std::round(y + (hRow - 10.0f) * 0.5f), 10.0f, 10.0f), 5.0f, m_unitColor);
     x += 18.0f;
@@ -586,6 +587,7 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         const float museLabelW = renderer.measureText("Muse", fsm).width + 10.0f;
         const float museReserve = 28.0f + 10.0f + museSegW + museLabelW + 8.0f;
         const float rightReserve = b.right() - (moreReserve + museReserve);
+        rightLimit = rightReserve;
         // Each name is a chip with a chevron, so it reads as the dropdown it is (both open their list).
         // The chip's text is truncated to fit its own slot; nothing overflows into the next control.
         const auto crumbChip = [&](const std::string& label, float labelSize, float maxTextW, const std::shared_ptr<NUIButton>& button,
@@ -661,12 +663,20 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
     }
 
     // ---- "Snap" and "Key": a label, then the value in a field dropdown (sunk pill, chevron; Design Spec) ----
+    // Snap and Key must stop short of the Muse switch (polish pass: at a ~800 px panel they ran under it). When tight,
+    // the words "Snap" and "Key" go first (the fields keep their tooltips), then "detected", then the values shorten.
+    bool showFieldLabels = true;
+    float valueCap = 160.0f;
+    bool showDetected = true;
+    bool showSnapField = true;
+    bool showKeyField = true;
     const auto valueBox = [&](const char* label, const std::string& value, const std::shared_ptr<NUIButton>& button,
                               const NUIColor& valueColor) {
-        renderer.drawText(label, NUIPoint(x, textY(NUIRect(x, y, 1.0f, hRow), fs)), fs, secondary);
-        x += renderer.measureText(label, fs).width + 6.0f;
+        if (showFieldLabels) {
+            renderer.drawText(label, NUIPoint(x, textY(NUIRect(x, y, 1.0f, hRow), fs)), fs, secondary);
+            x += renderer.measureText(label, fs).width + 6.0f;
+        }
         // Keep each field inside its own slot: truncate the value, cap the width.
-        const float valueCap = 160.0f;
         const std::string shownValue = truncateToWidth(renderer, value, fs, valueCap);
         const float w = std::min(renderer.measureText(shownValue, fs).width, valueCap) + 34.0f;
         const NUIRect r(x, std::round(y + (hRow - 26.0f) * 0.5f), w, 26.0f);
@@ -680,8 +690,8 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         x += w + 14.0f;
     };
     // Smart Snap shows its guess: "Smart · 1/4 Beat" (FD-67: a guess is visible).
-    valueBox("Snap", m_smartSnap ? "Smart \xC2\xB7 " + MusicTheory::getSnapName(m_currentSnap) : MusicTheory::getSnapName(m_currentSnap),
-             m_snapBtn, text);
+    const std::string snapValue =
+        m_smartSnap ? "Smart \xC2\xB7 " + MusicTheory::getSnapName(m_currentSnap) : MusicTheory::getSnapName(m_currentSnap);
     const bool keyed = m_scaleType != ScaleType::Chromatic;
     const bool detected = !keyed && m_detectedKey.valid;
     const std::string key = keyed ? MusicTheory::getRootNames()[std::clamp(m_rootKey, 0, 11)] + " " +
@@ -689,8 +699,32 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
                             : detected ? MusicTheory::getRootNames()[std::clamp(m_detectedKey.tonic, 0, 11)] +
                                              (m_detectedKey.minor ? " minor" : " major")
                                        : std::string("None");
-    valueBox("Key", key, m_scaleBtn, keyed || detected ? text : muted);
-    if (detected) { // the guess says it is one (board A + C: "D minor  detected")
+    {
+        const auto need = [&](bool labels, bool det, float cap) {
+            const auto field = [&](const char* label, const std::string& value) {
+                return (labels ? renderer.measureText(label, fs).width + 6.0f : 0.0f) +
+                       std::min(renderer.measureText(value, fs).width, cap) + 34.0f + 14.0f;
+            };
+            return field("Snap", snapValue) + field("Key", key) +
+                   (det && detected ? renderer.measureText("detected", fs).width + 6.0f : 0.0f);
+        };
+        const float room = rightLimit - x;
+        if (need(true, true, valueCap) > room) showDetected = false;
+        if (need(true, false, valueCap) > room) showFieldLabels = false;
+        if (need(false, false, valueCap) > room)
+            valueCap = std::max(36.0f, (room - 2.0f * (34.0f + 14.0f)) * 0.5f);
+        // Still no room: the fields step aside (Snap, Root Key and Scale Type are all in More), Key first.
+        const float oneField = valueCap + 34.0f + 14.0f;
+        showKeyField = room >= 2.0f * oneField;
+        showSnapField = room >= oneField;
+        if (!showKeyField && showSnapField)
+            valueCap = std::max(36.0f, std::min(160.0f, room - (34.0f + 14.0f)));
+    }
+    if (showSnapField) valueBox("Snap", snapValue, m_snapBtn, text);
+    else park(m_snapBtn);
+    if (showKeyField) valueBox("Key", key, m_scaleBtn, keyed || detected ? text : muted);
+    else park(m_scaleBtn);
+    if (detected && showDetected && showKeyField) { // the guess says it is one (board A + C: "D minor  detected")
         x -= 8.0f;
         renderer.drawText("detected", NUIPoint(x, textY(NUIRect(x, y, 1.0f, hRow), fs)), fs, themeManager.getColor("textDisabled"));
         x += renderer.measureText("detected", fs).width + 14.0f;

@@ -183,7 +183,9 @@ void TrackUIComponent::drawCompGaps(AestraUI::NUIRenderer& renderer, const Aestr
         if (x1 - x0 < 2.0f)
             continue;
         const float top = bounds.y + 3.0f, h = bounds.height - 6.0f;
-        renderer.fillRect(AestraUI::NUIRect(x0, top, x1 - x0, h), AestraUI::NUIColor(0.0f, 0.0f, 0.0f, 0.35f));
+        // The theme's shadow: a recess on every theme, not a black block on light ones (polish pass).
+        renderer.fillRect(AestraUI::NUIRect(x0, top, x1 - x0, h),
+                          AestraUI::NUIThemeManager::getInstance().getColor("shadow"));
         for (float x = x0 - h; x < x1; x += 7.0f) { // diagonal hatch, clipped to the gap
             const float ax = std::max(x, x0), bx = std::min(x + h, x1);
             if (bx <= ax)
