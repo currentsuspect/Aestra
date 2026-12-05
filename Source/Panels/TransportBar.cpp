@@ -1040,6 +1040,15 @@ void TransportBar::setDspLoad(float percent) {
     const int shown = percent < 0.0f ? -1 : static_cast<int>(percent + 0.5f);
     if (shown == m_dspLoadShown)
         return; // repaint only when the number changes
+    // At idle the figure wobbles a point or two several times a second, and each change repainted the whole window
+    // (the profiler's DirtyWho at rest was this, 2-4 frames a second). A wobble under 3 points waits a second; a
+    // real jump, an overload, or showing / hiding the readout updates at once.
+    const auto now = std::chrono::steady_clock::now();
+    const bool wobble = shown >= 0 && m_dspLoadShown >= 0 && std::abs(shown - m_dspLoadShown) < 3 &&
+                        DspLoadReadout::levelFor(static_cast<float>(shown)) ==
+                            DspLoadReadout::levelFor(static_cast<float>(m_dspLoadShown));
+    if (wobble && now - m_dspLoadShownAt < std::chrono::seconds(1)) return;
+    m_dspLoadShownAt = now;
     m_dspLoadShown = shown;
     repaint();
 }

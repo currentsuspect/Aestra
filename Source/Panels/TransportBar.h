@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <vector>
 #include "NUIComponent.h"
 #include "NUIButton.h"
@@ -215,6 +216,7 @@ private:
     double m_position;
     float m_rightReservedWidth = 0.0f;
     int m_dspLoadShown = -1; ///< whole percent drawn; -1: hidden
+    std::chrono::steady_clock::time_point m_dspLoadShownAt{}; ///< when it last changed (the idle wobble settles)
 
     // View Toggles state
     WorkspaceFocusModel::PanelPresence m_mixerPresence{WorkspaceFocusModel::PanelPresence::Closed};
