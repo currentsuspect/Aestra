@@ -29,11 +29,24 @@ v1.0.0                  — initial public release
 | `v0.7.1-alpha`       | Superseded | 2026-09-12 | Trust Sprint: pattern-edit rescheduling, stop-at-zero, recording latency compensation, missing-asset relink, compile-time RT checking, one feature by design (fit-to-N bars), 162 commits since v0.7.0 |
 | `v0.8.0-alpha`       | Superseded | 2026-10-11 | Automation clips and an authoring surface, Bounce in Place, stems export, panel Docked/Floating and Contextual/Keep Open, compact PCM sources (-43% audio memory in a 12-track session), UI tests that fail CI, 39 scoped items |
 | `v0.8.1-alpha`       | Superseded | 2026-10-19 | The revamp: the Arsenal as a rack you play, a meters-first mixer, the routing graph, Audition, Versions, the v0.8.1 look, 88 PRs merged |
-| `v0.8.2-alpha`       | Current   | 2026-10-31 | Plugins in the sandbox with their own windows on Linux and Windows, FLAC and MP3 export, in-app updates, the whole piano roll and Arsenal through Muse, and the everyday fixes, 106 merges |
+| `v0.8.2-alpha`       | Superseded | 2026-10-31 | Plugins in the sandbox with their own windows on Linux and Windows, FLAC and MP3 export, in-app updates, the whole piano roll and Arsenal through Muse, and the everyday fixes, 106 merges |
+| `v0.8.3-alpha`       | Current   | 2026-12-05 | The Ink look in dark and light, presets in every built-in plugin, the EQ and the Verb rebuilt, Rumble's own screen, comping and loop record, a calmer piano roll that knows your harmony, and the polish pass, about 160 merges |
 
 ---
 
 ## Milestone History
+
+### v0.8.3-alpha — The Ink look, presets, Rumble, and the instrument polish (Dec 2026)
+
+About 160 merges since v0.8.2-alpha. The last cut before the public beta.
+
+**The look** — Ink is the new default theme in dark and light, and the design spec runs across the app from one kit. A new app icon from the official mark. Switches slide, menus pop with icons, and in dark the timeline canvas is a warm charcoal instead of black.
+
+**Plugins** — Every built-in plugin has presets, with factory sets, project presets, A/B compare and browsing by audition. The EQ and the Verb are rebuilt as drawn in their mock. The plugin finder is Palette. Sandboxed plugins are steadier: A/B no longer crashes CLAP plugins, offline renders wait for them, and the host says why an editor did not open. Scanning moved into the helper process, saving about 71 MB at idle.
+
+**Rumble, sounds and harmony** — Rumble has its own screen and keeps "Your 808s". Aestra knows each sound's role and can give a role a Drum Bus in one step. Key detection on audio and one KEY module with global transpose. The piano roll gained its frame, smart snap and a chord ruler, then got calmer: other patterns hidden until asked for, the row strip only while you drag, chord names that follow the zoom. MIDI import and export.
+
+**Recording and the timeline** — Comping with swipe-to-comp, loop record and in-monitors. Crossfades when a clip lands on another, and track Freeze. See `CHANGELOG.md` for the full list.
 
 ### v0.8.2-alpha — Plugins in the sandbox, export formats, the everyday fixes (Oct 2026)
 
