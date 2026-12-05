@@ -1,3 +1,7 @@
 <map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
-<area shape="rect" id="Node000000" href="$d9/dd3/classAestra_1_1PointerRegistry.html" title="Simple pointer validation registry for catching wiring bugs." alt="" coords="5,5,177,31"/>
+<area shape="rect" id="Node000000" href="$d5/d9d/classAestra_1_1IPlatformUtils.html" title=" " alt="" coords="5,32,167,60"/>
+<area shape="rect" id="Node000001" href="$d0/d1f/classAestra_1_1PlatformUtilsLinux.html" title=" " alt="" coords="218,5,410,33"/>
+<area shape="poly" id="edge131_Node000000_Node000001" title=" " alt="" coords="181,32,220,30,215,31,182,37"/>
+<area shape="rect" id="Node000002" href="$de/d3d/classAestra_1_1PlatformUtilsWin32.html" title=" " alt="" coords="215,57,413,85"/>
+<area shape="poly" id="edge132_Node000000_Node000002" title=" " alt="" coords="182,54,217,60,211,60,182,59"/>
 </map>

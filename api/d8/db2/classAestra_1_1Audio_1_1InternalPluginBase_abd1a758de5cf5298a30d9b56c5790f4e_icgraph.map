@@ -1,7 +1,8 @@
 <map id="Aestra::Audio::InternalPluginBase::stateMagic" name="Aestra::Audio::InternalPluginBase::stateMagic">
-<area shape="rect" id="Node000001" title="Magic for the state blob." alt="" coords="260,37,467,77"/>
-<area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a551820afa00ce157be395b081b65335f" title="Reads a keyed v2 blob, applying by id rather than by position." alt="" coords="5,5,212,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="246,45,212,41,213,36,247,40"/>
-<area shape="rect" id="Node000003" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#abfa518adbc4541a87b4dece4c8299e6c" title="The blob is keyed: {magic, version=2, count, (paramId, value) * count}." alt="" coords="5,69,212,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="247,75,213,79,212,74,246,69"/>
+<area shape="rect" id="Node000001" title="Magic for the state blob." alt="" coords="260,40,466,85"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="403,25,389,21,363,19,339,21,324,25,318,31,319,41,315,38,313,30,321,21,338,15,363,13,390,16,408,25"/>
+<area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a551820afa00ce157be395b081b65335f" title="Reads a keyed v2 blob, applying by id rather than by position." alt="" coords="5,5,212,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="241,47,212,44,212,39,247,46"/>
+<area shape="rect" id="Node000003" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#abfa518adbc4541a87b4dece4c8299e6c" title="The blob is keyed: {magic, version=2, count, (paramId, value) * count}." alt="" coords="5,75,212,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="241,79,213,86,212,80,247,78"/>
 </map>

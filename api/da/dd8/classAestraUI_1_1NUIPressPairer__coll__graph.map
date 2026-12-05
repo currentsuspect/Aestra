@@ -1,0 +1,7 @@
+<map id="AestraUI::NUIPressPairer" name="AestraUI::NUIPressPairer">
+<area shape="rect" id="Node000001" title="Pairs mouse presses into double&#45;clicks, in the one place mouse events are made (NUIPlatformBridge)." alt="" coords="6,106,188,134"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,72,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="34,45,37,65,42,81,52,93,67,105,62,106,49,97,37,83,31,66,33,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="131,5,181,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="147,45,129,83,111,108,107,104,124,81,143,49"/>
+</map>

@@ -1,0 +1,8 @@
+<map id="AestraContent::placeFullWindowPanel" name="AestraContent::placeFullWindowPanel">
+<area shape="rect" id="Node000001" title="A full&#45;area editor takes everything under the transport, over the browser, and ignores stored geometr..." alt="" coords="5,22,186,67"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a747fc3bfb5c3b565623f999c228c9e75" title="Compute the safe workspace rectangle after chrome and sidebars." alt="" coords="234,5,471,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="186,33,221,32,216,33,186,38"/>
+<area shape="rect" id="Node000003" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="519,22,703,67"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="186,42,503,42,503,47,186,47"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="472,28,506,34,501,34,472,33"/>
+</map>

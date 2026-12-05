@@ -1,0 +1,10 @@
+<map id="AestraUI::EditorKit::drawVerticalMeter" name="AestraUI::EditorKit::drawVerticalMeter">
+<area shape="rect" id="Node000001" title="Vertical meter." alt="" coords="5,56,154,100"/>
+<area shape="rect" id="Node000002" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a2059701384d83c8586565869b6119384" title="Design Spec, Plugin header (locked): a graph sits in a sunk editorWell with no outline." alt="" coords="215,21,356,66"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="153,63,202,57,197,59,154,68"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="202,90,370,135"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="154,88,189,95,184,96,154,93"/>
+<area shape="rect" id="Node000003" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a272ad9ba2765c43c47e58862f4635dea" title="A sunk well filled with fill (backgroundPrimary when fill is omitted)." alt="" coords="418,29,574,57"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="357,41,405,43,400,44,357,46"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="460,28,454,20,459,11,473,5,496,3,521,5,536,14,531,14,520,10,496,8,474,10,462,15,459,20,465,30"/>
+</map>

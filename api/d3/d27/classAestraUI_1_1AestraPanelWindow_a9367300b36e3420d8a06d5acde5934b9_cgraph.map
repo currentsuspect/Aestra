@@ -1,0 +1,5 @@
+<map id="AestraUI::AestraPanelWindow::onKeyEvent" name="AestraUI::AestraPanelWindow::onKeyEvent">
+<area shape="rect" id="Node000001" title="Typed characters arrive at the focused component only; while the preset bar has a popover open the pa..." alt="" coords="5,5,220,50"/>
+<area shape="rect" id="Node000002" href="$d3/d27/classAestraUI_1_1AestraPanelWindow.html#a144b6b85fbcb3b5ab4d97d1378befb23" title="Keys for the accessory while its popover is open; false when it does not want them." alt="" coords="268,5,482,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="220,25,255,28,250,28,220,30"/>
+</map>

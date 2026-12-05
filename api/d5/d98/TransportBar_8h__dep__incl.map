@@ -1,56 +1,73 @@
 <map id="Source/Panels/TransportBar.h" name="Source/Panels/TransportBar.h">
-<area shape="rect" id="Node000001" title="Transport bar component for Aestra." alt="" coords="1991,5,2200,31"/>
-<area shape="rect" id="Node000002" href="$db/d11/AestraApp_8cpp_source.html" title=" " alt="" coords="5,247,199,273"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1977,22,1536,25,1249,31,950,41,664,58,414,81,311,96,227,113,163,132,125,154,110,175,103,201,103,247,98,247,98,200,106,173,122,150,161,128,225,108,310,91,414,76,663,53,950,36,1249,26,1536,19,1977,16"/>
-<area shape="rect" id="Node000003" href="$dd/de4/AestraContent_8cpp.html" title="Main content area for Aestra &#45; Implementation." alt="" coords="135,159,359,185"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="1977,28,1693,45,1295,71,837,108,372,155,317,162,316,157,371,149,837,103,1295,66,1693,39,1977,23"/>
-<area shape="rect" id="Node000004" href="$dc/dd6/AestraContent_8h.html" title="Main content area for Aestra." alt="" coords="1347,79,1556,104"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="1979,35,1555,81,1555,76,1978,29"/>
-<area shape="rect" id="Node000016" href="$de/d26/AestraContentImport_8cpp_source.html" title=" " alt="" coords="2498,152,2695,192"/>
-<area shape="poly" id="edge28_Node000001_Node000016" title=" " alt="" coords="2100,43,2109,75,2118,90,2129,102,2159,117,2199,128,2301,140,2405,144,2486,149,2498,151,2497,156,2486,155,2405,149,2300,145,2198,134,2157,122,2126,106,2113,93,2105,77,2095,45"/>
-<area shape="rect" id="Node000017" href="$d8/de5/AestraContentMeters_8cpp_source.html" title=" " alt="" coords="2719,152,2917,192"/>
-<area shape="poly" id="edge29_Node000001_Node000017" title=" " alt="" coords="2113,41,2141,74,2159,89,2179,102,2227,117,2290,128,2439,139,2590,143,2708,149,2719,151,2719,156,2707,155,2590,148,2439,144,2289,133,2226,123,2177,106,2156,94,2137,78,2109,44"/>
-<area shape="rect" id="Node000022" href="$d8/d0b/AestraWindowManager_8cpp_source.html" title=" " alt="" coords="2941,152,3140,192"/>
-<area shape="poly" id="edge30_Node000001_Node000022" title=" " alt="" coords="2124,36,2182,77,2223,102,2289,117,2374,128,2573,138,2773,141,2929,149,2942,151,2941,156,2928,155,2773,147,2572,143,2373,133,2288,123,2221,106,2179,81,2121,41"/>
-<area shape="rect" id="Node000023" href="$d5/d27/TransportBar_8cpp.html" title="Transport bar implementation." alt="" coords="2234,79,2458,104"/>
-<area shape="poly" id="edge31_Node000001_Node000023" title=" " alt="" coords="2150,32,2306,76,2305,81,2148,37"/>
-<area shape="poly" id="edge18_Node000004_Node000003" title=" " alt="" coords="1333,98,908,115,641,132,372,155,315,162,314,157,371,149,640,126,908,110,1333,93"/>
-<area shape="rect" id="Node000005" href="$d8/d97/AestraApp_8h_source.html" title=" " alt="" coords="1010,159,1189,185"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="1388,110,1151,162,1150,157,1387,104"/>
-<area shape="rect" id="Node000007" href="$d6/df6/AestraAppUpdates_8cpp_source.html" title=" " alt="" coords="225,247,472,273"/>
-<area shape="poly" id="edge13_Node000004_Node000007" title=" " alt="" coords="1333,101,1114,119,1013,135,972,144,942,154,928,163,920,174,911,185,897,194,838,217,787,230,740,237,695,238,602,236,548,237,485,243,430,250,429,245,484,237,548,232,602,231,695,233,739,231,785,225,836,212,894,190,908,181,916,170,925,159,939,150,971,139,1012,129,1114,114,1333,96"/>
-<area shape="rect" id="Node000010" href="$d8/d83/MuseHostVerbs_8cpp_source.html" title=" " alt="" coords="497,247,723,273"/>
-<area shape="poly" id="edge14_Node000004_Node000010" title=" " alt="" coords="1333,96,1257,100,1171,111,1084,128,999,154,982,163,971,174,959,184,942,194,894,210,827,225,685,250,684,245,826,219,892,204,940,190,956,180,967,170,979,159,997,150,1082,123,1171,105,1256,95,1333,90"/>
-<area shape="rect" id="Node000011" href="$df/db6/MuseTransportVerbs_8cpp_source.html" title=" " alt="" coords="1479,240,1674,280"/>
-<area shape="poly" id="edge15_Node000004_Node000011" title=" " alt="" coords="1363,109,1314,122,1273,140,1260,151,1252,163,1252,176,1260,190,1284,199,1338,211,1480,239,1479,244,1337,216,1282,204,1256,194,1247,177,1247,161,1256,148,1270,136,1312,117,1362,104"/>
-<area shape="rect" id="Node000012" href="$dd/da3/ProjectLifecycle_8cpp_source.html" title=" " alt="" coords="1698,247,1927,273"/>
-<area shape="poly" id="edge16_Node000004_Node000012" title=" " alt="" coords="1365,111,1331,128,1304,153,1296,173,1298,181,1304,190,1332,210,1375,222,1426,230,1483,233,1598,234,1686,237,1738,245,1737,250,1686,243,1598,239,1483,238,1426,235,1373,228,1330,215,1300,194,1293,183,1291,172,1300,151,1328,123,1363,106"/>
-<area shape="rect" id="Node000013" href="$dc/d21/AestraAudioController_8cpp_source.html" title=" " alt="" coords="1315,159,1588,185"/>
-<area shape="poly" id="edge17_Node000004_Node000013" title=" " alt="" coords="1454,118,1454,159,1449,159,1449,118"/>
-<area shape="rect" id="Node000014" href="$d3/d93/AestraContentBounce_8cpp_source.html" title=" " alt="" coords="1613,152,1810,192"/>
-<area shape="poly" id="edge19_Node000004_Node000014" title=" " alt="" coords="1503,105,1650,149,1648,154,1501,110"/>
-<area shape="rect" id="Node000015" href="$d0/def/AestraContentEditorPreview_8cpp_source.html" title=" " alt="" coords="1834,152,2031,192"/>
-<area shape="poly" id="edge20_Node000004_Node000015" title=" " alt="" coords="1537,104,1822,149,1834,151,1833,157,1822,155,1537,109"/>
-<area shape="poly" id="edge21_Node000004_Node000016" title=" " alt="" coords="1570,93,1976,109,2231,125,2486,149,2498,151,2497,156,2486,155,2230,131,1976,114,1570,98"/>
-<area shape="poly" id="edge22_Node000004_Node000017" title=" " alt="" coords="1570,91,1783,95,2066,104,2386,122,2708,149,2719,151,2719,156,2707,155,2385,127,2066,110,1783,100,1570,96"/>
-<area shape="rect" id="Node000018" href="$d7/d06/AestraContentPanelMode_8cpp_source.html" title=" " alt="" coords="2055,152,2253,192"/>
-<area shape="poly" id="edge23_Node000004_Node000018" title=" " alt="" coords="1570,100,1790,120,2044,149,2055,151,2055,156,2043,155,1790,125,1570,105"/>
-<area shape="rect" id="Node000019" href="$d5/dc4/AestraContentPlacement_8cpp_source.html" title=" " alt="" coords="2277,152,2474,192"/>
-<area shape="poly" id="edge24_Node000004_Node000019" title=" " alt="" coords="1570,95,1885,114,2075,129,2265,149,2277,151,2276,156,2264,155,2074,135,1884,119,1570,100"/>
-<area shape="rect" id="Node000020" href="$db/d37/AestraContentRouting_8cpp_source.html" title=" " alt="" coords="383,152,581,192"/>
-<area shape="poly" id="edge25_Node000004_Node000020" title=" " alt="" coords="1333,100,1000,118,796,134,593,155,581,156,581,151,592,149,796,129,999,113,1333,95"/>
-<area shape="rect" id="Node000021" href="$df/d3b/AestraRootComponent_8cpp_source.html" title=" " alt="" coords="605,159,884,185"/>
-<area shape="poly" id="edge26_Node000004_Node000021" title=" " alt="" coords="1333,108,904,155,840,162,840,157,903,149,1332,103"/>
-<area shape="poly" id="edge27_Node000004_Node000022" title=" " alt="" coords="1570,93,2264,114,2648,130,2929,149,2942,151,2941,156,2928,155,2648,135,2264,119,1570,98"/>
-<area shape="poly" id="edge5_Node000005_Node000002" title=" " alt="" coords="997,186,896,195,703,207,554,214,404,223,213,243,164,250,163,245,212,237,404,218,553,209,703,202,895,189,996,181"/>
-<area shape="rect" id="Node000006" href="$d8/d71/AestraAppRecovery_8cpp_source.html" title=" " alt="" coords="1203,247,1455,273"/>
-<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="1144,187,1299,245,1297,250,1142,192"/>
-<area shape="poly" id="edge7_Node000005_Node000007" title=" " alt="" coords="997,188,941,195,713,218,485,243,429,250,428,245,484,237,712,213,940,189,996,183"/>
-<area shape="rect" id="Node000008" href="$dc/d5c/AestraAppVersions_8cpp_source.html" title=" " alt="" coords="747,247,995,273"/>
-<area shape="poly" id="edge8_Node000005_Node000008" title=" " alt="" coords="1057,192,903,250,901,245,1055,187"/>
-<area shape="rect" id="Node000009" href="$d5/de0/Main_8cpp.html" title="Aestra &#45; Main Application Entry Point." alt="" coords="1020,247,1179,273"/>
-<area shape="poly" id="edge9_Node000005_Node000009" title=" " alt="" coords="1102,199,1102,247,1097,247,1097,199"/>
-<area shape="poly" id="edge10_Node000005_Node000010" title=" " alt="" coords="1021,190,676,250,675,245,1020,185"/>
-<area shape="poly" id="edge11_Node000005_Node000011" title=" " alt="" coords="1177,185,1480,239,1479,244,1176,190"/>
-<area shape="poly" id="edge12_Node000005_Node000012" title=" " alt="" coords="1202,183,1258,189,1472,212,1686,237,1739,245,1738,250,1686,243,1472,218,1258,195,1202,188"/>
+<area shape="rect" id="Node000001" title="Transport bar component for Aestra." alt="" coords="4212,5,4420,33"/>
+<area shape="rect" id="Node000002" href="$db/d11/AestraApp_8cpp_source.html" title=" " alt="" coords="5,258,198,286"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="4194,21,3795,27,3197,36,2493,54,1771,84,1308,112,1106,131,847,159,528,200,210,252,167,260,166,255,209,247,527,194,847,154,1106,126,1308,107,1771,78,2492,48,3197,30,3795,21,4199,21"/>
+<area shape="rect" id="Node000003" href="$dd/de4/AestraContent_8cpp.html" title="Main content area for Aestra &#45; Implementation." alt="" coords="859,165,1082,193"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="4194,23,3584,42,2685,70,2211,89,1765,110,1380,133,1090,159,1037,167,1036,162,1089,154,1380,128,1765,104,2211,83,2685,65,3584,36,4199,23"/>
+<area shape="rect" id="Node000004" href="$dc/dd6/AestraContent_8h.html" title="Main content area for Aestra." alt="" coords="2453,81,2662,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="4194,26,2662,92,2662,86,4199,25"/>
+<area shape="rect" id="Node000019" href="$de/d26/AestraContentImport_8cpp_source.html" title=" " alt="" coords="4193,157,4389,201"/>
+<area shape="poly" id="edge37_Node000001_Node000019" title=" " alt="" coords="4314,47,4296,158,4292,154,4310,50"/>
+<area shape="rect" id="Node000020" href="$d9/d8a/AestraContentKey_8cpp_source.html" title=" " alt="" coords="4413,157,4609,201"/>
+<area shape="poly" id="edge38_Node000001_Node000020" title=" " alt="" coords="4330,45,4350,77,4375,107,4413,133,4454,157,4449,156,4410,138,4372,111,4345,80,4327,49"/>
+<area shape="rect" id="Node000021" href="$d8/de5/AestraContentMeters_8cpp_source.html" title=" " alt="" coords="4633,157,4829,201"/>
+<area shape="poly" id="edge39_Node000001_Node000021" title=" " alt="" coords="4340,42,4378,76,4425,106,4505,128,4635,158,4630,158,4504,133,4423,111,4375,80,4338,47"/>
+<area shape="rect" id="Node000029" href="$d8/d0b/AestraWindowManager_8cpp_source.html" title=" " alt="" coords="4854,157,5051,201"/>
+<area shape="poly" id="edge40_Node000001_Node000029" title=" " alt="" coords="4353,39,4423,79,4445,94,4469,106,4524,123,4570,133,4652,141,4736,143,4842,154,4856,159,4851,158,4841,159,4736,148,4652,146,4570,138,4522,128,4467,111,4443,99,4420,83,4352,44"/>
+<area shape="rect" id="Node000030" href="$d5/d27/TransportBar_8cpp.html" title="Transport bar implementation." alt="" coords="4480,81,4704,109"/>
+<area shape="poly" id="edge41_Node000001_Node000030" title=" " alt="" coords="4381,35,4545,81,4540,80,4380,40"/>
+<area shape="poly" id="edge22_Node000004_Node000003" title=" " alt="" coords="2435,97,2193,102,1862,111,1484,129,1291,142,1102,159,1043,167,1043,162,1101,154,1290,137,1484,124,1861,106,2193,97,2440,96"/>
+<area shape="rect" id="Node000005" href="$d8/d97/AestraApp_8h_source.html" title=" " alt="" coords="1209,165,1386,193"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="2435,97,2241,104,1984,113,1696,131,1406,159,1358,167,1357,162,1405,154,1695,126,1983,108,2241,98,2440,97"/>
+<area shape="rect" id="Node000006" href="$d3/dd7/AestraAppAudioStatus_8cpp_source.html" title=" " alt="" coords="222,249,424,294"/>
+<area shape="poly" id="edge15_Node000004_Node000006" title=" " alt="" coords="2435,99,1686,124,1320,140,1198,150,1140,159,1127,169,1119,180,1111,193,1096,204,1035,223,956,235,866,241,770,244,582,245,501,247,436,252,424,254,424,248,436,247,501,242,582,240,770,239,866,236,956,230,1034,218,1094,199,1107,189,1115,177,1123,165,1138,154,1198,144,1320,135,1686,118,2440,99"/>
+<area shape="rect" id="Node000008" href="$d6/df6/AestraAppUpdates_8cpp_source.html" title=" " alt="" coords="448,258,694,286"/>
+<area shape="poly" id="edge16_Node000004_Node000008" title=" " alt="" coords="2435,97,2128,105,1743,115,1395,133,1270,145,1197,159,1180,169,1169,180,1158,193,1140,204,1077,226,1023,239,974,244,927,246,829,244,772,246,706,252,652,260,651,255,705,247,772,240,829,239,927,240,973,239,1022,233,1076,221,1138,199,1154,189,1165,177,1177,165,1195,154,1269,140,1395,127,1743,110,2128,100,2440,97"/>
+<area shape="rect" id="Node000011" href="$de/d40/MidiFileMenu_8cpp_source.html" title=" " alt="" coords="1445,258,1657,286"/>
+<area shape="poly" id="edge17_Node000004_Node000011" title=" " alt="" coords="2435,99,2187,109,1893,121,1642,137,1561,148,1536,153,1525,159,1518,169,1515,181,1518,208,1530,235,1544,259,1539,256,1525,237,1513,210,1510,181,1513,167,1521,155,1534,148,1560,142,1641,132,1892,115,2187,103,2441,99"/>
+<area shape="rect" id="Node000012" href="$d8/d83/MuseHostVerbs_8cpp_source.html" title=" " alt="" coords="1682,258,1908,286"/>
+<area shape="poly" id="edge18_Node000004_Node000012" title=" " alt="" coords="2435,99,2191,109,1901,121,1654,138,1575,148,1551,153,1539,159,1533,169,1531,178,1533,189,1539,199,1563,212,1612,227,1733,257,1727,257,1610,232,1561,217,1536,203,1528,191,1525,179,1528,166,1536,155,1549,148,1574,143,1654,132,1900,116,2190,104,2440,99"/>
+<area shape="rect" id="Node000013" href="$df/db6/MuseTransportVerbs_8cpp_source.html" title=" " alt="" coords="1932,249,2125,294"/>
+<area shape="poly" id="edge19_Node000004_Node000013" title=" " alt="" coords="2435,99,2202,110,1928,122,1695,138,1621,148,1587,159,1545,201,1544,204,1545,205,1565,208,1681,215,1783,226,1921,247,1934,251,1928,251,1920,252,1783,232,1680,221,1564,214,1543,210,1539,205,1541,198,1584,154,1619,143,1695,133,1927,117,2202,104,2441,99"/>
+<area shape="rect" id="Node000014" href="$dd/da3/ProjectLifecycle_8cpp_source.html" title=" " alt="" coords="2149,258,2377,286"/>
+<area shape="poly" id="edge20_Node000004_Node000014" title=" " alt="" coords="2435,100,1936,122,1709,139,1636,148,1603,159,1596,169,1594,179,1596,189,1603,199,1615,207,1634,213,1694,224,1862,236,2136,247,2192,257,2187,257,2136,252,1862,242,1693,229,1633,218,1612,211,1600,203,1591,191,1589,179,1591,167,1600,155,1635,143,1709,133,1936,117,2440,99"/>
+<area shape="rect" id="Node000015" href="$dc/d21/AestraAudioController_8cpp_source.html" title=" " alt="" coords="1613,165,1886,193"/>
+<area shape="poly" id="edge21_Node000004_Node000015" title=" " alt="" coords="2440,105,2189,129,1898,159,1837,167,1837,162,1897,154,2188,124,2435,106"/>
+<area shape="rect" id="Node000016" href="$d3/d93/AestraContentBounce_8cpp_source.html" title=" " alt="" coords="1910,157,2106,201"/>
+<area shape="poly" id="edge23_Node000004_Node000016" title=" " alt="" coords="2440,111,2118,159,2107,161,2106,156,2117,154,2435,111"/>
+<area shape="rect" id="Node000017" href="$d0/def/AestraContentEditorPreview_8cpp_source.html" title=" " alt="" coords="2130,157,2326,201"/>
+<area shape="poly" id="edge24_Node000004_Node000017" title=" " alt="" coords="2493,112,2316,159,2315,153,2488,113"/>
+<area shape="rect" id="Node000018" href="$d6/de7/AestraContentEmptyNotice_8cpp_source.html" title=" " alt="" coords="2350,157,2546,201"/>
+<area shape="poly" id="edge25_Node000004_Node000018" title=" " alt="" coords="2530,117,2478,159,2476,154,2525,119"/>
+<area shape="poly" id="edge26_Node000004_Node000019" title=" " alt="" coords="2677,96,3441,115,3868,132,4045,142,4180,154,4195,158,4190,158,4180,159,4045,148,3868,137,3440,120,2677,101"/>
+<area shape="poly" id="edge27_Node000004_Node000020" title=" " alt="" coords="2677,95,3546,112,4040,130,4246,141,4402,154,4415,158,4409,158,4401,159,4245,146,4040,135,3546,118,2677,100"/>
+<area shape="poly" id="edge28_Node000004_Node000021" title=" " alt="" coords="2677,94,3088,99,3649,110,4211,128,4444,140,4622,154,4635,158,4629,158,4621,159,4444,145,4211,133,3649,115,3088,105,2677,100"/>
+<area shape="rect" id="Node000022" href="$d8/df3/AestraContentMidiFile_8cpp_source.html" title=" " alt="" coords="2570,157,2766,201"/>
+<area shape="poly" id="edge29_Node000004_Node000022" title=" " alt="" coords="2588,115,2641,157,2636,155,2586,121"/>
+<area shape="rect" id="Node000023" href="$d7/d06/AestraContentPanelMode_8cpp_source.html" title=" " alt="" coords="2790,157,2986,201"/>
+<area shape="poly" id="edge30_Node000004_Node000023" title=" " alt="" coords="2625,110,2803,156,2798,156,2625,115"/>
+<area shape="rect" id="Node000024" href="$d5/dc4/AestraContentPlacement_8cpp_source.html" title=" " alt="" coords="3010,157,3206,201"/>
+<area shape="poly" id="edge31_Node000004_Node000024" title=" " alt="" coords="2677,108,2999,154,3013,159,3007,158,2998,159,2677,113"/>
+<area shape="rect" id="Node000025" href="$d5/d62/AestraContentPluginCatalog_8cpp_source.html" title=" " alt="" coords="3230,157,3426,201"/>
+<area shape="poly" id="edge32_Node000004_Node000025" title=" " alt="" coords="2677,101,2927,121,3219,154,3233,158,3227,158,3218,159,2927,126,2677,106"/>
+<area shape="rect" id="Node000026" href="$d5/d24/AestraContentPresets_8cpp_source.html" title=" " alt="" coords="3450,157,3646,201"/>
+<area shape="poly" id="edge33_Node000004_Node000026" title=" " alt="" coords="2677,97,3020,115,3230,131,3439,154,3453,158,3447,158,3439,159,3229,136,3020,120,2677,102"/>
+<area shape="rect" id="Node000027" href="$db/d37/AestraContentRouting_8cpp_source.html" title=" " alt="" coords="3670,157,3866,201"/>
+<area shape="poly" id="edge34_Node000004_Node000027" title=" " alt="" coords="2677,95,2866,99,3111,109,3384,127,3659,154,3673,158,3667,158,3659,159,3384,132,3111,115,2866,105,2677,100"/>
+<area shape="rect" id="Node000028" href="$df/d3b/AestraRootComponent_8cpp_source.html" title=" " alt="" coords="3891,165,4168,193"/>
+<area shape="poly" id="edge35_Node000004_Node000028" title=" " alt="" coords="2677,95,3200,111,3538,128,3879,154,3948,165,3943,164,3879,159,3537,134,3200,116,2677,101"/>
+<area shape="poly" id="edge36_Node000004_Node000029" title=" " alt="" coords="2677,94,3127,98,3752,108,4381,126,4643,138,4842,154,4856,158,4851,158,4841,159,4643,144,4381,131,3752,113,3127,103,2677,99"/>
+<area shape="poly" id="edge5_Node000005_Node000002" title=" " alt="" coords="1196,192,1095,204,846,218,652,221,458,228,344,237,210,252,162,260,161,255,209,247,343,232,457,223,651,216,846,212,1095,199,1190,192"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="1196,195,1139,204,941,219,787,225,633,232,436,252,424,254,424,248,436,247,633,227,787,220,941,214,1139,199,1191,195"/>
+<area shape="rect" id="Node000007" href="$d8/d71/AestraAppRecovery_8cpp_source.html" title=" " alt="" coords="898,258,1150,286"/>
+<area shape="poly" id="edge7_Node000005_Node000007" title=" " alt="" coords="1246,198,1065,260,1063,255,1241,199"/>
+<area shape="poly" id="edge8_Node000005_Node000008" title=" " alt="" coords="1223,196,1190,204,1054,221,948,229,842,237,706,252,650,260,650,255,705,247,841,232,947,224,1054,216,1189,199,1218,197"/>
+<area shape="rect" id="Node000009" href="$dc/d5c/AestraAppVersions_8cpp_source.html" title=" " alt="" coords="1174,258,1421,286"/>
+<area shape="poly" id="edge9_Node000005_Node000009" title=" " alt="" coords="1299,206,1299,259,1296,256,1296,210"/>
+<area shape="rect" id="Node000010" href="$d5/de0/Main_8cpp.html" title="Aestra &#45; Main Application Entry Point." alt="" coords="718,258,875,286"/>
+<area shape="poly" id="edge10_Node000005_Node000010" title=" " alt="" coords="1220,196,1190,204,1038,227,887,252,850,260,849,255,886,247,1038,222,1189,199,1214,197"/>
+<area shape="poly" id="edge11_Node000005_Node000011" title=" " alt="" coords="1349,196,1517,258,1511,257,1348,201"/>
+<area shape="poly" id="edge12_Node000005_Node000012" title=" " alt="" coords="1385,193,1725,257,1720,257,1384,199"/>
+<area shape="poly" id="edge13_Node000005_Node000013" title=" " alt="" coords="1401,188,1681,218,1921,247,1934,251,1928,251,1920,252,1680,223,1401,193"/>
+<area shape="poly" id="edge14_Node000005_Node000014" title=" " alt="" coords="1401,186,2136,247,2193,257,2187,257,2136,252,1401,191"/>
 </map>

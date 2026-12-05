@@ -1,9 +1,9 @@
 <map id="AestraHelper::ClapAbi::ClapPluginParams" name="AestraHelper::ClapAbi::ClapPluginParams">
-<area shape="rect" id="Node000001" title=" " alt="" coords="47,137,212,177"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,80,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="52,43,65,77,85,112,107,135,103,139,81,115,61,79,47,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="104,5,155,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="132,44,132,137,127,137,127,44"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="212,5,263,31"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="237,46,229,80,210,115,196,129,179,140,176,135,192,125,206,112,224,78,232,44"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="46,173,210,218"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,80,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="46,46,59,96,68,123,81,148,102,172,96,173,76,150,63,125,54,98,45,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="103,5,152,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="130,47,130,173,125,172,125,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="219,5,268,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="246,47,240,99,231,126,217,151,188,175,185,170,212,147,226,124,235,98,242,51"/>
 </map>

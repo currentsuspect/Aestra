@@ -1,0 +1,6 @@
+<map id="Aestra::Audio::ThawTrackCommand::execute" name="Aestra::Audio::ThawTrackCommand::execute">
+<area shape="rect" id="Node000001" title="Execute the command (first time)." alt="" coords="239,29,424,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="368,14,355,10,331,8,310,10,296,15,291,21,292,30,287,27,285,19,293,10,308,5,331,3,357,5,373,14"/>
+<area shape="rect" id="Node000002" href="$d0/d9a/classAestra_1_1Audio_1_1ThawTrackCommand.html#a8e73c18deb40c0c6bc011433cc35717a" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,29,191,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="221,52,191,54,191,49,226,51"/>
+</map>

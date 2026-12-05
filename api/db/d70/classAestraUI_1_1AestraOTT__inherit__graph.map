@@ -1,0 +1,7 @@
+<map id="AestraUI::AestraOTT" name="AestraUI::AestraOTT">
+<area shape="rect" id="Node000001" title=" " alt="" coords="48,157,201,184"/>
+<area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html" title="Shared base for built&#45;in effect plugins." alt="" coords="5,81,244,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="126,123,127,157,122,155,123,126"/>
+<area shape="rect" id="Node000003" href="$de/d54/classAestra_1_1Audio_1_1IPluginInstance.html" title="Abstract plugin instance interface." alt="" coords="17,5,232,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="126,47,127,81,122,80,123,51"/>
+</map>

@@ -1,0 +1,13 @@
+<map id="AestraUI::PluginUIController::PresetContext" name="AestraUI::PluginUIController::PresetContext">
+<area shape="rect" id="Node000001" title="What the preset bar needs to know about a plugin that is opening (FD&#45;72): the track it is on,..." alt="" coords="518,117,722,162"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="238,14,324,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="339,37,415,55,495,80,577,117,571,117,493,85,413,60,340,42"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="159,25,240,26,235,29,160,30"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="193,66,369,128"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="385,107,521,126,515,128,385,113"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="202,152,360,213"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="376,168,520,152,515,153,377,173"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="202,237,360,282"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="374,234,493,196,572,163,577,162,495,200,376,239"/>
+</map>

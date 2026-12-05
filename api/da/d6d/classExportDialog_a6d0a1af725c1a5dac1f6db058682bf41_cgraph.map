@@ -1,5 +1,5 @@
 <map id="ExportDialog::onUpdate" name="ExportDialog::onUpdate">
-<area shape="rect" id="Node000001" title="Poll background export state and update the active panel." alt="" coords="5,13,183,38"/>
-<area shape="rect" id="Node000002" href="$d5/d04/classAestra_1_1PendingFileDialog.html#adcce127c6ed4d2f7eec64464252403be" title="On the UI thread: the picker&#39;s result once it has closed (exactly once), std::nullopt while it is sti..." alt="" coords="231,5,420,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="183,23,217,23,217,28,183,28"/>
+<area shape="rect" id="Node000001" title="Poll background export state and update the active panel." alt="" coords="5,5,182,33"/>
+<area shape="rect" id="Node000002" href="$da/d6d/classExportDialog.html#a57824fa70a17dfbd424490addccdf854" title="&quot;About 3 s left&quot; from the time so far and the fraction done (Design Spec, Progress)." alt="" coords="230,5,444,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="182,17,217,19,211,19,182,22"/>
 </map>

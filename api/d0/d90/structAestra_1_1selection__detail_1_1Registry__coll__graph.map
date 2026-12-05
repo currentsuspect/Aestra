@@ -1,0 +1,34 @@
+<map id="Aestra::selection_detail::Registry" name="Aestra::selection_detail::Registry">
+<area shape="rect" id="Node000001" title=" " alt="" coords="1757,176,1931,220"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="1489,132,1636,194"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1652,171,1759,187,1754,187,1652,177"/>
+<area shape="rect" id="Node000003" href="$df/d6f/structAestra_1_1selection__detail_1_1Registry_1_1Entry.html" title=" " alt="" coords="1192,76,1367,120"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="1382,119,1491,146,1485,146,1382,124"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="827,5,901,33"/>
+<area shape="poly" id="edge10_Node000001_Node000004" title=" " alt="" coords="916,15,990,13,1079,9,1119,9,1169,13,1302,32,1404,56,1506,84,1637,118,1686,128,1734,142,1804,175,1798,175,1732,147,1684,133,1635,123,1505,89,1403,61,1301,37,1168,18,1118,14,1080,14,990,18,917,20"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="917,25,1169,69,1195,76,1189,76,1168,74,917,30"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="762,84,966,112"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="982,95,1194,97,1189,98,983,100"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="388,51,466,78"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="481,66,764,89,759,91,481,71"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="349,107,505,134"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="520,121,625,122,738,116,792,112,787,113,738,121,625,127,521,127"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="93,163,132,190"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="146,167,243,147,351,131,346,134,244,152,148,172"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="575,163,704,190"/>
+<area shape="poly" id="edge9_Node000009_Node000008" title=" " alt="" coords="147,175,244,178,576,176,574,180,244,183,148,180"/>
+<area shape="rect" id="Node000014" title=" " alt="" coords="363,220,490,248"/>
+<area shape="poly" id="edge16_Node000014_Node000008" title=" " alt="" coords="145,191,192,212,244,228,305,236,365,238,360,239,304,241,243,233,190,217,145,196"/>
+<area shape="poly" id="edge8_Node000002_Node000009" title=" " alt="" coords="719,173,1490,162,1487,166,719,178"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="788,214,941,259"/>
+<area shape="poly" id="edge11_Node000001_Node000010" title=" " alt="" coords="956,230,1759,200,1754,202,957,236"/>
+<area shape="rect" id="Node000011" href="$d1/dba/structAestra_1_1SelectionChange.html" title=" " alt="" coords="337,297,517,325"/>
+<area shape="poly" id="edge12_Node000010_Node000011" title=" " alt="" coords="532,295,738,263,785,256,790,255,738,268,533,301"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="5,297,220,325"/>
+<area shape="poly" id="edge13_Node000011_Node000012" title=" " alt="" coords="235,309,339,311,334,312,236,314"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="78,353,147,381"/>
+<area shape="poly" id="edge14_Node000011_Node000013" title=" " alt="" coords="163,360,234,352,312,339,375,326,380,325,313,344,234,357,163,365"/>
+<area shape="poly" id="edge15_Node000010_Node000014" title=" " alt="" coords="506,232,790,235,784,237,506,237"/>
+<area shape="rect" id="Node000015" title=" " alt="" coords="1538,268,1587,296"/>
+<area shape="poly" id="edge17_Node000001_Node000015" title=" " alt="" coords="1603,284,1665,284,1699,280,1732,272,1779,248,1816,222,1821,220,1782,253,1734,277,1700,286,1665,290,1603,289"/>
+</map>

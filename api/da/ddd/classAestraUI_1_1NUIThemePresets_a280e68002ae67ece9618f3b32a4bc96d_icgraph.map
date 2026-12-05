@@ -1,0 +1,7 @@
+<map id="AestraUI::NUIThemePresets::deriveSelectionFamily" name="AestraUI::NUIThemePresets::deriveSelectionFamily">
+<area shape="rect" id="Node000001" title="Fills the selection family (selectedText ... playhead) from primary, selected, secondary and the surf..." alt="" coords="256,29,458,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="396,14,383,10,357,8,333,10,319,15,313,21,314,30,310,27,308,19,316,10,332,5,357,3,384,5,402,14"/>
+<area shape="rect" id="Node000002" href="$da/ddd/classAestraUI_1_1NUIThemePresets.html#adb2940f48b04648ea98a85d2c85e2728" title="Fills the surface and depth tokens an older preset does not state, from its polarity." alt="" coords="5,29,208,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="237,52,208,54,208,49,243,51"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="146,14,132,10,106,8,83,10,68,15,63,21,64,29,59,28,57,19,66,10,82,5,107,3,134,5,151,14"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="AestraUI::NUIRenderer::fillRoundedRectVertical" name="AestraUI::NUIRenderer::fillRoundedRectVertical">
+<area shape="rect" id="Node000001" title="Draw a rectangle outline." alt="" coords="5,5,186,50"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="234,5,402,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="186,25,221,27,215,28,186,30"/>
+</map>

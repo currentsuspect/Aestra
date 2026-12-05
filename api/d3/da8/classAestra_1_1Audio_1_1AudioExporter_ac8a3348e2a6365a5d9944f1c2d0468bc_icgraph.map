@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::AudioExporter::setCancelCheck" name="Aestra::Audio::AudioExporter::setCancelCheck">
+<area shape="rect" id="Node000001" title="Set a polling callback used to cancel a render from another thread." alt="" coords="508,5,716,50"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a5aad65b5c25be58be052158f5445b0ff" title="The render inside renderMixToBuffer, without stopping the stream: for a worker thread,..." alt="" coords="242,14,460,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="490,28,460,30,460,25,495,28"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#a540998ede72de460fd746a8f6d4f4d60" title="The whole project&#39;s mix, rendered offline into memory (a version&#39;s bounce). False when there is nothi..." alt="" coords="5,5,194,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="223,28,194,30,194,25,229,27"/>
+</map>

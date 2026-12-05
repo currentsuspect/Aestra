@@ -1,0 +1,9 @@
+<map id="Aestra::BounceOutcome" name="Aestra::BounceOutcome">
+<area shape="rect" id="Node000001" title="What a bounce request came back with: ok, or why not, in words for the user." alt="" coords="5,200,184,228"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="43,99,92,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="77,140,94,200,88,199,73,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="117,99,203,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="146,139,105,201,101,198,140,140"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="91,5,229,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="161,63,162,100,157,98,159,68"/>
+</map>

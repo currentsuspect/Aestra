@@ -1,9 +1,12 @@
 <map id="AestraContent::refreshPluginList" name="AestraContent::refreshPluginList">
-<area shape="rect" id="Node000001" title="Refresh the visible plugin list in the browser." alt="" coords="265,63,497,88"/>
-<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a9cd2ff0a44640c8c7c68543fc33f56d1" title="Advance workspace state and child&#45;panel updates." alt="" coords="18,5,205,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="307,62,171,33,172,28,308,57"/>
-<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#af214284a167c0d4485e8c7849733eee2" title="Create the file/plugin/preview/pattern browser panels." alt="" coords="5,55,217,95"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="252,78,217,78,217,73,252,73"/>
-<area shape="rect" id="Node000004" href="$db/d60/classAestraContent.html#a59842dc639e11b43359a064651907ae6" title="Create the mixer overlay and the routing&#45;map full panel." alt="" coords="14,119,209,159"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="314,94,197,122,196,117,313,89"/>
+<area shape="rect" id="Node000001" title="Refresh the visible plugin list in the browser." alt="" coords="507,96,738,124"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a9cd2ff0a44640c8c7c68543fc33f56d1" title="Advance workspace state and child&#45;panel updates." alt="" coords="261,5,446,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="573,90,458,47,420,36,420,31,460,42,578,89"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#af214284a167c0d4485e8c7849733eee2" title="Create the file/plugin/preview/pattern browser panels." alt="" coords="248,57,459,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="489,95,460,94,459,89,494,95"/>
+<area shape="rect" id="Node000004" href="$db/d60/classAestraContent.html#a59842dc639e11b43359a064651907ae6" title="Create the mixer overlay and the routing&#45;map full panel." alt="" coords="5,148,200,192"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="491,128,201,161,200,156,492,122"/>
+<area shape="rect" id="Node000005" href="$db/d60/classAestraContent.html#a80779b8be8d08d3d3163b3a8479e493f" title="The same for the mixer strips&#39; finder, plus the catalog refresh it asks for." alt="" coords="260,177,446,222"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="567,129,424,179,422,174,561,129"/>
+<area shape="poly" id="edge5_Node000005_Node000004" title=" " alt="" coords="242,187,200,184,200,179,247,186"/>
 </map>

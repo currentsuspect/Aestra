@@ -1,11 +1,11 @@
 <map id="Aestra::Audio::HostTransport" name="Aestra::Audio::HostTransport">
-<area shape="rect" id="Node000001" title=" " alt="" coords="69,167,275,192"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,56,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="29,44,28,93,35,119,47,141,63,155,82,164,79,169,60,159,43,144,30,121,23,94,24,44"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="81,5,148,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="111,44,106,92,109,117,118,141,129,154,144,164,141,169,126,158,114,144,104,119,101,92,106,44"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="196,5,263,31"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="229,45,220,92,202,144,185,168,181,165,198,141,215,90,224,44"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="367,5,433,31"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="404,45,398,95,388,122,371,145,355,154,333,162,276,172,275,167,331,157,353,149,368,141,383,119,393,94,399,44"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="74,218,280,245"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,55,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="22,51,20,81,18,119,24,158,31,176,41,192,62,204,98,216,94,218,60,209,37,196,26,178,19,159,13,120,14,81,23,45"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="84,5,149,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="110,46,106,80,103,117,107,156,120,192,131,205,146,217,140,217,127,209,115,195,102,157,98,117,101,79,108,51"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="205,5,271,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="240,46,234,117,225,157,211,195,193,219,190,215,206,192,220,155,229,116,236,50"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="378,5,444,33"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="417,46,420,82,417,121,406,161,397,179,384,196,367,206,343,214,281,225,280,220,341,209,365,201,380,192,392,176,401,159,412,121,415,82,414,51"/>
 </map>

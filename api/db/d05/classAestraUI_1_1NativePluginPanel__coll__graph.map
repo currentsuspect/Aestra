@@ -1,0 +1,37 @@
+<map id="AestraUI::NativePluginPanel" name="AestraUI::NativePluginPanel">
+<area shape="rect" id="Node000001" title="A third&#45;party plugin&#39;s own GUI, inside an Aestra plugin panel." alt="" coords="1232,671,1435,698"/>
+<area shape="rect" id="Node000002" href="$d3/d27/classAestraUI_1_1AestraPanelWindow.html" title="Unified panel chrome for all child windows (plugin editors, Settings, etc.)." alt="" coords="968,537,1183,565"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1118,570,1308,670,1302,670,1117,575"/>
+<area shape="rect" id="Node000003" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="559,235,743,262"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="758,240,806,244,855,253,902,269,946,293,976,320,1001,352,1022,387,1039,422,1063,489,1074,539,1069,536,1058,491,1035,424,1018,389,997,355,972,324,943,297,900,273,853,258,805,249,759,245"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="118,222,337,267"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="352,243,560,246,556,249,354,248"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="148,328,307,372"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="321,360,370,362,421,361,472,355,522,342,557,326,588,304,635,265,639,261,592,308,560,330,524,347,473,360,421,366,370,368,323,365"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="149,153,306,198"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="321,189,569,233,564,236,322,194"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="202,559,253,586"/>
+<area shape="poly" id="edge18_Node000001_Node000007" title=" " alt="" coords="260,594,312,631,382,675,462,719,548,753,600,767,653,776,762,786,872,783,977,772,1076,754,1163,734,1289,699,1294,699,1165,739,1077,759,978,777,872,788,762,791,653,782,599,772,546,758,460,723,379,680,309,635,259,599"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="268,572,547,580,651,582,754,580,849,573,944,562,971,562,965,563,945,567,850,578,755,585,651,587,547,585,268,577"/>
+<area shape="rect" id="Node000008" href="$dd/d25/structAestraUI_1_1NUIPoint.html" title=" " alt="" coords="580,368,722,396"/>
+<area shape="poly" id="edge8_Node000008_Node000007" title=" " alt="" coords="249,545,297,499,327,476,360,456,403,437,439,429,476,424,522,415,601,395,597,398,524,420,477,429,440,435,405,442,362,460,330,480,301,503,253,549"/>
+<area shape="rect" id="Node000015" href="$da/d4e/structAestraUI_1_1NUIRect.html" title=" " alt="" coords="582,429,720,457"/>
+<area shape="poly" id="edge16_Node000015_Node000007" title=" " alt="" coords="268,572,333,573,407,572,476,564,503,557,521,548,532,534,534,518,535,501,545,483,566,467,593,456,588,459,569,471,549,486,540,502,539,519,537,536,525,552,505,562,477,569,408,577,333,579,269,577"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="736,369,786,368,840,371,894,382,946,401,989,431,1024,468,1051,506,1069,538,1064,536,1047,509,1020,472,985,435,943,406,893,387,839,377,786,373,738,374"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="557,81,745,126"/>
+<area shape="poly" id="edge9_Node000002_Node000009" title=" " alt="" coords="744,129,796,149,849,176,901,209,946,249,976,285,1000,325,1038,409,1062,484,1074,538,1069,536,1057,486,1033,411,996,328,971,289,942,253,898,214,847,181,794,154,745,134"/>
+<area shape="rect" id="Node000010" href="$de/d54/classAestra_1_1Audio_1_1IPluginInstance.html" title="Abstract plugin instance interface." alt="" coords="120,11,335,38"/>
+<area shape="poly" id="edge10_Node000009_Node000010" title=" " alt="" coords="350,27,436,35,524,51,602,79,598,81,522,57,436,41,352,32"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="154,89,301,117"/>
+<area shape="poly" id="edge11_Node000009_Node000011" title=" " alt="" coords="316,101,558,101,554,105,317,106"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="5,89,44,117"/>
+<area shape="poly" id="edge12_Node000011_Node000012" title=" " alt="" coords="58,101,155,101,151,105,61,105"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="632,653,670,681"/>
+<area shape="poly" id="edge19_Node000001_Node000013" title=" " alt="" coords="685,665,1234,681,1229,683,685,671"/>
+<area shape="poly" id="edge13_Node000002_Node000013" title=" " alt="" coords="686,667,737,667,802,664,874,655,944,636,977,621,1009,601,1056,567,1061,564,1012,606,980,626,945,641,875,660,803,670,737,673,686,672"/>
+<area shape="rect" id="Node000014" title=" " alt="" coords="626,496,675,524"/>
+<area shape="poly" id="edge14_Node000002_Node000014" title=" " alt="" coords="690,519,755,539,779,547,875,556,970,558,965,559,875,562,778,553,754,544,690,524"/>
+<area shape="poly" id="edge15_Node000002_Node000015" title=" " alt="" coords="735,433,837,434,892,441,945,455,981,472,1014,493,1063,537,1058,536,1010,498,978,477,943,460,891,447,837,439,736,438"/>
+<area shape="rect" id="Node000016" href="$d2/d9e/classAestraUI_1_1NUIPlatformBridge.html" title="Bridge between AestraPlat and AestraUI Wraps AestraPlat&#39;s IPlatformWindow to work with AestraUI&#39;s exi..." alt="" coords="547,716,754,744"/>
+<area shape="poly" id="edge17_Node000002_Node000016" title=" " alt="" coords="767,742,812,741,859,734,903,720,943,697,954,683,956,667,958,649,966,630,984,609,1005,591,1045,567,1050,565,1008,595,988,613,971,633,963,651,961,668,959,685,946,701,905,725,860,740,813,747,767,748"/>
+</map>

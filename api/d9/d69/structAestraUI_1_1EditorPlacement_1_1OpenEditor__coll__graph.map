@@ -1,0 +1,5 @@
+<map id="AestraUI::EditorPlacement::OpenEditor" name="AestraUI::EditorPlacement::OpenEditor">
+<area shape="rect" id="Node000001" title="An editor already open, in the placement region&#39;s own pixels (its top&#45;left is 0,0)." alt="" coords="5,173,198,218"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="69,5,134,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="104,47,104,173,99,172,99,50"/>
+</map>

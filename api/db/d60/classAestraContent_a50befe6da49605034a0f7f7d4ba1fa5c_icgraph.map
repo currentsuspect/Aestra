@@ -1,0 +1,7 @@
+<map id="AestraContent::loadInstrumentToArsenal" name="AestraContent::loadInstrumentToArsenal">
+<area shape="rect" id="Node000001" title="Load an instrument plugin into Arsenal." alt="" coords="265,40,486,85"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#ab90c78e0fe24a2ff739817b3c4a4440d" title="Create the Arsenal and sample&#45;editor overlays." alt="" coords="7,5,215,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="247,46,215,44,215,39,252,45"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#af214284a167c0d4485e8c7849733eee2" title="Create the file/plugin/preview/pattern browser panels." alt="" coords="5,75,217,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="247,79,218,86,217,80,252,78"/>
+</map>

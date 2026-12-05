@@ -1,0 +1,11 @@
+<map id="Aestra::Audio::UnitManager::setHarmony" name="Aestra::Audio::UnitManager::setHarmony">
+<area shape="rect" id="Node000001" title="Set the project key and global transpose; the transpose is brought into range." alt="" coords="5,40,206,85"/>
+<area shape="rect" id="Node000002" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#abeedece05da6d2b9c4fc6f144b29bad1" title="The project key and global transpose (FD&#45;76)." alt="" coords="254,5,454,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="205,46,241,43,236,45,207,51"/>
+<area shape="rect" id="Node000003" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a6c8467163ee1bf8434a63f4e85279d05" title="Publish the current Arsenal state as an immutable snapshot." alt="" coords="254,75,454,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="206,74,241,80,236,81,206,79"/>
+<area shape="rect" id="Node000004" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a337860946234910b96f53b802d0c21d0" title="Get a mutable unit by identifier." alt="" coords="502,40,702,85"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="454,80,489,78,484,79,455,86"/>
+<area shape="rect" id="Node000005" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a22c64b6d8114fbf78cb081b811e855b4" title="The transpose and the units that follow it, for playback." alt="" coords="502,109,702,154"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="454,108,489,116,484,116,454,114"/>
+</map>

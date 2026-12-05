@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::SilenceRange" name="Aestra::Audio::SilenceRange">
+<area shape="rect" id="Node000001" title="A stretch to remove, in frames from the start of the analysed region." alt="" coords="5,128,210,156"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="70,5,145,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="110,47,110,128,105,127,105,50"/>
+</map>

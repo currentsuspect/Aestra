@@ -1,15 +1,15 @@
 <map id="Aestra::Audio::ASIO::ASIOTime" name="Aestra::Audio::ASIO::ASIOTime">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,328,153,368"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="114,5,165,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="136,45,107,172,84,328,79,327,102,172,131,43"/>
-<area shape="rect" id="Node000003" href="$d8/d02/structAestra_1_1Audio_1_1ASIO_1_1ASIOTimeCode.html" title=" " alt="" coords="177,211,325,251"/>
-<area shape="poly" id="edge6_Node000003_Node000002" title=" " alt="" coords="139,44,140,94,145,121,155,147,168,166,184,182,219,209,215,213,180,186,164,169,150,149,140,123,135,94,134,44"/>
-<area shape="rect" id="Node000005" href="$dc/d04/structAestra_1_1Audio_1_1ASIO_1_1ASIOTimeStamp.html" title=" " alt="" coords="200,108,348,148"/>
-<area shape="poly" id="edge5_Node000005_Node000002" title=" " alt="" coords="166,37,252,106,249,110,163,41"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="214,260,109,330,106,326,211,256"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="373,115,439,141"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="401,155,392,173,378,189,354,205,327,217,325,212,351,200,375,185,387,170,396,153"/>
-<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="259,161,255,173,252,211,247,210,250,171,254,160"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="463,115,514,141"/>
-<area shape="poly" id="edge7_Node000003_Node000006" title=" " alt="" coords="476,154,460,173,439,189,383,213,326,226,325,220,382,208,437,184,456,169,472,150"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,386,153,431"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="118,5,168,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="137,46,136,58,118,127,103,197,90,303,83,386,78,385,84,302,98,197,113,126,131,56,135,51"/>
+<area shape="rect" id="Node000003" href="$d8/d02/structAestra_1_1Audio_1_1ASIO_1_1ASIOTimeCode.html" title=" " alt="" coords="180,246,327,291"/>
+<area shape="poly" id="edge6_Node000003_Node000002" title=" " alt="" coords="140,46,142,107,148,140,158,172,171,193,188,212,224,245,219,246,184,216,167,196,154,174,142,142,137,108,139,51"/>
+<area shape="rect" id="Node000005" href="$dc/d04/structAestra_1_1Audio_1_1ASIO_1_1ASIOTimeStamp.html" title=" " alt="" coords="207,128,354,173"/>
+<area shape="poly" id="edge5_Node000005_Node000002" title=" " alt="" coords="168,41,260,127,255,129,167,46"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="217,302,108,388,105,384,212,299"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="378,137,444,164"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="407,177,399,203,384,224,358,242,329,255,327,250,355,238,380,220,394,201,403,181"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="260,185,257,198,254,222,254,247,249,245,248,222,252,196,257,189"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="468,137,517,164"/>
+<area shape="poly" id="edge7_Node000003_Node000006" title=" " alt="" coords="484,177,471,204,451,224,422,241,391,253,329,266,327,261,389,248,420,236,448,220,467,201,480,181"/>
 </map>

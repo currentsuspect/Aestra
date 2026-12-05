@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::LatencyGraph::Edge" name="Aestra::Audio::LatencyGraph::Edge">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,108,212,148"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="17,5,91,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="52,45,53,64,58,83,78,106,74,109,53,85,47,65,47,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="138,5,189,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="156,45,136,85,123,109,118,106,132,83,151,42"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,128,212,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="15,5,90,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="48,46,50,76,57,103,76,127,71,128,52,106,45,77,47,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="141,5,190,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="160,46,139,105,125,130,121,126,134,103,156,49"/>
 </map>

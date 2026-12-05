@@ -1,25 +1,41 @@
 <map id="AestraUI::NUIRenderer::drawLine" name="AestraUI::NUIRenderer::drawLine">
-<area shape="rect" id="Node000001" title="Draw a line." alt="" coords="775,228,944,268"/>
-<area shape="rect" id="Node000002" href="$d9/d85/classAestra_1_1ArsenalRowLanes.html#a2f226b956800346047bd9d95dbd52b4c" title="Carets on every visible row and the lanes under the open ones." alt="" coords="262,5,449,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="843,217,825,179,800,137,766,96,725,64,693,47,658,35,585,20,514,15,449,17,449,11,514,9,586,15,659,30,695,42,728,59,770,92,804,134,830,177,848,214"/>
-<area shape="rect" id="Node000004" href="$d8/d94/namespaceAestra.html#ac948a10e17f364b26058cd18ab29bba8" title="The dashed &quot;a new unit will land here&quot; ghost shown while a sample is dragged over empty space." alt="" coords="504,73,727,98"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="835,219,788,164,759,136,725,113,696,101,698,96,728,108,762,132,792,160,839,215"/>
-<area shape="rect" id="Node000006" href="$d8/d94/namespaceAestra.html#aa45d0bc74271e0e911e25da707a86b72" title="The FIT | SCROLL segmented control in the command header; the active mode is lightly filled." alt="" coords="510,122,721,147"/>
-<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="822,222,777,191,726,162,689,150,690,145,728,158,780,186,825,217"/>
-<area shape="rect" id="Node000007" href="$da/d71/TransportModuleStyle_8h.html#a61226f7514c260b1e506caf8e7471b49" title="Hairline between two modules, inset from the row&#39;s top and bottom." alt="" coords="525,196,705,236"/>
-<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="761,238,705,230,706,225,762,233"/>
-<area shape="rect" id="Node000008" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a2b98b886407d052270f1a636f14f3e70" title="The standard rotary knob: inset disc, track arc, value arc, needle, centre well, then the label and t..." alt="" coords="544,260,687,300"/>
-<area shape="poly" id="edge9_Node000001_Node000008" title=" " alt="" coords="762,263,687,273,686,268,761,258"/>
-<area shape="rect" id="Node000009" href="$db/d60/classAestraContent.html#a3a105b59305ebc04e7f57f6f3ab61b06" title="Render the workspace and active overlays." alt="" coords="523,325,708,350"/>
-<area shape="poly" id="edge10_Node000001_Node000009" title=" " alt="" coords="811,277,728,315,684,327,682,322,726,309,809,272"/>
-<area shape="rect" id="Node000010" href="$da/d6d/classExportDialog.html#ac45e36ae25f9a881980de32b3f64b74b" title="Render the modal overlay and active export panel." alt="" coords="527,374,703,399"/>
-<area shape="poly" id="edge11_Node000001_Node000010" title=" " alt="" coords="834,280,787,324,759,347,728,365,699,376,697,371,725,360,756,342,784,320,830,276"/>
-<area shape="rect" id="Node000011" href="$d6/dfb/classAestra_1_1SettingsForm.html#a435059286fae1d7ec86d06b988b9c06e" title="Captions, labels, hints and lines. Call before rendering the page&#39;s children." alt="" coords="536,424,695,464"/>
-<area shape="poly" id="edge12_Node000001_Node000011" title=" " alt="" coords="843,282,797,349,765,384,728,414,696,430,694,425,725,410,761,380,793,346,838,279"/>
-<area shape="rect" id="Node000003" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#ad0272af2020e23cd94658d1e4beacfe5" title="Render the Arsenal panel and unit rows." alt="" coords="5,37,207,77"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="249,42,207,47,207,42,248,36"/>
-<area shape="rect" id="Node000005" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#aa94a93c30f05a4177c1cd16390cf7706" title="Drag&#45;hover ghost: dashed &quot;new unit&quot; outline while dragging a sample over empty Arsenal space." alt="" coords="255,69,456,109"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="490,90,456,90,456,85,490,85"/>
-<area shape="poly" id="edge5_Node000005_Node000003" title=" " alt="" coords="241,77,207,73,207,68,241,72"/>
-<area shape="poly" id="edge8_Node000007_Node000007" title=" " alt="" coords="657,184,642,177,615,175,592,177,578,181,573,187,575,195,570,196,567,186,575,177,591,171,615,169,644,172,659,179"/>
+<area shape="rect" id="Node000001" title="Draw a line." alt="" coords="784,345,953,390"/>
+<area shape="rect" id="Node000002" href="$d9/d85/classAestra_1_1ArsenalRowLanes.html#a2f226b956800346047bd9d95dbd52b4c" title="Carets on every visible row and the lanes under the open ones." alt="" coords="532,5,719,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="859,329,846,272,822,200,786,127,762,94,735,64,719,53,719,47,738,60,766,90,790,124,827,198,851,271,864,331"/>
+<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#ac948a10e17f364b26058cd18ab29bba8" title="The dashed &quot;a new unit will land here&quot; ghost shown while a sample is dragged over empty space." alt="" coords="515,74,736,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="856,329,841,281,816,222,781,164,760,138,735,115,718,105,718,99,738,111,763,134,786,161,821,220,846,279,861,331"/>
+<area shape="rect" id="Node000006" href="$da/d71/TransportModuleStyle_8h.html#a61226f7514c260b1e506caf8e7471b49" title="Hairline between two modules, inset from the row&#39;s top and bottom." alt="" coords="536,125,715,170"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="848,331,829,298,804,258,772,218,735,184,716,173,716,168,738,180,776,215,808,255,834,295,853,332"/>
+<area shape="rect" id="Node000007" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a85eb64658dcd9e3d0572d61a6a6c5905" title="The closed field: a sunk pill with text and a chevron." alt="" coords="546,195,705,239"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="831,334,788,297,735,261,698,243,698,237,738,256,791,293,836,335"/>
+<area shape="rect" id="Node000009" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a2df90c29ef2df167894a2a8b44f986c7" title="The Ember knob in a cell whose top&#45;left is cell. Draws the disc, arcs, needle, label and value." alt="" coords="290,315,431,359"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="817,337,779,320,736,305,696,298,655,294,574,296,497,306,433,320,431,315,496,301,573,291,656,289,697,293,737,300,781,315,822,337"/>
+<area shape="rect" id="Node000011" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a2b98b886407d052270f1a636f14f3e70" title="The standard rotary knob: inset disc, track arc, value arc, needle, centre well, then the label and t..." alt="" coords="555,315,696,359"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="766,356,697,349,696,343,772,355"/>
+<area shape="rect" id="Node000012" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#adb5b351c50ac6011a969246fabe7df24" title="An open list of labels: row i is {menu.x + 1, menu.y + 1 + i * kMenuRowHeight, menu...." alt="" coords="555,435,696,479"/>
+<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="804,395,737,425,698,438,696,433,735,420,799,397"/>
+<area shape="rect" id="Node000014" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a59f950bf95e1815733ac50da0eeaa94e" title="Design Spec, Knob (locked): the cap is a lit disc of radius at centre, shaded underneath and casting ..." alt="" coords="531,383,720,411"/>
+<area shape="poly" id="edge13_Node000001_Node000014" title=" " alt="" coords="766,380,722,388,720,383,771,379"/>
+<area shape="rect" id="Node000015" href="$db/d60/classAestraContent.html#a3a105b59305ebc04e7f57f6f3ab61b06" title="Render the workspace and active overlays." alt="" coords="534,503,718,531"/>
+<area shape="poly" id="edge15_Node000001_Node000015" title=" " alt="" coords="842,401,797,451,768,474,738,494,711,505,710,500,735,489,765,470,793,447,838,403"/>
+<area shape="rect" id="Node000016" href="$d6/dfb/classAestra_1_1SettingsForm.html#a435059286fae1d7ec86d06b988b9c06e" title="Captions, labels, hints and lines. Call before rendering the page&#39;s children." alt="" coords="547,555,704,599"/>
+<area shape="poly" id="edge16_Node000001_Node000016" title=" " alt="" coords="851,402,806,476,774,513,738,545,706,562,704,557,735,540,771,509,802,473,847,406"/>
+<area shape="rect" id="Node000017" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#add34958442867edaa1f7ea140e8acf4f" title="The slider&#39;s cap: the fader cap turned 90 degrees, 22 by 16, lit on top, vertical grip ridges and one..." alt="" coords="529,623,722,651"/>
+<area shape="poly" id="edge17_Node000001_Node000017" title=" " alt="" coords="860,404,844,454,819,510,784,566,763,592,738,614,718,625,717,620,735,610,759,588,780,563,815,508,839,452,856,407"/>
+<area shape="rect" id="Node000019" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a0a9e7e09e99e425f6f56a1006f0ae264" title="Design Spec, Slider (locked): a fader on its side." alt="" coords="529,675,722,703"/>
+<area shape="poly" id="edge19_Node000001_Node000019" title=" " alt="" coords="863,404,851,464,827,533,810,569,790,604,766,636,738,664,718,677,716,672,735,660,762,633,786,601,806,567,822,531,846,462,859,407"/>
+<area shape="rect" id="Node000004" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#aa94a93c30f05a4177c1cd16390cf7706" title="Drag&#45;hover ghost: dashed &quot;new unit&quot; outline while dragging a sample over empty Arsenal space." alt="" coords="260,65,460,110"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="497,89,462,90,460,85,502,86"/>
+<area shape="rect" id="Node000005" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#ad0272af2020e23cd94658d1e4beacfe5" title="Render the Arsenal panel and unit rows." alt="" coords="5,65,206,110"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="243,89,207,90,205,85,247,86"/>
+<area shape="rect" id="Node000008" href="$da/d1d/structAestraUI_1_1EditorKit_1_1EmberDropdown.html#a9f0c1b9d3695cb6343c1e2eda75dafe8" title="The closed control." alt="" coords="272,195,449,239"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="528,218,450,220,448,214,533,216"/>
+<area shape="rect" id="Node000010" href="$de/d4f/classAestraUI_1_1EditorKit_1_1EmberKnobBoard.html#ab117052e971cb8037b72f32bd8bf3377" title=" " alt="" coords="14,315,197,359"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="272,339,198,339,196,335,276,335"/>
+<area shape="rect" id="Node000013" href="$da/d1d/structAestraUI_1_1EditorKit_1_1EmberDropdown.html#ad32c8ac21621eaad8d7616093086d21c" title="The open list; call from drawOverlay()." alt="" coords="254,435,467,479"/>
+<area shape="poly" id="edge12_Node000012_Node000013" title=" " alt="" coords="537,458,468,460,467,454,542,456"/>
+<area shape="poly" id="edge14_Node000014_Node000009" title=" " alt="" coords="544,380,432,356,431,350,549,378"/>
+<area shape="rect" id="Node000018" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#af8343c99c297ac2ec9f43a4bd723d885" title="origin 0.5 fills from the centre (a bipolar slider)" alt="" coords="290,640,431,685"/>
+<area shape="poly" id="edge18_Node000017_Node000018" title=" " alt="" coords="511,648,432,658,431,653,516,647"/>
+<area shape="poly" id="edge20_Node000019_Node000018" title=" " alt="" coords="510,678,431,672,432,667,516,678"/>
 </map>

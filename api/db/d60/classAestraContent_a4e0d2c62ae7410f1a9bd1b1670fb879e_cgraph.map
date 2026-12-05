@@ -1,5 +1,5 @@
 <map id="AestraContent::resetToDefaultProject" name="AestraContent::resetToDefaultProject">
-<area shape="rect" id="Node000001" title="Reset the workspace back to the default starter project." alt="" coords="5,5,224,45"/>
-<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a7ff26d70005e4b70501f6777cfccafad" title="Populate the project with demo tracks for testing." alt="" coords="272,13,499,38"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="224,23,258,23,258,28,224,28"/>
+<area shape="rect" id="Node000001" title="Reset the workspace back to the default starter project." alt="" coords="5,5,223,50"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a7ff26d70005e4b70501f6777cfccafad" title="Populate the project with demo tracks for testing." alt="" coords="271,14,497,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="223,25,258,28,253,28,223,30"/>
 </map>

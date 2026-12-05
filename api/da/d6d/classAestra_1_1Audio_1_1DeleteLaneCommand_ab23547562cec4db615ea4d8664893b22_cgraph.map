@@ -1,5 +1,4 @@
 <map id="Aestra::Audio::DeleteLaneCommand::serialize" name="Aestra::Audio::DeleteLaneCommand::serialize">
-<area shape="rect" id="Node000001" title="Serialize command to JSON string for persistence." alt="" coords="5,5,196,45"/>
-<area shape="rect" id="Node000002" href="$db/d96/structAestra_1_1Audio_1_1AestraUUID.html#ac0e193f6bab4eaeecb0f096ff6f99181" title="Convert to string representation." alt="" coords="244,5,437,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="196,23,230,23,230,28,196,28"/>
+<area shape="rect" id="Node000001" title="Serialize command to JSON string for persistence." alt="" coords="5,29,196,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="64,28,63,19,69,10,82,5,101,3,121,5,135,14,129,14,119,10,100,8,83,10,72,15,68,21,69,30"/>
 </map>

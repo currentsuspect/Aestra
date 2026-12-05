@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::DuplicateTrackCommand::redo" name="Aestra::Audio::DuplicateTrackCommand::redo">
+<area shape="rect" id="Node000001" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,5,184,50"/>
+<area shape="rect" id="Node000002" href="$dd/d20/classAestra_1_1Audio_1_1DuplicateTrackCommand.html#a369e9d4b8ee08f34ab9292b581c7b89b" title="Execute the command (first time)." alt="" coords="232,5,413,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="184,25,218,27,213,28,184,30"/>
+<area shape="rect" id="Node000003" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a2b16ad3e0f43d5b9a12690af12156878" title="Get the singleton instance." alt="" coords="461,5,674,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="413,25,448,28,443,28,413,30"/>
+</map>

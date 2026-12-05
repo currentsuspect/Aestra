@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::DSP::HalfbandBlockStage" name="Aestra::Audio::DSP::HalfbandBlockStage">
+<area shape="rect" id="Node000001" title="One halfband stage that works on a block." alt="" coords="5,106,167,151"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="49,5,123,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="88,47,89,106,83,105,84,50"/>
+</map>

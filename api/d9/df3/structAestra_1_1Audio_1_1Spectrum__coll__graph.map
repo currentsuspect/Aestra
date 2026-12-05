@@ -1,13 +1,13 @@
 <map id="Aestra::Audio::Spectrum" name="Aestra::Audio::Spectrum">
-<area shape="rect" id="Node000001" title="The spectrum of a signal in third&#45;octave bands, for the tonal&#45;balance curve (FD&#45;26,..." alt="" coords="5,284,184,309"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="23,189,83,214"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="65,226,78,259,90,283,86,285,74,261,60,228"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="108,181,255,221"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="157,233,131,262,108,286,104,282,127,258,154,230"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="95,93,161,119"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="134,131,142,156,161,179,157,183,138,159,129,133"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="185,93,308,119"/>
-<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="233,132,197,183,192,180,228,128"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="227,5,266,31"/>
-<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="249,45,249,93,244,93,244,45"/>
+<area shape="rect" id="Node000001" title="The spectrum of a signal in third&#45;octave bands, for the tonal&#45;balance curve (FD&#45;26,..." alt="" coords="5,324,184,352"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="22,215,82,243"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="60,256,76,299,88,324,83,324,71,301,57,260"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="105,207,252,251"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="158,263,131,302,109,326,106,322,127,299,154,266"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="91,106,156,134"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="125,147,136,181,154,206,149,206,131,184,124,152"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="180,106,302,134"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="228,145,193,208,189,204,224,149"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="222,5,260,33"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="242,46,244,106,239,105,240,51"/>
 </map>

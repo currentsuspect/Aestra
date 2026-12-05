@@ -1,5 +1,7 @@
 <map id="AestraUI::NUIComponent::bringToFront" name="AestraUI::NUIComponent::bringToFront">
-<area shape="rect" id="Node000001" title="Moves this component to the top of its parent&#39;s children list (rendered last, receives events first)" alt="" coords="239,5,424,45"/>
-<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a71e85694284576b3f396979b144878de" title="bringToFront() for a deliberate open." alt="" coords="5,5,191,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="225,28,191,28,191,23,225,23"/>
+<area shape="rect" id="Node000001" title="Moves this component to the top of its parent&#39;s children list (rendered last, receives events first)." alt="" coords="238,40,422,85"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a71e85694284576b3f396979b144878de" title="bringToFront() for a deliberate open." alt="" coords="5,5,190,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="220,47,190,44,190,39,225,46"/>
+<area shape="rect" id="Node000003" href="$d2/dcb/classAestraUI_1_1UIPluginPalettePanel.html#a92527f24d7cc87b8c70c0a781cc234c5" title="Open over the host, which this component then covers. target is where a chosen plugin goes." alt="" coords="5,75,190,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="220,79,191,86,190,81,225,78"/>
 </map>

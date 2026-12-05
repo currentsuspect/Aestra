@@ -1,17 +1,17 @@
 <map id="AestraUI::UIMixerInsertList" name="AestraUI::UIMixerInsertList">
-<area shape="rect" id="Node000001" title="The strip&#39;s insert chain by name (V81&#45;M1, FD&#45;28 point 3): &quot;Aestra EQ&quot;, &quot;Saturator&quot; ...." alt="" coords="759,171,955,197"/>
-<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="375,91,560,117"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="575,113,654,125,735,141,823,169,821,174,734,147,653,130,574,118"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,225,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="240,23,296,29,351,41,406,64,449,89,446,94,403,69,350,47,295,35,239,29"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="35,84,195,124"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="209,101,374,101,374,107,209,107"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="36,148,195,188"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="208,160,278,151,350,136,374,126,411,114,412,119,376,130,351,141,279,157,209,165"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="448,141,487,166"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="500,153,759,174,758,179,500,158"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="442,201,493,226"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="506,213,610,216,734,209,811,194,812,199,735,215,610,221,506,218"/>
-<area shape="rect" id="Node000008" title=" " alt="" coords="398,261,537,286"/>
-<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="550,274,640,269,688,262,734,251,764,239,792,224,837,194,840,199,795,229,766,244,735,256,689,267,640,274,551,279"/>
+<area shape="rect" id="Node000001" title="The strip&#39;s insert chain by name (V81&#45;M1, FD&#45;28 point 3): &quot;Aestra EQ&quot;, &quot;Saturator&quot; ...." alt="" coords="771,228,966,256"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="381,126,565,154"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="580,139,663,149,748,169,805,196,851,228,846,228,803,201,746,174,662,154,580,145"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,225,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="239,21,300,28,358,44,390,61,419,82,462,126,457,125,416,86,387,65,356,49,299,33,241,26"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="35,117,195,162"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="210,137,382,138,378,141,211,142"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="36,196,194,241"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="208,221,283,213,320,204,355,190,367,178,379,164,409,153,404,155,382,168,371,182,358,195,322,209,284,219,209,226"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="454,178,492,206"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="507,192,614,202,747,218,793,228,788,228,747,224,614,208,507,197"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="448,278,498,306"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="514,293,620,299,683,296,746,288,796,273,837,257,843,256,798,278,748,293,684,302,620,304,514,299"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="404,356,542,384"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="558,377,603,377,651,374,700,366,746,351,781,331,812,305,855,258,860,255,816,308,784,335,748,356,701,371,651,380,603,383,558,382"/>
 </map>

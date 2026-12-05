@@ -1,13 +1,15 @@
 <map id="AestraUI/Graphics/NUITransformStack.h" name="AestraUI/Graphics/NUITransformStack.h">
-<area shape="rect" id="Node000001" title="The one place a renderer transform stack is composed into an affine map." alt="" coords="315,5,547,45"/>
-<area shape="rect" id="Node000002" href="$dd/df3/NUIRendererGL_8h_source.html" title=" " alt="" coords="333,93,528,133"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="433,59,433,93,428,93,428,59"/>
-<area shape="rect" id="Node000003" href="$d9/df0/NUIRenderCache_8cpp_source.html" title=" " alt="" coords="5,181,200,221"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="346,139,175,184,174,179,345,134"/>
-<area shape="rect" id="Node000004" href="$dd/dd5/NUIRendererGL_8cpp_source.html" title=" " alt="" coords="224,181,419,221"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="397,144,347,183,344,179,394,140"/>
-<area shape="rect" id="Node000005" href="$dd/dd2/NUIRendererGLBatch_8cpp_source.html" title=" " alt="" coords="443,181,637,221"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="467,140,517,179,514,183,464,144"/>
-<area shape="rect" id="Node000006" href="$d8/d0b/AestraWindowManager_8cpp_source.html" title=" " alt="" coords="662,181,861,221"/>
-<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="517,134,690,179,688,184,516,139"/>
+<area shape="rect" id="Node000001" title="The one place a renderer transform stack is composed into an affine map." alt="" coords="421,5,652,50"/>
+<area shape="rect" id="Node000002" href="$dd/df3/NUIRendererGL_8h_source.html" title=" " alt="" coords="440,98,633,143"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="538,64,539,99,534,96,535,68"/>
+<area shape="rect" id="Node000003" href="$d9/df0/NUIRenderCache_8cpp_source.html" title=" " alt="" coords="5,191,199,235"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="425,147,200,194,199,189,425,142"/>
+<area shape="rect" id="Node000004" href="$dd/dd5/NUIRendererGL_8cpp_source.html" title=" " alt="" coords="223,191,416,235"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="473,149,372,193,371,188,468,150"/>
+<area shape="rect" id="Node000005" href="$dd/dd2/NUIRendererGLBatch_8cpp_source.html" title=" " alt="" coords="440,191,633,235"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="539,156,539,192,535,189,535,160"/>
+<area shape="rect" id="Node000006" href="$d6/dd7/NUIRendererGLShapes_8cpp_source.html" title=" " alt="" coords="657,191,856,235"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="604,146,707,190,701,190,603,152"/>
+<area shape="rect" id="Node000007" href="$d8/d0b/AestraWindowManager_8cpp_source.html" title=" " alt="" coords="881,191,1078,235"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="649,142,883,191,877,192,648,147"/>
 </map>

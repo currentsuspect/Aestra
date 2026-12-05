@@ -1,9 +1,9 @@
 <map id="AestraUI::NUIAdaptiveFPS::Config" name="AestraUI::NUIAdaptiveFPS::Config">
-<area shape="rect" id="Node000001" title="Configuration for adaptive FPS system." alt="" coords="121,152,313,192"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,72,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="40,44,46,86,53,108,66,126,92,146,122,158,120,163,89,150,62,130,49,110,40,88,35,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="198,5,237,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="220,44,220,152,215,152,215,44"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="397,5,448,31"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="425,45,419,88,410,110,395,130,363,146,314,159,313,154,361,141,392,126,405,108,413,86,420,44"/>
+<area shape="rect" id="Node000001" title="Configuration for adaptive FPS system." alt="" coords="128,195,319,240"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,71,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="35,46,36,77,39,109,48,142,65,170,94,192,130,207,124,208,91,196,61,173,43,144,34,110,31,77,34,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="204,5,243,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="226,47,226,196,221,194,221,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="408,5,457,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="437,46,438,77,434,111,424,144,405,173,391,183,371,191,320,204,319,199,369,186,389,178,401,169,419,142,429,109,433,77,434,50"/>
 </map>

@@ -1,0 +1,31 @@
+<map id="Aestra::Audio::Presets::Preset" name="Aestra::Audio::Presets::Preset">
+<area shape="rect" id="Node000001" title="One preset of one plugin: a name, where it lives, and the sound." alt="" coords="1107,232,1271,276"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="193,161,279,189"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="293,160,303,158,396,147,567,140,700,141,833,151,1002,170,1044,174,1084,185,1125,205,1161,231,1156,231,1122,210,1082,190,1043,179,1002,175,832,156,700,146,567,145,397,152,304,163,296,164"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="796,184,981,212"/>
+<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="295,175,796,192,794,197,295,180"/>
+<area shape="rect" id="Node000009" href="$d8/dae/structAestra_1_1Audio_1_1Presets_1_1PresetParam.html" title="One named value of a plugin&#39;s parameter, stored by name so a preset survives a parameter id being ren..." alt="" coords="396,426,561,471"/>
+<area shape="poly" id="edge11_Node000009_Node000002" title=" " alt="" coords="269,196,323,242,350,270,375,300,387,329,399,357,426,393,456,426,450,425,422,396,394,359,382,331,370,303,346,273,319,245,269,201"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,153,144,198"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="158,173,195,174,191,177,161,178"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="996,209,1084,225,1109,232,1104,232,1082,230,997,215"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="414,319,543,346"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="547,312,584,303,633,299,673,302,709,298,728,291,749,278,758,267,760,254,763,240,773,227,800,213,804,211,776,230,768,242,766,255,763,269,752,282,731,296,710,304,673,307,633,305,585,308,548,317"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="775,389,1002,434"/>
+<area shape="poly" id="edge13_Node000008_Node000005" title=" " alt="" coords="514,352,548,371,585,385,632,396,681,404,777,413,771,413,680,409,631,402,584,390,546,376,513,357"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="806,296,971,324"/>
+<area shape="poly" id="edge16_Node000012_Node000005" title=" " alt="" coords="558,332,650,333,750,328,809,324,804,325,751,333,650,338,558,338"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="217,319,255,346"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="271,330,416,331,411,334,271,335"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="835,240,942,268"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="957,251,1109,253,1104,254,957,256"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="960,380,1020,353,1082,322,1154,278,1159,276,1084,326,1022,358,962,385"/>
+<area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="576,464,662,470,706,469,750,463,798,449,840,435,845,433,799,454,751,468,707,474,661,475,576,469"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="199,472,273,500"/>
+<area shape="poly" id="edge10_Node000009_Node000010" title=" " alt="" coords="289,486,330,486,372,481,417,472,422,471,373,486,330,491,289,491"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="211,393,261,421"/>
+<area shape="poly" id="edge12_Node000009_Node000011" title=" " alt="" coords="277,411,399,434,394,435,277,417"/>
+<area shape="poly" id="edge14_Node000001_Node000012" title=" " alt="" coords="986,297,1082,282,1111,277,1116,276,1084,287,987,303"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="445,223,512,250"/>
+<area shape="poly" id="edge15_Node000012_Node000013" title=" " alt="" coords="526,225,575,220,633,220,694,227,724,236,752,248,761,255,765,263,769,270,776,277,812,296,807,295,773,281,765,273,761,265,757,258,749,252,722,241,693,233,633,225,576,225,527,230"/>
+</map>

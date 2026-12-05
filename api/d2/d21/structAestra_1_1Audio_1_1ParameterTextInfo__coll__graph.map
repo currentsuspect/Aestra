@@ -1,0 +1,18 @@
+<map id="Aestra::Audio::ParameterTextInfo" name="Aestra::Audio::ParameterTextInfo">
+<area shape="rect" id="Node000001" title="A parameter&#39;s display units and the mapping to them, declared." alt="" coords="247,366,430,411"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="204,123,290,151"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="267,161,276,174,335,366,330,366,271,176,266,166"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="58,234,244,261"/>
+<area shape="poly" id="edge6_Node000006_Node000002" title=" " alt="" coords="217,163,206,176,161,235,157,232,203,173,220,159"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="178,5,316,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="248,63,249,123,244,122,246,68"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="353,234,418,261"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="379,275,348,368,344,364,374,277"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="442,234,542,261"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="477,272,448,309,413,344,379,368,377,363,409,340,444,306,472,274"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="167,272,194,307,228,340,271,366,266,366,225,344,190,311,165,277"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="5,123,134,151"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="65,163,68,183,73,198,90,217,113,232,109,234,87,221,68,201,62,184,64,168"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="50,14,89,42"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="70,55,72,123,67,122,69,60"/>
+</map>

@@ -1,0 +1,10 @@
+<map id="Aestra::Audio::Presets::PresetLibrary::userPresets" name="Aestra::Audio::Presets::PresetLibrary::userPresets">
+<area shape="rect" id="Node000001" title="The producer&#39;s presets for a plugin, by name." alt="" coords="237,76,435,121"/>
+<area shape="poly" id="edge5_Node000001_Node000001" title=" " alt="" coords="373,61,360,57,336,55,314,57,300,61,294,67,295,77,291,74,289,66,297,57,312,51,336,49,362,52,379,61"/>
+<area shape="rect" id="Node000002" href="$de/da2/classAestra_1_1Audio_1_1Presets_1_1PresetLibrary.html#a3a63f60bc61b42c0cd282c4a9844f075" title="Factory first, then the producer&#39;s, each by name." alt="" coords="15,29,179,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="218,77,180,70,180,65,224,75"/>
+<area shape="rect" id="Node000003" href="$de/da2/classAestra_1_1Audio_1_1Presets_1_1PresetLibrary.html#a3dcc029336685a298e704218488304e0" title="Writes a preset to the producer&#39;s folder." alt="" coords="5,123,189,167"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="219,121,190,130,189,124,224,120"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="135,15,122,10,97,8,75,10,61,15,55,21,57,29,51,29,50,19,58,10,74,5,97,3,123,5,140,13"/>
+<area shape="poly" id="edge4_Node000003_Node000003" title=" " alt="" coords="134,108,122,104,97,101,75,103,61,108,55,114,57,123,51,121,50,113,58,104,74,98,97,96,123,99,140,107"/>
+</map>

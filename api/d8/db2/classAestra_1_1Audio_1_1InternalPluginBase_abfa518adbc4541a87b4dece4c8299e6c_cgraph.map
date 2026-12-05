@@ -1,7 +1,9 @@
 <map id="Aestra::Audio::InternalPluginBase::saveState" name="Aestra::Audio::InternalPluginBase::saveState">
-<area shape="rect" id="Node000001" title="The blob is keyed: {magic, version=2, count, (paramId, value) * count}." alt="" coords="5,37,212,77"/>
-<area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a7dec060338b713ecd42311bc7439b820" title="Number of rows in paramSpecs()." alt="" coords="260,5,467,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="212,42,246,37,247,43,212,47"/>
-<area shape="rect" id="Node000003" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#abd1a758de5cf5298a30d9b56c5790f4e" title="Magic for the state blob." alt="" coords="260,69,467,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="212,68,247,72,246,77,212,73"/>
+<area shape="rect" id="Node000001" title="The blob is keyed: {magic, version=2, count, (paramId, value) * count}." alt="" coords="5,76,212,121"/>
+<area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a7dec060338b713ecd42311bc7439b820" title="Number of rows in paramSpecs()." alt="" coords="260,29,466,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="211,77,247,73,242,74,213,82"/>
+<area shape="rect" id="Node000003" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#abd1a758de5cf5298a30d9b56c5790f4e" title="Magic for the state blob." alt="" coords="260,123,466,167"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="212,115,247,123,242,123,212,120"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="315,28,313,19,321,10,338,5,363,3,390,5,408,14,403,14,389,10,363,8,339,10,324,15,318,21,319,30"/>
+<area shape="poly" id="edge4_Node000003_Node000003" title=" " alt="" coords="315,121,313,112,321,104,338,98,363,96,390,99,408,108,403,107,389,104,363,101,339,103,324,108,318,114,319,124"/>
 </map>

@@ -1,0 +1,20 @@
+<map id="AestraUI::EditorKit::drawMenuCard" name="AestraUI::EditorKit::drawMenuCard">
+<area shape="rect" id="Node000001" title="An open list of labels: row i is {menu.x + 1, menu.y + 1 + i * kMenuRowHeight, menu...." alt="" coords="5,112,147,157"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95" title="Draw a line." alt="" coords="216,8,384,53"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="110,109,193,63,211,57,207,60,196,67,113,113"/>
+<area shape="rect" id="Node000003" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a0212f768d35454c7a0affa2db9c05b71" title="Left&#45;aligned text, vertically centred on centreY." alt="" coords="230,77,371,122"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="146,121,216,111,212,115,148,126"/>
+<area shape="rect" id="Node000006" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="454,144,622,189"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="147,137,440,157,437,162,147,142"/>
+<area shape="rect" id="Node000007" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a30850c0d380e450dcae7a276cf73d88a" title="A floating card: menus, folds, tooltips, toasts and dialogs." alt="" coords="195,210,406,238"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="133,155,196,180,251,203,246,204,194,185,133,160"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aa89fb8461f9b876452eee397232544bf" title="Draw text centered within a rectangle." alt="" coords="454,5,622,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="371,76,450,54,445,56,373,81"/>
+<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3" title="Measure text dimensions." alt="" coords="454,75,622,119"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="371,96,441,97,436,99,372,101"/>
+<area shape="poly" id="edge8_Node000007_Node000006" title=" " alt="" coords="360,207,441,190,436,191,362,212"/>
+<area shape="rect" id="Node000008" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aea8ca15d63d3497f11e0c3e4b166ca66" title="Draw a shadow." alt="" coords="454,213,622,258"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="406,226,441,230,436,231,407,232"/>
+<area shape="rect" id="Node000009" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8ca30417ddb0b0523e3d9e9ba3eaefdf" title="Draw a rounded rectangle outline." alt="" coords="454,283,622,327"/>
+<area shape="poly" id="edge9_Node000007_Node000009" title=" " alt="" coords="344,235,459,277,454,277,343,241"/>
+</map>

@@ -1,11 +1,20 @@
 <map id="Aestra::AuditionHub::refresh" name="Aestra::AuditionHub::refresh">
-<area shape="rect" id="Node000001" title="Re&#45;read the project&#39;s bounces and the reference list (the hub does this when it is shown,..." alt="" coords="5,35,157,75"/>
-<area shape="rect" id="Node000002" href="$df/db6/classTakeManager.html#a80febfa550c9e4c5f35cdb15bd6ea6cc" title="Loads the manifest from disk." alt="" coords="205,42,407,67"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="158,52,192,52,192,57,158,57"/>
-<area shape="rect" id="Node000003" href="$da/d15/structTakeManager_1_1Manifest.html#ac9df3e5450e4f9aee685e9814437d01f" title="Look up a take by its unique ID." alt="" coords="479,5,653,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="407,41,466,34,466,39,407,46"/>
-<area shape="rect" id="Node000004" href="$df/db6/classTakeManager.html#acb75e1e71f374b7b3c85690629eaf607" title="Returns the manifest.json path for a given project." alt="" coords="455,70,677,95"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="407,63,441,67,441,72,407,68"/>
-<area shape="rect" id="Node000005" href="$df/db6/classTakeManager.html#acfe0e3332867ecd9c0c1ea8817706e57" title="Returns the takes/ directory path for a given project." alt="" coords="725,70,959,95"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="678,80,711,80,711,85,678,85"/>
+<area shape="rect" id="Node000001" title="Re&#45;read the project&#39;s bounces and the reference list (the hub does this when it is shown,..." alt="" coords="5,117,157,162"/>
+<area shape="poly" id="edge5_Node000001_Node000001" title=" " alt="" coords="38,117,37,107,44,98,59,93,81,91,105,93,121,101,116,103,104,98,81,96,60,98,47,103,42,109,43,117"/>
+<area shape="rect" id="Node000002" href="$df/db6/classTakeManager.html#a80febfa550c9e4c5f35cdb15bd6ea6cc" title="Loads the manifest from disk." alt="" coords="205,74,405,102"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="156,120,230,104,225,107,158,125"/>
+<area shape="rect" id="Node000006" href="$df/dae/namespaceAestra_1_1AuditionLibrary.html#a4ce65ea03e88c04b2cb5e42336de36b7" title="The project&#39;s bounces, newest first." alt="" coords="220,147,390,191"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="157,147,207,155,202,157,158,152"/>
+<area shape="rect" id="Node000003" href="$da/d15/structTakeManager_1_1Manifest.html#ac9df3e5450e4f9aee685e9814437d01f" title="Look up a take by its unique ID." alt="" coords="486,5,659,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="369,71,474,49,469,51,371,76"/>
+<area shape="rect" id="Node000004" href="$df/db6/classTakeManager.html#acb75e1e71f374b7b3c85690629eaf607" title="Returns the manifest.json path for a given project." alt="" coords="462,74,683,102"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="405,85,449,87,444,88,406,90"/>
+<area shape="rect" id="Node000005" href="$df/db6/classTakeManager.html#acfe0e3332867ecd9c0c1ea8817706e57" title="Returns the takes/ directory path for a given project." alt="" coords="740,74,973,102"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="684,85,727,87,722,88,684,90"/>
+<area shape="rect" id="Node000007" href="$d6/d89/namespaceAestra_1_1VersionTime.html#aba5269a0508240fdabafe84da0ef8106" title="&quot;today 14:02&quot;, &quot;yesterday&quot;, &quot;2 days ago&quot;, &quot;Sep 27&quot;: how long ago a bounce was made,..." alt="" coords="480,126,665,154"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="390,157,467,151,462,152,391,162"/>
+<area shape="rect" id="Node000008" href="$df/db6/classTakeManager.html#ac7274d0ea1832734156d20e2ac205def" title="Absolute path of a version&#39;s bounce, or empty when it has none or the path leaves the takes folder." alt="" coords="453,178,692,206"/>
+<area shape="poly" id="edge8_Node000006_Node000008" title=" " alt="" coords="390,174,440,180,435,180,391,179"/>
+<area shape="rect" id="Node000009" href="$df/dae/namespaceAestra_1_1AuditionLibrary.html#af79e74d04a1ca04200b8766c4781ab11" title="FNV&#45;1a: the same name always gets the same cover." alt="" coords="488,229,658,274"/>
+<area shape="poly" id="edge9_Node000006_Node000009" title=" " alt="" coords="375,189,454,214,480,225,474,224,452,220,374,195"/>
 </map>

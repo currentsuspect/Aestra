@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::DSP::BlockOversampler4x" name="Aestra::Audio::DSP::BlockOversampler4x">
+<area shape="rect" id="Node000001" title="4x oversampling of a block: DSP::Oversampler&#39;s cascade (47&#45;tap stage at 2x, 29&#45;tap stage at 4x),..." alt="" coords="5,151,171,195"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="51,5,125,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="90,47,91,151,85,150,86,50"/>
+</map>

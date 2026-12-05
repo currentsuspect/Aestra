@@ -1,0 +1,8 @@
+<map id="AestraUI::UIMixerMeter::renderCorrelation" name="AestraUI::UIMixerMeter::renderCorrelation">
+<area shape="rect" id="Node000001" title="Where the bars start below the meter&#39;s top: the readout band (track strips) plus the clip lamp&#39;s band..." alt="" coords="5,52,179,96"/>
+<area shape="rect" id="Node000002" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a272ad9ba2765c43c47e58862f4635dea" title="A sunk well filled with fill (backgroundPrimary when fill is omitted)." alt="" coords="233,29,389,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="178,59,220,56,215,57,179,64"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="227,81,395,126"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="179,83,214,90,208,90,179,88"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="273,28,267,20,272,11,287,5,311,3,337,5,352,14,347,14,335,10,311,8,288,10,276,15,273,20,278,30"/>
+</map>

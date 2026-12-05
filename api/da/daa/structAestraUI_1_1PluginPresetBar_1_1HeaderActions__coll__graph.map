@@ -1,0 +1,9 @@
+<map id="AestraUI::PluginPresetBar::HeaderActions" name="AestraUI::PluginPresetBar::HeaderActions">
+<area shape="rect" id="Node000001" title="What the two&#45;row header&#39;s menu and power button do." alt="" coords="321,53,509,98"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="24,5,163,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="178,27,297,46,323,53,318,54,296,51,179,32"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="10,61,177,89"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="192,73,322,74,318,76,193,78"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,113,182,158"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="197,120,296,103,327,99,332,98,297,108,198,125"/>
+</map>

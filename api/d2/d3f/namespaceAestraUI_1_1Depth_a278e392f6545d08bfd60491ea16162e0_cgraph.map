@@ -1,0 +1,11 @@
+<map id="AestraUI::Depth::object" name="AestraUI::Depth::object">
+<area shape="rect" id="Node000001" title="A cap, thumb or knob face sitting on whatever is beneath it." alt="" coords="5,83,178,111"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a229797530311a9d5faab87771897fcf4" title="The inner shadow of a rounded rect: what makes a well read as sunk (Design Spec rule 1)." alt="" coords="232,5,400,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="138,80,229,53,225,57,140,85"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aea8ca15d63d3497f11e0c3e4b166ca66" title="Draw a shadow." alt="" coords="232,75,400,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="177,94,218,96,213,98,178,100"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#ab99e077d52eac489ddb46baffabcda37" title="Draw a rectangle outline." alt="" coords="226,144,406,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="139,109,229,138,224,140,138,114"/>
+<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="454,144,622,189"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="406,164,441,166,436,166,407,169"/>
+</map>

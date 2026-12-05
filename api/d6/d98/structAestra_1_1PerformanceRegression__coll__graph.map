@@ -1,11 +1,11 @@
 <map id="Aestra::PerformanceRegression" name="Aestra::PerformanceRegression">
-<area shape="rect" id="Node000001" title="Performance regression detection." alt="" coords="73,212,300,237"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,95,72,120"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="43,133,50,161,66,186,84,200,106,209,104,214,82,204,62,190,45,163,38,134"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="143,95,230,120"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="189,133,189,212,184,212,184,133"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="117,5,256,45"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="189,59,189,94,184,94,184,59"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="257,95,349,120"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="301,135,292,163,275,190,256,204,235,214,233,210,254,200,271,186,288,161,296,133"/>
+<area shape="rect" id="Node000001" title="Performance regression detection." alt="" coords="81,245,307,272"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,99,71,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="38,140,46,182,54,202,66,219,82,232,103,244,98,244,79,237,62,222,49,204,41,184,37,145"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="151,99,237,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="196,141,197,245,191,243,192,144"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="125,5,263,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="195,63,197,100,191,98,193,68"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="268,99,360,127"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="315,141,308,183,299,204,287,222,270,237,250,247,249,242,267,232,283,219,295,201,303,182,311,144"/>
 </map>

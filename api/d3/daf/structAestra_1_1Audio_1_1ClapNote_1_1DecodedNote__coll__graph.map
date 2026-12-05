@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::ClapNote::DecodedNote" name="Aestra::Audio::ClapNote::DecodedNote">
-<area shape="rect" id="Node000001" title=" " alt="" coords="28,123,205,163"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,116,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="74,43,110,121,106,123,69,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="141,5,207,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="165,44,128,123,123,121,160,42"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="28,151,204,195"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,115,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="72,46,111,150,105,151,68,50"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="139,5,205,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="167,47,141,128,130,152,126,148,136,126,162,50"/>
 </map>

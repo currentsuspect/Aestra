@@ -1,9 +1,41 @@
 <map id="AestraUI::NUIRenderer::drawTextCentered" name="AestraUI::NUIRenderer::drawTextCentered">
-<area shape="rect" id="Node000001" title="Draw text centered within a rectangle." alt="" coords="264,47,433,87"/>
-<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#aa45d0bc74271e0e911e25da707a86b72" title="The FIT | SCROLL segmented control in the command header; the active mode is lightly filled." alt="" coords="5,5,216,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="250,50,172,33,173,28,251,44"/>
-<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#aba911e105738a6bf5a4ab5bb9f8a7a2f" title="A length control as plain text (FD&#45;27: the header reads like a sentence, not a row of boxes): the val..." alt="" coords="9,55,212,80"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="250,70,212,70,212,65,250,65"/>
-<area shape="rect" id="Node000004" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a2b98b886407d052270f1a636f14f3e70" title="The standard rotary knob: inset disc, track arc, value arc, needle, centre well, then the label and t..." alt="" coords="39,105,182,145"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="252,93,183,110,182,105,251,88"/>
+<area shape="rect" id="Node000001" title="Draw text centered within a rectangle." alt="" coords="731,220,900,264"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#aba58e5dcdb60086d0a05a2a04553ca9f" title="The Fit | Scroll segment switch as the board draws it: a sunk pill track, the chosen side a raised pi..." alt="" coords="473,5,683,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="797,204,779,168,753,126,721,83,682,48,661,36,660,31,685,44,725,80,758,123,783,166,802,206"/>
+<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#aba911e105738a6bf5a4ab5bb9f8a7a2f" title="A length control as the locked board draws it: one sunk pill (fully rounded, no outline) with the val..." alt="" coords="477,57,679,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="787,207,742,155,713,129,682,105,644,88,644,83,685,101,717,124,746,152,792,208"/>
+<area shape="rect" id="Node000004" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a671c18a32b63faed8161c764bec71d99" title="Upper&#45;case, letter&#45;spaced text. Returns the width drawn." alt="" coords="508,160,649,204"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="714,217,650,202,649,197,719,216"/>
+<area shape="rect" id="Node000008" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a2df90c29ef2df167894a2a8b44f986c7" title="The Ember knob in a cell whose top&#45;left is cell. Draws the disc, arcs, needle, label and value." alt="" coords="275,46,416,91"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="775,209,733,179,682,150,417,87,417,81,684,145,736,174,780,209"/>
+<area shape="rect" id="Node000009" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#af8343c99c297ac2ec9f43a4bd723d885" title="origin 0.5 fills from the centre (a bipolar slider)" alt="" coords="275,254,416,299"/>
+<area shape="poly" id="edge9_Node000001_Node000009" title=" " alt="" coords="713,251,417,274,417,269,718,248"/>
+<area shape="rect" id="Node000010" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a2b98b886407d052270f1a636f14f3e70" title="The standard rotary knob: inset disc, track arc, value arc, needle, centre well, then the label and t..." alt="" coords="508,418,649,463"/>
+<area shape="poly" id="edge10_Node000001_Node000010" title=" " alt="" coords="796,276,751,344,720,379,685,408,650,426,648,421,682,404,716,375,747,341,792,279"/>
+<area shape="rect" id="Node000011" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#ab9ab1c5579c7b175e20c2b47e1b1d723" title="A plain labelled push button." alt="" coords="508,488,649,532"/>
+<area shape="poly" id="edge11_Node000001_Node000011" title=" " alt="" coords="805,278,788,325,763,378,728,431,685,477,650,497,648,492,682,473,724,428,758,375,783,323,801,281"/>
+<area shape="rect" id="Node000012" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a0212f768d35454c7a0affa2db9c05b71" title="Left&#45;aligned text, vertically centred on centreY." alt="" coords="508,349,649,394"/>
+<area shape="poly" id="edge12_Node000001_Node000012" title=" " alt="" coords="778,273,734,309,685,339,650,354,648,349,682,334,731,304,773,276"/>
+<area shape="rect" id="Node000018" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#af77ba12de454dcd05d05de47e2af385c" title="Right&#45;aligned text ending at rightX, vertically centred on centreY." alt="" coords="508,280,649,324"/>
+<area shape="poly" id="edge19_Node000001_Node000018" title=" " alt="" coords="714,268,650,286,649,281,719,266"/>
+<area shape="rect" id="Node000005" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a488da38229fef261d7565d394a208aa2" title="Section header: caps label, then a hairline to the end of the span." alt="" coords="268,185,424,230"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="490,192,425,201,424,196,495,190"/>
+<area shape="rect" id="Node000007" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a5bd05a163a05188b3560a93860458748" title="A labelled on/off button with a square indicator." alt="" coords="273,116,419,160"/>
+<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="490,167,420,154,419,149,495,165"/>
+<area shape="rect" id="Node000006" href="$de/d4f/classAestraUI_1_1EditorKit_1_1EmberKnobBoard.html#ab117052e971cb8037b72f32bd8bf3377" title=" " alt="" coords="21,116,203,160"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="251,181,191,163,189,158,256,179"/>
+<area shape="poly" id="edge8_Node000008_Node000006" title=" " alt="" coords="259,96,191,117,188,113,262,92"/>
+<area shape="poly" id="edge15_Node000012_Node000009" title=" " alt="" coords="490,345,472,339,424,314,400,302,400,297,426,309,474,334,496,344"/>
+<area shape="rect" id="Node000013" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a85eb64658dcd9e3d0572d61a6a6c5905" title="The closed field: a sunk pill with text and a chevron." alt="" coords="267,462,425,507"/>
+<area shape="poly" id="edge13_Node000012_Node000013" title=" " alt="" coords="495,395,474,408,460,419,451,429,427,452,405,464,403,459,423,448,447,426,457,415,472,404,490,397"/>
+<area shape="rect" id="Node000015" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a21049961a6eaaf67dc6e9d955becc20b" title="Log&#45;frequency grid over plot: a hairline at every 10 Hz step (stronger on decades) and the 20,..." alt="" coords="268,324,424,368"/>
+<area shape="poly" id="edge16_Node000012_Node000015" title=" " alt="" coords="490,362,424,357,424,352,495,361"/>
+<area shape="rect" id="Node000016" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#adb5b351c50ac6011a969246fabe7df24" title="An open list of labels: row i is {menu.x + 1, menu.y + 1 + i * kMenuRowHeight, menu...." alt="" coords="275,393,416,438"/>
+<area shape="poly" id="edge17_Node000012_Node000016" title=" " alt="" coords="490,388,417,404,416,399,495,387"/>
+<area shape="rect" id="Node000014" href="$da/d1d/structAestraUI_1_1EditorKit_1_1EmberDropdown.html#a9f0c1b9d3695cb6343c1e2eda75dafe8" title="The closed control." alt="" coords="23,462,201,507"/>
+<area shape="poly" id="edge14_Node000013_Node000014" title=" " alt="" coords="249,485,201,487,201,482,254,484"/>
+<area shape="rect" id="Node000017" href="$da/d1d/structAestraUI_1_1EditorKit_1_1EmberDropdown.html#ad32c8ac21621eaad8d7616093086d21c" title="The open list; call from drawOverlay()." alt="" coords="5,393,219,438"/>
+<area shape="poly" id="edge18_Node000016_Node000017" title=" " alt="" coords="257,416,219,418,218,413,262,414"/>
+<area shape="poly" id="edge20_Node000018_Node000009" title=" " alt="" coords="490,293,417,287,416,282,495,292"/>
+<area shape="poly" id="edge21_Node000018_Node000015" title=" " alt="" coords="490,319,425,334,423,329,495,317"/>
 </map>

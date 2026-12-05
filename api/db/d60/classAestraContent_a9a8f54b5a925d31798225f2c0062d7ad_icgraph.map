@@ -1,0 +1,8 @@
+<map id="AestraContent::getViewFocus" name="AestraContent::getViewFocus">
+<area shape="rect" id="Node000001" title="Get the active workspace mode." alt="" coords="504,14,716,42"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#a6b7d255f10ad95401cdc9ad5b1710d1f" title="Register the application&#39;s capabilities into a MuseService." alt="" coords="5,5,192,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="486,23,456,25,240,25,192,26,192,21,240,20,456,20,491,23"/>
+<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#a28859de903ad2d8f0a35a11e74132f03" title="Register the transport." alt="" coords="240,35,456,79"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="491,41,457,48,456,42,486,42"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="221,43,192,41,192,36,227,42"/>
+</map>

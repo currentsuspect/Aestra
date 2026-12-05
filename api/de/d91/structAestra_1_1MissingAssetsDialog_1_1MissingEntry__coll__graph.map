@@ -1,11 +1,11 @@
 <map id="Aestra::MissingAssetsDialog::MissingEntry" name="Aestra::MissingAssetsDialog::MissingEntry">
-<area shape="rect" id="Node000001" title="One missing project asset." alt="" coords="54,196,261,236"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="31,108,118,133"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="96,142,143,194,139,198,92,146"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="77,59,77,108,72,108,72,59"/>
-<area shape="rect" id="Node000004" href="$d4/da6/structAestra_1_1Audio_1_1ClipSourceID.html" title="Type&#45;safe identifier for clip sources." alt="" coords="141,108,341,133"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="224,145,176,198,172,194,220,142"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="204,13,279,38"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="244,52,244,108,239,108,239,52"/>
+<area shape="rect" id="Node000001" title="One missing project asset." alt="" coords="54,224,260,268"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,123,118,151"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="94,161,122,198,142,223,137,223,118,201,92,166"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,123,72,122,74,68"/>
+<area shape="rect" id="Node000004" href="$d4/da6/structAestra_1_1Audio_1_1ClipSourceID.html" title="Type&#45;safe identifier for clip sources." alt="" coords="142,123,341,151"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="226,162,199,201,179,225,176,221,195,198,222,165"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="204,14,278,42"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="243,55,244,123,239,121,240,59"/>
 </map>

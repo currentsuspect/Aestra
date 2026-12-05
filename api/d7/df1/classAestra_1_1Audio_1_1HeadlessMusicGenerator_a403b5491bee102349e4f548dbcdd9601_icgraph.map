@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::HeadlessMusicGenerator::loadBassline" name="Aestra::Audio::HeadlessMusicGenerator::loadBassline">
+<area shape="rect" id="Node000001" title="Load a preset bassline." alt="" coords="299,29,513,74"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="450,14,434,10,406,8,380,10,363,15,357,21,358,30,354,27,352,19,361,10,379,5,406,3,435,5,455,14"/>
+<area shape="rect" id="Node000002" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a111bad54163d133710e24a42a7198de2" title="Generate a complete track from a preset template." alt="" coords="5,29,251,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="280,52,251,54,251,49,285,52"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="172,14,156,10,128,8,102,10,86,15,79,21,81,30,76,28,74,19,83,10,101,5,128,3,158,5,177,14"/>
+</map>

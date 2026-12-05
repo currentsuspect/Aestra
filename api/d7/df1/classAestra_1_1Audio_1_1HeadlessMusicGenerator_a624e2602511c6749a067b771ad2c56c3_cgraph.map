@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::HeadlessMusicGenerator::addChord" name="Aestra::Audio::HeadlessMusicGenerator::addChord">
+<area shape="rect" id="Node000001" title="Add multiple notes (chord) at the same step." alt="" coords="5,29,220,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="63,28,61,19,70,10,87,5,113,3,141,5,159,14,154,14,140,10,112,8,88,10,73,15,66,21,68,30"/>
+<area shape="rect" id="Node000002" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a4c0f27d986bceab77e503a19fcefef63" title="Add a note to the current pattern." alt="" coords="268,29,482,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="220,49,255,52,250,52,220,54"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="325,27,324,19,332,10,349,5,375,3,403,5,422,14,416,14,402,10,375,8,350,10,335,15,329,21,330,30"/>
+</map>

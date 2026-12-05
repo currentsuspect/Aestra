@@ -1,9 +1,9 @@
 <map id="Aestra::Audio::IPluginInstance::WatchdogStats" name="Aestra::Audio::IPluginInstance::WatchdogStats">
-<area shape="rect" id="Node000001" title="Watchdog statistics." alt="" coords="104,108,320,148"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,72,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="45,43,53,64,66,82,84,96,105,106,103,111,81,100,62,86,48,67,40,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="175,5,249,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="215,45,215,108,209,108,209,45"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="317,5,368,31"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="339,45,330,66,315,86,298,100,278,110,276,105,295,95,311,82,325,64,334,43"/>
+<area shape="rect" id="Node000001" title="Watchdog statistics." alt="" coords="112,128,327,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,71,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="40,46,50,77,66,103,87,119,114,133,108,134,85,123,62,106,45,79,39,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="182,5,256,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="221,47,222,129,217,127,217,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="328,5,377,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="351,46,342,78,325,106,292,130,290,125,321,103,338,76,347,50"/>
 </map>

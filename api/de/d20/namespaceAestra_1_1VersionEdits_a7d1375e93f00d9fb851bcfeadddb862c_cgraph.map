@@ -1,0 +1,7 @@
+<map id="Aestra::VersionEdits::saved" name="Aestra::VersionEdits::saved">
+<area shape="rect" id="Node000001" title="The save point after rows were written: everything applied is part of the version now." alt="" coords="5,40,157,85"/>
+<area shape="rect" id="Node000002" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a1e370932dfa047ff7a66c04d7323be6c" title="How many undo entries a history limit has thrown away, ever." alt="" coords="205,5,435,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="156,49,192,46,187,47,158,54"/>
+<area shape="rect" id="Node000003" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#ad0016c8f0d963296b0b2c157632c5d0e" title="Get the undo stack (most recent first)." alt="" coords="205,75,435,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="157,71,192,78,187,78,157,76"/>
+</map>

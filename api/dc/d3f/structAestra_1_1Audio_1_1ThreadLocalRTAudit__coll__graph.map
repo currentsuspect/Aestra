@@ -1,15 +1,15 @@
 <map id="Aestra::Audio::ThreadLocalRTAudit" name="Aestra::Audio::ThreadLocalRTAudit">
-<area shape="rect" id="Node000001" title="Thread&#45;local RT audit data." alt="" coords="75,240,271,280"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="165,5,239,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="201,44,187,138,177,240,172,239,182,137,195,44"/>
-<area shape="rect" id="Node000004" href="$d9/dbb/structAestra_1_1Audio_1_1RTViolationEvent.html" title="A single RT violation event with forensic diagnostic epoch info." alt="" coords="293,137,484,177"/>
-<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="216,42,238,78,270,111,315,135,312,140,267,115,234,81,211,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,65,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="40,44,46,77,56,112,77,150,103,185,153,238,149,242,98,189,72,153,52,114,41,78,35,45"/>
-<area shape="poly" id="edge6_Node000004_Node000003" title=" " alt="" coords="51,41,80,78,99,96,121,111,160,127,194,131,230,131,274,135,293,138,293,143,274,140,229,136,194,136,159,132,118,116,96,100,76,82,47,44"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="337,186,214,242,212,238,335,181"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="469,5,519,31"/>
-<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="480,44,428,115,408,139,404,135,424,112,476,41"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="317,5,444,31"/>
-<area shape="poly" id="edge7_Node000004_Node000006" title=" " alt="" coords="385,44,390,137,385,137,379,45"/>
+<area shape="rect" id="Node000001" title="Thread&#45;local RT audit data." alt="" coords="77,293,273,338"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="163,5,238,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="200,48,179,293,174,292,195,49"/>
+<area shape="rect" id="Node000004" href="$d9/dbb/structAestra_1_1Audio_1_1RTViolationEvent.html" title="A single RT violation event with forensic diagnostic epoch info." alt="" coords="302,174,493,219"/>
+<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="209,45,233,98,250,124,270,147,290,161,313,174,307,174,287,165,267,151,245,127,228,100,208,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,65,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="32,46,33,96,36,123,43,148,65,192,93,231,152,292,147,294,89,235,60,194,38,150,31,124,28,96,31,51"/>
+<area shape="poly" id="edge6_Node000004_Node000003" title=" " alt="" coords="43,45,68,99,86,126,110,147,132,160,152,167,191,170,232,167,283,170,305,176,299,177,283,176,232,173,191,175,151,172,130,165,106,151,82,129,63,102,43,51"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="346,226,217,295,215,290,340,227"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="477,5,526,33"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="493,45,470,97,440,150,420,176,416,172,435,148,466,95,489,49"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="327,5,452,33"/>
+<area shape="poly" id="edge7_Node000004_Node000006" title=" " alt="" coords="393,47,399,175,394,173,389,51"/>
 </map>

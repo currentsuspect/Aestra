@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::Presets::PresetLibrary::list" name="Aestra::Audio::Presets::PresetLibrary::list">
+<area shape="rect" id="Node000001" title="Factory first, then the producer&#39;s, each by name." alt="" coords="5,29,170,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="44,28,42,19,50,10,65,5,88,3,112,5,129,14,123,14,111,10,87,8,66,10,53,15,47,21,49,29"/>
+<area shape="rect" id="Node000002" href="$de/da2/classAestra_1_1Audio_1_1Presets_1_1PresetLibrary.html#abb83b547334e0f8d89f245db4c85f96d" title="The producer&#39;s presets for a plugin, by name." alt="" coords="218,29,416,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="170,49,205,51,199,52,170,54"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="273,27,272,19,279,10,294,5,317,3,342,5,358,14,353,14,340,10,317,8,295,10,282,15,277,21,278,30"/>
+</map>

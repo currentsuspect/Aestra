@@ -1,27 +1,27 @@
 <map id="Aestra::Audio::ASIODriver" name="Aestra::Audio::ASIODriver">
-<area shape="rect" id="Node000001" title="ASIO Driver implementation for low&#45;latency professional audio." alt="" coords="1457,66,1645,91"/>
-<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="1518,51,1528,43,1551,39,1571,42,1583,48,1586,58,1580,67,1575,64,1581,57,1579,51,1569,47,1551,45,1530,48,1521,55"/>
-<area shape="rect" id="Node000002" href="$d7/d78/classAestra_1_1Audio_1_1IAudioDriver.html" title=" " alt="" coords="1101,38,1300,63"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1314,57,1458,69,1457,74,1314,62"/>
-<area shape="rect" id="Node000003" href="$d5/d04/structAestra_1_1Audio_1_1ASIO_1_1ASIOCallbacks.html" title=" " alt="" coords="1127,88,1275,128"/>
-<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="1288,99,1433,87,1457,85,1457,90,1434,92,1289,104"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="709,5,900,45"/>
-<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="914,38,1078,69,1137,85,1136,90,1077,75,913,43"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="723,70,886,95"/>
-<area shape="poly" id="edge5_Node000003_Node000005" title=" " alt="" coords="900,86,1127,101,1126,106,899,91"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="5,209,56,234"/>
-<area shape="poly" id="edge6_Node000003_Node000006" title=" " alt="" coords="53,197,80,176,114,154,152,137,194,131,806,131,979,125,1126,113,1127,118,979,130,806,136,194,136,154,143,116,159,83,180,57,201"/>
-<area shape="rect" id="Node000007" href="$d8/de7/structAestra_1_1Audio_1_1ASIO_1_1ASIOTime.html" title=" " alt="" coords="731,175,879,215"/>
-<area shape="poly" id="edge8_Node000007_Node000006" title=" " alt="" coords="69,212,80,211,263,198,445,191,730,191,730,196,445,197,263,203,80,216,70,217"/>
-<area shape="rect" id="Node000008" href="$d8/d02/structAestra_1_1Audio_1_1ASIO_1_1ASIOTimeCode.html" title=" " alt="" coords="441,295,589,335"/>
-<area shape="poly" id="edge13_Node000008_Node000006" title=" " alt="" coords="70,226,418,292,442,297,441,302,417,297,69,231"/>
-<area shape="rect" id="Node000010" href="$dc/d04/structAestra_1_1Audio_1_1ASIO_1_1ASIOTimeStamp.html" title=" " alt="" coords="121,295,269,335"/>
-<area shape="poly" id="edge12_Node000010_Node000006" title=" " alt="" coords="44,245,60,271,82,293,101,302,122,308,121,314,99,307,78,297,55,274,40,248"/>
-<area shape="poly" id="edge7_Node000003_Node000007" title=" " alt="" coords="892,191,982,183,1077,164,1123,147,1164,126,1167,131,1125,152,1078,169,983,188,892,196"/>
-<area shape="poly" id="edge9_Node000007_Node000008" title=" " alt="" coords="576,287,754,212,756,217,578,292"/>
-<area shape="rect" id="Node000009" title=" " alt="" coords="162,359,229,385"/>
-<area shape="poly" id="edge10_Node000008_Node000009" title=" " alt="" coords="242,362,417,332,441,327,442,333,418,337,243,367"/>
-<area shape="poly" id="edge11_Node000008_Node000010" title=" " alt="" coords="283,312,441,312,441,317,283,317"/>
-<area shape="rect" id="Node000011" title=" " alt="" coords="170,409,221,434"/>
-<area shape="poly" id="edge14_Node000008_Node000011" title=" " alt="" coords="234,415,319,401,368,388,416,372,454,353,486,332,489,337,456,358,418,377,370,394,320,406,235,420"/>
+<area shape="rect" id="Node000001" title="ASIO Driver implementation for low&#45;latency professional audio." alt="" coords="1471,68,1658,96"/>
+<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="1533,51,1544,44,1565,42,1584,44,1596,50,1600,60,1594,70,1591,66,1595,59,1592,54,1582,49,1565,47,1546,49,1535,56"/>
+<area shape="rect" id="Node000002" href="$d7/d78/classAestra_1_1Audio_1_1IAudioDriver.html" title=" " alt="" coords="1114,39,1311,67"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1326,60,1474,74,1468,75,1327,65"/>
+<area shape="rect" id="Node000003" href="$d5/d04/structAestra_1_1Audio_1_1ASIO_1_1ASIOCallbacks.html" title=" " alt="" coords="1139,91,1286,135"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="1301,109,1447,99,1489,96,1483,97,1447,105,1302,114"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="719,5,909,50"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="923,30,1006,42,1091,63,1115,76,1145,90,1140,90,1113,81,1089,67,1005,47,924,36"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="733,74,895,102"/>
+<area shape="poly" id="edge5_Node000003_Node000005" title=" " alt="" coords="910,91,1141,108,1136,109,910,96"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="5,218,55,246"/>
+<area shape="poly" id="edge6_Node000003_Node000006" title=" " alt="" coords="54,205,81,182,115,160,153,143,195,136,815,136,989,130,1141,120,1136,121,989,135,815,141,195,141,155,148,117,165,84,187,58,208"/>
+<area shape="rect" id="Node000007" href="$d8/de7/structAestra_1_1Audio_1_1ASIO_1_1ASIOTime.html" title=" " alt="" coords="740,177,888,222"/>
+<area shape="poly" id="edge8_Node000007_Node000006" title=" " alt="" coords="69,220,78,218,123,216,469,204,743,200,738,202,469,209,123,221,79,224,72,224"/>
+<area shape="rect" id="Node000008" href="$d8/d02/structAestra_1_1Audio_1_1ASIO_1_1ASIOTimeCode.html" title=" " alt="" coords="445,311,592,355"/>
+<area shape="poly" id="edge13_Node000008_Node000006" title=" " alt="" coords="70,234,225,259,422,300,452,310,447,310,420,305,224,264,71,240"/>
+<area shape="rect" id="Node000010" href="$dc/d04/structAestra_1_1Audio_1_1ASIO_1_1ASIOTimeStamp.html" title=" " alt="" coords="123,311,270,355"/>
+<area shape="poly" id="edge12_Node000010_Node000006" title=" " alt="" coords="37,258,54,296,65,313,80,326,100,335,125,341,120,343,99,340,77,331,61,316,49,299,37,263"/>
+<area shape="poly" id="edge7_Node000003_Node000007" title=" " alt="" coords="903,201,994,197,1042,190,1089,179,1137,159,1177,137,1182,135,1140,164,1090,185,1043,196,995,203,904,207"/>
+<area shape="poly" id="edge9_Node000007_Node000008" title=" " alt="" coords="599,302,694,263,773,223,778,222,696,268,601,307"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="164,379,229,407"/>
+<area shape="poly" id="edge10_Node000008_Node000009" title=" " alt="" coords="244,387,327,377,420,361,447,357,452,355,422,366,328,382,245,392"/>
+<area shape="poly" id="edge11_Node000008_Node000010" title=" " alt="" coords="285,330,447,332,442,334,286,336"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="172,432,221,460"/>
+<area shape="poly" id="edge14_Node000008_Node000011" title=" " alt="" coords="236,444,322,438,372,428,420,412,462,385,495,357,500,355,465,389,422,416,374,433,323,443,236,450"/>
 </map>

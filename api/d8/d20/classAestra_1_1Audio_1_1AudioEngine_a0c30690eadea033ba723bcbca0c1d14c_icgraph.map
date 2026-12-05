@@ -1,9 +1,10 @@
 <map id="Aestra::Audio::AudioEngine::calculateLatencyCompensation" name="Aestra::Audio::AudioEngine::calculateLatencyCompensation">
-<area shape="rect" id="Node000001" title="Calculate and apply plugin delay compensation across all tracks." alt="" coords="548,37,783,77"/>
-<area shape="rect" id="Node000002" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#adbf11d4ab019a47f947182cdd23ba4cc" title="Enable/disable global latency compensation." alt="" coords="253,5,500,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="534,45,500,42,501,36,535,40"/>
-<area shape="rect" id="Node000003" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a59f895f9a59c21c8fa19bf150a8c9cb3" title="Set the TrackManager for playlist rendering." alt="" coords="277,69,476,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="535,74,477,81,476,76,534,69"/>
-<area shape="rect" id="Node000004" href="$da/dfd/classAestra_1_1Audio_1_1MuseService.html#a4193ccb9e33e6ad56eb3f03a98fdfa65" title="Attach an engine to a track manager the way the app does." alt="" coords="5,69,205,109"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="263,92,205,92,205,87,263,87"/>
+<area shape="rect" id="Node000001" title="Calculate and apply plugin delay compensation across all tracks." alt="" coords="547,40,780,85"/>
+<area shape="rect" id="Node000002" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#adbf11d4ab019a47f947182cdd23ba4cc" title="Enable/disable global latency compensation." alt="" coords="253,5,499,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="529,46,500,45,500,40,534,46"/>
+<area shape="rect" id="Node000003" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a59f895f9a59c21c8fa19bf150a8c9cb3" title="Set the TrackManager for playlist rendering." alt="" coords="277,75,474,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="534,78,475,88,475,82,529,79"/>
+<area shape="rect" id="Node000004" href="$da/dfd/classAestra_1_1Audio_1_1MuseService.html#a4193ccb9e33e6ad56eb3f03a98fdfa65" title="Attach an engine to a track manager the way the app does." alt="" coords="5,75,205,119"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="259,97,205,100,205,94,264,97"/>
+<area shape="poly" id="edge4_Node000004_Node000004" title=" " alt="" coords="148,60,133,56,105,53,80,55,64,60,57,66,59,75,54,73,52,64,61,56,79,50,105,48,134,50,153,59"/>
 </map>

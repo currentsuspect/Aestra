@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::TrackManager::secondsToBeats" name="Aestra::Audio::TrackManager::secondsToBeats">
-<area shape="rect" id="Node000001" title="Convert a transport position in seconds to beats at the current tempo." alt="" coords="261,37,469,77"/>
-<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a2a2568f5d3b314e560fb325c2b74a385" title="Begin the count&#45;in phase ahead of playback/recording." alt="" coords="5,5,213,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="248,45,213,41,214,36,248,40"/>
-<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#adf1bd197816588ad7270e1d7d2dfedbd" title="Set playhead position." alt="" coords="5,69,213,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="248,75,214,79,213,74,248,69"/>
+<area shape="rect" id="Node000001" title="Convert a transport position in seconds to beats at the current tempo." alt="" coords="261,40,468,85"/>
+<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a2a2568f5d3b314e560fb325c2b74a385" title="Begin the count&#45;in phase ahead of playback/recording." alt="" coords="5,5,213,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="243,47,213,44,213,39,248,46"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#adf1bd197816588ad7270e1d7d2dfedbd" title="Set playhead position." alt="" coords="5,75,213,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="243,79,213,86,213,80,248,78"/>
 </map>

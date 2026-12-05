@@ -1,7 +1,5 @@
 <map id="Aestra::Audio::AestraUUID::toString" name="Aestra::Audio::AestraUUID::toString">
-<area shape="rect" id="Node000001" title="Convert to string representation." alt="" coords="267,37,460,77"/>
-<area shape="rect" id="Node000002" href="$de/d10/classAestra_1_1Audio_1_1CreateTrackWithLaneCommand.html#a3e73c442884224ca2c00de43ec49b2a6" title="Serialize command to JSON string for persistence." alt="" coords="5,5,219,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="253,46,219,42,219,36,254,41"/>
-<area shape="rect" id="Node000003" href="$da/d6d/classAestra_1_1Audio_1_1DeleteLaneCommand.html#ab23547562cec4db615ea4d8664893b22" title="Serialize command to JSON string for persistence." alt="" coords="17,69,207,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="254,74,208,80,207,75,253,69"/>
+<area shape="rect" id="Node000001" title="Convert to string representation." alt="" coords="261,5,453,50"/>
+<area shape="rect" id="Node000002" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#a4e312ef2e818ec950f24edcddafdd48f" title="Set one row&#39;s height (clamped); the others keep theirs." alt="" coords="5,5,213,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="242,28,213,30,213,25,247,27"/>
 </map>

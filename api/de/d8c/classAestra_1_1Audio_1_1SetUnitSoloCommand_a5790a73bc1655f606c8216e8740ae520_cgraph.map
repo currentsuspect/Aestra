@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::SetUnitSoloCommand::redo" name="Aestra::Audio::SetUnitSoloCommand::redo">
+<area shape="rect" id="Node000001" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,5,198,50"/>
+<area shape="rect" id="Node000002" href="$de/d8c/classAestra_1_1Audio_1_1SetUnitSoloCommand.html#a2cd40e9b133485899876b8fc67bf1dcc" title="Execute the command (first time)." alt="" coords="246,5,438,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="198,25,233,27,227,28,198,30"/>
+</map>

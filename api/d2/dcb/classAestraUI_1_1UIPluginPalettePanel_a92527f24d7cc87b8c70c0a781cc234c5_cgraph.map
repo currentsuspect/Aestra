@@ -1,0 +1,7 @@
+<map id="AestraUI::UIPluginPalettePanel::open" name="AestraUI::UIPluginPalettePanel::open">
+<area shape="rect" id="Node000001" title="Open over the host, which this component then covers. target is where a chosen plugin goes." alt="" coords="5,40,190,85"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a2b3f7ebc1d4af1d46fcb206080bf7cf3" title="Moves this component to the top of its parent&#39;s children list (rendered last, receives events first)." alt="" coords="238,5,422,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="190,46,225,43,220,44,191,51"/>
+<area shape="rect" id="Node000003" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a" title="A dropdown, menu or picker tells the tooltip system it is open (or closed)." alt="" coords="238,75,422,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="190,73,225,81,219,81,190,79"/>
+</map>

@@ -1,0 +1,15 @@
+<map id="AestraUI::PianoRollIdea" name="AestraUI::PianoRollIdea">
+<area shape="rect" id="Node000001" title="One next&#45;bar idea from Muse, as notes to preview and keep." alt="" coords="65,324,239,352"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,224,118,251"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="95,261,144,323,139,324,93,266"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,106,144,151"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="76,164,77,224,72,223,73,169"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="142,224,322,251"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="215,262,164,326,161,322,210,264"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="180,114,260,142"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="225,156,233,224,228,222,222,160"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="284,114,412,142"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="337,154,323,180,304,202,267,225,264,221,301,198,319,177,333,158"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="329,5,367,33"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="349,46,350,115,345,113,346,51"/>
+</map>

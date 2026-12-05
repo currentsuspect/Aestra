@@ -1,0 +1,7 @@
+<map id="Aestra::ServiceLocator::provide" name="Aestra::ServiceLocator::provide">
+<area shape="rect" id="Node000001" title="Register a service instance." alt="" coords="221,28,388,72"/>
+<area shape="rect" id="Node000002" href="$d6/d43/classAestraApp.html#a12653cc93e99665a6fe3e795f6724058" title="Initialize all subsystems." alt="" coords="13,5,165,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="203,36,166,33,166,27,208,35"/>
+<area shape="rect" id="Node000003" href="$d4/d29/classAestra_1_1ServiceLocator.html#a9216b6bb31e116d36f1f8fc68449c5ec" title="Register a shared_ptr service." alt="" coords="5,57,173,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="203,64,174,70,173,65,208,63"/>
+</map>

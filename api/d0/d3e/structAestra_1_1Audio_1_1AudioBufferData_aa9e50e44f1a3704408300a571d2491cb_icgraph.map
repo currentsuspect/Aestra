@@ -1,15 +1,19 @@
 <map id="Aestra::Audio::AudioBufferData::copyFloats" name="Aestra::Audio::AudioBufferData::copyFloats">
-<area shape="rect" id="Node000001" title="Copy count interleaved samples starting at firstSample as float." alt="" coords="529,101,723,141"/>
-<area shape="rect" id="Node000002" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#ab2265a8632b5bcf3f9e5221b82ef71dd" title="Copy a frame range out of source into a fresh buffer." alt="" coords="291,37,479,77"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="536,100,460,80,461,75,538,95"/>
-<area shape="rect" id="Node000005" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#a9e550fc6255b3def12b8a032f705137e" title="Largest finite |sample| in the buffer (0 when empty)." alt="" coords="288,101,481,141"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="516,124,482,124,482,119,516,119"/>
-<area shape="rect" id="Node000006" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#ae5b7f4854c2092c03d871e80210c588e" title="Every sample as float (a copy). Large for long audio: prefer copyFloats() over a window." alt="" coords="288,165,481,205"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="538,147,461,168,460,163,536,142"/>
-<area shape="rect" id="Node000003" href="$d0/d62/classAestra_1_1Audio_1_1ReverseAudioClipCommand.html#a96c8a9f625eea70ef256c3f46ead14fc" title="Produce the replacement audio for this clip." alt="" coords="19,5,226,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="277,47,226,41,227,35,277,42"/>
-<area shape="rect" id="Node000004" href="$dd/dde/classAestra_1_1Audio_1_1CommitAudioClipEditsCommand.html#a3e074459ab4eaf54e0750ecad0c25aa8" title="Produce the replacement audio for this clip." alt="" coords="5,69,240,109"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="277,73,241,78,240,72,277,68"/>
-<area shape="rect" id="Node000007" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#a5d6ea33d8815f2e60d935153506495ba" title="Becomes float32 again (e.g. before an in&#45;place edit). No&#45;op if already float." alt="" coords="26,165,219,205"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="274,188,220,188,220,183,274,183"/>
+<area shape="rect" id="Node000001" title="Copy count interleaved samples starting at firstSample as float." alt="" coords="555,179,747,223"/>
+<area shape="rect" id="Node000002" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#ab2265a8632b5bcf3f9e5221b82ef71dd" title="Copy a frame range out of source into a fresh buffer." alt="" coords="304,75,491,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="591,171,506,134,475,123,475,117,508,129,596,171"/>
+<area shape="rect" id="Node000005" href="$d0/da1/classAestra_1_1Audio_1_1SilenceDetector.html#a77ce7c600b6e05e3b7aa5395b6ada170" title="Frame levels (dBFS, loudest channel) of a window, one per kFrameSec. Exposed for tests and tuning." alt="" coords="288,144,507,189"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="537,186,508,184,507,179,542,186"/>
+<area shape="rect" id="Node000007" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#a9e550fc6255b3def12b8a032f705137e" title="Largest finite |sample| in the buffer (0 when empty)." alt="" coords="301,213,494,258"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="537,217,494,225,493,220,542,216"/>
+<area shape="rect" id="Node000008" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#ae5b7f4854c2092c03d871e80210c588e" title="Every sample as float (a copy). Large for long audio: prefer copyFloats() over a window." alt="" coords="301,283,494,327"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="596,230,508,273,476,285,474,280,506,268,591,231"/>
+<area shape="rect" id="Node000003" href="$dd/dde/classAestra_1_1Audio_1_1CommitAudioClipEditsCommand.html#a3e074459ab4eaf54e0750ecad0c25aa8" title="Produce the replacement audio for this clip." alt="" coords="5,5,240,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="289,71,214,53,213,48,293,69"/>
+<area shape="rect" id="Node000004" href="$d0/d62/classAestra_1_1Audio_1_1ReverseAudioClipCommand.html#a96c8a9f625eea70ef256c3f46ead14fc" title="Produce the replacement audio for this clip." alt="" coords="19,75,226,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="285,98,227,100,225,94,290,96"/>
+<area shape="rect" id="Node000006" href="$d0/da1/classAestra_1_1Audio_1_1SilenceDetector.html#a2da0b5978155dfa66101ab55a3fbe58f" title="The ranges to remove from [startFrame, startFrame + frameCount), ascending, non&#45;overlapping." alt="" coords="13,144,232,189"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="270,167,233,169,232,164,275,165"/>
+<area shape="rect" id="Node000009" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#a5d6ea33d8815f2e60d935153506495ba" title="Becomes float32 again (e.g. before an in&#45;place edit). No&#45;op if already float." alt="" coords="26,283,219,327"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="283,305,219,308,219,302,288,305"/>
 </map>

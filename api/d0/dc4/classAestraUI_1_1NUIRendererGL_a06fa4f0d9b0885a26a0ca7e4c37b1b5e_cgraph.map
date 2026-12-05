@@ -1,0 +1,5 @@
+<map id="AestraUI::NUIRendererGL::fillRoundedRectVertical" name="AestraUI::NUIRendererGL::fillRoundedRectVertical">
+<area shape="rect" id="Node000001" title="Draw a rectangle outline." alt="" coords="5,5,191,50"/>
+<area shape="rect" id="Node000002" href="$d0/dc4/classAestraUI_1_1NUIRendererGL.html#afff07bab22dc914d10a930a539593797" title="Flush all pending draw calls immediately." alt="" coords="239,5,424,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="191,25,226,27,220,28,191,30"/>
+</map>

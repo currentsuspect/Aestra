@@ -1,0 +1,6 @@
+<map id="AestraUI::Depth::focusRing" name="AestraUI::Depth::focusRing">
+<area shape="rect" id="Node000001" title="The one outline everywhere: 2px of focusRing, 2px off the control, on keyboard focus only." alt="" coords="5,29,202,57"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="64,29,58,20,63,11,78,5,104,3,131,5,147,14,141,14,129,10,103,8,79,10,66,15,63,20,69,29"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8ca30417ddb0b0523e3d9e9ba3eaefdf" title="Draw a rounded rectangle outline." alt="" coords="250,21,418,66"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="202,41,237,43,231,43,202,46"/>
+</map>

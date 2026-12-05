@@ -1,0 +1,4 @@
+<map id="Aestra::Audio::HeadlessMusicGenerator::setChannelVolume" name="Aestra::Audio::HeadlessMusicGenerator::setChannelVolume">
+<area shape="rect" id="Node000001" title="Set channel volume (0.0 to 1.0)." alt="" coords="5,29,222,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="147,14,136,10,113,8,93,10,81,15,76,21,77,30,72,28,71,19,78,10,92,5,114,3,137,5,152,14"/>
+</map>

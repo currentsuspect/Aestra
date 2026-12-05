@@ -1,9 +1,9 @@
 <map id="Aestra::Audio::ClipEdits::forNewAudioClip" name="Aestra::Audio::ClipEdits::forNewAudioClip">
-<area shape="rect" id="Node000001" title="Defaults for a newly created audio clip." alt="" coords="504,37,679,77"/>
-<area shape="rect" id="Node000002" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#a1c8f0ef3616ea06db71244b90724e019" title="Add a clip from a pattern." alt="" coords="251,5,456,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="490,46,456,42,456,36,491,41"/>
-<area shape="rect" id="Node000003" href="$da/d62/classAestra_1_1Audio_1_1ImportAudioClipCommand.html#a44e6b2875e6ff530970e26582b7d3351" title="Execute the command (first time)" alt="" coords="255,69,452,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="491,74,452,79,452,73,490,68"/>
-<area shape="rect" id="Node000004" href="$da/d62/classAestra_1_1Audio_1_1ImportAudioClipCommand.html#ac2ebe21599a2f467d3ad8a8d31422530" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,69,203,109"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="241,92,203,92,203,87,241,87"/>
+<area shape="rect" id="Node000001" title="Defaults for a newly created audio clip." alt="" coords="502,40,675,85"/>
+<area shape="rect" id="Node000002" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#a1c8f0ef3616ea06db71244b90724e019" title="Add a clip from a pattern." alt="" coords="250,5,454,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="484,47,454,45,455,40,489,47"/>
+<area shape="rect" id="Node000003" href="$da/d62/classAestra_1_1Audio_1_1ImportAudioClipCommand.html#a44e6b2875e6ff530970e26582b7d3351" title="Execute the command (first time)." alt="" coords="254,75,450,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="489,77,451,85,450,80,484,78"/>
+<area shape="rect" id="Node000004" href="$da/d62/classAestra_1_1Audio_1_1ImportAudioClipCommand.html#ac2ebe21599a2f467d3ad8a8d31422530" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,75,202,119"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="235,97,202,100,202,94,241,97"/>
 </map>

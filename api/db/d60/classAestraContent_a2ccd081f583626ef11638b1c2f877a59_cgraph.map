@@ -1,0 +1,7 @@
+<map id="AestraContent::loadInstrumentIntoArsenalUnit" name="AestraContent::loadInstrumentIntoArsenalUnit">
+<area shape="rect" id="Node000001" title="Load an instrument plugin into a specific Arsenal unit." alt="" coords="5,40,227,85"/>
+<area shape="rect" id="Node000002" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a2b16ad3e0f43d5b9a12690af12156878" title="Get the singleton instance." alt="" coords="275,5,488,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="227,45,262,43,257,44,228,50"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#a570f8838dbe70da288f626d6287e7c18" title="Toast and return a refused plugin load (&quot;Couldn&#39;t load &lt;name&gt;: &lt;reason&gt;&quot;)." alt="" coords="281,75,482,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="227,74,268,82,262,82,227,80"/>
+</map>

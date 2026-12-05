@@ -1,11 +1,11 @@
 <map id="Aestra::Migration" name="Aestra::Migration">
-<area shape="rect" id="Node000001" title=" " alt="" coords="112,212,247,237"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,102,44,127"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="43,137,64,162,92,186,115,199,141,210,139,214,113,204,88,190,61,166,39,140"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="68,95,291,135"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="182,148,182,211,177,211,177,148"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="315,102,401,127"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="330,137,242,190,201,214,199,209,239,186,327,132"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="289,5,427,45"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="361,59,361,102,355,102,355,59"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="111,239,245,267"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,108,44,136"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="37,147,59,182,87,213,108,226,132,239,126,239,105,231,84,217,55,185,36,152"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="67,99,289,144"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="180,158,180,240,175,238,176,161"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="312,108,398,136"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="332,145,243,218,204,241,202,236,240,213,327,147"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="286,5,424,50"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="357,64,358,109,353,106,354,68"/>
 </map>

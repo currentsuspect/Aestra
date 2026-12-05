@@ -1,16 +1,16 @@
 <map id="AestraUI::NUIMouseEvent" name="AestraUI::NUIMouseEvent">
-<area shape="rect" id="Node000001" title=" " alt="" coords="408,255,599,280"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,108,161,133"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="95,145,119,189,137,211,159,228,203,243,266,253,408,262,408,268,265,259,201,249,157,233,134,215,115,192,90,147"/>
-<area shape="rect" id="Node000003" href="$dd/d25/structAestraUI_1_1NUIPoint.html" title=" " alt="" coords="313,108,456,133"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="399,144,424,185,457,229,486,253,483,257,453,233,419,188,394,147"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="206,5,257,31"/>
-<area shape="poly" id="edge6_Node000001_Node000004" title=" " alt="" coords="224,44,215,88,217,111,224,132,243,157,265,179,318,213,375,237,430,252,428,257,373,242,315,218,261,183,238,161,220,135,211,112,210,87,219,43"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="262,36,369,106,366,110,259,41"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="480,108,612,133"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="541,148,509,255,504,254,536,146"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="637,108,743,133"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="675,147,637,189,587,233,540,257,537,252,585,228,634,186,671,143"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="767,108,818,133"/>
-<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="788,147,769,192,753,214,733,233,710,243,677,251,599,262,599,257,676,246,708,238,730,228,749,211,764,189,783,145"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="406,318,595,346"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,128,161,156"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="88,169,97,200,110,234,128,266,154,292,172,301,197,309,261,320,334,326,408,331,403,331,334,331,260,325,196,314,170,306,151,296,124,269,105,236,92,202,87,174"/>
+<area shape="rect" id="Node000003" href="$dd/d25/structAestraUI_1_1NUIPoint.html" title=" " alt="" coords="314,128,457,156"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="393,169,413,230,428,263,448,293,477,319,472,317,444,296,423,265,408,232,390,174"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="204,5,255,33"/>
+<area shape="poly" id="edge6_Node000001_Node000004" title=" " alt="" coords="222,46,214,100,216,128,223,155,243,187,267,215,296,240,328,261,393,294,453,318,448,318,391,299,325,266,293,244,264,219,238,190,219,157,210,129,209,100,219,51"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="259,40,371,127,366,128,258,45"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="481,128,613,156"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="542,170,506,319,501,316,538,173"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="637,128,742,156"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="681,169,648,233,623,267,594,296,573,310,550,320,549,315,570,305,591,292,619,263,643,231,676,172"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="766,128,816,156"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="793,170,791,201,785,235,771,268,749,296,723,310,686,319,596,330,595,325,685,314,721,305,745,292,766,266,779,234,786,201,789,174"/>
 </map>

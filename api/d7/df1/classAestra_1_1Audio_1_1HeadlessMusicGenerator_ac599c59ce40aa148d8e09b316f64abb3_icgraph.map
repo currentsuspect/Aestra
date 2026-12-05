@@ -1,0 +1,6 @@
+<map id="Aestra::Audio::HeadlessMusicGenerator::exportTo" name="Aestra::Audio::HeadlessMusicGenerator::exportTo">
+<area shape="rect" id="Node000001" title="Export the project to an audio file." alt="" coords="268,29,482,74"/>
+<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="416,14,402,10,375,8,350,10,335,15,329,21,330,30,325,27,324,19,332,10,349,5,375,3,403,5,422,14"/>
+<area shape="rect" id="Node000002" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a3caf88466d0e3d9bb27d8a9d23abce1b" title="Export with progress callback." alt="" coords="5,29,220,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="249,52,220,54,220,49,255,52"/>
+</map>

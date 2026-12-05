@@ -1,15 +1,15 @@
 <map id="AestraContent::setArsenalPanelVisible" name="AestraContent::setArsenalPanelVisible">
-<area shape="rect" id="Node000001" title="Explicitly show or hide the Arsenal panel." alt="" coords="800,37,992,77"/>
-<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#ab90c78e0fe24a2ff739817b3c4a4440d" title="Create the Arsenal and sample&#45;editor overlays." alt="" coords="541,5,749,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="786,46,749,41,750,36,787,41"/>
-<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#a4feb8815fae20c321c2abde07f12879a" title="Toggle the Arsenal panel regardless of active mode." alt="" coords="539,69,752,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="787,74,753,78,752,73,786,69"/>
-<area shape="rect" id="Node000004" href="$db/d60/classAestraContent.html#a64124c9937df91c649b1101e8fb4ab8b" title="Toggle visibility for a specific workspace overlay." alt="" coords="295,77,491,102"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="525,92,491,92,491,87,525,87"/>
-<area shape="rect" id="Node000005" href="$db/d60/classAestraContent.html#a93c11d72cedc0fa43592a62e6d2c23a0" title="Handle global keyboard shortcuts for the workspace." alt="" coords="26,19,226,45"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="320,76,246,60,188,47,189,42,247,55,321,71"/>
-<area shape="rect" id="Node000006" href="$db/d60/classAestraContent.html#adde34f69a39cdca3682dc5fbcb183c98" title="Create TrackManagerUI and wire its toggles, loop and audition callbacks." alt="" coords="29,69,223,109"/>
-<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="281,92,223,92,223,87,281,87"/>
-<area shape="rect" id="Node000007" href="$db/d60/classAestraContent.html#aa2d67aab8ab85aa5c68d72369b31278f" title="Create the transport bar and wire it to the audio engine." alt="" coords="5,134,247,159"/>
-<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="321,108,247,124,189,136,188,131,246,119,320,102"/>
+<area shape="rect" id="Node000001" title="Explicitly show or hide the Arsenal panel." alt="" coords="797,40,989,85"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#ab90c78e0fe24a2ff739817b3c4a4440d" title="Create the Arsenal and sample&#45;editor overlays." alt="" coords="540,5,747,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="779,47,747,45,747,39,785,47"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#a4feb8815fae20c321c2abde07f12879a" title="Toggle the Arsenal panel regardless of active mode." alt="" coords="537,75,749,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="785,77,750,85,749,80,779,78"/>
+<area shape="rect" id="Node000004" href="$db/d60/classAestraContent.html#a64124c9937df91c649b1101e8fb4ab8b" title="Toggle visibility for a specific workspace overlay." alt="" coords="294,83,489,111"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="519,97,489,100,489,94,524,97"/>
+<area shape="rect" id="Node000005" href="$db/d60/classAestraContent.html#a93c11d72cedc0fa43592a62e6d2c23a0" title="Handle global keyboard shortcuts for the workspace." alt="" coords="26,23,225,51"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="314,80,245,65,196,54,196,49,246,60,319,79"/>
+<area shape="rect" id="Node000006" href="$db/d60/classAestraContent.html#adde34f69a39cdca3682dc5fbcb183c98" title="Create TrackManagerUI and wire its toggles, loop and audition callbacks." alt="" coords="29,75,222,119"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="276,98,222,100,222,94,281,96"/>
+<area shape="rect" id="Node000007" href="$db/d60/classAestraContent.html#aa2d67aab8ab85aa5c68d72369b31278f" title="Create the transport bar and wire it to the audio engine." alt="" coords="5,143,246,171"/>
+<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="319,114,246,134,197,145,196,140,245,129,314,115"/>
 </map>

@@ -1,0 +1,14 @@
+<map id="AestraUI::EditorKit::drawToggleButton" name="AestraUI::EditorKit::drawToggleButton">
+<area shape="rect" id="Node000001" title="A labelled on/off button with a square indicator." alt="" coords="5,81,152,126"/>
+<area shape="rect" id="Node000002" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a272ad9ba2765c43c47e58862f4635dea" title="A sunk well filled with fill (backgroundPrimary when fill is omitted)." alt="" coords="206,29,362,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="151,79,221,60,217,63,153,84"/>
+<area shape="rect" id="Node000003" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a671c18a32b63faed8161c764bec71d99" title="Upper&#45;case, letter&#45;spaced text. Returns the width drawn." alt="" coords="213,81,354,126"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="151,101,200,102,195,104,152,106"/>
+<area shape="rect" id="Node000006" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="200,150,368,195"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="147,123,204,144,198,145,146,129"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="248,28,243,20,247,11,261,5,284,3,308,5,323,14,317,14,307,10,284,8,263,10,251,15,248,20,253,29"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aa89fb8461f9b876452eee397232544bf" title="Draw text centered within a rectangle." alt="" coords="416,46,584,91"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="355,89,404,84,398,85,356,94"/>
+<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3" title="Measure text dimensions." alt="" coords="416,116,584,160"/>
+<area shape="poly" id="edge5_Node000003_Node000005" title=" " alt="" coords="355,112,404,122,398,122,355,117"/>
+</map>

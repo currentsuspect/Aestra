@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::SplitClipCommand::redo" name="Aestra::Audio::SplitClipCommand::redo">
+<area shape="rect" id="Node000001" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="224,29,394,74"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="343,14,331,10,309,8,289,10,276,15,271,21,272,30,267,27,266,19,273,10,287,5,309,3,333,5,348,14"/>
+<area shape="rect" id="Node000002" href="$d6/d73/classAestra_1_1Audio_1_1SplitClipCommand.html#a68edda9b75990f551f12fdf05fffa2fd" title="Execute the command (first time)." alt="" coords="5,29,176,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="206,52,176,54,176,49,211,51"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="125,14,113,10,90,8,70,10,58,15,53,21,54,29,49,28,47,19,54,10,69,5,91,3,114,5,130,14"/>
+</map>

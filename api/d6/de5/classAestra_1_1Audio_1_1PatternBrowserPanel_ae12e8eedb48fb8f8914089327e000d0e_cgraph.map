@@ -1,0 +1,6 @@
+<map id="Aestra::Audio::PatternBrowserPanel::onThemeChanged" name="Aestra::Audio::PatternBrowserPanel::onThemeChanged">
+<area shape="rect" id="Node000001" title="Refresh cached theme state, then propagate the change to descendants." alt="" coords="5,29,221,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="66,28,64,19,72,10,89,5,113,3,140,5,157,14,152,14,138,10,113,8,90,10,75,15,70,21,71,30"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a4685e1bd30fd0f50650effa1ac46b41c" title="Refresh cached theme state, then propagate the change to descendants." alt="" coords="269,29,453,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="221,49,256,52,250,52,221,54"/>
+</map>

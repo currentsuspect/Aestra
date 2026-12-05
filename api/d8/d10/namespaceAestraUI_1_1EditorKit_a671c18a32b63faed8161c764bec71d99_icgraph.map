@@ -1,0 +1,9 @@
+<map id="AestraUI::EditorKit::drawCaps" name="AestraUI::EditorKit::drawCaps">
+<area shape="rect" id="Node000001" title="Upper&#45;case, letter&#45;spaced text. Returns the width drawn." alt="" coords="440,40,581,85"/>
+<area shape="rect" id="Node000002" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a488da38229fef261d7565d394a208aa2" title="Section header: caps label, then a hairline to the end of the span." alt="" coords="236,5,392,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="422,47,392,44,392,39,427,47"/>
+<area shape="rect" id="Node000004" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a5bd05a163a05188b3560a93860458748" title="A labelled on/off button with a square indicator." alt="" coords="241,75,387,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="427,77,388,87,387,81,422,78"/>
+<area shape="rect" id="Node000003" href="$de/d4f/classAestraUI_1_1EditorKit_1_1EmberKnobBoard.html#ab117052e971cb8037b72f32bd8bf3377" title=" " alt="" coords="5,5,188,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="217,28,188,30,188,25,222,27"/>
+</map>

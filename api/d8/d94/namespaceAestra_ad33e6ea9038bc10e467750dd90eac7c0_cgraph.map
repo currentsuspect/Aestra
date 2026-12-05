@@ -1,0 +1,5 @@
+<map id="Aestra::wireArsenalSoundSets" name="Aestra::wireArsenalSoundSets">
+<area shape="rect" id="Node000001" title="Connects the Arsenal&#39;s sound drawer to the library&#39;s collections (V81&#45;AR2, FD&#45;46): a sound set IS a c..." alt="" coords="5,14,222,42"/>
+<area shape="rect" id="Node000002" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#ab4639dc800c14c8a6e78d460a6c60977" title="Sound sets (V81&#45;AR2): the collections a row&#39;s drawer can walk, a collection&#39;s members,..." alt="" coords="270,5,470,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="222,25,257,28,252,28,222,30"/>
+</map>

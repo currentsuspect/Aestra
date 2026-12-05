@@ -1,9 +1,9 @@
 <map id="AestraUI::NUIComponent" name="AestraUI::NUIComponent">
-<area shape="rect" id="Node000001" title="Base class for all UI components in the Aestra UI framework." alt="" coords="375,91,560,117"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,225,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="240,23,296,29,351,41,406,64,449,89,446,94,403,69,350,47,295,35,239,29"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="35,84,195,124"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="209,101,374,101,374,107,209,107"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="36,148,195,188"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="208,157,278,149,350,136,429,114,430,119,351,141,279,154,209,163"/>
+<area shape="rect" id="Node000001" title="Base class for all UI components in the Aestra UI framework." alt="" coords="381,126,565,154"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,225,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="239,21,300,28,358,44,390,61,419,82,462,126,457,125,416,86,387,65,356,49,299,33,240,26"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="35,117,195,162"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="210,137,383,138,378,141,211,142"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="36,196,194,241"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="208,213,281,205,356,190,404,172,444,155,449,153,406,177,357,195,282,210,209,218"/>
 </map>

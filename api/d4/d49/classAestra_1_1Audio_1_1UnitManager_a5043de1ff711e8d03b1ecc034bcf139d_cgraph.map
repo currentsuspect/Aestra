@@ -1,7 +1,9 @@
 <map id="Aestra::Audio::UnitManager::reorderUnit" name="Aestra::Audio::UnitManager::reorderUnit">
-<area shape="rect" id="Node000001" title="Reorder a unit inside the display list." alt="" coords="5,5,207,45"/>
-<area shape="rect" id="Node000002" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a6c8467163ee1bf8434a63f4e85279d05" title="Publish the current Arsenal state as an immutable snapshot." alt="" coords="255,5,456,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,23,241,23,241,28,207,28"/>
-<area shape="rect" id="Node000003" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a337860946234910b96f53b802d0c21d0" title="Get a mutable unit by identifier." alt="" coords="504,5,705,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="456,23,490,23,490,28,456,28"/>
+<area shape="rect" id="Node000001" title="Reorder a unit inside the display list." alt="" coords="5,40,206,85"/>
+<area shape="rect" id="Node000002" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a6c8467163ee1bf8434a63f4e85279d05" title="Publish the current Arsenal state as an immutable snapshot." alt="" coords="254,40,454,85"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="206,60,241,62,236,63,206,65"/>
+<area shape="rect" id="Node000003" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a337860946234910b96f53b802d0c21d0" title="Get a mutable unit by identifier." alt="" coords="502,5,702,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="454,46,489,43,484,44,455,51"/>
+<area shape="rect" id="Node000004" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a22c64b6d8114fbf78cb081b811e855b4" title="The transpose and the units that follow it, for playback." alt="" coords="502,75,702,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="454,74,489,81,484,81,454,79"/>
 </map>

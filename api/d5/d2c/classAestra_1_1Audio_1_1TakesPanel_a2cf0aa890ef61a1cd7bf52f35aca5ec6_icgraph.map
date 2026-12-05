@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::TakesPanel::handleKeyEvent" name="Aestra::Audio::TakesPanel::handleKeyEvent">
+<area shape="rect" id="Node000001" title="Handle keys while an inline rename is active." alt="" coords="241,29,428,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="371,14,358,10,334,8,312,10,299,15,293,21,294,30,290,27,288,19,296,10,311,5,334,3,360,5,377,14"/>
+<area shape="rect" id="Node000002" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#abaaca9a167f62be57f78fddbacc2d412" title="Focused key delivery (text input arrives here while renaming)." alt="" coords="5,29,193,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="222,52,193,54,193,49,227,51"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="136,14,123,10,99,8,77,10,63,15,58,21,59,29,54,28,53,19,60,10,76,5,99,3,124,5,141,14"/>
+</map>

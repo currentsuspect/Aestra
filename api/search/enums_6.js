@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['migrationstepresult_0',['MigrationStepResult',['../d8/d94/namespaceAestra.html#a7192e955dd672ffb8f64f43f2e5b075a',1,'Aestra']]],
-  ['mode_1',['Mode',['../dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#a6e29841c9e42922b6a81671a5fc59638',1,'AestraUI::NUIAdaptiveFPS']]]
+  ['legacyimportresult_0',['LegacyImportResult',['../d8/d94/namespaceAestra.html#a335457aa6542c6afd3116e5965914cd4',1,'Aestra']]],
+  ['loadintegrity_1',['LoadIntegrity',['../d0/d4b/classProjectSerializer.html#a2efc2e03f6c36944463cea9acaae84bb',1,'ProjectSerializer']]]
 ];

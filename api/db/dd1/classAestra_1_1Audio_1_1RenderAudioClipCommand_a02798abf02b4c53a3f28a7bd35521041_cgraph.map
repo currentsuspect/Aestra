@@ -1,59 +1,15 @@
 <map id="Aestra::Audio::RenderAudioClipCommand::execute" name="Aestra::Audio::RenderAudioClipCommand::execute">
-<area shape="rect" id="Node000001" title="Execute the command (first time)" alt="" coords="5,628,205,668"/>
-<area shape="rect" id="Node000002" href="$db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#aa91ccfd9091449abf51e79b0c6f81c04" title="Hook for edits that become redundant once baked into the audio." alt="" coords="253,79,524,119"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="107,627,125,523,156,373,176,296,199,225,224,168,251,129,256,125,259,129,255,132,229,170,204,227,181,297,161,374,130,524,112,628"/>
-<area shape="rect" id="Node000003" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#a4f02b217619f2c540dfc913686497f77" title="Write buffer to disk and register it as a new source + pattern." alt="" coords="295,143,483,183"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="107,627,120,559,147,461,166,407,189,352,218,299,251,250,288,214,330,187,333,192,292,219,255,254,222,302,194,355,171,409,152,463,125,561,112,628"/>
-<area shape="rect" id="Node000012" href="$d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a672117a00d363d60ddee6c70af61c431" title="Detach a pattern while preserving its identity and state for undo." alt="" coords="279,436,499,476"/>
-<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="117,626,170,557,208,518,252,486,265,479,267,484,255,490,212,522,174,560,121,629"/>
-<area shape="rect" id="Node000013" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#a451289f1d5433a3c8793fb18b649b8fb" title="Get a clip by ID." alt="" coords="286,500,491,540"/>
-<area shape="poly" id="edge12_Node000001_Node000013" title=" " alt="" coords="130,626,184,587,252,550,273,542,275,547,254,554,187,591,133,630"/>
-<area shape="rect" id="Node000014" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#af01fa49b38f12155c47b1917bad27ea4" title="Get the pattern manager." alt="" coords="285,564,493,604"/>
-<area shape="poly" id="edge13_Node000001_Node000014" title=" " alt="" coords="194,625,286,604,287,610,195,631"/>
-<area shape="rect" id="Node000015" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aacc633d4302bc413e6aead5df052520b" title="Get the playlist model." alt="" coords="285,628,493,668"/>
-<area shape="poly" id="edge14_Node000001_Node000015" title=" " alt="" coords="206,645,271,645,271,651,206,651"/>
-<area shape="rect" id="Node000016" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#a9ff176b37e38e80db51e298f112c9fa3" title="Get the project sample rate." alt="" coords="286,692,491,732"/>
-<area shape="poly" id="edge15_Node000001_Node000016" title=" " alt="" coords="195,665,287,686,286,692,194,671"/>
-<area shape="rect" id="Node000017" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae2a894b9df65e65c63cc1b05f4b2e2d1" title="Get the source manager." alt="" coords="285,756,493,796"/>
-<area shape="poly" id="edge16_Node000001_Node000017" title=" " alt="" coords="133,666,187,705,254,742,275,749,273,754,252,746,184,709,130,670"/>
-<area shape="rect" id="Node000018" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a10f853c9ec1cd607bc408aa5d988942f" title="Mark the project as modified." alt="" coords="285,820,493,860"/>
-<area shape="poly" id="edge17_Node000001_Node000018" title=" " alt="" coords="121,667,174,736,212,774,255,806,273,815,271,820,252,810,208,778,170,739,117,670"/>
-<area shape="rect" id="Node000019" href="$d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a72a2dd4a0e71f33f0303d44664ccbf14" title="Reinsert a detached pattern with the same stable identity." alt="" coords="572,257,792,297"/>
-<area shape="poly" id="edge18_Node000001_Node000019" title=" " alt="" coords="105,628,114,561,137,468,156,419,180,372,212,329,252,294,291,272,333,256,377,246,422,241,510,242,588,252,587,257,510,247,422,246,378,251,334,261,293,276,255,298,216,333,185,375,160,421,142,470,119,562,111,628"/>
-<area shape="rect" id="Node000020" href="$db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#acbaff8feefb9759c2c959d0187e73de1" title="Produce the replacement audio for this clip." alt="" coords="287,884,490,924"/>
-<area shape="poly" id="edge20_Node000001_Node000020" title=" " alt="" coords="116,667,135,710,164,765,204,822,228,848,255,870,276,882,273,886,252,874,224,852,200,826,159,768,130,712,111,669"/>
-<area shape="rect" id="Node000021" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a6936846e98e161e82c7c084974cdeae6" title="Directory for audio committed by destructive clip operations." alt="" coords="285,948,493,988"/>
-<area shape="poly" id="edge21_Node000001_Node000021" title=" " alt="" coords="113,667,128,721,155,794,174,832,197,870,224,904,255,934,274,946,271,950,252,938,220,908,192,873,169,835,150,796,123,723,108,669"/>
-<area shape="rect" id="Node000022" href="$db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#a412dbfc4852da5b65cc2046102b91826" title="Suffix appended to the new pattern/file name, e.g." alt="" coords="288,1012,489,1052"/>
-<area shape="poly" id="edge22_Node000001_Node000022" title=" " alt="" coords="111,668,122,732,147,822,165,870,189,917,219,961,255,998,277,1012,274,1016,252,1002,215,964,185,920,160,872,141,824,117,734,106,669"/>
-<area shape="rect" id="Node000023" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a46d9c986c264576c28e32e061b81d877" title="Request a non&#45;real&#45;time rebuild of the live playback graph." alt="" coords="285,1076,493,1116"/>
-<area shape="poly" id="edge23_Node000001_Node000023" title=" " alt="" coords="110,668,117,742,125,793,138,849,157,907,182,964,214,1017,255,1062,274,1075,271,1079,252,1066,210,1020,177,966,152,909,133,851,120,794,112,743,105,668"/>
-<area shape="rect" id="Node000024" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#adbc6b59ea80b9b1efca3eb534d66ef27" title="Resolve the audio a clip currently plays." alt="" coords="291,308,487,348"/>
-<area shape="poly" id="edge24_Node000001_Node000024" title=" " alt="" coords="108,627,123,573,150,500,169,461,192,423,220,388,252,358,276,343,279,348,255,362,224,392,197,426,174,464,155,502,128,575,113,629"/>
-<area shape="rect" id="Node000026" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#a17983ade5aa7a81a8f2d11fba2db2ad6" title="Replace the editable playback properties for one clip instance." alt="" coords="286,372,491,412"/>
-<area shape="poly" id="edge28_Node000001_Node000026" title=" " alt="" coords="111,627,130,584,159,528,200,470,224,444,252,422,272,410,274,415,255,426,228,448,204,474,164,531,135,586,116,629"/>
-<area shape="rect" id="Node000027" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#afef7f68c8b1a5e22fb9b0ddfb21731ed" title="Replace the source pattern referenced by one clip instance." alt="" coords="286,1140,491,1180"/>
-<area shape="poly" id="edge30_Node000001_Node000027" title=" " alt="" coords="109,668,112,753,119,812,130,877,149,944,174,1011,210,1072,255,1126,275,1140,272,1144,252,1130,205,1076,170,1013,143,946,125,878,114,813,107,753,104,669"/>
-<area shape="rect" id="Node000004" href="$d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a4213fb303f26d646b6b418b203723e31" title="Create an audio pattern." alt="" coords="572,9,792,49"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="482,147,523,128,538,114,546,98,554,81,570,65,589,53,592,58,574,69,559,84,551,100,542,117,525,133,484,152"/>
-<area shape="rect" id="Node000006" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a6fff22f797d8e03841f60afdcda1bf7a" title="Create or replace a source for a recorded take." alt="" coords="573,79,791,119"/>
-<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="481,140,576,119,577,124,482,145"/>
-<area shape="rect" id="Node000010" href="$d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a054ad8e9a176915d83d883854fa19d5c" title="Route an audio pattern to a stable mixer channel ID (0 means Master)." alt="" coords="572,143,792,183"/>
-<area shape="poly" id="edge9_Node000003_Node000010" title=" " alt="" coords="483,160,558,160,558,165,483,165"/>
-<area shape="rect" id="Node000005" href="$d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a06fe24536a8be9e7c0d7acf64da1b3ae" title="Create an audio pattern restoring a serialized identity (#446)." alt="" coords="840,5,1060,45"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="792,25,826,25,826,30,792,30"/>
-<area shape="rect" id="Node000007" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a8d8c3b6f0853d13fea0b514f800caf2a" title="Canonical entry point for handing decoded audio to a managed source." alt="" coords="841,133,1059,173"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="781,116,839,128,838,133,780,121"/>
-<area shape="rect" id="Node000008" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a313c3de5cc2eb2b11a0f947ebe89d11e" title="Get or create a source for a file path." alt="" coords="841,69,1059,109"/>
-<area shape="poly" id="edge7_Node000006_Node000008" title=" " alt="" coords="792,92,827,91,827,96,792,98"/>
-<area shape="rect" id="Node000009" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a9df135788c4b7117579dc103b01d9f94" title="Get a source by ID." alt="" coords="841,197,1059,237"/>
-<area shape="poly" id="edge8_Node000006_Node000009" title=" " alt="" coords="770,116,794,128,809,142,818,157,827,170,842,183,852,189,849,194,838,187,823,174,814,159,805,146,790,133,768,121"/>
-<area shape="rect" id="Node000011" href="$d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a77910950ec791176dd209ba9c83e219a" title="Get a pattern by ID (returns nullptr if not found)" alt="" coords="840,261,1060,301"/>
-<area shape="poly" id="edge10_Node000010_Node000011" title=" " alt="" coords="716,180,773,214,841,247,861,254,859,259,839,252,771,218,713,185"/>
-<area shape="poly" id="edge19_Node000019_Node000011" title=" " alt="" coords="792,276,826,277,826,282,792,282"/>
-<area shape="poly" id="edge27_Node000024_Node000009" title=" " alt="" coords="424,305,491,272,571,243,636,229,702,220,826,213,827,218,703,226,637,235,573,248,493,277,426,310"/>
-<area shape="poly" id="edge26_Node000024_Node000011" title=" " alt="" coords="487,324,631,319,792,307,834,301,835,306,792,312,631,325,487,330"/>
-<area shape="rect" id="Node000025" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a11adbc682b20b39cdbbdba80ac21e840" title="Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope." alt="" coords="595,372,769,412"/>
-<area shape="poly" id="edge25_Node000024_Node000025" title=" " alt="" coords="482,345,582,367,581,373,481,351"/>
-<area shape="poly" id="edge29_Node000026_Node000025" title=" " alt="" coords="492,389,581,389,581,395,492,395"/>
+<area shape="rect" id="Node000001" title="Execute the command (first time)." alt="" coords="5,144,205,189"/>
+<area shape="rect" id="Node000002" href="$db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#aa91ccfd9091449abf51e79b0c6f81c04" title="Hook for edits that become redundant once baked into the audio." alt="" coords="253,5,523,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="130,142,184,100,251,60,270,54,266,57,254,65,187,104,134,146"/>
+<area shape="rect" id="Node000003" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#a4f02b217619f2c540dfc913686497f77" title="Write buffer to disk and register it as a new source + pattern." alt="" coords="294,75,482,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="198,141,281,122,277,125,200,146"/>
+<area shape="rect" id="Node000004" href="$db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#acbaff8feefb9759c2c959d0187e73de1" title="Produce the replacement audio for this clip." alt="" coords="287,144,489,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="205,164,274,165,269,167,206,169"/>
+<area shape="rect" id="Node000005" href="$db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#a412dbfc4852da5b65cc2046102b91826" title="Suffix appended to the new pattern/file name, e.g." alt="" coords="288,213,488,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="199,187,282,208,277,210,199,192"/>
+<area shape="rect" id="Node000006" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#adbc6b59ea80b9b1efca3eb534d66ef27" title="Resolve the audio a clip currently plays." alt="" coords="290,283,486,327"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="133,186,187,228,254,268,278,280,273,279,251,273,184,233,131,192"/>
+<area shape="rect" id="Node000007" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a11adbc682b20b39cdbbdba80ac21e840" title="Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope." alt="" coords="571,283,744,327"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="486,302,558,305,553,305,486,308"/>
 </map>

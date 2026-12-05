@@ -1,0 +1,4 @@
+<map id="Aestra::Audio::TrackUIComponent::splitTargetAt" name="Aestra::Audio::TrackUIComponent::splitTargetAt">
+<area shape="rect" id="Node000001" title="The clip a Split&#45;tool press at point would cut: its waveform body only." alt="" coords="5,29,245,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="163,14,150,10,125,8,103,10,89,15,83,21,84,30,79,28,78,19,86,10,102,5,125,3,151,5,168,14"/>
+</map>

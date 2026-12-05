@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::SilenceDetector" name="Aestra::Audio::SilenceDetector">
+<area shape="rect" id="Node000001" title="Finds measured silence in audio and returns the ranges to delete." alt="" coords="5,218,225,245"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="82,5,148,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="118,48,118,217,112,217,112,50"/>
+</map>

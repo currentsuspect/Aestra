@@ -1,5 +1,5 @@
 <map id="Aestra::Audio::PlaylistModel::withLanes" name="Aestra::Audio::PlaylistModel::withLanes">
-<area shape="rect" id="Node000001" title="Run a read&#45;only visitor over all lanes under the lane lock." alt="" coords="233,5,439,45"/>
-<area shape="rect" id="Node000002" href="$d3/d51/classAestra_1_1MixerViewModel.html#a9cb7570e827500d4cf667ba9877edeee" title="Sync channel list from engine state." alt="" coords="5,5,185,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="220,28,186,28,186,23,220,23"/>
+<area shape="rect" id="Node000001" title="Run a read&#45;only visitor over all lanes under the lane lock." alt="" coords="233,5,437,50"/>
+<area shape="rect" id="Node000002" href="$d3/d51/classAestra_1_1MixerViewModel.html#a9cb7570e827500d4cf667ba9877edeee" title="Sync channel list from engine state." alt="" coords="5,5,185,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="214,28,185,30,185,25,220,27"/>
 </map>

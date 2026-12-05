@@ -1,5 +1,4 @@
 var searchData=
 [
-  ['makewindow_0',['MakeWindow',['../d9/d0e/structAestraHelper_1_1EditorBackend.html#a252b56c8920011157206f5620c0512bf',1,'AestraHelper::EditorBackend']]],
-  ['measure_1',['Measure',['../dd/d24/namespaceAestra_1_1VersionBounce.html#afbc01e5f0c048b8e0a591baeddc2d3ff',1,'Aestra::VersionBounce']]]
+  ['lanemode_0',['LaneMode',['../d3/df4/classAestraUI_1_1PianoRollControlPanel.html#a25ec87da128a8d64888c9b6015ffb6e3',1,'AestraUI::PianoRollControlPanel']]]
 ];

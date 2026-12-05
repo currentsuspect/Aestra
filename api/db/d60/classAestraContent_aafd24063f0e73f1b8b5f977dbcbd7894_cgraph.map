@@ -1,9 +1,21 @@
 <map id="AestraContent::wireEditorMode" name="AestraContent::wireEditorMode">
-<area shape="rect" id="Node000001" title="the plugin editors&#39; shared mode, from the store" alt="" coords="5,55,231,80"/>
-<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#ae0d620c7218f52a252b61f92b08a1fe2" title="The stored mode for panelKey, each field independently falling back to the default." alt="" coords="295,5,467,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="186,52,299,31,300,36,187,57"/>
-<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#afbf0a48523732326319bb02e131fbd24" title="The app&#45;owned surface store, or nullptr before AestraApp provides it." alt="" coords="279,55,484,80"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="231,65,265,65,265,70,231,70"/>
-<area shape="rect" id="Node000004" href="$d8/d94/namespaceAestra.html#a7e039fc3383dc9e298db1059b4dfd467" title="Writes only what differs from the default, and removes nothing: a field set back to its default is st..." alt="" coords="293,104,469,129"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="187,77,300,99,299,104,186,83"/>
+<area shape="rect" id="Node000001" title="the plugin editors&#39; shared mode, from the store" alt="" coords="5,105,230,133"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#ae0d620c7218f52a252b61f92b08a1fe2" title="The stored mode for panelKey, each field independently falling back to the default." alt="" coords="294,23,466,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="156,102,277,61,308,54,304,56,278,66,158,107"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#afbf0a48523732326319bb02e131fbd24" title="The app&#45;owned surface store, or nullptr before AestraApp provides it." alt="" coords="278,75,482,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="229,104,265,101,260,103,231,109"/>
+<area shape="rect" id="Node000005" href="$db/d60/classAestraContent.html#aed558a22c847ceabbb595488549504f3" title="AestraContentPresets.cpp: the preset bar&#39;s track name and undo (FD&#45;72)." alt="" coords="285,126,475,171"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="230,129,272,135,267,137,231,134"/>
+<area shape="rect" id="Node000010" href="$d8/d94/namespaceAestra.html#a7e039fc3383dc9e298db1059b4dfd467" title="Writes only what differs from the default, and removes nothing: a field set back to its default is st..." alt="" coords="292,195,468,222"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="151,131,210,156,279,181,303,190,298,190,277,186,208,161,151,136"/>
+<area shape="rect" id="Node000004" href="$d4/d29/classAestra_1_1ServiceLocator.html#a8889875c165a6c1682544f47a90d00b1" title="Get a service instance." alt="" coords="547,5,743,33"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="438,72,481,59,529,42,560,36,555,38,531,47,483,64,440,77"/>
+<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a808c8483bd77c4fe3f392f38479985f0" title="Access the undo/redo command history." alt="" coords="542,57,749,102"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="467,123,545,105,540,107,469,128"/>
+<area shape="rect" id="Node000007" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a10f853c9ec1cd607bc408aa5d988942f" title="Mark the project as modified." alt="" coords="542,126,749,171"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="475,146,528,148,523,149,476,151"/>
+<area shape="rect" id="Node000008" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a0fde93483b6f0a2ac92c9408caf63155" title="Presets kept in this project only (FD&#45;72 &quot;This project only&quot;): saved in the project file,..." alt="" coords="542,196,749,240"/>
+<area shape="poly" id="edge7_Node000005_Node000008" title=" " alt="" coords="468,169,545,191,540,191,468,174"/>
+<area shape="rect" id="Node000009" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a3dc3b072f240d017cdf83e69175ffbc8" title="Push a command that the caller already executed." alt="" coords="530,265,760,310"/>
+<area shape="poly" id="edge8_Node000005_Node000009" title=" " alt="" coords="463,169,484,181,500,199,508,217,516,234,532,250,539,258,534,256,528,255,512,237,503,219,496,202,480,185,462,174"/>
 </map>

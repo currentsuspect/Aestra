@@ -1,0 +1,19 @@
+<map id="Aestra::Audio::Harmony::AudioKeyResult" name="Aestra::Audio::Harmony::AudioKeyResult">
+<area shape="rect" id="Node000001" title=" " alt="" coords="195,349,371,394"/>
+<area shape="rect" id="Node000002" href="$d9/d95/structAestra_1_1Audio_1_1Harmony_1_1Key.html" title=" " alt="" coords="17,228,224,255"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="150,263,258,348,254,350,148,268"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,106,44,134"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="39,144,65,181,108,226,103,228,61,184,39,150"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="68,106,149,134"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="109,147,113,182,120,227,115,227,108,183,108,152"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="251,106,316,134"/>
+<area shape="poly" id="edge9_Node000001_Node000005" title=" " alt="" coords="285,148,286,350,281,348,281,150"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="233,135,212,146,188,160,153,195,130,229,126,226,149,191,185,156,209,141,238,132"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="435,219,582,264"/>
+<area shape="poly" id="edge6_Node000006_Node000005" title=" " alt="" coords="321,139,470,218,465,219,321,144"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="460,271,322,351,320,346,455,272"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="448,106,569,134"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="510,147,511,220,506,217,507,151"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="489,5,528,33"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="510,46,511,107,506,104,507,51"/>
+</map>

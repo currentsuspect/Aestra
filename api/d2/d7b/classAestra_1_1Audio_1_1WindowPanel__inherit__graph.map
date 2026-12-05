@@ -1,19 +1,19 @@
 <map id="Aestra::Audio::WindowPanel" name="Aestra::Audio::WindowPanel">
-<area shape="rect" id="Node000001" title="WindowPanel &#45; A dockable window panel with title bar." alt="" coords="507,149,711,175"/>
-<area shape="rect" id="Node000004" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html" title="The Arsenal: Unit&#45;Based Sequencer Window Standardized as a WindowPanel (v3.1)" alt="" coords="760,5,961,31"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="630,137,685,89,720,63,758,41,791,28,793,33,760,46,723,67,688,93,634,141"/>
-<area shape="rect" id="Node000005" href="$d6/d24/classAestra_1_1Audio_1_1AudioClipEditorPanel.html" title="Focused editor for one Playlist audio&#45;clip instance and its shared source route." alt="" coords="771,55,950,95"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="655,142,758,105,794,93,796,98,760,110,657,147"/>
-<area shape="rect" id="Node000006" href="$d3/dc6/classAestra_1_1Audio_1_1MixerPanel.html" title="Mixer Panel &#45; Multi&#45;track audio mixer Standardized as a native NUIComponent (v3.1)" alt="" coords="767,120,955,145"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="724,146,766,141,767,146,724,151"/>
-<area shape="rect" id="Node000007" href="$db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html" title="Piano Roll Panel &#45; MIDI editor with piano keyboard." alt="" coords="771,170,950,210"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="725,172,771,177,771,183,724,177"/>
-<area shape="rect" id="Node000008" href="$d3/d55/classAestra_1_1Audio_1_1SampleEditorPanel.html" title="Sample Editor panel for editing loaded audio samples." alt="" coords="759,234,963,274"/>
-<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="653,178,760,219,794,231,793,236,758,225,651,183"/>
-<area shape="rect" id="Node000009" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html" title="Workspace panel for project Takes — named, versioned project states." alt="" coords="767,299,955,324"/>
-<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="633,183,687,234,722,261,760,284,792,296,790,301,757,288,719,265,684,238,629,187"/>
-<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="273,149,459,175"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="472,159,507,159,507,165,472,165"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,142,225,182"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="239,159,273,159,273,165,239,165"/>
+<area shape="rect" id="Node000001" title="WindowPanel &#45; A dockable window panel with title bar." alt="" coords="505,156,708,184"/>
+<area shape="rect" id="Node000004" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html" title="The Arsenal: Unit&#45;Based Sequencer Window Standardized as a WindowPanel (v3.1)." alt="" coords="758,5,958,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="630,142,683,91,718,65,755,42,780,35,785,33,758,47,721,69,687,95,633,147"/>
+<area shape="rect" id="Node000005" href="$d6/d24/classAestra_1_1Audio_1_1AudioClipEditorPanel.html" title="Focused editor for one Playlist audio&#45;clip instance and its shared source route." alt="" coords="769,57,947,102"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="658,148,755,111,787,103,792,101,757,116,660,153"/>
+<area shape="rect" id="Node000006" href="$d3/dc6/classAestra_1_1Audio_1_1MixerPanel.html" title="Mixer Panel &#45; Multi&#45;track audio mixer Standardized as a native NUIComponent (v3.1)." alt="" coords="764,125,952,153"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="723,153,766,150,761,151,724,158"/>
+<area shape="rect" id="Node000007" href="$db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html" title="Piano Roll Panel &#45; MIDI editor with piano keyboard." alt="" coords="769,177,947,222"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="724,181,772,189,766,189,724,186"/>
+<area shape="rect" id="Node000008" href="$d3/d55/classAestra_1_1Audio_1_1SampleEditorPanel.html" title="Sample Editor panel for editing loaded audio samples." alt="" coords="756,246,960,291"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="654,188,757,231,791,246,786,245,755,236,653,193"/>
+<area shape="rect" id="Node000009" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html" title="Workspace panel for project Takes — named, versioned project states." alt="" coords="764,315,952,342"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="630,193,685,248,720,277,758,301,785,315,780,314,755,306,717,281,681,252,628,198"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="273,156,457,184"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="472,167,507,169,502,170,473,172"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,148,225,192"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="240,167,275,169,270,171,241,172"/>
 </map>

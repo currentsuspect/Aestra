@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::AudioProcessor::processCommands" name="Aestra::Audio::AudioProcessor::processCommands">
+<area shape="rect" id="Node000001" title="Process pending commands (call from audio thread)." alt="" coords="5,29,222,74"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="63,28,62,19,70,10,88,5,114,3,142,5,161,14,155,14,141,10,113,8,89,10,73,15,67,21,69,30"/>
+<area shape="rect" id="Node000002" href="$de/d12/classAestra_1_1Audio_1_1AudioProcessor.html#afcb21d022deb87a2fdefc161894e00c7" title="Handle a command (override to add custom commands)." alt="" coords="270,29,486,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="222,49,257,52,251,52,222,54"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="328,27,326,19,335,10,352,5,378,3,406,5,425,14,420,14,405,10,378,8,353,10,338,15,331,21,333,30"/>
+</map>

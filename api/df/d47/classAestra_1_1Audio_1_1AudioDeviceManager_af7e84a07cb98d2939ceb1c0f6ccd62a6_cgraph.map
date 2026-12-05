@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::AudioDeviceManager::checkAndAutoScaleBuffer" name="Aestra::Audio::AudioDeviceManager::checkAndAutoScaleBuffer">
-<area shape="rect" id="Node000001" title="Check underrun rate and auto&#45;scale buffer if needed Call this periodically (e.g., every second) to mo..." alt="" coords="5,37,260,77"/>
-<area shape="rect" id="Node000002" href="$df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#aee6ca4d0f38d2c11024f3888e09b1ac2" title="Check if stream is active." alt="" coords="313,5,511,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="260,40,298,36,299,41,260,45"/>
-<area shape="rect" id="Node000003" href="$df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#adb6da257a490a04dfba8d46618b44a90" title="Stop the automatic driver health monitoring thread." alt="" coords="308,69,516,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="260,69,295,73,294,79,260,75"/>
+<area shape="rect" id="Node000001" title="Check underrun rate and auto&#45;scale buffer if needed Call this periodically (e.g., every second) to mo..." alt="" coords="5,40,259,85"/>
+<area shape="rect" id="Node000002" href="$df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#aee6ca4d0f38d2c11024f3888e09b1ac2" title="Check if stream is active." alt="" coords="311,5,510,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="259,44,298,41,293,42,260,49"/>
+<area shape="rect" id="Node000003" href="$df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#adb6da257a490a04dfba8d46618b44a90" title="Stop the automatic driver health monitoring thread." alt="" coords="307,75,514,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="259,75,294,82,289,82,259,81"/>
 </map>

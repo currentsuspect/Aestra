@@ -1,0 +1,5 @@
+<map id="AestraUI::NUIDirtyRegion::add" name="AestraUI::NUIDirtyRegion::add">
+<area shape="rect" id="Node000001" title="Invalidate a rectangle (window space). Empty or non&#45;finite rectangles are ignored." alt="" coords="240,14,458,42"/>
+<area shape="rect" id="Node000002" href="$de/def/classAestraUI_1_1NUIDirtyRegion.html#a33ebbabb6d084678e632ca0f36802692" title="Something moved or resized: both where it was and where it is must repaint, or the old pixels stay be..." alt="" coords="5,5,192,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="221,28,192,30,192,25,227,27"/>
+</map>

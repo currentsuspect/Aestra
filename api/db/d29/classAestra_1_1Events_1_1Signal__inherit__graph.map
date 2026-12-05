@@ -1,5 +1,7 @@
 <map id="Aestra::Events::Signal&lt; T &gt;" name="Aestra::Events::Signal&lt; T &gt;">
-<area shape="rect" id="Node000001" title="Template signal for typed callback subscriptions." alt="" coords="13,5,216,31"/>
-<area shape="rect" id="Node000002" href="$dc/dcb/classAestra_1_1Events_1_1Signal.html" title=" " alt="" coords="5,108,224,163"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="117,45,117,108,112,108,112,45"/>
+<area shape="rect" id="Node000001" title="Template signal for typed callback subscriptions." alt="" coords="5,54,207,82"/>
+<area shape="rect" id="Node000002" href="$de/dfb/classAestra_1_1Events_1_1Signal_3_01void_01_4.html" title="Specialization for void signals (no event argument)." alt="" coords="487,5,650,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="222,55,488,32,486,37,223,60"/>
+<area shape="rect" id="Node000003" href="$dc/dcb/classAestra_1_1Events_1_1Signal.html" title=" " alt="" coords="460,76,678,137"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="160,84,231,102,349,111,462,113,457,114,348,117,230,107,160,90"/>
 </map>

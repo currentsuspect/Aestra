@@ -1,28 +1,16 @@
 <map id="Aestra::Audio::ReverseAudioClipCommand::renderBuffer" name="Aestra::Audio::ReverseAudioClipCommand::renderBuffer">
-<area shape="rect" id="Node000001" title="Produce the replacement audio for this clip." alt="" coords="5,225,212,265"/>
-<area shape="rect" id="Node000002" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#ab2265a8632b5bcf3f9e5221b82ef71dd" title="Copy a frame range out of source into a fresh buffer." alt="" coords="270,33,458,73"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="122,223,176,155,215,116,259,83,270,77,272,81,261,88,218,120,180,158,126,227"/>
-<area shape="rect" id="Node000005" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#af01fa49b38f12155c47b1917bad27ea4" title="Get the pattern manager." alt="" coords="260,97,468,137"/>
-<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="135,223,191,185,259,147,276,140,278,145,261,152,194,189,138,227"/>
-<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aacc633d4302bc413e6aead5df052520b" title="Get the playlist model." alt="" coords="260,161,468,201"/>
-<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="189,223,270,202,271,207,190,228"/>
-<area shape="rect" id="Node000007" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#a9ff176b37e38e80db51e298f112c9fa3" title="Get the project sample rate." alt="" coords="261,225,467,265"/>
-<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="212,243,248,243,248,248,212,248"/>
-<area shape="rect" id="Node000008" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae2a894b9df65e65c63cc1b05f4b2e2d1" title="Get the source manager." alt="" coords="260,289,468,329"/>
-<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="190,263,271,283,270,289,189,268"/>
-<area shape="rect" id="Node000009" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#adbc6b59ea80b9b1efca3eb534d66ef27" title="Resolve the audio a clip currently plays." alt="" coords="266,353,462,393"/>
-<area shape="poly" id="edge9_Node000001_Node000009" title=" " alt="" coords="138,264,194,301,261,339,278,346,276,351,259,344,191,306,135,268"/>
-<area shape="rect" id="Node000013" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#ad6ddd40d6a2f0c65f1c5ed4e71c8cea6" title="Reverse buffer in place, keeping channel interleaving intact." alt="" coords="270,417,458,457"/>
-<area shape="poly" id="edge13_Node000001_Node000013" title=" " alt="" coords="126,264,180,332,218,370,261,403,272,409,270,414,259,408,215,374,176,336,122,267"/>
-<area shape="rect" id="Node000003" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#aa9e50e44f1a3704408300a571d2491cb" title="Copy count interleaved samples starting at firstSample as float." alt="" coords="529,5,723,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="458,41,515,34,516,40,459,46"/>
-<area shape="rect" id="Node000004" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#af123515ee60574c3012d431a418a814e" title="Samples held (frames x channels), whichever storage holds them." alt="" coords="784,35,977,75"/>
-<area shape="poly" id="edge4_Node000002_Node000004" title=" " alt="" coords="458,54,516,55,736,55,770,54,770,60,736,60,516,60,458,59"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="723,34,770,39,770,45,723,39"/>
-<area shape="rect" id="Node000010" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a11adbc682b20b39cdbbdba80ac21e840" title="Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope." alt="" coords="539,289,713,329"/>
-<area shape="poly" id="edge10_Node000009_Node000010" title=" " alt="" coords="446,351,530,330,531,335,447,356"/>
-<area shape="rect" id="Node000011" href="$d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a77910950ec791176dd209ba9c83e219a" title="Get a pattern by ID (returns nullptr if not found)" alt="" coords="516,353,736,393"/>
-<area shape="poly" id="edge11_Node000009_Node000011" title=" " alt="" coords="462,371,502,371,502,376,462,376"/>
-<area shape="rect" id="Node000012" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a9df135788c4b7117579dc103b01d9f94" title="Get a source by ID." alt="" coords="517,417,735,457"/>
-<area shape="poly" id="edge12_Node000009_Node000012" title=" " alt="" coords="447,391,531,411,530,417,446,396"/>
+<area shape="rect" id="Node000001" title="Produce the replacement audio for this clip." alt="" coords="5,129,212,174"/>
+<area shape="rect" id="Node000002" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#ab2265a8632b5bcf3f9e5221b82ef71dd" title="Copy a frame range out of source into a fresh buffer." alt="" coords="264,60,451,105"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="191,126,262,108,258,111,192,131"/>
+<area shape="rect" id="Node000005" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#adbc6b59ea80b9b1efca3eb534d66ef27" title="Resolve the audio a clip currently plays." alt="" coords="260,129,455,174"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="212,149,247,151,242,152,213,154"/>
+<area shape="rect" id="Node000007" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#ad6ddd40d6a2f0c65f1c5ed4e71c8cea6" title="Reverse buffer in place, keeping channel interleaving intact." alt="" coords="264,199,451,243"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="192,172,263,193,257,194,191,177"/>
+<area shape="rect" id="Node000003" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#aa9e50e44f1a3704408300a571d2491cb" title="Copy count interleaved samples starting at firstSample as float." alt="" coords="503,5,695,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="451,59,490,52,485,54,452,64"/>
+<area shape="rect" id="Node000004" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#af123515ee60574c3012d431a418a814e" title="Samples held (frames x channels), whichever storage holds them." alt="" coords="743,36,936,81"/>
+<area shape="poly" id="edge4_Node000002_Node000004" title=" " alt="" coords="451,75,730,63,725,65,451,80"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="696,37,730,44,725,44,696,43"/>
+<area shape="rect" id="Node000006" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a11adbc682b20b39cdbbdba80ac21e840" title="Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope." alt="" coords="512,129,686,174"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="455,149,499,151,494,152,456,154"/>
 </map>

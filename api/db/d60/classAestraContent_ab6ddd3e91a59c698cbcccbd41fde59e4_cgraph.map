@@ -1,0 +1,20 @@
+<map id="AestraContent::wirePluginFinders" name="AestraContent::wirePluginFinders">
+<area shape="rect" id="Node000001" title="Give the inspector&#39;s per&#45;click plugin finder its catalog, Recent/Favorites and full&#45;list action." alt="" coords="5,117,196,162"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a17c7d66e5933065fb19ade9603fbfdb9" title="Map the scanned plugins onto the mixer dropdown&#39;s entry type." alt="" coords="536,75,727,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="195,118,243,112,388,100,523,97,518,99,388,106,244,117,197,124"/>
+<area shape="rect" id="Node000006" href="$db/d60/classAestraContent.html#adc1968e01dc1b20026b53d05365623b0" title="Open the full plugin list, seeded with a finder&#39;s search." alt="" coords="244,126,484,154"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="196,137,231,139,226,141,197,142"/>
+<area shape="rect" id="Node000007" href="$db/d60/classAestraContent.html#a558373c4ba9ebc163b2ee8361dc1cf79" title="Scan for plugins (the library&#39;s Scan button, the finders&#39; &quot;Scan for plugins&quot;); one at a time." alt="" coords="532,160,731,188"/>
+<area shape="poly" id="edge10_Node000001_Node000007" title=" " alt="" coords="196,156,244,162,386,171,519,176,514,177,385,177,243,168,196,161"/>
+<area shape="rect" id="Node000003" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a2b16ad3e0f43d5b9a12690af12156878" title="Get the singleton instance." alt="" coords="779,144,993,189"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="717,117,790,139,784,139,716,123"/>
+<area shape="rect" id="Node000004" href="$d5/d75/classAestra_1_1Audio_1_1PluginScanner.html#affcef3fc60ee455dd741b4a672df5155" title="Get all scanned plugins." alt="" coords="782,5,990,50"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="716,71,785,55,790,54,717,77"/>
+<area shape="rect" id="Node000005" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#aab327c998caf714e1f3010e9af72f8b2" title="Get the plugin scanner." alt="" coords="779,75,993,119"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="727,94,766,97,761,97,728,100"/>
+<area shape="poly" id="edge6_Node000006_Node000002" title=" " alt="" coords="454,123,524,114,518,115,455,128"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="476,151,519,159,514,160,476,157"/>
+<area shape="poly" id="edge8_Node000007_Node000003" title=" " alt="" coords="732,169,766,170,761,170,732,174"/>
+<area shape="rect" id="Node000008" href="$db/d60/classAestraContent.html#a1fa41419ed1152974ce1fdf0cfb97038" title="Show where a scan is on every surface that offers one." alt="" coords="786,213,986,258"/>
+<area shape="poly" id="edge9_Node000007_Node000008" title=" " alt="" coords="692,186,778,209,773,209,692,191"/>
+</map>

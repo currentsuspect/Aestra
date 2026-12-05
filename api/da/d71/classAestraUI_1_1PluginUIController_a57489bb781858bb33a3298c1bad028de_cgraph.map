@@ -1,7 +1,10 @@
 <map id="AestraUI::PluginUIController::removePluginFromSlot" name="AestraUI::PluginUIController::removePluginFromSlot">
-<area shape="rect" id="Node000001" title="Remove plugin from slot." alt="" coords="5,5,209,45"/>
-<area shape="rect" id="Node000002" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a05ca8fc22e7be0358516ecb73098996e" title="Remove plugin from slot." alt="" coords="257,5,448,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="209,23,243,23,243,28,209,28"/>
-<area shape="rect" id="Node000003" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aae4750ff03b629d7895c64fc62066bf7" title="How many slots the chain currently has (&gt;= kInitialSlots)." alt="" coords="496,5,687,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="448,23,482,23,482,28,448,28"/>
+<area shape="rect" id="Node000001" title="Remove plugin from slot." alt="" coords="5,40,209,85"/>
+<area shape="rect" id="Node000002" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a75a3b9245de1b918055973941eb00244" title="Get plugin in slot." alt="" coords="257,5,447,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="209,45,244,43,239,44,210,50"/>
+<area shape="rect" id="Node000004" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a05ca8fc22e7be0358516ecb73098996e" title="Remove plugin from slot." alt="" coords="257,75,447,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="209,74,244,81,239,82,209,79"/>
+<area shape="rect" id="Node000003" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aae4750ff03b629d7895c64fc62066bf7" title="How many slots the chain currently has (&gt;= kInitialSlots)." alt="" coords="495,40,685,85"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="448,39,482,46,477,46,448,44"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="447,80,477,79,482,78,448,86"/>
 </map>

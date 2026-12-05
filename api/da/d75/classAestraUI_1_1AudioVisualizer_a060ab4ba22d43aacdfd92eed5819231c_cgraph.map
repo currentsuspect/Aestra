@@ -1,0 +1,6 @@
+<map id="AestraUI::AudioVisualizer::onThemeChanged" name="AestraUI::AudioVisualizer::onThemeChanged">
+<area shape="rect" id="Node000001" title="Refresh cached theme state, then propagate the change to descendants." alt="" coords="5,29,192,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="54,28,53,19,60,10,76,5,99,3,124,5,140,14,135,14,122,10,98,8,77,10,63,15,58,21,59,29"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a4685e1bd30fd0f50650effa1ac46b41c" title="Refresh cached theme state, then propagate the change to descendants." alt="" coords="240,29,424,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="192,49,226,51,221,52,192,54"/>
+</map>

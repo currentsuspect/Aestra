@@ -1,5 +1,7 @@
 <map id="Aestra::Audio::HeadlessMusicGenerator::loadFourOnTheFloor" name="Aestra::Audio::HeadlessMusicGenerator::loadFourOnTheFloor">
-<area shape="rect" id="Node000001" title="Load a preset drum pattern (Four&#45;on&#45;the&#45;floor)" alt="" coords="5,5,232,45"/>
-<area shape="rect" id="Node000002" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a4c0f27d986bceab77e503a19fcefef63" title="Add a note to the current pattern." alt="" coords="280,5,495,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="232,23,266,23,266,28,232,28"/>
+<area shape="rect" id="Node000001" title="Load a preset drum pattern (Four&#45;on&#45;the&#45;floor)." alt="" coords="5,29,231,74"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="67,28,66,19,74,10,92,5,118,3,147,5,166,14,160,14,146,10,118,8,93,10,77,15,71,21,72,30"/>
+<area shape="rect" id="Node000002" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a7f2c5faf52e9c0cae0bb351d443d66cb" title="Create a new empty pattern." alt="" coords="279,29,493,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="231,49,266,52,260,52,231,54"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="335,27,334,19,342,10,360,5,386,3,415,5,433,14,428,14,413,10,386,8,361,10,345,15,339,21,340,30"/>
 </map>

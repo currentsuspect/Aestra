@@ -1,5 +1,7 @@
 <map id="AestraContent::persistDockedRailWidths" name="AestraContent::persistDockedRailWidths">
-<area shape="rect" id="Node000001" title="Persist the dragged rail&#39;s width at resize&#45;drag end." alt="" coords="5,5,220,45"/>
-<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#afbf0a48523732326319bb02e131fbd24" title="The app&#45;owned surface store, or nullptr before AestraApp provides it." alt="" coords="268,13,473,38"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="220,23,254,23,254,28,220,28"/>
+<area shape="rect" id="Node000001" title="Persist the dragged rail&#39;s width at resize&#45;drag end." alt="" coords="5,5,220,50"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#afbf0a48523732326319bb02e131fbd24" title="The app&#45;owned surface store, or nullptr before AestraApp provides it." alt="" coords="268,14,472,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="220,25,255,28,249,28,220,30"/>
+<area shape="rect" id="Node000003" href="$d4/d29/classAestra_1_1ServiceLocator.html#a8889875c165a6c1682544f47a90d00b1" title="Get a service instance." alt="" coords="520,14,716,42"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="472,25,507,28,502,28,473,30"/>
 </map>

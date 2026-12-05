@@ -1,0 +1,23 @@
+<map id="AestraUI::EditorKit::EmberSegments" name="AestraUI::EditorKit::EmberSegments">
+<area shape="rect" id="Node000001" title="Stepped parameter shown as one cell per label (value = index / (count &#45; 1))." alt="" coords="864,121,1006,166"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="611,18,685,46"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="700,35,769,49,841,73,879,95,911,122,906,120,876,99,839,78,768,54,701,40"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="556,72,741,100"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="756,99,841,114,867,123,861,123,840,120,756,104"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="282,15,368,43"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="383,34,516,56,585,71,580,72,516,61,384,40"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="159,26,283,27,279,31,160,31"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="261,74,389,102"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="404,85,558,86,553,88,405,90"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="55,74,94,102"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="109,85,262,86,259,90,110,90"/>
+<area shape="rect" id="Node000008" href="$da/d4e/structAestraUI_1_1NUIRect.html" title=" " alt="" coords="579,131,717,159"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="733,142,867,144,861,144,733,147"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="300,195,350,223"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="365,205,436,198,515,182,539,172,586,160,591,159,541,177,517,188,437,203,366,210"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="624,186,673,214"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="688,194,759,187,840,173,869,167,875,166,841,178,760,192,689,200"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="540,237,756,282"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="771,238,839,214,877,191,908,167,913,165,880,195,841,219,772,243"/>
+</map>

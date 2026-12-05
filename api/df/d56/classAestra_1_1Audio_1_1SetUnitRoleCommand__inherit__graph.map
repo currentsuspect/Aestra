@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::SetUnitRoleCommand" name="Aestra::Audio::SetUnitRoleCommand">
+<area shape="rect" id="Node000001" title="Set what a sound is in the song, as the user&#39;s own choice (undoable)." alt="" coords="5,81,199,126"/>
+<area shape="rect" id="Node000002" href="$d1/d5e/classAestra_1_1Audio_1_1ICommand.html" title="Abstract base class for all undoable operations." alt="" coords="8,5,196,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="104,47,104,81,100,79,100,51"/>
+</map>

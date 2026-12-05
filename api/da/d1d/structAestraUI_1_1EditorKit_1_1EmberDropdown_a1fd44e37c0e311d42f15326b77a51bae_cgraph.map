@@ -1,0 +1,5 @@
+<map id="AestraUI::EditorKit::EmberDropdown::onMouse" name="AestraUI::EditorKit::EmberDropdown::onMouse">
+<area shape="rect" id="Node000001" title="True when the event was taken: a press on the control toggles, on an item picks it,..." alt="" coords="5,5,210,50"/>
+<area shape="rect" id="Node000002" href="$de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aad11d079af48a8b2492ad744ca1b1b89" title="Set parameter value (normalized 0&#45;1)." alt="" coords="258,5,473,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="210,25,245,27,239,28,210,30"/>
+</map>

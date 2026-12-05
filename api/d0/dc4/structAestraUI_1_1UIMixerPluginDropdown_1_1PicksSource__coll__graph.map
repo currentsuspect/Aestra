@@ -1,0 +1,7 @@
+<map id="AestraUI::UIMixerPluginDropdown::PicksSource" name="AestraUI::UIMixerPluginDropdown::PicksSource">
+<area shape="rect" id="Node000001" title="Where Recent and Favorites come from, and where a use is recorded." alt="" coords="349,40,590,85"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,227,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="242,37,351,50,345,51,242,43"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="30,75,202,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="218,85,324,75,351,75,346,76,325,81,218,91"/>
+</map>

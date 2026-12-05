@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::SetCompRangeCommand::execute" name="Aestra::Audio::SetCompRangeCommand::execute">
+<area shape="rect" id="Node000001" title="Execute the command (first time)." alt="" coords="5,5,222,50"/>
+<area shape="rect" id="Node000002" href="$df/dd3/classAestra_1_1Audio_1_1CompRanges.html#afd60cae52d1bdb17eef0ce14a8d4ed62" title="Make [startBeat, endBeat) play laneId." alt="" coords="270,14,500,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="222,25,257,28,252,28,222,30"/>
+</map>

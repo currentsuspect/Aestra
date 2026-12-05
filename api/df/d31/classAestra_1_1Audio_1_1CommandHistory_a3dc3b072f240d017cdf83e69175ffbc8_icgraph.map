@@ -1,13 +1,18 @@
 <map id="Aestra::Audio::CommandHistory::pushExecuted" name="Aestra::Audio::CommandHistory::pushExecuted">
-<area shape="rect" id="Node000001" title="Push a command that the caller already executed." alt="" coords="776,37,1007,77"/>
-<area shape="rect" id="Node000002" href="$d7/d53/classAestra_1_1SamplerEditHistory.html#a137146fec682b192ad25c2e595886c56" title="A gesture ended. Returns true when an undo step was recorded." alt="" coords="517,5,715,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="762,45,715,39,716,34,763,40"/>
-<area shape="rect" id="Node000004" href="$de/dea/classAestra_1_1Audio_1_1CommandParser.html#a3766cdeeec079d0796e5f982c9aea8df" title="Execute a verb from an already&#45;tokenised flag map." alt="" coords="504,69,728,109"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="763,75,729,79,728,74,762,70"/>
-<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#ab90c78e0fe24a2ff739817b3c4a4440d" title="Create the Arsenal and sample&#45;editor overlays." alt="" coords="248,5,456,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="503,28,456,28,456,23,503,23"/>
-<area shape="rect" id="Node000005" href="$da/dfd/classAestra_1_1Audio_1_1MuseService.html#a59ffe55e7bb9da7a1f78a89225b896e3" title="Process one JSON request line and return the JSON response." alt="" coords="252,69,452,109"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="490,92,452,92,452,87,490,87"/>
-<area shape="rect" id="Node000006" href="$de/dee/classAestra_1_1Audio_1_1MuseSocketServer.html#afd6910159d448765265eb9884cf80360" title="Execute received request lines on the caller&#39;s thread, at most 64 per call." alt="" coords="5,69,200,109"/>
-<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="238,92,200,92,200,87,238,87"/>
+<area shape="rect" id="Node000001" title="Push a command that the caller already executed." alt="" coords="791,109,1022,154"/>
+<area shape="rect" id="Node000002" href="$d7/d53/classAestra_1_1SamplerEditHistory.html#a137146fec682b192ad25c2e595886c56" title="A gesture ended. Returns true when an undo step was recorded." alt="" coords="533,5,730,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="839,103,742,65,709,53,709,48,744,60,844,103"/>
+<area shape="rect" id="Node000003" href="$de/dea/classAestra_1_1Audio_1_1CommandParser.html#a3766cdeeec079d0796e5f982c9aea8df" title="Execute a verb from an already&#45;tokenised flag map." alt="" coords="520,75,743,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="773,115,744,114,744,108,779,115"/>
+<area shape="rect" id="Node000006" href="$de/dc6/classAestra_1_1ArsenalStepLanes.html#a21f23f521780272e951b081b073a85e2" title="Finish the gesture: the whole drag becomes one undo step." alt="" coords="538,144,725,189"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="773,148,726,157,726,152,779,148"/>
+<area shape="rect" id="Node000007" href="$db/d60/classAestraContent.html#aed558a22c847ceabbb595488549504f3" title="AestraContentPresets.cpp: the preset bar&#39;s track name and undo (FD&#45;72)." alt="" coords="536,213,727,258"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="844,160,744,203,710,215,709,210,742,199,839,161"/>
+<area shape="rect" id="Node000004" href="$da/dfd/classAestra_1_1Audio_1_1MuseService.html#a59ffe55e7bb9da7a1f78a89225b896e3" title="Process one JSON request line and return the JSON response." alt="" coords="260,75,460,119"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="502,97,460,100,459,94,507,97"/>
+<area shape="poly" id="edge4_Node000004_Node000004" title=" " alt="" coords="400,60,386,56,360,53,336,55,321,60,315,66,316,75,311,73,309,64,318,56,335,50,360,48,388,51,406,59"/>
+<area shape="rect" id="Node000005" href="$de/dee/classAestra_1_1Audio_1_1MuseSocketServer.html#afd6910159d448765265eb9884cf80360" title="Execute received request lines on the caller&#39;s thread, at most 64 per call." alt="" coords="5,75,200,119"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="242,98,201,100,199,94,247,96"/>
+<area shape="rect" id="Node000008" href="$db/d60/classAestraContent.html#aafd24063f0e73f1b8b5f977dbcbd7894" title="the plugin editors&#39; shared mode, from the store" alt="" coords="248,222,472,250"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="518,236,472,238,472,233,524,236"/>
 </map>

@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::HeadlessMusicGenerator::addEuclideanRhythm" name="Aestra::Audio::HeadlessMusicGenerator::addEuclideanRhythm">
+<area shape="rect" id="Node000001" title="Create a Euclidean rhythm pattern." alt="" coords="5,29,238,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="70,28,69,19,77,10,95,5,122,3,150,5,169,14,164,14,149,10,121,8,96,10,80,15,74,21,75,30"/>
+<area shape="rect" id="Node000002" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a4c0f27d986bceab77e503a19fcefef63" title="Add a note to the current pattern." alt="" coords="286,29,500,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="238,49,272,52,267,52,238,54"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="342,27,340,19,349,10,366,5,393,3,422,5,441,14,435,14,421,10,393,8,367,10,351,15,345,21,346,30"/>
+</map>

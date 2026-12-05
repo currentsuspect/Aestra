@@ -1,0 +1,5 @@
+<map id="AestraUI::UnitRowLook::RouteChip" name="AestraUI::UnitRowLook::RouteChip">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,195,177,240"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="66,5,116,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="94,48,94,195,88,195,88,50"/>
+</map>

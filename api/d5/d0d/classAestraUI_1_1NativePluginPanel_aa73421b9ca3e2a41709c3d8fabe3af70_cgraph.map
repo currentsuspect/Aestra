@@ -1,0 +1,5 @@
+<map id="AestraUI::NativePluginPanel::panelSizeFor" name="AestraUI::NativePluginPanel::panelSizeFor">
+<area shape="rect" id="Node000001" title="The panel size that holds a plugin view of width × height." alt="" coords="5,5,209,50"/>
+<area shape="rect" id="Node000002" href="$d3/d27/classAestraUI_1_1AestraPanelWindow.html#a78944b137da26dea4988ce7d43cc6760" title="Height of everything above the content: 32 px, or 64 px with the two&#45;row header." alt="" coords="257,5,471,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="209,25,244,27,239,28,209,30"/>
+</map>

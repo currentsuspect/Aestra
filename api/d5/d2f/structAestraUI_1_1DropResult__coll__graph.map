@@ -1,13 +1,13 @@
 <map id="AestraUI::DropResult" name="AestraUI::DropResult">
-<area shape="rect" id="Node000001" title="Result of a drop operation." alt="" coords="118,183,277,208"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,95,56,120"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="39,132,46,146,55,157,85,174,119,185,117,190,83,179,52,161,41,149,35,135"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="106,95,145,120"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="124,134,125,146,129,157,142,171,158,180,155,185,138,175,124,160,119,147,118,134"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="236,95,303,120"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="260,133,242,160,216,184,212,180,238,157,256,130"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="386,95,473,120"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="417,133,403,148,387,161,333,183,277,193,276,188,331,177,384,156,400,144,413,129"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="360,5,499,45"/>
-<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="432,59,432,94,427,94,427,59"/>
+<area shape="rect" id="Node000001" title="Result of a drop operation." alt="" coords="122,200,279,228"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,99,55,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="33,140,41,159,52,174,84,195,124,208,119,209,82,200,48,178,36,161,32,145"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="108,99,147,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="124,140,126,159,131,175,143,188,160,200,154,199,140,192,127,177,120,160,121,145"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="243,99,308,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="268,140,248,178,222,202,219,197,244,174,263,143"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="395,99,481,127"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="429,140,417,162,399,178,379,188,349,195,280,207,279,202,348,190,377,183,397,174,413,158,425,143"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="369,5,507,50"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="440,63,440,100,436,97,436,67"/>
 </map>

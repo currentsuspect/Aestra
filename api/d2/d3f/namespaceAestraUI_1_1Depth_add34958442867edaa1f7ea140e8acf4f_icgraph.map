@@ -1,0 +1,5 @@
+<map id="AestraUI::Depth::sliderCap" name="AestraUI::Depth::sliderCap">
+<area shape="rect" id="Node000001" title="The slider&#39;s cap: the fader cap turned 90 degrees, 22 by 16, lit on top, vertical grip ridges and one..." alt="" coords="195,14,388,42"/>
+<area shape="rect" id="Node000002" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#af8343c99c297ac2ec9f43a4bd723d885" title="origin 0.5 fills from the centre (a bipolar slider)" alt="" coords="5,5,147,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="176,28,147,30,147,25,182,27"/>
+</map>

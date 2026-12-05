@@ -1,0 +1,5 @@
+<map id="AestraUI::NotificationToast::actionTop" name="AestraUI::NotificationToast::actionTop">
+<area shape="rect" id="Node000001" title="The pill&#39;s top edge, fixed by the strip: the top the owner keeps the list clear of." alt="" coords="5,5,200,50"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="248,5,432,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="200,25,235,27,229,28,200,30"/>
+</map>

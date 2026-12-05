@@ -1,0 +1,4 @@
+<map id="AestraUI::UIMixerStrip::tintHeight" name="AestraUI::UIMixerStrip::tintHeight">
+<area shape="rect" id="Node000001" title="Height of the solid top tint: from the strip&#39;s top to 4px under the channel name (StripWash...." alt="" coords="5,29,171,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="113,14,104,10,88,8,73,10,64,14,60,21,61,30,56,28,55,19,60,10,71,5,88,3,106,5,118,14"/>
+</map>

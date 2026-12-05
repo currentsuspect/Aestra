@@ -1,0 +1,11 @@
+<map id="AestraContent::wirePluginPresets" name="AestraContent::wirePluginPresets">
+<area shape="rect" id="Node000001" title="AestraContentPresets.cpp: the preset bar&#39;s track name and undo (FD&#45;72)." alt="" coords="5,109,196,154"/>
+<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a808c8483bd77c4fe3f392f38479985f0" title="Access the undo/redo command history." alt="" coords="255,5,462,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="143,107,243,60,265,54,260,57,245,65,145,111"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a10f853c9ec1cd607bc408aa5d988942f" title="Mark the project as modified." alt="" coords="255,75,462,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="195,116,242,112,237,114,197,121"/>
+<area shape="rect" id="Node000004" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a0fde93483b6f0a2ac92c9408caf63155" title="Presets kept in this project only (FD&#45;72 &quot;This project only&quot;): saved in the project file,..." alt="" coords="255,144,462,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="196,142,242,150,237,151,197,147"/>
+<area shape="rect" id="Node000005" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a3dc3b072f240d017cdf83e69175ffbc8" title="Push a command that the caller already executed." alt="" coords="244,213,474,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="144,152,245,199,265,208,260,208,243,203,143,157"/>
+</map>

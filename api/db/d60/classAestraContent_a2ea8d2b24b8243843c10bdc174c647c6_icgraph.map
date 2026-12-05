@@ -1,0 +1,5 @@
+<map id="AestraContent::setPluginTempo" name="AestraContent::setPluginTempo">
+<area shape="rect" id="Node000001" title="Propagate transport tempo to tempo&#45;aware internal plugins." alt="" coords="270,5,452,50"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#aad588042f9a28eabc1e275cce56056c8" title="File &gt; Import MIDI File: one pattern per MIDI track, one undo step (AestraContentMidiFile...." alt="" coords="5,14,222,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="251,28,222,30,222,25,257,28"/>
+</map>

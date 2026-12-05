@@ -1,0 +1,9 @@
+<map id="Aestra::TransportBar::setRightReservedWidth" name="Aestra::TransportBar::setRightReservedWidth">
+<area shape="rect" id="Node000001" title="Width at the bar&#39;s right edge occupied by overlay siblings (the output scope / meter laid out by Aest..." alt="" coords="5,40,188,85"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aa8e3dedbf17a1c26a7563e21b5d6b9c6" title="drawText() Y that centres the CAP HEIGHT on centreY (SPEC 3 §3.2)." alt="" coords="236,5,405,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="187,46,223,42,218,44,188,51"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc" title="Draw text at the given position." alt="" coords="236,75,404,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="188,74,223,81,218,82,188,79"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a65d6e0b19c83fbaca18c25e8082b1673" title="Retrieve font metrics (scaled for the requested font size)." alt="" coords="453,5,621,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="405,25,440,27,435,28,405,30"/>
+</map>

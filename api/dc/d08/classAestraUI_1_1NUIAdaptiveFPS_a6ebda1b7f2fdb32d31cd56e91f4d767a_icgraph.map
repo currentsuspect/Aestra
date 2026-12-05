@@ -1,0 +1,10 @@
+<map id="AestraUI::NUIAdaptiveFPS::signalActivity" name="AestraUI::NUIAdaptiveFPS::signalActivity">
+<area shape="rect" id="Node000001" title="Signal user activity (triggers FPS boost)." alt="" coords="265,76,456,121"/>
+<area shape="poly" id="edge5_Node000001_Node000001" title=" " alt="" coords="400,61,386,57,360,55,337,57,322,61,317,67,318,77,313,74,311,66,320,57,336,51,360,49,387,52,405,61"/>
+<area shape="rect" id="Node000002" href="$dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#a22085285d7369752ef1b38c5690bfd44" title="Check if any animation is currently active." alt="" coords="15,29,207,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="247,78,207,72,207,67,252,77"/>
+<area shape="rect" id="Node000003" href="$dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#afec27e30a733fd68a48782db5fe8025c" title="Check if audio visualization is updating." alt="" coords="5,123,217,167"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="247,120,218,128,217,123,252,119"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="150,15,137,10,111,8,88,10,73,15,67,21,69,29,64,29,62,19,70,10,87,5,111,3,138,5,155,13"/>
+<area shape="poly" id="edge4_Node000003_Node000003" title=" " alt="" coords="150,108,137,104,111,101,88,103,73,108,67,114,69,123,64,121,62,113,70,104,87,98,111,96,138,99,156,107"/>
+</map>

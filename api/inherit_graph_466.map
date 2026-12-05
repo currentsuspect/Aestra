@@ -1,3 +1,11 @@
 <map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
-<area shape="rect" id="Node000000" href="$df/d74/classAestra_1_1PlatformDPI.html" title="DPI Awareness Helper for Windows Handles high&#45;DPI displays and scaling." alt="" coords="5,5,156,31"/>
+<area shape="rect" id="Node000000" href="$d8/dc6/classAestra_1_1ILogger.html" title=" " alt="" coords="5,84,125,112"/>
+<area shape="rect" id="Node000001" href="$df/d10/classAestra_1_1AsyncLogger.html" title=" " alt="" coords="179,5,334,33"/>
+<area shape="poly" id="edge127_Node000000_Node000001" title=" " alt="" coords="105,74,172,43,209,32,204,35,174,48,108,79"/>
+<area shape="rect" id="Node000002" href="$d3/dfc/classAestra_1_1ConsoleLogger.html" title=" " alt="" coords="173,57,340,85"/>
+<area shape="poly" id="edge128_Node000000_Node000002" title=" " alt="" coords="139,85,175,82,170,84,141,90"/>
+<area shape="rect" id="Node000003" href="$dc/de6/classAestra_1_1FileLogger.html" title=" " alt="" coords="187,109,326,137"/>
+<area shape="poly" id="edge129_Node000000_Node000003" title=" " alt="" coords="140,105,189,113,184,115,140,110"/>
+<area shape="rect" id="Node000004" href="$d9/d21/classAestra_1_1MultiLogger.html" title=" " alt="" coords="182,161,330,189"/>
+<area shape="poly" id="edge130_Node000000_Node000004" title=" " alt="" coords="108,116,174,146,209,161,204,161,172,151,107,121"/>
 </map>

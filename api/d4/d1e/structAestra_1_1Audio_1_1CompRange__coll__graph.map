@@ -1,0 +1,11 @@
+<map id="Aestra::Audio::CompRange" name="Aestra::Audio::CompRange">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,328,201,356"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="6,205,72,233"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="47,246,59,275,73,303,92,328,87,328,69,306,55,277,46,251"/>
+<area shape="rect" id="Node000003" href="$d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html" title="Unique identifier for a playlist lane (track row)." alt="" coords="96,205,305,233"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="186,245,141,306,118,330,115,326,137,303,181,247"/>
+<area shape="rect" id="Node000004" href="$db/d96/structAestra_1_1Audio_1_1AestraUUID.html" title=" " alt="" coords="104,128,296,156"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="202,169,203,206,198,204,199,174"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="163,5,238,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="202,46,203,128,198,127,199,51"/>
+</map>

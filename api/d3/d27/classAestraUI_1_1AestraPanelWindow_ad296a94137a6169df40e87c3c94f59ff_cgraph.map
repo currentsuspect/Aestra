@@ -1,0 +1,5 @@
+<map id="AestraUI::AestraPanelWindow::isInsideForOutsideClick" name="AestraUI::AestraPanelWindow::isInsideForOutsideClick">
+<area shape="rect" id="Node000001" title="Whether a press at p belongs to this panel for the close&#45;on&#45;outside&#45;click rule (default: inside its b..." alt="" coords="5,5,220,50"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="268,5,452,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="220,25,255,28,249,28,220,30"/>
+</map>

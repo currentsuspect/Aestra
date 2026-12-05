@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::DriverStatistics" name="Aestra::Audio::DriverStatistics">
-<area shape="rect" id="Node000001" title="Driver statistics for monitoring and benchmarking." alt="" coords="5,137,223,163"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="13,5,87,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="47,44,44,78,47,96,54,112,65,125,81,135,78,140,62,129,49,115,42,97,39,79,41,44"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="145,5,211,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="176,45,167,79,151,115,130,139,126,135,146,112,162,77,171,44"/>
+<area shape="rect" id="Node000001" title="Driver statistics for monitoring and benchmarking." alt="" coords="5,173,222,201"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="10,5,84,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="40,45,38,97,41,123,50,148,62,160,78,172,72,173,58,164,46,150,36,125,32,97,39,50"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="149,5,214,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="182,47,174,98,166,125,154,150,133,175,130,170,150,148,161,123,169,97,178,51"/>
 </map>

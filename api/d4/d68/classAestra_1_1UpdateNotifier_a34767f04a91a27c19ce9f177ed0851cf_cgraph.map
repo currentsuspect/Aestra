@@ -1,5 +1,6 @@
 <map id="Aestra::UpdateNotifier::applyPendingRestart" name="Aestra::UpdateNotifier::applyPendingRestart">
-<area shape="rect" id="Node000001" title="Called as Aestra exits: if the user asked to restart into an update, hand over to the updater." alt="" coords="5,5,172,45"/>
-<area shape="rect" id="Node000002" href="$d4/d68/classAestra_1_1UpdateNotifier.html#aae6082a60e4be4c4e07d42e7d806c4f5" title="The version this build reports (AESTRA_UPDATE_VERSION_STRING)." alt="" coords="220,5,387,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="173,23,206,23,206,28,173,28"/>
+<area shape="rect" id="Node000001" title="Called as Aestra exits: if the user asked to restart into an update, hand over to the updater." alt="" coords="5,29,172,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="47,28,46,19,53,10,67,5,89,3,112,5,127,14,122,14,110,10,88,8,69,10,56,15,51,21,53,29"/>
+<area shape="rect" id="Node000002" href="$d4/d68/classAestra_1_1UpdateNotifier.html#aae6082a60e4be4c4e07d42e7d806c4f5" title="The version this build reports (AESTRA_UPDATE_VERSION_STRING)." alt="" coords="220,29,386,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="172,49,207,51,202,52,172,54"/>
 </map>

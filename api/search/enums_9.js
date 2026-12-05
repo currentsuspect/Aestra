@@ -1,6 +1,5 @@
 var searchData=
 [
-  ['performancealert_0',['PerformanceAlert',['../d8/d94/namespaceAestra.html#a8d25cbd8ce2ed8df613b27bea13fb167',1,'Aestra']]],
-  ['playbackscope_1',['PlaybackScope',['../dc/dd6/AestraContent_8h.html#a9d0335fc021220fd4c22638b85697e6b',1,'AestraContent.h']]],
-  ['previewducksource_2',['PreviewDuckSource',['../d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a9eb720786524a322a152bec9c65661e0',1,'Aestra::Audio::AudioEngine']]]
+  ['openoutcome_0',['OpenOutcome',['../de/d20/namespaceAestra_1_1VersionEdits.html#a7d742b6b6a2bb55c7659c7046f7f41a1',1,'Aestra::VersionEdits']]],
+  ['outcome_1',['Outcome',['../d0/d70/classAestra_1_1MuseAgent_1_1MuseSocketClient.html#a75e925977614e2f4df0010efef14ed8f',1,'Aestra::MuseAgent::MuseSocketClient']]]
 ];

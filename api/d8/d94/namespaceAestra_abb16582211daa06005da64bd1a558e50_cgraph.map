@@ -1,0 +1,5 @@
+<map id="Aestra::stepLabel" name="Aestra::stepLabel">
+<area shape="rect" id="Node000001" title="The label a command records into the step log: an unnamed command still gets a row." alt="" coords="5,14,140,42"/>
+<area shape="rect" id="Node000002" href="$d1/d5e/classAestra_1_1Audio_1_1ICommand.html#ae3e1f451745928e912757c133d949589" title="Get a human&#45;readable name for the command (for UI)." alt="" coords="188,5,375,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="140,25,175,27,169,28,140,30"/>
+</map>

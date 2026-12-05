@@ -1,0 +1,11 @@
+<map id="Aestra::Audio::Presets::PresetParam" name="Aestra::Audio::Presets::PresetParam">
+<area shape="rect" id="Node000001" title="One named value of a plugin&#39;s parameter, stored by name so a preset survives a parameter id being ren..." alt="" coords="64,222,229,267"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,99,80,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="57,138,76,168,97,197,122,222,116,222,93,200,71,170,56,143"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="103,99,190,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="149,141,149,223,144,221,144,144"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="77,5,216,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="148,63,149,100,144,98,145,68"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="213,99,264,127"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="230,140,217,171,199,200,176,224,173,220,195,197,213,169,226,143"/>
+</map>

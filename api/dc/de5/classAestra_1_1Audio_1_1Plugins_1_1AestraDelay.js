@@ -1,0 +1,26 @@
+var classAestra_1_1Audio_1_1Plugins_1_1AestraDelay =
+[
+    [ "activate", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#aefa75ab7b081db5db5b1b3ffcbd8af67", null ],
+    [ "closeEditor", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#afa9dab31ebe012152f24eec57e21f479", null ],
+    [ "deactivate", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#affb2a7ef016fe530d079f5a146259b34", null ],
+    [ "getEditorSize", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#a605de24a08229c1262dad0ccee7bebc0", null ],
+    [ "getInfo", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#a7219b906b313cd24f0169d3d5e81a1c6", null ],
+    [ "getLatencySamples", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#ac2ba3093880f7186c500d00d4fad6c4e", null ],
+    [ "getParameterDisplay", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#aa1090348c29e19ce1c9fbdd63c92a23e", null ],
+    [ "getTailSamples", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#ae1a6b5be1f62cc5c08438288dc926560", null ],
+    [ "getWatchdogStats", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#aee117783facccb38fc1d50203dd251f2", null ],
+    [ "hasEditor", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#a2a34471493aefb08d94543a616c013f9", null ],
+    [ "initialize", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#a9f686e420c56ccd25d958091ea1518b0", null ],
+    [ "isActive", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#a30e58615d9e5bc2a50a36fbe3892ef15", null ],
+    [ "isBypassedByWatchdog", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#a5a1d3c42a823da7a119975f660a23603", null ],
+    [ "isCrashed", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#ad81a64f4817ec21bc43259329d656f4c", null ],
+    [ "isEditorOpen", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#a328ad3527a1cf486b72b905e13e9ca36", null ],
+    [ "openEditor", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#a4d01c258cbd7caca8751b635a8f3908f", null ],
+    [ "paramSpecCount", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#a8e29b5e391e32def120fe10f4f075b99", null ],
+    [ "paramSpecs", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#abf55db0a85fb54b74528bc23f48836b8", null ],
+    [ "process", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#a93cf6414cebb128306175d3e2e7627b7", null ],
+    [ "resetWatchdog", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#ae206478702f24bbab139c7eacc7b29c7", null ],
+    [ "resizeEditor", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#a280dfb5706e5c0c74d7b0afc5569e5e5", null ],
+    [ "shutdown", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#a2b09dbb6127bf74ce84ddc53d97f5a66", null ],
+    [ "stateMagic", "dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#a73fab89780bd393007a813d1aa750194", null ]
+];

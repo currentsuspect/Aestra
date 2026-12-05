@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::MasterSafetyLimiter" name="Aestra::Audio::MasterSafetyLimiter">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,123,209,163"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="26,5,77,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="49,44,48,71,55,98,64,110,76,121,72,125,60,114,50,100,43,72,44,44"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="131,5,198,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="160,45,138,100,123,124,119,121,133,97,155,43"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,151,209,195"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="22,5,72,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="42,46,42,87,45,107,51,125,72,149,66,151,47,128,40,108,37,87,41,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="136,5,201,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="165,46,157,87,141,128,126,152,123,148,137,125,151,85,162,50"/>
 </map>

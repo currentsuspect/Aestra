@@ -1,20 +1,39 @@
 <map id="Aestra::wireBringOver" name="Aestra::wireBringOver">
-<area shape="rect" id="Node000001" title="Bring over: read another version&#39;s snapshot into a scratch project and offer what it has; confirming ..." alt="" coords="5,127,171,153"/>
-<area shape="poly" id="edge9_Node000001_Node000001" title=" " alt="" coords="47,129,38,119,42,109,59,103,88,101,124,105,134,109,138,115,134,118,131,113,123,110,88,106,60,108,46,113,43,118,50,125"/>
-<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a808c8483bd77c4fe3f392f38479985f0" title="Access the undo/redo command history." alt="" coords="241,5,449,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="104,125,154,91,218,56,241,47,243,52,220,61,156,96,107,129"/>
-<area shape="rect" id="Node000003" href="$df/db6/classTakeManager.html#a80febfa550c9e4c5f35cdb15bd6ea6cc" title="Loads the manifest from disk." alt="" coords="244,70,445,95"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="138,125,218,105,264,96,265,101,219,111,140,130"/>
-<area shape="rect" id="Node000007" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a0494915f3f25d5561f652ef5fb4067e5" title="Execute a command and push it to the undo stack Clears the redo stack." alt="" coords="229,120,460,160"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="171,137,216,137,216,143,171,143"/>
-<area shape="rect" id="Node000008" href="$df/db6/classTakeManager.html#ac7274d0ea1832734156d20e2ac205def" title="Absolute path of a version&#39;s bounce, or empty when it has none or the path leaves the takes folder." alt="" coords="225,185,465,210"/>
-<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="140,150,219,169,265,179,264,184,218,175,138,155"/>
-<area shape="rect" id="Node000009" href="$df/db6/classTakeManager.html#a44969c9d8f0d20574fc90765e0b7a98d" title="Returns the full snapshot file path for a specific take." alt="" coords="219,234,471,259"/>
-<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="107,151,155,186,187,204,220,220,242,228,241,233,218,225,184,209,152,190,103,155"/>
-<area shape="rect" id="Node000004" href="$da/d15/structTakeManager_1_1Manifest.html#ac9df3e5450e4f9aee685e9814437d01f" title="Look up a take by its unique ID." alt="" coords="543,35,717,75"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="445,70,529,62,530,67,446,75"/>
-<area shape="rect" id="Node000005" href="$df/db6/classTakeManager.html#acb75e1e71f374b7b3c85690629eaf607" title="Returns the manifest.json path for a given project." alt="" coords="519,99,741,125"/>
-<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="446,90,505,96,504,102,445,96"/>
-<area shape="rect" id="Node000006" href="$df/db6/classTakeManager.html#acfe0e3332867ecd9c0c1ea8817706e57" title="Returns the takes/ directory path for a given project." alt="" coords="789,99,1023,125"/>
-<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="742,109,775,109,775,115,742,115"/>
+<area shape="rect" id="Node000001" title="Bring over: read another version&#39;s snapshot into a scratch project and offer what it has; confirming ..." alt="" coords="5,298,170,326"/>
+<area shape="rect" id="Node000002" href="$da/d25/namespaceAestra_1_1BringOver.html#a79c679422c0c2015a289eedc4dfaa8e5" title="What the dialog&#39;s checkboxes start as: what is new or changed, never what is the same or blocked." alt="" coords="271,48,416,93"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="91,297,106,258,132,206,168,150,191,125,216,103,258,83,255,87,219,107,195,129,173,154,137,208,111,260,96,299"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a808c8483bd77c4fe3f392f38479985f0" title="Access the undo/redo command history." alt="" coords="240,117,447,162"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="96,296,143,236,177,201,216,172,230,167,226,171,219,177,181,205,147,239,101,299"/>
+<area shape="rect" id="Node000004" href="$df/db6/classTakeManager.html#a80febfa550c9e4c5f35cdb15bd6ea6cc" title="Loads the manifest from disk." alt="" coords="243,186,444,214"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="104,295,153,259,217,224,242,217,238,220,219,229,156,264,108,299"/>
+<area shape="rect" id="Node000008" href="$da/d25/namespaceAestra_1_1BringOver.html#ad57da864877180c24fb0bdc51750c705" title="What other has that current could take, compared by name." alt="" coords="257,238,430,266"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="138,295,217,274,255,268,251,271,218,280,141,300"/>
+<area shape="rect" id="Node000015" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a0494915f3f25d5561f652ef5fb4067e5" title="Execute a command and push it to the undo stack Clears the redo stack." alt="" coords="228,289,458,334"/>
+<area shape="poly" id="edge14_Node000001_Node000015" title=" " alt="" coords="169,309,215,310,211,313,171,314"/>
+<area shape="rect" id="Node000016" href="$df/db6/classTakeManager.html#ac7274d0ea1832734156d20e2ac205def" title="Absolute path of a version&#39;s bounce, or empty when it has none or the path leaves the takes folder." alt="" coords="224,358,463,386"/>
+<area shape="poly" id="edge15_Node000001_Node000016" title=" " alt="" coords="139,323,218,344,255,353,250,355,217,349,140,329"/>
+<area shape="rect" id="Node000017" href="$df/db6/classTakeManager.html#a44969c9d8f0d20574fc90765e0b7a98d" title="Returns the full snapshot file path for a specific take." alt="" coords="218,410,469,438"/>
+<area shape="poly" id="edge16_Node000001_Node000017" title=" " alt="" coords="106,323,156,360,219,395,242,404,237,406,217,399,153,364,106,329"/>
+<area shape="rect" id="Node000018" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#a1fed1502478cc7cf5f2a3504ac0cec78" title="Bring over: the card for an older version (what it has that could come across), or nothing when it ca..." alt="" coords="250,461,437,506"/>
+<area shape="poly" id="edge17_Node000001_Node000018" title=" " alt="" coords="99,324,147,384,181,418,219,447,238,458,233,458,216,451,177,422,143,388,98,329"/>
+<area shape="rect" id="Node000019" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#a3ba38c3e9c125617b510bfc32f53e5ed" title="The chosen rows were confirmed: bring them into the open version (one undo step)." alt="" coords="250,531,437,575"/>
+<area shape="poly" id="edge18_Node000001_Node000019" title=" " alt="" coords="94,323,111,363,137,415,173,470,195,495,219,516,239,530,233,529,216,520,191,498,168,473,132,418,106,365,93,328"/>
+<area shape="rect" id="Node000005" href="$da/d15/structTakeManager_1_1Manifest.html#ac9df3e5450e4f9aee685e9814437d01f" title="Look up a take by its unique ID." alt="" coords="542,5,714,50"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="442,187,467,172,479,160,486,147,491,119,496,90,503,75,515,60,530,52,526,56,519,64,507,78,501,91,496,120,491,148,484,163,471,176,445,191"/>
+<area shape="rect" id="Node000006" href="$df/db6/classTakeManager.html#acb75e1e71f374b7b3c85690629eaf607" title="Returns the manifest.json path for a given project." alt="" coords="517,74,738,102"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="442,184,468,172,483,158,491,143,499,126,515,111,528,107,523,110,519,115,503,129,495,145,487,161,470,177,445,189"/>
+<area shape="rect" id="Node000007" href="$df/db6/classTakeManager.html#acfe0e3332867ecd9c0c1ea8817706e57" title="Returns the takes/ directory path for a given project." alt="" coords="786,74,1019,102"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="738,85,773,87,768,88,740,90"/>
+<area shape="rect" id="Node000009" href="$d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#ab7952e458feafdb9709f3d4ed9f215b3" title="Visit every pattern (read&#45;only), in no particular order." alt="" coords="518,125,737,170"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="428,237,468,223,482,213,491,202,501,191,516,180,530,175,526,178,518,185,504,195,495,206,486,217,470,227,431,242"/>
+<area shape="rect" id="Node000010" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#ac43fba7fdd869090f01e2271ebd4717b" title="Get a mutable lane by identifier." alt="" coords="526,195,730,239"/>
+<area shape="poly" id="edge9_Node000008_Node000010" title=" " alt="" coords="429,239,512,230,507,232,431,244"/>
+<area shape="rect" id="Node000011" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#af01fa49b38f12155c47b1917bad27ea4" title="Get the pattern manager." alt="" coords="524,264,731,309"/>
+<area shape="poly" id="edge10_Node000008_Node000011" title=" " alt="" coords="429,260,511,271,506,273,430,265"/>
+<area shape="rect" id="Node000012" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aacc633d4302bc413e6aead5df052520b" title="Get the playlist model." alt="" coords="524,333,731,378"/>
+<area shape="poly" id="edge11_Node000008_Node000012" title=" " alt="" coords="429,260,470,275,486,285,495,297,504,308,518,319,530,327,525,326,516,323,501,312,491,300,482,289,468,279,430,265"/>
+<area shape="rect" id="Node000013" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae2a894b9df65e65c63cc1b05f4b2e2d1" title="Get the source manager." alt="" coords="524,403,731,447"/>
+<area shape="poly" id="edge12_Node000008_Node000013" title=" " alt="" coords="430,255,452,263,471,275,484,289,491,303,496,332,501,361,507,375,519,388,524,395,519,394,515,392,503,378,496,363,491,333,486,305,479,292,467,279,449,268,430,260"/>
+<area shape="rect" id="Node000014" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae168aa370485b16b066717be1f2b38e8" title="All tracks in stable&#45;id order (for serialization/UI)." alt="" coords="524,472,731,517"/>
+<area shape="poly" id="edge13_Node000008_Node000014" title=" " alt="" coords="429,253,452,262,471,275,489,298,497,321,498,344,497,367,496,413,503,436,519,458,522,463,517,461,515,461,498,438,491,414,492,367,493,344,491,322,484,300,467,279,449,267,430,259"/>
 </map>

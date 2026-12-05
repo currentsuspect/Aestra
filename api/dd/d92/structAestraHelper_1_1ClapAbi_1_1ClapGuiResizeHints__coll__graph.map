@@ -1,7 +1,7 @@
 <map id="AestraHelper::ClapAbi::ClapGuiResizeHints" name="AestraHelper::ClapAbi::ClapGuiResizeHints">
-<area shape="rect" id="Node000001" title=" " alt="" coords="37,123,203,163"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,56,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="27,45,26,72,34,97,46,110,60,120,57,125,42,114,30,100,21,72,22,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="173,5,248,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="208,45,199,73,183,100,157,124,153,120,179,97,194,71,203,43"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="40,151,204,195"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,55,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="23,46,23,87,26,107,34,125,45,138,59,149,54,151,41,142,29,128,21,109,18,87,23,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="177,5,251,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="213,46,206,88,187,128,162,152,159,148,182,125,200,86,210,50"/>
 </map>

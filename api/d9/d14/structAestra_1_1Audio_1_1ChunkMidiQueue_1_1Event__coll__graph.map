@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::ChunkMidiQueue::Event" name="Aestra::Audio::ChunkMidiQueue::Event">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,93,192,133"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="15,5,89,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="64,43,76,68,89,92,84,94,71,71,59,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="113,5,180,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="137,44,111,94,106,92,132,42"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,106,191,151"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="14,5,88,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="59,46,72,81,86,106,80,106,67,83,57,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="113,5,179,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="136,46,110,107,106,104,132,48"/>
 </map>

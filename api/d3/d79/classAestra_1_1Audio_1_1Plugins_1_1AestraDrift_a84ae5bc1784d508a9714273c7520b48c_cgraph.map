@@ -1,5 +1,5 @@
 <map id="Aestra::Audio::Plugins::AestraDrift::getParameterDisplay" name="Aestra::Audio::Plugins::AestraDrift::getParameterDisplay">
-<area shape="rect" id="Node000001" title="Get parameter value as display string." alt="" coords="5,5,251,45"/>
-<area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#acd2100c923f5538067bf3a8899f45aa7" title="Get current parameter value (normalized 0&#45;1)" alt="" coords="299,5,505,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="251,23,285,23,285,28,251,28"/>
+<area shape="rect" id="Node000001" title="Get parameter value as display string." alt="" coords="5,5,250,50"/>
+<area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#acd2100c923f5538067bf3a8899f45aa7" title="Get current parameter value (normalized 0&#45;1)." alt="" coords="298,5,504,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="250,25,284,28,279,28,250,30"/>
 </map>

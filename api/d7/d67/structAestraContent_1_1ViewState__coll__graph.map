@@ -1,11 +1,11 @@
 <map id="AestraContent::ViewState" name="AestraContent::ViewState">
-<area shape="rect" id="Node000001" title="Persisted overlay&#45;panel state for the current workspace." alt="" coords="68,255,257,280"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,108,56,133"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="33,147,38,189,46,210,58,229,75,243,95,252,93,257,72,247,54,232,41,213,33,190,27,148"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="121,108,205,133"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="165,147,165,254,160,254,160,147"/>
-<area shape="rect" id="Node000004" href="$dd/d25/structAestraUI_1_1NUIPoint.html" title=" " alt="" coords="229,108,371,133"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="300,148,289,191,278,213,263,233,244,247,222,257,220,252,241,243,259,229,274,210,284,189,295,147"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="275,5,325,31"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="303,45,303,108,297,108,297,45"/>
+<area shape="rect" id="Node000001" title="Persisted overlay&#45;panel state for the current workspace." alt="" coords="76,318,264,346"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,128,55,156"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="27,169,29,200,32,232,41,264,58,293,73,306,93,317,87,318,70,310,54,296,36,266,27,233,23,200,26,174"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="128,128,212,156"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="172,170,173,318,167,317,168,172"/>
+<area shape="rect" id="Node000004" href="$dd/d25/structAestraUI_1_1NUIPoint.html" title=" " alt="" coords="236,128,378,156"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="310,170,310,201,304,234,293,267,275,296,258,310,238,320,236,315,255,306,271,293,289,264,299,232,304,200,307,174"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="282,5,332,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="309,46,310,129,305,127,306,51"/>
 </map>

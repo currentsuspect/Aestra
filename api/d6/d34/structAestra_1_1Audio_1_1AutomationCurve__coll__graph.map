@@ -1,37 +1,37 @@
 <map id="Aestra::Audio::AutomationCurve" name="Aestra::Audio::AutomationCurve">
-<area shape="rect" id="Node000001" title=" " alt="" coords="987,385,1180,425"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="693,55,768,81"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="782,59,824,57,873,61,921,74,964,98,996,129,1022,166,1042,207,1058,249,1076,327,1083,385,1078,386,1071,328,1052,250,1037,209,1018,169,992,133,961,102,919,79,872,67,824,63,782,64"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="631,421,830,461"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="844,427,986,413,986,418,844,432"/>
-<area shape="rect" id="Node000004" href="$d3/df7/structAestra_1_1Audio_1_1AutomationPoint.html" title=" " alt="" coords="193,377,387,417"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="366,418,411,428,525,439,631,441,631,447,525,444,410,433,365,424"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="5,141,80,166"/>
-<area shape="poly" id="edge14_Node000001_Node000005" title=" " alt="" coords="93,146,104,145,184,144,247,150,387,179,552,213,680,243,806,280,964,339,1010,360,1050,383,1048,387,1007,365,962,344,804,285,679,248,551,219,386,184,246,155,184,150,104,151,94,151"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="55,178,75,219,89,240,106,258,122,269,136,274,152,278,171,287,228,332,272,375,268,379,224,336,168,292,150,283,135,279,119,274,102,262,85,243,71,221,51,180"/>
-<area shape="rect" id="Node000015" href="$d4/d61/structAestra_1_1Audio_1_1AutomationRegion.html" title="A movable, copyable stretch of a curve: an automation &quot;clip&quot; (V8&#45;A7)." alt="" coords="193,193,387,233"/>
-<area shape="poly" id="edge18_Node000015_Node000005" title=" " alt="" coords="94,162,170,180,212,191,211,196,169,185,93,167"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="17,349,68,374"/>
-<area shape="poly" id="edge13_Node000001_Node000006" title=" " alt="" coords="68,338,103,319,211,289,304,273,387,268,466,273,545,285,630,302,836,343,900,353,963,367,1021,383,1019,388,962,372,899,358,836,348,629,307,545,290,466,278,387,274,304,278,212,294,105,324,70,343"/>
-<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="73,379,105,393,149,401,193,403,193,409,148,407,103,399,71,384"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="9,263,76,289"/>
-<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="83,293,249,375,247,380,81,297"/>
-<area shape="poly" id="edge19_Node000015_Node000007" title=" " alt="" coords="74,254,103,240,148,228,193,219,194,225,149,233,105,245,76,259"/>
-<area shape="rect" id="Node000008" title=" " alt="" coords="17,525,68,550"/>
-<area shape="poly" id="edge15_Node000001_Node000008" title=" " alt="" coords="82,534,303,529,451,522,601,509,719,494,835,471,930,447,1016,423,1017,428,932,452,837,476,720,500,602,515,451,527,303,535,82,540"/>
-<area shape="poly" id="edge7_Node000004_Node000008" title=" " alt="" coords="74,514,78,510,89,490,93,480,102,470,153,437,207,415,209,420,155,442,106,474,98,483,94,493,82,514,78,518"/>
-<area shape="rect" id="Node000009" title=" " alt="" coords="225,474,355,499"/>
-<area shape="poly" id="edge8_Node000003_Node000009" title=" " alt="" coords="368,487,479,487,601,476,671,459,673,464,602,481,479,492,368,493"/>
-<area shape="rect" id="Node000014" title=" " alt="" coords="625,357,836,397"/>
-<area shape="poly" id="edge20_Node000014_Node000009" title=" " alt="" coords="323,464,410,414,449,404,503,396,625,383,625,388,504,401,450,409,412,418,326,469"/>
-<area shape="rect" id="Node000010" title=" " alt="" coords="23,475,62,501"/>
-<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="76,485,225,484,225,490,76,490"/>
-<area shape="rect" id="Node000011" title=" " alt="" coords="687,625,774,650"/>
-<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="788,644,829,647,874,645,919,635,961,616,986,597,1007,574,1040,520,1062,467,1075,425,1080,426,1067,469,1045,523,1011,577,989,601,964,621,921,640,874,650,828,652,787,649"/>
-<area shape="rect" id="Node000012" title=" " alt="" coords="221,617,359,657"/>
-<area shape="poly" id="edge11_Node000011_Node000012" title=" " alt="" coords="374,635,687,635,687,640,374,640"/>
-<area shape="rect" id="Node000013" title=" " alt="" coords="661,575,800,601"/>
-<area shape="poly" id="edge12_Node000001_Node000013" title=" " alt="" coords="814,596,850,596,888,592,926,583,961,568,1001,537,1033,498,1056,458,1072,424,1077,427,1061,460,1037,501,1005,541,964,573,928,588,889,597,850,601,814,601"/>
-<area shape="poly" id="edge16_Node000001_Node000014" title=" " alt="" coords="850,384,986,395,986,400,849,389"/>
-<area shape="poly" id="edge17_Node000014_Node000015" title=" " alt="" coords="317,242,358,285,384,306,412,323,462,342,503,347,547,348,602,353,626,357,625,363,601,359,546,353,503,352,460,347,410,328,381,310,355,289,313,246"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="999,483,1192,527"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="699,91,773,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="788,95,833,93,883,96,933,109,956,120,977,135,1014,174,1042,219,1063,268,1078,319,1094,413,1097,484,1092,481,1088,414,1073,320,1058,270,1037,221,1009,177,974,139,953,125,931,114,882,102,833,98,790,100"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="637,520,835,565"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="850,533,975,522,1002,521,996,522,976,527,851,539"/>
+<area shape="rect" id="Node000004" href="$d3/df7/structAestra_1_1Audio_1_1AutomationPoint.html" title=" " alt="" coords="197,481,389,526"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="388,527,413,531,529,541,639,545,634,546,529,547,413,537,389,532"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="5,187,80,215"/>
+<area shape="poly" id="edge14_Node000001_Node000005" title=" " alt="" coords="93,187,103,185,138,182,173,185,289,212,477,265,842,373,911,391,940,400,977,416,1027,447,1071,482,1065,482,1024,452,974,421,938,405,909,396,841,378,475,270,288,217,172,190,138,188,104,190,97,191"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="49,227,70,284,85,313,105,337,122,348,137,351,155,354,174,363,207,390,237,422,280,481,275,481,233,425,204,394,171,367,153,359,137,356,120,353,102,341,81,316,65,286,50,233"/>
+<area shape="rect" id="Node000015" href="$d4/d61/structAestra_1_1Audio_1_1AutomationRegion.html" title="A movable, copyable stretch of a curve: an automation &quot;clip&quot; (V8&#45;A7)." alt="" coords="197,257,389,302"/>
+<area shape="poly" id="edge18_Node000015_Node000005" title=" " alt="" coords="94,212,173,235,232,255,228,258,172,240,96,217"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="17,441,68,468"/>
+<area shape="poly" id="edge13_Node000001_Node000006" title=" " alt="" coords="62,427,81,410,102,396,147,379,185,369,220,365,254,365,324,370,413,372,574,369,699,379,822,406,976,452,1049,482,1044,482,974,457,821,411,698,385,573,375,413,377,324,375,254,370,221,370,186,375,148,384,105,401,84,414,67,430"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="67,477,86,490,105,499,150,509,198,513,194,516,149,515,103,504,83,494,68,482"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="10,339,75,367"/>
+<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="79,373,105,388,256,479,251,482,102,392,81,378"/>
+<area shape="poly" id="edge19_Node000015_Node000007" title=" " alt="" coords="68,328,103,307,149,292,198,284,195,287,150,297,105,311,72,331"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="18,655,67,683"/>
+<area shape="poly" id="edge15_Node000001_Node000008" title=" " alt="" coords="82,668,176,671,306,671,456,663,607,646,727,621,845,589,1032,529,1037,527,847,594,728,626,607,651,456,669,306,676,176,676,83,674"/>
+<area shape="poly" id="edge7_Node000004_Node000008" title=" " alt="" coords="75,643,77,640,85,626,88,614,92,601,102,587,123,572,155,555,231,525,227,529,157,560,126,576,106,591,97,603,93,615,90,628,82,643,79,646"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="229,601,357,628"/>
+<area shape="poly" id="edge8_Node000003_Node000009" title=" " alt="" coords="372,615,484,612,546,606,606,595,651,581,690,566,695,564,653,586,608,600,547,611,485,618,373,620"/>
+<area shape="rect" id="Node000014" title=" " alt="" coords="631,451,841,495"/>
+<area shape="poly" id="edge20_Node000014_Node000009" title=" " alt="" coords="325,589,387,537,398,521,412,507,442,499,496,491,633,480,628,482,497,496,443,504,414,511,402,524,391,540,328,593"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="23,602,62,630"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="77,613,230,612,227,617,78,618"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="693,761,779,788"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="794,787,837,793,884,794,931,787,974,768,1003,744,1026,715,1045,682,1060,647,1080,580,1090,530,1094,526,1085,581,1065,649,1050,684,1031,718,1006,748,977,772,932,792,884,799,837,798,794,792"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="224,752,362,797"/>
+<area shape="poly" id="edge11_Node000011_Node000012" title=" " alt="" coords="378,772,695,774,690,775,378,777"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="668,707,805,735"/>
+<area shape="poly" id="edge12_Node000001_Node000013" title=" " alt="" coords="818,735,856,737,897,736,937,728,974,712,998,694,1019,672,1052,621,1074,569,1087,530,1091,526,1079,571,1056,623,1023,675,1002,698,977,716,939,733,898,741,856,743,818,740"/>
+<area shape="poly" id="edge16_Node000001_Node000014" title=" " alt="" coords="856,481,1002,496,996,497,857,486"/>
+<area shape="poly" id="edge17_Node000014_Node000015" title=" " alt="" coords="319,312,361,358,386,379,414,397,441,409,465,415,507,419,552,420,608,428,676,450,670,451,606,433,552,425,507,425,464,421,439,414,412,402,383,384,357,362,319,317"/>
 </map>

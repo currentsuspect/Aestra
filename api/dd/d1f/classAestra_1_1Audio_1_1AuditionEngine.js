@@ -1,0 +1,28 @@
+var classAestra_1_1Audio_1_1AuditionEngine =
+[
+    [ "addTimelineTrack", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a6eb170aaf7fb145cb41c77373edfcaf7", null ],
+    [ "addToQueue", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#ade7dec8b5f95c35635c65aec6217fe5b", null ],
+    [ "clearQueue", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a312d80193d98acef4ab34a333affcfc9", null ],
+    [ "getCurrentItem", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a1b06b2e98254c51e50c1120747278305", null ],
+    [ "getCurrentSource", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a253c47e84ca5e0e9909da55a34a72bb2", null ],
+    [ "getDSPPreset", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#aa93c9e0986a88a63ad38645f2a177fee", null ],
+    [ "getDurationSeconds", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a22ccf4efd8457cd58131c7ead71da9e2", null ],
+    [ "getPositionNormalized", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#aa241b71779e53697f8eff4be88e594bf", null ],
+    [ "getPositionSeconds", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a0485fa16db82e527fa2be545ebbdba9b", null ],
+    [ "getQueue", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a33266b1e262e09fd1db6a1c64fc0af44", null ],
+    [ "handleDeferredTrackTransition", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#ad43e37885fd52c4beed0420afe951c35", null ],
+    [ "jumpToTrack", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a64f7a2e1b8d22ee7e3e0645a8d2bac58", null ],
+    [ "moveQueueItem", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a069a6e29e59ecdcff1eeb42300fa3b66", null ],
+    [ "nextTrack", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a7c741fd67a25c95001c93eea34cb6b02", null ],
+    [ "processBlock", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a00bfc6c5158cbf6cf35ec56ab0353873", null ],
+    [ "removeFromQueue", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a4c1397cc46a582a4d7687552fa018cc8", null ],
+    [ "seekNormalized", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a427645181a2068876d062f00bda35f2a", null ],
+    [ "seekSeconds", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#afd8268c3b6bb9b8fb470e2473418bc02", null ],
+    [ "setABMode", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#af541097e92e1ea130330406122dc0ee8", null ],
+    [ "setDSPPreset", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a47a751cfa47310fdca90e42ff8909fa7", null ],
+    [ "setListenSide", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a03a0a3732bbfef975ebae9951fcb5db9", null ],
+    [ "setMixGainDb", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a59bf5d961fe8550a57614b2366825562", null ],
+    [ "setMixSource", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#ad52c26d29691eb5ad430b60525d74239", null ],
+    [ "setReferenceSource", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a5f0fdae64365e4b79393b8738d76bb4e", null ],
+    [ "setSampleRate", "dd/d1f/classAestra_1_1Audio_1_1AuditionEngine.html#a41eceb57ba153daab6fdaaec76fe40a3", null ]
+];

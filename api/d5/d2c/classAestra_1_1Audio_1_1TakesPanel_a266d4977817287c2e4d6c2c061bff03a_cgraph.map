@@ -1,0 +1,4 @@
+<map id="Aestra::Audio::TakesPanel::requestRestoreSelectedSnapshot" name="Aestra::Audio::TakesPanel::requestRestoreSelectedSnapshot">
+<area shape="rect" id="Node000001" title="Restore the selected recovery snapshot." alt="" coords="5,29,250,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="81,28,80,19,87,10,104,5,128,3,154,5,171,14,166,14,153,10,127,8,105,10,90,15,85,21,86,30"/>
+</map>

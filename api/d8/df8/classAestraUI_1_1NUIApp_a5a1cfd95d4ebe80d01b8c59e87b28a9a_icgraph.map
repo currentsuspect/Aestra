@@ -1,0 +1,7 @@
+<map id="AestraUI::NUIApp::processEvents" name="AestraUI::NUIApp::processEvents">
+<area shape="rect" id="Node000001" title="Process platform events (override for custom platform)." alt="" coords="217,29,409,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="348,14,336,10,313,8,292,10,279,15,273,21,274,30,270,27,268,19,276,10,291,5,313,3,337,5,353,14"/>
+<area shape="rect" id="Node000002" href="$d8/df8/classAestraUI_1_1NUIApp.html#aae5e07f9e3634d7d8327dc3658f67bb5" title="Run the main loop (blocks until quit)." alt="" coords="5,38,169,66"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="198,52,169,54,169,49,204,51"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="124,23,112,19,87,16,63,18,51,23,47,29,53,37,48,37,42,29,47,19,62,13,87,11,114,14,129,22"/>
+</map>

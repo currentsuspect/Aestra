@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::AddNoteCommand::execute" name="Aestra::Audio::AddNoteCommand::execute">
+<area shape="rect" id="Node000001" title="Execute the command (first time)." alt="" coords="293,29,532,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="458,14,442,10,412,8,385,10,368,15,362,21,363,30,358,27,356,19,366,10,384,5,412,3,443,5,463,14"/>
+<area shape="rect" id="Node000002" href="$d7/d42/classAestra_1_1Audio_1_1AddNoteCommand.html#a5829a64206976bb4d0e0f83f4d25fb36" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,29,245,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="275,52,245,54,245,49,280,52"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="170,14,154,10,125,8,98,10,81,15,74,21,76,30,71,28,69,19,78,10,97,5,125,3,156,5,176,14"/>
+</map>

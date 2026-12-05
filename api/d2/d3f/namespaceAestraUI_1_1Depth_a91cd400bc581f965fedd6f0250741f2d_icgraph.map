@@ -1,0 +1,5 @@
+<map id="AestraUI::Depth::glass" name="AestraUI::Depth::glass">
+<area shape="rect" id="Node000001" title="The fixed pane of glass over a read&#45;only display (graphs, VU faces, scopes)." alt="" coords="203,14,369,42"/>
+<area shape="rect" id="Node000002" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#afa502706a63fc978bd8f0cbff3eab607" title="Lays Depth::glass over every well drawn since the last call, then forgets them." alt="" coords="5,5,155,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="185,28,155,30,155,25,190,27"/>
+</map>

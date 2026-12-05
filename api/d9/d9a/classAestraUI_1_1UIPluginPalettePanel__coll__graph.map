@@ -1,0 +1,19 @@
+<map id="AestraUI::UIPluginPalettePanel" name="AestraUI::UIPluginPalettePanel">
+<area shape="rect" id="Node000001" title="The Palette plugin finder&#39;s full list: every plugin, filtered by chips, with a detail pane." alt="" coords="775,255,959,299"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="400,126,584,154"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="599,148,676,163,752,189,803,219,845,255,839,254,800,224,750,194,674,168,599,153"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,225,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="239,22,299,29,358,44,394,61,428,82,479,125,473,126,424,87,391,65,356,49,298,34,241,27"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="35,117,195,162"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="210,137,401,138,397,142,211,142"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="36,196,194,241"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="208,221,283,214,320,204,355,190,363,184,367,177,379,163,406,153,402,156,382,167,371,181,367,188,358,195,322,210,284,219,210,226"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="381,177,602,222"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="618,217,752,244,786,254,781,254,750,249,617,223"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="381,246,603,308"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="618,274,777,277,772,277,619,280"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="406,332,578,377"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="592,335,750,305,779,300,785,299,752,310,593,341"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="423,410,561,438"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="576,421,663,410,707,399,750,382,779,364,806,342,846,301,851,299,809,346,782,368,752,387,709,404,664,415,577,426"/>
+</map>

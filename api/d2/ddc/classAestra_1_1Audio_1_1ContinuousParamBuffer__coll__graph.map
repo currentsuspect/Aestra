@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::ContinuousParamBuffer" name="Aestra::Audio::ContinuousParamBuffer">
-<area shape="rect" id="Node000001" title="RT&#45;safe continuous parameter buffer for mixer controls." alt="" coords="5,123,196,163"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="15,5,75,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="42,44,42,71,48,98,57,110,69,121,65,125,53,114,44,100,36,72,37,44"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="125,5,191,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="153,45,131,100,117,124,112,121,126,97,148,43"/>
+<area shape="rect" id="Node000001" title="RT&#45;safe continuous parameter buffer for mixer controls." alt="" coords="5,151,195,195"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="12,5,71,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="36,45,36,86,39,107,46,125,66,150,61,151,41,128,34,108,31,87,35,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="126,5,192,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="155,46,147,87,132,128,118,152,114,148,127,126,141,85,152,50"/>
 </map>

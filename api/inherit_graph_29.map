@@ -1,3 +1,9 @@
 <map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
-<area shape="rect" id="Node000000" href="$df/d6c/classAestra_1_1AtomicSharedPtr.html" title=" " alt="" coords="5,5,187,45"/>
+<area shape="rect" id="Node000000" href="$db/d96/structAestra_1_1Audio_1_1AestraUUID.html" title=" " alt="" coords="5,57,198,85"/>
+<area shape="rect" id="Node000001" href="$dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html" title="Unique identifier for a clip instance." alt="" coords="250,5,460,33"/>
+<area shape="poly" id="edge1_Node000000_Node000001" title=" " alt="" coords="187,51,286,33,282,35,189,56"/>
+<area shape="rect" id="Node000002" href="$df/d72/structAestra_1_1Audio_1_1MixerChannelID.html" title="Unique identifier for a Mixer Channel." alt="" coords="246,57,465,85"/>
+<area shape="poly" id="edge2_Node000000_Node000002" title=" " alt="" coords="213,69,248,71,243,72,214,74"/>
+<area shape="rect" id="Node000003" href="$d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html" title="Unique identifier for a playlist lane (track row)." alt="" coords="251,109,460,137"/>
+<area shape="poly" id="edge3_Node000000_Node000003" title=" " alt="" coords="188,86,287,108,281,109,188,91"/>
 </map>

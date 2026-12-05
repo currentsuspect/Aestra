@@ -1,7 +1,7 @@
 <map id="AestraWindowManager::WindowState" name="AestraWindowManager::WindowState">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,137,179,177"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="35,5,74,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="53,45,52,78,58,112,73,136,69,138,54,114,47,78,48,44"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="105,5,156,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="126,45,100,138,95,136,121,43"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,173,178,218"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="32,5,71,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="47,46,47,96,49,123,56,148,71,172,65,173,51,150,44,124,41,96,46,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="107,5,156,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="128,47,105,150,99,174,94,171,100,148,123,50"/>
 </map>

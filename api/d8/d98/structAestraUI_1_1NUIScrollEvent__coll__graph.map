@@ -1,10 +1,10 @@
 <map id="AestraUI::NUIScrollEvent" name="AestraUI::NUIScrollEvent">
-<area shape="rect" id="Node000001" title=" " alt="" coords="61,200,243,225"/>
-<area shape="rect" id="Node000002" href="$dd/d25/structAestraUI_1_1NUIPoint.html" title=" " alt="" coords="81,110,223,135"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="155,149,155,200,149,200,149,149"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,56,31"/>
-<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="24,44,14,89,16,113,24,136,41,157,63,174,111,197,109,202,60,179,37,161,19,139,10,114,9,89,19,43"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="57,38,140,108,137,112,53,42"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="248,110,355,135"/>
-<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="272,145,216,178,174,202,172,197,213,174,269,140"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="63,249,246,276"/>
+<area shape="rect" id="Node000002" href="$dd/d25/structAestraUI_1_1NUIPoint.html" title=" " alt="" coords="83,138,226,166"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="157,179,157,249,152,247,152,183"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,56,33"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="20,51,16,77,12,109,14,143,24,174,42,199,66,218,118,247,114,249,63,223,38,202,19,177,8,144,7,109,11,76,21,45"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="54,42,145,137,140,139,53,47"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="250,138,355,166"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="281,176,221,227,182,251,180,246,218,222,276,178"/>
 </map>

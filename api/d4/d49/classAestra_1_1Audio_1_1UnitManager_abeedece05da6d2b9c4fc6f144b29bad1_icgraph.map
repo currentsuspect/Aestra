@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::UnitManager::harmony" name="Aestra::Audio::UnitManager::harmony">
+<area shape="rect" id="Node000001" title="The project key and global transpose (FD&#45;76)." alt="" coords="254,40,454,85"/>
+<area shape="rect" id="Node000002" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#af077d1b43324e0500f20a611f16da0ee" title="Serialize the manager to JSON." alt="" coords="5,5,206,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="236,47,206,44,206,39,241,46"/>
+<area shape="rect" id="Node000003" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a411aa4fa67b8f065cff115a07337b5ea" title="Set the project key and global transpose; the transpose is brought into range." alt="" coords="5,75,206,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="236,79,206,86,206,80,241,78"/>
+</map>

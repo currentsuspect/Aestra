@@ -1,9 +1,9 @@
 <map id="Aestra::TrustedAccessState" name="Aestra::TrustedAccessState">
-<area shape="rect" id="Node000001" title=" " alt="" coords="38,227,237,252"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="31,95,118,120"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="71,134,69,168,72,185,78,201,90,214,105,224,102,229,86,218,74,204,67,187,64,168,66,133"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="77,59,77,94,72,94,72,59"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="176,95,227,120"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="199,134,190,168,174,204,153,228,149,225,170,201,185,167,194,133"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="42,267,240,295"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="68,139,65,191,68,217,78,242,89,255,105,266,100,267,86,259,73,244,63,219,60,191,66,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,99,74,68"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="183,99,232,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="208,141,200,192,192,219,181,244,160,269,157,264,176,242,187,217,195,191,204,145"/>
 </map>

@@ -1,0 +1,10 @@
+<map id="AestraUI::UnitRow::showMixerRoutingMenu" name="AestraUI::UnitRow::showMixerRoutingMenu">
+<area shape="rect" id="Node000001" title="Open the mixer&#45;routing menu for this unit at a screen position." alt="" coords="5,40,183,85"/>
+<area shape="rect" id="Node000002" href="$da/d6f/classAestraUI_1_1UnitRow.html#a834aa18ceb45757fa37756c95a995406" title="Route this unit to the first unused mixer insert, creating one when needed." alt="" coords="231,5,445,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="182,47,218,44,213,46,184,52"/>
+<area shape="rect" id="Node000004" href="$da/d6f/classAestraUI_1_1UnitRow.html#a37027aa3c28e1fc909bcd1183540a453" title="Create a new mixer channel and route this unit to it in one undoable step." alt="" coords="244,75,432,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="183,72,231,81,226,82,183,78"/>
+<area shape="rect" id="Node000003" href="$da/d6f/classAestraUI_1_1UnitRow.html#a463bb23535731d91ef746e1e6a82407f" title="Refresh cached unit state from the backing managers." alt="" coords="493,40,640,85"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="446,41,480,49,475,49,446,47"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="431,80,475,76,480,75,432,85"/>
+</map>

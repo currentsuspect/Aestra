@@ -1,21 +1,21 @@
 <map id="AestraHelper::ClapAbi::ClapPluginFactory" name="AestraHelper::ClapAbi::ClapPluginFactory">
-<area shape="rect" id="Node000001" title=" " alt="" coords="1089,52,1255,92"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,39,80,65"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="93,38,172,24,263,17,875,17,934,20,993,28,1098,49,1097,55,992,33,933,26,875,23,263,23,173,29,94,43"/>
-<area shape="rect" id="Node000004" href="$de/dc9/structAestraHelper_1_1ClapAbi_1_1ClapVersion.html" title=" " alt="" coords="181,64,347,104"/>
-<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="77,69,105,80,143,86,181,88,181,93,142,92,103,85,75,74"/>
-<area shape="rect" id="Node000003" href="$de/d04/structAestraHelper_1_1ClapAbi_1_1ClapPluginDescriptor.html" title=" " alt="" coords="475,77,641,117"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="655,91,1089,73,1089,78,655,96"/>
-<area shape="rect" id="Node000006" href="$d9/d10/structAestraHelper_1_1ClapAbi_1_1ClapPlugin.html" title=" " alt="" coords="791,220,956,260"/>
-<area shape="poly" id="edge7_Node000006_Node000003" title=" " alt="" coords="656,107,721,119,768,134,796,152,822,175,860,218,856,222,818,178,793,156,766,138,720,124,655,112"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="360,86,475,91,475,96,360,91"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="239,234,289,259"/>
-<area shape="poly" id="edge5_Node000003_Node000005" title=" " alt="" coords="303,249,374,249,413,242,449,228,482,204,509,174,545,116,550,119,513,177,486,208,452,233,414,247,375,254,303,254"/>
-<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="921,211,1134,90,1137,94,923,215"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="533,227,583,253"/>
-<area shape="poly" id="edge8_Node000006_Node000007" title=" " alt="" coords="597,237,790,237,790,243,597,243"/>
-<area shape="rect" id="Node000008" title=" " alt="" coords="533,302,583,327"/>
-<area shape="poly" id="edge9_Node000006_Node000008" title=" " alt="" coords="597,311,676,304,766,287,802,274,835,258,838,262,804,278,767,292,676,310,597,316"/>
-<area shape="rect" id="Node000009" title=" " alt="" coords="525,351,591,377"/>
-<area shape="poly" id="edge10_Node000006_Node000009" title=" " alt="" coords="605,360,682,351,725,341,766,326,791,311,814,294,852,258,856,262,818,298,794,316,768,330,726,346,683,356,606,365"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="1106,71,1270,115"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,62,80,90"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="83,54,103,46,185,30,268,28,888,28,949,31,1011,41,1120,70,1115,70,1010,46,949,37,888,33,269,33,185,35,104,52,87,57"/>
+<area shape="rect" id="Node000004" href="$de/dc9/structAestraHelper_1_1ClapAbi_1_1ClapVersion.html" title=" " alt="" coords="188,97,352,142"/>
+<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="69,97,105,116,146,125,189,127,185,131,145,130,103,121,70,102"/>
+<area shape="rect" id="Node000003" href="$de/d04/structAestraHelper_1_1ClapAbi_1_1ClapPluginDescriptor.html" title=" " alt="" coords="483,107,648,151"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="663,110,672,109,790,100,908,94,1108,92,1103,93,908,99,790,105,673,114,664,115"/>
+<area shape="rect" id="Node000006" href="$d9/d10/structAestraHelper_1_1ClapAbi_1_1ClapPlugin.html" title=" " alt="" coords="804,305,969,350"/>
+<area shape="poly" id="edge7_Node000006_Node000003" title=" " alt="" coords="663,136,733,148,761,156,782,165,817,197,845,234,866,272,879,306,875,304,861,274,840,237,813,200,779,170,760,161,732,154,664,142"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="367,120,485,125,480,128,368,125"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="245,340,294,368"/>
+<area shape="poly" id="edge5_Node000003_Node000005" title=" " alt="" coords="309,358,344,359,383,357,422,349,457,332,475,306,502,257,552,153,556,150,507,259,480,309,461,336,424,354,383,363,344,365,310,363"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="928,293,1155,117,1160,115,930,298"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="541,314,590,342"/>
+<area shape="poly" id="edge8_Node000006_Node000007" title=" " alt="" coords="606,325,806,327,801,328,606,330"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="541,414,590,442"/>
+<area shape="poly" id="edge9_Node000006_Node000008" title=" " alt="" coords="606,426,688,421,734,414,779,400,823,376,859,351,863,349,826,381,781,405,736,419,688,427,607,432"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="532,470,599,498"/>
+<area shape="poly" id="edge10_Node000006_Node000009" title=" " alt="" coords="614,484,652,484,695,480,738,470,779,453,809,431,835,403,871,352,876,349,839,407,813,435,782,458,740,475,695,485,652,489,614,490"/>
 </map>

@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::SetUnitRoleCommand::execute" name="Aestra::Audio::SetUnitRoleCommand::execute">
+<area shape="rect" id="Node000001" title="Execute the command (first time)." alt="" coords="247,5,440,50"/>
+<area shape="rect" id="Node000002" href="$db/d8d/classAestra_1_1Audio_1_1SetUnitRoleCommand.html#a722a5bff7ff69dc287a89c4a0f067c63" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,5,199,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="229,28,199,30,199,25,234,27"/>
+</map>

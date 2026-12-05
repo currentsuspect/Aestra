@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::Presets::PresetSession::cancelBrowse" name="Aestra::Audio::Presets::PresetSession::cancelBrowse">
+<area shape="rect" id="Node000001" title="Esc: the sound before the browse, nothing recorded." alt="" coords="277,5,495,50"/>
+<area shape="rect" id="Node000002" href="$d0/dcc/classAestra_1_1Audio_1_1Presets_1_1PresetSession.html#a6dd494371f51c666b0ee4de7e15727c1" title="Starts comparing: A is the sound now, B starts as a copy of it. Returns false if already comparing." alt="" coords="5,5,229,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="259,28,229,30,229,25,264,28"/>
+</map>

@@ -1,13 +1,13 @@
 <map id="Aestra::Audio::ArsenalPanel::renderDragPreview" name="Aestra::Audio::ArsenalPanel::renderDragPreview">
-<area shape="rect" id="Node000001" title="Drag&#45;hover ghost: dashed &quot;new unit&quot; outline while dragging a sample over empty Arsenal space." alt="" coords="5,99,207,139"/>
-<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#ac948a10e17f364b26058cd18ab29bba8" title="The dashed &quot;a new unit will land here&quot; ghost shown while a sample is dragged over empty space." alt="" coords="255,77,477,102"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,105,241,101,241,106,207,110"/>
-<area shape="rect" id="Node000006" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="273,127,459,167"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="207,127,260,133,259,138,207,132"/>
-<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95" title="Draw a line." alt="" coords="525,5,695,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="415,74,519,46,520,52,416,79"/>
-<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc" title="Draw text at the given position." alt="" coords="525,69,695,109"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="477,87,512,87,512,92,477,92"/>
-<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3" title="Measure text dimensions." alt="" coords="525,133,695,173"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="426,100,478,112,531,127,530,132,477,117,425,105"/>
+<area shape="rect" id="Node000001" title="Drag&#45;hover ghost: dashed &quot;new unit&quot; outline while dragging a sample over empty Arsenal space." alt="" coords="5,105,206,150"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#ac948a10e17f364b26058cd18ab29bba8" title="The dashed &quot;a new unit will land here&quot; ghost shown while a sample is dragged over empty space." alt="" coords="254,83,475,111"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="206,113,241,111,235,113,207,118"/>
+<area shape="rect" id="Node000006" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="272,135,456,179"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="206,136,259,144,254,145,206,142"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95" title="Draw a line." alt="" coords="523,5,691,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="415,80,509,55,515,54,416,85"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc" title="Draw text at the given position." alt="" coords="523,75,691,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="475,94,510,97,505,97,476,100"/>
+<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3" title="Measure text dimensions." alt="" coords="523,144,691,189"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="433,109,476,120,530,139,525,138,474,125,432,114"/>
 </map>

@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::HeadlessMusicGenerator::loadFourOnTheFloor" name="Aestra::Audio::HeadlessMusicGenerator::loadFourOnTheFloor">
+<area shape="rect" id="Node000001" title="Load a preset drum pattern (Four&#45;on&#45;the&#45;floor)." alt="" coords="299,29,524,74"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="456,14,440,10,411,8,385,10,368,15,361,21,363,30,358,27,356,19,365,10,384,5,411,3,441,5,461,14"/>
+<area shape="rect" id="Node000002" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a111bad54163d133710e24a42a7198de2" title="Generate a complete track from a preset template." alt="" coords="5,29,251,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="280,52,251,54,251,49,286,52"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="173,14,157,10,128,8,101,10,85,15,78,21,80,30,75,28,73,19,82,10,100,5,128,3,158,5,178,14"/>
+</map>

@@ -1,5 +1,13 @@
 <map id="Aestra::collectVersionSteps" name="Aestra::collectVersionSteps">
-<area shape="rect" id="Node000001" title="The steps made in the open version, oldest first (SPEC&#45;017): one entry per command on the undo stack." alt="" coords="5,13,204,38"/>
-<area shape="rect" id="Node000002" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#ad0016c8f0d963296b0b2c157632c5d0e" title="Get the undo stack (most recent first)." alt="" coords="252,5,483,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="204,23,238,23,238,28,204,28"/>
+<area shape="rect" id="Node000001" title="The steps made in the open version, oldest first (SPEC&#45;017): one entry per command on the undo stack." alt="" coords="5,44,204,72"/>
+<area shape="rect" id="Node000002" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#ad0016c8f0d963296b0b2c157632c5d0e" title="Get the undo stack (most recent first)." alt="" coords="252,5,482,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="203,44,238,42,233,44,205,49"/>
+<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#a7522e021226b5af7b798c2912d37ff3e" title="The row a command leaves in a version&#39;s step log." alt="" coords="307,74,426,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="204,67,294,79,289,80,204,72"/>
+<area shape="rect" id="Node000004" href="$d1/d5e/classAestra_1_1Audio_1_1ICommand.html#af6218e802879166c82ed1e9c7bf7844d" title="When the command was made (epoch ms): the moment of the user&#39;s action, which the Versions steps list ..." alt="" coords="530,35,717,79"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="427,78,517,70,512,70,427,83"/>
+<area shape="rect" id="Node000005" href="$d8/d94/namespaceAestra.html#abb16582211daa06005da64bd1a558e50" title="The label a command records into the step log: an unnamed command still gets a row." alt="" coords="556,103,691,131"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="427,92,544,108,538,108,427,97"/>
+<area shape="rect" id="Node000006" href="$d1/d5e/classAestra_1_1Audio_1_1ICommand.html#ae3e1f451745928e912757c133d949589" title="Get a human&#45;readable name for the command (for UI)." alt="" coords="765,95,953,139"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="691,114,752,117,747,117,691,120"/>
 </map>

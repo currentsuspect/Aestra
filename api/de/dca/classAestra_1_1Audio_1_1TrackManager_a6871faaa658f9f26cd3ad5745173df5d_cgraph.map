@@ -1,11 +1,9 @@
 <map id="Aestra::Audio::TrackManager::resolveLaneChannelId" name="Aestra::Audio::TrackManager::resolveLaneChannelId">
-<area shape="rect" id="Node000001" title="Stable routing channel for a lane&#39;s automation defaults: lane → owning Track → track channelId (FD&#45;14..." alt="" coords="5,37,213,77"/>
-<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a53fe3e0e1b269690efd09c6a74f467c0" title="Get a track by zero&#45;based index." alt="" coords="261,5,469,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,42,247,37,248,43,214,47"/>
-<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a6792df40ce4390062fb4838be36167ec" title="Resolve the Track owning a lane, or nullptr when unowned." alt="" coords="261,69,469,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="214,68,248,72,247,77,213,73"/>
-<area shape="rect" id="Node000004" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#ac43fba7fdd869090f01e2271ebd4717b" title="Get a mutable lane by identifier." alt="" coords="519,37,724,77"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="469,74,505,69,505,74,470,79"/>
-<area shape="rect" id="Node000005" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a941415924d8b3eb992821ced6465cf6d" title="Find a Track by stable ID." alt="" coords="517,101,725,141"/>
-<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="470,100,504,104,503,109,469,105"/>
+<area shape="rect" id="Node000001" title="Stable routing channel for a lane&#39;s automation defaults: lane → owning Track → track channelId (FD&#45;14..." alt="" coords="5,40,213,85"/>
+<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a53fe3e0e1b269690efd09c6a74f467c0" title="Get a track by zero&#45;based index." alt="" coords="261,5,468,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,46,248,43,243,44,214,51"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a6792df40ce4390062fb4838be36167ec" title="Resolve the Track owning a lane, or nullptr when unowned." alt="" coords="261,75,468,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="213,74,248,81,243,81,213,79"/>
+<area shape="rect" id="Node000004" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a941415924d8b3eb992821ced6465cf6d" title="Find a Track by stable ID." alt="" coords="516,75,723,119"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="468,94,503,97,498,97,468,100"/>
 </map>

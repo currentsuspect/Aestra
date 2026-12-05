@@ -1,24 +1,5 @@
 <map id="Aestra::Audio::AudioEngine::isTransportPlaying" name="Aestra::Audio::AudioEngine::isTransportPlaying">
-<area shape="rect" id="Node000001" title="Check whether transport playback is active." alt="" coords="771,133,969,173"/>
-<area shape="rect" id="Node000002" href="$da/da3/classAestra_1_1Audio_1_1PlayCommand.html#a510fd7a6a2f7d268b16903198320080c" title="Execute the command (first time)" alt="" coords="510,5,722,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="831,127,780,93,722,60,692,48,694,43,724,55,783,88,834,123"/>
-<area shape="rect" id="Node000003" href="$db/d15/classAestra_1_1Audio_1_1StopCommand.html#ae157d35a9cb8c9febd3c9f4c1abdb8b5" title="Execute the command (first time)" alt="" coords="509,69,723,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="776,132,695,112,697,107,777,127"/>
-<area shape="rect" id="Node000004" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a637ffa229f214a70f984a27632055cb7" title="Load downbeat and upbeat click samples for the metronome." alt="" coords="517,133,715,173"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="757,156,716,156,716,151,757,151"/>
-<area shape="rect" id="Node000005" href="$db/d60/classAestraContent.html#a764c614826bc19e174a3d7dc13ad00e4" title="Log every playback&#45;mode mirror when any of them changes (mode&#45;drift probe)." alt="" coords="509,197,723,237"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="777,179,697,200,695,195,776,174"/>
-<area shape="rect" id="Node000007" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a9312fb6a7145e21d39409a19c0203284" title="Render the project to an audio file using the full live engine path (processBlock)." alt="" coords="511,261,721,301"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="834,184,783,219,724,252,694,264,692,259,722,247,780,214,831,179"/>
-<area shape="rect" id="Node000006" href="$db/d60/classAestraContent.html#a9cd2ff0a44640c8c7c68543fc33f56d1" title="Advance workspace state and child&#45;panel updates." alt="" coords="263,205,450,230"/>
-<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="496,220,450,220,450,215,496,215"/>
-<area shape="rect" id="Node000008" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a7db2feb78f7e58219497974d28a5225f" title="Convenience helper matching AudioEngine::bounceRangeToWav signature." alt="" coords="252,257,461,297"/>
-<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="498,282,462,282,462,276,498,277"/>
-<area shape="rect" id="Node000010" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a1400dd1c5eded988d4e0c4bc78e592e2" title="Render the same range render() would, into memory (V8&#45;W4)." alt="" coords="252,321,461,361"/>
-<area shape="poly" id="edge10_Node000007_Node000010" title=" " alt="" coords="516,307,444,324,443,319,515,302"/>
-<area shape="rect" id="Node000009" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#ad2430b75e9c36df0219cf51dd1ba5d0d" title="Render a range of the timeline (or a specific track) to a WAV file." alt="" coords="5,257,204,297"/>
-<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="238,289,204,289,204,283,238,284"/>
-<area shape="poly" id="edge9_Node000009_Node000008" title=" " alt="" coords="217,266,252,266,252,271,217,271"/>
-<area shape="rect" id="Node000011" href="$db/d60/classAestraContent.html#a540998ede72de460fd746a8f6d4f4d60" title="The whole project&#39;s mix, rendered offline into memory (a version&#39;s bounce). False when there is nothi..." alt="" coords="10,321,199,361"/>
-<area shape="poly" id="edge11_Node000010_Node000011" title=" " alt="" coords="238,344,200,344,200,339,238,339"/>
+<area shape="rect" id="Node000001" title="Check whether transport playback is active." alt="" coords="251,5,448,50"/>
+<area shape="rect" id="Node000002" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a637ffa229f214a70f984a27632055cb7" title="Load downbeat and upbeat click samples for the metronome." alt="" coords="5,5,203,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="233,28,203,30,203,25,238,27"/>
 </map>

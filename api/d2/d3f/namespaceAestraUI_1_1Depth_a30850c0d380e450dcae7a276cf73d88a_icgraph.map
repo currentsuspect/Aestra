@@ -1,0 +1,7 @@
+<map id="AestraUI::Depth::floatingCard" name="AestraUI::Depth::floatingCard">
+<area shape="rect" id="Node000001" title="A floating card: menus, folds, tooltips, toasts and dialogs." alt="" coords="456,14,667,42"/>
+<area shape="rect" id="Node000002" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#adb5b351c50ac6011a969246fabe7df24" title="An open list of labels: row i is {menu.x + 1, menu.y + 1 + i * kMenuRowHeight, menu...." alt="" coords="267,5,408,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="437,28,409,30,408,25,443,28"/>
+<area shape="rect" id="Node000003" href="$da/d1d/structAestraUI_1_1EditorKit_1_1EmberDropdown.html#ad32c8ac21621eaad8d7616093086d21c" title="The open list; call from drawOverlay()." alt="" coords="5,5,219,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="248,28,219,30,219,25,254,28"/>
+</map>

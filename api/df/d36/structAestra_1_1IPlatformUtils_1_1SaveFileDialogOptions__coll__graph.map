@@ -1,7 +1,7 @@
 <map id="Aestra::IPlatformUtils::SaveFileDialogOptions" name="Aestra::IPlatformUtils::SaveFileDialogOptions">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,227,183,267"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="51,95,137,120"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="97,134,97,226,91,226,91,134"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="25,5,163,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="97,59,97,94,91,94,91,59"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,267,182,312"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="50,99,137,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="96,141,96,267,91,267,91,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="24,5,163,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="94,63,96,99,91,98,93,68"/>
 </map>

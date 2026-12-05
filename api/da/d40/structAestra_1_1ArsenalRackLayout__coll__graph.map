@@ -1,26 +1,26 @@
 <map id="Aestra::ArsenalRackLayout" name="Aestra::ArsenalRackLayout">
-<area shape="rect" id="Node000001" title=" " alt="" coords="318,357,515,383"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="565,5,615,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="592,44,585,99,559,203,541,246,509,296,474,333,438,359,435,355,471,329,505,293,536,243,554,201,579,98,587,44"/>
-<area shape="rect" id="Node000004" href="$d7/d90/structAestra_1_1ArsenalRackItem.html" title="Where the Arsenal&#39;s rows and group headers sit (V81&#45;AR1, FD&#45;27 point 2): &quot;a grouped rack&quot;." alt="" coords="333,123,516,148"/>
-<area shape="poly" id="edge8_Node000004_Node000002" title=" " alt="" coords="556,40,535,56,520,78,514,89,504,101,483,115,461,125,459,120,480,110,500,97,510,86,515,76,531,53,553,36"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="339,255,495,295"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="419,309,419,357,414,357,414,309"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="429,162,427,231,424,255,418,254,422,230,423,162"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="369,5,419,31"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="394,45,394,71,399,98,414,121,410,124,394,100,388,71,388,45"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="443,5,531,31"/>
-<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="471,43,463,56,431,123,427,121,458,53,467,41"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="175,5,235,31"/>
-<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="217,42,233,71,258,97,294,115,334,125,332,131,292,120,255,101,229,74,212,45"/>
-<area shape="rect" id="Node000011" title=" " alt="" coords="104,262,263,287"/>
-<area shape="poly" id="edge12_Node000011_Node000007" title=" " alt="" coords="205,45,187,262,182,261,200,44"/>
-<area shape="rect" id="Node000008" title=" " alt="" coords="304,5,343,31"/>
-<area shape="poly" id="edge7_Node000004_Node000008" title=" " alt="" coords="327,44,333,71,347,97,363,111,382,120,379,125,360,115,343,100,328,73,322,45"/>
-<area shape="rect" id="Node000009" title=" " alt="" coords="5,123,135,148"/>
-<area shape="poly" id="edge9_Node000003_Node000009" title=" " alt="" coords="131,150,171,170,188,185,198,201,208,215,225,228,281,252,339,264,338,270,279,257,222,233,204,219,194,203,184,189,169,174,129,155"/>
-<area shape="poly" id="edge13_Node000011_Node000009" title=" " alt="" coords="73,162,78,196,84,214,93,229,115,247,140,259,137,264,112,252,89,232,79,216,73,198,67,163"/>
-<area shape="rect" id="Node000010" title=" " alt="" coords="51,5,89,31"/>
-<area shape="poly" id="edge10_Node000009_Node000010" title=" " alt="" coords="73,44,73,123,67,123,67,44"/>
-<area shape="poly" id="edge11_Node000001_Node000011" title=" " alt="" coords="224,290,324,331,387,355,385,360,322,336,222,295"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="319,436,516,464"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="572,5,623,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="601,46,602,86,597,127,582,197,566,250,543,302,509,364,492,391,470,414,439,438,437,433,466,410,488,388,505,362,538,299,561,249,577,196,592,126,597,86,598,51"/>
+<area shape="rect" id="Node000004" href="$d7/d90/structAestra_1_1ArsenalRackItem.html" title="Where the Arsenal&#39;s rows and group headers sit (V81&#45;AR1, FD&#45;27 point 2): &quot;a grouped rack&quot;." alt="" coords="336,151,518,178"/>
+<area shape="poly" id="edge8_Node000004_Node000002" title=" " alt="" coords="561,40,545,59,535,76,531,93,526,110,514,129,496,142,476,152,473,148,493,138,510,125,522,108,526,92,530,75,541,55,557,44"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="340,318,495,363"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="419,377,420,437,415,434,416,380"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="430,192,428,295,424,320,420,316,423,294,426,196"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="370,5,420,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="393,46,395,86,403,126,417,150,412,150,398,128,390,86,391,51"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="444,5,532,33"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="474,45,470,58,433,152,429,149,465,56,471,49"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="173,5,232,33"/>
+<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="208,46,223,88,235,108,250,124,284,139,338,151,333,153,282,144,247,129,230,111,218,91,207,51"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="102,327,261,354"/>
+<area shape="poly" id="edge12_Node000011_Node000007" title=" " alt="" coords="203,48,185,327,180,326,198,50"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="305,5,343,33"/>
+<area shape="poly" id="edge7_Node000004_Node000008" title=" " alt="" coords="323,46,328,88,334,107,344,125,358,138,377,150,371,150,355,142,339,128,329,110,322,89,321,51"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="5,151,134,178"/>
+<area shape="poly" id="edge9_Node000003_Node000009" title=" " alt="" coords="139,182,170,200,189,224,196,248,204,271,223,292,242,302,271,311,342,327,337,329,269,316,240,307,220,296,200,274,191,250,184,227,166,204,140,187"/>
+<area shape="poly" id="edge13_Node000011_Node000009" title=" " alt="" coords="66,191,70,243,77,269,89,293,109,311,134,326,129,327,106,316,85,296,72,271,65,244,66,197"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="50,5,89,33"/>
+<area shape="poly" id="edge10_Node000009_Node000010" title=" " alt="" coords="70,46,72,150,67,150,69,51"/>
+<area shape="poly" id="edge11_Node000001_Node000011" title=" " alt="" coords="220,360,322,410,383,435,377,435,320,414,219,365"/>
 </map>

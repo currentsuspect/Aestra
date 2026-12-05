@@ -1,5 +1,5 @@
 <map id="Aestra::MusicalTypingController::displayOctave" name="Aestra::MusicalTypingController::displayOctave">
-<area shape="rect" id="Node000001" title="Display octave using Aestra&#39;s convention where MIDI 60 is C3." alt="" coords="253,5,481,45"/>
-<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a93c11d72cedc0fa43592a62e6d2c23a0" title="Handle global keyboard shortcuts for the workspace." alt="" coords="5,13,205,38"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="240,28,205,28,205,23,240,23"/>
+<area shape="rect" id="Node000001" title="Display octave using Aestra&#39;s convention where MIDI 60 is C3." alt="" coords="281,5,508,50"/>
+<area shape="rect" id="Node000002" href="$d5/d52/classAestra_1_1MusicalTypingController.html#aec24dae3eb0d3e01869d8e39fa9d0d09" title="Move the root to this display octave (clamped to the keyboard&#39;s range); held notes are released." alt="" coords="5,5,233,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="262,28,233,30,233,25,268,28"/>
 </map>

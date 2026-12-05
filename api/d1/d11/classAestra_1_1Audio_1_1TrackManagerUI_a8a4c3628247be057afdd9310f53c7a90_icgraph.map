@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::TrackManagerUI::deleteSilenceInSelection" name="Aestra::Audio::TrackManagerUI::deleteSilenceInSelection">
+<area shape="rect" id="Node000001" title="Delete Silence (founder request 2026&#45;11&#45;07) on the selected audio clips, or on fallback when none is ..." alt="" coords="261,5,468,50"/>
+<area shape="rect" id="Node000002" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#a0d49286be57de87be248f54d00066041" title="Adds &quot;Delete Silence&quot; with its ripple choice (This lane is the default) to a clip menu." alt="" coords="5,5,213,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="242,28,213,30,213,25,248,27"/>
+</map>

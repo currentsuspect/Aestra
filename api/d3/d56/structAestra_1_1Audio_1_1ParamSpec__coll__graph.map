@@ -1,11 +1,11 @@
 <map id="Aestra::Audio::ParamSpec" name="Aestra::Audio::ParamSpec">
-<area shape="rect" id="Node000001" title="Declarative description of one automatable parameter." alt="" coords="97,123,287,148"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,80,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="45,44,49,72,63,97,81,110,101,120,99,125,78,115,59,100,44,74,40,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="115,5,165,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="137,44,137,71,144,97,154,110,168,120,165,125,150,114,139,100,131,72,132,44"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="219,5,269,31"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="239,45,217,100,202,124,198,121,212,97,234,43"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="336,5,387,31"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="358,45,346,74,326,101,303,115,279,125,277,120,301,110,322,97,342,72,353,43"/>
+<area shape="rect" id="Node000001" title="Declarative description of one automatable parameter." alt="" coords="108,151,297,178"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,80,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="40,46,44,88,50,108,61,125,84,137,122,149,117,151,82,142,57,129,45,110,39,89,38,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="123,5,172,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="143,46,142,87,145,107,151,125,161,138,176,150,170,150,158,142,147,128,139,108,136,87,140,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="233,5,284,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="256,46,247,87,232,128,215,152,212,148,227,125,242,85,252,50"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="355,5,404,33"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="380,47,372,90,362,111,348,129,325,145,298,156,296,151,322,141,345,125,358,108,367,88,376,50"/>
 </map>

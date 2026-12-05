@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::RenameCommand" name="Aestra::Audio::RenameCommand">
+<area shape="rect" id="Node000001" title="Rename a track or a mixer channel as one undo step." alt="" coords="5,81,243,109"/>
+<area shape="rect" id="Node000002" href="$d1/d5e/classAestra_1_1Audio_1_1ICommand.html" title="Abstract base class for all undoable operations." alt="" coords="30,5,218,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="126,47,126,82,122,79,122,51"/>
+</map>

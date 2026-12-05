@@ -1,0 +1,9 @@
+<map id="AestraUI::Depth::floatingCard" name="AestraUI::Depth::floatingCard">
+<area shape="rect" id="Node000001" title="A floating card: menus, folds, tooltips, toasts and dialogs." alt="" coords="5,83,217,111"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aea8ca15d63d3497f11e0c3e4b166ca66" title="Draw a shadow." alt="" coords="265,5,433,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="160,80,257,53,253,56,162,85"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="265,75,433,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="217,94,251,96,246,98,218,100"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8ca30417ddb0b0523e3d9e9ba3eaefdf" title="Draw a rounded rectangle outline." alt="" coords="265,144,433,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="161,109,258,138,253,140,161,114"/>
+</map>

@@ -1,7 +1,7 @@
 <map id="AestraUI::RoutingGraph::Send" name="AestraUI::RoutingGraph::Send">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,93,180,133"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="13,5,87,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="57,43,66,68,80,92,75,95,61,70,52,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="111,5,162,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="128,44,104,94,99,92,123,42"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,106,180,151"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="13,5,87,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="52,46,61,81,76,105,70,106,56,83,50,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="110,5,160,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="127,46,103,107,99,104,122,49"/>
 </map>

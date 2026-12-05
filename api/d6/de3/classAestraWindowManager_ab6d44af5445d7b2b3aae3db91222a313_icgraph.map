@@ -1,5 +1,7 @@
 <map id="AestraWindowManager::hideActiveMenu" name="AestraWindowManager::hideActiveMenu">
-<area shape="rect" id="Node000001" title="Hide the active dropdown menu if present." alt="" coords="227,5,400,45"/>
-<area shape="rect" id="Node000002" href="$d6/de3/classAestraWindowManager.html#aad00215c76373008e51b2d699a40efc8" title="Show a dropdown context menu anchored to the title area." alt="" coords="5,5,179,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,28,179,28,179,23,213,23"/>
+<area shape="rect" id="Node000001" title="Hide the active dropdown menu if present." alt="" coords="226,40,398,85"/>
+<area shape="rect" id="Node000002" href="$d6/de3/classAestraWindowManager.html#ae078d722a15304b5861da6307ea5bc38" title="Initialize the window, renderer, and root component." alt="" coords="5,5,178,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,47,178,44,178,39,213,46"/>
+<area shape="rect" id="Node000003" href="$d6/de3/classAestraWindowManager.html#aad00215c76373008e51b2d699a40efc8" title="Show a dropdown context menu anchored to the title area." alt="" coords="5,75,178,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="207,79,178,86,178,81,213,78"/>
 </map>

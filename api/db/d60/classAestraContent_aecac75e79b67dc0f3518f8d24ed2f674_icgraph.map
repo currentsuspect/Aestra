@@ -1,0 +1,5 @@
+<map id="AestraContent::pluginPaletteOpen" name="AestraContent::pluginPaletteOpen">
+<area shape="rect" id="Node000001" title="The full plugin list is open: it is modal, so nothing is drawn over it." alt="" coords="238,5,479,33"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a3a105b59305ebc04e7f57f6f3ab61b06" title="Render the workspace and active overlays." alt="" coords="5,5,190,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="219,19,190,22,190,17,225,19"/>
+</map>

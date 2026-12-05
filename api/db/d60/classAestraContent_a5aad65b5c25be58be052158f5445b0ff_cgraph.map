@@ -1,0 +1,70 @@
+<map id="AestraContent::renderMixCore" name="AestraContent::renderMixCore">
+<area shape="rect" id="Node000001" title="The render inside renderMixToBuffer, without stopping the stream: for a worker thread,..." alt="" coords="5,846,224,874"/>
+<area shape="rect" id="Node000002" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a1400dd1c5eded988d4e0c4bc78e592e2" title="Render the same range render() would, into memory (V8&#45;W4)." alt="" coords="272,768,480,813"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="168,843,276,815,273,819,171,847"/>
+<area shape="rect" id="Node000033" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#ac8a3348e2a6365a5d9944f1c2d0468bc" title="Set a polling callback used to cancel a render from another thread." alt="" coords="272,837,480,882"/>
+<area shape="poly" id="edge33_Node000001_Node000033" title=" " alt="" coords="223,857,258,858,254,861,225,862"/>
+<area shape="rect" id="Node000034" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#ad44ad2b1157094fbf8306deaf5257819" title="Set the callback that receives progress updates during export." alt="" coords="272,907,480,951"/>
+<area shape="poly" id="edge34_Node000001_Node000034" title=" " alt="" coords="169,872,277,901,272,904,170,877"/>
+<area shape="rect" id="Node000003" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a9312fb6a7145e21d39409a19c0203284" title="Render the project to an audio file using the full live engine path (processBlock)." alt="" coords="528,768,736,813"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="479,797,515,798,510,801,481,802"/>
+<area shape="poly" id="edge20_Node000003_Node000002" title=" " alt="" coords="525,783,496,784,494,779,530,780"/>
+<area shape="rect" id="Node000004" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a563d55db30d5a05915d94cf24ee60364" title="Create an exporter bound to the live audio engine and track manager." alt="" coords="804,179,1013,223"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="634,767,652,656,684,495,704,413,728,338,754,276,782,234,794,227,790,231,786,237,759,279,733,340,709,415,689,497,657,656,639,769"/>
+<area shape="rect" id="Node000005" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#ac38f8bee116648441fd156d9f3c29d9c" title="Convert bit depth to string for display." alt="" coords="804,248,1013,293"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="631,767,636,681,643,622,656,557,674,489,701,421,737,358,782,303,794,297,790,300,786,307,741,361,706,424,680,490,661,558,648,623,641,682,636,769"/>
+<area shape="rect" id="Node000006" href="$d0/d3f/classAestra_1_1Audio_1_1AudioGraphBuilder.html#a0e05724d04fe5147f5aa306914aa6fbf" title="Build a render graph from the current TrackManager state." alt="" coords="793,317,1024,362"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="632,766,641,692,664,586,683,528,709,471,742,419,782,372,790,369,786,373,786,376,746,422,714,474,688,530,669,587,646,693,637,769"/>
+<area shape="rect" id="Node000018" href="$dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#aff1a4e0952563ea158cd48104e3dde38" title="Remove every scheduled instance and queued event." alt="" coords="791,387,1026,431"/>
+<area shape="poly" id="edge17_Node000003_Node000018" title=" " alt="" coords="634,766,647,703,673,615,693,568,717,522,747,479,783,442,791,438,787,442,786,446,751,482,722,525,697,570,678,617,652,704,639,769"/>
+<area shape="rect" id="Node000019" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae1787526bbeadb05d56fe71e0334a723" title="Access the pattern playback scheduler." alt="" coords="805,456,1012,501"/>
+<area shape="poly" id="edge18_Node000003_Node000019" title=" " alt="" coords="637,766,654,714,683,645,725,573,752,540,783,511,794,506,790,509,786,515,756,543,730,576,687,647,659,716,642,769"/>
+<area shape="rect" id="Node000020" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#aa3d6e282cf064ddaa032864a81f62f68" title="The gain (dB) that takes audio measured at measuredLufs with true peak truePeakDbtp to targetLufs wit..." alt="" coords="804,525,1013,570"/>
+<area shape="poly" id="edge19_Node000003_Node000020" title=" " alt="" coords="641,766,662,726,693,676,733,624,783,580,794,576,790,579,786,584,737,628,697,679,667,729,646,769"/>
+<area shape="rect" id="Node000021" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a4708fa8d989557c07217a8ff48484a69" title="Enable or disable audition mode." alt="" coords="810,595,1007,639"/>
+<area shape="poly" id="edge21_Node000003_Node000021" title=" " alt="" coords="650,766,706,708,743,676,783,649,798,644,793,648,786,654,746,681,709,712,654,770"/>
+<area shape="rect" id="Node000022" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#abdcd39f3f1b15706d70b65eda08a0539" title="Set the current transport position in samples." alt="" coords="810,664,1007,709"/>
+<area shape="poly" id="edge22_Node000003_Node000022" title=" " alt="" coords="677,765,783,719,807,713,803,715,785,723,680,770"/>
+<area shape="rect" id="Node000023" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#ab8be7c1087d349d3192bb60d6d70143c" title="Replace the active audio graph and compile it for rendering." alt="" coords="810,733,1007,778"/>
+<area shape="poly" id="edge23_Node000003_Node000023" title=" " alt="" coords="736,775,797,769,792,771,738,780"/>
+<area shape="rect" id="Node000024" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a3000891e107091bf566390e20bf9f57f" title="Enable or disable transport looping." alt="" coords="810,803,1007,847"/>
+<area shape="poly" id="edge24_Node000003_Node000024" title=" " alt="" coords="736,801,797,810,792,812,738,806"/>
+<area shape="rect" id="Node000025" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a7500e85dda831daf8385e481db0db008" title="Enable or disable the metronome." alt="" coords="810,872,1007,917"/>
+<area shape="poly" id="edge25_Node000003_Node000025" title=" " alt="" coords="678,810,785,857,808,866,802,867,783,862,678,816"/>
+<area shape="rect" id="Node000026" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a9b59e40f220f5eda0ae66fdb1378e480" title="Mark the engine as rendering an offline export." alt="" coords="810,941,1007,986"/>
+<area shape="poly" id="edge26_Node000003_Node000026" title=" " alt="" coords="652,810,709,869,746,900,786,927,798,935,793,935,783,931,743,904,706,873,652,816"/>
+<area shape="rect" id="Node000027" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a25e4926d1ef33812f8a0000174f5c2c1" title="Set output sample rate." alt="" coords="805,1011,1012,1055"/>
+<area shape="poly" id="edge27_Node000003_Node000027" title=" " alt="" coords="644,810,667,852,697,902,737,953,786,996,794,1003,789,1003,783,1000,733,956,693,905,662,854,643,816"/>
+<area shape="rect" id="Node000028" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a1d47a21a48da22811eabfc9f49dab695" title="Enable or disable Arsenal pattern playback mode." alt="" coords="810,1080,1007,1125"/>
+<area shape="poly" id="edge28_Node000003_Node000028" title=" " alt="" coords="640,811,659,865,687,933,730,1005,756,1037,786,1066,799,1076,793,1076,783,1070,752,1041,725,1008,683,936,654,867,639,816"/>
+<area shape="rect" id="Node000029" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#afdb32e086fdb0393e983e38d482370f8" title="Configure preview duck depth in positive dB; 0 disables ducking." alt="" coords="784,1149,1033,1194"/>
+<area shape="poly" id="edge29_Node000003_Node000029" title=" " alt="" coords="638,811,652,877,678,964,697,1010,722,1056,751,1098,786,1135,791,1141,786,1140,783,1139,747,1102,717,1059,693,1013,673,966,647,878,636,816"/>
+<area shape="rect" id="Node000030" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#ad7a24d4a309f1f855dc35d9fee11a2a3" title="Set the active sample rate used by the engine." alt="" coords="810,1219,1007,1263"/>
+<area shape="poly" id="edge30_Node000003_Node000030" title=" " alt="" coords="636,811,646,888,669,994,688,1051,714,1107,746,1159,786,1204,799,1216,794,1215,783,1208,742,1162,709,1109,683,1053,664,995,641,889,634,816"/>
+<area shape="rect" id="Node000031" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a30382a1142183a3b1c60a7be770b5679" title="Set transport running state and mirror it onto the audio command queue." alt="" coords="810,1288,1007,1333"/>
+<area shape="poly" id="edge31_Node000003_Node000031" title=" " alt="" coords="635,811,641,899,648,958,661,1023,680,1090,706,1157,741,1219,786,1274,799,1286,794,1285,782,1278,737,1222,701,1159,674,1092,656,1024,643,959,636,899,632,815"/>
+<area shape="rect" id="Node000032" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a4c69d51f36bdff50067dd8667ded2acd" title="V8&#45;W5: the offline renderer arms this to read one channel&#39;s output before it reaches the master." alt="" coords="810,1357,1007,1402"/>
+<area shape="poly" id="edge32_Node000003_Node000032" title=" " alt="" coords="638,811,657,924,689,1084,709,1166,733,1241,759,1302,786,1343,799,1356,794,1354,782,1347,754,1305,728,1243,704,1168,684,1085,652,925,635,815"/>
+<area shape="rect" id="Node000007" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a93242cb25f3e5b28316741a5efac881f" title="Drain finished anti&#45;alias prefilter results into their sources, clear stale filtered variants,..." alt="" coords="1081,75,1288,119"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="1016,315,1031,303,1046,282,1054,262,1055,219,1055,175,1063,152,1079,130,1085,127,1081,131,1083,133,1068,155,1061,176,1060,219,1059,263,1051,285,1035,307,1019,319"/>
+<area shape="rect" id="Node000011" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aef9478cbb19fa91eb0bcc60d51b77b77" title="Get a channel by index." alt="" coords="1081,144,1288,189"/>
+<area shape="poly" id="edge10_Node000006_Node000011" title=" " alt="" coords="1014,315,1031,303,1042,291,1049,279,1054,253,1060,226,1067,212,1079,199,1087,195,1083,199,1083,203,1072,215,1065,228,1060,254,1054,281,1046,294,1034,307,1017,319"/>
+<area shape="rect" id="Node000012" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a099a5c98a6cc1822fd44c1ca47dfb073" title="Get the number of channels." alt="" coords="1081,213,1288,258"/>
+<area shape="poly" id="edge11_Node000006_Node000012" title=" " alt="" coords="1003,314,1031,303,1055,286,1079,268,1095,263,1091,266,1082,273,1058,290,1034,307,1006,319"/>
+<area shape="rect" id="Node000013" href="$d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#a76446df746c8a8b7fa97e05ea6e205f5" title="The channel&#39;s effect chain snapshot, owned by EffectChain." alt="" coords="1082,283,1287,327"/>
+<area shape="poly" id="edge12_Node000006_Node000013" title=" " alt="" coords="1023,323,1069,319,1064,321,1026,328"/>
+<area shape="rect" id="Node000014" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a653ee5f8eb05faa264a54e339a258233" title="Access the Master strip&#39;s mixer channel (id 0)." alt="" coords="1081,352,1288,397"/>
+<area shape="poly" id="edge13_Node000006_Node000014" title=" " alt="" coords="1024,352,1068,358,1063,360,1025,357"/>
+<area shape="rect" id="Node000015" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#af01fa49b38f12155c47b1917bad27ea4" title="Get the pattern manager." alt="" coords="1081,421,1288,466"/>
+<area shape="poly" id="edge14_Node000006_Node000015" title=" " alt="" coords="1004,360,1034,372,1058,389,1082,407,1096,415,1091,415,1079,411,1055,394,1031,377,1005,365"/>
+<area shape="rect" id="Node000016" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aacc633d4302bc413e6aead5df052520b" title="Get the playlist model." alt="" coords="1081,491,1288,535"/>
+<area shape="poly" id="edge15_Node000006_Node000016" title=" " alt="" coords="1015,360,1034,372,1046,385,1054,399,1060,425,1065,451,1072,464,1083,476,1088,482,1082,482,1079,480,1067,467,1060,453,1054,427,1049,401,1042,388,1031,376,1016,365"/>
+<area shape="rect" id="Node000017" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae2a894b9df65e65c63cc1b05f4b2e2d1" title="Get the source manager." alt="" coords="1081,560,1288,605"/>
+<area shape="poly" id="edge16_Node000006_Node000017" title=" " alt="" coords="1017,360,1035,372,1051,394,1059,417,1060,460,1061,504,1068,525,1083,546,1086,550,1080,550,1079,549,1063,527,1055,504,1055,461,1054,418,1046,397,1031,376,1018,365"/>
+<area shape="rect" id="Node000008" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a11adbc682b20b39cdbbdba80ac21e840" title="Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope." alt="" coords="1353,5,1526,50"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="1268,72,1343,53,1338,56,1271,76"/>
+<area shape="rect" id="Node000009" href="$df/dff/classAestra_1_1Audio_1_1ClipSource.html#a8410af642639615e40f590ab8d1516a3" title="Filtered copy valid for targetRate and the CURRENT buffer content, or null." alt="" coords="1347,75,1532,119"/>
+<area shape="poly" id="edge8_Node000007_Node000009" title=" " alt="" coords="1287,95,1334,96,1329,98,1289,99"/>
+<area shape="rect" id="Node000010" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a46d9c986c264576c28e32e061b81d877" title="Request a non&#45;real&#45;time rebuild of the live playback graph." alt="" coords="1336,144,1543,189"/>
+<area shape="poly" id="edge9_Node000007_Node000010" title=" " alt="" coords="1269,117,1343,139,1338,140,1270,123"/>
+</map>

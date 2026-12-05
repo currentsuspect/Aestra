@@ -1,0 +1,5 @@
+<map id="AestraUI::EditorKit::logFrequencyX" name="AestraUI::EditorKit::logFrequencyX">
+<area shape="rect" id="Node000001" title="x for hz on a log axis that spans lo..hi across [x, x + width]." alt="" coords="209,5,350,50"/>
+<area shape="rect" id="Node000002" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a21049961a6eaaf67dc6e9d955becc20b" title="Log&#45;frequency grid over plot: a hairline at every 10 Hz step (stronger on decades) and the 20,..." alt="" coords="5,5,161,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="190,28,161,30,161,25,196,27"/>
+</map>

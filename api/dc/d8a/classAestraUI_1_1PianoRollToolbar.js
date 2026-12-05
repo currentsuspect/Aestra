@@ -1,0 +1,26 @@
+var classAestraUI_1_1PianoRollToolbar =
+[
+    [ "PatternChoice", "d8/d5e/structAestraUI_1_1PianoRollToolbar_1_1PatternChoice.html", null ],
+    [ "PianoRollToolbar", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a64b5e03ff9ee27149c1454a895c45adc", null ],
+    [ "applyHarmonyContextEdit", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a970b821c3d45824a60211d24b2f69f94", null ],
+    [ "chooseSnap", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a7f3a654e79d4a29d7dd65e3474c42755", null ],
+    [ "dismissActiveContextMenu", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a7fee5f348c0cf57e85feab43a1c28814", null ],
+    [ "getActiveContextMenu", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a57263f7f3a4333f7c08714267c989419", null ],
+    [ "getFollowPlayhead", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a330e05cf233463d8e31f7bd81a43e77a", null ],
+    [ "requestPatternBars", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a7b90896de1fa2168f407265447bb94f4", null ],
+    [ "setDetectedKey", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a4f8e36dfcabf5e8e4d4eb172407f9568", null ],
+    [ "setFollowPlayhead", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a3dbb3414da2e52c5a5b181788d198546", null ],
+    [ "setGrid", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#aede6593527eca44176d097deb6071c6f", null ],
+    [ "setHarmonyContext", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a4becd6f400c143b2fe8c29cc237117c4", null ],
+    [ "setHostedInTitleBar", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a1cef8ba3c58a26fc7cc1b256364f3f06", null ],
+    [ "setKeyLane", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a861e7b2433ab22b7c4cefb377debc7ea", null ],
+    [ "setMuseMode", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#aa336ad05fe56b798fa17a56cfec844e9", null ],
+    [ "setNoteLayer", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#ade0df3dffda4eded715433edfa199a43", null ],
+    [ "setOnCenterOnPlayhead", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#ae6fd885e2ad6f645e5fc4af46dcaa87e", null ],
+    [ "setOnFollowPlayheadChanged", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a7532ce4b2f554871f8bde8a59d0ca97f", null ],
+    [ "setOnHarmonyContextChanged", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#ad6a19e9911fb41fc997b31a6a863b522", null ],
+    [ "setOnShowShortcutHelp", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a4a5abef34743113bebdedf48c4207ce4", null ],
+    [ "setPatternName", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#af250956a5ac3462b85730ad566a7b864", null ],
+    [ "setUnitChoices", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a91eb61d0d67f30c64d55ceba75ec09ac", null ],
+    [ "setUnitColor", "dc/d8a/classAestraUI_1_1PianoRollToolbar.html#ae97e11adbc64f6e8e4405bf6821d6965", null ]
+];

@@ -1,0 +1,7 @@
+<map id="AestraUI::NUIThemePresets::createThemeFromKitTokens" name="AestraUI::NUIThemePresets::createThemeFromKitTokens">
+<area shape="rect" id="Node000001" title="Builds a theme from raw kit tokens ({name, 0xRRGGBBAA}); createKitTheme runs on this same path." alt="" coords="256,29,466,74"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="401,14,387,10,361,8,337,10,322,15,316,21,317,30,313,27,311,19,319,10,336,5,361,3,388,5,406,14"/>
+<area shape="rect" id="Node000002" href="$da/ddd/classAestraUI_1_1NUIThemePresets.html#a8540e940840305a83c5183264023194c" title="The variant called key; Ember dark when there is none." alt="" coords="5,29,208,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="238,52,208,54,208,49,243,51"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="147,14,133,10,106,8,83,10,68,15,62,21,63,29,58,28,57,19,65,10,82,5,107,3,134,5,152,14"/>
+</map>

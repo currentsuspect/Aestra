@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::Midi::TimeSignatureChange" name="Aestra::Audio::Midi::TimeSignatureChange">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,128,179,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="22,5,87,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="56,46,60,76,67,103,79,128,74,128,62,105,55,76,54,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="111,5,150,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="125,47,101,129,96,127,120,49"/>
+</map>

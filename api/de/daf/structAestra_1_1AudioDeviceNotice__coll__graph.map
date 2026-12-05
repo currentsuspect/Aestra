@@ -1,0 +1,9 @@
+<map id="Aestra::AudioDeviceNotice" name="Aestra::AudioDeviceNotice">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,200,201,228"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="42,99,92,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="71,141,81,175,95,200,90,199,76,177,68,145"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="116,99,202,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="147,140,113,201,108,198,142,141"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="90,5,228,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="160,63,162,100,156,98,158,68"/>
+</map>

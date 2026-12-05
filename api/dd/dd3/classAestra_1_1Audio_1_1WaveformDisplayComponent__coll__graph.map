@@ -1,15 +1,15 @@
 <map id="Aestra::Audio::WaveformDisplayComponent" name="Aestra::Audio::WaveformDisplayComponent">
-<area shape="rect" id="Node000001" title="Waveform display component with zoom and loop point overlays." alt="" coords="737,133,971,173"/>
-<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="375,91,560,117"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="574,106,714,120,771,131,770,136,713,125,574,111"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,225,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="240,23,296,29,351,41,406,64,449,89,446,94,403,69,350,47,295,35,239,29"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="35,84,195,124"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="209,101,374,101,374,107,209,107"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="36,148,195,188"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="208,160,278,151,350,136,374,126,411,114,412,119,376,130,351,141,279,157,209,165"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="383,141,551,166"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="565,151,737,151,737,156,565,156"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="389,193,545,233"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="559,204,713,185,780,171,781,176,714,191,559,210"/>
+<area shape="rect" id="Node000001" title="Waveform display component with zoom and loop point overlays." alt="" coords="746,185,978,230"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="381,126,565,154"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="581,139,651,145,723,156,767,168,810,185,804,185,765,173,721,161,651,150,581,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,225,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="239,21,300,28,358,44,390,61,419,82,462,126,457,125,416,86,387,65,356,49,299,33,241,26"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="35,117,195,162"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="210,137,382,138,378,141,211,142"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="36,196,194,241"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="208,213,281,205,356,190,439,155,444,153,357,195,282,210,209,218"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="389,194,556,222"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="572,205,748,207,743,208,572,210"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="395,264,550,309"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="566,280,642,272,721,258,767,244,808,231,813,230,769,249,723,263,643,277,566,285"/>
 </map>

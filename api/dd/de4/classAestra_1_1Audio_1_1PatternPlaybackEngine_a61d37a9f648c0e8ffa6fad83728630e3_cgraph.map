@@ -1,6 +1,6 @@
 <map id="Aestra::Audio::PatternPlaybackEngine::refillWindow" name="Aestra::Audio::PatternPlaybackEngine::refillWindow">
-<area shape="rect" id="Node000001" title="Refill lookahead window with events (non&#45;RT thread) Called periodically by scheduler." alt="" coords="5,29,228,69"/>
-<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="67,30,64,20,72,10,90,5,117,3,148,5,165,13,163,18,147,11,117,8,91,10,75,15,69,21,72,28"/>
-<area shape="rect" id="Node000002" href="$dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#a424f96d7a1ffee8fd512f3a0244ca206" title="Epoch ticket for refillWindow(); take it before reading the playhead." alt="" coords="276,29,499,69"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="228,47,262,47,262,52,228,52"/>
+<area shape="rect" id="Node000001" title="Refill lookahead window with events (non&#45;RT thread) Called periodically by scheduler." alt="" coords="5,29,227,74"/>
+<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="65,28,63,19,72,10,90,5,116,3,145,5,164,14,158,14,143,10,116,8,91,10,75,15,69,21,70,30"/>
+<area shape="rect" id="Node000002" href="$dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#a424f96d7a1ffee8fd512f3a0244ca206" title="Epoch ticket for refillWindow(); take it before reading the playhead." alt="" coords="275,29,496,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="227,49,262,52,257,52,227,54"/>
 </map>

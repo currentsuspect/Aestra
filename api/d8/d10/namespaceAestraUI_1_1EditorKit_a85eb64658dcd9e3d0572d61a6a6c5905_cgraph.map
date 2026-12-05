@@ -1,0 +1,18 @@
+<map id="AestraUI::EditorKit::drawDropdownField" name="AestraUI::EditorKit::drawDropdownField">
+<area shape="rect" id="Node000001" title="The closed field: a sunk pill with text and a chevron." alt="" coords="5,150,164,195"/>
+<area shape="rect" id="Node000002" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a272ad9ba2765c43c47e58862f4635dea" title="A sunk well filled with fill (backgroundPrimary when fill is omitted)." alt="" coords="222,29,378,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="105,148,151,106,210,66,226,61,221,65,213,71,155,111,109,152"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95" title="Draw a line." alt="" coords="216,81,384,126"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="155,147,216,129,212,133,157,152"/>
+<area shape="rect" id="Node000004" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a0212f768d35454c7a0affa2db9c05b71" title="Left&#45;aligned text, vertically centred on centreY." alt="" coords="229,150,370,195"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="163,170,216,171,211,174,165,175"/>
+<area shape="rect" id="Node000007" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="216,220,384,264"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="156,193,216,213,211,215,156,198"/>
+<area shape="rect" id="Node000008" href="$dd/dfc/namespaceAestraUI_1_1Depth_1_1Radius.html#ac7dda13d4af3e5e5d31e417791e10d92" title="A pill on a rect of height h." alt="" coords="212,289,388,334"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="109,193,156,234,213,274,223,282,218,281,210,279,153,238,108,198"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="262,29,257,20,262,11,276,5,300,3,325,5,340,14,335,15,324,10,300,8,277,10,265,15,262,20,268,29"/>
+<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aa89fb8461f9b876452eee397232544bf" title="Draw text centered within a rectangle." alt="" coords="436,116,604,160"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="370,159,423,153,418,154,371,164"/>
+<area shape="rect" id="Node000006" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3" title="Measure text dimensions." alt="" coords="436,185,604,230"/>
+<area shape="poly" id="edge6_Node000004_Node000006" title=" " alt="" coords="370,181,423,191,418,192,371,186"/>
+</map>

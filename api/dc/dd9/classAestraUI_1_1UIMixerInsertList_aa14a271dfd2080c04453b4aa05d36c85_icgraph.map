@@ -1,0 +1,5 @@
+<map id="AestraUI::UIMixerInsertList::visibleRowCapacity" name="AestraUI::UIMixerInsertList::visibleRowCapacity">
+<area shape="rect" id="Node000001" title="How many insert rows fit in the current bounds (the rest fold into &quot;+N more&quot;)." alt="" coords="249,5,444,50"/>
+<area shape="rect" id="Node000002" href="$dc/dd9/classAestraUI_1_1UIMixerInsertList.html#a615e7abbd3bc9af3b4c99efbac2658e4" title="The rows actually drawn (the &quot;+ insert&quot; row for an empty chain), which can be shorter than the bounds..." alt="" coords="5,5,201,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="230,28,201,30,201,25,236,27"/>
+</map>

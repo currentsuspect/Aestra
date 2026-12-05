@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::EncodedAudioWriter::Settings" name="Aestra::Audio::EncodedAudioWriter::Settings">
-<area shape="rect" id="Node000001" title=" " alt="" coords="15,137,224,177"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,116,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="73,43,102,112,113,136,108,138,97,114,68,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="141,5,215,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="175,45,165,78,151,115,136,139,132,136,146,112,160,77,170,43"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="13,173,222,218"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,115,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="67,46,80,95,97,148,108,173,103,172,92,150,75,97,65,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="139,5,213,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="174,46,166,97,149,150,136,174,132,171,144,148,161,96,171,50"/>
 </map>

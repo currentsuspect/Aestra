@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::TakesPanel::requestDuplicateSelected" name="Aestra::Audio::TakesPanel::requestDuplicateSelected">
+<area shape="rect" id="Node000001" title="Duplicate the selected version (stays on the current one)." alt="" coords="5,29,202,74"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="58,28,56,19,64,10,80,5,104,3,129,5,146,14,141,14,128,10,103,8,81,10,67,15,62,21,63,29"/>
+<area shape="rect" id="Node000002" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#a84a7ecf96a151314fc88a735f78883ae" title="The version the dock shows: the selected one, else the open one, or &#45;1." alt="" coords="250,29,437,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="202,49,236,51,231,52,202,54"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="298,27,296,19,304,10,320,5,343,3,369,5,386,14,381,14,368,10,343,8,321,10,307,15,301,21,302,30"/>
+</map>

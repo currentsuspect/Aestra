@@ -1,0 +1,7 @@
+<map id="AestraUI::Depth::consoleCap" name="AestraUI::Depth::consoleCap">
+<area shape="rect" id="Node000001" title="Design Spec, Mixer (board p&#45;mixer2, locked): the dished fader cap, 24 by 34 (CapLook...." alt="" coords="5,48,213,76"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aea8ca15d63d3497f11e0c3e4b166ca66" title="Draw a shadow." alt="" coords="261,5,429,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,45,248,42,243,43,208,50"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="261,75,429,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="208,74,248,82,243,83,207,79"/>
+</map>

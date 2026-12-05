@@ -1,9 +1,9 @@
 <map id="Aestra::Audio::VST3PluginInstance::deactivate" name="Aestra::Audio::VST3PluginInstance::deactivate">
-<area shape="rect" id="Node000001" title="Deactivate the plugin Called when audio engine stops or plugin is disabled." alt="" coords="483,37,673,77"/>
-<area shape="rect" id="Node000002" href="$d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a2ff25eb88329db8b42e7d00d5db43c8c" title="Shutdown the plugin, releasing all resources." alt="" coords="244,5,435,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="469,45,434,41,435,35,469,40"/>
-<area shape="rect" id="Node000003" href="$d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#ac17f09e6ad1263c54031f1fa8f9a993a" title="Unload the plugin." alt="" coords="244,69,435,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="469,75,435,79,434,74,469,69"/>
-<area shape="rect" id="Node000004" href="$d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a3a3779387e51c4d68ecbd78129a6ab42" title="Load a VST3 plugin from file." alt="" coords="5,69,196,109"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="230,92,196,92,196,87,230,87"/>
+<area shape="rect" id="Node000001" title="Deactivate the plugin Called when audio engine stops or plugin is disabled." alt="" coords="480,40,669,85"/>
+<area shape="rect" id="Node000002" href="$d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a2ff25eb88329db8b42e7d00d5db43c8c" title="Shutdown the plugin, releasing all resources." alt="" coords="243,5,432,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="462,46,433,44,433,39,467,46"/>
+<area shape="rect" id="Node000003" href="$d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#ac17f09e6ad1263c54031f1fa8f9a993a" title="Unload the plugin." alt="" coords="243,75,432,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="467,78,433,86,432,80,462,79"/>
+<area shape="rect" id="Node000004" href="$d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a3a3779387e51c4d68ecbd78129a6ab42" title="Load a VST3 plugin from file." alt="" coords="5,75,195,119"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="224,97,195,100,195,94,230,97"/>
 </map>

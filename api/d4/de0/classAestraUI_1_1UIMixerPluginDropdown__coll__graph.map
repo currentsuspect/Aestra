@@ -1,17 +1,19 @@
 <map id="AestraUI::UIMixerPluginDropdown" name="AestraUI::UIMixerPluginDropdown">
-<area shape="rect" id="Node000001" title="Compact plugin finder dropdown anchored to an Add Insert button." alt="" coords="816,191,1059,217"/>
-<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="401,91,587,117"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="590,116,688,134,793,157,899,189,898,194,791,163,687,140,589,122"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,225,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="240,25,296,31,351,41,417,64,470,89,468,94,415,69,350,47,295,36,239,30"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="35,84,195,124"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="209,101,401,101,401,107,209,107"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="36,148,195,188"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="208,160,278,151,350,136,374,125,417,114,418,119,376,131,351,141,279,157,209,165"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="375,141,613,195"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="627,176,816,192,815,197,627,181"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="393,220,595,260"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="609,228,816,211,816,216,610,233"/>
-<area shape="rect" id="Node000008" title=" " alt="" coords="425,286,563,311"/>
-<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="577,292,680,281,791,260,856,238,910,214,912,219,858,243,793,265,681,287,577,297"/>
+<area shape="rect" id="Node000001" title="The Palette plugin finder, anchored to a mixer &quot;+ insert&quot;." alt="" coords="825,256,1066,284"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="408,126,592,154"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="607,132,704,139,754,148,802,163,842,182,879,207,933,256,928,255,875,211,839,187,800,167,752,153,703,144,608,137"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,225,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="239,23,299,29,358,44,396,61,431,82,486,125,480,126,428,87,393,65,356,49,298,35,241,28"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="35,117,195,162"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="210,137,409,138,405,142,211,142"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="36,196,194,241"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="208,216,282,209,356,190,367,182,379,173,441,153,436,155,382,178,370,187,358,195,283,214,210,221"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="475,187,525,215"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="540,202,658,216,801,237,885,256,879,256,801,242,657,221,541,208"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="381,240,619,301"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="634,268,827,270,822,271,635,273"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="399,325,601,370"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="616,328,801,298,877,285,882,284,801,303,617,334"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="431,423,569,451"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="584,438,635,436,690,430,746,418,800,399,842,373,880,341,932,286,936,283,884,345,846,378,802,404,748,423,691,435,635,441,585,443"/>
 </map>

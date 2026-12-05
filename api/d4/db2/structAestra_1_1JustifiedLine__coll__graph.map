@@ -1,0 +1,17 @@
+<map id="Aestra::JustifiedLine" name="Aestra::JustifiedLine">
+<area shape="rect" id="Node000001" title=" " alt="" coords="206,324,356,352"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="47,224,232,251"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="172,258,265,323,260,324,170,263"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="31,123,118,151"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="83,163,102,198,125,223,120,224,98,201,83,168"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="75,63,77,123,72,122,74,68"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="142,123,271,151"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="193,162,171,201,153,225,149,222,167,198,190,166"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="187,14,226,42"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="208,55,209,123,204,122,205,60"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="256,224,306,251"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="283,265,283,325,279,322,279,269"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="379,224,428,251"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="398,265,389,286,376,302,357,316,335,326,334,321,354,312,373,298,385,283,394,268"/>
+</map>

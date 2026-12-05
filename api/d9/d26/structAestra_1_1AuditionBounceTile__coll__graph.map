@@ -1,0 +1,36 @@
+<map id="Aestra::AuditionBounceTile" name="Aestra::AuditionBounceTile">
+<area shape="rect" id="Node000001" title=" " alt="" coords="645,568,842,595"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="417,436,472,464"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="475,471,530,507,596,541,673,567,668,567,593,546,527,511,473,476"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="710,123,796,151"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="773,161,781,173,795,205,799,239,799,452,795,486,783,519,754,570,751,565,778,517,790,485,794,451,794,239,790,206,776,176,771,166"/>
+<area shape="rect" id="Node000014" href="$d9/dbb/structAestra_1_1BounceOutcome.html" title="What a bounce request came back with: ok, or why not, in words for the user." alt="" coords="581,226,759,254"/>
+<area shape="poly" id="edge17_Node000014_Node000003" title=" " alt="" coords="727,159,713,176,679,228,675,224,709,173,722,163"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="684,5,822,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="754,63,755,124,750,122,751,68"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="835,436,900,464"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="860,476,843,513,817,546,800,559,780,570,778,565,797,555,814,542,838,510,855,479"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="497,428,672,472"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="624,480,730,568,725,567,622,485"/>
+<area shape="rect" id="Node000007" href="$de/d17/structAestra_1_1BounceJob.html" title="One bounce in flight." alt="" coords="428,327,568,355"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="519,364,570,427,565,427,517,369"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="120,226,274,254"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="235,259,283,280,335,300,430,326,425,328,333,306,281,285,236,264"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="364,123,414,151"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="384,163,376,187,361,204,326,220,275,231,273,226,324,215,358,200,371,184,381,168"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="128,123,260,151"/>
+<area shape="poly" id="edge9_Node000008_Node000010" title=" " alt="" coords="195,164,198,202,199,227,194,225,193,202,194,169"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="298,226,450,254"/>
+<area shape="poly" id="edge13_Node000012_Node000010" title=" " alt="" coords="234,155,264,173,279,187,295,200,342,225,337,226,292,205,276,191,261,177,235,161"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="111,14,149,42"/>
+<area shape="poly" id="edge10_Node000010_Node000011" title=" " alt="" coords="146,52,189,122,184,123,146,57"/>
+<area shape="rect" id="Node000015" title=" " alt="" coords="5,175,162,202"/>
+<area shape="poly" id="edge19_Node000015_Node000011" title=" " alt="" coords="122,59,90,175,85,173,123,54"/>
+<area shape="poly" id="edge11_Node000007_Node000012" title=" " alt="" coords="394,264,431,301,471,326,465,327,428,305,393,269"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="474,123,523,151"/>
+<area shape="poly" id="edge14_Node000007_Node000013" title=" " alt="" coords="500,164,501,327,496,325,496,168"/>
+<area shape="poly" id="edge12_Node000012_Node000013" title=" " alt="" coords="469,162,421,204,392,228,389,224,418,200,473,159"/>
+<area shape="poly" id="edge16_Node000014_Node000013" title=" " alt="" coords="534,156,650,225,645,226,534,162"/>
+<area shape="poly" id="edge15_Node000007_Node000014" title=" " alt="" coords="637,261,522,329,520,324,632,263"/>
+<area shape="poly" id="edge18_Node000006_Node000015" title=" " alt="" coords="83,215,92,261,100,282,113,301,132,313,166,327,268,361,501,426,497,429,266,366,164,332,129,318,110,305,96,285,87,262,83,221"/>
+</map>

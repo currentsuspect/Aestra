@@ -1,0 +1,5 @@
+<map id="AestraUI::EditorKit::drawEmberKnob" name="AestraUI::EditorKit::drawEmberKnob">
+<area shape="rect" id="Node000001" title="The Ember knob in a cell whose top&#45;left is cell. Draws the disc, arcs, needle, label and value." alt="" coords="236,5,377,50"/>
+<area shape="rect" id="Node000002" href="$de/d4f/classAestraUI_1_1EditorKit_1_1EmberKnobBoard.html#ab117052e971cb8037b72f32bd8bf3377" title=" " alt="" coords="5,5,188,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="218,28,188,30,188,25,223,27"/>
+</map>

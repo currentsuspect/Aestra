@@ -1,0 +1,16 @@
+<map id="AestraContent::openFullPluginList" name="AestraContent::openFullPluginList">
+<area shape="rect" id="Node000001" title="Open the full plugin list, seeded with a finder&#39;s search." alt="" coords="5,123,246,151"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a17c7d66e5933065fb19ade9603fbfdb9" title="Map the scanned plugins onto the mixer dropdown&#39;s entry type." alt="" coords="298,80,488,125"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="237,120,285,116,280,118,238,125"/>
+<area shape="rect" id="Node000006" href="$db/d60/classAestraContent.html#a558373c4ba9ebc163b2ee8361dc1cf79" title="Scan for plugins (the library&#39;s Scan button, the finders&#39; &quot;Scan for plugins&quot;); one at a time." alt="" coords="294,152,493,180"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="246,148,281,153,275,154,247,153"/>
+<area shape="rect" id="Node000003" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a2b16ad3e0f43d5b9a12690af12156878" title="Get the singleton instance." alt="" coords="541,144,754,189"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="485,123,544,139,538,140,485,128"/>
+<area shape="rect" id="Node000004" href="$d5/d75/classAestra_1_1Audio_1_1PluginScanner.html#affcef3fc60ee455dd741b4a672df5155" title="Get all scanned plugins." alt="" coords="544,5,752,50"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="471,77,557,54,552,56,473,82"/>
+<area shape="rect" id="Node000005" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#aab327c998caf714e1f3010e9af72f8b2" title="Get the plugin scanner." alt="" coords="541,75,754,119"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="489,98,528,99,523,100,489,103"/>
+<area shape="poly" id="edge6_Node000006_Node000003" title=" " alt="" coords="493,164,528,166,523,167,494,169"/>
+<area shape="rect" id="Node000007" href="$db/d60/classAestraContent.html#a1fa41419ed1152974ce1fdf0cfb97038" title="Show where a scan is on every surface that offers one." alt="" coords="548,213,748,258"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="447,178,551,209,546,209,446,183"/>
+</map>

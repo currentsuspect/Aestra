@@ -1,0 +1,5 @@
+<map id="AestraUI::PluginUIController::setPopupLayer" name="AestraUI::PluginUIController::setPopupLayer">
+<area shape="rect" id="Node000001" title="Set the component to use as a layer for popups (menus, etc)." alt="" coords="5,5,209,50"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a2a0a0ef67bf224c4ba33fdff77d1ebf9" title="A child marked always&#45;on&#45;top stays last among its siblings: raising or adding another sibling never p..." alt="" coords="257,5,441,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="209,25,243,27,238,28,209,30"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::Track::nestedLaneNumber" name="Aestra::Audio::Track::nestedLaneNumber">
+<area shape="rect" id="Node000001" title="Nested (non&#45;primary) lane number, 1&#45;based among nested lanes; 0 when the lane is the primary row or n..." alt="" coords="5,5,162,50"/>
+<area shape="rect" id="Node000002" href="$da/d7d/structAestra_1_1Audio_1_1Track.html#a28bf9392d21b449e65cb4b2e4ad8e7d7" title="The row that carries the track&#39;s header: the comp (master) lane once a comp exists,..." alt="" coords="210,5,360,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="162,25,197,27,191,28,162,30"/>
+</map>

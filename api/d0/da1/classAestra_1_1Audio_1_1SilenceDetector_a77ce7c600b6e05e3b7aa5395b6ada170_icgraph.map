@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::SilenceDetector::frameLevelsDb" name="Aestra::Audio::SilenceDetector::frameLevelsDb">
+<area shape="rect" id="Node000001" title="Frame levels (dBFS, loudest channel) of a window, one per kFrameSec. Exposed for tests and tuning." alt="" coords="273,5,492,50"/>
+<area shape="rect" id="Node000002" href="$d0/da1/classAestra_1_1Audio_1_1SilenceDetector.html#a2da0b5978155dfa66101ab55a3fbe58f" title="The ranges to remove from [startFrame, startFrame + frameCount), ascending, non&#45;overlapping." alt="" coords="5,5,225,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="255,28,225,30,225,25,260,28"/>
+</map>

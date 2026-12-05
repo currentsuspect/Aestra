@@ -1,0 +1,5 @@
+<map id="Aestra::SelectionModel::pressedIn" name="Aestra::SelectionModel::pressedIn">
+<area shape="rect" id="Node000001" title="A press anywhere in where, even on empty space." alt="" coords="5,5,177,50"/>
+<area shape="rect" id="Node000002" href="$d2/d3c/classAestra_1_1SelectionModel.html#ae786e68956b800840ed73c10a14b30cb" title="Audition&#39;s file list is the only exempt surface; the transport and title bar are not selection surfac..." alt="" coords="225,5,396,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="177,25,212,27,206,28,177,30"/>
+</map>

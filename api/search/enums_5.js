@@ -1,6 +1,7 @@
 var searchData=
 [
-  ['lanemode_0',['LaneMode',['../d3/df4/classAestraUI_1_1PianoRollControlPanel.html#a3f8ed4f8fa14561a792f60e6256e221d',1,'AestraUI::PianoRollControlPanel']]],
-  ['legacyimportresult_1',['LegacyImportResult',['../d8/d94/namespaceAestra.html#a335457aa6542c6afd3116e5965914cd4',1,'Aestra']]],
-  ['loadintegrity_2',['LoadIntegrity',['../d0/d4b/classProjectSerializer.html#a2efc2e03f6c36944463cea9acaae84bb',1,'ProjectSerializer']]]
+  ['keyowner_0',['KeyOwner',['../d3/d28/WorkspaceFocus_8h.html#af44071c9a9cbb068969586a8dbf2c8ac',1,'WorkspaceFocusModel']]],
+  ['keysurface_1',['KeySurface',['../d3/d28/WorkspaceFocus_8h.html#ac64f321edb626b6714eeaeab61e193b2',1,'WorkspaceFocusModel']]],
+  ['keysurfaceevent_2',['KeySurfaceEvent',['../d3/d28/WorkspaceFocus_8h.html#aba0147685b3fa704339919e47cc1bd3b',1,'WorkspaceFocusModel']]],
+  ['kind_3',['Kind',['../d6/d74/structTakeManager_1_1TakeEntry.html#a2fed03af8e67ae2b4db257f59a630ce6',1,'TakeManager::TakeEntry']]]
 ];

@@ -1,0 +1,4 @@
+<map id="Aestra::Audio::RtAudioBackend::getDevices" name="Aestra::Audio::RtAudioBackend::getDevices">
+<area shape="rect" id="Node000001" title="Get list of available output devices." alt="" coords="5,29,228,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="151,14,139,10,116,8,96,10,83,15,78,21,79,30,74,28,73,19,80,10,95,5,117,3,141,5,156,14"/>
+</map>

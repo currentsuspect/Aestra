@@ -1,7 +1,8 @@
 <map id="Aestra::Audio::Plugins::AestraTransient::initialize" name="Aestra::Audio::Plugins::AestraTransient::initialize">
-<area shape="rect" id="Node000001" title="Initialize the plugin for processing." alt="" coords="5,5,200,45"/>
-<area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#ad944cdc9be0469fcae64d98617c63145" title="Seeds defaults on the first initialize() of a fresh instance only." alt="" coords="248,5,455,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="200,23,234,23,234,28,200,28"/>
-<area shape="rect" id="Node000003" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a2e301b64b16ed67a488e198646eef78c" title="Writes the table&#39;s defaults into storage." alt="" coords="503,5,709,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="455,23,489,23,489,28,455,28"/>
+<area shape="rect" id="Node000001" title="Initialize the plugin for processing." alt="" coords="5,29,200,74"/>
+<area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#ad944cdc9be0469fcae64d98617c63145" title="Seeds defaults on the first initialize() of a fresh instance only." alt="" coords="248,29,454,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="200,49,235,51,230,52,200,54"/>
+<area shape="rect" id="Node000003" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a2e301b64b16ed67a488e198646eef78c" title="Writes the table&#39;s defaults into storage." alt="" coords="502,29,708,74"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="454,49,489,52,484,52,455,54"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="557,27,555,19,564,10,580,5,605,3,633,5,651,14,645,14,631,10,605,8,581,10,566,15,560,21,562,30"/>
 </map>

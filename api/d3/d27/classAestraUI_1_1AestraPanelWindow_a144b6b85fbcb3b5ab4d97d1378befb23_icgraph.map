@@ -1,0 +1,9 @@
+<map id="AestraUI::AestraPanelWindow::routeKeyToAccessory" name="AestraUI::AestraPanelWindow::routeKeyToAccessory">
+<area shape="rect" id="Node000001" title="Keys for the accessory while its popover is open; false when it does not want them." alt="" coords="529,36,743,81"/>
+<area shape="rect" id="Node000002" href="$d3/d27/classAestraUI_1_1AestraPanelWindow.html#a9367300b36e3420d8a06d5acde5934b9" title="Typed characters arrive at the focused component only; while the preset bar has a popover open the pa..." alt="" coords="267,5,481,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="511,44,481,43,481,38,516,44"/>
+<area shape="rect" id="Node000003" href="$dd/dad/classAestraUI_1_1RumblePluginEditor.html#aa0a749b2ff438e97514fd6175118f4ad" title="Typed characters arrive at the focused component only; while the preset bar has a popover open the pa..." alt="" coords="5,36,219,81"/>
+<area shape="poly" id="edge4_Node000001_Node000003" title=" " alt="" coords="511,62,481,65,267,65,219,64,219,59,267,60,481,60,516,62"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="249,42,220,48,219,43,254,42"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="153,21,139,17,112,15,87,17,72,21,66,27,67,36,62,35,61,26,69,17,86,11,112,9,140,12,159,21"/>
+</map>

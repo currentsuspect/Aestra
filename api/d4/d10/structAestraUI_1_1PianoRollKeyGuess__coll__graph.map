@@ -1,0 +1,7 @@
+<map id="AestraUI::PianoRollKeyGuess" name="AestraUI::PianoRollKeyGuess">
+<area shape="rect" id="Node000001" title="The key the harmony service detected, shown when the producer has not set one." alt="" coords="5,128,216,156"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="47,5,96,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="69,46,70,76,76,103,95,128,90,128,71,105,65,77,66,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="130,5,168,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="143,47,117,129,112,126,138,49"/>
+</map>

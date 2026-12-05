@@ -1,0 +1,5 @@
+<map id="AestraContent::isCovered" name="AestraContent::isCovered">
+<area shape="rect" id="Node000001" title="True when an open panel has another visible panel overlapping it from above (it is not in front)." alt="" coords="5,5,193,33"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a5fe05d59abf371680c7ec9a3bbf12b2a" title="The panel owned for a floating view, or nullptr for other views." alt="" coords="241,5,451,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="193,17,228,19,222,19,193,22"/>
+</map>

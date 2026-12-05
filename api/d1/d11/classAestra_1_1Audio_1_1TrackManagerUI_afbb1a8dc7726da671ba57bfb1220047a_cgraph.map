@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::TrackManagerUI::addMarkerAtPlayhead" name="Aestra::Audio::TrackManagerUI::addMarkerAtPlayhead">
+<area shape="rect" id="Node000001" title="Add a marker at the playhead and select it. Returns the new id, 0 when the model refused." alt="" coords="5,5,213,50"/>
+<area shape="rect" id="Node000002" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#aabcf371aefe00425df639876d624c30a" title="Select a marker (0 clears). The selected marker is what Delete and the rename box act on." alt="" coords="261,5,468,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,25,248,27,243,28,213,30"/>
+</map>

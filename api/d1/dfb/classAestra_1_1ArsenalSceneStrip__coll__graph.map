@@ -1,7 +1,15 @@
 <map id="Aestra::ArsenalSceneStrip" name="Aestra::ArsenalSceneStrip">
-<area shape="rect" id="Node000001" title="The Arsenal&#39;s pattern scenes (V81&#45;AR1, FD&#45;27 point 1): every MIDI pattern is a chip,..." alt="" coords="5,181,196,207"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="30,5,81,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="52,44,47,98,50,128,59,156,68,169,81,179,77,183,65,173,54,159,45,129,42,98,47,44"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="117,5,177,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="147,45,137,97,121,158,110,182,105,180,115,156,132,96,141,44"/>
+<area shape="rect" id="Node000001" title="The Arsenal&#39;s pattern scenes (V81&#45;AR1, FD&#45;27 point 1): every MIDI pattern is a chip,..." alt="" coords="117,430,307,458"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="12,106,62,134"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="28,151,17,202,8,270,9,306,15,341,26,375,45,404,55,412,72,419,119,431,114,434,70,424,53,417,41,408,21,377,9,343,4,306,3,270,12,201,28,146"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="101,106,160,134"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="130,147,129,285,134,357,140,385,148,405,160,418,176,430,171,429,156,422,144,407,135,386,129,357,123,285,127,151"/>
+<area shape="rect" id="Node000004" href="$de/dd0/structAestra_1_1ArsenalSceneStrip_1_1Hit.html" title=" " alt="" coords="184,106,400,134"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="293,147,291,200,283,265,268,337,244,407,227,432,224,427,239,405,263,336,278,264,286,199,290,152"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="223,5,273,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="251,46,263,81,280,105,275,106,258,83,250,51"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="297,5,372,33"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="324,45,300,107,295,104,322,49"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="425,106,474,134"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="451,147,448,204,435,274,423,310,408,346,388,379,363,408,337,426,307,437,306,432,335,421,359,404,384,376,403,343,418,308,430,273,442,204,448,152"/>
 </map>

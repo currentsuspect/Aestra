@@ -1,21 +1,21 @@
 <map id="AestraAudio/include/Core/AutomationRegions.h" name="AestraAudio/include/Core/AutomationRegions.h">
-<area shape="rect" id="Node000001" title="Automation clips (V8&#45;A7): the operations, as pure functions on one curve." alt="" coords="192,5,392,45"/>
-<area shape="rect" id="Node000002" href="$df/dfc/AutomationCurve_8h_source.html" title=" " alt="" coords="137,93,319,119"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="279,47,248,84,244,81,274,44"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,167,91,192"/>
-<area shape="poly" id="edge7_Node000001_Node000003" title=" " alt="" coords="215,48,163,68,115,95,85,125,63,156,59,153,81,121,112,91,161,63,213,43"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="115,167,178,192"/>
-<area shape="poly" id="edge8_Node000001_Node000004" title=" " alt="" coords="193,47,155,66,139,79,126,95,121,109,122,124,133,154,128,156,116,125,116,108,122,92,136,75,152,62,191,43"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="285,167,352,192"/>
-<area shape="poly" id="edge9_Node000001_Node000005" title=" " alt="" coords="310,44,324,67,335,93,337,125,331,154,325,153,331,124,329,94,319,69,305,47"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="377,167,439,192"/>
-<area shape="poly" id="edge11_Node000001_Node000007" title=" " alt="" coords="312,44,353,92,396,153,391,156,349,95,308,47"/>
-<area shape="rect" id="Node000008" title=" " alt="" coords="445,93,520,119"/>
-<area shape="poly" id="edge10_Node000001_Node000008" title=" " alt="" coords="339,43,443,86,441,91,337,48"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="200,121,91,164,89,159,198,116"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="217,121,172,160,168,156,213,117"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="244,117,295,156,291,160,241,121"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="203,167,261,192"/>
-<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="231,119,233,153,228,153,226,119"/>
-<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="258,116,367,159,365,164,256,121"/>
+<area shape="rect" id="Node000001" title="Automation clips (V8&#45;A7): the operations, as pure functions on one curve." alt="" coords="190,5,390,50"/>
+<area shape="rect" id="Node000002" href="$df/dfc/AutomationCurve_8h_source.html" title=" " alt="" coords="136,98,317,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="275,49,248,87,244,83,271,52"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,174,90,201"/>
+<area shape="poly" id="edge7_Node000001_Node000003" title=" " alt="" coords="203,52,158,73,113,100,84,130,63,162,59,159,80,126,110,96,156,68,208,49"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="114,174,176,201"/>
+<area shape="poly" id="edge8_Node000001_Node000004" title=" " alt="" coords="188,51,154,71,139,84,126,99,120,113,120,128,131,160,126,159,115,129,115,112,121,97,135,80,151,66,192,47"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="283,174,348,201"/>
+<area shape="poly" id="edge9_Node000001_Node000005" title=" " alt="" coords="307,48,321,71,331,97,334,130,327,161,323,157,328,129,326,99,316,74,305,53"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="372,174,435,201"/>
+<area shape="poly" id="edge11_Node000001_Node000007" title=" " alt="" coords="310,48,351,96,391,161,386,160,347,100,309,53"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="442,98,517,126"/>
+<area shape="poly" id="edge10_Node000001_Node000008" title=" " alt="" coords="341,48,438,91,433,92,340,53"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="195,129,94,170,92,165,193,124"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="214,125,172,166,169,161,209,127"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="243,124,291,164,285,163,241,129"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="200,174,258,201"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="228,124,230,159,226,157,225,128"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="258,124,361,167,355,168,257,129"/>
 </map>

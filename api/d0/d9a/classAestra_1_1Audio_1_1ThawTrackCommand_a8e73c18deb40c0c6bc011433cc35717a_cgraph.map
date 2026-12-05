@@ -1,0 +1,8 @@
+<map id="Aestra::Audio::ThawTrackCommand::redo" name="Aestra::Audio::ThawTrackCommand::redo">
+<area shape="rect" id="Node000001" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,29,191,74"/>
+<area shape="rect" id="Node000002" href="$d0/d9a/classAestra_1_1Audio_1_1ThawTrackCommand.html#abe83a650bb449e95cee187f5dda30f10" title="Execute the command (first time)." alt="" coords="239,29,424,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="191,49,226,51,220,52,191,54"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="287,27,285,19,293,10,308,5,331,3,357,5,373,14,368,14,355,10,331,8,310,10,296,15,291,21,292,30"/>
+<area shape="rect" id="Node000003" href="$d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#a6781147073033e025eda672de66d88fd" title="What freeze did to this track, saved with the project so thaw works after a reopen (V83&#45;E11)." alt="" coords="472,29,677,74"/>
+<area shape="poly" id="edge3_Node000002_Node000003" title=" " alt="" coords="424,49,459,52,454,52,424,54"/>
+</map>

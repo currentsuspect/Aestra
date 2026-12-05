@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::DiagnosticEpoch" name="Aestra::Audio::DiagnosticEpoch">
-<area shape="rect" id="Node000001" title="Diagnostic epoch capturing the state at the start of a processing callback." alt="" coords="31,123,217,163"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,80,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="40,45,39,72,46,97,57,110,71,120,68,125,54,114,42,100,33,72,34,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="131,5,280,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="202,45,193,72,178,100,154,124,151,121,174,97,188,70,197,43"/>
+<area shape="rect" id="Node000001" title="Diagnostic epoch capturing the state at the start of a processing callback." alt="" coords="34,151,219,195"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,80,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="36,45,35,87,38,107,46,125,56,138,70,150,65,151,52,142,41,128,33,108,30,87,35,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="138,5,286,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="211,46,203,88,185,128,162,153,158,148,180,125,198,86,207,50"/>
 </map>

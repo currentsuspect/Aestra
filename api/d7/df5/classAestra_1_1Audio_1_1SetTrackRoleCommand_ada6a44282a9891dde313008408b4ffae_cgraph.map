@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::SetTrackRoleCommand::redo" name="Aestra::Audio::SetTrackRoleCommand::redo">
+<area shape="rect" id="Node000001" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,5,206,50"/>
+<area shape="rect" id="Node000002" href="$d7/df5/classAestra_1_1Audio_1_1SetTrackRoleCommand.html#ac88c59c413bbbaabd37b01f64148a563" title="Execute the command (first time)." alt="" coords="254,5,454,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="206,25,241,27,236,28,206,30"/>
+</map>

@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::MarkerModel" name="Aestra::Audio::MarkerModel">
+<area shape="rect" id="Node000001" title="The project&#39;s markers, kept sorted by beat." alt="" coords="9,128,210,156"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,65,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="29,46,30,76,39,103,50,116,67,127,62,128,47,120,34,106,25,77,28,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="153,5,218,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="182,46,174,78,158,106,133,130,130,126,154,103,169,75,178,50"/>
+</map>

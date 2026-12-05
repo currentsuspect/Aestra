@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::IPluginInstance::getParameter" name="Aestra::Audio::IPluginInstance::getParameter">
+<area shape="rect" id="Node000001" title="Get current parameter value (normalized 0&#45;1)." alt="" coords="236,40,451,85"/>
+<area shape="rect" id="Node000002" href="$de/d4f/classAestraUI_1_1EditorKit_1_1EmberKnobBoard.html#ab117052e971cb8037b72f32bd8bf3377" title=" " alt="" coords="5,5,188,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="218,46,188,43,188,38,223,45"/>
+<area shape="rect" id="Node000003" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#ac1a2d83650afba849bad9769570ded6a" title="True when the plugin&#39;s bypass parameter bypassParam is on." alt="" coords="26,75,167,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="218,80,168,90,167,84,223,79"/>
+</map>

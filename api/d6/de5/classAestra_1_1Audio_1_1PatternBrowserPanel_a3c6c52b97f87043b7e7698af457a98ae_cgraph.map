@@ -1,0 +1,6 @@
+<map id="Aestra::Audio::PatternBrowserPanel::getDropBounds" name="Aestra::Audio::PatternBrowserPanel::getDropBounds">
+<area shape="rect" id="Node000001" title="Get the component&#39;s bounds for hit testing." alt="" coords="5,29,221,74"/>
+<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="66,28,64,19,72,10,89,5,113,3,140,5,157,14,152,14,138,10,113,8,90,10,75,15,70,21,71,30"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="269,29,453,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="221,49,256,52,250,52,221,54"/>
+</map>

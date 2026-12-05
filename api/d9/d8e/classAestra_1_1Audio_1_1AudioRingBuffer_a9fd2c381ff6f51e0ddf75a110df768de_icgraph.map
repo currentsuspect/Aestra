@@ -1,5 +1,7 @@
 <map id="Aestra::Audio::AudioRingBuffer::read" name="Aestra::Audio::AudioRingBuffer::read">
-<area shape="rect" id="Node000001" title="Read frames from the ring buffer (called by audio thread)" alt="" coords="237,5,420,45"/>
-<area shape="rect" id="Node000002" href="$dc/d73/classAestra_1_1Audio_1_1StreamingDecoder.html#a6b643d1ab305fc2e632b0d1fa169e170" title="Read available frames from the stream." alt="" coords="5,5,189,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="223,28,190,28,190,23,223,23"/>
+<area shape="rect" id="Node000001" title="Read frames from the ring buffer (called by audio thread)." alt="" coords="237,29,419,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="364,14,351,10,328,8,306,10,293,15,288,21,289,30,284,27,282,19,290,10,305,5,328,3,353,5,369,14"/>
+<area shape="rect" id="Node000002" href="$dc/d73/classAestra_1_1Audio_1_1StreamingDecoder.html#a6b643d1ab305fc2e632b0d1fa169e170" title="Read available frames from the stream." alt="" coords="5,29,189,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="219,52,189,54,189,49,224,51"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="133,14,121,10,97,8,75,10,62,15,57,21,58,29,53,28,52,19,59,10,74,5,97,3,122,5,138,14"/>
 </map>

@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::Plugins::AestraComp::describeParameterText" name="Aestra::Audio::Plugins::AestraComp::describeParameterText">
+<area shape="rect" id="Node000001" title="Describe how a parameter&#39;s 0..1 value maps to the unit it displays in." alt="" coords="301,5,567,50"/>
+<area shape="rect" id="Node000002" href="$d7/db4/classAestra_1_1Audio_1_1Plugins_1_1AestraComp.html#a59926d40369159a67928e2428a26dca8" title="Read a value written in the parameter&#39;s own unit, as normalized 0..1." alt="" coords="5,5,253,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="283,28,253,30,253,25,288,28"/>
+</map>

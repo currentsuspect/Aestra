@@ -1,0 +1,9 @@
+<map id="AestraUI::PluginPresetBar" name="AestraUI::PluginPresetBar">
+<area shape="rect" id="Node000001" title="The preset bar in every plugin window&#39;s title bar (FD&#45;72, board A to C)." alt="" coords="176,173,364,201"/>
+<area shape="rect" id="Node000002" href="$d3/d7d/classAestraUI_1_1PanelTitleAccessory.html" title="Something a panel draws in its title bar and may float over its content: the preset bar (FD&#45;72)." alt="" coords="5,5,221,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="137,42,261,172,256,174,134,46"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="245,5,296,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="273,47,273,174,268,172,268,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="382,5,420,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="404,47,398,100,389,127,374,151,357,165,337,175,335,170,354,161,370,147,384,125,393,99,400,51"/>
+</map>

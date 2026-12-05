@@ -1,9 +1,9 @@
 <map id="Aestra::MuseAgent::ToolCall" name="Aestra::MuseAgent::ToolCall">
-<area shape="rect" id="Node000001" title=" " alt="" coords="58,197,211,237"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="31,95,118,120"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="90,131,126,196,122,198,85,133"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="77,59,77,94,72,94,72,59"/>
-<area shape="rect" id="Node000004" href="$df/dee/classAestra_1_1JSON.html" title=" " alt="" coords="143,95,247,120"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="184,133,148,198,143,196,179,131"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="57,222,209,267"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="88,139,126,222,121,222,85,143"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,98,74,68"/>
+<area shape="rect" id="Node000004" href="$df/dee/classAestra_1_1JSON.html" title=" " alt="" coords="142,99,245,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="187,140,165,200,150,224,147,220,160,197,183,143"/>
 </map>

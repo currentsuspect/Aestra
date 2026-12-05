@@ -1,0 +1,7 @@
+<map id="Aestra::stepFor" name="Aestra::stepFor">
+<area shape="rect" id="Node000001" title="The row a command leaves in a version&#39;s step log." alt="" coords="252,36,371,64"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#ae1f7715e14ddaa0000a96b5f9a0aae98" title="The steps made in the open version, oldest first (SPEC&#45;017): one entry per command on the undo stack." alt="" coords="5,5,204,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="234,39,202,36,202,31,239,38"/>
+<area shape="rect" id="Node000003" href="$de/d20/namespaceAestra_1_1VersionEdits.html#a4c5eb975b4dc6464148f8a3b81a22b99" title="The step log a save should write: the version&#39;s own rows, then a row for every command it lacks." alt="" coords="29,57,180,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="234,61,181,71,180,66,239,60"/>
+</map>

@@ -1,0 +1,9 @@
+<map id="Aestra::Audio::AudioProcessor::handleCommand" name="Aestra::Audio::AudioProcessor::handleCommand">
+<area shape="rect" id="Node000001" title="Handle a command (override to add custom commands)." alt="" coords="555,29,771,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="705,14,690,10,663,8,638,10,623,15,617,21,618,30,614,27,612,19,620,10,637,5,663,3,692,5,710,14"/>
+<area shape="rect" id="Node000002" href="$de/d12/classAestra_1_1Audio_1_1AudioProcessor.html#a0b4bf6c3bcc95639e5e76dee09e6c96f" title="Process pending commands (call from audio thread)." alt="" coords="291,29,507,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="537,52,508,54,508,49,542,52"/>
+<area shape="poly" id="edge4_Node000002_Node000002" title=" " alt="" coords="441,14,426,10,399,8,374,10,359,15,352,21,354,30,349,27,347,19,356,10,373,5,399,3,427,5,446,14"/>
+<area shape="rect" id="Node000003" href="$dd/dba/classAestra_1_1Audio_1_1TestToneGenerator.html#a54006f332349ee095807e8a7a9495d4e" title="Process audio callback (called from audio thread)." alt="" coords="5,29,243,74"/>
+<area shape="poly" id="edge3_Node000002_Node000003" title=" " alt="" coords="273,52,243,54,243,49,278,52"/>
+</map>

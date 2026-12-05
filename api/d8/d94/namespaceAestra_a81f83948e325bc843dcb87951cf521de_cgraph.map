@@ -1,6 +1,9 @@
 <map id="Aestra::wireVersionBounces" name="Aestra::wireVersionBounces">
-<area shape="rect" id="Node000001" title="Lets the dock show and play bounces: the card info read from the sidecar, and play/stop through the p..." alt="" coords="5,29,208,55"/>
-<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="63,31,54,21,59,11,77,5,107,3,145,7,156,12,159,18,155,20,152,16,144,12,107,8,78,10,62,15,59,20,67,27"/>
-<area shape="rect" id="Node000002" href="$df/db6/classTakeManager.html#ac7274d0ea1832734156d20e2ac205def" title="Absolute path of a version&#39;s bounce, or empty when it has none or the path leaves the takes folder." alt="" coords="256,29,496,55"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="208,39,242,39,242,45,208,45"/>
+<area shape="rect" id="Node000001" title="Lets the dock show and play bounces: the card info read from the sidecar, and play/stop through the p..." alt="" coords="5,65,208,93"/>
+<area shape="rect" id="Node000002" href="$df/db6/classTakeManager.html#ac7274d0ea1832734156d20e2ac205def" title="Absolute path of a version&#39;s bounce, or empty when it has none or the path leaves the takes folder." alt="" coords="256,5,495,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="167,62,255,42,293,36,288,38,256,47,169,67"/>
+<area shape="rect" id="Node000003" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#afe0a90f31dd93cf642b74ca56ab67f01" title="Render the open version&#39;s mix to its bounce. Slow (a few seconds per minute of music),..." alt="" coords="282,57,469,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="208,77,269,78,264,80,208,82"/>
+<area shape="rect" id="Node000004" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#a44fcdf974163432bc7bb1f4dc29b43c8" title="Play the bounce, or stop it when it is the one playing; returns whether it is playing afterwards." alt="" coords="282,126,469,171"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="163,91,274,121,269,123,163,96"/>
 </map>

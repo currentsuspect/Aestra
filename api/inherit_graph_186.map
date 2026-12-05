@@ -1,3 +1,17 @@
 <map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
-<area shape="rect" id="Node000000" href="$d7/d2f/structAestra_1_1Audio_1_1Interpolators_1_1Sinc64Interpolator.html" title=" " alt="" coords="5,5,205,45"/>
+<area shape="rect" id="Node000000" href="$d7/d78/classAestra_1_1Audio_1_1IAudioDriver.html" title=" " alt="" coords="5,135,203,162"/>
+<area shape="rect" id="Node000001" href="$d2/dc1/classAestra_1_1Audio_1_1ASIODriver.html" title="ASIO Driver implementation for low&#45;latency professional audio." alt="" coords="268,5,456,33"/>
+<area shape="poly" id="edge6_Node000000_Node000001" title=" " alt="" coords="131,122,184,81,250,42,283,32,278,35,252,47,187,85,134,126"/>
+<area shape="rect" id="Node000002" href="$db/d2a/classAestra_1_1Audio_1_1DummyAudioDriver.html" title="Silent dummy driver that simulates an audio interface." alt="" coords="259,57,464,102"/>
+<area shape="poly" id="edge7_Node000000_Node000002" title=" " alt="" coords="172,128,278,100,274,104,174,133"/>
+<area shape="rect" id="Node000003" href="$d2/d68/classAestra_1_1Audio_1_1NativeAudioDriver.html" title="Base class for native drivers (WASAPI, ASIO) Extends IAudioDriver with additional diagnostics and sta..." alt="" coords="264,126,460,171"/>
+<area shape="poly" id="edge8_Node000000_Node000003" title=" " alt="" coords="218,146,266,148,261,149,219,151"/>
+<area shape="rect" id="Node000006" href="$d5/d20/classAestra_1_1Audio_1_1RtAudioBackend.html" title="RtAudio implementation of IAudioDriver." alt="" coords="251,195,473,222"/>
+<area shape="poly" id="edge11_Node000000_Node000006" title=" " alt="" coords="180,164,251,181,300,194,295,194,250,186,180,169"/>
+<area shape="rect" id="Node000007" href="$d1/d81/classAestra_1_1Audio_1_1RtAudioDriver.html" title=" " alt="" coords="258,247,466,274"/>
+<area shape="poly" id="edge12_Node000000_Node000007" title=" " alt="" coords="138,169,191,201,252,231,291,246,285,246,250,236,188,206,137,174"/>
+<area shape="rect" id="Node000004" href="$d1/db7/classAestra_1_1Audio_1_1WASAPIExclusiveDriver.html" title="WASAPI Exclusive Mode Driver." alt="" coords="521,92,750,136"/>
+<area shape="poly" id="edge9_Node000003_Node000004" title=" " alt="" coords="475,132,523,128,518,129,476,137"/>
+<area shape="rect" id="Node000005" href="$d0/ddd/classAestra_1_1Audio_1_1WASAPISharedDriver.html" title="WASAPI Shared Mode Driver." alt="" coords="530,161,742,206"/>
+<area shape="poly" id="edge10_Node000003_Node000005" title=" " alt="" coords="475,160,532,170,526,170,475,165"/>
 </map>

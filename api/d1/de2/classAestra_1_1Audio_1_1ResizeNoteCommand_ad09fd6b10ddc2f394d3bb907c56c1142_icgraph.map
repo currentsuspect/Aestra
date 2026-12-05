@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::ResizeNoteCommand::execute" name="Aestra::Audio::ResizeNoteCommand::execute">
+<area shape="rect" id="Node000001" title="Execute the command (first time)." alt="" coords="244,29,434,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="376,14,363,10,339,8,317,10,303,15,297,21,298,30,294,27,292,19,300,10,315,5,339,3,365,5,382,14"/>
+<area shape="rect" id="Node000002" href="$d1/de2/classAestra_1_1Audio_1_1ResizeNoteCommand.html#a6bc493386cf11e268aff933d185d7090" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,29,196,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="225,52,196,54,196,49,231,51"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="138,14,125,10,100,8,78,10,64,15,59,21,60,29,55,28,54,19,61,10,77,5,101,3,126,5,143,14"/>
+</map>

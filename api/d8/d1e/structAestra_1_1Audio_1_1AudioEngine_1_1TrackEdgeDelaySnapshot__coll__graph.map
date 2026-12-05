@@ -1,19 +1,19 @@
 <map id="Aestra::Audio::AudioEngine::TrackEdgeDelaySnapshot" name="Aestra::Audio::AudioEngine::TrackEdgeDelaySnapshot">
-<area shape="rect" id="Node000001" title="PDC v2 (P4b.2): per&#45;track per&#45;edge compensation snapshot for tests and tooling." alt="" coords="1172,161,1371,201"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,122,80,147"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="93,121,104,120,179,117,253,120,390,117,506,110,704,94,799,89,900,92,1014,103,1149,127,1194,141,1234,159,1232,164,1192,146,1147,132,1014,108,900,97,799,95,704,99,506,116,390,123,253,125,179,123,104,125,94,127"/>
-<area shape="rect" id="Node000004" href="$d1/d3a/structAestra_1_1Audio_1_1AudioEngine_1_1TrackEdgeDelaySnapshot_1_1EdgeSlotSnapshot.html" title=" " alt="" coords="277,183,476,238"/>
-<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="77,152,105,164,179,180,278,196,277,201,178,186,103,169,75,157"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="852,142,903,167"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="917,155,1172,172,1172,177,917,160"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="490,205,975,191,1172,183,1172,188,975,196,490,210"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="780,255,975,324"/>
-<area shape="poly" id="edge7_Node000006_Node000004" title=" " alt="" coords="490,235,500,237,628,254,756,268,780,271,779,277,756,273,627,260,500,243,489,241"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="13,201,73,226"/>
-<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="86,210,253,209,277,209,277,214,253,215,86,216"/>
-<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="988,273,1067,259,1147,237,1193,219,1234,199,1236,204,1195,224,1149,243,1068,264,989,279"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="312,303,441,329"/>
-<area shape="poly" id="edge8_Node000006_Node000007" title=" " alt="" coords="455,318,595,320,676,318,756,312,780,309,780,314,756,317,676,323,595,325,455,323"/>
-<area shape="rect" id="Node000008" title=" " alt="" coords="23,303,62,329"/>
-<area shape="poly" id="edge9_Node000007_Node000008" title=" " alt="" coords="76,313,312,313,312,319,76,319"/>
+<area shape="rect" id="Node000001" title="PDC v2 (P4b.2): per&#45;track per&#45;edge compensation snapshot for tests and tooling." alt="" coords="1185,288,1383,332"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,243,80,270"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="82,234,103,227,399,167,521,149,636,140,750,142,871,157,1006,185,1162,227,1190,238,1216,253,1261,288,1255,287,1214,258,1188,243,1160,232,1005,190,870,162,750,147,636,145,522,154,400,172,104,232,85,238"/>
+<area shape="rect" id="Node000004" href="$d1/d3a/structAestra_1_1Audio_1_1AudioEngine_1_1TrackEdgeDelaySnapshot_1_1EdgeSlotSnapshot.html" title=" " alt="" coords="284,310,481,371"/>
+<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="70,277,105,297,136,306,181,315,286,330,281,332,180,320,135,311,103,302,71,283"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="864,256,913,284"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="929,271,1188,300,1182,300,929,277"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="496,334,985,318,1188,313,1182,314,985,323,497,339"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="792,381,985,460"/>
+<area shape="poly" id="edge7_Node000006_Node000004" title=" " alt="" coords="496,372,505,374,794,409,789,411,505,379,496,377"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="13,343,72,370"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="87,355,167,355,260,352,286,352,281,354,260,358,168,361,88,360"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="1000,408,1080,395,1160,374,1207,354,1246,333,1251,332,1209,358,1162,379,1081,400,1001,414"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="318,464,446,492"/>
+<area shape="poly" id="edge8_Node000006_Node000007" title=" " alt="" coords="462,485,528,490,605,491,687,487,767,474,813,461,819,460,769,479,688,492,605,496,528,495,462,490"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="23,464,62,492"/>
+<area shape="poly" id="edge9_Node000007_Node000008" title=" " alt="" coords="77,475,318,475,318,481,77,481"/>
 </map>

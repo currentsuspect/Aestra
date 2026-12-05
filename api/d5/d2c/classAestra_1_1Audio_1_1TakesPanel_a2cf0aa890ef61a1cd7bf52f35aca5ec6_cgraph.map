@@ -1,0 +1,10 @@
+<map id="Aestra::Audio::TakesPanel::handleKeyEvent" name="Aestra::Audio::TakesPanel::handleKeyEvent">
+<area shape="rect" id="Node000001" title="Handle keys while an inline rename is active." alt="" coords="5,76,193,121"/>
+<area shape="poly" id="edge5_Node000001_Node000001" title=" " alt="" coords="54,75,53,66,60,57,76,51,99,49,124,52,141,60,136,61,123,57,99,55,77,57,63,61,58,67,59,76"/>
+<area shape="rect" id="Node000002" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#a8a8b2d582f1e6e734c354a9631661c54" title="Abandon the inline rename." alt="" coords="241,29,428,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="193,77,228,72,223,74,194,82"/>
+<area shape="rect" id="Node000003" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#aaadfb5e24eafe5c33ce9168664a3e5a4" title="Commit the inline rename buffer." alt="" coords="241,123,428,167"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="193,114,228,123,223,124,193,120"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="290,28,288,19,296,10,311,5,334,3,360,5,377,14,371,14,358,10,334,8,312,10,299,15,293,21,294,30"/>
+<area shape="poly" id="edge4_Node000003_Node000003" title=" " alt="" coords="290,121,288,113,296,104,311,98,334,96,360,99,377,108,371,107,358,104,334,101,312,103,299,108,293,114,294,124"/>
+</map>

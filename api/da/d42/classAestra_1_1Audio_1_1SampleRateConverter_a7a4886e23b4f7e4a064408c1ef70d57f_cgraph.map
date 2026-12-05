@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::SampleRateConverter::process" name="Aestra::Audio::SampleRateConverter::process">
+<area shape="rect" id="Node000001" title="Process audio through the rate converter." alt="" coords="5,5,201,50"/>
+<area shape="rect" id="Node000002" href="$da/d42/classAestra_1_1Audio_1_1SampleRateConverter.html#a22a562126b1dffbe4ef551448c479762" title="Check if SIMD acceleration is available." alt="" coords="249,5,444,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="201,25,236,27,231,28,201,30"/>
+</map>

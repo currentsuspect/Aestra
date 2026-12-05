@@ -1,7 +1,11 @@
 <map id="AestraUI::PanelModeMenuActions" name="AestraUI::PanelModeMenuActions">
-<area shape="rect" id="Node000001" title="What the user picked from a panel&#39;s menu. Each callback gets the new mode already computed." alt="" coords="65,108,306,133"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,184,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="125,53,176,106,172,110,121,57"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="208,13,347,38"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="258,50,199,110,195,106,254,46"/>
+<area shape="rect" id="Node000001" title="What the user picked from a panel&#39;s menu. Each callback gets the new mode already computed." alt="" coords="245,145,485,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,184,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="131,57,176,90,226,119,297,145,292,145,224,124,173,94,130,63"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="208,14,346,42"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="287,53,303,87,323,120,348,146,343,144,319,123,298,90,285,58"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="370,14,536,42"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="452,55,443,90,426,123,412,137,395,147,394,142,409,133,422,120,438,88,448,58"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="560,14,610,42"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="579,55,563,92,551,109,536,123,513,138,487,148,485,143,510,133,533,119,547,106,559,89,575,58"/>
 </map>

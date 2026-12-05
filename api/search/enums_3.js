@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['hostthreadaffinity_0',['HostThreadAffinity',['../d3/d7a/HostVerbRegistry_8h.html#a811b9605980bc3ec78624aa89a9e4d83',1,'Aestra::Audio']]],
-  ['hostverbdomain_1',['HostVerbDomain',['../d3/d7a/HostVerbRegistry_8h.html#ae4fe5c25565ab3714b60306ec5d3bb7e',1,'Aestra::Audio']]]
+  ['dialogresponse_0',['DialogResponse',['../d8/d94/namespaceAestra.html#a63bbad236fed90fca4d9551b26731773',1,'Aestra']]],
+  ['displaymode_1',['DisplayMode',['../d7/de9/classAestra_1_1TimerDisplay.html#a88720b8ad149345bc2243a45b2aa6dc0',1,'Aestra::TimerDisplay']]]
 ];

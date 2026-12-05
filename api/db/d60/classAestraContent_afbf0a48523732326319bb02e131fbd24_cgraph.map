@@ -1,0 +1,5 @@
+<map id="AestraContent::surfaceStore" name="AestraContent::surfaceStore">
+<area shape="rect" id="Node000001" title="The app&#45;owned surface store, or nullptr before AestraApp provides it." alt="" coords="5,5,210,33"/>
+<area shape="rect" id="Node000002" href="$d4/d29/classAestra_1_1ServiceLocator.html#a8889875c165a6c1682544f47a90d00b1" title="Get a service instance." alt="" coords="258,5,454,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="210,17,245,19,240,19,210,22"/>
+</map>

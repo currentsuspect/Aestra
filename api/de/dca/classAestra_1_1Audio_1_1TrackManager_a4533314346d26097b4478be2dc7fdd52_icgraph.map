@@ -1,9 +1,9 @@
 <map id="Aestra::Audio::TrackManager::pinDeferredRecordingStartBeat" name="Aestra::Audio::TrackManager::pinDeferredRecordingStartBeat">
-<area shape="rect" id="Node000001" title="Pin a deferred&#45;capture beat unconditionally, including beat 0." alt="" coords="261,69,495,109"/>
-<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a2a2568f5d3b314e560fb325c2b74a385" title="Begin the count&#45;in phase ahead of playback/recording." alt="" coords="5,5,213,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="279,69,193,48,194,43,281,63"/>
-<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a0b39cad61c2499af3cd2cfe71b20a683" title="Finish the count&#45;in phase and start playback at the pinned position." alt="" coords="5,69,213,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="248,92,214,92,214,87,248,87"/>
-<area shape="rect" id="Node000004" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#adf1bd197816588ad7270e1d7d2dfedbd" title="Set playhead position." alt="" coords="5,133,213,173"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="281,115,194,136,193,131,279,110"/>
+<area shape="rect" id="Node000001" title="Pin a deferred&#45;capture beat unconditionally, including beat 0." alt="" coords="261,75,493,119"/>
+<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a2a2568f5d3b314e560fb325c2b74a385" title="Begin the count&#45;in phase ahead of playback/recording." alt="" coords="5,5,213,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="270,71,198,53,198,48,275,69"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a0b39cad61c2499af3cd2cfe71b20a683" title="Finish the count&#45;in phase and start playback at the pinned position." alt="" coords="5,75,213,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="243,98,214,100,213,94,248,96"/>
+<area shape="rect" id="Node000004" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#adf1bd197816588ad7270e1d7d2dfedbd" title="Set playhead position." alt="" coords="5,144,213,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="275,123,199,146,197,141,270,124"/>
 </map>

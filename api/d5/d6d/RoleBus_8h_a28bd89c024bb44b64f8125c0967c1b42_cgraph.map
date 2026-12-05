@@ -1,0 +1,9 @@
+<map id="Aestra::Audio::planIncludesUnit" name="Aestra::Audio::planIncludesUnit">
+<area shape="rect" id="Node000001" title="Whether unit would go into plan&#39;s bus (so the offer is made on that unit and not on one already group..." alt="" coords="5,48,231,76"/>
+<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae644fa1ba9f25586fd7d597ed08d651f" title="Get the unit manager (Arsenal)." alt="" coords="279,5,486,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="228,45,266,43,261,44,229,50"/>
+<area shape="rect" id="Node000003" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#abbf7878d2749f8c4a89c65c5ccae9caa" title="Return the unit&#39;s stable mixer destination ID (0 means Master)." alt="" coords="282,75,482,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="228,74,270,82,264,82,228,79"/>
+<area shape="rect" id="Node000004" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a337860946234910b96f53b802d0c21d0" title="Get a mutable unit by identifier." alt="" coords="534,75,734,119"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="483,94,521,97,516,97,483,100"/>
+</map>

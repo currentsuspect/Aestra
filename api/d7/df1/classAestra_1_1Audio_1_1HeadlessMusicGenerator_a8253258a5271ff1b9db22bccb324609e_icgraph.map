@@ -1,0 +1,10 @@
+<map id="Aestra::Audio::HeadlessMusicGenerator::addClipToPlaylist" name="Aestra::Audio::HeadlessMusicGenerator::addClipToPlaylist">
+<area shape="rect" id="Node000001" title="Add a pattern as a clip to the playlist." alt="" coords="299,76,513,121"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="449,61,434,57,406,55,380,57,363,61,357,67,358,77,354,74,352,66,361,57,379,51,406,49,435,52,455,61"/>
+<area shape="rect" id="Node000002" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a111bad54163d133710e24a42a7198de2" title="Generate a complete track from a preset template." alt="" coords="5,29,251,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="281,78,251,75,251,70,286,77"/>
+<area shape="rect" id="Node000003" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a7fff9d77749c1b43905a642a794bb5ff" title="Repeat a clip N times." alt="" coords="21,123,235,167"/>
+<area shape="poly" id="edge4_Node000001_Node000003" title=" " alt="" coords="280,119,236,130,235,124,286,118"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="172,15,156,10,128,8,102,10,86,15,79,21,81,29,75,28,74,19,83,10,101,5,128,3,158,5,177,13"/>
+<area shape="poly" id="edge5_Node000003_Node000003" title=" " alt="" coords="172,107,156,104,128,101,102,103,86,108,79,114,81,123,76,121,74,112,83,103,101,98,128,96,158,98,177,107"/>
+</map>

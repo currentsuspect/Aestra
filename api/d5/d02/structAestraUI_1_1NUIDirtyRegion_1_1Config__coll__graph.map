@@ -1,0 +1,7 @@
+<map id="AestraUI::NUIDirtyRegion::Config" name="AestraUI::NUIDirtyRegion::Config">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,128,192,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="17,5,76,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="42,46,44,76,51,103,69,127,64,128,46,105,39,76,41,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="125,5,176,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="144,46,124,105,112,130,108,126,119,103,140,49"/>
+</map>

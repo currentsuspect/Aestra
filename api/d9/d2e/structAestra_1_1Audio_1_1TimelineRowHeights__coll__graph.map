@@ -1,0 +1,12 @@
+<map id="Aestra::Audio::TimelineRowHeights" name="Aestra::Audio::TimelineRowHeights">
+<area shape="rect" id="Node000001" title="Each row&#39;s height, top to bottom; a row past the list (a new row a drop would make) takes fallback." alt="" coords="5,307,207,352"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="139,207,289,234"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="193,245,130,309,126,305,188,246"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="53,106,103,134"/>
+<area shape="poly" id="edge5_Node000001_Node000003" title=" " alt="" coords="72,146,68,190,70,234,82,272,97,307,92,307,77,274,65,235,63,189,70,151"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="99,143,141,181,184,205,179,207,138,185,99,148"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="150,106,278,134"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="215,147,217,207,211,205,213,152"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="195,5,233,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="215,46,217,106,211,105,213,51"/>
+</map>

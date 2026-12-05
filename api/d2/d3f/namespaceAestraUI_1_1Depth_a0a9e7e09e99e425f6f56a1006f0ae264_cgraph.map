@@ -1,0 +1,10 @@
+<map id="AestraUI::Depth::sliderSlot" name="AestraUI::Depth::sliderSlot">
+<area shape="rect" id="Node000001" title="Design Spec, Slider (locked): a fader on its side." alt="" coords="5,89,199,117"/>
+<area shape="rect" id="Node000002" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a272ad9ba2765c43c47e58862f4635dea" title="A sunk well filled with fill (backgroundPrimary when fill is omitted)." alt="" coords="253,29,409,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="157,86,262,60,258,63,158,91"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95" title="Draw a line." alt="" coords="247,81,415,126"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="199,101,234,102,228,104,200,106"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="247,150,415,195"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="151,115,243,144,238,146,150,120"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="291,28,285,20,290,11,306,5,331,3,358,5,374,14,368,14,356,10,331,8,307,10,294,15,291,20,297,29"/>
+</map>

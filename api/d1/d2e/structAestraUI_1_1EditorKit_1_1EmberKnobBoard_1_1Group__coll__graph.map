@@ -1,0 +1,22 @@
+<map id="AestraUI::EditorKit::EmberKnobBoard::Group" name="AestraUI::EditorKit::EmberKnobBoard::Group">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,381,195,425"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="59,5,109,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="88,48,102,380,96,380,83,49"/>
+<area shape="rect" id="Node000004" href="$d1/d7e/structAestraUI_1_1EditorKit_1_1EmberKnobBoard_1_1Spec.html" title=" " alt="" coords="184,106,365,151"/>
+<area shape="poly" id="edge5_Node000004_Node000002" title=" " alt="" coords="106,41,130,62,155,80,206,104,201,107,152,84,126,66,107,47"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="172,246,378,308"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="223,317,132,382,129,378,217,317"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="276,164,277,247,272,245,273,169"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="136,5,210,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="190,43,221,80,248,105,243,106,217,84,190,49"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="234,5,315,33"/>
+<area shape="poly" id="edge6_Node000004_Node000006" title=" " alt="" coords="276,46,277,106,272,105,274,51"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="339,5,389,33"/>
+<area shape="poly" id="edge7_Node000004_Node000007" title=" " alt="" coords="346,43,317,84,296,107,292,104,313,80,343,47"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="412,5,462,33"/>
+<area shape="poly" id="edge8_Node000004_Node000008" title=" " alt="" coords="425,45,411,67,394,84,352,108,348,103,390,80,407,64,421,49"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="418,114,547,142"/>
+<area shape="poly" id="edge9_Node000003_Node000009" title=" " alt="" coords="454,150,319,248,316,243,449,153"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="493,5,531,33"/>
+<area shape="poly" id="edge10_Node000009_Node000010" title=" " alt="" coords="506,46,489,115,484,112,503,50"/>
+</map>

@@ -1,5 +1,7 @@
 <map id="Aestra::Audio::OutOfProcessPluginInstance::hasEditor" name="Aestra::Audio::OutOfProcessPluginInstance::hasEditor">
-<area shape="rect" id="Node000001" title="Check if plugin has a graphical editor." alt="" coords="259,5,464,45"/>
-<area shape="rect" id="Node000002" href="$d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#a741a2373483b92242084b7b706b131ec" title="Open the plugin editor window." alt="" coords="5,5,211,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="245,28,211,28,211,23,245,23"/>
+<area shape="rect" id="Node000001" title="Check if plugin has a graphical editor." alt="" coords="317,40,521,85"/>
+<area shape="rect" id="Node000002" href="$d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#a741a2373483b92242084b7b706b131ec" title="Open the plugin editor window." alt="" coords="35,5,239,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="299,48,240,43,240,38,304,47"/>
+<area shape="rect" id="Node000003" href="$d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#ae47ca3c2c67c250921ab586c966806fa" title="Open the editor inside the app&#39;s window, as a child the app places itself." alt="" coords="5,75,269,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="299,77,270,83,269,78,304,76"/>
 </map>

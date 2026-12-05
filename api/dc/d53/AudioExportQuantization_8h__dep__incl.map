@@ -1,37 +1,37 @@
 <map id="AestraAudio/include/IO/AudioExportQuantization.h" name="AestraAudio/include/IO/AudioExportQuantization.h">
-<area shape="rect" id="Node000001" title="PCM quantization with optional triangular&#45;pdf dither for offline export." alt="" coords="1250,5,1469,45"/>
-<area shape="rect" id="Node000002" href="$d8/da6/AudioExporter_8h_source.html" title=" " alt="" coords="1283,93,1435,133"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1362,59,1362,93,1357,93,1357,59"/>
-<area shape="rect" id="Node000003" href="$d0/d48/HeadlessMusicGenerator_8h_source.html" title=" " alt="" coords="206,181,470,221"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="1270,125,470,192,470,186,1269,120"/>
-<area shape="rect" id="Node000006" href="$d6/d8e/OfflineProjectRender_8h_source.html" title=" " alt="" coords="582,181,817,221"/>
-<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="1270,129,818,187,817,182,1269,124"/>
-<area shape="rect" id="Node000009" href="$d2/dff/StemExport_8h_source.html" title=" " alt="" coords="929,181,1081,221"/>
-<area shape="poly" id="edge9_Node000002_Node000009" title=" " alt="" coords="1271,139,1082,184,1081,179,1269,134"/>
-<area shape="rect" id="Node000011" href="$da/d3c/ExportDialog_8cpp_source.html" title=" " alt="" coords="1100,277,1339,302"/>
-<area shape="poly" id="edge18_Node000002_Node000011" title=" " alt="" coords="1270,121,1235,128,1201,140,1170,158,1146,183,1140,195,1140,207,1153,233,1177,256,1202,274,1199,279,1173,260,1149,236,1135,208,1135,194,1141,180,1167,154,1199,135,1234,123,1269,116"/>
-<area shape="rect" id="Node000012" href="$d6/d8f/MuseServiceRender_8cpp_source.html" title=" " alt="" coords="1155,181,1358,221"/>
-<area shape="poly" id="edge12_Node000002_Node000012" title=" " alt="" coords="1328,144,1281,183,1278,179,1324,140"/>
-<area shape="rect" id="Node000013" href="$df/dc3/AudioEngine_8cpp_source.html" title=" " alt="" coords="1383,181,1541,221"/>
-<area shape="poly" id="edge13_Node000002_Node000013" title=" " alt="" coords="1394,140,1441,179,1438,183,1391,144"/>
-<area shape="rect" id="Node000014" href="$d0/dd9/AudioExporter_8cpp_source.html" title=" " alt="" coords="1566,181,1710,221"/>
-<area shape="poly" id="edge14_Node000002_Node000014" title=" " alt="" coords="1434,135,1578,179,1576,184,1433,140"/>
-<area shape="rect" id="Node000015" href="$d4/d73/BounceInPlace_8cpp_source.html" title=" " alt="" coords="1735,181,1883,221"/>
-<area shape="poly" id="edge15_Node000002_Node000015" title=" " alt="" coords="1449,128,1723,179,1735,181,1734,186,1721,184,1448,133"/>
-<area shape="rect" id="Node000016" href="$db/d11/AestraApp_8cpp_source.html" title=" " alt="" coords="1907,189,2100,214"/>
-<area shape="poly" id="edge16_Node000002_Node000016" title=" " alt="" coords="1450,122,1654,146,1896,179,1941,186,1940,191,1895,184,1653,151,1449,127"/>
-<area shape="rect" id="Node000017" href="$d3/d93/AestraContentBounce_8cpp_source.html" title=" " alt="" coords="2125,181,2322,221"/>
-<area shape="poly" id="edge17_Node000002_Node000017" title=" " alt="" coords="1449,118,1745,140,1928,158,2113,179,2125,180,2124,186,2112,184,1928,163,1744,146,1449,123"/>
-<area shape="rect" id="Node000004" href="$d0/d01/HeadlessMusicGenerator_8cpp_source.html" title=" " alt="" coords="231,269,445,309"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="341,235,341,269,335,269,335,235"/>
-<area shape="rect" id="Node000005" href="$de/db1/HeadlessExportMain_8cpp.html" title="CLI tool for headless music generation and export." alt="" coords="5,269,207,309"/>
-<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="275,229,158,272,156,267,273,224"/>
-<area shape="poly" id="edge6_Node000006_Node000004" title=" " alt="" coords="608,227,418,272,416,267,606,222"/>
-<area shape="rect" id="Node000007" href="$d9/dbc/OfflineProjectRender_8cpp_source.html" title=" " alt="" coords="469,269,657,309"/>
-<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="659,231,595,272,592,267,656,227"/>
-<area shape="rect" id="Node000008" href="$d8/d1e/HeadlessCheck_8cpp_source.html" title=" " alt="" coords="682,277,909,302"/>
-<area shape="poly" id="edge8_Node000006_Node000008" title=" " alt="" coords="733,229,784,274,780,278,729,233"/>
-<area shape="rect" id="Node000010" href="$db/de7/StemExport_8cpp_source.html" title=" " alt="" coords="933,269,1076,309"/>
-<area shape="poly" id="edge10_Node000009_Node000010" title=" " alt="" coords="1007,235,1007,269,1002,269,1002,235"/>
-<area shape="poly" id="edge11_Node000009_Node000011" title=" " alt="" coords="1065,224,1192,274,1190,279,1063,229"/>
+<area shape="rect" id="Node000001" title="PCM quantization with optional triangular&#45;pdf dither for offline export." alt="" coords="1246,5,1464,50"/>
+<area shape="rect" id="Node000002" href="$d8/da6/AudioExporter_8h_source.html" title=" " alt="" coords="1279,98,1430,143"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1357,64,1357,99,1353,96,1353,68"/>
+<area shape="rect" id="Node000003" href="$d0/d48/HeadlessMusicGenerator_8h_source.html" title=" " alt="" coords="206,191,469,235"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="1263,132,568,193,470,202,469,197,568,188,1264,127"/>
+<area shape="rect" id="Node000006" href="$d6/d8e/OfflineProjectRender_8h_source.html" title=" " alt="" coords="580,191,815,235"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="1261,135,815,198,815,193,1267,134"/>
+<area shape="rect" id="Node000009" href="$d2/dff/StemExport_8h_source.html" title=" " alt="" coords="926,191,1077,235"/>
+<area shape="poly" id="edge9_Node000002_Node000009" title=" " alt="" coords="1267,144,1078,195,1077,190,1261,145"/>
+<area shape="rect" id="Node000011" href="$da/d3c/ExportDialog_8cpp_source.html" title=" " alt="" coords="1096,292,1334,320"/>
+<area shape="poly" id="edge18_Node000002_Node000011" title=" " alt="" coords="1266,126,1231,137,1198,150,1168,168,1144,192,1138,205,1138,218,1150,245,1173,270,1198,292,1193,291,1169,274,1146,248,1132,219,1133,204,1139,189,1165,163,1195,145,1229,132,1261,127"/>
+<area shape="rect" id="Node000012" href="$d6/d8f/MuseServiceRender_8cpp_source.html" title=" " alt="" coords="1153,191,1354,235"/>
+<area shape="poly" id="edge12_Node000002_Node000012" title=" " alt="" coords="1322,152,1279,193,1277,188,1317,154"/>
+<area shape="rect" id="Node000013" href="$df/dc3/AudioEngine_8cpp_source.html" title=" " alt="" coords="1379,191,1536,235"/>
+<area shape="poly" id="edge13_Node000002_Node000013" title=" " alt="" coords="1391,150,1436,191,1430,189,1390,155"/>
+<area shape="rect" id="Node000014" href="$d0/dd9/AudioExporter_8cpp_source.html" title=" " alt="" coords="1560,191,1704,235"/>
+<area shape="poly" id="edge14_Node000002_Node000014" title=" " alt="" coords="1436,145,1568,190,1563,190,1435,150"/>
+<area shape="rect" id="Node000015" href="$d4/d73/BounceInPlace_8cpp_source.html" title=" " alt="" coords="1728,191,1875,235"/>
+<area shape="poly" id="edge15_Node000002_Node000015" title=" " alt="" coords="1446,135,1717,188,1730,193,1725,193,1716,193,1445,140"/>
+<area shape="rect" id="Node000016" href="$db/d11/AestraApp_8cpp_source.html" title=" " alt="" coords="1899,199,2091,227"/>
+<area shape="poly" id="edge16_Node000002_Node000016" title=" " alt="" coords="1446,129,1649,154,1887,188,1934,199,1928,198,1886,193,1648,159,1446,134"/>
+<area shape="rect" id="Node000017" href="$d3/d93/AestraContentBounce_8cpp_source.html" title=" " alt="" coords="2115,191,2312,235"/>
+<area shape="poly" id="edge17_Node000002_Node000017" title=" " alt="" coords="1446,125,1739,147,1921,165,2103,188,2118,193,2113,192,2102,193,1920,171,1739,153,1446,130"/>
+<area shape="rect" id="Node000004" href="$d0/d01/HeadlessMusicGenerator_8cpp_source.html" title=" " alt="" coords="230,283,445,328"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="339,249,340,285,335,282,336,253"/>
+<area shape="rect" id="Node000005" href="$de/db1/HeadlessExportMain_8cpp.html" title="CLI tool for headless music generation and export." alt="" coords="5,283,206,328"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="270,241,162,285,160,280,265,242"/>
+<area shape="poly" id="edge6_Node000006_Node000004" title=" " alt="" coords="599,239,424,285,423,280,594,240"/>
+<area shape="rect" id="Node000007" href="$d9/dbc/OfflineProjectRender_8cpp_source.html" title=" " alt="" coords="469,283,656,328"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="655,244,596,285,594,280,650,245"/>
+<area shape="rect" id="Node000008" href="$d8/d1e/HeadlessCheck_8cpp_source.html" title=" " alt="" coords="681,292,906,320"/>
+<area shape="poly" id="edge8_Node000006_Node000008" title=" " alt="" coords="732,243,782,292,777,290,730,248"/>
+<area shape="rect" id="Node000010" href="$db/de7/StemExport_8cpp_source.html" title=" " alt="" coords="931,283,1072,328"/>
+<area shape="poly" id="edge10_Node000009_Node000010" title=" " alt="" coords="1003,249,1003,285,1000,281,1000,253"/>
+<area shape="poly" id="edge11_Node000009_Node000011" title=" " alt="" coords="1067,239,1187,292,1181,291,1066,244"/>
 </map>

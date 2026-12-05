@@ -1,17 +1,17 @@
 <map id="AestraUI::TimelineMinimapClipDelta" name="AestraUI::TimelineMinimapClipDelta">
-<area shape="rect" id="Node000001" title=" " alt="" coords="152,225,352,265"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="179,115,229,141"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="215,153,233,200,244,224,240,226,228,202,210,155"/>
-<area shape="rect" id="Node000003" href="$dd/dfc/structAestraUI_1_1TimelineMinimapClipSpan.html" title=" " alt="" coords="253,108,453,148"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="334,161,299,203,275,227,272,223,295,200,330,158"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="5,5,80,31"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="89,33,300,105,298,110,88,38"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="105,5,295,31"/>
-<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="229,36,328,106,325,110,226,41"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="320,5,387,31"/>
-<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="356,45,356,108,351,108,351,45"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="411,5,485,31"/>
-<area shape="poly" id="edge6_Node000003_Node000007" title=" " alt="" coords="443,45,433,66,419,86,391,110,388,106,415,82,428,63,438,43"/>
-<area shape="rect" id="Node000008" title=" " alt="" coords="525,5,576,31"/>
-<area shape="poly" id="edge7_Node000003_Node000008" title=" " alt="" coords="545,45,533,67,515,86,486,103,455,115,453,110,484,99,512,82,528,63,540,42"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="152,268,352,313"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="175,137,224,164"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="206,177,214,210,226,243,239,269,234,267,221,245,209,212,203,182"/>
+<area shape="rect" id="Node000003" href="$dd/dfc/structAestraUI_1_1TimelineMinimapClipSpan.html" title=" " alt="" coords="248,128,448,173"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="334,186,299,246,277,270,274,266,295,243,329,188"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,5,80,33"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="81,38,218,102,283,127,278,129,216,107,81,43"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="103,5,294,33"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="226,41,326,127,321,129,224,46"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="318,5,383,33"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="351,46,352,57,350,129,346,127,347,57,348,51"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="409,5,484,33"/>
+<area shape="poly" id="edge6_Node000003_Node000007" title=" " alt="" coords="443,46,435,78,419,106,392,130,389,126,415,103,430,76,440,50"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="529,5,580,33"/>
+<area shape="poly" id="edge7_Node000003_Node000008" title=" " alt="" coords="552,46,543,79,523,106,488,129,449,142,447,137,486,124,519,102,538,76,548,50"/>
 </map>

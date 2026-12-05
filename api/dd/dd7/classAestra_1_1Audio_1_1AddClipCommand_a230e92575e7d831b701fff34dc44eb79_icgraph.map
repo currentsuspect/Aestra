@@ -1,0 +1,4 @@
+<map id="Aestra::Audio::AddClipCommand::undo" name="Aestra::Audio::AddClipCommand::undo">
+<area shape="rect" id="Node000001" title="Undo the command." alt="" coords="5,29,239,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="159,14,146,10,122,8,100,10,87,15,81,21,83,30,78,28,76,19,84,10,99,5,122,3,147,5,164,14"/>
+</map>

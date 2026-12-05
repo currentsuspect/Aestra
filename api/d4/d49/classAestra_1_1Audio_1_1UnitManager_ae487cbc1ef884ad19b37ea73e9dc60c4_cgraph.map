@@ -1,12 +1,14 @@
 <map id="Aestra::Audio::UnitManager::loadFromJSON" name="Aestra::Audio::UnitManager::loadFromJSON">
-<area shape="rect" id="Node000001" title="Restore unit state from JSON." alt="" coords="5,63,207,103"/>
-<area shape="rect" id="Node000002" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a07011f72c8bbb0351bba034b53919422" title="Remove every unit from the manager." alt="" coords="261,5,463,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="195,60,258,46,259,51,197,65"/>
-<area shape="rect" id="Node000003" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a6c8467163ee1bf8434a63f4e85279d05" title="Publish the current Arsenal state as an immutable snapshot." alt="" coords="517,35,719,75"/>
-<area shape="poly" id="edge5_Node000001_Node000003" title=" " alt="" coords="207,75,504,58,504,64,207,80"/>
-<area shape="rect" id="Node000005" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a2b16ad3e0f43d5b9a12690af12156878" title="Get the singleton instance." alt="" coords="255,120,469,160"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="197,100,259,114,258,120,195,105"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="463,34,504,39,503,44,462,39"/>
-<area shape="rect" id="Node000004" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a337860946234910b96f53b802d0c21d0" title="Get a mutable unit by identifier." alt="" coords="767,35,968,75"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="719,52,753,52,753,57,719,57"/>
+<area shape="rect" id="Node000001" title="Restore unit state from JSON." alt="" coords="5,69,206,114"/>
+<area shape="rect" id="Node000002" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a07011f72c8bbb0351bba034b53919422" title="Remove every unit from the manager." alt="" coords="260,9,460,54"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="202,66,250,57,245,59,204,71"/>
+<area shape="rect" id="Node000003" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a6c8467163ee1bf8434a63f4e85279d05" title="Publish the current Arsenal state as an immutable snapshot." alt="" coords="515,40,715,85"/>
+<area shape="poly" id="edge6_Node000001_Node000003" title=" " alt="" coords="206,83,500,66,499,71,206,89"/>
+<area shape="rect" id="Node000006" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a2b16ad3e0f43d5b9a12690af12156878" title="Get the singleton instance." alt="" coords="254,129,467,174"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="203,112,251,125,245,125,203,117"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="461,41,502,48,497,49,461,46"/>
+<area shape="rect" id="Node000004" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a337860946234910b96f53b802d0c21d0" title="Get a mutable unit by identifier." alt="" coords="763,5,964,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="715,46,751,43,745,44,716,51"/>
+<area shape="rect" id="Node000005" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a22c64b6d8114fbf78cb081b811e855b4" title="The transpose and the units that follow it, for playback." alt="" coords="763,75,964,119"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="716,74,751,81,745,81,716,79"/>
 </map>

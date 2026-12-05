@@ -1,0 +1,6 @@
+<map id="AestraUI::EditorKit::drawWell" name="AestraUI::EditorKit::drawWell">
+<area shape="rect" id="Node000001" title="Design Spec, Plugin header (locked): a graph sits in a sunk editorWell with no outline." alt="" coords="5,21,147,66"/>
+<area shape="rect" id="Node000002" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a272ad9ba2765c43c47e58862f4635dea" title="A sunk well filled with fill (backgroundPrimary when fill is omitted)." alt="" coords="195,29,351,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="147,41,182,43,177,43,147,46"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="239,28,233,20,238,11,251,5,273,3,296,5,310,14,305,14,295,10,273,8,252,10,241,15,239,20,244,30"/>
+</map>

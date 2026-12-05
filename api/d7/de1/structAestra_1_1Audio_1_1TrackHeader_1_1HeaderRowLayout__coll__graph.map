@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::TrackHeader::HeaderRowLayout" name="Aestra::Audio::TrackHeader::HeaderRowLayout">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,329,203,374"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="27,5,77,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="45,51,39,98,33,164,37,235,44,271,56,304,74,328,69,329,51,307,39,272,31,236,28,164,33,98,46,45"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="131,5,181,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="158,46,154,162,145,234,129,306,119,331,115,327,124,305,140,233,149,162,155,51"/>
+</map>

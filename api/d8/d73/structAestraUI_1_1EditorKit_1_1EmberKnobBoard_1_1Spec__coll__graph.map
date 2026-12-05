@@ -1,0 +1,13 @@
+<map id="AestraUI::EditorKit::EmberKnobBoard::Spec" name="AestraUI::EditorKit::EmberKnobBoard::Spec">
+<area shape="rect" id="Node000001" title=" " alt="" coords="126,106,308,151"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,80,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="61,43,79,63,99,80,146,105,141,106,96,84,75,67,60,48"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="103,5,152,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="146,43,174,80,197,106,192,105,170,84,144,48"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="176,5,258,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="219,47,220,107,215,104,215,51"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="282,5,331,33"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="289,44,259,84,238,108,235,103,255,80,285,47"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="360,5,410,33"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="371,44,355,67,336,84,292,108,290,103,333,80,352,63,367,47"/>
+</map>

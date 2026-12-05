@@ -1,9 +1,15 @@
 <map id="Aestra::Audio::MuseSocketServer::Impl::Client" name="Aestra::Audio::MuseSocketServer::Impl::Client">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,197,200,237"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="27,95,101,120"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="71,133,81,172,93,196,88,198,76,174,65,134"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="126,95,213,120"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="157,133,117,198,112,196,153,130"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="100,5,239,45"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="172,59,172,94,167,94,167,59"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="150,222,344,267"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,99,79,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="52,139,69,170,92,196,120,213,153,227,147,228,118,218,89,200,65,173,51,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="103,99,189,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="147,140,152,170,164,197,192,222,186,222,160,200,147,172,144,145"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="77,5,215,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="147,63,149,100,143,98,145,68"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="223,99,272,127"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="249,141,250,223,245,221,245,144"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="379,99,438,127"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="407,140,399,173,381,200,346,224,343,219,377,196,394,170,403,144"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="480,99,572,127"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="525,141,516,173,508,188,497,200,472,214,434,224,345,238,344,233,433,219,470,209,494,196,504,185,512,171,521,144"/>
 </map>

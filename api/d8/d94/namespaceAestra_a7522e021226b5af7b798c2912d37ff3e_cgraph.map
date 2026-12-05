@@ -1,0 +1,9 @@
+<map id="Aestra::stepFor" name="Aestra::stepFor">
+<area shape="rect" id="Node000001" title="The row a command leaves in a version&#39;s step log." alt="" coords="5,44,125,72"/>
+<area shape="rect" id="Node000002" href="$d1/d5e/classAestra_1_1Audio_1_1ICommand.html#af6218e802879166c82ed1e9c7bf7844d" title="When the command was made (epoch ms): the moment of the user&#39;s action, which the Versions steps list ..." alt="" coords="173,5,360,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="124,47,160,43,155,45,126,52"/>
+<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#abb16582211daa06005da64bd1a558e50" title="The label a command records into the step log: an unnamed command still gets a row." alt="" coords="199,74,334,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="125,64,186,75,181,76,125,70"/>
+<area shape="rect" id="Node000004" href="$d1/d5e/classAestra_1_1Audio_1_1ICommand.html#ae3e1f451745928e912757c133d949589" title="Get a human&#45;readable name for the command (for UI)." alt="" coords="408,65,595,110"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="334,85,395,88,390,88,334,90"/>
+</map>

@@ -1,0 +1,9 @@
+<map id="AestraUI::PluginLoadResult" name="AestraUI::PluginLoadResult">
+<area shape="rect" id="Node000001" title="What loading a dropped plugin came to. A refused drop carries the reason for the person." alt="" coords="5,200,203,228"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="53,99,102,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="87,140,103,200,98,199,83,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="126,99,212,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="155,139,115,201,111,198,150,141"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="100,5,238,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="171,63,172,100,167,98,168,68"/>
+</map>

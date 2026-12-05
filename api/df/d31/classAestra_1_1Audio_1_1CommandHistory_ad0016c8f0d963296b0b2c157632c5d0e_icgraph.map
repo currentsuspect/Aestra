@@ -1,14 +1,20 @@
 <map id="Aestra::Audio::CommandHistory::getUndoStack" name="Aestra::Audio::CommandHistory::getUndoStack">
-<area shape="rect" id="Node000001" title="Get the undo stack (most recent first)." alt="" coords="488,71,719,111"/>
-<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#ae1f7715e14ddaa0000a96b5f9a0aae98" title="The steps made in the open version, oldest first (SPEC&#45;017): one entry per command on the undo stack." alt="" coords="241,5,440,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="525,70,439,45,395,33,397,28,441,39,527,65"/>
-<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#afdc9afbb7523a8e49bc4569316160de8" title="Steps made since the open version was saved: the history&#39;s depth beyond the steps the version recorde..." alt="" coords="243,79,438,104"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="474,94,438,94,438,89,474,89"/>
-<area shape="rect" id="Node000005" href="$d8/d94/namespaceAestra.html#af5663ad2048234e9060f855bb3a3b746" title="What the Versions dock reads from the command history (SPEC&#45;017): the open version&#39;s steps,..." alt="" coords="243,128,438,153"/>
-<area shape="poly" id="edge6_Node000001_Node000005" title=" " alt="" coords="484,117,409,131,408,125,483,111"/>
-<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="384,70,372,61,341,57,315,59,301,64,299,70,306,77,302,80,293,70,298,60,314,54,341,52,374,56,387,65"/>
-<area shape="rect" id="Node000004" href="$d8/d94/namespaceAestra.html#a8a9ece62269ea3c905b91fd46e29cc1c" title="Hands the dock its live data: the project&#39;s name, the open version&#39;s steps, the unsaved count,..." alt="" coords="5,104,193,129"/>
-<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="230,106,194,109,193,104,229,100"/>
-<area shape="poly" id="edge5_Node000004_Node000004" title=" " alt="" coords="143,95,131,86,99,83,74,85,60,90,57,95,64,102,60,106,52,96,56,86,72,80,99,77,133,81,146,91"/>
-<area shape="poly" id="edge7_Node000005_Node000004" title=" " alt="" coords="229,132,193,129,194,123,230,127"/>
+<area shape="rect" id="Node000001" title="Get the undo stack (most recent first)." alt="" coords="686,142,917,187"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#ae1f7715e14ddaa0000a96b5f9a0aae98" title="The steps made in the open version, oldest first (SPEC&#45;017): one entry per command on the undo stack." alt="" coords="440,5,638,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="759,132,703,93,637,54,594,36,594,31,640,49,706,89,764,133"/>
+<area shape="rect" id="Node000003" href="$de/d20/namespaceAestra_1_1VersionEdits.html#a0c1f6acfdc10550930f3cd924fa30d84" title="What the title bar and the switch prompt need: the step count, and whether the project is still the v..." alt="" coords="223,148,374,192"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="744,135,694,115,638,98,583,87,539,83,495,86,441,98,382,121,333,149,330,145,380,116,439,93,495,81,539,78,583,82,639,93,696,110,749,135"/>
+<area shape="rect" id="Node000005" href="$de/d20/namespaceAestra_1_1VersionEdits.html#a7d1375e93f00d9fb851bcfeadddb862c" title="The save point after rows were written: everything applied is part of the version now." alt="" coords="464,108,615,152"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="669,148,615,142,615,137,674,147"/>
+<area shape="rect" id="Node000006" href="$de/d20/namespaceAestra_1_1VersionEdits.html#a4c5eb975b4dc6464148f8a3b81a22b99" title="The step log a save should write: the version&#39;s own rows, then a row for every command it lacks." alt="" coords="464,177,615,222"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="669,182,616,192,615,187,674,181"/>
+<area shape="rect" id="Node000007" href="$de/d20/namespaceAestra_1_1VersionEdits.html#a229b2b7dac08f7c7dbac11e9a0f28c89" title="How many of the stack&#39;s leading commands are the version&#39;s own, oldest first." alt="" coords="464,246,615,291"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="738,193,639,236,608,248,606,243,637,231,733,194"/>
+<area shape="rect" id="Node000008" href="$d8/d94/namespaceAestra.html#af5663ad2048234e9060f855bb3a3b746" title="What the Versions dock reads from the command history (SPEC&#45;017): the open version&#39;s steps,..." alt="" coords="442,315,636,342"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="772,197,714,254,678,282,640,306,613,317,611,311,637,301,675,278,710,250,767,199"/>
+<area shape="rect" id="Node000004" href="$de/d20/namespaceAestra_1_1VersionEdits.html#a2868b730151c4c1f44dbd6975350dd1c" title="The same, for a version opened this session (its log is on disk, the history was cleared)." alt="" coords="5,148,157,192"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="205,171,158,172,156,167,210,169"/>
+<area shape="poly" id="edge7_Node000007_Node000003" title=" " alt="" coords="454,240,439,236,347,195,348,190,441,231,459,240"/>
+<area shape="rect" id="Node000009" href="$d8/d94/namespaceAestra.html#aacf1a36461f3a366a308b908beb44f1c" title="Hands the dock its live data: the project&#39;s name, the open version&#39;s steps, and step jumps." alt="" coords="205,315,392,342"/>
+<area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="424,329,393,331,393,326,430,328"/>
 </map>

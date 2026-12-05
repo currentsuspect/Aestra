@@ -1,0 +1,7 @@
+<map id="AestraUI::AestraVerbEditor::DecayView" name="AestraUI::AestraVerbEditor::DecayView">
+<area shape="rect" id="Node000001" title="The decay display&#39;s numbers, for tests: what the well draws from the plugin&#39;s own values." alt="" coords="5,128,200,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="20,5,70,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="40,46,42,76,49,103,69,127,64,129,44,106,37,77,39,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="135,5,184,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="154,46,133,105,119,130,115,126,128,103,150,49"/>
+</map>

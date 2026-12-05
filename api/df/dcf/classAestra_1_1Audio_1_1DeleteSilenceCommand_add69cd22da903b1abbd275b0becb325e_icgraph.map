@@ -1,0 +1,6 @@
+<map id="Aestra::Audio::DeleteSilenceCommand::redo" name="Aestra::Audio::DeleteSilenceCommand::redo">
+<area shape="rect" id="Node000001" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="260,29,466,74"/>
+<area shape="rect" id="Node000002" href="$df/dcf/classAestra_1_1Audio_1_1DeleteSilenceCommand.html#ab476861c35b0fcc25ecb840e81662bf7" title="Execute the command (first time)." alt="" coords="5,29,212,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="241,52,212,54,212,49,247,51"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="149,14,135,10,108,8,85,10,70,15,64,21,65,29,60,28,59,19,67,10,84,5,109,3,136,5,154,14"/>
+</map>

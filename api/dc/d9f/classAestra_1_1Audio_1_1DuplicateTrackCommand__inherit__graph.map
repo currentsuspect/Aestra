@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::DuplicateTrackCommand" name="Aestra::Audio::DuplicateTrackCommand">
+<area shape="rect" id="Node000001" title="Duplicate a track with its chain and clips, right under it, as one undo step (DAW Essentials Checklis..." alt="" coords="10,81,188,126"/>
+<area shape="rect" id="Node000002" href="$d1/d5e/classAestra_1_1Audio_1_1ICommand.html" title="Abstract base class for all undoable operations." alt="" coords="5,5,193,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="101,47,101,81,97,79,97,51"/>
+</map>

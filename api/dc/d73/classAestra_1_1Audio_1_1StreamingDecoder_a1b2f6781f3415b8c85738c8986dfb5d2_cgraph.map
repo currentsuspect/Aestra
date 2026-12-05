@@ -1,0 +1,4 @@
+<map id="Aestra::Audio::StreamingDecoder::stop" name="Aestra::Audio::StreamingDecoder::stop">
+<area shape="rect" id="Node000001" title="Stop streaming and release resources." alt="" coords="5,29,189,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="61,28,60,19,66,10,79,5,97,3,117,5,130,14,125,14,115,10,97,8,80,10,70,14,66,21,67,30"/>
+</map>

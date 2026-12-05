@@ -1,0 +1,7 @@
+<map id="AestraUI::CapLook::Stop" name="AestraUI::CapLook::Stop">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,128,184,156"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="25,5,76,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="47,46,48,76,55,103,63,116,76,128,70,128,59,119,50,105,43,76,45,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="115,5,164,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="133,46,113,105,103,129,98,126,108,103,129,49"/>
+</map>

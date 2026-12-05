@@ -1,0 +1,7 @@
+<map id="AestraUI::EditorKit::drawTextLeft" name="AestraUI::EditorKit::drawTextLeft">
+<area shape="rect" id="Node000001" title="Left&#45;aligned text, vertically centred on centreY." alt="" coords="5,40,147,85"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aa89fb8461f9b876452eee397232544bf" title="Draw text centered within a rectangle." alt="" coords="195,5,363,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="146,48,182,44,177,46,147,53"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3" title="Measure text dimensions." alt="" coords="195,75,363,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="147,72,182,80,177,80,147,77"/>
+</map>

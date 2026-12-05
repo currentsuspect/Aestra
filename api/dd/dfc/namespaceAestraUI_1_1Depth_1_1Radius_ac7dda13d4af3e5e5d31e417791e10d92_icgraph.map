@@ -1,0 +1,9 @@
+<map id="AestraUI::Depth::Radius::pill" name="AestraUI::Depth::Radius::pill">
+<area shape="rect" id="Node000001" title="A pill on a rect of height h." alt="" coords="437,40,613,85"/>
+<area shape="rect" id="Node000002" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a85eb64658dcd9e3d0572d61a6a6c5905" title="The closed field: a sunk pill with text and a chevron." alt="" coords="231,5,389,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="419,46,390,43,390,38,424,46"/>
+<area shape="rect" id="Node000004" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#ab9ab1c5579c7b175e20c2b47e1b1d723" title="A plain labelled push button." alt="" coords="239,75,380,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="424,79,381,88,381,83,419,79"/>
+<area shape="rect" id="Node000003" href="$da/d1d/structAestraUI_1_1EditorKit_1_1EmberDropdown.html#a9f0c1b9d3695cb6343c1e2eda75dafe8" title="The closed control." alt="" coords="5,5,183,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="212,28,184,30,183,25,218,27"/>
+</map>

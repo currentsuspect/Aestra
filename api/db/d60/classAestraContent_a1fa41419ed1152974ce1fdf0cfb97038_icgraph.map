@@ -1,0 +1,17 @@
+<map id="AestraContent::publishScanState" name="AestraContent::publishScanState">
+<area shape="rect" id="Node000001" title="Show where a scan is on every surface that offers one." alt="" coords="1022,73,1222,118"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a558373c4ba9ebc163b2ee8361dc1cf79" title="Scan for plugins (the library&#39;s Scan button, the finders&#39; &quot;Scan for plugins&quot;); one at a time." alt="" coords="774,82,974,110"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1003,96,974,98,974,93,1009,96"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#adc1968e01dc1b20026b53d05365623b0" title="Open the full plugin list, seeded with a finder&#39;s search." alt="" coords="486,56,726,84"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="756,85,727,84,727,79,761,85"/>
+<area shape="rect" id="Node000004" href="$db/d60/classAestraContent.html#a80779b8be8d08d3d3163b3a8479e493f" title="The same for the mixer strips&#39; finder, plus the catalog refresh it asks for." alt="" coords="250,5,436,50"/>
+<area shape="poly" id="edge7_Node000002_Node000004" title=" " alt="" coords="823,75,777,61,726,48,650,36,574,30,437,27,436,22,574,25,651,31,727,42,779,56,828,76"/>
+<area shape="rect" id="Node000006" href="$db/d60/classAestraContent.html#ab6ddd3e91a59c698cbcccbd41fde59e4" title="Give the inspector&#39;s per&#45;click plugin finder its catalog, Recent/Favorites and full&#45;list action." alt="" coords="248,83,438,127"/>
+<area shape="poly" id="edge8_Node000002_Node000006" title=" " alt="" coords="756,99,439,106,438,101,761,97"/>
+<area shape="rect" id="Node000007" href="$db/d60/classAestraContent.html#af214284a167c0d4485e8c7849733eee2" title="Create the file/plugin/preview/pattern browser panels." alt="" coords="500,159,712,203"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="816,114,679,161,678,155,810,115"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="499,54,436,45,436,40,504,53"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="479,87,439,95,438,90,484,86"/>
+<area shape="rect" id="Node000005" href="$db/d60/classAestraContent.html#a59842dc639e11b43359a064651907ae6" title="Create the mixer overlay and the routing&#45;map full panel." alt="" coords="5,5,200,50"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="232,29,201,30,200,25,237,27"/>
+</map>

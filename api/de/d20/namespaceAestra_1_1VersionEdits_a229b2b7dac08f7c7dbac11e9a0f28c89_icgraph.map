@@ -1,0 +1,7 @@
+<map id="Aestra::VersionEdits::stillInPlace" name="Aestra::VersionEdits::stillInPlace">
+<area shape="rect" id="Node000001" title="How many of the stack&#39;s leading commands are the version&#39;s own, oldest first." alt="" coords="404,5,555,50"/>
+<area shape="rect" id="Node000002" href="$de/d20/namespaceAestra_1_1VersionEdits.html#a0c1f6acfdc10550930f3cd924fa30d84" title="What the title bar and the switch prompt need: the step count, and whether the project is still the v..." alt="" coords="205,5,356,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="386,28,356,30,356,25,391,28"/>
+<area shape="rect" id="Node000003" href="$de/d20/namespaceAestra_1_1VersionEdits.html#a2868b730151c4c1f44dbd6975350dd1c" title="The same, for a version opened this session (its log is on disk, the history was cleared)." alt="" coords="5,5,157,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="186,28,157,30,157,25,192,27"/>
+</map>

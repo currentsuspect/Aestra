@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::MoveTrackCommand::rows" name="Aestra::Audio::MoveTrackCommand::rows">
+<area shape="rect" id="Node000001" title="The rows in display order, each with its lanes (head lane first). Exposed for the menu and tests." alt="" coords="5,40,192,85"/>
+<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aacc633d4302bc413e6aead5df052520b" title="Get the playlist model." alt="" coords="240,5,447,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="191,47,227,44,221,45,193,52"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a941415924d8b3eb992821ced6465cf6d" title="Find a Track by stable ID." alt="" coords="240,75,447,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="192,73,227,80,221,80,192,78"/>
+</map>

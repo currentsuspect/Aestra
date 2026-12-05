@@ -1,0 +1,19 @@
+<map id="AestraUI::AestraSat" name="AestraUI::AestraSat">
+<area shape="rect" id="Node000001" title=" " alt="" coords="226,271,374,299"/>
+<area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html" title="Shared base for built&#45;in effect plugins." alt="" coords="14,160,252,188"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="167,194,282,269,277,271,165,199"/>
+<area shape="rect" id="Node000003" href="$de/d54/classAestra_1_1Audio_1_1IPluginInstance.html" title="Abstract plugin instance interface." alt="" coords="5,5,221,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="118,47,134,160,129,160,115,51"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="262,5,337,33"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="302,47,302,271,297,270,297,50"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="245,33,192,47,160,59,145,83,137,111,134,161,129,159,131,110,140,81,156,55,190,42,249,30"/>
+<area shape="rect" id="Node000005" href="$d2/d02/structAestra_1_1Audio_1_1ParamSpec.html" title="Declarative description of one automatable parameter." alt="" coords="412,160,600,188"/>
+<area shape="poly" id="edge6_Node000005_Node000004" title=" " alt="" coords="312,45,337,92,359,125,391,144,428,160,423,160,389,149,356,129,332,95,311,50"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="471,195,326,273,324,268,466,196"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="424,5,474,33"/>
+<area shape="poly" id="edge7_Node000005_Node000006" title=" " alt="" coords="443,45,439,86,441,106,447,125,462,144,482,161,477,160,458,148,443,128,436,108,434,86,440,50"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="534,5,585,33"/>
+<area shape="poly" id="edge8_Node000005_Node000007" title=" " alt="" coords="556,46,533,128,516,162,512,158,528,126,552,50"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="656,5,706,33"/>
+<area shape="poly" id="edge9_Node000005_Node000008" title=" " alt="" coords="681,47,672,90,662,110,648,129,620,149,589,162,587,157,618,144,644,125,657,108,667,88,677,50"/>
+</map>

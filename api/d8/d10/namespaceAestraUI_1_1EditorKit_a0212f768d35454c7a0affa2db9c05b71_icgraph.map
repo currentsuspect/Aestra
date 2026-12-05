@@ -1,0 +1,15 @@
+<map id="AestraUI::EditorKit::drawTextLeft" name="AestraUI::EditorKit::drawTextLeft">
+<area shape="rect" id="Node000001" title="Left&#45;aligned text, vertically centred on centreY." alt="" coords="473,109,614,154"/>
+<area shape="rect" id="Node000002" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a85eb64658dcd9e3d0572d61a6a6c5905" title="The closed field: a sunk pill with text and a chevron." alt="" coords="267,5,425,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="490,101,424,65,401,53,401,48,426,60,496,101"/>
+<area shape="rect" id="Node000004" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#af8343c99c297ac2ec9f43a4bd723d885" title="origin 0.5 fills from the centre (a bipolar slider)" alt="" coords="275,75,416,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="455,117,417,112,416,107,460,116"/>
+<area shape="rect" id="Node000005" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a21049961a6eaaf67dc6e9d955becc20b" title="Log&#45;frequency grid over plot: a hairline at every 10 Hz step (stronger on decades) and the 20,..." alt="" coords="268,144,424,189"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="455,147,424,155,423,150,460,146"/>
+<area shape="rect" id="Node000006" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#adb5b351c50ac6011a969246fabe7df24" title="An open list of labels: row i is {menu.x + 1, menu.y + 1 + i * kMenuRowHeight, menu...." alt="" coords="275,213,416,258"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="496,162,426,203,402,215,400,210,424,199,490,163"/>
+<area shape="rect" id="Node000003" href="$da/d1d/structAestraUI_1_1EditorKit_1_1EmberDropdown.html#a9f0c1b9d3695cb6343c1e2eda75dafe8" title="The closed control." alt="" coords="23,5,201,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="249,29,202,30,200,25,254,26"/>
+<area shape="rect" id="Node000007" href="$da/d1d/structAestraUI_1_1EditorKit_1_1EmberDropdown.html#ad32c8ac21621eaad8d7616093086d21c" title="The open list; call from drawOverlay()." alt="" coords="5,213,219,258"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="257,236,219,238,219,233,262,235"/>
+</map>

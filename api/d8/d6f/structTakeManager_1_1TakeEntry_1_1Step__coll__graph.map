@@ -1,9 +1,9 @@
 <map id="TakeManager::TakeEntry::Step" name="TakeManager::TakeEntry::Step">
-<area shape="rect" id="Node000001" title="One change made inside a version: the label, time and command type, written when it is saved." alt="" coords="51,197,229,237"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="31,95,118,120"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="73,134,73,153,78,172,88,185,100,195,97,199,84,188,74,175,67,154,67,134"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="77,59,77,94,72,94,72,59"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="168,95,243,120"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="199,134,178,175,160,199,156,196,174,172,194,132"/>
+<area shape="rect" id="Node000001" title="One change made inside a version: the label, time and command type, written when it is saved." alt="" coords="52,222,230,267"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="70,140,70,170,78,197,100,222,94,222,73,200,65,171,68,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,98,74,68"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="171,99,245,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="203,140,194,171,181,200,163,224,160,220,176,197,189,169,199,144"/>
 </map>

@@ -1,0 +1,9 @@
+<map id="Aestra::Audio::IPluginInstance::setParameter" name="Aestra::Audio::IPluginInstance::setParameter">
+<area shape="rect" id="Node000001" title="Set parameter value (normalized 0&#45;1)." alt="" coords="258,83,473,127"/>
+<area shape="rect" id="Node000002" href="$da/d1d/structAestraUI_1_1EditorKit_1_1EmberDropdown.html#a1fd44e37c0e311d42f15326b77a51bae" title="True when the event was taken: a press on the control toggles, on an item picks it,..." alt="" coords="5,5,210,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="271,79,184,53,184,48,276,77"/>
+<area shape="rect" id="Node000003" href="$de/dba/structAestraUI_1_1EditorKit_1_1EmberSliderControl.html#a293b4f1ce9c4bc9735bae037f1d38100" title="True when the event was taken. Double&#45;click puts the default back." alt="" coords="30,74,185,136"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="239,106,186,108,185,102,244,104"/>
+<area shape="rect" id="Node000004" href="$d4/dbf/structAestraUI_1_1EditorKit_1_1EmberSegments.html#a6424f8991424c93e27967f026ce8ab40" title="Sets the parameter when p is on a cell. True when it was." alt="" coords="10,160,205,205"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="276,132,185,162,184,157,271,133"/>
+</map>

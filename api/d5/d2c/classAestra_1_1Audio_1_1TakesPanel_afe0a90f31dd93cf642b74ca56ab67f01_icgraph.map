@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::TakesPanel::setOnBounce" name="Aestra::Audio::TakesPanel::setOnBounce">
+<area shape="rect" id="Node000001" title="Render the open version&#39;s mix to its bounce. Slow (a few seconds per minute of music),..." alt="" coords="256,5,443,50"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#a81f83948e325bc843dcb87951cf521de" title="Lets the dock show and play bounces: the card info read from the sidecar, and play/stop through the p..." alt="" coords="5,14,208,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="237,28,208,30,208,25,243,27"/>
+</map>

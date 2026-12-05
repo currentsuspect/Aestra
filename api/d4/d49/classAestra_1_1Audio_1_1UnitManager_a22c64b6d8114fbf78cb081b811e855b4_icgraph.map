@@ -1,0 +1,52 @@
+<map id="Aestra::Audio::UnitManager::playbackHarmony" name="Aestra::Audio::UnitManager::playbackHarmony">
+<area shape="rect" id="Node000001" title="The transpose and the units that follow it, for playback." alt="" coords="778,749,979,794"/>
+<area shape="rect" id="Node000002" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a6c8467163ee1bf8434a63f4e85279d05" title="Publish the current Arsenal state as an immutable snapshot." alt="" coords="530,749,730,794"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="760,773,732,774,730,769,765,771"/>
+<area shape="rect" id="Node000003" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a736081f5fcc291f3a3a355315f487abd" title="Retain a legacy Timeline lane assignment for ownership compatibility." alt="" coords="268,5,468,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="623,733,609,587,582,386,562,284,539,192,512,116,496,86,480,64,469,53,467,48,484,61,501,84,516,114,544,190,568,283,587,385,615,586,629,734"/>
+<area shape="rect" id="Node000004" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#abe251e7c091035cef629fd12841c58f2" title="Attach a plugin instance to a unit." alt="" coords="268,75,468,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="622,733,606,601,577,421,558,330,535,247,509,179,495,153,480,134,469,122,467,117,484,130,499,150,514,177,540,245,563,328,583,420,612,600,628,734"/>
+<area shape="rect" id="Node000005" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a07011f72c8bbb0351bba034b53919422" title="Remove every unit from the manager." alt="" coords="268,144,468,189"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="621,733,602,615,571,459,552,380,530,308,506,250,480,209,459,192,458,187,484,206,510,247,535,306,557,378,576,457,607,614,626,734"/>
+<area shape="rect" id="Node000006" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#ae487cbc1ef884ad19b37ea73e9dc60c4" title="Restore unit state from JSON." alt="" coords="5,175,206,219"/>
+<area shape="poly" id="edge8_Node000002_Node000006" title=" " alt="" coords="621,733,602,622,572,477,553,405,531,340,506,288,480,254,461,242,435,232,365,217,284,207,208,202,205,197,285,202,366,212,436,227,464,237,484,250,511,285,536,338,558,403,577,476,608,622,626,734"/>
+<area shape="rect" id="Node000007" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#afee8246d7fbcab1cca2460e44bd32f6c" title="Clear legacy Timeline ownership metadata without changing mixer output." alt="" coords="268,264,468,309"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="625,733,617,650,608,596,595,539,576,481,551,423,520,370,480,323,468,312,466,307,484,319,524,367,556,421,581,479,600,538,613,595,622,649,630,734"/>
+<area shape="rect" id="Node000008" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#aff0e94c9370a5bc4754d2d123b070c26" title="Duplicate an existing unit, copying its state and pattern." alt="" coords="268,333,468,378"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="623,733,610,662,586,570,567,522,544,475,515,431,480,392,467,381,465,376,484,388,519,428,548,472,572,519,591,568,616,661,628,734"/>
+<area shape="rect" id="Node000009" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a48fe8b29e91753b4ff6ae49c55e85bbe" title="Resolve lane&#45;index routes from projects saved before stable mixer IDs existed." alt="" coords="264,403,472,447"/>
+<area shape="poly" id="edge9_Node000002_Node000009" title=" " alt="" coords="619,734,603,675,576,601,536,526,510,492,480,462,466,451,465,445,484,458,514,488,540,523,581,599,608,674,624,735"/>
+<area shape="rect" id="Node000010" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#aa6f0bea20529d2f2e245860f2730c6cb" title="Remove a unit by identifier." alt="" coords="268,472,468,517"/>
+<area shape="poly" id="edge10_Node000002_Node000010" title=" " alt="" coords="613,734,594,689,565,633,527,578,505,553,480,531,464,520,462,515,484,527,509,549,532,575,570,631,599,686,619,735"/>
+<area shape="rect" id="Node000011" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a5043de1ff711e8d03b1ecc034bcf139d" title="Reorder a unit inside the display list." alt="" coords="268,541,468,586"/>
+<area shape="poly" id="edge11_Node000002_Node000011" title=" " alt="" coords="605,736,554,668,519,632,481,601,461,589,459,584,483,596,523,628,558,664,610,736"/>
+<area shape="rect" id="Node000012" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a7288d3e0ebca31c8e0fd3926bec63933" title="Reset units targeting a mixer channel that is being removed." alt="" coords="268,611,468,655"/>
+<area shape="poly" id="edge12_Node000002_Node000012" title=" " alt="" coords="588,740,539,705,481,670,455,658,453,653,483,665,542,700,593,739"/>
+<area shape="rect" id="Node000013" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#af487ac79efe36ac1194ccdbe98b6a6c9" title="Restore a previously removed unit at its original display position." alt="" coords="268,680,468,725"/>
+<area shape="poly" id="edge13_Node000002_Node000013" title=" " alt="" coords="526,746,456,728,454,723,530,744"/>
+<area shape="rect" id="Node000014" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a411aa4fa67b8f065cff115a07337b5ea" title="Set the project key and global transpose; the transpose is brought into range." alt="" coords="268,749,468,794"/>
+<area shape="poly" id="edge14_Node000002_Node000014" title=" " alt="" coords="512,773,470,774,467,769,517,770"/>
+<area shape="rect" id="Node000015" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a267accfa4e098834b8952e18b7e4d416" title="Attach an audio clip path to a unit." alt="" coords="268,819,468,863"/>
+<area shape="poly" id="edge15_Node000002_Node000015" title=" " alt="" coords="526,800,457,820,454,816,530,797"/>
+<area shape="rect" id="Node000016" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a97a5eea42527a1122071f21a68d8df7c" title="Publish a pre&#45;decoded audio clip to a unit without doing file I/O on the caller." alt="" coords="254,888,482,933"/>
+<area shape="poly" id="edge16_Node000002_Node000016" title=" " alt="" coords="589,806,542,843,483,878,456,890,452,885,481,873,539,839,592,802"/>
+<area shape="rect" id="Node000017" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a3452277bf4dabe8eb354f7b18177733f" title="Set enabled state for a unit." alt="" coords="268,957,468,1002"/>
+<area shape="poly" id="edge17_Node000002_Node000017" title=" " alt="" coords="609,805,558,879,523,916,483,947,462,959,458,955,481,943,519,912,554,876,606,809"/>
+<area shape="rect" id="Node000018" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a31ced1168ac5a361455a6198d4f05ee8" title="Set a unit&#39;s &quot;follows key&quot; switch; std::nullopt returns it to the default for its type." alt="" coords="268,1027,468,1071"/>
+<area shape="poly" id="edge18_Node000002_Node000018" title=" " alt="" coords="618,807,599,857,570,913,532,968,509,994,484,1016,465,1028,461,1024,480,1012,505,990,527,965,565,910,594,855,615,811"/>
+<area shape="rect" id="Node000019" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a4d51a016108eec36518ca3634a89c656" title="Set the unit&#39;s linear output gain (published to the audio snapshot)." alt="" coords="268,1096,468,1141"/>
+<area shape="poly" id="edge19_Node000002_Node000019" title=" " alt="" coords="623,807,608,870,581,944,540,1020,514,1055,484,1086,467,1097,464,1093,480,1082,510,1051,536,1017,576,942,603,868,620,811"/>
+<area shape="rect" id="Node000020" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a29b6a0365013bbdaaea6791b633be488" title="Set the unit group classification." alt="" coords="268,1165,468,1210"/>
+<area shape="poly" id="edge20_Node000002_Node000020" title=" " alt="" coords="626,807,616,883,591,975,572,1024,548,1071,519,1116,484,1155,468,1167,464,1163,480,1151,515,1113,544,1069,567,1022,586,973,610,881,624,812"/>
+<area shape="rect" id="Node000021" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a7ca795d93502b59255fb5579578c58bf" title="Route a unit to a stable mixer channel ID (0 means Master)." alt="" coords="268,1235,468,1279"/>
+<area shape="poly" id="edge21_Node000002_Node000021" title=" " alt="" coords="629,807,622,894,613,948,600,1006,581,1064,556,1122,524,1176,484,1224,469,1236,465,1232,480,1220,520,1173,551,1120,576,1063,595,1004,608,947,617,894,627,812"/>
+<area shape="rect" id="Node000022" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#afc60b6176a94026262e9468f1e87d87f" title="Set muted state for a unit." alt="" coords="268,1304,468,1349"/>
+<area shape="poly" id="edge22_Node000002_Node000022" title=" " alt="" coords="631,807,628,906,621,968,609,1035,590,1105,564,1173,529,1237,484,1294,469,1306,466,1301,480,1290,525,1234,559,1171,585,1103,604,1034,616,967,623,905,629,812"/>
+<area shape="rect" id="Node000023" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#ae942d80409bd0b66605e9b48f597b213" title="Replace the serialized plugin state blob for a unit." alt="" coords="268,1373,468,1418"/>
+<area shape="poly" id="edge23_Node000002_Node000023" title=" " alt="" coords="626,807,609,934,579,1099,560,1182,537,1258,512,1320,484,1363,469,1375,466,1370,480,1359,507,1317,532,1256,554,1181,574,1098,604,933,623,812"/>
+<area shape="rect" id="Node000024" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a8326e78c84fe3d2959b3a1e9da160015" title="Set solo state for a unit." alt="" coords="268,1443,468,1487"/>
+<area shape="poly" id="edge24_Node000002_Node000024" title=" " alt="" coords="627,807,612,947,584,1133,564,1227,541,1313,515,1383,500,1411,484,1432,469,1445,467,1440,480,1429,495,1408,510,1381,536,1311,559,1226,578,1132,607,946,624,812"/>
+<area shape="rect" id="Node000025" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#ada7baccad9f0048d83e6fd4d0abf2437" title="Set the unit content type and keep its group classification aligned." alt="" coords="268,1512,468,1557"/>
+<area shape="poly" id="edge25_Node000002_Node000025" title=" " alt="" coords="628,807,615,960,588,1167,569,1272,545,1368,517,1447,501,1478,484,1501,469,1514,467,1509,480,1498,497,1475,512,1445,540,1366,564,1271,583,1166,610,959,625,812"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="250,182,208,187,204,183,254,178"/>
+</map>

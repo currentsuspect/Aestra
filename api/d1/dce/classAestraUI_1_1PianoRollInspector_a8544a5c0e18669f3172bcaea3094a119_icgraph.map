@@ -1,0 +1,5 @@
+<map id="AestraUI::PianoRollInspector::ratchetButton" name="AestraUI::PianoRollInspector::ratchetButton">
+<area shape="rect" id="Node000001" title="hits 1..4" alt="" coords="260,5,466,50"/>
+<area shape="rect" id="Node000002" href="$d1/dce/classAestraUI_1_1PianoRollInspector.html#a82c4bad24d60c673f543dbadda2e934c" title="the idea&#39;s row in the Muse section (public for tests)" alt="" coords="5,5,212,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="241,28,212,30,212,25,247,27"/>
+</map>

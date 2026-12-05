@@ -1,9 +1,9 @@
 <map id="Aestra::AppearanceSettingsPage" name="Aestra::AppearanceSettingsPage">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,240,239,265"/>
-<area shape="rect" id="Node000002" href="$da/d9f/classAestra_1_1ISettingsPage.html" title="Interface for a settings page in the unified Settings Dialog." alt="" coords="42,167,202,192"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="125,206,125,240,119,240,119,206"/>
-<area shape="rect" id="Node000003" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="29,93,215,119"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="125,132,125,167,119,167,119,132"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="12,5,232,45"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="125,59,125,93,119,93,119,59"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,249,238,277"/>
+<area shape="rect" id="Node000002" href="$da/d9f/classAestra_1_1ISettingsPage.html" title="Interface for a settings page in the unified Settings Dialog." alt="" coords="42,174,201,201"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="123,215,124,250,119,248,120,219"/>
+<area shape="rect" id="Node000003" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="29,98,214,126"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="123,139,124,174,119,172,120,144"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="12,5,231,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="122,63,124,98,119,97,121,68"/>
 </map>

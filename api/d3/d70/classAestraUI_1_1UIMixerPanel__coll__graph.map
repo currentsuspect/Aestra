@@ -1,19 +1,19 @@
 <map id="AestraUI::UIMixerPanel" name="AestraUI::UIMixerPanel">
-<area shape="rect" id="Node000001" title="Main mixer panel container with channel meters." alt="" coords="833,190,1004,215"/>
-<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="383,91,569,117"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="582,105,693,117,753,128,810,143,860,164,900,188,897,192,857,169,808,148,751,133,693,122,582,110"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,225,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="240,24,296,30,351,41,409,64,455,89,453,93,407,69,350,47,295,35,239,29"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="35,84,195,124"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="209,101,383,101,383,107,209,107"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="36,148,195,188"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="208,160,278,151,350,136,374,125,413,114,415,119,376,131,351,141,279,157,209,165"/>
-<area shape="rect" id="Node000006" href="$d3/d88/classAestraUI_1_1IDropTarget.html" title="Interface for components that can receive drops." alt="" coords="395,141,557,166"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="570,150,685,155,810,169,881,187,880,193,809,175,685,161,570,156"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="407,190,545,215"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="559,200,833,200,833,205,559,205"/>
-<area shape="rect" id="Node000008" title=" " alt="" coords="375,240,577,280"/>
-<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="591,247,809,220,852,213,853,218,810,225,591,252"/>
-<area shape="rect" id="Node000009" title=" " alt="" coords="401,304,551,344"/>
-<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="565,316,683,299,747,285,808,266,859,240,899,213,902,218,862,245,810,270,748,290,684,304,566,321"/>
+<area shape="rect" id="Node000001" title="Main mixer panel container with channel meters." alt="" coords="887,290,1057,318"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="412,126,596,154"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="611,127,672,128,737,134,802,149,864,173,899,199,929,230,966,290,961,289,924,234,896,203,862,178,801,154,736,139,672,133,613,133"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,225,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="239,23,299,30,358,44,397,61,433,82,489,125,484,126,430,87,394,65,356,49,298,35,241,28"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="35,117,195,162"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="210,137,414,138,410,142,211,142"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="36,196,194,241"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="208,221,283,213,320,204,355,190,367,178,379,164,414,152,410,154,382,168,371,181,358,195,322,209,284,219,210,226"/>
+<area shape="rect" id="Node000006" href="$d3/d88/classAestraUI_1_1IDropTarget.html" title="Interface for components that can receive drops." alt="" coords="424,178,584,206"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="599,178,661,175,728,178,797,188,864,208,895,225,922,246,962,290,957,289,919,250,892,229,862,213,796,193,728,183,661,181,601,183"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="435,279,574,307"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="589,297,652,300,889,304,884,305,652,305,589,302"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="381,331,628,410"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="643,360,751,350,862,333,926,319,931,317,864,338,752,355,644,366"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="429,433,580,478"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="595,449,656,443,724,432,795,414,862,389,890,373,916,353,955,319,960,317,920,358,893,377,864,394,796,419,725,437,657,448,595,455"/>
 </map>

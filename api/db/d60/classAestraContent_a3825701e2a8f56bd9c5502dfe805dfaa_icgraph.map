@@ -1,0 +1,7 @@
+<map id="AestraContent::getActivePatternID" name="AestraContent::getActivePatternID">
+<area shape="rect" id="Node000001" title="Get the currently active pattern identifier." alt="" coords="270,36,454,81"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#addbb40e3495c78e1278a7eaa812ef1db" title="File &gt; Export Selected Pattern as MIDI: the active pattern to a .mid, written atomically." alt="" coords="11,5,216,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="251,45,217,43,217,38,257,45"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#aad588042f9a28eabc1e275cce56056c8" title="File &gt; Import MIDI File: one pattern per MIDI track, one undo step (AestraContentMidiFile...." alt="" coords="5,74,222,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="251,71,222,78,222,72,256,71"/>
+</map>

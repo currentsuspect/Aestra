@@ -1,0 +1,16 @@
+<map id="NUIRenderer::TextDiagnostics" name="NUIRenderer::TextDiagnostics">
+<area shape="rect" id="Node000001" title="Read&#45;only introspection of the text pipeline, for diagnostics (V8&#45;C9)." alt="" coords="210,313,426,341"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,159,55,187"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="22,199,19,246,23,268,34,287,60,303,103,314,155,320,212,326,207,326,155,326,102,319,58,308,30,291,18,270,14,246,21,204"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="169,5,219,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="200,46,218,126,224,161,234,194,252,229,272,261,310,313,304,312,268,264,247,231,229,196,219,162,213,127,198,51"/>
+<area shape="rect" id="Node000004" href="$dc/dac/structAestraUI_1_1NUIRenderer_1_1TextDiagnostics_1_1Tier.html" title=" " alt="" coords="404,151,573,195"/>
+<area shape="poly" id="edge6_Node000004_Node000003" title=" " alt="" coords="211,44,247,86,269,107,294,124,407,153,402,154,292,129,266,111,243,90,211,49"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="456,206,334,315,331,310,450,207"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="335,5,384,33"/>
+<area shape="poly" id="edge8_Node000001_Node000005" title=" " alt="" coords="354,46,333,151,324,244,321,314,316,311,319,243,328,150,350,50"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="381,42,473,150,468,150,379,47"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="557,5,596,33"/>
+<area shape="poly" id="edge7_Node000001_Node000006" title=" " alt="" coords="598,44,605,56,614,96,615,129,606,161,587,197,563,231,540,254,513,272,476,291,443,305,408,315,407,310,442,300,474,287,510,268,537,250,559,227,582,194,601,159,610,128,609,97,599,58,596,49"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="549,42,537,59,512,107,496,152,492,149,507,104,533,55,545,45"/>
+</map>

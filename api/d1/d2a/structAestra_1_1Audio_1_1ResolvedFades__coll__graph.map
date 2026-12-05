@@ -1,0 +1,9 @@
+<map id="Aestra::Audio::ResolvedFades" name="Aestra::Audio::ResolvedFades">
+<area shape="rect" id="Node000001" title="Crossfade resolution (V83&#45;E10, FD&#45;94)." alt="" coords="59,128,273,156"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,71,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="41,46,50,77,66,103,82,116,104,128,98,128,80,120,62,106,45,79,39,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="120,5,212,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="168,47,168,129,164,127,164,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="272,5,321,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="295,46,287,78,269,106,251,120,230,130,228,125,248,116,265,103,282,76,291,50"/>
+</map>

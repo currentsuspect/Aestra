@@ -1,0 +1,7 @@
+<map id="Aestra::SelectionChange" name="Aestra::SelectionChange">
+<area shape="rect" id="Node000001" title=" " alt="" coords="105,128,285,156"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,220,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="131,44,189,127,183,128,128,48"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="243,5,312,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="264,45,225,106,207,130,204,126,221,103,260,47"/>
+</map>

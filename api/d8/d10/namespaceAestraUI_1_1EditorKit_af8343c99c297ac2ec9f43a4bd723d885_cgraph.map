@@ -1,0 +1,39 @@
+<map id="AestraUI::EditorKit::drawEmberSlider" name="AestraUI::EditorKit::drawEmberSlider">
+<area shape="rect" id="Node000001" title="origin 0.5 fills from the centre (a bipolar slider)" alt="" coords="5,170,147,215"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aa89fb8461f9b876452eee397232544bf" title="Draw text centered within a rectangle." alt="" coords="438,41,606,85"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="83,168,98,134,122,94,153,56,172,39,193,26,226,13,259,6,294,3,329,4,396,15,456,34,451,36,395,20,328,9,294,8,260,11,227,18,196,31,175,43,157,59,126,97,103,137,88,170"/>
+<area shape="rect" id="Node000003" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a0212f768d35454c7a0affa2db9c05b71" title="Left&#45;aligned text, vertically centred on centreY." alt="" coords="221,110,362,155"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="145,170,207,154,204,158,148,175"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3" title="Measure text dimensions." alt="" coords="438,110,606,155"/>
+<area shape="poly" id="edge9_Node000001_Node000004" title=" " alt="" coords="146,187,260,180,388,164,430,158,425,160,388,169,261,185,148,192"/>
+<area shape="rect" id="Node000005" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#af77ba12de454dcd05d05de47e2af385c" title="Right&#45;aligned text ending at rightX, vertically centred on centreY." alt="" coords="221,41,362,85"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="99,168,141,131,193,95,208,90,204,93,196,100,144,135,103,171"/>
+<area shape="rect" id="Node000006" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="438,211,606,256"/>
+<area shape="poly" id="edge8_Node000001_Node000006" title=" " alt="" coords="146,202,195,208,424,227,421,231,194,214,148,207"/>
+<area shape="rect" id="Node000007" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#add34958442867edaa1f7ea140e8acf4f" title="The slider&#39;s cap: the fader cap turned 90 degrees, 22 by 16, lit on top, vertical grip ridges and one..." alt="" coords="195,280,388,307"/>
+<area shape="poly" id="edge10_Node000001_Node000007" title=" " alt="" coords="112,212,196,259,229,273,224,275,194,264,112,218"/>
+<area shape="rect" id="Node000014" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a0a9e7e09e99e425f6f56a1006f0ae264" title="Design Spec, Slider (locked): a fader on its side." alt="" coords="195,381,388,409"/>
+<area shape="poly" id="edge18_Node000001_Node000014" title=" " alt="" coords="97,212,142,262,196,317,261,371,255,372,193,321,138,266,97,218"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="361,109,433,89,428,92,364,113"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="362,130,425,131,420,133,363,135"/>
+<area shape="poly" id="edge6_Node000005_Node000002" title=" " alt="" coords="361,60,425,62,420,64,363,65"/>
+<area shape="poly" id="edge7_Node000005_Node000004" title=" " alt="" coords="362,81,433,104,428,106,363,87"/>
+<area shape="poly" id="edge12_Node000007_Node000006" title=" " alt="" coords="346,277,425,258,421,260,348,282"/>
+<area shape="rect" id="Node000008" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95" title="Draw a line." alt="" coords="438,331,606,376"/>
+<area shape="poly" id="edge11_Node000007_Node000008" title=" " alt="" coords="347,305,426,327,420,328,347,311"/>
+<area shape="rect" id="Node000009" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a278e392f6545d08bfd60491ea16162e0" title="A cap, thumb or knob face sitting on whatever is beneath it." alt="" coords="436,280,608,307"/>
+<area shape="poly" id="edge13_Node000007_Node000009" title=" " alt="" coords="388,291,423,293,418,294,389,296"/>
+<area shape="rect" id="Node000010" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a229797530311a9d5faab87771897fcf4" title="The inner shadow of a rounded rect: what makes a well read as sunk (Design Spec rule 1)." alt="" coords="662,305,831,349"/>
+<area shape="poly" id="edge14_Node000009_Node000010" title=" " alt="" coords="608,304,650,312,644,312,609,309"/>
+<area shape="rect" id="Node000011" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aea8ca15d63d3497f11e0c3e4b166ca66" title="Draw a shadow." alt="" coords="662,374,831,419"/>
+<area shape="poly" id="edge15_Node000009_Node000011" title=" " alt="" coords="584,305,610,317,625,327,635,338,644,349,658,359,668,367,663,366,655,364,640,352,631,342,621,331,607,321,583,311"/>
+<area shape="rect" id="Node000012" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#ab99e077d52eac489ddb46baffabcda37" title="Draw a rectangle outline." alt="" coords="656,235,837,280"/>
+<area shape="poly" id="edge16_Node000009_Node000012" title=" " alt="" coords="608,277,643,274,638,275,609,282"/>
+<area shape="rect" id="Node000013" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="885,367,1053,412"/>
+<area shape="poly" id="edge17_Node000012_Node000013" title=" " alt="" coords="813,278,838,290,888,322,932,358,927,357,885,326,835,295,812,283"/>
+<area shape="poly" id="edge21_Node000014_Node000008" title=" " alt="" coords="372,378,426,371,420,372,373,383"/>
+<area shape="poly" id="edge22_Node000014_Node000013" title=" " alt="" coords="315,407,370,436,403,450,437,460,497,470,560,473,623,470,684,463,798,441,888,417,894,417,799,446,685,469,623,476,560,478,497,475,435,465,401,455,367,441,314,412"/>
+<area shape="rect" id="Node000015" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a272ad9ba2765c43c47e58862f4635dea" title="A sunk well filled with fill (backgroundPrimary when fill is omitted)." alt="" coords="444,424,600,451"/>
+<area shape="poly" id="edge19_Node000014_Node000015" title=" " alt="" coords="370,407,432,420,426,420,370,412"/>
+<area shape="poly" id="edge20_Node000015_Node000015" title=" " alt="" coords="484,422,477,415,482,405,498,399,522,397,549,400,564,409,559,408,547,405,522,402,499,404,486,409,483,414,488,424"/>
+</map>

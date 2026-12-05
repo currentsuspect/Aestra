@@ -1,5 +1,7 @@
 <map id="AestraContent::refreshAfterHistoryChange" name="AestraContent::refreshAfterHistoryChange">
-<area shape="rect" id="Node000001" title="Refresh every panel after an undo/redo/history mutation." alt="" coords="253,5,453,45"/>
-<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a93c11d72cedc0fa43592a62e6d2c23a0" title="Handle global keyboard shortcuts for the workspace." alt="" coords="5,13,205,38"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="240,28,206,28,206,23,240,23"/>
+<area shape="rect" id="Node000001" title="Refresh every panel after an undo/redo/history mutation." alt="" coords="270,24,469,68"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#aad588042f9a28eabc1e275cce56056c8" title="File &gt; Import MIDI File: one pattern per MIDI track, one undo step (AestraContentMidiFile...." alt="" coords="5,5,222,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="251,34,222,33,222,28,257,34"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#a93c11d72cedc0fa43592a62e6d2c23a0" title="Handle global keyboard shortcuts for the workspace." alt="" coords="14,57,213,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="251,58,214,64,213,59,257,57"/>
 </map>

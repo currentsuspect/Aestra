@@ -1,0 +1,5 @@
+<map id="AestraUI::InlineRename::onMouseEvent" name="AestraUI::InlineRename::onMouseEvent">
+<area shape="rect" id="Node000001" title="True when the event was the field&#39;s. A press outside it commits and is left for the host." alt="" coords="5,5,181,50"/>
+<area shape="rect" id="Node000002" href="$da/db0/classAestraUI_1_1InlineRename.html#a77be94265d3501dcc009d65264c1dedd" title="Finish: commit hands the text to the owner when it changed." alt="" coords="229,14,436,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="181,25,216,27,210,28,181,30"/>
+</map>

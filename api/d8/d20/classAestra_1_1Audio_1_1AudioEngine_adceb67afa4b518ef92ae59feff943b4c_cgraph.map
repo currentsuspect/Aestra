@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::AudioEngine::performNonRealtimeMaintenance" name="Aestra::Audio::AudioEngine::performNonRealtimeMaintenance">
+<area shape="rect" id="Node000001" title="Non&#45;real&#45;time maintenance hook for deferred resource reclamation." alt="" coords="5,5,256,50"/>
+<area shape="rect" id="Node000002" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a0e254ce20493bf3c0f2e26353b44bb5c" title="Rebuild the sampler cache when the units changed (main thread; maintenance calls it)." alt="" coords="304,5,501,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="256,25,291,28,285,28,256,30"/>
+</map>

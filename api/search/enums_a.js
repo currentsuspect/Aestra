@@ -1,7 +1,8 @@
 var searchData=
 [
-  ['recoveryresponse_0',['RecoveryResponse',['../d8/d94/namespaceAestra.html#af45555ad7e9ebaefd2e7f3bb0eb1ecf0',1,'Aestra']]],
-  ['registerstatus_1',['RegisterStatus',['../d4/d8f/classAestra_1_1Audio_1_1HostVerbRegistry.html#a8ad8fd72c16f66cc54db72f76b202f41',1,'Aestra::Audio::HostVerbRegistry']]],
-  ['result_2',['Result',['../d4/d94/classAestra_1_1MuseAgent_1_1LineReader.html#a05f1485093580afccdfcd05a9826442b',1,'Aestra::MuseAgent::LineReader']]],
-  ['role_3',['Role',['../d4/d81/structAestra_1_1ChannelViewModel.html#a5e51ae343e804603bebac2e5bcbab13d',1,'Aestra::ChannelViewModel']]]
+  ['panelpresence_0',['PanelPresence',['../d3/d28/WorkspaceFocus_8h.html#ae85f6c02375dd6a78b630d10ce0377c6',1,'WorkspaceFocusModel']]],
+  ['performancealert_1',['PerformanceAlert',['../d8/d94/namespaceAestra.html#a8d25cbd8ce2ed8df613b27bea13fb167',1,'Aestra']]],
+  ['playbackscope_2',['PlaybackScope',['../dc/dd6/AestraContent_8h.html#a9d0335fc021220fd4c22638b85697e6b',1,'AestraContent.h']]],
+  ['previewaddtarget_3',['PreviewAddTarget',['../d3/d28/WorkspaceFocus_8h.html#aa1203234ac1a125864553462ff448f56',1,'WorkspaceFocusModel']]],
+  ['previewducksource_4',['PreviewDuckSource',['../d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a9eb720786524a322a152bec9c65661e0',1,'Aestra::Audio::AudioEngine']]]
 ];

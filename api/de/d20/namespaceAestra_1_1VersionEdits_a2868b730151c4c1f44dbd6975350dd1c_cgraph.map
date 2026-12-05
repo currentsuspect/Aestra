@@ -1,0 +1,12 @@
+<map id="Aestra::VersionEdits::measure" name="Aestra::VersionEdits::measure">
+<area shape="rect" id="Node000001" title="The same, for a version opened this session (its log is on disk, the history was cleared)." alt="" coords="5,65,157,110"/>
+<area shape="rect" id="Node000002" href="$de/d20/namespaceAestra_1_1VersionEdits.html#a0c1f6acfdc10550930f3cd924fa30d84" title="What the title bar and the switch prompt need: the step count, and whether the project is still the v..." alt="" coords="205,65,356,110"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="157,85,192,87,187,88,158,90"/>
+<area shape="rect" id="Node000003" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a1e370932dfa047ff7a66c04d7323be6c" title="How many undo entries a history limit has thrown away, ever." alt="" coords="404,5,634,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="356,66,416,54,410,55,357,71"/>
+<area shape="rect" id="Node000004" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#ad0016c8f0d963296b0b2c157632c5d0e" title="Get the undo stack (most recent first)." alt="" coords="682,96,913,141"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="357,89,669,109,665,112,356,95"/>
+<area shape="rect" id="Node000005" href="$de/d20/namespaceAestra_1_1VersionEdits.html#a229b2b7dac08f7c7dbac11e9a0f28c89" title="How many of the stack&#39;s leading commands are the version&#39;s own, oldest first." alt="" coords="444,125,595,170"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="357,104,431,125,426,125,356,109"/>
+<area shape="poly" id="edge5_Node000005_Node000004" title=" " alt="" coords="595,137,664,132,669,132,596,142"/>
+</map>

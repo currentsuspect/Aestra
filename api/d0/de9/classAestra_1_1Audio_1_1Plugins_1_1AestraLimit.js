@@ -1,0 +1,28 @@
+var classAestra_1_1Audio_1_1Plugins_1_1AestraLimit =
+[
+    [ "activate", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a7701e57ecc66493c193b68d3cd52bdb1", null ],
+    [ "closeEditor", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a9e09f3dfc6c49ea4ba2acdd4ad6bfe72", null ],
+    [ "deactivate", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a4f233f95540b08106e095f9f5df5284b", null ],
+    [ "describeParameterText", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#abca0baea54318382d48e7c1fb0c8bbb8", null ],
+    [ "getEditorSize", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#af4b20c738302871d5c599efd95909bf4", null ],
+    [ "getInfo", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a98df1f5676aab298a612fe6408228117", null ],
+    [ "getLatencySamples", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a8313ac57db15bfa96e9ff35e0ea6546e", null ],
+    [ "getParameterDisplay", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a226ff6a63f4529bd3292a5e1e8e1387d", null ],
+    [ "getTailSamples", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#af1d5012a77fd0a3521fffd395763a46e", null ],
+    [ "getWatchdogStats", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a5bf8796e3dd46c2717bc408a4e0b23ef", null ],
+    [ "hasEditor", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#ac7f12099e867e0001e83eaa4e6b706ec", null ],
+    [ "initialize", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a0ab64c6fbfcfc91a0d8720363a4d22fd", null ],
+    [ "isActive", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#aa8e489cee16356806f29abab4abfe312", null ],
+    [ "isBypassedByWatchdog", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#ac667abd4e18bb4fef6704e3e7cc8e041", null ],
+    [ "isCrashed", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a929416878f09f73d293b519e57d2c232", null ],
+    [ "isEditorOpen", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a19e8f11f5217de42828ec7b42093cba3", null ],
+    [ "openEditor", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#abff6ac152ce2cebd490f3bddba7ff4be", null ],
+    [ "paramSpecCount", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#afd0d7ee33cdc7c37a109d3a1cef15318", null ],
+    [ "paramSpecs", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a3de3a2c1f0e48d1cf1e7d00623e99cfd", null ],
+    [ "parseParameterText", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a0b3b1e2f8a2253135a1cd1ac37693d35", null ],
+    [ "process", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a8ed1277454480dfe73acc883f90b3ba6", null ],
+    [ "resetWatchdog", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a04b347a1fad3e1127ef8f622b856a89b", null ],
+    [ "resizeEditor", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a9a20e33b8b169253ac30852f10ba595e", null ],
+    [ "shutdown", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a811b7119df02886ee2627c47dee0258e", null ],
+    [ "stateMagic", "d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#aad76e7085b171da72d9d9c34e3977e32", null ]
+];

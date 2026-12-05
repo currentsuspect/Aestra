@@ -1,9 +1,11 @@
 <map id="AestraContent::onMouseEvent" name="AestraContent::onMouseEvent">
-<area shape="rect" id="Node000001" title="Handle workspace mouse interactions (including dock resize drags)." alt="" coords="5,45,224,70"/>
-<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a4562c612f3077ec2f11a97610a4520be" title="Get the active browser column width." alt="" coords="281,5,478,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="220,42,267,36,267,42,220,47"/>
-<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#a0d7427297cf2fa3437c52fa35214ed0c" title="Persist the dragged rail&#39;s width at resize&#45;drag end." alt="" coords="272,69,487,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="220,67,259,72,258,77,220,73"/>
-<area shape="rect" id="Node000004" href="$db/d60/classAestraContent.html#afbf0a48523732326319bb02e131fbd24" title="The app&#45;owned surface store, or nullptr before AestraApp provides it." alt="" coords="535,77,740,102"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="487,87,521,87,521,92,487,92"/>
+<area shape="rect" id="Node000001" title="Handle workspace mouse interactions (including dock resize drags)." alt="" coords="5,48,224,76"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a4562c612f3077ec2f11a97610a4520be" title="Get the active browser column width." alt="" coords="281,5,477,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="224,45,268,42,262,43,225,51"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#a0d7427297cf2fa3437c52fa35214ed0c" title="Persist the dragged rail&#39;s width at resize&#45;drag end." alt="" coords="272,75,486,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="224,74,259,81,254,81,224,79"/>
+<area shape="rect" id="Node000004" href="$db/d60/classAestraContent.html#afbf0a48523732326319bb02e131fbd24" title="The app&#45;owned surface store, or nullptr before AestraApp provides it." alt="" coords="534,83,738,111"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="486,94,521,97,516,97,486,100"/>
+<area shape="rect" id="Node000005" href="$d4/d29/classAestra_1_1ServiceLocator.html#a8889875c165a6c1682544f47a90d00b1" title="Get a service instance." alt="" coords="786,83,983,111"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="739,94,774,97,768,97,739,100"/>
 </map>

@@ -1,0 +1,9 @@
+<map id="AestraUI::EditorKit::EmberSliderControl::onMouse" name="AestraUI::EditorKit::EmberSliderControl::onMouse">
+<area shape="rect" id="Node000001" title="True when the event was taken. Double&#45;click puts the default back." alt="" coords="5,66,161,128"/>
+<area shape="rect" id="Node000002" href="$de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a4556ebedc550a3946d87bb73b7981dae" title="Get all parameter descriptors." alt="" coords="209,5,424,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="160,71,227,53,222,56,162,76"/>
+<area shape="rect" id="Node000003" href="$de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aad11d079af48a8b2492ad744ca1b1b89" title="Set parameter value (normalized 0&#45;1)." alt="" coords="209,75,424,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="161,94,195,96,190,98,162,100"/>
+<area shape="rect" id="Node000004" href="$de/dba/structAestraUI_1_1EditorKit_1_1EmberSliderControl.html#a47bdcf9a12fbfd0847f4359fd20c7d8c" title="the hit area, a little wider than the drawn track" alt="" coords="239,144,394,205"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="161,120,227,143,221,144,161,125"/>
+</map>

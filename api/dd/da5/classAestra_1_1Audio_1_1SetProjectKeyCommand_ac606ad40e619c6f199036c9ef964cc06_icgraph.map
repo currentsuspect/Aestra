@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::SetProjectKeyCommand::execute" name="Aestra::Audio::SetProjectKeyCommand::execute">
+<area shape="rect" id="Node000001" title="Execute the command (first time)." alt="" coords="236,5,418,50"/>
+<area shape="rect" id="Node000002" href="$dd/da5/classAestra_1_1Audio_1_1SetProjectKeyCommand.html#a9f001efe465bc064c1a16b6458493f1d" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,5,188,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="218,28,188,30,188,25,223,27"/>
+</map>

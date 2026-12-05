@@ -1,13 +1,13 @@
 <map id="Aestra::Audio::EffectChain::getPlugin" name="Aestra::Audio::EffectChain::getPlugin">
-<area shape="rect" id="Node000001" title="Get plugin in slot." alt="" coords="796,61,987,101"/>
-<area shape="rect" id="Node000002" href="$db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" title="Register every Muse command factory once." alt="" coords="509,29,748,69"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="782,71,748,67,749,61,783,65"/>
-<area shape="rect" id="Node000003" href="$da/d71/classAestraUI_1_1PluginUIController.html#a4989078f2e5a64d24f32437e694dd792" title="Refresh rack display from effect chain state." alt="" coords="527,93,731,133"/>
-<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="783,97,731,104,731,98,782,92"/>
-<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="673,18,658,11,629,8,603,10,588,15,582,21,585,28,580,30,577,20,585,10,602,5,629,3,659,6,675,13"/>
-<area shape="rect" id="Node000004" href="$da/d71/classAestraUI_1_1PluginUIController.html#a51dc8a35899e9a50cd85ba935c56a6be" title="Bind an EffectChainRack to a mixer channel&#39;s effect chain." alt="" coords="5,93,209,133"/>
-<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="513,113,461,112,257,112,209,113,209,108,257,107,461,107,513,108"/>
-<area shape="rect" id="Node000005" href="$da/d71/classAestraUI_1_1PluginUIController.html#a212dbf3849e370089393c7b225bd33b2" title="Load a plugin into an effect slot." alt="" coords="257,121,461,161"/>
-<area shape="poly" id="edge5_Node000003_Node000005" title=" " alt="" coords="513,128,462,133,461,128,513,123"/>
-<area shape="poly" id="edge6_Node000005_Node000004" title=" " alt="" coords="244,131,209,127,210,122,244,126"/>
+<area shape="rect" id="Node000001" title="Get plugin in slot." alt="" coords="542,75,732,119"/>
+<area shape="rect" id="Node000002" href="$db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" title="Register every Muse command factory once." alt="" coords="257,5,494,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="532,70,462,53,463,48,538,70"/>
+<area shape="rect" id="Node000003" href="$da/d71/classAestraUI_1_1PluginUIController.html#a4989078f2e5a64d24f32437e694dd792" title="Refresh rack display from effect chain state." alt="" coords="274,75,477,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="524,97,478,100,477,94,529,97"/>
+<area shape="rect" id="Node000006" href="$da/d71/classAestraUI_1_1PluginUIController.html#a57489bb781858bb33a3298c1bad028de" title="Remove plugin from slot." alt="" coords="274,144,477,189"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="538,124,463,146,462,141,533,124"/>
+<area shape="rect" id="Node000004" href="$da/d71/classAestraUI_1_1PluginUIController.html#a51dc8a35899e9a50cd85ba935c56a6be" title="Bind an EffectChainRack to a mixer channel&#39;s effect chain." alt="" coords="5,40,209,85"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="256,83,209,78,209,73,261,81"/>
+<area shape="rect" id="Node000005" href="$da/d71/classAestraUI_1_1PluginUIController.html#a212dbf3849e370089393c7b225bd33b2" title="Load a plugin into an effect slot." alt="" coords="5,109,209,154"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="256,113,210,121,209,116,261,111"/>
 </map>

@@ -1,13 +1,5 @@
 <map id="Aestra::Audio::TrackManager::stop" name="Aestra::Audio::TrackManager::stop">
-<area shape="rect" id="Node000001" title="Stop transport playback and return the playhead to the cue." alt="" coords="844,69,1052,109"/>
-<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ab6b68f372de3313993120fd3de47e016" title="Stop Arsenal playback and optionally remain in pattern mode." alt="" coords="588,69,796,109"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="831,92,796,92,796,87,831,87"/>
-<area shape="rect" id="Node000003" href="$d6/de1/classAestra_1_1Audio_1_1PlaybackContextController.html#ac8768f3bf65fade329062213829924f5" title="Leave pattern playback: stop, drop the scheduled instances, leave pattern mode." alt="" coords="280,69,540,109"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="574,92,540,92,540,87,574,87"/>
-<area shape="rect" id="Node000004" href="$d6/de1/classAestra_1_1Audio_1_1PlaybackContextController.html#a9d6a64ac582b4cacdb4772ade4536931" title="A clip preview ends while focus is NOT Arsenal." alt="" coords="5,5,232,45"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="304,69,210,48,211,43,306,64"/>
-<area shape="rect" id="Node000005" href="$d6/de1/classAestra_1_1Audio_1_1PlaybackContextController.html#a99046b73ab17f1cb029fe8baf214ee6a" title="Focus entered Audition: the DAW transport is parked and exclusive audition takes over." alt="" coords="5,69,232,109"/>
-<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="266,92,232,92,232,87,266,87"/>
-<area shape="rect" id="Node000006" href="$d6/de1/classAestra_1_1Audio_1_1PlaybackContextController.html#a029092bcaac56bceeb4bb5b0a226b64e" title="Focus entered Timeline." alt="" coords="5,133,232,173"/>
-<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="306,115,211,136,210,131,304,110"/>
+<area shape="rect" id="Node000001" title="Stop transport playback and return the playhead to the cue." alt="" coords="261,5,468,50"/>
+<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ab6b68f372de3313993120fd3de47e016" title="Stop Arsenal playback and optionally remain in pattern mode." alt="" coords="5,5,213,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="242,28,213,30,213,25,248,27"/>
 </map>

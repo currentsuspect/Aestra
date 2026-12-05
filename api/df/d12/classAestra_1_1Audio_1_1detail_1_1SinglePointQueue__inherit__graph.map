@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::detail::SinglePointQueue" name="Aestra::Audio::detail::SinglePointQueue">
+<area shape="rect" id="Node000001" title="A queue with the one point a host ever needs to send (or the last the plugin sent)." alt="" coords="29,98,183,143"/>
+<area shape="rect" id="Node000002" href="$d1/d37/classSteinberg_1_1Vst_1_1IParamValueQueue.html" title=" " alt="" coords="5,5,207,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="108,64,108,99,104,97,104,68"/>
+</map>

@@ -1,0 +1,26 @@
+var classAestraUI_1_1FileBrowser =
+[
+    [ "ThemeColors", "d5/dbc/structAestraUI_1_1FileBrowser_1_1ThemeColors.html", null ],
+    [ "BrowserNavHit", "d1/d75/structAestraUI_1_1FileBrowser_1_1BrowserNavHit.html", null ],
+    [ "BrowserLayout", "d0/d3d/structAestraUI_1_1FileBrowser_1_1BrowserLayout.html", "d0/d3d/structAestraUI_1_1FileBrowser_1_1BrowserLayout" ],
+    [ "beginCollectionRename", "d5/d99/classAestraUI_1_1FileBrowser.html#aba6fed1cb00da7e43fe3cc56867e6f19", null ],
+    [ "createCollection", "d5/d99/classAestraUI_1_1FileBrowser.html#a386de7ff491933bffa8f3d517f8dd102", null ],
+    [ "deleteCollection", "d5/d99/classAestraUI_1_1FileBrowser.html#a0d35d49c1573905e0d6b555a605ad470", null ],
+    [ "getCollectionMembers", "d5/d99/classAestraUI_1_1FileBrowser.html#a9679b86237061f4a5df4c4a6525b5d23", null ],
+    [ "getLibraryRoot", "d5/d99/classAestraUI_1_1FileBrowser.html#a113c2d1aedfe61c0d3578ce6a789bcb5", null ],
+    [ "getNavHits", "d5/d99/classAestraUI_1_1FileBrowser.html#a6da8eb551688092f5a738405a677890c", null ],
+    [ "getVisibleFiles", "d5/d99/classAestraUI_1_1FileBrowser.html#acf4f35667cd770fdd9bbd8c1180f7279", null ],
+    [ "initLibraryState", "d5/d99/classAestraUI_1_1FileBrowser.html#aae6226d7eff873f9c148e4a109ef7d48", null ],
+    [ "kindOf", "d5/d99/classAestraUI_1_1FileBrowser.html#a6559e04854809d966857ae66aa38423a", null ],
+    [ "onThemeChanged", "d5/d99/classAestraUI_1_1FileBrowser.html#a3bf76f48e36ad5b2c6a7427c0539bc5e", null ],
+    [ "pollScanResults", "d5/d99/classAestraUI_1_1FileBrowser.html#ac22ef1d089cc1c831601bea774fe3c14", null ],
+    [ "renameCollection", "d5/d99/classAestraUI_1_1FileBrowser.html#a42e5207978a4f2628e966ccc1382ee57", null ],
+    [ "renderHoverOverlays", "d5/d99/classAestraUI_1_1FileBrowser.html#ab3728bdebc18bd1dcfc38413229e7a68", null ],
+    [ "searchQueryIsEmpty", "d5/d99/classAestraUI_1_1FileBrowser.html#a931234a4bdee3ec45617290b02a6677a", null ],
+    [ "selectKind", "d5/d99/classAestraUI_1_1FileBrowser.html#afac83733e920f9616bb0632f403a5193", null ],
+    [ "selectNavAction", "d5/d99/classAestraUI_1_1FileBrowser.html#adbfa70533454da57037b9bdb382c3672", null ],
+    [ "setAutoPreviewEnabled", "d5/d99/classAestraUI_1_1FileBrowser.html#a2fae92f2028b0e0ab160b8d73ed9b023", null ],
+    [ "setPlacesOpen", "d5/d99/classAestraUI_1_1FileBrowser.html#af3016beba5a24eedd2bc3c1ee44d1b45", null ],
+    [ "setPlatformBridge", "d5/d99/classAestraUI_1_1FileBrowser.html#a6732dc8869815a67a03163027e001daf", null ],
+    [ "setProjectFilesProvider", "d5/d99/classAestraUI_1_1FileBrowser.html#aaa9e40deafc1e6c9bebd2d8c4571b2a3", null ]
+];

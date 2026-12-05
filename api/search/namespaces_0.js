@@ -13,8 +13,12 @@ var searchData=
   ['aestra_3a_3arecoveryinfo_10',['RecoveryInfo',['../da/dd5/namespaceAestra_1_1RecoveryInfo.html',1,'Aestra']]],
   ['aestra_3a_3auisurfacekeys_11',['UISurfaceKeys',['../d8/d2b/namespaceAestra_1_1UISurfaceKeys.html',1,'Aestra']]],
   ['aestra_3a_3aversionbounce_12',['VersionBounce',['../dd/d24/namespaceAestra_1_1VersionBounce.html',1,'Aestra']]],
-  ['aestra_3a_3aversionlanes_13',['VersionLanes',['../d3/d6c/namespaceAestra_1_1VersionLanes.html',1,'Aestra']]],
-  ['aestra_3a_3aversionpicker_14',['VersionPicker',['../d6/de6/namespaceAestra_1_1VersionPicker.html',1,'Aestra']]],
-  ['aestra_3a_3aversiontime_15',['VersionTime',['../d6/d89/namespaceAestra_1_1VersionTime.html',1,'Aestra']]],
-  ['aestraui_3a_3aeditorkit_16',['EditorKit',['../d8/d10/namespaceAestraUI_1_1EditorKit.html',1,'AestraUI']]]
+  ['aestra_3a_3aversionedits_13',['VersionEdits',['../de/d20/namespaceAestra_1_1VersionEdits.html',1,'Aestra']]],
+  ['aestra_3a_3aversionlanes_14',['VersionLanes',['../d3/d6c/namespaceAestra_1_1VersionLanes.html',1,'Aestra']]],
+  ['aestra_3a_3aversionpicker_15',['VersionPicker',['../d6/de6/namespaceAestra_1_1VersionPicker.html',1,'Aestra']]],
+  ['aestra_3a_3aversiontime_16',['VersionTime',['../d6/d89/namespaceAestra_1_1VersionTime.html',1,'Aestra']]],
+  ['aestraui_3a_3adepth_17',['Depth',['../d2/d3f/namespaceAestraUI_1_1Depth.html',1,'AestraUI']]],
+  ['aestraui_3a_3adepth_3a_3aradius_18',['Radius',['../dd/dfc/namespaceAestraUI_1_1Depth_1_1Radius.html',1,'AestraUI::Depth']]],
+  ['aestraui_3a_3aeditorkit_19',['EditorKit',['../d8/d10/namespaceAestraUI_1_1EditorKit.html',1,'AestraUI']]],
+  ['aestraui_3a_3anuikitmetrics_20',['NUIKitMetrics',['../df/d5f/namespaceAestraUI_1_1NUIKitMetrics.html',1,'AestraUI']]]
 ];

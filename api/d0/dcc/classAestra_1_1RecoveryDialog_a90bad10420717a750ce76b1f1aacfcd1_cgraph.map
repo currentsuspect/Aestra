@@ -1,0 +1,7 @@
+<map id="Aestra::RecoveryDialog::show" name="Aestra::RecoveryDialog::show">
+<area shape="rect" id="Node000001" title="Show the dialog with autosave info." alt="" coords="5,29,180,74"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="50,28,49,19,56,10,71,5,93,3,117,5,132,14,127,14,115,10,92,8,72,10,59,15,54,21,55,29"/>
+<area shape="rect" id="Node000002" href="$d0/dcc/classAestra_1_1RecoveryDialog.html#a5767e4e9d1762c673ab596cfadaf7870" title="Check if an autosave file exists and return info." alt="" coords="228,29,402,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="180,49,215,51,209,52,180,54"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="273,27,271,19,278,10,293,5,315,3,339,5,355,14,350,14,338,10,315,8,294,10,281,15,276,21,277,30"/>
+</map>

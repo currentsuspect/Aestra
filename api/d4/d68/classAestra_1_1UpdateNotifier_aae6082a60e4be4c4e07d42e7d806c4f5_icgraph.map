@@ -1,5 +1,6 @@
 <map id="Aestra::UpdateNotifier::currentVersion" name="Aestra::UpdateNotifier::currentVersion">
-<area shape="rect" id="Node000001" title="The version this build reports (AESTRA_UPDATE_VERSION_STRING)." alt="" coords="220,5,387,45"/>
-<area shape="rect" id="Node000002" href="$d4/d68/classAestra_1_1UpdateNotifier.html#a34767f04a91a27c19ce9f177ed0851cf" title="Called as Aestra exits: if the user asked to restart into an update, hand over to the updater." alt="" coords="5,5,172,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="206,28,172,28,172,23,206,23"/>
+<area shape="rect" id="Node000001" title="The version this build reports (AESTRA_UPDATE_VERSION_STRING)." alt="" coords="220,29,386,74"/>
+<area shape="rect" id="Node000002" href="$d4/d68/classAestra_1_1UpdateNotifier.html#a34767f04a91a27c19ce9f177ed0851cf" title="Called as Aestra exits: if the user asked to restart into an update, hand over to the updater." alt="" coords="5,29,172,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="201,52,172,54,172,49,207,51"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="122,14,110,10,88,8,69,10,56,15,51,21,53,29,47,28,46,19,53,10,67,5,89,3,112,5,127,14"/>
 </map>

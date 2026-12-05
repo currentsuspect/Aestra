@@ -1,7 +1,8 @@
 <map id="Aestra::Audio::CommandParser::execute" name="Aestra::Audio::CommandParser::execute">
-<area shape="rect" id="Node000001" title="Execute a verb from an already&#45;tokenised flag map." alt="" coords="496,5,720,45"/>
-<area shape="rect" id="Node000002" href="$da/dfd/classAestra_1_1Audio_1_1MuseService.html#a59ffe55e7bb9da7a1f78a89225b896e3" title="Process one JSON request line and return the JSON response." alt="" coords="248,5,448,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="482,28,448,28,448,23,482,23"/>
-<area shape="rect" id="Node000003" href="$de/dee/classAestra_1_1Audio_1_1MuseSocketServer.html#afd6910159d448765265eb9884cf80360" title="Execute received request lines on the caller&#39;s thread, at most 64 per call." alt="" coords="5,5,200,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="235,28,200,28,200,23,235,23"/>
+<area shape="rect" id="Node000001" title="Execute a verb from an already&#45;tokenised flag map." alt="" coords="495,29,718,74"/>
+<area shape="rect" id="Node000002" href="$da/dfd/classAestra_1_1Audio_1_1MuseService.html#a59ffe55e7bb9da7a1f78a89225b896e3" title="Process one JSON request line and return the JSON response." alt="" coords="248,29,447,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="477,52,447,54,447,49,482,52"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="386,14,372,10,347,8,324,10,310,15,304,21,306,30,301,27,299,19,307,10,323,5,347,3,374,5,391,14"/>
+<area shape="rect" id="Node000003" href="$de/dee/classAestra_1_1Audio_1_1MuseSocketServer.html#afd6910159d448765265eb9884cf80360" title="Execute received request lines on the caller&#39;s thread, at most 64 per call." alt="" coords="5,29,200,74"/>
+<area shape="poly" id="edge3_Node000002_Node000003" title=" " alt="" coords="229,52,200,54,200,49,235,51"/>
 </map>

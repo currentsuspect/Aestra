@@ -1,0 +1,11 @@
+<map id="Aestra::Audio::role_bus_detail::soundsPerChannel" name="Aestra::Audio::role_bus_detail::soundsPerChannel">
+<area shape="rect" id="Node000001" title="How many of category&#39;s sounds each channel already collects: units routed into it and tracks that own..." alt="" coords="5,109,229,154"/>
+<area shape="rect" id="Node000002" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#aac74b831a3f7ddec240a7bfa49cb5ce3" title="Get all unit identifiers in display order." alt="" coords="280,5,480,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="167,106,276,60,297,54,292,57,278,65,169,111"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae168aa370485b16b066717be1f2b38e8" title="All tracks in stable&#45;id order (for serialization/UI)." alt="" coords="277,75,484,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="228,114,264,112,259,114,230,119"/>
+<area shape="rect" id="Node000004" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a337860946234910b96f53b802d0c21d0" title="Get a mutable unit by identifier." alt="" coords="280,144,480,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="229,144,267,151,262,152,230,149"/>
+<area shape="rect" id="Node000005" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae644fa1ba9f25586fd7d597ed08d651f" title="Get the unit manager (Arsenal)." alt="" coords="277,213,484,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="168,152,278,199,297,208,292,208,276,203,167,157"/>
+</map>

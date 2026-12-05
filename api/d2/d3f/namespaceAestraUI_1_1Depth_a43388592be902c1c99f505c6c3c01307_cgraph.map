@@ -1,0 +1,6 @@
+<map id="AestraUI::Depth::emptyWell" name="AestraUI::Depth::emptyWell">
+<area shape="rect" id="Node000001" title="Design Spec, Empty state (locked): the sunk well (8px round) a panel shows where its content would be..." alt="" coords="5,29,208,57"/>
+<area shape="rect" id="Node000002" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a272ad9ba2765c43c47e58862f4635dea" title="A sunk well filled with fill (backgroundPrimary when fill is omitted)." alt="" coords="256,29,412,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="208,41,243,43,237,43,208,46"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="295,28,289,20,294,11,309,5,334,3,361,5,376,14,371,14,359,10,334,8,310,10,297,15,294,20,300,30"/>
+</map>

@@ -1,0 +1,7 @@
+<map id="AestraUI::UnitRowLook::SceneTile" name="AestraUI::UnitRowLook::SceneTile">
+<area shape="rect" id="Node000001" title="A scene card in the strip above the rack." alt="" coords="5,363,177,408"/>
+<area shape="rect" id="Node000002" href="$d2/d25/structAestraUI_1_1NUIColor.html" title=" " alt="" coords="19,173,163,201"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="94,215,94,363,88,362,88,217"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="66,5,116,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="92,46,94,173,88,172,90,51"/>
+</map>

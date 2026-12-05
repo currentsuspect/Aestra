@@ -1,0 +1,7 @@
+<map id="AestraUI::NUIApp::update" name="AestraUI::NUIApp::update">
+<area shape="rect" id="Node000001" title="Update the application state." alt="" coords="217,29,404,57"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="347,14,335,10,310,8,287,10,274,15,271,20,277,30,272,28,266,20,271,11,286,5,310,3,337,5,352,14"/>
+<area shape="rect" id="Node000002" href="$d8/df8/classAestraUI_1_1NUIApp.html#aae5e07f9e3634d7d8327dc3658f67bb5" title="Run the main loop (blocks until quit)." alt="" coords="5,29,169,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="198,43,169,46,169,41,204,43"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="124,14,112,10,87,8,64,10,51,15,48,20,54,29,48,29,43,20,47,11,63,5,87,3,113,5,129,14"/>
+</map>

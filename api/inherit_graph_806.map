@@ -1,0 +1,9 @@
+<map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
+<area shape="rect" id="Node000000" title=" " alt="" coords="5,57,88,85"/>
+<area shape="rect" id="Node000001" href="$db/d5a/classAestraUI_1_1Fader.html" title=" " alt="" coords="149,5,270,33"/>
+<area shape="poly" id="edge140_Node000000_Node000001" title=" " alt="" coords="101,51,166,32,162,35,103,56"/>
+<area shape="rect" id="Node000002" href="$d2/dff/classAestraUI_1_1FlatSlider.html" title="The slider of the sharp&#45;cornered Aestra look: a flat track, a flat fill and a square thumb,..." alt="" coords="136,57,283,85"/>
+<area shape="poly" id="edge141_Node000000_Node000002" title=" " alt="" coords="103,69,138,70,133,72,104,74"/>
+<area shape="rect" id="Node000003" href="$d5/dc4/classAestraUI_1_1PanKnob.html" title=" " alt="" coords="139,109,280,137"/>
+<area shape="poly" id="edge142_Node000000_Node000003" title=" " alt="" coords="103,86,166,108,161,110,102,91"/>
+</map>

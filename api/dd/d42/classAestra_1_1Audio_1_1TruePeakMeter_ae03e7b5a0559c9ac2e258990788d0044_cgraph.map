@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::TruePeakMeter::initialize" name="Aestra::Audio::TruePeakMeter::initialize">
+<area shape="rect" id="Node000001" title="(Re)generate filter coefficients for the given sample rate and clear history." alt="" coords="5,5,219,50"/>
+<area shape="rect" id="Node000002" href="$dd/d42/classAestra_1_1Audio_1_1TruePeakMeter.html#a91e955c522b24953ec6d7995bdd7be66" title="Clear filter history and running peak accumulators." alt="" coords="267,5,480,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="219,25,254,28,249,28,219,30"/>
+</map>

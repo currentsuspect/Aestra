@@ -1,4 +1,22 @@
 <map id="Aestra::bounceSavedVersion" name="Aestra::bounceSavedVersion">
-<area shape="rect" id="Node000001" title="Bounce a just&#45;saved version with the real loudness measure (EBU R128 integrated loudness,..." alt="" coords="5,29,212,55"/>
-<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="75,31,68,21,71,11,85,5,109,3,137,6,149,15,145,20,135,11,109,8,87,10,75,15,73,20,79,28"/>
+<area shape="rect" id="Node000001" title="Bounce a just&#45;saved version with the real loudness measure (EBU R128 integrated loudness,..." alt="" coords="5,130,212,158"/>
+<area shape="rect" id="Node000002" href="$dd/d24/namespaceAestra_1_1VersionBounce.html#a98e434ee88cad8b00e690e43572e54f0" title="Bounce a saved version: render, write the WAV and its card info, and record the file on the version." alt="" coords="260,121,427,166"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="211,141,246,143,241,145,213,146"/>
+<area shape="rect" id="Node000003" href="$df/db6/classTakeManager.html#aa410a7a053bf6c125fe8961161391f77" title="Records the bounce file (relative to the takes folder) on a version." alt="" coords="475,87,706,115"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="427,127,495,117,489,119,428,132"/>
+<area shape="rect" id="Node000008" href="$dd/d24/namespaceAestra_1_1VersionBounce.html#a1b32867b531984398b673ac63472568f" title="Render and write a version&#39;s bounce (the WAV and its card info) without recording it on the version: ..." alt="" coords="507,151,674,195"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="427,151,494,161,489,162,428,156"/>
+<area shape="rect" id="Node000004" href="$df/db6/classTakeManager.html#a80febfa550c9e4c5f35cdb15bd6ea6cc" title="Loads the manifest from disk." alt="" coords="754,74,955,102"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="707,92,741,93,736,94,707,98"/>
+<area shape="rect" id="Node000005" href="$da/d15/structTakeManager_1_1Manifest.html#ac9df3e5450e4f9aee685e9814437d01f" title="Look up a take by its unique ID." alt="" coords="1027,5,1200,50"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="917,71,1015,50,1010,52,918,76"/>
+<area shape="rect" id="Node000006" href="$df/db6/classTakeManager.html#acb75e1e71f374b7b3c85690629eaf607" title="Returns the manifest.json path for a given project." alt="" coords="1003,74,1224,102"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="955,85,990,87,984,88,956,90"/>
+<area shape="rect" id="Node000007" href="$df/db6/classTakeManager.html#acfe0e3332867ecd9c0c1ea8817706e57" title="Returns the takes/ directory path for a given project." alt="" coords="1272,99,1504,127"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="1225,95,1259,101,1254,101,1225,101"/>
+<area shape="poly" id="edge8_Node000008_Node000007" title=" " alt="" coords="675,164,1259,122,1254,124,675,169"/>
+<area shape="rect" id="Node000009" href="$dd/d24/namespaceAestra_1_1VersionBounce.html#aa0a26d7ca91a6a1e23b5494cd8a1156d" title="Loudest sample per bar, scaled so the loudest bar is 1. Silence is all zeros." alt="" coords="771,176,938,221"/>
+<area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="675,178,758,189,752,189,675,184"/>
+<area shape="rect" id="Node000010" href="$dd/d24/namespaceAestra_1_1VersionBounce.html#a1bb0afb0bf5ff01a9be57190c2959004" title="16&#45;bit PCM WAV, little&#45;endian, clipped at full scale. False when the file cannot be written." alt="" coords="771,245,938,290"/>
+<area shape="poly" id="edge10_Node000008_Node000010" title=" " alt="" coords="654,193,755,230,776,240,771,239,753,236,653,199"/>
 </map>

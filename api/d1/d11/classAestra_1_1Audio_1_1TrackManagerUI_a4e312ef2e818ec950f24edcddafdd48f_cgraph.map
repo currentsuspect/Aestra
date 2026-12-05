@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::TrackManagerUI::setRowHeight" name="Aestra::Audio::TrackManagerUI::setRowHeight">
+<area shape="rect" id="Node000001" title="Set one row&#39;s height (clamped); the others keep theirs." alt="" coords="5,5,213,50"/>
+<area shape="rect" id="Node000002" href="$db/d96/structAestra_1_1Audio_1_1AestraUUID.html#ac0e193f6bab4eaeecb0f096ff6f99181" title="Convert to string representation." alt="" coords="261,5,453,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,25,248,27,242,28,213,30"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="Aestra::TransportBar::setViewPresence" name="Aestra::TransportBar::setViewPresence">
+<area shape="rect" id="Node000001" title="A panel key&#39;s look: closed, open under another panel, or open in front." alt="" coords="5,5,159,50"/>
+<area shape="rect" id="Node000002" href="$d9/d85/classAestra_1_1TransportBar.html#a371a50ba18dca9782eaca940ef5774f4" title="Show a tempo set elsewhere (Muse, a loaded project) without announcing it back as a user change." alt="" coords="207,5,360,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="159,25,194,27,189,28,159,30"/>
+</map>

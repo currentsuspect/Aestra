@@ -1,5 +1,4 @@
 <map id="Aestra::MusicalTypingController::handleKeyEvent" name="Aestra::MusicalTypingController::handleKeyEvent">
-<area shape="rect" id="Node000001" title="Handle an eligible UI key event." alt="" coords="253,5,481,45"/>
-<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a93c11d72cedc0fa43592a62e6d2c23a0" title="Handle global keyboard shortcuts for the workspace." alt="" coords="5,13,205,38"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="240,28,205,28,205,23,240,23"/>
+<area shape="rect" id="Node000001" title="Handle an eligible UI key event." alt="" coords="5,29,233,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="155,14,142,10,119,8,98,10,85,15,79,21,81,30,76,28,74,19,82,10,97,5,119,3,144,5,160,14"/>
 </map>

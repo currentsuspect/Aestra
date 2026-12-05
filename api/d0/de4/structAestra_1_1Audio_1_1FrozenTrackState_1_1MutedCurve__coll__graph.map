@@ -1,0 +1,12 @@
+<map id="Aestra::Audio::FrozenTrackState::MutedCurve" name="Aestra::Audio::FrozenTrackState::MutedCurve">
+<area shape="rect" id="Node000001" title="One automation curve freeze muted, found again by lane, plugin instance and parameter." alt="" coords="67,330,260,374"/>
+<area shape="rect" id="Node000002" href="$d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html" title="Unique identifier for a playlist lane (track row)." alt="" coords="59,229,268,257"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="166,271,166,330,161,328,162,274"/>
+<area shape="rect" id="Node000003" href="$db/d96/structAestra_1_1Audio_1_1AestraUUID.html" title=" " alt="" coords="61,128,253,156"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="160,169,166,229,160,228,158,173"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,5,80,33"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="34,50,29,91,24,145,29,202,37,230,49,255,65,277,84,296,127,328,122,330,81,300,61,281,44,258,32,232,24,203,19,145,23,90,35,45"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="66,42,147,127,142,129,65,47"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="292,229,366,257"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="299,265,199,331,196,327,294,266"/>
+</map>

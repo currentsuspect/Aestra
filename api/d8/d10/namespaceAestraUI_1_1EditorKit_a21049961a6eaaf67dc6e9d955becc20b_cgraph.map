@@ -1,0 +1,18 @@
+<map id="AestraUI::EditorKit::drawFrequencyGrid" name="AestraUI::EditorKit::drawFrequencyGrid">
+<area shape="rect" id="Node000001" title="Log&#45;frequency grid over plot: a hairline at every 10 Hz step (stronger on decades) and the 20,..." alt="" coords="5,135,161,179"/>
+<area shape="rect" id="Node000002" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a0212f768d35454c7a0affa2db9c05b71" title="Left&#45;aligned text, vertically centred on centreY." alt="" coords="222,75,364,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="160,132,209,120,205,123,162,137"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3" title="Measure text dimensions." alt="" coords="425,75,593,119"/>
+<area shape="poly" id="edge9_Node000001_Node000004" title=" " alt="" coords="161,151,264,144,377,129,418,123,413,125,377,134,264,149,162,157"/>
+<area shape="rect" id="Node000005" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#af77ba12de454dcd05d05de47e2af385c" title="Right&#45;aligned text ending at rightX, vertically centred on centreY." alt="" coords="222,5,364,50"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="108,132,153,96,207,60,220,55,216,59,210,65,156,101,112,136"/>
+<area shape="rect" id="Node000006" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="209,195,377,239"/>
+<area shape="poly" id="edge7_Node000001_Node000006" title=" " alt="" coords="161,177,200,189,195,191,161,182"/>
+<area shape="rect" id="Node000007" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#af2cd6f9d66b6cc8470441d3319775d0f" title="x for hz on a log axis that spans lo..hi across [x, x + width]." alt="" coords="222,264,364,309"/>
+<area shape="poly" id="edge8_Node000001_Node000007" title=" " alt="" coords="111,177,156,213,210,249,221,257,216,257,207,254,153,218,110,182"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aa89fb8461f9b876452eee397232544bf" title="Draw text centered within a rectangle." alt="" coords="425,5,593,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="363,72,425,54,420,57,365,77"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="364,94,412,96,407,98,365,100"/>
+<area shape="poly" id="edge5_Node000005_Node000003" title=" " alt="" coords="363,25,412,27,407,29,365,30"/>
+<area shape="poly" id="edge6_Node000005_Node000004" title=" " alt="" coords="364,48,425,69,420,70,364,53"/>
+</map>

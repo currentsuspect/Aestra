@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::Interpolators::Sinc32Interpolator" name="Aestra::Audio::Interpolators::Sinc32Interpolator">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,108,205,148"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="33,5,71,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="50,45,51,64,56,83,75,106,71,109,51,85,45,65,45,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="127,5,193,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="152,45,133,85,119,109,115,106,128,83,147,42"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,128,205,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="30,5,68,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="45,46,46,76,53,103,72,127,67,128,48,106,41,77,43,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="128,5,194,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="155,46,134,105,121,130,117,126,129,103,151,49"/>
 </map>

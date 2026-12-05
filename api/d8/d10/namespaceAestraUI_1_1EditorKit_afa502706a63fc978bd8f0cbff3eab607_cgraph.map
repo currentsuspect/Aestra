@@ -1,0 +1,13 @@
+<map id="AestraUI::EditorKit::drawPendingGlass" name="AestraUI::EditorKit::drawPendingGlass">
+<area shape="rect" id="Node000001" title="Lays Depth::glass over every well drawn since the last call, then forgets them." alt="" coords="5,75,155,119"/>
+<area shape="rect" id="Node000002" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a91cd400bc581f965fedd6f0250741f2d" title="The fixed pane of glass over a read&#45;only display (graphs, VU faces, scopes)." alt="" coords="203,83,369,111"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="155,94,190,96,184,98,156,100"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a229797530311a9d5faab87771897fcf4" title="The inner shadow of a rounded rect: what makes a well read as sunk (Design Spec rule 1)." alt="" coords="423,5,591,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="332,80,422,54,417,56,333,85"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#ab99e077d52eac489ddb46baffabcda37" title="Draw a rectangle outline." alt="" coords="417,75,597,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="369,94,404,97,399,97,369,100"/>
+<area shape="rect" id="Node000006" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8ca30417ddb0b0523e3d9e9ba3eaefdf" title="Draw a rounded rectangle outline." alt="" coords="423,144,591,189"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="333,109,422,139,416,139,332,114"/>
+<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="645,75,814,119"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="598,94,632,97,627,97,598,100"/>
+</map>

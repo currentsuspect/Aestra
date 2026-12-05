@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::ArsenalPanel::setSoundSetProviders" name="Aestra::Audio::ArsenalPanel::setSoundSetProviders">
+<area shape="rect" id="Node000001" title="Sound sets (V81&#45;AR2): the collections a row&#39;s drawer can walk, a collection&#39;s members,..." alt="" coords="525,5,725,50"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#ad33e6ea9038bc10e467750dd90eac7c0" title="Connects the Arsenal&#39;s sound drawer to the library&#39;s collections (V81&#45;AR2, FD&#45;46): a sound set IS a c..." alt="" coords="261,14,477,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="507,28,478,30,478,25,512,28"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#ab90c78e0fe24a2ff739817b3c4a4440d" title="Create the Arsenal and sample&#45;editor overlays." alt="" coords="5,5,213,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="243,28,213,30,213,25,248,27"/>
+</map>

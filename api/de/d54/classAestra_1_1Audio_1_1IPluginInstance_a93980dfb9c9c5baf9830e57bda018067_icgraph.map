@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::IPluginInstance::getParameterDisplay" name="Aestra::Audio::IPluginInstance::getParameterDisplay">
+<area shape="rect" id="Node000001" title="Get parameter value as display string." alt="" coords="236,40,451,85"/>
+<area shape="rect" id="Node000002" href="$da/d1d/structAestraUI_1_1EditorKit_1_1EmberDropdown.html#a9f0c1b9d3695cb6343c1e2eda75dafe8" title="The closed control." alt="" coords="8,5,185,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="218,46,186,43,186,37,223,45"/>
+<area shape="rect" id="Node000003" href="$de/d4f/classAestraUI_1_1EditorKit_1_1EmberKnobBoard.html#ab117052e971cb8037b72f32bd8bf3377" title=" " alt="" coords="5,75,188,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="218,80,189,87,188,82,223,79"/>
+</map>

@@ -1,0 +1,7 @@
+<map id="AestraUI::NUIAdaptiveFPS::setAnimationActive" name="AestraUI::NUIAdaptiveFPS::setAnimationActive">
+<area shape="rect" id="Node000001" title="Check if any animation is currently active." alt="" coords="5,29,197,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="55,28,54,19,62,10,78,5,101,3,127,5,144,14,139,14,126,10,101,8,79,10,65,15,59,21,61,29"/>
+<area shape="rect" id="Node000002" href="$dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#a6ebda1b7f2fdb32d31cd56e91f4d767a" title="Signal user activity (triggers FPS boost)." alt="" coords="245,29,436,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="197,49,231,51,226,52,197,54"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="295,27,293,19,301,10,317,5,340,3,366,5,383,14,378,14,365,10,340,8,318,10,304,15,298,21,300,30"/>
+</map>

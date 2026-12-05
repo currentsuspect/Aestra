@@ -1,0 +1,23 @@
+<map id="AestraUI::EditorKit::EmberKnobBoard::Cell" name="AestraUI::EditorKit::EmberKnobBoard::Cell">
+<area shape="rect" id="Node000001" title=" " alt="" coords="194,308,370,352"/>
+<area shape="rect" id="Node000002" href="$d1/d7e/structAestraUI_1_1EditorKit_1_1EmberKnobBoard_1_1Spec.html" title=" " alt="" coords="129,190,310,235"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="240,246,273,308,268,307,237,251"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="97,14,171,42"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="135,55,145,109,153,138,166,165,188,189,183,190,162,167,148,140,140,110,134,60"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="195,14,244,42"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="221,55,222,190,217,189,218,59"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="268,14,349,42"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="300,54,295,75,282,122,275,143,263,167,244,191,240,188,258,165,270,141,277,121,289,73,297,58"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="5,14,55,42"/>
+<area shape="poly" id="edge9_Node000001_Node000006" title=" " alt="" coords="24,59,23,96,23,144,34,192,44,214,59,233,89,258,123,279,197,309,192,311,121,284,86,263,55,236,39,216,29,194,18,144,17,96,25,54"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="33,54,48,111,61,140,80,164,103,181,131,194,126,196,100,186,76,168,57,142,43,113,32,60"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="385,14,435,42"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="379,50,358,75,347,100,345,122,342,144,328,168,296,192,293,187,324,164,337,142,340,121,342,98,353,73,375,53"/>
+<area shape="rect" id="Node000008" href="$da/d4e/structAestraUI_1_1NUIRect.html" title=" " alt="" coords="334,198,472,226"/>
+<area shape="poly" id="edge8_Node000008_Node000007" title=" " alt="" coords="411,55,406,199,401,197,407,59"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="381,236,306,310,303,305,376,238"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="496,198,582,226"/>
+<area shape="poly" id="edge10_Node000001_Node000009" title=" " alt="" coords="502,233,392,286,337,310,335,304,390,281,497,234"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="470,5,608,50"/>
+<area shape="poly" id="edge11_Node000009_Node000010" title=" " alt="" coords="541,64,542,199,537,197,537,67"/>
+</map>

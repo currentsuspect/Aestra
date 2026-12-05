@@ -1,17 +1,20 @@
 <map id="Aestra::Audio::MuseService::handleRequest" name="Aestra::Audio::MuseService::handleRequest">
-<area shape="rect" id="Node000001" title="Process one JSON request line and return the JSON response." alt="" coords="5,133,205,173"/>
-<area shape="rect" id="Node000002" href="$de/dea/classAestra_1_1Audio_1_1CommandParser.html#a3766cdeeec079d0796e5f982c9aea8df" title="Execute a verb from an already&#45;tokenised flag map." alt="" coords="253,133,477,173"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="205,151,240,151,240,156,205,156"/>
-<area shape="rect" id="Node000003" href="$de/dea/classAestra_1_1Audio_1_1CommandParser.html#a867df74f8159bfbf8ef7db8366f59012" title="Validate and build a command without executing it." alt="" coords="529,5,753,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="393,131,452,93,524,55,544,47,546,52,526,60,455,97,396,135"/>
-<area shape="rect" id="Node000005" href="$de/dea/classAestra_1_1Audio_1_1CommandParser.html#af2d5bd28c6bc8ee14df564c64d45ddeb" title="If cmd is a verb that creates something (unit, track, lane, clip, pattern, effect slot),..." alt="" coords="529,69,753,109"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="452,131,540,110,542,115,453,136"/>
-<area shape="rect" id="Node000006" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a3c8561b6bcb69509c1f8a34bbad31e1d" title="Check if a transaction is currently active." alt="" coords="525,133,756,173"/>
-<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="478,151,511,151,511,156,478,156"/>
-<area shape="rect" id="Node000007" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a0494915f3f25d5561f652ef5fb4067e5" title="Execute a command and push it to the undo stack Clears the redo stack." alt="" coords="525,197,756,237"/>
-<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="453,171,542,192,540,197,452,176"/>
-<area shape="rect" id="Node000008" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a3dc3b072f240d017cdf83e69175ffbc8" title="Push a command that the caller already executed." alt="" coords="525,261,756,301"/>
-<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="396,171,455,209,526,247,546,254,544,259,524,252,452,214,393,176"/>
-<area shape="rect" id="Node000004" href="$db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#ad7b2a4074b0b099b6b8879f5374d971b" title="Take the reason recorded by the most recent failed build." alt="" coords="804,5,1043,45"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="753,23,790,23,790,28,753,28"/>
+<area shape="rect" id="Node000001" title="Process one JSON request line and return the JSON response." alt="" coords="5,179,205,223"/>
+<area shape="poly" id="edge8_Node000001_Node000001" title=" " alt="" coords="56,178,54,168,63,160,80,154,105,152,133,154,151,163,146,164,132,160,105,157,81,159,66,164,59,170,61,178"/>
+<area shape="rect" id="Node000002" href="$de/dea/classAestra_1_1Audio_1_1CommandParser.html#a3766cdeeec079d0796e5f982c9aea8df" title="Execute a verb from an already&#45;tokenised flag map." alt="" coords="253,144,476,189"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="204,185,240,182,235,184,206,190"/>
+<area shape="rect" id="Node000009" href="$da/dfd/classAestra_1_1Audio_1_1MuseService.html#ad026cd99c7a20e8f5f097c14ede90e90" title="The seam the application registers its capabilities into." alt="" coords="265,213,464,258"/>
+<area shape="poly" id="edge9_Node000001_Node000009" title=" " alt="" coords="205,212,252,220,246,221,205,217"/>
+<area shape="rect" id="Node000003" href="$de/dea/classAestra_1_1Audio_1_1CommandParser.html#a867df74f8159bfbf8ef7db8366f59012" title="Validate and build a command without executing it." alt="" coords="528,5,751,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="393,141,451,101,523,60,541,55,536,57,525,65,454,105,396,146"/>
+<area shape="rect" id="Node000005" href="$de/dea/classAestra_1_1Audio_1_1CommandParser.html#af2d5bd28c6bc8ee14df564c64d45ddeb" title="If cmd is a verb that creates something (unit, track, lane, clip, pattern, effect slot),..." alt="" coords="528,75,751,119"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="455,141,536,123,531,125,457,146"/>
+<area shape="rect" id="Node000006" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a3c8561b6bcb69509c1f8a34bbad31e1d" title="Check if a transaction is currently active." alt="" coords="524,144,754,189"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="476,164,511,166,506,167,477,169"/>
+<area shape="rect" id="Node000007" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a0494915f3f25d5561f652ef5fb4067e5" title="Execute a command and push it to the undo stack Clears the redo stack." alt="" coords="524,213,754,258"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="456,187,536,209,530,209,456,192"/>
+<area shape="rect" id="Node000008" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a3dc3b072f240d017cdf83e69175ffbc8" title="Push a command that the caller already executed." alt="" coords="524,283,754,327"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="456,186,478,199,494,217,502,235,510,252,526,268,533,275,528,274,522,272,506,255,498,237,490,220,474,203,456,192"/>
+<area shape="rect" id="Node000004" href="$db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#ad7b2a4074b0b099b6b8879f5374d971b" title="Take the reason recorded by the most recent failed build." alt="" coords="802,5,1040,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="751,25,789,27,784,28,752,30"/>
 </map>

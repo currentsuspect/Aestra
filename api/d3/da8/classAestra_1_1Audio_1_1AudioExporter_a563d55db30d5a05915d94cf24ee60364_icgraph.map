@@ -1,0 +1,18 @@
+<map id="Aestra::Audio::AudioExporter::AudioExporter" name="Aestra::Audio::AudioExporter::AudioExporter">
+<area shape="rect" id="Node000001" title="Create an exporter bound to the live audio engine and track manager." alt="" coords="1021,41,1229,86"/>
+<area shape="rect" id="Node000002" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a7db2feb78f7e58219497974d28a5225f" title="Convenience helper matching AudioEngine::bounceRangeToWav signature." alt="" coords="508,5,716,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1003,56,717,38,717,32,1008,55"/>
+<area shape="rect" id="Node000004" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a9312fb6a7145e21d39409a19c0203284" title="Render the project to an audio file using the full live engine path (processBlock)." alt="" coords="764,71,973,115"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="1008,77,974,84,973,78,1003,78"/>
+<area shape="rect" id="Node000003" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#ad2430b75e9c36df0219cf51dd1ba5d0d" title="Render a range of the timeline (or a specific track) to a WAV file." alt="" coords="252,5,450,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="490,37,450,39,450,34,495,36"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="465,16,510,19,505,19,465,21"/>
+<area shape="poly" id="edge5_Node000004_Node000002" title=" " alt="" coords="761,66,703,53,703,48,766,66"/>
+<area shape="rect" id="Node000005" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a1400dd1c5eded988d4e0c4bc78e592e2" title="Render the same range render() would, into memory (V8&#45;W4)." alt="" coords="508,75,716,119"/>
+<area shape="poly" id="edge6_Node000004_Node000005" title=" " alt="" coords="746,104,717,107,717,102,752,104"/>
+<area shape="poly" id="edge7_Node000005_Node000004" title=" " alt="" coords="732,83,767,86,761,86,732,89"/>
+<area shape="rect" id="Node000006" href="$db/d60/classAestraContent.html#a5aad65b5c25be58be052158f5445b0ff" title="The render inside renderMixToBuffer, without stopping the stream: for a worker thread,..." alt="" coords="242,83,460,111"/>
+<area shape="poly" id="edge8_Node000005_Node000006" title=" " alt="" coords="490,97,460,100,460,94,495,97"/>
+<area shape="rect" id="Node000007" href="$db/d60/classAestraContent.html#a540998ede72de460fd746a8f6d4f4d60" title="The whole project&#39;s mix, rendered offline into memory (a version&#39;s bounce). False when there is nothi..." alt="" coords="5,75,194,119"/>
+<area shape="poly" id="edge9_Node000006_Node000007" title=" " alt="" coords="223,97,194,100,194,94,229,97"/>
+</map>

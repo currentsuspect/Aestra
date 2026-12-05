@@ -1,9 +1,9 @@
 <map id="Aestra::Audio::Interpolators::Sinc64Turbo" name="Aestra::Audio::Interpolators::Sinc64Turbo">
-<area shape="rect" id="Node000001" title=" " alt="" coords="53,137,253,177"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,44,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="28,44,35,79,42,96,52,112,67,125,84,135,82,140,64,129,48,115,37,99,30,80,23,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="119,5,186,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="155,44,155,137,150,137,150,44"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="210,5,373,31"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="288,45,275,81,252,115,235,129,215,140,213,135,232,125,248,112,271,78,283,43"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="56,173,255,218"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,44,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="23,46,30,98,38,124,52,147,65,160,82,172,77,173,62,164,48,151,33,126,25,99,23,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="123,5,188,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="157,47,158,174,153,172,153,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="211,5,374,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="293,47,284,100,273,127,257,151,226,175,223,170,253,147,268,124,279,98,289,51"/>
 </map>

@@ -1,0 +1,7 @@
+<map id="Aestra::PlatformWindowWin32::isVisible" name="Aestra::PlatformWindowWin32::isVisible">
+<area shape="rect" id="Node000001" title="Check whether the native window is currently visible." alt="" coords="274,29,494,74"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="426,14,412,10,384,8,359,10,343,15,337,21,338,30,333,27,331,19,340,10,358,5,384,3,413,5,432,14"/>
+<area shape="rect" id="Node000002" href="$d4/d07/classAestra_1_1PlatformWindowWin32.html#a1f2990152a878e0dab2aa553e925ccd8" title="Check whether the native window is mapped/active for hit&#45;testing." alt="" coords="5,29,226,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="256,52,226,54,226,49,261,52"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="158,14,143,10,115,8,90,10,75,15,68,21,70,30,65,28,63,19,72,10,89,5,116,3,144,5,163,14"/>
+</map>

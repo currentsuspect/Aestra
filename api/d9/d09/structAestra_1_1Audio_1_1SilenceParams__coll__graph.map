@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::SilenceParams" name="Aestra::Audio::SilenceParams">
+<area shape="rect" id="Node000001" title="How Delete Silence decides what is dead air." alt="" coords="5,173,217,201"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="21,5,70,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="39,46,37,97,40,124,50,148,61,160,76,172,71,173,57,164,45,150,35,125,31,98,38,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="145,5,210,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="178,47,170,98,162,125,151,150,130,175,126,170,146,148,157,123,165,97,174,51"/>
+</map>

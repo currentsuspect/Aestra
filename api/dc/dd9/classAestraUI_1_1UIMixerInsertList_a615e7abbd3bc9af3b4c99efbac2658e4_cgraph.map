@@ -1,0 +1,8 @@
+<map id="AestraUI::UIMixerInsertList::drawnRowsBounds" name="AestraUI::UIMixerInsertList::drawnRowsBounds">
+<area shape="rect" id="Node000001" title="The rows actually drawn (the &quot;+ insert&quot; row for an empty chain), which can be shorter than the bounds..." alt="" coords="5,5,201,50"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="492,5,676,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="201,21,249,20,444,20,479,23,473,23,444,25,249,25,201,26"/>
+<area shape="rect" id="Node000003" href="$dc/dd9/classAestraUI_1_1UIMixerInsertList.html#aa14a271dfd2080c04453b4aa05d36c85" title="How many insert rows fit in the current bounds (the rest fold into &quot;+N more&quot;)." alt="" coords="249,35,444,79"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="201,37,236,43,231,44,201,42"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="444,42,474,41,479,41,445,48"/>
+</map>

@@ -1,11 +1,11 @@
 <map id="Aestra::Audio::AutosaveManager::RecoveryInfo" name="Aestra::Audio::AutosaveManager::RecoveryInfo">
-<area shape="rect" id="Node000001" title=" " alt="" coords="81,197,316,237"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="31,95,118,120"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="82,132,90,153,102,172,118,185,136,195,134,200,115,189,98,175,85,155,77,134"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="77,59,77,94,72,94,72,59"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="153,95,245,120"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="201,134,201,197,196,197,196,134"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="280,95,331,120"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="301,134,292,155,278,175,246,199,243,195,274,171,287,153,296,132"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="84,222,318,267"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="78,140,87,170,102,197,134,221,128,222,98,200,82,172,76,145"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,98,74,68"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="156,99,247,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="203,141,204,223,199,221,199,144"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="286,99,335,127"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="308,140,300,172,283,200,254,224,251,220,279,197,295,170,304,144"/>
 </map>

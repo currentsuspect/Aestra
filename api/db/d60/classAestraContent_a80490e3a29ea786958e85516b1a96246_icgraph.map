@@ -1,5 +1,7 @@
 <map id="AestraContent::getViewOpenState" name="AestraContent::getViewOpenState">
-<area shape="rect" id="Node000001" title="Both truths about a workspace overlay." alt="" coords="253,5,464,45"/>
-<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a4918ebf33ff5af31af6a61531c632930" title="Whether a workspace overlay is currently on screen." alt="" coords="5,13,205,38"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="240,28,206,28,206,23,240,23"/>
+<area shape="rect" id="Node000001" title="Both truths about a workspace overlay." alt="" coords="253,28,462,72"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a4918ebf33ff5af31af6a61531c632930" title="Whether a workspace overlay is currently on screen." alt="" coords="5,5,205,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="235,36,205,34,205,29,240,35"/>
+<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#a6b7d255f10ad95401cdc9ad5b1710d1f" title="Register the application&#39;s capabilities into a MuseService." alt="" coords="12,57,198,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="235,64,199,71,198,66,240,63"/>
 </map>

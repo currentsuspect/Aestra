@@ -1,0 +1,21 @@
+<map id="Aestra::Audio::Muse::Idea" name="Aestra::Audio::Muse::Idea">
+<area shape="rect" id="Node000001" title=" " alt="" coords="83,386,234,431"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="35,277,122,304"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="97,315,146,385,141,386,94,319"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,128,144,173"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="77,186,81,277,75,276,75,191"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="148,268,340,313"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="221,325,176,387,173,384,216,327"/>
+<area shape="rect" id="Node000005" href="$df/dfb/structAestra_1_1Audio_1_1Muse_1_1IdeaNote.html" title=" " alt="" coords="168,128,320,173"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="245,186,246,269,241,267,242,191"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="82,5,147,33"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="117,46,126,76,141,103,174,127,168,129,138,106,122,78,117,51"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="225,5,263,33"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="245,46,246,129,241,127,243,51"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="289,5,340,33"/>
+<area shape="poly" id="edge7_Node000005_Node000008" title=" " alt="" coords="309,45,301,77,287,106,269,130,265,126,283,103,296,75,307,50"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="344,137,472,164"/>
+<area shape="poly" id="edge8_Node000004_Node000009" title=" " alt="" coords="389,175,358,212,320,246,285,270,282,266,317,242,354,208,385,178"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="389,5,427,33"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="409,46,410,137,405,135,406,51"/>
+</map>

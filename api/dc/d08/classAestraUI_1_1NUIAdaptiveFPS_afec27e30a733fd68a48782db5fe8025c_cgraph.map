@@ -1,0 +1,7 @@
+<map id="AestraUI::NUIAdaptiveFPS::setAudioVisualizationActive" name="AestraUI::NUIAdaptiveFPS::setAudioVisualizationActive">
+<area shape="rect" id="Node000001" title="Check if audio visualization is updating." alt="" coords="5,29,217,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="64,28,62,19,70,10,87,5,111,3,138,5,156,14,150,14,137,10,111,8,88,10,73,15,67,21,69,30"/>
+<area shape="rect" id="Node000002" href="$dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#a6ebda1b7f2fdb32d31cd56e91f4d767a" title="Signal user activity (triggers FPS boost)." alt="" coords="265,29,456,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="217,49,252,52,246,52,217,54"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="313,27,311,19,320,10,336,5,360,3,387,5,405,14,400,14,386,10,360,8,337,10,322,15,317,21,318,30"/>
+</map>

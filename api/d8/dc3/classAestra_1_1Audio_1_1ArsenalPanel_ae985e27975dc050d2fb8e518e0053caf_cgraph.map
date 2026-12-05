@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::ArsenalPanel::emptyUnits" name="Aestra::Audio::ArsenalPanel::emptyUnits">
+<area shape="rect" id="Node000001" title="Empty units; with withStepsOnly, only those that have a step in the active pattern (they are the ones..." alt="" coords="5,5,206,50"/>
+<area shape="rect" id="Node000002" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#ae408f30843e8ac3573b8497f1f1e40c0" title="True when the unit makes no sound yet (ArsenalEmptyNotice.h defines &quot;empty&quot; per unit type)." alt="" coords="254,5,454,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="206,25,241,27,236,28,206,30"/>
+</map>

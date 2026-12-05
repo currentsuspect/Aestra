@@ -1,0 +1,13 @@
+<map id="Aestra::Audio::PickedUndo" name="Aestra::Audio::PickedUndo">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,307,198,335"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="20,207,109,234"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="76,247,99,307,94,307,73,251"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="133,207,291,234"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="189,244,118,309,115,305,184,244"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="128,106,187,134"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="158,147,163,166,169,181,193,206,187,206,165,184,158,167,157,152"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="211,106,339,134"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="261,145,238,184,223,208,219,204,234,181,257,148"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="256,5,294,33"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="276,46,277,106,272,105,274,51"/>
+</map>

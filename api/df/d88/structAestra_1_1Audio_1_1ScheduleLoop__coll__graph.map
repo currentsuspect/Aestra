@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::ScheduleLoop" name="Aestra::Audio::ScheduleLoop">
-<area shape="rect" id="Node000001" title="The loop the note scheduler plans across, in the monotonic frame domain." alt="" coords="5,108,212,133"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="29,5,103,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="70,44,80,83,98,106,93,109,76,85,65,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="127,5,178,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="144,45,116,109,111,107,140,42"/>
+<area shape="rect" id="Node000001" title="The loop the note scheduler plans across, in the monotonic frame domain." alt="" coords="5,128,212,156"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="29,5,103,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="65,46,68,76,75,103,94,128,89,128,70,106,62,76,62,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="126,5,176,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="144,46,124,105,115,129,111,126,119,103,140,49"/>
 </map>

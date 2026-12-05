@@ -1,24 +1,24 @@
 <map id="Aestra::Audio::CommandContext" name="Aestra::Audio::CommandContext">
-<area shape="rect" id="Node000001" title="Live session dependencies a command factory needs to build a command." alt="" coords="366,357,601,383"/>
-<area shape="rect" id="Node000002" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html" title="Real&#45;time audio engine with 144dB dynamic range." alt="" coords="271,269,469,295"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="398,301,470,355,466,359,394,305"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="452,181,512,207"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="474,221,455,247,434,262,411,272,409,267,431,257,451,243,470,218"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="5,181,220,207"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="138,213,161,229,187,243,229,257,271,267,270,272,227,262,185,248,158,234,135,218"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="31,93,141,119"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="86,132,90,156,104,180,100,183,85,158,81,133"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="191,93,325,119"/>
-<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="197,126,158,145,138,163,122,183,118,180,134,160,155,140,195,121"/>
-<area shape="rect" id="Node000008" title=" " alt="" coords="244,181,408,207"/>
-<area shape="poly" id="edge9_Node000008_Node000006" title=" " alt="" coords="276,128,297,156,318,179,314,183,293,159,272,131"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="239,5,277,31"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="261,45,261,93,255,93,255,45"/>
-<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="311,219,307,232,310,244,321,257,337,267,334,272,318,261,305,247,302,232,306,218"/>
-<area shape="rect" id="Node000009" title=" " alt="" coords="373,93,423,119"/>
-<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="389,132,371,159,344,183,341,179,367,156,384,129"/>
-<area shape="rect" id="Node000010" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html" title="Track/Channel manager for the audio engine." alt="" coords="526,269,734,295"/>
-<area shape="poly" id="edge10_Node000001_Node000010" title=" " alt="" coords="600,304,505,359,502,355,597,299"/>
-<area shape="rect" id="Node000011" title=" " alt="" coords="625,181,699,207"/>
-<area shape="poly" id="edge11_Node000010_Node000011" title=" " alt="" coords="655,221,637,270,632,268,650,219"/>
+<area shape="rect" id="Node000001" title="Live session dependencies a command factory needs to build a command." alt="" coords="367,408,601,436"/>
+<area shape="rect" id="Node000002" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html" title="Real&#45;time audio engine with 144dB dynamic range." alt="" coords="272,307,469,335"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="398,343,471,408,466,407,396,348"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="452,207,511,234"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="475,247,467,268,454,285,436,299,416,309,414,304,433,294,450,281,462,266,471,251"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,207,219,234"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="132,244,154,264,179,281,224,299,274,311,269,313,223,304,176,286,151,268,132,249"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="28,106,138,134"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="80,147,87,182,102,206,97,207,82,184,80,152"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="194,106,326,134"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="182,141,153,160,133,183,120,207,115,205,128,180,150,156,186,137"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="242,207,406,234"/>
+<area shape="poly" id="edge9_Node000008_Node000006" title=" " alt="" coords="276,144,301,181,318,206,312,206,297,184,275,149"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="241,5,279,33"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="261,46,263,106,257,105,259,51"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="308,246,303,266,306,282,318,295,334,307,328,307,314,299,302,285,298,266,304,250"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="381,106,430,134"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="398,146,378,184,349,208,346,204,374,181,394,150"/>
+<area shape="rect" id="Node000010" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html" title="Track/Channel manager for the audio engine." alt="" coords="527,307,734,335"/>
+<area shape="poly" id="edge10_Node000001_Node000010" title=" " alt="" coords="601,343,505,410,503,405,596,344"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="628,207,702,234"/>
+<area shape="poly" id="edge11_Node000010_Node000011" title=" " alt="" coords="658,247,637,309,633,305,654,251"/>
 </map>

@@ -1,16 +1,16 @@
 <map id="Aestra::Audio::ReverseAudioClipCommand" name="Aestra::Audio::ReverseAudioClipCommand">
-<area shape="rect" id="Node000001" title="Replace a clip&#39;s audio with a reversed copy of itself." alt="" coords="139,384,345,424"/>
-<area shape="rect" id="Node000002" href="$db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html" title="Base for destructive clip operations that commit a new audio file." alt="" coords="142,295,342,335"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="245,349,245,384,239,384,239,349"/>
-<area shape="rect" id="Node000003" href="$d1/d5e/classAestra_1_1Audio_1_1ICommand.html" title="Abstract base class for all undoable operations." alt="" coords="5,207,193,232"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="130,237,214,292,212,297,127,242"/>
-<area shape="rect" id="Node000004" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html" title="Track/Channel manager for the audio engine." alt="" coords="139,157,347,183"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="246,197,245,294,240,294,240,197"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="311,5,386,31"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="299,26,269,37,256,45,246,56,235,81,233,109,242,157,237,158,228,110,230,80,241,53,253,41,267,32,297,21"/>
-<area shape="rect" id="Node000007" href="$db/d96/structAestra_1_1Audio_1_1AestraUUID.html" title=" " alt="" coords="356,108,549,133"/>
-<area shape="poly" id="edge7_Node000007_Node000005" title=" " alt="" coords="399,34,425,53,443,80,453,107,448,109,438,83,421,57,396,39"/>
-<area shape="rect" id="Node000006" href="$dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html" title="Unique identifier for a clip instance." alt="" coords="349,207,559,232"/>
-<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="416,240,286,297,284,292,414,235"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="456,147,457,207,451,207,450,147"/>
+<area shape="rect" id="Node000001" title="Replace a clip&#39;s audio with a reversed copy of itself." alt="" coords="137,426,344,471"/>
+<area shape="rect" id="Node000002" href="$db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html" title="Base for destructive clip operations that commit a new audio file." alt="" coords="141,332,340,377"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="242,391,243,427,238,424,238,395"/>
+<area shape="rect" id="Node000003" href="$d1/d5e/classAestra_1_1Audio_1_1ICommand.html" title="Abstract base class for all undoable operations." alt="" coords="5,232,193,259"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="129,266,214,331,209,333,128,272"/>
+<area shape="rect" id="Node000004" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html" title="Track/Channel manager for the audio engine." alt="" coords="138,180,345,208"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="243,221,243,333,238,331,240,225"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="311,5,386,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="294,27,267,39,254,47,243,58,231,89,229,122,233,154,240,180,234,179,228,155,223,123,225,88,239,56,250,43,264,34,298,24"/>
+<area shape="rect" id="Node000007" href="$db/d96/structAestra_1_1Audio_1_1AestraUUID.html" title=" " alt="" coords="358,128,550,156"/>
+<area shape="poly" id="edge7_Node000007_Node000005" title=" " alt="" coords="400,36,426,55,438,73,447,93,455,129,450,127,442,94,434,75,422,59,400,41"/>
+<area shape="rect" id="Node000006" href="$dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html" title="Unique identifier for a clip instance." alt="" coords="350,232,560,259"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="413,268,285,334,283,329,418,265"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="456,169,457,232,452,230,453,174"/>
 </map>

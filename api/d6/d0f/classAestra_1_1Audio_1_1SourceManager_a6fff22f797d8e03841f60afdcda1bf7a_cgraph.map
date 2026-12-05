@@ -1,9 +1,9 @@
 <map id="Aestra::Audio::SourceManager::createRecordedSource" name="Aestra::Audio::SourceManager::createRecordedSource">
-<area shape="rect" id="Node000001" title="Create or replace a source for a recorded take." alt="" coords="5,69,224,109"/>
-<area shape="rect" id="Node000002" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a8d8c3b6f0853d13fea0b514f800caf2a" title="Canonical entry point for handing decoded audio to a managed source." alt="" coords="272,5,491,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="198,67,284,46,285,51,199,72"/>
-<area shape="rect" id="Node000003" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a313c3de5cc2eb2b11a0f947ebe89d11e" title="Get or create a source for a file path." alt="" coords="272,69,491,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="224,87,258,87,258,92,224,92"/>
-<area shape="rect" id="Node000004" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a9df135788c4b7117579dc103b01d9f94" title="Get a source by ID." alt="" coords="272,133,491,173"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="199,107,285,128,284,133,198,112"/>
+<area shape="rect" id="Node000001" title="Create or replace a source for a recorded take." alt="" coords="5,75,223,119"/>
+<area shape="rect" id="Node000002" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a8d8c3b6f0853d13fea0b514f800caf2a" title="Canonical entry point for handing decoded audio to a managed source." alt="" coords="271,5,488,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="202,71,279,53,274,56,203,77"/>
+<area shape="rect" id="Node000003" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a313c3de5cc2eb2b11a0f947ebe89d11e" title="Get or create a source for a file path." alt="" coords="271,75,488,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="223,94,257,96,252,98,224,100"/>
+<area shape="rect" id="Node000004" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a9df135788c4b7117579dc103b01d9f94" title="Get a source by ID." alt="" coords="271,144,488,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="203,117,279,139,274,140,202,123"/>
 </map>

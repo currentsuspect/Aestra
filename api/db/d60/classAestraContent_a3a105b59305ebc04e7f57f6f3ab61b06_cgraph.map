@@ -1,13 +1,15 @@
 <map id="AestraContent::onRender" name="AestraContent::onRender">
-<area shape="rect" id="Node000001" title="Render the workspace and active overlays." alt="" coords="5,141,191,166"/>
-<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95" title="Draw a line." alt="" coords="247,5,416,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="113,139,166,98,237,55,252,48,254,53,240,60,169,103,116,143"/>
-<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="247,69,416,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="145,138,244,110,245,116,146,143"/>
-<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="247,133,416,173"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="191,151,233,151,233,156,191,156"/>
-<area shape="rect" id="Node000005" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="239,197,424,237"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="146,164,245,191,244,196,145,169"/>
-<area shape="rect" id="Node000006" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8ca30417ddb0b0523e3d9e9ba3eaefdf" title="Draw a rounded rectangle outline." alt="" coords="247,261,416,301"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="116,164,169,204,240,247,254,254,252,259,237,252,166,208,113,168"/>
+<area shape="rect" id="Node000001" title="Render the workspace and active overlays." alt="" coords="5,187,190,215"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95" title="Draw a line." alt="" coords="274,5,442,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="107,185,158,125,195,90,236,60,262,50,258,53,239,65,198,94,162,129,111,188"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="274,75,442,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="123,184,175,157,237,129,262,122,257,125,239,134,177,162,126,189"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="274,144,442,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="189,186,262,178,257,181,191,191"/>
+<area shape="rect" id="Node000005" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="266,213,450,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="190,211,253,220,248,222,191,216"/>
+<area shape="rect" id="Node000006" href="$db/d60/classAestraContent.html#aecac75e79b67dc0f3518f8d24ed2f674" title="The full plugin list is open: it is modal, so nothing is drawn over it." alt="" coords="238,282,479,310"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="123,213,176,241,239,268,264,277,258,278,237,273,174,246,123,218"/>
+<area shape="rect" id="Node000007" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8ca30417ddb0b0523e3d9e9ba3eaefdf" title="Draw a rounded rectangle outline." alt="" coords="274,333,442,378"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="112,213,165,265,200,294,239,319,262,331,257,331,236,323,197,298,162,269,111,218"/>
 </map>

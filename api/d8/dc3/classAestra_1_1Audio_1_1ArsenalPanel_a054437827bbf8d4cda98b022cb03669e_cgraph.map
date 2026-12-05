@@ -1,12 +1,18 @@
 <map id="Aestra::Audio::ArsenalPanel::ArsenalPanel" name="Aestra::Audio::ArsenalPanel::ArsenalPanel">
-<area shape="rect" id="Node000001" title="Create the Arsenal sequencer panel." alt="" coords="5,69,207,109"/>
-<area shape="rect" id="Node000002" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#afcb4b10be1a700b9e7c2998f9d7c541f" title="Rebuild the UI rows from the current UnitManager state." alt="" coords="255,37,456,77"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,74,241,69,241,75,207,79"/>
-<area shape="rect" id="Node000005" href="$d9/d85/classAestra_1_1ArsenalRowLanes.html#a6aee08ec61888a14da36f31d074b5041" title="Called with (unit, path) when a neighbouring sound is chosen; the panel routes it to the gap&#45;free loa..." alt="" coords="262,101,449,141"/>
-<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="207,100,249,105,248,110,207,105"/>
-<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="309,38,306,28,314,18,330,13,355,11,384,14,400,21,398,26,383,19,355,16,331,18,317,23,312,29,314,36"/>
-<area shape="rect" id="Node000003" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#adeb1609a296597c46ac498882afcf457" title="Register the panel and current rows for lifecycle&#45;scoped drag/drop." alt="" coords="504,5,705,45"/>
-<area shape="poly" id="edge3_Node000002_Node000003" title=" " alt="" coords="456,42,490,37,491,43,457,47"/>
-<area shape="rect" id="Node000004" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#ad164b5928ab64d33251225dd2e90c4c0" title="Unregister the panel and current rows from drag/drop." alt="" coords="504,69,705,109"/>
-<area shape="poly" id="edge4_Node000002_Node000004" title=" " alt="" coords="457,68,491,72,490,77,456,73"/>
+<area shape="rect" id="Node000001" title="Create the Arsenal sequencer panel." alt="" coords="5,109,206,154"/>
+<area shape="rect" id="Node000002" href="$d4/d29/classAestra_1_1ServiceLocator.html#a8889875c165a6c1682544f47a90d00b1" title="Get a service instance." alt="" coords="257,34,454,62"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="158,106,253,70,280,65,275,67,255,76,160,111"/>
+<area shape="rect" id="Node000003" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#afcb4b10be1a700b9e7c2998f9d7c541f" title="Rebuild the UI rows from the current UnitManager state." alt="" coords="255,109,456,154"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="206,129,242,131,237,133,207,134"/>
+<area shape="rect" id="Node000008" href="$dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a4e19139bfd3d178839ef6c523c154e83" title="The panel that can own the keyboard shortcuts (Delete, Backspace, Escape, F2, Ctrl+A),..." alt="" coords="254,179,457,223"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="189,152,260,173,255,175,189,157"/>
+<area shape="poly" id="edge5_Node000003_Node000003" title=" " alt="" coords="308,108,306,99,314,90,331,85,355,83,382,85,400,94,395,94,381,90,355,88,332,90,317,95,311,101,313,110"/>
+<area shape="rect" id="Node000004" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a2b16ad3e0f43d5b9a12690af12156878" title="Get the singleton instance." alt="" coords="505,5,718,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="401,106,504,60,525,55,520,57,506,65,403,111"/>
+<area shape="rect" id="Node000005" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#af65cee7dc449bfd7a2b017cc80f057ea" title="Get plugins by type." alt="" coords="505,75,718,119"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="455,116,492,113,487,114,456,121"/>
+<area shape="rect" id="Node000006" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#adeb1609a296597c46ac498882afcf457" title="Register the panel and current rows for lifecycle&#45;scoped drag/drop." alt="" coords="512,144,712,189"/>
+<area shape="poly" id="edge6_Node000003_Node000006" title=" " alt="" coords="456,143,499,151,494,151,456,148"/>
+<area shape="rect" id="Node000007" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#ad164b5928ab64d33251225dd2e90c4c0" title="Unregister the panel and current rows from drag/drop." alt="" coords="512,213,712,258"/>
+<area shape="poly" id="edge7_Node000003_Node000007" title=" " alt="" coords="431,152,458,164,483,182,506,199,520,207,515,207,504,203,479,186,456,169,431,157"/>
 </map>

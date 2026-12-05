@@ -1,104 +1,47 @@
 <map id="Aestra::Audio::TrackManager::requestAudioGraphRebuild" name="Aestra::Audio::TrackManager::requestAudioGraphRebuild">
-<area shape="rect" id="Node000001" title="Request a non&#45;real&#45;time rebuild of the live playback graph." alt="" coords="631,1093,839,1133"/>
-<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a08ac8fbac914dbab6fc60ca7c8fc58a7" title="Add a channel while restoring a persisted stable identity." alt="" coords="358,31,566,71"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="730,1080,721,884,712,745,698,594,678,444,653,305,620,189,601,143,581,108,560,88,534,73,536,68,563,84,585,105,606,141,626,187,658,303,684,443,703,594,717,745,726,884,735,1080"/>
-<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a90c9949239b50570e2bec600ec086550" title="Remove every track and reset the slot map." alt="" coords="358,119,566,159"/>
-<area shape="poly" id="edge3_Node000001_Node000006" title=" " alt="" coords="730,1080,721,895,712,765,698,625,679,485,653,357,638,300,621,251,602,210,581,179,558,161,561,157,585,176,606,208,626,249,643,299,659,356,684,484,704,624,717,765,727,895,735,1080"/>
-<area shape="rect" id="Node000007" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aebb19e7ac738361bcb91630e344609d1" title="Remove a channel without destroying it, handing back ownership." alt="" coords="358,233,566,273"/>
-<area shape="poly" id="edge4_Node000001_Node000007" title=" " alt="" coords="728,1080,714,920,686,692,666,574,642,466,613,376,597,341,581,314,558,292,530,276,532,271,561,288,585,310,602,338,618,374,647,465,671,573,691,691,720,920,734,1080"/>
-<area shape="rect" id="Node000008" href="$da/d55/classAestra_1_1Audio_1_1DeleteTrackCommand.html#af90a9908fac33e06940460d03ddd9436" title="Execute the command (first time)" alt="" coords="52,69,247,109"/>
-<area shape="poly" id="edge22_Node000001_Node000008" title=" " alt="" coords="730,1080,722,901,713,777,699,643,680,510,654,389,639,336,621,290,602,252,581,223,553,201,526,190,498,187,470,189,409,192,375,187,340,173,324,161,315,148,306,135,292,124,246,105,248,100,295,119,310,131,319,145,328,157,343,168,377,182,409,187,469,184,498,182,527,185,556,196,585,219,607,249,626,287,644,334,659,387,685,509,704,642,718,776,727,901,735,1080"/>
-<area shape="rect" id="Node000009" href="$da/d55/classAestra_1_1Audio_1_1DeleteTrackCommand.html#a6ccce311e075d31c9fb8326ae97fca2d" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="52,261,247,301"/>
-<area shape="poly" id="edge34_Node000001_Node000009" title=" " alt="" coords="729,1080,716,929,689,718,669,610,644,513,615,433,599,402,581,379,558,363,526,348,439,324,340,306,246,293,247,288,341,300,440,319,527,343,561,358,585,375,603,399,620,430,650,511,674,609,694,717,721,929,734,1079"/>
-<area shape="rect" id="Node000012" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a93242cb25f3e5b28316741a5efac881f" title="Drain finished anti&#45;alias prefilter results into their sources, clear stale filtered variants,..." alt="" coords="358,389,566,429"/>
-<area shape="poly" id="edge9_Node000001_Node000012" title=" " alt="" coords="728,1080,712,942,683,750,663,653,640,564,612,492,597,464,581,443,564,430,568,426,585,439,601,461,617,490,645,563,669,652,689,749,718,941,733,1079"/>
-<area shape="rect" id="Node000021" href="$de/dfe/classAestra_1_1Audio_1_1AddEffectCommand.html#a794e34f0289c458918b257cc9e07e358" title="Execute the command (first time)" alt="" coords="373,453,551,493"/>
-<area shape="poly" id="edge12_Node000001_Node000021" title=" " alt="" coords="727,1080,710,954,679,782,659,694,636,615,610,551,596,526,581,507,567,496,550,488,553,483,570,491,585,503,600,523,614,548,641,614,664,693,684,781,715,953,732,1080"/>
-<area shape="rect" id="Node000023" href="$de/dcd/classAestra_1_1Audio_1_1RemoveEffectCommand.html#a84a3366f335a742afafdf918ec5d6759" title="Execute the command (first time)" alt="" coords="358,517,566,557"/>
-<area shape="poly" id="edge14_Node000001_Node000023" title=" " alt="" coords="726,1080,707,965,675,812,655,736,632,666,607,609,581,571,565,559,568,555,585,567,612,607,637,664,660,734,680,811,712,964,731,1079"/>
-<area shape="rect" id="Node000025" href="$d0/d9a/classAestra_1_1Audio_1_1SetEffectBypassCommand.html#a3db908d65982c10891f49a41c1e9f8d7" title="Execute the command (first time)" alt="" coords="365,581,559,621"/>
-<area shape="poly" id="edge16_Node000001_Node000025" title=" " alt="" coords="731,1079,724,990,716,933,703,871,684,807,658,744,624,686,581,635,558,620,561,615,584,631,628,683,663,742,689,805,708,869,721,932,730,990,736,1079"/>
-<area shape="rect" id="Node000027" href="$de/d68/classAestra_1_1Audio_1_1MovePluginCommand.html#a0dffee538c0ccfd0405d805dfd103e5b" title="Execute the command (first time)" alt="" coords="365,645,559,685"/>
-<area shape="poly" id="edge18_Node000001_Node000027" title=" " alt="" coords="729,1080,719,1002,695,899,676,845,651,791,619,742,581,699,558,684,560,679,584,695,624,739,656,789,681,843,700,897,724,1001,734,1079"/>
-<area shape="rect" id="Node000029" href="$da/d62/classAestra_1_1Audio_1_1ImportAudioClipCommand.html#a44e6b2875e6ff530970e26582b7d3351" title="Execute the command (first time)" alt="" coords="363,709,561,749"/>
-<area shape="poly" id="edge20_Node000001_Node000029" title=" " alt="" coords="726,1080,713,1013,686,927,667,882,643,839,615,798,581,763,560,749,562,745,584,759,619,795,648,836,672,880,691,925,718,1012,731,1079"/>
-<area shape="rect" id="Node000031" href="$db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#a02798abf02b4c53a3f28a7bd35521041" title="Execute the command (first time)" alt="" coords="362,773,562,813"/>
-<area shape="poly" id="edge23_Node000001_Node000031" title=" " alt="" coords="723,1081,706,1025,677,956,636,887,610,855,581,827,561,815,564,810,584,823,614,851,640,883,682,954,711,1023,728,1079"/>
-<area shape="rect" id="Node000033" href="$d3/d13/classAestra_1_1Audio_1_1SetMainOutputCommand.html#a03204a262d4571e5b1141320d550756d" title="Execute the command (first time)" alt="" coords="355,837,569,877"/>
-<area shape="poly" id="edge25_Node000001_Node000033" title=" " alt="" coords="718,1081,697,1038,667,986,628,935,581,891,560,880,563,875,584,887,632,931,672,983,702,1035,723,1079"/>
-<area shape="rect" id="Node000035" href="$d0/d48/classAestra_1_1Audio_1_1AddSendCommand.html#a4eaa9dd33e7dc8be649ddd105408771f" title="Execute the command (first time)" alt="" coords="341,901,583,941"/>
-<area shape="poly" id="edge27_Node000001_Node000035" title=" " alt="" coords="710,1084,657,1018,621,984,581,956,557,944,559,939,584,951,624,980,661,1015,714,1081"/>
-<area shape="rect" id="Node000037" href="$dd/db3/classAestra_1_1Audio_1_1RemoveSendCommand.html#a6babc85a621218163a01fdc6e19c7740" title="Execute the command (first time)" alt="" coords="361,965,563,1005"/>
-<area shape="poly" id="edge29_Node000001_Node000037" title=" " alt="" coords="695,1087,642,1052,582,1020,550,1008,551,1003,584,1015,645,1048,697,1083"/>
-<area shape="rect" id="Node000039" href="$dd/d34/classAestra_1_1Audio_1_1EditSendCommand.html#a4e26b3619d093ab5cb6f82ce53fb148c" title="Execute the command (first time)" alt="" coords="341,1029,583,1069"/>
-<area shape="poly" id="edge31_Node000001_Node000039" title=" " alt="" coords="635,1093,547,1072,548,1067,636,1088"/>
-<area shape="rect" id="Node000041" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aaf3ab32d42b520f16e02bfa469503fbe" title="Mark the live audio graph as requiring a rebuild." alt="" coords="358,1093,566,1133"/>
-<area shape="poly" id="edge33_Node000001_Node000041" title=" " alt="" coords="617,1116,566,1116,566,1111,617,1111"/>
-<area shape="rect" id="Node000042" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a991e5f90ac0f474f692c92bf9447aa91" title="Put a detached channel back where it came from." alt="" coords="358,1157,566,1197"/>
-<area shape="poly" id="edge35_Node000001_Node000042" title=" " alt="" coords="636,1139,548,1160,547,1155,635,1134"/>
-<area shape="rect" id="Node000045" href="$da/d55/classAestra_1_1Audio_1_1DeleteTrackCommand.html#a14e5d96d52b157bd446590c4a6ab42ed" title="Undo the command." alt="" coords="52,1215,247,1255"/>
-<area shape="poly" id="edge47_Node000001_Node000045" title=" " alt="" coords="701,1144,648,1181,617,1198,583,1212,496,1233,407,1244,321,1247,247,1245,247,1240,321,1242,406,1238,495,1228,582,1207,614,1194,645,1177,698,1140"/>
-<area shape="rect" id="Node000046" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a9a8256dec957cc8340b4318255479f91" title="Remove the last added channel (for undo of addChannel)" alt="" coords="358,1272,566,1312"/>
-<area shape="poly" id="edge38_Node000001_Node000046" title=" " alt="" coords="710,1146,655,1201,621,1230,584,1256,543,1274,541,1270,581,1251,618,1226,652,1197,706,1142"/>
-<area shape="rect" id="Node000047" href="$d3/d16/classAestra_1_1Audio_1_1PlaybackGraphController.html#aa9dc57ee2fd8a61e17fb9c346ed29b95" title="Request a graph rebuild (forwards to TrackManager)." alt="" coords="355,1336,569,1376"/>
-<area shape="poly" id="edge39_Node000001_Node000047" title=" " alt="" coords="721,1148,700,1189,669,1237,631,1285,584,1326,563,1338,560,1333,581,1322,627,1282,665,1234,695,1186,716,1145"/>
-<area shape="rect" id="Node000048" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a4d54a269442ca4263c5bed22e8d0ef64" title="Route an audio source pattern independently from Playlist placement." alt="" coords="351,1400,573,1440"/>
-<area shape="poly" id="edge40_Node000001_Node000048" title=" " alt="" coords="727,1147,709,1201,680,1266,639,1333,613,1364,584,1390,565,1402,562,1398,581,1386,609,1360,634,1330,675,1264,704,1199,722,1146"/>
-<area shape="rect" id="Node000052" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#acb294c03eb11bcff3fb70166a307b235" title="Construct a track manager and wire its internal playback helpers." alt="" coords="358,1464,566,1504"/>
-<area shape="poly" id="edge41_Node000001_Node000052" title=" " alt="" coords="731,1147,716,1212,689,1295,670,1339,646,1381,618,1420,584,1454,566,1466,563,1462,581,1450,614,1416,642,1378,665,1336,684,1293,711,1211,726,1146"/>
-<area shape="rect" id="Node000053" href="$de/dfe/classAestra_1_1Audio_1_1AddEffectCommand.html#af15265d98a2401649a20b830f7916acf" title="Undo the command." alt="" coords="373,1528,551,1568"/>
-<area shape="poly" id="edge42_Node000001_Node000053" title=" " alt="" coords="733,1147,723,1224,698,1323,679,1376,654,1428,623,1476,584,1518,553,1537,550,1532,581,1514,619,1473,649,1425,674,1374,693,1322,718,1223,728,1147"/>
-<area shape="rect" id="Node000054" href="$de/dcd/classAestra_1_1Audio_1_1RemoveEffectCommand.html#a040908696d6c4220326334887faa02e1" title="Undo the command." alt="" coords="358,1592,566,1632"/>
-<area shape="poly" id="edge43_Node000001_Node000054" title=" " alt="" coords="735,1147,728,1234,720,1290,707,1351,687,1414,661,1475,627,1532,584,1582,568,1594,565,1590,581,1578,623,1529,657,1472,682,1412,701,1350,715,1289,723,1234,730,1147"/>
-<area shape="rect" id="Node000055" href="$d0/d9a/classAestra_1_1Audio_1_1SetEffectBypassCommand.html#ad2d2eaeeabad423eb6152ad65ff9972d" title="Undo the command." alt="" coords="374,1656,550,1696"/>
-<area shape="poly" id="edge44_Node000001_Node000055" title=" " alt="" coords="737,1147,734,1245,727,1309,715,1379,696,1451,669,1522,632,1588,585,1646,569,1658,552,1666,549,1662,566,1653,581,1642,628,1585,664,1519,691,1449,710,1377,722,1308,728,1244,732,1147"/>
-<area shape="rect" id="Node000056" href="$de/d68/classAestra_1_1Audio_1_1MovePluginCommand.html#afc17a46b92652488d722de689fda2aaa" title="Undo the command." alt="" coords="365,1720,559,1760"/>
-<area shape="poly" id="edge45_Node000001_Node000056" title=" " alt="" coords="732,1147,714,1272,683,1440,663,1525,640,1603,614,1666,585,1710,561,1727,558,1722,581,1706,609,1664,635,1601,658,1524,678,1439,709,1271,727,1147"/>
-<area shape="rect" id="Node000057" href="$da/d62/classAestra_1_1Audio_1_1ImportAudioClipCommand.html#a38f7af986a64941e29626566fe5b0e4e" title="Undo the command." alt="" coords="363,1784,561,1824"/>
-<area shape="poly" id="edge46_Node000001_Node000057" title=" " alt="" coords="733,1147,717,1283,688,1471,668,1566,644,1653,616,1725,601,1753,585,1774,563,1790,559,1786,581,1770,597,1750,612,1723,639,1652,662,1565,682,1470,712,1283,728,1147"/>
-<area shape="rect" id="Node000058" href="$db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#a08716ecaa1091866d9147b3811752a30" title="Undo the command." alt="" coords="362,1848,562,1888"/>
-<area shape="poly" id="edge48_Node000001_Node000058" title=" " alt="" coords="734,1147,720,1295,692,1502,672,1607,648,1704,619,1783,602,1814,585,1838,564,1854,561,1849,581,1834,598,1811,614,1781,643,1702,667,1606,687,1501,715,1294,728,1147"/>
-<area shape="rect" id="Node000059" href="$d3/d13/classAestra_1_1Audio_1_1SetMainOutputCommand.html#a95055243abe421693bb0e7081ba57714" title="Undo the command." alt="" coords="355,1912,569,1952"/>
-<area shape="poly" id="edge49_Node000001_Node000059" title=" " alt="" coords="734,1147,722,1307,696,1533,676,1649,651,1755,621,1842,604,1876,585,1902,570,1914,567,1910,581,1898,599,1873,616,1840,646,1753,671,1648,691,1532,717,1306,729,1147"/>
-<area shape="rect" id="Node000060" href="$d0/d48/classAestra_1_1Audio_1_1AddSendCommand.html#ad88ff0fbb47e816593e327a8fb733ec5" title="Undo the command." alt="" coords="341,1976,583,2016"/>
-<area shape="poly" id="edge50_Node000001_Node000060" title=" " alt="" coords="735,1147,725,1318,700,1563,680,1690,655,1805,624,1900,605,1938,585,1966,570,1978,567,1974,581,1962,601,1935,619,1898,650,1804,675,1689,695,1563,719,1317,729,1147"/>
-<area shape="rect" id="Node000061" href="$dd/db3/classAestra_1_1Audio_1_1RemoveSendCommand.html#aa486a126b7efb2d78542af7417c10ce8" title="Undo the command." alt="" coords="361,2040,563,2080"/>
-<area shape="poly" id="edge51_Node000001_Node000061" title=" " alt="" coords="735,1147,727,1329,718,1457,704,1594,685,1731,659,1856,644,1911,626,1959,606,1999,585,2030,565,2045,562,2041,581,2026,602,1996,621,1957,638,1909,654,1855,679,1730,699,1593,712,1456,722,1329,730,1147"/>
-<area shape="rect" id="Node000062" href="$dd/d34/classAestra_1_1Audio_1_1EditSendCommand.html#a770147f512b6ef18bed33343b80e1932" title="Undo the command." alt="" coords="341,2104,583,2144"/>
-<area shape="poly" id="edge52_Node000001_Node000062" title=" " alt="" coords="736,1147,729,1340,721,1477,708,1624,689,1771,663,1906,647,1965,628,2017,608,2061,585,2094,571,2106,567,2102,581,2090,603,2058,624,2015,642,1964,658,1905,684,1770,703,1624,716,1476,724,1340,730,1147"/>
-<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ac8c006cf1d67aea3a2fdb1ca5e309f0c" title="Add a new channel." alt="" coords="45,5,253,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="344,44,253,36,254,31,345,39"/>
-<area shape="poly" id="edge5_Node000007_Node000008" title=" " alt="" coords="358,229,339,217,322,192,315,168,309,145,302,134,292,123,270,110,246,101,248,96,272,106,295,119,307,131,314,143,320,167,326,190,343,213,361,225"/>
-<area shape="poly" id="edge6_Node000007_Node000009" title=" " alt="" coords="345,267,247,275,247,270,344,261"/>
-<area shape="rect" id="Node000010" href="$d4/d73/classAestra_1_1Audio_1_1AddChannelCommand.html#a0bda96730f0e11fe92e2eb30bfc833fb" title="Detach the channel created by this command, keeping it alive." alt="" coords="52,133,247,173"/>
-<area shape="poly" id="edge7_Node000007_Node000010" title=" " alt="" coords="376,231,340,217,316,202,292,188,246,173,248,168,294,183,319,197,343,212,378,226"/>
-<area shape="rect" id="Node000011" href="$dc/d69/classAestra_1_1Audio_1_1AssignUnitToFirstFreeMixerChannelCommand.html#af7573c2f535923468ee503a5128f3072" title="Undo the command." alt="" coords="5,197,293,237"/>
-<area shape="poly" id="edge8_Node000007_Node000011" title=" " alt="" coords="344,242,293,237,294,231,344,237"/>
-<area shape="rect" id="Node000013" href="$d0/d3f/classAestra_1_1Audio_1_1AudioGraphBuilder.html#a808cde6e5a45b7255833bcdab7ac081b" title="Build a render graph from the current TrackManager state." alt="" coords="33,325,265,365"/>
-<area shape="poly" id="edge10_Node000012_Node000013" title=" " alt="" coords="350,389,247,368,248,363,351,384"/>
-<area shape="rect" id="Node000020" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a053a4811d93fb0e055bb0e745126e404" title="Block the calling NON&#45;AUDIO thread until all queued prefilter jobs are done, then apply them." alt="" coords="45,389,253,429"/>
-<area shape="poly" id="edge11_Node000012_Node000020" title=" " alt="" coords="344,412,254,412,254,407,344,407"/>
-<area shape="rect" id="Node000022" href="$de/dfe/classAestra_1_1Audio_1_1AddEffectCommand.html#adb7102e0c05225d1ddfb286e882aaf1a" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="60,453,239,493"/>
-<area shape="poly" id="edge13_Node000021_Node000022" title=" " alt="" coords="359,476,239,476,239,471,359,471"/>
-<area shape="rect" id="Node000024" href="$de/dcd/classAestra_1_1Audio_1_1RemoveEffectCommand.html#a777f755fe76c5eed24cb72ca4498f717" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="45,517,253,557"/>
-<area shape="poly" id="edge15_Node000023_Node000024" title=" " alt="" coords="344,540,254,540,254,535,344,535"/>
-<area shape="rect" id="Node000026" href="$d0/d9a/classAestra_1_1Audio_1_1SetEffectBypassCommand.html#a432e4bf7538aea50531284f1eb1a5257" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="62,581,237,621"/>
-<area shape="poly" id="edge17_Node000025_Node000026" title=" " alt="" coords="351,604,237,604,237,599,351,599"/>
-<area shape="rect" id="Node000028" href="$de/d68/classAestra_1_1Audio_1_1MovePluginCommand.html#aa984d4ede6a1437956db4f09352a9408" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="53,645,246,685"/>
-<area shape="poly" id="edge19_Node000027_Node000028" title=" " alt="" coords="352,668,246,668,246,663,352,663"/>
-<area shape="rect" id="Node000030" href="$da/d62/classAestra_1_1Audio_1_1ImportAudioClipCommand.html#ac2ebe21599a2f467d3ad8a8d31422530" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="51,709,248,749"/>
-<area shape="poly" id="edge21_Node000029_Node000030" title=" " alt="" coords="350,732,248,732,248,727,350,727"/>
-<area shape="rect" id="Node000032" href="$db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#ac9aa69760b9cd441d6a6d15af5aa19d5" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="49,773,249,813"/>
-<area shape="poly" id="edge24_Node000031_Node000032" title=" " alt="" coords="348,796,250,796,250,791,348,791"/>
-<area shape="rect" id="Node000034" href="$d3/d13/classAestra_1_1Audio_1_1SetMainOutputCommand.html#a3d74877f75793de023535d75e9887ef7" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="42,837,257,877"/>
-<area shape="poly" id="edge26_Node000033_Node000034" title=" " alt="" coords="341,860,257,860,257,855,341,855"/>
-<area shape="rect" id="Node000036" href="$d0/d48/classAestra_1_1Audio_1_1AddSendCommand.html#a6e0a6e323a4ea8c9eb2f1d7788676c42" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="29,901,270,941"/>
-<area shape="poly" id="edge28_Node000035_Node000036" title=" " alt="" coords="327,924,270,924,270,919,327,919"/>
-<area shape="rect" id="Node000038" href="$dd/db3/classAestra_1_1Audio_1_1RemoveSendCommand.html#a1b897b2d526bc8eafaf36c2ee23100ee" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="48,965,251,1005"/>
-<area shape="poly" id="edge30_Node000037_Node000038" title=" " alt="" coords="347,988,251,988,251,983,347,983"/>
-<area shape="rect" id="Node000040" href="$dd/d34/classAestra_1_1Audio_1_1EditSendCommand.html#a00463bbb3bdf85217a261001d5996610" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="29,1029,270,1069"/>
-<area shape="poly" id="edge32_Node000039_Node000040" title=" " alt="" coords="327,1052,270,1052,270,1047,327,1047"/>
-<area shape="rect" id="Node000043" href="$dc/d69/classAestra_1_1Audio_1_1AssignUnitToFirstFreeMixerChannelCommand.html#a0fa700eff7056ba76c458e93154b2abf" title="Execute the command (first time)" alt="" coords="25,1135,273,1190"/>
-<area shape="poly" id="edge36_Node000042_Node000043" title=" " alt="" coords="344,1174,274,1171,274,1166,345,1169"/>
-<area shape="poly" id="edge37_Node000042_Node000045" title=" " alt="" coords="345,1201,247,1219,246,1214,344,1196"/>
+<area shape="rect" id="Node000001" title="Request a non&#45;real&#45;time rebuild of the live playback graph." alt="" coords="1569,387,1777,431"/>
+<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a08ac8fbac914dbab6fc60ca7c8fc58a7" title="Add a channel while restoring a persisted stable identity." alt="" coords="1307,5,1514,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1663,370,1648,306,1621,223,1602,180,1579,138,1552,99,1520,64,1504,53,1505,48,1523,60,1556,95,1584,135,1607,177,1626,221,1654,304,1668,373"/>
+<area shape="rect" id="Node000004" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a90c9949239b50570e2bec600ec086550" title="Remove every track and reset the slot map." alt="" coords="1307,75,1514,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="1659,371,1640,319,1611,255,1571,190,1547,160,1520,134,1504,123,1504,117,1523,130,1551,156,1576,186,1616,252,1645,317,1664,373"/>
+<area shape="rect" id="Node000005" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a7fedd433b5f223d3457dc6035221ac74" title="Clear all Tracks and reset the id counter (project&#45;load reset)." alt="" coords="1307,144,1514,189"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="1653,372,1631,335,1601,288,1564,243,1520,203,1501,192,1502,187,1523,199,1567,239,1605,285,1635,332,1657,374"/>
+<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aebb19e7ac738361bcb91630e344609d1" title="Remove a channel without destroying it, handing back ownership." alt="" coords="1307,213,1514,258"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="1640,374,1588,323,1555,296,1520,273,1497,261,1497,256,1523,268,1558,292,1591,319,1645,375"/>
+<area shape="rect" id="Node000007" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a93242cb25f3e5b28316741a5efac881f" title="Drain finished anti&#45;alias prefilter results into their sources, clear stale filtered variants,..." alt="" coords="1307,283,1514,327"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="1610,380,1520,342,1488,331,1488,325,1522,337,1615,380"/>
+<area shape="rect" id="Node000016" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aaf3ab32d42b520f16e02bfa469503fbe" title="Mark the live audio graph as requiring a rebuild." alt="" coords="1307,352,1514,397"/>
+<area shape="poly" id="edge17_Node000001_Node000016" title=" " alt="" coords="1551,393,1515,391,1515,385,1556,393"/>
+<area shape="rect" id="Node000017" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a1647f42648f8e59ee6155ea8e2ae6615" title="Live clip move whose comp range follows it to the new lane (TrackManager.cpp). True when the comp cha..." alt="" coords="1307,421,1514,466"/>
+<area shape="poly" id="edge18_Node000001_Node000017" title=" " alt="" coords="1551,425,1515,433,1514,427,1556,424"/>
+<area shape="rect" id="Node000018" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a991e5f90ac0f474f692c92bf9447aa91" title="Put a detached channel back where it came from." alt="" coords="1307,491,1514,535"/>
+<area shape="poly" id="edge19_Node000001_Node000018" title=" " alt="" coords="1615,438,1522,481,1489,493,1488,488,1520,476,1610,439"/>
+<area shape="rect" id="Node000019" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a9a8256dec957cc8340b4318255479f91" title="Remove the last added channel (for undo of addChannel)." alt="" coords="1307,560,1514,605"/>
+<area shape="poly" id="edge20_Node000001_Node000019" title=" " alt="" coords="1645,442,1591,499,1558,526,1523,550,1498,562,1496,557,1520,545,1555,522,1588,495,1640,444"/>
+<area shape="rect" id="Node000020" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a6dc29e3bc28436dab4977f10b9161a77" title="Remove a Track entirely." alt="" coords="1307,629,1514,674"/>
+<area shape="poly" id="edge21_Node000001_Node000020" title=" " alt="" coords="1657,443,1635,486,1605,533,1567,579,1523,619,1502,631,1501,626,1520,615,1564,575,1601,530,1631,483,1653,446"/>
+<area shape="rect" id="Node000021" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a4d54a269442ca4263c5bed22e8d0ef64" title="Route an audio source pattern independently from Playlist placement." alt="" coords="1300,699,1521,743"/>
+<area shape="poly" id="edge22_Node000001_Node000021" title=" " alt="" coords="1663,445,1645,501,1616,566,1576,632,1551,662,1523,688,1505,701,1503,696,1520,684,1547,658,1571,628,1611,563,1640,499,1659,448"/>
+<area shape="rect" id="Node000022" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#acb294c03eb11bcff3fb70166a307b235" title="Construct a track manager and wire its internal playback helpers." alt="" coords="1307,768,1514,813"/>
+<area shape="poly" id="edge23_Node000001_Node000022" title=" " alt="" coords="1668,445,1654,514,1626,597,1607,641,1584,683,1556,723,1523,758,1506,770,1504,765,1520,754,1552,719,1579,680,1602,638,1621,595,1648,512,1664,449"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ac8c006cf1d67aea3a2fdb1ca5e309f0c" title="Add a new channel." alt="" coords="1033,5,1240,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="1289,28,1241,30,1240,25,1294,27"/>
+<area shape="rect" id="Node000008" href="$d0/d3f/classAestra_1_1Audio_1_1AudioGraphBuilder.html#a0e05724d04fe5147f5aa306914aa6fbf" title="Build a render graph from the current TrackManager state." alt="" coords="1021,248,1252,293"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="1289,290,1253,288,1252,282,1294,290"/>
+<area shape="rect" id="Node000015" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a053a4811d93fb0e055bb0e745126e404" title="Block the calling NON&#45;AUDIO thread until all queued prefilter jobs are done, then apply them." alt="" coords="1033,317,1240,362"/>
+<area shape="poly" id="edge16_Node000007_Node000015" title=" " alt="" coords="1289,321,1241,329,1240,324,1294,319"/>
+<area shape="rect" id="Node000009" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a9312fb6a7145e21d39409a19c0203284" title="Render the project to an audio file using the full live engine path (processBlock)." alt="" coords="764,248,973,293"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="1003,271,974,273,972,268,1008,270"/>
+<area shape="rect" id="Node000010" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a7db2feb78f7e58219497974d28a5225f" title="Convenience helper matching AudioEngine::bounceRangeToWav signature." alt="" coords="508,179,716,223"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="766,244,698,227,697,221,771,243"/>
+<area shape="rect" id="Node000012" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a1400dd1c5eded988d4e0c4bc78e592e2" title="Render the same range render() would, into memory (V8&#45;W4)." alt="" coords="508,248,716,293"/>
+<area shape="poly" id="edge12_Node000009_Node000012" title=" " alt="" coords="746,280,718,282,716,277,751,278"/>
+<area shape="rect" id="Node000011" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#ad2430b75e9c36df0219cf51dd1ba5d0d" title="Render a range of the timeline (or a specific track) to a WAV file." alt="" coords="252,179,450,223"/>
+<area shape="poly" id="edge10_Node000010_Node000011" title=" " alt="" coords="490,211,451,212,449,207,495,209"/>
+<area shape="poly" id="edge11_Node000011_Node000010" title=" " alt="" coords="464,190,510,191,505,193,466,194"/>
+<area shape="poly" id="edge13_Node000012_Node000009" title=" " alt="" coords="731,259,767,261,761,262,733,264"/>
+<area shape="rect" id="Node000013" href="$db/d60/classAestraContent.html#a5aad65b5c25be58be052158f5445b0ff" title="The render inside renderMixToBuffer, without stopping the stream: for a worker thread,..." alt="" coords="242,256,460,284"/>
+<area shape="poly" id="edge14_Node000012_Node000013" title=" " alt="" coords="490,272,461,273,459,268,495,269"/>
+<area shape="rect" id="Node000014" href="$db/d60/classAestraContent.html#a540998ede72de460fd746a8f6d4f4d60" title="The whole project&#39;s mix, rendered offline into memory (a version&#39;s bounce). False when there is nothi..." alt="" coords="5,248,194,293"/>
+<area shape="poly" id="edge15_Node000013_Node000014" title=" " alt="" coords="224,272,195,273,193,268,228,269"/>
 </map>

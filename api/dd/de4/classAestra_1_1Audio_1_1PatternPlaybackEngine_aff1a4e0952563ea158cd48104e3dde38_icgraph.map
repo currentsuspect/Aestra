@@ -1,29 +1,17 @@
 <map id="Aestra::Audio::PatternPlaybackEngine::clearScheduledInstances" name="Aestra::Audio::PatternPlaybackEngine::clearScheduledInstances">
-<area shape="rect" id="Node000001" title="Remove every scheduled instance and queued event." alt="" coords="844,133,1079,173"/>
-<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a9d7ad028ebaafeecef9c986566700f13" title="Pause Arsenal/pattern playback: hard&#45;cut voices while preserving the playhead for resume." alt="" coords="588,21,796,61"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="910,129,795,76,762,64,764,59,797,71,912,124"/>
-<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a8e30da675f03638f3700e7ad4719bb96" title="Start transport playback from the current UI position." alt="" coords="588,85,796,125"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="835,134,796,126,797,121,836,128"/>
-<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#af47f2b977f84c15cf5b7770c358454a5" title="Start Arsenal playback for the supplied pattern." alt="" coords="588,165,796,205"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="831,172,796,176,796,170,830,166"/>
-<area shape="rect" id="Node000010" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ab6b68f372de3313993120fd3de47e016" title="Stop Arsenal playback and optionally remain in pattern mode." alt="" coords="588,261,796,301"/>
-<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="907,182,736,264,734,259,905,177"/>
-<area shape="rect" id="Node000004" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a0b39cad61c2499af3cd2cfe71b20a683" title="Finish the count&#45;in phase and start playback at the pinned position." alt="" coords="306,5,514,45"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="612,84,587,76,539,60,495,48,497,43,541,55,589,71,613,79"/>
-<area shape="rect" id="Node000005" href="$d6/de1/classAestra_1_1Audio_1_1PlaybackContextController.html#ae5ce64039a9718f23433ef6be2692339" title="Timeline play: the pattern loop override ends, so the timeline&#39;s own loop applies again." alt="" coords="297,69,523,109"/>
-<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="574,101,523,98,523,93,575,96"/>
-<area shape="rect" id="Node000007" href="$d6/de1/classAestra_1_1Audio_1_1PlaybackContextController.html#aacf1d628dbee0767beabeebf50da6148" title="Play pressed in Arsenal." alt="" coords="294,133,526,173"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="574,175,526,169,526,164,575,169"/>
-<area shape="rect" id="Node000008" href="$d6/de1/classAestra_1_1Audio_1_1PlaybackContextController.html#a03084991ebcfdc0bd7a61b86b0839191" title="A pattern clip previews from the Timeline: pattern playback without an Arsenal focus." alt="" coords="297,197,523,237"/>
-<area shape="poly" id="edge7_Node000006_Node000008" title=" " alt="" coords="575,201,524,207,523,202,574,196"/>
-<area shape="rect" id="Node000009" href="$d6/de1/classAestra_1_1Audio_1_1PlaybackContextController.html#a70f15085c9ec7f1d44e14728dbe98e5e" title="The Arsenal&#39;s active pattern changed (a scene chip, the pattern browser)." alt="" coords="295,261,525,301"/>
-<area shape="poly" id="edge8_Node000006_Node000009" title=" " alt="" coords="637,213,541,252,501,264,499,259,539,247,635,209"/>
-<area shape="rect" id="Node000011" href="$d6/de1/classAestra_1_1Audio_1_1PlaybackContextController.html#ac8768f3bf65fade329062213829924f5" title="Leave pattern playback: stop, drop the scheduled instances, leave pattern mode." alt="" coords="280,325,540,365"/>
-<area shape="poly" id="edge10_Node000010_Node000011" title=" " alt="" coords="591,307,499,328,498,323,589,302"/>
-<area shape="rect" id="Node000012" href="$d6/de1/classAestra_1_1Audio_1_1PlaybackContextController.html#a9d6a64ac582b4cacdb4772ade4536931" title="A clip preview ends while focus is NOT Arsenal." alt="" coords="5,261,232,301"/>
-<area shape="poly" id="edge11_Node000011_Node000012" title=" " alt="" coords="304,325,210,304,211,299,306,320"/>
-<area shape="rect" id="Node000013" href="$d6/de1/classAestra_1_1Audio_1_1PlaybackContextController.html#a99046b73ab17f1cb029fe8baf214ee6a" title="Focus entered Audition: the DAW transport is parked and exclusive audition takes over." alt="" coords="5,325,232,365"/>
-<area shape="poly" id="edge12_Node000011_Node000013" title=" " alt="" coords="266,348,232,348,232,343,266,343"/>
-<area shape="rect" id="Node000014" href="$d6/de1/classAestra_1_1Audio_1_1PlaybackContextController.html#a029092bcaac56bceeb4bb5b0a226b64e" title="Focus entered Timeline." alt="" coords="5,389,232,429"/>
-<area shape="poly" id="edge13_Node000011_Node000014" title=" " alt="" coords="306,371,211,392,210,387,304,366"/>
+<area shape="rect" id="Node000001" title="Remove every scheduled instance and queued event." alt="" coords="1021,75,1255,119"/>
+<area shape="rect" id="Node000002" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a9312fb6a7145e21d39409a19c0203284" title="Render the project to an audio file using the full live engine path (processBlock)." alt="" coords="764,75,973,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1002,97,973,100,973,94,1008,97"/>
+<area shape="rect" id="Node000003" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a7db2feb78f7e58219497974d28a5225f" title="Convenience helper matching AudioEngine::bounceRangeToWav signature." alt="" coords="508,5,716,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="766,70,697,53,698,48,771,70"/>
+<area shape="rect" id="Node000005" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a1400dd1c5eded988d4e0c4bc78e592e2" title="Render the same range render() would, into memory (V8&#45;W4)." alt="" coords="508,75,716,119"/>
+<area shape="poly" id="edge5_Node000002_Node000005" title=" " alt="" coords="746,106,717,109,717,103,752,106"/>
+<area shape="rect" id="Node000004" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#ad2430b75e9c36df0219cf51dd1ba5d0d" title="Render a range of the timeline (or a specific track) to a WAV file." alt="" coords="252,5,450,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="490,37,450,39,450,34,495,36"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="465,16,510,19,505,19,465,21"/>
+<area shape="poly" id="edge6_Node000005_Node000002" title=" " alt="" coords="732,85,767,88,761,88,732,91"/>
+<area shape="rect" id="Node000006" href="$db/d60/classAestraContent.html#a5aad65b5c25be58be052158f5445b0ff" title="The render inside renderMixToBuffer, without stopping the stream: for a worker thread,..." alt="" coords="242,83,460,111"/>
+<area shape="poly" id="edge7_Node000005_Node000006" title=" " alt="" coords="490,97,460,100,460,94,495,97"/>
+<area shape="rect" id="Node000007" href="$db/d60/classAestraContent.html#a540998ede72de460fd746a8f6d4f4d60" title="The whole project&#39;s mix, rendered offline into memory (a version&#39;s bounce). False when there is nothi..." alt="" coords="5,75,194,119"/>
+<area shape="poly" id="edge8_Node000006_Node000007" title=" " alt="" coords="223,97,194,100,194,94,229,97"/>
 </map>

@@ -1,10 +1,10 @@
 <map id="Aestra::Audio::AutomationClipLayer::Geometry" name="Aestra::Audio::AutomationClipLayer::Geometry">
-<area shape="rect" id="Node000001" title=" " alt="" coords="95,244,289,284"/>
-<area shape="rect" id="Node000002" href="$da/d4e/structAestraUI_1_1NUIRect.html" title=" " alt="" coords="123,147,261,172"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="195,186,195,244,189,244,189,186"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,56,31"/>
-<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="24,44,15,74,9,109,11,146,24,180,41,201,62,218,111,242,108,246,59,222,37,204,19,183,6,147,4,109,10,73,19,43"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="56,38,180,144,177,149,53,42"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="285,147,424,172"/>
-<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="326,182,223,246,221,242,323,177"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="109,316,301,360"/>
+<area shape="rect" id="Node000002" href="$da/d4e/structAestraUI_1_1NUIRect.html" title=" " alt="" coords="136,194,274,222"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,236,207,316,202,314,203,239"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="10,5,61,33"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="25,50,17,88,9,139,11,192,18,218,29,241,48,265,71,285,127,314,122,316,68,289,44,269,24,244,13,219,6,193,4,138,12,87,26,45"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="58,42,195,192,191,195,56,47"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="297,194,435,222"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="342,231,266,294,235,318,232,313,263,290,337,233"/>
 </map>

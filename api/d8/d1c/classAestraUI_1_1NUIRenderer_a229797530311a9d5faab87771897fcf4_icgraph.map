@@ -1,0 +1,25 @@
+<map id="AestraUI::NUIRenderer::drawInnerShadow" name="AestraUI::NUIRenderer::drawInnerShadow">
+<area shape="rect" id="Node000001" title="The inner shadow of a rounded rect: what makes a well read as sunk (Design Spec rule 1)." alt="" coords="904,119,1072,163"/>
+<area shape="rect" id="Node000002" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a91cd400bc581f965fedd6f0250741f2d" title="The fixed pane of glass over a read&#45;only display (graphs, VU faces, scopes)." alt="" coords="686,58,853,86"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="898,113,815,89,816,83,903,113"/>
+<area shape="rect" id="Node000004" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a278e392f6545d08bfd60491ea16162e0" title="A cap, thumb or knob face sitting on whatever is beneath it." alt="" coords="683,152,856,180"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="886,153,857,159,856,154,891,152"/>
+<area shape="rect" id="Node000003" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#afa502706a63fc978bd8f0cbff3eab607" title="Lays Depth::glass over every well drawn since the last call, then forgets them." alt="" coords="456,5,605,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="673,55,605,44,605,39,679,54"/>
+<area shape="rect" id="Node000005" href="$d8/d94/namespaceAestra.html#aba58e5dcdb60086d0a05a2a04553ca9f" title="The Fit | Scroll segment switch as the board draws it: a sunk pill track, the chosen side a raised pi..." alt="" coords="425,74,635,102"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="718,146,634,117,593,105,593,99,636,112,723,146"/>
+<area shape="rect" id="Node000006" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#aee5e748e25399b60a07891afdcbe97f9" title="Design Spec, Mixer (locked): a fader cap you could pick up." alt="" coords="434,126,626,154"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="665,155,627,153,626,148,670,155"/>
+<area shape="rect" id="Node000007" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a59f950bf95e1815733ac50da0eeaa94e" title="Design Spec, Knob (locked): the cap is a lit disc of radius at centre, shaded underneath and casting ..." alt="" coords="436,178,625,206"/>
+<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="665,178,626,184,625,179,670,177"/>
+<area shape="rect" id="Node000010" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#ae6551822d093b6110494655e259d5588" title="The default object: surfaceRaised, not held." alt="" coords="444,230,616,258"/>
+<area shape="poly" id="edge9_Node000004_Node000010" title=" " alt="" coords="722,186,636,220,593,232,592,227,635,214,717,187"/>
+<area shape="rect" id="Node000011" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#add34958442867edaa1f7ea140e8acf4f" title="The slider&#39;s cap: the fader cap turned 90 degrees, 22 by 16, lit on top, vertical grip ridges and one..." alt="" coords="434,282,627,310"/>
+<area shape="poly" id="edge10_Node000004_Node000011" title=" " alt="" coords="745,190,697,233,637,271,604,284,603,279,634,267,694,229,740,192"/>
+<area shape="rect" id="Node000008" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a2df90c29ef2df167894a2a8b44f986c7" title="The Ember knob in a cell whose top&#45;left is cell. Draws the disc, arcs, needle, label and value." alt="" coords="236,169,377,214"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="417,192,378,194,377,189,423,191"/>
+<area shape="rect" id="Node000009" href="$de/d4f/classAestraUI_1_1EditorKit_1_1EmberKnobBoard.html#ab117052e971cb8037b72f32bd8bf3377" title=" " alt="" coords="5,169,188,214"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="218,193,189,194,188,189,223,191"/>
+<area shape="rect" id="Node000012" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#af8343c99c297ac2ec9f43a4bd723d885" title="origin 0.5 fills from the centre (a bipolar slider)" alt="" coords="236,273,377,318"/>
+<area shape="poly" id="edge11_Node000011_Node000012" title=" " alt="" coords="415,296,378,298,377,293,421,296"/>
+</map>

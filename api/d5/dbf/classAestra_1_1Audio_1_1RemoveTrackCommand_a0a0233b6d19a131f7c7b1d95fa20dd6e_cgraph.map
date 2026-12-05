@@ -1,0 +1,9 @@
+<map id="Aestra::Audio::RemoveTrackCommand::clipCount" name="Aestra::Audio::RemoveTrackCommand::clipCount">
+<area shape="rect" id="Node000001" title="How many clips the row&#39;s lanes hold (the menu asks before deleting a track that has any)." alt="" coords="5,75,210,119"/>
+<area shape="rect" id="Node000002" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#ac43fba7fdd869090f01e2271ebd4717b" title="Get a mutable lane by identifier." alt="" coords="259,5,464,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="191,72,265,53,260,56,193,77"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aacc633d4302bc413e6aead5df052520b" title="Get the playlist model." alt="" coords="258,75,465,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="210,94,245,96,240,98,211,100"/>
+<area shape="rect" id="Node000004" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a941415924d8b3eb992821ced6465cf6d" title="Find a Track by stable ID." alt="" coords="258,144,465,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="192,117,265,139,260,140,192,123"/>
+</map>

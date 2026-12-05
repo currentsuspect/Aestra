@@ -1,9 +1,16 @@
 <map id="Aestra::Audio::HeadlessMusicGenerator::addNote" name="Aestra::Audio::HeadlessMusicGenerator::addNote">
-<area shape="rect" id="Node000001" title="Add a note to the current pattern." alt="" coords="280,69,495,109"/>
-<area shape="rect" id="Node000002" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a403b5491bee102349e4f548dbcdd9601" title="Load a preset bassline." alt="" coords="11,5,226,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="289,69,203,48,204,43,290,63"/>
-<area shape="rect" id="Node000003" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a303c7d6c3fd532b2a10596faddc71825" title="Load a preset drum pattern (Four&#45;on&#45;the&#45;floor)" alt="" coords="5,69,232,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="266,92,232,92,232,87,266,87"/>
-<area shape="rect" id="Node000004" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#ab727f644e8b37f8fb3cfa5039a8ff185" title="Load a preset hi&#45;hat pattern." alt="" coords="11,133,226,173"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="290,115,204,136,203,131,289,110"/>
+<area shape="rect" id="Node000001" title="Add a note to the current pattern." alt="" coords="286,169,500,214"/>
+<area shape="poly" id="edge7_Node000001_Node000001" title=" " alt="" coords="435,154,421,150,393,148,367,150,351,155,345,161,346,170,342,168,340,159,349,150,366,145,393,143,422,145,441,154"/>
+<area shape="rect" id="Node000002" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a624e2602511c6749a067b771ad2c56c3" title="Add multiple notes (chord) at the same step." alt="" coords="14,29,229,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="350,160,298,124,236,89,210,77,209,72,239,84,301,120,355,159"/>
+<area shape="rect" id="Node000003" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a70bccc9b96e344a5f56163764a8d3b42" title="Create a Euclidean rhythm pattern." alt="" coords="5,123,238,167"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="268,171,238,168,237,162,273,170"/>
+<area shape="rect" id="Node000004" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#ae57010b4881df29eac256cad39fde682" title="Add a drum hit (convenience for percussion)." alt="" coords="14,216,229,261"/>
+<area shape="poly" id="edge5_Node000001_Node000004" title=" " alt="" coords="268,214,230,222,228,217,273,212"/>
+<area shape="rect" id="Node000005" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#aa1e7a206735ec311612184a98febfefd" title="Fill every Nth step (e.g., every 4th for quarter notes)." alt="" coords="14,309,229,354"/>
+<area shape="poly" id="edge8_Node000001_Node000005" title=" " alt="" coords="338,221,239,275,169,311,167,306,236,271,333,223"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="164,15,149,10,121,8,96,10,80,15,74,21,75,29,70,29,69,19,77,10,95,5,122,3,150,5,169,13"/>
+<area shape="poly" id="edge4_Node000003_Node000003" title=" " alt="" coords="164,108,149,104,121,101,96,103,80,108,74,114,75,122,70,122,69,112,77,104,95,98,122,96,150,98,169,106"/>
+<area shape="poly" id="edge6_Node000004_Node000004" title=" " alt="" coords="164,201,149,197,121,195,96,197,80,201,74,207,75,216,70,215,69,206,77,197,95,191,122,189,150,192,169,200"/>
+<area shape="poly" id="edge9_Node000005_Node000005" title=" " alt="" coords="164,294,149,290,121,288,96,290,80,295,74,301,75,310,70,308,69,299,77,290,95,285,122,283,150,285,169,294"/>
 </map>

@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::SilenceDetector::frameLevelsDb" name="Aestra::Audio::SilenceDetector::frameLevelsDb">
+<area shape="rect" id="Node000001" title="Frame levels (dBFS, loudest channel) of a window, one per kFrameSec. Exposed for tests and tuning." alt="" coords="5,5,225,50"/>
+<area shape="rect" id="Node000002" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#aa9e50e44f1a3704408300a571d2491cb" title="Copy count interleaved samples starting at firstSample as float." alt="" coords="273,5,465,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="225,25,259,28,254,28,225,30"/>
+<area shape="rect" id="Node000003" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#af123515ee60574c3012d431a418a814e" title="Samples held (frames x channels), whichever storage holds them." alt="" coords="513,5,705,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="465,25,500,28,495,28,466,30"/>
+</map>

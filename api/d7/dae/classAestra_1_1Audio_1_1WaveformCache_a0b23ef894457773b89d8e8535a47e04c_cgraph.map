@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::WaveformCache::getPeaksForRange" name="Aestra::Audio::WaveformCache::getPeaksForRange">
-<area shape="rect" id="Node000001" title="Get peaks for drawing a range at specified zoom." alt="" coords="5,5,229,45"/>
-<area shape="rect" id="Node000002" href="$d7/dae/classAestra_1_1Audio_1_1WaveformCache.html#a4d9f2bc6cd5a553c22e4d20b47093cbd" title="Get peaks for a source range while preserving fractional pixel boundaries." alt="" coords="277,5,501,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="229,23,264,23,264,28,229,28"/>
-<area shape="rect" id="Node000003" href="$d7/dae/classAestra_1_1Audio_1_1WaveformCache.html#afe7aebf49c53ab08372e4076f0bc4629" title="Select the best mip level for a given samples&#45;per&#45;pixel." alt="" coords="549,5,773,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="501,23,536,23,536,28,501,28"/>
+<area shape="rect" id="Node000001" title="Get peaks for drawing a range at specified zoom." alt="" coords="5,5,229,50"/>
+<area shape="rect" id="Node000002" href="$d7/dae/classAestra_1_1Audio_1_1WaveformCache.html#a4d9f2bc6cd5a553c22e4d20b47093cbd" title="Get peaks for a source range while preserving fractional pixel boundaries." alt="" coords="277,5,500,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="229,25,264,28,259,28,229,30"/>
+<area shape="rect" id="Node000003" href="$d7/dae/classAestra_1_1Audio_1_1WaveformCache.html#afe7aebf49c53ab08372e4076f0bc4629" title="Select the best mip level for a given samples&#45;per&#45;pixel." alt="" coords="548,5,771,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="500,25,535,28,530,28,501,30"/>
 </map>

@@ -1,0 +1,5 @@
+<map id="AestraContent::pauseStreamForRender" name="AestraContent::pauseStreamForRender">
+<area shape="rect" id="Node000001" title="Stop the device stream so a render can drive the engine by hand; true when it was running." alt="" coords="5,5,214,50"/>
+<area shape="rect" id="Node000002" href="$d4/d29/classAestra_1_1ServiceLocator.html#a8889875c165a6c1682544f47a90d00b1" title="Get a service instance." alt="" coords="262,14,458,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="214,25,249,27,244,28,214,30"/>
+</map>

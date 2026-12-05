@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::AudioDeviceManager::switchDevice" name="Aestra::Audio::AudioDeviceManager::switchDevice">
-<area shape="rect" id="Node000001" title="Switch to a different audio device." alt="" coords="5,37,204,77"/>
-<area shape="rect" id="Node000002" href="$df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#aee6ca4d0f38d2c11024f3888e09b1ac2" title="Check if stream is active." alt="" coords="257,5,455,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="204,42,243,37,243,42,205,47"/>
-<area shape="rect" id="Node000003" href="$df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#adb6da257a490a04dfba8d46618b44a90" title="Stop the automatic driver health monitoring thread." alt="" coords="252,69,460,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="205,67,239,72,238,77,204,73"/>
+<area shape="rect" id="Node000001" title="Switch to a different audio device." alt="" coords="5,40,204,85"/>
+<area shape="rect" id="Node000002" href="$df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#aee6ca4d0f38d2c11024f3888e09b1ac2" title="Check if stream is active." alt="" coords="256,5,454,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="204,46,243,43,238,44,205,51"/>
+<area shape="rect" id="Node000003" href="$df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#adb6da257a490a04dfba8d46618b44a90" title="Stop the automatic driver health monitoring thread." alt="" coords="252,75,459,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="204,73,239,80,234,81,204,79"/>
 </map>

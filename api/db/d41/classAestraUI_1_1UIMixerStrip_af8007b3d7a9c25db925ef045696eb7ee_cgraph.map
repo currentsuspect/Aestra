@@ -1,0 +1,9 @@
+<map id="AestraUI::UIMixerStrip::tintHeight" name="AestraUI::UIMixerStrip::tintHeight">
+<area shape="rect" id="Node000001" title="Height of the solid top tint: from the strip&#39;s top to 4px under the channel name (StripWash...." alt="" coords="5,52,171,97"/>
+<area shape="poly" id="edge4_Node000001_Node000001" title=" " alt="" coords="45,51,44,42,51,33,66,27,88,25,112,28,128,36,123,37,111,33,88,31,67,33,54,37,49,43,51,52"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="219,5,403,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="171,54,206,49,201,51,172,59"/>
+<area shape="rect" id="Node000003" href="$db/d41/classAestraUI_1_1UIMixerStrip.html#ac9ef3368169108035083ac84fb7b31ca" title="The channel name&#39;s box (the header): what the top tint covers." alt="" coords="228,99,394,143"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="171,89,216,100,210,101,171,94"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="269,97,267,89,274,80,289,74,311,72,335,75,351,84,346,83,334,80,311,77,290,79,277,84,272,90,273,100"/>
+</map>

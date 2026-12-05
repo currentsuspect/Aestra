@@ -1,0 +1,7 @@
+<map id="AestraUI::Depth::restingPanel" name="AestraUI::Depth::restingPanel">
+<area shape="rect" id="Node000001" title="A surface resting on a bed (Design Spec, Mixer: a strip on the mixer bed): a flat fill of fill,..." alt="" coords="5,40,183,85"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aea8ca15d63d3497f11e0c3e4b166ca66" title="Draw a shadow." alt="" coords="231,5,399,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="182,46,218,43,213,44,183,51"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="231,75,399,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="183,74,218,81,212,82,183,79"/>
+</map>

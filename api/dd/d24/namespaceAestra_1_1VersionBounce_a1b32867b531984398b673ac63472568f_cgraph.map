@@ -1,0 +1,9 @@
+<map id="Aestra::VersionBounce::writeBounce" name="Aestra::VersionBounce::writeBounce">
+<area shape="rect" id="Node000001" title="Render and write a version&#39;s bounce (the WAV and its card info) without recording it on the version: ..." alt="" coords="5,57,173,102"/>
+<area shape="rect" id="Node000002" href="$df/db6/classTakeManager.html#acfe0e3332867ecd9c0c1ea8817706e57" title="Returns the takes/ directory path for a given project." alt="" coords="221,5,453,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="172,54,220,42,256,36,251,38,221,47,174,59"/>
+<area shape="rect" id="Node000003" href="$dd/d24/namespaceAestra_1_1VersionBounce.html#aa0a26d7ca91a6a1e23b5494cd8a1156d" title="Loudest sample per bar, scaled so the loudest bar is 1. Silence is all zeros." alt="" coords="253,57,420,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="173,77,240,78,235,80,173,82"/>
+<area shape="rect" id="Node000004" href="$dd/d24/namespaceAestra_1_1VersionBounce.html#a1bb0afb0bf5ff01a9be57190c2959004" title="16&#45;bit PCM WAV, little&#45;endian, clipped at full scale. False when the file cannot be written." alt="" coords="253,126,420,171"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="172,100,242,121,237,122,171,105"/>
+</map>

@@ -1,0 +1,25 @@
+var classAestraUI_1_1NUIApp =
+[
+    [ "getAdaptiveFPS", "d8/df8/classAestraUI_1_1NUIApp.html#a25686a0de0a31b4ad9329b80152d221b", null ],
+    [ "getCurrentFPS", "d8/df8/classAestraUI_1_1NUIApp.html#ac2e2f274e03a8b9958f853a2766fb3bc", null ],
+    [ "getDeltaTime", "d8/df8/classAestraUI_1_1NUIApp.html#adfb50411bb4394f5e3781f0946b164e8", null ],
+    [ "getFocusedComponent", "d8/df8/classAestraUI_1_1NUIApp.html#a6062849144eb626d1bd12cff5d4dadce", null ],
+    [ "getRenderer", "d8/df8/classAestraUI_1_1NUIApp.html#a3aebf38d2eb08dfc0dc1aa4fa4a5a604", null ],
+    [ "getRootComponent", "d8/df8/classAestraUI_1_1NUIApp.html#a3bbd95a50b81c9168f2cdaa60e9cb4f3", null ],
+    [ "handleKeyEvent", "d8/df8/classAestraUI_1_1NUIApp.html#ad2805d398b30e00dea59ee04be7f1f55", null ],
+    [ "handleMouseEvent", "d8/df8/classAestraUI_1_1NUIApp.html#a8b853a794708b06f53721f3171502eed", null ],
+    [ "handleResize", "d8/df8/classAestraUI_1_1NUIApp.html#a2ebf4d7240d1be5109a07d7069f9a527", null ],
+    [ "initialize", "d8/df8/classAestraUI_1_1NUIApp.html#a4a5c36be8f451e6f95344250452fc8cf", null ],
+    [ "isRunning", "d8/df8/classAestraUI_1_1NUIApp.html#adbdd481080e0df590f237490677e2e46", null ],
+    [ "processEvents", "d8/df8/classAestraUI_1_1NUIApp.html#a5a1cfd95d4ebe80d01b8c59e87b28a9a", null ],
+    [ "quit", "d8/df8/classAestraUI_1_1NUIApp.html#a6f2c6098a2e3304fc92fcc1db7c9cf10", null ],
+    [ "render", "d8/df8/classAestraUI_1_1NUIApp.html#aa6da6f75df2824a61a9f6f2f3799d90b", null ],
+    [ "run", "d8/df8/classAestraUI_1_1NUIApp.html#aae5e07f9e3634d7d8327dc3658f67bb5", null ],
+    [ "setAdaptiveFPSLogging", "d8/df8/classAestraUI_1_1NUIApp.html#a3542dd9566ca9c9b9838a0a93d212adc", null ],
+    [ "setAdaptiveFPSMode", "d8/df8/classAestraUI_1_1NUIApp.html#a57eef45382463996d821e8724cc24231", null ],
+    [ "setFocusedComponent", "d8/df8/classAestraUI_1_1NUIApp.html#a0064d1e945d19fe368b0a5cb8e836d25", null ],
+    [ "setRootComponent", "d8/df8/classAestraUI_1_1NUIApp.html#a8a8e32ff453538e5823b83e1865aca65", null ],
+    [ "setTargetFPS", "d8/df8/classAestraUI_1_1NUIApp.html#ae0be35544eac998e42acda2f193184b7", null ],
+    [ "shutdown", "d8/df8/classAestraUI_1_1NUIApp.html#adfbf3b5bea2294323d0ccf3c159f9e08", null ],
+    [ "update", "d8/df8/classAestraUI_1_1NUIApp.html#a625ff5298ba95477c48445f5655f3450", null ]
+];

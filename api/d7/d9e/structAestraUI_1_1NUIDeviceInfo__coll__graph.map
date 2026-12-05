@@ -1,9 +1,9 @@
 <map id="AestraUI::NUIDeviceInfo" name="AestraUI::NUIDeviceInfo">
-<area shape="rect" id="Node000001" title=" " alt="" coords="10,108,190,133"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,56,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="41,43,62,82,86,106,82,110,58,86,37,45"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="81,5,119,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="103,45,103,108,97,108,97,45"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="196,5,247,31"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="218,45,208,66,194,86,174,100,151,110,149,105,171,96,190,82,204,64,213,43"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="14,128,194,156"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,56,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="35,46,45,76,59,103,84,127,79,129,54,106,40,78,34,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="85,5,123,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="106,47,106,128,101,127,102,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="204,5,254,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="227,47,219,79,202,106,184,120,163,130,162,125,181,116,198,103,214,76,224,50"/>
 </map>

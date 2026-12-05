@@ -1,0 +1,13 @@
+<map id="AestraUI::NUIApp::run" name="AestraUI::NUIApp::run">
+<area shape="rect" id="Node000001" title="Run the main loop (blocks until quit)." alt="" coords="5,122,169,150"/>
+<area shape="poly" id="edge5_Node000001_Node000001" title=" " alt="" coords="48,122,42,113,47,103,62,97,87,95,114,98,129,106,124,107,112,103,87,100,63,102,51,107,47,113,53,121"/>
+<area shape="rect" id="Node000002" href="$d8/df8/classAestraUI_1_1NUIApp.html#a5a1cfd95d4ebe80d01b8c59e87b28a9a" title="Process platform events (override for custom platform)." alt="" coords="217,29,409,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="124,119,216,84,237,79,232,81,218,89,126,124"/>
+<area shape="rect" id="Node000003" href="$d8/df8/classAestraUI_1_1NUIApp.html#aa6da6f75df2824a61a9f6f2f3799d90b" title="Render the application." alt="" coords="221,122,405,150"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="168,133,207,135,202,136,169,138"/>
+<area shape="rect" id="Node000004" href="$d8/df8/classAestraUI_1_1NUIApp.html#a625ff5298ba95477c48445f5655f3450" title="Update the application state." alt="" coords="219,198,406,226"/>
+<area shape="poly" id="edge6_Node000001_Node000004" title=" " alt="" coords="131,148,257,191,253,194,130,153"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="270,28,268,19,276,10,291,5,313,3,337,5,353,14,348,14,336,10,313,8,292,10,279,15,273,21,275,30"/>
+<area shape="poly" id="edge4_Node000003_Node000003" title=" " alt="" coords="274,121,268,113,273,103,288,97,313,95,339,98,355,107,350,106,338,103,313,100,289,102,276,107,273,113,279,122"/>
+<area shape="poly" id="edge7_Node000004_Node000004" title=" " alt="" coords="274,196,268,189,273,179,288,173,313,171,339,174,355,183,350,182,338,179,313,176,289,178,276,183,273,189,279,198"/>
+</map>

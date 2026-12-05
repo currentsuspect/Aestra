@@ -1,0 +1,7 @@
+<map id="Aestra::ArsenalEmptyNotice::Facts" name="Aestra::ArsenalEmptyNotice::Facts">
+<area shape="rect" id="Node000001" title="What the notice needs to know about a unit." alt="" coords="5,128,210,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="46,5,97,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="72,46,76,76,82,103,94,128,89,128,77,105,71,76,70,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="120,5,170,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="139,47,116,129,111,127,134,49"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::AddMarkerCommand::redo" name="Aestra::Audio::AddMarkerCommand::redo">
+<area shape="rect" id="Node000001" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,5,192,50"/>
+<area shape="rect" id="Node000002" href="$d1/db4/classAestra_1_1Audio_1_1AddMarkerCommand.html#aa5bc4c79ae44ea60c8235b30479bc88d" title="Execute the command (first time)." alt="" coords="240,5,426,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="192,25,227,27,221,28,192,30"/>
+</map>

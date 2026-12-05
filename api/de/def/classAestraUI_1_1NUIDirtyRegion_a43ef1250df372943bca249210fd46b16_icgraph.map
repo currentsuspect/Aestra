@@ -1,0 +1,5 @@
+<map id="AestraUI::NUIDirtyRegion::resolve" name="AestraUI::NUIDirtyRegion::resolve">
+<area shape="rect" id="Node000001" title="The rectangles to draw for a window of this size: clipped to it, and the whole window once they cover..." alt="" coords="240,5,426,50"/>
+<area shape="rect" id="Node000002" href="$de/def/classAestraUI_1_1NUIDirtyRegion.html#aa3f458355217dbdefbb158f3053a2bab" title="Share of the window the resolved rectangles cover, 0..1 (for the frame&#45;stats report)." alt="" coords="5,5,192,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="222,28,192,30,192,25,227,27"/>
+</map>

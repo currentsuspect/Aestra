@@ -1,0 +1,25 @@
+<map id="Aestra::Audio::TakesPanel::getDockVersion" name="Aestra::Audio::TakesPanel::getDockVersion">
+<area shape="rect" id="Node000001" title="The version the dock shows: the selected one, else the open one, or &#45;1." alt="" coords="250,309,437,354"/>
+<area shape="poly" id="edge5_Node000001_Node000001" title=" " alt="" coords="381,295,368,290,343,288,321,290,307,295,301,301,303,309,298,308,296,299,304,290,320,285,343,283,369,285,386,294"/>
+<area shape="rect" id="Node000002" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#af619ee10b8fe260cb84b505536985aa1" title="Start inline rename for the selected version." alt="" coords="10,29,197,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="327,294,309,248,282,193,245,137,200,88,185,77,183,72,203,84,250,134,286,190,314,246,333,295"/>
+<area shape="rect" id="Node000003" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#acc2fe95a2512d76d79ef25247cb9306e" title="The bounce card shown in the dock for the version in view, when it has one." alt="" coords="10,123,197,167"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="315,297,266,239,235,209,200,182,181,170,179,165,203,177,238,204,270,235,320,296"/>
+<area shape="rect" id="Node000004" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#ad60488350712ed95bca3bcf7979c780a" title="Branch from the selected version and switch to the branch." alt="" coords="10,216,197,261"/>
+<area shape="poly" id="edge6_Node000001_Node000004" title=" " alt="" coords="273,304,201,275,171,264,169,259,203,271,277,302"/>
+<area shape="rect" id="Node000005" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#aedb44b69e8a5d9e37f7b327e9eb6e38e" title="open the card for the version in view" alt="" coords="10,309,197,354"/>
+<area shape="poly" id="edge8_Node000001_Node000005" title=" " alt="" coords="232,333,199,334,196,329,236,330"/>
+<area shape="rect" id="Node000006" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#ad3ff3883f3bf98aef14cbfd6a966c8d7" title="Delete the selected version (refused for the open one)." alt="" coords="10,403,197,447"/>
+<area shape="poly" id="edge10_Node000001_Node000006" title=" " alt="" coords="268,362,164,404,162,400,272,358"/>
+<area shape="rect" id="Node000007" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#acc9201074da0aec2bdd51f2848150748" title="Duplicate the selected version (stays on the current one)." alt="" coords="5,496,202,541"/>
+<area shape="poly" id="edge12_Node000001_Node000007" title=" " alt="" coords="311,363,262,413,203,462,148,498,145,493,200,458,258,409,307,367"/>
+<area shape="rect" id="Node000008" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#a456381a1e9b75f230f0277dcb965f3f2" title="Open the selected version." alt="" coords="10,589,197,634"/>
+<area shape="poly" id="edge14_Node000001_Node000008" title=" " alt="" coords="328,366,279,458,244,509,204,555,179,575,153,591,151,586,176,570,200,551,240,505,274,456,324,369"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="141,15,128,10,103,8,81,10,67,15,62,21,63,29,58,29,56,19,64,10,80,5,104,3,129,5,146,13"/>
+<area shape="poly" id="edge4_Node000003_Node000003" title=" " alt="" coords="141,109,128,104,103,101,81,103,67,108,62,114,63,122,58,122,56,113,64,104,80,98,104,96,129,99,146,106"/>
+<area shape="poly" id="edge7_Node000004_Node000004" title=" " alt="" coords="141,202,128,197,103,195,81,197,67,201,62,207,63,215,58,216,56,206,64,197,80,191,104,189,129,192,146,200"/>
+<area shape="poly" id="edge9_Node000005_Node000005" title=" " alt="" coords="141,295,128,290,103,288,81,290,67,295,62,301,63,309,58,309,56,299,64,290,80,285,104,283,129,285,146,293"/>
+<area shape="poly" id="edge11_Node000006_Node000006" title=" " alt="" coords="141,388,128,384,103,381,81,383,67,388,62,394,63,402,58,402,56,393,64,384,80,378,104,376,129,379,146,386"/>
+<area shape="poly" id="edge13_Node000007_Node000007" title=" " alt="" coords="141,482,128,477,103,475,81,477,67,481,62,487,63,496,58,495,56,486,64,477,80,471,104,469,129,472,146,480"/>
+<area shape="poly" id="edge15_Node000008_Node000008" title=" " alt="" coords="141,574,128,570,103,568,81,570,67,575,62,581,63,589,58,588,56,579,64,570,80,565,104,563,129,565,146,574"/>
+</map>

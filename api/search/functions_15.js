@@ -9,5 +9,7 @@ var searchData=
   ['versionitems_6',['versionItems',['../df/dae/namespaceAestra_1_1AuditionLibrary.html#a4ce65ea03e88c04b2cb5e42336de36b7',1,'Aestra::AuditionLibrary']]],
   ['versionstepentries_7',['versionStepEntries',['../d8/d94/namespaceAestra.html#af5663ad2048234e9060f855bb3a3b746',1,'Aestra']]],
   ['visiblerowcapacity_8',['visibleRowCapacity',['../dc/dd9/classAestraUI_1_1UIMixerInsertList.html#aa14a271dfd2080c04453b4aa05d36c85',1,'AestraUI::UIMixerInsertList']]],
-  ['visiblerowcount_9',['visibleRowCount',['../dc/d87/classAestraUI_1_1EffectChainRack.html#a46c09a0af1afd45e091fca0e90d0fac2',1,'AestraUI::EffectChainRack']]]
+  ['visiblerowcount_9',['visibleRowCount',['../dc/d87/classAestraUI_1_1EffectChainRack.html#a46c09a0af1afd45e091fca0e90d0fac2',1,'AestraUI::EffectChainRack']]],
+  ['visiblerows_10',['visibleRows',['../db/d53/classAestraUI_1_1PluginPresetBar.html#abba8e5aabf3924c408c81053f050a737',1,'AestraUI::PluginPresetBar']]],
+  ['vocalmodifier_11',['vocalModifier',['../dd/dd4/MusicalRole_8h.html#a9582bd387837967dde6ce0cbd4639793',1,'Aestra::Audio::role_detail']]]
 ];

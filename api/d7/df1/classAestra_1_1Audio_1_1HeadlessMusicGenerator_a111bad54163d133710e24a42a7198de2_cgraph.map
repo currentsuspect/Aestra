@@ -1,0 +1,28 @@
+<map id="Aestra::Audio::HeadlessMusicGenerator::generateFromTemplate" name="Aestra::Audio::HeadlessMusicGenerator::generateFromTemplate">
+<area shape="rect" id="Node000001" title="Generate a complete track from a preset template." alt="" coords="5,267,251,311"/>
+<area shape="poly" id="edge7_Node000001_Node000001" title=" " alt="" coords="74,266,73,256,82,247,100,242,128,240,158,242,178,250,173,252,157,248,128,245,101,247,85,252,78,258,80,266"/>
+<area shape="rect" id="Node000002" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#ac836db7317e51b25c5583c9a2ac4c8c1" title="Add a mixer channel." alt="" coords="304,29,518,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="140,265,164,226,200,177,245,127,297,84,309,79,305,83,300,89,249,131,204,181,169,229,144,268"/>
+<area shape="rect" id="Node000003" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a8253258a5271ff1b9db22bccb324609e" title="Add a pattern as a clip to the playlist." alt="" coords="304,123,518,167"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="161,264,223,225,297,184,330,172,326,175,300,189,226,229,164,268"/>
+<area shape="rect" id="Node000004" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a7f2c5faf52e9c0cae0bb351d443d66cb" title="Create a new empty pattern." alt="" coords="572,313,786,358"/>
+<area shape="poly" id="edge5_Node000001_Node000004" title=" " alt="" coords="179,264,236,243,298,228,362,217,412,210,463,213,525,228,559,242,592,260,646,303,641,303,589,265,557,247,523,233,462,218,413,216,362,222,299,233,238,248,182,268"/>
+<area shape="rect" id="Node000005" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a403b5491bee102349e4f548dbcdd9601" title="Load a preset bassline." alt="" coords="304,267,518,311"/>
+<area shape="poly" id="edge8_Node000001_Node000005" title=" " alt="" coords="250,287,291,288,286,290,252,291"/>
+<area shape="rect" id="Node000006" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a303c7d6c3fd532b2a10596faddc71825" title="Load a preset drum pattern (Four&#45;on&#45;the&#45;floor)." alt="" coords="299,360,524,405"/>
+<area shape="poly" id="edge11_Node000001_Node000006" title=" " alt="" coords="198,309,329,353,325,356,198,315"/>
+<area shape="rect" id="Node000007" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#ab727f644e8b37f8fb3cfa5039a8ff185" title="Load a preset hi&#45;hat pattern." alt="" coords="304,453,518,498"/>
+<area shape="poly" id="edge14_Node000001_Node000007" title=" " alt="" coords="157,309,222,360,300,415,352,445,346,446,297,419,219,364,156,314"/>
+<area shape="rect" id="Node000008" href="$d7/df1/classAestra_1_1Audio_1_1HeadlessMusicGenerator.html#a767f8f4b49e13b16753f4bb859676b1f" title="Set project tempo (BPM)." alt="" coords="304,547,518,591"/>
+<area shape="poly" id="edge17_Node000001_Node000008" title=" " alt="" coords="143,309,205,403,250,458,300,508,345,540,340,539,297,512,246,462,201,406,141,314"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="361,28,359,19,368,10,385,5,411,3,440,5,459,13,454,15,439,10,411,8,386,10,370,15,364,21,366,29"/>
+<area shape="poly" id="edge4_Node000003_Node000003" title=" " alt="" coords="361,122,359,112,368,104,385,98,411,96,440,98,459,107,454,108,439,104,411,101,386,103,370,108,364,114,366,123"/>
+<area shape="poly" id="edge6_Node000004_Node000004" title=" " alt="" coords="629,312,627,303,636,294,653,289,679,287,708,289,727,298,721,298,707,294,679,292,654,294,638,299,632,305,633,314"/>
+<area shape="poly" id="edge9_Node000005_Node000004" title=" " alt="" coords="519,305,559,314,554,315,519,310"/>
+<area shape="poly" id="edge10_Node000005_Node000005" title=" " alt="" coords="361,265,359,256,368,248,385,242,411,240,440,242,459,251,454,252,439,248,411,245,386,247,370,252,364,258,366,267"/>
+<area shape="poly" id="edge12_Node000006_Node000004" title=" " alt="" coords="524,360,559,356,554,358,525,365"/>
+<area shape="poly" id="edge13_Node000006_Node000006" title=" " alt="" coords="361,358,359,350,368,341,385,335,411,333,440,336,459,345,454,345,439,341,411,339,386,341,370,345,364,351,366,360"/>
+<area shape="poly" id="edge15_Node000007_Node000004" title=" " alt="" coords="455,450,523,415,619,366,624,364,525,419,457,455"/>
+<area shape="poly" id="edge16_Node000007_Node000007" title=" " alt="" coords="361,452,359,443,368,434,385,429,411,427,440,429,459,438,454,438,439,434,411,432,386,434,370,439,364,445,366,454"/>
+<area shape="poly" id="edge18_Node000008_Node000008" title=" " alt="" coords="361,545,359,536,368,528,385,522,411,520,440,522,459,532,454,531,439,528,411,525,386,527,370,532,364,538,365,548"/>
+</map>

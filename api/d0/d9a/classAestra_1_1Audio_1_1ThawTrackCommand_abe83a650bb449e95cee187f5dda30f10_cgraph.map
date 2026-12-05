@@ -1,0 +1,6 @@
+<map id="Aestra::Audio::ThawTrackCommand::execute" name="Aestra::Audio::ThawTrackCommand::execute">
+<area shape="rect" id="Node000001" title="Execute the command (first time)." alt="" coords="5,29,191,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="52,28,50,19,58,10,74,5,98,3,124,5,142,14,136,14,123,10,98,8,75,10,61,15,55,21,57,29"/>
+<area shape="rect" id="Node000002" href="$d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#a6781147073033e025eda672de66d88fd" title="What freeze did to this track, saved with the project so thaw works after a reopen (V83&#45;E11)." alt="" coords="239,29,444,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="191,49,226,51,220,52,191,54"/>
+</map>

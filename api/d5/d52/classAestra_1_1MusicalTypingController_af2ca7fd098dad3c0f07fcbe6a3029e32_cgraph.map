@@ -1,0 +1,7 @@
+<map id="Aestra::MusicalTypingController::setEventSink" name="Aestra::MusicalTypingController::setEventSink">
+<area shape="rect" id="Node000001" title="Replace the live&#45;MIDI event destination." alt="" coords="5,29,233,74"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="67,28,65,19,74,10,92,5,119,3,148,5,168,14,162,14,147,10,119,8,93,10,77,15,70,21,72,30"/>
+<area shape="rect" id="Node000002" href="$d5/d52/classAestra_1_1MusicalTypingController.html#a4f104166e0f9d913dda2b06d7b92e529" title="Send note&#45;offs for every held key, used on focus loss and shutdown." alt="" coords="281,29,508,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="233,49,268,52,263,52,233,54"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="343,27,341,19,350,10,367,5,394,3,424,5,443,14,438,14,422,10,394,8,368,10,352,15,346,21,347,30"/>
+</map>

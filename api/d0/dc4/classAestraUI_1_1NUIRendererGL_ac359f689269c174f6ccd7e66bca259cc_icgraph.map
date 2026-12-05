@@ -1,5 +1,5 @@
 <map id="AestraUI::NUIRendererGL::drawText" name="AestraUI::NUIRendererGL::drawText">
-<area shape="rect" id="Node000001" title="Draw text at the given position." alt="" coords="240,5,427,45"/>
-<area shape="rect" id="Node000002" href="$d0/dc4/classAestraUI_1_1NUIRendererGL.html#a51ce416466511d58d05585fae224dc08" title="Draw text centered within a rectangle." alt="" coords="5,5,192,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="227,28,192,28,192,23,227,23"/>
+<area shape="rect" id="Node000001" title="Draw text at the given position." alt="" coords="239,5,424,50"/>
+<area shape="rect" id="Node000002" href="$d0/dc4/classAestraUI_1_1NUIRendererGL.html#a51ce416466511d58d05585fae224dc08" title="Draw text centered within a rectangle." alt="" coords="5,5,191,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="221,28,191,30,191,25,226,27"/>
 </map>

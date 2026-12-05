@@ -1,5 +1,13 @@
 <map id="Aestra::Audio::TrackManager::getTracks" name="Aestra::Audio::TrackManager::getTracks">
-<area shape="rect" id="Node000001" title="All tracks in stable&#45;id order (for serialization/UI)." alt="" coords="227,5,435,45"/>
-<area shape="rect" id="Node000002" href="$da/d25/namespaceAestra_1_1BringOver.html#ad57da864877180c24fb0bdc51750c705" title="What other has that current could take, compared by name." alt="" coords="5,13,179,38"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,28,179,28,179,23,213,23"/>
+<area shape="rect" id="Node000001" title="All tracks in stable&#45;id order (for serialization/UI)." alt="" coords="503,92,710,137"/>
+<area shape="rect" id="Node000002" href="$d6/dd9/classAestra_1_1Audio_1_1RenameCommand.html#a5538e628023d58a395736e196cf3629b" title="Rename mixer channel channelId; tracks routed to it that carried its name follow." alt="" coords="218,5,455,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="524,87,454,65,417,53,417,48,456,60,530,86"/>
+<area shape="rect" id="Node000003" href="$da/d25/namespaceAestra_1_1BringOver.html#ad57da864877180c24fb0bdc51750c705" title="What other has that current could take, compared by name." alt="" coords="250,74,422,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="485,103,423,99,423,94,490,102"/>
+<area shape="rect" id="Node000005" href="$d5/d6d/RoleBus_8h.html#a742ab91553e8def347c63967cfdc04a2" title="The bus the project could use for category: the sounds and tracks with that role that are not already..." alt="" coords="238,126,435,154"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="485,126,436,133,435,128,490,125"/>
+<area shape="rect" id="Node000006" href="$d5/d6d/RoleBus_8h.html#a2249e2f8260f3621151163f5824f95c3" title="How many of category&#39;s sounds each channel already collects: units routed into it and tracks that own..." alt="" coords="225,177,448,222"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="527,142,456,168,417,179,416,174,454,162,522,143"/>
+<area shape="rect" id="Node000004" href="$d8/d94/namespaceAestra.html#aaf0e6915c00569f7145d2073f3ac8509" title="Bring over: read another version&#39;s snapshot into a scratch project and offer what it has; confirming ..." alt="" coords="5,74,170,102"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="232,89,171,90,169,85,237,86"/>
 </map>

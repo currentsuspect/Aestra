@@ -1,37 +1,37 @@
 <map id="TakeManager::Manifest" name="TakeManager::Manifest">
-<area shape="rect" id="Node000001" title="The on&#45;disk manifest listing all takes and the active selection." alt="" coords="1836,87,2009,113"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="903,98,953,123"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="967,108,1836,98,1836,104,967,113"/>
-<area shape="rect" id="Node000006" href="$d6/d74/structTakeManager_1_1TakeEntry.html" title="Metadata for a single take snapshot." alt="" coords="1264,303,1443,329"/>
-<area shape="poly" id="edge8_Node000006_Node000002" title=" " alt="" coords="967,116,1048,131,1104,135,1148,135,1191,140,1215,148,1241,162,1281,194,1312,234,1335,272,1349,302,1344,304,1330,275,1307,237,1277,198,1239,166,1213,153,1190,145,1148,140,1103,141,1048,136,966,121"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="193,139,280,165"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="268,130,314,104,375,77,444,55,480,49,516,47,1653,47,1716,50,1778,60,1881,85,1879,90,1777,65,1715,56,1653,52,516,52,481,54,445,61,377,82,317,109,270,134"/>
-<area shape="poly" id="edge6_Node000006_Node000003" title=" " alt="" coords="294,148,404,151,536,164,669,181,927,223,1147,267,1299,301,1298,306,1146,272,926,229,668,186,535,169,404,156,294,153"/>
-<area shape="rect" id="Node000010" href="$d4/dca/structTakeManager_1_1TakeEntry_1_1Note.html" title="A timestamped note on a version." alt="" coords="428,216,607,256"/>
-<area shape="poly" id="edge13_Node000010_Node000003" title=" " alt="" coords="294,164,405,196,458,213,457,218,403,201,293,169"/>
-<area shape="rect" id="Node000014" href="$d2/dae/structTakeManager_1_1TakeEntry_1_1Step.html" title="One change made inside a version: the label, time and command type, written when it is saved." alt="" coords="428,333,607,373"/>
-<area shape="poly" id="edge18_Node000014_Node000003" title=" " alt="" coords="254,175,276,205,305,231,331,242,353,245,377,247,405,256,459,293,500,331,496,335,455,297,403,261,376,252,353,250,329,247,303,236,272,208,250,178"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="5,132,144,172"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="157,149,193,149,193,155,157,155"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="1556,296,1748,336"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="1688,285,1904,111,1907,115,1691,289"/>
-<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="1456,313,1556,313,1556,319,1456,319"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="199,306,274,331"/>
-<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="288,315,1048,308,1240,308,1264,309,1264,314,1240,313,1048,313,288,321"/>
-<area shape="poly" id="edge12_Node000010_Node000007" title=" " alt="" coords="287,303,403,271,457,254,458,259,405,276,288,309"/>
-<area shape="poly" id="edge19_Node000014_Node000007" title=" " alt="" coords="270,336,305,349,367,358,428,359,428,364,366,364,303,355,268,340"/>
-<area shape="rect" id="Node000008" title=" " alt="" coords="903,394,953,419"/>
-<area shape="poly" id="edge9_Node000006_Node000008" title=" " alt="" coords="967,401,1089,387,1164,374,1239,357,1284,343,1323,326,1326,331,1286,348,1241,363,1165,380,1090,392,967,406"/>
-<area shape="rect" id="Node000009" title=" " alt="" coords="832,329,1024,369"/>
-<area shape="poly" id="edge10_Node000006_Node000009" title=" " alt="" coords="1038,338,1240,323,1264,321,1264,326,1240,328,1038,344"/>
-<area shape="poly" id="edge11_Node000009_Node000010" title=" " alt="" coords="620,231,713,239,762,249,809,263,837,276,864,293,907,327,904,331,861,297,835,281,807,268,761,254,713,244,620,236"/>
-<area shape="rect" id="Node000011" title=" " alt="" coords="453,461,582,486"/>
-<area shape="poly" id="edge21_Node000005_Node000011" title=" " alt="" coords="596,483,721,498,882,507,970,507,1061,503,1152,494,1239,477,1347,446,1452,407,1542,367,1611,334,1613,339,1545,372,1454,412,1349,451,1241,483,1152,499,1061,509,971,513,882,512,720,503,595,488"/>
-<area shape="poly" id="edge14_Node000009_Node000011" title=" " alt="" coords="573,454,630,440,682,435,723,437,762,434,783,427,806,415,814,408,818,399,822,389,830,379,850,367,853,372,834,383,826,392,823,401,819,411,810,419,785,432,763,440,723,443,682,441,631,445,574,459"/>
-<area shape="rect" id="Node000013" title=" " alt="" coords="832,444,1024,484"/>
-<area shape="poly" id="edge20_Node000013_Node000011" title=" " alt="" coords="596,472,808,469,831,468,832,474,808,475,596,477"/>
-<area shape="rect" id="Node000012" title=" " alt="" coords="217,461,256,486"/>
-<area shape="poly" id="edge15_Node000011_Node000012" title=" " alt="" coords="270,471,452,471,452,476,270,476"/>
-<area shape="poly" id="edge16_Node000006_Node000013" title=" " alt="" coords="1037,460,1138,446,1190,433,1239,414,1271,394,1299,371,1340,327,1344,331,1303,375,1274,399,1241,418,1191,438,1139,451,1038,465"/>
-<area shape="poly" id="edge17_Node000013_Node000014" title=" " alt="" coords="621,338,668,338,717,344,765,358,810,381,820,392,823,405,826,417,834,429,853,442,850,446,830,433,821,419,818,406,815,395,806,385,763,363,716,349,667,344,621,343"/>
+<area shape="rect" id="Node000001" title="The on&#45;disk manifest listing all takes and the active selection." alt="" coords="1849,129,2021,157"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="908,148,957,176"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="972,158,1850,143,1846,146,973,164"/>
+<area shape="rect" id="Node000006" href="$d6/d74/structTakeManager_1_1TakeEntry.html" title="Metadata for a single take snapshot." alt="" coords="1271,417,1449,445"/>
+<area shape="poly" id="edge8_Node000006_Node000002" title=" " alt="" coords="972,168,1052,184,1109,188,1155,186,1199,191,1223,200,1249,216,1274,237,1295,263,1327,320,1348,375,1358,418,1354,415,1343,377,1322,323,1290,266,1270,241,1245,220,1221,205,1198,196,1155,192,1109,194,1052,189,973,173"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="193,204,279,232"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="262,192,307,156,369,117,404,99,441,85,479,76,518,72,1663,72,1730,78,1796,92,1854,109,1902,129,1897,129,1852,114,1794,97,1729,83,1663,78,518,78,480,81,442,90,406,104,371,121,310,160,266,195"/>
+<area shape="poly" id="edge6_Node000006_Node000003" title=" " alt="" coords="294,211,349,209,407,211,543,227,681,251,816,278,945,309,1167,369,1318,417,1312,417,1166,374,944,314,815,284,680,256,542,233,406,216,349,214,296,215"/>
+<area shape="rect" id="Node000010" href="$d4/dca/structTakeManager_1_1TakeEntry_1_1Note.html" title="A timestamped note on a version." alt="" coords="430,303,609,348"/>
+<area shape="poly" id="edge13_Node000010_Node000003" title=" " alt="" coords="293,233,304,236,356,250,407,267,480,302,474,304,405,272,355,255,303,241,295,238"/>
+<area shape="rect" id="Node000014" href="$d2/dae/structTakeManager_1_1TakeEntry_1_1Step.html" title="One change made inside a version: the label, time and command type, written when it is saved." alt="" coords="430,442,609,487"/>
+<area shape="poly" id="edge18_Node000014_Node000003" title=" " alt="" coords="249,243,272,285,287,304,305,320,330,332,354,334,379,336,408,346,438,367,464,392,505,442,500,441,460,396,434,371,405,351,378,341,354,340,329,337,302,325,283,308,268,287,248,249"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,195,144,240"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="158,215,195,216,191,219,161,220"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="1566,409,1758,453"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="1693,395,1918,158,1923,156,1696,400"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="1465,428,1569,431,1563,431,1465,434"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="199,405,273,433"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="288,415,686,412,963,413,1247,420,1273,424,1268,424,1247,426,963,419,686,417,289,421"/>
+<area shape="poly" id="edge12_Node000010_Node000007" title=" " alt="" coords="287,405,405,371,471,347,466,350,407,376,289,410"/>
+<area shape="poly" id="edge19_Node000014_Node000007" title=" " alt="" coords="265,440,304,460,367,471,432,474,427,476,367,477,302,465,265,445"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="907,510,958,538"/>
+<area shape="poly" id="edge9_Node000006_Node000008" title=" " alt="" coords="973,522,1097,516,1172,506,1246,488,1296,467,1336,446,1341,444,1298,472,1248,493,1173,511,1097,521,973,528"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="837,442,1028,487"/>
+<area shape="poly" id="edge10_Node000006_Node000009" title=" " alt="" coords="1044,459,1247,445,1273,445,1268,446,1247,451,1044,464"/>
+<area shape="poly" id="edge11_Node000009_Node000010" title=" " alt="" coords="624,318,718,325,767,336,814,353,845,371,874,394,917,442,912,441,870,398,842,375,812,357,766,341,718,331,624,323"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="455,604,584,632"/>
+<area shape="poly" id="edge21_Node000005_Node000011" title=" " alt="" coords="599,627,725,641,887,649,976,649,1067,645,1158,635,1246,619,1302,604,1358,584,1464,538,1556,491,1622,455,1627,453,1559,495,1467,543,1360,589,1304,609,1248,624,1159,640,1068,650,976,655,887,655,724,646,599,632"/>
+<area shape="poly" id="edge14_Node000009_Node000011" title=" " alt="" coords="560,594,632,566,660,560,684,559,727,562,767,560,788,553,811,540,819,531,823,521,826,509,835,497,851,488,856,486,839,501,831,511,828,522,824,534,814,544,790,558,768,565,727,567,684,564,660,565,633,571,562,599"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="837,562,1028,607"/>
+<area shape="poly" id="edge20_Node000013_Node000011" title=" " alt="" coords="599,620,701,621,812,613,853,608,858,607,813,618,701,626,599,625"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="217,604,255,632"/>
+<area shape="poly" id="edge15_Node000011_Node000012" title=" " alt="" coords="271,615,458,617,453,618,271,620"/>
+<area shape="poly" id="edge16_Node000006_Node000013" title=" " alt="" coords="1044,589,1093,587,1145,581,1197,569,1246,550,1280,527,1309,498,1348,447,1353,444,1313,501,1283,531,1248,554,1198,574,1146,586,1093,592,1044,594"/>
+<area shape="poly" id="edge17_Node000013_Node000014" title=" " alt="" coords="624,459,735,465,782,474,814,488,826,502,828,518,830,533,839,548,855,562,850,561,835,551,825,535,823,519,821,504,811,492,780,479,734,471,624,465"/>
 </map>

@@ -1,0 +1,5 @@
+<map id="AestraUI::UnitRow::routeToNewMixerChannel" name="AestraUI::UnitRow::routeToNewMixerChannel">
+<area shape="rect" id="Node000001" title="Create a new mixer channel and route this unit to it in one undoable step." alt="" coords="5,5,193,50"/>
+<area shape="rect" id="Node000002" href="$da/d6f/classAestraUI_1_1UnitRow.html#a463bb23535731d91ef746e1e6a82407f" title="Refresh cached unit state from the backing managers." alt="" coords="241,5,388,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="193,25,228,27,222,28,193,30"/>
+</map>

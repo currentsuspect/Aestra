@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::MeterSnapshotBuffer::MeterReadout" name="Aestra::Audio::MeterSnapshotBuffer::MeterReadout">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,240,220,280"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="21,5,71,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="42,44,35,80,31,124,35,171,50,215,59,227,72,238,69,242,56,231,45,217,29,172,26,124,30,79,37,43"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="155,5,206,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="184,45,179,124,170,171,154,217,136,241,132,238,149,215,165,170,174,123,179,44"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,329,220,374"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="17,5,67,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="33,51,25,99,19,165,19,201,23,237,31,272,45,304,54,316,68,328,62,329,51,320,41,307,26,273,17,238,13,201,13,165,20,99,34,45"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="158,5,208,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="187,46,191,98,189,164,179,236,169,272,156,307,139,331,135,327,151,304,164,271,173,235,183,163,185,98,185,51"/>
 </map>

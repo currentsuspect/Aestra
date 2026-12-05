@@ -1,0 +1,10 @@
+<map id="AestraUI::Depth::ObjectLook" name="AestraUI::Depth::ObjectLook">
+<area shape="rect" id="Node000001" title="What an object is drawn with: its base colour and whether it is held (grabbed, lifted)." alt="" coords="101,293,306,321"/>
+<area shape="rect" id="Node000002" href="$d2/d25/structAestraUI_1_1NUIColor.html" title=" " alt="" coords="132,183,275,210"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="206,224,206,294,201,292,202,227"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="9,5,60,33"/>
+<area shape="poly" id="edge4_Node000001_Node000003" title=" " alt="" coords="24,50,16,85,9,129,11,176,17,198,27,219,49,244,77,264,107,279,140,292,135,293,105,284,74,269,45,248,22,222,12,200,6,177,4,129,11,84,24,45"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="59,42,194,181,189,184,57,47"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="299,183,348,210"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="302,220,249,271,221,295,219,291,246,267,297,222"/>
+</map>

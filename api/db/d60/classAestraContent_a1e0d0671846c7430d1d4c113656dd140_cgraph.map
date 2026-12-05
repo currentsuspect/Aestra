@@ -1,21 +1,27 @@
 <map id="AestraContent::applyPanelPreference" name="AestraContent::applyPanelPreference">
-<area shape="rect" id="Node000001" title="Show a panel from its preference: setBounds from resolveSurfacePlacement against the current region,..." alt="" coords="5,133,200,173"/>
-<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#af34b406e2d5b037466124205f95b0543" title="The single placement region for persistent surfaces (V8&#45;C14 step 5)." alt="" coords="248,51,497,91"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="157,131,247,100,276,92,278,97,249,105,159,136"/>
-<area shape="rect" id="Node000006" href="$db/d60/classAestraContent.html#a5fe05d59abf371680c7ec9a3bbf12b2a" title="The panel owned for a floating view, or nullptr for other views." alt="" coords="267,115,478,141"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="200,142,253,137,254,142,200,147"/>
-<area shape="rect" id="Node000007" href="$db/d60/classAestraContent.html#a81eb24bc36ae457b76640a9b4ff0bfa6" title="The stored preference for a floating panel, or its per&#45;panel default when the user never moved,..." alt="" coords="258,165,487,190"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="200,159,244,163,244,169,200,165"/>
-<area shape="rect" id="Node000010" href="$d8/d94/namespaceAestra.html#a817ab042598424fcb029737cc375494c" title="The on&#45;screen rect for a stored preference in the current placement region." alt="" coords="253,214,492,239"/>
-<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="160,171,249,199,289,208,288,214,247,204,158,176"/>
-<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#a747fc3bfb5c3b565623f999c228c9e75" title="Compute the safe workspace rectangle after chrome and sidebars." alt="" coords="545,13,784,38"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="497,49,569,37,570,43,498,54"/>
-<area shape="rect" id="Node000005" href="$db/d60/classAestraContent.html#a75c1ce436d0185fc1d0acf11d301ee83" title="Get the x coordinate of the visible browser edge." alt="" coords="571,63,759,103"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="498,73,557,76,556,81,497,78"/>
-<area shape="rect" id="Node000004" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="832,5,1017,45"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="784,23,818,23,818,28,784,28"/>
-<area shape="rect" id="Node000008" href="$d8/d94/namespaceAestra.html#a064d827bf5123cd0035d8888490f8681" title="The preference a surface uses when the store has no entry for it." alt="" coords="546,151,783,177"/>
-<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="487,169,532,167,532,173,488,175"/>
-<area shape="rect" id="Node000009" href="$db/d60/classAestraContent.html#afbf0a48523732326319bb02e131fbd24" title="The app&#45;owned surface store, or nullptr before AestraApp provides it." alt="" coords="562,201,767,226"/>
-<area shape="poly" id="edge8_Node000007_Node000009" title=" " alt="" coords="476,187,549,196,548,202,476,193"/>
+<area shape="rect" id="Node000001" title="Show a panel from its preference: setBounds from resolveSurfacePlacement against the current region,..." alt="" coords="5,129,199,174"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#af34b406e2d5b037466124205f95b0543" title="The single placement region for persistent surfaces (V8&#45;C14 step 5)." alt="" coords="247,129,495,174"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="198,149,234,150,229,152,200,154"/>
+<area shape="rect" id="Node000006" href="$db/d60/classAestraContent.html#a5fe05d59abf371680c7ec9a3bbf12b2a" title="The panel owned for a floating view, or nullptr for other views." alt="" coords="266,77,476,105"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="195,126,246,114,285,108,280,110,247,119,197,131"/>
+<area shape="rect" id="Node000007" href="$db/d60/classAestraContent.html#a81eb24bc36ae457b76640a9b4ff0bfa6" title="The stored preference for a floating panel, or its per&#45;panel default when the user never moved,..." alt="" coords="257,25,485,53"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="133,126,185,94,246,63,274,56,269,59,248,68,187,98,136,130"/>
+<area shape="rect" id="Node000011" href="$db/d60/classAestraContent.html#afed05605ab1917406852492f42b71f15" title="A full&#45;area editor takes everything under the transport, over the browser, and ignores stored geometr..." alt="" coords="281,198,461,243"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="192,171,269,193,264,195,192,177"/>
+<area shape="rect" id="Node000012" href="$d8/d94/namespaceAestra.html#a817ab042598424fcb029737cc375494c" title="The on&#45;screen rect for a stored preference in the current placement region." alt="" coords="252,267,490,294"/>
+<area shape="poly" id="edge13_Node000001_Node000012" title=" " alt="" coords="128,171,182,214,214,235,248,253,266,262,261,261,246,258,211,240,178,218,127,176"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#a747fc3bfb5c3b565623f999c228c9e75" title="Compute the safe workspace rectangle after chrome and sidebars." alt="" coords="543,177,780,205"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="496,166,544,174,539,175,496,171"/>
+<area shape="rect" id="Node000005" href="$db/d60/classAestraContent.html#a75c1ce436d0185fc1d0acf11d301ee83" title="Get the x coordinate of the visible browser edge." alt="" coords="568,109,755,154"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="495,140,555,138,550,139,496,145"/>
+<area shape="rect" id="Node000004" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="834,194,1019,239"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="781,200,821,206,816,206,781,205"/>
+<area shape="rect" id="Node000008" href="$d8/d94/namespaceAestra.html#a064d827bf5123cd0035d8888490f8681" title="The preference a surface uses when the store has no entry for it." alt="" coords="544,57,780,85"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="485,49,531,56,525,57,486,54"/>
+<area shape="rect" id="Node000009" href="$db/d60/classAestraContent.html#afbf0a48523732326319bb02e131fbd24" title="The app&#45;owned surface store, or nullptr before AestraApp provides it." alt="" coords="560,5,764,33"/>
+<area shape="poly" id="edge8_Node000007_Node000009" title=" " alt="" coords="485,29,546,26,541,28,486,34"/>
+<area shape="rect" id="Node000010" href="$d4/d29/classAestra_1_1ServiceLocator.html#a8889875c165a6c1682544f47a90d00b1" title="Get a service instance." alt="" coords="828,5,1025,33"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="764,17,815,19,810,20,765,22"/>
+<area shape="poly" id="edge11_Node000011_Node000003" title=" " alt="" coords="461,209,530,204,525,205,462,214"/>
+<area shape="poly" id="edge12_Node000011_Node000004" title=" " alt="" coords="462,217,822,216,817,218,462,223"/>
 </map>

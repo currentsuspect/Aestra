@@ -1,0 +1,5 @@
+<map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
+<area shape="rect" id="Node000000" href="$d3/d7d/classAestraUI_1_1PanelTitleAccessory.html" title="Something a panel draws in its title bar and may float over its content: the preset bar (FD&#45;72)." alt="" coords="5,5,221,33"/>
+<area shape="rect" id="Node000001" href="$db/d53/classAestraUI_1_1PluginPresetBar.html" title="The preset bar in every plugin window&#39;s title bar (FD&#45;72, board A to C)." alt="" coords="269,5,457,33"/>
+<area shape="poly" id="edge139_Node000000_Node000001" title=" " alt="" coords="236,17,271,19,266,19,236,22"/>
+</map>

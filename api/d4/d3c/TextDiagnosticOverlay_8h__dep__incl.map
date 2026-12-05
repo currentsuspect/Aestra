@@ -1,19 +1,19 @@
 <map id="Source/HUD/TextDiagnosticOverlay.h" name="Source/HUD/TextDiagnosticOverlay.h">
-<area shape="rect" id="Node000001" title="F11&#45;toggleable text pipeline diagnostic (V8&#45;C9, governed by FD&#45;21)" alt="" coords="782,5,982,45"/>
-<area shape="rect" id="Node000002" href="$de/d28/AestraRootComponent_8h_source.html" title=" " alt="" coords="623,101,885,126"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="844,55,773,103,770,98,841,51"/>
-<area shape="rect" id="Node000009" href="$d5/df8/TextDiagnosticOverlay_8cpp_source.html" title=" " alt="" coords="910,93,1110,133"/>
-<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="923,51,983,91,980,95,920,56"/>
-<area shape="rect" id="Node000003" href="$db/d11/AestraApp_8cpp_source.html" title=" " alt="" coords="5,189,199,214"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="635,130,436,154,210,184,165,191,164,186,210,179,436,148,635,125"/>
-<area shape="rect" id="Node000004" href="$d8/d71/AestraAppRecovery_8cpp_source.html" title=" " alt="" coords="223,189,475,214"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="687,131,403,191,402,186,686,126"/>
-<area shape="rect" id="Node000005" href="$dc/d5c/AestraAppVersions_8cpp_source.html" title=" " alt="" coords="499,189,747,214"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="727,136,643,191,640,186,724,131"/>
-<area shape="rect" id="Node000006" href="$dd/da3/ProjectLifecycle_8cpp_source.html" title=" " alt="" coords="771,189,1001,214"/>
-<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="785,131,870,186,867,191,782,136"/>
-<area shape="rect" id="Node000007" href="$df/d3b/AestraRootComponent_8cpp_source.html" title=" " alt="" coords="1025,189,1304,214"/>
-<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="823,126,1111,186,1109,191,822,131"/>
-<area shape="rect" id="Node000008" href="$d8/d0b/AestraWindowManager_8cpp_source.html" title=" " alt="" coords="1328,181,1527,221"/>
-<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="854,125,898,131,1108,153,1317,179,1328,180,1327,186,1316,184,1107,159,898,136,853,130"/>
+<area shape="rect" id="Node000001" title="F11&#45;toggleable text pipeline diagnostic (V8&#45;C9, governed by FD&#45;21)." alt="" coords="778,5,977,50"/>
+<area shape="rect" id="Node000002" href="$de/d28/AestraRootComponent_8h_source.html" title=" " alt="" coords="620,106,882,134"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="838,58,770,108,768,103,833,60"/>
+<area shape="rect" id="Node000009" href="$d5/df8/TextDiagnosticOverlay_8cpp_source.html" title=" " alt="" coords="906,98,1105,143"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="921,57,978,98,972,97,920,62"/>
+<area shape="rect" id="Node000003" href="$db/d11/AestraApp_8cpp_source.html" title=" " alt="" coords="5,199,198,227"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="612,137,423,163,210,193,166,201,165,196,209,188,422,157,617,136"/>
+<area shape="rect" id="Node000004" href="$d8/d71/AestraAppRecovery_8cpp_source.html" title=" " alt="" coords="221,199,472,227"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="680,138,406,201,405,196,675,138"/>
+<area shape="rect" id="Node000005" href="$dc/d5c/AestraAppVersions_8cpp_source.html" title=" " alt="" coords="496,199,744,227"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="722,142,640,201,638,196,717,144"/>
+<area shape="rect" id="Node000006" href="$dd/da3/ProjectLifecycle_8cpp_source.html" title=" " alt="" coords="767,199,996,227"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="783,141,865,199,860,198,781,146"/>
+<area shape="rect" id="Node000007" href="$df/d3b/AestraRootComponent_8cpp_source.html" title=" " alt="" coords="1020,199,1298,227"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="825,135,1102,198,1097,199,825,141"/>
+<area shape="rect" id="Node000008" href="$d8/d0b/AestraWindowManager_8cpp_source.html" title=" " alt="" coords="1322,191,1519,235"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="852,134,894,140,1102,163,1193,172,1310,188,1324,193,1319,192,1309,193,1193,177,1101,168,893,145,852,140"/>
 </map>

@@ -1,0 +1,17 @@
+<map id="AestraUI::Depth::sliderCap" name="AestraUI::Depth::sliderCap">
+<area shape="rect" id="Node000001" title="The slider&#39;s cap: the fader cap turned 90 degrees, 22 by 16, lit on top, vertical grip ridges and one..." alt="" coords="5,83,199,111"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95" title="Draw a line." alt="" coords="249,5,417,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="149,80,243,53,240,57,152,85"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="249,75,417,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="198,94,235,96,230,98,199,100"/>
+<area shape="rect" id="Node000004" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a278e392f6545d08bfd60491ea16162e0" title="A cap, thumb or knob face sitting on whatever is beneath it." alt="" coords="247,143,419,171"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="158,109,264,137,259,140,158,114"/>
+<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a229797530311a9d5faab87771897fcf4" title="The inner shadow of a rounded rect: what makes a well read as sunk (Design Spec rule 1)." alt="" coords="473,65,641,110"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="382,140,418,129,469,116,474,114,420,134,384,145"/>
+<area shape="rect" id="Node000006" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aea8ca15d63d3497f11e0c3e4b166ca66" title="Draw a shadow." alt="" coords="473,135,641,179"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="419,154,460,157,455,157,419,160"/>
+<area shape="rect" id="Node000007" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#ab99e077d52eac489ddb46baffabcda37" title="Draw a rectangle outline." alt="" coords="467,204,647,249"/>
+<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="380,169,471,199,465,199,380,174"/>
+<area shape="rect" id="Node000008" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="695,204,864,249"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="648,224,682,226,677,226,648,229"/>
+</map>

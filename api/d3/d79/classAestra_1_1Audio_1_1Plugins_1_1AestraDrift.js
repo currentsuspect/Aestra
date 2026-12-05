@@ -1,0 +1,26 @@
+var classAestra_1_1Audio_1_1Plugins_1_1AestraDrift =
+[
+    [ "activate", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a40ff47234a164e1bd900bd3226bbcacc", null ],
+    [ "closeEditor", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a9981e7c5c613fb0e1a250c0ef878d090", null ],
+    [ "deactivate", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#ad4e0b0ca720524a565e29d5881cf08ad", null ],
+    [ "getEditorSize", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#ad34df4cb3345f72039aa5949435edfa1", null ],
+    [ "getInfo", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a541475ef40609f98972f56334d0d2be6", null ],
+    [ "getLatencySamples", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a4e36bc847a43003413c9b7098f2bec9f", null ],
+    [ "getParameterDisplay", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a84ae5bc1784d508a9714273c7520b48c", null ],
+    [ "getTailSamples", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a28edb1c12ce76a522c0a4c59eda1aea8", null ],
+    [ "getWatchdogStats", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#ac8605179fd547161924ceffcce4d0408", null ],
+    [ "hasEditor", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a8b3de0c96c9a04f2b890a4d5ce5dbbc9", null ],
+    [ "initialize", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#ac4eb95f4d8d54e12c2ab7b8ed2871bd0", null ],
+    [ "isActive", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a22db589bfcf0efb8770dc33b584242d9", null ],
+    [ "isBypassedByWatchdog", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#ae31726a0eb758d330b6aeaeb069964fd", null ],
+    [ "isCrashed", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a8af26c4eb49c8b985e64e294e110071b", null ],
+    [ "isEditorOpen", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a45ce13a7ead8f3503ee2b81984fe9770", null ],
+    [ "openEditor", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a2daaf8550322516acfbe4bc27084eb3a", null ],
+    [ "paramSpecCount", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a63086f9228a37a229c2aed1591818e6a", null ],
+    [ "paramSpecs", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#ab3f90d8251371fac3150bb4cbf8a83b2", null ],
+    [ "process", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a09a1326dd15dead727d211e6b283a298", null ],
+    [ "resetWatchdog", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#ab4f963b60d385db4af7afd46a67535e6", null ],
+    [ "resizeEditor", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a984e8e8bd1eef12b5b928dbd87d76b2f", null ],
+    [ "shutdown", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#ac6ea0f1769eeb56d63ccc5b29e048745", null ],
+    [ "stateMagic", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#abcb9d325fc270fda6c8aaf44d3fa38f8", null ]
+];

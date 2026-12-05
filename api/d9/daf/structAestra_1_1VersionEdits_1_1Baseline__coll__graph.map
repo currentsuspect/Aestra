@@ -1,0 +1,22 @@
+<map id="Aestra::VersionEdits::Baseline" name="Aestra::VersionEdits::Baseline">
+<area shape="rect" id="Node000001" title=" " alt="" coords="366,502,517,547"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="88,362,280,407"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="238,412,403,501,398,503,236,417"/>
+<area shape="rect" id="Node000003" href="$d2/dae/structTakeManager_1_1TakeEntry_1_1Step.html" title="One change made inside a version: the label, time and command type, written when it is saved." alt="" coords="5,222,184,267"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="82,279,80,311,82,324,88,337,99,350,113,361,108,363,95,353,83,340,77,326,75,311,80,284"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="51,99,138,127"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="95,140,97,222,92,222,94,145"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="25,5,164,50"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="95,63,97,99,92,99,94,68"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="468,99,542,127"/>
+<area shape="poly" id="edge11_Node000001_Node000006" title=" " alt="" coords="530,135,563,174,577,197,588,222,591,244,588,267,573,381,557,428,523,480,494,504,492,499,519,477,553,426,568,380,583,267,586,244,583,223,572,199,558,177,529,141"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="469,137,411,174,358,201,317,213,283,217,207,225,186,229,183,224,206,220,283,212,315,207,356,196,408,170,474,134"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="354,371,528,398"/>
+<area shape="poly" id="edge9_Node000009_Node000006" title=" " alt="" coords="510,140,514,182,513,233,506,287,489,340,476,358,461,373,458,368,472,354,484,337,501,286,508,232,509,183,508,145"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="218,231,347,258"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="212,267,200,279,187,292,180,309,178,327,181,362,175,361,172,327,175,307,183,290,196,275,216,264"/>
+<area shape="poly" id="edge10_Node000009_Node000007" title=" " alt="" coords="329,263,367,289,384,312,398,337,429,371,424,370,393,340,379,315,363,293,329,269"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="263,99,302,127"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="284,140,285,231,280,230,281,145"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="443,412,443,503,439,500,439,415"/>
+</map>

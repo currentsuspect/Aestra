@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::OutOfProcessPluginInstance::openEditorEmbedded" name="Aestra::Audio::OutOfProcessPluginInstance::openEditorEmbedded">
+<area shape="rect" id="Node000001" title="Open the editor inside the app&#39;s window, as a child the app places itself." alt="" coords="5,5,269,50"/>
+<area shape="rect" id="Node000002" href="$d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#adad1719769aa54326f3835c9d95e38cd" title="Check if plugin has a graphical editor." alt="" coords="317,5,521,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="269,25,304,28,298,28,269,30"/>
+</map>

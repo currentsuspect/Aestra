@@ -1,0 +1,17 @@
+<map id="AestraAudio/include/Models/MusicalRole.h" name="AestraAudio/include/Models/MusicalRole.h">
+<area shape="rect" id="Node000001" title="What a sound, track or channel IS in the song: the shared piece of project understanding." alt="" coords="264,5,431,50"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,98,90,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="269,53,105,98,104,93,267,48"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="114,98,178,126"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="297,50,193,94,192,89,291,51"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="203,98,268,126"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="321,50,267,91,264,86,316,51"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="293,98,402,126"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="349,48,350,84,345,81,346,52"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="426,98,485,126"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="377,48,429,89,423,88,375,53"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="509,98,605,126"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="404,48,512,92,506,92,403,53"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="630,98,692,126"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="432,47,617,97,612,98,431,53"/>
+</map>

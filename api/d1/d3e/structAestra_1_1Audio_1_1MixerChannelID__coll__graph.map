@@ -1,8 +1,8 @@
 <map id="Aestra::Audio::MixerChannelID" name="Aestra::Audio::MixerChannelID">
-<area shape="rect" id="Node000001" title="Unique identifier for a Mixer Channel." alt="" coords="5,183,225,208"/>
-<area shape="rect" id="Node000002" href="$db/d96/structAestra_1_1Audio_1_1AestraUUID.html" title=" " alt="" coords="133,108,327,133"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="201,143,135,185,132,180,199,139"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="51,5,126,31"/>
-<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="85,45,79,87,80,110,83,133,94,159,108,181,104,184,90,162,78,134,74,110,74,86,80,44"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="117,36,216,106,212,110,114,41"/>
+<area shape="rect" id="Node000001" title="Unique identifier for a Mixer Channel." alt="" coords="5,205,225,233"/>
+<area shape="rect" id="Node000002" href="$db/d96/structAestra_1_1Audio_1_1AestraUUID.html" title=" " alt="" coords="134,128,326,156"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="199,164,136,207,134,202,194,165"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="50,5,124,33"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="81,46,75,99,76,128,80,155,92,182,107,205,102,205,87,184,75,157,70,128,70,99,79,51"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="115,41,217,127,212,129,113,46"/>
 </map>

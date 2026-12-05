@@ -1,16 +1,16 @@
 <map id="Aestra::Audio::EffectSlotFaultState" name="Aestra::Audio::EffectSlotFaultState">
-<area shape="rect" id="Node000001" title="RT&#45;visible automatic bypass state for unsafe plugin output." alt="" coords="102,269,281,309"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,181,159,207"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="80,220,81,233,86,244,98,257,113,267,110,271,94,261,81,247,76,234,75,220"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="34,93,85,119"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="60,132,63,157,75,180,70,182,58,158,55,132"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="119,93,253,119"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="143,127,116,145,100,163,89,182,85,180,96,160,112,141,140,122"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="213,181,391,207"/>
-<area shape="poly" id="edge7_Node000006_Node000004" title=" " alt="" coords="200,129,221,155,242,169,264,179,262,184,239,173,218,159,196,132"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="167,5,205,31"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="189,45,189,93,183,93,183,45"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="294,221,275,247,239,271,236,267,271,243,289,218"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="287,93,362,119"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="321,133,308,181,303,180,316,131"/>
+<area shape="rect" id="Node000001" title="RT&#45;visible automatic bypass state for unsafe plugin output." alt="" coords="104,307,283,352"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,207,158,234"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="77,247,79,267,85,282,97,295,113,307,107,307,93,299,81,285,74,268,75,252"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="32,106,81,134"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="54,147,61,182,73,206,68,207,56,183,54,152"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="122,106,254,134"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="137,143,117,160,100,184,88,208,84,205,95,181,114,156,140,139"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="217,207,394,234"/>
+<area shape="poly" id="edge7_Node000006_Node000004" title=" " alt="" coords="198,146,209,165,222,181,240,194,262,206,256,206,237,198,218,185,204,168,197,151"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="169,5,207,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="189,46,191,106,186,105,187,51"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="299,248,290,268,278,285,246,309,244,304,274,281,286,266,295,251"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="295,106,369,134"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="327,147,311,208,307,205,323,151"/>
 </map>

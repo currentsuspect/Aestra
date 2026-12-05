@@ -1,0 +1,7 @@
+<map id="AestraUI::InlineDbEntry" name="AestraUI::InlineDbEntry">
+<area shape="rect" id="Node000001" title="Type&#45;a&#45;gain entry for the mixer: one transient number field, opened over a readout." alt="" coords="98,123,271,151"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,183,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="123,60,176,122,171,123,121,64"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="206,14,344,42"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="265,54,236,101,207,125,205,120,232,97,261,57"/>
+</map>

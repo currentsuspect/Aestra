@@ -1,19 +1,29 @@
 <map id="Aestra::Audio::TrackManager::getTrack" name="Aestra::Audio::TrackManager::getTrack">
-<area shape="rect" id="Node000001" title="Find a Track by stable ID." alt="" coords="517,165,725,205"/>
-<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a262ce40712294e22aa79f9d9119c2f6d" title="Attach an existing lane to a Track (lane created after the track, e.g." alt="" coords="261,5,469,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="590,157,536,107,503,82,468,60,442,48,444,43,471,55,506,77,540,103,594,153"/>
-<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a50d14f8477298a3c5d0bbdd3ac8fe26f" title="Detach a lane from its Track (undo of attachLaneToTrack)." alt="" coords="261,69,469,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="562,162,468,124,434,112,435,107,470,119,564,157"/>
-<area shape="rect" id="Node000004" href="$dc/d40/classAestra_1_1BringOver_1_1Command.html#a092ee52fb950b624c4e1dcc0e9d8b72c" title="Execute the command (first time)" alt="" coords="291,133,439,173"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="503,173,439,165,440,160,504,168"/>
-<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a6792df40ce4390062fb4838be36167ec" title="Resolve the Track owning a lane, or nullptr when unowned." alt="" coords="261,197,469,237"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="504,203,470,207,469,202,504,197"/>
-<area shape="rect" id="Node000008" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a28fa80a6f35d02a1eeaa7276c6f26b4c" title="Move an owned lane to a position within its track&#39;s lane order (undo position fidelity for DeleteLane..." alt="" coords="261,261,469,301"/>
-<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="564,213,470,252,435,264,434,259,468,247,562,209"/>
-<area shape="rect" id="Node000009" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a8389a65a33f96b667ff09212d0148fac" title="Set the Track&#39;s recording arm state (FD&#45;14 #6: the authoritative recording arm lives on the Track)." alt="" coords="261,325,469,365"/>
-<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="594,217,540,267,506,293,471,316,444,328,442,323,468,311,503,289,536,263,590,213"/>
-<area shape="rect" id="Node000005" href="$dc/d40/classAestra_1_1BringOver_1_1Command.html#a87e2508620e847e662b7327d0591c9d0" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="37,133,182,173"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="278,156,182,156,182,151,278,151"/>
-<area shape="rect" id="Node000007" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a6871faaa658f9f26cd3ad5745173df5d" title="Stable routing channel for a lane&#39;s automation defaults: lane → owning Track → track channelId (FD&#45;14..." alt="" coords="5,197,213,237"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="248,220,213,220,213,215,248,215"/>
+<area shape="rect" id="Node000001" title="Find a Track by stable ID." alt="" coords="780,317,988,362"/>
+<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a262ce40712294e22aa79f9d9119c2f6d" title="Attach an existing lane to a Track (lane created after the track, e.g." alt="" coords="510,5,717,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="870,301,852,249,823,185,783,120,758,90,731,64,714,53,714,48,734,60,762,87,787,117,828,183,857,248,875,303"/>
+<area shape="rect" id="Node000003" href="$d5/dbf/classAestra_1_1Audio_1_1RemoveTrackCommand.html#a0a0233b6d19a131f7c7b1d95fa20dd6e" title="How many clips the row&#39;s lanes hold (the menu asks before deleting a track that has any)." alt="" coords="512,75,716,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="864,303,842,265,812,219,775,173,731,134,712,122,711,117,734,130,779,169,816,216,847,262,869,305"/>
+<area shape="rect" id="Node000004" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a50d14f8477298a3c5d0bbdd3ac8fe26f" title="Detach a lane from its Track (undo of attachLaneToTrack)." alt="" coords="510,144,717,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="852,306,799,254,766,227,731,203,708,192,707,187,734,199,769,222,803,250,857,306"/>
+<area shape="rect" id="Node000005" href="$d6/dd9/classAestra_1_1Audio_1_1RenameCommand.html#a513111f290fe09f56794dea9e78806f6" title="Rename the row whose lane is rowLane (any lane of the track)." alt="" coords="495,213,732,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="821,310,731,273,698,261,698,256,733,268,826,310"/>
+<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a6792df40ce4390062fb4838be36167ec" title="Resolve the Track owning a lane, or nullptr when unowned." alt="" coords="510,283,717,327"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="762,325,718,321,718,316,768,324"/>
+<area shape="rect" id="Node000008" href="$db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" title="Register every Muse command factory once." alt="" coords="495,352,732,397"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="762,356,733,362,732,357,767,354"/>
+<area shape="rect" id="Node000009" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a1647f42648f8e59ee6155ea8e2ae6615" title="Live clip move whose comp range follows it to the new lane (TrackManager.cpp). True when the comp cha..." alt="" coords="510,421,717,466"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="826,368,733,411,699,423,697,418,731,407,821,370"/>
+<area shape="rect" id="Node000010" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a28fa80a6f35d02a1eeaa7276c6f26b4c" title="Move an owned lane to a position within its track&#39;s lane order (undo position fidelity for DeleteLane..." alt="" coords="510,491,717,535"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="857,372,803,429,769,457,734,481,709,493,707,488,731,476,766,453,799,425,852,375"/>
+<area shape="rect" id="Node000011" href="$d0/d17/classAestra_1_1Audio_1_1MoveTrackCommand.html#a791004d3706fa39f564348abeeb8360f" title="The rows in display order, each with its lanes (head lane first). Exposed for the menu and tests." alt="" coords="520,560,707,605"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="868,374,847,417,816,464,779,510,734,550,708,564,707,559,731,545,775,506,812,461,842,414,864,377"/>
+<area shape="rect" id="Node000014" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a8389a65a33f96b667ff09212d0148fac" title="Set the Track&#39;s recording arm state (FD&#45;14 #6: the authoritative recording arm lives on the Track)." alt="" coords="510,629,717,674"/>
+<area shape="poly" id="edge13_Node000001_Node000014" title=" " alt="" coords="875,375,857,432,828,497,787,563,762,593,734,619,715,631,713,626,731,615,758,589,783,559,823,494,852,430,871,379"/>
+<area shape="rect" id="Node000007" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a6871faaa658f9f26cd3ad5745173df5d" title="Stable routing channel for a lane&#39;s automation defaults: lane → owning Track → track channelId (FD&#45;14..." alt="" coords="240,283,447,327"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="492,306,448,308,447,302,497,304"/>
+<area shape="rect" id="Node000012" href="$d0/d17/classAestra_1_1Audio_1_1MoveTrackCommand.html#a14056c3787298b88882176438536d78d" title="Execute the command (first time)." alt="" coords="250,560,436,605"/>
+<area shape="poly" id="edge11_Node000011_Node000012" title=" " alt="" coords="502,583,437,585,437,580,507,582"/>
+<area shape="rect" id="Node000013" href="$d0/d17/classAestra_1_1Audio_1_1MoveTrackCommand.html#acf5808156283438f7aad726163dbefa8" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,560,192,605"/>
+<area shape="poly" id="edge12_Node000012_Node000013" title=" " alt="" coords="232,583,193,585,192,580,237,582"/>
 </map>

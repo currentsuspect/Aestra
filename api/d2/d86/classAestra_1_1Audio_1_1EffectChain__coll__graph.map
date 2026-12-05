@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::EffectChain" name="Aestra::Audio::EffectChain">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,123,196,148"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="15,5,75,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="42,44,41,71,48,97,59,110,74,120,71,125,56,114,44,100,36,72,37,44"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="123,5,190,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="152,45,130,100,113,124,109,121,125,97,147,43"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,151,196,178"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="14,5,73,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="38,46,37,87,40,107,47,125,58,138,73,150,67,151,54,142,43,128,35,108,32,87,36,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="126,5,192,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="156,46,148,87,132,128,115,152,111,148,127,125,143,86,153,50"/>
 </map>

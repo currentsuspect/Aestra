@@ -1,7 +1,7 @@
 <map id="Aestra::Audio::SampleEditorPanel::PitchTune" name="Aestra::Audio::SampleEditorPanel::PitchTune">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,108,209,148"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="31,5,69,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="48,44,48,64,54,83,62,95,74,106,71,110,58,99,49,85,43,65,43,44"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="141,5,191,31"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="159,45,139,85,124,109,119,106,134,83,154,42"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,128,209,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="26,5,65,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="41,46,42,76,50,103,70,127,65,129,45,106,37,77,40,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="144,5,195,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="164,46,143,106,127,130,123,126,138,103,160,49"/>
 </map>

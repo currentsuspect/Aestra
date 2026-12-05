@@ -1,0 +1,5 @@
+<map id="Aestra::MuseAgent::MuseSocketClient::request" name="Aestra::MuseAgent::MuseSocketClient::request">
+<area shape="rect" id="Node000001" title="Send one request line, block until the response line arrives." alt="" coords="281,5,475,50"/>
+<area shape="rect" id="Node000002" href="$d0/d70/classAestra_1_1MuseAgent_1_1MuseSocketClient.html#a5076e56ec9a800b529605aece841affc" title="Present the session token (FD&#45;64): the first line every client must send." alt="" coords="5,5,233,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="262,28,233,30,233,25,267,28"/>
+</map>

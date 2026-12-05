@@ -1,0 +1,7 @@
+<map id="AestraUI::NUIThemePresets::KitTheme" name="AestraUI::NUIThemePresets::KitTheme">
+<area shape="rect" id="Node000001" title="One of the twelve Aestra Kit variants (FD&#45;79): Ember, Obsidian Moss, Solace and Monolith,..." alt="" coords="5,151,208,195"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="24,5,74,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="44,45,44,86,46,107,53,125,73,150,68,151,48,128,41,108,39,87,43,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="145,5,183,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="160,46,151,87,137,128,123,152,120,149,132,126,146,85,157,50"/>
+</map>

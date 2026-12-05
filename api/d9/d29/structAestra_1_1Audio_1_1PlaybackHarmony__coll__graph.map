@@ -1,0 +1,13 @@
+<map id="Aestra::Audio::PlaybackHarmony" name="Aestra::Audio::PlaybackHarmony">
+<area shape="rect" id="Node000001" title="What playback needs of the project key (FD&#45;76): the transpose, and the units it applies to." alt="" coords="5,307,241,335"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="18,207,57,234"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="33,247,36,267,42,282,54,295,71,306,66,307,51,299,37,285,30,268,32,252"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="129,207,290,234"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="203,248,182,285,151,309,149,305,178,282,198,251"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="116,106,191,134"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="157,147,170,181,192,206,187,206,165,184,155,152"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="215,106,343,134"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="264,145,239,184,221,208,217,204,234,181,260,148"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="260,5,298,33"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="280,46,282,106,276,104,278,51"/>
+</map>

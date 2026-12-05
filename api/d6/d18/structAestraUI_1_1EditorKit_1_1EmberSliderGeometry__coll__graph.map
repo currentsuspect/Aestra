@@ -1,0 +1,5 @@
+<map id="AestraUI::EditorKit::EmberSliderGeometry" name="AestraUI::EditorKit::EmberSliderGeometry">
+<area shape="rect" id="Node000001" title="A horizontal slider: label, 2 px track, 4 px fill, thumb, value at the right." alt="" coords="5,128,179,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="67,5,117,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="94,47,95,129,89,128,90,50"/>
+</map>

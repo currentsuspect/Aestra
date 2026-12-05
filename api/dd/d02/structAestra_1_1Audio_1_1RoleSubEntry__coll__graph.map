@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::RoleSubEntry" name="Aestra::Audio::RoleSubEntry">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,128,209,156"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="27,5,102,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="73,46,92,103,103,128,97,127,87,105,70,50"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="125,5,174,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="143,46,123,105,114,129,110,126,118,103,138,49"/>
+</map>

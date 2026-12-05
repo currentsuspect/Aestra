@@ -1,0 +1,16 @@
+<map id="Aestra::Audio::TakesPanel::cancelRename" name="Aestra::Audio::TakesPanel::cancelRename">
+<area shape="rect" id="Node000001" title="Abandon the inline rename." alt="" coords="476,123,663,167"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="607,107,594,104,570,101,548,103,534,108,529,114,530,124,525,121,523,113,531,104,547,98,570,96,595,99,612,108"/>
+<area shape="rect" id="Node000002" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#a2cf0aa890ef61a1cd7bf52f35aca5ec6" title="Handle keys while an inline rename is active." alt="" coords="241,29,428,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="499,117,427,89,398,77,398,72,429,84,504,116"/>
+<area shape="rect" id="Node000004" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#a52a6d002b04d0b1409a525b02b0c2b29" title="Select a snapshot row (clears any version selection)." alt="" coords="241,123,428,167"/>
+<area shape="poly" id="edge6_Node000001_Node000004" title=" " alt="" coords="457,145,429,148,428,142,463,145"/>
+<area shape="rect" id="Node000005" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#a9b68719279483c8f55925c826eb8270a" title="Select a version (clears any snapshot selection)." alt="" coords="241,216,428,261"/>
+<area shape="poly" id="edge8_Node000001_Node000005" title=" " alt="" coords="500,173,394,218,392,213,495,174"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="371,14,358,10,334,8,312,10,299,15,293,21,295,30,290,28,288,19,296,10,311,5,334,3,360,5,376,14"/>
+<area shape="rect" id="Node000003" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#abaaca9a167f62be57f78fddbacc2d412" title="Focused key delivery (text input arrives here while renaming)." alt="" coords="5,29,193,74"/>
+<area shape="poly" id="edge4_Node000002_Node000003" title=" " alt="" coords="222,53,194,54,192,49,227,50"/>
+<area shape="poly" id="edge5_Node000003_Node000003" title=" " alt="" coords="136,15,123,10,99,8,77,10,63,15,58,21,59,29,54,29,53,19,60,10,76,5,99,3,124,5,141,13"/>
+<area shape="poly" id="edge7_Node000004_Node000004" title=" " alt="" coords="371,108,358,104,334,101,312,103,299,108,293,114,294,123,290,121,288,113,296,104,311,98,334,96,360,99,377,107"/>
+<area shape="poly" id="edge9_Node000005_Node000005" title=" " alt="" coords="371,201,358,197,334,195,312,197,299,201,293,207,294,217,290,214,288,206,296,197,311,191,334,189,360,192,377,201"/>
+</map>

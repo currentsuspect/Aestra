@@ -1,7 +1,7 @@
 <map id="Source/App/AppLifecycle.h" name="Source/App/AppLifecycle.h">
-<area shape="rect" id="Node000001" title="B&#45;002: Explicit application lifecycle state management." alt="" coords="127,5,322,31"/>
-<area shape="rect" id="Node000002" href="$db/d11/AestraApp_8cpp_source.html" title=" " alt="" coords="5,79,199,104"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="195,40,123,81,121,76,192,35"/>
-<area shape="rect" id="Node000003" href="$d8/d71/AestraAppRecovery_8cpp_source.html" title=" " alt="" coords="223,79,475,104"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="258,35,330,76,327,81,255,40"/>
+<area shape="rect" id="Node000001" title="B&#45;002: Explicit application lifecycle state management." alt="" coords="128,5,321,33"/>
+<area shape="rect" id="Node000002" href="$db/d11/AestraApp_8cpp_source.html" title=" " alt="" coords="5,81,198,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="192,41,124,83,122,78,187,42"/>
+<area shape="rect" id="Node000003" href="$d8/d71/AestraAppRecovery_8cpp_source.html" title=" " alt="" coords="221,81,472,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="260,39,328,81,322,81,258,44"/>
 </map>

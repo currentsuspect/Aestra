@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::WindowPanel::setKeyOwnerRole" name="Aestra::Audio::WindowPanel::setKeyOwnerRole">
+<area shape="rect" id="Node000001" title="The panel that can own the keyboard shortcuts (Delete, Backspace, Escape, F2, Ctrl+A),..." alt="" coords="254,40,457,85"/>
+<area shape="rect" id="Node000002" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#a054437827bbf8d4cda98b022cb03669e" title="Create the Arsenal sequencer panel." alt="" coords="5,5,206,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="235,46,206,44,206,39,241,46"/>
+<area shape="rect" id="Node000003" href="$db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ae66c8a1f925037421cdb8bd97449bc7c" title="Create the piano&#45;roll editor bound to the shared track manager." alt="" coords="17,75,194,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="235,79,195,87,194,82,241,78"/>
+</map>

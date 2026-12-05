@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::MarkerModel::add" name="Aestra::Audio::MarkerModel::add">
+<area shape="rect" id="Node000001" title="Add a marker." alt="" coords="437,5,670,33"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#ae0a4ef23c955b8dcf3a90e25e45db934" title="Reads the &quot;markers&quot; section." alt="" coords="205,5,389,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="419,19,390,22,390,17,424,19"/>
+<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#a50501b5ab4fbe217716154503ee4141f" title="Project load: a file with no &quot;markers&quot; section loads with none." alt="" coords="5,5,157,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="186,19,157,22,157,17,192,19"/>
+</map>

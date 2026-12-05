@@ -1,0 +1,13 @@
+<map id="Aestra::Audio::MoveTrackCommand::execute" name="Aestra::Audio::MoveTrackCommand::execute">
+<area shape="rect" id="Node000001" title="Execute the command (first time)." alt="" coords="5,75,192,119"/>
+<area shape="rect" id="Node000002" href="$d0/d17/classAestra_1_1Audio_1_1MoveTrackCommand.html#a50d3635373d8aaa7e4fce1d73eb80228" title="The nearest row from i in direction that holds a shown lane (any row when shown is empty),..." alt="" coords="240,5,426,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="175,72,242,53,238,56,177,77"/>
+<area shape="rect" id="Node000003" href="$d0/d17/classAestra_1_1Audio_1_1MoveTrackCommand.html#a14e1bf92314bb0fa4cb939ab50473ac3" title="Index of the row holding laneId, or &#45;1." alt="" coords="240,75,426,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="191,94,227,96,222,98,193,100"/>
+<area shape="rect" id="Node000004" href="$d0/d17/classAestra_1_1Audio_1_1MoveTrackCommand.html#a791004d3706fa39f564348abeeb8360f" title="The rows in display order, each with its lanes (head lane first). Exposed for the menu and tests." alt="" coords="240,144,426,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="176,117,243,138,238,140,176,123"/>
+<area shape="rect" id="Node000005" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aacc633d4302bc413e6aead5df052520b" title="Get the playlist model." alt="" coords="474,109,681,154"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="426,150,461,148,456,149,427,156"/>
+<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a941415924d8b3eb992821ced6465cf6d" title="Find a Track by stable ID." alt="" coords="474,179,681,223"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="427,177,461,184,456,184,426,182"/>
+</map>

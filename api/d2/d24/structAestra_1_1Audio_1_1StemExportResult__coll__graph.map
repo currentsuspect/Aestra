@@ -1,30 +1,30 @@
 <map id="Aestra::Audio::StemExportResult" name="Aestra::Audio::StemExportResult">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,491,199,531"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="65,95,115,120"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="72,132,47,170,39,193,35,216,35,409,40,433,50,454,81,489,77,492,46,457,34,434,30,410,30,216,34,191,43,168,68,129"/>
-<area shape="rect" id="Node000008" href="$d5/dc1/structAestra_1_1Audio_1_1AudioExporter_1_1Result.html" title="Final result returned by an export attempt." alt="" coords="497,197,707,237"/>
-<area shape="poly" id="edge9_Node000008_Node000002" title=" " alt="" coords="116,127,151,151,192,171,235,183,271,190,336,192,402,190,485,195,497,196,497,202,484,200,401,196,336,198,271,195,234,188,190,176,148,155,113,131"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="289,95,376,120"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="276,115,193,126,157,135,133,146,118,161,109,176,105,194,105,216,105,409,105,491,99,491,99,409,99,216,100,193,104,174,113,158,130,142,155,130,192,121,275,110"/>
-<area shape="rect" id="Node000006" href="$d8/d1f/structAestra_1_1Audio_1_1StemFile.html" title="One stem that was (or failed to be) written." alt="" coords="348,300,523,325"/>
-<area shape="poly" id="edge7_Node000006_Node000003" title=" " alt="" coords="332,134,332,183,337,210,347,236,361,256,378,273,414,298,411,302,375,277,357,259,342,239,332,212,327,184,327,134"/>
-<area shape="poly" id="edge10_Node000008_Node000003" title=" " alt="" coords="351,129,372,152,398,171,435,181,500,195,498,200,433,187,395,176,368,156,347,133"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="263,5,402,45"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="335,59,335,94,330,94,330,59"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="361,388,509,428"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="361,434,165,493,164,488,359,429"/>
-<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="438,339,438,388,433,388,433,339"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="398,205,473,230"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="438,244,438,300,433,300,433,244"/>
-<area shape="poly" id="edge8_Node000006_Node000008" title=" " alt="" coords="581,250,549,278,520,292,491,303,489,297,518,288,546,274,577,246"/>
-<area shape="rect" id="Node000009" title=" " alt="" coords="463,95,538,120"/>
-<area shape="poly" id="edge11_Node000008_Node000009" title=" " alt="" coords="498,133,498,153,504,172,516,185,531,195,528,199,513,189,500,175,492,154,492,133"/>
-<area shape="rect" id="Node000010" title=" " alt="" coords="611,95,678,120"/>
-<area shape="poly" id="edge12_Node000008_Node000010" title=" " alt="" coords="638,134,612,198,607,196,633,132"/>
-<area shape="rect" id="Node000011" title=" " alt="" coords="763,95,814,120"/>
-<area shape="poly" id="edge13_Node000008_Node000011" title=" " alt="" coords="781,134,769,156,750,175,728,189,704,200,702,195,726,185,747,171,764,153,777,131"/>
-<area shape="rect" id="Node000012" title=" " alt="" coords="631,300,760,325"/>
-<area shape="poly" id="edge14_Node000005_Node000012" title=" " alt="" coords="652,332,489,391,487,385,650,327"/>
-<area shape="rect" id="Node000013" title=" " alt="" coords="731,205,769,230"/>
-<area shape="poly" id="edge15_Node000012_Node000013" title=" " alt="" coords="739,243,704,301,700,299,734,240"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,628,198,673"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="64,99,113,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="74,143,48,217,37,264,32,312,32,534,37,561,48,585,80,627,75,628,44,588,32,562,27,534,27,312,32,263,43,216,76,138"/>
+<area shape="rect" id="Node000008" href="$d5/dc1/structAestra_1_1Audio_1_1AudioExporter_1_1Result.html" title="Final result returned by an export attempt." alt="" coords="508,291,716,335"/>
+<area shape="poly" id="edge9_Node000008_Node000002" title=" " alt="" coords="95,140,109,171,125,205,148,237,177,263,205,274,241,281,332,285,425,284,496,287,510,290,505,292,496,292,425,290,332,291,241,286,203,279,174,268,144,241,121,208,104,173,96,145"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="297,99,383,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="279,118,188,129,147,139,122,153,107,171,99,189,95,206,95,224,100,263,104,312,104,534,104,628,99,627,99,534,99,312,95,264,90,224,90,205,94,187,103,168,118,149,145,134,187,124,283,115"/>
+<area shape="rect" id="Node000006" href="$d8/d1f/structAestra_1_1Audio_1_1StemFile.html" title="One stem that was (or failed to be) written." alt="" coords="360,410,534,437"/>
+<area shape="poly" id="edge7_Node000006_Node000003" title=" " alt="" coords="336,140,334,182,333,232,339,285,355,336,369,358,387,378,427,409,422,409,384,382,365,361,350,338,333,286,327,232,328,182,334,145"/>
+<area shape="poly" id="edge10_Node000008_Node000003" title=" " alt="" coords="352,139,357,150,365,185,368,213,374,238,393,263,510,290,505,292,390,268,369,241,362,214,360,185,352,152,351,144"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="271,5,409,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="341,63,343,99,338,98,339,68"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="373,510,520,555"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="369,563,167,630,165,625,367,558"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="448,451,449,511,445,508,445,455"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="410,299,484,327"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="448,340,449,410,444,408,445,344"/>
+<area shape="poly" id="edge8_Node000006_Node000008" title=" " alt="" coords="597,347,583,370,564,388,541,402,515,412,513,407,538,397,561,384,579,367,593,351"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="475,99,549,127"/>
+<area shape="poly" id="edge11_Node000008_Node000009" title=" " alt="" coords="504,140,499,170,496,202,498,234,510,264,522,277,538,290,533,290,519,281,506,267,493,235,490,202,494,169,501,144"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="626,99,692,127"/>
+<area shape="poly" id="edge12_Node000008_Node000010" title=" " alt="" coords="656,141,647,200,632,266,623,292,619,289,627,265,642,199,653,145"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="780,99,831,127"/>
+<area shape="poly" id="edge13_Node000008_Node000011" title=" " alt="" coords="809,140,810,171,806,205,796,238,777,267,753,281,718,293,716,288,751,277,773,263,791,236,801,203,805,171,807,145"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="643,410,771,437"/>
+<area shape="poly" id="edge14_Node000005_Node000012" title=" " alt="" coords="664,443,501,512,499,507,659,444"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="741,299,779,327"/>
+<area shape="poly" id="edge15_Node000012_Node000013" title=" " alt="" coords="749,339,715,411,711,408,745,342"/>
 </map>

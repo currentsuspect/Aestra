@@ -1,0 +1,10 @@
+<map id="AestraUI::EditorKit::EmberKnobBoard::layoutRow" name="AestraUI::EditorKit::EmberKnobBoard::layoutRow">
+<area shape="rect" id="Node000001" title="Groups across width. origin is the header&#39;s top&#45;left; the knobs sit 20 px below it." alt="" coords="5,36,225,81"/>
+<area shape="rect" id="Node000002" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a66f935bb363b9af29f12609fef1c8aeb" title="Width of a knob&#39;s cell (its label and value sit inside it) and the disc&#39;s diameter." alt="" coords="508,5,676,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="225,49,494,32,492,36,225,54"/>
+<area shape="rect" id="Node000003" href="$de/d4f/classAestraUI_1_1EditorKit_1_1EmberKnobBoard.html#a7bcbb1b7807d04c95af66065248cfec6" title="One knob with its cell&#39;s top&#45;left at topLeft." alt="" coords="273,65,458,110"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="225,69,260,75,255,75,225,74"/>
+<area shape="poly" id="edge4_Node000003_Node000002" title=" " alt="" coords="452,62,491,54,496,53,453,67"/>
+<area shape="rect" id="Node000004" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a4b61938e75fa8b3adc702a3294cbe122" title="Height of a knob&#39;s cell: the disc, its label and its value." alt="" coords="506,75,678,119"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="458,89,493,93,488,93,458,94"/>
+</map>
