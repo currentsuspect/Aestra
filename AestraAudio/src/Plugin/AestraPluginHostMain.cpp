@@ -349,6 +349,7 @@ int main(int argc, char** argv) {
     bool loaded = false;
     bool active = false;
     uint32_t maxBlockSize = 0;
+    double initSampleRate = 0.0; // what INIT activated the plugin at, so ACTIVATE can activate it again after DEACTIVATE
     std::vector<float> processBuffer;
     std::vector<uint8_t> midiBuffer;
     std::vector<uint8_t> stateBuffer;
@@ -412,6 +413,8 @@ int main(int argc, char** argv) {
             processBuffer.assign(sharedBlock.input(), sharedBlock.input() + sampleCount);
             midiBuffer.assign(sharedBlock.midi(), sharedBlock.midi() + midiBytes);
         } else {
+            // The hex transport is the fallback for a system without shared memory: it allocates per block (decode and
+            // encode), which the shared block avoids. Kept so such a system still plays.
             std::string payloadHex;
             std::string midiHex;
             input >> payloadHex;
@@ -508,16 +511,22 @@ int main(int argc, char** argv) {
         sched_param param{};
         param.sched_priority = (sched_get_priority_max(SCHED_FIFO) + sched_get_priority_min(SCHED_FIFO)) / 2 - 2;
         pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
+        pthread_setname_np(pthread_self(), "aestra-audio"); // so a test (and top -H) can find this thread
 #endif
         AestraHelper::LineReader lineReader;
         std::string text;
+        // Kept for the thread's life and re-pointed at each line: a stream and a name made per line allocated on every audio
+        // block (a PROCESSSHM line with its transport is ~100 bytes, past the small-string buffer). Reused, they grow once.
+        std::istringstream parsed;
+        std::string name;
         for (;;) {
             if (!lineReader.next(text, [](auto&&...) {}, [] {})) break;
             // Binary stdin (above) means getline no longer strips a '\r' for us. The parent frames with '\n' alone, so
             // this is belt-and-braces on an untrusted parse boundary rather than a live case.
             if (!text.empty() && text.back() == '\r') text.pop_back();
-            std::istringstream parsed(text);
-            std::string name;
+            parsed.clear();
+            parsed.str(text);
+            name.clear();
             parsed >> name;
             if (name == "PROCESS" || name == "PROCESSMIDI" || name == "PROCESSSHM") {
                 handleProcess(name, parsed);
@@ -569,6 +578,8 @@ int main(int argc, char** argv) {
 #if defined(AESTRA_HELPER_HAS_EDITORS)
             editorHost.pollFds(fds, timeoutMs);
 #endif
+            // No wake pipe: a posted command could never wake this poll, so it waits a short while at most.
+            if (!mailbox.wakeReady()) timeoutMs = timeoutMs < 0 ? 5 : std::min(timeoutMs, 5);
             ::poll(fds.data(), static_cast<nfds_t>(fds.size()), timeoutMs);
             mailbox.drainWake();
 #endif
@@ -782,6 +793,7 @@ int main(int argc, char** argv) {
             }
             double sampleRate = 0.0;
             input >> sampleRate >> maxBlockSize;
+            initSampleRate = sampleRate;
             if (sampleRate <= 0.0 || maxBlockSize == 0 || maxBlockSize > 65536) {
                 reply("ERR invalid-init");
                 continue;
@@ -896,6 +908,16 @@ int main(int argc, char** argv) {
                 continue;
             }
 #endif
+            // DEACTIVATE really deactivates a CLAP plugin, so ACTIVATE has to activate it again. It only set a flag, and
+            // the next audio block failed; the app takes a failed block for a crash and bypasses the plugin for good.
+            // A double stop does exactly this (AudioEngine::panic -> EffectChain::reset: deactivate, then activate).
+            if (clapModule.plugin && !clapModule.active && initSampleRate > 0.0) {
+                std::string error;
+                if (!clapModule.initialize(initSampleRate, maxBlockSize, error)) {
+                    reply("ERR " + error);
+                    continue;
+                }
+            }
             active = true;
             reply("OK ACTIVE");
         } else if (command == "DEACTIVATE") {
@@ -1119,6 +1141,9 @@ int main(int argc, char** argv) {
                 reply("ERR shm");
                 continue;
             }
+            // The audio thread copies each block into these: sized now, so assign() never grows them mid-playback.
+            processBuffer.reserve(maxSamples);
+            midiBuffer.reserve(maxMidiBytes);
             reply("OK SHM");
         } else if (command == "PROCESS" || command == "PROCESSMIDI" || command == "PROCESSSHM") {
             handleProcess(command, input);
