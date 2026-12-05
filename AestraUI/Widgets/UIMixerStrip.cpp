@@ -341,8 +341,8 @@ void UIMixerStrip::cacheThemeColors()
     m_selectedOutline = theme.getColor("selectionEdge");
     m_selectedTopHighlight = theme.getColor("selected");
     
-    // Master: Distinct Dark Glass
-    m_mutedOverlay = NUIColor(0.0f, 0.0f, 0.0f, 0.4f);
+    // A muted strip fades toward the bed: darker on dark themes, paler on light ones, never a grey slab (polish pass).
+    m_mutedOverlay = theme.getColor("backgroundPrimary").withAlpha(0.55f);
     
     // Strips are layered surfaces, not individual floating cards.
     m_stripBg = theme.getColor("mixerStripBg");
