@@ -80,7 +80,16 @@ public:
     bool canUpdateCurrent() const;
     std::optional<Preset> save(const std::string& name, Place place, bool update, std::string* error = nullptr);
 
+    // ---- keep my mix while browsing (FD-73 point 3) -------------------------------------------------
+    /// When on, picking, stepping or auditioning a preset leaves the plugin's Mix where it is, so presets are
+    /// compared at the wet level the producer set. One switch for every plugin, kept for the run of the app; a
+    /// plugin with no Mix parameter is unaffected. Undo, Esc and A/B still put back the exact sound.
+    static void setKeepMixWhileBrowsing(bool on);
+    static bool keepMixWhileBrowsing();
+
 private:
+    /// apply() for a preset the producer is choosing: honours keepMixWhileBrowsing().
+    bool load(const Preset& preset);
     Preset snapshot() const;
     void notify();
     /// Records a change that is already heard: undo returns `before` and the bar to `beforeCurrent`.

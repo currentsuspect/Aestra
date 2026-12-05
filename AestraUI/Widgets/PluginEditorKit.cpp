@@ -295,7 +295,7 @@ EmberSliderGeometry emberSliderGeometry(const NUIRect& rect, float labelWidth) {
 }
 
 void drawEmberSlider(NUIRenderer& renderer, const NUIRect& rect, float labelWidth, const std::string& label,
-                     float value, const std::string& valueText, ControlState state, bool bypassed) {
+                     float value, const std::string& valueText, ControlState state, bool bypassed, float origin) {
     const auto c = emberColors();
     const bool lit = state == ControlState::Hover || state == ControlState::Drag;
     const float v = std::clamp(value, 0.0f, 1.0f);
@@ -307,7 +307,7 @@ void drawEmberSlider(NUIRenderer& renderer, const NUIRect& rect, float labelWidt
     // Design Spec, Slider (locked): a sunk slot, the travel in primary, the fader cap on its side.
     (void)tx;
     const bool live = !bypassed && state != ControlState::Disabled;
-    Depth::sliderSlot(renderer, NUIRect(g.x0, cy - 3.0f, g.x1 - g.x0, 6.0f), v, 0.0f, live);
+    Depth::sliderSlot(renderer, NUIRect(g.x0, cy - 3.0f, g.x1 - g.x0, 6.0f), v, origin, live);
     Depth::sliderCap(renderer, {g.x0 + (g.x1 - g.x0) * v, cy}, state == ControlState::Drag);
     if (state == ControlState::Drag) {
         const float w = renderer.measureText(valueText, 12.0f).width + 16.0f;

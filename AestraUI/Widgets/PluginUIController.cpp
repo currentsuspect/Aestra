@@ -136,7 +136,11 @@ void PluginUIController::showEditorMenu(const std::shared_ptr<AestraPanelWindow>
     if (!m_editorModeGetter) {
         // No panel-mode provider: the header's menu is just Reset.
         auto menu = std::make_shared<NUIContextMenu>();
-        menu->addItem("Reset to Default", std::move(resetToDefault));
+        PanelModeMenuActions plugin;
+        plugin.resetToDefault = std::move(resetToDefault);
+        plugin.keepMix = Aestra::Audio::Presets::PresetSession::keepMixWhileBrowsing();
+        plugin.setKeepMix = [](bool on) { Aestra::Audio::Presets::PresetSession::setKeepMixWhileBrowsing(on); };
+        addPluginMenuItems(*menu, plugin);
         menu->setOnHide([this, weak = std::weak_ptr<NUIContextMenu>(menu)]() {
             if (auto shown = weak.lock(); shown && m_popupLayer)
                 m_popupLayer->removeChild(shown);
@@ -146,6 +150,10 @@ void PluginUIController::showEditorMenu(const std::shared_ptr<AestraPanelWindow>
         return;
     }
     PanelModeMenuActions actions;
+    if (resetToDefault) {
+        actions.keepMix = Aestra::Audio::Presets::PresetSession::keepMixWhileBrowsing();
+        actions.setKeepMix = [](bool on) { Aestra::Audio::Presets::PresetSession::setKeepMixWhileBrowsing(on); };
+    }
     actions.resetToDefault = std::move(resetToDefault);
     actions.setMode = [this](PanelMode next) {
         if (m_editorModeSaver)

@@ -169,7 +169,7 @@ void EmberSliderControl::draw(NUIRenderer& renderer, const Aestra::Audio::IPlugi
                                : (mouse && track().contains(*mouse)) ? ControlState::Hover
                                                                      : ControlState::Idle;
     drawEmberSlider(renderer, rect, labelWidth, label, plugin.getParameter(param), plugin.getParameterDisplay(param),
-                    state, bypassed);
+                    state, bypassed, bipolar ? 0.5f : 0.0f);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -177,7 +177,7 @@ void EmberSliderControl::draw(NUIRenderer& renderer, const Aestra::Audio::IPlugi
 // ---------------------------------------------------------------------------------------------------------------
 
 namespace {
-constexpr float kMenuRowH = 22.0f;
+constexpr float kMenuRowH = kMenuRowHeight;
 }
 
 int EmberDropdown::index(const Aestra::Audio::IPluginInstance& plugin) const {
@@ -194,47 +194,68 @@ NUIRect EmberDropdown::menuRect(const NUIRect& window) const {
     return NUIRect(rect.x, y, rect.width, h);
 }
 
-void EmberDropdown::draw(NUIRenderer& renderer, const Aestra::Audio::IPluginInstance& plugin, const NUIPoint* mouse,
-                         bool) const {
+void drawDropdownField(NUIRenderer& renderer, const NUIRect& rect, const std::string& text, bool enabled, bool open,
+                       bool hovered) {
     const auto c = emberColors();
-    const bool hover = enabled && mouse && rect.contains(*mouse);
     // Closed, a dropdown is a Field (sunk pill, no outline), sinking deeper while its list is open (as NUIDropdown).
     const float rad = Depth::Radius::pill(rect.height);
     Depth::bed(renderer, rect, rad, open ? Depth::Cut::Deep : Depth::Cut::Shallow);
-    if (hover && !open) renderer.fillRoundedRect(rect, rad, NUIThemeManager::getInstance().getColor("hover"));
-    const int i = index(plugin);
-    drawTextLeft(renderer, labels.empty() ? std::string() : labels[static_cast<size_t>(i)], rect.x + 8.0f,
-                 rect.y + rect.height * 0.5f, 12.0f, enabled ? c.ink : c.inkMuted);
+    if (hovered && enabled && !open) renderer.fillRoundedRect(rect, rad, NUIThemeManager::getInstance().getColor("hover"));
+    drawTextLeft(renderer, text, rect.x + 8.0f, rect.y + rect.height * 0.5f, 12.0f, enabled ? c.ink : c.inkMuted);
     const float vx = rect.right() - 12.0f, vy = rect.y + rect.height * 0.5f;
     const NUIColor ink = enabled ? c.inkSoft : c.inkOff;
     renderer.drawLine({vx - 4.0f, vy - 2.0f}, {vx, vy + 2.0f}, 1.5f, ink);
     renderer.drawLine({vx, vy + 2.0f}, {vx + 4.0f, vy - 2.0f}, 1.5f, ink);
 }
 
-void EmberDropdown::drawMenu(NUIRenderer& renderer, const Aestra::Audio::IPluginInstance& plugin,
-                             const NUIPoint* mouse, const NUIRect& window) const {
-    if (!open) return;
+void drawMenuCard(NUIRenderer& renderer, const NUIRect& m, const std::vector<std::string>& labels, int current,
+                  const NUIPoint* mouse) {
     const auto c = emberColors();
-    const NUIRect m = menuRect(window);
     // Design Spec, Menu: the one popup card, rows inset and rounded (row geometry is unchanged for hit testing).
     Depth::floatingCard(renderer, m, 10.0f, NUIThemeManager::getInstance().getColor("surfaceTertiary"));
-    const int current = index(plugin);
     for (size_t row = 0; row < labels.size(); ++row) {
-        const int li = order.empty() ? static_cast<int>(row) : order[row];
-        const NUIRect r(m.x + 1.0f, m.y + 1.0f + static_cast<float>(row) * kMenuRowH, m.width - 2.0f, kMenuRowH);
-        const bool on = li == current;
+        const NUIRect r(m.x + 1.0f, m.y + 1.0f + static_cast<float>(row) * kMenuRowHeight, m.width - 2.0f,
+                        kMenuRowHeight);
+        const bool on = static_cast<int>(row) == current;
         const bool hot = mouse && r.contains(*mouse);
         const NUIRect inset(r.x + 3.0f, r.y, r.width - 6.0f, r.height); // never edge to edge
         if (on) renderer.fillRoundedRect(inset, 6.0f, c.selected);
         else if (hot) renderer.fillRoundedRect(inset, 6.0f, NUIThemeManager::getInstance().getColor("hover"));
-        drawTextLeft(renderer, labels[static_cast<size_t>(li)], r.x + 9.0f, r.y + kMenuRowH * 0.5f, 12.0f,
-                     (on || hot) ? c.ink : c.inkSoft);
+        drawTextLeft(renderer, labels[row], r.x + 9.0f, r.y + kMenuRowHeight * 0.5f, 12.0f, (on || hot) ? c.ink : c.inkSoft);
         if (on) {
-            const float cx = r.right() - 14.0f, cy = r.y + kMenuRowH * 0.5f;
+            const float cx = r.right() - 14.0f, cy = r.y + kMenuRowHeight * 0.5f;
             renderer.drawLine({cx - 3.0f, cy}, {cx - 1.0f, cy + 3.0f}, 1.5f, c.secondary);
             renderer.drawLine({cx - 1.0f, cy + 3.0f}, {cx + 4.0f, cy - 3.0f}, 1.5f, c.secondary);
         }
     }
+}
+
+int menuRowAt(const NUIRect& m, size_t rows, const NUIPoint& p) {
+    if (!m.contains(p) || rows == 0) return -1;
+    return std::clamp(static_cast<int>((p.y - m.y - 1.0f) / kMenuRowHeight), 0, static_cast<int>(rows) - 1);
+}
+
+void EmberDropdown::draw(NUIRenderer& renderer, const Aestra::Audio::IPluginInstance& plugin, const NUIPoint* mouse,
+                         bool) const {
+    const int i = index(plugin);
+    const std::string text = showDisplay ? plugin.getParameterDisplay(param)
+                             : labels.empty()  ? std::string()
+                                               : labels[static_cast<size_t>(i)];
+    drawDropdownField(renderer, rect, text, enabled, open, mouse && rect.contains(*mouse));
+}
+
+void EmberDropdown::drawMenu(NUIRenderer& renderer, const Aestra::Audio::IPluginInstance& plugin,
+                             const NUIPoint* mouse, const NUIRect& window) const {
+    if (!open) return;
+    std::vector<std::string> rows;
+    int current = -1;
+    const int now = index(plugin);
+    for (size_t row = 0; row < labels.size(); ++row) {
+        const int li = order.empty() ? static_cast<int>(row) : order[row];
+        rows.push_back(labels[static_cast<size_t>(li)]);
+        if (li == now) current = static_cast<int>(row);
+    }
+    drawMenuCard(renderer, menuRect(window), rows, current, mouse);
 }
 
 bool EmberDropdown::onMouse(const NUIMouseEvent& event, Aestra::Audio::IPluginInstance& plugin,

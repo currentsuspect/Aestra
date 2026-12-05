@@ -137,7 +137,8 @@ struct EmberSliderGeometry {
 };
 EmberSliderGeometry emberSliderGeometry(const NUIRect& rect, float labelWidth);
 void drawEmberSlider(NUIRenderer& renderer, const NUIRect& rect, float labelWidth, const std::string& label,
-                     float value, const std::string& valueText, ControlState state, bool bypassed);
+                     float value, const std::string& valueText, ControlState state, bool bypassed,
+                     float origin = 0.0f); ///< origin 0.5 fills from the centre (a bipolar slider)
 
 /// x for @p hz on a log axis that spans @p lo..@p hi across [x, x + width].
 float logFrequencyX(float hz, float x, float width, float lo = 20.0f, float hi = 20000.0f);

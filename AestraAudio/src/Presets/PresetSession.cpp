@@ -3,11 +3,43 @@
 
 #include "Commands/ApplyPresetCommand.h"
 
+#include <algorithm>
+#include <atomic>
+#include <cctype>
+#include <optional>
 #include <utility>
 
 namespace Aestra {
 namespace Audio {
 namespace Presets {
+
+namespace {
+
+std::atomic<bool> g_keepMix{false};
+
+/// The parameter a producer means by "the mix": named Mix (or Dry/Wet), not bypass, not read-only.
+std::optional<uint32_t> mixParamOf(const IPluginInstance& plugin) {
+    for (const auto& p : plugin.getParameters()) {
+        if (p.isBypass || p.isReadOnly) continue;
+        std::string n = p.name;
+        std::transform(n.begin(), n.end(), n.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        if (n == "mix" || n == "dry/wet" || n == "dry / wet") return p.id;
+    }
+    return std::nullopt;
+}
+
+} // namespace
+
+void PresetSession::setKeepMixWhileBrowsing(bool on) { g_keepMix.store(on, std::memory_order_relaxed); }
+bool PresetSession::keepMixWhileBrowsing() { return g_keepMix.load(std::memory_order_relaxed); }
+
+bool PresetSession::load(const Preset& preset) {
+    const auto mix = keepMixWhileBrowsing() ? mixParamOf(*m_plugin) : std::nullopt;
+    const float mixBefore = mix ? m_plugin->getParameter(*mix) : 0.0f;
+    if (!apply(*m_plugin, preset)) return false;
+    if (mix) m_plugin->setParameter(*mix, mixBefore);
+    return true;
+}
 
 PresetSession::PresetSession(std::shared_ptr<IPluginInstance> plugin, const PresetLibrary& library,
                              std::string trackName, Recorder record)
@@ -64,7 +96,7 @@ bool PresetSession::pick(size_t index) {
     if (browsing()) cancelBrowse();
     const Preset before = snapshot();
     const auto beforeCurrent = *m_current;
-    if (!apply(*m_plugin, m_presets[index])) return false;
+    if (!load(m_presets[index])) return false;
     *m_current = m_presets[index];
     record(before, beforeCurrent, *m_current, "Load Preset \"" + m_presets[index].name + "\"");
     notify();
@@ -94,7 +126,7 @@ void PresetSession::beginBrowse() {
 bool PresetSession::audition(size_t index) {
     if (!m_plugin || index >= m_presets.size()) return false;
     if (!browsing()) beginBrowse();
-    if (!apply(*m_plugin, m_presets[index])) return false;
+    if (!load(m_presets[index])) return false;
     m_auditioned = index;
     notify();
     return true;
