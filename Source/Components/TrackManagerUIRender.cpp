@@ -247,7 +247,14 @@ void TrackManagerUI::renderTrackManagerStatic(AestraUI::NUIRenderer& renderer) {
     float gridStartX = controlAreaWidth + kTimelineGridInsetX;
 
     // Draw background (control area + full grid area - no bounds restriction)
-    const AestraUI::NUIColor gridBgColor = themeManager.getColor("timelineBed"); // pure black on dark (owner direction), recessed on light
+    // The timeline canvas (owner, 5 Dec 2026): on a dark theme it is a warm charcoal lifted off the outer bed, a step
+    // below the panels, never the darkest thing on screen (pure black made the grid harsh against the track headers).
+    // Light themes keep their near-white bed.
+    const AestraUI::NUIColor outerBed = themeManager.getColor("timelineBed");
+    const AestraUI::NUIColor panelBody = themeManager.getColor("backgroundPrimary");
+    const auto luma = [](const AestraUI::NUIColor& c) { return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b; };
+    const AestraUI::NUIColor gridBgColor =
+        luma(outerBed) < luma(panelBody) ? AestraUI::NUIColor::lerp(outerBed, panelBody, 0.8f) : outerBed;
 
     if (m_playlistVisible) {
         // Background for control area (always visible)
@@ -259,7 +266,7 @@ void TrackManagerUI::renderTrackManagerStatic(AestraUI::NUIRenderer& renderer) {
         float gridWidth = bounds.width - controlAreaWidth - scrollbarWidth - 5;
         AestraUI::NUIRect gridBg(bounds.x + gridStartX, bounds.y, gridWidth, bounds.height);
         renderer.fillRect(gridBg, gridBgColor);
-        // No depth bands: the grid is uniform pure black.
+        // No depth bands: the grid is one uniform canvas.
 
         // Draw border
         AestraUI::NUIColor borderColor = themeManager.getColor("border");
