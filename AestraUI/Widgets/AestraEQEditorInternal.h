@@ -5,7 +5,7 @@
 
 namespace AestraUI {
 namespace {
-float quantizeTypeNorm(float norm) {
+[[maybe_unused]] float quantizeTypeNorm(float norm) {
     static constexpr float steps[] = {0.0f, 1.0f / 3.0f, 2.0f / 3.0f, 1.0f};
     float best = steps[0];
     float bestD = std::abs(norm - steps[0]);
@@ -19,7 +19,7 @@ float quantizeTypeNorm(float norm) {
     return best;
 }
 
-float quantizeSlopeNorm(float norm) {
+[[maybe_unused]] float quantizeSlopeNorm(float norm) {
     static constexpr float steps[] = {0.0f, 1.0f / 6.0f, 2.0f / 6.0f, 3.0f / 6.0f, 4.0f / 6.0f, 5.0f / 6.0f, 1.0f};
     float best = steps[0];
     float bestD = std::abs(norm - steps[0]);
