@@ -31,6 +31,7 @@
 #ifdef _WIN32
 #include <fcntl.h>
 #include <io.h>
+#include <windows.h>
 #endif
 
 #include "Plugin/PluginHostTestHooks.h"
@@ -313,6 +314,20 @@ void reply(const std::string& line) {
 
 } // namespace
 
+#ifdef _WIN32
+// Finding #554: on Windows the main thread owns the editor window and must dispatch its messages. The line reader
+// (and its Win32 message pump) runs on the pipe thread in this PR, so pump here between commands and while waiting.
+void pumpWindowsMessages() {
+    MSG msg;
+    while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+}
+#else
+inline void pumpWindowsMessages() {}
+#endif
+
 int main(int argc, char** argv) {
     (void)argc;
     (void)argv;
@@ -533,6 +548,7 @@ int main(int argc, char** argv) {
 #if defined(AESTRA_HELPER_HAS_EDITORS)
             editorHost.service();
 #endif
+            pumpWindowsMessages();
             if (mailbox.take(out)) {
                 commandInFlight = true;
                 return true;
@@ -542,7 +558,9 @@ int main(int argc, char** argv) {
             int timeoutMs = -1;
             clapModule.hostContext.limitWait(timeoutMs);
             editorHost.limitWait(timeoutMs);
+            pumpWindowsMessages();
             mailbox.waitFor(std::chrono::milliseconds(timeoutMs < 0 ? 30 : std::min(timeoutMs, 30)));
+            pumpWindowsMessages();
 #else
             std::vector<pollfd> fds;
             fds.push_back({mailbox.wakeFd(), POLLIN, 0});
