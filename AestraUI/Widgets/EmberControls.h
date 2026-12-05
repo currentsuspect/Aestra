@@ -98,6 +98,7 @@ struct EmberSliderControl {
     std::string label;
     NUIRect rect;
     float labelWidth = 40.0f;
+    bool bipolar = false; ///< fill from the centre (a gain trim)
     bool dragging = false;
 
     NUIRect track() const; ///< the hit area, a little wider than the drawn track
@@ -117,6 +118,8 @@ struct EmberDropdown {
     NUIRect rect;
     bool enabled = true;
     bool open = false;
+    /// Closed, show the plugin's own display string instead of the label (e.g. "1/4 (500ms)").
+    bool showDisplay = false;
 
     int index(const Aestra::Audio::IPluginInstance& plugin) const;
     NUIRect menuRect(const NUIRect& window) const;
@@ -129,6 +132,19 @@ struct EmberDropdown {
     /// True when the event was taken: a press on the control toggles, on an item picks it, anywhere else closes.
     bool onMouse(const NUIMouseEvent& event, Aestra::Audio::IPluginInstance& plugin, const NUIRect& window);
 };
+
+/// A dropdown's parts without a parameter behind them, for editor settings and for values that live in a plugin's
+/// state rather than its parameters (the EQ's added band slots). EmberDropdown draws with these.
+inline constexpr float kMenuRowHeight = 22.0f;
+/// The closed field: a sunk pill with @p text and a chevron.
+void drawDropdownField(NUIRenderer& renderer, const NUIRect& rect, const std::string& text, bool enabled, bool open,
+                       bool hovered);
+/// An open list of @p labels: row i is {menu.x + 1, menu.y + 1 + i * kMenuRowHeight, menu.width - 2, kMenuRowHeight};
+/// row @p current is ticked.
+void drawMenuCard(NUIRenderer& renderer, const NUIRect& menu, const std::vector<std::string>& labels, int current,
+                  const NUIPoint* mouse);
+/// The row of a list drawn by drawMenuCard under @p p, or -1.
+int menuRowAt(const NUIRect& menu, size_t rows, const NUIPoint& p);
 
 /// True when the plugin's bypass parameter @p bypassParam is on.
 bool isBypassed(const Aestra::Audio::IPluginInstance& plugin, uint32_t bypassParam);

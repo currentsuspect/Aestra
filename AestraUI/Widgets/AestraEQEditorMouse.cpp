@@ -19,174 +19,11 @@
 
 namespace AestraUI {
 
-static float normalizedFromLaneX(const NUIRect& lane, float x) {
-    return std::clamp((x - lane.x) / std::max(1.0f, lane.width), 0.0f, 1.0f);
-}
-
-bool AestraEQEditor::handleFloatingBandPanelClick(const NUIMouseEvent& event) {
-    if (!event.pressed || event.button != NUIMouseButton::Left)
-        return false;
-    if (!m_bandInspectorCollapsed)
-        return false;
-    const int idx = currentFloatingBandIndex();
-    if (idx < 0)
-        return false;
-    const auto layout = floatingBandPanelLayout(idx, m_graphBounds);
-    if (!layout.valid || !layout.panel.contains(event.position))
-        return false;
-
-    auto& bd = m_bands[static_cast<size_t>(idx)];
-    m_selectedBand = idx;
-    if (layout.enableRect.contains(event.position)) {
-        const bool nowEnabled = !bd.enabled;
-        setBandValue(idx, Knob::Enable, nowEnabled ? 1.0f : 0.0f);
-        return true;
-    }
-    if ((bd.typeId != 0 || !bd.legacySlot) && layout.typeRect.contains(event.position)) {
-        m_typeMenuBand = (m_typeMenuBand == idx) ? -1 : idx;
-        m_typeMenuFromNodeQuickAction = false;
-        m_hoveredTypeOption = -1;
-        m_stereoMenuBand = -1;
-        m_stereoMenuFromNodeQuickAction = false;
-        m_hoveredStereoOption = -1;
-        setDirty(true);
-        return true;
-    }
-    if (layout.stereoRect.contains(event.position)) {
-        m_stereoMenuBand = (m_stereoMenuBand == idx) ? -1 : idx;
-        m_stereoMenuFromNodeQuickAction = false;
-        m_hoveredStereoOption = -1;
-        m_typeMenuBand = -1;
-        m_typeMenuFromNodeQuickAction = false;
-        m_hoveredTypeOption = -1;
-        setDirty(true);
-        return true;
-    }
-    auto beginPanelLaneEdit = [&](Knob target, const NUIRect& lane) {
-        if (event.doubleClick) {
-            beginNumericEdit(idx, target);
-            return;
-        }
-        m_draggingCardBand = idx;
-        m_draggingKnob = target;
-        m_draggingLaneRect = lane;
-        m_dragStartY = event.position.y;
-        m_dragStartValue = (target == Knob::Freq)        ? bd.freq
-                           : (target == Knob::Gain)      ? (bd.usesSlope ? bd.q : bd.gain)
-                           : (target == Knob::Q)         ? bd.q
-                           : (target == Knob::Threshold) ? bd.dynamicThreshold
-                           : (target == Knob::Attack)    ? bd.dynamicAttack
-                           : (target == Knob::Release)   ? bd.dynamicRelease
-                                                         : bd.q;
-        setBandValue(idx, target, normalizedFromLaneX(lane, event.position.x));
-    };
-    if (layout.freqRect.contains(event.position)) {
-        beginPanelLaneEdit(Knob::Freq, layout.freqRect);
-        return true;
-    }
-    if (layout.gainRect.contains(event.position)) {
-        beginPanelLaneEdit(Knob::Gain, layout.gainRect);
-        return true;
-    }
-    if (layout.hasQRow && layout.qRect.contains(event.position)) {
-        beginPanelLaneEdit(Knob::Q, layout.qRect);
-        return true;
-    }
-    if (layout.hasDynamic) {
-        if (layout.dynamicEnableRect.contains(event.position)) {
-            bd.dynamicEnabled = !bd.dynamicEnabled;
-            if (bd.sidechainLinked) {
-                bd.sidechainFreq = bd.freq;
-                bd.sidechainQ = bd.q;
-            }
-            writeDynamicBandSnapshot(idx);
-            setDirty(true);
-            return true;
-        }
-        if (layout.thresholdRect.contains(event.position)) {
-            beginPanelLaneEdit(Knob::Threshold, layout.thresholdRect);
-            return true;
-        }
-        if (layout.attackRect.contains(event.position)) {
-            beginPanelLaneEdit(Knob::Attack, layout.attackRect);
-            return true;
-        }
-        if (layout.releaseRect.contains(event.position)) {
-            beginPanelLaneEdit(Knob::Release, layout.releaseRect);
-            return true;
-        }
-    }
-    return true;
-}
-
-bool AestraEQEditor::handleSelectedNodeQuickActionClick(const NUIMouseEvent& event) {
-    if (!event.pressed || event.button != NUIMouseButton::Left)
-        return false;
-    if (m_selectedBand < 0 || m_selectedBand >= static_cast<int>(m_bands.size()))
-        return false;
-    if (m_nodeQuickActionRect.width <= 0.0f || !m_nodeQuickActionRect.contains(event.position))
-        return false;
-
-    auto& bd = m_bands[static_cast<size_t>(m_selectedBand)];
-    for (size_t i = 0; i < m_nodeQuickActionRects.size(); ++i) {
-        if (!m_nodeQuickActionRects[i].contains(event.position))
-            continue;
-        const auto action = static_cast<NodeQuickAction>(i);
-        switch (action) {
-        case NodeQuickAction::TypePrev:
-        case NodeQuickAction::TypeNext:
-            if (bd.typeId != 0 || !bd.legacySlot) {
-                const int optionCount = bd.legacySlot ? 4 : 8;
-                const int current =
-                    bd.legacySlot
-                        ? std::clamp(
-                              static_cast<int>(std::round(
-                                  quantizeTypeNorm(m_instance ? m_instance->getParameter(bd.typeId) : bd.typeNorm) *
-                                  3.0f)),
-                              0, 3)
-                        : std::clamp(static_cast<int>(std::round(std::clamp(bd.typeNorm, 0.0f, 1.0f) * 7.0f)), 0, 7);
-                const int delta = action == NodeQuickAction::TypePrev ? -1 : 1;
-                const int next = (current + delta + optionCount) % optionCount;
-                m_stereoMenuBand = -1;
-                m_stereoMenuFromNodeQuickAction = false;
-                m_hoveredStereoOption = -1;
-                closeBandContextMenu();
-                setBandType(m_selectedBand, static_cast<uint32_t>(next));
-            }
-            return true;
-        case NodeQuickAction::Stereo:
-            m_stereoMenuBand = (m_stereoMenuBand == m_selectedBand) ? -1 : m_selectedBand;
-            m_stereoMenuFromNodeQuickAction = m_stereoMenuBand >= 0;
-            m_hoveredStereoOption = -1;
-            m_typeMenuBand = -1;
-            m_typeMenuFromNodeQuickAction = false;
-            m_hoveredTypeOption = -1;
-            closeBandContextMenu();
-            setDirty(true);
-            return true;
-        case NodeQuickAction::Solo: {
-            auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
-            if (eq) {
-                const int32_t solo = eq->getSoloBandSlot();
-                eq->setSoloBandSlot(solo == static_cast<int32_t>(bd.slotIndex) ? -1
-                                                                               : static_cast<int32_t>(bd.slotIndex));
-                setDirty(true);
-            }
-            return true;
-        }
-        case NodeQuickAction::Duplicate:
-            copyBandToClipboard(m_selectedBand);
-            duplicateBand(m_selectedBand);
-            return true;
-        case NodeQuickAction::Delete:
-            deleteBand(m_selectedBand);
-            return true;
-        case NodeQuickAction::Count:
-            return true;
-        }
-    }
-    return true;
-}
+namespace {
+/// Inspector knobs are not all parameters (an added slot's values live in the plugin's state), so handleKnobDrag()
+/// sees them under ids of their own: this base plus the Knob.
+constexpr uint32_t kInspectorKnobBase = 0x4000u;
+} // namespace
 
 bool AestraEQEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible())
@@ -195,12 +32,25 @@ bool AestraEQEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (event.pressed && b.contains(event.position)) {
         setFocused(true);
     }
-    if (AestraPanelWindow::onMouseEvent(event))
+    // An Output drag in progress takes its own release first, even over the header (which would otherwise swallow it
+    // and leave the slider following the pointer with no button held).
+    if (m_instance && m_outputSlider.dragging && !event.pressed && m_outputSlider.onMouse(event, *m_instance)) {
+        setDirty(true);
         return true;
+    }
+    if (AestraPanelWindow::onMouseEvent(event)) {
+        if (event.pressed) { // the header's browser owns the screen now: no EQ list stays drawn over it
+            m_lookMenu = LookMenu::None;
+            m_typeMenuBand = m_stereoMenuBand = -1;
+            closeBandContextMenu();
+        }
+        return true;
+    }
+    layoutControls();
 
     const bool contains = b.contains(event.position);
-    const bool dragging =
-        m_draggingGraphBand >= 0 || m_draggingDetectorBand >= 0 || m_draggingCardBand >= 0 || m_draggingOutputGain;
+    const bool dragging = m_draggingGraphBand >= 0 || m_draggingDetectorBand >= 0 || knobDragParam() >= 0 ||
+                          m_outputSlider.dragging;
     if (!contains && !isDraggingWindow() && !dragging)
         return false;
 
@@ -209,95 +59,90 @@ bool AestraEQEditor::onMouseEvent(const NUIMouseEvent& event) {
         commitNumericEdit();
     }
 
-    if (handleFloatingBandPanelClick(event))
+    if (handleRightClickActions(event))
         return true;
-
-    if (handleSelectedNodeQuickActionClick(event))
+    if (handleOpenMenusClick(event))
         return true;
-
-    if (handleRightClickActions(event)) {
+    if (handleTopRowAndTabsClick(event))
         return true;
-    }
-    if (handleOpenMenusClick(event)) {
+    if (handleInspectorMouse(event))
         return true;
-    }
-    if (handleHeaderButtonsClick(event)) {
+    if (handleWheel(event))
         return true;
-    }
-    if (handleAnalyzerPanelClick(event)) {
+    if (handlePress(event))
         return true;
-    }
-    if (handleWheel(event)) {
+    if (handleDragUpdate(event))
         return true;
-    }
-    if (handlePress(event)) {
-        return true;
-    }
-    if (handleDragUpdate(event)) {
-        return true;
-    }
     handleHoverUpdate(event);
-
     return contains;
 }
 
 bool AestraEQEditor::handleRightClickActions(const NUIMouseEvent& event) {
-    if (event.pressed && event.button == NUIMouseButton::Right) {
-        using EQ = Aestra::Audio::Plugins::AestraEQ;
-        closeBandContextMenu();
-        if (m_typeMenuBand >= 0 && !m_typeMenuRect.contains(event.position)) {
-            m_typeMenuBand = -1;
-            m_hoveredTypeOption = -1;
-            setDirty(true);
-        }
-        if (m_stereoMenuBand >= 0 && !m_stereoMenuRect.contains(event.position)) {
-            m_stereoMenuBand = -1;
-            m_hoveredStereoOption = -1;
-            setDirty(true);
-        }
-        if (m_bypassRect.contains(event.position)) {
-            resetParameterToDefault(EQ::kParamBypass);
-            return true;
-        }
-        if (m_outputGainRect.contains(event.position)) {
-            resetParameterToDefault(EQ::kParamOutputGain);
-            return true;
-        }
-        if (m_polarityRect.contains(event.position)) {
-            resetParameterToDefault(EQ::kParamPolarityInvert);
-            return true;
-        }
-        if (m_compareCopyRect.contains(event.position)) {
-            copyCompareSlotToOther();
-            return true;
-        }
+    if (!event.pressed || event.button != NUIMouseButton::Right)
+        return false;
+    using EQ = Aestra::Audio::Plugins::AestraEQ;
+    closeBandContextMenu();
+    m_typeMenuBand = -1;
+    m_hoveredTypeOption = -1;
+    m_stereoMenuBand = -1;
+    m_hoveredStereoOption = -1;
+    m_lookMenu = LookMenu::None;
+    m_slopeMenuSlot = -1;
+    m_graphCursorVisible = false; // a menu is opening; the add preview would sit under it
+    setDirty(true);
 
-        const int floatingIdx = currentFloatingBandIndex();
-        if (floatingIdx >= 0) {
-            const auto floating = floatingBandPanelLayout(floatingIdx, m_graphBounds);
-            if (floating.valid && floating.panel.contains(event.position)) {
-                openBandContextMenu(floatingIdx, event.position);
-                return true;
-            }
-        }
-
-        Knob knob = Knob::None;
-        const int cardIdx = hitTestBandCard(event.position.x, event.position.y, knob);
-        if (cardIdx >= 0) {
-            openBandContextMenu(cardIdx, event.position);
+    if (m_outputSlider.rect.contains(event.position)) {
+        resetParameterToDefault(EQ::kParamOutputGain);
+        return true;
+    }
+    if (m_polarityRect.contains(event.position)) {
+        resetParameterToDefault(EQ::kParamPolarityInvert);
+        return true;
+    }
+    for (size_t i = 0; i < m_tabRects.size() && i < m_bands.size(); ++i) {
+        if (m_tabRects[i].contains(event.position)) {
+            m_selectedBand = static_cast<int>(i);
+            openBandContextMenu(static_cast<int>(i), event.position);
             return true;
         }
-
-        const int graphIdx = hitTestGraphNode(event.position.x, event.position.y);
-        if (graphIdx >= 0) {
-            openBandContextMenu(graphIdx, event.position);
+    }
+    for (const auto& item : m_inspectorItems) {
+        if (item.rect.contains(event.position) && m_selectedBand >= 0) {
+            openBandContextMenu(m_selectedBand, event.position);
             return true;
         }
+    }
+    const int graphIdx = hitTestGraphNode(event.position.x, event.position.y);
+    if (graphIdx >= 0) {
+        openBandContextMenu(graphIdx, event.position);
+        return true;
+    }
+    // Right-click on the empty graph: the analyzer's finer settings (tilt, channels, decay, freeze, masking).
+    if (graphInnerBounds(m_graphBounds).contains(event.position)) {
+        m_lookMenu = LookMenu::Analyzer;
+        const float w = 200.0f, h = 6.0f * EditorKit::kMenuRowHeight + 2.0f;
+        const auto win = getBounds();
+        m_lookMenuRect = {std::clamp(event.position.x, win.x + 4.0f, win.right() - w - 4.0f),
+                          std::clamp(event.position.y, win.y + 4.0f, win.bottom() - h - 4.0f), w, h};
+        return true;
     }
     return false;
 }
 
 bool AestraEQEditor::handleOpenMenusClick(const NUIMouseEvent& event) {
+    const auto onInspectorDropdown = [this](const NUIPoint& p) {
+        for (const auto& item : m_inspectorItems)
+            if (item.kind == InspectorItem::Kind::Dropdown && item.rect.contains(p)) return true;
+        return false;
+    };
+    if (m_lookMenu != LookMenu::None && event.pressed && event.button == NUIMouseButton::Left) {
+        const int row = EditorKit::menuRowAt(m_lookMenuRect, lookMenuLabels().size(), event.position);
+        if (row >= 0) pickLookMenu(row);
+        m_lookMenu = LookMenu::None;
+        m_slopeMenuSlot = -1;
+        setDirty(true);
+        return true; // a press outside an open list only closes it
+    }
     if (m_bandContextMenuBand >= 0 && event.pressed && event.button == NUIMouseButton::Left) {
         static constexpr BandMenuAction kActions[] = {BandMenuAction::Reset,         BandMenuAction::InvertGain,
                                                       BandMenuAction::ToggleDynamic, BandMenuAction::SplitLR,
@@ -328,6 +173,7 @@ bool AestraEQEditor::handleOpenMenusClick(const NUIMouseEvent& event) {
             m_typeMenuBand = -1;
             m_hoveredTypeOption = -1;
             setDirty(true);
+            if (onInspectorDropdown(event.position)) return true; // a press on its own field closes it
         }
     }
 
@@ -342,104 +188,123 @@ bool AestraEQEditor::handleOpenMenusClick(const NUIMouseEvent& event) {
             m_stereoMenuBand = -1;
             m_hoveredStereoOption = -1;
             setDirty(true);
+            if (onInspectorDropdown(event.position)) return true; // a press on its own field closes it
         }
     }
     return false;
 }
 
-bool AestraEQEditor::handleHeaderButtonsClick(const NUIMouseEvent& event) {
-    // Bypass click
-    if (event.pressed && event.button == NUIMouseButton::Left && m_bypassRect.contains(event.position)) {
-        setBypassed(!isBypassed());
+bool AestraEQEditor::handleTopRowAndTabsClick(const NUIMouseEvent& event) {
+    if (m_instance && m_outputSlider.onMouse(event, *m_instance)) {
+        setDirty(true);
         return true;
     }
-
-    if (event.pressed && event.button == NUIMouseButton::Left && m_polarityRect.contains(event.position)) {
+    if (!event.pressed || event.button != NUIMouseButton::Left)
+        return false;
+    const NUIPoint p = event.position;
+    if (m_analyzerSegRect.contains(p)) {
+        const int cell = std::clamp(static_cast<int>((p.x - m_analyzerSegRect.x) / (m_analyzerSegRect.width / 3.0f)), 0, 2);
+        m_analyzerOff = cell == 0;
+        if (cell > 0 && m_analyzerSourceIndex != static_cast<uint32_t>(cell - 1)) cycleAnalyzerSource();
+        setDirty(true);
+        return true;
+    }
+    if (m_curveScaleRect.contains(p)) {
+        m_lookMenu = m_lookMenu == LookMenu::Range ? LookMenu::None : LookMenu::Range;
+        layoutControls();
+        setDirty(true);
+        return true;
+    }
+    if (m_polarityRect.contains(p)) {
         setPolarityInverted(!polarityInverted());
         return true;
     }
-
-    if (event.pressed && event.button == NUIMouseButton::Left && m_compareARect.contains(event.position)) {
-        switchCompareSlot(0);
-        return true;
-    }
-
-    if (event.pressed && event.button == NUIMouseButton::Left && m_compareBRect.contains(event.position)) {
-        switchCompareSlot(1);
-        return true;
-    }
-
-    if (event.pressed && event.button == NUIMouseButton::Left && m_compareCopyRect.contains(event.position)) {
-        copyCompareSlotToOther();
-        return true;
-    }
-
-    if (event.pressed && event.button == NUIMouseButton::Left && m_curveScaleRect.contains(event.position)) {
-        cycleCurveDbRange();
-        return true;
-    }
-
-    if (event.pressed && event.button == NUIMouseButton::Left && m_analyzerMenuRect.contains(event.position)) {
-        m_analyzerPanelOpen = !m_analyzerPanelOpen;
+    for (size_t i = 0; i < m_tabRects.size() && i < m_bands.size(); ++i) {
+        if (!m_tabRects[i].contains(p)) continue;
+        m_selectedBand = static_cast<int>(i);
+        if (event.doubleClick) setBandValue(static_cast<int>(i), Knob::Enable, m_bands[i].enabled ? 0.0f : 1.0f);
+        m_typeMenuBand = -1;
+        m_stereoMenuBand = -1;
+        closeBandContextMenu();
         setDirty(true);
+        return true;
+    }
+    if (m_addBandRect.contains(p)) {
+        // A new slot in the next free place (7 to 24), a bell at 1 kHz and 0 dB, selected.
+        auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
+        const int32_t slot = eq ? eq->createDynamicBandAtGraphPoint(std::log10(1000.0f / 20.0f) / std::log10(1000.0f) /* 1 kHz on the 20 Hz to 20 kHz axis */, 0.5f) : -1;
+        if (slot >= 0) {
+            appendDynamicBand(static_cast<uint32_t>(slot));
+            m_selectedBand = static_cast<int>(m_bands.size()) - 1;
+            m_dynamicView = false;
+            setDirty(true);
+        }
+        return true;
+    }
+    if (m_viewSegRect.contains(p)) {
+        if (m_selectedBand >= 0 && m_selectedBand < static_cast<int>(m_bands.size()) &&
+            !m_bands[static_cast<size_t>(m_selectedBand)].legacySlot && m_bands[static_cast<size_t>(m_selectedBand)].usesGain) {
+            m_dynamicView = p.x >= m_viewSegRect.x + m_viewSegRect.width * 0.5f;
+            setDirty(true);
+        }
         return true;
     }
     return false;
 }
 
-bool AestraEQEditor::handleAnalyzerPanelClick(const NUIMouseEvent& event) {
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        m_analyzerSourceRect.contains(event.position)) {
-        cycleAnalyzerSource();
-        return true;
+bool AestraEQEditor::handleInspectorMouse(const NUIMouseEvent& event) {
+    const int sel = m_selectedBand;
+    if (sel < 0 || sel >= static_cast<int>(m_bands.size()))
+        return false;
+    const bool press = event.pressed && event.button == NUIMouseButton::Left;
+    if (press) {
+        for (const auto& item : m_inspectorItems) {
+            if (!item.rect.contains(event.position)) continue;
+            if (item.kind == InspectorItem::Kind::Toggle) {
+                setBandValue(sel, item.knob, inspectorValue(sel, item.knob) > 0.5f ? 0.0f : 1.0f);
+                return true;
+            }
+            if (item.kind == InspectorItem::Kind::Dropdown) {
+                m_typeMenuBand = item.knob == Knob::Type && m_typeMenuBand != sel ? sel : -1;
+                m_stereoMenuBand = item.knob == Knob::Stereo && m_stereoMenuBand != sel ? sel : -1;
+                const bool slope = item.knob == Knob::Slope && m_lookMenu != LookMenu::Slope;
+                m_lookMenu = slope ? LookMenu::Slope : LookMenu::None;
+                m_slopeMenuSlot = slope ? static_cast<int>(m_bands[static_cast<size_t>(sel)].slotIndex) : -1;
+                m_hoveredTypeOption = -1;
+                m_hoveredStereoOption = -1;
+                layoutControls();
+                setDirty(true);
+                return true;
+            }
+            if (event.doubleClick) {
+                // On the value text: type an exact value (Freq, Gain, Q). On the knob: the kit's reset to default.
+                const float discBottom = item.rect.y + EditorKit::emberKnobDiscSize(EditorKit::KnobSize::Medium);
+                const bool onValue = event.position.y > discBottom + 14.0f;
+                if (onValue && (item.knob == Knob::Freq || item.knob == Knob::Gain || item.knob == Knob::Q))
+                    beginNumericEdit(sel, item.knob);
+                else
+                    resetBandControlToDefault(sel, item.knob);
+                setDirty(true);
+                return true;
+            }
+        }
     }
-
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        m_analyzerStereoRect.contains(event.position)) {
-        cycleAnalyzerStereoMode();
-        return true;
-    }
-
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        m_analyzerTiltRect.contains(event.position)) {
-        cycleAnalyzerTilt();
-        return true;
-    }
-
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        m_analyzerDecayRect.contains(event.position)) {
-        cycleAnalyzerDecay();
-        return true;
-    }
-
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        m_analyzerFreezeRect.contains(event.position)) {
-        setAnalyzerFrozen(!m_analyzerFrozen);
-        return true;
-    }
-
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        m_analyzerCollisionRect.contains(event.position)) {
-        setAnalyzerCollisionEnabled(!m_analyzerCollisionEnabled);
-        return true;
-    }
-
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        m_analyzerCollisionStrengthRect.contains(event.position)) {
-        cycleAnalyzerCollisionStrength();
-        return true;
-    }
-
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        !m_analyzerPanelRect.contains(event.position)) {
-        m_analyzerPanelOpen = false;
-        setDirty(true);
-    }
-    return false;
+    std::vector<KnobTarget> knobs;
+    for (const auto& item : m_inspectorItems)
+        if (item.kind == InspectorItem::Kind::Knob)
+            knobs.push_back({item.rect, kInspectorKnobBase + static_cast<uint32_t>(item.knob)});
+    // A drag stays on the band it started on, whatever the selection does meanwhile (Tab mid-drag).
+    const int dragBand = knobDragParam() >= 0 && bandIndexOfSlot(m_inspectorDragSlot) >= 0 ? bandIndexOfSlot(m_inspectorDragSlot) : sel;
+    const auto get = [this, dragBand](uint32_t id) { return inspectorValue(dragBand, static_cast<Knob>(id - kInspectorKnobBase)); };
+    const auto set = [this, dragBand](uint32_t id, float v) { setBandValue(dragBand, static_cast<Knob>(id - kInspectorKnobBase), v); };
+    const bool taken = handleKnobDrag(event, knobs.data(), knobs.size(), 160.0f, get, set);
+    if (knobDragParam() < 0) m_inspectorDragSlot = -1;
+    else if (m_inspectorDragSlot < 0) m_inspectorDragSlot = static_cast<int>(m_bands[static_cast<size_t>(dragBand)].slotIndex);
+    return taken;
 }
 
 bool AestraEQEditor::handleWheel(const NUIMouseEvent& event) {
-    if (event.wheelDelta != 0.0f && m_outputGainRect.contains(event.position)) {
+    if (event.wheelDelta != 0.0f && m_outputSlider.rect.contains(event.position)) {
         const float stepDb = (event.modifiers & NUIModifiers::Shift) ? 0.1f : 1.0f;
         setOutputGain(outputGain() + (event.wheelDelta > 0 ? stepDb : -stepDb) / 36.0f);
         return true;
@@ -471,63 +336,9 @@ bool AestraEQEditor::handleWheel(const NUIMouseEvent& event) {
 }
 
 bool AestraEQEditor::handlePress(const NUIMouseEvent& event) {
-    // Press
-    if (event.pressed && event.button == NUIMouseButton::Left) {
-        const int selectedIdx =
-            (m_selectedBand >= 0 && m_selectedBand < static_cast<int>(m_bands.size())) ? m_selectedBand : 0;
-        const NUIRect slotRailHit{m_selectedSlotRailRect.x, m_selectedSlotRailRect.y - 7.0f,
-                                  m_selectedSlotRailRect.width, m_selectedSlotRailRect.height + 14.0f};
-        if (m_selectedSlotRailRect.width > 0.0f && slotRailHit.contains(event.position)) {
-            const float t =
-                std::clamp((event.position.x - m_selectedSlotRailRect.x) / std::max(1.0f, m_selectedSlotRailRect.width),
-                           0.0f, 1.0f);
-            const uint32_t slot = static_cast<uint32_t>(
-                std::round(t * static_cast<float>(Aestra::Audio::Plugins::AestraEQ::kMaxDynamicBands - 1)));
-            const auto found = std::find_if(m_bands.begin(), m_bands.end(),
-                                            [slot](const Band& band) { return band.slotIndex == slot; });
-            if (found != m_bands.end()) {
-                m_selectedBand = static_cast<int>(std::distance(m_bands.begin(), found));
-                m_typeMenuBand = -1;
-                m_typeMenuFromNodeQuickAction = false;
-                m_hoveredTypeOption = -1;
-                m_stereoMenuBand = -1;
-                m_stereoMenuFromNodeQuickAction = false;
-                m_hoveredStereoOption = -1;
-                closeBandContextMenu();
-                setDirty(true);
-                return true;
-            }
-        }
-        if (m_selectedCollapseRect.contains(event.position)) {
-            m_bandInspectorCollapsed = !m_bandInspectorCollapsed;
-            m_typeMenuBand = -1;
-            m_typeMenuFromNodeQuickAction = false;
-            m_hoveredTypeOption = -1;
-            m_stereoMenuBand = -1;
-            m_stereoMenuFromNodeQuickAction = false;
-            m_hoveredStereoOption = -1;
-            setDirty(true);
-            return true;
-        }
-        if (m_selectedPrevRect.contains(event.position)) {
-            selectAdjacentBand(-1);
-            return true;
-        }
-        if (m_selectedNextRect.contains(event.position)) {
-            selectAdjacentBand(1);
-            return true;
-        }
-        if (m_selectedDuplicateRect.contains(event.position)) {
-            copyBandToClipboard(selectedIdx);
-            setDirty(true);
-            return true;
-        }
-        if (m_selectedDeleteRect.contains(event.position)) {
-            if (selectedIdx >= 0 && selectedIdx < static_cast<int>(m_bands.size())) {
-                deleteBand(selectedIdx);
-            }
-            return true;
-        }
+    if (!event.pressed || event.button != NUIMouseButton::Left)
+        return false;
+    m_graphCursorVisible = false; // a press grabs or adds a node; the add preview is done
         int detectorIdx = hitTestDynamicDetectorHandle(event.position.x, event.position.y);
         if (detectorIdx >= 0) {
             m_selectedBand = detectorIdx;
@@ -542,7 +353,6 @@ bool AestraEQEditor::handlePress(const NUIMouseEvent& event) {
         int idx = hitTestGraphNode(event.position.x, event.position.y);
         if (idx >= 0) {
             m_selectedBand = idx;
-            m_bandInspectorCollapsed = false;
             auto& bd = m_bands[static_cast<size_t>(idx)];
             if (event.doubleClick) {
                 beginNumericEdit(idx, bd.usesGain ? Knob::Gain : Knob::Q);
@@ -565,71 +375,10 @@ bool AestraEQEditor::handlePress(const NUIMouseEvent& event) {
             m_graphDragStartGain = m_selectedBand >= 0 ? m_bands[static_cast<size_t>(m_selectedBand)].gain : 0.5f;
             return true;
         }
-        if (m_outputGainRect.contains(event.position)) {
-            m_draggingOutputGain = true;
-            // Relative vertical drag → cursor capture (the graph nodes and card
-            // lanes are absolute-position and stay on the visible cursor).
-            beginKnobCapture(m_outputGainRect.center(), event.position);
-            return true;
-        }
-        Knob knob = Knob::None;
-        int cardIdx = hitTestBandCard(event.position.x, event.position.y, knob);
-        if (cardIdx >= 0) {
-            m_selectedBand = cardIdx;
-            if (event.doubleClick && knob != Knob::None && knob != Knob::Enable && knob != Knob::Type &&
-                knob != Knob::Stereo) {
-                beginNumericEdit(cardIdx, knob);
-                return true;
-            }
-            if (knob == Knob::None) {
-                setDirty(true);
-                return true;
-            }
-            if (knob == Knob::Enable) {
-                auto& bd = m_bands[cardIdx];
-                const bool nowEnabled = !bd.enabled;
-                setBandValue(cardIdx, Knob::Enable, nowEnabled ? 1.0f : 0.0f);
-                return true;
-            }
-            if (knob == Knob::Type) {
-                m_typeMenuBand = (m_typeMenuBand == cardIdx) ? -1 : cardIdx;
-                m_typeMenuFromNodeQuickAction = false;
-                m_hoveredTypeOption = -1;
-                m_stereoMenuBand = -1;
-                m_stereoMenuFromNodeQuickAction = false;
-                m_hoveredStereoOption = -1;
-                setDirty(true);
-                return true;
-            }
-            if (knob == Knob::Stereo) {
-                m_stereoMenuBand = (m_stereoMenuBand == cardIdx) ? -1 : cardIdx;
-                m_stereoMenuFromNodeQuickAction = false;
-                m_hoveredStereoOption = -1;
-                m_typeMenuBand = -1;
-                m_typeMenuFromNodeQuickAction = false;
-                m_hoveredTypeOption = -1;
-                setDirty(true);
-                return true;
-            }
-            m_draggingCardBand = cardIdx;
-            m_draggingKnob = knob;
-            m_draggingLaneRect = (knob == Knob::Freq)   ? m_bands[cardIdx].freqKnob
-                                 : (knob == Knob::Gain) ? m_bands[cardIdx].gainKnob
-                                                        : m_bands[cardIdx].qKnob;
-            m_dragStartY = event.position.y;
-            const auto& bd = m_bands[cardIdx];
-            m_dragStartValue = (knob == Knob::Freq)   ? bd.freq
-                               : (knob == Knob::Gain) ? (bd.usesSlope ? bd.q : bd.gain)
-                                                      : bd.q;
-            setBandValue(cardIdx, knob, normalizedFromLaneX(m_draggingLaneRect, event.position.x));
-            return true;
-        }
-    }
     return false;
 }
 
 bool AestraEQEditor::handleDragUpdate(const NUIMouseEvent& event) {
-    // Drag
     if (m_draggingGraphBand >= 0) {
         updateBandFromGraphPosition(m_draggingGraphBand, event.position, event.modifiers);
         if (!event.pressed && event.button == NUIMouseButton::Left)
@@ -642,252 +391,31 @@ bool AestraEQEditor::handleDragUpdate(const NUIMouseEvent& event) {
             m_draggingDetectorBand = -1;
         return true;
     }
-    if (m_draggingOutputGain) {
-        // Service-owned frame delta (up = increase), accumulated into value.
-        setOutputGain(outputGain() + knobDragStep(event, 180.0f));
-        if (!event.pressed && event.button == NUIMouseButton::Left) {
-            endKnobCapture();
-            m_draggingOutputGain = false;
-        }
-        return true;
-    }
-    if (m_draggingCardBand >= 0) {
-        setBandValue(m_draggingCardBand, m_draggingKnob, normalizedFromLaneX(m_draggingLaneRect, event.position.x));
-        if (!event.pressed && event.button == NUIMouseButton::Left) {
-            m_draggingCardBand = -1;
-            m_draggingKnob = Knob::None;
-            m_draggingLaneRect = NUIRect();
-        }
-        return true;
-    }
     return false;
 }
 
 void AestraEQEditor::handleHoverUpdate(const NUIMouseEvent& event) {
-    const bool contains = getBounds().contains(event.position);
-    // Hover
-    if (!event.pressed && !event.released) {
-        Knob k = Knob::None;
-        const int detectorIdx = hitTestDynamicDetectorHandle(event.position.x, event.position.y);
-        const int graphIdx = detectorIdx >= 0 ? -1 : hitTestGraphNode(event.position.x, event.position.y);
-        int idx = graphIdx;
-        int floatingPanelHover = -1;
-        if (floatingPanelHover < 0) {
-            const int floatingCandidate = m_hoveredFloatingBand;
-            if (floatingCandidate >= 0 && floatingCandidate < static_cast<int>(m_bands.size())) {
-                const auto floating = floatingBandPanelLayout(floatingCandidate, m_graphBounds);
-                if (floating.valid && floating.panel.contains(event.position)) {
-                    floatingPanelHover = floatingCandidate;
-                }
-            }
-        }
-        if (idx < 0 && contains)
-            idx = hitTestBandCard(event.position.x, event.position.y, k);
-        const bool overGraphNode = graphIdx >= 0 || detectorIdx >= 0;
-        const bool overNodeQuickActions = m_nodeQuickActionRect.contains(event.position);
-        const auto graphInner = graphInnerBounds(m_graphBounds);
-        const NUIRect graphControlZone{graphInner.right() - 116.0f, graphInner.y - 2.0f, 118.0f, 28.0f};
-        const bool graphCursorVisible = graphInner.contains(event.position) && !overGraphNode &&
-                                        !overNodeQuickActions && !graphControlZone.contains(event.position);
-        if (graphCursorVisible != m_graphCursorVisible ||
-            (graphCursorVisible && (std::abs(event.position.x - m_graphCursorPoint.x) > 0.5f ||
-                                    std::abs(event.position.y - m_graphCursorPoint.y) > 0.5f))) {
-            m_graphCursorVisible = graphCursorVisible;
-            m_graphCursorPoint = event.position;
-            setDirty(true);
-        }
-        const bool hoveredFromGraph = graphIdx >= 0;
-        if (idx != m_hoveredBand || hoveredFromGraph != m_hoveredBandFromGraph) {
-            m_hoveredBand = idx;
-            m_hoveredBandFromGraph = hoveredFromGraph;
-            setDirty(true);
-        }
-        if (floatingPanelHover != m_hoveredFloatingBand) {
-            m_hoveredFloatingBand = floatingPanelHover;
-            setDirty(true);
-        }
-        const bool hover = m_bypassRect.contains(event.position);
-        if (hover != m_bypassHovered) {
-            m_bypassHovered = hover;
-            setDirty(true);
-        }
-        int typeOptionHover = -1;
-        if (m_typeMenuBand >= 0) {
-            for (size_t i = 0; i < m_typeOptionRects.size(); ++i) {
-                if (m_typeOptionRects[i].contains(event.position)) {
-                    typeOptionHover = static_cast<int>(i);
-                    break;
-                }
-            }
-        }
-        if (typeOptionHover != m_hoveredTypeOption) {
-            m_hoveredTypeOption = typeOptionHover;
-            setDirty(true);
-        }
-        int stereoOptionHover = -1;
-        if (m_stereoMenuBand >= 0) {
-            for (size_t i = 0; i < m_stereoOptionRects.size(); ++i) {
-                if (m_stereoOptionRects[i].contains(event.position)) {
-                    stereoOptionHover = static_cast<int>(i);
-                    break;
-                }
-            }
-        }
-        if (stereoOptionHover != m_hoveredStereoOption) {
-            m_hoveredStereoOption = stereoOptionHover;
-            setDirty(true);
-        }
-        int bandContextOptionHover = -1;
-        if (m_bandContextMenuBand >= 0) {
-            for (size_t i = 0; i < m_bandContextOptionRects.size(); ++i) {
-                if (m_bandContextOptionRects[i].contains(event.position)) {
-                    bandContextOptionHover = static_cast<int>(i);
-                    break;
-                }
-            }
-        }
-        if (bandContextOptionHover != m_hoveredBandContextOption) {
-            m_hoveredBandContextOption = bandContextOptionHover;
-            setDirty(true);
-        }
-        int nodeQuickActionHover = -1;
-        if (m_nodeQuickActionRect.contains(event.position)) {
-            for (size_t i = 0; i < m_nodeQuickActionRects.size(); ++i) {
-                if (m_nodeQuickActionRects[i].contains(event.position)) {
-                    nodeQuickActionHover = static_cast<int>(i);
-                    break;
-                }
-            }
-        }
-        if (nodeQuickActionHover != m_hoveredNodeQuickAction) {
-            m_hoveredNodeQuickAction = nodeQuickActionHover;
-            m_nodeQuickActionHoverStarted = std::chrono::steady_clock::now();
-            setDirty(true);
-        }
-        const bool outputHover = m_outputGainRect.contains(event.position);
-        if (outputHover != m_outputGainHovered) {
-            m_outputGainHovered = outputHover;
-            setDirty(true);
-        }
-        const bool polarityHover = m_polarityRect.contains(event.position);
-        if (polarityHover != m_polarityHovered) {
-            m_polarityHovered = polarityHover;
-            setDirty(true);
-        }
-        const bool compareAHover = m_compareARect.contains(event.position);
-        if (compareAHover != m_compareAHovered) {
-            m_compareAHovered = compareAHover;
-            setDirty(true);
-        }
-        const bool compareBHover = m_compareBRect.contains(event.position);
-        if (compareBHover != m_compareBHovered) {
-            m_compareBHovered = compareBHover;
-            setDirty(true);
-        }
-        const bool compareCopyHover = m_compareCopyRect.contains(event.position);
-        if (compareCopyHover != m_compareCopyHovered) {
-            m_compareCopyHovered = compareCopyHover;
-            setDirty(true);
-        }
-        const bool prevHover = m_selectedPrevRect.contains(event.position);
-        if (prevHover != m_selectedPrevHovered) {
-            m_selectedPrevHovered = prevHover;
-            setDirty(true);
-        }
-        const bool nextHover = m_selectedNextRect.contains(event.position);
-        if (nextHover != m_selectedNextHovered) {
-            m_selectedNextHovered = nextHover;
-            setDirty(true);
-        }
-        const bool duplicateHover = m_selectedDuplicateRect.contains(event.position);
-        if (duplicateHover != m_selectedDuplicateHovered) {
-            m_selectedDuplicateHovered = duplicateHover;
-            setDirty(true);
-        }
-        const bool deleteHover = m_selectedDeleteRect.contains(event.position);
-        if (deleteHover != m_selectedDeleteHovered) {
-            m_selectedDeleteHovered = deleteHover;
-            setDirty(true);
-        }
-        const bool collapseHover = m_selectedCollapseRect.contains(event.position);
-        if (collapseHover != m_selectedCollapseHovered) {
-            m_selectedCollapseHovered = collapseHover;
-            setDirty(true);
-        }
-        const int selectedForHover =
-            (m_selectedBand >= 0 && m_selectedBand < static_cast<int>(m_bands.size())) ? m_selectedBand : -1;
-        const bool stereoHover = selectedForHover >= 0 &&
-                                 m_bands[static_cast<size_t>(selectedForHover)].stereoButton.contains(event.position);
-        if (stereoHover != m_selectedStereoHovered) {
-            m_selectedStereoHovered = stereoHover;
-            setDirty(true);
-        }
-        const bool scaleHover = m_curveScaleRect.contains(event.position);
-        if (scaleHover != m_curveScaleHovered) {
-            m_curveScaleHovered = scaleHover;
-            setDirty(true);
-        }
-        const bool analyzerMenuHover = m_analyzerMenuRect.contains(event.position);
-        if (analyzerMenuHover != m_analyzerMenuHovered) {
-            m_analyzerMenuHovered = analyzerMenuHover;
-            setDirty(true);
-        }
-        const bool analyzerSourceHover = m_analyzerPanelOpen && m_analyzerSourceRect.contains(event.position);
-        if (analyzerSourceHover != m_analyzerSourceHovered) {
-            m_analyzerSourceHovered = analyzerSourceHover;
-            setDirty(true);
-        }
-        const bool analyzerStereoHover = m_analyzerPanelOpen && m_analyzerStereoRect.contains(event.position);
-        if (analyzerStereoHover != m_analyzerStereoHovered) {
-            m_analyzerStereoHovered = analyzerStereoHover;
-            setDirty(true);
-        }
-        const bool analyzerTiltHover = m_analyzerPanelOpen && m_analyzerTiltRect.contains(event.position);
-        if (analyzerTiltHover != m_analyzerTiltHovered) {
-            m_analyzerTiltHovered = analyzerTiltHover;
-            setDirty(true);
-        }
-        const bool analyzerDecayHover = m_analyzerPanelOpen && m_analyzerDecayRect.contains(event.position);
-        if (analyzerDecayHover != m_analyzerDecayHovered) {
-            m_analyzerDecayHovered = analyzerDecayHover;
-            setDirty(true);
-        }
-        const bool analyzerFreezeHover = m_analyzerPanelOpen && m_analyzerFreezeRect.contains(event.position);
-        if (analyzerFreezeHover != m_analyzerFreezeHovered) {
-            m_analyzerFreezeHovered = analyzerFreezeHover;
-            setDirty(true);
-        }
-        const bool analyzerCollisionHover = m_analyzerPanelOpen && m_analyzerCollisionRect.contains(event.position);
-        if (analyzerCollisionHover != m_analyzerCollisionHovered) {
-            m_analyzerCollisionHovered = analyzerCollisionHover;
-            setDirty(true);
-        }
-        const bool analyzerCollisionStrengthHover =
-            m_analyzerPanelOpen && m_analyzerCollisionStrengthRect.contains(event.position);
-        if (analyzerCollisionStrengthHover != m_analyzerCollisionStrengthHovered) {
-            m_analyzerCollisionStrengthHovered = analyzerCollisionStrengthHover;
-            setDirty(true);
-        }
-        int hoveredSlot = -1;
-        const NUIRect slotRailHit{m_selectedSlotRailRect.x, m_selectedSlotRailRect.y - 7.0f,
-                                  m_selectedSlotRailRect.width, m_selectedSlotRailRect.height + 14.0f};
-        if (m_selectedSlotRailRect.width > 0.0f && slotRailHit.contains(event.position)) {
-            const float t =
-                std::clamp((event.position.x - m_selectedSlotRailRect.x) / std::max(1.0f, m_selectedSlotRailRect.width),
-                           0.0f, 1.0f);
-            const uint32_t slot = static_cast<uint32_t>(
-                std::round(t * static_cast<float>(Aestra::Audio::Plugins::AestraEQ::kMaxDynamicBands - 1)));
-            const auto found = std::find_if(m_bands.begin(), m_bands.end(),
-                                            [slot](const Band& band) { return band.slotIndex == slot; });
-            if (found != m_bands.end()) {
-                hoveredSlot = static_cast<int>(slot);
-            }
-        }
-        if (hoveredSlot != m_hoveredSelectedSlot) {
-            m_hoveredSelectedSlot = hoveredSlot;
-            setDirty(true);
-        }
-    }
+    if (event.pressed || event.released)
+        return;
+    // The Ember controls read hoverPoint() as they draw; a move only has to ask for a frame.
+    setDirty(true);
+    const int detectorIdx = hitTestDynamicDetectorHandle(event.position.x, event.position.y);
+    const int graphIdx = detectorIdx >= 0 ? -1 : hitTestGraphNode(event.position.x, event.position.y);
+    const auto inner = graphInnerBounds(m_graphBounds);
+    const bool menuOpen = m_lookMenu != LookMenu::None || m_typeMenuBand >= 0 || m_stereoMenuBand >= 0 ||
+                          m_bandContextMenuBand >= 0;
+    m_graphCursorVisible = !menuOpen && inner.contains(event.position) && graphIdx < 0 && detectorIdx < 0;
+    m_graphCursorPoint = event.position;
+    m_hoveredBand = graphIdx;
+    m_hoveredBandFromGraph = graphIdx >= 0;
+    auto rowUnder = [&](const auto& rects) {
+        for (size_t i = 0; i < rects.size(); ++i)
+            if (rects[i].contains(event.position)) return static_cast<int>(i);
+        return -1;
+    };
+    m_hoveredTypeOption = m_typeMenuBand >= 0 ? rowUnder(m_typeOptionRects) : -1;
+    m_hoveredStereoOption = m_stereoMenuBand >= 0 ? rowUnder(m_stereoOptionRects) : -1;
+    m_hoveredBandContextOption = m_bandContextMenuBand >= 0 ? rowUnder(m_bandContextOptionRects) : -1;
 }
 
 } // namespace AestraUI

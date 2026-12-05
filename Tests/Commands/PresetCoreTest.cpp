@@ -7,7 +7,9 @@
 //   4. Save's suggested name ("Lead Vox" + "Vocal Plate" = "Lead Vox Plate") and track-first ordering;
 //   5. ApplyPresetCommand is one undo back to the sound before;
 //   6. the session behind the bar: pick and step, browse (Esc puts back, Enter is one undo), A/B, save to Yours or
-//      to the project, and undo puts the right name back on the bar.
+//      to the project, and undo puts the right name back on the bar;
+//   7. Keep My Mix While Browsing (FD-73): picking, stepping and auditioning leave Mix where it is; Esc and undo
+//      still put back the exact sound; off, a preset's Mix loads as before.
 
 #include "Commands/ApplyPresetCommand.h"
 #include "Plugin/BuiltInPlugins.h"
@@ -404,6 +406,57 @@ void testLegacyVerbImport() {
     fs::remove_all(root.parent_path(), ec);
 }
 
+void testKeepMixWhileBrowsing() {
+    auto verb = makeVerb();
+    if (!verb) return;
+    const std::string id = verb->getInfo().id;
+    const uint32_t decay = idOf(*verb, "Decay");
+    const uint32_t mix = idOf(*verb, "Mix");
+    check(mix != 0xFFFFFFFFu, "the Verb has a Mix parameter");
+    PresetLibrary lib(scratchDir("keepmix"));
+    Preset wet;
+    wet.name = "Wet Hall";
+    wet.params = {{PresetParam::kNoId, "Decay", 0.90f}, {PresetParam::kNoId, "Mix", 0.80f}};
+    Preset dry;
+    dry.name = "Dry Room";
+    dry.params = {{PresetParam::kNoId, "Decay", 0.20f}, {PresetParam::kNoId, "Mix", 0.10f}};
+    registerFactoryPresets(id, {wet, dry});
+    std::vector<std::shared_ptr<Aestra::Audio::ICommand>> history;
+    PresetSession s(verb, lib, "Keys", [&](std::shared_ptr<Aestra::Audio::ICommand> c) { history.push_back(c); });
+
+    // Earlier tests may have registered other Verb presets; find these two by name.
+    size_t wetAt = s.presets().size(), dryAt = s.presets().size();
+    for (size_t i = 0; i < s.presets().size(); ++i) {
+        if (s.presets()[i].name == "Wet Hall") wetAt = i;
+        if (s.presets()[i].name == "Dry Room") dryAt = i;
+    }
+    check(wetAt < s.presets().size() && dryAt < s.presets().size(), "both test presets are listed");
+    if (wetAt >= s.presets().size() || dryAt >= s.presets().size()) return;
+
+    // Off (the default): a preset's Mix loads. This is the negative control for the switch below.
+    PresetSession::setKeepMixWhileBrowsing(false);
+    verb->setParameter(mix, 0.33f);
+    check(s.pick(wetAt) && near(verb->getParameter(mix), 0.80f), "off: the preset's Mix loads");
+
+    PresetSession::setKeepMixWhileBrowsing(true);
+    check(PresetSession::keepMixWhileBrowsing(), "the switch reads back");
+    verb->setParameter(mix, 0.33f);
+    verb->setParameter(decay, 0.50f);
+    check(s.pick(dryAt) && near(verb->getParameter(mix), 0.33f), "on: picking keeps my Mix");
+    check(near(verb->getParameter(decay), 0.20f), "on: the rest of the preset still loads");
+    check(s.changes() == 0, "on: a fresh pick shows no change (the kept Mix is the baseline)");
+    check(s.step(+1) && near(verb->getParameter(mix), 0.33f), "on: stepping keeps my Mix");
+    s.beginBrowse();
+    check(s.audition(wetAt) && near(verb->getParameter(mix), 0.33f), "on: auditioning keeps my Mix");
+    s.cancelBrowse();
+    check(near(verb->getParameter(mix), 0.33f), "Esc puts back the sound before the browse");
+    verb->setParameter(mix, 0.33f);
+    const size_t before = history.size();
+    check(s.pick(wetAt) && near(verb->getParameter(mix), 0.33f), "on: picking keeps my Mix again");
+    check(history.size() == before + 1, "a pick with the switch on is still one undo");
+    PresetSession::setKeepMixWhileBrowsing(false);
+}
+
 } // namespace
 
 int main() {
@@ -414,6 +467,7 @@ int main() {
     testCommandIsOneUndo();
     testSession();
     testLegacyVerbImport();
+    testKeepMixWhileBrowsing();
     std::cout << "PresetCoreTest: " << (g_checks - g_failures) << "/" << g_checks << " checks passed\n";
     return g_failures == 0 ? 0 : 1;
 }

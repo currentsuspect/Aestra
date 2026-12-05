@@ -39,6 +39,7 @@ constexpr int kCountInStartupFrameLimit = 60;
 #include "PianoRollPanel.h"
 #include "Plugin/AestraDelay.h"
 #include "Plugin/AestraLFO.h"
+#include "Plugin/AestraVerb.h"
 #include "PluginManager.h"
 #include "Plugin/PluginHostStatus.h"
 #include "SampleEditorPanel.h"
@@ -4276,6 +4277,14 @@ void AestraContent::updatePreviewPlayhead() {
 // SECTION: Plugin Loading
 // =============================================================================
 
+// The tempo-synced built-ins follow the project tempo: Delay and LFO divisions, Verb's Pre Sync.
+static void giveTempo(const std::shared_ptr<Aestra::Audio::IPluginInstance>& p, float bpm) {
+    namespace P = Aestra::Audio::Plugins;
+    if (auto d = std::dynamic_pointer_cast<P::AestraDelay>(p)) d->setBPM(bpm);
+    if (auto l = std::dynamic_pointer_cast<P::AestraLFO>(p)) l->setBPM(bpm);
+    if (auto v = std::dynamic_pointer_cast<P::AestraVerb>(p)) v->setBPM(bpm);
+}
+
 void AestraContent::loadEffectToSelectedTrack(const std::string& pluginId) {
     // 1. Get TrackManager
     if (!m_trackManager)
@@ -4301,14 +4310,7 @@ void AestraContent::loadEffectToSelectedTrack(const std::string& pluginId) {
         AESTRA_LOG_ERROR("Failed to initialize effect instance for: " + pluginId);
         return;
     }
-    if (auto delay = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraDelay>(instance)) {
-        const float bpm = m_audioEngine ? m_audioEngine->getBPM() : 120.0f;
-        delay->setBPM(bpm);
-    }
-    if (auto lfo = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraLFO>(instance)) {
-        const float bpm = m_audioEngine ? m_audioEngine->getBPM() : 120.0f;
-        lfo->setBPM(bpm);
-    }
+    giveTempo(instance, m_audioEngine ? m_audioEngine->getBPM() : 120.0f);
     instance->activate();
 
     // 4. Insert into first available effect chain slot (via CommandHistory for undo)
@@ -4330,14 +4332,7 @@ void AestraContent::loadEffectToSelectedTrack(const std::string& pluginId) {
 
 void AestraContent::setPluginTempo(float bpm) {
     auto& pluginManager = Aestra::Audio::PluginManager::getInstance();
-    for (const auto& instance : pluginManager.getActiveInstances()) {
-        if (auto delay = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraDelay>(instance)) {
-            delay->setBPM(bpm);
-        }
-        if (auto lfo = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraLFO>(instance)) {
-            lfo->setBPM(bpm);
-        }
-    }
+    for (const auto& instance : pluginManager.getActiveInstances()) giveTempo(instance, bpm);
 }
 
 AestraUI::PluginLoadResult AestraContent::reportPluginLoadFailure(const std::string& pluginName,

@@ -136,7 +136,11 @@ void PluginUIController::showEditorMenu(const std::shared_ptr<AestraPanelWindow>
     if (!m_editorModeGetter) {
         // No panel-mode provider: the header's menu is just Reset.
         auto menu = std::make_shared<NUIContextMenu>();
-        menu->addItem("Reset to Default", std::move(resetToDefault));
+        PanelModeMenuActions plugin;
+        plugin.resetToDefault = std::move(resetToDefault);
+        plugin.keepMix = Aestra::Audio::Presets::PresetSession::keepMixWhileBrowsing();
+        plugin.setKeepMix = [](bool on) { Aestra::Audio::Presets::PresetSession::setKeepMixWhileBrowsing(on); };
+        addPluginMenuItems(*menu, plugin);
         menu->setOnHide([this, weak = std::weak_ptr<NUIContextMenu>(menu)]() {
             if (auto shown = weak.lock(); shown && m_popupLayer)
                 m_popupLayer->removeChild(shown);
@@ -146,6 +150,10 @@ void PluginUIController::showEditorMenu(const std::shared_ptr<AestraPanelWindow>
         return;
     }
     PanelModeMenuActions actions;
+    if (resetToDefault) {
+        actions.keepMix = Aestra::Audio::Presets::PresetSession::keepMixWhileBrowsing();
+        actions.setKeepMix = [](bool on) { Aestra::Audio::Presets::PresetSession::setKeepMixWhileBrowsing(on); };
+    }
     actions.resetToDefault = std::move(resetToDefault);
     actions.setMode = [this](PanelMode next) {
         if (m_editorModeSaver)
@@ -181,8 +189,12 @@ void PluginUIController::placeEditorComp(const std::shared_ptr<NUIComponent>& ed
     const auto region = EditorPlacement::editorPlacementRegion(layer.y, layer.width, layer.height, editorContentTop());
     const Layout::NUIAnchoredRect preference{anchorX, anchorY, static_cast<double>(current.width),
                                              static_cast<double>(current.height)};
-    // A native plugin's view is a fixed-size window: its panel is never shrunk to the region.
-    const bool holdSize = std::dynamic_pointer_cast<NativePluginPanel>(editorComp) != nullptr;
+    // A native plugin's view is a fixed-size window, and so is every built-in editor's layout (the FD-73 kit lays out
+    // at its intrinsic size): neither is shrunk to the region, which would only cut controls off. The generic
+    // editor lays out to whatever it is given, so it may still shrink.
+    const bool holdSize = std::dynamic_pointer_cast<NativePluginPanel>(editorComp) != nullptr ||
+                          (std::dynamic_pointer_cast<AestraPanelWindow>(editorComp) != nullptr &&
+                           std::dynamic_pointer_cast<GenericPluginEditor>(editorComp) == nullptr);
     const auto placement = EditorPlacement::resolveEditorPlacement(preference, region, holdSize);
     if (placement.applicable)
         editorComp->setBounds(placement.resolved.raw());
