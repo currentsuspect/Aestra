@@ -933,18 +933,18 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
         edge(spanEndX, endLit);
     };
     const bool loopShown = m_loopEnabled && m_loopEndBeat > m_loopStartBeat;
-    if (loopShown) {
-        drawSpan(m_loopStartBeat, m_loopEndBeat, m_hoveringLoopStart || m_isDraggingLoopStart,
-                 m_hoveringLoopEnd || m_isDraggingLoopEnd);
-    }
     if (m_isDraggingRulerSelection || m_hasRulerSelection) {
         const double selStartBeat = std::min(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
         const double selEndBeat = std::max(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
-        // A zone that is the loop is already drawn; drawing it again would thin the lit edge.
+        // A zone that matches the loop is skipped; the loop is drawn after this block.
         const bool sameAsLoop = loopShown && std::abs(selStartBeat - m_loopStartBeat) < 1e-3 &&
                                 std::abs(selEndBeat - m_loopEndBeat) < 1e-3;
         if (!sameAsLoop)
             drawSpan(selStartBeat, selEndBeat, false, false);
+    }
+    if (loopShown) {
+        drawSpan(m_loopStartBeat, m_loopEndBeat, m_hoveringLoopStart || m_isDraggingLoopStart,
+                 m_hoveringLoopEnd || m_isDraggingLoopEnd);
     }
 
 
