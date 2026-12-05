@@ -98,7 +98,9 @@ public:
                 bool room = false;
                 for (size_t j = 0; j < m && !room; ++j) room = out[j].id == id;
                 if (!room && m == max) break; // the rest next call
-                slot.dirty.store(false, std::memory_order_release);
+                // Clear and take in one step: a value published after this exchange stays dirty for the next drain,
+                // and one published before it is acquired here, so a concurrent report is never lost.
+                if (!slot.dirty.exchange(false, std::memory_order_acq_rel)) continue;
                 double value;
                 const uint64_t bits = slot.bits.load(std::memory_order_acquire);
                 std::memcpy(&value, &bits, sizeof value);

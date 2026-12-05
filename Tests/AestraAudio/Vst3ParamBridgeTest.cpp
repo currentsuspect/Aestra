@@ -6,6 +6,8 @@
 
 #include "Plugin/Vst3ParamBridge.h"
 
+#include <atomic>
+#include <thread>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -122,6 +124,33 @@ int main() {
         check(last1 == 4999 / 5000.0, "and so does the newest value of the parameter that filled it (got " +
                                            std::to_string(last1) + ")");
         check(bridge->dropped() == 0, "nothing is dropped when the table has room for every parameter");
+    }
+
+    // Producer (audio thread) and consumer (main thread) at once, the queue overflowing all the time: when the producer
+    // stops, one more drain must leave every parameter on the last value pushed for it (no report lost to the race).
+    {
+        auto bridge = std::make_unique<LockFreeParamBridge>();
+        constexpr uint32_t kIds = 8;
+        constexpr int kPushes = 200000;
+        bridge->reserve(kIds);
+        std::vector<double> seen(kIds, -1.0);
+        std::atomic<bool> done{false};
+        std::thread producer([&] {
+            for (int i = 0; i < kPushes; ++i) bridge->push(static_cast<uint32_t>(i % kIds), static_cast<double>(i));
+            done.store(true, std::memory_order_release);
+        });
+        ParamChange out[kMaxParamChangesPerBlock];
+        while (!done.load(std::memory_order_acquire)) {
+            const size_t n = bridge->drain(out, kMaxParamChangesPerBlock);
+            for (size_t i = 0; i < n; ++i) seen[out[i].id] = out[i].value;
+        }
+        producer.join();
+        size_t n;
+        while ((n = bridge->drain(out, kMaxParamChangesPerBlock)) > 0)
+            for (size_t i = 0; i < n; ++i) seen[out[i].id] = out[i].value;
+        bool allLast = true;
+        for (uint32_t id = 0; id < kIds; ++id) allLast = allLast && seen[id] == static_cast<double>(kPushes - kIds + id);
+        check(allLast, "with a producer and consumer racing, every parameter ends on its last pushed value");
     }
 
     if (g_failures == 0) std::cout << "Vst3ParamBridgeTest passed\n";
