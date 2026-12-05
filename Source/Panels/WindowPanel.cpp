@@ -224,6 +224,11 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     // docked-panel chrome reads as one consistent surface.
     auto titleBarColor = theme.getColor("backgroundSecondary");
     auto borderColor = theme.getColor("border");
+    // The title-bar glyphs follow the theme drawn now, not the one the panel was built under: panels are built before
+    // a saved light theme applies, which left near-white glyphs on a light bar (polish pass).
+    const auto glyphInk = theme.getColor("textPrimary").withAlpha(0.92f);
+    for (const auto& icon : {m_minimizeIcon, m_maximizeIcon, m_restoreIcon, m_closeIcon})
+        if (icon) icon->setColor(glyphInk);
 
     // Flat: no panel drop shadow — border + surface separation carry the frame.
 

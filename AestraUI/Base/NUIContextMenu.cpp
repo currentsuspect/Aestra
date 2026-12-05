@@ -171,21 +171,18 @@ void NUIContextMenu::onRender(NUIRenderer& renderer)
 
     const float contentHeight = calculateContentHeight();
     if (scrollable_ && contentHeight > bounds.height) {
-        // Same painter as every other scrollbar in the DAW (spec 2 §2).
-        const float sbW = 6.0f; // a slim slot inside the card's edge
-        const NUIRect gutter(bounds.right() - sbW - 4.0f, bounds.y + 8.0f, sbW,
-                             std::max(1.0f, bounds.height - 16.0f));
+        // A hint, not a control (owner, 5 Dec): a 3 px thumb in muted ink on a hairline track, tucked by the edge.
+        const float sbW = 3.0f;
+        const NUIRect gutter(bounds.right() - sbW - 4.0f, bounds.y + 10.0f, sbW,
+                             std::max(1.0f, bounds.height - 20.0f));
         const float thumbHeight =
             std::max(kOverlayScrollbarMinThumb, gutter.height * (bounds.height / contentHeight));
         const float travel = std::max(0.0f, gutter.height - thumbHeight);
         const float progress = maximumScrollOffset() > 0.0f ? scrollOffset_ / maximumScrollOffset() : 0.0f;
-        // Sunk slot, raised thumb: the kit's depth, not a flat overlay pill.
-        Depth::bed(renderer, gutter, Depth::Radius::pill(gutter.width), Depth::Cut::Slot);
-        const NUIRect thumb(gutter.x, gutter.y + travel * progress, sbW, thumbHeight);
-        // The thumb is lifted toward the text colour so it reads against the card in dark and light themes alike.
-        Depth::ObjectLook look;
-        look.base = NUIColor::lerp(backgroundColor_, NUIThemeManager::getInstance().getColor("textSecondary"), 0.45f);
-        Depth::object(renderer, thumb, Depth::Radius::pill(thumb.width), look);
+        auto& tm = NUIThemeManager::getInstance();
+        renderer.fillRoundedRect(gutter, sbW * 0.5f, tm.getColor("textSecondary").withAlpha(0.08f));
+        renderer.fillRoundedRect(NUIRect(gutter.x, gutter.y + travel * progress, sbW, thumbHeight), sbW * 0.5f,
+                                 tm.getColor("textSecondary").withAlpha(0.45f));
     }
 
     if (animated) {
