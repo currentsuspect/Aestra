@@ -9,7 +9,7 @@
 1528 AestraUI/Base/NUITextInput.cpp
 3588 AestraUI/Graphics/OpenGL/NUIRendererGL.cpp
 3489 AestraUI/Widgets/AestraEQEditor.cpp
-1944 AestraUI/Widgets/PianoRollNoteLayer.cpp
+1943 AestraUI/Widgets/PianoRollNoteLayer.cpp
 1991 AestraUI/Widgets/UnitRow.cpp
 2583 Source/App/AestraApp.cpp
 3097 Source/Components/FileBrowser.cpp

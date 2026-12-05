@@ -153,6 +153,9 @@ void PianoRollToolbar::setupUI() {
 
         if (auto keys = keys_.lock())
             menu->addCheckbox("Name every note", keys->nameEveryNote(), [keys](bool on) { keys->setNameEveryNote(on); });
+        if (auto notes = notes_.lock())
+            menu->addCheckbox("Show Other Patterns", notes->showOtherPatterns(),
+                              [notes](bool on) { notes->setShowOtherPatterns(on); });
         menu->addItem("Center on Playhead", [this]() {
             if (onCenterOnPlayhead_) onCenterOnPlayhead_();
         });

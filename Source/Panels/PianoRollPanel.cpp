@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios – All Rights Reserved. Licensed for personal & educational use only.
 #include "PianoRollPanel.h"
+#include "../AestraUI/Core/NUIThemeSystem.h"
 #include "Playback/PlaybackContextController.h"
 #include "../AestraUI/Platform/NUIPlatformBridge.h"
 #include "AudioEngine.h"
@@ -816,9 +817,10 @@ void PianoRollPanel::updateGhostChannels() {
 
     std::vector<AestraUI::PianoRollNoteLayer::GhostPattern> ghosts;
     
-    // Simple RNG for consistent colors
-    std::mt19937 rng(12345); 
-    
+    // Other patterns, shown only when "Show Other Patterns" is on: one neutral outline, because a colour per pattern
+    // (it was a hash of the id) meant nothing and competed with the notes being written.
+    const auto otherInk = AestraUI::NUIThemeManager::getInstance().getColor("textSecondary");
+
     for (const auto& p : allPatterns) {
         if (!p->isMidi()) continue;
         
@@ -826,14 +828,9 @@ void PianoRollPanel::updateGhostChannels() {
         if (p->id == m_currentPatternId) continue;
         
         AestraUI::PianoRollNoteLayer::GhostPattern gp;
-        
-        // Generate Color from ID
-        uint64_t h = p->id.value;
-        float r = ((h * 1103515245 + 12345) & 0xFF) / 255.0f;
-        float g = ((h * 134775813 + 12345) & 0xFF) / 255.0f;
-        float b = ((h * 1103515245 + 12345) >> 8 & 0xFF) / 255.0f;
-        
-        gp.color = AestraUI::NUIColor(r * 0.8f + 0.2f, g * 0.8f + 0.2f, b * 0.8f + 0.2f, 1.0f);
+        gp.color = otherInk;
+        gp.strokeAlpha = 0.32f;
+        gp.otherPattern = true;
 
         const auto& midiPayload = std::get<MidiPayload>(p->payload);
         for (const auto& vn : midiPayload.notes) {
@@ -867,7 +864,7 @@ void PianoRollPanel::updateGhostChannels() {
                                               ((colorValue >> 8) & 0xff) * scale,
                                               (colorValue & 0xff) * scale, 1.0f);
                 gp.fillAlpha = 0.30f;
-                gp.strokeAlpha = 0.55f;
+                gp.strokeAlpha = 0.45f;
             }
             AestraUI::MidiNote uiNote;
             uiNote.pitch = vn.pitch;

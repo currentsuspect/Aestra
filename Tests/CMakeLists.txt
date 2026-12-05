@@ -3310,6 +3310,19 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(PianoRollDuplicateTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
 endif()
 
+# The ruler's chord names follow the zoom like the grid; the piano roll shares the timeline's canvas bed (owner, 5 Dec 2026).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(PianoRollChordLabelsTest AestraUI_Core)
+    add_executable(PianoRollChordLabelsTest AestraUI/PianoRollChordLabelsTest.cpp)
+    target_link_libraries(PianoRollChordLabelsTest PRIVATE AestraUI_Core)
+    target_include_directories(PianoRollChordLabelsTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Common
+    )
+    add_test(NAME PianoRollChordLabelsTest COMMAND PianoRollChordLabelsTest)
+    set_tests_properties(PianoRollChordLabelsTest PROPERTIES LABELS "ui;regression;contract:application")
+endif()
+
 # Piano Roll harmony edits must traverse the real panel/view callback into
 # PatternManager and reload as one complete context.
 if(AESTRA_ENABLE_UI)
@@ -5267,6 +5280,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         MarkerRulerTest
         ModalDialogInteractionTest
         PianoRollInteractionTest
+        PianoRollChordLabelsTest
         PianoRollToolbarDropdownTest
         PianoRollDuplicateTest
         PianoRollPanelPersistenceTest
