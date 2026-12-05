@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <vector>
 #include "NUIComponent.h"
 #include "NUIButton.h"
@@ -18,10 +19,13 @@
 #include "MusicHelpers.h"
 #include "NUILabel.h"
 #include "NUIIcon.h"
+#include "NUIContextMenu.h"
 #include "NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "ViewTypes.h"
+#include "../Core/WorkspaceFocus.h"
 #include "TransportInfoContainer.h"
+#include "Music/ProjectHarmony.h"
 
 #include <memory>
 #include <functional>
@@ -95,7 +99,8 @@ public:
     TransportInfoContainer* getInfoContainer() const { return m_infoContainer.get(); }
     
     // Push state from authority
-    void setViewToggled(Audio::ViewType view, bool active);
+    /** @brief A panel key's look: closed, open under another panel, or open in front. Redraws only on a change. */
+    void setViewPresence(Audio::ViewType view, WorkspaceFocusModel::PanelPresence presence);
     void syncTransportState(bool playing, bool paused, bool recordArmed);
     /** @brief Show computer-keyboard note-input state and base octave. */
     void setMusicalTypingStatus(bool enabled, int octave);
@@ -121,6 +126,16 @@ public:
         the scope goes first, then the bar sheds keys, panels, the meter and
         finally the record aids. Transport, position and tempo never hide. */
     static float requiredWidth(bool record, bool panels, bool keys);
+
+    /** @brief The song key module (V83-KEY3, FD-98): the key as heard, a semitone stepper, and a menu to name or move it. */
+    void showKey(const Audio::ProjectHarmony& harmony);
+    const Audio::ProjectHarmony& shownKey() const { return m_harmony; }
+    /** @brief The user changed the key: the new harmony and the history name. The owner runs it as ONE undoable command. */
+    /** @brief The user chose the computer keyboard's root octave, or turned it on/off (right-click the key module). */
+    void setOnTypingChange(std::function<void(bool enabled, int octave)> callback) { m_onTypingChange = std::move(callback); }
+    void setOnKeyChange(std::function<void(const Audio::ProjectHarmony&, const std::string&)> callback) {
+        m_onKeyChange = std::move(callback);
+    }
 
     /** @brief Set the platform bridge for hover cursor styling (hand on buttons). */
     void setPlatformBridge(AestraUI::NUIPlatformBridge* bridge) { m_platformBridge = bridge; }
@@ -177,6 +192,8 @@ private:
     std::function<void()> m_onPause;
     std::function<void(bool)> m_onStop;
     std::function<void(float)> m_onTempoChange;
+    std::function<void(const Audio::ProjectHarmony&, const std::string&)> m_onKeyChange;
+    std::function<void(bool, int)> m_onTypingChange;
     std::function<void(bool)> m_onMetronomeToggle;
     std::function<void(int)> m_onTimeSignatureChange;
     AestraUI::NUIPlatformBridge* m_platformBridge = nullptr;
@@ -199,11 +216,12 @@ private:
     double m_position;
     float m_rightReservedWidth = 0.0f;
     int m_dspLoadShown = -1; ///< whole percent drawn; -1: hidden
+    std::chrono::steady_clock::time_point m_dspLoadShownAt{}; ///< when it last changed (the idle wobble settles)
 
     // View Toggles state
-    bool m_mixerActive{false};
-    bool m_sequencerActive{false};
-    bool m_pianoRollActive{false};
+    WorkspaceFocusModel::PanelPresence m_mixerPresence{WorkspaceFocusModel::PanelPresence::Closed};
+    WorkspaceFocusModel::PanelPresence m_sequencerPresence{WorkspaceFocusModel::PanelPresence::Closed};
+    WorkspaceFocusModel::PanelPresence m_pianoRollPresence{WorkspaceFocusModel::PanelPresence::Closed};
     bool m_metronomeActive{false};
     
     // Transport Extras
@@ -222,8 +240,15 @@ private:
     struct ModuleMark { const char* label; float x; float width; };
     std::vector<ModuleMark> m_moduleMarks;
     std::vector<float> m_dividers;
-    AestraUI::NUIRect m_keysValueRect;
-    bool m_showKeys{true};
+
+    // Song key module: what is shown, where its three hit areas are (bar-local), and the open menu.
+    Audio::ProjectHarmony m_harmony;
+    bool m_showKey{true};
+    AestraUI::NUIRect m_keyMinusRect, m_keyNameRect, m_keyPlusRect, m_keyTypingRect;
+    std::shared_ptr<AestraUI::NUIContextMenu> m_keyMenu;
+    void openKeyMenu();
+    void openTypingMenu();
+    void changeKey(const Audio::ProjectHarmony& next, const char* name);
     
     void createIcons();
     void createButtons();

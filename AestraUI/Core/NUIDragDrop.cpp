@@ -5,6 +5,12 @@
 #include "../../AestraCore/include/AestraLog.h"
 #include <cmath>
 #include <algorithm>
+#include <cstdlib>
+#include <memory>
+#include <typeinfo>
+#if defined(__GNUC__) || defined(__clang__)
+#include <cxxabi.h>
+#endif
 
 namespace AestraUI {
 
@@ -16,6 +22,28 @@ bool isComponentEligibleForDragTarget(const NUIComponent* component) {
         }
     }
     return true;
+}
+
+bool isDrawnForDrop(const NUIComponent* node) {
+    return node->isVisible() && node->isHitTestVisible() && node->getOpacity() > 0.0f;
+}
+
+// The topmost component at the point that paints something, front to back (last child first). Pass-through
+// layers (OverlayLayer) are looked through to what is behind them.
+NUIComponent* topmostDrawnAt(const NUIComponent* node, const NUIPoint& position) {
+    const auto& children = node->getChildren();
+    for (auto it = children.rbegin(); it != children.rend(); ++it) {
+        NUIComponent* child = it->get();
+        if (!child || !isDrawnForDrop(child) || !child->getBounds().contains(position)) continue;
+        if (NUIComponent* hit = topmostDrawnAt(child, position)) return hit;
+        if (!child->isDropPassThrough()) return child;
+    }
+    return nullptr;
+}
+
+NUIComponent* rootOf(NUIComponent* node) {
+    while (node->getParent()) node = node->getParent();
+    return node;
 }
 } // namespace
 
@@ -73,7 +101,11 @@ void NUIDragDropManager::endDrag(const NUIPoint& position) {
     if (!m_isDragging) return;
     
     DropResult result;
-    
+
+    // Resolve the target where the release is, against the current order: a panel can claim the front of the
+    // list after the last move (ArsenalPanel, UIMixerPanel), and the cached target would still be the one behind it.
+    if (m_dragStarted) updateCurrentTarget(position);
+
     // Only process drop if drag actually started
     if (m_dragStarted && !m_currentTarget.expired()) {
         if (auto target = m_currentTarget.lock()) {
@@ -91,6 +123,9 @@ void NUIDragDropManager::endDrag(const NUIPoint& position) {
     } else {
         result.accepted = false;
         result.message = "Drag cancelled or not started";
+        // A started drag that lands nowhere used to leave no trace at all; say why, so a miss can be traced from
+        // the log alone (a restart can clear the state that caused it).
+        if (m_dragStarted) Aestra::Log::info("[DragDrop] Drop landed nowhere " + describeDropPoint(position));
     }
     
     if (m_onDragEnd) {
@@ -181,34 +216,123 @@ void NUIDragDropManager::unregisterDropTarget(IDropTarget* target) {
 }
 
 std::shared_ptr<IDropTarget> NUIDragDropManager::findTargetAt(const NUIPoint& position) {
-    for (auto it = m_dropTargets.rbegin(); it != m_dropTargets.rend();) {
-        if (auto target = it->lock()) {
-            
-            // DEBUG LOGGING
-            auto component = std::dynamic_pointer_cast<NUIComponent>(target);
-            const bool isEligible = component ? isComponentEligibleForDragTarget(component.get()) : true;
+    // Every eligible target under the pointer, most recently registered first.
+    struct Candidate {
+        std::shared_ptr<IDropTarget> target;
+        NUIComponent* component;
+    };
+    std::vector<Candidate> candidates;
+    NUIComponent* sharedRoot = nullptr;
+    bool rankableByScreen = true;
 
-            if (component && !isEligible) {
-                Aestra::Log::info("[DragDrop] Skipping hidden/non-interactive target");
-                ++it;
-                continue;
-            }
-            
-auto bounds = target->getDropBounds();
-             if (bounds.contains(position)) {
-                 if (component) {
-                     Aestra::Log::trace("[DragDrop] Hit eligible drop target");
-                 }
-                 return target;
-             }
-            ++it;
-        } else {
+    for (auto it = m_dropTargets.rbegin(); it != m_dropTargets.rend();) {
+        auto target = it->lock();
+        if (!target) {
             // Clean up expired weak_ptr
             it = std::reverse_iterator<std::vector<std::weak_ptr<IDropTarget>>::iterator>(
                 m_dropTargets.erase(std::next(it).base()));
+            continue;
+        }
+        ++it;
+
+        auto* component = dynamic_cast<NUIComponent*>(target.get());
+        if (component && !isComponentEligibleForDragTarget(component)) continue;
+        if (!target->getDropBounds().contains(position)) continue;
+
+        if (!component) {
+            rankableByScreen = false;
+        } else if (NUIComponent* root = rootOf(component); !sharedRoot) {
+            sharedRoot = root;
+        } else if (root != sharedRoot) {
+            rankableByScreen = false;
+        }
+        candidates.push_back({std::move(target), component});
+    }
+
+    if (candidates.empty()) return nullptr;
+    // A target with no place in the shared tree can only be ranked by registration (the old rule).
+    if (!rankableByScreen) return candidates.front().target;
+
+    // Registration order says nothing about what is on top: the timeline registers on its first frame and stays
+    // visible under floating panels, so it used to take their drops (#395, #1328). Take what is drawn at the
+    // pointer and walk up to the nearest target holding it.
+    NUIComponent* hit = topmostDrawnAt(sharedRoot, position);
+    if (!hit && !sharedRoot->isDropPassThrough() && sharedRoot->getBounds().contains(position)) hit = sharedRoot;
+    if (!hit) return candidates.front().target; // nothing drawn reaches the pointer (out-of-parent bounds)
+
+    for (const NUIComponent* node = hit; node; node = node->getParent()) {
+        for (const auto& candidate : candidates) {
+            if (candidate.component == node) return candidate.target;
         }
     }
+    // Something that takes no drops covers every target here (piano roll over the timeline).
+    Aestra::Log::trace("[DragDrop] Drop point covered by a non-target");
     return nullptr;
+}
+
+namespace {
+std::string nameOf(const NUIComponent* node) {
+    if (!node) return "(nothing)";
+    const std::string id = node->getId();
+    if (!id.empty()) return id;
+    // Most components carry no id: name the class instead, so a cover in the drop log is findable.
+    const char* mangled = typeid(*node).name();
+#if defined(__GNUC__) || defined(__clang__)
+    int status = 0;
+    std::unique_ptr<char, void (*)(void*)> demangled(abi::__cxa_demangle(mangled, nullptr, nullptr, &status),
+                                                     std::free);
+    if (status == 0 && demangled) return demangled.get();
+#endif
+    return mangled;
+}
+
+// Why a component cannot take a drop, from itself up through its parents; empty when it can.
+std::string whyNotEligible(const NUIComponent* component) {
+    for (const NUIComponent* node = component; node != nullptr; node = node->getParent()) {
+        const char* why = !node->isVisible()          ? "hidden"
+                          : !node->isHitTestVisible() ? "takes no pointer"
+                          : node->getOpacity() <= 0.0f ? "transparent"
+                                                       : nullptr;
+        if (why) return node == component ? std::string(why) : std::string(why) + " by " + nameOf(node);
+    }
+    return {};
+}
+} // namespace
+
+std::string NUIDragDropManager::describeDropPoint(const NUIPoint& position) {
+    std::string out = "at " + std::to_string(static_cast<int>(position.x)) + "," +
+                      std::to_string(static_cast<int>(position.y)) + ": ";
+    size_t live = 0;
+    std::string under;
+    NUIComponent* root = nullptr;
+    for (const auto& weak : m_dropTargets) {
+        auto target = weak.lock();
+        if (!target) continue;
+        ++live;
+        if (!target->getDropBounds().contains(position)) continue;
+        auto* component = dynamic_cast<NUIComponent*>(target.get());
+        if (!component) {
+            under += " [a target outside the component tree]";
+            continue;
+        }
+        if (!root) root = rootOf(component);
+        const std::string why = whyNotEligible(component);
+        under += " [" + nameOf(component) + (why.empty() ? std::string(": can take it") : ": " + why) + "]";
+    }
+    if (under.empty()) return out + "no drop target there (" + std::to_string(live) + " registered)";
+    out += std::to_string(live) + " registered; under the pointer:" + under;
+    if (root) {
+        // What is drawn on top there, and what holds it: a cover that takes no drops shows up here.
+        const NUIComponent* hit = topmostDrawnAt(root, position);
+        out += "; drawn on top: ";
+        int depth = 0;
+        for (const NUIComponent* node = hit; node && depth < 4; node = node->getParent(), ++depth) {
+            if (depth > 0) out += " < ";
+            out += nameOf(node);
+        }
+        if (!hit) out += "(nothing)";
+    }
+    return out;
 }
 
 void NUIDragDropManager::updateCurrentTarget(const NUIPoint& position) {

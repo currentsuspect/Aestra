@@ -49,6 +49,7 @@ public:
         m_fpsSparkline.fill(0.0f);
         m_audioLoadSparkline.fill(0.0f);
         setBounds(AestraUI::NUIRect(0, 0, HUD_WIDTH, HUD_HEIGHT));
+        setDropPassThrough(true); // own m_visible shadows isVisible(): never let the hidden HUD swallow drops
     }
 
     void setAudioEngine(Aestra::Audio::AudioEngine* engine) {
@@ -213,7 +214,7 @@ private:
         AestraUI::NUIColor bgColor(0.02f, 0.02f, 0.05f, 0.94f);
         renderer.fillRoundedRect(getBounds(), 8.0f, bgColor);
         
-        AestraUI::NUIColor borderColor = theme.getColor("accentPrimary").withAlpha(0.6f);
+        AestraUI::NUIColor borderColor = theme.getColor("selectionEdge");
         renderer.strokeRoundedRect(getBounds(), 8.0f, 1.5f, borderColor);
     }
 

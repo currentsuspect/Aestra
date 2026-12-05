@@ -123,7 +123,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/ProjectRoundTripTest.cpp")
     )
     # Registered unconditionally: exercises ProjectSerializer + TrackManager only —
     # no audio device or host runtime needed (verified headless). Serialization is
-    # AGENTS.md §12 high-risk; roundtrip coverage must run on every CI build.
+    # AGENTS.md "Project persistence" high-risk; roundtrip coverage must run on every CI build.
     add_test(NAME ProjectRoundTripTest COMMAND ProjectRoundTripTest)
     add_test(NAME AutosaveRoundTripTest COMMAND ProjectRoundTripTest)
     set_tests_properties(ProjectRoundTripTest AutosaveRoundTripTest PROPERTIES LABELS "integration;serialization;contract:durability")
@@ -154,7 +154,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/ProjectDamageSweepTest.cpp")
     )
     # Registered unconditionally: exercises ProjectSerializer + TrackManager only —
     # no audio device or host runtime needed (verified headless). Serialization is
-    # AGENTS.md §12 high-risk; roundtrip coverage must run on every CI build.
+    # AGENTS.md "Project persistence" high-risk; roundtrip coverage must run on every CI build.
     add_test(NAME ProjectDamageSweepTest COMMAND ProjectDamageSweepTest)
     # The TIMEOUT is part of the test: before #1243 one bad byte in an array made load loop until memory ran out.
     set_tests_properties(ProjectDamageSweepTest PROPERTIES TIMEOUT 120 LABELS "integration;serialization;durability;regression;contract:durability")
@@ -189,7 +189,7 @@ endif()
 
 # Workspace-state roundtrip test (phase-3): the optional viewFocus/pianoRollOpen/
 # sequencerOpen UIState fields roundtrip, legacy files keep default, malformed
-# focus names are dropped. Serialization is AGENTS.md §12 high-risk; this runs
+# focus names are dropped. Serialization is AGENTS.md "Project persistence" high-risk; this runs
 # on every CI build alongside the other ProjectSerializer roundtrips.
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/WorkspaceStateRoundTripTest.cpp")
     add_executable(WorkspaceStateRoundTripTest
@@ -235,6 +235,113 @@ target_include_directories(WorkspaceFocusModelTest PRIVATE
 )
 add_test(NAME WorkspaceFocusModelTest COMMAND WorkspaceFocusModelTest)
 set_tests_properties(WorkspaceFocusModelTest PROPERTIES LABELS "unit;workspace;focus;contract:core")
+
+# Who hears a key first, the app or the focused widget: one rule for both dispatchers (KeyRouting.h). Pure header.
+add_executable(KeyRoutingTest Integration/KeyRoutingTest.cpp)
+target_include_directories(KeyRoutingTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Core
+)
+add_test(NAME KeyRoutingTest COMMAND KeyRoutingTest)
+set_tests_properties(KeyRoutingTest PROPERTIES LABELS "unit;workspace;focus;contract:core")
+
+# The one selection model: single select across surfaces, the exempt Audition slot, select modes, pressedIn,
+# removeIds, subscription delivery and affectedKeys. Pure header, no libraries.
+add_executable(SelectionModelTest Integration/SelectionModelTest.cpp)
+target_include_directories(SelectionModelTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Core
+)
+add_test(NAME SelectionModelTest COMMAND SelectionModelTest)
+set_tests_properties(SelectionModelTest PROPERTIES LABELS "unit;selection;contract:core")
+
+# Mixer rework slice 1: the board's dB scale knots and the meter's height-fraction colour zones. Pure headers.
+add_executable(MixerScaleRulesTest AestraUI/MixerScaleRulesTest.cpp)
+target_include_directories(MixerScaleRulesTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+)
+add_test(NAME MixerScaleRulesTest COMMAND MixerScaleRulesTest)
+set_tests_properties(MixerScaleRulesTest PROPERTIES LABELS "unit;mixer;scale;contract:core")
+
+# Mixer rework slice 2: the stepped LED meter's geometry (4px pitch, 18px well). Pure headers.
+add_executable(MeterLedsTest AestraUI/MeterLedsTest.cpp)
+target_include_directories(MeterLedsTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+)
+add_test(NAME MeterLedsTest COMMAND MeterLedsTest)
+set_tests_properties(MeterLedsTest PROPERTIES LABELS "unit;mixer;meter;contract:core")
+
+# Mixer rework slice 2: the fader slot's groove (3px plain + 1px lighter bands). Pure header.
+add_executable(SlotGrooveTest AestraUI/SlotGrooveTest.cpp)
+target_include_directories(SlotGrooveTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+)
+add_test(NAME SlotGrooveTest COMMAND SlotGrooveTest)
+set_tests_properties(SlotGrooveTest PROPERTIES LABELS "unit;mixer;fader;contract:core")
+
+# Mixer rework slice 3: the strip lane's geometry and the dished cap's gradient. Pure headers.
+add_executable(MixerLaneCapTest AestraUI/MixerLaneCapTest.cpp)
+target_include_directories(MixerLaneCapTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+)
+add_test(NAME MixerLaneCapTest COMMAND MixerLaneCapTest)
+set_tests_properties(MixerLaneCapTest PROPERTIES LABELS "unit;mixer;fader;contract:core")
+
+# Mixer rework slice 4: the Wash top's opacity curve. Pure header.
+add_executable(StripWashTest AestraUI/StripWashTest.cpp)
+target_include_directories(StripWashTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+)
+add_test(NAME StripWashTest COMMAND StripWashTest)
+set_tests_properties(StripWashTest PROPERTIES LABELS "unit;mixer;strip;contract:core")
+
+# Mixer rework slice 7: the inspector collapse handle's tab and hit rect. Pure header.
+add_executable(InspectorHandleTest AestraUI/InspectorHandleTest.cpp)
+target_include_directories(InspectorHandleTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+)
+add_test(NAME InspectorHandleTest COMMAND InspectorHandleTest)
+set_tests_properties(InspectorHandleTest PROPERTIES LABELS "unit;mixer;inspector;contract:core")
+
+# Mixer rework slice 5: the correlation meter as dotted LEDs. Pure header.
+add_executable(CorrelationLedsTest AestraUI/CorrelationLedsTest.cpp)
+target_include_directories(CorrelationLedsTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+)
+add_test(NAME CorrelationLedsTest COMMAND CorrelationLedsTest)
+set_tests_properties(CorrelationLedsTest PROPERTIES LABELS "unit;mixer;meter;contract:core")
+
+# Mixer rework slice 6: where a label sits in its slot. Pure header.
+add_executable(SlotTextTest AestraUI/SlotTextTest.cpp)
+target_include_directories(SlotTextTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+)
+add_test(NAME SlotTextTest COMMAND SlotTextTest)
+set_tests_properties(SlotTextTest PROPERTIES LABELS "unit;mixer;text;contract:core")
+
+# Arsenal unit naming: pure header, no libraries. A new unit takes the lowest free number for its kind.
+add_executable(ArsenalUnitNamingTest Integration/ArsenalUnitNamingTest.cpp)
+target_include_directories(ArsenalUnitNamingTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Panels
+)
+add_test(NAME ArsenalUnitNamingTest COMMAND ArsenalUnitNamingTest)
+set_tests_properties(ArsenalUnitNamingTest PROPERTIES LABELS "unit;arsenal;naming;contract:core")
+
+# The "no sound yet" notice: what empty means per unit type, the copy, once per unit per session, the wait while
+# recording, the 6 s hold-under-pointer timer and the room the list gives up. Pure headers, no libraries.
+add_executable(ArsenalEmptyNoticeTest Integration/ArsenalEmptyNoticeTest.cpp)
+target_include_directories(ArsenalEmptyNoticeTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Panels
+    ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+)
+add_test(NAME ArsenalEmptyNoticeTest COMMAND ArsenalEmptyNoticeTest)
+set_tests_properties(ArsenalEmptyNoticeTest PROPERTIES LABELS "unit;arsenal;toast;contract:core")
+
+# After "+ Add a sound" the list scrolls so the new row (and the add line under it) is in view. Pure header.
+add_executable(ArsenalScrollIntoViewTest Integration/ArsenalScrollIntoViewTest.cpp)
+target_include_directories(ArsenalScrollIntoViewTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Panels
+)
+add_test(NAME ArsenalScrollIntoViewTest COMMAND ArsenalScrollIntoViewTest)
+set_tests_properties(ArsenalScrollIntoViewTest PROPERTIES LABELS "unit;arsenal;scroll;contract:core")
 
 add_executable(ProjectLifecycleInteractionTest
     Integration/ProjectLifecycleInteractionTest.cpp
@@ -285,6 +392,34 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/SessionRecoveryTest.cpp")
     )
     add_test(NAME SessionRecoveryTest COMMAND SessionRecoveryTest)
     set_tests_properties(SessionRecoveryTest PROPERTIES LABELS "integration;recovery;autosave;contract:durability")
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/AutosaveRecoveryCorruptionContractTest.cpp")
+    add_executable(AutosaveRecoveryCorruptionContractTest
+        Integration/AutosaveRecoveryCorruptionContractTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+    )
+    target_link_libraries(AutosaveRecoveryCorruptionContractTest PRIVATE AestraAudio)
+    target_include_directories(AutosaveRecoveryCorruptionContractTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source
+    )
+    target_compile_definitions(AutosaveRecoveryCorruptionContractTest PRIVATE
+        $<$<CONFIG:Debug>:AESTRA_ENABLE_PROJECT_LOAD_LOGS>
+    )
+    add_test(NAME AutosaveRecoveryCorruptionContractTest COMMAND AutosaveRecoveryCorruptionContractTest)
+    set_tests_properties(AutosaveRecoveryCorruptionContractTest PROPERTIES
+        LABELS "integration;recovery;autosave;contract:durability" TIMEOUT 120)
 endif()
 
 # AutosaveManager unit test (background thread, dirty tracking, backup rotation)
@@ -567,6 +702,41 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/TakeManagerVersionsTest.cpp")
     set_tests_properties(TakeManagerVersionsTest PROPERTIES LABELS "integration;takes;versions;project;contract:durability")
 endif()
 
+# Version edits (SPEC-017 criterion 4): the unsaved count after undo, and the three switch answers
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/VersionEditsTest.cpp")
+    add_executable(VersionEditsTest Integration/VersionEditsTest.cpp)
+    target_link_libraries(VersionEditsTest PRIVATE AestraAudio)
+    target_include_directories(VersionEditsTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Core
+    )
+    add_test(NAME VersionEditsTest COMMAND VersionEditsTest)
+    set_tests_properties(VersionEditsTest PROPERTIES LABELS "integration;takes;versions;project;contract:durability")
+endif()
+
+# The recovery card's words (SPEC-017 criterion 7, #1309)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/RecoveryInfoTest.cpp")
+    add_executable(RecoveryInfoTest
+        Integration/RecoveryInfoTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/TakeManager.cpp
+    )
+    target_link_libraries(RecoveryInfoTest PRIVATE AestraAudio)
+    target_include_directories(RecoveryInfoTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Core
+    )
+    add_test(NAME RecoveryInfoTest COMMAND RecoveryInfoTest)
+    set_tests_properties(RecoveryInfoTest PROPERTIES LABELS "integration;takes;versions;project;contract:durability")
+endif()
+
 # Plugin Scanner Test
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/PluginScanTest.cpp")
     add_executable(AestraPluginScanTest Integration/PluginScanTest.cpp)
@@ -584,14 +754,18 @@ endif()
 # Rumble Plugin Factory Test (requires runtime plugin system)
 if(TARGET AestraAudioCore AND TARGET AestraPremiumPlugins AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/RumblePluginFactoryTest.cpp")
     add_executable(RumblePluginFactoryTest Integration/RumblePluginFactoryTest.cpp)
-    target_link_libraries(RumblePluginFactoryTest PRIVATE AestraAudioCore AestraPremiumPlugins)
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(RumblePluginFactoryTest PRIVATE -Wl,--start-group -Wl,--whole-archive AestraRumble -Wl,--no-whole-archive AestraAudioCore -Wl,--end-group)
+    else()
+        target_link_libraries(RumblePluginFactoryTest PRIVATE AestraAudioCore AestraPremiumPlugins)
+    endif()
     target_include_directories(RumblePluginFactoryTest PRIVATE
         ${CMAKE_SOURCE_DIR}/AestraAudio/include
         ${CMAKE_SOURCE_DIR}/AestraCore/include
     )
     if(AESTRA_ENABLE_RUNTIME_TESTS)
         add_test(NAME RumblePluginFactoryTest COMMAND RumblePluginFactoryTest)
-        set_tests_properties(RumblePluginFactoryTest PROPERTIES LABELS "plugins;rumble;factory;runtime")
+        set_tests_properties(RumblePluginFactoryTest PROPERTIES LABELS "plugins;rumble;factory;runtime;contract:plugins")
     else()
         message(STATUS "RumblePluginFactoryTest built but not registered (set AESTRA_ENABLE_RUNTIME_TESTS=ON to enable)")
     endif()
@@ -600,14 +774,18 @@ endif()
 # Rumble Usage Path Test (requires runtime plugin system)
 if(TARGET AestraAudioCore AND TARGET AestraPremiumPlugins AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/RumbleUsagePathTest.cpp")
     add_executable(RumbleUsagePathTest Integration/RumbleUsagePathTest.cpp)
-    target_link_libraries(RumbleUsagePathTest PRIVATE AestraAudioCore AestraPremiumPlugins)
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(RumbleUsagePathTest PRIVATE -Wl,--start-group -Wl,--whole-archive AestraRumble -Wl,--no-whole-archive AestraAudioCore -Wl,--end-group)
+    else()
+        target_link_libraries(RumbleUsagePathTest PRIVATE AestraAudioCore AestraPremiumPlugins)
+    endif()
     target_include_directories(RumbleUsagePathTest PRIVATE
         ${CMAKE_SOURCE_DIR}/AestraAudio/include
         ${CMAKE_SOURCE_DIR}/AestraCore/include
     )
     if(AESTRA_ENABLE_RUNTIME_TESTS)
         add_test(NAME RumbleUsagePathTest COMMAND RumbleUsagePathTest)
-        set_tests_properties(RumbleUsagePathTest PROPERTIES LABELS "plugins;rumble;usage;runtime")
+        set_tests_properties(RumbleUsagePathTest PROPERTIES LABELS "plugins;rumble;usage;runtime;contract:plugins")
     else()
         message(STATUS "RumbleUsagePathTest built but not registered (set AESTRA_ENABLE_RUNTIME_TESTS=ON to enable)")
     endif()
@@ -616,14 +794,18 @@ endif()
 # Rumble Discovery Test (requires runtime plugin system)
 if(TARGET AestraAudioCore AND TARGET AestraPremiumPlugins AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/RumbleDiscoveryTest.cpp")
     add_executable(RumbleDiscoveryTest Integration/RumbleDiscoveryTest.cpp)
-    target_link_libraries(RumbleDiscoveryTest PRIVATE AestraAudioCore AestraPremiumPlugins)
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(RumbleDiscoveryTest PRIVATE -Wl,--start-group -Wl,--whole-archive AestraRumble -Wl,--no-whole-archive AestraAudioCore -Wl,--end-group)
+    else()
+        target_link_libraries(RumbleDiscoveryTest PRIVATE AestraAudioCore AestraPremiumPlugins)
+    endif()
     target_include_directories(RumbleDiscoveryTest PRIVATE
         ${CMAKE_SOURCE_DIR}/AestraAudio/include
         ${CMAKE_SOURCE_DIR}/AestraCore/include
     )
     if(AESTRA_ENABLE_RUNTIME_TESTS)
         add_test(NAME RumbleDiscoveryTest COMMAND RumbleDiscoveryTest)
-        set_tests_properties(RumbleDiscoveryTest PROPERTIES LABELS "plugins;rumble;discovery;runtime")
+        set_tests_properties(RumbleDiscoveryTest PROPERTIES LABELS "plugins;rumble;discovery;runtime;contract:plugins")
     else()
         message(STATUS "RumbleDiscoveryTest built but not registered (set AESTRA_ENABLE_RUNTIME_TESTS=ON to enable)")
     endif()
@@ -655,7 +837,7 @@ if(TARGET AestraAudio AND TARGET AestraPremiumPlugins AND EXISTS "${CMAKE_CURREN
     )
     if(AESTRA_ENABLE_RUNTIME_TESTS)
         add_test(NAME InternalPluginProjectRoundTripTest COMMAND InternalPluginProjectRoundTripTest)
-        set_tests_properties(InternalPluginProjectRoundTripTest PROPERTIES LABELS "integration;plugins;project;runtime")
+        set_tests_properties(InternalPluginProjectRoundTripTest PROPERTIES LABELS "integration;plugins;project;runtime;contract:durability")
     else()
         message(STATUS "InternalPluginProjectRoundTripTest built but not registered (set AESTRA_ENABLE_RUNTIME_TESTS=ON to enable)")
     endif()
@@ -671,7 +853,7 @@ if(TARGET AestraAudio AND TARGET AestraPremiumPlugins AND EXISTS "${CMAKE_CURREN
     )
     if(AESTRA_ENABLE_RUNTIME_TESTS)
         add_test(NAME ArsenalInstrumentAttachmentTest COMMAND ArsenalInstrumentAttachmentTest)
-        set_tests_properties(ArsenalInstrumentAttachmentTest PROPERTIES LABELS "integration;arsenal;plugins;runtime")
+        set_tests_properties(ArsenalInstrumentAttachmentTest PROPERTIES LABELS "integration;arsenal;plugins;runtime;contract:plugins")
     else()
         message(STATUS "ArsenalInstrumentAttachmentTest built but not registered (set AESTRA_ENABLE_RUNTIME_TESTS=ON to enable)")
     endif()
@@ -782,10 +964,14 @@ endif()
 # Performance Stress Test
 add_executable(AestraAudioPerformanceTest
     AestraAudio/PerformanceStressTest.cpp
-    ${CMAKE_SOURCE_DIR}/AestraAudio/src/DSP/Filter.cpp
     ${CMAKE_SOURCE_DIR}/AestraAudio/src/DSP/Oscillator.cpp
 )
 target_link_libraries(AestraAudioPerformanceTest PRIVATE AestraAudio)
+target_include_directories(AestraAudioPerformanceTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
 add_test(NAME AestraAudioPerformanceTest COMMAND AestraAudioPerformanceTest)
 set_tests_properties(AestraAudioPerformanceTest PROPERTIES LABELS "contract:realtime")
 if(WIN32)
@@ -951,6 +1137,17 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/PatternContentEditDuringPlayb
     set_tests_properties(PatternContentEditDuringPlaybackTest
         PROPERTIES LABELS "audio;playback;regression;contract:audio")
 endif()
+
+# V83-KEY2 (FD-76): the project key and the global transpose; key-following units sound transposed.
+add_executable(GlobalTransposePlaybackTest AestraAudio/GlobalTransposePlaybackTest.cpp)
+target_link_libraries(GlobalTransposePlaybackTest PRIVATE AestraAudio)
+target_include_directories(GlobalTransposePlaybackTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME GlobalTransposePlaybackTest COMMAND GlobalTransposePlaybackTest)
+set_tests_properties(GlobalTransposePlaybackTest PROPERTIES TIMEOUT 120 LABELS "audio;playback;contract:audio")
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/PatternLateRefillTest.cpp")
     add_executable(PatternLateRefillTest AestraAudio/PatternLateRefillTest.cpp)
@@ -1146,6 +1343,12 @@ else()
 endif()
 
 # Atomic Save Test (self-contained filesystem atomic-write smoke test)
+# SPEC-capable audio memory: the PulseAudio client pool is 4 MB, not 64 MB per connection.
+add_executable(PulseClientConfigTest AestraAudio/PulseClientConfigTest.cpp)
+target_include_directories(PulseClientConfigTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
+add_test(NAME PulseClientConfigTest COMMAND PulseClientConfigTest)
+set_tests_properties(PulseClientConfigTest PROPERTIES LABELS "audio;regression;performance;contract:audio")
+
 add_executable(AestraAtomicSaveTest AestraAudio/AtomicSaveTest.cpp)
 target_link_libraries(AestraAtomicSaveTest PRIVATE)
 add_test(NAME AestraAtomicSaveTest COMMAND AestraAtomicSaveTest)
@@ -1216,6 +1419,16 @@ target_include_directories(AestraAudioEngineEffectChainPrepareTest PRIVATE
 )
 add_test(NAME AestraAudioEngineEffectChainPrepareTest COMMAND AestraAudioEngineEffectChainPrepareTest)
 set_tests_properties(AestraAudioEngineEffectChainPrepareTest PROPERTIES LABELS "audio;plugin;regression;contract:plugins")
+
+# The plugin helper's availability check and the wording of a failed external plugin load (founder: Surge XT drop did nothing)
+add_executable(PluginHostStatusTest AestraAudio/PluginHostStatusTest.cpp)
+target_link_libraries(PluginHostStatusTest PRIVATE AestraAudio)
+target_include_directories(PluginHostStatusTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME PluginHostStatusTest COMMAND PluginHostStatusTest)
+set_tests_properties(PluginHostStatusTest PROPERTIES LABELS "audio;plugin;regression;contract:plugins")
 
 # Plugin insert/remove graph invalidation regression tests
 add_executable(AestraPluginGraphInvalidationTest AestraAudio/PluginGraphInvalidationTest.cpp)
@@ -1324,6 +1537,30 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/DeviceManagerRaceTest.cpp")
     set_tests_properties(DeviceManagerRaceTest PROPERTIES LABELS "audio;device;rt-safety;concurrency;contract:realtime" TIMEOUT 60)
 endif()
 
+# #650 (FD-64): the wording the user sees when the audio interface drops out and returns. Header-only, no UI.
+# The real audio driver is missing at startup: the manager keeps the cause and reports it with the fallback (#1274)
+add_executable(DriverRegistrationFailureTest AestraAudio/DriverRegistrationFailureTest.cpp)
+target_link_libraries(DriverRegistrationFailureTest PRIVATE AestraAudio)
+target_include_directories(DriverRegistrationFailureTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+    ${CMAKE_SOURCE_DIR}/AestraAudio/src
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME DriverRegistrationFailureTest COMMAND DriverRegistrationFailureTest)
+set_tests_properties(DriverRegistrationFailureTest PROPERTIES LABELS "audio;device;regression;contract:audio" TIMEOUT 60)
+
+add_executable(AboutPanelLayoutTest App/AboutPanelLayoutTest.cpp)
+target_include_directories(AboutPanelLayoutTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
+add_test(NAME AboutPanelLayoutTest COMMAND AboutPanelLayoutTest)
+set_tests_properties(AboutPanelLayoutTest PROPERTIES LABELS "ui;layout;regression;contract:application" TIMEOUT 30)
+
+add_executable(AudioDeviceNoticeTest App/AudioDeviceNoticeTest.cpp)
+target_include_directories(AudioDeviceNoticeTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
+add_test(NAME AudioDeviceNoticeTest COMMAND AudioDeviceNoticeTest)
+set_tests_properties(AudioDeviceNoticeTest PROPERTIES LABELS "audio;device;regression;contract:application" TIMEOUT 30)
+
 # PathologicalChaosStressTest
 if(EXISTS "${CMAKE_SOURCE_DIR}/AestraAudio/PathologicalChaosStressTest.cpp")
     add_executable(AestraPathologicalChaosStressTest AestraAudio/PathologicalChaosStressTest.cpp)
@@ -1425,6 +1662,20 @@ target_include_directories(AestraTransportEdgesTest PRIVATE
 add_test(NAME AestraTransportEdgesTest COMMAND AestraTransportEdgesTest)
 set_tests_properties(AestraTransportEdgesTest PROPERTIES LABELS "audio;transport;playback;regression;contract:audio" TIMEOUT 120)
 
+# A stop releases every sampler unit, including ones added after the engine was wired
+add_executable(AestraStopReleasesLateSamplerTest AestraAudio/StopReleasesLateSamplerTest.cpp)
+target_link_libraries(AestraStopReleasesLateSamplerTest PRIVATE AestraAudio)
+target_include_directories(AestraStopReleasesLateSamplerTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Tests
+)
+add_test(NAME AestraStopReleasesLateSamplerTest COMMAND AestraStopReleasesLateSamplerTest)
+set_tests_properties(AestraStopReleasesLateSamplerTest PROPERTIES LABELS "audio;sampler;transport;regression;contract:audio" TIMEOUT 120)
+
 # Oversized driver block: processBlock splits it into capacity-sized chunks
 add_executable(AestraOversizedDriverBlockTest AestraAudio/OversizedDriverBlockTest.cpp)
 target_link_libraries(AestraOversizedDriverBlockTest PRIVATE AestraAudio)
@@ -1480,6 +1731,10 @@ add_test(NAME AestraWavLoaderTest COMMAND AestraWavLoaderTest)
 set_tests_properties(AestraWavLoaderTest PROPERTIES LABELS "contract:audio")
 
 # Arsenal content-type transition regression
+add_executable(ArsenalUnitGroupTest AestraAudio/ArsenalUnitGroupTest.cpp)
+target_link_libraries(ArsenalUnitGroupTest PRIVATE AestraAudio)
+add_test(NAME ArsenalUnitGroupTest COMMAND ArsenalUnitGroupTest)
+set_tests_properties(ArsenalUnitGroupTest PROPERTIES LABELS "arsenal;regression;contract:application")
 add_executable(ArsenalUnitTypeTransitionTest AestraAudio/ArsenalUnitTypeTransitionTest.cpp)
 target_link_libraries(ArsenalUnitTypeTransitionTest PRIVATE AestraAudio)
 add_test(NAME ArsenalUnitTypeTransitionTest COMMAND ArsenalUnitTypeTransitionTest)
@@ -1496,6 +1751,25 @@ add_executable(AuditionDualPlaybackTest AestraAudio/AuditionDualPlaybackTest.cpp
 target_link_libraries(AuditionDualPlaybackTest PRIVATE AestraAudio)
 add_test(NAME AuditionDualPlaybackTest COMMAND AuditionDualPlaybackTest)
 set_tests_properties(AuditionDualPlaybackTest PROPERTIES LABELS "audio;audition;contract:audio")
+
+# A reference longer than the mix is cut where the mix ends, with no buzz (owner, 16 Nov 2026).
+add_executable(AuditionReferenceEndTest AestraAudio/AuditionReferenceEndTest.cpp)
+target_link_libraries(AuditionReferenceEndTest PRIVATE AestraAudio)
+add_test(NAME AuditionReferenceEndTest COMMAND AuditionReferenceEndTest)
+set_tests_properties(AuditionReferenceEndTest PROPERTIES LABELS "audio;audition;regression;contract:audio")
+
+# What is measured is what is heard: a longer reference is trimmed to the mix before it is compared.
+add_executable(AuditionCompareTrimTest Integration/AuditionCompareTrimTest.cpp)
+target_link_libraries(AuditionCompareTrimTest PRIVATE AestraAudio)
+target_include_directories(AuditionCompareTrimTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Source
+)
+add_test(NAME AuditionCompareTrimTest COMMAND AuditionCompareTrimTest)
+set_tests_properties(AuditionCompareTrimTest PROPERTIES LABELS "audio;audition;regression;contract:audio")
 
 add_executable(PreviewAuditionGainParityTest AestraAudio/PreviewAuditionGainParityTest.cpp)
 target_link_libraries(PreviewAuditionGainParityTest PRIVATE AestraAudio)
@@ -1529,16 +1803,6 @@ else()
     message(STATUS "AestraAudioCallbackTest built but not registered (set AESTRA_ENABLE_EXPERIMENTAL_TESTS=ON to enable)")
 endif()
 
-# Filter Test
-add_executable(AestraFilterTest AestraAudio/FilterTest.cpp)
-target_link_libraries(AestraFilterTest PRIVATE AestraAudio)
-if(AESTRA_ENABLE_EXPERIMENTAL_TESTS)
-    add_test(NAME AestraFilterTest COMMAND AestraFilterTest)
-    set_tests_properties(AestraFilterTest PROPERTIES LABELS "experimental;unstable;contract:audio")
-else()
-    message(STATUS "AestraFilterTest built but not registered (set AESTRA_ENABLE_EXPERIMENTAL_TESTS=ON to enable)")
-endif()
-
 # Oscillator Test
 add_executable(AestraOscillatorTest AestraAudio/OscillatorTest.cpp)
 target_link_libraries(AestraOscillatorTest PRIVATE AestraAudio)
@@ -1558,7 +1822,7 @@ if(TARGET AestraAudioCore AND TARGET AestraPremiumPlugins)
     add_executable(ArsenalParameterStressTest AestraAudio/ArsenalParameterStressTest.cpp)
     if(UNIX AND NOT APPLE)
         target_link_libraries(ArsenalParameterStressTest PRIVATE
-            -Wl,--start-group AestraRumble AestraAudioCore -Wl,--end-group
+            -Wl,--start-group -Wl,--whole-archive AestraRumble -Wl,--no-whole-archive AestraAudioCore -Wl,--end-group
         )
     else()
         target_link_libraries(ArsenalParameterStressTest PRIVATE AestraPremiumPlugins AestraAudioCore)
@@ -1566,6 +1830,7 @@ if(TARGET AestraAudioCore AND TARGET AestraPremiumPlugins)
     target_compile_definitions(ArsenalParameterStressTest PRIVATE AESTRA_HEADLESS)
     if(AESTRA_ENABLE_RUNTIME_TESTS)
         add_test(NAME ArsenalParameterStressTest COMMAND ArsenalParameterStressTest)
+        set_tests_properties(ArsenalParameterStressTest PROPERTIES LABELS "arsenal;plugins;runtime;contract:plugins")
     else()
         message(STATUS "ArsenalParameterStressTest built but not registered (set AESTRA_ENABLE_RUNTIME_TESTS=ON to enable)")
     endif()
@@ -1692,6 +1957,32 @@ target_include_directories(ArsenalExportCurrentPolicyTest PRIVATE
 add_test(NAME ArsenalExportCurrentPolicyTest COMMAND ArsenalExportCurrentPolicyTest)
 set_tests_properties(ArsenalExportCurrentPolicyTest PROPERTIES LABELS "arsenal;policy;offline;contract:audio")
 
+# A bounce begins where the timeline begins: the intro is not cut (owner, 16 Nov 2026).
+add_executable(ExportIntroStartTest AestraAudio/ExportIntroStartTest.cpp)
+target_link_libraries(ExportIntroStartTest PRIVATE AestraAudio)
+target_include_directories(ExportIntroStartTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Tests
+)
+add_test(NAME ExportIntroStartTest COMMAND ExportIntroStartTest)
+set_tests_properties(ExportIntroStartTest PROPERTIES LABELS "audio;offline;regression;contract:audio")
+
+# An export at another rate keeps the pitch (owner, 16 Nov 2026).
+add_executable(ExportPitchAcrossRatesTest AestraAudio/ExportPitchAcrossRatesTest.cpp)
+target_link_libraries(ExportPitchAcrossRatesTest PRIVATE AestraAudio)
+target_include_directories(ExportPitchAcrossRatesTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Tests
+)
+add_test(NAME ExportPitchAcrossRatesTest COMMAND ExportPitchAcrossRatesTest)
+set_tests_properties(ExportPitchAcrossRatesTest PROPERTIES LABELS "audio;offline;regression;contract:audio")
+
 # Arsenal live/export parity hardening test (Phase 3)
 add_executable(ArsenalExportLiveParityTest AestraAudio/ArsenalExportLiveParityTest.cpp)
 target_link_libraries(ArsenalExportLiveParityTest PRIVATE AestraAudio)
@@ -1712,6 +2003,26 @@ target_include_directories(ArsenalExportLiveParityTest PRIVATE
 add_test(NAME ArsenalExportLiveParityTest COMMAND ArsenalExportLiveParityTest)
 set_tests_properties(ArsenalExportLiveParityTest PROPERTIES LABELS "arsenal;offline;policy;regression;contract:audio")
 
+# The audio thread reads the Arsenal snapshot through the real-time reader, never getAudioSnapshot()
+add_executable(ArsenalSnapshotRealtimeReadTest AestraAudio/ArsenalSnapshotRealtimeReadTest.cpp)
+target_link_libraries(ArsenalSnapshotRealtimeReadTest PRIVATE AestraAudio)
+target_include_directories(ArsenalSnapshotRealtimeReadTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Source
+)
+add_test(NAME ArsenalSnapshotRealtimeReadTest COMMAND ArsenalSnapshotRealtimeReadTest)
+set_tests_properties(ArsenalSnapshotRealtimeReadTest PROPERTIES LABELS "arsenal;rt-safety;regression;contract:audio")
+
 # Arsenal bridge metadata round-trip persistence guard (Phase 2D)
 add_executable(ArsenalBridgeModeRoundTripTest AestraAudio/ArsenalBridgeModeRoundTripTest.cpp)
 target_link_libraries(ArsenalBridgeModeRoundTripTest PRIVATE AestraAudioCore)
@@ -1721,6 +2032,35 @@ target_include_directories(ArsenalBridgeModeRoundTripTest PRIVATE
 )
 add_test(NAME ArsenalBridgeModeRoundTripTest COMMAND ArsenalBridgeModeRoundTripTest)
 set_tests_properties(ArsenalBridgeModeRoundTripTest PROPERTIES LABELS "arsenal;policy;roundtrip;contract:durability")
+
+# Roles: what a sound or track is in the song (Connected Understanding, owner brief 16 Nov 2026).
+add_executable(MusicalRoleTest AestraAudio/MusicalRoleTest.cpp)
+target_include_directories(MusicalRoleTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
+add_test(NAME MusicalRoleTest COMMAND MusicalRoleTest)
+set_tests_properties(MusicalRoleTest PROPERTIES LABELS "audio;roles;policy;contract:application")
+
+add_executable(MusicalRoleProjectTest AestraAudio/MusicalRoleProjectTest.cpp)
+target_link_libraries(MusicalRoleProjectTest PRIVATE AestraAudioCore)
+target_include_directories(MusicalRoleProjectTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME MusicalRoleProjectTest COMMAND MusicalRoleProjectTest)
+set_tests_properties(MusicalRoleProjectTest PROPERTIES LABELS "audio;roles;roundtrip;undo;contract:durability")
+
+# "Create a Drum Bus": sounds that share a role share a bus, in one undoable step (owner brief 16 Nov 2026).
+add_executable(RoleBusTest AestraAudio/RoleBusTest.cpp)
+target_link_libraries(RoleBusTest PRIVATE AestraAudioCore)
+target_include_directories(RoleBusTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME RoleBusTest COMMAND RoleBusTest)
+set_tests_properties(RoleBusTest PROPERTIES LABELS "audio;roles;routing;undo;contract:application")
 
 # Sample Rate Converter Test
 add_executable(AestraSampleRateConverterTest AestraAudio/SampleRateConverterTest.cpp)
@@ -1879,6 +2219,39 @@ target_include_directories(RecordingTakeLengthTest PRIVATE
 add_test(NAME RecordingTakeLengthTest COMMAND RecordingTakeLengthTest)
 set_tests_properties(RecordingTakeLengthTest PROPERTIES LABELS "audio;recording;regression;durability;contract:audio")
 
+add_executable(RecordTakeInPlaceTest
+    AestraAudio/RecordTakeInPlaceTest.cpp
+)
+target_link_libraries(RecordTakeInPlaceTest PRIVATE AestraAudioCore)
+target_include_directories(RecordTakeInPlaceTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME RecordTakeInPlaceTest COMMAND RecordTakeInPlaceTest)
+set_tests_properties(RecordTakeInPlaceTest PROPERTIES LABELS "audio;recording;routing;regression;contract:audio")
+
+# Loop record: one take per pass of the timeline loop.
+add_executable(LoopRecordTest
+    AestraAudio/LoopRecordTest.cpp
+)
+target_link_libraries(LoopRecordTest PRIVATE AestraAudio)
+target_include_directories(LoopRecordTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Source
+)
+add_test(NAME LoopRecordTest COMMAND LoopRecordTest)
+set_tests_properties(LoopRecordTest PROPERTIES LABELS "audio;recording;regression;contract:audio")
+
 # FD-14 phase-5: lane deletion is undoable and identity-stable (DeleteLaneCommand).
 add_executable(DeleteLaneCommandTest
     AestraAudio/DeleteLaneCommandTest.cpp
@@ -2012,6 +2385,66 @@ set_tests_properties(GraphRenderBufferTest PROPERTIES LABELS "audio;quality;expo
 
 # V8-W5: Bounce in Place -- the track-output tap, the bounce command, refusals,
 # and that the project sounds the same before and after.
+# Issue #1397: an export of a project that has not played must still contain its pattern clips.
+add_executable(ExportSchedulesPatternsTest AestraAudio/ExportSchedulesPatternsTest.cpp)
+target_link_libraries(ExportSchedulesPatternsTest PRIVATE AestraAudio)
+target_include_directories(ExportSchedulesPatternsTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Tests
+)
+add_test(NAME ExportSchedulesPatternsTest COMMAND ExportSchedulesPatternsTest)
+set_tests_properties(ExportSchedulesPatternsTest PROPERTIES LABELS "audio;export;patterns;regression;contract:audio" TIMEOUT 180)
+
+# V83-KEY3 (FD-98): what the transport bar's key pill does (set, step, move or just rename; undo).
+add_executable(ProjectKeyCommandTest AestraAudio/ProjectKeyCommandTest.cpp)
+target_link_libraries(ProjectKeyCommandTest PRIVATE AestraAudio)
+target_include_directories(ProjectKeyCommandTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Tests
+)
+add_test(NAME ProjectKeyCommandTest COMMAND ProjectKeyCommandTest)
+set_tests_properties(ProjectKeyCommandTest PROPERTIES LABELS "audio;harmony;undo;contract:audio" TIMEOUT 120)
+
+# V83-E10 (FD-94): overlapping audio clips crossfade; link, shape, undo, save and reopen.
+add_executable(CrossfadeTest
+    AestraAudio/CrossfadeTest.cpp
+    ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+)
+target_link_libraries(CrossfadeTest PRIVATE AestraAudio)
+target_include_directories(CrossfadeTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Source
+    ${CMAKE_SOURCE_DIR}/Tests
+)
+add_test(NAME CrossfadeTest COMMAND CrossfadeTest)
+set_tests_properties(CrossfadeTest PROPERTIES LABELS "audio;clips;export;undo;contract:audio" TIMEOUT 180)
+
+# V83-E11: freeze a track, thaw it, including after a save and reopen.
+add_executable(FreezeTrackTest
+    AestraAudio/FreezeTrackTest.cpp
+    ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+)
+target_link_libraries(FreezeTrackTest PRIVATE AestraAudio)
+target_include_directories(FreezeTrackTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Source
+    ${CMAKE_SOURCE_DIR}/Tests
+)
+add_test(NAME FreezeTrackTest COMMAND FreezeTrackTest)
+set_tests_properties(FreezeTrackTest PROPERTIES LABELS "audio;clips;export;undo;contract:audio" TIMEOUT 180)
+
 add_executable(BounceInPlaceTest AestraAudio/BounceInPlaceTest.cpp)
 target_link_libraries(BounceInPlaceTest PRIVATE AestraAudio)
 target_include_directories(BounceInPlaceTest PRIVATE
@@ -2034,6 +2467,18 @@ target_include_directories(StemExportTest PRIVATE
 )
 add_test(NAME StemExportTest COMMAND StemExportTest)
 set_tests_properties(StemExportTest PROPERTIES LABELS "audio;export;stems;contract:audio" TIMEOUT 180)
+
+# Loudness target on export: lands on the target, the true-peak ceiling caps the gain, silence is left alone.
+add_executable(LoudnessExportTest AestraAudio/LoudnessExportTest.cpp)
+target_link_libraries(LoudnessExportTest PRIVATE AestraAudio)
+target_include_directories(LoudnessExportTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME LoudnessExportTest COMMAND LoudnessExportTest)
+set_tests_properties(LoudnessExportTest PROPERTIES LABELS "audio;export;contract:audio" TIMEOUT 180)
 
 # V8-A7: automation clips -- the operations, undo through the lane, and the project format.
 add_executable(AutomationRegionsTest AestraAudio/AutomationRegionsTest.cpp)
@@ -2555,6 +3000,15 @@ target_include_directories(MixerPluginListPolicyTest PRIVATE
 add_test(NAME MixerPluginListPolicyTest COMMAND MixerPluginListPolicyTest)
 set_tests_properties(MixerPluginListPolicyTest PROPERTIES LABELS "ui;mixer;regression;contract:application")
 
+# What the mixer's plugin finder lists: formats and variants folded, instruments kept out, a kind for every plugin.
+# Header-only, fixtures from a real scan cache.
+add_executable(PluginPaletteCatalogTest AestraUI/PluginPaletteCatalogTest.cpp)
+target_include_directories(PluginPaletteCatalogTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI
+)
+add_test(NAME PluginPaletteCatalogTest COMMAND PluginPaletteCatalogTest)
+set_tests_properties(PluginPaletteCatalogTest PROPERTIES LABELS "ui;mixer;regression;contract:application")
+
 add_executable(TimelineGeometryTest AestraUI/TimelineGeometryTest.cpp)
 target_include_directories(TimelineGeometryTest PRIVATE
     ${CMAKE_SOURCE_DIR}/Source/Components
@@ -2578,6 +3032,15 @@ target_include_directories(TrackHeaderTextTest PRIVATE
 )
 add_test(NAME TrackHeaderTextTest COMMAND TrackHeaderTextTest)
 set_tests_properties(TrackHeaderTextTest PROPERTIES LABELS "ui;timeline;regression;contract:application")
+
+# FD-14 §10 row header geometry: the chevron owns a slot, the counter yields to the name, and the name's two lines
+# are centred as one block. Header-only, so AESTRA_CI=ON cannot skip it.
+add_executable(TrackHeaderLayoutTest AestraUI/TrackHeaderLayoutTest.cpp)
+target_include_directories(TrackHeaderLayoutTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Components
+)
+add_test(NAME TrackHeaderLayoutTest COMMAND TrackHeaderLayoutTest)
+set_tests_properties(TrackHeaderLayoutTest PROPERTIES LABELS "ui;timeline;layout;regression;contract:application")
 
 # V8-X2b phase 4: the timeline's regions and track rows come from the layout
 # system (TrackManagerUILayout.h); proven equal to the hand-written arithmetic
@@ -2612,10 +3075,15 @@ target_include_directories(AutomationLaneEditingTest PRIVATE
 add_test(NAME AutomationLaneEditingTest COMMAND AutomationLaneEditingTest)
 set_tests_properties(AutomationLaneEditingTest PROPERTIES LABELS "automation;ui-model;regression;contract:application")
 
-# V8-C14 ranked gap 4: a toast that arrives while another shows waits its turn (ToastQueue.h).
-add_executable(ToastQueueTest AestraUI/ToastQueueTest.cpp)
-add_test(NAME ToastQueueTest COMMAND ToastQueueTest)
-set_tests_properties(ToastQueueTest PROPERTIES LABELS "ui;toast;regression;contract:application")
+# Button groups: one motion per kind of control (NUIButtonMotion.h).
+add_executable(ButtonMotionTest AestraUI/ButtonMotionTest.cpp)
+add_test(NAME ButtonMotionTest COMMAND ButtonMotionTest)
+set_tests_properties(ButtonMotionTest PROPERTIES LABELS "ui;buttons;regression;contract:application")
+
+# Toasts stack three high, share one wait time, and a fourth pushes the oldest off (ToastStack.h).
+add_executable(ToastStackTest AestraUI/ToastStackTest.cpp)
+add_test(NAME ToastStackTest COMMAND ToastStackTest)
+set_tests_properties(ToastStackTest PROPERTIES LABELS "ui;toast;regression;contract:application")
 
 # V8-X2b phase 5: the file browser's panes and chrome from the layout system
 # (FileBrowserLayout.h); the folder rows are drawn and hit-tested by one rect.
@@ -2712,6 +3180,27 @@ function(aestra_require_ui_targets test_name)
         endif()
     endforeach()
 endfunction()
+
+# FD-14 §10: a collapsed track's take lanes have no row but still hold clips. The minimap keeps them
+# present and paints them as ghost ink (dashed, half height, desaturated) so they never read as a lane
+# you can see. Paint contract, not just the flag.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(TimelineMinimapGhostTest AestraUI_Core)
+    add_executable(TimelineMinimapGhostTest
+        AestraUI/TimelineMinimapGhostTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapRenderer.cpp
+    )
+    target_link_libraries(TimelineMinimapGhostTest PRIVATE AestraUI_Core)
+    target_include_directories(TimelineMinimapGhostTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Components
+    )
+    add_test(NAME TimelineMinimapGhostTest COMMAND TimelineMinimapGhostTest)
+    set_tests_properties(TimelineMinimapGhostTest PROPERTIES LABELS "ui;timeline;minimap;regression;contract:application")
+endif()
 if(NOT AESTRA_ENABLE_UI)
     message(STATUS "UI tests not configured: AESTRA_ENABLE_UI is OFF")
 endif()
@@ -2722,6 +3211,15 @@ if(AESTRA_ENABLE_UI)
     target_link_libraries(NUIThemeConsistencyTest PRIVATE AestraUI_Core)
     add_test(NAME NUIThemeConsistencyTest COMMAND NUIThemeConsistencyTest)
     set_tests_properties(NUIThemeConsistencyTest PROPERTIES LABELS "ui;theme;consistency;contract:application")
+endif()
+
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(NUIKitThemesTest AestraUI_Core)
+    add_executable(NUIKitThemesTest AestraUI/NUIKitThemesTest.cpp)
+    target_link_libraries(NUIKitThemesTest PRIVATE AestraUI_Core)
+    target_include_directories(NUIKitThemesTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraUI/Graphics)
+    add_test(NAME NUIKitThemesTest COMMAND NUIKitThemesTest)
+    set_tests_properties(NUIKitThemesTest PROPERTIES LABELS "ui;theme;consistency;contract:application")
 endif()
 
 if(AESTRA_ENABLE_UI)
@@ -2766,6 +3264,25 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/KeyboardNoteInputTest.cpp")
     set_tests_properties(KeyboardNoteInputTest PROPERTIES LABELS "ui;input;midi;contract:application")
 endif()
 
+# PianoRollToolbarDropdownTest - title-bar Pattern/Unit/Snap controls drop down (contract:* labels).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(PianoRollToolbarDropdownTest AestraUI_Core AestraUI_Platform)
+    add_executable(PianoRollToolbarDropdownTest AestraUI/PianoRollToolbarDropdownTest.cpp)
+    target_link_libraries(PianoRollToolbarDropdownTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(PianoRollToolbarDropdownTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Common
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/AestraPlat/include
+        ${CMAKE_SOURCE_DIR}/Tests
+    )
+    add_test(NAME PianoRollToolbarDropdownTest COMMAND PianoRollToolbarDropdownTest)
+    set_tests_properties(PianoRollToolbarDropdownTest PROPERTIES LABELS "contract:application;interaction;ui" TIMEOUT 60)
+endif()
+
 # PianoRollInteraction Test - tests for pure helper functions
 # Guarded on AESTRA_ENABLE_UI: headless/CI disables the AestraUI subtree.
 if(AESTRA_ENABLE_UI)
@@ -2791,6 +3308,19 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME PianoRollDuplicateTest COMMAND PianoRollDuplicateTest)
     set_tests_properties(PianoRollDuplicateTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
+endif()
+
+# The ruler's chord names follow the zoom like the grid; the piano roll shares the timeline's canvas bed (owner, 5 Dec 2026).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(PianoRollChordLabelsTest AestraUI_Core)
+    add_executable(PianoRollChordLabelsTest AestraUI/PianoRollChordLabelsTest.cpp)
+    target_link_libraries(PianoRollChordLabelsTest PRIVATE AestraUI_Core)
+    target_include_directories(PianoRollChordLabelsTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Common
+    )
+    add_test(NAME PianoRollChordLabelsTest COMMAND PianoRollChordLabelsTest)
+    set_tests_properties(PianoRollChordLabelsTest PROPERTIES LABELS "ui;regression;contract:application")
 endif()
 
 # Piano Roll harmony edits must traverse the real panel/view callback into
@@ -2831,6 +3361,7 @@ if(AESTRA_ENABLE_UI)
     target_link_libraries(PianoRollStrokeInteractionTest PRIVATE AestraUI_Core AestraUI_Platform)
     target_include_directories(PianoRollStrokeInteractionTest PRIVATE
         ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Platform
         ${CMAKE_SOURCE_DIR}/AestraUI/Common
         ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
     )
@@ -2999,6 +3530,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanel.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/SampleEditorPanel.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/UISurfaceStore.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
@@ -3019,6 +3551,51 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME PanelResizeLayoutTest COMMAND PanelResizeLayoutTest)
     set_tests_properties(PanelResizeLayoutTest PROPERTIES LABELS "ui;layout;regression;contract:application")
+endif()
+
+# A drop goes to the target on top on screen, not the last one registered (#1328)
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(DropTargetZOrderTest AestraUI_Core)
+    add_executable(DropTargetZOrderTest AestraUI/DropTargetZOrderTest.cpp)
+    target_link_libraries(DropTargetZOrderTest PRIVATE AestraUI_Core)
+    target_include_directories(DropTargetZOrderTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+    )
+    add_test(NAME DropTargetZOrderTest COMMAND DropTargetZOrderTest)
+    set_tests_properties(DropTargetZOrderTest PROPERTIES LABELS "ui;dragdrop;regression;contract:application")
+endif()
+
+# A sample dragged onto an open Arsenal lands there, not on the timeline under it (4 Nov 2026)
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(ArsenalDropOrderTest AestraUI_Core AestraUI_Platform)
+    add_executable(ArsenalDropOrderTest
+        AestraUI/ArsenalDropOrderTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/WindowPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/SampleEditorPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/UISurfaceStore.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+    )
+    target_link_libraries(ArsenalDropOrderTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(ArsenalDropOrderTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Tests/AestraAudio
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ArsenalDropOrderTest COMMAND ArsenalDropOrderTest)
+    set_tests_properties(ArsenalDropOrderTest PROPERTIES LABELS "ui;dragdrop;regression;contract:application")
 endif()
 
 # V8-S1: the export dialog is NUI widgets: fits, per-state visibility, stems toggle, failure path.
@@ -3048,6 +3625,39 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME ExportDialogWidgetsTest COMMAND ExportDialogWidgetsTest)
     set_tests_properties(ExportDialogWidgetsTest PROPERTIES LABELS "ui;layout;export;regression;contract:application")
+endif()
+
+# A never-shown dialog is hidden at the base level, so it cannot cover drop targets (founder QA, 22 Nov 2026)
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(DialogsStartHiddenTest AestraUI_Core AestraUI_Platform)
+    add_executable(DialogsStartHiddenTest
+        AestraUI/DialogsStartHiddenTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/SettingsDialog.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/ConfirmationDialog.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/RecoveryDialog.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/MissingAssetsDialog.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/ExportDialog.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/ExportDialogBoard.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/UISurfaceStore.cpp
+    )
+    target_link_libraries(DialogsStartHiddenTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio AestraPlat)
+    target_include_directories(DialogsStartHiddenTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+        ${CMAKE_SOURCE_DIR}/AestraPlat/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME DialogsStartHiddenTest COMMAND DialogsStartHiddenTest)
+    set_tests_properties(DialogsStartHiddenTest PROPERTIES LABELS "ui;dragdrop;modal;regression;contract:application")
 endif()
 
 # V8-A7: automation clip gestures (move, Ctrl-copy, refused drop, one undo step each).
@@ -3117,6 +3727,24 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME MixerDropdownKeyboardTest COMMAND MixerDropdownKeyboardTest)
     set_tests_properties(MixerDropdownKeyboardTest PROPERTIES LABELS "ui;input;regression;contract:application")
+endif()
+
+# The Palette finder's full list: chips, variant choice, insert into the finder's target, favourites, Esc.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(PluginPalettePanelTest AestraUI_Core AestraUI_Platform)
+    add_executable(PluginPalettePanelTest
+        AestraUI/PluginPalettePanelTest.cpp
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets/UIPluginPalettePanel.cpp
+    )
+    target_link_libraries(PluginPalettePanelTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(PluginPalettePanelTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME PluginPalettePanelTest COMMAND PluginPalettePanelTest)
+    set_tests_properties(PluginPalettePanelTest PROPERTIES LABELS "ui;input;mixer;regression;contract:application")
 endif()
 
 # Spec 1 item 2: transport clock time/musical dual-mode formatting + toggle.
@@ -3293,6 +3921,32 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(UIMixerKitTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
 endif()
 
+# SPEC-028 R1: the invalidation region (pure) and how widgets feed it.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(NUIDirtyRegionTest AestraUI_Core AestraUI_Platform)
+    add_executable(NUIDirtyRegionTest AestraUI/NUIDirtyRegionTest.cpp)
+    target_link_libraries(NUIDirtyRegionTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(NUIDirtyRegionTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME NUIDirtyRegionTest COMMAND NUIDirtyRegionTest)
+    set_tests_properties(NUIDirtyRegionTest PROPERTIES LABELS "ui;regression;performance;contract:application")
+
+    aestra_require_ui_targets(NUIComponentInvalidationTest AestraUI_Core AestraUI_Platform)
+    add_executable(NUIComponentInvalidationTest AestraUI/NUIComponentInvalidationTest.cpp)
+    target_link_libraries(NUIComponentInvalidationTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(NUIComponentInvalidationTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME NUIComponentInvalidationTest COMMAND NUIComponentInvalidationTest)
+    set_tests_properties(NUIComponentInvalidationTest PROPERTIES LABELS "ui;regression;performance;contract:application")
+endif()
+
 # The mixer navigator for overflowing sessions: ticks, bracket, group labels (V81-M1, FD-28 point 7).
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(UIMixerNavigatorTest AestraUI_Core AestraUI_Platform)
@@ -3441,6 +4095,11 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(AuditionHubLayoutTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
 endif()
 
+# The Audition hub's bounce tile: "Bouncing..." on screen before the render, then what happened (owner, 2026-11-08).
+add_executable(AuditionBounceTileTest AestraUI/AuditionBounceTileTest.cpp)
+add_test(NAME AuditionBounceTileTest COMMAND AuditionBounceTileTest)
+set_tests_properties(AuditionBounceTileTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
+
 # Kits and the empty state: a folder of sounds becomes a row of units (V81-AR1, FD-27 point 6).
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(ArsenalKitTest AestraUI_Core)
@@ -3456,6 +4115,116 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME ArsenalKitTest COMMAND ArsenalKitTest)
     set_tests_properties(ArsenalKitTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
+endif()
+
+# The key-owner tick needs 3:1 against the Arsenal title bar and the piano roll header (the real theme tokens).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(ArsenalKeyTickContrastTest AestraUI_Core)
+    add_executable(ArsenalKeyTickContrastTest AestraUI/ArsenalKeyTickContrastTest.cpp)
+    target_link_libraries(ArsenalKeyTickContrastTest PRIVATE AestraUI_Core)
+    target_include_directories(ArsenalKeyTickContrastTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ArsenalKeyTickContrastTest COMMAND ArsenalKeyTickContrastTest)
+    set_tests_properties(ArsenalKeyTickContrastTest PROPERTIES LABELS "ui;theme;contrast;contract:application")
+endif()
+
+# Ink theme, variant B: the Arsenal's colour table (UnitRowLook.h) clears the contrast floors in every theme and row state.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(UnitRowLookTest AestraUI_Core)
+    add_executable(UnitRowLookTest AestraUI/UnitRowLookTest.cpp)
+    target_link_libraries(UnitRowLookTest PRIVATE AestraUI_Core)
+    target_include_directories(UnitRowLookTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME UnitRowLookTest COMMAND UnitRowLookTest)
+    set_tests_properties(UnitRowLookTest PROPERTIES LABELS "ui;theme;contrast;arsenal;contract:application")
+endif()
+
+# Ink theme: the bed, card and control greys keep their order, and the big areas the 21 Nov sweep corrected stay on the bed or card.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(InkSurfaceStepTest AestraUI_Core)
+    add_executable(InkSurfaceStepTest AestraUI/InkSurfaceStepTest.cpp)
+    target_link_libraries(InkSurfaceStepTest PRIVATE AestraUI_Core)
+    target_compile_definitions(InkSurfaceStepTest PRIVATE AESTRA_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    target_include_directories(InkSurfaceStepTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME InkSurfaceStepTest COMMAND InkSurfaceStepTest)
+    set_tests_properties(InkSurfaceStepTest PROPERTIES LABELS "ui;theme;contrast;contract:application")
+endif()
+
+# A theme change reaches every cache: the generation, the render-cache stale rule, the component dispatch, and a source
+# check that a panel copying theme colours into members has an onThemeChanged.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(ThemeChangeCacheTest AestraUI_Core)
+    add_executable(ThemeChangeCacheTest AestraUI/ThemeChangeCacheTest.cpp)
+    target_link_libraries(ThemeChangeCacheTest PRIVATE AestraUI_Core)
+    target_compile_definitions(ThemeChangeCacheTest PRIVATE AESTRA_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    target_include_directories(ThemeChangeCacheTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics/OpenGL
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ThemeChangeCacheTest COMMAND ThemeChangeCacheTest)
+    set_tests_properties(ThemeChangeCacheTest PROPERTIES LABELS "ui;theme;cache;regression;contract:application")
+endif()
+
+# Transport pills: one height, one inset, glyphs centred in their cells (TransportPillLook.h, headless).
+if(AESTRA_ENABLE_UI)
+    add_executable(TransportPillGeometryTest AestraUI/TransportPillGeometryTest.cpp)
+    target_include_directories(TransportPillGeometryTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+    )
+    add_test(NAME TransportPillGeometryTest COMMAND TransportPillGeometryTest)
+    set_tests_properties(TransportPillGeometryTest PROPERTIES LABELS "ui;layout;geometry;regression;contract:application")
+endif()
+
+# Selection tokens guard: the accent / selection colours come from the theme's named tokens. Fails on a primary tinted
+# with an alpha, a lerp toward it, a violet literal, or a local given an alpha after being assigned from the accent.
+if(AESTRA_ENABLE_UI)
+    add_executable(SelectionTokenGuardTest AestraUI/SelectionTokenGuardTest.cpp)
+    target_compile_definitions(SelectionTokenGuardTest PRIVATE AESTRA_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    add_test(NAME SelectionTokenGuardTest COMMAND SelectionTokenGuardTest)
+    set_tests_properties(SelectionTokenGuardTest PROPERTIES LABELS "ui;theme;guard;contract:application" TIMEOUT 120)
+endif()
+
+# Ink theme: no assignable unit/track colour is in the violet family; saved violet colours still decode.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(TrackPaletteVioletTest AestraUI_Core)
+    add_executable(TrackPaletteVioletTest AestraUI/TrackPaletteVioletTest.cpp)
+    target_link_libraries(TrackPaletteVioletTest PRIVATE AestraUI_Core)
+    target_include_directories(TrackPaletteVioletTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME TrackPaletteVioletTest COMMAND TrackPaletteVioletTest)
+    set_tests_properties(TrackPaletteVioletTest PROPERTIES LABELS "ui;theme;palette;contract:application")
 endif()
 
 # Open rows show step lanes fitted to the unit (V81-AR1, FD-27 point 4).
@@ -3532,6 +4301,44 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(PluginRackBindingLifecycleTest PROPERTIES LABELS "ui;plugin;regression;contract:application")
 endif()
 
+# A sandboxed plugin's editor is its OWN window (HelperEditorHost.h), not the generic
+# parameter grid. openPluginEditor() used to build a widget editor for every plugin, so
+# VST3/CLAP GUI support that already existed in the host was unreachable.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(PluginEditorDispatchTest AestraUI_Core AestraUI_Platform)
+    add_executable(PluginEditorDispatchTest
+        AestraUI/PluginEditorDispatchTest.cpp
+    )
+    target_link_libraries(PluginEditorDispatchTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(PluginEditorDispatchTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME PluginEditorDispatchTest COMMAND PluginEditorDispatchTest)
+    set_tests_properties(PluginEditorDispatchTest PROPERTIES LABELS "ui;plugin;regression;contract:plugins")
+endif()
+
+# The preset bar in every plugin window (V83-S2, FD-72): step, browse by ear (Esc puts back, Enter keeps as one
+# undo), Save with the name filled in, A|B, and keys only while a popover is open.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(PluginPresetBarTest AestraUI_Core AestraUI_Platform)
+    add_executable(PluginPresetBarTest AestraUI/PluginPresetBarTest.cpp)
+    target_link_libraries(PluginPresetBarTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(PluginPresetBarTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME PluginPresetBarTest COMMAND PluginPresetBarTest)
+    set_tests_properties(PluginPresetBarTest PROPERTIES LABELS "ui;plugin;presets;contract:application")
+endif()
+
 # Floating panels must only raise themselves on presses inside their bounds:
 # the overlay forwards every press to every visible panel, so a transport-bar
 # click must not pop panels to the front (the Arsenal-mode double-stop bug).
@@ -3602,6 +4409,21 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME PluginBrowserSelectionTest COMMAND PluginBrowserSelectionTest)
     set_tests_properties(PluginBrowserSelectionTest PROPERTIES LABELS "ui;plugin-browser;regression;contract:application")
+endif()
+
+# The inspector's insert rack: replacing a plugin in place from its right-click menu, and the dry/wet
+# knob returning to fully wet on a double-click.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(InsertRackReplaceAndResetTest AestraUI_Core AestraUI_Platform)
+    add_executable(InsertRackReplaceAndResetTest AestraUI/InsertRackReplaceAndResetTest.cpp)
+    target_link_libraries(InsertRackReplaceAndResetTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(InsertRackReplaceAndResetTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+    )
+    add_test(NAME InsertRackReplaceAndResetTest COMMAND InsertRackReplaceAndResetTest)
+    set_tests_properties(InsertRackReplaceAndResetTest PROPERTIES LABELS "ui;mixer;inserts;regression;contract:application")
 endif()
 
 if(AESTRA_ENABLE_UI)
@@ -3731,6 +4553,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationClips.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
@@ -3738,6 +4561,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIRender.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIToolbar.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
@@ -3783,6 +4607,69 @@ if(AESTRA_ENABLE_UI)
         LABELS "ui;menu;interaction;timeline;regression;contract:application")
 endif()
 
+# The pointer vanished over the transport bar: the minimap's hover claim outlived the hover (owner, 6 Nov 2026).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(TimelineMinimapCursorClaimTest AestraUI_Core AestraUI_Platform AestraUI_OpenGL)
+    add_executable(TimelineMinimapCursorClaimTest
+        AestraUI/TimelineMinimapCursorClaimTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponent.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationClips.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIRender.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIToolbar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        # Referenced by the TrackManagerUI set; same files PianoRollPanelPersistenceTest
+        # compiles in.
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapRenderer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineSummaryCache.cpp
+    )
+    # TrackManagerUIRender references the FBO render cache. The test never reaches
+    # that path — NullRenderer::getRenderCache() returns nullptr, so the documented
+    # no-cache branch runs — but the symbols are needed at link time. The cache
+    # lives in AestraUI_OpenGL, which also carries the glad and FreeType include
+    # paths its header needs. Note AestraUI_OpenGL deliberately does not link
+    # OpenGL::GL: glad resolves GL entry points dynamically, and this test never
+    # initialises them.
+    target_link_libraries(TimelineMinimapCursorClaimTest PRIVATE
+        AestraUI_Core AestraUI_Platform AestraUI_OpenGL AestraAudio AestraCore)
+    target_include_directories(TimelineMinimapCursorClaimTest PRIVATE
+        ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        # TrackManagerUI.h pulls MixerPanel.h and PianoRollPanel.h transitively
+        # without using either, so these are needed to compile, not to link.
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI/Helpers
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME TimelineMinimapCursorClaimTest COMMAND TimelineMinimapCursorClaimTest)
+    set_tests_properties(TimelineMinimapCursorClaimTest PROPERTIES
+        LABELS "ui;cursor;interaction;timeline;regression;contract:application")
+endif()
+
 # A selection of several clips copies, pastes, drags and nudges as one block (owner report, 2026-10-11).
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(ClipGroupOpsTest AestraUI_Core AestraUI_Platform AestraUI_OpenGL)
@@ -3792,6 +4679,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationClips.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
@@ -3799,6 +4687,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIRender.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIToolbar.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
@@ -3855,6 +4744,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationClips.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
@@ -3862,6 +4752,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIRender.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIToolbar.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
@@ -3907,6 +4798,134 @@ if(AESTRA_ENABLE_UI)
         LABELS "ui;interaction;timeline;playback;regression;contract:application")
 endif()
 
+# Owner 2026-11-08: a drop into a project with no used tracks lands on Track 1, the next on Track 2; the number by a
+# track name is its place, never a digit from a sample name.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(TimelineDropTargetTest AestraUI_Core AestraUI_Platform AestraUI_OpenGL)
+    add_executable(TimelineDropTargetTest
+        AestraUI/TimelineDropTargetTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponent.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationClips.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIRender.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIToolbar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        # Referenced by the TrackManagerUI set; same files PianoRollPanelPersistenceTest
+        # compiles in.
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapRenderer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineSummaryCache.cpp
+    )
+    # TrackManagerUIRender references the FBO render cache. The test never reaches
+    # that path — NullRenderer::getRenderCache() returns nullptr, so the documented
+    # no-cache branch runs — but the symbols are needed at link time. The cache
+    # lives in AestraUI_OpenGL, which also carries the glad and FreeType include
+    # paths its header needs. Note AestraUI_OpenGL deliberately does not link
+    # OpenGL::GL: glad resolves GL entry points dynamically, and this test never
+    # initialises them.
+    target_link_libraries(TimelineDropTargetTest PRIVATE
+        AestraUI_Core AestraUI_Platform AestraUI_OpenGL AestraAudio AestraCore)
+    target_include_directories(TimelineDropTargetTest PRIVATE
+        ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        # TrackManagerUI.h pulls MixerPanel.h and PianoRollPanel.h transitively
+        # without using either, so these are needed to compile, not to link.
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI/Helpers
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME TimelineDropTargetTest COMMAND TimelineDropTargetTest)
+    set_tests_properties(TimelineDropTargetTest PROPERTIES
+        LABELS "ui;interaction;timeline;playback;regression;contract:application")
+endif()
+
+# Where a press on a clip lands (resize / fade / split / move): owner reports 2026-11-07.
+# Same TrackManagerUI translation-unit set as ClipDragReleaseTest.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(ClipEdgeZonesTest AestraUI_Core AestraUI_Platform AestraUI_OpenGL)
+    add_executable(ClipEdgeZonesTest
+        AestraUI/ClipEdgeZonesTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponent.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationClips.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIRender.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIToolbar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        # Referenced by the TrackManagerUI set; same files PianoRollPanelPersistenceTest
+        # compiles in.
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapRenderer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineSummaryCache.cpp
+    )
+    # TrackManagerUIRender references the FBO render cache. The test never reaches
+    # that path — NullRenderer::getRenderCache() returns nullptr, so the documented
+    # no-cache branch runs — but the symbols are needed at link time. The cache
+    # lives in AestraUI_OpenGL, which also carries the glad and FreeType include
+    # paths its header needs. Note AestraUI_OpenGL deliberately does not link
+    # OpenGL::GL: glad resolves GL entry points dynamically, and this test never
+    # initialises them.
+    target_link_libraries(ClipEdgeZonesTest PRIVATE
+        AestraUI_Core AestraUI_Platform AestraUI_OpenGL AestraAudio AestraCore)
+    target_include_directories(ClipEdgeZonesTest PRIVATE
+        ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        # TrackManagerUI.h pulls MixerPanel.h and PianoRollPanel.h transitively
+        # without using either, so these are needed to compile, not to link.
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI/Helpers
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ClipEdgeZonesTest COMMAND ClipEdgeZonesTest)
+    set_tests_properties(ClipEdgeZonesTest PROPERTIES
+        LABELS "ui;interaction;timeline;regression;contract:application")
+endif()
+
 # V8-G1: UI headless scenarios, modelled on Tests/headless_scenarios.json. Each
 # scenario in Tests/ui_scenarios.json drives a real TrackManagerUI with real mouse
 # events and checks clip placement, undo depth and layout problems. Same
@@ -3919,6 +4938,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationClips.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
@@ -3926,6 +4946,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIRender.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIToolbar.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
@@ -3982,6 +5003,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationClips.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
@@ -3989,6 +5011,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIRender.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIToolbar.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
@@ -4043,6 +5066,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationClips.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
@@ -4050,6 +5074,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIRender.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIToolbar.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
@@ -4095,6 +5120,60 @@ if(AESTRA_ENABLE_UI)
         LABELS "ui;timeline;selection;regression;contract:application")
 endif()
 
+# Song markers on the ruler (v0.8.3 essentials, slice 2): the chip layer, its
+# hit-tests, the drag as one undo step, the inline rename and the keyboard.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(MarkerRulerTest AestraUI_Core AestraUI_Platform AestraUI_OpenGL)
+    add_executable(MarkerRulerTest
+        AestraUI/MarkerRulerTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponent.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationClips.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIRender.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIToolbar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapRenderer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineSummaryCache.cpp
+    )
+    target_link_libraries(MarkerRulerTest PRIVATE
+        AestraUI_Core AestraUI_Platform AestraUI_OpenGL AestraAudio AestraCore)
+    target_include_directories(MarkerRulerTest PRIVATE
+        ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI/Helpers
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME MarkerRulerTest COMMAND MarkerRulerTest)
+    set_tests_properties(MarkerRulerTest PROPERTIES
+        LABELS "ui;timeline;markers;regression;contract:application")
+endif()
+
 # Ownership contract tests (contract:ownership). Registration and the
 # WILL_FAIL/guards rules live in one file so rebases touch one place. Included
 # before the required-UI-test check below, which verifies its UI targets exist.
@@ -4113,10 +5192,13 @@ if(AESTRA_ENABLE_UI)
     add_executable(FileBrowserLibraryTest
         AestraUI/FileBrowserLibraryTest.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/FileBrowser.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/FileBrowserInteraction.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/FileBrowserNavigation.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/FileBrowserChrome.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/FileBrowserTheme.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/FileBrowserLibrary.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/FileBrowserScan.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/FileBrowserTheme.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/BrowserLibrary.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/BrowserLibraryIndex.cpp
     )
@@ -4168,15 +5250,38 @@ if(AESTRA_ENABLE_UI)
 endif()
 
 if(AESTRA_ENABLE_UI)
+
+# A segmented control's selection callback is the user's click; syncSelectedIndex() mirrors state without it, so
+# a programmatic workspace switch no longer runs the tab's open-the-rack side effect.
+aestra_require_ui_targets(SegmentedControlSyncTest AestraUI_Core)
+add_executable(SegmentedControlSyncTest AestraUI/SegmentedControlSyncTest.cpp)
+target_link_libraries(SegmentedControlSyncTest PRIVATE AestraUI_Core)
+target_include_directories(SegmentedControlSyncTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI
+    ${CMAKE_SOURCE_DIR}/AestraUI/Base
+    ${CMAKE_SOURCE_DIR}/AestraUI/Core
+)
+add_test(NAME SegmentedControlSyncTest COMMAND SegmentedControlSyncTest)
+set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regression;contract:application")
+
     set(AESTRA_REQUIRED_UI_TESTS
+        NUIDirtyRegionTest
+        NUIComponentInvalidationTest
         NUIThemeConsistencyTest
+        NUIKitThemesTest
         NUIContextMenuInteractionTest
         ClipContextMenuReachabilityTest
+        TimelineMinimapCursorClaimTest
         ClipDragReleaseTest
+        TimelineDropTargetTest
+        ClipEdgeZonesTest
         TimelineFollowPreferenceTest
         TimelineGridSelectionTest
+        MarkerRulerTest
         ModalDialogInteractionTest
         PianoRollInteractionTest
+        PianoRollChordLabelsTest
+        PianoRollToolbarDropdownTest
         PianoRollDuplicateTest
         PianoRollPanelPersistenceTest
         PianoRollStrokeInteractionTest
@@ -4188,9 +5293,13 @@ if(AESTRA_ENABLE_UI)
         MixerViewModelDynamicInsertsTest
         MasterInsertParityTest
         MixerDropdownKeyboardTest
+        PluginPalettePanelTest
         BPMEditorPaintTest
         TransportClockFormatTest
         PanelResizeLayoutTest
+        DropTargetZOrderTest
+        DialogsStartHiddenTest
+        ArsenalDropOrderTest
         ExportDialogWidgetsTest
         AutomationClipLayerTest
         PanelModeBehaviourTest
@@ -4206,6 +5315,7 @@ if(AESTRA_ENABLE_UI)
         UIRoutingMapGraphTest
         ArsenalRackLayoutTest
         ArsenalSceneStripTest
+        ArsenalKeyTickContrastTest
         ArsenalStepLanesTest
         ArsenalSoundStripTest
         ArsenalSoundDrawerTest
@@ -4215,9 +5325,12 @@ if(AESTRA_ENABLE_UI)
         ArsenalKitTest
         UIMixerPanelGroupingTest
         PluginRackBindingLifecycleTest
+        PluginEditorDispatchTest
+        PluginPresetBarTest
         WindowPanelRaiseTest
         TakesHistoryPanelTest
         PluginBrowserSelectionTest
+        InsertRackReplaceAndResetTest
         UIInsertRoutePickerTest
         NUITextInputLayoutTest
         NUITextInputEditingTest
@@ -4235,6 +5348,14 @@ if(AESTRA_ENABLE_UI)
         UIScenarioTest
         TextCentringTest
         AdaptiveFPSIdleTest
+        UnitRowLookTest
+        TrackPaletteVioletTest
+        InkSurfaceStepTest
+        ThemeChangeCacheTest
+        SelectionTokenGuardTest
+        TransportPillGeometryTest
+        TimelineMinimapGhostTest
+        SegmentedControlSyncTest
     )
     foreach(_t IN LISTS AESTRA_REQUIRED_UI_TESTS)
         if(NOT TARGET ${_t})
@@ -4704,6 +5825,20 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/TimelineClipMoveKeepsNotesTes
     set_tests_properties(TimelineClipMoveKeepsNotesTest PROPERTIES LABELS "audio;pattern;playback;regression;contract:audio")
 endif()
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/PitchedSamplerNoteLengthTest.cpp")
+    add_executable(PitchedSamplerNoteLengthTest AestraAudio/PitchedSamplerNoteLengthTest.cpp)
+    target_link_libraries(PitchedSamplerNoteLengthTest PRIVATE AestraAudio)
+    target_include_directories(PitchedSamplerNoteLengthTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME PitchedSamplerNoteLengthTest COMMAND PitchedSamplerNoteLengthTest)
+    set_tests_properties(PitchedSamplerNoteLengthTest PROPERTIES LABELS "audio;pattern;playback;regression;contract:audio")
+endif()
+
 # T-6 (v0.7.1 trust sprint): record-path latency compensation + engine-frame
 # capture placement.
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/RecordingLatencyCompensationTest.cpp")
@@ -4803,6 +5938,38 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/EditorSurfacePlacementTest.cpp")
     add_executable(EditorSurfacePlacementTest AestraUI/EditorSurfacePlacementTest.cpp)
     add_test(NAME EditorSurfacePlacementTest COMMAND EditorSurfacePlacementTest)
     set_tests_properties(EditorSurfacePlacementTest PROPERTIES LABELS "ui;layout;regression;contract:application")
+endif()
+
+# Mixer plugin finder scroll math: clamp, wheel convention, ensure-visible for
+# keyboard selection, hit-testing that honours the offset. Links nothing:
+# DropdownScroll.h is header-only, so this builds in every configuration.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/DropdownScrollTest.cpp")
+    add_executable(DropdownScrollTest AestraUI/DropdownScrollTest.cpp)
+    add_test(NAME DropdownScrollTest COMMAND DropdownScrollTest)
+    set_tests_properties(DropdownScrollTest PROPERTIES LABELS "ui;input;regression;contract:application")
+endif()
+
+# Where a popup hangs from the control that opened it (the mixer's plugin finder). Header-only, links nothing.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/PopupPlacementTest.cpp")
+    add_executable(PopupPlacementTest AestraUI/PopupPlacementTest.cpp)
+    add_test(NAME PopupPlacementTest COMMAND PopupPlacementTest)
+    set_tests_properties(PopupPlacementTest PROPERTIES LABELS "ui;input;regression;contract:application")
+endif()
+
+# Shortening a label to a width with "...": fits, keeps the most it can, never splits a UTF-8 character.
+# Header-only, links nothing.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/TextFitTest.cpp")
+    add_executable(TextFitTest AestraUI/TextFitTest.cpp)
+    add_test(NAME TextFitTest COMMAND TextFitTest)
+    set_tests_properties(TextFitTest PROPERTIES LABELS "ui;regression;contract:application")
+endif()
+
+# X input focus: when a left press on Aestra's own window takes focus back from an embedded plugin editor.
+# Header-only policy, links nothing.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/InputFocusPolicyTest.cpp")
+    add_executable(InputFocusPolicyTest AestraUI/InputFocusPolicyTest.cpp)
+    add_test(NAME InputFocusPolicyTest COMMAND InputFocusPolicyTest)
+    set_tests_properties(InputFocusPolicyTest PROPERTIES LABELS "ui;regression;contract:application")
 endif()
 
 # V8-C14 step 2 (FD-23): the store half of the resolution contract, driven through
@@ -4953,3 +6120,26 @@ target_include_directories(AsyncFileDialogTest PRIVATE ${CMAKE_SOURCE_DIR}/Aestr
 add_test(NAME AsyncFileDialogTest COMMAND AsyncFileDialogTest)
 set_tests_properties(AsyncFileDialogTest PROPERTIES LABELS "platform;dialog;threading;regression;contract:application" TIMEOUT 30
     SKIP_RETURN_CODE 77)
+
+# Standard MIDI File reader/writer: pure data, compiled straight from source (no engine link).
+add_executable(StandardMidiFileTest AestraAudio/StandardMidiFileTest.cpp
+    ${CMAKE_SOURCE_DIR}/AestraAudio/src/Midi/StandardMidiFile.cpp)
+target_include_directories(StandardMidiFileTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
+add_test(NAME StandardMidiFileTest COMMAND StandardMidiFileTest)
+set_tests_properties(StandardMidiFileTest PROPERTIES LABELS "unit;midi;io;contract:audio")
+
+# MIDI file <-> pattern bridge and the one-step import command (header-only plus the SMF reader).
+add_executable(MidiPatternBridgeTest AestraAudio/MidiPatternBridgeTest.cpp
+    ${CMAKE_SOURCE_DIR}/AestraAudio/src/Midi/StandardMidiFile.cpp
+    ${CMAKE_SOURCE_DIR}/AestraAudio/src/Commands/CommandHistory.cpp
+    ${CMAKE_SOURCE_DIR}/AestraAudio/src/Commands/CommandTransaction.cpp)
+target_include_directories(MidiPatternBridgeTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraCore/include)
+add_test(NAME MidiPatternBridgeTest COMMAND MidiPatternBridgeTest)
+set_tests_properties(MidiPatternBridgeTest PROPERTIES LABELS "unit;midi;pattern;command;contract:audio")
+
+# Who may own the cursor: panel edges yield to an open modal AND an open popup (File menu over a panel's edge).
+# Pure header, no UI libraries.
+add_executable(CursorOwnershipTest AestraUI/CursorOwnershipTest.cpp)
+target_include_directories(CursorOwnershipTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Core)
+add_test(NAME CursorOwnershipTest COMMAND CursorOwnershipTest)
+set_tests_properties(CursorOwnershipTest PROPERTIES LABELS "unit;cursor;contract:core")

@@ -26,18 +26,18 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
     auto& theme = NUIThemeManager::getInstance();
 
     renderer.setClipRect(bounds);
-    renderer.fillRect(bounds, theme.getColor("timelineBed"));
+    // The timeline's canvas (owner, 5 Dec 2026): warm charcoal in dark, the light bed in light. FD-63's true black read harsh.
+    renderer.fillRect(bounds, canvasBed());
 
     // The ruler loop zone: pattern playback loops only this range (SPEC 3 §5.2).
     if (loopZoneActive_ && loopZoneEnd_ > loopZoneStart_) {
         const float x1 = bounds.x + static_cast<float>(loopZoneStart_ * pixelsPerBeat_) - scrollX_;
         const float x2 = bounds.x + static_cast<float>(loopZoneEnd_ * pixelsPerBeat_) - scrollX_;
         renderer.fillRect(NUIRect(x1, bounds.y, x2 - x1, bounds.height),
-                          theme.getColor("accentPrimary").withAlpha(0.07f));
+                          theme.getColor("selectionTint"));
     }
 
     const auto gridInk = theme.getCurrentTheme().textPrimary;
-    const auto rootRow = theme.getColor("accentPrimary").withAlpha(0.05f);
 
     int startPitch = 127 - static_cast<int>(scrollY_ / keyHeight_);
     int endPitch = 127 - static_cast<int>((scrollY_ + bounds.height) / keyHeight_);
@@ -47,22 +47,43 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
     for (int pitch = startPitch; pitch >= endPitch; --pitch) {
         const float y = bounds.y + (127 - pitch) * keyHeight_ - scrollY_;
         const NUIRect row(bounds.x, y, bounds.width, keyHeight_);
-        // FD-48: rows of the scale lifted, rows outside it recessed (a chromatic roll recesses the accidentals like a
-        // keyboard's black keys), the root marked, and a stronger line under every C so octaves can be counted.
-        const PianoRollLook::RowShade shade = PianoRollLook::rowShade(pitch, rootKey_, scaleType_);
-        if (shade != PianoRollLook::RowShade::Plain) renderer.fillRect(row, PianoRollLook::rowShadeFill(shade));
-        if (scaleType_ != ScaleType::Chromatic && ((pitch % 12) + 12) % 12 == rootKey_) renderer.fillRect(row, rootRow);
-        renderer.drawLine(NUIPoint(bounds.x, row.bottom()), NUIPoint(bounds.right(), row.bottom()), 1.0f,
-                          gridInk.withAlpha(PianoRollLook::rowLineAlpha(pitch)));
+        // FD-63, board "A + C": the root's row warm, the scale's rows a step off black, a line under each.
+        renderer.fillRect(row, PianoRollLook::rowFill(pitch, rootKey_, scaleType_));
+        renderer.drawLine(NUIPoint(bounds.x, row.bottom() - 0.5f), NUIPoint(bounds.right(), row.bottom() - 0.5f), 1.0f,
+                          PianoRollLook::rowLine(pitch));
+    }
+
+    // FD-63 chord-tone rows: over each chord's span, the rows of its tones are banded in the warm accent (board A + C).
+    if (chords_) {
+        const auto band = NUIColor::fromHex(0xf2a35e).withAlpha(0.075f);
+        for (const auto& c : *chords_) {
+            if (c.root < 0 || c.toneMask == 0) continue;
+            const float x1 = std::max(bounds.x, bounds.x + static_cast<float>(c.startBeat * pixelsPerBeat_) - scrollX_);
+            const float x2 = std::min(bounds.right(), bounds.x + static_cast<float>(c.endBeat * pixelsPerBeat_) - scrollX_);
+            if (x2 <= x1) continue;
+            for (int pitch = startPitch; pitch >= endPitch; --pitch) {
+                if (!(c.toneMask & (1u << (pitch % 12)))) continue;
+                const float y = bounds.y + (127 - pitch) * keyHeight_ - scrollY_;
+                renderer.fillRect(NUIRect(x1, y, x2 - x1, keyHeight_ - 1.0f), band);
+            }
+        }
+    }
+
+    // While a note is placed or dragged, its row is one tint over the row shading and under the grid
+    // lines, so the beat lines run through it (drawn before the rows, the opaque rows hid it).
+    if (guideRow_ >= 0 && guideRow_ <= 127) {
+        const float guideY = bounds.y + (127 - guideRow_) * keyHeight_ - scrollY_;
+        renderer.fillRect(NUIRect(bounds.x, guideY, bounds.width, keyHeight_), theme.getColor("selectionTint"));
     }
 
     TimelineGridStyle gridStyle;
     // Gamma-space alphas (F3): converted from linear-era tuning, which inflated
     // low-alpha light-on-dark roughly 6x before compositing was unified. Same
     // rendered result, different number to express it.
-    gridStyle.barLineAlpha = 0.148f;         // was 0.02
-    gridStyle.beatLineAlpha = 0.057f;        // was 0.005
-    gridStyle.subdivisionLineAlpha = 0.023f; // was 0.002
+    // FD-63 board lines on black, in the text ink: bars #57514a, beats #25221f, steps #100f0d.
+    gridStyle.barLineAlpha = 0.34f;
+    gridStyle.beatLineAlpha = 0.135f;
+    gridStyle.subdivisionLineAlpha = 0.055f;
     // No bar zebra (SPEC 3 §5.1, owner): at 0.066 every other bar read as a band of near
     // black (bed RGB 0-4 against 15-19) in which the beat lines vanished. The timeline gets
     // by with lines alone, and at matching line alphas so does this.
@@ -70,28 +91,13 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
     renderTimelineGrid(renderer, bounds, bounds.x, bounds.right(), scrollX_, pixelsPerBeat_, beatsPerBar_, gridInk,
                        gridStyle, getSnapSubdivisionBeats());
 
-    if (hoveredPitch_ >= 0 && hoveredPitch_ <= 127) {
-        const float hoverY = bounds.y + (127 - hoveredPitch_) * keyHeight_ - scrollY_;
-        const NUIRect hoverRow(bounds.x, hoverY, bounds.width, keyHeight_);
-        const auto hoverColor = theme.getColor("accentPrimary").withAlpha(0.075f);
-        renderer.fillRect(hoverRow, hoverColor);
-        renderer.drawLine(NUIPoint(bounds.x, hoverRow.y),
-                          NUIPoint(bounds.right(), hoverRow.y),
-                          1.0f,
-                          theme.getColor("accentPrimary").withAlpha(0.28f));
-        renderer.drawLine(NUIPoint(bounds.x, hoverRow.bottom()),
-                          NUIPoint(bounds.right(), hoverRow.bottom()),
-                          1.0f,
-                          theme.getColor("accentPrimary").withAlpha(0.18f));
-    }
-
     const float patternEndX =
         beatToScreenX(totalDurationBeats_, pixelsPerBeat_, scrollX_, bounds.x);
     if (patternEndX >= bounds.x && patternEndX <= bounds.right()) {
         renderer.drawLine(NUIPoint(patternEndX, bounds.y),
                           NUIPoint(patternEndX, bounds.bottom()),
                           1.0f,
-                          theme.getColor("accentPrimary").withAlpha(0.34f));
+                          theme.getColor("controlGuide"));
     }
 
     renderer.clearClipRect();

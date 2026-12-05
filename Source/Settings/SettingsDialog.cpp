@@ -11,6 +11,9 @@ namespace Aestra {
 
 SettingsDialog::SettingsDialog()
     : m_visible(false), m_dialogBounds(0, 0, 940, 620), m_closeButtonHovered(false), m_blinkAnimation(0.0f) {
+    // Own m_visible shadows isVisible(): start hidden at the base level too, or a never-shown dialog sits in
+    // the tree as a full-window, drawn, drop-less cover (every drag-drop 'lands nowhere').
+    setVisible(false);
     createUI();
 }
 
@@ -18,12 +21,14 @@ void SettingsDialog::createUI() {
     m_cancelButton = std::make_shared<AestraUI::NUIButton>();
     m_cancelButton->setText("Discard");
     m_cancelButton->setStyle(AestraUI::NUIButton::Style::Secondary);
+    m_cancelButton->setLook(AestraUI::NUIButton::Look::Soft, AestraUI::NUIButton::Tone::Neutral); // Design Spec: dialog actions are standalone pills
     m_cancelButton->setOnClick([this]() { discardAll(); });
     addChild(m_cancelButton);
 
     m_okButton = std::make_shared<AestraUI::NUIButton>();
     m_okButton->setText("Save changes");
     m_okButton->setStyle(AestraUI::NUIButton::Style::Primary);
+    m_okButton->setLook(AestraUI::NUIButton::Look::Solid, AestraUI::NUIButton::Tone::Accent); // Design Spec: dialog actions are standalone pills
     m_okButton->setOnClick([this]() { saveAll(); });
     addChild(m_okButton);
 }
@@ -270,7 +275,7 @@ void SettingsDialog::onRender(AestraUI::NUIRenderer& renderer) {
                       {m_sidebarBounds.right() - 0.5f, m_sidebarBounds.bottom()}, 1.0f, border);
     for (const auto& item : m_sidebarItems) {
         if (item.active) {
-            renderer.fillRoundedRect(item.bounds, 4.0f, theme.getColor("primary").withAlpha(0.20f));
+            renderer.fillRoundedRect(item.bounds, 4.0f, theme.getColor("selectionFill"));
         } else if (item.hovered) {
             renderer.fillRoundedRect(item.bounds, 4.0f, theme.getColor("surfaceRaised"));
         }

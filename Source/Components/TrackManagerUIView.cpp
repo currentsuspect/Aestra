@@ -43,8 +43,8 @@ void TrackManagerUI::updateScrollbar() {
     // In v3.1, panels are floating overlays and do not affect the scrollbar's viewport directly.
     const TimelineLayout layout = currentTimelineLayout();
     const float viewportHeight = layout.rows.height;
-    const float totalContentHeight = timelineRowsContentHeight(
-        static_cast<float>(m_trackHeight), static_cast<float>(m_trackSpacing), m_trackUIComponents.size());
+    const float totalContentHeight =
+        timelineRowsContentHeight(rowHeights(), static_cast<float>(m_trackSpacing), m_trackUIComponents.size());
 
     // Set scrollbar range
     m_scrollbar->setRangeLimit(0, totalContentHeight);
@@ -392,7 +392,9 @@ void TrackManagerUI::updateTimelineMinimap(double deltaTime) {
     // Each lane's clip colour, exactly as the lane row paints it, indexed like the spans'
     // trackIndex (the lane order). A lane with no clips gets a transparent entry (palette fallback).
     m_minimapLaneColors.clear();
+    m_minimapLaneFlags.clear();
     uint64_t laneColorsHash = 1469598103934665603ull; // FNV-1a over the colour bits
+    uint64_t laneFlagsHash = 1469598103934665603ull;
     const auto& minimapLaneIds = playlist.getLaneIDs();
     // Rows are matched by lane id, not position: a lane can own secondary rows. The first row
     // for a lane wins, so emplace (which never overwrites) keeps that rule.
@@ -407,25 +409,35 @@ void TrackManagerUI::updateTimelineMinimap(double deltaTime) {
         std::min(minimapLaneIds.size(), static_cast<size_t>(AestraUI::TimelineSummaryBucket::kTrackLaneCount));
     for (size_t i = 0; i < minimapLaneCount; ++i) {
         AestraUI::NUIColor colour(0.0f, 0.0f, 0.0f, 0.0f);
+        uint8_t flags = 0;
         const auto* lane = playlist.getLane(minimapLaneIds[i]);
         if (lane && !lane->clips.empty()) {
             const auto rowIt = m_minimapRowByLane.find(minimapLaneIds[i]);
             if (rowIt != m_minimapRowByLane.end()) {
                 colour = rowIt->second->resolveClipDisplayColor(lane->clips.front());
+            } else {
+                // Holds clips, has no row: a collapsed track's take lanes. Present on the map (it
+                // sounds), but ghost ink — otherwise the map advertises material the timeline hides.
+                flags |= AestraUI::TimelineMinimapModel::kLaneHidden;
             }
         }
         m_minimapLaneColors.push_back(colour);
+        m_minimapLaneFlags.push_back(flags);
         for (const float channel : {colour.r, colour.g, colour.b, colour.a}) {
             uint32_t bits = 0;
             std::memcpy(&bits, &channel, sizeof(bits));
             laneColorsHash = (laneColorsHash ^ bits) * 1099511628211ull;
         }
+        laneFlagsHash = (laneFlagsHash ^ flags) * 1099511628211ull;
     }
     // While pending, publish no colours: the renderer falls back to its palette for that short window.
     const bool laneColorsMatchSummary = !m_minimapLaneColorsPending;
     model.laneColors = laneColorsMatchSummary ? m_minimapLaneColors.data() : nullptr;
     model.laneColorCount = laneColorsMatchSummary ? m_minimapLaneColors.size() : 0;
     model.laneColorsHash = laneColorsMatchSummary ? laneColorsHash : 0;
+    model.laneFlags = laneColorsMatchSummary ? m_minimapLaneFlags.data() : nullptr;
+    model.laneFlagCount = laneColorsMatchSummary ? m_minimapLaneFlags.size() : 0;
+    model.laneFlagsHash = laneColorsMatchSummary ? laneFlagsHash : 0;
 
     m_timelineMinimap->setModel(model);
 }
@@ -520,6 +532,98 @@ double TrackManagerUI::getMaxTimelineExtent() const {
     double paddedEnd = totalDurationSeconds + (2.0 * m_beatsPerBar * secondsPerBeat);
 
     return std::max(paddedEnd, minExtent);
+}
+
+
+// --- Track heights -------------------------------------------------------------------------------------------------
+
+TimelineRowHeights TrackManagerUI::rowHeights() const {
+    TimelineRowHeights out;
+    out.fallback = static_cast<float>(m_trackHeight);
+    out.heights.reserve(m_trackUIComponents.size());
+    for (const auto& row : m_trackUIComponents) {
+        float h = out.fallback;
+        if (row && !m_rowHeightOverrides.empty()) {
+            const auto it = m_rowHeightOverrides.find(row->getLaneId().toString());
+            if (it != m_rowHeightOverrides.end()) h = it->second;
+        }
+        out.heights.push_back(h);
+    }
+    return out;
+}
+
+void TrackManagerUI::setRowHeight(PlaylistLaneID laneId, float height) {
+    height = std::clamp(std::round(height), kMinTrackHeight, kMaxTrackHeight);
+    const std::string key = laneId.toString();
+    if (std::abs(height - static_cast<float>(m_trackHeight)) < 0.5f) m_rowHeightOverrides.erase(key);
+    else m_rowHeightOverrides[key] = height;
+    layoutTracks();
+    updateScrollbar();
+    invalidateCache();
+}
+
+void TrackManagerUI::zoomTrackHeights(float factor) {
+    const float base = static_cast<float>(m_trackHeight);
+    const float next = std::clamp(std::round(base * factor), kMinTrackHeight, kMaxTrackHeight);
+    if (next == base) return;
+    const float applied = next / base;
+    m_trackHeight = static_cast<int>(next);
+    for (auto& [key, h] : m_rowHeightOverrides) h = std::clamp(std::round(h * applied), kMinTrackHeight, kMaxTrackHeight);
+    layoutTracks();
+    updateScrollbar();
+    invalidateCache();
+}
+
+void TrackManagerUI::restoreTrackHeights(float defaultHeight, const std::unordered_map<std::string, float>& overrides) {
+    m_trackHeight = static_cast<int>(std::clamp(std::round(defaultHeight), kMinTrackHeight, kMaxTrackHeight));
+    m_rowHeightOverrides.clear();
+    for (const auto& [key, h] : overrides)
+        if (std::isfinite(h)) m_rowHeightOverrides[key] = std::clamp(std::round(h), kMinTrackHeight, kMaxTrackHeight);
+    layoutTracks();
+    updateScrollbar();
+    invalidateCache();
+}
+
+int TrackManagerUI::trackResizeEdgeAt(const AestraUI::NUIPoint& p) const {
+    constexpr float kGrab = 4.0f; // px either side of the row's bottom edge
+    const float headerRight =
+        getBounds().x + AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth;
+    if (p.x > headerRight || p.x < getBounds().x) return -1;
+    for (size_t i = 0; i < m_trackUIComponents.size(); ++i) {
+        const auto& row = m_trackUIComponents[i];
+        if (!row || !row->isVisible()) continue;
+        const auto b = row->getBounds();
+        if (std::abs(p.y - b.bottom()) <= kGrab) return static_cast<int>(i);
+    }
+    return -1;
+}
+
+bool TrackManagerUI::handleTrackResizeMouse(const AestraUI::NUIMouseEvent& event, bool doubleClick) {
+    if (m_resizingRow >= 0) {
+        if (m_resizingRow >= static_cast<int>(m_trackUIComponents.size()) || !m_trackUIComponents[m_resizingRow]) {
+            m_resizingRow = -1;
+            return false;
+        }
+        if (event.released && event.button == AestraUI::NUIMouseButton::Left) {
+            m_resizingRow = -1;
+            return true;
+        }
+        setRowHeight(m_trackUIComponents[m_resizingRow]->getLaneId(),
+                     m_resizeStartH + (event.position.y - m_resizeStartY));
+        return true;
+    }
+    if (!(event.pressed && event.button == AestraUI::NUIMouseButton::Left)) return false;
+    const int row = trackResizeEdgeAt(event.position);
+    if (row < 0) return false;
+    const auto laneId = m_trackUIComponents[row]->getLaneId();
+    if (doubleClick) { // back to the shared height
+        setRowHeight(laneId, static_cast<float>(m_trackHeight));
+        return true;
+    }
+    m_resizingRow = row;
+    m_resizeStartY = event.position.y;
+    m_resizeStartH = m_trackUIComponents[row]->getBounds().height;
+    return true;
 }
 
 } // namespace Audio

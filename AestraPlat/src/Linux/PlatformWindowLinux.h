@@ -1,4 +1,6 @@
 #pragma once
+#include <cstdint>
+#include <set>
 #include "../../include/AestraPlatform.h"
 
 #include <SDL2/SDL.h>
@@ -51,6 +53,9 @@ public:
 
     // Native handles
     void* getNativeHandle() const override;
+    bool placeChildWindow(std::uintptr_t child, int x, int y, int width, int height, bool visible) override;
+    bool applyArrowCursorToSubtree(std::uintptr_t child) override;
+    bool getChildWindowSize(std::uintptr_t child, int& width, int& height) const override;
     void* getNativeDisplayHandle() const override;
 
     // DPI support
@@ -76,6 +81,7 @@ public:
     void setMouseMoveCallback(std::function<void(int x, int y)> callback) override { m_mouseMoveCallback = callback; }
     void setMouseEnterCallback(std::function<void()> callback) override { m_mouseEnterCallback = callback; }
     void setMouseLeaveCallback(std::function<void()> callback) override { m_mouseLeaveCallback = callback; }
+    uint64_t lastMouseButtonTimeMs() const override { return m_lastButtonTimeMs; }
     void setMouseButtonCallback(std::function<void(MouseButton button, bool pressed, int x, int y)> callback) override {
         m_mouseButtonCallback = callback;
     }
@@ -90,6 +96,9 @@ public:
     void setCloseCallback(std::function<void()> callback) override { m_closeCallback = callback; }
     void setFocusCallback(std::function<void(bool focused)> callback) override { m_focusCallback = callback; }
     void requestFocus() override;
+    void reclaimInputFocus() override;
+    bool queryPointer(int& x, int& y, bool& anyButtonDown) const override;
+    bool inputFocusInsideChild(std::uintptr_t child) const override;
     void setDPIChangeCallback(std::function<void(float dpiScale)> callback) override { m_dpiChangeCallback = callback; }
 
 private:
@@ -113,6 +122,14 @@ private:
     bool m_maximized = false;
 
     void rememberRestoreBoundsIfNormal();
+
+    // X input focus: diagnosis lines (AESTRA_INPUT_TRACE) and taking it back from an embedded plugin editor.
+    std::string describeInputFocus() const;
+    void traceInputEvent(const SDL_Event& e);
+    void traceFocusOwnerChange();
+    bool pressUnderChild(int x, int y) const;
+    void reclaimFocusForPress(int x, int y);
+    unsigned long m_lastTracedFocusWindow = ~0ul;
     bool m_isWindowVisible = true;
     bool m_isWindowMapped = true;
     float m_dpiScale = 1.0f;
@@ -135,6 +152,7 @@ private:
     // Helpers
     KeyCode translateKey(SDL_Keycode key);
     KeyModifiers getModifiers(Uint16 mod) const;
+    uint64_t m_lastButtonTimeMs = 0; ///< SDL timestamp of the button event being delivered
 };
 
 } // namespace Aestra

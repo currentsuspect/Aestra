@@ -1,165 +1,65 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
+
 #include "AestraPanelWindow.h"
-#include "NUISlider.h"
+#include "EmberControls.h"
 #include "NUITypes.h"
 #include "PluginHost.h"
 
-#include <array>
 #include <memory>
-#include <string>
-#include <vector>
 
 namespace AestraUI {
 
+/**
+ * @brief The Verb in the Ember look, laid out as the FD-73 mock's Verb tab.
+ *
+ *   [Mode ▾]                                             [■ FREEZE]
+ *   ┌ decay display: predelay gap, early ticks, tail to -60 dB ┐
+ *   SPACE  Decay(L) Size Predelay Width   TONE  Damping Diffusion Low Cut High Cut
+ *   MOTION Mod Rate Mod Depth  EARLY Attack Shape   TIMING AND CHARACTER  Pre Sync ▾ / Mod Char
+ *   Mix ───────────────────────────────────────────────
+ *
+ * Presets live in the shared preset bar (FD-72); the old library column, its category tabs, SAVE, A/B and the mix
+ * lock are gone (the lock is "Keep My Mix While Browsing" in the ··· menu, for every plugin).
+ */
 class AestraVerbEditor : public AestraPanelWindow {
 public:
     explicit AestraVerbEditor(std::shared_ptr<Aestra::Audio::IPluginInstance> instance);
     void drawContent(NUIRenderer& renderer, const NUIRect& contentRect) override;
+    void drawOverlay(NUIRenderer& renderer) override;
     bool onMouseEvent(const NUIMouseEvent& event) override;
     void onUpdate(double deltaTime) override;
     void onResize(int width, int height) override;
     using AestraPanelWindow::onResize;
     void onResize() { layoutControls(); }
-    void onDragEnd() override { m_userPositioned = true; }
-    void setPlatformBridge(NUIPlatformBridge* bridge) override;
+
+    /// The decay display's numbers, for tests: what the well draws from the plugin's own values.
+    struct DecayView {
+        float t60Seconds = 0.0f;  ///< the mid-band T60 the Decay knob reports
+        float predelayMs = 0.0f;  ///< Predelay, or the Pre Sync time at the tempo, capped at 500 ms
+        bool frozen = false;
+    };
+    DecayView decayView() const;
 
 private:
-    struct KnobControl {
-        std::shared_ptr<NUISlider> slider;
-        std::string label;
-        uint32_t paramId = 0;
-        float defaultValue = 0.0f;
-        NUIRect bounds;
-        bool verticalLayout = false;
-    };
-    struct CategoryPill {
-        std::string label;
-        int category = 0;
-        NUIRect bounds;
-        bool hovered = false;
-        bool enabled = true;
-    };
-    struct PresetButton {
-        std::string label;
-        std::string tooltip;
-        int mode = 0;
-        float size = 0.5f;
-        float decay = 0.5f;
-        float damping = 0.5f;
-        float diffusion = 0.7f;
-        float modRate = 0.4f;
-        float modDepth = 0.07f;
-        float width = 0.68f;
-        float mix = 0.36f;
-        float attack = 0.0f;
-        float shape = 0.5f;
-        int predelaySync = 0;
-        int modCharacter = 0;
-        std::string artworkPath;
-        uint32_t artworkTexture = 0;
-        bool artworkLoadAttempted = false;
-        NUIRect bounds;
-        bool hovered = false;
-    };
-    struct ABState {
-        float params[18] = {};
-        bool valid = false;
-    };
-    void buildControls();
     void layoutControls();
-    void drawKnob(NUIRenderer& renderer, const KnobControl& k, NUIColor accent);
-    void drawCategoryPills(NUIRenderer& renderer, NUIColor accent);
-    void drawModeDropdown(NUIRenderer& renderer, NUIColor accent);
-    void drawMixSlider(NUIRenderer& renderer, NUIColor accent);
-    void drawBypassPill(NUIRenderer& renderer, NUIColor accent);
-    void drawFreezePill(NUIRenderer& renderer, NUIColor accent);
-    void drawSectionLabels(NUIRenderer& renderer);
-    void drawPresetStrip(NUIRenderer& renderer, NUIColor accent);
-    void drawPresetNav(NUIRenderer& renderer, NUIColor accent);
-    void drawABButtons(NUIRenderer& renderer, NUIColor accent);
-    void drawMixLock(NUIRenderer& renderer, NUIColor accent);
-    void drawParamRow(NUIRenderer& renderer, NUIColor accent);
-    void enforceBoundsInParent(bool recenterWhenPossible);
-    int hitTestCategory(float x, float y) const;
-    int hitTestDropdown(float x, float y) const;
-    int hitTestPreset(float x, float y) const;
-    bool hitTestMix(float x, float y) const;
-    bool hitTestBypass(float x, float y) const;
-    bool hitTestFreeze(float x, float y) const;
-    bool hitTestPresetNav(float x, float y, int& direction) const;
-    bool hitTestAB(float x, float y, bool& isA) const;
-    bool hitTestMixLock(float x, float y) const;
-    bool presetIsInSelectedCategory(const PresetButton& preset) const;
-    int presetCountForSelectedCategory() const;
-    int visiblePresetRows() const;
-    int maxPresetScroll() const;
-    void syncCategoryFromMode();
-    void stepMode(int direction); // Mode navigator (0.7.0 triage)
-    void updateParameter(uint32_t paramId, float v);
-    void applyPreset(const PresetButton& preset);
-    void loadUserPresets();
-    void saveUserPreset(const std::string& name);
-    void deleteUserPreset(const std::string& name);
-    std::string getUserPresetDir() const;
-    float getParamValue(uint32_t paramId) const;
-    std::string formatParameterValue(uint32_t paramId) const;
-    std::string parameterTooltip(uint32_t paramId) const;
-    std::string presetTooltip(const PresetButton& preset) const;
-    std::string modeTooltip(int mode) const;
-    static float paramDefault(uint32_t paramId);
-    static constexpr int categoryForMode(int mode);
-    static constexpr int modesInCategory(int category, int* outModes);
+    void drawDecay(NUIRenderer& renderer, bool bypassed);
 
     std::shared_ptr<Aestra::Audio::IPluginInstance> m_instance;
-    std::vector<KnobControl> m_knobs;
-    std::array<CategoryPill, 4> m_categoryPills;
-    std::vector<PresetButton> m_presets;
-    std::vector<PresetButton> m_userPresets;
-    int m_presetScroll = 0;
-    int m_selectedCategory = 0;
-    NUIRect m_mixBounds;
-    NUIRect m_mixTrack;
-    NUIRect m_bypassBounds;
-    NUIRect m_freezeBounds;
-    NUIRect m_navPrevBounds;
-    NUIRect m_navNextBounds;
-    NUIRect m_saveBounds;
-    NUIRect m_abBoundsA;
-    NUIRect m_abBoundsB;
-    NUIRect m_mixLockBounds;
-    NUIRect m_modeLabelBounds; // Mode navigator center (0.7.0 triage)
-    NUIRect m_paramRowBounds[3];
-    int m_hoveredCategory = -1;
-    int m_hoveredPreset = -1;
-    int m_focusedCategory = -1;
-    int m_focusedPreset = -1;
-    int m_pressedCategory = -1;
-    int m_pressedPreset = -1;
-    bool m_draggingMix = false;
-    bool m_mixHovered = false;
-    bool m_mixFocused = false;
-    bool m_bypassHovered = false;
-    bool m_freezeHovered = false;
-    bool m_navPrevHovered = false;
-    bool m_navNextHovered = false;
-    bool m_saveHovered = false;
-    bool m_abHoveredA = false;
-    bool m_abHoveredB = false;
-    bool m_mixLockHovered = false;
-    bool m_mixLocked = false;
-    bool m_layouting = false;
-    bool m_userPositioned = false;
-    bool m_haveParentSnapshot = false;
-    NUIRect m_lastParentBounds;
-    ABState m_abA;
-    ABState m_abB;
-    int m_activeAB = 0; // 0 = none, 1 = A, 2 = B
-    static constexpr float kWinW = 880, kWinH = 620, kPad = 18, kRadius = 10;
-    static constexpr float kKnobSize = 76, kKnobGap = 16;
-    static constexpr int kParamCount = 18;
-    static constexpr int kMaxVisiblePresets = 12;
-    static constexpr int kCategoryCount = 4;
+    EditorKit::EmberKnobBoard m_space;  ///< Space + Tone row
+    EditorKit::EmberKnobBoard m_motion; ///< Motion + Early row
+    EditorKit::EmberDropdown m_mode;
+    EditorKit::EmberDropdown m_preSync;
+    EditorKit::EmberSegments m_modChar;
+    EditorKit::EmberSliderControl m_mix;
+    NUIRect m_freeze;
+    NUIRect m_well;
+    NUIRect m_timingHeader;
+    double m_repaintTimer = 0.0;
+
+    static constexpr float kWinW = 760.0f;
+    static constexpr float kContentH = 468.0f;
+    static constexpr float kWinH = kContentH + 2.0f * AestraPanelWindow::TITLE_BAR_H; // two-row header
 };
 
 } // namespace AestraUI

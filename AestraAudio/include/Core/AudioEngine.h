@@ -26,6 +26,7 @@
 #include "Playback/LiveMidiQueue.h"
 #include "Playback/ScheduleSnapshot.h"
 #include "Core/TransportStart.h"
+#include "Core/RealtimeSharedSlot.h"
 #include "PluginHost.h" // For MidiBuffer [NEW]
 
 #include <cstring>
@@ -73,6 +74,7 @@ public:
         std::array<Plugins::SamplerPlugin*, kMaxCachedSamplers> samplers{};
         std::array<std::shared_ptr<Plugins::SamplerPlugin>, kMaxCachedSamplers> owners{};
         size_t count = 0;
+        uint64_t generation = 0; // unique per publication, never reused (an address can be)
     };
 
     struct SamplerCacheSnapshot {
@@ -101,10 +103,10 @@ public:
      *
      * Not yet AESTRA_RT_NONBLOCKING. Annotating this entry point pulls its whole
      * callee graph under the compile-time check (RealtimeThreadGuard.h), and a
-     * survey of that graph found real work behind it — including a shared_ptr
-     * returned by value from UnitManager::getAudioSnapshot(), whose destructor
-     * can free on the audio thread. Tracked separately; do not annotate this
-     * without doing that work, because a red gate teaches people to skip gates.
+     * survey of that graph found real work behind it. The Arsenal snapshot is no longer
+     * part of it: the live path reads UnitManager::readAudioSnapshotRt(), and
+     * ArsenalSnapshotRealtimeReadTest fails on a return to getAudioSnapshot(). Tracked
+     * in #886; do not annotate this without finishing that work (a red gate teaches skipping).
      */
     int processBlock(float* outputBuffer, const float* inputBuffer, uint32_t numFrames, double streamTime);
     void beginManualRender(); // non-RT; see ManualRenderLease (Core/ManualRenderLease.h)
@@ -456,6 +458,10 @@ public:
     void setLoopEnabled(bool enabled) { m_loopEnabled.store(enabled, std::memory_order_relaxed); }
     /** @brief Check whether transport looping is enabled. */
     bool isLoopEnabled() const { return m_loopEnabled.load(std::memory_order_relaxed); }
+    /** @brief Set whether a recording session is active (playhead does not wrap at the loop end while recording). */
+    void setRecording(bool recording) { m_isRecording.store(recording, std::memory_order_relaxed); }
+    /** @brief Check whether a recording session is active. */
+    bool isRecording() const { return m_isRecording.load(std::memory_order_relaxed); }
     /** @brief Set the loop region in beats. */
     void setLoopRegion(double startBeat, double endBeat);
     /** @brief Get the loop start position in beats. */
@@ -540,10 +546,9 @@ public:
         if (mgr) {
             refreshSamplerCacheToSnapshot(*mgr, *newCache);
         }
-        auto retired = std::move(m_samplerCacheOwned);
-        m_samplerCacheOwned = std::move(newCache);
-        m_samplerCacheRaw.store(m_samplerCacheOwned.get(), std::memory_order_release);
-        GarbageCollector::instance().release(std::move(retired), "AudioEngine::SamplerCache");
+        std::lock_guard<std::mutex> cacheLock(m_samplerCacheMutex);
+        newCache->generation = ++m_samplerCacheGeneration;
+        m_samplerCache.publish(std::move(newCache)); // the old generation goes once no audio-thread pin reads it
     }
 
     // Internal helper: populate a cache snapshot from a specific UnitManager
@@ -1135,7 +1140,7 @@ private:
 
     // Tracks last sample rate synced to Arsenal units (avoids per-block scans).
     // Replaces static local in processArsenalUnits for RT safety.
-    uint32_t m_lastSyncedArsenalSampleRate{0};
+    uint32_t m_lastSyncedArsenalSampleRate{0}; uint64_t m_lastSyncedSamplerGeneration{0}; // rate and cache generation last synced
 
     // --- Antigravity Routing Engine (v3.1) ---
     // Moved struct definitions to AudioGraphState.h
@@ -1276,6 +1281,8 @@ private:
 
     // Loop state
     std::atomic<bool> m_loopEnabled{false};
+    // A recording session suppresses playhead wrap at the loop end; scheduling is unaffected.
+    std::atomic<bool> m_isRecording{false};
     std::atomic<double> m_loopStartBeat{0.0};
     std::atomic<double> m_loopEndBeat{4.0}; // Default: 1 bar (4 beats)
 
@@ -1337,18 +1344,17 @@ private:
     // Legacy separate fields kept for backward compatibility during transition
     // TODO: remove these once all readers migrated to m_unitManagerSnapshot
     // Using double-buffering with atomic pointer swap for thread safety
-    std::shared_ptr<SamplerCacheData> m_samplerCacheOwned{std::make_shared<SamplerCacheData>()};
-    std::atomic<SamplerCacheData*> m_samplerCacheRaw{m_samplerCacheOwned.get()};
+    // Audio-thread reads pin a generation, so a refresh never frees a cache a stop is walking.
+    RealtimeSharedSlot<SamplerCacheData> m_samplerCache{std::make_shared<SamplerCacheData>()};
+    std::mutex m_samplerCacheMutex; uint64_t m_samplerCacheGeneration{0}; // refreshes (UI loop, export worker); generation guarded by the mutex
     std::array<Plugins::SamplerPlugin*, kMaxCachedSamplers> m_cachedSamplers{};
     std::array<std::shared_ptr<Plugins::SamplerPlugin>, kMaxCachedSamplers> m_cachedSamplerOwners{};
     std::atomic<size_t> m_cachedSamplerCount{0}; // Kept for compatibility
+    std::shared_ptr<const AudioArsenalSnapshot> m_samplerCacheSource; // what the cache was built from (main thread)
     std::atomic<uint64_t> m_lastDeferredResourceCollectionNs{0};
 
 public:
-    /**
-     * @brief Refresh the sampler cache from UnitManager snapshot.
-     * Call from main thread after unit changes.
-     */
+    /** @brief Rebuild the sampler cache when the units changed (main thread; maintenance calls it). */
     void refreshSamplerCache();
 
 private:

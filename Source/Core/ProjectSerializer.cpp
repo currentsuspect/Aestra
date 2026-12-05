@@ -10,6 +10,10 @@
 #include "PluginManager.h"
 #include "Music/ScaleContext.h"
 #include "Models/LegacyTrackRepair.h"
+#include "CompJson.h"
+#include "MarkerJson.h"
+#include "ProjectPresetsJson.h"
+#include "TrackHeightsJson.h"
 #include <array>
 #include <atomic>
 #include <algorithm>
@@ -864,6 +868,16 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
             }
             pjs.set("notes", notesArray);
             if (p->swing > 0.0f) pjs.set("swing", JSON(static_cast<double>(p->swing)));
+            if (!p->unitSwing.empty()) {
+                JSON unitSwingArray = JSON::array();
+                for (const auto& [unitId, amount] : p->unitSwing) {
+                    JSON entry = JSON::object();
+                    entry.set("unitId", JSON(static_cast<double>(unitId)));
+                    entry.set("amount", JSON(static_cast<double>(amount)));
+                    unitSwingArray.push(entry);
+                }
+                pjs.set("unitSwing", unitSwingArray);
+            }
 
             // Serialize scale context if present
             if (p->scaleOverride.has_value()) {
@@ -903,6 +917,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         mjs.set("width", JSON(static_cast<double>(channel->getWidth())));
         mjs.set("trim", JSON(static_cast<double>(channel->getTrimDb())));
         mjs.set("trackColorIndex", JSON(static_cast<double>(channel->getTrackColorIndex())));
+        if (channel->frozenTrack().active()) mjs.set("frozen", JSON(channel->frozenTrack().toText()));
 
         JSON routingJson = JSON::object();
         const uint32_t mainOutputId = channel->getMainOutputId();
@@ -1075,6 +1090,10 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                 ejs.set("pitchSemitones", JSON(static_cast<double>(persistedPitch)));
                 ejs.set("fadeIn", JSON(clip.edits.fadeInBeats));
                 ejs.set("fadeOut", JSON(clip.edits.fadeOutBeats));
+                if (clip.edits.crossfadeFrom.isValid()) { // FD-94: absent = no crossfade, so old builds and files agree
+                    ejs.set("crossfadeFrom", JSON(clip.edits.crossfadeFrom.toString()));
+                    ejs.set("crossfadeShape", JSON(static_cast<double>(clip.edits.crossfadeShape)));
+                }
                 ejs.set("sourceStart", JSON(static_cast<double>(clip.edits.sourceStart)));
                 cjs.set("edits", ejs);
 
@@ -1100,12 +1119,20 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
             tjs.set("name", JSON(track->name));
             tjs.set("channelId", JSON(static_cast<double>(track->channelId)));
             tjs.set("armed", JSON(track->armed));
+            // Only a role the user chose is saved; a name-given role is read from the name again on load.
+            if (track->role.source == RoleSource::User && track->role.known()) {
+                JSON role = JSON::object();
+                role.set("category", JSON(std::string(roleCategoryId(track->role.category))));
+                if (track->role.sub != RoleSub::None) role.set("sub", JSON(std::string(roleSubId(track->role.sub))));
+                tjs.set("role", role);
+            }
             tjs.set("activeLaneId", JSON(track->activeLaneId.toString()));
             JSON laneIdsJson = JSON::array();
             for (const auto& laneId : track->laneIds) {
                 laneIdsJson.push(JSON(laneId.toString()));
             }
             tjs.set("laneIds", laneIdsJson);
+            if (JSON comp = compToJson(*track); !comp.isNull()) tjs.set("comp", comp); // comping (SPEC-022)
             tracksJson.push(tjs);
         }
         root.set("tracks", tracksJson);
@@ -1113,6 +1140,8 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
 
     // 4. Save Arsenal Units
     root.set("arsenal", trackManager->getUnitManager().saveToJSON());
+    saveMarkers(root, trackManager->markers()); // only when the project has some (MarkerJson.h)
+    if (!trackManager->projectPresets().empty()) root.set("presets", projectPresetsToJson(trackManager->projectPresets()));
 
     // 5. Optional UI state (panels, dialog, etc.)
     if (uiState) {
@@ -1129,22 +1158,9 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         }
         ui.set("pianoRollOpen", JSON(uiState->pianoRollOpen));
         ui.set("sequencerOpen", JSON(uiState->sequencerOpen));
+        trackHeightsToJson(ui, uiState->trackHeight, uiState->trackHeights);
 
-        JSON panels = JSON::array();
-        for (const auto& p : uiState->panels) {
-            JSON pj = JSON::object();
-            pj.set("title", JSON(p.title));
-            pj.set("x", JSON(p.x));
-            pj.set("y", JSON(p.y));
-            pj.set("width", JSON(p.width));
-            pj.set("height", JSON(p.height));
-            pj.set("expandedHeight", JSON(p.expandedHeight));
-            pj.set("minimized", JSON(p.minimized));
-            pj.set("maximized", JSON(p.maximized));
-            pj.set("userPositioned", JSON(p.userPositioned));
-            panels.push(pj);
-        }
-        ui.set("panels", panels);
+        ui.set("panels", uiPanelsToJson(uiState->panels)); // ProjectPresetsJson.h
 
         root.set("ui", ui);
     }
@@ -1577,12 +1593,9 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                 }
             }
         }
-        if (ui.has("pianoRollOpen") && ui["pianoRollOpen"].isBool()) {
-            uiState.pianoRollOpen = ui["pianoRollOpen"].asBool();
-        }
-        if (ui.has("sequencerOpen") && ui["sequencerOpen"].isBool()) {
-            uiState.sequencerOpen = ui["sequencerOpen"].asBool();
-        }
+        if (ui.has("pianoRollOpen") && ui["pianoRollOpen"].isBool()) uiState.pianoRollOpen = ui["pianoRollOpen"].asBool();
+        if (ui.has("sequencerOpen") && ui["sequencerOpen"].isBool()) uiState.sequencerOpen = ui["sequencerOpen"].asBool();
+        trackHeightsFromJson(ui, uiState.trackHeight, uiState.trackHeights);
 
         if (ui.has("panels") && ui["panels"].isArray()) {
             const JSON& panels = ui["panels"];
@@ -1733,7 +1746,9 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                          " audio file(s) not found - clips will appear without waveforms");
         }
     
+        loadMarkers(root, trackManager->markers()); // a file with no markers loads with none (MarkerJson.h)
         // 5. Load Arsenal Units (must load before patterns - patterns reference unitId in MIDI note data)
+        if (root.has("presets")) trackManager->projectPresets() = projectPresetsFromJson(root["presets"]); // FD-72
         if (root.has("arsenal")) {
             trackManager->getUnitManager().loadFromJSON(root["arsenal"]);
         }
@@ -1820,7 +1835,18 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     // Restore serialized pattern identity (#446), as above.
                     PatternID newId = patternManager.createMidiPatternWithId(PatternID{oldId}, name, length, payload);
                     patternMap[oldId] = newId;
-                    if (PatternSource* sp = patternManager.getPattern(newId)) sp->swing = static_cast<float>(finiteNumberOr(pj[i], "swing", 0.0, 0.0, 1.0));
+                    if (PatternSource* sp = patternManager.getPattern(newId)) {
+                        sp->swing = static_cast<float>(finiteNumberOr(pj[i], "swing", 0.0, 0.0, 1.0));
+                        if (pj[i].has("unitSwing") && pj[i]["unitSwing"].isArray()) {
+                            const JSON& unitSwing = pj[i]["unitSwing"];
+                            for (size_t si = 0; si < unitSwing.size(); ++si) {
+                                if (!unitSwing[si].isObject()) continue;
+                                const uint64_t unitId = static_cast<uint64_t>(finiteNumberOr(unitSwing[si], "unitId", 0.0, 0.0, 9007199254740991.0));
+                                const float amount = static_cast<float>(finiteNumberOr(unitSwing[si], "amount", 0.0, 0.0, 1.0));
+                                if (unitId != 0) sp->setUnitSwing(unitId, amount);
+                            }
+                        }
+                    }
 
                     // Deserialize scale context if present
                     if (pj[i].has("scale") && pj[i]["scale"].isObject()) {
@@ -1933,6 +1959,8 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     static_cast<float>(finiteNumberOr(channels[i], "trim", 0.0, -24.0, 24.0)));
                 channel->setTrackColorIndex(
                     static_cast<int>(finiteNumberOr(channels[i], "trackColorIndex", -1.0, -1.0, 1024.0)));
+                if (channels[i].has("frozen") && channels[i]["frozen"].isString())
+                    channel->frozenTrack() = FrozenTrackState::fromText(channels[i]["frozen"].asString());
 
                 if (channels[i].has("routing") && channels[i]["routing"].isObject()) {
                     const JSON& routing = channels[i]["routing"];
@@ -2513,6 +2541,11 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                                         finiteNumberOr(ej, "pitchSemitones", 0.0, -24.0, 24.0));
                                     clip.edits.fadeInBeats = finiteNumberOr(ej, "fadeIn", 0.0, 0.0, 1000000.0);
                                     clip.edits.fadeOutBeats = finiteNumberOr(ej, "fadeOut", 0.0, 0.0, 1000000.0);
+                                    if (ej.has("crossfadeFrom") && ej["crossfadeFrom"].isString()) {
+                                        clip.edits.crossfadeFrom = ClipInstanceID::fromString(ej["crossfadeFrom"].asString());
+                                        clip.edits.crossfadeShape = finiteNumberOr(ej, "crossfadeShape", 1.0, 0.0, 1.0) < 0.5
+                                                                        ? FadeShape::Linear : FadeShape::EqualPower;
+                                    }
                                     clip.edits.sourceStart = finiteNumberOr(ej, "sourceStart", 0.0, 0.0, 1.0e15);
                                 }
                                 if (isAudioClip) {
@@ -2665,6 +2698,14 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                         tj[t], "channelId", 0.0, 0.0, static_cast<double>(UINT32_MAX)));
                     track.armed = (tj[t].has("armed") && tj[t]["armed"].isBool()) ? tj[t]["armed"].asBool()
                                                                                   : false;
+                    track.role = roleFromName(track.name);
+                    if (tj[t].has("role") && tj[t]["role"].isObject() && tj[t]["role"].has("category") &&
+                        tj[t]["role"]["category"].isString()) {
+                        const RoleCategory category = roleCategoryFromId(tj[t]["role"]["category"].asString());
+                        const bool hasSub = tj[t]["role"].has("sub") && tj[t]["role"]["sub"].isString();
+                        const RoleSub sub = hasSub ? roleSubFromId(tj[t]["role"]["sub"].asString()) : RoleSub::None;
+                        if (category != RoleCategory::Unknown) track.role = userRole(category, sub); // unknown id: ignored
+                    }
                     if (tj[t].has("activeLaneId") && tj[t]["activeLaneId"].isString()) {
                         AestraUUID parsedActive;
                         if (AestraUUID::tryParse(tj[t]["activeLaneId"].asString(), parsedActive)) {
@@ -2682,6 +2723,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                             }
                         }
                     }
+                    compFromJson(tj[t], track, [&](const PlaylistLaneID& id) { return trackManager->getPlaylistModel().getLane(id) != nullptr; });
                     records.push_back(std::move(track));
                 }
                 const auto fixed = repairLegacyTrackRecords(records, [&](const PlaylistLaneID& id) {

@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "NUIContextMenu.h"
+#include "../Graphics/NUIDepth.h"
 #include "NUIScrollbar.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
@@ -21,6 +22,11 @@ constexpr float kMenuMaxWidth = 380.0f;
 /** @brief Clear space between a label and its shortcut. */
 constexpr float kMenuShortcutGap = 28.0f;
 constexpr float kMenuArrowSize = 12.0f;
+// Design Spec, Menu (locked): a floating card, 10 to 12px round, rows inset by its 4 to 6px padding and rounded 6px.
+constexpr float kCardRadius = 10.0f;
+constexpr float kCardPad = 5.0f;
+constexpr float kRowRadius = 6.0f;
+constexpr float kSubmenuGap = 4.0f;
 } // namespace
 
 
@@ -97,10 +103,14 @@ NUIContextMenu::NUIContextMenu()
     : NUIComponent()
 {
     setSize(200, 100); // Default size
+    setDropPassThrough(true); // isVisible_ shadows isVisible(): a closed menu left in the tree must not swallow drops
     
     // Apply Aestra theme colors - using the new layered system
     auto& themeManager = NUIThemeManager::getInstance();
-    backgroundColor_ = themeManager.getColor("elevatedPanel");
+    // The same values onThemeChanged applies (Design Spec, Menu), so a menu is right before any theme change.
+    backgroundColor_ = themeManager.getColor("surfaceTertiary");
+    borderRadius_ = kCardRadius;
+    itemHeight_ = themeManager.getCurrentTheme().layout.standardMenuRowHeight;
     borderColor_ = themeManager.getColor("borderStrong");
     textColor_ = themeManager.getColor("textPrimary");                // #E5E5E8 - Main text
     // The row hover is an overlay on the menu's elevated surface: a polarity-correct tint
@@ -108,14 +118,31 @@ NUIContextMenu::NUIContextMenu()
     // on this surface it was DARKER than the menu (RGB 23 vs 25), so hover was invisible.
     hoverColor_ = themeManager.getColor("hover");
     separatorColor_ = themeManager.getColor("borderSubtle");          // #2c2c2f - Subtle dividers
-    shortcutColor_ = themeManager.getColor("textSecondary");          // #A6A6AA - Muted shortcuts
+    shortcutColor_ = themeManager.getColor("textMuted");
 }
+
+namespace {
+constexpr float kPopInSeconds = 0.14f;
+constexpr float kPopOutSeconds = 0.09f;
+float easeOutCubic(float t) { const float u = 1.0f - std::clamp(t, 0.0f, 1.0f); return 1.0f - u * u * u; }
+} // namespace
 
 void NUIContextMenu::onRender(NUIRenderer& renderer)
 {
-    if (!isVisible()) return;
+    if (!isVisible_ && !closing_) return;
 
     if (needsMeasure_) measureAndFit(renderer);
+
+    // Pop in from the opening corner; pop out in place.
+    const NUIRect card = getBounds();
+    const float e = closing_ ? 1.0f - std::clamp(closeElapsed_ / kPopOutSeconds, 0.0f, 1.0f) : easeOutCubic(popProgress_);
+    const float scale = closing_ ? 0.98f + 0.02f * e : 0.97f + 0.03f * e;
+    const float drop = closing_ ? 0.0f : -4.0f * (1.0f - e);
+    const bool animated = e < 0.999f;
+    if (animated) {
+        renderer.setOpacity(e);
+        renderer.pushTransform(card.x * (1.0f - scale), card.y * (1.0f - scale) + drop, scale);
+    }
 
     drawBackground(renderer);
 
@@ -144,17 +171,25 @@ void NUIContextMenu::onRender(NUIRenderer& renderer)
 
     const float contentHeight = calculateContentHeight();
     if (scrollable_ && contentHeight > bounds.height) {
-        // Same painter as every other scrollbar in the DAW (spec 2 §2).
-        const float sbW = kOverlayScrollbarThickness;
-        const NUIRect gutter(bounds.right() - sbW - 2.0f, bounds.y + 4.0f, sbW,
-                             std::max(1.0f, bounds.height - 8.0f));
+        // A hint, not a control (owner, 5 Dec): a 3 px thumb in muted ink on a hairline track, tucked by the edge.
+        const float sbW = 3.0f;
+        const NUIRect gutter(bounds.right() - sbW - 4.0f, bounds.y + 10.0f, sbW,
+                             std::max(1.0f, bounds.height - 20.0f));
         const float thumbHeight =
             std::max(kOverlayScrollbarMinThumb, gutter.height * (bounds.height / contentHeight));
         const float travel = std::max(0.0f, gutter.height - thumbHeight);
         const float progress = maximumScrollOffset() > 0.0f ? scrollOffset_ / maximumScrollOffset() : 0.0f;
-        drawOverlayScrollbar(renderer, gutter, NUIRect(gutter.x, gutter.y + travel * progress, sbW, thumbHeight),
-                             ScrollbarPaintState{});
+        auto& tm = NUIThemeManager::getInstance();
+        renderer.fillRoundedRect(gutter, sbW * 0.5f, tm.getColor("textSecondary").withAlpha(0.08f));
+        renderer.fillRoundedRect(NUIRect(gutter.x, gutter.y + travel * progress, sbW, thumbHeight), sbW * 0.5f,
+                                 tm.getColor("textSecondary").withAlpha(0.45f));
     }
+
+    if (animated) {
+        renderer.popTransform();
+        renderer.setOpacity(1.0f);
+    }
+    if (closing_) return;
 
     // Render active submenu on top
     if (activeSubmenu_ && activeSubmenu_->isVisible())
@@ -171,8 +206,8 @@ void NUIContextMenu::onThemeChanged(const NUIThemeProperties& theme)
         textColor_ = theme.textPrimary;
         hoverColor_ = theme.hover; // overlay tint, see the constructor
         separatorColor_ = theme.borderSubtle;
-        shortcutColor_ = theme.textSecondary;
-        borderRadius_ = std::min(theme.radiusM, 4.0f); // one step rounder than the 2 px clips and pads, not the old 7
+        shortcutColor_ = theme.textMuted;
+        borderRadius_ = kCardRadius;
         itemHeight_ = theme.layout.standardMenuRowHeight;
         iconSize_ = 14.0f;                              // the mock's icon slot
         updateSize();
@@ -411,6 +446,8 @@ void NUIContextMenu::showAt(const NUIPoint& position)
 
 void NUIContextMenu::showAt(int x, int y)
 {
+    if (closing_) finishClose(); // reopened while fading out: finish that close first
+    popProgress_ = 0.0f;
     if (!exactPlacement_) { x += 6; y += 6; } // the first row opens clear of the pointer, not under it
     exactPlacement_ = false;
     updateLayout();
@@ -433,6 +470,8 @@ void NUIContextMenu::showAt(int x, int y)
     }
 
     isVisible_ = true;
+    NUIComponent::setPopupOpen(this, true);
+    setDropPassThrough(false);
     hoveredItemIndex_ = findSelectableItem(0, 1);
     ensureItemVisible(hoveredItemIndex_);
     pressedItemIndex_ = -1;
@@ -448,10 +487,19 @@ void NUIContextMenu::hide()
     // Mark the parent hidden before cascading so a submenu cannot restore focus
     // to an already-hidden menu.
     isVisible_ = false;
+    NUIComponent::setPopupOpen(this, false);
+    setDropPassThrough(true);
     hoveredItemIndex_ = -1;
     pressedItemIndex_ = -1;
     hideSubmenu();
-    triggerHide();
+    // Fade out while still in the tree; the owner's on-hide clean-up (which usually detaches the menu) runs when the
+    // fade ends. A menu that is not in a tree, or was never drawn, closes at once.
+    if (getParent() && popProgress_ > 0.0f && !closing_) {
+        closing_ = true;
+        closeElapsed_ = 0.0f;
+    } else if (!closing_) {
+        triggerHide();
+    }
     if (ownedFocus) {
         setFocused(false);
         if (previousFocus && previousFocus.get() != this && previousFocus->isVisible() && previousFocus->isEnabled()) {
@@ -601,6 +649,12 @@ bool NUIContextMenu::hasLiveOwner() const
     return !ownerBound_ || !owner_.expired();
 }
 
+bool NUIContextMenu::containsPointInMenuTree(const NUIPoint& point) const
+{
+    if (getBounds().contains(point)) return true;
+    return activeSubmenu_ && activeSubmenu_->isVisible() && activeSubmenu_->containsPointInMenuTree(point);
+}
+
 void NUIContextMenu::setOnItemClick(std::function<void(std::shared_ptr<NUIContextMenuItem>)> callback)
 {
     onItemClickCallback_ = callback;
@@ -652,7 +706,7 @@ bool NUIContextMenu::ownsMenuFocus() const
 
 float NUIContextMenu::calculateContentHeight() const
 {
-    float height = 0.0f;
+    float height = kCardPad * 2.0f;
     for (const auto& item : items_) {
         if (!item || !item->isVisible()) continue;
         height += item->getType() == NUIContextMenuItem::Type::Separator ? 8.0f : itemHeight_;
@@ -698,11 +752,35 @@ void NUIContextMenu::drawBackground(NUIRenderer& renderer)
 {
     NUIRect bounds = getBounds();
     
-    // Draw background
-    renderer.fillRoundedRect(bounds, borderRadius_, backgroundColor_);
-    
-    // Draw border
-    renderer.strokeRoundedRect(bounds, borderRadius_, borderWidth_, borderColor_);
+    // A floating card: no edge, it floats on its shadow.
+    Depth::floatingCard(renderer, bounds, borderRadius_, backgroundColor_);
+}
+
+void NUIContextMenu::onUpdate(double deltaTime)
+{
+    NUIComponent::onUpdate(deltaTime);
+    if (closing_) {
+        closeElapsed_ += static_cast<float>(deltaTime);
+        setDirty(true);
+        if (closeElapsed_ >= kPopOutSeconds) finishClose();
+        return;
+    }
+    if (!isVisible_) return;
+    if (popProgress_ < 1.0f) {
+        popProgress_ = std::min(1.0f, popProgress_ + static_cast<float>(deltaTime) / kPopInSeconds);
+        setDirty(true);
+    }
+    // The hovered row's colour pops in; moving to another row restarts it (group Row: colour only, nothing moves).
+    if (rowMotionIndex_ != hoveredItemIndex_) {
+        rowMotionIndex_ = hoveredItemIndex_;
+        rowMotion_.restartHover();
+    }
+    const bool wasMoving = rowMotion_.animating();
+    rowMotion_.update(static_cast<float>(deltaTime), hoveredItemIndex_ >= 0, false);
+    if (wasMoving || rowMotion_.animating()) setDirty(true);
+    // The submenu is rendered and hit-tested directly rather than as a child, so it
+    // gets no onUpdate of its own: without this its rows' hover motion never advances.
+    if (activeSubmenu_ && activeSubmenu_->isVisible()) activeSubmenu_->onUpdate(deltaTime);
 }
 
 void NUIContextMenu::drawItem(NUIRenderer& renderer, std::shared_ptr<NUIContextMenuItem> item, int index)
@@ -713,10 +791,13 @@ void NUIContextMenu::drawItem(NUIRenderer& renderer, std::shared_ptr<NUIContextM
     
     auto& themeManager = NUIThemeManager::getInstance();
     const auto& props = themeManager.getCurrentTheme();
+    // Hover is quiet; the row whose submenu is open lays `selected`.
     if (index == pressedItemIndex_ && item->isEnabled()) {
-        renderer.fillRect(itemRect, themeManager.getColor("controlPressed")); // flat: a fill, never a pill
+        renderer.fillRoundedRect(itemRect, kRowRadius, themeManager.getColor("pressed"));
+    } else if (index == submenuItemIndex_ && activeSubmenu_ && activeSubmenu_->isVisible()) {
+        renderer.fillRoundedRect(itemRect, kRowRadius, themeManager.getColor("selected"));
     } else if (index == hoveredItemIndex_ && item->isEnabled()) {
-        renderer.fillRect(itemRect, hoverColor_);
+        renderer.fillRoundedRect(itemRect, kRowRadius, hoverColor_.withAlpha(hoverColor_.a * rowMotion_.hover()));
     }
     
     // Draw item content
@@ -728,6 +809,12 @@ void NUIContextMenu::drawItem(NUIRenderer& renderer, std::shared_ptr<NUIContextM
     if (item->getIconObject())
     {
         float iconY = itemRect.y + (itemRect.height - iconSize_) * 0.5f;
+        // The glyph takes the row's colour: muted at rest, the label's on hover, red when destructive.
+        const bool hotRow = index == hoveredItemIndex_ || index == submenuItemIndex_;
+        item->getIconObject()->setColor(!item->isEnabled()     ? themeManager.getColor("textDisabled")
+                                        : item->isDestructive() ? themeManager.getColor("error")
+                                        : hotRow                ? textColor_
+                                                                : themeManager.getColor("textSecondary"));
         item->getIconObject()->setPosition(x, iconY);
         item->getIconObject()->setIconSize(iconSize_, iconSize_);
         item->getIconObject()->onRender(renderer);
@@ -742,7 +829,7 @@ void NUIContextMenu::drawItem(NUIRenderer& renderer, std::shared_ptr<NUIContextM
     {
         auto checkIcon = NUIIcon::createCheckIcon();
         checkIcon->setIconSize(iconSize_, iconSize_);
-        checkIcon->setColor(themeManager.getColor("secondary"));
+        checkIcon->setColor(index == submenuItemIndex_ && activeSubmenu_ && activeSubmenu_->isVisible() ? labelOnSelected(themeManager.getColor("accentText")) : themeManager.getColor("accentText"));
         checkIcon->setPosition(x, itemRect.y + (itemRect.height - iconSize_) * 0.5f);
         checkIcon->onRender(renderer);
     }
@@ -756,8 +843,10 @@ void NUIContextMenu::drawItem(NUIRenderer& renderer, std::shared_ptr<NUIContextM
     }
 
     // Draw text
+    const bool litRow = index == submenuItemIndex_ && activeSubmenu_ && activeSubmenu_->isVisible() && index != pressedItemIndex_;
     NUIColor textColor = !item->isEnabled() ? themeManager.getColor("textDisabled")
                        : item->isDestructive() ? themeManager.getColor("error")
+                       : litRow ? labelOnSelected(textColor_)
                        : textColor_;
     renderer.drawText(item->getText(), NUIPoint(x, y), itemFontSize, textColor);
     
@@ -770,7 +859,7 @@ void NUIContextMenu::drawItem(NUIRenderer& renderer, std::shared_ptr<NUIContextM
         float shortcutX = itemRect.right() - itemPadding_ -
                           renderer.measureText(item->getShortcut(), shortcutFontSize).width;
         float shortcutY = std::round(renderer.calculateTextY(itemRect, shortcutFontSize));
-        renderer.drawText(item->getShortcut(), NUIPoint(shortcutX, shortcutY), shortcutFontSize, themeManager.getColor("textSecondary"));
+        renderer.drawText(item->getShortcut(), NUIPoint(shortcutX, shortcutY), shortcutFontSize, litRow ? labelOnSelected(shortcutColor_) : shortcutColor_);
     }
     
     // Draw submenu arrow using NUIIcon
@@ -802,7 +891,8 @@ void NUIContextMenu::drawSubmenuArrow(NUIRenderer& renderer, int index)
     // Use chevron right icon for submenu arrow
     auto chevronIcon = NUIIcon::createChevronRightIcon();
     chevronIcon->setIconSize(arrowSize, arrowSize);
-    chevronIcon->setColor(textColor_);
+    const bool litRow = index == submenuItemIndex_ && activeSubmenu_ && activeSubmenu_->isVisible() && index != pressedItemIndex_;
+    chevronIcon->setColor(litRow ? labelOnSelected(shortcutColor_) : shortcutColor_);
     chevronIcon->setPosition(arrowX, arrowY);
     chevronIcon->onRender(renderer);
 }
@@ -817,7 +907,7 @@ NUIRect NUIContextMenu::getItemRect(int index) const
     if (index < 0 || index >= getItemCount()) return NUIRect();
     
     NUIRect bounds = getBounds();
-    float y = bounds.y - scrollOffset_;
+    float y = bounds.y + kCardPad - scrollOffset_;
     
     // Calculate Y position accounting for separator heights
     for (int i = 0; i < index; ++i)
@@ -839,19 +929,20 @@ NUIRect NUIContextMenu::getItemRect(int index) const
     auto currentItem = getItem(index);
     float height = (currentItem && currentItem->getType() == NUIContextMenuItem::Type::Separator) ? 8.0f : itemHeight_;
     
-    return NUIRect(bounds.x, y, bounds.width, height);
+    return NUIRect(bounds.x + kCardPad, y, bounds.width - kCardPad * 2.0f, height);
 }
 
 float NUIContextMenu::calculateMenuHeight() const
 {
+    // The cap is for rows: the card's own padding never pushes a menu into scrolling.
     const float contentHeight = calculateContentHeight();
-    if (!scrollable_ || contentHeight <= maxHeight_) return contentHeight;
+    if (!scrollable_ || contentHeight <= maxHeight_ + kCardPad * 2.0f) return contentHeight;
 
     // Clamp to whole rows. A raw min() left the last visible item sliced in half
     // at the menu's bottom edge, which reads as clipping rather than as "there is
     // more below".
-    const float rows = std::floor(maxHeight_ / std::max(1.0f, itemHeight_));
-    return std::max(itemHeight_, rows * itemHeight_);
+    const float rows = std::floor((maxHeight_ - kCardPad * 2.0f) / std::max(1.0f, itemHeight_));
+    return std::max(itemHeight_, rows * itemHeight_) + kCardPad * 2.0f;
 }
 
 int NUIContextMenu::getItemAtPosition(const NUIPoint& position) const
@@ -861,7 +952,7 @@ int NUIContextMenu::getItemAtPosition(const NUIPoint& position) const
     NUIRect localRect(0, 0, localBounds.width, localBounds.height);
     if (!localRect.contains(position)) return -1;
     
-    float relativeY = position.y + scrollOffset_;
+    float relativeY = position.y + scrollOffset_ - kCardPad;
     float currentY = 0.0f;
     
     for (int i = 0; i < getItemCount(); ++i)
@@ -958,7 +1049,7 @@ void NUIContextMenu::updateSize()
         if (!item || !item->isVisible()) continue;
         widest = std::max(widest, estimateItemWidth(item) + decorationWidthFor(item));
     }
-    setSize(std::clamp(widest + itemPadding_ * 2.0f + 8.0f, kMenuMinWidth, kMenuMaxWidth),
+    setSize(std::clamp(widest + itemPadding_ * 2.0f + 8.0f + kCardPad * 2.0f, kMenuMinWidth, kMenuMaxWidth),
             calculateMenuHeight());
     clampScrollOffset();
     needsMeasure_ = true;
@@ -1004,7 +1095,7 @@ void NUIContextMenu::measureAndFit(NUIRenderer& renderer)
         widest = std::max(widest, row + decorationWidthFor(item));
     }
 
-    const float width = std::clamp(widest + itemPadding_ * 2.0f + 8.0f, kMenuMinWidth, kMenuMaxWidth);
+    const float width = std::clamp(widest + itemPadding_ * 2.0f + 8.0f + kCardPad * 2.0f, kMenuMinWidth, kMenuMaxWidth);
     fitInsideParent(NUISize(width, calculateMenuHeight()));
 }
 
@@ -1032,7 +1123,7 @@ void NUIContextMenu::fitInsideParent(const NUISize& size)
         height = std::min(height, availableHeight);
 
         // A submenu that does not fit on the right opens on the left of its parent menu, by its real width.
-        if (flipsLeft_ && posX + width > parentBounds.right()) posX = flipLeftOf_ - width - 2.0f;
+        if (flipsLeft_ && posX + width > parentBounds.right()) posX = flipLeftOf_ - width - kSubmenuGap;
         if (posX + width > parentBounds.right()) posX = parentBounds.right() - width - 10.0f;
         if (posY + height > parentBounds.bottom()) posY = parentBounds.bottom() - height - 10.0f;
         posX = std::max(posX, parentBounds.x + 10.0f);
@@ -1059,9 +1150,9 @@ void NUIContextMenu::showSubmenu(int itemIndex)
     NUIRect itemRect = getItemRect(itemIndex);
     NUIRect myBounds = getBounds();
     
-    // Calculate position: right edge of menu + gap, same Y as the item
-    float targetX = myBounds.x + myBounds.width + 2.0f;
-    float targetY = itemRect.y;
+    // Design Spec, Menu: 4px off its parent, its first row level with the row that opened it.
+    float targetX = myBounds.x + myBounds.width + kSubmenuGap;
+    float targetY = itemRect.y - kCardPad;
 
     activeSubmenu_->exactPlacement_ = true;
     if (auto* viewportOwner = getParent()) {
@@ -1084,7 +1175,7 @@ void NUIContextMenu::showSubmenu(int itemIndex)
             submenuBounds = activeSubmenu_->getBounds();
         }
         if (targetX + submenuBounds.width > viewport.right()) {
-            targetX = myBounds.x - submenuBounds.width - 2.0f;
+            targetX = myBounds.x - submenuBounds.width - kSubmenuGap;
         }
         if (targetY + submenuBounds.height > viewport.bottom()) {
             targetY = viewport.bottom() - submenuBounds.height - 10.0f;
@@ -1125,6 +1216,14 @@ void NUIContextMenu::triggerItemClick(std::shared_ptr<NUIContextMenuItem> item)
     {
         onItemClickCallback_(item);
     }
+}
+
+void NUIContextMenu::finishClose()
+{
+    if (!closing_) return;
+    closing_ = false;
+    closeElapsed_ = 0.0f;
+    triggerHide();
 }
 
 void NUIContextMenu::triggerShow()

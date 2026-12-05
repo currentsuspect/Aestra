@@ -2,19 +2,38 @@
 #pragma once
 
 #include "NUIComponent.h"
-#include "ToastQueue.h"
+#include "ToastStack.h"
+#include <cstdint>
+#include <functional>
+#include <optional>
 #include <string>
 
 namespace AestraUI {
 
+/// A toast with buttons: a dot, one sentence, a raised primary button, a text button and a close x. At most one shows
+/// (a new one replaces it); it sits in the bottom slot and text toasts stack above it.
+struct ActionToastSpec {
+    std::string text;
+    uint32_t dotRgb = 0x808080; ///< 0xRRGGBB: the colour of the thing the toast is about (never the accent)
+    std::string primaryLabel;
+    std::string secondaryLabel;
+    std::function<void()> onPrimary;
+    std::function<void()> onSecondary;
+    std::function<void()> onClose; ///< the x, or the time running out
+};
+
 /**
- * Transient status pill (toast). The owner sets an anchor strip via
- * setBounds; the toast draws a centered pill sized to its text and hides
- * itself after the configured duration (with a short fade). It installs no
- * mouse handlers, so it never steals clicks from components beneath it.
+ * Transient status pills (toasts). The owner sets an anchor strip via setBounds, tall enough for kMaxToasts slots;
+ * the newest pill sits in the bottom slot and older ones stack above it (ToastStack.h has the rules: up to three,
+ * one shared wait time, the oldest pushed off by a fourth). It installs no mouse handlers, so it never steals
+ * clicks from components beneath it, except on an action toast's own pill (showAction), which takes presses on its
+ * buttons and holds its time while the pointer is over it.
  */
 class NotificationToast : public NUIComponent {
 public:
+    /// Height of one slot (a 32 px pill and the gap above it); the owner's strip is kMaxToasts slots tall.
+    static constexpr float kSlotHeight = 40.0f;
+
     NotificationToast();
 
     void onRender(NUIRenderer& renderer) override;
@@ -24,20 +43,31 @@ public:
         top-most z-order. */
     bool onMouseEvent(const NUIMouseEvent& event) override;
 
-    void setText(const std::string& text);
-    const std::string& getText() const { return text_; }
+    /** Shows @p text as the newest toast. Every toast stays kToastSeconds. */
+    void show(const std::string& text);
 
-    /** Restarts the visible window; the toast hides itself when it elapses. */
-    void setDuration(double duration);
+    const ToastStack& stack() const { return stack_; }
 
-    /** Shows @p text for @p seconds, or queues it behind the message on screen (ToastQueue.h). */
-    void show(const std::string& text, double seconds);
+    /** Shows @p spec in the bottom slot for kActionToastSeconds; replaces any action toast showing. */
+    void showAction(ActionToastSpec spec);
+    /** Removes the action toast without calling any of its callbacks. */
+    void dismissAction();
+    bool actionShowing() const { return action_.has_value(); }
+    /** Tells the toast where the pointer is, for every mouse event the app sees (a move may never reach the overlay itself). */
+    void trackPointer(const NUIPoint& position);
+    /** The pill's top edge, fixed by the strip: the top the owner keeps the list clear of. */
+    float actionTop() const;
+    /** The pill's rectangle, as last drawn (a centred estimate before the first draw). */
+    NUIRect actionRect() const;
 
 private:
-    std::string text_;
-    double duration_;
-    double elapsed_;
-    ToastQueue queue_;
+    void drawAction(NUIRenderer& renderer);
+    void finishAction(const std::function<void()>& callback);
+
+    ToastStack stack_;
+    std::optional<ActionToastSpec> action_;
+    ActionToastTimer actionTimer_;
+    NUIRect pill_{}, primaryRect_{}, secondaryRect_{}, closeRect_{};
 };
 
 } // namespace AestraUI

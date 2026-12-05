@@ -1,20 +1,40 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraPanelWindow.h"
+#include "Plugin/PluginHost.h"
 #include "../Platform/NUIPlatformBridge.h"
 #include "NUIThemeSystem.h"
 #include "NUIRenderer.h"
+#include "PluginEditorKit.h"
+#include "../../AestraPlat/include/AestraInputTrace.h"
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace AestraUI {
 
+namespace {
+std::vector<const AestraPanelWindow*>& livePanels() {
+    static std::vector<const AestraPanelWindow*> panels;
+    return panels;
+}
+} // namespace
+
+const AestraPanelWindow* AestraPanelWindow::panelContaining(const NUIPoint& p) {
+    for (const auto* panel : livePanels())
+        if (panel->isVisible() && panel->isInsideForOutsideClick(p)) return panel;
+    return nullptr;
+}
+
 AestraPanelWindow::AestraPanelWindow()
 {
+    livePanels().push_back(this);
     cacheThemeColors();
 }
 
 AestraPanelWindow::~AestraPanelWindow()
 {
+    auto& panels = livePanels();
+    panels.erase(std::remove(panels.begin(), panels.end(), this), panels.end());
     // Torn down mid-drag: cancel the capture so the bridge never routes to a
     // dangling owner and the cursor is never stranded hidden.
     if (m_platformBridge && m_platformBridge->isCursorCaptureOwner(this)) {
@@ -70,6 +90,22 @@ bool AestraPanelWindow::handleKnobDrag(const NUIMouseEvent& event, const KnobTar
             return true;
         }
     }
+    // A double-click on a knob puts it back to the plugin's default and takes no drag. Without a plugin to ask, or a
+    // default for that parameter, it falls through to an ordinary press.
+    if (event.pressed && event.button == NUIMouseButton::Left && event.doubleClick) {
+        if (const auto plugin = m_knobPlugin.lock()) {
+            for (size_t i = 0; i < count; ++i) {
+                if (!targets[i].rect.contains(event.position)) continue;
+                for (const auto& parameter : plugin->getParameters()) {
+                    if (parameter.id != targets[i].paramId) continue;
+                    set(parameter.id, std::clamp(parameter.defaultValue, 0.0f, 1.0f));
+                    setDirty();
+                    return true;
+                }
+                break;
+            }
+        }
+    }
     if (event.pressed && event.button == NUIMouseButton::Left) {
         for (size_t i = 0; i < count; ++i) {
             const NUIRect& r = targets[i].rect;
@@ -94,9 +130,43 @@ void AestraPanelWindow::cacheThemeColors()
     m_closeActive = theme.getColor("error");
 }
 
+void AestraPanelWindow::setTitleAccessory(std::shared_ptr<PanelTitleAccessory> accessory)
+{
+    m_accessory = std::move(accessory);
+    if (m_accessory) m_accessory->setHeaderMode(m_twoRowHeader);
+    setDirty(true);
+}
+
+bool AestraPanelWindow::routeKeyToAccessory(const NUIKeyEvent& event)
+{
+    if (!m_accessory || !m_accessory->wantsKeys() || !isVisible()) return false;
+    const bool used = m_accessory->onKeyEvent(event);
+    if (used) setDirty(true);
+    return used;
+}
+
+bool AestraPanelWindow::onKeyEvent(const NUIKeyEvent& event)
+{
+    if (routeKeyToAccessory(event)) return true;
+    return NUIComponent::onKeyEvent(event);
+}
+
 void AestraPanelWindow::setPanelTitle(const std::string& title)
 {
     m_title = title;
+    setDirty(true);
+}
+
+void AestraPanelWindow::setTwoRowHeader(bool twoRow)
+{
+    m_twoRowHeader = twoRow;
+    if (m_accessory) m_accessory->setHeaderMode(twoRow);
+    setDirty(true);
+}
+
+void AestraPanelWindow::setPanelContext(const std::string& text)
+{
+    m_contextText = text;
     setDirty(true);
 }
 
@@ -114,13 +184,13 @@ void AestraPanelWindow::setPlatformBridge(NUIPlatformBridge* bridge)
 NUIRect AestraPanelWindow::getContentRect() const
 {
     auto b = getBounds();
-    return NUIRect(b.x, b.y + TITLE_BAR_H, b.width, std::max(0.0f, b.height - TITLE_BAR_H));
+    return NUIRect(b.x, b.y + headerHeight(), b.width, std::max(0.0f, b.height - headerHeight()));
 }
 
 bool AestraPanelWindow::hitTestCloseButton(float x, float y) const
 {
     auto b = getBounds();
-    NUIRect closeBtn{b.right() - 28.0f, b.y + 4.0f, 24.0f, 24.0f};
+    NUIRect closeBtn{b.right() - (m_twoRowHeader ? 30.0f : 28.0f), b.y + 4.0f, 24.0f, 24.0f};
     return closeBtn.contains({x, y});
 }
 
@@ -134,6 +204,11 @@ void AestraPanelWindow::drawTitleBar(NUIRenderer& renderer)
 {
     auto b = getBounds();
     if (b.isEmpty()) return;
+
+    if (m_twoRowHeader) {
+        drawTwoRowHeader(renderer);
+        return;
+    }
 
     // Bottom border only — body fillRoundedRect already covered the top area
     renderer.drawLine({b.x, b.y + TITLE_BAR_H - 0.5f},
@@ -162,6 +237,9 @@ void AestraPanelWindow::drawTitleBar(NUIRenderer& renderer)
         renderer.drawTextCentered(m_badgeText, badgeRect, 11.0f, theme.getColor("success"));
     }
 
+    if (m_accessory && b.width >= m_accessory->minimumWidth())
+        m_accessory->render(renderer, {b.x, b.y, b.width - 32.0f, TITLE_BAR_H});
+
     // Close button — right-aligned at x=width-28
     NUIRect closeBtn{b.right() - 28.0f, b.y + 4.0f, 24.0f, 24.0f};
     if (m_closeHovered || m_closePressed) {
@@ -175,36 +253,90 @@ void AestraPanelWindow::drawTitleBar(NUIRenderer& renderer)
     renderer.drawLine({cx + d, cy - d}, {cx - d, cy + d}, 1.5f, xColor);
 }
 
+// The FD-73 header: row one is the panel's (title, where it sits, close); row two is the accessory's.
+void AestraPanelWindow::drawTwoRowHeader(NUIRenderer& renderer)
+{
+    const auto b = getBounds();
+    const auto c = EditorKit::emberColors();
+    const NUIRect row1{b.x, b.y, b.width, TITLE_BAR_H};
+    renderer.fillRect(row1, c.panel);
+    renderer.fillRect({b.x, b.y + TITLE_BAR_H - 1.0f, b.width, 1.0f}, c.border);
+    renderer.fillRect({b.x, b.y + 2.0f * TITLE_BAR_H - 1.0f, b.width, 1.0f}, c.border);
+
+    const float cy = b.y + TITLE_BAR_H * 0.5f;
+    float x = b.x + 12.0f;
+    if (!m_title.empty()) x += EditorKit::drawCaps(renderer, m_title, x, cy, 12.0f, c.inkSoft) + 10.0f;
+    if (!m_contextText.empty()) EditorKit::drawTextLeft(renderer, m_contextText, x, cy, 12.0f, c.inkMuted);
+
+    const NUIRect closeBtn{b.right() - 30.0f, b.y + 4.0f, 24.0f, 24.0f};
+    const bool lit = m_closeHovered || m_closePressed;
+    if (lit) renderer.fillRect(closeBtn, c.raised);
+    const NUIPoint ctr = closeBtn.center();
+    const NUIColor ink = lit ? c.ink : c.inkSoft;
+    renderer.drawLine({ctr.x - 4.0f, ctr.y - 4.0f}, {ctr.x + 4.0f, ctr.y + 4.0f}, 1.5f, ink);
+    renderer.drawLine({ctr.x + 4.0f, ctr.y - 4.0f}, {ctr.x - 4.0f, ctr.y + 4.0f}, 1.5f, ink);
+
+    if (m_accessory && b.width >= m_accessory->minimumWidth())
+        m_accessory->render(renderer, {b.x, b.y + TITLE_BAR_H, b.width, TITLE_BAR_H});
+}
+
 void AestraPanelWindow::onRender(NUIRenderer& renderer)
 {
     auto b = getBounds();
     if (b.isEmpty()) return;
 
-    // Window body
+    // Design Spec, Plugin header (locked): the window is square with no outline; it floats on its shadow.
+    renderer.drawShadow(b, 0.0f, 10.0f, 24.0f, NUIThemeManager::getInstance().getColor("shadow"));
     renderer.fillRoundedRect(b, kRadius, m_bg);
 
-    // Content area (clipped, global coordinates)
+    // Content area (clipped, global coordinates); graphs drawn in it get the display glass on top.
     NUIRect content = getContentRect();
+    EditorKit::discardPendingGlass();
     if (!content.isEmpty()) {
         renderer.setClipRect(content);
         drawContent(renderer, content);
+        EditorKit::drawPendingGlass(renderer);
         renderer.clearClipRect();
     }
 
     // Title bar on top of content
     drawTitleBar(renderer);
-
-    // Border stroke on top of everything
-    renderer.strokeRoundedRect(b, kRadius, 1.0f, m_border);
+    if (m_accessory && b.width >= m_accessory->minimumWidth()) m_accessory->renderOverlay(renderer, b);
+    drawOverlay(renderer);
 }
 
 bool AestraPanelWindow::onMouseEvent(const NUIMouseEvent& event)
 {
     auto b = getBounds();
 
+    // A press on an editor brings it to the front of the others. The one on top took the press first where they overlap, so this
+    // is what lets an editor that sticks out from behind another be raised.
+    if (event.pressed && event.button == NUIMouseButton::Left && b.contains(event.position)) {
+        bringToFront();
+    }
+
+    // Hover for the editors' controls; cleared when the pointer is reported outside the window.
+    const bool inside = b.contains(event.position);
+    if (inside != m_hoverIn || (inside && (event.position.x != m_hoverPos.x || event.position.y != m_hoverPos.y))) {
+        m_hoverIn = inside;
+        m_hoverPos = event.position;
+        setDirty(true);
+    }
+
+    // The accessory's popover floats over the content and may reach past the panel: it sees the pointer first.
+    if (m_accessory && b.width >= m_accessory->minimumWidth() && m_accessory->onMouseEvent(event)) {
+        if (m_accessory->wantsKeys()) setFocused(true); // so typed characters reach the browser or Save form
+        setDirty(true);
+        return true;
+    }
+
     // Close on outside click
     if (m_closeOnOutsideClick && event.pressed && event.button == NUIMouseButton::Left
-        && !b.contains(event.position) && !m_isDraggingWindow) {
+        && !isInsideForOutsideClick(event.position) && !m_isDraggingWindow) {
+        if (Aestra::InputTrace::enabled())
+            Aestra::InputTrace::log("panel auto-close fired by press at (" + std::to_string(event.position.x) + "," +
+                            std::to_string(event.position.y) + ") outside panel bounds (" + std::to_string(b.x) + "," +
+                            std::to_string(b.y) + " " + std::to_string(b.width) + "x" + std::to_string(b.height) + ")");
         if (m_onClose) m_onClose();
         return false;
     }
@@ -277,6 +409,9 @@ bool AestraPanelWindow::onMouseEvent(const NUIMouseEvent& event)
 void AestraPanelWindow::onUpdate(double deltaTime)
 {
     NUIComponent::onUpdate(deltaTime);
+
+    if (m_accessory && m_accessory->onUpdate(deltaTime)) repaint();
+    if (EditorKit::segmentsSliding()) repaint(); // a plugin's segment thumb is on its way to its new cell
 
     if (!m_enforceParentBounds || isDraggingWindow()) return;
 

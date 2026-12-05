@@ -1,10 +1,14 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraWindowManager.h"
+#include "CursorOwnership.h"
+#include "../AestraUI/Base/NUITextInput.h"
+#include "KeyRouting.h"
 #include "AestraRootComponent.h"
 #include "AestraContent.h"
 #include "UnifiedHUD.h"
 #include "SettingsDialog.h"
 #include "ConfirmationDialog.h"
+#include "../Settings/AboutPanel.h"
 #include "RecoveryDialog.h"
 #include "../Settings/MissingAssetsDialog.h"
 #include "../Settings/ExportDialog.h"
@@ -22,6 +26,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <iostream>
 
 using namespace Aestra;
@@ -199,6 +204,14 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         themeManager.setActiveTheme(preferences.theme);
         Log::warning("Unknown saved theme; using Aestra-dark");
     }
+    // Design previews (tools/ui/theme_preview.sh): AESTRA_THEME_OVERRIDES names a theme JSON ({"colors": {...}}) laid on
+    // top of the saved theme, so a colour idea is seen in the real renderer without a rebuild. Unset in normal use.
+    if (const char* overrides = std::getenv("AESTRA_THEME_OVERRIDES"); overrides && *overrides) {
+        if (themeManager.loadThemeFromFile("preview-overrides", overrides, preferences.theme))
+            themeManager.setActiveTheme("preview-overrides");
+        else
+            Log::warning(std::string("AESTRA_THEME_OVERRIDES: could not load ") + overrides);
+    }
     Log::info("Theme system initialized");
 
     // Create root component
@@ -250,7 +263,8 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     m_window->setRootInputBlockedCallback([this]() {
         return (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) ||
                (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) ||
-               (m_confirmationDialog && m_confirmationDialog->isDialogVisible());
+               (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) ||
+               (m_aboutPanel && m_aboutPanel->isDialogVisible());
     });
 
     // Input Callbacks
@@ -287,7 +301,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         // cursor: a single jump onto the play button drew the arrow, and a jump off it left the
         // hand behind, each until the next move. resolveActiveCursorStyle() combines per frame.
         const bool modalOpen = isModalDialogOpen();
-        if (m_content && !modalOpen) {
+        if (m_content && AestraUI::panelEdgesMayOwnCursor(modalOpen, AestraUI::NUIComponent::isAnyPopupOpen())) {
             m_panelCursorStyle = m_content->getPanelResizeCursorStyle(
                 AestraUI::NUIPoint(static_cast<float>(x), static_cast<float>(y))
             );
@@ -314,6 +328,17 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.button = AestraUI::NUIMouseButton::None;
             event.pressed = false;
             AestraUI::NUIComponent::dispatchMouseEvent(m_missingAssetsDialog.get(), event);
+            return;
+        }
+
+        // AboutPanel is modal - consume mouse move when visible
+        if (m_aboutPanel && m_aboutPanel->isDialogVisible()) {
+            AestraUI::NUIMouseEvent event;
+            event.type = AestraUI::NUIMouseEventType::Move;
+            event.position = AestraUI::NUIPoint(static_cast<float>(x), static_cast<float>(y));
+            event.button = AestraUI::NUIMouseButton::None;
+            event.pressed = false;
+            AestraUI::NUIComponent::dispatchMouseEvent(m_aboutPanel.get(), event);
             return;
         }
 
@@ -380,6 +405,20 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             return; // Block all other mouse handling while missing-assets dialog is shown
         }
 
+        // AboutPanel is modal - consume all mouse events when visible
+        if (m_aboutPanel && m_aboutPanel->isDialogVisible()) {
+            AestraUI::NUIMouseEvent event;
+            event.type = pressed ? AestraUI::NUIMouseEventType::Down : AestraUI::NUIMouseEventType::Up;
+            event.position = AestraUI::NUIPoint(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
+            event.button = (button == 0)   ? AestraUI::NUIMouseButton::Left
+                           : (button == 1) ? AestraUI::NUIMouseButton::Right
+                                           : AestraUI::NUIMouseButton::Middle;
+            event.pressed = pressed;
+            event.released = !pressed;
+            AestraUI::NUIComponent::dispatchMouseEvent(m_aboutPanel.get(), event);
+            return;
+        }
+
         if (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) {
             AestraUI::NUIMouseEvent event;
             event.type = pressed ? AestraUI::NUIMouseEventType::Down : AestraUI::NUIMouseEventType::Up;
@@ -396,14 +435,19 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         if (!pressed) { // Release
             if (m_content) {
                 AestraUI::NUIDragDropManager::getInstance().endDrag(AestraUI::NUIPoint((float)m_lastMouseX, (float)m_lastMouseY)); // Fixed arg
+                // The window hears every release; the timeline does not (one over the transport bar never
+                // reaches it), so a gesture it started must be told the button came up.
+                if (button == 0 && m_content->getTrackManagerUI()) {
+                    m_content->getTrackManagerUI()->onWindowMouseReleased(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
+                }
             }
         }
         if (pressed && button == 0) { // Left click
             // Only hide the menu if clicking OUTSIDE of it
             if (m_activeMenu && m_activeMenu->isVisible()) {
                 AestraUI::NUIPoint clickPos(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
-                AestraUI::NUIRect menuBounds = m_activeMenu->getBounds();
-                if (!menuBounds.contains(clickPos)) {
+                // The menu or a submenu open under it: a submenu lies outside its parent's rect.
+                if (!m_activeMenu->containsPointInMenuTree(clickPos)) {
                     hideActiveMenu();
                 }
                 // If clicking inside the menu, let the event propagate to the menu component
@@ -441,6 +485,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         }
         
         m_keyModifiers = static_cast<NM>(currentMods);
+        if (pressed && m_inputHold && m_inputHold()) return; // a bounce holds input; releases still reach latches
 
         // RecoveryDialog is modal - consume all key events when visible
         if (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) {
@@ -458,6 +503,19 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.pressed = pressed;
             m_missingAssetsDialog->onKeyEvent(event);
             return; // Block all other key handling while missing-assets dialog is shown
+        }
+
+        // AboutPanel is modal - consume key presses when visible; key releases
+        // still reach the app so a musical-typing note held while opening
+        // cannot stick.
+        if (m_aboutPanel && m_aboutPanel->isDialogVisible()) {
+            AestraUI::NUIKeyEvent event;
+            event.keyCode = convertToNUIKeyCode(key);
+            event.pressed = pressed;
+            event.released = !pressed;
+            event.modifiers = m_keyModifiers;
+            m_aboutPanel->onKeyEvent(event);
+            if (pressed) return;
         }
 
         if (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) {
@@ -484,8 +542,17 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             // not be swallowed by a focused widget). Content only claims the
             // undo/redo/history chords, so clipboard combos still reach
             // focused text inputs.
-            if (event.keyCode == AestraUI::NUIKeyCode::Space || event.released ||
-                (event.modifiers & AestraUI::NUIModifiers::Ctrl)) {
+            // Space types a space while a text field has focus (renaming a track or a strip, a search box);
+            // anywhere else it is play/stop.
+            const bool typingInField =
+                dynamic_cast<AestraUI::NUITextInput*>(AestraUI::NUIComponent::getFocusedComponent()) != nullptr;
+            const bool arsenalSelectionKey = event.keyCode == AestraUI::NUIKeyCode::Escape ||
+                event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace ||
+                event.keyCode == AestraUI::NUIKeyCode::F2;
+            // A field being typed in hears Space, Escape, Delete and Backspace before the app (KeyRouting.h).
+            if (Aestra::KeyRouting::appKeyGoesFirst(
+                    event.released, (event.modifiers & AestraUI::NUIModifiers::Ctrl),
+                    event.keyCode == AestraUI::NUIKeyCode::Space, arsenalSelectionKey, typingInField)) {
                 if (m_content->onKeyEvent(event))
                     return;
             }
@@ -532,7 +599,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     });
 
     m_window->setCharCallback([this](unsigned int codepoint) {
-        if (codepoint < 32 || codepoint > 126) {
+        if (codepoint < 32 || codepoint > 126 || (m_inputHold && m_inputHold())) {
             return;
         }
         if (auto* focused = AestraUI::NUIComponent::getFocusedComponent()) {
@@ -547,6 +614,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
 
     m_window->setFocusCallback([this](bool focused) {
          m_windowFocused = focused;
+         Log::info(std::string("[Cursor] window focus ") + (focused ? "gained" : "lost")); // read with the native flips
          if (!focused && m_content) {
              m_content->releaseMusicalTypingNotes();
          }
@@ -688,6 +756,12 @@ void AestraWindowManager::setConfirmationDialog(std::shared_ptr<Aestra::Confirma
     m_confirmationDialog = dialog;
     m_confirmationDialogRaised = false;
     if (m_rootComponent && m_confirmationDialog) m_rootComponent->addChild(m_confirmationDialog);
+}
+
+void AestraWindowManager::setAboutPanel(std::shared_ptr<Aestra::AboutPanel> dialog) {
+    m_aboutPanel = dialog;
+    // Same manual render treatment as RecoveryDialog: drawn last so it sits
+    // on top of everything while visible.
 }
 
 void AestraWindowManager::setRecoveryDialog(std::shared_ptr<Aestra::RecoveryDialog> dialog) {
@@ -930,6 +1004,14 @@ void AestraWindowManager::render() {
         m_recoveryDialog->onRender(*m_renderer);
     }
 
+    // About panel renders on top of everything while visible.
+    if (m_aboutPanel && m_aboutPanel->isDialogVisible()) {
+        if (m_rootComponent) {
+            m_aboutPanel->setBounds(m_rootComponent->getBounds());
+        }
+        m_aboutPanel->onRender(*m_renderer);
+    }
+
     // Same treatment for the missing-assets dialog (T-7).
     if (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) {
         if (m_rootComponent) {
@@ -950,7 +1032,9 @@ void AestraWindowManager::render() {
             trackManagerHasCustomCursor = m_content->getTrackManagerUI()->isCustomCursorActive();
         }
 
-        if (!trackManagerHasCustomCursor) {
+        if (trackManagerHasCustomCursor) {
+            m_content->getTrackManagerUI()->renderCursorOverlay(*m_renderer);
+        } else {
             renderCustomCursor();
         }
     }
@@ -977,7 +1061,9 @@ void AestraWindowManager::resolveCursorState() {
     // Arrow once, on open. This runs every frame, so a modal opened from the keyboard with the
     // pointer still is covered too, and it runs before the native-cursor early return.
     const bool modalOpen = isModalDialogOpen();
-    if (modalOpen && !m_modalWasOpen) {
+    const bool popupOpen = AestraUI::NUIComponent::isAnyPopupOpen();
+    if (AestraUI::shouldHandCursorBack(modalOpen, m_modalWasOpen) ||
+        AestraUI::shouldHandCursorBack(popupOpen, m_popupWasOpen)) {
         // The panel's style is recombined every frame (resolveActiveCursorStyle) and the content
         // gets no moves under a modal, so its last style would come straight back: clear it too.
         m_panelCursorStyle = AestraUI::NUICursorStyle::Arrow;
@@ -993,6 +1079,7 @@ void AestraWindowManager::resolveCursorState() {
         }
     }
     m_modalWasOpen = modalOpen;
+    m_popupWasOpen = popupOpen;
 
     if (!m_useCustomCursor || !m_window) {
         return;
@@ -1025,12 +1112,27 @@ void AestraWindowManager::resolveCursorState() {
     if (hideNative != m_cachedNativeCursorHidden) {
         m_cachedNativeCursorHidden = hideNative;
         m_window->setCursorVisible(!hideNative);
+        // The owner sees the pointer vanish now and then and it does not reproduce on demand (5 Nov 2026): every
+        // flip of the native cursor goes in the log with what decided it, so a live report can be read back.
+        const auto pos = m_window->getCursorPosition();
+        Log::info(std::string("[Cursor] native ") + (hideNative ? "hidden" : "shown") +
+                  " captured=" + std::to_string(m_window->isCursorCaptured()) +
+                  " focused=" + std::to_string(m_windowFocused) +
+                  " timelineCursor=" + std::to_string(trackManagerHasCustomCursor) +
+                  " style=" + std::to_string(static_cast<int>(style)) + " modal=" + std::to_string(modalOpen) +
+                  " at=" + std::to_string(static_cast<int>(pos.x)) + "," + std::to_string(static_cast<int>(pos.y)));
     }
+}
+
+void AestraWindowManager::setInputHold(std::function<bool()> held) {
+    m_inputHold = held;
+    if (m_rootComponent) m_rootComponent->setInputHold(std::move(held));
 }
 
 bool AestraWindowManager::isModalDialogOpen() const {
     return (m_settingsDialog && m_settingsDialog->isVisible()) || (m_exportDialog && m_exportDialog->isVisible()) ||
            (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) ||
+           (m_aboutPanel && m_aboutPanel->isDialogVisible()) ||
            (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) ||
            (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible());
 }
@@ -1048,9 +1150,31 @@ void AestraWindowManager::resolveActiveCursorStyle() {
     // lane) is something being carried: the closed hand, wherever the pointer
     // travels. The source only set the open hand on hover, and nothing else
     // owns the cursor between drag start and drop.
-    if (AestraUI::NUIDragDropManager::getInstance().isDragging()) {
+    const bool dragging = AestraUI::NUIDragDropManager::getInstance().isDragging();
+    if (dragging) {
         m_activeCursorStyle = AestraUI::NUICursorStyle::Grabbing;
     }
+
+    // A resize cursor that sticks while the pointer travels over something else only shows live, so every time the
+    // drawn cursor enters or leaves a resize style the log says which source decided it: the position-based panel
+    // resolver (re-run on every move) or a style a component left on the bridge (held until something resets it).
+    const auto isResize = [](AestraUI::NUICursorStyle s) {
+        return s == AestraUI::NUICursorStyle::ResizeNS || s == AestraUI::NUICursorStyle::ResizeEW ||
+               s == AestraUI::NUICursorStyle::ResizeNWSE || s == AestraUI::NUICursorStyle::ResizeNESW;
+    };
+    if (m_activeCursorStyle != m_lastResolvedCursorStyle &&
+        (isResize(m_activeCursorStyle) || isResize(m_lastResolvedCursorStyle))) {
+        const auto pos = m_window->getCursorPosition();
+        const char* source = dragging                                ? "drag-drop"
+                             : (m_activeCursorStyle == m_panelCursorStyle) ? "panel-edge (per move)"
+                                                                           : "bridge (held by a component)";
+        Log::info(std::string("[Cursor] resize style ") + std::to_string(static_cast<int>(m_lastResolvedCursorStyle)) +
+                  " -> " + std::to_string(static_cast<int>(m_activeCursorStyle)) + " decided by " + source +
+                  " panel=" + std::to_string(static_cast<int>(m_panelCursorStyle)) +
+                  " bridge=" + std::to_string(static_cast<int>(bridgeStyle)) +
+                  " at=" + std::to_string(static_cast<int>(pos.x)) + "," + std::to_string(static_cast<int>(pos.y)));
+    }
+    m_lastResolvedCursorStyle = m_activeCursorStyle;
 }
 
 void AestraWindowManager::initializeCustomCursors() {

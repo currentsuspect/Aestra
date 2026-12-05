@@ -160,13 +160,11 @@ inline bool numberToId(double value, uint64_t& out) {
 
 // JSON args -> flag map for the schema/registry path. Returns false with
 // outError set when a value has a type the flag grammar cannot carry.
-inline bool jsonArgsToFlags(JSON& args, std::unordered_map<std::string, std::string>& outFlags,
+inline bool jsonArgsToFlags(const JSON& args, std::unordered_map<std::string, std::string>& outFlags,
                             std::string& outError) {
-    // Non-const asObject() returns a copy of the map (the const overload
-    // returns an empty static — a known footgun).
-    for (auto& entry : args.asObject()) {
+    for (const auto& entry : args.asObject()) {
         const std::string& key = entry.first;
-        JSON& value = entry.second;
+        const JSON& value = entry.second;
         if (value.isString()) {
             outFlags[key] = value.asString();
         } else if (value.isNumber()) {
@@ -206,12 +204,12 @@ inline bool isQueryVerb(const std::string& verb) {
            verb == "list_units" || verb == "get_pattern" || verb == "list_patterns" || verb == "list_plugins" ||
            verb == "get_effects" || verb == "list_samples" || verb == "get_meters" || verb == "get_schema" ||
            verb == "get_capabilities" || verb == "get_audio_health" || verb == "get_project_load_report" ||
-           verb == "get_routing_graph" || verb == "get_latency_report";
+           verb == "get_routing_graph" || verb == "get_latency_report" || verb == "get_harmony";
 }
 
 // The few queries that take arguments; every other query rejects them.
 inline bool queryTakesArgs(const std::string& verb) {
-    return verb == "get_pattern" || verb == "get_effects" || verb == "list_samples";
+    return verb == "get_pattern" || verb == "get_effects" || verb == "list_samples" || verb == "get_harmony";
 }
 
 // Service actions: handled here like queries, but they do work (render a

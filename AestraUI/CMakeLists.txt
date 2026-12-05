@@ -70,6 +70,8 @@ set(AESTRAUI_CORE_SOURCES
     Base/NUIIcon.h
     Base/NUIIcon.cpp
     Base/NUIContextMenu.h
+    Base/NUIMenuIcons.h
+    Core/NUICanvasBed.h
     Base/NUIContextMenu.cpp
     Base/NUICustomWindow.h
     Base/NUICustomWindow.cpp
@@ -100,6 +102,7 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/PianoRollNoteLayerDuplicate.cpp
     Widgets/PianoRollNotePaint.cpp
     Widgets/PianoRollControlPanel.cpp
+    Widgets/PianoRollInspector.cpp
     Widgets/PianoRollView.cpp
     Widgets/NUIVisualWidgets.h
     Widgets/NUIVisualWidgets.cpp
@@ -142,10 +145,12 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/UIMixerStrip.cpp
     Widgets/UIMixerFooter.h
     Widgets/UIMixerFooter.cpp
+    Widgets/InlineDbEntry.cpp
     Widgets/UIMixerInspector.h
     Widgets/UIMixerInspector.cpp
     Widgets/UIMixerPluginDropdown.h
     Widgets/UIMixerPluginDropdown.cpp
+    Widgets/UIPluginPalettePanel.cpp
     Widgets/UIInsertRoutePicker.h
     Widgets/UIInsertRoutePicker.cpp
     Widgets/UIRoutingMap.h
@@ -154,6 +159,7 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/RoutingGraphLayout.h
     Widgets/UnitRow.h
     Widgets/UnitRow.cpp
+    Widgets/UnitRowRouting.cpp
     Widgets/UnitNameLabel.h
     Widgets/UnitNameLabel.cpp
     Widgets/UnitColorPicker.h
@@ -165,15 +171,20 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/PluginBrowserFavorites.cpp
     Widgets/PluginUIController.h
     Widgets/PluginUIController.cpp
+    Widgets/PluginPresetBar.cpp
     Widgets/PluginEditorRegistry.cpp
     Widgets/AestraPanelWindow.h
     Widgets/AestraPanelWindow.cpp
     Widgets/PluginEditorKit.cpp
+    Widgets/EmberControls.cpp
     Widgets/AestraDialogChrome.cpp
     Widgets/GenericPluginEditor.h
     Widgets/GenericPluginEditor.cpp
+    Widgets/NativePluginPanel.cpp
     Widgets/AestraEQEditor.h
+    Widgets/AestraEQEditorInternal.h
     Widgets/AestraEQEditor.cpp
+    Widgets/AestraEQEditorMouse.cpp
     Widgets/AestraCompEditor.h
     Widgets/AestraCompEditor.cpp
     Widgets/AestraVerbEditor.h
@@ -206,6 +217,8 @@ endif()
 set(AESTRAUI_GRAPHICS_SOURCES
     Graphics/NUIRenderer.h
     Graphics/NUIRenderer.cpp
+    Graphics/NUIDepth.h
+    Graphics/NUIDepth.cpp
     Graphics/NUISVGParser.h
     Graphics/NUISVGParser.cpp
     Graphics/NUISVGCache.h
@@ -331,6 +344,7 @@ if(AESTRAUI_BUILD_OPENGL)
         Graphics/OpenGL/NUIRendererGL.h
         Graphics/OpenGL/NUIRendererGL.cpp
         Graphics/OpenGL/NUIRendererGLBatch.cpp
+        Graphics/OpenGL/NUIRendererGLShapes.cpp
         Graphics/OpenGL/NUIRenderCache.h
         Graphics/OpenGL/NUIRenderCache.cpp
     )

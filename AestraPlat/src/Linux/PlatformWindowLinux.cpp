@@ -1,10 +1,17 @@
 #include "PlatformWindowLinux.h"
 
 #include <SDL2/SDL_syswm.h>
+#include <algorithm>
 #include <iostream>
+#include <vector>
 #if defined(SDL_VIDEO_DRIVER_X11)
 #include <X11/Xlib.h>
+#include <X11/cursorfont.h>
+#include "InputFocusPolicy.h"
+#include "XErrorGuard.h"
+#include "XInputFocus.h"
 #endif
+#include "AestraInputTrace.h"
 
 namespace Aestra {
 
@@ -23,6 +30,7 @@ bool getX11WindowInfo(SDL_Window* window, Display*& display, ::Window& x11Window
     x11Window = info.info.x11.window;
     return (display != nullptr && x11Window != 0);
 }
+
 } // namespace
 
 PlatformWindowLinux::PlatformWindowLinux() {
@@ -104,7 +112,9 @@ void PlatformWindowLinux::destroy() {
 
 bool PlatformWindowLinux::pollEvents() {
     SDL_Event e;
+    traceFocusOwnerChange();
     while (SDL_PollEvent(&e)) {
+        traceInputEvent(e);
         switch (e.type) {
         case SDL_QUIT:
             if (m_closeCallback) {
@@ -188,6 +198,11 @@ bool PlatformWindowLinux::pollEvents() {
 
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP:
+            // A plugin editor may hold X input focus; a left press on Aestra's own surface takes it back.
+            if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT &&
+                e.button.windowID == SDL_GetWindowID(m_window))
+                reclaimFocusForPress(e.button.x, e.button.y);
+            m_lastButtonTimeMs = e.button.timestamp; // when it happened (SDL ticks), for double-click pairing
             if (m_mouseButtonCallback) {
                 MouseButton btn = MouseButton::Left;
                 if (e.button.button == SDL_BUTTON_RIGHT)
@@ -445,6 +460,97 @@ void* PlatformWindowLinux::getNativeHandle() const {
         }
     }
     return nullptr;
+}
+
+bool PlatformWindowLinux::placeChildWindow(std::uintptr_t child, int x, int y, int width, int height, bool visible) {
+#if defined(SDL_VIDEO_DRIVER_X11)
+    Display* display = nullptr;
+    ::Window parent = 0;
+    if (!child || !getX11WindowInfo(m_window, display, parent))
+        return false;
+    // The child belongs to the plugin helper's connection, but X lets any client move a window it can name. Doing it
+    // here, on the app's own connection, keeps the plugin glued to its panel while the panel is dragged, with no round
+    // trip to the helper. The helper sees the new size (ConfigureNotify) and tells the plugin.
+    const auto id = static_cast<::Window>(child);
+    // The helper may already have destroyed the window (force-close, plugin close, helper crash); BadWindow must not
+    // reach Xlib's exiting default handler. Same guard as getChildWindowSize.
+    XErrorGuard guard(display);
+    if (!visible) {
+        XUnmapWindow(display, id);
+        return true;
+    }
+    XMoveResizeWindow(display, id, x, y, static_cast<unsigned>(std::max(1, width)), static_cast<unsigned>(std::max(1, height)));
+    XMapRaised(display, id);
+    return true;
+#else
+    (void)child; (void)x; (void)y; (void)width; (void)height; (void)visible;
+    return false;
+#endif
+}
+
+bool PlatformWindowLinux::applyArrowCursorToSubtree(std::uintptr_t child) {
+#if defined(SDL_VIDEO_DRIVER_X11)
+    Display* display = nullptr;
+    ::Window parent = 0;
+    if (!child || !getX11WindowInfo(m_window, display, parent))
+        return false;
+    // Aestra hides the native pointer on its own window (it draws one); a child inherits that blank cursor, and its
+    // own drawing covers Aestra's, so over a plugin the pointer vanished. The plugin makes inner windows of its own
+    // (JUCE, for one) under the helper's container, and XWayland takes the cursor from the window under the pointer,
+    // so every window in the subtree gets the arrow. A plugin that sets its own cursor later simply replaces it.
+    // Windows can vanish under us (helper closing); the guard keeps BadWindow from reaching Xlib's exiting handler.
+    XErrorGuard guard(display);
+    const ::Cursor arrow = XCreateFontCursor(display, XC_left_ptr);
+    std::vector<::Window> pending{static_cast<::Window>(child)};
+    bool any = false;
+    while (!pending.empty()) {
+        const ::Window w = pending.back();
+        pending.pop_back();
+        ::Window root = 0, par = 0;
+        ::Window* kids = nullptr;
+        unsigned count = 0;
+        if (!XQueryTree(display, w, &root, &par, &kids, &count))
+            continue; // gone
+        XDefineCursor(display, w, arrow);
+        any = true;
+        for (unsigned i = 0; i < count; ++i)
+            pending.push_back(kids[i]);
+        if (kids)
+            XFree(kids);
+    }
+    XFreeCursor(display, arrow);
+    XFlush(display);
+    return any;
+#else
+    (void)child;
+    return false;
+#endif
+}
+
+bool PlatformWindowLinux::getChildWindowSize(std::uintptr_t child, int& width, int& height) const {
+#if defined(SDL_VIDEO_DRIVER_X11)
+    Display* display = nullptr;
+    ::Window parent = 0;
+    if (!child || !getX11WindowInfo(m_window, display, parent))
+        return false;
+    // A window the helper has already destroyed would raise BadWindow through Xlib's default handler, which exits.
+    bool ok = false;
+    {
+        XErrorGuard guard(display);
+        ::Window root = 0;
+        int gx = 0, gy = 0;
+        unsigned w = 0, h = 0, border = 0, depth = 0;
+        ok = XGetGeometry(display, static_cast<::Window>(child), &root, &gx, &gy, &w, &h, &border, &depth) != 0;
+        if (ok) {
+            width = static_cast<int>(w);
+            height = static_cast<int>(h);
+        }
+    }
+    return ok;
+#else
+    (void)child; (void)width; (void)height;
+    return false;
+#endif
 }
 
 void* PlatformWindowLinux::getNativeDisplayHandle() const {

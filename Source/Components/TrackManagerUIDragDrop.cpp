@@ -199,7 +199,7 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
     // Reject unsupported payloads before appending a lane.
     if (data.type == AestraUI::DragDataType::Plugin) {
         result.accepted = false;
-        result.message = "Drop effects on a mixer insert";
+        result.message = "Drop effects on a mixer channel";
         clearDropPreview();
         return result;
     }
@@ -235,7 +235,15 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
     // an empty orphan lane the user never asked for and cannot undo away.
     PlaylistLaneID targetLaneId;
     std::shared_ptr<CreateTrackWithLaneCommand> laneCommand;
-    if (laneIndex == displayRows) {
+    if (laneIndex == displayRows && !m_showEmptyTracks) {
+        // The folded row stands for the untouched tracks: a drop on it fills the first of them, so a new project's
+        // first drop lands on Track 1 and the next on Track 2 (owner, 2026-11-08). It appended a track after all of
+        // them before. Undo takes the clip off and the track folds away again; there is nothing else to roll back.
+        targetLaneId = firstFoldedEmptyLane();
+    }
+    if (targetLaneId.isValid()) {
+        Log::info("[TrackManagerUI] Drop fills the first empty track.");
+    } else if (laneIndex == displayRows) {
         // When a new lane is created for a file drop, name it from the sample
         // rather than "Track N" — the moment a clip lands on a track, the track
         // should inherit the content name.  MIDI patterns keep the sequential
@@ -254,7 +262,7 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
         if (!targetLaneId.isValid()) {
             laneCommand.reset();
             result.accepted = false;
-            result.message = "Could not create track";
+            result.message = "Could not make a track";
             clearDropPreview();
             return result;
         }
@@ -323,7 +331,7 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
                 if (!playlist.getClip(clip.id)) {
                     rollbackLane();
                     result.accepted = false;
-                    result.message = "Could not place pattern";
+                    result.message = "Could not place the pattern";
                     clearDropPreview();
                     return result;
                 }
@@ -646,7 +654,7 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
         } else {
             rollbackLane();
             result.accepted = false;
-            result.message = "Failed to create source";
+            result.message = "Could not add that sound";
         }
 
         clearDropPreview();
@@ -715,8 +723,8 @@ double TrackManagerUI::snapBeatToGridForward(double beat) const {
 int TrackManagerUI::getTrackAtPosition(float y) const {
     // y arrives window-absolute; the timeline layout answers in our Local space.
     // -1 above the first row; may be >= the row count below the last one.
-    return timelineRowSlotAt(currentTimelineLayout(), static_cast<float>(m_trackHeight),
-                             static_cast<float>(m_trackSpacing), m_scrollOffset, y - getBounds().y);
+    return timelineRowSlotAt(currentTimelineLayout(), rowHeights(), static_cast<float>(m_trackSpacing), m_scrollOffset,
+                             y - getBounds().y);
 }
 
 double TrackManagerUI::getTimeAtPosition(float x) const {
@@ -761,8 +769,10 @@ void TrackManagerUI::renderDropPreview(AestraUI::NUIRenderer& renderer) {
     float gridStartX = bounds.x + controlAreaWidth + kTimelineGridInsetX;
 
     // The target row's top, from the same layout layoutTracks() places rows with.
-    float trackY = bounds.y + timelineRowTopY(currentTimelineLayout(), static_cast<float>(m_trackHeight),
-                                              static_cast<float>(m_trackSpacing), m_dropTargetTrack, m_scrollOffset);
+    const TimelineRowHeights heights = rowHeights();
+    const float rowH = heights.at(static_cast<size_t>(m_dropTargetTrack));
+    float trackY = bounds.y + timelineRowTopY(currentTimelineLayout(), heights, static_cast<float>(m_trackSpacing),
+                                              m_dropTargetTrack, m_scrollOffset);
 
     // Calculate X position from time
     double bpm = m_trackManager->getPlaylistModel().getBPM();
@@ -770,8 +780,7 @@ void TrackManagerUI::renderDropPreview(AestraUI::NUIRenderer& renderer) {
     float timeX = gridStartX + static_cast<float>(beats * m_pixelsPerBeat) - m_timelineScrollOffset;
 
     // Draw subtle track highlight (just a hint)
-    AestraUI::NUIRect trackHighlight(gridStartX, trackY, bounds.width - controlAreaWidth - 20,
-                                     static_cast<float>(m_trackHeight));
+    AestraUI::NUIRect trackHighlight(gridStartX, trackY, bounds.width - controlAreaWidth - 20, rowH);
     AestraUI::NUIColor highlightColor(0.733f, 0.525f, 0.988f, 0.08f); // Very subtle
     renderer.fillRect(trackHighlight, highlightColor);
 
@@ -782,24 +791,24 @@ void TrackManagerUI::renderDropPreview(AestraUI::NUIRenderer& renderer) {
         AestraUI::NUIRect clipPreview(timeX,
                                       trackY + 2, // Same as real clip: bounds.y + 2
                                       previewWidth,
-                                      static_cast<float>(m_trackHeight) - 4 // Same as real clip: bounds.height - 4
+                                      rowH - 4 // Same as real clip: bounds.height - 4
         );
 
         const float clipRadius = 6.0f;
         const float labelBarHeight = 14.0f;
-        const auto clipColor = themeManager.getColor("accentPrimary");
-        const auto clipFill = clipColor.withAlpha(0.30f);
-        const auto clipBorder = clipColor.lightened(0.12f).withAlpha(0.70f);
+        // The clip about to land is opaque, as the real clip will be: the selection family, no alpha.
+        const auto clipFill = themeManager.getColor("selectionFill");
+        const auto clipBorder = themeManager.getColor("selectionEdge");
         renderer.fillRoundedRect(clipPreview, clipRadius, clipFill);
         renderer.strokeRoundedRect(clipPreview, clipRadius, 1.0f, clipBorder);
         renderer.fillRoundedRect(
             {clipPreview.x + 1.5f, clipPreview.y + 1.5f, 4.0f, std::max(0.0f, clipPreview.height - 3.0f)}, 2.0f,
-            clipColor.lightened(0.18f).withAlpha(0.95f));
+            themeManager.getColor("hoverSelected"));
 
         const float headerH = std::min(labelBarHeight, std::max(0.0f, clipPreview.height - 2.0f));
         const AestraUI::NUIRect headerRect(clipPreview.x + 1.0f, clipPreview.y + 1.0f,
                                            std::max(0.0f, clipPreview.width - 2.0f), headerH);
-        renderer.fillRoundedRect(headerRect, clipRadius - 1.5f, clipColor.withAlpha(0.50f));
+        renderer.fillRoundedRect(headerRect, clipRadius - 1.5f, themeManager.getColor("selected"));
 
         // Get drag data for display name
         auto& dragManager = AestraUI::NUIDragDropManager::getInstance();

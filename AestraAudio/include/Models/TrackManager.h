@@ -17,6 +17,7 @@
 #include "../RealtimeThreadGuard.h"
 #include "AestraLog.h"
 #include "ClipPrefilterService.h"
+#include "MarkerModel.h"
 #include "MeterSnapshot.h"
 #include "PatternManager.h"
 #include "PlaylistModel.h"
@@ -24,6 +25,8 @@
 #include "SourceManager.h"
 #include "Track.h"
 #include "UnitManager.h"
+
+#include "Presets/Preset.h"
 
 #include <algorithm>
 #include <array>
@@ -382,6 +385,7 @@ public:
         Track track;
         track.trackId = m_nextTrackId++;
         track.name = name.empty() ? ("Track " + std::to_string(track.trackId)) : name;
+        track.role = roleFromName(track.name); // "Kick 3" is drums; "Track 3" and "Audio 17" are not anything yet
         track.channelId = channelId;
         track.laneIds.push_back(laneId);
         track.activeLaneId = laneId;
@@ -477,6 +481,9 @@ public:
         }
         return true;
     }
+
+    /// Live clip move whose comp range follows it to the new lane (TrackManager.cpp). True when the comp changed.
+    bool moveClipWithComp(ClipInstanceID clipId, double newStartBeat, PlaylistLaneID newLaneId);
 
     /** @brief Move an owned lane to a position within its track's lane order
      *  (undo position fidelity for DeleteLaneCommand). The lane must already
@@ -740,21 +747,13 @@ public:
      * another. Falls back to the same user-documents root as recording when
      * the project has never been saved.
      */
-    std::string renderRootDirectory() const {
-        namespace fs = std::filesystem;
-        if (!m_recordingProjectPath.empty()) {
-            fs::path projectPath(m_recordingProjectPath);
-            if (projectPath.has_extension()) {
-                return (projectPath.parent_path() / "Renders").string();
-            }
-            return (projectPath / "Renders").string();
-        }
-        if (const char* home = std::getenv("HOME")) {
-            return (fs::path(home) / "Documents" / "Aestra" / "Renders").string();
-        }
-        return (fs::current_path() / "Renders").string();
-    }
+    std::string renderRootDirectory() const; // TrackManager.cpp
 
+    /// Presets kept in this project only (FD-72 "This project only"): saved in the project file, never in Yours.
+    std::vector<Presets::Preset>& projectPresets() { return m_projectPresets; }
+
+    MarkerModel& markers() { return m_markers; } // song sections and cues; UI thread only, mutate through MarkerCommands
+    const MarkerModel& markers() const { return m_markers; }
     /**
      * @brief Get output sample rate
      * @return Output sample rate in Hz.
@@ -796,7 +795,7 @@ public:
      * bucket index → time.
      */
     bool getRecordingDataPeaks(uint64_t trackId, uint32_t maxPoints, std::vector<float>& peaksOut,
-                               double& startBeat, size_t& ringSamplesOut) {
+                               double& startBeat, size_t& ringSamplesOut, size_t* totalFramesOut = nullptr) {
         if (maxPoints == 0) {
             return false;
         }
@@ -812,6 +811,7 @@ public:
         }
         startBeat = capture->startBeat.load(std::memory_order_acquire);
         ringSamplesOut = size;
+        if (totalFramesOut) *totalFramesOut = capture->totalCapturedFrames.load(std::memory_order_relaxed);
 
         peaksOut.clear();
         peaksOut.reserve(static_cast<size_t>(maxPoints) * 2);
@@ -1141,7 +1141,7 @@ public:
         std::array<RtInputMonitorRoute, 32> routes{};
         uint32_t count = 0;
         for (const auto& channel : m_channels) {
-            if (!channel || !channel->isArmed() || !channel->isMonitoringEnabled()) {
+            if (!channel || !channel->isMonitoringEnabled()) { // monitoring alone, not arm (as in other DAWs)
                 continue;
             }
             const int requestedInput = channel->getInputChannelIndex();
@@ -1499,6 +1499,8 @@ public:
      * a deferred recording start pinned outside that region can therefore
      * never be reached, and capture would skip every block forever.
      */
+    /// Loop record: a recording across timeline loop wraps becomes one take per pass (LoopRecordPasses.h).
+    void setLoopRecordEnabled(bool on) { m_loopRecordEnabled.store(on, std::memory_order_relaxed); }
     void setTransportLoopRegion(double startBeats, double endBeats, bool enabled) {
         m_timelineLoopStart.store(startBeats, std::memory_order_relaxed);
         m_timelineLoopEnd.store(endBeats, std::memory_order_relaxed);
@@ -1655,16 +1657,13 @@ public:
     /** @brief Effective loop = pattern override when active, else timeline region. */
     void recomputeEffectiveLoop() {
         if (m_patternOverrideActive.load(std::memory_order_relaxed)) {
-            m_loopStartBeats.store(m_patternLoopStart.load(std::memory_order_relaxed),
-                                   std::memory_order_relaxed);
+            m_loopStartBeats.store(m_patternLoopStart.load(std::memory_order_relaxed), std::memory_order_relaxed);
             m_loopEndBeats.store(m_patternLoopEnd.load(std::memory_order_relaxed), std::memory_order_relaxed);
             m_loopEnabled.store(true, std::memory_order_release);
         } else {
-            m_loopStartBeats.store(m_timelineLoopStart.load(std::memory_order_relaxed),
-                                   std::memory_order_relaxed);
+            m_loopStartBeats.store(m_timelineLoopStart.load(std::memory_order_relaxed), std::memory_order_relaxed);
             m_loopEndBeats.store(m_timelineLoopEnd.load(std::memory_order_relaxed), std::memory_order_relaxed);
-            m_loopEnabled.store(m_timelineLoopEnabled.load(std::memory_order_relaxed),
-                                std::memory_order_release);
+            m_loopEnabled.store(m_timelineLoopEnabled.load(std::memory_order_relaxed), std::memory_order_release);
         }
     }
 
@@ -1710,6 +1709,7 @@ public:
                 m_metronomeDirty.store(false, std::memory_order_relaxed);
             }
         }
+        resendRecordingState();
     }
 
     /**
@@ -1893,6 +1893,20 @@ public:
      * @brief Push a raw audio command to the live engine.
      * @param cmd Command payload for the audio thread.
      */
+    // A rejected (queue-full) SetRecording would leave the engine stale; mark dirty and resend on resync.
+    void pushRecordingState(bool recording) {
+        m_recordingState = recording;
+        m_recordingStateDirty.store(true, std::memory_order_relaxed);
+        resendRecordingState();
+    }
+    void resendRecordingState() {
+        if (!m_recordingStateDirty.load(std::memory_order_relaxed) || !m_commandSink) return;
+        AudioQueueCommand cmd{};
+        cmd.type = AudioQueueCommandType::SetRecording;
+        cmd.value1 = m_recordingState ? 1.0f : 0.0f;
+        if (m_commandSink(cmd)) m_recordingStateDirty.store(false, std::memory_order_relaxed);
+    }
+
     void pushAudioCommand(const AudioQueueCommand& cmd) {
         if (m_commandSink) {
             m_commandSink(cmd);
@@ -1932,6 +1946,7 @@ public:
      */
     void clearAllTracks() {
         m_tracks.clear();
+        m_projectPresets.clear(); // a new or reloaded project starts with none of the last one's
         m_nextTrackId = 1;
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
     }
@@ -2249,10 +2264,11 @@ private:
         }
         m_recordingCaptureAccepting.store(true, std::memory_order_release);
         m_isCapturing.store(true, std::memory_order_relaxed);
+        pushRecordingState(true); // a take isn't itself looping: don't wrap the playhead at the loop end
         publishRecordingCaptureSnapshot();
         startTakeDrainThread();
         Log::info("[TrackManager] Recording session started. Armed tracks: " + std::to_string(getTrackArmedCount()) +
-                  ", input channels: " + std::to_string(m_inputChannelCount));
+  ", input channels: " + std::to_string(m_inputChannelCount));
     }
 
     void finalizeCaptureSession() {
@@ -2273,6 +2289,7 @@ private:
         }
 
         m_isCapturing.store(false, std::memory_order_relaxed);
+        pushRecordingState(false); // recording ended: looping resumes
         stopTakeDrainThread();
 
         // Publish empty snapshot so RT thread stops referencing captures.
@@ -2431,20 +2448,7 @@ private:
         return (root / oss.str()).string();
     }
 
-    std::filesystem::path recordingRootDirectory() const {
-        namespace fs = std::filesystem;
-        if (!m_recordingProjectPath.empty()) {
-            fs::path projectPath(m_recordingProjectPath);
-            if (projectPath.has_extension()) {
-                return projectPath.parent_path() / "Recordings";
-            }
-            return projectPath / "Recordings";
-        }
-        if (const char* home = std::getenv("HOME")) {
-            return fs::path(home) / "Documents" / "Aestra" / "Recordings";
-        }
-        return fs::current_path() / "Recordings";
-    }
+    std::filesystem::path recordingRootDirectory() const; // TrackManager.cpp
 
     bool writeRecordedTakeWav(const std::string& path, const AudioBufferData& buffer) const {
         if (buffer.isCompact()) { AudioBufferData f = buffer; f.expandToFloat(); return writeRecordedTakeWav(path, f); }
@@ -2500,48 +2504,12 @@ private:
         return file.good();
     }
 
-    float computeRecordedTakeGain(const std::vector<float>& samples) const {
-        float peak = analyzePeak(samples);
-        if (peak <= 0.0f) {
-            return 1.0f;
-        }
-
-        constexpr float targetPeak = 0.35f;
-        return std::clamp(targetPeak / peak, 0.18f, 1.0f);
-    }
-
     float analyzePeak(const std::vector<float>& samples) const {
         float peak = 0.0f;
         for (float sample : samples) {
             peak = std::max(peak, std::abs(sample));
         }
         return peak;
-    }
-
-    void conditionRecordedTakeSamples(std::vector<float>& samples) const {
-        if (samples.empty()) {
-            return;
-        }
-
-        // Remove DC bias first so the recorded waveform sits more naturally around zero.
-        double mean = 0.0;
-        for (float sample : samples) {
-            mean += sample;
-        }
-        mean /= static_cast<double>(samples.size());
-        for (float& sample : samples) {
-            sample = static_cast<float>(sample - mean);
-        }
-
-        // If the capture came in too hot, scale it before it ever hits clip playback.
-        float peak = analyzePeak(samples);
-        constexpr float targetPeak = 0.85f;
-        if (peak > targetPeak && peak > 0.0f) {
-            const float scale = targetPeak / peak;
-            for (float& sample : samples) {
-                sample *= scale;
-            }
-        }
     }
 
     size_t findChannelIndexById(uint32_t channelId) const {
@@ -2629,6 +2597,8 @@ private:
     std::shared_ptr<ContinuousParamBuffer> m_continuousParams; // STUB: Phase 2
     std::shared_ptr<ChannelSlotMap> m_channelSlotMap;
     UnitManager m_unitManager;
+    std::vector<Presets::Preset> m_projectPresets; // UI thread only; see projectPresets()
+    MarkerModel m_markers;                         // UI thread only; see markers()
     std::function<bool(const AudioQueueCommand&)> m_commandSink;
     std::atomic<bool> m_metronomeDirty{false};
     std::function<void(MixerChannel&)> m_channelPrepareCallback;
@@ -2650,6 +2620,7 @@ private:
     std::atomic<double> m_timelineLoopEnd{0.0};
     std::atomic<bool> m_timelineLoopEnabled{false};
     std::atomic<bool> m_patternOverrideActive{false};
+    std::atomic<bool> m_loopRecordEnabled{false};
     std::atomic<double> m_patternLoopStart{0.0};
     std::atomic<double> m_patternLoopEnd{0.0};
     std::atomic<bool> m_metronomeEnabled{false};
@@ -2665,6 +2636,8 @@ private:
     std::unordered_map<uint64_t, std::unique_ptr<RecordingCapture>> m_recordingCaptures;
     std::atomic<uint32_t> m_recordingWriters{0};
     std::atomic<bool> m_recordingCaptureAccepting{false};
+    bool m_recordingState{false}; // last pushed SetRecording value
+    std::atomic<bool> m_recordingStateDirty{false}; // a rejected SetRecording is resent on resync
     std::array<std::atomic<float>, 8> m_inputPeaks{};
     std::array<RtInputMonitorRoute, 32> m_inputMonitorSnapshots[2]{};
     std::array<std::atomic<uint32_t>, 2> m_inputMonitorRouteCounts{};

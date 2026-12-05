@@ -58,12 +58,18 @@ public:
     const UIParamBar* panBar() const { return m_panBar.get(); }
     /// The meters' own bars (below the clip lamp): the height the shared dB scale is drawn against.
     NUIRect meterBarsRect() const;
+    /// Height of the solid top tint: from the strip's top to 4px under the channel name (StripWash.h).
+    float tintHeight() const;
+    /// The channel name's box (the header): what the top tint covers.
+    NUIRect nameRect() const;
 
     // Platform bridge propagation for cursor warp
     void setPlatformBridge(NUIPlatformBridge* bridge);
 
     /// Bounds of the insert list (the Add Insert target) in strip-local space.
     NUIRect getFXSummaryBounds() const;
+    /// The insert rows the strip actually draws: what the plugin finder hangs from.
+    NUIRect getInsertRowsBounds() const;
 
     /// Close this strip's inline fader entry when a press lands outside it.
     void dismissFaderEdit(const NUIPoint& position);
@@ -81,6 +87,8 @@ public:
     std::function<void(bool soloed)> onSoloChanged;
     std::function<void(float pan)> onPanChanged;
     std::function<void(bool monitored)> onMonitorToggled;
+    /// The header asked to rename this channel; @p nameplate is where its name is drawn.
+    std::function<void(uint32_t channelId, const NUIRect& nameplate)> onRenameRequested;
 
 private:
     uint32_t m_channelId{0};
@@ -104,7 +112,6 @@ private:
     NUIColor m_selectedTint;
     NUIColor m_selectedOutline;
     NUIColor m_selectedTopHighlight;
-    NUIColor m_masterBackground;
     NUIColor m_mutedOverlay;
     NUIColor m_stripBg;
     NUIColor m_masterBorder;
@@ -134,7 +141,7 @@ private:
 
     /// Master-only readouts, computed in layoutChildren. Split so each number
     /// sits under the column that owns it: observed signal vs applied gain.
-    NUIRect m_panValueRect{};
+    int m_trackColorIndex{-1};
     NUIRect m_masterMeterReadoutRect{};
     NUIRect m_masterGainReadoutRect{};
 
@@ -142,7 +149,8 @@ private:
     void layoutChildren();
     void invalidateStaticCache();
     void renderStaticLayer(NUIRenderer& renderer);
-    void renderPanValue(NUIRenderer& renderer, const Aestra::ChannelViewModel& channel);
+    /// The top tint: a flat solid tint of the track colour over the channel name (StripWash.h).
+    void renderWash(NUIRenderer& renderer, const NUIRect& bounds);
     void renderMasterReadout(NUIRenderer& renderer, const Aestra::ChannelViewModel& channel);
 };
 

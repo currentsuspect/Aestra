@@ -19,6 +19,7 @@
 #include "Commands/SetStepsCommand.h"
 #include "Commands/TransposePatternCommand.h"
 #include "Commands/CreateLaneCommand.h"
+#include "Commands/SetCompRangeCommand.h"
 #include "Commands/CreateTrackWithLaneCommand.h"
 #include "Commands/DeleteLaneCommand.h"
 #include "Commands/ImportAudioClipCommand.h"
@@ -29,8 +30,8 @@
 #include "Commands/SetAudioPatternMixerChannelCommand.h"
 #include "Commands/SetUnitMixerChannelCommand.h"
 #include "Commands/RenderAudioClipCommand.h"
+#include "Commands/DeleteSilenceCommand.h"
 #include "Commands/RemoveNoteCommand.h"
-#include "Commands/ReplacePatternNotesCommand.h"
 #include "Commands/SetMuteCommand.h"
 #include "Commands/SetPanCommand.h"
 #include "Commands/SetSoloCommand.h"
@@ -74,6 +75,57 @@ std::optional<AestraUUID> parseObjectId(std::string_view s) {
 
 // Reason recorded by the most recent factory refusal (see CommandRegistry::fail).
 thread_local std::string t_lastBuildError;
+
+/**
+ * Read a set_effect_param --value the way it is heard, not the way it is stored.
+ *
+ * A bare number in 0..1 means normalized, which is what it has always meant and
+ * what every existing script sends. Anything else is the parameter's own unit —
+ * "3.5k", "3500 Hz", "-1.0 dB", "2:1", "36" for a stepped slope — and the plugin
+ * that prints those strings parses them, so the mapping has exactly one owner
+ * (#1405). Out of range is refused with the range quoted, never clamped: a
+ * value the parameter cannot hold is a mistake worth reporting.
+ *
+ * "=0.5" is the explicit display-value form, for the parameters whose own range
+ * runs through 0..1 (EQ Q is 0.1..10 with no unit, so a bare 0.5 can only ever
+ * mean normalized). It reads the value after the '=' in the parameter's own unit.
+ */
+bool resolveEffectParamValue(IPluginInstance& plugin, uint32_t paramId, const std::string& text,
+                             float& normalized, std::string& error) {
+    if (text.find_first_not_of(" \t") == std::string::npos) {
+        error = "value is empty";
+        return false;
+    }
+    // "=0.5": the parameter's own 0.5, not the middle of its normalized range.
+    if (text[0] == '=') {
+        const std::string displayValue = text.substr(1);
+        if (displayValue.find_first_not_of(" \t") == std::string::npos) {
+            error = "'=' needs a value after it (remember: '=' means the parameter's own unit)";
+            return false;
+        }
+        std::string pluginError;
+        if (plugin.parseParameterText(paramId, displayValue, normalized, pluginError)) return true;
+        error = (pluginError.empty() ? "this parameter publishes no display units, so '=' has nothing to read: " + displayValue
+                                     : pluginError) +
+                " (a bare 0..1 number means normalized; '=' means the parameter's own unit)";
+        return false;
+    }
+    if (auto plain = safeStof(text); plain && *plain >= 0.0f && *plain <= 1.0f) {
+        normalized = *plain;
+        return true;
+    }
+    std::string pluginError;
+    if (plugin.parseParameterText(paramId, text, normalized, pluginError)) return true;
+    if (pluginError.empty()) {
+        // The plugin does not declare units for this parameter at all, so there is
+        // nothing to read the text as (get_effects says acceptsText: false).
+        error = "value must be a normalized 0..1 number — this parameter publishes no display units, got: " + text;
+        return false;
+    }
+    error = pluginError +
+            " (a plain 0..1 number means normalized; '=0.5' means the parameter's own 0.5; get_effects lists units and ranges)";
+    return false;
+}
 } // namespace
 
 void registerPianoRollVerbs(CommandRegistry& reg); // PianoRollVerbs.cpp (V82-M3)
@@ -358,6 +410,19 @@ void CommandRegistry::initialize() {
         return std::make_unique<ReverseAudioClipCommand>(*ctx.trackManager, ClipInstanceID(*idOpt));
     });
 
+    reg.registerCommand("delete_silence", [](const auto& flags, const CommandContext& ctx) -> std::unique_ptr<ICommand> {
+        if (!ctx.trackManager) return nullptr;
+        auto idRaw = requireFlag(flags, "id");
+        if (!idRaw) return nullptr;
+        auto idOpt = parseObjectId(*idRaw);
+        if (!idOpt) return CommandRegistry::fail("not a clip id: " + std::string(*idRaw));
+        // Founder ruling (2026-11-07): ripple on the clip's own lane unless the caller asks for every lane.
+        auto allLanes = requireFlag(flags, "all_lanes");
+        const auto ripple = (allLanes && parseFlagBool(*allLanes)) ? SilenceRipple::AllLanes : SilenceRipple::ThisLane;
+        return std::make_unique<DeleteSilenceCommand>(*ctx.trackManager, std::vector<ClipInstanceID>{ClipInstanceID(*idOpt)},
+                                                      ripple);
+    });
+
     reg.registerCommand("commit_clip_edits", [](const auto& flags,
                                                 const CommandContext& ctx) -> std::unique_ptr<ICommand> {
         if (!ctx.trackManager) return nullptr;
@@ -430,6 +495,25 @@ void CommandRegistry::initialize() {
 
         ClipInstanceID clipId(*idOpt);
         return std::make_unique<TrimClipCommand>(*pm, clipId, *startOpt, *endOpt);
+    });
+
+    reg.registerCommand("set_comp", [](const auto& flags, const CommandContext& ctx) -> std::unique_ptr<ICommand> {
+        TrackManager* tm = ctx.trackManager;
+        if (!tm) return nullptr;
+        auto trackRaw = requireFlag(flags, "track");
+        auto laneRaw = requireFlag(flags, "lane");
+        auto startRaw = requireFlag(flags, "start");
+        auto endRaw = requireFlag(flags, "end");
+        if (!trackRaw || !laneRaw || !startRaw || !endRaw) return nullptr;
+        auto trackOpt = safeStoull(*trackRaw);
+        auto startOpt = safeStof(*startRaw);
+        auto endOpt = safeStof(*endRaw);
+        if (!trackOpt || !startOpt || !endOpt) return nullptr;
+        auto laneOpt = parseObjectId(*laneRaw);
+        if (!laneOpt) return CommandRegistry::fail("not a lane id: " + std::string(*laneRaw));
+        if (!tm->getTrack(*trackOpt)) return CommandRegistry::fail("no such track: " + std::string(*trackRaw));
+        if (*endOpt <= *startOpt) return CommandRegistry::fail("a comp range must end after it starts");
+        return std::make_unique<SetCompRangeCommand>(*tm, *trackOpt, *startOpt, *endOpt, PlaylistLaneID(*laneOpt));
     });
 
     // ===== Unit (2) =====
@@ -986,8 +1070,6 @@ void CommandRegistry::initialize() {
         if (!paramRaw) return nullptr;
         auto valueRaw = requireFlag(flags, "value");
         if (!valueRaw) return nullptr;
-        auto valueOpt = safeStof(*valueRaw);
-        if (!valueOpt) return nullptr;
 
         // param is a name (case-insensitive) or a numeric id from get_effects.
         const auto params = plugin->getParameters();
@@ -1017,7 +1099,12 @@ void CommandRegistry::initialize() {
         if (target->isReadOnly)
             return CommandRegistry::fail("parameter '" + target->name + "' is read-only");
 
-        return std::make_unique<SetEffectParamCommand>(plugin, target->id, *valueOpt);
+        float value = 0.0f;
+        std::string valueError;
+        if (!resolveEffectParamValue(*plugin, target->id, std::string(*valueRaw), value, valueError))
+            return CommandRegistry::fail("parameter '" + target->name + "': " + valueError);
+
+        return std::make_unique<SetEffectParamCommand>(plugin, target->id, value);
     });
 
     reg.registerCommand("clone_pattern", [](const auto& flags, const CommandContext& ctx) -> std::unique_ptr<ICommand> {
@@ -1089,23 +1176,8 @@ void CommandRegistry::initialize() {
             if (!r || *r < 1 || *r > 4) return CommandRegistry::fail("ratchet is 1..4");
             ratchet = static_cast<uint8_t>(*r);
         }
-        if (chance == note->chance && ratchet == note->ratchet)
-            return std::make_unique<UpdateNoteCommand>(tm->getPatternManager(), key->patternId, *note,
-                                                       velocity, pan);
-        // Chance or ratchet changed: replace the note in one step (UpdateNoteCommand carries velocity and pan only).
-        const PatternSource* pattern = tm->getPatternManager().getPattern(key->patternId);
-        std::vector<MidiNote> after = std::get<MidiPayload>(pattern->payload).notes;
-        for (MidiNote& n : after) {
-            if (n.pitch == note->pitch && n.unitId == note->unitId && n.startBeat == note->startBeat) {
-                n.velocity = velocity;
-                n.pan = pan;
-                n.chance = chance;
-                n.ratchet = ratchet;
-                break;
-            }
-        }
-        return std::make_unique<ReplacePatternNotesCommand>(tm->getPatternManager(), key->patternId, std::move(after),
-                                                            0.0, "Update Note");
+        return std::make_unique<UpdateNoteCommand>(tm->getPatternManager(), key->patternId, *note, velocity, pan,
+                                                   chance, ratchet);
     });
 
     // ===== Mixer routing (V82-M5, FD-53) =====

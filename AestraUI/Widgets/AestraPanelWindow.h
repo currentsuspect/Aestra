@@ -7,7 +7,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <string>
+
+namespace Aestra {
+namespace Audio {
+class IPluginInstance;
+}
+} // namespace Aestra
 
 namespace AestraUI {
 
@@ -53,6 +60,30 @@ NUIRect drawDialogChrome(NUIRenderer& renderer, const DialogChrome& chrome);
 NUIRect dialogCloseButtonRect(const NUIRect& panel);
 
 /**
+ * @brief Something a panel draws in its title bar and may float over its content: the preset bar (FD-72).
+ *
+ * The panel gives it the title bar after the title text, routes the pointer to it first, and draws its overlay
+ * last so a popover sits above the editor's own controls.
+ */
+class PanelTitleAccessory {
+public:
+    virtual ~PanelTitleAccessory() = default;
+    virtual void render(NUIRenderer& renderer, const NUIRect& titleBar) = 0;
+    virtual void renderOverlay(NUIRenderer& renderer, const NUIRect& window) = 0;
+    virtual bool onMouseEvent(const NUIMouseEvent& event) = 0;
+    virtual bool onKeyEvent(const NUIKeyEvent& event) = 0;
+    /// True while a popover is open: keys go here before the app's shortcuts.
+    virtual bool wantsKeys() const = 0;
+    /// Narrower title bars do not show it.
+    virtual float minimumWidth() const = 0;
+    /// Per-frame update; return true to request a repaint of the window.
+    virtual bool onUpdate(double /*deltaTime*/) { return false; }
+    /// True when the panel gives it a second header row of its own (the two-row header, FD-73) instead of the
+    /// title bar's free space. render() then gets that row.
+    virtual void setHeaderMode(bool /*twoRow*/) {}
+};
+
+/**
  * @brief Unified panel chrome for all child windows (plugin editors, Settings, etc.).
  *
  * Renders a 32 px title bar with:
@@ -66,15 +97,36 @@ NUIRect dialogCloseButtonRect(const NUIRect& panel);
  */
 class AestraPanelWindow : public NUIComponent {
 public:
+    bool occludesNativeWindows() const override { return true; } // an opaque panel: a plugin editor's window hides behind it
     AestraPanelWindow();
 
     void onRender(NUIRenderer& renderer) override;
     void onThemeChanged(const NUIThemeProperties& theme) override { cacheThemeColors(); NUIComponent::onThemeChanged(theme); }
     bool onMouseEvent(const NUIMouseEvent& event) override;
+    /// Typed characters arrive at the focused component only; while the preset bar has a popover open the panel
+    /// holds focus and hands them on.
+    bool onKeyEvent(const NUIKeyEvent& event) override;
 
     void setPanelTitle(const std::string& title);
+    /// Puts an accessory (the preset bar) in the title bar; nullptr removes it.
+    void setTitleAccessory(std::shared_ptr<PanelTitleAccessory> accessory);
+    PanelTitleAccessory* titleAccessory() const { return m_accessory.get(); }
+    /// Keys for the accessory while its popover is open; false when it does not want them.
+    bool routeKeyToAccessory(const NUIKeyEvent& event);
     void setBadgeText(const std::string& text);   // empty = no badge
+    /// The two-row header (FD-73): row one is the title, the context text and close; row two belongs to the
+    /// accessory (preset controls, menu, power). Plugin editors turn it on; every other panel keeps one row.
+    void setTwoRowHeader(bool twoRow);
+    bool hasTwoRowHeader() const { return m_twoRowHeader; }
+    /// Where the plugin sits ("Channel 1 · Insert 1"), drawn after the title in the two-row header.
+    void setPanelContext(const std::string& text);
+    /// Height of everything above the content: 32 px, or 64 px with the two-row header.
+    float headerHeight() const { return m_twoRowHeader ? 2.0f * TITLE_BAR_H : TITLE_BAR_H; }
     void setOnClose(std::function<void()> callback) { m_onClose = std::move(callback); }
+    /// The live panel whose bounds contain @p p, if any (AESTRA_INPUT_TRACE: was a press inside a panel?).
+    static const AestraPanelWindow* panelContaining(const NUIPoint& p);
+    /// Whether a press at @p p belongs to this panel for the close-on-outside-click rule (default: inside its bounds).
+    virtual bool isInsideForOutsideClick(const NUIPoint& p) const { return getBounds().contains(p); }
     void setCloseOnOutsideClick(bool close) { m_closeOnOutsideClick = close; }
     bool closesOnOutsideClick() const { return m_closeOnOutsideClick; }
     // SPEC 3 section 1.1: a docked panel is locked where it is; a right-click on the title bar asks for its menu.
@@ -82,9 +134,14 @@ public:
     bool isLocked() const { return m_locked; }
     void setOnMenuRequested(std::function<void(const NUIPoint&)> callback) { m_onMenuRequested = std::move(callback); }
     bool isDraggingWindow() const { return m_isDraggingWindow; }
+    /// The pointer's position while it is over the window, for hover states; nullptr once it has left.
+    const NUIPoint* hoverPoint() const { return m_hoverIn ? &m_hoverPos : nullptr; }
 
     // Derived classes render here; rect is the global content area (below title bar)
     virtual void drawContent(NUIRenderer& renderer, const NUIRect& contentRect) {}
+
+    // Drawn last and unclipped, over the header too: for a menu that opens from a control (a dropdown).
+    virtual void drawOverlay(NUIRenderer& renderer) {}
 
     // Called when a title-bar drag ends (before m_isDraggingWindow is cleared)
     virtual void onDragEnd() {}
@@ -96,7 +153,7 @@ public:
 
     // Helpers
     static constexpr float TITLE_BAR_H = 32.0f;
-    static constexpr float kRadius = 14.0f;
+    static constexpr float kRadius = 0.0f; // sharp corners, as in the FD-73 mock
     NUIRect getContentRect() const;
     bool hitTestCloseButton(float x, float y) const;
     bool hitTestTitleBar(float x, float y) const;
@@ -159,6 +216,13 @@ protected:
     // drag highlight; handleKnobDrag() owns it.
     int knobDragParam() const { return m_knobDragParam; }
 
+public:
+    /// The plugin whose knobs this window shows, so a double-click on a knob can put it back to the plugin's default.
+    void setKnobDefaultsFrom(std::weak_ptr<Aestra::Audio::IPluginInstance> plugin) { m_knobPlugin = std::move(plugin); }
+
+protected:
+    std::weak_ptr<Aestra::Audio::IPluginInstance> m_knobPlugin;
+
     int m_knobDragParam = -1;
 
     // Window dragging from title bar
@@ -177,9 +241,15 @@ protected:
 private:
     void cacheThemeColors();
     void drawTitleBar(NUIRenderer& renderer);
+    void drawTwoRowHeader(NUIRenderer& renderer);
 
     std::string m_title;
     std::string m_badgeText;
+    NUIPoint m_hoverPos;
+    bool m_hoverIn = false;
+    std::string m_contextText;
+    bool m_twoRowHeader = false;
+    std::shared_ptr<PanelTitleAccessory> m_accessory;
     std::function<void()> m_onClose;
     std::function<void()> m_onWindowDragEnd;
     bool m_closeOnOutsideClick = true;

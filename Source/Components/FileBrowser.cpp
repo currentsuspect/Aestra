@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "FileBrowserInternal.h"
 #include "FileBrowserLayout.h"
+#include "../AestraUI/Graphics/NUIDepth.h"
 
 
 
@@ -155,98 +156,33 @@ FileBrowser::FileBrowser()
     m_searchIcon->setIconSize(15.0f, 15.0f);
     m_searchIcon->setColor(themeManager.getColor("textSecondary").withAlpha(0.72f));
 
-    // Initialize icons with improved visibility for Liminal Dark v2.0
-    // Use inline SVG content for reliable icon loading
-    // Folder icon (Mac-style smooth)
-    folderIcon_ = std::make_shared<NUIIcon>();
-    // Single solid folder. The old version drew a second, opacity-0.8 path that
-    // the solid one covered completely — invisible work on every rasterization.
-    const char* folderSvg = R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M2.5 6.3A1.8 1.8 0 0 1 4.3 4.5H9.2L11.2 6.5H19.7A1.8 1.8 0 0 1 21.5 8.3V17.7A1.8 1.8 0 0 1 19.7 19.5H4.3A1.8 1.8 0 0 1 2.5 17.7Z M4.5 9.3H19.5V10.8H4.5Z"/></svg>)";
-    folderIcon_->loadSVG(folderSvg);
-    folderIcon_->setIconSize(20, 20);
-    folderIcon_->setColor(themeManager.getColor("textSecondary"));
-
-    // File Icon (Generic) -> unknownFileIcon_
-    unknownFileIcon_ = std::make_shared<NUIIcon>();
-    const char* fileSvg = R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M6 2.5H14.2L19.5 7.8V20.1A1.4 1.4 0 0 1 18.1 21.5H6A1.4 1.4 0 0 1 4.6 20.1V3.9A1.4 1.4 0 0 1 6 2.5Z M13.6 3.9V8.4H18.1Z"/></svg>)";
-    unknownFileIcon_->loadSVG(fileSvg);
-    unknownFileIcon_->setIconSize(20, 20);
-    // Increased visibility for dark theme
-    unknownFileIcon_->setColor(themeManager.getColor("textSecondary").withAlpha(0.9f));
-
-    // Generic Audio Icon -> audioFileIcon_ (Standard Music Note)
-    audioFileIcon_ = std::make_shared<NUIIcon>();
-    const char* audioSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8.4" cy="16.8" r="3.9"/><path d="M10.4 3.2h2.1v13.6h-2.1z"/><path d="M12.5 3.2c3.5 1.2 5.5 3.1 5.7 6.1-1.2-2.3-3.1-3.4-5.7-3.7z"/></svg>)";
-    audioFileIcon_->loadSVG(audioSvg);
-    audioFileIcon_->setIconSize(20, 20);
-    audioFileIcon_->setColor(themeManager.getColor("textSecondary"));
-
-    // WAV Icon (Waveform visual)
-    wavFileIcon_ = std::make_shared<NUIIcon>();
-    // WAV — a sample's peak envelope, mirrored about the centre line. The old
-    // bars all grew from a shared baseline, which reads as a bar chart or a
-    // level meter rather than audio.
-    const char* wavSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2.1" y="9.4" width="1.9" height="5.2" rx="0.95"/><rect x="5.2" y="6.6" width="1.9" height="10.8" rx="0.95"/><rect x="8.3" y="8.6" width="1.9" height="6.8" rx="0.95"/><rect x="11.4" y="4.4" width="1.9" height="15.2" rx="0.95"/><rect x="14.5" y="7.4" width="1.9" height="9.2" rx="0.95"/><rect x="17.6" y="5.8" width="1.9" height="12.4" rx="0.95"/><rect x="20.7" y="9.8" width="1.9" height="4.4" rx="0.95"/></svg>)";
-    wavFileIcon_->loadSVG(wavSvg);
-    wavFileIcon_->setIconSize(20, 20);
-    wavFileIcon_->setColor(themeManager.getColor("textSecondary"));
-
-    // MP3 Icon (Music Note Circle)
-    mp3FileIcon_ = std::make_shared<NUIIcon>();
-    // MP3 — a record: outer disc, groove gap, centre label. A finished track
-    // rather than raw material, which is what an mp3 in a browser usually is.
-    const char* mp3Svg = R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.2a6.8 6.8 0 1 1 0 13.6 6.8 6.8 0 0 1 0-13.6z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>)";
-    mp3FileIcon_->loadSVG(mp3Svg);
-    mp3FileIcon_->setIconSize(20, 20);
-    mp3FileIcon_->setColor(themeManager.getColor("textSecondary"));
-
-    // FLAC Icon (lossless compression)
-    flacFileIcon_ = std::make_shared<NUIIcon>();
-    // FLAC — a waveform squeezed between two plates: lossless *compression*.
-    // The previous glyph was a bare sine, which at 20px was one more wavy line
-    // next to WAV's wavy lines; the difference has to be in the silhouette, not
-    // in the curvature (spec 2 §7). Two heavy horizontal rules read instantly
-    // as "packed", and nothing else in the browser has that outline.
-    const char* flacSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2.4" y="3.4" width="19.2" height="2.6" rx="1.3"/><rect x="2.4" y="18" width="19.2" height="2.6" rx="1.3"/><rect x="4.6" y="10.6" width="2.2" height="2.8" rx="1.1"/><rect x="8.2" y="8.6" width="2.2" height="6.8" rx="1.1"/><rect x="11.8" y="9.8" width="2.2" height="4.4" rx="1.1"/><rect x="15.4" y="7.8" width="2.2" height="8.4" rx="1.1"/><rect x="19" y="10.2" width="2.2" height="3.6" rx="1.1"/></svg>)";
-    flacFileIcon_->loadSVG(flacSvg);
-    flacFileIcon_->setIconSize(20, 20);
-    flacFileIcon_->setColor(themeManager.getColor("textSecondary"));
-
-    // OGG Icon (container / stream)
-    oggFileIcon_ = std::make_shared<NUIIcon>();
-    // OGG — a container: a solid capsule with a play triangle cut out of it
-    // (evenodd, so the background shows through). Deliberately not another
-    // waveform; the browser already has two, and a third would not be told
-    // apart at 20px. The cut-out is one shape, so the holes cannot cancel.
-    const char* oggSvg = R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M4.6 4H19.4A2.6 2.6 0 0 1 22 6.6V17.4A2.6 2.6 0 0 1 19.4 20H4.6A2.6 2.6 0 0 1 2 17.4V6.6A2.6 2.6 0 0 1 4.6 4Z M4.6 6.2V17.8H19.4V6.2Z"/><g fill="currentColor"><rect x="6.6" y="10.4" width="1.9" height="3.2" rx=".95"/><rect x="9.6" y="8.4" width="1.9" height="7.2" rx=".95"/><rect x="12.6" y="9.6" width="1.9" height="4.8" rx=".95"/><rect x="15.6" y="10.8" width="1.9" height="2.4" rx=".95"/></g></svg>)";
-    oggFileIcon_->loadSVG(oggSvg);
-    oggFileIcon_->setIconSize(20, 20);
-    oggFileIcon_->setColor(themeManager.getColor("textSecondary"));
-
-    // MIDI Icon — piano-roll note blocks. MIDI files previously fell through to
-    // the generic document glyph because getIconForFileType had no MidiFile
-    // case, so a first-class producer file type looked like a text file.
-    // Deliberately not a waveform: MIDI carries no audio.
-    midiFileIcon_ = std::make_shared<NUIIcon>();
-    const char* midiSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2.8" y="5.2" width="8.2" height="3" rx="1.5"/><rect x="12.2" y="9.4" width="9" height="3" rx="1.5"/><rect x="5.4" y="13.6" width="7.4" height="3" rx="1.5"/><rect x="13.6" y="17.8" width="7.6" height="3" rx="1.5"/></svg>)";
-    midiFileIcon_->loadSVG(midiSvg);
-    midiFileIcon_->setIconSize(20, 20);
-    midiFileIcon_->setColor(themeManager.getColor("textSecondary"));
-
-    // Project Icon
-    projectFileIcon_ = std::make_shared<NUIIcon>();
-    // Project — an arrangement: a card with track lanes cut out of it. The old
-    // glyph was an abstract diamond that could have meant anything.
-    const char* projectSvg = R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M5 2.5H19A2.5 2.5 0 0 1 21.5 5V19A2.5 2.5 0 0 1 19 21.5H5A2.5 2.5 0 0 1 2.5 19V5A2.5 2.5 0 0 1 5 2.5Z M12 6.14L13.64 10.83L18.6 10.94L14.35 13.52Q11.55 16.7 7.62 18.27L9.35 13.94L5.4 10.94L10.36 10.83Z M14.96 14.37L16.08 18.7L11.05 17.71Q13.22 16.35 14.96 14.37Z"/></svg>)";
-    projectFileIcon_->loadSVG(projectSvg);
-    projectFileIcon_->setIconSize(20, 20);
-    projectFileIcon_->setColor(themeManager.getColor("accentPrimary"));
-
-    // Music File Icon (Default for other audio)
-    musicFileIcon_ = std::make_shared<NUIIcon>();
-    musicFileIcon_->loadSVG(audioSvg);
-    musicFileIcon_->setIconSize(20, 20);
-    musicFileIcon_->setColor(themeManager.getColor("textSecondary"));
+    // Design Spec, browser rows (locked): 14px line glyphs on a 14-unit grid, square joins, one stroke weight;
+    // the row colours them (renderFileList). The glyph says what the file is, in the fewest strokes:
+    // a page with a waveform = uncompressed audio (wav, aiff), a disc = lossless (flac), a page with a note =
+    // compressed audio (mp3, ogg, m4a), a bare page = anything else.
+    const auto lineIcon = [](const char* paths) {
+        auto icon = std::make_shared<NUIIcon>();
+        icon->loadSVG(std::string(R"(<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.15" )"
+                                  R"(stroke-linejoin="miter">)") + paths + "</svg>");
+        icon->setIconSize(14, 14);
+        return icon;
+    };
+    folderIcon_ = lineIcon(R"(<path d="M1.5 3h4L7 4.5h5.5v7h-11z"/>)");
+    folderOpenIcon_ = lineIcon(R"(<path d="M1.5 11.5V3h4L7 4.5h4.5V6"/><path d="M1.5 11.5L3.3 6h9.2l-1.8 5.5z"/>)");
+    const char* page = R"(<path d="M3 1.5h5.5L11 4v8.5H3z"/><path d="M8.5 1.5V4H11"/>)";
+    const std::string waveformPage = std::string(page) + R"(<path d="M4.4 8.6c.6-2 1.2-2 1.7 0s1.1 2 1.7 0 1.1-2 1.7 0"/>)";
+    const std::string notePage = std::string(page) + R"(<circle cx="6" cy="10" r="1.2"/><path d="M7.2 10V6"/>)";
+    const std::string disc = R"(<circle cx="7" cy="7" r="5.5"/><circle cx="7" cy="7" r="1.5"/>)";
+    audioFileIcon_ = lineIcon(waveformPage.c_str());
+    wavFileIcon_ = lineIcon(waveformPage.c_str());
+    flacFileIcon_ = lineIcon(disc.c_str());
+    mp3FileIcon_ = lineIcon(notePage.c_str());
+    oggFileIcon_ = lineIcon(notePage.c_str());
+    musicFileIcon_ = lineIcon(notePage.c_str());
+    unknownFileIcon_ = lineIcon(page);
+    // MIDI: note bars on the page (no waveform: MIDI carries no audio). Project: an arrangement of lanes.
+    midiFileIcon_ = lineIcon(R"(<path d="M3 1.5h5.5L11 4v8.5H3z"/><path d="M4.5 7h2.5M6 9h3M4.5 11h2"/>)");
+    projectFileIcon_ = lineIcon(R"(<path d="M1.5 2.5h11v9h-11z"/><path d="M3.5 5h4M5.5 7h5M3.5 9h3"/>)");
 
     // Chevron Right (Collapsed)
     chevronIcon_ = std::make_shared<NUIIcon>();
@@ -263,14 +199,7 @@ FileBrowser::FileBrowser()
     navHistory_.push_back(currentPath_);
     navHistoryIndex_ = 0;
 
-    // Load Theme Colors (Consistent with AestraTheme)
-    backgroundColor_ = themeManager.getColor("backgroundPrimary"); // Deep Void from theme
-    textColor_ = themeManager.getColor("textPrimary");
-
-    // Use theme accent for selection (consistent with the rest of the app)
-    selectedColor_ = themeManager.getColor("accentPrimary");
-
-    hoverColor_ = themeManager.getColor("buttonBgHover").withAlpha(0.72f);
+    applyThemeColors(); // FileBrowserTheme.cpp: also what a theme change runs
     // Perform initial layout now that all members (icons, search input) are initialized
     // This initializes scrollbarTrackHeight_ and other layout vars needed by updateScrollbarVisibility
     onResize(static_cast<int>(getWidth()), static_cast<int>(getHeight()));
@@ -361,11 +290,9 @@ void FileBrowser::drawListEmptyState(NUIRenderer& renderer, const NUIRect& listC
     constexpr float kIconSize = 28.0f;
     constexpr float kIconGap = 12.0f;
     constexpr float kTitleH = 20.0f;
-    constexpr float kTitleGap = 6.0f;
-    constexpr float kHintLineH = 16.0f;
+    constexpr float kTitleGap = 6.0f, kHintLineH = 16.0f;
 
-    // Cap the hint measure so it reads as a compact centered paragraph with
-    // real side margins instead of running edge to edge.
+    // Cap the hint measure so it reads as a compact centred paragraph, not edge to edge.
     const float hintMaxWidth = std::max(60.0f, std::min(listClip.width - 48.0f, 240.0f));
     const auto hintLines = wrapHintBalanced(renderer, hint, hintFont, hintMaxWidth);
 
@@ -374,18 +301,19 @@ void FileBrowser::drawListEmptyState(NUIRenderer& renderer, const NUIRect& listC
     float y = listClip.y + std::max(12.0f, listClip.height * 0.42f - blockH * 0.5f);
 
     renderer.setClipRect(listClip);
+    Depth::emptyWell(renderer, listClip);
     if (icon) {
         const NUIRect iconRect(std::round(listClip.x + (listClip.width - kIconSize) * 0.5f), std::round(y),
                                kIconSize, kIconSize);
         icon->setBounds(iconRect);
-        icon->setColor(themeManager.getColor("textSecondary").withAlpha(0.30f));
+        icon->setColor(themeManager.getColor("textMuted")); // one quiet icon
         icon->onRender(renderer);
         y += kIconSize + kIconGap;
     }
     renderer.drawTextCentered(title, NUIRect(listClip.x, y, listClip.width, kTitleH), titleFont,
-                              themeManager.getColor("textPrimary").withAlpha(0.66f));
+                              themeManager.getColor("textPrimary"));
     y += kTitleH + kTitleGap;
-    const NUIColor hintColor = themeManager.getColor("textSecondary").withAlpha(0.5f);
+    const NUIColor hintColor = themeManager.getColor("textSecondary");
     for (const auto& line : hintLines) {
         renderer.drawTextCentered(line, NUIRect(listClip.x, y, listClip.width, kHintLineH), hintFont, hintColor);
         y += kHintLineH;
@@ -512,7 +440,7 @@ void FileBrowser::renderStaticContent(NUIRenderer& renderer, const NUIRect& boun
     // Search row sits ON the surface (DESIGN.md rule 4: no recessed dark
     // well); the single quiet divider below it explains the boundary.
     renderer.fillRect(NUIRect(bounds.x, bounds.y, bounds.width, browserLayout.searchBar.bottom() - bounds.y),
-                      themeManager.getColor("backgroundSecondary"));
+                      themeManager.getColor("backgroundPrimary"));
     renderer.drawLine({browserLayout.searchBar.x, browserLayout.searchBar.bottom() - 1.0f},
                       {browserLayout.searchBar.right(), browserLayout.searchBar.bottom() - 1.0f},
                       1.0f, themeManager.getColor("border").withAlpha(0.30f));
@@ -532,14 +460,16 @@ void FileBrowser::renderStaticContent(NUIRenderer& renderer, const NUIRect& boun
         }
         renderLocationRow(renderer, browserLayout);
         renderTagChips(renderer, browserLayout);
-        renderListHeader(renderer, browserLayout);
+        // Rows first, header over them: a row scrolling under the top edge (its text sits a hair outside a
+        // fractional clip) is covered by the header's own fill instead of showing through it.
         renderFileList(renderer);
+        renderListHeader(renderer, browserLayout);
         renderScrollbar(renderer);
     }
     renderNavigationPane(renderer, browserLayout);
     if (isFocused() && (!searchInput_ || !searchInput_->isFocused())) {
         renderer.strokeRoundedRect(browserLayout.list, 2.0f, 1.0f,
-                                   themeManager.getColor("accentPrimary").withAlpha(0.28f));
+                                   themeManager.getColor("focusRing"));
     }
 }
 
@@ -561,7 +491,8 @@ void FileBrowser::renderHoverOverlays(NUIRenderer& renderer) {
             const NUIRect itemRect(listClip.x, itemY, listClip.width, BROWSER_LIST_ROW_H);
             if (itemRect.bottom() > listClip.y && itemRect.y < listClip.bottom()) {
                 renderer.setClipRect(listClip);
-                renderer.fillRect(itemRect, NUIColor::white().withAlpha(0.045f));
+                renderer.fillRoundedRect({itemRect.x + 4.0f, itemRect.y + 1.0f, itemRect.width - 8.0f, itemRect.height - 2.0f},
+                                         6.0f, themeProps.hover); // inset like a menu row; theme hover, not a white wash
                 renderer.clearClipRect();
             }
         }
@@ -573,13 +504,13 @@ void FileBrowser::renderHoverOverlays(NUIRenderer& renderer) {
         const bool selected = activeNavAction_ == hit.action &&
                               (hit.action != BrowserNavAction::CustomPlace || activeNavPath_ == hit.path);
         if (!selected) {
-            renderer.fillRoundedRect(hit.bounds, themeProps.radiusS, NUIColor::white().withAlpha(0.065f));
+            renderer.fillRoundedRect(hit.bounds, themeProps.radiusS, themeProps.hover);
         }
     }
 
     if (hoveredChromeHit_ >= 0 && hoveredChromeHit_ < static_cast<int>(chromeHits_.size())) {
-        const NUIRect& r = chromeHits_[static_cast<size_t>(hoveredChromeHit_)].bounds;
-        renderer.fillRoundedRect(r, 3.0f, NUIColor::white().withAlpha(0.06f));
+        const auto& h = chromeHits_[static_cast<size_t>(hoveredChromeHit_)];
+        if (!h.ownHover) renderer.fillRoundedRect(h.bounds, h.hoverRadius, themeProps.hover); // theme hover, its shape
     }
 
     const BrowserLayout layout = computeBrowserLayout();
@@ -594,7 +525,7 @@ void FileBrowser::renderHoverOverlays(NUIRenderer& renderer) {
         case ChromeAction::None: break;
     }
     if (!chromeHover.isEmpty()) {
-        renderer.fillRoundedRect(chromeHover, themeProps.radiusS, NUIColor::white().withAlpha(0.07f));
+        renderer.fillRoundedRect(chromeHover, themeProps.radiusS, themeProps.hover);
     }
 }
 
@@ -745,8 +676,7 @@ void FileBrowser::onUpdate(double deltaTime) {
         loadDirectoryContents();
     }
 
-    // Loading animation removed - now handled by FilePreviewPanel
-
+    advanceKindIndicator(deltaTime);
     // Smooth scrolling with lerp
     float lerpSpeed = 12.0f;
     float snapThreshold = 0.5f;
@@ -862,754 +792,6 @@ void FileBrowser::invalidateAllItemCaches() {
 // =============================================================================
 // SECTION: Event Handling
 // =============================================================================
-
-bool FileBrowser::onMouseEvent(const NUIMouseEvent& event) {
-    lastMousePos_ = event.position;
-    NUIRect bounds = getBounds();
-    const auto& view = getActiveView();
-    auto& themeManager = NUIThemeManager::getInstance();
-	    float itemHeight = BROWSER_LIST_ROW_H;
-
-    const BrowserLayout browserLayout = computeBrowserLayout();
-    float listY = browserLayout.list.y;
-    float listHeight = browserLayout.list.height;
-
-    // Update scrollbar track height ensuring it is fresh for this event
-    scrollbarTrackHeight_ = listHeight;
-
-    // If a click happens outside the search input, drop focus so shortcuts/navigation work normally.
-    if (searchInput_ && event.pressed && event.button == NUIMouseButton::Left) {
-        if (searchInput_->isFocused() && !searchInput_->getBounds().contains(event.position)) {
-            searchInput_->setFocused(false);
-        }
-    }
-
-    if (handleChromeHits(event) || handleChromeMouse(event, browserLayout)) {
-        return true;
-    }
-    // A press outside Places (but inside the browser) closes it, like a menu.
-    if (placesOpen_ && event.pressed && !browserLayout.navPane.contains(event.position) &&
-        bounds.contains(event.position)) {
-        setPlacesOpen(false);
-        return true;
-    }
-
-    // Claim keyboard focus when interacting with the file browser (so it can own arrow-key navigation).
-    if (event.pressed && event.button == NUIMouseButton::Left) {
-        if (bounds.contains(event.position)) {
-            // If the click is on the search input, it will take focus itself.
-            if (!searchInput_ || !searchInput_->getBounds().contains(event.position)) {
-                setFocused(true);
-            }
-        }
-    }
-
-    if (handleActiveDragMouse(event)) {
-        return true;
-    }
-
-    // Popup menu handling (context + dropdowns)
-    if (NUIComponent::onMouseEvent(event)) {
-        return true;
-    }
-    if (popupMenu_ && popupMenu_->isVisible() &&
-        event.pressed && (event.button == NUIMouseButton::Left || event.button == NUIMouseButton::Right) &&
-        !popupMenu_->getBounds().contains(event.position)) {
-        hidePopupMenu();
-        // Continue processing the click (e.g., select item) after closing.
-    }
-
-    if (handleDragInitiation(event, view)) {
-        return true;
-    }
-
-    // If we're dragging the scrollbar, handle mouse events even outside bounds
-    if (isDraggingScrollbar_) {
-        // Always check scrollbar events if we're dragging
-        if (handleScrollbarMouseEvent(event)) {
-            return true;
-        }
-    }
-
-    // Check if mouse is within bounds
-    bool mouseInside = bounds.contains(event.position.x, event.position.y);
-
-    if (handleNavigationMouseEvent(event, browserLayout)) {
-        return true;
-    }
-
-    if (handleWheelScroll(event, browserLayout, mouseInside, view)) {
-        return true;
-    }
-    if (placesOpen_ && browserLayout.navPane.contains(event.position)) {
-        return true; // Places covers the rows: nothing under it takes the event
-    }
-
-    // Clear hover if mouse leaves the file browser entirely (but allow scrollbar dragging)
-    if (!mouseInside && !isDraggingScrollbar_) {
-        bool dirty = false;
-        if (hoveredIndex_ != -1) {
-            hoveredIndex_ = -1;
-            dirty = true;
-        }
-        if (dirty)
-            setDirty(true); // hover overlay only — no cache rebuild
-        return false;
-    }
-
-    // Scrollbar visibility for this event (list overflow)
-    const float contentHeight = view.size() * itemHeight;
-    const float maxScroll = std::max(0.0f, contentHeight - scrollbarTrackHeight_);
-    const bool needsScrollbar = maxScroll > 0.0f;
-
-    updateBreadcrumbHover(event);
-
-    // Breadcrumb interaction
-    if (handleBreadcrumbMouseEvent(event)) {
-        return true;
-    }
-
-    // Check scrollbar events if scrollbar is needed (but not dragging - handled above)
-    if (needsScrollbar && !view.empty() && !isDraggingScrollbar_) {
-        if (handleScrollbarMouseEvent(event)) {
-            return true;
-        }
-    }
-
-    if (handleListMouse(event, view, browserLayout)) {
-        return true;
-    }
-
-    if (mouseInside && event.pressed && event.button == NUIMouseButton::Right) {
-        hidePopupMenu();
-        return true;
-    }
-
-    return false;
-}
-
-bool FileBrowser::handleChromeMouse(const NUIMouseEvent& event, const BrowserLayout& browserLayout) {
-    ChromeAction newChromeAction = ChromeAction::None;
-    if (!event.cursorCaptured) {
-        if (browserLayout.backButton.contains(event.position)) newChromeAction = ChromeAction::Back;
-        else if (browserLayout.forwardButton.contains(event.position)) newChromeAction = ChromeAction::Forward;
-        else if (browserLayout.upButton.contains(event.position)) newChromeAction = ChromeAction::Up;
-        else if (browserLayout.filterButton.contains(event.position)) newChromeAction = ChromeAction::Filter;
-        else if (browserLayout.sortButton.contains(event.position)) newChromeAction = ChromeAction::Sort;
-        else if (!browserLayout.searchActionButton.isEmpty() &&
-                 browserLayout.searchActionButton.contains(event.position))
-            newChromeAction = ChromeAction::ClearSearch;
-    }
-    if (newChromeAction != hoveredChromeAction_) {
-        hoveredChromeAction_ = newChromeAction;
-        setDirty(true);
-    }
-
-    if (event.pressed && event.button == NUIMouseButton::Left && newChromeAction != ChromeAction::None) {
-        switch (newChromeAction) {
-            case ChromeAction::Back: navigateBack(); break;
-            case ChromeAction::Forward: navigateForward(); break;
-            case ChromeAction::Up: navigateUp(); break;
-            case ChromeAction::Filter: showQuickFilterMenu(); break;
-            case ChromeAction::Sort: showSortMenu(); break;
-            case ChromeAction::ClearSearch:
-                if (searchInput_) searchInput_->clear();
-                break;
-            case ChromeAction::None: break;
-        }
-        return true;
-    }
-    return false;
-}
-
-bool FileBrowser::handleActiveDragMouse(const NUIMouseEvent& event) {
-    auto& dragManager = NUIDragDropManager::getInstance();
-    // If global drag is active, update it with mouse movement
-    if (dragManager.isDragging()) {
-        dragManager.updateDrag(event.position);
-
-        // Track drag-over Places section
-        bool overPlaces = isPointOverPlacesSection(event.position.x, event.position.y);
-        if (overPlaces != m_isDragOverPlaces) {
-            m_isDragOverPlaces = overPlaces;
-            invalidateCache();
-        }
-
-        if (!event.pressed && event.button == NUIMouseButton::Left) {
-            // Check if dropped on Places section
-            if (m_isDragOverPlaces && dragManager.getDragData().type == AestraUI::DragDataType::File) {
-                onDropFileToPlaces(dragManager.getDragData().filePath);
-            }
-            m_isDragOverPlaces = false;
-            dragManager.endDrag(event.position);
-            dragPotential_ = false;
-            isDraggingFile_ = false;
-            dragSourceIndex_ = -1;
-            return true;
-        }
-        return true;  // Consume all events while dragging
-    } else {
-        // Clear drag-over state when no global drag
-        if (m_isDragOverPlaces) {
-            m_isDragOverPlaces = false;
-            invalidateCache();
-        }
-    }
-    return false;
-}
-
-bool FileBrowser::handleDragInitiation(const NUIMouseEvent& event, const std::vector<const FileItem*>& view) {
-    auto& dragManager = NUIDragDropManager::getInstance();
-    // Check for potential drag initiation (mouse moved while button held)
-    if (dragPotential_ && dragSourceIndex_ >= 0 && dragSourceIndex_ < static_cast<int>(view.size())) {
-        float dx = event.position.x - dragStartPos_.x;
-        float dy = event.position.y - dragStartPos_.y;
-        float dist = std::sqrt(dx * dx + dy * dy);
-
-	        if (dist >= dragManager.getDragThreshold()) {
-	            const FileItem* dragFile = view[dragSourceIndex_];
-
-	            if (!dragFile->isDirectory && FileFilter::isAllowed(dragFile->path)) {
-	                AestraUI::DragData dragData;
-	                if (dragFile->type == FileType::MidiFile) {
-	                    dragData.type = AestraUI::DragDataType::MidiClip;
-	                } else {
-	                    dragData.type = AestraUI::DragDataType::File;
-	                }
-	                dragData.filePath = dragFile->path;
-	                dragData.displayName = dragFile->name;
-	                dragData.accentColor = NUIThemeManager::getInstance().getColor("accentPrimary");
-                dragData.previewWidth = 150.0f;
-                dragData.previewHeight = 30.0f;
-
-	                dragManager.beginDrag(dragData, dragStartPos_, this);
-	                isDraggingFile_ = true;
-	                dragPotential_ = false;
-	                return true;
-	            }
-	            dragPotential_ = false;
-	            dragSourceIndex_ = -1;
-	            return true;
-	        }
-	    }
-
-    // Cancel drag potential on mouse release
-    if (!event.pressed && event.button == NUIMouseButton::Left) {
-        dragPotential_ = false;
-        dragSourceIndex_ = -1;
-    }
-    return false;
-}
-
-bool FileBrowser::handleWheelScroll(const NUIMouseEvent& event, const BrowserLayout& browserLayout, bool mouseInside, const std::vector<const FileItem*>& view) {
-    const float itemHeight = BROWSER_LIST_ROW_H;
-    // === NAV PANE WHEEL (independent of the file list) ===
-    // Scroll the collections/categories/places column when it overflows.
-    if (placesOpen_ && event.wheelDelta != 0 && browserLayout.navPane.contains(event.position)) {
-        const float navOverflow = std::max(0.0f, navContentHeight_ - navViewportHeight_);
-        if (navOverflow > 0.0f) {
-            navScrollOffset_ = std::clamp(navScrollOffset_ - event.wheelDelta * 3.0f * BROWSER_NAV_ROW_H,
-                                          0.0f, navOverflow);
-            invalidateCache();
-            return true;
-        }
-    }
-
-    // === MOUSE WHEEL SCROLLING (handle before bounds check so scrolling works on hover) ===
-    if (mouseInside && event.wheelDelta != 0) {
-        float contentHeight = view.size() * itemHeight;
-        float maxScroll = std::max(0.0f, contentHeight - scrollbarTrackHeight_);
-        bool needsScrollbar = maxScroll > 0.0f;
-
-        if (needsScrollbar) {
-            scrollbarFadeTimer_ = 0.0f;
-            scrollbarOpacity_ = 1.0f;
-        }
-        float scrollSpeed = 3.0f; // Scroll 3 items per wheel step
-        float scrollDelta = event.wheelDelta * scrollSpeed * itemHeight;
-
-        targetScrollOffset_ -= scrollDelta;
-
-        // Clamp target scroll offset
-        targetScrollOffset_ = std::max(0.0f, std::min(targetScrollOffset_, maxScroll));
-
-        invalidateCache();
-        return true;  // Consume the wheel event
-    }
-    return false;
-}
-
-void FileBrowser::updateBreadcrumbHover(const NUIMouseEvent& event) {
-    // Breadcrumb hover (for chip highlight)
-    if (!breadcrumbs_.empty() && breadcrumbBounds_.contains(event.position)) {
-        int newHovered = -1;
-        for (size_t i = 0; i < breadcrumbs_.size(); ++i) {
-            const auto& crumb = breadcrumbs_[i];
-            if (event.position.x >= crumb.x && event.position.x <= crumb.x + crumb.width) {
-                newHovered = static_cast<int>(i);
-                break;
-            }
-        }
-        if (newHovered != hoveredBreadcrumbIndex_) {
-            hoveredBreadcrumbIndex_ = newHovered;
-            invalidateCache();
-        }
-    } else if (hoveredBreadcrumbIndex_ != -1) {
-        hoveredBreadcrumbIndex_ = -1;
-        invalidateCache();
-    }
-}
-
-bool FileBrowser::handleListMouse(const NUIMouseEvent& event, const std::vector<const FileItem*>& view, const BrowserLayout& browserLayout) {
-    auto& themeManager = NUIThemeManager::getInstance();
-    const float itemHeight = BROWSER_LIST_ROW_H;
-    const float listY = browserLayout.list.y;
-    const float listHeight = browserLayout.list.height;
-    const float scrollbarGutter = scrollbarWidth_ + themeManager.getSpacing("xs");
-    const float listX = browserLayout.list.x;
-    const float listW = std::max(0.0f, browserLayout.list.width - scrollbarGutter);
-	    // Check if click is in file list area
-        bool isInsideList = (event.position.x >= listX && event.position.x <= listX + listW &&
-                             event.position.y >= listY && event.position.y <= listY + listHeight);
-
-        if (!event.cursorCaptured && !isInsideList) {
-            // Outside list area - clear hover and tooltip
-            if (hoveredIndex_ != -1) {
-                hoveredIndex_ = -1;
-                setDirty(true); // hover overlay only — no cache rebuild
-            }
-            if (m_platformBridge) m_platformBridge->setCursorStyle(NUICursorStyle::Arrow);
-            if (!(placesOpen_ && browserLayout.navPane.contains(event.position))) {
-                AestraUI::NUIComponent::hideRemoteTooltip(this);
-            }
-        }
-
-        if (!event.cursorCaptured && isInsideList) {
-
-
-        // Calculate which item is being hovered
-        float relativeY = event.position.y - listY;
-        int itemIndex = static_cast<int>((relativeY + scrollOffset_) / itemHeight);
-
-	        // Update hover state
-	        int newHoveredIndex = (itemIndex >= 0 && itemIndex < static_cast<int>(view.size())) ? itemIndex : -1;
-	        if (newHoveredIndex != hoveredIndex_) {
-	            hoveredIndex_ = newHoveredIndex;
-
-                // Tooltip Logic for Truncated Items
-                if (hoveredIndex_ >= 0 && hoveredIndex_ < static_cast<int>(view.size())) {
-                    const FileItem* item = view[hoveredIndex_];
-                    if (item && item->isTruncated) {
-                        // Position tooltip at the mouse or right of the text
-                        // For simply following mouse:
-                        NUIPoint tooltipPos = event.position;
-                        tooltipPos.x += 16.0f; // Offset
-                        tooltipPos.y += 16.0f;
-
-                        NUIComponent::showRemoteTooltip(item->name, tooltipPos, this);
-                    } else {
-                        NUIComponent::hideRemoteTooltip(this);
-                    }
-                } else {
-                    NUIComponent::hideRemoteTooltip(this);
-                }
-
-                setDirty(true); // hover overlay only — no cache rebuild
-            }
-
-            // Keep tooltip alive while hovering a *truncated* list item (not only on
-            // hover-change events). Fully-legible names need no tooltip — this
-            // keep-alive path used to show one unconditionally, overriding the
-            // isTruncated check above and tooltipping every item.
-            if (hoveredIndex_ >= 0 && hoveredIndex_ < static_cast<int>(view.size())) {
-                const FileItem* item = view[hoveredIndex_];
-                if (item && item->isTruncated) {
-                    AestraUI::NUIComponent::showRemoteTooltip(item->name, event.position, this);
-                }
-            }
-
-            // Cursor affordance aligned with the actual drag initiation gate
-            // (handleDragInitiation: non-directory, non-placeholder, allowed
-            // files only): Grab on rows that can start a drag, Hand on other
-            // selectable rows, Arrow elsewhere.
-            if (m_platformBridge) {
-                const FileItem* hoveredItem =
-                    hoveredIndex_ >= 0 && hoveredIndex_ < static_cast<int>(view.size()) ? view[hoveredIndex_] : nullptr;
-                const bool canDrag = hoveredItem && !hoveredItem->isDirectory && !hoveredItem->isPlaceholder &&
-                                     FileFilter::isAllowed(hoveredItem->path);
-                m_platformBridge->setCursorStyle(canDrag ? NUICursorStyle::Grab
-                                                         : hoveredItem ? NUICursorStyle::Hand : NUICursorStyle::Arrow);
-            }
-
-	        // Context menu (right-click)
-	        if (event.pressed && event.button == NUIMouseButton::Right) {
-	            if (itemIndex >= 0 && itemIndex < static_cast<int>(view.size())) {
-	                const FileItem* clickedFile = view[itemIndex];
-	                if (clickedFile) {
-	                    if (clickedFile->isPlaceholder) {
-	                        return true;
-	                    }
-	                    // Keep multi-select if the right-clicked item is already selected; otherwise select it.
-	                    const bool alreadySelected =
-	                        (std::find(selectedIndices_.begin(), selectedIndices_.end(), itemIndex) != selectedIndices_.end());
-		                    if (!alreadySelected) {
-		                        toggleFileSelection(itemIndex, false, false);
-		                        const auto& activeView = getActiveView();
-		                        if (selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(activeView.size())) {
-		                            selectedFile_ = activeView[selectedIndex_];
-		                            if (onFileSelected_) {
-		                                onFileSelected_(*selectedFile_);
-	                            }
-	                        }
-	                    }
-
-	                    dragPotential_ = false;
-	                    dragSourceIndex_ = -1;
-	                    showItemContextMenu(*clickedFile, event.position);
-	                    return true;
-	                }
-	            }
-                hidePopupMenu();
-                return true;
-	        }
-
-	        if (event.pressed && event.button == NUIMouseButton::Left) {
-	            // Request focus when clicking the list
-                if (!isFocused()) setFocused(true);
-
-	            // Calculate which file was clicked
-	            float relativeY = event.position.y - listY;
-	            int itemIndex = static_cast<int>((relativeY + scrollOffset_) / itemHeight);
-
-	            if (itemIndex >= 0 && itemIndex < static_cast<int>(view.size())) {
-	                const FileItem* clickedFile = view[itemIndex];
-	                if (!clickedFile || clickedFile->isPlaceholder) {
-	                    return true;
-	                }
-
-                    if (popupMenu_ && popupMenu_->isVisible() && popupMenuTargetPath_ == clickedFile->path) {
-                        hidePopupMenu();
-                        return true;
-                    }
-
-		                // Check for expander click (match renderFileList layout)
-		                if (clickedFile->isDirectory) {
-		                    const float indentStep = 18.0f;
-			                    const float indent = std::min(static_cast<float>(clickedFile->depth) * indentStep, 68.0f);
-		                    const float contentX = listX + 12.0f + indent;
-		                    const float arrowSize = 12.0f;
-		                    const float itemY = listY + (itemIndex * itemHeight) - scrollOffset_;
-		                    const NUIRect arrowRect(contentX - 6.0f, itemY + (itemHeight - arrowSize) * 0.5f, arrowSize, arrowSize);
-
-	                    if (arrowRect.contains(event.position)) {
-	                        toggleFolder(const_cast<FileItem*>(clickedFile));
-	                        return true;
-	                    }
-	                }
-
-		                // Store drag potential state for allowed files
-		                if (!clickedFile->isDirectory && FileFilter::isAllowed(clickedFile->path)) {
-		                    dragPotential_ = true;
-	                    dragSourceIndex_ = itemIndex;
-	                    dragStartPos_ = event.position;
-	                }
-
-                // Get current time for double-click detection
-                double currentTime = std::chrono::duration<double>(
-                    std::chrono::steady_clock::now().time_since_epoch()
-                ).count();
-
-                // Check for double-click: same item clicked within time window
-                bool isDoubleClick = (itemIndex == lastClickedIndex_) &&
-                                    ((currentTime - lastClickTime_) < DOUBLE_CLICK_TIME);
-
-                // Update click tracking
-                lastClickedIndex_ = itemIndex;
-                lastClickTime_ = currentTime;
-
-                // Update selection with multi-select support
-                bool ctrl = event.modifiers & NUIModifiers::Ctrl;
-                bool shift = event.modifiers & NUIModifiers::Shift;
-                toggleFileSelection(itemIndex, ctrl, shift);
-	                // Update selectedFile_ from active view
-	                const auto& activeView = getActiveView();
-	                if (selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(activeView.size())) {
-	                    selectedFile_ = activeView[selectedIndex_];
-
-	                    // Waveform generation moved to FilePreviewPanel
-	                    // waveformData_.clear();
-	                    if (onFileSelected_) {
-	                        onFileSelected_(*selectedFile_);
-	                    }
-	                }
-
-                // Handle double-click: open folders or files
-                if (isDoubleClick && selectedFile_) {
-                    // Cancel drag potential on double-click
-                    dragPotential_ = false;
-                    dragSourceIndex_ = -1;
-
-                    if (selectedFile_->isDirectory) {
-                        // Double-click on folder: toggle it
-                        toggleFolder(const_cast<FileItem*>(selectedFile_));
-                        // Clear double-click tracking so subsequent clicks start fresh
-                        lastClickedIndex_ = -1;
-                        lastClickTime_ = 0.0;
-                    }
-                    // Double-click on files now only previews; loading is Enter/drag-drop
-                    if (onSoundPreview_ && !selectedFile_->isDirectory) {
-                        FileType type = selectedFile_->type;
-                        if (type == FileType::AudioFile || type == FileType::MusicFile ||
-                            type == FileType::WavFile || type == FileType::Mp3File ||
-                            type == FileType::FlacFile) {
-                            // PreviewEngine now handles async decode internally
-                            // No need for wrapper thread - just call directly
-                            onSoundPreview_(*selectedFile_);
-                        }
-                    }
-                } else {
-                    // Single click: trigger sound preview for audio files
-                    if (onSoundPreview_ && selectedFile_ && !selectedFile_->isDirectory) {
-                        FileType type = selectedFile_->type;
-                        if (type == FileType::AudioFile || type == FileType::MusicFile ||
-                            type == FileType::WavFile || type == FileType::Mp3File ||
-                            type == FileType::FlacFile) {
-                            // PreviewEngine now handles async decode internally
-                            // No need for wrapper thread - just call directly
-                            onSoundPreview_(*selectedFile_);
-                        }
-                    }
-                }
-
-                invalidateCache();
-                return true;
-            }
-        }
-    }
-
-    // If we reached here, and the click was inside the list area but on no item,
-    // we MUST consume it to prevent focus from resetting to Root.
-    if (isInsideList && event.pressed &&
-        (event.button == NUIMouseButton::Left || event.button == NUIMouseButton::Right)) {
-        return true;
-    }
-    return false;
-}
-
-bool FileBrowser::onKeyEvent(const NUIKeyEvent& event) {
-    if (!isVisible() || !isEnabled()) return false;
-
-    // DOMINANT ROUTING: If search is focused, give it the event and STOP.
-    // Do NOT let NUIComponent::onKeyEvent run if search handles it, to prevent double-handling or parent overrides.
-    if (searchInput_ && searchInput_->isFocused()) {
-        if (searchInput_->onKeyEvent(event)) return true;
-
-        // If search didn't consume it (e.g. random key), we might want to let parents handle shortcuts like Ctrl+S?
-        // But for typing safety, let's just fall through ONLY if it wasn't a typing key.
-    }
-
-    // Only handle navigation/shortcuts when the file browser itself owns focus.
-    if (!isFocused()) return false;
-
-    // Pass to children (if check above failed or wasn't focused)
-    if (NUIComponent::onKeyEvent(event)) return true;
-
-    if (event.pressed) {
-        if (placesOpen_ && event.keyCode == NUIKeyCode::Escape) { setPlacesOpen(false); return true; }
-        if (event.modifiers & NUIModifiers::Alt) {
-            if (event.keyCode == NUIKeyCode::Left) { navigateBack(); return true; }
-            if (event.keyCode == NUIKeyCode::Right) { navigateForward(); return true; }
-            if (event.keyCode == NUIKeyCode::Up) { navigateUp(); return true; }
-        }
-
-        // Quick filter shortcuts (Ctrl+1..4)
-        if (event.modifiers & NUIModifiers::Ctrl) {
-            if (event.keyCode == NUIKeyCode::Num0) { clearActiveFilters(); return true; }
-            if (event.keyCode == NUIKeyCode::Num1) { activeQuickFilter_ = QuickFilter::All; applyFilter(); return true; }
-            if (event.keyCode == NUIKeyCode::Num2) { activeQuickFilter_ = QuickFilter::Audio; applyFilter(); return true; }
-            if (event.keyCode == NUIKeyCode::Num3) { activeQuickFilter_ = QuickFilter::Projects; applyFilter(); return true; }
-            if (event.keyCode == NUIKeyCode::Num4) { activeQuickFilter_ = QuickFilter::Folders; applyFilter(); return true; }
-            if (event.keyCode == NUIKeyCode::A) {
-                const auto& activeView = getActiveView();
-                selectedIndices_.clear();
-                selectedIndices_.reserve(activeView.size());
-                for (int i = 0; i < static_cast<int>(activeView.size()); ++i) {
-                    if (activeView[i] && !activeView[i]->isPlaceholder) selectedIndices_.push_back(i);
-                }
-                if (!selectedIndices_.empty()) {
-                    selectedIndex_ = selectedIndices_.back();
-                    selectedFile_ = activeView[selectedIndex_];
-                    lastShiftSelectIndex_ = selectedIndices_.front();
-                    updateScrollPosition();
-                }
-                invalidateCache();
-                return true;
-            }
-        }
-
-        // Ctrl+F -> Focus Search
-        if (event.keyCode == NUIKeyCode::F && (event.modifiers & NUIModifiers::Ctrl)) {
-            if (searchInput_) {
-                searchInput_->setFocused(true);
-                return true;
-            }
-        }
-
-        // Esc -> Clear search or blur
-        if (event.keyCode == NUIKeyCode::Escape) {
-            if (isFilterActive()) {
-                clearActiveFilters();
-                return true;
-            }
-        }
-
-        if (event.keyCode == NUIKeyCode::F5) {
-            refresh();
-            return true;
-        }
-
-        // NOTE: type-to-search was removed deliberately. A printable key reaching the
-        // browser used to call searchInput_->setFocused(true) and forward the character,
-        // which meant that once the browser was anywhere in the focus chain every letter
-        // the user typed was swallowed into the search box — letters are musical typing
-        // and shortcuts in this app, so search would "start typing" seemingly at random.
-        // It also double-entered the first character: the char was forwarded manually AND
-        // then delivered again by the normal charCallback to the now-focused input
-        // ("hello" arrived as "hhello"). Search is now focused explicitly only, via
-        // Ctrl+F (above) or by clicking the field. Note the clear button is NOT a
-        // focus path — ChromeAction::ClearSearch empties the query, and that is all
-        // it does.
-    }
-
-    // Handle navigation/activation on key-down only.
-    if (!event.pressed) {
-        switch (event.keyCode) {
-            case NUIKeyCode::Up:
-            case NUIKeyCode::Down:
-            case NUIKeyCode::Left:
-            case NUIKeyCode::Right:
-            case NUIKeyCode::Enter:
-            case NUIKeyCode::Backspace:
-            case NUIKeyCode::Home:
-            case NUIKeyCode::End:
-            case NUIKeyCode::PageUp:
-            case NUIKeyCode::PageDown:
-                return true; // consume
-            default: return false;
-        }
-    }
-
-    const auto& view = getActiveView();
-
-    const auto selectFromKeyboard = [&](int index, bool extendRange) {
-        if (view.empty()) return false;
-        index = std::clamp(index, 0, static_cast<int>(view.size()) - 1);
-        if (!view[index] || view[index]->isPlaceholder) return false;
-        toggleFileSelection(index, false, extendRange);
-        selectedFile_ = view[index];
-        updateScrollPosition();
-        if (onFileSelected_) onFileSelected_(*selectedFile_);
-        tryAutoPreview();
-        invalidateCache();
-        return true;
-    };
-
-    switch (event.keyCode) {
-        case NUIKeyCode::Up:
-            if (selectFromKeyboard(selectedIndex_ < 0 ? 0 : selectedIndex_ - 1,
-                                   event.modifiers & NUIModifiers::Shift)) return true;
-            break;
-
-        case NUIKeyCode::Down:
-            if (selectFromKeyboard(selectedIndex_ < 0 ? 0 : selectedIndex_ + 1,
-                                   event.modifiers & NUIModifiers::Shift)) return true;
-            break;
-
-        case NUIKeyCode::Home:
-            return selectFromKeyboard(0, event.modifiers & NUIModifiers::Shift);
-        case NUIKeyCode::End:
-            return selectFromKeyboard(static_cast<int>(view.size()) - 1, event.modifiers & NUIModifiers::Shift);
-        case NUIKeyCode::PageUp:
-            return selectFromKeyboard(selectedIndex_ - std::max(1, visibleItems_ - 1),
-                                      event.modifiers & NUIModifiers::Shift);
-        case NUIKeyCode::PageDown:
-            return selectFromKeyboard(selectedIndex_ + std::max(1, visibleItems_ - 1),
-                                      event.modifiers & NUIModifiers::Shift);
-
-        case NUIKeyCode::Right:
-            if (selectedFile_ && selectedFile_->isDirectory) {
-                if (!selectedFile_->isExpanded) {
-                    toggleFolder(const_cast<FileItem*>(selectedFile_));
-                }
-                return true;
-            }
-            break;
-
-        case NUIKeyCode::Left:
-            if (selectedFile_ && selectedFile_->isDirectory) {
-                if (selectedFile_->isExpanded) {
-                    toggleFolder(const_cast<FileItem*>(selectedFile_));
-                } else {
-                    navigateUp();
-                }
-                return true;
-            }
-            navigateUp();
-            return true;
-
-	        case NUIKeyCode::Enter:
-	            if (selectedFile_) {
-	                if (selectedFile_->isPlaceholder) {
-	                    return true;
-	                }
-	                if (selectedFile_->isDirectory) {
-	                    toggleFolder(const_cast<FileItem*>(selectedFile_));
-	                } else {
-	                    if (onFileOpened_) {
-	                        onFileOpened_(*selectedFile_);
-	                    }
-	                }
-	                return true;
-	            }
-            break;
-
-        case NUIKeyCode::Backspace:
-            navigateUp();
-            return true;
-
-        case NUIKeyCode::Space: {
-            // Toggle preview play/pause — consume to prevent transport toggle
-            if (selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(view.size())) {
-                const FileItem* item = view[selectedIndex_];
-                if (item && !item->isDirectory) {
-                    FileType t = item->type;
-                    if (t == FileType::AudioFile || t == FileType::MusicFile ||
-                        t == FileType::WavFile || t == FileType::Mp3File ||
-                        t == FileType::FlacFile) {
-                        if (onSoundPreview_) {
-                            onSoundPreview_(*item);
-                        }
-                    }
-                }
-            }
-            return true;
-        }
-    }
-
-    return false;
-}
-
-void FileBrowser::onMouseLeave() {
-    if (hoveredIndex_ >= 0 || hoveredNavIndex_ >= 0 || hoveredChromeAction_ != ChromeAction::None) {
-        hoveredIndex_ = -1;
-        hoveredNavIndex_ = -1;
-        hoveredChromeAction_ = ChromeAction::None;
-        setDirty(true); // hover overlay only — no cache rebuild
-    }
-    NUIComponent::hideRemoteTooltip(this);
-    if (m_platformBridge) m_platformBridge->setCursorStyle(NUICursorStyle::Arrow);
-    NUIComponent::onMouseLeave();
-}
 
 void FileBrowser::tryAutoPreview() {
     const auto& view = getActiveView();
@@ -1866,15 +1048,6 @@ void FileBrowser::openFolder(const std::string& path) {
 // User collections
 // -----------------------------------------------------------------------------
 
-
-NUIColor FileBrowser::collectionColor(const std::string& name) const {
-    static constexpr uint32_t kPalette[] = {0x7c3aed, 0xf97316, 0x22c55e, 0x3b82f6,
-                                            0xec4899, 0x14b8a6, 0xeab308, 0xef4444};
-    const auto it = std::find(collections_.begin(), collections_.end(), name);
-    if (it == collections_.end()) return NUIColor(0.42f, 0.42f, 0.42f, 1.0f); // a plain tag
-    const size_t index = static_cast<size_t>(it - collections_.begin());
-    return NUIColor::fromHex(kPalette[index % (sizeof(kPalette) / sizeof(kPalette[0]))]);
-}
 
 void FileBrowser::addTaggingSubmenus(const std::string& path) {
     auto collectionsMenu = std::make_shared<NUIContextMenu>();
@@ -2376,13 +1549,20 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
     const int lastVisibleIndex = std::min(static_cast<int>(view.size()),
         static_cast<int>((scrollOffset_ + listClip.height) / itemHeight) + 2);
 
-    renderer.setClipRect(listClip);
+    // Whole pixels: a fractional clip edge lets the half-covered row's glyphs through at the top. Rows still
+    // lay out from listClip, so they line up with the hover wash and hit-testing.
+    NUIRect pixelClip = listClip;
+    pixelClip.x = std::floor(listClip.x);
+    pixelClip.y = std::floor(listClip.y);
+    pixelClip.width = std::ceil(listClip.right()) - pixelClip.x;
+    pixelClip.height = std::ceil(listClip.bottom()) - pixelClip.y;
+    renderer.setClipRect(pixelClip);
 
     const NUIColor evenRow = themeManager.getColor("backgroundPrimary"); // flat rows: no zebra
-    const NUIColor selectedRow = themeManager.getColor("surfaceRaised"); // selection is a fill, never an edge
-    const NUIColor secondarySelectedRow = themeManager.getColor("surfaceTertiary");
-    const NUIColor text = themeManager.getColor("textPrimary").withAlpha(0.82f);
-    const NUIColor folderText = themeManager.getColor("textPrimary").withAlpha(0.92f);
+    const NUIColor selectedRow = themeManager.getColor("selected"); // selection is the wash, never an edge
+    const NUIColor secondarySelectedRow = themeManager.getColor("selectionFill"); // opaque: the other selected rows
+    const NUIColor text = themeManager.getColor("textSecondary"); // files secondary, folders primary
+    const NUIColor folderText = themeManager.getColor("textPrimary");
     const NUIColor muted = themeManager.getColor("textSecondary").withAlpha(0.56f);
     const auto& themeProps = themeManager.getCurrentTheme();
     const float labelFont = themeProps.fontSizeS;
@@ -2397,8 +1577,8 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
         const bool primarySelected = i == selectedIndex_;
         const bool selected = primarySelected ||
                               std::find(selectedIndices_.begin(), selectedIndices_.end(), i) != selectedIndices_.end();
-        renderer.fillRect(itemRect, evenRow);
-        if (selected) renderer.fillRect(itemRect, primarySelected ? selectedRow : secondarySelectedRow);
+        renderer.fillRect(itemRect, evenRow); if (selected) renderer.fillRect(itemRect, primarySelected ? selectedRow : secondarySelectedRow);
+        const bool lit = primarySelected && selectedIsSolid(); const NUIColor onLit = themeProps.textOnPrimary; // solid selection: ink on the lit row; paler secondary rows keep light text
         // Hover wash is drawn by renderHoverOverlays() OUTSIDE the FBO cache —
         // hover must never invalidate the cache (rebuilding the whole list per
         // row crossing cost ~11 ms/frame of the mouse-active render budget).
@@ -2408,8 +1588,8 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
         if (playbackActive) {
             // FD-47: the sound that is playing is tinted, with teal bars where the
             // play glyph would be — teal is what "live" means everywhere in Aestra.
-            renderer.fillRect(itemRect, themeManager.getColor("accentPrimary").withAlpha(0.14f));
-            const NUIColor live = themeManager.getColor("accentCyan");
+            if (!selected) renderer.fillRect(itemRect, themeManager.getColor("selectionTint")); // opaque, under the row text
+            const NUIColor live = lit ? onLit : themeManager.getColor("accentCyan");
             const float bx = itemRect.x + 5.0f, cy = itemRect.y + itemRect.height * 0.5f;
             renderer.fillRect({bx, cy - 3.0f, 2.0f, 6.0f}, live);
             renderer.fillRect({bx + 3.0f, cy - 5.0f, 2.0f, 10.0f}, live);
@@ -2423,21 +1603,21 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
             // Crisp vector chevrons
             const float cx = contentX + 5.0f;
             const float cy = itemRect.y + itemRect.height * 0.5f;
-            const float s = 4.0f;
-            const NUIColor chevronColor = muted.withAlpha(0.72f);
+            const float s = 3.0f; // the spec's 10px disclosure chevron
+            const NUIColor chevronColor = lit ? onLit : themeProps.textMuted;
             if (item->isExpanded) {
-                renderer.drawLine({cx - s, cy - s * 0.5f}, {cx, cy + s * 0.5f}, 1.6f, chevronColor);
-                renderer.drawLine({cx, cy + s * 0.5f}, {cx + s, cy - s * 0.5f}, 1.6f, chevronColor);
+                renderer.drawLine({cx - s, cy - s * 0.5f}, {cx, cy + s * 0.5f}, 1.3f, chevronColor);
+                renderer.drawLine({cx, cy + s * 0.5f}, {cx + s, cy - s * 0.5f}, 1.3f, chevronColor);
             } else {
-                renderer.drawLine({cx - s * 0.5f, cy - s}, {cx + s * 0.5f, cy}, 1.6f, chevronColor);
-                renderer.drawLine({cx + s * 0.5f, cy}, {cx - s * 0.5f, cy + s}, 1.6f, chevronColor);
+                renderer.drawLine({cx - s * 0.5f, cy - s}, {cx + s * 0.5f, cy}, 1.3f, chevronColor);
+                renderer.drawLine({cx + s * 0.5f, cy}, {cx - s * 0.5f, cy + s}, 1.3f, chevronColor);
             }
             contentX += 16.0f;
         } else {
             contentX += 10.0f;
         }
 
-        auto icon = getIconForFileType(item->type);
+        auto icon = item->isDirectory && item->isExpanded ? folderOpenIcon_ : getIconForFileType(item->type);
         if (icon) {
             // Centred in the row, like the chevron and the name beside it. A fixed "+5" only
             // centred a 24 px row; at the current row height the icon sat 3 px above its label,
@@ -2446,8 +1626,8 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
             NUIRect iconRect(contentX, std::round(itemRect.y + (itemRect.height - ROW_ICON_SIZE) * 0.5f), ROW_ICON_SIZE,
                              ROW_ICON_SIZE);
             // renderAt: the shared per-file-type icon was re-tinted per row, invalidating it per frame.
-            icon->renderAt(renderer, iconRect, item->isDirectory ? NUIColor::fromHex(0xffc9a46a)
-                                                                : themeManager.getColor("secondary"));
+            icon->renderAt(renderer, iconRect, lit ? onLit : selected ? themeProps.textPrimary
+                                               : (item->isDirectory && item->isExpanded ? themeProps.textSecondary : themeProps.textMuted));
         }
         contentX += 20.0f;
 
@@ -2470,12 +1650,12 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
         if (!lengthText.empty()) {
             const float w = renderer.measureText(lengthText, factFont).width;
             renderer.drawText(lengthText, {itemRect.right() - 12.0f - w, std::round(renderer.calculateTextY(itemRect, factFont))},
-                              factFont, muted.withAlpha(0.75f));
+                              factFont, lit ? onLit : muted.withAlpha(0.75f));
         }
-        if (!keyText.empty()) {
-            renderer.drawText(keyText, {itemRect.right() - 12.0f - lengthColW - keyColW + 6.0f,
-                                        std::round(renderer.calculateTextY(itemRect, factFont))},
-                              factFont, muted.withAlpha(1.0f));
+        if (!keyText.empty()) { // the key on a small chip
+            const NUIRect chip{itemRect.right() - 12.0f - lengthColW - keyColW, itemRect.y + itemRect.height * 0.5f - 8.0f, keyColW - 2.0f, 16.0f};
+            renderer.fillRoundedRect(chip, 3.0f, themeProps.surfaceTertiary);
+            renderer.drawTextCentered(keyText, chip, factFont, themeProps.textSecondary);
         }
         const float maxTextWidth = std::max(0.0f, itemRect.right() - contentX - 12.0f - factsW);
         std::string displayName = item->name;
@@ -2497,8 +1677,8 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
         }
 
         const NUIColor itemTextColor = item->isPlaceholder
-                                           ? muted.withAlpha(0.60f)
-                                           : selected ? themeManager.getColor("textPrimary")
+                                           ? (lit ? onLit : muted.withAlpha(0.60f))
+                                           : lit ? onLit : selected ? themeManager.getColor("textPrimary")
                                                       : item->isDirectory ? folderText : text;
         renderer.drawText(displayName, {contentX, std::round(renderer.calculateTextY(itemRect, labelFont))},
                           labelFont, itemTextColor);
@@ -2516,7 +1696,7 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
                 if (!folder.empty() && room > 40.0f) {
                     const std::string hint = ellipsizeEnd(renderer, folder, hintFont, room);
                     renderer.drawText(hint, {afterNameX + 8.0f, std::round(renderer.calculateTextY(itemRect, hintFont))},
-                                      hintFont, muted.withAlpha(0.62f));
+                                      hintFont, lit ? onLit : muted.withAlpha(0.62f));
                     afterNameX += 8.0f + renderer.measureText(hint, hintFont).width;
                 }
             }
@@ -3500,8 +2680,8 @@ void FileBrowser::renderInteractiveBreadcrumbs(NUIRenderer& renderer) {
              renderer.fillRoundedRect(partRect, chipRadius, hoverColor_);
              renderer.strokeRoundedRect(partRect, chipRadius, 1, hoverColor_.lightened(0.2f));
         } else if (isLast) {
-             renderer.fillRoundedRect(partRect, chipRadius, selectedColor_.withAlpha(0.15f));
-             renderer.strokeRoundedRect(partRect, chipRadius, 1, selectedColor_.withAlpha(0.3f));
+             renderer.fillRoundedRect(partRect, chipRadius, NUIThemeManager::getInstance().getColor("selectionTint"));
+             renderer.strokeRoundedRect(partRect, chipRadius, 1, NUIThemeManager::getInstance().getColor("controlGuide"));
          } else {
              renderer.fillRoundedRect(partRect, chipRadius, NUIThemeManager::getInstance().getColor("hover").withAlpha(0.44f));
         }
@@ -3591,8 +2771,8 @@ void FileBrowser::renderInteractiveBreadcrumbs(NUIRenderer& renderer) {
             renderer.fillRoundedRect(partRect, chipRadius, hoverColor_);
             renderer.strokeRoundedRect(partRect, chipRadius, 1, hoverColor_.lightened(0.2f));
         } else if (isLast) {
-            renderer.fillRoundedRect(partRect, chipRadius, selectedColor_.withAlpha(0.15f));
-            renderer.strokeRoundedRect(partRect, chipRadius, 1, selectedColor_.withAlpha(0.3f));
+            renderer.fillRoundedRect(partRect, chipRadius, NUIThemeManager::getInstance().getColor("selectionTint"));
+            renderer.strokeRoundedRect(partRect, chipRadius, 1, NUIThemeManager::getInstance().getColor("controlGuide"));
         } else {
             renderer.fillRoundedRect(partRect, chipRadius, NUIThemeManager::getInstance().getColor("hover").withAlpha(0.44f));
         }
@@ -3732,14 +2912,13 @@ bool FileBrowser::loadState(const std::string& filePath) {
         return false;
     }
 
-    // Non-const on purpose: AestraJSON's const asArray()/asObject() return empty stubs.
-    Aestra::JSON& j = *parsed;
+    const Aestra::JSON& j = *parsed;
     if (!j.isObject()) return false;
 
     const auto readStrings = [&](const char* key, std::vector<std::string>& out) {
         if (!j.has(key) || !j[key].isArray()) return false;
         out.clear();
-        for (auto& v : j[key].asArray()) {
+        for (const auto& v : j[key].asArray()) {
             if (v.isString() && !v.asString().empty()) out.push_back(v.asString());
         }
         return true;
@@ -3779,10 +2958,10 @@ bool FileBrowser::loadState(const std::string& filePath) {
 
     if (j.has("tagsByPath") && j["tagsByPath"].isObject()) {
         tagsByPath_.clear();
-        for (auto& [pathKey, val] : j["tagsByPath"].asObject()) {
+        for (const auto& [pathKey, val] : j["tagsByPath"].asObject()) {
             if (pathKey.empty() || !val.isArray()) continue;
             std::vector<std::string> tags;
-            for (auto& t : val.asArray()) {
+            for (const auto& t : val.asArray()) {
                 if (t.isString() && !t.asString().empty()) tags.push_back(t.asString());
             }
             if (!tags.empty()) tagsByPath_[mapKeyForPath(pathKey)] = std::move(tags);

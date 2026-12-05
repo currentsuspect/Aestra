@@ -68,6 +68,7 @@ public:
 
     // Custom Methods
     bool loadSample(const std::string& path);
+    void clearSample();
     bool loadSampleData(const std::string& path, std::vector<float> data, uint32_t rate, uint32_t channels);
     void setSampleRate(double sampleRate) { m_sampleRate = sampleRate; }
     void setEnvelope(float attack, float decay, float sustain, float release) noexcept;
@@ -234,6 +235,8 @@ private:
     uint64_t m_nextVoiceOrder = 1;
 
     // Helpers
+    void resetAllVoices();   // hard cut, audio thread
+    void releaseAllVoices(); // every sounding voice into its release, audio thread
     void handleMidiEvent(const MidiBuffer::Event& event, double baseRate,
                          const std::shared_ptr<SampleData>& currentData);
     void renderVoice(Voice& voice, float* outL, float* outR, uint32_t frames);

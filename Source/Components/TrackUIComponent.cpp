@@ -20,6 +20,7 @@
 #include "Commands/SetSoloCommand.h"
 #include "Commands/SetClipEditsCommand.h"
 #include "Commands/TrimClipCommand.h"
+#include "ClipFadesView.h"
 
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
@@ -30,9 +31,9 @@
 #include "../AestraCore/include/AestraUnifiedProfiler.h"
 #include "../AestraUI/Widgets/TrackColorPalette.h"
 #include "TimelineClipPaint.h"
+#include "TimelineFold.h"
 #include "TrackHeaderText.h"
 #include <algorithm>
-#include <charconv>
 #include <cmath>
 #include <chrono>
 #include <limits>
@@ -88,19 +89,6 @@ using AestraUI::kMonitorIconSvg;
 using AestraUI::kLaneStackIconSvg;
 using AestraUI::kChevronUpSvg;
 using AestraUI::kChevronDownSvg;
-
-bool parseTrailingTrackNumber(const std::string& trackName, uint32_t& trackNumberOut) {
-    const size_t numberPos = trackName.find_last_not_of("0123456789");
-    if (numberPos == std::string::npos || numberPos >= trackName.length() - 1) return false;
-    const std::string_view numberStr(trackName.c_str() + numberPos + 1, trackName.length() - numberPos - 1);
-    uint32_t parsed = 0;
-    const char* begin = numberStr.data();
-    const char* end = begin + numberStr.size();
-    const auto result = std::from_chars(begin, end, parsed);
-    if (result.ec != std::errc{} || result.ptr != end || parsed == 0) return false;
-    trackNumberOut = parsed;
-    return true;
-}
 
 std::string truncateClipLabel(const std::string& text, float availableWidth, float charWidth, size_t minChars = 4) {
     if (text.empty() || availableWidth <= 0.0f || charWidth <= 0.0f) return {};
@@ -321,8 +309,8 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
         addAction("Cut", "Ctrl+X", [parentManager]() { parentManager->cutSelectedClip(); });
         addAction("Copy", "Ctrl+C", [parentManager]() { parentManager->copySelectedClip(); });
         addAction("Duplicate", "Ctrl+D", [parentManager]() { parentManager->duplicateSelectedClip(); }); addAction(parentManager->isClipMuted(clipId) ? "Unmute" : "Mute", "Alt+Click", [parentManager, clipId]() { parentManager->toggleClipMute(clipId); });
-        if (pattern)
-            addAction("Bounce in Place", "", [parentManager]() { parentManager->bounceSelectedClipsInPlace(); });
+        if (pattern) addAction("Bounce in Place", "", [parentManager]() { parentManager->bounceSelectedClipsInPlace(); });
+        if (pattern && pattern->isAudio()) parentManager->addDeleteSilenceMenu(*m_clipRoutingMenu, clipId); // Ctrl+Shift+X
         if (pattern && m_trackManager) {
             // Break shared pattern identity for this clip only (duplicate → make unique).
             addAction("Make Unique", "", [this, clipId]() {
@@ -432,27 +420,36 @@ TrackUIComponent::FadeHandle TrackUIComponent::fadeHandleAt(const AestraUI::NUIR
     if (position.x < clipBounds.x || position.x > clipBounds.x + clipBounds.width) {
         return FadeHandle::None;
     }
+    // The edge strip always resizes, whatever fade state the clip is in (owner 2026-11-07).
+    if (position.x - clipBounds.x < TRIM_EDGE_WIDTH || clipBounds.x + clipBounds.width - position.x < TRIM_EDGE_WIDTH) {
+        return FadeHandle::None;
+    }
 
     // Each handle sits at the END of its ramp, so it tracks the fade as it is
     // dragged. At zero the in-handle rests on the clip's left corner and the
     // out-handle on its right, which is what makes them discoverable.
-    const float inX = clipBounds.x + static_cast<float>(clip.edits.fadeInBeats) * m_pixelsPerBeat;
-    const float outX =
-        clipBounds.x + clipBounds.width - static_cast<float>(clip.edits.fadeOutBeats) * m_pixelsPerBeat;
+    const ResolvedFades fades = fadesForDisplay(m_trackManager, m_laneId, clip);
+    const float inX = clipBounds.x + static_cast<float>(fades.fadeInBeats) * m_pixelsPerBeat;
+    const float outX = clipBounds.x + clipBounds.width - static_cast<float>(fades.fadeOutBeats) * m_pixelsPerBeat;
 
     const float dIn = std::abs(position.x - inX);
     const float dOut = std::abs(position.x - outX);
 
     // An unset fade handle sits ON the clip edge with nothing drawn to aim at (a 9px target on an
-    // invisible point), so it claims a wider zone inward from the edge, as in other DAWs. Once
-    // a fade exists its handle is visible and the tight tolerance applies.
+    // invisible point), so it claims a wider zone inward from the edge, as in other DAWs, but only in
+    // the top corner of the body: below it the edge belongs to resize. Once a fade exists its handle
+    // is visible and the tight tolerance applies.
     const bool inUnset = clip.edits.fadeInBeats <= 0.0f;
     const bool outUnset = clip.edits.fadeOutBeats <= 0.0f;
     const float inReach = inUnset ? FADE_CORNER_REACH : FADE_HANDLE_GRAB;
     const float outReach = outUnset ? FADE_CORNER_REACH : FADE_HANDLE_GRAB;
 
-    const bool inHit = inUnset ? (position.x - inX >= 0.0f && position.x - inX <= inReach) : dIn <= inReach;
-    const bool outHit = outUnset ? (outX - position.x >= 0.0f && outX - position.x <= outReach) : dOut <= outReach;
+    const bool inCornerBand = position.y <= bandTop + FADE_CORNER_HEIGHT;
+    // A crossfade's ramp has no grip of its own: dragging it would edit a fade the crossfade overrides.
+    const bool inHit = !fades.fadeInIsCrossfade && (inUnset ? (inCornerBand && position.x - inX >= 0.0f && position.x - inX <= inReach)
+                                                            : dIn <= inReach);
+    const bool outHit = !fades.fadeOutIsCrossfade && (outUnset ? (inCornerBand && outX - position.x >= 0.0f && outX - position.x <= outReach)
+                                                               : dOut <= outReach);
     if (!inHit && !outHit) {
         return FadeHandle::None;
     }
@@ -462,6 +459,30 @@ TrackUIComponent::FadeHandle TrackUIComponent::fadeHandleAt(const AestraUI::NUIR
     // Ties go to whichever handle is nearer; on a very short clip both can be
     // in range and picking arbitrarily would feel broken.
     return dIn <= dOut ? FadeHandle::In : FadeHandle::Out;
+}
+
+TrackUIComponent::TrimEdge TrackUIComponent::trimEdgeAt(const AestraUI::NUIRect& clipBounds,
+                                                       const AestraUI::NUIPoint& position) const {
+    if (!clipBounds.contains(position)) {
+        return TrimEdge::None;
+    }
+    // Full height: fades and Split do not get to take the strip (owner 2026-11-07).
+    switch (ClipPaint::edgeHit(position.x - clipBounds.x, clipBounds.x + clipBounds.width - position.x,
+                               TRIM_EDGE_WIDTH, TRIM_EDGE_UNDER_GLYPH, clipMenuAt(position).isValid())) {
+        case ClipPaint::EdgeHit::Left: return TrimEdge::Left;
+        case ClipPaint::EdgeHit::Right: return TrimEdge::Right;
+        default: return TrimEdge::None;
+    }
+}
+
+ClipInstanceID TrackUIComponent::splitTargetAt(const AestraUI::NUIPoint& point) const {
+    for (const auto& [clipId, bounds] : m_allClipBounds) {
+        if (!bounds.contains(point)) continue;
+        const bool notBody = trimEdgeAt(bounds, point) != TrimEdge::None || clipMenuAt(point) == clipId ||
+                             ClipPaint::inHeaderBand(bounds.width, bounds.height, point.y - bounds.y);
+        return notBody ? ClipInstanceID{} : clipId;
+    }
+    return ClipInstanceID{};
 }
 
 void TrackUIComponent::drawClipFades(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& clipBounds,
@@ -482,10 +503,9 @@ void TrackUIComponent::drawClipFades(AestraUI::NUIRenderer& renderer, const Aest
 
     const bool hot = m_hoveredClipId == clip.id || isClipHighlighted(clip.id) ||
                      (m_fadeDragHandle != FadeHandle::None && m_fadeDragClipId == clip.id);
-    const float fadeInPx = std::clamp(static_cast<float>(clip.edits.fadeInBeats) * m_pixelsPerBeat, 0.0f,
-                                      clipBounds.width);
-    const float fadeOutPx = std::clamp(static_cast<float>(clip.edits.fadeOutBeats) * m_pixelsPerBeat, 0.0f,
-                                       clipBounds.width);
+    const ResolvedFades fades = fadesForDisplay(m_trackManager, m_laneId, clip);
+    const float fadeInPx = std::clamp(static_cast<float>(fades.fadeInBeats) * m_pixelsPerBeat, 0.0f, clipBounds.width);
+    const float fadeOutPx = std::clamp(static_cast<float>(fades.fadeOutBeats) * m_pixelsPerBeat, 0.0f, clipBounds.width);
     if (fadeInPx <= 0.0f && fadeOutPx <= 0.0f && !hot) {
         return;
     }
@@ -509,6 +529,11 @@ void TrackUIComponent::drawClipFades(AestraUI::NUIRenderer& renderer, const Aest
         const AestraUI::NUIPoint apex(clipLeft, centerY);
         renderer.drawLine(apex, AestraUI::NUIPoint(clipLeft + fadeInPx, centerY - halfH), 1.25f, guide);
         renderer.drawLine(apex, AestraUI::NUIPoint(clipLeft + fadeInPx, centerY + halfH), 1.25f, guide);
+        if (fades.fadeInIsCrossfade) { // the earlier clip's ramp runs the other way under this one: together, the X
+            const AestraUI::NUIPoint end(clipLeft + fadeInPx, centerY);
+            renderer.drawLine(AestraUI::NUIPoint(clipLeft, centerY - halfH), end, 1.25f, guide);
+            renderer.drawLine(AestraUI::NUIPoint(clipLeft, centerY + halfH), end, 1.25f, guide);
+        }
     }
     if (fadeOutPx > 0.0f) {
         const AestraUI::NUIPoint apex(clipRight, centerY);
@@ -530,8 +555,10 @@ void TrackUIComponent::drawClipFades(AestraUI::NUIRenderer& renderer, const Aest
         renderer.fillCircle(AestraUI::NUIPoint(x, centerY), r,
                             themeManager.getColor("textPrimary").withAlpha(alpha));
     };
-    drawGrip(clipLeft + fadeInPx, fadeInPx);
-    drawGrip(clipRight - fadeOutPx, fadeOutPx);
+    if (!fades.fadeInIsCrossfade)
+        drawGrip(clipLeft + fadeInPx, fadeInPx);
+    if (!fades.fadeOutIsCrossfade)
+        drawGrip(clipRight - fadeOutPx, fadeOutPx);
 }
 
 double TrackUIComponent::getSnapGridSizeBeats() const {
@@ -743,8 +770,10 @@ void TrackUIComponent::updateUI() {
     }
 
     if (m_laneCountLabel && m_laneCountIcon) {
-        const bool isPrimaryRow = track && !track->laneIds.empty() && track->laneIds.front() == m_laneId;
+        const bool isPrimaryRow = track && !track->laneIds.empty() && track->primaryLaneId() == m_laneId;
         const bool multiLaneTrack = track && track->laneIds.size() > 1;
+        const bool chevronWasVisible = m_expandButton && m_expandButton->isVisible();
+        const bool counterWasVisible = m_laneCountLabel->isVisible();
         if (m_expandButton) {
             m_expandButton->setVisible(isPrimaryRow && multiLaneTrack);
         }
@@ -760,6 +789,12 @@ void TrackUIComponent::updateUI() {
         } else {
             m_laneCountLabel->setVisible(false);
             m_laneCountIcon->setVisible(false);
+        }
+        // Slots are claimed by visibility, so a row that gained or lost the chevron/counter has to be laid out
+        // again — otherwise the name keeps a width the new slots no longer leave it.
+        if (chevronWasVisible != (m_expandButton && m_expandButton->isVisible()) ||
+            counterWasVisible != m_laneCountLabel->isVisible()) {
+            if (!getBounds().isEmpty()) layoutHeaderControls();
         }
     }
     if (m_isAutomationRow) hideTrackControlsForAutomationRow(); // its header is its own (V82-T1)
@@ -825,7 +860,7 @@ void TrackUIComponent::drawWaveformForClip(AestraUI::NUIRenderer& renderer, cons
     // Use the same project-rate source start as the runtime snapshot. This is
     // what keeps a split/trim waveform on the same source region as playback,
     // including legacy beat-domain clips and instance-level slips.
-    const auto& playlist = m_trackManager->getPlaylistModel();
+    auto& playlist = m_trackManager->getPlaylistModel();
     const double projectSampleRate = playlist.getProjectSampleRate();
     if (!std::isfinite(projectSampleRate) || projectSampleRate <= 0.0) return;
     const double scaledSourceOffset =
@@ -1128,11 +1163,15 @@ void TrackUIComponent::drawChannelWaveform(AestraUI::NUIRenderer& renderer, floa
             return 1.0f;
         }
         float g = 1.0f;
+        // The same ramp shape the engine applies (Smooth bends the ramp, Straight leaves it).
+        const auto ramp = [](float x, bool equalPower) { return equalPower ? std::sin(x * 1.5707963f) : x; };
         if (m_waveformFade.fadeInPx > 0.0f) {
-            g = std::min(g, std::clamp((px - m_waveformFade.clipLeft) / m_waveformFade.fadeInPx, 0.0f, 1.0f));
+            g = std::min(g, ramp(std::clamp((px - m_waveformFade.clipLeft) / m_waveformFade.fadeInPx, 0.0f, 1.0f),
+                                 m_waveformFade.inEqualPower));
         }
         if (m_waveformFade.fadeOutPx > 0.0f) {
-            g = std::min(g, std::clamp((m_waveformFade.clipRight - px) / m_waveformFade.fadeOutPx, 0.0f, 1.0f));
+            g = std::min(g, ramp(std::clamp((m_waveformFade.clipRight - px) / m_waveformFade.fadeOutPx, 0.0f, 1.0f),
+                                 m_waveformFade.outEqualPower));
         }
         return g;
     };
@@ -1396,12 +1435,13 @@ void TrackUIComponent::drawClipAtPosition(AestraUI::NUIRenderer& renderer, const
                     m_waveformFade.active = true;
                     m_waveformFade.clipLeft = insetFullClipBounds.x;
                     m_waveformFade.clipRight = insetFullClipBounds.x + insetFullClipBounds.width;
-                    m_waveformFade.fadeInPx =
-                        std::clamp(static_cast<float>(clip.edits.fadeInBeats) * m_pixelsPerBeat, 0.0f,
-                                   insetFullClipBounds.width);
-                    m_waveformFade.fadeOutPx =
-                        std::clamp(static_cast<float>(clip.edits.fadeOutBeats) * m_pixelsPerBeat, 0.0f,
-                                   insetFullClipBounds.width);
+                    const ResolvedFades waveFades = fadesForDisplay(m_trackManager, m_laneId, clip);
+                    m_waveformFade.fadeInPx = std::clamp(static_cast<float>(waveFades.fadeInBeats) * m_pixelsPerBeat, 0.0f,
+                                                         insetFullClipBounds.width);
+                    m_waveformFade.fadeOutPx = std::clamp(static_cast<float>(waveFades.fadeOutBeats) * m_pixelsPerBeat, 0.0f,
+                                                          insetFullClipBounds.width);
+                    m_waveformFade.inEqualPower = waveFades.fadeInShape == FadeShape::EqualPower;
+                    m_waveformFade.outEqualPower = waveFades.fadeOutShape == FadeShape::EqualPower;
                     drawWaveformForClip(renderer, waveformInsideClip, clip, offsetRatio, visibleRatio);
                     m_waveformFade = WaveformFade{};
                     drawSampleClipHeader(renderer, insetClippedClipBounds, clip, seamLeft, seamRight);
@@ -1493,14 +1533,15 @@ void TrackUIComponent::renderStatic(AestraUI::NUIRenderer& renderer) {
     const AestraUI::NUIRect controlColumn(bounds.x, bounds.y, controlAreaWidth, bounds.height);
 
     if (isSelected()) {
-        renderer.fillRect(controlColumn,
-                          themeManager.getColor("accentSecondary").lightened(0.12f).withAlpha(0.045f));
-        const auto selectionEdge = AestraUI::NUIColor::white().withAlpha(0.18f);
+        // An opaque selection fill with a solid edge top and bottom (the header is repainted over it by the
+        // children; nothing washes over the controls).
+        renderer.fillRect(controlColumn, themeManager.getColor("selectionFill"));
+        const auto selectionEdge = themeManager.getColor("selectionEdge");
         renderer.drawLine({controlColumn.x, controlColumn.y}, {controlColumn.right(), controlColumn.y}, 1.0f,
                           selectionEdge);
         renderer.drawLine({controlColumn.x, controlColumn.bottom() - 1.0f},
                           {controlColumn.right(), controlColumn.bottom() - 1.0f}, 1.0f,
-                          selectionEdge.withAlpha(0.12f));
+                          selectionEdge);
     } else if (isHovered()) {
         renderer.fillRect(bounds, themeManager.getCurrentTheme().textPrimary.withAlpha(0.026f));
     }
@@ -1517,7 +1558,7 @@ void TrackUIComponent::renderStatic(AestraUI::NUIRenderer& renderer) {
         // Static Playlist-lane state is independent from mixer insert state.
         if (lane) {
             if (m_selected) {
-                 baseControlColor = themeManager.getColor("accentSecondary").withAlpha(0.035f);
+                 baseControlColor = themeManager.getColor("selectionFill");
             } else if (lane->solo) {
                  baseControlColor = themeManager.getColor("accentCyan").withAlpha(0.10f);
             } else if (lane->muted) {
@@ -1587,7 +1628,7 @@ void TrackUIComponent::renderDynamic(AestraUI::NUIRenderer& renderer) {
     }
 
     // Live Recording Waveform (v3.0.2) - Dynamic real-time update
-    drawLiveWaveform(renderer, bounds, controlAreaWidth);
+    drawLiveWaveform(renderer, bounds, controlAreaWidth); drawCompOverlay(renderer, bounds, controlAreaWidth);
 
     // Apply overlay for muted/solo state (Grid Area Only)
     if (m_isPrimaryForLane) {
@@ -1646,8 +1687,8 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
     const AestraUI::NUIRect controlAreaBounds(bounds.x, bounds.y, controlAreaWidth, bounds.height);
     if (m_isAutomationRow) return renderAutomationRowHeader(renderer, controlAreaBounds); // V82-T1
 
-    // Quiet control slab overlay (recedes so clips stay Level 1).
-    renderer.fillRect(controlAreaBounds, themeManager.getColor("surfaceRaised").withAlpha(isHovered() ? 0.12f : 0.04f));
+    // The header is the bed at rest (a 4% raised wash made a grey that was neither bed nor card); hover lifts it.
+    if (isHovered()) renderer.fillRect(controlAreaBounds, themeManager.getColor("surfaceRaised").withAlpha(0.12f));
 
     AestraUI::NUIRect highlightRect = controlAreaBounds;
     highlightRect.height = 1.0f;
@@ -1684,7 +1725,6 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
 
     const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
 
-    if (m_isNestedLane) renderer.fillRect(controlAreaBounds, AestraUI::NUIColor::white().withAlpha(0.03f)); // one step lighter than its track
     // Apply highlight overlay (Selection / Solo / Mute)
     if (lane) {
         const bool soloSuppressed = m_anyPlaylistLaneSoloed && !lane->solo;
@@ -1697,10 +1737,9 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
 
         // SELECTION OVERLAY
         if (m_selected) {
-            renderer.fillRect(controlAreaBounds, themeManager.getColor("accentSecondary").withAlpha(0.035f));
             AestraUI::NUIRect selectionBar(controlAreaBounds.x, controlAreaBounds.y, 3.0f, controlAreaBounds.height);
             renderer.fillRect(selectionBar,
-                              themeManager.getColor("accentSecondary").lightened(0.12f).withAlpha(0.82f));
+                              themeManager.getColor("selected"));
         }
     }
 
@@ -1753,8 +1792,8 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
         // full 24 px button; only the drawn key is smaller.
         const auto keyInk = themeManager.getColor("textSecondary");
         const auto keyInkHover = themeManager.getColor("textPrimary");
-        const auto keyBorder = themeManager.getColor("border");
-        const auto keyBorderHover = themeManager.getColor("borderStrong");
+        const auto keyRest = themeManager.getColor("surfaceTertiary"); // Design Spec: flat tile, no edge
+        const auto keyHover = themeManager.getColor("surfaceRaised");
         const auto onActive = themeManager.getColor("backgroundPrimary");
 
         const auto drawKey = [&](const std::shared_ptr<AestraUI::NUIButton>& button, const char* letter,
@@ -1768,12 +1807,7 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
             const AestraUI::NUIRect key(std::round(hit.x + (hit.width - kKeyW) * 0.5f),
                                         std::round(hit.y + (hit.height - kKeyH) * 0.5f), kKeyW, kKeyH);
             const bool hovered = button->isHovered() && button->isEnabled();
-            if (active) {
-                renderer.fillRoundedRect(key, 3.0f, activeColor);
-            } else {
-                if (hovered) renderer.fillRoundedRect(key, 3.0f, themeManager.getColor("surfaceRaised"));
-                renderer.strokeRoundedRect(key, 3.0f, 1.0f, hovered ? keyBorderHover : keyBorder);
-            }
+            renderer.fillRoundedRect(key, 3.0f, active ? activeColor : (hovered ? keyHover : keyRest));
             constexpr float kLetterSize = 9.5f;
             renderer.drawTextCentered(letter, key, kLetterSize, active ? onActive : (hovered ? keyInkHover : keyInk));
         };
@@ -1789,15 +1823,16 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
     }
 
     // FD-14 §10 expansion chevron; visibility set during updateUI (primary row
-    // of a multi-lane track only).
-    if (m_expandButton && m_expandButton->isVisible()) {
+    // of a multi-lane track only), slot set by layoutHeaderControls (a header
+    // too narrow for it leaves the slot empty rather than covering the name).
+    if (m_expandButton && m_expandButton->isVisible() && m_headerLayout.chevronDrawn) {
         const auto* doc = trackControlIcon(m_trackCollapsed ? kChevronDownSvg : kChevronUpSvg);
         if (doc) {
-            const auto rect = m_expandButton->getBounds();
             const float iconSize = 12.0f;
-            const AestraUI::NUIRect iconRect(std::round(rect.x + (rect.width - iconSize) * 0.5f),
-                                             std::round(rect.y + (rect.height - iconSize) * 0.5f),
-                                             iconSize, iconSize);
+            const AestraUI::NUIRect iconRect(
+                bounds.x + std::round(m_headerLayout.chevronX + (m_headerLayout.chevronW - iconSize) * 0.5f),
+                bounds.y + std::round(m_headerLayout.chevronY + (m_headerLayout.chevronH - iconSize) * 0.5f), iconSize,
+                iconSize);
             AestraUI::NUISVGRenderer::render(renderer, *doc, iconRect,
                                              themeManager.getColor("textSecondary").withAlpha(0.42f));
         }
@@ -1820,11 +1855,11 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
         std::string numberText;
         if (m_isNestedLane) {
             const auto* nestedTrack = m_trackManager ? m_trackManager->getTrack(lane->trackId) : nullptr;
-            numberText = "Lane " + std::to_string(nestedTrack ? nestedTrack->laneNumber(m_laneId) : 0);
+            numberText = "Lane " + std::to_string(nestedTrack ? std::max(1, nestedTrack->nestedLaneNumber(m_laneId)) : 1);
         } else {
-            uint32_t parsedNumber = 0; // a trailing number in the name wins over the lane index
-            numberText = std::to_string(parseTrailingTrackNumber(m_nameLabel->getText(), parsedNumber)
-                                            ? parsedNumber : static_cast<uint32_t>(lane->index + 1));
+            // The number beside a track's name is its place among tracks — NOT the
+            // global lane index (nested lanes would push it up; FD-14 track vs lane).
+            numberText = std::to_string(timelineTrackNumber(m_nameLabel->getText(), trackNumberForLane()));
         }
         // Centred on the name's row by cap height (SPEC 3 §3.2), not `nameBounds.y + 2` (1.5 px low).
         const float numberFontSize = themeManager.getFontSize("xs");
@@ -1836,11 +1871,41 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
     }
 }
 
+size_t TrackUIComponent::trackNumberForLane() const {
+    // 0-based place among tracks (not lanes): nested lanes do not advance track
+    // numbering, and a track's place follows its primary lane order (rendered order).
+    if (!m_trackManager) return 0;
+    const Track* self = m_trackManager->getTrackForLane(m_laneId);
+    if (!self) return 0;
+    auto& playlist = m_trackManager->getPlaylistModel();
+    auto orderKey = [&](const Track* t) -> int {
+        if (const PlaylistLane* l = playlist.getLane(t->primaryLaneId())) return l->index;
+        return INT32_MAX;
+    };
+    const int selfKey = orderKey(self);
+    size_t n = 0;
+    for (const Track* t : m_trackManager->getTracks()) {
+        if (orderKey(t) < selfKey) ++n;
+    }
+    return n;
+}
+
 void TrackUIComponent::onMouseEnter() {
     // Ensure parent knows we need updates (if any)
     NUIComponent::onMouseEnter();
     // Force cache invalidation immediately on enter
     if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
+}
+
+// The hovers that decide which cursor the timeline paints (the trim-edge arrow, the move hand). They are recomputed by
+// the next move over the row, so whenever the pointer is known to be off the row they must be dropped here.
+void TrackUIComponent::clearPointerHover() {
+    const bool hadHover = m_hoverTrimEdge != TrimEdge::None || m_hoverMoveZone;
+    m_hoverTrimEdge = TrimEdge::None;
+    m_hoverMoveZone = false;
+    if (hadHover) {
+        repaint();
+    }
 }
 
 void TrackUIComponent::onMouseLeave() {
@@ -1883,107 +1948,66 @@ void TrackUIComponent::onUpdate(double deltaTime) {
 }
 
 void TrackUIComponent::onResize(int width, int height) {
+    layoutHeaderControls();
+    AestraUI::NUIComponent::onResize(width, height);
+}
+
+// TrackHeaderLayout.h owns the arithmetic: the name keeps its floor, the chevron is a slot of its own at the row's
+// centre, and the lane counter is what gives way when the header is narrow. This used to be a literal chain whose
+// "name at least 40 px" step drew the name across the chevron at the shipped controls width.
+void TrackUIComponent::layoutHeaderControls() {
     AestraUI::NUIRect bounds = getBounds();
-    
+
     auto& themeManager = AestraUI::NUIThemeManager::getInstance();
     const auto& layout = themeManager.getLayoutDimensions();
-
     const float controlAreaWidth = std::min(layout.trackControlsWidth, bounds.width);
 
-    // Buttons cluster (horizontal, right-aligned within the control area)
-    // Keep the glyphs visually quiet while meeting a standard 24px pointer
-    // target. The hover shell reveals the full interactive area.
-    const float buttonW = 24.0f;
-    const float buttonH = 24.0f;
-    const float spacing = 2.0f;
-    // Every lane owns M/S; the record arm button is track-owned and renders
-    // without a channel too. No volume slot in the header: volume lives in
-    // the mixer only.
-    const int numButtons = m_isNestedLane ? 2 : 3; // a nested lane has M/S only, so its name gets the freed width
-    const float buttonsTotalW = numButtons * buttonW + (numButtons - 1) * spacing;
+    Aestra::Audio::TrackHeader::HeaderRowInput input;
+    input.rowHeight = bounds.height;
+    input.controlsWidth = controlAreaWidth;
+    input.nested = m_isNestedLane;
+    input.showChevron = m_expandButton && m_expandButton->isVisible();
+    input.showLaneCount = m_laneCountLabel && m_laneCountLabel->isVisible();
+    input.nameLineHeight = std::max(14.0f, layout.trackLabelHeight - 2.0f);
+    const Aestra::Audio::TrackHeader::HeaderRowLayout placed = Aestra::Audio::TrackHeader::computeRow(input);
+    m_headerLayout = placed;
 
-    // Spec 2 §8: the row's footprint shrinks by taking it out of padding and the
-    // dead span between the name and the button cluster, not out of information.
-    const float leftPad = 10.0f;
-    const float rightPad = 6.0f;
-    const float trackNumberWidth = 14.0f;
-    const float numberNameGap = 5.0f;
-
-    // FD-14 §10: nested rows pull their chrome inward so the lane reads as
-    // indented while the timeline grid stays globally aligned across lanes —
-    // a row-x indent would shift clip snapping against the other rows.
-    const float chromeIndent = m_isNestedLane ? kNestedLaneIndent : 0.0f;
-
-    // Position relative to component origin, then add absolute offset
-    const float localButtonsXStart = controlAreaWidth - rightPad - buttonsTotalW - chromeIndent;
-    const float localButtonsY = (bounds.height - buttonH) * 0.5f;
-
-    // Lane-count indicator (FD-14 scope §10) sits just left of the buttons on
-    // the track's primary row; the name label flexes around it.
-    const float laneIndicatorWidth = 62.0f;
-    const float laneIndicatorGap = 6.0f;
-    const float laneIndicatorX = localButtonsXStart - laneIndicatorGap - laneIndicatorWidth;
-
-    // FD-14 §10 expansion chevron sits between the indicator and the buttons.
-    const float expandButtonW = 20.0f;
-    const float expandButtonX = laneIndicatorX - laneIndicatorGap - expandButtonW;
     if (m_expandButton) {
-        m_expandButton->setBounds(
-            AestraUI::NUIRect(bounds.x + expandButtonX, bounds.y + localButtonsY, expandButtonW, buttonH));
+        // A slot that the name could not spare is not a control: keep the hit box at zero size rather than let
+        // an invisible target sit over the label.
+        m_expandButton->setBounds(placed.chevronDrawn
+                                      ? AestraUI::NUIRect(bounds.x + placed.chevronX, bounds.y + placed.chevronY,
+                                                          placed.chevronW, placed.chevronH)
+                                      : AestraUI::NUIRect());
     }
-
-    // Keep track number + name anchored to the left, with flexible space to buttons.
-    // Nested lane rows (FD-14 §10) indent for the "Lane N" prefix.
-    const float laneNumberPrefixWidth = 48.0f;
-    const float localLabelLeft = leftPad + trackNumberWidth + numberNameGap + (m_isNestedLane ? laneNumberPrefixWidth : 0.0f);
-    // Reserve space only for widgets actually visible on this row: the
-    // indicator/chevron only exist on multi-lane primary rows, so hidden ones
-    // must not starve the name label down to its 40px floor.
-    const float inlineRightEdge = [&]() {
-        if (m_expandButton && m_expandButton->isVisible()) {
-            return expandButtonX;
-        }
-        if (m_laneCountLabel && m_laneCountLabel->isVisible()) {
-            return laneIndicatorX;
-        }
-        return localButtonsXStart;
-    }();
-    const float localInlineRight = inlineRightEdge - 8.0f;
-    const float localInlineWidth = std::max(0.0f, localInlineRight - localLabelLeft);
-    const float localNameHeight = std::max(14.0f, layout.trackLabelHeight - 2.0f);
-    // Tall rows carry a second line (what plays the track, where it goes) under the name, so the name sits above
-    // the row's centre; short rows keep it centred on the buttons (FD-50 board 8).
-    const float localNameY = Aestra::Audio::TrackHeader::showsSourceLine(bounds.height)
-                                 ? std::round(bounds.height * 0.5f - localNameHeight + 2.0f)
-                                 : localButtonsY + std::max(0.0f, (buttonH - localNameHeight) * 0.5f);
-    const float localLabelWidth = std::max(40.0f, localInlineWidth);
 
     // Name label: our bounds are window-absolute, so offset by bounds.x/y
     if (m_nameLabel) {
-        m_nameLabel->setBounds(AestraUI::NUIRect(bounds.x + localLabelLeft, bounds.y + localNameY, localLabelWidth, localNameHeight));
+        m_nameLabel->setBounds(AestraUI::NUIRect(bounds.x + placed.labelX, bounds.y + placed.labelY, placed.labelW,
+                                                 placed.labelH));
     }
     if (m_laneCountLabel && m_laneCountIcon) {
-        const float laneIconY = localButtonsY + std::max(0.0f, (buttonH - 13.0f) * 0.5f);
+        const float laneIconY = placed.buttonsY + std::max(0.0f, (24.0f - 13.0f) * 0.5f);
         m_laneCountIcon->setBounds(
-            AestraUI::NUIRect(bounds.x + laneIndicatorX, bounds.y + laneIconY, 13.0f, 13.0f));
-        m_laneCountLabel->setBounds(AestraUI::NUIRect(
-            bounds.x + laneIndicatorX, bounds.y + localNameY, laneIndicatorWidth, localNameHeight));
+            AestraUI::NUIRect(bounds.x + placed.laneCountX, bounds.y + laneIconY, 13.0f, 13.0f));
+        m_laneCountLabel->setBounds(AestraUI::NUIRect(bounds.x + placed.laneCountX, bounds.y + placed.laneCountY,
+                                                      placed.laneCountW, placed.laneCountH));
     }
 
-    float xCursor = localButtonsXStart;
+    const float buttonW = Aestra::Audio::TrackHeader::HeaderMetrics::kButton;
+    const float spacing = Aestra::Audio::TrackHeader::HeaderMetrics::kButtonGap;
+    float xCursor = placed.buttonsX;
     if (m_muteButton) {
-        m_muteButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + localButtonsY, buttonW, buttonH));
+        m_muteButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + placed.buttonsY, buttonW, buttonW));
         xCursor += buttonW + spacing;
     }
     if (m_soloButton) {
-        m_soloButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + localButtonsY, buttonW, buttonH));
+        m_soloButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + placed.buttonsY, buttonW, buttonW));
         xCursor += buttonW + spacing;
     }
     if (m_recordButton) {
-        m_recordButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + localButtonsY, buttonW, buttonH));
+        m_recordButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + placed.buttonsY, buttonW, buttonW));
     }
-
-    AestraUI::NUIComponent::onResize(width, height);
 }
 
 // =============================================================================
@@ -1991,7 +2015,7 @@ void TrackUIComponent::onResize(int width, int height) {
 // =============================================================================
 
 bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
-    if (handleMuteTool(event) || handleAutomationRowHeaderMouse(event)) return true; // TrackUIComponentMute.cpp, …AutomationRow.cpp
+    if (handleMuteTool(event) || handleCompSwipe(event) || handleAutomationRowHeaderMouse(event)) return true; // …Mute.cpp, …Comp.cpp, …AutomationRow.cpp
     // 1. Invalidate cache on mouse movement in the control area (button hover feedback).
     if (m_onCacheInvalidationCallback) {
         // Check if we are over the control area
@@ -2019,6 +2043,9 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                               (m_recordButton && m_recordButton->isHovered());
     
     if (!isInsideBounds && !isActiveOperation && !controlsNeedEvents) {
+        // Offered a move from off the row (a gap in the transport bar the move crossed on its way up): the pointer is
+        // not on this row, so nothing here may stay hovered. The timeline paints its resize arrow from these flags.
+        clearPointerHover();
         return false;  // Let parent/siblings handle it (e.g., scrollbar)
     }
     
@@ -2035,6 +2062,9 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     
     // === HOVER EDGE DETECTION (for resize cursor) ===
     // Update hover state on every mouse move (not just press)
+    if (!isInsideBounds) {
+        m_hoverMoveZone = false; // the hand must not follow the pointer off the row
+    }
     if (!m_isTrimming && isInsideBounds && !event.pressed) {
         const ClipInstanceID previousHoveredClipId = m_hoveredClipId;
         const FadeHandle previousHoverFade = m_hoverFadeHandle;
@@ -2048,17 +2078,27 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         m_hoveredClipMenuId =
             m_playlistMode == PlaylistMode::Automation ? ClipInstanceID{} : clipMenuAt(event.position);
 
+        bool overClip = false;
         for (const auto& [clipId, clipBounds] : m_allClipBounds) {
             if (!clipBounds.contains(event.position)) continue;
             
             m_hoveredClipId = clipId;
+            overClip = true;
+
+            // The edge strip resizes at any height (owner 2026-11-07), and the press asks the same
+            // question, so the cursor matches the click. The glyph keeps its own rect, bar the
+            // outermost sliver of the left edge, which trimEdgeAt already excludes.
+            newHoverEdge = trimEdgeAt(clipBounds, event.position);
+            if (newHoverEdge != TrimEdge::None) {
+                m_hoveredClipMenuId = ClipInstanceID{};
+                break;
+            }
             if (m_hoveredClipMenuId == clipId) {
-                break; // no fade or trim under the menu glyph
+                break; // no fade under the menu glyph
             }
 
-            // V8-W3: the fade band is tested BEFORE the trim edges. Both live at
-            // the clip's corners, so without an explicit order the full-height
-            // trim zone would swallow every fade grab.
+            // V8-W3: fades share the clip's corners with the trim strip; fadeHandleAt leaves the strip
+            // alone, so only the top corner of the body is a fade grab.
             if (m_trackManager) {
                 if (const auto* clip = m_trackManager->getPlaylistModel().getClip(clipId)) {
                     newHoverFade = fadeHandleAt(clipBounds, *clip, event.position);
@@ -2066,25 +2106,6 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                         break;
                     }
                 }
-            }
-
-            float leftEdge = clipBounds.x;
-            float rightEdge = clipBounds.x + clipBounds.width;
-            
-            // Check left edge
-            if (std::abs(event.position.x - leftEdge) < TRIM_EDGE_WIDTH &&
-                event.position.y >= clipBounds.y && 
-                event.position.y <= clipBounds.y + clipBounds.height) {
-                newHoverEdge = TrimEdge::Left;
-                break;
-            }
-            
-            // Check right edge
-            if (std::abs(event.position.x - rightEdge) < TRIM_EDGE_WIDTH &&
-                event.position.y >= clipBounds.y && 
-                event.position.y <= clipBounds.y + clipBounds.height) {
-                newHoverEdge = TrimEdge::Right;
-                break;
             }
         }
         
@@ -2110,6 +2131,22 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             if (m_onCacheInvalidationCallback) {
                 m_onCacheInvalidationCallback();
             }
+        }
+
+        // Hand cursor where a press would move the clip (owner 2026-11-07): the body with Select, the
+        // header band with Split (its body cuts). Trim, fade corners and the menu glyph keep their own.
+        bool newMoveZone = false;
+        if (overClip && newHoverEdge == TrimEdge::None && newHoverFade == FadeHandle::None &&
+            !m_hoveredClipMenuId.isValid() && m_playlistMode != PlaylistMode::Automation) {
+            if (auto parentMgr = dynamic_cast<TrackManagerUI*>(getParent())) {
+                const PlaylistTool tool = parentMgr->getCurrentTool();
+                newMoveZone = tool == PlaylistTool::Select ||
+                              (tool == PlaylistTool::Split && !splitTargetAt(event.position).isValid());
+            }
+        }
+        if (m_hoverMoveZone != newMoveZone) {
+            m_hoverMoveZone = newMoveZone;
+            repaint(); // cursor feedback, as for the trim edge
         }
 
         m_hoverFadeHandle = newHoverFade;
@@ -2511,7 +2548,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         if (m_isDraggingClip || m_clipDragPotential) {
              if (auto parentMgr = dynamic_cast<TrackManagerUI*>(getParent())) {
                  if (m_isDraggingClip) {
-                     parentMgr->finishInstantClipDrag();
+                     parentMgr->finishInstantClipDrag(&event.position);
                      if (auto win = parentMgr->getPlatformWindow()) win->setMouseCapture(false);
                  } else {
                      parentMgr->resolvePendingGroupClick(m_activeClipId);
@@ -2524,6 +2561,12 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         m_isTrimming = false;
         m_trimEdge = TrimEdge::None;
         m_activeClipId = ClipInstanceID{};  // Clear active clip
+        // The release can land off this row (the transport bar above it). Edge and move hovers are recomputed by the
+        // next move over the row, and none follows there, so they would stay lit: the timeline paints the resize
+        // arrow from them, and this very release has just made its pointer position look current (28 Nov 2026).
+        if (!isInsideBounds) {
+            clearPointerHover();
+        }
         // Only consume the event if we were doing something
         if (wasActive) {
             return true;
@@ -2719,8 +2762,10 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 }
             }
             
-            // Handle SPLIT TOOL - click on clip to split at that position
-            if (isSplitToolActive && clickedClipId.isValid()) {
+            // Handle SPLIT TOOL - click on a clip's waveform to split at that position.
+            // Owner 2026-11-07: "When you select the cut tool, you cannot move the clips." The header and
+            // the trim edges fall through to the Select handling below, so they still move and resize.
+            if (isSplitToolActive && splitTargetAt(event.position).isValid()) {
                 // Calculate beat position using same math as the visual cursor in TrackManagerUI
                 // This ensures the split occurs exactly where the preview line shows
                 double mouseBeat =
@@ -2765,7 +2810,8 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 // affordance always wins inside its generous hit zone. Gated by
                 // the same visible-width condition as the rendered glyph, so
                 // narrow/partially-clipped clips keep drag + editor gestures.
-                if (clickedClipBounds.width > 20.0f) {
+                const TrimEdge pressEdge = trimEdgeAt(clickedClipBounds, event.position);
+                if (clickedClipBounds.width > 20.0f && pressEdge == TrimEdge::None) {
                     // The painted glyph's rect, the same one hover uses. This used the full clip
                     // bounds, which drift from the glyph when a clip is scrolled off the left.
                     if (event.pressed && event.button == AestraUI::NUIMouseButton::Left &&
@@ -2809,9 +2855,8 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                     }
                 }
 
-                // V8-W3: fade handles are tested before the trim edges, for the
-                // same reason as the hover path — they share the clip's corners
-                // and trim owns full height, so trim would otherwise win every time.
+                // V8-W3: fade handles share the clip's corners with the trim strip. fadeHandleAt
+                // leaves the strip alone (owner 2026-11-07), so the order no longer matters.
                 if (m_trackManager) {
                     if (const auto* fadeClip = m_trackManager->getPlaylistModel().getClip(clickedClipId)) {
                         const FadeHandle handle = fadeHandleAt(clickedClipBounds, *fadeClip, event.position);
@@ -2833,13 +2878,8 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                     }
                 }
 
-                float leftEdge = clickedClipBounds.x;
-                float rightEdge = clickedClipBounds.x + clickedClipBounds.width;
-                
                 // Left edge trim detection
-                if (std::abs(event.position.x - leftEdge) < TRIM_EDGE_WIDTH &&
-                    event.position.y >= clickedClipBounds.y && 
-                    event.position.y <= clickedClipBounds.y + clickedClipBounds.height) {
+                if (pressEdge == TrimEdge::Left) {
                     m_trimEdge = TrimEdge::Left;
                     m_isTrimming = true;
                     m_trimDragStartX = event.position.x;
@@ -2867,9 +2907,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 }
                 
                 // Right edge trim detection
-                if (std::abs(event.position.x - rightEdge) < TRIM_EDGE_WIDTH &&
-                    event.position.y >= clickedClipBounds.y && 
-                    event.position.y <= clickedClipBounds.y + clickedClipBounds.height) {
+                if (pressEdge == TrimEdge::Right) {
                     m_trimEdge = TrimEdge::Right;
                     m_isTrimming = true;
                     m_trimDragStartX = event.position.x;
@@ -3003,7 +3041,7 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     if (!m_trackManager || !m_trackManager->isRecording()) return;
     auto* lane = m_trackManager->getPlaylistModel().getLane(m_laneId);
     auto* track = lane ? m_trackManager->getTrack(lane->trackId) : nullptr;
-    if (!track || !track->armed) return;
+    if (!track || !track->armed || m_isAutomationRow || lane->id != track->activeLaneId) return; // only the lane the take lands on
 
     // Bounded decimated read (#846/#849): min/max pairs instead of copying
     // the whole capture ring every frame (~3 MB/track at default limits).
@@ -3011,7 +3049,8 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     double startBeat = 0.0;
     size_t ringSamples = 0;
     const uint32_t maxPoints = static_cast<uint32_t>(bounds.width) + 2;
-    bool gotSnapshot = m_trackManager->getRecordingDataPeaks(track->trackId, maxPoints, peaks, startBeat, ringSamples);
+    size_t totalFrames = 0;
+    bool gotSnapshot = m_trackManager->getRecordingDataPeaks(track->trackId, maxPoints, peaks, startBeat, ringSamples, &totalFrames);
 
     if (!gotSnapshot || peaks.empty()) return;
 
@@ -3033,12 +3072,13 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     // Calculate start X in screen coordinates
     float startX = gridStartX + (static_cast<float>(startBeat) * m_pixelsPerBeat) - m_timelineScrollOffset;
     
-    float endX = startX + (ringSamples / static_cast<float>(samplesPerPixel));
-    
+    // The take's right edge follows the true total captured, not the capped preview ring (size stops at capacity).
+    float endX = startX + (static_cast<double>(totalFrames) / samplesPerPixel);
+
     if (endX < gridStartX || startX > bounds.right()) return;
 
     // Drawing Loop — one filled envelope per decimated bucket (#846/#849).
-    const AestraUI::NUIColor waveColor = AestraUI::NUIThemeManager::getInstance().getColor("error"); // Red for recording
+    const AestraUI::NUIColor waveColor = AestraUI::NUIThemeManager::getInstance().getColor("recording"); // capture in progress
 
     const size_t bucketCount = peaks.size() / 2;
     // Same stride as getRecordingDataPeaks (ceiling), so spans line up with
@@ -3054,21 +3094,23 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     bool drewAny = false;
     float lastCenterX = 0.0f;
 
+    // `peaks` are the LAST `ringSamples` captured samples, not the first. Anchor them to the take's right edge:
+    // when `ringSamples` caps at `capacity`, drawing from `startX` puts recent audio back at the take's start
+    // (drawn backwards / hard-clipped once full). `peakStartX + span/samplesPerPixel` keeps oldest→newest forward.
+    const double peakStartX = endX - (static_cast<double>(ringSamples) / samplesPerPixel);
+
+    // Clip to the timeline grid only: don't spill over the track-name column, don't drop growing samples.
+    // (clip drawing uses renderer.setClipRect; restore `bounds` so the parent's clip isn't cleared.)
+    renderer.setClipRect(AestraUI::NUIRect(gridStartX, bounds.y, bounds.right() - gridStartX, bounds.height));
     for (size_t b = 0; b < bucketCount; ++b) {
         const size_t spanStart = b * bucketStride;
         const size_t spanEnd = std::min(spanStart + bucketStride, ringSamples);
         if (spanStart >= ringSamples) break;
 
         const double spanStartX =
-            startX + static_cast<double>(spanStart) / samplesPerPixel;
+            peakStartX + static_cast<double>(spanStart) / samplesPerPixel;
         const double spanEndX =
-            startX + static_cast<double>(spanEnd) / samplesPerPixel;
-
-        // Viewport culling in time space.
-        const double viewLeft = static_cast<double>(gridStartX);
-        const double viewRight = static_cast<double>(bounds.right());
-        if (spanEndX <= viewLeft) continue;
-        if (spanStartX >= viewRight) break;
+            peakStartX + static_cast<double>(spanEnd) / samplesPerPixel;
 
         // Signed envelope (#854 round 2): render the bucket's TRUE interval
         // [min, max] — clamped to ±1 — without mirroring to center.
@@ -3083,8 +3125,12 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
         const float hiC = std::clamp(std::max(loRaw, hiRaw), -1.0f, 1.0f);
         const float loC = std::clamp(std::min(loRaw, hiRaw), -1.0f, 1.0f);
 
-        const float xL = static_cast<float>(std::max(spanStartX, viewLeft));
-        const float xR = static_cast<float>(std::min(spanEndX, viewRight));
+        // Skip a bucket fully left of the grid (don't paint a false stripe inside it); partially visible kept.
+        if (spanEndX <= static_cast<double>(gridStartX)) continue;
+        // Keep the growing left part + don't drop scrolled-out samples, but don't spill over the track-name
+        // column: clamp LEFT to the grid, leave the right open, let the renderer clip the rest. (clip drawing)
+        const float xL = static_cast<float>(std::max(spanStartX, static_cast<double>(gridStartX)));
+        const float xR = static_cast<float>(spanEndX);
         const float width = std::max(1.0f, xR - xL);
 
         // True interval band: top edge at the max extent, bottom edge at the
@@ -3099,6 +3145,7 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
         lastCenterX = xR;
         drewAny = true;
     }
+    renderer.setClipRect(bounds); // restore track bounds inside parent's clip
 
     if (drewAny) {
         renderer.drawLine(
@@ -3122,6 +3169,7 @@ ClipInstanceID TrackUIComponent::clipMenuAt(const AestraUI::NUIPoint& point) con
 void TrackUIComponent::releaseClipMenuHover() {
     const bool hadHover = m_hoveredClipMenuId.isValid();
     m_hoveredClipMenuId = ClipInstanceID{};
+    m_hoverMoveZone = false;
     if (m_clipMenuCursorClaimed && m_platformBridge) {
         m_platformBridge->setCursorStyle(AestraUI::NUICursorStyle::Arrow);
     }

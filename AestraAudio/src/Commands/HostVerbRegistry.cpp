@@ -199,19 +199,26 @@ HostVerbResult HostVerbRegistry::invoke(const std::string& name, const JSON& arg
     // Checked BEFORE required args on purpose. Typing "framez" for "frames"
     // otherwise reports the required arg as missing, which sends the caller
     // looking for an argument they did in fact pass, spelled wrong.
-    // The non-const copy is load-bearing: JSON's const asObject() returns an
-    // EMPTY static, while the non-const overload returns the real map by value.
-    // Inlining provided.asObject() here would make this loop iterate nothing and
-    // silently stop rejecting misspelled args. Same footgun as jsonArgsToFlags
-    // in MuseService.cpp.
-    JSON mutableArgs = provided;
-    for (const auto& entry : mutableArgs.asObject()) {
+    for (const auto& entry : provided.asObject()) {
         const bool declared =
             std::any_of(spec.args.begin(), spec.args.end(),
                         [&](const HostVerbArg& arg) { return arg.name == entry.first; });
         if (!declared) {
+            // Name what the verb does take, for the same reason the flag
+            // validator does: "unknown arg" alone makes the caller re-read the
+            // manifest to find the spelling it should have used.
+            std::string valid = "'" + name + " takes args: ";
+            if (spec.args.empty()) {
+                valid += "none";
+            } else {
+                for (size_t i = 0; i < spec.args.size(); ++i) {
+                    if (i) valid += ", ";
+                    valid += spec.args[i].name;
+                    if (spec.args[i].required) valid += " (required)";
+                }
+            }
             return HostVerbResult::failure("invalid_args",
-                                           "unknown arg for " + name + ": " + entry.first);
+                                           "unknown arg for " + name + ": " + entry.first + " — " + valid);
         }
     }
 

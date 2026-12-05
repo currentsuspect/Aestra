@@ -3,6 +3,7 @@
 #include "NUITheme.h"
 #include <algorithm>
 #include <cmath>
+#include <unordered_set>
 #include <vector>
 
 namespace AestraUI {
@@ -27,12 +28,12 @@ void applyJSONThemeOverrides(const NUITheme& source, NUIThemeProperties& target)
     color("surface", target.surface);
     color("surfaceVariant", target.surfaceVariant);
 
-    color("primary", target.primary);
     color("accent", target.primary);
-    color("primaryHover", target.primaryHover);
+    color("primary", target.primary);
     color("accentHover", target.primaryHover);
-    color("primaryPressed", target.primaryPressed);
+    color("primaryHover", target.primaryHover);
     color("accentPressed", target.primaryPressed);
+    color("primaryPressed", target.primaryPressed);
     color("secondary", target.secondary);
     color("accentCyan", target.accentCyan);
     color("accentMagenta", target.accentMagenta);
@@ -59,6 +60,10 @@ void applyJSONThemeOverrides(const NUITheme& source, NUIThemeProperties& target)
     color("borderStrong", target.borderStrong);
     color("borderActive", target.borderActive);
     color("divider", target.divider);
+    // Alias precedence (answering the owner's note here): where a file may name a property by two keys, the canonical key (the
+    // property's own name) always wins. Each alias is applied BEFORE its canonical key, so a file that supplies both gets the
+    // canonical one. It was inconsistent: backgroundPrimary/surfaceTertiary/selected/... did this, but accent, accentHover and
+    // accentPressed were applied after primary, primaryHover and primaryPressed, so the alias won. NUIThemeJSONTest pins it.
     color("selection", target.selected);
     color("selected", target.selected);
     color("hover", target.hover);
@@ -67,10 +72,18 @@ void applyJSONThemeOverrides(const NUITheme& source, NUIThemeProperties& target)
     color("disabled", target.disabled);
     color("focusRing", target.focusRing);
     color("armed", target.armed);
+    color("recording", target.recording);
     color("muted", target.muted);
     color("soloed", target.soloed);
     color("bypassed", target.bypassed);
     color("dragTarget", target.dragTarget);
+    color("selectedText", target.selectedText);
+    color("selectionFill", target.selectionFill);
+    color("selectionTint", target.selectionTint);
+    color("selectionEdge", target.selectionEdge);
+    color("hoverSelected", target.hoverSelected);
+    color("accentText", target.accentText);
+    color("playhead", target.playhead);
 
     color("controlBackground", target.buttonBgDefault);
     color("buttonBgDefault", target.buttonBgDefault);
@@ -104,6 +117,14 @@ void applyJSONThemeOverrides(const NUITheme& source, NUIThemeProperties& target)
     color("gridMinor", target.gridMinor);
     color("mixerStripBg", target.mixerStripBg);
     color("mixerMasterBorder", target.mixerMasterBorder);
+    // The kit's surface tokens, so a preview can move a whole layer (theme_preview.sh --set timelineBed=#000000).
+    color("timelineBed", target.timelineBed);
+    color("editorCard", target.editorCard);
+    color("editorWell", target.editorWell);
+    color("editorControl", target.editorControl);
+    color("controlEdge", target.controlEdge);
+    color("controlSelected", target.controlSelected);
+    color("controlGuide", target.controlGuide);
 
     const auto hasColor = [&](const char* primaryName, const char* alias = nullptr) {
         return source.hasColorOverride(primaryName) || (alias && source.hasColorOverride(alias));
@@ -125,6 +146,20 @@ void applyJSONThemeOverrides(const NUITheme& source, NUIThemeProperties& target)
         if (!hasColor("sliderHandleHover")) target.sliderHandleHover = target.primaryHover;
         if (!hasColor("sliderHandlePressed")) target.sliderHandlePressed = target.primaryPressed;
     }
+    // The selection family follows whatever the file changed in the colours it is derived from, unless it names the
+    // token itself.
+    if (hasColor("primary", "accent") || hasColor("selected", "selection") || hasColor("textOnPrimary") ||
+        hasColor("secondary") || hasColor("backgroundSecondary") || hasColor("primaryHover", "accentHover")) {
+        NUIThemeProperties derived = target;
+        NUIThemePresets::deriveSelectionFamily(derived);
+        if (!hasColor("selectedText")) target.selectedText = derived.selectedText;
+        if (!hasColor("selectionFill")) target.selectionFill = derived.selectionFill;
+        if (!hasColor("selectionTint")) target.selectionTint = derived.selectionTint;
+        if (!hasColor("selectionEdge")) target.selectionEdge = derived.selectionEdge;
+        if (!hasColor("hoverSelected")) target.hoverSelected = derived.hoverSelected;
+        if (!hasColor("accentText")) target.accentText = derived.accentText;
+        if (!hasColor("playhead")) target.playhead = derived.playhead;
+    }
     if (hasColor("warning")) {
         if (!hasColor("muted")) target.muted = target.warning;
         if (!hasColor("meterWarn")) target.meterWarn = target.warning;
@@ -136,6 +171,10 @@ void applyJSONThemeOverrides(const NUITheme& source, NUIThemeProperties& target)
     }
     if (hasColor("info") && !hasColor("soloed"))
         target.soloed = target.info;
+    // Recording follows whatever armed ended up as when the file moves armed (or error) without stating recording;
+    // otherwise the base theme's own recording stands.
+    if (!hasColor("recording") && (hasColor("armed") || hasColor("error")))
+        target.recording = target.armed;
 
     const auto dimension = [&](const char* name, float& value) {
         if (source.hasDimensionOverride(name))
@@ -205,7 +244,7 @@ NUIResolvedControlColors resolveControlColors(const NUIThemeProperties& theme,
     } else if (state.selected) {
         colors.background = theme.selected;
         colors.border = theme.borderActive.withAlpha(0.64f);
-        colors.text = theme.buttonTextActive;
+        colors.text = theme.selected.a >= 0.9f ? theme.textOnPrimary : theme.buttonTextActive; // solid selection: ink on the lit fill
     } else if (state.hovered) {
         colors.background = theme.buttonBgHover;
         colors.border = theme.borderStrong;
@@ -233,14 +272,14 @@ NUIThemeManager::NUIThemeManager()
 }
 
 void NUIThemeManager::initializeDefaultThemes() {
-    // Aestra Dark Theme
-    NUIThemeProperties AestraDark = NUIThemePresets::createAestraDark();
-    themes_["Aestra-dark"] = AestraDark;
-    themes_["aestra-dark"] = AestraDark;  // Alias for lowercase preference key
-    
-    // Aestra Light Theme
-    NUIThemeProperties AestraLight = NUIThemePresets::createAestraLight();
-    themes_["Aestra-light"] = AestraLight;
+    // The fifteen Aestra Kit variants (FD-79; Ink added 21 Nov 2026). Ink is the default: the older names are kept as
+    // aliases so saved preferences still load: "Aestra-dark" is Ink dark, "Aestra-light" Ink light,
+    // "high-contrast-dark" Ink high contrast. Ember stays in the menu under its own keys.
+    for (const auto& kit : NUIThemePresets::kitThemes())
+        themes_[kit.key] = NUIThemePresets::createKitTheme(kit.key);
+    themes_["Aestra-dark"] = themes_["ink-dark"];
+    themes_["aestra-dark"] = themes_["ink-dark"];  // Alias for lowercase preference key
+    themes_["Aestra-light"] = themes_["ink-light"];
     
     // Material Themes
     themes_["material-light"] = NUIThemePresets::createMaterialLight();
@@ -256,7 +295,7 @@ void NUIThemeManager::initializeDefaultThemes() {
     
     // High Contrast Themes
     themes_["high-contrast-light"] = NUIThemePresets::createHighContrastLight();
-    themes_["high-contrast-dark"] = NUIThemePresets::createHighContrastDark();
+    themes_["high-contrast-dark"] = themes_["ink-hc"];
 }
 
 void NUIThemeManager::setThemeVariant(NUIThemeVariant variant) {
@@ -358,6 +397,7 @@ void NUIThemeManager::unsubscribeFromThemeChanges(ThemeSubscriptionId subscripti
 }
 
 void NUIThemeManager::notifyThemeChanged() {
+    ++themeGeneration_; // before any subscriber runs, so they see the new generation
     const auto& theme = getCurrentTheme();
     if (onThemeChanged_)
         onThemeChanged_(theme);
@@ -438,16 +478,19 @@ NUIColor NUIThemeManager::getColor(const std::string& colorName) const {
     if (colorName == "list.hover") return theme.hover;
     if (colorName == "textSelect") return theme.textPrimary;
     
-    // Interactive States
+    // Generic interaction states
     if (colorName == "hover") return theme.hover;
     if (colorName == "pressed") return theme.pressed;
     if (colorName == "focused") return theme.focused;
     if (colorName == "focusRing") return theme.focusRing;
+    if (colorName == "dragTarget") return theme.dragTarget;
+
+    // Domain and control states
     if (colorName == "armed") return theme.armed;
+    if (colorName == "recording") return theme.recording;
     if (colorName == "muted") return theme.muted;
     if (colorName == "soloed") return theme.soloed;
     if (colorName == "bypassed") return theme.bypassed;
-    if (colorName == "dragTarget") return theme.dragTarget;
     
     // Dropdown theme tokens
     if (colorName == "dropdown.background") return theme.surfaceTertiary.withAlpha(0.97f);
@@ -518,44 +561,37 @@ NUIColor NUIThemeManager::getColor(const std::string& colorName) const {
     // Timeline work bed + track chrome: derived per theme polarity. Dark
     // themes keep the owner-directed pure-black grid and near-black chrome;
     // light themes get a recessed light bed and clean white chrome instead.
-    if (colorName == "timelineBed" || colorName == "trackChrome") {
-        const float bgLuma = 0.2126f * theme.backgroundPrimary.r +
-                             0.7152f * theme.backgroundPrimary.g +
-                             0.0722f * theme.backgroundPrimary.b;
-        const bool darkTheme = bgLuma < 0.5f;
-        if (colorName == "timelineBed") {
-            return darkTheme ? NUIColor::black()
-                             : NUIColor(0.936f, 0.938f, 0.942f, 1.0f);
-        }
-        // Track chrome is the theme's deepest surface, so a palette change
-        // (e.g. Ember's warm black) reaches the headers instead of stopping
-        // at a hardcoded blue-black.
-        return darkTheme ? theme.backgroundPrimary
-                         : theme.backgroundSecondary;
-    }
-    // Plugin-editor internals share one polarity-aware language: cards,
-    // display wells, and control fills that are near-black on dark themes
-    // and clean light surfaces on light ones. Identity accents stay per-editor.
-    if (colorName == "editorCard" || colorName == "editorWell" || colorName == "editorControl") {
-        const float bgLuma = 0.2126f * theme.backgroundPrimary.r +
-                             0.7152f * theme.backgroundPrimary.g +
-                             0.0722f * theme.backgroundPrimary.b;
-        const bool darkTheme = bgLuma < 0.5f;
-        // Dark values derive from the theme's surfaces so they carry its tint.
-        if (colorName == "editorCard") {
-            return darkTheme ? theme.backgroundSecondary.withAlpha(0.95f)
-                             : NUIColor(0.962f, 0.963f, 0.968f, 0.97f);
-        }
-        if (colorName == "editorWell") {
-            return darkTheme ? NUIColor::lerp(theme.backgroundPrimary, NUIColor::black(), 0.6f).withAlpha(0.98f)
-                             : NUIColor(0.915f, 0.918f, 0.925f, 0.98f);
-        }
-        return darkTheme ? NUIColor::lerp(theme.backgroundPrimary, theme.backgroundSecondary, 0.5f).withAlpha(0.90f)
-                         : NUIColor(0.935f, 0.937f, 0.943f, 0.92f);
-    }
+    // Timeline bed and track chrome. The bed is pure black on every dark theme by owner direction; each theme
+    // states it (kit themes) or has it derived from its polarity (finishDerivedTokens).
+    if (colorName == "timelineBed") return theme.timelineBed;
+    if (colorName == "trackChrome") return theme.mode == 1 ? theme.backgroundSecondary : theme.backgroundPrimary;
+    // Plugin-editor internals: cards, display wells and control fills.
+    if (colorName == "editorCard") return theme.editorCard;
+    if (colorName == "editorWell") return theme.editorWell;
+    if (colorName == "editorControl") return theme.editorControl;
+    // controlEdge is a legacy outline colour (Design Spec rule 3): high contrast only, never a control at rest.
+    if (colorName == "controlEdge") return theme.controlEdge;
+    if (colorName == "controlSelected") return theme.controlSelected;
+    if (colorName == "controlGuide") return theme.controlGuide;
+    // Selection family: opaque, semantic. See NUIThemeProperties.
+    if (colorName == "selectedText") return theme.selectedText;
+    if (colorName == "selectionFill") return theme.selectionFill;
+    if (colorName == "selectionTint") return theme.selectionTint;
+    if (colorName == "selectionEdge") return theme.selectionEdge;
+    if (colorName == "hoverSelected") return theme.hoverSelected;
+    if (colorName == "accentText") return theme.accentText;
+    if (colorName == "playhead") return theme.playhead;
+    if (colorName == "textOnStatus") return theme.textOnStatus;
+    // Depth and glass (Design Spec rules 1 and 6).
+    if (colorName == "neuHi") return theme.neuHi;
+    if (colorName == "neuLo") return theme.neuLo;
+    if (colorName == "neuEdge") return theme.neuEdge;
+    if (colorName == "glassHi") return theme.glassHi;
+    if (colorName == "glassEdge") return theme.glassEdge;
+    if (colorName == "glassShade") return theme.glassShade;
 
     // Step Grid Colors
-    if (colorName == "stepActive") return theme.primary;                              // Active step (on)
+    if (colorName == "stepActive") return theme.primary;                            // Active step (on)
     if (colorName == "stepInactive") return theme.surfaceRaised;                      // Inactive step (off)
     if (colorName == "stepHover") return theme.hover;                                 // Step hover state
     if (colorName == "stepTriggerGlow") return theme.primary.withAlpha(0.6f);         // Glow on pad hit
@@ -589,6 +625,14 @@ NUIColor NUIThemeManager::getColor(const std::string& colorName) const {
 float NUIThemeManager::getSpacing(const std::string& spacingName) const {
     const auto& theme = getCurrentTheme();
     
+    // The kit's own names, plus the short ones the legacy scale never had (xxs).
+    static const std::unordered_map<std::string, int> kitSteps = {
+        {"space-xxs", NUIKitMetrics::XXS}, {"space-xs", NUIKitMetrics::XS}, {"space-s", NUIKitMetrics::S},
+        {"space-m", NUIKitMetrics::M},     {"space-l", NUIKitMetrics::L},   {"space-xl", NUIKitMetrics::XL},
+        {"space-xxl", NUIKitMetrics::XXL}, {"xxs", NUIKitMetrics::XXS}};
+    if (const auto it = kitSteps.find(spacingName); it != kitSteps.end())
+        return theme.kitSpacing[static_cast<size_t>(it->second)];
+
     if (spacingName == "xs") return theme.spacingXS;
     if (spacingName == "s") return theme.spacingS;
     if (spacingName == "m") return theme.spacingM;
@@ -833,7 +877,7 @@ float NUIThemedComponent::getThemeComponentDimension(const std::string& componen
 }
 
 // NUIThemePresets Implementation
-NUIThemeProperties NUIThemePresets::createAestraDark() {
+static NUIThemeProperties legacyAestraDark() {
     NUIThemeProperties theme;
 
     // ========================================================================
@@ -961,6 +1005,7 @@ NUIThemeProperties NUIThemePresets::createAestraDark() {
     theme.disabled = NUIColor(0.5f, 0.5f, 0.5f, 0.38f);
     theme.focusRing = theme.primary.withAlpha(0.86f);
     theme.armed = theme.error;
+    theme.recording = theme.armed;
     theme.muted = theme.warning;
     theme.soloed = theme.info;
     theme.bypassed = theme.textDisabled;
@@ -995,11 +1040,13 @@ NUIThemeProperties NUIThemePresets::createAestraDark() {
     theme.mixerStripBg      = NUIColor::fromHex(0x161412);
     theme.mixerMasterBorder = theme.primary.withAlpha(0.34f);
 
+    NUIThemePresets::finishDerivedTokens(theme);
     return theme;
 }
 
-NUIThemeProperties NUIThemePresets::createAestraLight() {
+static NUIThemeProperties legacyAestraLight() {
     NUIThemeProperties theme;
+    theme.mode = 1;
 
     // The light theme is the same product as the dark one: the same brand violet (a step deeper,
     // for contrast on white), the same tuned accent hues, and neutrals with the same slight
@@ -1058,6 +1105,7 @@ NUIThemeProperties NUIThemePresets::createAestraLight() {
     theme.disabled = NUIColor(0.6f, 0.6f, 0.6f, 0.38f);
     theme.focusRing = theme.primary.withAlpha(0.82f);
     theme.armed = theme.error;
+    theme.recording = theme.armed;
     theme.muted = theme.warning;
     theme.soloed = theme.info;
     theme.bypassed = theme.textDisabled;
@@ -1117,6 +1165,7 @@ NUIThemeProperties NUIThemePresets::createAestraLight() {
     theme.mixerStripBg = NUIColor(0.95f, 0.95f, 0.95f, 0.95f);
     theme.mixerMasterBorder = NUIColor(0.0f, 0.0f, 0.0f, 0.08f);
     
+    NUIThemePresets::finishDerivedTokens(theme);
     return theme;
 }
 
@@ -1126,8 +1175,12 @@ NUIThemeProperties NUIThemePresets::createFluentLight() { return createAestraLig
 NUIThemeProperties NUIThemePresets::createFluentDark() { return createAestraDark(); }
 NUIThemeProperties NUIThemePresets::createCupertinoLight() { return createAestraLight(); }
 NUIThemeProperties NUIThemePresets::createCupertinoDark() { return createAestraDark(); }
+NUIThemeProperties NUIThemePresets::createAestraDark() { return createKitTheme("ink-dark"); }
+NUIThemeProperties NUIThemePresets::createAestraLight() { return createKitTheme("ink-light"); }
+
 NUIThemeProperties NUIThemePresets::createHighContrastLight() {
     auto theme = createAestraLight();
+    theme.mode = 2;
     theme.backgroundPrimary = NUIColor::white();
     theme.backgroundSecondary = NUIColor::fromHex(0xf5f5f5);
     theme.surfaceTertiary = NUIColor::fromHex(0xebebeb);
@@ -1143,6 +1196,8 @@ NUIThemeProperties NUIThemePresets::createHighContrastLight() {
     theme.border = theme.borderStrong;
     theme.divider = theme.borderSubtle;
     theme.focusRing = theme.primary;
+    theme.controlEdge = theme.borderStrong;
+    theme.neuEdge = theme.borderSubtle;
     return theme;
 }
 
@@ -1187,6 +1242,257 @@ NUIThemeProperties NUIThemePresets::createHighContrastDark() {
     theme.gridMajor = NUIColor::white().withAlpha(0.24f);
     theme.gridMinor = NUIColor::white().withAlpha(0.12f);
     return theme;
+}
+
+// ============================================================================
+// Aestra Kit themes (FD-79)
+// ============================================================================
+
+namespace {
+
+struct KitToken {
+    const char* name;
+    uint32_t rgba;
+};
+
+struct KitThemeRow {
+    NUIThemePresets::KitTheme info;
+    std::vector<KitToken> tokens;
+};
+
+#define AESTRA_KIT_THEME(key, name, modeName, mode, ...) {{key, name, modeName, mode}, {__VA_ARGS__}},
+const std::vector<KitThemeRow>& kitRows() {
+    static const std::vector<KitThemeRow> rows = {
+#include "NUIKitThemes.inc"
+    };
+    return rows;
+}
+#undef AESTRA_KIT_THEME
+
+NUIColor colorFromRgba(uint32_t rgba) {
+    return NUIColor(static_cast<float>((rgba >> 24) & 0xffu) / 255.0f, static_cast<float>((rgba >> 16) & 0xffu) / 255.0f,
+                    static_cast<float>((rgba >> 8) & 0xffu) / 255.0f, static_cast<float>(rgba & 0xffu) / 255.0f);
+}
+
+NUIColor* kitTokenSlot(NUIThemeProperties& t, const std::string& name) {
+    static const std::unordered_map<std::string, NUIColor NUIThemeProperties::*> slots = {
+        {"backgroundPrimary", &NUIThemeProperties::backgroundPrimary},
+        {"backgroundSecondary", &NUIThemeProperties::backgroundSecondary},
+        {"surfaceTertiary", &NUIThemeProperties::surfaceTertiary},
+        {"surfaceRaised", &NUIThemeProperties::surfaceRaised},
+        {"timelineBed", &NUIThemeProperties::timelineBed},
+        {"mixerStripBg", &NUIThemeProperties::mixerStripBg},
+        {"textPrimary", &NUIThemeProperties::textPrimary},
+        {"textSecondary", &NUIThemeProperties::textSecondary},
+        {"textMuted", &NUIThemeProperties::textMuted},
+        {"textDisabled", &NUIThemeProperties::textDisabled},
+        {"borderSubtle", &NUIThemeProperties::borderSubtle},
+        {"border", &NUIThemeProperties::border},
+        {"borderStrong", &NUIThemeProperties::borderStrong},
+        {"divider", &NUIThemeProperties::divider},
+        {"primary", &NUIThemeProperties::primary},
+        {"primaryHover", &NUIThemeProperties::primaryHover},
+        {"primaryPressed", &NUIThemeProperties::primaryPressed},
+        {"textOnPrimary", &NUIThemeProperties::textOnPrimary},
+        {"secondary", &NUIThemeProperties::secondary},
+        {"focusRing", &NUIThemeProperties::focusRing},
+        {"success", &NUIThemeProperties::success},
+        {"warning", &NUIThemeProperties::warning},
+        {"error", &NUIThemeProperties::error},
+        {"textOnStatus", &NUIThemeProperties::textOnStatus},
+        {"meterSafe", &NUIThemeProperties::meterSafe},
+        {"meterWarn", &NUIThemeProperties::meterWarn},
+        {"meterCrit", &NUIThemeProperties::meterCrit},
+        {"meterBackground", &NUIThemeProperties::meterBackground},
+        {"accentCyan", &NUIThemeProperties::accentCyan},
+        {"accentMagenta", &NUIThemeProperties::accentMagenta},
+        {"accentLime", &NUIThemeProperties::accentLime},
+        {"hover", &NUIThemeProperties::hover},
+        {"pressed", &NUIThemeProperties::pressed},
+        {"selected", &NUIThemeProperties::selected},
+        {"focused", &NUIThemeProperties::focused},
+        {"info", &NUIThemeProperties::info},
+        {"armed", &NUIThemeProperties::armed},
+        {"recording", &NUIThemeProperties::recording},
+        {"muted", &NUIThemeProperties::muted},
+        {"soloed", &NUIThemeProperties::soloed},
+        {"bypassed", &NUIThemeProperties::bypassed},
+        {"dragTarget", &NUIThemeProperties::dragTarget},
+        {"gridMajor", &NUIThemeProperties::gridMajor},
+        {"gridMinor", &NUIThemeProperties::gridMinor},
+        {"overlay", &NUIThemeProperties::overlay},
+        {"shadow", &NUIThemeProperties::shadow},
+        {"editorCard", &NUIThemeProperties::editorCard},
+        {"editorWell", &NUIThemeProperties::editorWell},
+        {"editorControl", &NUIThemeProperties::editorControl},
+        {"controlEdge", &NUIThemeProperties::controlEdge},
+        {"controlSelected", &NUIThemeProperties::controlSelected},
+        {"controlGuide", &NUIThemeProperties::controlGuide},
+        {"selectedText", &NUIThemeProperties::selectedText},
+        {"selectionFill", &NUIThemeProperties::selectionFill},
+        {"selectionTint", &NUIThemeProperties::selectionTint},
+        {"selectionEdge", &NUIThemeProperties::selectionEdge},
+        {"hoverSelected", &NUIThemeProperties::hoverSelected},
+        {"accentText", &NUIThemeProperties::accentText},
+        {"playhead", &NUIThemeProperties::playhead},
+        {"neuHi", &NUIThemeProperties::neuHi},
+        {"neuLo", &NUIThemeProperties::neuLo},
+        {"neuEdge", &NUIThemeProperties::neuEdge},
+        {"glassHi", &NUIThemeProperties::glassHi},
+        {"glassEdge", &NUIThemeProperties::glassEdge},
+        {"glassShade", &NUIThemeProperties::glassShade},
+    };
+    const auto it = slots.find(name);
+    return it == slots.end() ? nullptr : &(t.*(it->second));
+}
+
+/// The legacy fields every widget still reads, restated from the kit's tokens so no part of the app keeps an
+/// older theme's colour after a theme change. `explicitNames` are the tokens the kit stated itself: a stated
+/// info/armed/recording/muted/soloed/bypassed is kept, and only an unstated one takes the colour it aliases.
+void deriveFromKitTokens(NUIThemeProperties& t, const std::unordered_set<std::string>& explicitNames) {
+    const auto derive = [&](const char* name) { return explicitNames.count(name) == 0; };
+    t.background = t.backgroundPrimary;
+    t.surface = t.backgroundSecondary;
+    t.surfaceVariant = t.surfaceTertiary;
+    t.primaryVariant = t.primaryPressed;
+    t.secondaryVariant = t.primary;
+    t.accentPrimary = t.primary;
+    t.accentSecondary = t.secondary;
+    if (derive("info")) t.info = t.secondary;
+    t.textLink = t.secondary;
+    t.textCritical = t.error;
+    t.textOnSecondary = t.textOnPrimary;
+    t.onBackground = t.textPrimary;
+    t.onSurface = t.textPrimary;
+    t.onPrimary = t.textOnPrimary;
+    t.onSecondary = t.textOnPrimary;
+    t.onWarning = t.textOnStatus;
+    t.onSuccess = t.textOnStatus;
+    t.onInfo = t.textOnStatus;
+    t.borderActive = t.primary;
+    t.outline = t.borderStrong;
+    t.outlineVariant = t.divider;
+    t.glassActive = t.primary.withAlpha(0.16f);
+    t.buttonBgDefault = t.backgroundSecondary;
+    t.buttonBgHover = NUIColor::lerp(t.backgroundSecondary, t.surfaceTertiary, 0.5f);
+    t.buttonBgActive = t.primary.withAlpha(0.30f);
+    t.buttonTextDefault = t.textPrimary;
+    t.buttonTextActive = t.textPrimary;
+    t.toggleDefault = t.backgroundSecondary;
+    t.toggleHover = t.surfaceTertiary;
+    t.toggleActive = t.primary.withAlpha(0.85f);
+    t.sliderTrack = t.surfaceTertiary;
+    t.sliderHandle = t.primary;
+    t.sliderHandleHover = t.primaryHover;
+    t.sliderHandlePressed = t.primaryPressed;
+    t.inputBgDefault = t.backgroundPrimary; // Design Spec: a field is a well in the bed
+    t.inputBgHover = t.backgroundPrimary;
+    t.inputBorderFocus = t.focusRing;
+    if (derive("armed")) t.armed = t.error;
+    if (derive("recording")) t.recording = t.armed;
+    if (derive("muted")) t.muted = t.warning;
+    if (derive("soloed")) t.soloed = t.secondary;
+    if (derive("bypassed")) t.bypassed = t.textDisabled;
+    t.highlightGlow = t.primary.withAlpha(0.20f);
+    t.meterActive = t.meterSafe;
+    t.mixerMasterBorder = t.primary.withAlpha(0.34f);
+    t.backdrop = t.overlay.withAlpha(t.overlay.a * 0.64f);
+}
+
+} // namespace
+
+const std::vector<NUIThemePresets::KitTheme>& NUIThemePresets::kitThemes() {
+    static const std::vector<KitTheme> list = [] {
+        std::vector<KitTheme> out;
+        for (const auto& row : kitRows())
+            out.push_back(row.info);
+        return out;
+    }();
+    return list;
+}
+
+NUIThemeProperties NUIThemePresets::createKitTheme(const std::string& key) {
+    const auto& rows = kitRows();
+    const auto it = std::find_if(rows.begin(), rows.end(), [&](const KitThemeRow& r) { return key == r.info.key; });
+    const KitThemeRow& row = it != rows.end() ? *it : rows.front();
+
+    // Type, spacing, radii, shadows and motion are shared; only colours differ between variants.
+    std::vector<std::pair<std::string, uint32_t>> tokens;
+    tokens.reserve(row.tokens.size());
+    for (const auto& token : row.tokens)
+        tokens.emplace_back(token.name, token.rgba);
+    return createThemeFromKitTokens(row.info.mode, tokens);
+}
+
+NUIThemeProperties NUIThemePresets::createThemeFromKitTokens(
+    int mode, const std::vector<std::pair<std::string, uint32_t>>& rgbaTokens) {
+    NUIThemeProperties theme = mode == 1 ? legacyAestraLight() : legacyAestraDark();
+    theme.mode = mode;
+    std::unordered_set<std::string> explicitNames;
+    for (const auto& token : rgbaTokens) {
+        if (NUIColor* slot = kitTokenSlot(theme, token.first)) {
+            *slot = colorFromRgba(token.second);
+            explicitNames.insert(token.first);
+        }
+    }
+    deriveFromKitTokens(theme, explicitNames);
+    return theme;
+}
+
+namespace {
+float relLuminance(const NUIColor& c) {
+    const auto lin = [](float v) { return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };
+    return 0.2126f * lin(c.r) + 0.7152f * lin(c.g) + 0.0722f * lin(c.b);
+}
+float contrastOf(const NUIColor& a, const NUIColor& b) {
+    const float x = relLuminance(a), y = relLuminance(b);
+    return (std::max(x, y) + 0.05f) / (std::min(x, y) + 0.05f);
+}
+} // namespace
+
+void NUIThemePresets::deriveSelectionFamily(NUIThemeProperties& t) {
+    const bool solid = t.selected.a >= 0.9f;
+    t.selectedText = solid ? t.textOnPrimary : t.textPrimary;
+    // A wash selection keeps the colour it produced over a card, as an opaque fill; a solid one gets a half-strength
+    // primary so the label stays textPrimary.
+    t.selectionFill = solid ? NUIColor::lerp(t.backgroundSecondary, t.primary, 0.5f)
+                            : NUIColor::lerp(t.backgroundSecondary, t.selected.withAlpha(1.0f), t.selected.a);
+    t.selectionFill.a = 1.0f;
+    t.selectionTint = solid ? NUIColor::lerp(t.backgroundSecondary, t.primary, 0.22f)
+                            : NUIColor::lerp(t.backgroundSecondary, t.selected.withAlpha(1.0f), t.selected.a * 0.5f);
+    t.selectionTint.a = 1.0f;
+    t.selectionEdge = t.mode == 1 ? t.primary : t.primaryHover;
+    t.hoverSelected = t.primaryHover;
+    t.accentText = t.secondary;
+    t.playhead = t.textPrimary;
+    for (const NUIColor& c : {t.primaryHover, t.primary, t.textPrimary}) {
+        t.playhead = c;
+        if (contrastOf(c, t.backgroundPrimary) >= 3.0f && contrastOf(c, t.backgroundSecondary) >= 3.0f &&
+            contrastOf(c, t.surfaceTertiary) >= 3.0f && contrastOf(c, t.surfaceRaised) >= 3.0f)
+            break;
+    }
+}
+
+void NUIThemePresets::finishDerivedTokens(NUIThemeProperties& theme) {
+    const bool dark = theme.mode != 1;
+    theme.timelineBed = dark ? NUIColor::black() : NUIColor(0.936f, 0.938f, 0.942f, 1.0f);
+    theme.editorCard = dark ? theme.backgroundSecondary.withAlpha(0.95f) : NUIColor(0.962f, 0.963f, 0.968f, 0.97f);
+    theme.editorWell = dark ? NUIColor::lerp(theme.backgroundPrimary, NUIColor::black(), 0.6f).withAlpha(0.98f)
+                            : NUIColor(0.915f, 0.918f, 0.925f, 0.98f);
+    theme.editorControl = dark ? NUIColor::lerp(theme.backgroundPrimary, theme.backgroundSecondary, 0.5f).withAlpha(0.90f)
+                               : NUIColor(0.935f, 0.937f, 0.943f, 0.92f);
+    theme.controlEdge = dark ? NUIColor::fromHex(0x6b645c) : theme.textMuted;
+    theme.controlSelected = NUIColor::lerp(theme.backgroundSecondary, theme.primary, 0.23f);
+    theme.controlGuide = NUIColor::lerp(theme.backgroundSecondary, theme.primary, 0.45f);
+    deriveSelectionFamily(theme);
+    theme.textOnStatus = NUIColor::fromHex(0x12100e);
+    const bool light = theme.mode == 1;
+    theme.neuHi = light ? NUIColor::white().withAlpha(0.90f) : NUIColor::white().withAlpha(0.055f);
+    theme.neuLo = light ? NUIColor::black().withAlpha(0.17f) : NUIColor::black().withAlpha(0.85f);
+    theme.neuEdge = theme.mode == 2 ? theme.borderSubtle : NUIColor(0.0f, 0.0f, 0.0f, 0.0f);
+    theme.glassHi = light ? NUIColor::white().withAlpha(0.65f) : NUIColor::white().withAlpha(0.10f);
+    theme.glassEdge = light ? NUIColor::white().withAlpha(0.85f) : NUIColor::white().withAlpha(0.15f);
+    theme.glassShade = light ? NUIColor::black().withAlpha(0.14f) : NUIColor::black().withAlpha(0.70f);
 }
 
 } // namespace AestraUI

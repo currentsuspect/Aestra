@@ -2,12 +2,16 @@
 #include "../../AestraCore/include/AestraJSON.h"
 #include "../Plugin/PluginHost.h"
 #include "Models/ArsenalBridgeMode.h"
+#include "Models/MusicalRole.h"
 #include "Models/PatternSource.h"
+#include "Music/ProjectHarmony.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include "AestraAtomicSharedPtr.h"
 #include "Core/RealtimeSharedSlot.h"
 #include <string>
@@ -47,6 +51,8 @@ constexpr ArsenalRouteMode arsenalRouteModeFromRouteId(int routeId) noexcept {
 
 /**
  * @brief Return true when a project-loaded Arsenal plugin may be instantiated automatically.
+ *
+ * True for every known format: only plugins in the local scanned catalog are looked up, and third-party ones run in the sandbox.
  */
 bool shouldRestoreArsenalPluginFromProject(const PluginInfo& plugin) noexcept;
 
@@ -140,10 +146,42 @@ struct UnitInfo {
     std::vector<float> audioPreviewWaveform;
     /** @brief High-level group classification used by the Arsenal UI. */
     UnitGroup group;
+    /**
+     * @brief What this sound is in the song (MusicalRole.h): the user's choice, else what its name says, else unknown.
+     * UI thread only; the audio thread never reads it.
+     */
+    MusicalRole role;
     /** @brief Unit content type used to select sequencing and editing behavior. */
     UnitType type{UnitType::Sampler};
     /** @brief Default pattern associated with this unit for Piano Roll editing. */
     PatternID defaultPatternId;
+    /**
+     * @brief The user's "follows key" switch (FD-76); unset = the default for the unit's type.
+     *
+     * UI thread only. Playback reads the published PlaybackHarmony instead (UnitManager::playbackHarmony).
+     */
+    std::optional<bool> followsKeyOverride;
+    /** @brief Does this unit move with the global transpose and key changes? Drum and audio units do not by default. */
+    bool followsKey() const noexcept {
+        return followsKeyOverride.value_or(type == UnitType::PitchedSampler || type == UnitType::Instrument);
+    }
+};
+
+/**
+ * @brief What playback needs of the project key (FD-76): the transpose, and the units it applies to.
+ *
+ * Immutable once published; read from the scheduler thread through UnitManager::playbackHarmony().
+ */
+struct PlaybackHarmony {
+    int transposeSemitones{0};
+    std::vector<UnitID> followingUnits; // sorted
+
+    bool follows(UnitID id) const { return std::binary_search(followingUnits.begin(), followingUnits.end(), id); }
+    /** @brief Semitones to move this unit's notes by: the transpose, or 0 for a unit that does not follow. */
+    int transposeFor(UnitID id) const { return transposeSemitones != 0 && follows(id) ? transposeSemitones : 0; }
+    bool operator==(const PlaybackHarmony& o) const {
+        return transposeSemitones == o.transposeSemitones && followingUnits == o.followingUnits;
+    }
 };
 
 /**
@@ -198,6 +236,9 @@ struct AudioArsenalSnapshot {
 /**
  * @brief Unit manager for Arsenal system
  */
+/// A sampled sound's first group, from its name: melodic one-shots under Synth, the rest under Drums (#1400).
+UnitGroup unitGroupForSample(UnitType type, const std::string& name);
+
 class UnitManager {
 public:
     /**
@@ -270,6 +311,8 @@ public:
      * @return True when a unit was removed.
      */
     bool removeUnit(UnitID id);
+    /** @brief Restore a previously removed unit at its original display position. */
+    bool restoreUnit(const UnitInfo& info, size_t index);
     /**
      * @brief Remove every unit from the manager.
      */
@@ -315,10 +358,26 @@ public:
     void setDefaultColorProvider(std::function<uint32_t(size_t)> provider) { m_defaultColor = std::move(provider); }
     /** @brief Set the unit group classification. */
     void setUnitGroup(UnitID id, UnitGroup group);
+    /**
+     * @brief Set the unit's role as the user's choice (confirmed: it outranks every name). Passing an unknown role
+     * clears the choice and the role goes back to whatever the name says.
+     */
+    void setUnitRole(UnitID id, const MusicalRole& role);
+    /** @brief The unit's role, or an unknown role for an unknown unit. */
+    MusicalRole unitRole(UnitID id) const;
     /** @brief Set the unit content type and keep its group classification aligned. */
     bool setUnitType(UnitID id, UnitType type);
     /** @brief Get the current content type for a unit. */
     UnitType getUnitType(UnitID id) const;
+
+    /** @brief The project key and global transpose (FD-76). UI thread. */
+    const ProjectHarmony& harmony() const noexcept { return m_harmony; }
+    /** @brief Set the project key and global transpose; the transpose is brought into range. Heard on the next refill. */
+    void setHarmony(ProjectHarmony harmony);
+    /** @brief Set a unit's "follows key" switch; std::nullopt returns it to the default for its type. */
+    void setUnitFollowsKey(UnitID id, std::optional<bool> follows);
+    /** @brief The transpose and the units that follow it, for playback. Any non-realtime thread. Never null. */
+    std::shared_ptr<const PlaybackHarmony> playbackHarmony() const { return m_playbackHarmony.load(); }
 
     /**
      * @brief Attach a plugin instance to a unit.
@@ -345,14 +404,16 @@ public:
 
     /** @brief Set the PatternManager used for auto-creating patterns per unit. */
     void setPatternManager(PatternManager* pm) { m_patternManager = pm; }
+    PatternManager* getPatternManager() const { return m_patternManager; }
 
     /**
      * @brief Publish the current Arsenal state as an immutable snapshot.
      *
      * Call from the main/control thread whenever Arsenal state changes
      * (unit created/destroyed, route changed, plugin attached, mute/solo/enabled changed).
-     * The audio thread reads the published snapshot via getAudioSnapshot() without
-     * allocating, locking, or mutating project state.
+     * The audio thread reads it through readAudioSnapshotRt() (lock-free pin, nothing freed on the
+     * audio thread). getAudioSnapshot() is for control threads: it goes through AtomicSharedPtr, which
+     * is not guaranteed lock-free, and it reports a real-time misuse if the audio thread calls it.
      */
     void publishSnapshot();
 
@@ -364,13 +425,16 @@ private:
     std::atomic<double> m_sampleRate{48000.0};
     std::atomic<uint32_t> m_blockSize{512};
     PatternManager* m_patternManager{nullptr};
+    ProjectHarmony m_harmony; // UI thread
+    // Republished by publishSnapshot(), so it follows unit adds, removes and type changes too.
+    mutable AtomicSharedPtr<const PlaybackHarmony> m_playbackHarmony{std::make_shared<const PlaybackHarmony>()};
 
     /**
      * @brief Published immutable snapshot for the audio thread.
      *
-     * Updated by publishSnapshot() on the control thread.
-     * Read by getAudioSnapshot() on the audio thread via atomic_load.
-     * Release semantics on store ensures the audio thread never sees a partial snapshot.
+     * Updated by publishSnapshot() on the control thread; read by control threads via getAudioSnapshot().
+     * The audio thread uses m_realtimeSnapshot below. Release semantics on store ensure a reader never
+     * sees a partial snapshot.
      */
     mutable AtomicSharedPtr<AudioArsenalSnapshot> m_publishedSnapshot{std::make_shared<AudioArsenalSnapshot>()};
     // The same snapshot for the audio thread (readAudioSnapshotRt). AtomicSharedPtr::load

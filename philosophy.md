@@ -6,7 +6,7 @@ Aestra is a digital audio workstation. This page says why it exists and what it 
 
 Making music should not mean fighting your tools first. Most music software assumes a powerful computer, money to spend, and time to learn a complicated interface. Many people have none of these.
 
-Free DAWs are no longer rare, and that is good for everyone who makes music. So being free is not our reason to exist. **Aestra exists to care for and protect the people who make music, and the music they make**, especially people working on modest computers and modest budgets.
+**Aestra exists to care for and protect the people who make music, and the music they make**, especially people working on modest computers and modest budgets.
 
 ## What we promise
 
@@ -22,6 +22,9 @@ Saving, recovery and version history on your own computer are free and always wi
 **You stay in charge.**
 Aestra may notice something that looks unintended, a clip that clips or an odd route, and ask once. If you say it is on purpose, it remembers and stays quiet. Aestra advises; it does not decide. It does not interrupt you while you play or record.
 
+**It understands you.**
+Aestra does not ask you for what it can already tell from what you are doing: zooming in already says you want a finer grid, and the notes you write already suggest the key. Where it acts on a guess, it shows the guess, one undo removes it, and your choice wins. The aim is that you stay with the music, not with the tool.
+
 **It runs on the computer you have.**
 If Aestra is slow or unstable on a modest machine, that is our failure, not yours. Simple by default, deep when you want it.
 
@@ -34,7 +37,7 @@ We ask for money only for things that cost us money each time they are used, suc
 ## How we behave
 
 **We are honest about limits.**
-We say when something is unfinished, when it cannot do what you asked, and when a recovery attempt failed. Where Aestra uses AI, a guess is marked as a guess.
+We say when something is unfinished, when it cannot do what you asked, and when a recovery attempt failed. We explain where Aestra uses AI, what it is uncertain about, and where we stand.
 
 **We underpromise.**
 We describe Aestra by what it does today. We do not market it by running down other tools, or by playing on the fear of losing work.

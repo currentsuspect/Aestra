@@ -88,8 +88,10 @@ void testSemanticDefaults() {
     check(theme.layout.titleBarHeight == 32.0f && theme.layout.viewToggleWidth == 310.0f &&
               theme.layout.viewToggleHeight == theme.layout.compactControlHeight,
           "application chrome defaults use the shared compact metric");
-    check(theme.layout.standardMenuRowHeight == theme.layout.standardRowHeight,
-          "ordinary menu and list rows share a metric");
+    // Design Spec, Menu (locked): rows are 22px (dense) to 26px, tighter than list rows.
+    check(theme.layout.compactMenuRowHeight >= 22.0f && theme.layout.standardMenuRowHeight <= 26.0f &&
+              theme.layout.compactMenuRowHeight <= theme.layout.standardMenuRowHeight,
+          "menu rows run 22 to 26 px");
 }
 
 void testStatePriorityAndGeometry() {
@@ -273,7 +275,8 @@ void testLightPresetCompleteness() {
     std::cout << "[Test] light preset semantic completeness\n";
     const auto theme = NUIThemePresets::createAestraLight();
 
-    check(colorsEqual(theme.textLink, theme.primary), "light link text is initialized");
+    // FD-79: the kit reads the accent as text in `secondary` in both polarities.
+    check(colorsEqual(theme.textLink, theme.secondary), "light link text is the readable accent");
     check(colorsEqual(theme.textCritical, theme.error), "light critical text is initialized");
     check(theme.highlightGlow.a > 0.0f && theme.highlightGlow.a < 0.3f,
           "light highlight glow is initialized and restrained");
@@ -435,8 +438,9 @@ void testEditorNeutralsFollowTheme() {
     auto& manager = NUIThemeManager::getInstance();
 
     // Ember is a warm black, so an editor's tuned gray must come out warm
-    // (red >= green >= blue) at the same lightness, not as a cool gray.
-    manager.setActiveTheme("Aestra-dark");
+    // (red >= green >= blue) at the same lightness, not as a cool gray. (Ink, the default since 21 Nov 2026, is
+    // pure neutral: see the exact-greys check below.)
+    manager.setActiveTheme("ember-dark");
     const NUIColor warm = editorNeutral(0.045f, 0.9f);
     check(warm.r > warm.b, "a dark editor surface leans toward the theme's warmth");
     check(nearlyEqual((warm.r + warm.g + warm.b) / 3.0f, 0.045f, 0.002f), "tinting keeps the tuned lightness");
@@ -452,7 +456,39 @@ void testEditorNeutralsFollowTheme() {
     check(colorsEqual(editorNeutral(0.045f, 0.9f), NUIColor(0.045f, 0.045f, 0.045f, 0.9f)),
           "a neutral theme leaves editor grays untouched");
 
+    // Ink dark is a warm charcoal ladder (clay charcoal, 23 Nov), and it is what the old names resolve to: not a neutral
+    // grey ramp, so the editors' near-blacks take its warm surface temperature like any tinted theme.
     manager.setActiveTheme("Aestra-dark");
+    check(manager.getCurrentTheme().backgroundPrimary.r > manager.getCurrentTheme().backgroundPrimary.b,
+          "the default dark theme is a warm-tinted ramp, not a neutral grey one");
+    check(editorNeutral(0.045f, 0.9f).r > editorNeutral(0.045f, 0.9f).b && std::fabs(editorNeutral(0.045f, 0.9f).a - 0.9f) < 1e-5f,
+          "Ink's editor near-blacks take the warm temperature");
+    check(colorsEqual(manager.getColor("backgroundSecondary"), NUIColor::fromHex(0x211e1c)) &&
+              colorsEqual(manager.getColor("surfaceRaised"), NUIColor::fromHex(0x3d3835)),
+          "the default dark surfaces are Ink's warm card and raised steps");
+}
+
+void testControlKitTokens() {
+    std::cout << "[Test] plugin-editor control kit tokens\n";
+    auto& manager = NUIThemeManager::getInstance();
+    manager.setActiveTheme("Aestra-dark");
+    const NUIColor body = manager.getColor("backgroundPrimary");
+    const NUIColor edge = manager.getColor("controlEdge");
+    auto luminance = [](const NUIColor& c) { return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b; };
+    auto contrast = [&](const NUIColor& a, const NUIColor& b) {
+        const float la = luminance(a), lb = luminance(b);
+        return (std::max(la, lb) + 0.05f) / (std::min(la, lb) + 0.05f);
+    };
+    check(contrast(edge, body) >= 3.0f, "a control edge reads at 3:1 on the editor body");
+    // FD-79 (Design Spec rule 4c): controlEdge is a legacy outline colour, kept for high contrast. In Ember dark it
+    // is the kit's borderStrong; high contrast must keep it bright enough to find every control.
+    manager.setActiveTheme("ember-hc");
+    check(contrast(manager.getColor("controlEdge"), manager.getColor("backgroundPrimary")) >= 3.0f,
+          "high contrast keeps a findable control edge");
+    manager.setActiveTheme("Aestra-dark");
+    const NUIColor selected = manager.getColor("controlSelected");
+    check(selected.b > selected.r && selected.r > body.r, "the selected fill is a violet tint above the body");
+    check(manager.getColor("controlGuide").b > selected.b, "a graph guide is stronger than the selected fill");
 }
 
 int main() {
@@ -469,6 +505,7 @@ int main() {
     testLightPresetCompleteness();
     testHighContrastPreset();
     testEditorNeutralsFollowTheme();
+    testControlKitTokens();
 
     if (gFailures == 0) {
         std::cout << "All UI theme consistency checks passed\n";

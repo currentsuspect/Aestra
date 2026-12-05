@@ -4,6 +4,7 @@
 #include "NUITheme.h"
 #include "NUIThemeSystem.h"
 #include "NUIRenderer.h"
+#include "NUIDepth.h"
 #include <algorithm>
 #include <chrono>
 #include <iostream>
@@ -23,7 +24,11 @@ namespace {
 
 // Define static tooltip state
 TooltipState NUIComponent::s_tooltipState;
+std::vector<const void*> NUIComponent::s_openPopups;
 bool NUIComponent::s_cursorCaptureActive = false;
+NUIComponent* NUIComponent::s_pressOwner = nullptr;
+NUIMouseButton NUIComponent::s_pressOwnerButton = NUIMouseButton::None;
+NUIComponent* NUIComponent::s_eventClaimer = nullptr;
 unsigned NUIComponent::s_pointerButtonsHeld = 0;
 
 
@@ -33,6 +38,14 @@ NUIComponent::NUIComponent() {
 
 NUIComponent::~NUIComponent() {
     hideRemoteTooltip(this);
+    setPopupOpen(this, false);
+    // Children are still attached here, so a whole subtree going at once forgets its owner too.
+    if (s_pressOwner && subtreeContains(s_pressOwner)) {
+        s_pressOwner = nullptr;
+    }
+    if (s_eventClaimer && subtreeContains(s_eventClaimer)) {
+        s_eventClaimer = nullptr;
+    }
     if (g_focusedComponent == this) {
         g_focusedComponent = nullptr;
     }
@@ -117,6 +130,7 @@ bool NUIComponent::onMouseEvent(const NUIMouseEvent& event) {
             continue;  // hidden: not eligible for ordinary input
         }
         if ((*it)->onMouseEvent(event)) {
+            noteEventClaimer(it->get()); // the innermost loop to see a claim records it first
             eventHandledByChild = true;
             break;  // Stop at first child that handles the event
         }
@@ -209,6 +223,7 @@ void NUIComponent::onMouseLeave() {
 void NUIComponent::setBounds(float x, float y, float width, float height) {
     if (bounds_.x != x || bounds_.y != y || 
         bounds_.width != width || bounds_.height != height) {
+        frameDirtyRegion().add(expandRect(bounds_, invalidationMargin_)); // where it was: the new bounds follow via setDirty()
         bounds_ = NUIRect(x, y, width, height);
         setDirty();
         onResize(static_cast<int>(width), static_cast<int>(height));
@@ -267,6 +282,7 @@ void NUIComponent::addChild(std::shared_ptr<NUIComponent> child) {
     child->parent_ = this; // Raw pointer is safe because parent owns child (strong ref)
     // No shared_from_this() needed unless we want weak_ptr parent, but here we use raw * for parent back-pointer
     children_.push_back(child);
+    keepAlwaysOnTopLast(); // a child added after an always-on-top sibling does not go over it
     
     // Inherit theme if child doesn't have one
     if (!child->theme_ && theme_) {
@@ -287,7 +303,38 @@ bool NUIComponent::dispatchMouseEvent(NUIComponent* target, const NUIMouseEvent&
     } guard;
 
     notePointerGesture(event);
-    const bool handled = target->onMouseEvent(event);
+    // Press ownership. A drag ends on its release, but a release is offered front to back and stops at the first
+    // component that takes it: one over a scrollbar, the minimap or a panel never reached the component holding the
+    // drag, so the drag stayed live and the cursor stuck (owner, 2026-11-08: "a large class of issue"). Fixing each
+    // gesture by hand (#847's marquee, the automation "sticky drag", #1331's minimap) left the rest broken, so the
+    // dispatcher remembers who took the press and hands it the release when it went elsewhere.
+    const bool outermost = g_eventDispatchDepth == 1;
+    const bool tracksOwnership = outermost && (event.pressed || event.released);
+    if (tracksOwnership) {
+        s_eventClaimer = nullptr;
+    }
+    bool handled = target->onMouseEvent(event);
+    if (tracksOwnership) {
+        NUIComponent* claimer = s_eventClaimer ? s_eventClaimer : (handled ? target : nullptr);
+        s_eventClaimer = nullptr;
+        if (event.pressed) {
+            // A second button pressed mid-drag does not take the drag over.
+            if (!s_pressOwner || s_pressOwnerButton == event.button) {
+                s_pressOwner = claimer;
+                s_pressOwnerButton = event.button;
+            }
+        } else if (s_pressOwner && event.button == s_pressOwnerButton) {
+            NUIComponent* owner = s_pressOwner;
+            s_pressOwner = nullptr;
+            // The owner heard it if the claim was its own or inside it. Any other outcome (someone else took it, or
+            // nobody did) may have passed it by, so it hears it now; release handlers end state and are idempotent.
+            // The dispatch root itself is never re-offered: that would replay the release to the whole tree.
+            const bool ownerHeardIt = claimer && owner->subtreeContains(claimer);
+            if (!ownerHeardIt && owner != target && target->subtreeContains(owner)) {
+                handled = owner->onMouseEvent(event) || handled;
+            }
+        }
+    }
     // A target may re-show its hover tooltip for an in-bounds scroll (the playback-time display
     // does); dismiss after dispatch too, so a scroll never restarts one (review, #965).
     if (event.wheelDelta != 0.0f) {
@@ -406,6 +453,14 @@ void NUIComponent::bringToFront() {
         store.push_back(self);
         parent_->setDirty();
     }
+    parent_->keepAlwaysOnTopLast();
+}
+
+void NUIComponent::keepAlwaysOnTopLast() {
+    // Stable: children marked always-on-top move to the end, in the order they already had.
+    const auto firstOnTop = std::stable_partition(children_.begin(), children_.end(),
+                                                  [](const std::shared_ptr<NUIComponent>& c) { return !c->isAlwaysOnTop(); });
+    if (firstOnTop != children_.end()) setDirty();
 }
 
 void NUIComponent::bringToFrontPriority() {
@@ -515,8 +570,29 @@ thread_local int t_dirtyDepth = 0; // > 0 while propagating to parents (perf pro
 thread_local double t_renderInnerMs = 0.0; // children's render time inside the current child
 } // namespace
 
+namespace {
+// The region repaint(rect) wants recorded for the setDirty() it wraps (instead of the widget's whole bounds).
+thread_local const NUIRect* t_explicitRegion = nullptr;
+} // namespace
+
+NUIDirtyRegion& NUIComponent::frameDirtyRegion() {
+    thread_local NUIDirtyRegion region;
+    return region;
+}
+
+void NUIComponent::repaint(const NUIRect& localRegion) {
+    const NUIRect window(bounds_.x + localRegion.x, bounds_.y + localRegion.y, localRegion.width, localRegion.height);
+    t_explicitRegion = &window;
+    setDirty(true);
+    t_explicitRegion = nullptr;
+}
+
 void NUIComponent::setDirty(bool dirty) {
     dirty_ = dirty;
+    if (dirty && t_dirtyDepth == 0) {
+        // Only where the invalidation starts: the parents it propagates to are not what changed.
+        frameDirtyRegion().add(t_explicitRegion ? *t_explicitRegion : expandRect(bounds_, invalidationMargin_));
+    }
     if (dirty && t_dirtyDepth == 0 && PerfProbe::enabled()) {
         PerfProbe::recordDirtyOrigin(*this, parent_);
     }
@@ -657,7 +733,7 @@ void NUIComponent::setTooltip(const std::string& text) {
 }
 
 namespace {
-constexpr float kTooltipDelaySeconds = 0.45f;
+constexpr float kTooltipDelaySeconds = 0.5f; // Design Spec: tooltips wait half a second
 } // namespace
 
 void NUIComponent::showRemoteTooltip(const std::string& text, const NUIPoint& position, const void* owner, bool force) {
@@ -669,11 +745,30 @@ void NUIComponent::showRemoteTooltip(const std::string& text, const NUIPoint& po
     }
 }
 
+void NUIComponent::setPopupOpen(const void* popup, bool open) {
+    auto& popups = s_openPopups;
+    const auto it = std::find(popups.begin(), popups.end(), popup);
+    if (open) {
+        if (it == popups.end()) popups.push_back(popup);
+        hideRemoteTooltip(); // whatever was explaining a control is now behind the popup
+    } else if (it != popups.end()) {
+        popups.erase(it);
+    }
+}
+
+bool NUIComponent::isAnyPopupOpen() {
+    return !s_openPopups.empty();
+}
+
 void NUIComponent::showRemoteTooltip(const std::string& text, const NUIRect& anchor, const void* owner, bool force) {
     if (text.empty()) {
         hideRemoteTooltip(owner);
         return;
     }
+
+    // Tooltips respect open dropdowns, menus and pickers: they never draw over one.
+    if (!force && !s_openPopups.empty())
+        return;
 
     // Hover tooltips stay down for the length of a gesture: a cursor capture, or any held
     // button (a drag). Forced readouts are the drag's own value display and still show.
@@ -861,26 +956,52 @@ void NUIComponent::renderGlobalTooltip(NUIRenderer& renderer, const NUIRect& vie
     auto& theme = NUIThemeManager::getInstance();
     const auto& props = theme.getCurrentTheme();
 
-    // Reuse the compact minimap tooltip styling around the stable hover anchor.
-    const float tooltipPadX = props.spacingS;
-    const float tooltipPadY = props.spacingXS;
-    const float tooltipRadius = props.radiusS;
-    const float fontSize = props.fontSizeXS;
-    const auto size = renderer.measureText(s_tooltipState.text, fontSize);
-
-    const float w = size.width + tooltipPadX * 2.0f;
-    const float h = size.height + tooltipPadY * 2.0f;
+    // Design Spec, Tooltip (locked 12 Nov 2026): a small floating card of surfaceRaised, 8px radius, 11px text,
+    // a soft cast shadow and no outline. A trailing shortcut written "Name (F6)" sits in a sunk key tag.
+    const float alpha = s_tooltipState.alpha;
+    const float padX = 8.0f;
+    const float padY = 6.0f;
+    const float fontSize = props.fontSizeS;
+    const float keySize = props.fontSizeXS;
+    const TooltipParts parts = splitTooltipShortcut(s_tooltipState.text);
+    const auto labelSize = renderer.measureText(parts.label, fontSize);
+    float keyW = 0.0f;
+    if (!parts.key.empty())
+        keyW = renderer.measureText(parts.key, keySize).width + 10.0f;
+    const float gap = parts.key.empty() ? 0.0f : 8.0f;
+    const float h = std::max(labelSize.height, keySize + 6.0f) + padY * 2.0f;
+    const float w = labelSize.width + gap + keyW + padX * 2.0f;
 
     const NUIRect tipRect = calculateTooltipBounds(s_tooltipState.anchor, {w, h}, viewport);
+    renderer.setOpacity(alpha);
+    Depth::floatingCard(renderer, tipRect, 8.0f, props.surfaceRaised);
+    const NUIRect labelRect{tipRect.x + padX, tipRect.y, labelSize.width, tipRect.height};
+    renderer.drawTextCentered(parts.label, labelRect, fontSize, props.textPrimary);
+    if (!parts.key.empty()) {
+        const float tagH = keySize + 6.0f;
+        const NUIRect tag{labelRect.right() + gap, tipRect.y + (tipRect.height - tagH) * 0.5f, keyW, tagH};
+        renderer.fillRoundedRect(tag, Depth::Radius::small, props.backgroundPrimary);
+        renderer.drawInnerShadow(tag, Depth::Radius::small, 1.0f, 1.0f, props.neuLo);
+        renderer.drawTextCentered(parts.key, tag, keySize, props.textSecondary);
+    }
+    renderer.setOpacity(1.0f);
+}
 
-    // Theme colors (matching minimap style)
-    const NUIColor bg = theme.getColor("elevatedPanel").withAlpha(0.98f * s_tooltipState.alpha);
-    const NUIColor border = theme.getColor("borderStrong").withAlpha(0.88f * s_tooltipState.alpha);
-    const NUIColor text = theme.getColor("textPrimary").withAlpha(0.96f * s_tooltipState.alpha);
-
-    renderer.fillRoundedRect(tipRect, tooltipRadius, bg);
-    renderer.strokeRoundedRect(tipRect, tooltipRadius, props.layout.dividerWidth, border);
-    renderer.drawTextCentered(s_tooltipState.text, tipRect, fontSize, text);
+NUIComponent::TooltipParts NUIComponent::splitTooltipShortcut(const std::string& text) {
+    // "Mixer (F3)", "Stop (Space)", "Mute Track (M)": a short, space-free trailing group is a shortcut.
+    // "Overview: notes across the piano roll (by pitch)" has a space inside, so it stays part of the label.
+    TooltipParts parts{text, {}};
+    if (text.size() < 4 || text.back() != ')')
+        return parts;
+    const auto open = text.rfind(" (");
+    if (open == std::string::npos)
+        return parts;
+    const std::string key = text.substr(open + 2, text.size() - open - 3);
+    if (key.empty() || key.size() > 12 || key.find(' ') != std::string::npos)
+        return parts;
+    parts.label = text.substr(0, open);
+    parts.key = key;
+    return parts;
 }
 
 void NUIComponent::setCursorCaptureActive(bool active) {

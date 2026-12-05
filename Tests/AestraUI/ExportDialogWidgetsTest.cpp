@@ -77,10 +77,31 @@ int main() {
     dialog.show("", engine, tracks);
     dialog.onResize(1280, 800);
 
+    std::cout << "[0] a saved project offers its own name (#1296)\n";
+    {
+        // Opened with a project on disk, the name field starts from the project's name, in the project's folder.
+        // It offered "Untitled" in the working directory for a project opened from the command line.
+        ExportDialog named;
+        named.setBounds({0, 0, 1280, 800});
+        named.show("/music/beats/Night Session.aes", engine, tracks);
+        std::string offered;
+        for (const auto& c : named.getChildren())
+            if (auto t = std::dynamic_pointer_cast<NUITextInput>(c)) {
+                offered = t->getText();
+                break;
+            }
+        check(offered.rfind("Night Session", 0) == 0, "the name starts from the project's name (got \"" + offered + "\")");
+        bool inProjectFolder = false;
+        for (const auto& c : named.getChildren())
+            if (auto b = std::dynamic_pointer_cast<NUIButton>(c); b && b->getText() == "in beats")
+                inProjectFolder = true;
+        check(inProjectFolder, "and the folder is the project's (\"in beats\")");
+    }
+
     std::cout << "[1] settings screen\n";
     std::vector<std::shared_ptr<NUIComponent>> shown;
     visibleControls(std::shared_ptr<NUIComponent>(&dialog, [](NUIComponent*) {}), shown);
-    check(shown.size() == 8, "name, folder, format, depth, rate, tail, export and cancel are shown (" +
+    check(shown.size() == 9, "name, folder, format, depth, rate, loudness, tail, export and cancel are shown (" +
                                  std::to_string(shown.size()) + ")");
     // Board 3: 560 x 392, centred.
     const NUIRect dialogRect(1280 * 0.5f - 280.0f, 400.0f - 196.0f, 560.0f, 392.0f);
@@ -149,6 +170,15 @@ int main() {
         click(doneButton);
         check(callbackFired && !callbackOk, "Close reports the failure");
         check(!dialog.isVisible(), "and the dialog closes");
+    }
+
+    std::cout << "[t] the time left is said in plain words (Design Spec, Progress)\n";
+    {
+        check(ExportDialog::formatTimeLeft(0.2, 0.5) == "Working out the time left", "too early to judge says so");
+        check(ExportDialog::formatTimeLeft(10.0, 0.01) == "Working out the time left", "so does too little progress");
+        check(ExportDialog::formatTimeLeft(3.0, 0.5) == "About 3 s left", "half done after 3 s: about 3 s left");
+        check(ExportDialog::formatTimeLeft(60.0, 0.25) == "About 3 min left", "minutes past a minute");
+        check(ExportDialog::formatTimeLeft(10.0, 1.0) == "Almost done", "nothing left says almost done");
     }
 
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");

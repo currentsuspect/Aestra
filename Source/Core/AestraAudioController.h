@@ -7,6 +7,7 @@
 #include "AudioEngine.h"
 
 #include <atomic>
+#include <future>
 #include <memory>
 #include <string>
 #include <thread>
@@ -30,12 +31,18 @@ public:
 
     // Device Management
     bool openDefaultStream(void* userData);
+    /// Startup's open (polish pass): picks the devices and configures the engine here, then opens the stream off
+    /// this thread on Linux, where opening a PipeWire/Pulse stream holds the caller for ~0.25 s, so the window
+    /// answers from its first frame. Elsewhere (WASAPI is bound to the thread that set it up) it opens here.
+    void beginDeferredOpen(void* userData);
+    /// True exactly once, when the deferred open has finished; @p opened says whether it succeeded.
+    bool pollDeferredOpen(bool& opened);
     bool startStream();
     void stopStream();
     void closeStream();
 
     // Status
-    bool isInitialized() const { return m_initialized; }
+    bool isInitialized() const { return m_initialized.load(std::memory_order_acquire); }
     uint32_t getSampleRate() const { return m_streamConfig.sampleRate; }
     uint32_t getBufferSize() const { return m_streamConfig.bufferSize; }
 
@@ -64,7 +71,14 @@ private:
     std::unique_ptr<Aestra::Audio::MidiInputService> m_midiInput;
 
     Aestra::Audio::AudioStreamConfig m_streamConfig;
-    bool m_initialized{false};
+    std::atomic<bool> m_initialized{false}; ///< set by the deferred open's worker, read by the UI thread
+    /// openDefaultStream() in two halves: everything but the device open, then the open of what was prepared.
+    bool prepareDefaultStream(void* userData);
+    bool openPreparedStream();
+    void* m_preparedUserData = nullptr;
+    std::future<bool> m_deferredOpen;   ///< the open in flight (Linux startup)
+    int m_deferredResult = -1;          ///< -1 nothing waiting, 0 failed, 1 opened (non-Linux startup)
+    void waitForDeferredOpen() { if (m_deferredOpen.valid()) m_deferredOpen.wait(); }
     bool m_isAudioRunning{false};
 
     // estimateCycleHz() sleeps 50ms to calibrate the TSC frequency for telemetry

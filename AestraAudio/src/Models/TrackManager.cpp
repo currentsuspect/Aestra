@@ -1,6 +1,9 @@
 #include <cmath>
 #include <unordered_set>
 #include "TrackManager.h"
+#include "LoopRecordPasses.h"
+#include "Commands/CompSync.h"
+#include "Commands/CompStateCommand.h"
 #include <unordered_map>
 #include <algorithm>
 
@@ -16,6 +19,38 @@ namespace Audio {
 // destroyed FIRST here — the worker joins while the graph-dirty atomics its
 // completion callback touches are still alive.
 TrackManager::~TrackManager() { stopTakeDrainThread(); }
+
+// Move a clip to another beat/lane and keep the track's comp true. A live move (drag, nudge): no history entry, safe
+// to call per pointer motion. When the clip leaves a lane the comp plays from, the range covering the clip's span
+// follows it to its new lane (same track only) and the master lane is re-derived. The comp is keyed by lane id, so a
+// lane reorder cannot make this resolve to the wrong lane. Returns true when the comp changed: callers then owe a
+// CompStateCommand for undo.
+bool TrackManager::moveClipWithComp(ClipInstanceID clipId, double newStartBeat, PlaylistLaneID newLaneId) {
+    const PlaylistLaneID from = m_playlistModel.findClipLane(clipId);
+    // Capture the clip's span before the move so the comp redirect targets the
+    // take's own comp intervals, not unrelated ranges that happen to overlap
+    // the destination span (combined time+lane moves).
+    const ClipInstance* beforeClip = m_playlistModel.getClip(clipId);
+    const double oldStart = beforeClip ? beforeClip->startBeat : newStartBeat;
+    const double oldEnd = beforeClip ? (beforeClip->startBeat + beforeClip->durationBeats) : newStartBeat;
+    m_playlistModel.moveClip(clipId, newStartBeat, newLaneId);
+
+    const ClipInstance* clip = m_playlistModel.getClip(clipId);
+    const PlaylistLane* fromLane = from.isValid() ? m_playlistModel.getLane(from) : nullptr;
+    const PlaylistLane* toLane = newLaneId.isValid() ? m_playlistModel.getLane(newLaneId) : nullptr;
+    if (!clip || !fromLane || !toLane || from == newLaneId) return false;
+    // A move across tracks is a different take; only the same Track's comp has something to say about it.
+    if (fromLane->trackId == 0 || fromLane->trackId != toLane->trackId) return false;
+
+    Track* track = getTrack(fromLane->trackId);
+    if (!track) return false;
+
+    if (!followCompForClipLaneChange(m_playlistModel, *track, from, newLaneId, oldStart, oldEnd)) return false;
+
+    m_modified.store(true, std::memory_order_relaxed);
+    requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
+    return true;
+}
 
 void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture& capture, double fallbackStartBeat,
                                        bool forcePlacementStartBeat) {
@@ -48,10 +83,10 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
         return;
     }
 
+    // A take is what the performer played: no DC removal, no peak scaling, no auto gain. Level belongs to the
+    // input gain before capture and to the clip gain the user sets afterwards.
     std::vector<float> conditionedSamples = std::move(capturedSamples);
-    const float rawPeak = analyzePeak(conditionedSamples);
-    conditionRecordedTakeSamples(conditionedSamples);
-    const float conditionedPeak = analyzePeak(conditionedSamples);
+    const float peak = analyzePeak(conditionedSamples);
 
     const double captureStartBeat = capture.startBeat.load(std::memory_order_acquire);
     double startBeat = forcePlacementStartBeat
@@ -72,131 +107,194 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
     const double recordLatencyBeats = (std::max(0.0, latencyInMs) + std::max(0.0, latencyOutMs)) / 1000.0 *
                                       bpm / 60.0;
     startBeat = std::max(0.0, startBeat - recordLatencyBeats);
-    const double durationBeats = framesToBeats(static_cast<double>(conditionedSamples.size()));
-    if (durationBeats <= 0.0) {
-        return;
-    }
-    const double durationSeconds =
-        static_cast<double>(conditionedSamples.size()) / std::max(1.0, m_inputSampleRate);
-    const float playbackGain = computeRecordedTakeGain(conditionedSamples);
+    // Writes one take (a whole recording, or one pass of a loop recording) and places it. False = its file was not
+    // written, so the capture's partial file must stay as the only copy.
+    const auto commitTake = [&](std::vector<float> samples, double placeBeat, const std::string& takePath) -> bool {
+        const double durationBeats = framesToBeats(static_cast<double>(samples.size()));
+        if (durationBeats <= 0.0) {
+            return false;
+        }
+        const double durationSeconds =
+            static_cast<double>(samples.size()) / std::max(1.0, m_inputSampleRate);
 
-    auto buffer = std::make_shared<AudioBufferData>();
-    buffer->sampleRate = static_cast<uint32_t>(std::max(1.0, m_inputSampleRate));
-    buffer->numChannels = 2;
-    buffer->numFrames = conditionedSamples.size();
-    buffer->interleavedData.resize(conditionedSamples.size() * 2);
-    for (size_t i = 0; i < conditionedSamples.size(); ++i) {
-        const float sample = conditionedSamples[i];
-        buffer->interleavedData[i * 2] = sample;
-        buffer->interleavedData[i * 2 + 1] = sample;
-    }
+        auto buffer = std::make_shared<AudioBufferData>();
+        buffer->sampleRate = static_cast<uint32_t>(std::max(1.0, m_inputSampleRate));
+        buffer->numChannels = 2;
+        buffer->numFrames = samples.size();
+        buffer->interleavedData.resize(samples.size() * 2);
+        for (size_t i = 0; i < samples.size(); ++i) {
+            const float sample = samples[i];
+            buffer->interleavedData[i * 2] = sample;
+            buffer->interleavedData[i * 2 + 1] = sample;
+        }
+
+        if (!writeRecordedTakeWav(takePath, *buffer)) {
+            // The partial file stays: it is now the only copy of this take.
+            Log::error("[TrackManager] Failed to write recorded take: " + takePath);
+            return false;
+        }
+
+        const std::string takeName = std::filesystem::path(takePath).stem().string();
+        ClipSourceID sourceId = m_sourceManager.createRecordedSource(takePath, takeName, buffer);
+        if (!sourceId.isValid()) {
+            Log::error("[TrackManager] Failed to register recorded source for: " + takePath);
+            return true; // the take file is written; the partial is no longer needed
+        }
+
+        AudioSlicePayload payload;
+        payload.audioSourceId = sourceId;
+        payload.durationSeconds = durationSeconds;
+        // Populate the sample-domain fields the serializer persists
+        // (startSamples/lengthSamples). The old {0.0, numFrames} form set
+        // startOffset/duration instead, so the slice saved as start:0 length:0.
+        AudioSlice fullSlice;
+        fullSlice.startSamples = 0.0;
+        fullSlice.lengthSamples = static_cast<double>(buffer->numFrames);
+        payload.slices.push_back(fullSlice);
+
+        PatternID patternId = m_patternManager.createAudioPattern(takeName, durationBeats, payload);
+        if (!patternId.isValid()) {
+            Log::error("[TrackManager] Failed to create audio pattern for recorded take.");
+            return true; // the take file is written; the partial is no longer needed
+        }
+        m_patternManager.setPatternMixerChannel(patternId, channelId);
+
+        ClipInstance clip;
+        clip.id = ClipInstanceID::generate();
+        clip.name = takeName;
+        clip.startBeat = placeBeat;
+        clip.durationBeats = durationBeats;
+        clip.durationSeconds = durationSeconds;
+        clip.patternId = patternId;
+        clip.sourceId = patternId.value;
+        clip.edits.gainLinear = 1.0f;
+
+        const bool compedActive = track->compLaneId.isValid() && track->activeLaneId != track->compLaneId &&
+                                  std::find(track->laneIds.begin(), track->laneIds.end(), track->activeLaneId) != track->laneIds.end();
+        CompSnapshot beforeCompActive;
+        auto captureBeforeActive = [&]() { if (compedActive) beforeCompActive = captureComp(m_playlistModel, *track); };
+        auto finalizeCompActive = [&]() -> std::shared_ptr<ICommand> {
+            if (!compedActive) return nullptr;
+            rebuildComp(m_playlistModel, *track);
+            CompSnapshot after = captureComp(m_playlistModel, *track);
+            return std::make_shared<CompStateCommand>(m_playlistModel, *this, track->trackId, beforeCompActive, after);
+        };
+        if (recordTakeInPlace(m_playlistModel, m_commandHistory, *track, clip, captureBeforeActive, finalizeCompActive)) { // the armed lane, if the span is free
+            requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged); m_modified.store(true, std::memory_order_relaxed);
+            Log::info("[TrackManager] Recorded take committed in the track's own lane: " + takePath);
+            if (m_onTakeCommitted) m_onTakeCommitted(track->activeLaneId);
+            return true;
+        }
+        // Before minting a new take lane, reuse an existing empty/valid slot on the track (not a comp lane, not a
+        // lane whose span is already taken): no unnecessary lane proliferation, ordering preserved.
+        if (const PlaylistLaneID reusable =
+                findReusableTakeLane(m_playlistModel, *track, clip, track->activeLaneId);
+            reusable.isValid() && [&, reusable]() {
+                const bool compedReusable = track->compLaneId.isValid() && reusable != track->compLaneId &&
+                                            std::find(track->laneIds.begin(), track->laneIds.end(), reusable) != track->laneIds.end();
+                CompSnapshot beforeCompReusable;
+                auto captureBeforeReusable = [&]() { if (compedReusable) beforeCompReusable = captureComp(m_playlistModel, *track); };
+                auto finalizeCompReusable = [&]() -> std::shared_ptr<ICommand> {
+                    if (!compedReusable) return nullptr;
+                    rebuildComp(m_playlistModel, *track);
+                    CompSnapshot after = captureComp(m_playlistModel, *track);
+                    return std::make_shared<CompStateCommand>(m_playlistModel, *this, track->trackId, beforeCompReusable, after);
+                };
+                return recordTakeOnLane(m_playlistModel, m_commandHistory, track->trackId, reusable, clip,
+                                       captureBeforeReusable, finalizeCompReusable);
+            }()) {
+            requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged); m_modified.store(true, std::memory_order_relaxed);
+            Log::info("[TrackManager] Recorded take committed on existing take lane: " + takePath);
+            if (m_onTakeCommitted) m_onTakeCommitted(reusable);
+            return true;
+        }
+
+        // Recording destination and Playlist placement are separate: a take lane, the PatternSource keeps the armed insert.
+        auto createLane = std::make_shared<CreateLaneCommand>(m_playlistModel, takeName);
+        createLane->execute();
+        const PlaylistLaneID laneId = createLane->getLaneId();
+        if (!laneId.isValid()) {
+            m_patternManager.removePattern(patternId);
+            Log::error("[TrackManager] Failed to create a Playlist lane for recorded take.");
+            return true; // the take file is written; the partial is no longer needed
+        }
+
+        auto addClip = std::make_shared<AddClipCommand>(m_playlistModel, laneId, clip);
+        addClip->execute();
+        if (!m_playlistModel.getClip(clip.id)) {
+            createLane->undo();
+            m_patternManager.removePattern(patternId);
+            Log::error("[TrackManager] Failed to place recorded take on its Playlist lane.");
+            return true; // the take file is written; the partial is no longer needed
+        }
+
+        // The take lane is owned by the recording Track (FD-14), joined in the same undoable step as its creation.
+        auto attachLane = std::make_shared<AttachLaneToTrackCommand>(*this, trackId, laneId);
+        attachLane->execute();
+        auto* ownedLane = m_playlistModel.getLane(laneId);
+        if (!ownedLane || ownedLane->trackId != trackId) {
+            attachLane->undo();
+            addClip->undo();
+            createLane->undo();
+            m_patternManager.removePattern(patternId);
+            Log::error("[TrackManager] Failed to attach recorded take lane to track " + std::to_string(trackId));
+            return true; // the take file is written; the partial is no longer needed
+        }
+
+        auto transaction = std::make_shared<CommandTransaction>("Record Take");
+        transaction->add(createLane);
+        transaction->add(addClip);
+        transaction->add(attachLane);
+        transaction->markExecuted();
+        if (!m_commandHistory.pushExecuted(transaction)) {
+            attachLane->undo();
+            addClip->undo();
+            createLane->undo();
+            m_patternManager.removePattern(patternId);
+            Log::error("[TrackManager] Failed to add recorded take to command history.");
+            return true; // the take file is written; the partial is no longer needed
+        }
+        requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged); m_modified.store(true, std::memory_order_relaxed);
+        Log::info("[TrackManager] Recorded take committed: " + takePath + " to mixer insert " + std::to_string(channelId) + " at beat " +
+                  std::to_string(placeBeat) + " with peak " + std::to_string(peak) + ", clip gain 1.0");
+
+        if (m_onTakeCommitted) m_onTakeCommitted(laneId);
+        return true;
+    };
 
     std::string takePath = buildRecordingTakePath(channelId);
     if (capture.stream && !capture.stream->partialPath().empty()) {
         const std::string& partial = capture.stream->partialPath();
         takePath = partial.substr(0, partial.size() - std::strlen(RecordingTakeStream::kPartialExtension));
     }
-    if (!writeRecordedTakeWav(takePath, *buffer)) {
-        // The partial file stays: it is now the only copy of this take.
-        Log::error("[TrackManager] Failed to write recorded take: " + takePath);
-        return;
+    // Loop record: capture ran on across the timeline loop's wraps; each pass becomes its own take (newest lane on top).
+    const bool loopRecord = m_loopRecordEnabled.load(std::memory_order_relaxed) &&
+                            m_timelineLoopEnabled.load(std::memory_order_relaxed) &&
+                            !m_patternOverrideActive.load(std::memory_order_relaxed);
+    const double framesPerBeat = std::max(1.0, m_inputSampleRate > 0.0 ? m_inputSampleRate : m_outputSampleRate) * 60.0 / bpm;
+    const double performedStartBeat = forcePlacementStartBeat ? fallbackStartBeat
+                                                              : (captureStartBeat > 0.0 ? captureStartBeat : fallbackStartBeat);
+    const std::vector<LoopRecordPass> passes =
+        loopRecord ? loopRecordPasses(conditionedSamples.size(), startBeat, performedStartBeat, recordLatencyBeats,
+                                      m_timelineLoopStart.load(std::memory_order_relaxed),
+                                      m_timelineLoopEnd.load(std::memory_order_relaxed), framesPerBeat,
+                                      static_cast<size_t>(framesPerBeat * 0.25))
+                   : std::vector<LoopRecordPass>{{0, conditionedSamples.size(), startBeat}};
+    bool allWritten = true;
+    for (size_t i = 0; i < passes.size(); ++i) {
+        const auto& pass = passes[i];
+        std::string path = takePath;
+        if (passes.size() > 1) {
+            const std::filesystem::path base(takePath);
+            path = (base.parent_path() / (base.stem().string() + " pass " + std::to_string(i + 1) + base.extension().string())).string();
+        }
+        const auto first = conditionedSamples.begin() + static_cast<std::ptrdiff_t>(pass.offsetFrames);
+        allWritten = commitTake(std::vector<float>(first, first + static_cast<std::ptrdiff_t>(pass.lengthFrames)),
+                                pass.startBeat, path) && allWritten;
     }
-    if (capture.stream) {
+    if (allWritten && capture.stream) {
         capture.stream->discardPartialFile();
     }
-
-    const std::string takeName = std::filesystem::path(takePath).stem().string();
-    ClipSourceID sourceId = m_sourceManager.createRecordedSource(takePath, takeName, buffer);
-    if (!sourceId.isValid()) {
-        Log::error("[TrackManager] Failed to register recorded source for: " + takePath);
-        return;
-    }
-
-    AudioSlicePayload payload;
-    payload.audioSourceId = sourceId;
-    payload.durationSeconds = durationSeconds;
-    // Populate the sample-domain fields the serializer persists
-    // (startSamples/lengthSamples). The old {0.0, numFrames} form set
-    // startOffset/duration instead, so the slice saved as start:0 length:0.
-    AudioSlice fullSlice;
-    fullSlice.startSamples = 0.0;
-    fullSlice.lengthSamples = static_cast<double>(buffer->numFrames);
-    payload.slices.push_back(fullSlice);
-
-    PatternID patternId = m_patternManager.createAudioPattern(takeName, durationBeats, payload);
-    if (!patternId.isValid()) {
-        Log::error("[TrackManager] Failed to create audio pattern for recorded take.");
-        return;
-    }
-    m_patternManager.setPatternMixerChannel(patternId, channelId);
-
-    ClipInstance clip;
-    clip.id = ClipInstanceID::generate();
-    clip.name = takeName;
-    clip.startBeat = startBeat;
-    clip.durationBeats = durationBeats;
-    clip.durationSeconds = durationSeconds;
-    clip.patternId = patternId;
-    clip.sourceId = patternId.value;
-    clip.edits.gainLinear = playbackGain;
-
-    if (recordTakeInPlace(m_playlistModel, m_commandHistory, *track, clip)) { // the armed lane, if the span is free
-        requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged); m_modified.store(true, std::memory_order_relaxed);
-        Log::info("[TrackManager] Recorded take committed in the track's own lane: " + takePath);
-        if (m_onTakeCommitted) m_onTakeCommitted(track->activeLaneId);
-        return;
-    }
-    // Recording destination and Playlist placement are separate: a take lane, the PatternSource keeps the armed insert.
-    auto createLane = std::make_shared<CreateLaneCommand>(m_playlistModel, takeName);
-    createLane->execute();
-    const PlaylistLaneID laneId = createLane->getLaneId();
-    if (!laneId.isValid()) {
-        m_patternManager.removePattern(patternId);
-        Log::error("[TrackManager] Failed to create a Playlist lane for recorded take.");
-        return;
-    }
-
-    auto addClip = std::make_shared<AddClipCommand>(m_playlistModel, laneId, clip);
-    addClip->execute();
-    if (!m_playlistModel.getClip(clip.id)) {
-        createLane->undo();
-        m_patternManager.removePattern(patternId);
-        Log::error("[TrackManager] Failed to place recorded take on its Playlist lane.");
-        return;
-    }
-
-    // The take lane is owned by the recording Track (FD-14), joined in the same undoable step as its creation.
-    auto attachLane = std::make_shared<AttachLaneToTrackCommand>(*this, trackId, laneId);
-    attachLane->execute();
-    auto* ownedLane = m_playlistModel.getLane(laneId);
-    if (!ownedLane || ownedLane->trackId != trackId) {
-        attachLane->undo();
-        addClip->undo();
-        createLane->undo();
-        m_patternManager.removePattern(patternId);
-        Log::error("[TrackManager] Failed to attach recorded take lane to track " + std::to_string(trackId));
-        return;
-    }
-
-    auto transaction = std::make_shared<CommandTransaction>("Record Take");
-    transaction->add(createLane);
-    transaction->add(addClip);
-    transaction->add(attachLane);
-    transaction->markExecuted();
-    if (!m_commandHistory.pushExecuted(transaction)) {
-        attachLane->undo();
-        addClip->undo();
-        createLane->undo();
-        m_patternManager.removePattern(patternId);
-        Log::error("[TrackManager] Failed to add recorded take to command history.");
-        return;
-    }
-    requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged); m_modified.store(true, std::memory_order_relaxed);
-    Log::info("[TrackManager] Recorded take committed: " + takePath + " to mixer insert " + std::to_string(channelId) + " at beat " +
-              std::to_string(startBeat) + " with raw peak " + std::to_string(rawPeak) + ", conditioned peak " +
-              std::to_string(conditionedPeak) + ", clip gain " + std::to_string(playbackGain));
-
-    if (m_onTakeCommitted) m_onTakeCommitted(laneId);
 }
 
 void TrackManager::drainRecordingCaptures() {
@@ -379,6 +477,33 @@ bool TrackManager::prewarmSamplerKeepLength(bool wait) {
         allReady = sampler->prewarmKeepLength(it->second, wait) && allReady;
     }
     return allReady;
+}
+
+// Where a project's renders and recordings go: beside the project file, or under Documents/Aestra before the project
+// has been saved. Out of the header to keep it under its size pin.
+namespace {
+std::filesystem::path projectSubfolder(const std::string& projectPath, const char* leaf) {
+    namespace fs = std::filesystem;
+    if (!projectPath.empty()) {
+        const fs::path p(projectPath);
+        // A project with an extension is a file; so is one that exists as a plain file: Aestra saves projects with no
+        // extension (Projects/EROS), and treating those as a folder tried to create a directory inside a file. Anything
+        // else with no extension is a project folder.
+        std::error_code ec;
+        const bool isFile = p.has_extension() || fs::is_regular_file(p, ec);
+        return (isFile ? p.parent_path() : p) / leaf;
+    }
+    if (const char* home = std::getenv("HOME")) return fs::path(home) / "Documents" / "Aestra" / leaf;
+    return fs::current_path() / leaf;
+}
+} // namespace
+
+std::string TrackManager::renderRootDirectory() const {
+    return projectSubfolder(m_recordingProjectPath, "Renders").string();
+}
+
+std::filesystem::path TrackManager::recordingRootDirectory() const {
+    return projectSubfolder(m_recordingProjectPath, "Recordings");
 }
 
 } // namespace Audio

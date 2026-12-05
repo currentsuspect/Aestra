@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
 #include "PluginUIController.h"
+#include "PluginPresetBar.h"
 
 #include "PluginEditorRegistry.h"
 #include "EditorSurfacePlacement.h"
@@ -8,6 +9,7 @@
 #include "PanelModeMenu.h"
 #include "../Platform/NUIPlatformBridge.h"
 #include "UIMixerPluginDropdown.h"
+#include "ChannelDisplayName.h"
 #include "GenericPluginEditor.h"
 #include "AestraEQEditor.h"
 #include "AestraCompEditor.h"
@@ -23,6 +25,9 @@
 
 #include "Models/TrackManager.h"
 #include "Core/MixerChannel.h"
+
+#include "../../AestraCore/include/AestraLog.h"
+#include "NativePluginPanel.h"
 
 #include <algorithm>
 
@@ -50,6 +55,24 @@ static_assert(EffectChainRack::MAX_SLOTS == static_cast<int>(Aestra::Audio::Effe
 PluginUIController::PluginUIController() = default;
 
 PluginUIController::~PluginUIController() {
+    // Embedded plugin panels are held by the popup layer and their close/drag callbacks capture this controller.
+    // Detach both here: a panel that outlives the controller must not call into it, and dropping the panel is what
+    // closes the plugin's embedded editor.
+    for (auto& editor : m_activeEditors) {
+        if (!editor) continue;
+        if (auto panelWindow = std::dynamic_pointer_cast<AestraPanelWindow>(editor)) {
+            panelWindow->setOnClose(nullptr);
+            panelWindow->setOnWindowDragEnd(nullptr);
+        }
+        if (m_popupLayer && editor->getParent() == m_popupLayer) m_popupLayer->removeChild(editor);
+    }
+    m_activeEditors.clear();
+    // Close the plugin windows before anything they point at goes away: a sandboxed
+    // plugin's window keeps the helper alive, and the helper keeps the plugin loaded.
+    for (auto& window : m_nativeEditors) {
+        if (window) window->close();
+    }
+    m_nativeEditors.clear();
     unbindBrowser();
     for (auto& binding : m_rackBindings) {
         unbindEffectRack(binding.rack);
@@ -66,6 +89,9 @@ void PluginUIController::setPluginManager(Aestra::Audio::PluginManager* manager)
 
 void PluginUIController::setPopupLayer(NUIComponent* layer) {
     m_popupLayer = layer;
+    // Plugin editors are real X windows and always paint over Aestra, so nothing Aestra draws (the mixer, the other panels) may
+    // ever be raised over their layer: it stays on top of its siblings.
+    if (layer) layer->setAlwaysOnTop(true);
 }
 
 void PluginUIController::setMixerCatalogProvider(
@@ -104,10 +130,31 @@ void PluginUIController::applyEditorMode(const std::shared_ptr<AestraPanelWindow
 }
 
 void PluginUIController::showEditorMenu(const std::shared_ptr<AestraPanelWindow>& editor, const std::string& anchorKey,
-                                        const NUIPoint& at) {
-    if (!m_popupLayer || !m_editorModeGetter)
+                                        const NUIPoint& at, std::function<void()> resetToDefault) {
+    if (!m_popupLayer || (!m_editorModeGetter && !resetToDefault))
         return;
+    if (!m_editorModeGetter) {
+        // No panel-mode provider: the header's menu is just Reset.
+        auto menu = std::make_shared<NUIContextMenu>();
+        PanelModeMenuActions plugin;
+        plugin.resetToDefault = std::move(resetToDefault);
+        plugin.keepMix = Aestra::Audio::Presets::PresetSession::keepMixWhileBrowsing();
+        plugin.setKeepMix = [](bool on) { Aestra::Audio::Presets::PresetSession::setKeepMixWhileBrowsing(on); };
+        addPluginMenuItems(*menu, plugin);
+        menu->setOnHide([this, weak = std::weak_ptr<NUIContextMenu>(menu)]() {
+            if (auto shown = weak.lock(); shown && m_popupLayer)
+                m_popupLayer->removeChild(shown);
+        });
+        m_popupLayer->addChild(menu);
+        menu->showAt(at);
+        return;
+    }
     PanelModeMenuActions actions;
+    if (resetToDefault) {
+        actions.keepMix = Aestra::Audio::Presets::PresetSession::keepMixWhileBrowsing();
+        actions.setKeepMix = [](bool on) { Aestra::Audio::Presets::PresetSession::setKeepMixWhileBrowsing(on); };
+    }
+    actions.resetToDefault = std::move(resetToDefault);
     actions.setMode = [this](PanelMode next) {
         if (m_editorModeSaver)
             m_editorModeSaver(next);
@@ -139,11 +186,16 @@ void PluginUIController::placeEditorComp(const std::shared_ptr<NUIComponent>& ed
         return;
     const auto layer = m_popupLayer->getBounds();
     const auto current = editorComp->getBounds();
-    const Layout::NUIWindowRect region(0.0f, 0.0f, layer.width, layer.height);
+    const auto region = EditorPlacement::editorPlacementRegion(layer.y, layer.width, layer.height, editorContentTop());
     const Layout::NUIAnchoredRect preference{anchorX, anchorY, static_cast<double>(current.width),
                                              static_cast<double>(current.height)};
-    const auto placement = Layout::resolveAnchoredPlacement(preference, Layout::NUIPlacementMode::Anchored, region,
-                                                            Layout::NUISizeLimits{0.0, 0.0});
+    // A native plugin's view is a fixed-size window, and so is every built-in editor's layout (the FD-73 kit lays out
+    // at its intrinsic size): neither is shrunk to the region, which would only cut controls off. The generic
+    // editor lays out to whatever it is given, so it may still shrink.
+    const bool holdSize = std::dynamic_pointer_cast<NativePluginPanel>(editorComp) != nullptr ||
+                          (std::dynamic_pointer_cast<AestraPanelWindow>(editorComp) != nullptr &&
+                           std::dynamic_pointer_cast<GenericPluginEditor>(editorComp) == nullptr);
+    const auto placement = EditorPlacement::resolveEditorPlacement(preference, region, holdSize);
     if (placement.applicable)
         editorComp->setBounds(placement.resolved.raw());
 }
@@ -162,7 +214,7 @@ void PluginUIController::gatherEditors() {
     if (!m_popupLayer)
         return;
     const auto layer = m_popupLayer->getBounds();
-    const Layout::NUIWindowRect region(0.0f, 0.0f, layer.width, layer.height);
+    const auto region = EditorPlacement::editorPlacementRegion(layer.y, layer.width, layer.height, editorContentTop());
     for (const auto& editorComp : m_activeEditors) {
         const auto b = editorComp->getBounds();
         const Layout::NUIAnchoredRect prior{0.5, 0.5, static_cast<double>(b.width), static_cast<double>(b.height)};
@@ -311,86 +363,9 @@ void PluginUIController::bindEffectRack(EffectChainRack* rack,
         }
     });
     
-    rack->setOnAddPluginRequested([this, rack](int slot) {
-        // Remove existing menu if any
-        if (m_activeMenu) {
-            if (auto parent = m_activeMenu->getParent()) {
-                parent->removeChild(m_activeMenu);
-            }
-            m_activeMenu.reset();
-        }
-        auto* chain = resolveBoundChain(rack);
-        if (!chain) {
-            m_activeMenu.reset();
-            return;
-        }
+    rack->setOnAddPluginRequested([this, rack](int slot) { openPluginPicker(rack, slot, /*replacing=*/false); });
+    rack->setOnSlotReplaceRequested([this, rack](int slot) { openPluginPicker(rack, slot, /*replacing=*/true); });
 
-        // Create new dropdown
-        m_activeMenu = std::make_shared<UIMixerPluginDropdown>();
-
-        // This menu is created per click, so it never receives the catalog
-        // republish the mixer strip's persistent dropdown gets — feed it the
-        // current catalog here or it opens with search + footer only.
-        if (m_mixerCatalogProvider) {
-            m_activeMenu->setPluginEntries(m_mixerCatalogProvider());
-        }
-
-        // Add to popup layer if available, otherwise fallback to rack's parent
-        if (m_popupLayer) {
-            m_popupLayer->addChild(std::static_pointer_cast<NUIComponent>(m_activeMenu));
-        } else if (auto parent = rack->getParent()) {
-            parent->addChild(std::static_pointer_cast<NUIComponent>(m_activeMenu));
-        }
-
-        // Use the actual slot's rendered bounds as the anchor (not manual arithmetic).
-        NUIRect slotBounds = rack->getSlotBounds(slot);
-
-        constexpr float DROP_W = 240.0f;
-        float dropX = slotBounds.x;
-        // Inspector rack is on the right side — flip dropdown to its left so it
-        // never overlaps the inspector panel.
-        if (m_popupLayer) {
-            auto layerBounds = m_popupLayer->getBounds();
-            if (dropX > layerBounds.width * 0.5f) {
-                dropX = std::max(4.0f, slotBounds.x - DROP_W - 4.0f);
-            }
-        }
-
-        NUIRect triggerRect{dropX, slotBounds.y, DROP_W, slotBounds.height};
-
-        // Flip boundary = popup layer bottom (full window) so the dropdown always
-        // opens upward when it would otherwise run off-screen.
-        float flipBoundary = m_popupLayer ? m_popupLayer->getBounds().bottom()
-                                           : rack->getBounds().bottom();
-        m_activeMenu->showAt(triggerRect, flipBoundary);
-
-        // Handle selection
-        m_activeMenu->onPluginSelected = [this, rack, slot](const std::string& pluginId, const std::string&) {
-            auto* chain = resolveBoundChain(rack);
-            if (chain) {
-                loadPluginToSlot(pluginId, chain, slot);
-            }
-
-            // Close menu
-            if (m_activeMenu) {
-                if (auto parent = m_activeMenu->getParent()) {
-                    parent->removeChild(m_activeMenu);
-                }
-                m_activeMenu.reset();
-            }
-        };
-
-        // Handle dismissal
-        m_activeMenu->onDismissed = [this]() {
-            if (m_activeMenu) {
-                if (auto parent = m_activeMenu->getParent()) {
-                    parent->removeChild(m_activeMenu);
-                }
-                m_activeMenu.reset();
-            }
-        };
-    });
-    
     rack->setOnSlotBypassToggled([this, rack](int slot, bool bypassed) {
         auto* chain = resolveBoundChain(rack);
         if (!chain) return;
@@ -423,6 +398,7 @@ void PluginUIController::unbindEffectRack(EffectChainRack* rack) {
     
     rack->setOnSlotClicked(nullptr);
     rack->setOnAddPluginRequested(nullptr);
+    rack->setOnSlotReplaceRequested(nullptr);
     rack->setOnSlotBypassToggled(nullptr);
     rack->setOnSlotRemoveRequested(nullptr);
     
@@ -431,6 +407,128 @@ void PluginUIController::unbindEffectRack(EffectChainRack* rack) {
         std::remove_if(m_rackBindings.begin(), m_rackBindings.end(),
                        [rack](const RackBinding& b) { return b.rack == rack; }),
         m_rackBindings.end());
+}
+
+void PluginUIController::setFinderScanState(Aestra::Components::PluginScanState state) {
+    m_scanState = state;
+    if (m_activeMenu) m_activeMenu->setScanState(state);
+}
+
+void PluginUIController::refreshOpenPicker(std::vector<Aestra::Components::MixerPluginEntry> entries) {
+    if (m_activeMenu && m_activeMenu->isOpen()) m_activeMenu->setPluginEntries(std::move(entries));
+}
+
+void PluginUIController::insertFromPicker(EffectChainRack* rack, int slot, bool replacing, const std::string& pluginId) {
+    auto* chain = resolveBoundChain(rack);
+    if (!chain) return;
+    // A replaced plugin's window would otherwise stay on screen with no slot behind
+    // it: the instance it drew is no longer in the chain.
+    if (replacing) closeNativeEditorsFor(chain->getPlugin(static_cast<size_t>(slot)));
+    // insertPlugin() seats the new plugin in this slot, so the chain's order and
+    // every other slot are untouched — the replacement keeps the position it had.
+    loadPluginToSlot(pluginId, chain, slot);
+}
+
+std::string PluginUIController::pickerTargetLabel(EffectChainRack* rack, int slot, bool replacing) const {
+    if (replacing) return "Replace insert " + std::to_string(slot + 1);
+    for (const auto& binding : m_rackBindings) {
+        if (binding.rack != rack) continue;
+        const Aestra::Audio::MixerChannel* channel = binding.channelId == 0
+                                                         ? binding.trackManager->getMasterChannel()
+                                                         : binding.trackManager->getChannelById(binding.channelId);
+        return "Insert on " + channelDisplayName(binding.channelId, channel ? channel->getName() : std::string());
+    }
+    return "Insert";
+}
+
+void PluginUIController::openPluginPicker(EffectChainRack* rack, int slot, bool replacing) {
+    // Remove existing menu if any
+    if (m_activeMenu) {
+        if (auto parent = m_activeMenu->getParent()) {
+            parent->removeChild(m_activeMenu);
+        }
+        m_activeMenu.reset();
+    }
+    auto* chain = resolveBoundChain(rack);
+    if (!chain) {
+        m_activeMenu.reset();
+        return;
+    }
+
+    // Create new dropdown
+    m_activeMenu = std::make_shared<UIMixerPluginDropdown>();
+
+    // This menu is created per click, so it never receives the catalog
+    // republish the mixer strip's persistent dropdown gets — feed it the
+    // current catalog here or it opens with search + footer only.
+    m_activeMenu->setPicksSource({m_finderPicksRead, m_finderRecordUse});
+    m_activeMenu->setScanState(m_scanState);
+    m_activeMenu->onScanRequested = m_onScanPlugins;
+    // Was unset: the inspector finder's footer did nothing. The full list inserts into this same slot.
+    m_activeMenu->onBrowseAllRequested = [this, rack, slot, replacing](const std::string& query) {
+        if (!m_onBrowseAllPlugins) return;
+        Aestra::Components::PaletteInsertTarget target;
+        target.label = pickerTargetLabel(rack, slot, replacing);
+        target.insert = [this, rack, slot, replacing](const std::string& pluginId, const std::string&) {
+            insertFromPicker(rack, slot, replacing, pluginId);
+        };
+        m_onBrowseAllPlugins(query, std::move(target));
+    };
+    if (m_mixerCatalogProvider) {
+        m_activeMenu->setPluginEntries(m_mixerCatalogProvider());
+    }
+
+    // Add to popup layer if available, otherwise fallback to rack's parent
+    if (m_popupLayer) {
+        m_popupLayer->addChild(std::static_pointer_cast<NUIComponent>(m_activeMenu));
+    } else if (auto parent = rack->getParent()) {
+        parent->addChild(std::static_pointer_cast<NUIComponent>(m_activeMenu));
+    }
+
+    // Use the actual slot's rendered bounds as the anchor (not manual arithmetic).
+    NUIRect slotBounds = rack->getSlotBounds(slot);
+
+    constexpr float DROP_W = UIMixerPluginDropdown::kWidth;
+    float dropX = slotBounds.x;
+    // Inspector rack is on the right side — flip dropdown to its left so it
+    // never overlaps the inspector panel.
+    if (m_popupLayer) {
+        auto layerBounds = m_popupLayer->getBounds();
+        if (dropX > layerBounds.width * 0.5f) {
+            dropX = std::max(4.0f, slotBounds.x - DROP_W - 4.0f);
+        }
+    }
+
+    NUIRect triggerRect{dropX, slotBounds.y, DROP_W, slotBounds.height};
+
+    // Flip boundary = popup layer bottom (full window) so the dropdown always
+    // opens upward when it would otherwise run off-screen.
+    float flipBoundary = m_popupLayer ? m_popupLayer->getBounds().bottom()
+                                       : rack->getBounds().bottom();
+    m_activeMenu->showAt(triggerRect, flipBoundary);
+
+    // Handle selection
+    m_activeMenu->onPluginSelected = [this, rack, slot, replacing](const std::string& pluginId, const std::string&) {
+        insertFromPicker(rack, slot, replacing, pluginId);
+
+        // Close menu
+        if (m_activeMenu) {
+            if (auto parent = m_activeMenu->getParent()) {
+                parent->removeChild(m_activeMenu);
+            }
+            m_activeMenu.reset();
+        }
+    };
+
+    // Handle dismissal
+    m_activeMenu->onDismissed = [this]() {
+        if (m_activeMenu) {
+            if (auto parent = m_activeMenu->getParent()) {
+                parent->removeChild(m_activeMenu);
+            }
+            m_activeMenu.reset();
+        }
+    };
 }
 
 void PluginUIController::refreshRackDisplay(EffectChainRack* rack) {
@@ -519,8 +617,80 @@ bool PluginUIController::loadPluginToSlot(const std::string& pluginId,
 void PluginUIController::removePluginFromSlot(Aestra::Audio::EffectChain* chain, 
                                                int slot) {
     if (!chain) return;
+    // Resolve the instance first: after removePlugin() the slot is empty, and its
+    // window would stay on screen with no plugin behind it.
+    closeNativeEditorsFor(chain->getPlugin(slot));
     chain->removePlugin(slot);
     effectChainChanged.emit();
+}
+
+bool PluginUIController::openNativeEditorWindow(
+    const std::shared_ptr<Aestra::Audio::IPluginInstance>& instance) {
+    if (!instance) return false;
+
+    // One window per instance: activating the same plugin again raises the window
+    // that is already showing instead of stacking a second copy of the same GUI.
+    // A false answer means that window is gone (closed with its own button, or its
+    // plugin died), so this falls through and opens a fresh one.
+    for (const auto& open : m_nativeEditors) {
+        if (open && open->getPluginInstance() == instance && open->bringToFront()) {
+            return true;
+        }
+    }
+    // Windows the user closed are still in the list: their instance is the only
+    // thing that would keep them alive, and it may since have been freed.
+    m_nativeEditors.erase(
+        std::remove_if(m_nativeEditors.begin(), m_nativeEditors.end(),
+                       [](const std::shared_ptr<PluginEditorWindow>& window) {
+                           return !window || !window->isOpen();
+                       }),
+        m_nativeEditors.end());
+
+    auto window = std::make_shared<PluginEditorWindow>();
+    std::weak_ptr<PluginEditorWindow> weak = window;
+    window->setOnClose([this, weak]() {
+        auto editor = weak.lock();
+        if (!editor) return;
+        // Hold a reference across the erase: this callback runs from inside the
+        // window, and m_nativeEditors holds its only other pointer.
+        auto keepAlive = editor;
+        m_nativeEditors.erase(std::remove(m_nativeEditors.begin(), m_nativeEditors.end(), keepAlive),
+                              m_nativeEditors.end());
+    });
+
+    const auto& info = instance->getInfo();
+    const std::string title = info.name.empty() ? info.id : info.name;
+    if (!window->open(instance, title)) {
+        Aestra::Log::warning("[PluginUI] " + info.id + " has an editor but the host would not open it; falling back to the parameter editor");
+        return false;
+    }
+    m_nativeEditors.push_back(window);
+    Aestra::Log::info("[PluginUI] Opened " + info.id + "'s own editor window");
+    return true;
+}
+
+void PluginUIController::closeNativeEditorsFor(
+    const std::shared_ptr<Aestra::Audio::IPluginInstance>& instance) {
+    if (!instance) return;
+    // A plugin's GUI inside its panel goes with the panel: dropping the panel closes the editor.
+    m_activeEditors.erase(
+        std::remove_if(m_activeEditors.begin(), m_activeEditors.end(),
+                       [this, &instance](const std::shared_ptr<NUIComponent>& editor) {
+                           auto panel = std::dynamic_pointer_cast<NativePluginPanel>(editor);
+                           if (!panel || panel->instance() != instance) return false;
+                           if (m_popupLayer) m_popupLayer->removeChild(panel);
+                           return true;
+                       }),
+        m_activeEditors.end());
+    m_nativeEditors.erase(
+        std::remove_if(m_nativeEditors.begin(), m_nativeEditors.end(),
+                       [&instance](const std::shared_ptr<PluginEditorWindow>& window) {
+                           if (!window) return true;
+                           if (window->getPluginInstance() != instance) return false;
+                           window->close();
+                           return true;
+                       }),
+        m_nativeEditors.end());
 }
 
 void PluginUIController::openPluginEditor(
@@ -530,20 +700,67 @@ void PluginUIController::openPluginEditor(
 
     if (!instance) return;
 
+    // A sandboxed plugin (VST3/CLAP through OutOfProcessPluginInstance) owns its
+    // editor window: the helper process creates it, attaches the plugin's real view
+    // and pumps it while the command channel keeps serving audio (HelperEditorHost.h).
+    //
+    // First choice: the plugin's window inside an Aestra panel (X11), so it has the
+    // panel's header, moves with it and resizes from its grip. An already open panel
+    // for this plugin comes to the front instead of opening a second one.
     std::shared_ptr<NUIComponent> editorComp;
     const std::string& pluginId = instance->getInfo().id;
+    if (instance->ownsEditorWindow()) {
+        std::shared_ptr<NUIComponent> stalePanel;
+        for (const auto& open : m_activeEditors) {
+            auto panel = std::dynamic_pointer_cast<NativePluginPanel>(open);
+            // Membership here, not the parent: an add made during this same event
+            // dispatch is not parented yet, and a double-click can ask twice.
+            if (!panel || panel->instance() != instance) continue;
+            if (!panel->isEditorAlive()) {
+                // The plugin closed its own editor. This panel is a dead frame; reopen below.
+                stalePanel = open;
+                break;
+            }
+            if (m_popupLayer && panel->getParent() == m_popupLayer) {
+                m_popupLayer->removeChild(panel);
+                m_popupLayer->addChild(panel); // last child draws on top
+            }
+            panel->setVisible(true);
+            return;
+        }
+        if (stalePanel) {
+            // Drop it before opening the replacement: the panel's destructor closes "its" editor, which by the
+            // time create() runs would be the new one.
+            if (m_popupLayer && stalePanel->getParent() == m_popupLayer) m_popupLayer->removeChild(stalePanel);
+            m_activeEditors.erase(std::remove(m_activeEditors.begin(), m_activeEditors.end(), stalePanel),
+                                  m_activeEditors.end());
+            stalePanel.reset();
+        }
+        editorComp = NativePluginPanel::create(instance, m_platformBridge);
+        if (editorComp) {
+            Aestra::Log::info("[PluginUI] Opened " + pluginId + "'s own editor inside its panel");
+        } else if (openNativeEditorWindow(instance)) {
+            // Where embedding is not possible (Wayland without XWayland, Windows for
+            // now), the plugin's window stands on its own.
+            return;
+        }
+        // Otherwise the registry below is the fallback: a plugin with parameters
+        // but no GUI gets the parameter editor.
+    }
 
     // Which editor a plugin gets is data, not a branch: see PluginEditorRegistry.
     // A new special editor is a table row, and a typo'd plugin id can no longer
     // silently degrade to the generic editor because the ids are enumerable and
     // checked by PluginEditorRegistryTest.
-    editorComp = pluginEditorFactoryFor(pluginId)(instance, m_platformBridge);
+    if (!editorComp)
+        editorComp = pluginEditorFactoryFor(pluginId)(instance, m_platformBridge);
 
     // Close-wiring happens once, here, rather than in every arm. It stayed a
     // controller member rather than moving into the registry because it touches
     // m_popupLayer and m_activeEditors, which the registry cannot reach.
     if (auto editor = std::dynamic_pointer_cast<AestraPanelWindow>(editorComp)) {
         wireEditorClose(editor);
+        attachPresetBar(editor, instance);
     }
     
     auto relayoutEditor = [&](const std::shared_ptr<NUIComponent>& editorComp,
@@ -601,20 +818,33 @@ void PluginUIController::openPluginEditor(
         if (m_editorAnchorGetter) {
             stored = m_editorAnchorGetter(key);
         }
-        const Layout::NUIAnchoredRect preference =
-            EditorPlacement::editorOpenPreference(stored, intrinsic.width, intrinsic.height);
-
         const auto layerBounds = m_popupLayer->getBounds();
-        const Layout::NUILocalRect localRegion(0.0f, 0.0f, layerBounds.width, layerBounds.height);
-        const Layout::NUISizeLimits limits{0.0, 0.0};
+        const auto below = EditorPlacement::editorPlacementRegion(layerBounds.y, layerBounds.width, layerBounds.height,
+                                                                  editorContentTop());
+        Layout::NUIAnchoredRect preference =
+            EditorPlacement::editorOpenPreference(stored, intrinsic.width, intrinsic.height);
+        if (!stored.has_value()) {
+            // Never placed by the user: step down and right of the centre, to the first place where no editor already showing
+            // has its title bar covered or starts at the same spot, so an older one can still be clicked forward.
+            std::vector<EditorPlacement::OpenEditor> showing;
+            for (const auto& other : m_activeEditors) {
+                if (!other || other == editorComp || !other->isVisible() || other->getParent() != m_popupLayer) continue;
+                // Layer-local, as this function sets them (setBounds of windowToLocal below) and as drag end reads them;
+                // only the region's offset in the layer is taken off (CodeRabbit, #1508: not the layer's origin too).
+                const auto b = other->getBounds();
+                showing.push_back({b.x - below.x, b.y - below.y, b.width, b.height});
+            }
+            preference = EditorPlacement::cascadedOpenPlacement(preference, showing, below.width, below.height);
+        }
+        const Layout::NUILocalRect localRegion(below.x, below.y, below.width, below.height);
+        const bool holdSize = std::dynamic_pointer_cast<NativePluginPanel>(editorComp) != nullptr;
         const auto popupGlobal = m_popupLayer->getBounds(); // window-absolute: the layer's origin
         bool placementApplied = false;
         if (!popupGlobal.isEmpty() && !layerBounds.isEmpty()) {
             // Measured window frame: resolve there, convert back for setBounds.
             const Layout::NUIWindowPoint popupOrigin(popupGlobal.x, popupGlobal.y);
             const Layout::NUIWindowRect regionWindow = Layout::localToWindow(localRegion, popupOrigin);
-            const auto placement = Layout::resolveAnchoredPlacement(preference, Layout::NUIPlacementMode::Anchored,
-                                                                    regionWindow, limits);
+            const auto placement = EditorPlacement::resolveEditorPlacement(preference, regionWindow, holdSize);
             if (placement.applicable) {
                 editorComp->setBounds(Layout::windowToLocal(placement.resolved, popupOrigin).raw());
                 placementApplied = true;
@@ -627,8 +857,7 @@ void PluginUIController::openPluginEditor(
             // stored anchor relative to the layer.
             const Layout::NUIWindowRect localRegionWindow(localRegion.x, localRegion.y, localRegion.width,
                                                           localRegion.height);
-            const auto placement = Layout::resolveAnchoredPlacement(preference, Layout::NUIPlacementMode::Anchored,
-                                                                    localRegionWindow, limits);
+            const auto placement = EditorPlacement::resolveEditorPlacement(preference, localRegionWindow, holdSize);
             if (placement.applicable) {
                 editorComp->setBounds(placement.resolved.raw());
             }
@@ -875,17 +1104,24 @@ bool PluginEditorWindow::open(
     m_isOpen = true;
     return true;
 #else
-    // Non-Windows: stub implementation
+    // Linux: a sandboxed plugin's window is the helper's, whatever the app does. The
+    // helper creates it, attaches the plugin's own view and pumps it (HelperEditorHost.h),
+    // so there is nothing here to attach to and an app window beside it would sit empty.
+    if (!instance->openEditor(nullptr)) {
+        return false;
+    }
     m_isOpen = true;
-    return instance->openEditor(nullptr);
+    return true;
 #endif
 }
 
 void PluginEditorWindow::close() {
     if (!m_isOpen) return;
     
-    if (m_instance) {
-        m_instance->closeEditor();
+    // The plugin may already be gone (its channel was deleted, taking the helper
+    // with it), in which case there is no editor left to close.
+    if (auto instance = m_instance.lock()) {
+        instance->closeEditor();
     }
     
 #ifdef _WIN32
@@ -900,7 +1136,10 @@ void PluginEditorWindow::close() {
 }
 
 bool PluginEditorWindow::isOpen() const {
-    return m_isOpen;
+    // A window whose plugin died is not open in any useful sense: the helper closed
+    // it with the plugin. Reporting false lets the controller drop the entry instead
+    // of holding a window nobody can close.
+    return m_isOpen && !m_instance.expired();
 }
 
 void* PluginEditorWindow::getNativeHandle() const {
@@ -912,15 +1151,27 @@ void* PluginEditorWindow::getNativeHandle() const {
 }
 
 std::shared_ptr<Aestra::Audio::IPluginInstance> PluginEditorWindow::getPluginInstance() const {
-    return m_instance;
+    return m_instance.lock();
 }
 
-void PluginEditorWindow::bringToFront() {
+bool PluginEditorWindow::bringToFront() {
+    // A sandboxed plugin's window belongs to the helper process, so only the helper
+    // can raise it. Ask first; the app-side handle below only exists for an
+    // in-process editor, which owns a window this process created.
+    if (auto instance = m_instance.lock()) {
+        if (instance->raiseEditor()) return true;
+    }
 #ifdef _WIN32
     if (m_impl->hwnd) {
         SetForegroundWindow(m_impl->hwnd);
+        return true;
     }
 #endif
+    // The window is gone: the user closed it with the plugin's own close button and
+    // the app was never told. Clear it so the caller opens a fresh one instead of
+    // asking a dead window to come forward.
+    close();
+    return false;
 }
 
 void PluginEditorWindow::setPosition(int x, int y) {
@@ -947,6 +1198,83 @@ std::pair<int, int> PluginEditorWindow::getPosition() const {
 
 void PluginEditorWindow::setOnClose(std::function<void()> callback) {
     m_onClose = std::move(callback);
+}
+
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// Preset bar (FD-72): one per open plugin window, the same for Aestra's plugins and VST3/CLAP.
+// ---------------------------------------------------------------------------------------------------------------
+
+void PluginUIController::attachPresetBar(const std::shared_ptr<AestraPanelWindow>& editor,
+                                         const std::shared_ptr<Aestra::Audio::IPluginInstance>& instance) {
+    if (!editor || !instance || !m_presetContext) return;
+    // A double-click on one of this window's knobs puts it back to the plugin's default (AestraPanelWindow::handleKnobDrag).
+    editor->setKnobDefaultsFrom(instance);
+    auto context = m_presetContext(instance);
+    if (!context) return;
+    if (!m_presetLibrary)
+        m_presetLibrary = std::make_unique<Aestra::Audio::Presets::PresetLibrary>(
+            Aestra::Audio::Presets::PresetLibrary::defaultUserRoot());
+    auto session = std::make_unique<Aestra::Audio::Presets::PresetSession>(instance, *m_presetLibrary,
+                                                                           context->trackName, context->record);
+    if (context->saveToProject) session->setProjectPresets(context->projectPresets, context->saveToProject);
+    std::weak_ptr<AestraPanelWindow> weak = editor;
+    // A loaded preset, an undo or a flip of A/B changes every knob at once: the editor redraws from the plugin.
+    session->setOnSoundChanged([weak] {
+        if (auto e = weak.lock()) e->setDirty(true);
+    });
+    auto bar = std::make_shared<PluginPresetBar>(std::move(session));
+
+    // The two-row header's power button and "···" menu (FD-73). Power is the plugin's own bypass parameter;
+    // Reset puts every other parameter back to its default.
+    std::weak_ptr<Aestra::Audio::IPluginInstance> weakPlugin = instance;
+    auto bypassId = [weakPlugin]() -> std::optional<uint32_t> {
+        if (auto p = weakPlugin.lock())
+            for (const auto& param : p->getParameters())
+                if (param.isBypass) return param.id;
+        return std::nullopt;
+    };
+    PluginPresetBar::HeaderActions actions;
+    if (bypassId()) {
+        actions.isBypassed = [weakPlugin, bypassId]() {
+            auto p = weakPlugin.lock();
+            auto id = bypassId();
+            return p && id && p->getParameter(*id) > 0.5f;
+        };
+        actions.setBypassed = [weak, weakPlugin, bypassId](bool on) {
+            auto p = weakPlugin.lock();
+            auto id = bypassId();
+            if (!p || !id) return;
+            p->setParameter(*id, on ? 1.0f : 0.0f);
+            if (auto e = weak.lock()) e->setDirty(true);
+        };
+    }
+    actions.openMenu = [this, weak, weakPlugin](const NUIPoint& at) {
+        auto e = weak.lock();
+        if (!e) return;
+        std::string key;
+        for (const auto& entry : m_editorKeys)
+            if (entry.first.lock() == e) key = entry.second;
+        auto reset = [weakPlugin, weak]() {
+            auto p = weakPlugin.lock();
+            if (!p) return;
+            for (const auto& param : p->getParameters())
+                if (!param.isBypass && !param.isReadOnly) p->setParameter(param.id, param.defaultValue);
+            if (auto live = weak.lock()) live->setDirty(true);
+        };
+        showEditorMenu(e, key, at, std::move(reset));
+    };
+    bar->setHeaderActions(std::move(actions));
+    editor->setTitleAccessory(bar);
+    editor->setPanelContext(context->where);
+}
+
+bool PluginUIController::routeKeyToPresetBar(const NUIKeyEvent& event) {
+    for (const auto& comp : m_activeEditors)
+        if (auto editor = std::dynamic_pointer_cast<AestraPanelWindow>(comp))
+            if (editor->routeKeyToAccessory(event)) return true;
+    return false;
 }
 
 } // namespace AestraUI

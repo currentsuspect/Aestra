@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include <cstdint>
+
 #include "../../AestraCore/include/AestraConfig.h"
 
 #include <functional>
@@ -233,6 +235,30 @@ public:
     /** @brief Retrieve the platform-specific display handle when applicable. */
     virtual void* getNativeDisplayHandle() const = 0;
 
+    /**
+     * @brief Place a window another process made as a child of this one (a plugin's own editor).
+     * @param child the child's native id (an X11 Window); x, y, width, height in this window's client pixels.
+     * @return false when the platform cannot (Wayland, or the child is gone).
+     */
+    virtual bool placeChildWindow(std::uintptr_t child, int x, int y, int width, int height, bool visible) {
+        (void)child; (void)x; (void)y; (void)width; (void)height; (void)visible;
+        return false;
+    }
+    /**
+     * @brief Give a child window and every window below it the arrow pointer (Aestra hides the native one and draws
+     * its own, which a plugin's window covers). Call it again once the plugin has made its inner windows.
+     * @return false when the platform cannot or the child is gone.
+     */
+    virtual bool applyArrowCursorToSubtree(std::uintptr_t child) {
+        (void)child;
+        return false;
+    }
+    /** @brief The child's current size in pixels: the plugin may resize its own window. */
+    virtual bool getChildWindowSize(std::uintptr_t child, int& width, int& height) const {
+        (void)child; (void)width; (void)height;
+        return false;
+    }
+
     /** @brief Query the current DPI scale factor for the window. */
     virtual float getDPIScale() const = 0;
 
@@ -256,6 +282,13 @@ public:
 
     /** @brief Query the current cursor position in WINDOW-RELATIVE coordinates. */
     virtual void getCursorPosition(int& x, int& y) const = 0;
+
+    /**
+     * @brief True when setCursorPosition() moves the pointer before it returns, so getCursorPosition() right after it
+     * tells whether the warp landed. Win32's SetCursorPos does; SDL's warp may land later or, on native Wayland without
+     * a pointer lock, never, and its mouse state is a cache. Default false: "not known".
+     */
+    virtual bool cursorWarpIsSynchronous() const { return false; }
 
     /** @brief Capture or release the mouse for drag operations outside the window. */
     virtual void setMouseCapture(bool captured) {}
@@ -288,6 +321,12 @@ public:
     /** @brief Set the mouse-button callback. */
     virtual void
     setMouseButtonCallback(std::function<void(MouseButton button, bool pressed, int x, int y)> callback) = 0;
+    /**
+     * @brief When the mouse-button event now being delivered actually happened, in milliseconds on the platform's own
+     * monotonic clock; 0 when the platform does not say. Pairing two presses into a double-click by this time, not by
+     * when they are processed, keeps a slow frame between them from splitting one double-click into two clicks.
+     */
+    virtual uint64_t lastMouseButtonTimeMs() const { return 0; }
     /** @brief Set the mouse-wheel callback. */
     virtual void setMouseWheelCallback(std::function<void(float delta)> callback) = 0;
     /** @brief Set the key-press callback. */
@@ -302,6 +341,22 @@ public:
     virtual void setFocusCallback(std::function<void(bool focused)> callback) = 0;
     /** @brief Request the window to be brought to front and gain focus. */
     virtual void requestFocus() = 0;
+    /** @brief Take keyboard focus back when an embedded child window (a plugin editor) holds it. Default: nothing. */
+    virtual void reclaimInputFocus() {}
+    /**
+     * @brief Where the pointer is, in this window's client pixels, and whether any mouse button is down. Asked of the
+     * window system, so it answers while the pointer is over a child window that takes the events itself.
+     * @return false when the platform cannot say.
+     */
+    virtual bool queryPointer(int& x, int& y, bool& anyButtonDown) const {
+        (void)x; (void)y; (void)anyButtonDown;
+        return false;
+    }
+    /** @brief True when @p child, an embedded window (a plugin editor), or a window inside it holds keyboard focus. */
+    virtual bool inputFocusInsideChild(std::uintptr_t child) const {
+        (void)child;
+        return false;
+    }
     /** @brief Set the DPI-change callback. */
     virtual void setDPIChangeCallback(std::function<void(float dpiScale)> callback) = 0;
 };

@@ -161,9 +161,7 @@ target_include_directories(AestraSatTest PRIVATE
 add_test(NAME AestraSatTest COMMAND AestraSatTest)
 set_tests_properties(AestraSatTest PROPERTIES LABELS "audio;plugins;saturation;contract:audio")
 
-# Aestra Filter plugin test. Not to be confused with AestraFilterTest, which is
-# the DSP::Filter lab (AestraAudio/FilterTest.cpp, registered in Tests/CMakeLists.txt
-# and gated on AESTRA_ENABLE_EXPERIMENTAL_TESTS).
+# Aestra Filter plugin test.
 add_executable(AestraFilterPluginTest AestraAudio/AestraFilterPluginTest.cpp)
 target_link_libraries(AestraFilterPluginTest PRIVATE AestraAudio)
 target_include_directories(AestraFilterPluginTest PRIVATE
@@ -287,6 +285,14 @@ if(UNIX AND TARGET AestraPluginHost AND EXISTS ${CMAKE_SOURCE_DIR}/AestraAudio/E
     add_dependencies(ClapScanAllTest AestraPluginHost ClapMultiPluginFixture)
     add_test(NAME ClapScanAllTest COMMAND ClapScanAllTest)
     set_tests_properties(ClapScanAllTest PROPERTIES LABELS "audio;plugins;clap;regression;contract:plugins")
+
+    # VST3 scanning happens in the helper so the app never keeps a scanned plugin mapped (SPEC-028 memory lever 2).
+    add_executable(PluginScanProtocolTest AestraAudio/PluginScanProtocolTest.cpp)
+    target_include_directories(PluginScanProtocolTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
+    target_compile_definitions(PluginScanProtocolTest PRIVATE HELPER_PATH="$<TARGET_FILE:AestraPluginHost>")
+    add_dependencies(PluginScanProtocolTest AestraPluginHost)
+    add_test(NAME PluginScanProtocolTest COMMAND PluginScanProtocolTest)
+    set_tests_properties(PluginScanProtocolTest PROPERTIES LABELS "audio;plugins;vst3;regression;contract:plugins")
 endif()
 
 # The road a parameter value takes to a VST3 processor, and back from the plugin's own window (V82-H4/H5).
@@ -416,7 +422,7 @@ set_tests_properties(PluginConformanceSweepTest PROPERTIES LABELS "audio;plugins
 
 # The base class must not change a byte of any plugin's saved state: every
 # built-in shipped {magic, version, params[count]}, and a migrated plugin has
-# to produce the identical blob or every saved project breaks (AGENTS.md §12).
+# to produce the identical blob or every saved project breaks (AGENTS.md, Project persistence).
 add_executable(InternalPluginBaseBlobTest AestraAudio/InternalPluginBaseBlobTest.cpp)
 target_link_libraries(InternalPluginBaseBlobTest PRIVATE AestraAudio)
 target_include_directories(InternalPluginBaseBlobTest PRIVATE
@@ -570,4 +576,325 @@ if(UNIX AND TARGET AestraPluginHost)
     )
     target_compile_definitions(AestraSandboxLatencyProbe PRIVATE HELPER_PATH="$<TARGET_FILE:AestraPluginHost>")
     add_dependencies(AestraSandboxLatencyProbe AestraPluginHost)
+endif()
+
+# The block oversampler runs DSP::Oversampler's kernels over a whole block so
+# the compiler can vectorise across samples (AestraSat uses it). The test holds
+# it to the per-sample oversampler sample by sample, at every block size, plus
+# the latency and reset contracts.
+add_executable(OversamplerBlockTest
+    AestraAudio/OversamplerBlockTest.cpp
+)
+target_link_libraries(OversamplerBlockTest PRIVATE AestraAudio)
+target_include_directories(OversamplerBlockTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME OversamplerBlockTest COMMAND OversamplerBlockTest)
+set_tests_properties(OversamplerBlockTest PROPERTIES
+    LABELS "audio;dsp;oversampling;regression;contract:audio"
+    TIMEOUT 120)
+
+# CompRangesTest: comping (SPEC-022) slice 1, the comp model and the clips it plays.
+add_executable(CompRangesTest
+    AestraAudio/CompRangesTest.cpp
+)
+target_link_libraries(CompRangesTest PRIVATE AestraAudio)
+target_include_directories(CompRangesTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME CompRangesTest COMMAND CompRangesTest)
+set_tests_properties(CompRangesTest PROPERTIES
+    LABELS "audio;comping;regression;contract:audio"
+    TIMEOUT 120)
+
+# SetCompRangeCommandTest: comping (SPEC-022 CT-2), a swipe is one undoable step.
+add_executable(SetCompRangeCommandTest
+    AestraAudio/SetCompRangeCommandTest.cpp
+)
+target_link_libraries(SetCompRangeCommandTest PRIVATE AestraAudio)
+target_include_directories(SetCompRangeCommandTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME SetCompRangeCommandTest COMMAND SetCompRangeCommandTest)
+set_tests_properties(SetCompRangeCommandTest PROPERTIES
+    LABELS "audio;comping;command;regression;contract:audio"
+    TIMEOUT 120)
+
+# CompProjectRoundTripTest: a comp survives save and load (SPEC-022 CT-2).
+add_executable(CompProjectRoundTripTest
+    Integration/CompProjectRoundTripTest.cpp
+    ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+)
+target_link_libraries(CompProjectRoundTripTest PRIVATE AestraAudio)
+target_include_directories(CompProjectRoundTripTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Source
+)
+add_test(NAME CompProjectRoundTripTest COMMAND CompProjectRoundTripTest)
+set_tests_properties(CompProjectRoundTripTest PROPERTIES
+    LABELS "integration;serialization;comping;contract:durability"
+    TIMEOUT 120)
+
+# CompDeleteLaneTest: deleting a take or the master keeps the comp true (SPEC-022).
+add_executable(CompDeleteLaneTest
+    AestraAudio/CompDeleteLaneTest.cpp
+)
+target_link_libraries(CompDeleteLaneTest PRIVATE AestraAudio)
+target_include_directories(CompDeleteLaneTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME CompDeleteLaneTest COMMAND CompDeleteLaneTest)
+set_tests_properties(CompDeleteLaneTest PROPERTIES
+    LABELS "audio;comping;lanes;command;regression;contract:audio"
+    TIMEOUT 120)
+
+# CompClipLaneMoveTest: a take moved between lanes keeps the comp playing it (SPEC-022, FD-70/FD-71).
+add_executable(CompClipLaneMoveTest
+    AestraAudio/CompClipLaneMoveTest.cpp
+)
+target_link_libraries(CompClipLaneMoveTest PRIVATE AestraAudio)
+target_include_directories(CompClipLaneMoveTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME CompClipLaneMoveTest COMMAND CompClipLaneMoveTest)
+set_tests_properties(CompClipLaneMoveTest PROPERTIES
+    LABELS "audio;comping;lanes;clip;regression;contract:audio"
+    TIMEOUT 120)
+
+# PresetProjectRoundTripTest: "This project only" presets survive save and load (V83-S2, FD-72).
+add_executable(PresetProjectRoundTripTest
+    Integration/PresetProjectRoundTripTest.cpp
+    ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+)
+target_link_libraries(PresetProjectRoundTripTest PRIVATE AestraAudio)
+target_include_directories(PresetProjectRoundTripTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Source
+)
+add_test(NAME PresetProjectRoundTripTest COMMAND PresetProjectRoundTripTest)
+set_tests_properties(PresetProjectRoundTripTest PROPERTIES
+    LABELS "integration;serialization;presets;contract:durability"
+    TIMEOUT 120)
+
+# MarkerModelTest: markers (song sections) stay ordered, id-stable and bounded.
+add_executable(MarkerModelTest
+    AestraAudio/MarkerModelTest.cpp
+)
+target_link_libraries(MarkerModelTest PRIVATE AestraAudio)
+target_include_directories(MarkerModelTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME MarkerModelTest COMMAND MarkerModelTest)
+set_tests_properties(MarkerModelTest PROPERTIES
+    LABELS "audio;markers;regression;contract:audio"
+    TIMEOUT 120)
+
+# MarkerCommandTest: add/delete/rename are one undoable step each, and undo keeps the marker id.
+add_executable(MarkerCommandTest
+    AestraAudio/MarkerCommandTest.cpp
+)
+target_link_libraries(MarkerCommandTest PRIVATE AestraAudio)
+target_include_directories(MarkerCommandTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME MarkerCommandTest COMMAND MarkerCommandTest)
+set_tests_properties(MarkerCommandTest PROPERTIES
+    LABELS "audio;markers;command;regression;contract:audio"
+    TIMEOUT 120)
+
+# MarkerRoundTripTest: markers survive save/load; a project without them loads without them; damaged entries skip.
+add_executable(MarkerRoundTripTest
+    Integration/MarkerRoundTripTest.cpp
+    ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+)
+target_link_libraries(MarkerRoundTripTest PRIVATE AestraAudio)
+target_include_directories(MarkerRoundTripTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Source
+)
+add_test(NAME MarkerRoundTripTest COMMAND MarkerRoundTripTest)
+set_tests_properties(MarkerRoundTripTest PROPERTIES
+    LABELS "integration;serialization;markers;contract:durability"
+    TIMEOUT 120)
+
+# A double-click on a knob of one of Aestra's own plugins resets it to the plugin's default (nine editors share the helper).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(KnobDoubleClickResetTest AestraUI_Core AestraUI_Platform)
+    add_executable(KnobDoubleClickResetTest AestraUI/KnobDoubleClickResetTest.cpp)
+    target_link_libraries(KnobDoubleClickResetTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(KnobDoubleClickResetTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include)
+    add_test(NAME KnobDoubleClickResetTest COMMAND KnobDoubleClickResetTest)
+    set_tests_properties(KnobDoubleClickResetTest PROPERTIES LABELS "unit;ui;plugin;regression;contract:plugins" TIMEOUT 30)
+endif()
+
+# The bridge sets NUIMouseEvent::doubleClick (nothing ever did), so flag-only controls such as plugin knobs can reset on double-click.
+add_executable(PressPairerTest AestraUI/PressPairerTest.cpp)
+add_test(NAME PressPairerTest COMMAND PressPairerTest)
+set_tests_properties(PressPairerTest PROPERTIES LABELS "unit;ui;input;regression;contract:plugins" TIMEOUT 30)
+
+# deactivate() then activate() (a double stop's EffectChain::reset) leaves a sandboxed CLAP plugin working, not crashed.
+add_executable(SandboxReactivateTest AestraAudio/SandboxReactivateTest.cpp)
+target_include_directories(SandboxReactivateTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include)
+target_compile_definitions(SandboxReactivateTest PRIVATE AESTRA_ENABLE_TEST_HOOKS)
+target_link_libraries(SandboxReactivateTest PRIVATE AestraAudio)
+add_test(NAME SandboxReactivateTest COMMAND SandboxReactivateTest $<TARGET_FILE:AestraPluginHost>)
+set_tests_properties(SandboxReactivateTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
+    LABELS "audio;plugins;regression;contract:plugins")
+
+# After a CLAP plugin loads state the helper reactivates it: the Riverflux plugins crash on the next block otherwise.
+add_executable(ClapReactivateTest AestraAudio/ClapReactivateTest.cpp)
+target_include_directories(ClapReactivateTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraAudio/src)
+add_test(NAME ClapReactivateTest COMMAND ClapReactivateTest)
+set_tests_properties(ClapReactivateTest PROPERTIES LABELS "audio;plugins;regression;contract:plugins" TIMEOUT 30)
+
+# The generic plugin editor uses the same two-row header as every other plugin window (founder report: RF-480R RVRB).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(GenericPluginEditorHeaderTest AestraUI_Core AestraUI_Platform)
+    add_executable(GenericPluginEditorHeaderTest AestraUI/GenericPluginEditorHeaderTest.cpp)
+    target_link_libraries(GenericPluginEditorHeaderTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(GenericPluginEditorHeaderTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include)
+    add_test(NAME GenericPluginEditorHeaderTest COMMAND GenericPluginEditorHeaderTest)
+    set_tests_properties(GenericPluginEditorHeaderTest PROPERTIES LABELS "unit;ui;plugin;regression;contract:plugins" TIMEOUT 30)
+endif()
+
+# The pointer leaving an embedded plugin editor hands keyboard focus back to Aestra, so Space plays again.
+add_executable(PluginFocusReturnTest AestraUI/PluginFocusReturnTest.cpp)
+add_test(NAME PluginFocusReturnTest COMMAND PluginFocusReturnTest)
+set_tests_properties(PluginFocusReturnTest PROPERTIES LABELS "unit;plugin;input;regression;contract:plugins" TIMEOUT 30)
+
+# CLAP editor resize follows the negotiation (adjust_size, set_size with that size, window takes it): RF-16VU did not resize.
+add_executable(ClapGuiResizeTest AestraAudio/ClapGuiResizeTest.cpp)
+target_include_directories(ClapGuiResizeTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraAudio/src)
+add_test(NAME ClapGuiResizeTest COMMAND ClapGuiResizeTest)
+set_tests_properties(ClapGuiResizeTest PROPERTIES LABELS "audio;plugins;editor;regression;contract:plugins" TIMEOUT 30)
+
+# The sandbox helper's standalone editor window carries a WM class and a dialog type, so tiling compositors float it.
+add_executable(EditorWindowIdentityTest AestraAudio/EditorWindowIdentityTest.cpp)
+target_include_directories(EditorWindowIdentityTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
+add_test(NAME EditorWindowIdentityTest COMMAND EditorWindowIdentityTest)
+set_tests_properties(EditorWindowIdentityTest PROPERTIES LABELS "audio;plugins;editor;regression;contract:plugins" TIMEOUT 30)
+
+# A plugin editor's own window is hidden while another panel sits on top of it (it is an X window, so it always paints over Aestra).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(NativeWindowOcclusionTest AestraUI_Core AestraUI_Platform)
+    add_executable(NativeWindowOcclusionTest AestraUI/NativeWindowOcclusionTest.cpp)
+    target_link_libraries(NativeWindowOcclusionTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(NativeWindowOcclusionTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraUI ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin ${CMAKE_SOURCE_DIR}/AestraCore/include)
+    add_test(NAME NativeWindowOcclusionTest COMMAND NativeWindowOcclusionTest)
+    set_tests_properties(NativeWindowOcclusionTest PROPERTIES LABELS "unit;ui;plugin;regression;contract:plugins" TIMEOUT 30)
+endif()
+
+# An offline render (bounce, freeze, export) through a sandboxed plugin is exact: the plugin waits for the helper instead of dropping blocks.
+add_executable(SandboxOfflineRenderTest AestraAudio/SandboxOfflineRenderTest.cpp)
+target_include_directories(SandboxOfflineRenderTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include)
+target_compile_definitions(SandboxOfflineRenderTest PRIVATE AESTRA_ENABLE_TEST_HOOKS)
+target_link_libraries(SandboxOfflineRenderTest PRIVATE AestraAudio)
+add_test(NAME SandboxOfflineRenderTest COMMAND SandboxOfflineRenderTest $<TARGET_FILE:AestraPluginHost>)
+set_tests_properties(SandboxOfflineRenderTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120
+    LABELS "audio;plugins;regression;contract:plugins")
+
+# Preparing an already-active CLAP plugin deactivates it first (the exporter's sample-rate change re-inits every plugin).
+add_executable(ClapInitTwiceTest AestraAudio/ClapInitTwiceTest.cpp)
+target_include_directories(ClapInitTwiceTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraAudio/src ${CMAKE_SOURCE_DIR}/AestraAudio/src/Plugin)
+add_test(NAME ClapInitTwiceTest COMMAND ClapInitTwiceTest)
+set_tests_properties(ClapInitTwiceTest PROPERTIES LABELS "audio;plugins;regression;contract:plugins" TIMEOUT 30)
+
+# A real plugin sounds the same live before and after a render, and after being prepared again (needs AESTRA_STRESS_PLUGIN).
+add_executable(SandboxRenderBoundaryRealPluginTest AestraAudio/SandboxRenderBoundaryRealPluginTest.cpp)
+target_include_directories(SandboxRenderBoundaryRealPluginTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include)
+target_link_libraries(SandboxRenderBoundaryRealPluginTest PRIVATE AestraAudio)
+add_test(NAME SandboxRenderBoundaryRealPluginTest COMMAND SandboxRenderBoundaryRealPluginTest $<TARGET_FILE:AestraPluginHost>)
+set_tests_properties(SandboxRenderBoundaryRealPluginTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120
+    LABELS "audio;plugins;regression;contract:plugins")
+
+# An instrument that is playing keeps its editor and survives a save, over and over. Needs a real plugin and an X server:
+# it runs only when AESTRA_STRESS_PLUGIN and AESTRA_STRESS_PLUGIN_ID are set, and skips otherwise.
+if(UNIX AND NOT APPLE AND TARGET AestraPluginHost)
+    find_package(X11)
+    if(X11_FOUND)
+        add_executable(SandboxEditorStressTest AestraAudio/SandboxEditorStressTest.cpp)
+        target_include_directories(SandboxEditorStressTest PRIVATE
+            ${CMAKE_SOURCE_DIR}/AestraAudio/include
+            ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+            ${CMAKE_SOURCE_DIR}/AestraCore/include
+            ${X11_INCLUDE_DIR})
+        target_link_libraries(SandboxEditorStressTest PRIVATE AestraAudio ${X11_LIBRARIES})
+        add_dependencies(SandboxEditorStressTest AestraPluginHost) # the test drives the real helper
+        add_test(NAME SandboxEditorStressTest COMMAND SandboxEditorStressTest $<TARGET_FILE:AestraPluginHost>)
+        set_tests_properties(SandboxEditorStressTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 180
+            LABELS "audio;plugins;regression;contract:plugins")
+    endif()
 endif()

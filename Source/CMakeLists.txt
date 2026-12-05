@@ -14,6 +14,8 @@ set(Aestra_SOURCES
 	App/AestraApp.cpp
 	App/AestraAppVersions.cpp
 	App/AestraAppUpdates.cpp
+	App/AestraAppAudioStatus.cpp
+	App/AudioDeviceNotice.h
 	App/UpdateNotifier.cpp
 	App/UpdateNotifier.h
 	App/AestraAppRecovery.cpp
@@ -23,6 +25,7 @@ set(Aestra_SOURCES
     App/MuseProjectLoadReport.cpp
     App/ProjectLifecycle.h
     App/ProjectLifecycle.cpp
+    App/MidiFileMenu.cpp
 	
 	# Core
 	Core/AestraAudioController.h
@@ -34,11 +37,16 @@ set(Aestra_SOURCES
 	Core/AestraContent.h
 	Core/AestraContent.cpp
 	Core/AestraContentBounce.cpp
+	Core/AestraContentEmptyNotice.cpp
+	Core/AestraContentMidiFile.cpp
 	Core/AestraContentEditorPreview.cpp
 	Core/AestraContentMeters.cpp
+	Core/AestraContentKey.cpp
 	Panels/DspLoadReadout.h
 	Core/AestraContentImport.cpp
 	Core/AestraContentPanelMode.cpp
+	Core/AestraContentPresets.cpp
+	Core/AestraContentPluginCatalog.cpp
 	Core/AestraContentPlacement.cpp
 	Core/AestraContentRouting.cpp
 	Core/WorkspaceFocus.h
@@ -93,6 +101,8 @@ set(Aestra_SOURCES
 	Settings/SettingsForm.cpp
 	Settings/ConfirmationDialog.h
 	Settings/ConfirmationDialog.cpp
+	Settings/AboutPanel.h
+	Settings/AboutPanel.cpp
 	Settings/RecoveryDialog.h
 	Settings/RecoveryDialog.cpp
 	Settings/MissingAssetsDialog.h
@@ -123,8 +133,10 @@ set(Aestra_SOURCES
 	Components/BrowserLibraryIndex.cpp
 	Components/FileBrowser.h
 	Components/FileBrowser.cpp
+	Components/FileBrowserInteraction.cpp
 	Components/FileBrowserNavigation.cpp
 	Components/FileBrowserChrome.cpp
+	Components/FileBrowserTheme.cpp
 	Components/FileBrowserLibrary.cpp
 	Components/FileBrowserScan.cpp
 	Components/FileBrowserInternal.h
@@ -137,6 +149,7 @@ set(Aestra_SOURCES
 	Components/TrackUIComponentAutomationClips.cpp
 	Components/TrackUIComponentHeader.cpp
 	Components/TrackUIComponentMute.cpp
+	Components/TrackUIComponentComp.cpp
 	Components/TrackUIComponentAutomationRow.cpp
 	Components/TrackHeaderText.h
 	Components/TimelineClipGeometry.h
@@ -151,6 +164,7 @@ set(Aestra_SOURCES
 	Components/TrackManagerUIClipOps.cpp
 	Components/TrackManagerUIRender.cpp
 	Components/TrackManagerUIEvents.cpp
+	Components/TrackManagerUIMarkers.cpp
 	Components/TrackManagerUIView.cpp
 	Components/TrackManagerUIFold.cpp
 	Components/TimelineFold.h
@@ -215,6 +229,16 @@ set_target_properties(Aestra PROPERTIES
 	CXX_STANDARD 17
 	CXX_STANDARD_REQUIRED ON
 )
+
+# VST3 and CLAP plugins load only through AestraPluginHost, found next to the Aestra binary. Without this a
+# UI-only build tree (--target Aestra) shipped no helper and every external plugin drop failed.
+if(TARGET AestraPluginHost)
+	add_dependencies(Aestra AestraPluginHost)
+	add_custom_command(TARGET Aestra POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -DAESTRA_EXE=$<TARGET_FILE:Aestra> -DHELPER=$<TARGET_FILE:AestraPluginHost>
+			-P ${CMAKE_SOURCE_DIR}/cmake/CheckPluginHostBesideApp.cmake
+		VERBATIM)
+endif()
 
 # Link against AESTRA libraries
 # --start-group around audio libs so GNU ld resolves RegisterPlatformDrivers
@@ -355,8 +379,6 @@ set(AESTRA_DESKTOP_FONT_FILES
 	Geist/Geist-Bold.ttf
 	Geist/Geist-Medium.ttf
 	Geist/Geist-Regular.ttf
-	Manrope/Manrope-Bold.ttf
-	Manrope/Manrope-Medium.ttf
 	Manrope/Manrope-Regular.ttf
 )
 
@@ -375,6 +397,14 @@ foreach(font_relative_path IN LISTS AESTRA_DESKTOP_FONT_FILES)
 			"$<TARGET_FILE_DIR:Aestra>/AestraAssets/fonts/${font_relative_path}"
 	)
 endforeach()
+
+# Deploy the Aestra brand mark beside the executable; AboutPanel resolves AestraAssets/brand.
+add_custom_command(TARGET Aestra POST_BUILD
+	COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Aestra>/AestraAssets/brand"
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different
+		"${CMAKE_SOURCE_DIR}/AestraAssets/brand/aestra-mark.svg"
+		"$<TARGET_FILE_DIR:Aestra>/AestraAssets/brand/aestra-mark.svg"
+)
 
 # Copy mock license file alongside binary for contributors
 add_custom_command(TARGET Aestra POST_BUILD

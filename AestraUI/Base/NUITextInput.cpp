@@ -197,11 +197,58 @@ bool NUITextInput::onKeyEvent(const NUIKeyEvent& event)
 
     if (event.pressed)
     {
+        if ((event.modifiers & NUIModifiers::Ctrl) && event.keyCode == NUIKeyCode::Z) {
+            if (event.modifiers & NUIModifiers::Shift) redoTextEdit();
+            else undoTextEdit();
+            return true;
+        }
+        if ((event.modifiers & NUIModifiers::Ctrl) && event.keyCode == NUIKeyCode::Y) {
+            redoTextEdit();
+            return true;
+        }
+        const EditSnapshot before{text_, caretPosition_, selectionStart_, selectionEnd_, hasSelection_};
         handleKeyInput(event);
+        if (text_ != before.text) {
+            m_undoEdits.push_back(before);
+            if (m_undoEdits.size() > 256) m_undoEdits.erase(m_undoEdits.begin());
+            m_redoEdits.clear();
+        }
         return true;
     }
 
     return false;
+}
+
+void NUITextInput::restoreEditSnapshot(const EditSnapshot& snapshot)
+{
+    text_ = snapshot.text;
+    caretPosition_ = std::clamp(snapshot.caret, 0, static_cast<int>(text_.size()));
+    selectionStart_ = std::clamp(snapshot.selectionStart, 0, static_cast<int>(text_.size()));
+    selectionEnd_ = std::clamp(snapshot.selectionEnd, 0, static_cast<int>(text_.size()));
+    hasSelection_ = snapshot.hasSelection && selectionStart_ != selectionEnd_;
+    invalidateLayout();
+    triggerTextChange();
+    setDirty(true);
+}
+
+bool NUITextInput::undoTextEdit()
+{
+    if (m_undoEdits.empty()) return false;
+    m_redoEdits.push_back({text_, caretPosition_, selectionStart_, selectionEnd_, hasSelection_});
+    const auto snapshot = std::move(m_undoEdits.back());
+    m_undoEdits.pop_back();
+    restoreEditSnapshot(snapshot);
+    return true;
+}
+
+bool NUITextInput::redoTextEdit()
+{
+    if (m_redoEdits.empty()) return false;
+    m_undoEdits.push_back({text_, caretPosition_, selectionStart_, selectionEnd_, hasSelection_});
+    const auto snapshot = std::move(m_redoEdits.back());
+    m_redoEdits.pop_back();
+    restoreEditSnapshot(snapshot);
+    return true;
 }
 
 void NUITextInput::onFocusGained()
@@ -249,6 +296,8 @@ void NUITextInput::setText(const std::string& text)
 {
     if (text_ != text)
     {
+        m_undoEdits.clear();
+        m_redoEdits.clear();
         text_ = text;
         invalidateLayout();
         setCaretPosition(static_cast<int>(text_.length()));
@@ -457,6 +506,7 @@ void NUITextInput::setBorderWidth(float width)
 void NUITextInput::setBorderRadius(float radius)
 {
     borderRadius_ = radius;
+    pillShape_ = false;
     setDirty(true);
 }
 
@@ -1023,6 +1073,9 @@ void NUITextInput::handleKeyInput(const NUIKeyEvent& event)
             }
             break;
             
+        case NUIKeyCode::Tab:
+            if (m_onTabKeyCallback) m_onTabKeyCallback();
+            break;
         case NUIKeyCode::Escape:
             triggerEscapeKey();
             break;
@@ -1399,34 +1452,22 @@ void NUITextInput::triggerEscapeKey()
 
 void NUITextInput::drawEnhancedBackground(NUIRenderer& renderer)
 {
+    // Design Spec, Field (locked 12 Nov 2026): a sunk well, shaded on its top-left inner edge, with no outline at
+    // rest, on hover or while typing; the caret says where the typing goes. Only a validation result draws an edge.
     NUIRect bounds = getBounds();
     auto& theme = NUIThemeManager::getInstance();
-    renderer.fillRoundedRect(bounds, borderRadius_,
-                             isEnabled() ? backgroundColor_ : backgroundColor_.withAlpha(0.55f));
-    
-    // Border with validation highlighting
-    NUIColor borderColor = borderColor_;
-    float borderWidth = borderWidth_; // Use component's border width, not hardcoded
-    
-    if (isFocused())
-    {
-        borderColor = focusedBorderColor_;
-        borderWidth = std::max(borderWidth, 1.5f);
-    }
-    else if (hasValidationError_)
-    {
-        borderColor = theme.getColor("error");
-    }
+    const auto& props = theme.getCurrentTheme();
+    const float radius = pillShape_ ? bounds.height * 0.5f : borderRadius_;
+    renderer.fillRoundedRect(bounds, radius, isEnabled() ? backgroundColor_ : backgroundColor_.withAlpha(0.55f));
+    renderer.drawInnerShadow(bounds, radius, 2.0f, 2.0f, props.neuLo);
+    renderer.drawInnerShadow(bounds, radius, -1.0f, 1.5f, props.neuHi);
+
+    if (hasValidationError_)
+        renderer.strokeRoundedRect(bounds, radius, 1.0f, theme.getColor("error"));
     else if (hasValidationSuccess_)
-    {
-        borderColor = theme.getColor("success");
-    }
-    else if (!isEnabled())
-    {
-        borderColor = theme.getColor("borderSubtle").withAlpha(0.45f);
-    }
-    
-    renderer.strokeRoundedRect(bounds, borderRadius_, borderWidth, borderColor);
+        renderer.strokeRoundedRect(bounds, radius, 1.0f, theme.getColor("success"));
+    else if (props.neuEdge.a > 0.0f)
+        renderer.strokeRoundedRect(bounds, radius, 1.0f, props.neuEdge); // high contrast keeps it findable
 }
 
 void NUITextInput::drawAnimatedCaret(NUIRenderer& renderer)

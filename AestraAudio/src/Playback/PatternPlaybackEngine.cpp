@@ -87,7 +87,9 @@ struct NoteOffTiming {
 // delay and pitched-sampler gates. Bounds the repeats a window walks (PatternRepeat::inWindow).
 double repeatReachBeats(const std::vector<MidiNote>& notes, double patternLengthBeats) {
     double reach = patternLengthBeats;
-    for (const auto& n : notes) reach = std::max(reach, n.startBeat + n.durationBeats);
+    // A pitched-sampler gate holds a note up to twice its length (calculateNoteOffTiming).
+    for (const auto& n : notes)
+        reach = std::max(reach, n.startBeat + n.durationBeats * std::clamp(static_cast<double>(n.gate), 1.0, 2.0));
     return reach + 1.0;
 }
 
@@ -96,8 +98,12 @@ NoteOffTiming calculateNoteOffTiming(const MidiPayload& midi, const MidiNote& no
     const double noteBeat = instanceStartBeat + note.startBeat;
     NoteOffTiming timing{std::min(noteBeat + note.durationBeats, sourceEndBeatAbsolute), false};
     if (isPitchedSampler) {
+        // Gate is the share of the note's OWN length that sounds, as on a step sequencer: a grid step
+        // (one step long) rings for gate x a step, and a note drawn at any length in the piano roll
+        // rings for that length. Timing it from the step alone cut every drawn note to a blip.
         const double gate = std::clamp(static_cast<double>(note.gate), 0.1, 2.0);
-        timing.offBeat = std::min(noteBeat + gate * kPitchedSamplerStepBeats, sourceEndBeatAbsolute);
+        const double length = note.durationBeats > 0.0 ? note.durationBeats : kPitchedSamplerStepBeats;
+        timing.offBeat = std::min(noteBeat + gate * length, sourceEndBeatAbsolute);
         if (const auto* nextStep = findNextActiveStepForUnit(midi, note)) {
             if (note.slide) {
                 timing.suppressNoteOff = true;
@@ -298,6 +304,17 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
     // second to be heard, so every active pattern is fingerprinted on each pass and any change is
     // treated exactly like an announced edit. First sight of an instance only records its print.
     bool contentEdited = m_contentEditRequested.exchange(false, std::memory_order_acq_rel);
+    // The global transpose (FD-76) moves the note numbers of every key-following unit, so a change to it, or to
+    // who follows while it is not zero, is handled as a content edit: notes queued ahead are re-queued at their
+    // new pitch, and a note sounding at its old pitch no longer matches its gate and is released below.
+    std::shared_ptr<const PlaybackHarmony> harmony = m_unitManager ? m_unitManager->playbackHarmony() : nullptr;
+    if (!harmony) harmony = std::make_shared<const PlaybackHarmony>();
+    if (m_refillHarmony && (harmony->transposeSemitones != m_refillHarmony->transposeSemitones ||
+                            (harmony->transposeSemitones != 0 &&
+                             harmony->followingUnits != m_refillHarmony->followingUnits))) {
+        contentEdited = true;
+    }
+    m_refillHarmony = std::move(harmony);
     for (auto& inst : m_activeInstances) {
         const PatternSource* pattern = m_patternManager ? m_patternManager->getPattern(inst.patternId) : nullptr;
         const uint64_t print = pattern ? contentFingerprint(*pattern) : 0;
@@ -351,7 +368,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
             auto* pattern = instPtr ? m_patternManager->getPattern(instPtr->patternId) : nullptr;
             if (!instPtr || !pattern || !pattern->isMidi()) return;
             const auto& patternNotes = std::get<MidiPayload>(pattern->payload).notes;
-            const bool expressive = needsExpression(patternNotes, pattern->swing);
+            const bool expressive = needsExpression(patternNotes, *pattern);
             // The repeats that can be sounding at the playhead (V82-T3); just repeat 0 when the clip doesn't repeat.
             const double repeatLength = instPtr->repeatPattern ? pattern->lengthBeats : 0.0;
             const double playheadBeat =
@@ -362,7 +379,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
             for (int64_t repeat = repeatsHere.first; repeat <= repeatsHere.last; ++repeat) {
             const double repeatStartBeat = instPtr->startBeat + static_cast<double>(repeat) * repeatLength;
             const std::vector<MidiNote> expandedNotes =
-                expressive ? expandForPlayback(patternNotes, pattern->swing, pattern->id.value, instPtr->instanceId,
+                expressive ? expandForPlayback(patternNotes, *pattern, pattern->id.value, instPtr->instanceId,
                                                PatternRepeat::passSeed(
                                                    playheadPass, repeat))
                            : std::vector<MidiNote>{};
@@ -377,6 +394,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
                         unit ? std::dynamic_pointer_cast<Plugins::SamplerPlugin>(unit->plugin) : nullptr;
                     resolved = resolvePitchedSamplerMidiNote(note, sampler ? sampler->getRootMidiNote() : 60);
                 }
+                resolved = transposedMidiNote(resolved, m_refillHarmony->transposeFor(note.unitId));
                 if (resolved != static_cast<int>(gated.noteNumber))
                     continue;
                 const double onBeat = repeatStartBeat + note.startBeat;
@@ -518,8 +536,8 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
         const double repeatOffset = static_cast<double>(repeat) * repeatLength;
         const double repeatStartBeat = inst.startBeat + repeatOffset;
         std::vector<MidiNote> expandedNotes;
-        const bool expressive = needsExpression(midi.notes, pattern->swing);
-        if (expressive) expandedNotes = expandForPlayback(midi.notes, pattern->swing, pattern->id.value, inst.instanceId, PatternRepeat::passSeed(loopIter, repeat));
+        const bool expressive = needsExpression(midi.notes, *pattern);
+        if (expressive) expandedNotes = expandForPlayback(midi.notes, *pattern, pattern->id.value, inst.instanceId, PatternRepeat::passSeed(loopIter, repeat));
         for (const auto& note : (expressive ? expandedNotes : midi.notes)) {
             if (repeatLength > 0.0 && note.startBeat >= repeatLength) {
                 continue; // past the pattern's end: a repeating clip wraps there, so the note never plays
@@ -533,10 +551,13 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
             const UnitInfo* unit = m_unitManager->getUnit(note.unitId);
             const bool isPitchedSampler = unit && unit->type == UnitType::PitchedSampler;
             const auto sampler = unit ? std::dynamic_pointer_cast<Plugins::SamplerPlugin>(unit->plugin) : nullptr;
-            const int resolvedMidiNote = isPitchedSampler
-                                             ? resolvePitchedSamplerMidiNote(note,
-                                                                             sampler ? sampler->getRootMidiNote() : 60)
-                                             : std::clamp(note.pitch, 0, 127);
+            const int writtenMidiNote = isPitchedSampler
+                                            ? resolvePitchedSamplerMidiNote(note,
+                                                                            sampler ? sampler->getRootMidiNote() : 60)
+                                            : std::clamp(note.pitch, 0, 127);
+            // Played where the global transpose puts it; a unit that does not follow the key plays as written.
+            const int resolvedMidiNote =
+                transposedMidiNote(writtenMidiNote, m_refillHarmony->transposeFor(note.unitId));
             double noteBeat = repeatStartBeat + note.startBeat;
             uint64_t noteFrame = loopBase + m_clock->sampleFrameAtBeat(noteBeat, sampleRate);
             // A one-shot sample may continue to its natural endpoint when no
@@ -791,6 +812,10 @@ uint64_t PatternPlaybackEngine::contentFingerprint(const PatternSource& pattern)
     };
     mix(&pattern.lengthBeats, sizeof(pattern.lengthBeats));
     mix(&pattern.swing, sizeof(pattern.swing));
+    for (const auto& [unitId, amount] : pattern.unitSwing) {
+        mix(&unitId, sizeof(unitId));
+        mix(&amount, sizeof(amount));
+    }
     if (pattern.isMidi()) {
         for (const auto& n : std::get<MidiPayload>(pattern.payload).notes) {
             mix(&n.pitch, sizeof(n.pitch));

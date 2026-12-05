@@ -1,7 +1,10 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraEQEditor.h"
+#include "AestraEQEditorInternal.h"
 
+#include "EmberControls.h"
 #include "NUIIcon.h"
+#include "PluginEditorKit.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
 #include "Plugin/AestraEQ.h"
@@ -21,13 +24,7 @@ namespace AestraUI {
 namespace {
 constexpr float kPi = 3.14159265358979323846f;
 
-NUIColor accent() {
-    return NUIColor(0.30f, 0.86f, 0.66f, 1.0f);
-}
-NUIColor accentSoft() {
-    return NUIColor(0.30f, 0.86f, 0.66f, 0.30f);
-}
-NUIColor graphBg() { return editorNeutral(0.045f, 0.96f); }
+NUIColor accent() { return EditorKit::emberColors().secondary; }
 
 std::shared_ptr<NUIIcon> makeSvgIcon(const char* svg) {
     return std::make_shared<NUIIcon>(svg);
@@ -44,45 +41,6 @@ void drawSvgIcon(NUIRenderer& renderer, const std::shared_ptr<NUIIcon>& icon, co
     icon->onRender(renderer);
 }
 
-float topPillTextY(NUIRenderer& renderer, const NUIRect& rect, float fontSize) {
-    return std::round(renderer.calculateTextY(rect, fontSize) - 2.0f);
-}
-
-std::shared_ptr<NUIIcon> eqTypePrevIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 16h4.5c2 0 2.4-8 5.5-8H20"/>
-            <path d="M7 19l-3-3 3-3"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> eqTypeNextIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 8h6c3.1 0 3.5 8 5.5 8H20"/>
-            <path d="M17 13l3 3-3 3"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> headphonesIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 13v-1a7 7 0 0 1 14 0v1"/>
-            <rect x="3.5" y="12" width="4" height="7" rx="2"/>
-            <rect x="16.5" y="12" width="4" height="7" rx="2"/>
-            <path d="M9 20c1.7.8 4.3.8 6 0"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
 std::shared_ptr<NUIIcon> duplicateIcon() {
     static auto icon = makeSvgIcon(R"svg(
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -94,226 +52,12 @@ std::shared_ptr<NUIIcon> duplicateIcon() {
     return icon;
 }
 
-std::shared_ptr<NUIIcon> chevronUpIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 15l6-6 6 6"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> chevronDownIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 9l6 6 6-6"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> chevronLeftIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M15 6l-6 6 6 6"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> chevronRightIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 6l6 6-6 6"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
 std::shared_ptr<NUIIcon> removeIcon() {
     static auto icon = makeSvgIcon(R"svg(
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"
              stroke-linecap="round" stroke-linejoin="round">
             <path d="M7 7l10 10"/>
             <path d="M17 7L7 17"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> powerIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3v8"/>
-            <path d="M7.1 6.6a8 8 0 1 0 9.8 0"/>
-            <path d="M8.5 15.2c1.9 1.4 5.1 1.4 7 0"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> bypassIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
-             stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="7"/>
-            <path d="M7 17L17 7"/>
-            <path d="M9.5 8.5c1.9-.9 4.3-.5 5.8 1"/>
-            <path d="M14.5 15.5c-1.9.9-4.3.5-5.8-1"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> outputIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 17h3l4 3V4L7 7H4z"/>
-            <path d="M15 8c1.2 1 1.2 7 0 8"/>
-            <path d="M18 5c2.5 2.8 2.5 11.2 0 14"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> polarityIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="6.5"/>
-            <path d="M7 17L17 7"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> compareSlotIcon() {
-    // This one draws at 11px — the smallest icon in the editor. A 2px-stroked
-    // outline with two more strokes inside it resolves to a featureless blob at
-    // that size, so the slot is a solid card with its two lines cut out of it
-    // instead. Everything else here draws at 13-16px, where strokes still hold.
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24">
-            <path fill="currentColor" fill-rule="evenodd"
-                  d="M7 4H17A3 3 0 0 1 20 7V17A3 3 0 0 1 17 20H7A3 3 0 0 1 4 17V7A3 3 0 0 1 7 4Z
-                     M7.6 8.4H16.4V10.6H7.6Z M7.6 13.4H16.4V15.6H7.6Z"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> compareCopyIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 7h10"/>
-            <path d="M12 4l3 3-3 3"/>
-            <path d="M19 17H9"/>
-            <path d="M12 14l-3 3 3 3"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> analyzerIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 17V9"/>
-            <path d="M8 17V6"/>
-            <path d="M12 17v-4"/>
-            <path d="M16 17V8"/>
-            <path d="M20 17v-7"/>
-            <path d="M3 19h18"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> rangeIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 4v16"/>
-            <path d="M8 8l4-4 4 4"/>
-            <path d="M8 16l4 4 4-4"/>
-            <path d="M5 12h14"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> tiltIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 16l16-8"/>
-            <path d="M5 19h14"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> sourceIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 7h9"/>
-            <path d="M11 4l3 3-3 3"/>
-            <path d="M19 17h-9"/>
-            <path d="M13 14l-3 3 3 3"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> decayIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 6h4l3 12 3-8 2 4h4"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> freezeIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3v18"/>
-            <path d="M5 7l14 10"/>
-            <path d="M19 7L5 17"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> maskIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 16c2.4-6 5.6-6 8 0s5.6 6 8 0"/>
-            <path d="M4 8c2.4 6 5.6 6 8 0s5.6-6 8 0"/>
-            <circle cx="12" cy="12" r="2"/>
-        </svg>
-    )svg");
-    return icon;
-}
-
-std::shared_ptr<NUIIcon> strengthIcon() {
-    static auto icon = makeSvgIcon(R"svg(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 18V12"/>
-            <path d="M12 18V7"/>
-            <path d="M19 18V4"/>
         </svg>
     )svg");
     return icon;
@@ -416,16 +160,8 @@ std::shared_ptr<NUIIcon> clearAllIcon() {
     return icon;
 }
 
-NUIColor bandColor(size_t i) {
-    static const NUIColor colors[] = {
-        NUIColor(0.290f, 0.871f, 0.651f, 1.0f), // Mint
-        NUIColor(0.949f, 0.757f, 0.306f, 1.0f), // Gold
-        NUIColor(0.984f, 0.443f, 0.522f, 1.0f), // Coral
-        NUIColor(0.220f, 0.741f, 0.973f, 1.0f), // Sky
-        NUIColor(0.639f, 0.902f, 0.208f, 1.0f), // Lime
-        NUIColor(0.984f, 0.573f, 0.235f, 1.0f), // Orange
-    };
-    return colors[i % 6];
+NUIColor bandColor(size_t) {
+    return EditorKit::emberColors().secondary; // FD-73: one violet for every band; the old six band hues are gone
 }
 
 const char* bandIdLabel(size_t i) {
@@ -480,28 +216,6 @@ float graphNormFromHz(float hz) {
     return std::clamp(std::log10(std::max(hz, 20.0f) / 20.0f) / 3.0f, 0.0f, 1.0f);
 }
 
-std::string formatFrequencyWithUnit(size_t idx, float norm) {
-    const float hz = bandFreqHz(idx, norm);
-    char buf[32];
-    if (hz >= 1000.0f) {
-        std::snprintf(buf, sizeof(buf), "%.2f kHz", hz / 1000.0f);
-    } else {
-        std::snprintf(buf, sizeof(buf), "%d Hz", static_cast<int>(hz + 0.5f));
-    }
-    return buf;
-}
-
-std::string formatDynamicFrequencyWithUnit(float norm) {
-    const float hz = graphFreqHz(norm);
-    char buf[32];
-    if (hz >= 1000.0f) {
-        std::snprintf(buf, sizeof(buf), "%.2f kHz", hz / 1000.0f);
-    } else {
-        std::snprintf(buf, sizeof(buf), "%d Hz", static_cast<int>(hz + 0.5f));
-    }
-    return buf;
-}
-
 uint32_t slopeDbFromNorm(float norm) {
     static constexpr uint32_t db[] = {6, 12, 24, 36, 48, 72, 96};
     const int idx = std::clamp(static_cast<int>(std::round(std::clamp(norm, 0.0f, 1.0f) * 6.0f)), 0, 6);
@@ -527,20 +241,6 @@ bool parseFloatPrefix(const std::string& text, float& out) {
     char* end = nullptr;
     out = std::strtof(start, &end);
     return end != start;
-}
-
-float quantizeTypeNorm(float norm) {
-    static constexpr float steps[] = {0.0f, 1.0f / 3.0f, 2.0f / 3.0f, 1.0f};
-    float best = steps[0];
-    float bestD = std::abs(norm - steps[0]);
-    for (int i = 1; i < 4; ++i) {
-        const float d = std::abs(norm - steps[i]);
-        if (d < bestD) {
-            bestD = d;
-            best = steps[i];
-        }
-    }
-    return best;
 }
 
 float legacyTypeNorm(Aestra::Audio::Plugins::FilterType type) {
@@ -693,12 +393,6 @@ float quantizeStereoNorm(float norm) {
     return best;
 }
 
-const char* stereoModeShortName(float norm) {
-    const int idx = std::clamp(static_cast<int>(std::round(quantizeStereoNorm(norm) * 4.0f)), 0, 4);
-    static constexpr const char* names[] = {"ST", "L", "R", "M", "S"};
-    return names[idx];
-}
-
 Aestra::Audio::Plugins::AestraEQ::StereoMode stereoModeFromNorm(float norm) {
     using StereoMode = Aestra::Audio::Plugins::AestraEQ::StereoMode;
     const int idx = std::clamp(static_cast<int>(std::round(quantizeStereoNorm(norm) * 4.0f)), 0, 4);
@@ -722,20 +416,6 @@ float stereoNormFromMode(Aestra::Audio::Plugins::AestraEQ::StereoMode mode) {
         return 1.0f;
     }
     return 0.0f;
-}
-
-float quantizeSlopeNorm(float norm) {
-    static constexpr float steps[] = {0.0f, 1.0f / 6.0f, 2.0f / 6.0f, 3.0f / 6.0f, 4.0f / 6.0f, 5.0f / 6.0f, 1.0f};
-    float best = steps[0];
-    float bestD = std::abs(norm - steps[0]);
-    for (int i = 1; i < 7; ++i) {
-        float d = std::abs(norm - steps[i]);
-        if (d < bestD) {
-            bestD = d;
-            best = steps[i];
-        }
-    }
-    return best;
 }
 
 // Map a dB value to a y coordinate WITHOUT flattening out-of-range values onto the
@@ -864,12 +544,15 @@ std::vector<NUIPoint> smoothCurve(const std::vector<NUIPoint>& pts, int subdivis
 AestraEQEditor::AestraEQEditor(std::shared_ptr<Aestra::Audio::IPluginInstance> instance)
     : m_instance(std::move(instance)) {
     setId("AestraEQEditor");
-    setPanelTitle("Aestra EQ");
+    setPanelTitle("EQ");
+    setTwoRowHeader(true);
     setSize(kWinW, kWinH);
     setEnforceParentBounds(true);
+    m_outputSlider.param = Aestra::Audio::Plugins::AestraEQ::kParamOutputGain;
+    m_outputSlider.label = "Output";
+    m_outputSlider.labelWidth = 44.0f;
+    m_outputSlider.bipolar = true;
     buildBands();
-    captureCompareSlot(0);
-    captureCompareSlot(1);
     m_spectrumWorker = std::thread([this]() { analyzerWorkerMain(); });
 }
 
@@ -892,11 +575,8 @@ void AestraEQEditor::buildBands() {
 
     for (size_t i = 0; i < kNumBands; ++i) {
         const uint32_t slot = static_cast<uint32_t>(i);
-        const bool enabled = eq ? eq->isDynamicBandSlotEnabled(slot)
-                                : m_instance->getParameter(EQ::legacyBandSlot(slot).enableId) > 0.5f;
-        if (enabled) {
-            appendLegacyBand(slot);
-        }
+        // The six fixed bands always have a tab, on or off (FD-73 mock); added slots appear once they exist.
+        appendLegacyBand(slot);
     }
     if (eq) {
         for (uint32_t slot = EQ::kLegacyBandCount; slot < eq->getDynamicBandSlotCount(); ++slot) {
@@ -1013,8 +693,6 @@ void AestraEQEditor::syncBandsFromPlugin() {
     auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
     if (eq) {
         for (uint32_t slot = 0; slot < Aestra::Audio::Plugins::AestraEQ::kLegacyBandCount; ++slot) {
-            if (!eq->isDynamicBandSlotEnabled(slot))
-                continue;
             const auto found = std::find_if(m_bands.begin(), m_bands.end(),
                                             [slot](const Band& band) { return band.slotIndex == slot; });
             if (found == m_bands.end()) {
@@ -1073,9 +751,10 @@ void AestraEQEditor::syncBandsFromPlugin() {
         }
     }
     if (eq) {
-        const auto disabledBand = std::find_if(m_bands.begin(), m_bands.end(), [eq](const Band& band) {
-            return !eq->isDynamicBandSlotEnabled(band.slotIndex);
-        });
+        const auto gone = [eq](const Band& band) {
+            return !band.legacySlot && !eq->isDynamicBandSlotEnabled(band.slotIndex);
+        };
+        const auto disabledBand = std::find_if(m_bands.begin(), m_bands.end(), gone);
         if (disabledBand == m_bands.end())
             return;
 
@@ -1087,7 +766,6 @@ void AestraEQEditor::syncBandsFromPlugin() {
         };
         const uint32_t selectedSlot = slotForBandIndex(m_selectedBand);
         const uint32_t hoveredSlot = slotForBandIndex(m_hoveredBand);
-        const uint32_t hoveredFloatingSlot = slotForBandIndex(m_hoveredFloatingBand);
         const uint32_t typeMenuSlot = slotForBandIndex(m_typeMenuBand);
         const uint32_t stereoMenuSlot = slotForBandIndex(m_stereoMenuBand);
         const uint32_t contextMenuSlot = slotForBandIndex(m_bandContextMenuBand);
@@ -1096,9 +774,7 @@ void AestraEQEditor::syncBandsFromPlugin() {
         const uint32_t detectorDragSlot = slotForBandIndex(m_draggingDetectorBand);
         const uint32_t cardDragSlot = slotForBandIndex(m_draggingCardBand);
 
-        m_bands.erase(std::remove_if(m_bands.begin(), m_bands.end(),
-                                     [eq](const Band& band) { return !eq->isDynamicBandSlotEnabled(band.slotIndex); }),
-                      m_bands.end());
+        m_bands.erase(std::remove_if(m_bands.begin(), m_bands.end(), gone), m_bands.end());
 
         const auto bandIndexForSlot = [this](uint32_t slotIndex) {
             if (slotIndex == kInvalidBandSlot)
@@ -1112,7 +788,6 @@ void AestraEQEditor::syncBandsFromPlugin() {
         m_hoveredBand = bandIndexForSlot(hoveredSlot);
         if (m_hoveredBand < 0)
             m_hoveredBandFromGraph = false;
-        m_hoveredFloatingBand = bandIndexForSlot(hoveredFloatingSlot);
 
         m_typeMenuBand = bandIndexForSlot(typeMenuSlot);
         if (m_typeMenuBand < 0) {
@@ -1139,186 +814,6 @@ void AestraEQEditor::syncBandsFromPlugin() {
         m_draggingCardBand = bandIndexForSlot(cardDragSlot);
         if (m_draggingCardBand < 0)
             m_draggingKnob = Knob::None;
-    }
-}
-
-void AestraEQEditor::layoutControls() {
-    const auto b = getBounds();
-    const float contentX = b.x + kPad;
-    const float contentW = b.width - kPad * 2.0f;
-
-    constexpr float kBypassW = 92.0f;
-    constexpr float kBypassH = 24.0f;
-    constexpr float kBypassRightPad = 44.0f;
-    constexpr float kOutputW = 104.0f;
-    constexpr float kPolarityW = 58.0f;
-    constexpr float kCompareW = 40.0f;
-    constexpr float kCompareCopyW = 66.0f;
-    constexpr float kControlGap = 8.0f;
-    m_bypassRect = NUIRect(b.right() - kBypassRightPad - kBypassW, b.y + AestraPanelWindow::TITLE_BAR_H + 4.0f,
-                           kBypassW, kBypassH);
-    m_outputGainRect = NUIRect(m_bypassRect.x - kControlGap - kOutputW, m_bypassRect.y, kOutputW, kBypassH);
-    m_polarityRect = NUIRect(m_outputGainRect.x - kControlGap - kPolarityW, m_bypassRect.y, kPolarityW, kBypassH);
-    m_compareCopyRect =
-        NUIRect(m_polarityRect.x - kControlGap - kCompareCopyW, m_bypassRect.y, kCompareCopyW, kBypassH);
-    m_compareBRect = NUIRect(m_compareCopyRect.x - kControlGap - kCompareW, m_bypassRect.y, kCompareW, kBypassH);
-    m_compareARect = NUIRect(m_compareBRect.x - kControlGap - kCompareW, m_bypassRect.y, kCompareW, kBypassH);
-
-    const float graphY = b.y + AestraPanelWindow::TITLE_BAR_H + 36.0f;
-    const float inspectorTargetH = m_bandInspectorCollapsed ? 40.0f : 78.0f;
-    const float availableGraphH = b.bottom() - kPad - graphY - 16.0f - inspectorTargetH;
-    const float graphMaxH = m_bandInspectorCollapsed ? kCurveH + 188.0f : kCurveH + 140.0f;
-    const float graphH = std::max(160.0f, std::min(graphMaxH, availableGraphH));
-    m_graphBounds = NUIRect(contentX, graphY, contentW, graphH);
-    m_curveScaleRect = NUIRect(m_graphBounds.right() - 54.0f, m_graphBounds.y + 8.0f, 44.0f, 22.0f);
-    m_analyzerMenuRect = NUIRect(m_curveScaleRect.x - 58.0f, m_curveScaleRect.y, 50.0f, 22.0f);
-    m_analyzerPanelRect = NUIRect(m_graphBounds.right() - 438.0f, m_graphBounds.y + 34.0f, 428.0f, 74.0f);
-    m_analyzerTiltRect = NUIRect(m_analyzerPanelRect.x + 10.0f, m_analyzerPanelRect.y + 38.0f, 54.0f, 22.0f);
-    m_analyzerSourceRect = NUIRect(m_analyzerTiltRect.right() + 8.0f, m_analyzerTiltRect.y, 60.0f, 22.0f);
-    m_analyzerStereoRect = NUIRect(m_analyzerSourceRect.right() + 8.0f, m_analyzerTiltRect.y, 36.0f, 22.0f);
-    m_analyzerDecayRect = NUIRect(m_analyzerStereoRect.right() + 8.0f, m_analyzerTiltRect.y, 46.0f, 22.0f);
-    m_analyzerFreezeRect = NUIRect(m_analyzerDecayRect.right() + 8.0f, m_analyzerTiltRect.y, 46.0f, 22.0f);
-    m_analyzerCollisionRect = NUIRect(m_analyzerFreezeRect.right() + 8.0f, m_analyzerTiltRect.y, 64.0f, 22.0f);
-    m_analyzerCollisionStrengthRect =
-        NUIRect(m_analyzerCollisionRect.right() + 8.0f, m_analyzerTiltRect.y, 54.0f, 22.0f);
-
-    m_bandStripRect = NUIRect();
-    m_addBandRect = NUIRect();
-    const float inspectorTop = m_graphBounds.bottom() + 16.0f;
-    const float inspectorW = std::min(contentW, 640.0f);
-    const float inspectorX = contentX + (contentW - inspectorW) * 0.5f;
-    const float inspectorH = std::min(inspectorTargetH, std::max(0.0f, b.y + b.height - inspectorTop - kPad));
-    m_bandInspectorRect = NUIRect(inspectorX, inspectorTop, inspectorW, inspectorH);
-    m_selectedPrevRect = NUIRect();
-    m_selectedNextRect = NUIRect();
-    m_selectedDuplicateRect = NUIRect();
-    m_selectedDeleteRect = NUIRect();
-    m_selectedCollapseRect = NUIRect();
-    m_selectedSlotRailRect = NUIRect();
-    m_nodeQuickActionRect = NUIRect();
-    for (auto& r : m_nodeQuickActionRects)
-        r = NUIRect();
-    const int selectedIdx =
-        (m_selectedBand >= 0 && m_selectedBand < static_cast<int>(m_bands.size())) ? m_selectedBand : 0;
-
-    for (size_t i = 0; i < m_bands.size(); ++i) {
-        auto& bd = m_bands[i];
-        bd.cardBounds = NUIRect();
-        bd.enableSwitch = NUIRect();
-
-        bd.typeButton = NUIRect();
-        bd.stereoButton = NUIRect();
-        bd.freqKnob = NUIRect();
-        bd.gainKnob = NUIRect();
-        bd.qKnob = NUIRect();
-        if (static_cast<int>(i) == selectedIdx && m_bandInspectorRect.height > 36.0f) {
-            const float ix = m_bandInspectorRect.x + 14.0f;
-            const float iy = m_bandInspectorRect.y + 21.0f;
-            const float iw = m_bandInspectorRect.width - 28.0f;
-            const float laneH = 21.0f;
-            const float rowGap = 10.0f;
-            bd.typeButton = NUIRect(ix + 204.0f, iy, 92.0f, 22.0f);
-            m_selectedCollapseRect = NUIRect(m_bandInspectorRect.right() - 274.0f, iy, 24.0f, 22.0f);
-            m_selectedPrevRect = NUIRect(m_bandInspectorRect.right() - 238.0f, iy, 24.0f, 22.0f);
-            m_selectedNextRect = NUIRect(m_bandInspectorRect.right() - 210.0f, iy, 24.0f, 22.0f);
-            m_selectedDuplicateRect = NUIRect(m_bandInspectorRect.right() - 174.0f, iy, 34.0f, 22.0f);
-            m_selectedDeleteRect = NUIRect(m_bandInspectorRect.right() - 132.0f, iy, 28.0f, 22.0f);
-            bd.stereoButton = NUIRect(m_bandInspectorRect.right() - 56.0f, iy, 42.0f, 22.0f);
-            bd.enableSwitch = NUIRect();
-            if (m_bandInspectorCollapsed)
-                continue;
-            const float laneTop = iy + 31.0f;
-            const float laneW = (iw - rowGap * 2.0f) / 3.0f;
-            bd.freqKnob = NUIRect(ix, laneTop, laneW, laneH);
-            bd.gainKnob = NUIRect(ix + laneW + rowGap, laneTop, laneW, laneH);
-            bd.qKnob = NUIRect(ix + (laneW + rowGap) * 2.0f, laneTop, laneW, laneH);
-        }
-    }
-
-    if (m_selectedBand >= 0 && m_selectedBand < static_cast<int>(m_bands.size()) && !m_bands.empty()) {
-        const auto inner = graphInnerBounds(m_graphBounds);
-        const auto node = graphNodePosition(static_cast<size_t>(m_selectedBand), m_graphBounds);
-        constexpr float kActionW = 27.0f;
-        constexpr float kActionH = 22.0f;
-        constexpr float kActionGap = 4.0f;
-        constexpr size_t kActionCount = static_cast<size_t>(NodeQuickAction::Count);
-        const float stripW =
-            kActionW * static_cast<float>(kActionCount) + kActionGap * static_cast<float>(kActionCount - 1) + 10.0f;
-        const float stripH = 30.0f;
-        float stripX = std::clamp(node.x - stripW * 0.5f, inner.x + 6.0f, inner.right() - stripW - 6.0f);
-        constexpr float kToolbarNodeRadius = 7.0f;
-        float stripY = node.y < inner.y + inner.height * 0.5f ? node.y + kToolbarNodeRadius + 6.0f
-                                                              : node.y - stripH - kToolbarNodeRadius - 6.0f;
-        stripY = std::clamp(stripY, inner.y + 4.0f, inner.bottom() - stripH - 4.0f);
-        m_nodeQuickActionRect = {stripX, stripY, stripW, stripH};
-        float ax = stripX + 5.0f;
-        for (size_t i = 0; i < kActionCount; ++i) {
-            m_nodeQuickActionRects[i] = {ax, stripY + 4.0f, kActionW, kActionH};
-            ax += kActionW + kActionGap;
-        }
-    }
-
-    if (m_typeMenuBand >= 0 && m_typeMenuBand < static_cast<int>(m_bands.size())) {
-        const auto& bd = m_bands[static_cast<size_t>(m_typeMenuBand)];
-        constexpr float kMenuW = 126.0f;
-        const size_t optionCount = bd.legacySlot ? 4u : m_typeOptionRects.size();
-        const float kMenuH = 16.0f + static_cast<float>(optionCount) * 23.0f;
-        NUIRect anchor = bd.typeButton.width > 0.0f ? bd.typeButton : bd.cardBounds;
-        if (m_bandInspectorCollapsed) {
-            const auto floating = floatingBandPanelLayout(m_typeMenuBand, m_graphBounds);
-            if (floating.valid)
-                anchor = floating.typeRect;
-        }
-        if (m_typeMenuFromNodeQuickAction && m_typeMenuBand == m_selectedBand &&
-            m_nodeQuickActionRects[static_cast<size_t>(NodeQuickAction::TypeNext)].width > 0.0f) {
-            anchor = m_nodeQuickActionRects[static_cast<size_t>(NodeQuickAction::TypeNext)];
-        }
-        const float menuX = std::clamp(anchor.x, contentX, contentX + contentW - kMenuW);
-        const float menuY = std::min(anchor.bottom() + 6.0f, b.y + b.height - kPad - kMenuH);
-        m_typeMenuRect = NUIRect(menuX, menuY, kMenuW, kMenuH);
-        for (size_t i = 0; i < m_typeOptionRects.size(); ++i) {
-            m_typeOptionRects[i] = i < optionCount ? NUIRect(menuX + 8.0f, menuY + 8.0f + static_cast<float>(i) * 23.0f,
-                                                             kMenuW - 16.0f, 20.0f)
-                                                   : NUIRect();
-        }
-    } else {
-        m_typeMenuRect = NUIRect();
-        for (auto& option : m_typeOptionRects)
-            option = NUIRect();
-    }
-
-    if (m_stereoMenuBand >= 0 && m_stereoMenuBand < static_cast<int>(m_bands.size())) {
-        const auto& bd = m_bands[static_cast<size_t>(m_stereoMenuBand)];
-        constexpr float kMenuW = 118.0f;
-        constexpr float kMenuH = 130.0f;
-        NUIRect anchor = bd.stereoButton.width > 0.0f ? bd.stereoButton : bd.cardBounds;
-        if (m_bandInspectorCollapsed) {
-            const auto floating = floatingBandPanelLayout(m_stereoMenuBand, m_graphBounds);
-            if (floating.valid)
-                anchor = floating.stereoRect;
-        }
-        if (m_stereoMenuFromNodeQuickAction && m_stereoMenuBand == m_selectedBand &&
-            m_nodeQuickActionRects[static_cast<size_t>(NodeQuickAction::Stereo)].width > 0.0f) {
-            anchor = m_nodeQuickActionRects[static_cast<size_t>(NodeQuickAction::Stereo)];
-        }
-        const float menuX = std::clamp(anchor.x, contentX, contentX + contentW - kMenuW);
-        const float menuY = std::min(anchor.bottom() + 6.0f, b.y + b.height - kPad - kMenuH);
-        m_stereoMenuRect = NUIRect(menuX, menuY, kMenuW, kMenuH);
-        for (size_t i = 0; i < m_stereoOptionRects.size(); ++i) {
-            m_stereoOptionRects[i] =
-                NUIRect(menuX + 8.0f, menuY + 8.0f + static_cast<float>(i) * 23.0f, kMenuW - 16.0f, 20.0f);
-        }
-    } else {
-        m_stereoMenuRect = NUIRect();
-        for (auto& option : m_stereoOptionRects)
-            option = NUIRect();
-    }
-
-    if (m_bandContextMenuBand < 0 || m_bandContextMenuBand >= static_cast<int>(m_bands.size())) {
-        m_bandContextMenuRect = NUIRect();
-        for (auto& option : m_bandContextOptionRects) {
-            option = NUIRect();
-        }
     }
 }
 
@@ -1448,66 +943,6 @@ void AestraEQEditor::setAnalyzerCollisionEnabled(bool enabled) {
     setDirty(true);
 }
 
-void AestraEQEditor::captureCompareSlot(uint32_t slot) {
-    if (!m_instance || slot >= m_compareSlots.size())
-        return;
-    for (uint32_t i = 0; i < Aestra::Audio::Plugins::AestraEQ::kParamCount; ++i) {
-        m_compareSlots[slot].params[i] = m_instance->getParameter(i);
-    }
-    if (auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance)) {
-        for (uint32_t i = 0; i < Aestra::Audio::Plugins::AestraEQ::kMaxDynamicBands; ++i) {
-            m_compareSlots[slot].dynamicSlots[i] = eq->getDynamicBandSlotSnapshot(i);
-        }
-    }
-}
-
-void AestraEQEditor::applyCompareSlot(uint32_t slot) {
-    if (!m_instance || slot >= m_compareSlots.size())
-        return;
-    for (uint32_t i = 0; i < Aestra::Audio::Plugins::AestraEQ::kParamCount; ++i) {
-        m_instance->setParameter(i, m_compareSlots[slot].params[i]);
-    }
-    if (auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance)) {
-        for (uint32_t i = Aestra::Audio::Plugins::AestraEQ::kLegacyBandCount;
-             i < Aestra::Audio::Plugins::AestraEQ::kMaxDynamicBands; ++i) {
-            const auto& snapshot = m_compareSlots[slot].dynamicSlots[i];
-            if (!snapshot.enabled) {
-                eq->clearDynamicBandSlot(i);
-                continue;
-            }
-            Aestra::Audio::Plugins::AestraEQ::DynamicBandSlotDefaults defaults{
-                snapshot.enabled,        snapshot.type,
-                snapshot.stereoMode,     snapshot.frequencyNorm,
-                snapshot.gainNorm,       snapshot.qOrSlopeNorm,
-                snapshot.usesSlope,      snapshot.dynamicEnabled,
-                snapshot.targetGainNorm, snapshot.thresholdNorm,
-                snapshot.kneeNorm,       snapshot.attackNorm,
-                snapshot.releaseNorm,    snapshot.sidechainLinked,
-                snapshot.sidechainType,  snapshot.sidechainFrequencyNorm,
-                snapshot.sidechainQNorm,
-            };
-            eq->setDynamicBandSlot(i, defaults);
-        }
-    }
-    syncBandsFromPlugin();
-    setDirty(true);
-}
-
-void AestraEQEditor::switchCompareSlot(uint32_t slot) {
-    if (slot >= m_compareSlots.size() || slot == m_compareActiveSlot)
-        return;
-    captureCompareSlot(m_compareActiveSlot);
-    m_compareActiveSlot = slot;
-    applyCompareSlot(m_compareActiveSlot);
-}
-
-void AestraEQEditor::copyCompareSlotToOther() {
-    const uint32_t target = m_compareActiveSlot == 0 ? 1u : 0u;
-    captureCompareSlot(m_compareActiveSlot);
-    m_compareSlots[target] = m_compareSlots[m_compareActiveSlot];
-    setDirty(true);
-}
-
 float AestraEQEditor::dynamicTypeNormFromClipboardType(float typeNorm, bool legacyDomain) {
     return filterTypeNorm(clipboardFilterType(typeNorm, legacyDomain));
 }
@@ -1527,537 +962,9 @@ Aestra::Audio::Plugins::FilterType AestraEQEditor::clipboardFilterType(float typ
     return legacyTypes[idx];
 }
 
-void AestraEQEditor::drawBypassPill(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    const bool bypassed = isBypassed();
-    if (bypassed) {
-        const NUIColor bypassRed(0.92f, 0.28f, 0.22f, 1.0f);
-        renderer.fillRoundedRect(m_bypassRect, 7.0f, bypassRed.withAlpha(m_bypassHovered ? 0.24f : 0.16f));
-        renderer.strokeRoundedRect(m_bypassRect, 7.0f, 1.0f, bypassRed.withAlpha(m_bypassHovered ? 0.64f : 0.44f));
-        drawSvgIcon(renderer, bypassIcon(), {m_bypassRect.x + 9.0f, m_bypassRect.y + 4.0f, 16.0f, 16.0f},
-                    bypassRed.withAlpha(0.96f), 14.0f);
-        renderer.drawText("BYPASS", {m_bypassRect.x + 31.0f, topPillTextY(renderer, m_bypassRect, 8.6f)}, 8.6f,
-                          theme.getColor("textPrimary").withAlpha(0.92f));
-    } else {
-        const NUIColor activeGreen(0.29f, 0.73f, 0.48f, 1.0f);
-        renderer.fillRoundedRect(m_bypassRect, 7.0f, activeGreen.withAlpha(m_bypassHovered ? 0.12f : 0.08f));
-        renderer.strokeRoundedRect(m_bypassRect, 7.0f, 1.0f, activeGreen.withAlpha(m_bypassHovered ? 0.50f : 0.36f));
-        drawSvgIcon(renderer, powerIcon(), {m_bypassRect.x + 9.0f, m_bypassRect.y + 4.0f, 16.0f, 16.0f},
-                    activeGreen.withAlpha(m_bypassHovered ? 1.0f : 0.90f), 14.0f);
-        renderer.drawText("ACTIVE", {m_bypassRect.x + 31.0f, topPillTextY(renderer, m_bypassRect, 8.6f)}, 8.6f,
-                          activeGreen.withAlpha(m_bypassHovered ? 1.0f : 0.88f));
-    }
-}
-
-void AestraEQEditor::drawOutputGainPill(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    const float gain = outputGain();
-    const NUIColor outline =
-        m_outputGainHovered || m_draggingOutputGain ? accent().withAlpha(0.44f) : editorInk(0.14f);
-    const NUIColor fill = m_outputGainHovered || m_draggingOutputGain ? accent().withAlpha(0.11f)
-                                                                      : editorNeutral(0.035f, 0.88f);
-    renderer.fillRoundedRect(m_outputGainRect, 7.0f, fill);
-    renderer.strokeRoundedRect(m_outputGainRect, 7.0f, 1.0f, outline);
-    std::string gainText = formatGain(gain);
-    drawSvgIcon(renderer, outputIcon(), {m_outputGainRect.x + 7.0f, m_outputGainRect.y + 5.0f, 14.0f, 14.0f},
-                theme.getColor("textSecondary").withAlpha(m_outputGainHovered ? 0.92f : 0.66f), 13.0f);
-    renderer.drawTextCentered("OUT", {m_outputGainRect.x + 23.0f, m_outputGainRect.y, 25.0f, m_outputGainRect.height},
-                              8.8f, theme.getColor("textSecondary").withAlpha(0.78f));
-    renderer.drawTextCentered(gainText,
-                              {m_outputGainRect.x + 50.0f, m_outputGainRect.y,
-                               m_outputGainRect.right() - m_outputGainRect.x - 54.0f, m_outputGainRect.height},
-                              8.8f, theme.getColor("textPrimary").withAlpha(0.94f));
-}
-
-void AestraEQEditor::drawPolarityPill(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    const bool inverted = polarityInverted();
-    const NUIColor base = inverted ? NUIColor(0.95f, 0.68f, 0.32f, 1.0f) : accent();
-    const NUIColor fill = inverted ? base.withAlpha(m_polarityHovered ? 0.23f : 0.16f)
-                                   : NUIColor(0.035f, 0.035f, 0.035f, m_polarityHovered ? 0.96f : 0.88f);
-    renderer.fillRoundedRect(m_polarityRect, 7.0f, fill);
-    renderer.strokeRoundedRect(m_polarityRect, 7.0f, 1.0f,
-                               inverted ? base.withAlpha(m_polarityHovered ? 0.56f : 0.42f)
-                                        : editorInk(m_polarityHovered ? 0.22f : 0.14f));
-    drawSvgIcon(renderer, polarityIcon(), {m_polarityRect.x + 8.0f, m_polarityRect.y + 5.0f, 14.0f, 14.0f},
-                inverted ? base.withAlpha(1.0f) : theme.getColor("textSecondary").withAlpha(0.72f), 13.0f);
-    renderer.drawText(inverted ? "INV" : "POL",
-                      {m_polarityRect.x + 29.0f, topPillTextY(renderer, m_polarityRect, 8.2f)}, 8.2f,
-                      inverted ? theme.getColor("textPrimary") : theme.getColor("textSecondary").withAlpha(0.76f));
-}
-
-void AestraEQEditor::drawComparePills(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    auto drawSlot = [&](const NUIRect& r, const char* label, bool active, bool hovered) {
-        const NUIColor base = active ? accent() : editorInk(1);
-        renderer.fillRoundedRect(r, 7.0f,
-                                 active ? accent().withAlpha(hovered ? 0.16f : 0.10f)
-                                        : NUIColor(0.035f, 0.035f, 0.035f, hovered ? 0.98f : 0.88f));
-        renderer.strokeRoundedRect(r, 7.0f, 1.0f,
-                                   active ? base.withAlpha(hovered ? 0.50f : 0.34f)
-                                          : editorInk(hovered ? 0.22f : 0.13f));
-        const NUIColor glyph =
-            active ? theme.getColor("textPrimary").withAlpha(0.90f) : theme.getColor("textSecondary").withAlpha(0.46f);
-        drawSvgIcon(renderer, compareSlotIcon(), {r.x + 6.0f, r.y + 6.0f, 12.0f, 12.0f}, glyph, 11.0f);
-        renderer.drawText(label, {r.x + 23.0f, topPillTextY(renderer, r, 8.4f)}, 8.4f,
-                          active ? theme.getColor("textPrimary") : theme.getColor("textSecondary").withAlpha(0.76f));
-    };
-
-    drawSlot(m_compareARect, "A", m_compareActiveSlot == 0, m_compareAHovered);
-    drawSlot(m_compareBRect, "B", m_compareActiveSlot == 1, m_compareBHovered);
-
-    const char* label = m_compareActiveSlot == 0 ? "A>B" : "B>A";
-    renderer.fillRoundedRect(m_compareCopyRect, 7.0f,
-                             m_compareCopyHovered ? accent().withAlpha(0.11f)
-                                                  : editorNeutral(0.035f, 0.88f));
-    renderer.strokeRoundedRect(m_compareCopyRect, 7.0f, 1.0f,
-                               m_compareCopyHovered ? accent().withAlpha(0.42f) : editorInk(0.13f));
-    drawSvgIcon(renderer, compareCopyIcon(), {m_compareCopyRect.x + 7.0f, m_compareCopyRect.y + 5.0f, 14.0f, 14.0f},
-                theme.getColor("textSecondary").withAlpha(m_compareCopyHovered ? 0.92f : 0.66f), 13.0f);
-    renderer.drawText(label, {m_compareCopyRect.x + 28.0f, topPillTextY(renderer, m_compareCopyRect, 8.0f)}, 8.0f,
-                      theme.getColor("textSecondary").withAlpha(0.86f));
-}
-
-void AestraEQEditor::drawCurveScalePill(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    const float range = curveDbRange();
-    char label[16];
-    std::snprintf(label, sizeof(label), "\u00B1%.0f", range);
-    renderer.fillRoundedRect(m_curveScaleRect, 7.0f,
-                             NUIColor(0.045f, 0.045f, 0.045f, m_curveScaleHovered ? 0.94f : 0.76f));
-    renderer.strokeRoundedRect(m_curveScaleRect, 7.0f, 1.0f, accent().withAlpha(m_curveScaleHovered ? 0.50f : 0.28f));
-    drawSvgIcon(renderer, rangeIcon(), {m_curveScaleRect.x + 5.0f, m_curveScaleRect.y + 5.0f, 14.0f, 14.0f},
-                theme.getColor("textSecondary").withAlpha(m_curveScaleHovered ? 0.92f : 0.66f), 12.5f);
-    renderer.drawText(label, {m_curveScaleRect.x + 20.0f, topPillTextY(renderer, m_curveScaleRect, 8.0f)}, 8.0f,
-                      theme.getColor("textSecondary").withAlpha(0.86f));
-}
-
-void AestraEQEditor::drawAnalyzerMenuPill(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    const NUIColor outline = accent().withAlpha(m_analyzerMenuHovered || m_analyzerPanelOpen ? 0.54f : 0.28f);
-    const NUIColor fill = accent().withAlpha(m_analyzerPanelOpen ? 0.18f : (m_analyzerMenuHovered ? 0.13f : 0.08f));
-    renderer.fillRoundedRect(m_analyzerMenuRect, 7.0f, fill);
-    renderer.strokeRoundedRect(m_analyzerMenuRect, 7.0f, 1.0f, outline);
-    drawSvgIcon(renderer, analyzerIcon(), {m_analyzerMenuRect.x + 6.0f, m_analyzerMenuRect.y + 5.0f, 14.0f, 14.0f},
-                accent().withAlpha(m_analyzerPanelOpen ? 0.98f : (m_analyzerMenuHovered ? 0.86f : 0.64f)), 13.0f);
-    renderer.drawText("ANL", {m_analyzerMenuRect.x + 23.0f, topPillTextY(renderer, m_analyzerMenuRect, 8.0f)}, 8.0f,
-                      theme.getColor("textSecondary").withAlpha(m_analyzerPanelOpen ? 0.96f : 0.84f));
-}
-
-void AestraEQEditor::drawAnalyzerSettingsPanel(NUIRenderer& renderer) {
-    if (!m_analyzerPanelOpen)
-        return;
-
-    auto& theme = NUIThemeManager::getInstance();
-    renderer.fillRoundedRect(m_analyzerPanelRect, 8.0f, editorNeutral(0.031f, 0.94f));
-    renderer.strokeRoundedRect(m_analyzerPanelRect, 8.0f, 1.0f, accent().withAlpha(0.34f));
-    renderer.drawText("Analyzer", {m_analyzerPanelRect.x + 10.0f, m_analyzerPanelRect.y + 9.0f}, 9.5f,
-                      theme.getColor("textPrimary").withAlpha(0.92f));
-    renderer.drawText(m_analyzerSourceIndex == 0 ? "Pre vs Post" : "Post vs Pre",
-                      {m_analyzerPanelRect.right() - 76.0f, m_analyzerPanelRect.y + 9.0f}, 8.3f,
-                      theme.getColor("textSecondary").withAlpha(0.72f));
-    drawAnalyzerTiltPill(renderer);
-    drawAnalyzerSourcePill(renderer);
-    drawAnalyzerStereoPill(renderer);
-    drawAnalyzerDecayPill(renderer);
-    drawAnalyzerFreezePill(renderer);
-    drawAnalyzerCollisionPill(renderer);
-    drawAnalyzerCollisionStrengthPill(renderer);
-}
-
-void AestraEQEditor::drawAnalyzerTiltPill(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    const float tilt = analyzerTiltDbPerOct();
-    char label[20];
-    if (tilt <= 0.0f) {
-        std::snprintf(label, sizeof(label), "T 0");
-    } else {
-        std::snprintf(label, sizeof(label), "T %.1f", tilt);
-    }
-    renderer.fillRoundedRect(m_analyzerTiltRect, 7.0f,
-                             NUIColor(0.045f, 0.045f, 0.045f, m_analyzerTiltHovered ? 0.94f : 0.76f));
-    renderer.strokeRoundedRect(m_analyzerTiltRect, 7.0f, 1.0f,
-                               accent().withAlpha(m_analyzerTiltHovered ? 0.50f : 0.28f));
-    drawSvgIcon(renderer, tiltIcon(), {m_analyzerTiltRect.x + 6.0f, m_analyzerTiltRect.y + 5.0f, 13.0f, 13.0f},
-                theme.getColor("textSecondary").withAlpha(m_analyzerTiltHovered ? 0.90f : 0.58f), 12.0f);
-    renderer.drawText(label,
-                      {m_analyzerTiltRect.x + 21.0f, std::round(renderer.calculateTextY(m_analyzerTiltRect, 8.0f))},
-                      8.0f, theme.getColor("textSecondary").withAlpha(0.86f));
-}
-
-void AestraEQEditor::drawAnalyzerSourcePill(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    const bool pre = m_analyzerSourceIndex == 0;
-    renderer.fillRoundedRect(m_analyzerSourceRect, 7.0f,
-                             NUIColor(0.045f, 0.045f, 0.045f, m_analyzerSourceHovered ? 0.94f : 0.76f));
-    renderer.strokeRoundedRect(
-        m_analyzerSourceRect, 7.0f, 1.0f,
-        (pre ? NUIColor(0.46f, 0.78f, 1.0f, 1.0f) : accent()).withAlpha(m_analyzerSourceHovered ? 0.52f : 0.30f));
-    drawSvgIcon(
-        renderer, sourceIcon(), {m_analyzerSourceRect.x + 6.0f, m_analyzerSourceRect.y + 5.0f, 13.0f, 13.0f},
-        (pre ? NUIColor(0.46f, 0.78f, 1.0f, 1.0f) : accent()).withAlpha(m_analyzerSourceHovered ? 0.90f : 0.62f),
-        12.0f);
-    renderer.drawText(pre ? "PRE" : "POST",
-                      {m_analyzerSourceRect.x + 22.0f, std::round(renderer.calculateTextY(m_analyzerSourceRect, 8.0f))},
-                      8.0f, theme.getColor("textSecondary").withAlpha(0.88f));
-}
-
-void AestraEQEditor::drawAnalyzerStereoPill(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    static constexpr const char* kLabels[] = {"ST", "L", "R", "M", "S"};
-    const size_t idx = std::min<size_t>(m_analyzerStereoIndex, 4u);
-    renderer.fillRoundedRect(m_analyzerStereoRect, 7.0f,
-                             NUIColor(0.045f, 0.045f, 0.045f, m_analyzerStereoHovered ? 0.94f : 0.76f));
-    renderer.strokeRoundedRect(m_analyzerStereoRect, 7.0f, 1.0f,
-                               accent().withAlpha(m_analyzerStereoHovered ? 0.50f : 0.28f));
-    renderer.drawTextCentered(kLabels[idx], m_analyzerStereoRect, 8.5f,
-                              theme.getColor("textSecondary").withAlpha(0.86f));
-}
-
-void AestraEQEditor::drawAnalyzerDecayPill(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    static constexpr const char* kLabels[] = {"D F", "D M", "D S"};
-    const size_t idx = std::min<size_t>(m_analyzerDecayIndex, 2u);
-    renderer.fillRoundedRect(m_analyzerDecayRect, 7.0f,
-                             NUIColor(0.045f, 0.045f, 0.045f, m_analyzerDecayHovered ? 0.94f : 0.76f));
-    renderer.strokeRoundedRect(m_analyzerDecayRect, 7.0f, 1.0f,
-                               accent().withAlpha(m_analyzerDecayHovered ? 0.50f : 0.28f));
-    drawSvgIcon(renderer, decayIcon(), {m_analyzerDecayRect.x + 6.0f, m_analyzerDecayRect.y + 5.0f, 13.0f, 13.0f},
-                theme.getColor("textSecondary").withAlpha(m_analyzerDecayHovered ? 0.90f : 0.58f), 12.0f);
-    renderer.drawText(kLabels[idx],
-                      {m_analyzerDecayRect.x + 21.0f, std::round(renderer.calculateTextY(m_analyzerDecayRect, 8.0f))},
-                      8.0f, theme.getColor("textSecondary").withAlpha(0.86f));
-}
-
-void AestraEQEditor::drawAnalyzerFreezePill(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    const NUIColor base = m_analyzerFrozen ? NUIColor(0.46f, 0.78f, 1.0f, 1.0f) : accent();
-    renderer.fillRoundedRect(m_analyzerFreezeRect, 7.0f,
-                             base.withAlpha(m_analyzerFrozen ? (m_analyzerFreezeHovered ? 0.30f : 0.22f)
-                                                             : (m_analyzerFreezeHovered ? 0.18f : 0.09f)));
-    renderer.strokeRoundedRect(m_analyzerFreezeRect, 7.0f, 1.0f,
-                               base.withAlpha(m_analyzerFrozen || m_analyzerFreezeHovered ? 0.52f : 0.25f));
-    drawSvgIcon(renderer, freezeIcon(), {m_analyzerFreezeRect.x + 6.0f, m_analyzerFreezeRect.y + 5.0f, 13.0f, 13.0f},
-                base.withAlpha(m_analyzerFrozen ? 0.98f : (m_analyzerFreezeHovered ? 0.84f : 0.58f)), 12.0f);
-    renderer.drawText(
-        "FRZ", {m_analyzerFreezeRect.x + 21.0f, std::round(renderer.calculateTextY(m_analyzerFreezeRect, 8.0f))}, 8.0f,
-        m_analyzerFrozen ? theme.getColor("textPrimary") : theme.getColor("textSecondary").withAlpha(0.82f));
-}
-
-void AestraEQEditor::drawAnalyzerCollisionPill(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    const NUIColor warn(1.0f, 0.42f, 0.22f, 1.0f);
-    const NUIColor base = m_analyzerCollisionEnabled ? warn : accent();
-    renderer.fillRoundedRect(m_analyzerCollisionRect, 7.0f,
-                             base.withAlpha(m_analyzerCollisionEnabled ? (m_analyzerCollisionHovered ? 0.30f : 0.20f)
-                                                                       : (m_analyzerCollisionHovered ? 0.16f : 0.07f)));
-    renderer.strokeRoundedRect(
-        m_analyzerCollisionRect, 7.0f, 1.0f,
-        base.withAlpha(m_analyzerCollisionEnabled || m_analyzerCollisionHovered ? 0.52f : 0.24f));
-    drawSvgIcon(
-        renderer, maskIcon(), {m_analyzerCollisionRect.x + 7.0f, m_analyzerCollisionRect.y + 5.0f, 13.0f, 13.0f},
-        base.withAlpha(m_analyzerCollisionEnabled ? 0.96f : (m_analyzerCollisionHovered ? 0.82f : 0.56f)), 12.0f);
-    renderer.drawText(
-        "MASK", {m_analyzerCollisionRect.x + 23.0f, std::round(renderer.calculateTextY(m_analyzerCollisionRect, 8.0f))},
-        8.0f,
-        m_analyzerCollisionEnabled ? theme.getColor("textPrimary") : theme.getColor("textSecondary").withAlpha(0.80f));
-}
-
-void AestraEQEditor::drawAnalyzerCollisionStrengthPill(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    static constexpr const char* kLabels[] = {"S L", "S M", "S H"};
-    const uint32_t idx = std::min<uint32_t>(m_analyzerCollisionStrengthIndex.load(std::memory_order_relaxed), 2u);
-    const NUIColor warn(1.0f, 0.42f, 0.22f, 1.0f);
-    const NUIColor base = m_analyzerCollisionEnabled ? warn : accent();
-    renderer.fillRoundedRect(m_analyzerCollisionStrengthRect, 7.0f,
-                             base.withAlpha(m_analyzerCollisionStrengthHovered ? 0.17f : 0.08f));
-    renderer.strokeRoundedRect(m_analyzerCollisionStrengthRect, 7.0f, 1.0f,
-                               base.withAlpha(m_analyzerCollisionStrengthHovered ? 0.50f : 0.26f));
-    drawSvgIcon(renderer, strengthIcon(),
-                {m_analyzerCollisionStrengthRect.x + 6.0f, m_analyzerCollisionStrengthRect.y + 5.0f, 13.0f, 13.0f},
-                base.withAlpha(m_analyzerCollisionStrengthHovered ? 0.86f : 0.56f), 12.0f);
-    renderer.drawText(kLabels[idx],
-                      {m_analyzerCollisionStrengthRect.x + 21.0f,
-                       std::round(renderer.calculateTextY(m_analyzerCollisionStrengthRect, 8.0f))},
-                      8.0f, theme.getColor("textSecondary").withAlpha(m_analyzerCollisionEnabled ? 0.90f : 0.72f));
-}
-
-void AestraEQEditor::drawKnob(NUIRenderer& renderer, const NUIRect& bounds, float value, bool active,
-                              const NUIColor& a) {
-    const float cx = bounds.center().x;
-    const float cy = bounds.center().y;
-    const float r = bounds.width * 0.42f;
-    const NUIColor col = active ? a : NUIColor(a.r, a.g, a.b, 0.30f);
-    renderer.fillCircle({cx, cy}, r + 5.0f, col.withAlpha(active ? 0.08f : 0.04f));
-    renderer.fillCircle({cx, cy}, r, editorNeutral(0.045f, 0.96f));
-    renderer.strokeCircle({cx, cy}, r, 1.0f, col.withAlpha(active ? 0.34f : 0.18f));
-
-    const float sa = kPi * 0.75f;
-    const float ea = sa + std::clamp(value, 0.0f, 1.0f) * kPi * 1.5f;
-    constexpr int kSegments = 26;
-    for (int i = 0; i < kSegments; ++i) {
-        const float a1 = sa + (ea - sa) * static_cast<float>(i) / static_cast<float>(kSegments);
-        const float a2 = sa + (ea - sa) * static_cast<float>(i + 1) / static_cast<float>(kSegments);
-        renderer.drawLine({cx + std::cos(a1) * (r - 3.0f), cy + std::sin(a1) * (r - 3.0f)},
-                          {cx + std::cos(a2) * (r - 3.0f), cy + std::sin(a2) * (r - 3.0f)}, 2.4f,
-                          col.withAlpha(active ? 0.92f : 0.40f));
-    }
-    const float pa = sa + std::clamp(value, 0.0f, 1.0f) * kPi * 1.5f;
-    renderer.fillCircle({cx + std::cos(pa) * (r - 6.0f), cy + std::sin(pa) * (r - 6.0f)}, 2.2f, col);
-}
-
-void AestraEQEditor::drawBandCard(NUIRenderer& renderer, size_t idx) {
-    assert(idx < m_bands.size());
-    auto& theme = NUIThemeManager::getInstance();
-    const auto& bd = m_bands[idx];
-    const NUIColor band = bandColor(bd.slotIndex);
-    const bool hovered = static_cast<int>(idx) == m_hoveredBand;
-    const int selectedIdx =
-        (m_selectedBand >= 0 && m_selectedBand < static_cast<int>(m_bands.size())) ? m_selectedBand : 0;
-    const bool selected = static_cast<int>(idx) == selectedIdx;
-    const bool hot = hovered || selected;
-    const std::string bandId = bd.name.empty() ? bandIdLabel(idx) : bd.name;
-
-    if (!selected)
-        return;
-
-    const std::string typeLabel = bandTypeSuffix(bd.typeName);
-    renderer.fillRoundedRect(m_bandInspectorRect, 7.0f, editorNeutral(0.046f, 0.97f));
-    renderer.strokeRoundedRect(m_bandInspectorRect, 7.0f, 1.0f, band.withAlpha(0.16f));
-    renderer.fillRect({m_bandInspectorRect.x, m_bandInspectorRect.y, m_bandInspectorRect.width, 2.0f},
-                      band.withAlpha(0.72f));
-
-    const auto drawInspectorSectionLabel = [&](const std::string& text, float x) {
-        renderer.drawTextCentered(text, {x, m_bandInspectorRect.y + 6.0f, 72.0f, 10.0f}, 8.2f,
-                                  theme.getColor("textSecondary").withAlpha(0.40f));
-    };
-    drawInspectorSectionLabel("BAND", m_bandInspectorRect.x + 14.0f);
-    if (bd.typeButton.width > 0.0f)
-        drawInspectorSectionLabel("FILTER", bd.typeButton.x);
-    drawInspectorSectionLabel("ACTIONS", m_selectedCollapseRect.x);
-    if (bd.stereoButton.width > 0.0f)
-        drawInspectorSectionLabel("MODE", bd.stereoButton.x);
-
-    const NUIRect inspectorHeaderRect{m_bandInspectorRect.x + 14.0f, m_bandInspectorRect.y + 21.0f, 192.0f, 22.0f};
-    const size_t activeBandCount = static_cast<size_t>(
-        std::count_if(m_bands.begin(), m_bands.end(), [](const Band& band) { return band.enabled; }));
-    char bandMeta[56];
-    std::snprintf(bandMeta, sizeof(bandMeta), "  \xC2\xB7  Slot %u  \xC2\xB7  %zu of 24 bands", bd.slotIndex + 1u,
-                  activeBandCount);
-    renderer.drawTextCentered(bandId, {inspectorHeaderRect.x, inspectorHeaderRect.y, 24.0f, inspectorHeaderRect.height},
-                              11.0f, band.withAlpha(bd.enabled ? 0.96f : 0.48f));
-    renderer.drawTextCentered(bandMeta,
-                              {inspectorHeaderRect.x + 26.0f, inspectorHeaderRect.y, inspectorHeaderRect.width - 26.0f,
-                               inspectorHeaderRect.height},
-                              9.2f, theme.getColor("textSecondary").withAlpha(bd.enabled ? 0.62f : 0.30f));
-    const NUIColor sectionRule = theme.getColor("textSecondary").withAlpha(0.11f);
-    renderer.drawLine({bd.typeButton.x - 12.0f, m_bandInspectorRect.y + 24.0f},
-                      {bd.typeButton.x - 12.0f, m_bandInspectorRect.y + 42.0f}, 1.0f, sectionRule);
-    renderer.drawLine({m_selectedCollapseRect.x - 9.0f, m_bandInspectorRect.y + 24.0f},
-                      {m_selectedCollapseRect.x - 9.0f, m_bandInspectorRect.y + 42.0f}, 1.0f, sectionRule);
-    renderer.drawLine({m_bandInspectorRect.x + 12.0f, m_bandInspectorRect.y + 48.0f},
-                      {m_bandInspectorRect.right() - 12.0f, m_bandInspectorRect.y + 48.0f}, 1.0f,
-                      theme.getColor("textSecondary").withAlpha(0.070f));
-    if (m_selectedSlotRailRect.width > 0.0f) {
-        const NUIRect slotRail = m_selectedSlotRailRect;
-        renderer.fillRoundedRect(slotRail, 3.0f, editorInk(0.018f));
-        for (uint32_t slot = 0; slot < Aestra::Audio::Plugins::AestraEQ::kMaxDynamicBands; ++slot) {
-            const float t = Aestra::Audio::Plugins::AestraEQ::kMaxDynamicBands > 1
-                                ? static_cast<float>(slot) /
-                                      static_cast<float>(Aestra::Audio::Plugins::AestraEQ::kMaxDynamicBands - 1)
-                                : 0.0f;
-            const float x = slotRail.x + t * slotRail.width;
-            const auto found = std::find_if(m_bands.begin(), m_bands.end(),
-                                            [slot](const Band& band) { return band.slotIndex == slot; });
-            const bool occupied = found != m_bands.end() && found->enabled;
-            const bool selectedSlot = bd.slotIndex == slot;
-            const bool hoveredSlot = m_hoveredSelectedSlot == static_cast<int>(slot);
-            const NUIColor slotColor =
-                occupied ? bandColor(slot).withAlpha(selectedSlot ? 0.96f : (hoveredSlot ? 0.74f : 0.48f))
-                         : theme.getColor("textSecondary").withAlpha(0.12f);
-            if (selectedSlot || (occupied && hoveredSlot)) {
-                renderer.fillRoundedRect({x - 2.0f, slotRail.y - 2.0f, 4.0f, slotRail.height + 4.0f}, 2.0f,
-                                         bandColor(slot).withAlpha(selectedSlot ? 0.20f : 0.13f));
-            }
-            renderer.drawLine({x, slotRail.y + 2.0f}, {x, slotRail.bottom() - 2.0f}, selectedSlot ? 1.8f : 1.0f,
-                              slotColor);
-        }
-        if (m_hoveredSelectedSlot >= 0) {
-            const auto found = std::find_if(m_bands.begin(), m_bands.end(), [this](const Band& band) {
-                return band.slotIndex == static_cast<uint32_t>(m_hoveredSelectedSlot);
-            });
-            if (found != m_bands.end()) {
-                const size_t hoverIdx = static_cast<size_t>(std::distance(m_bands.begin(), found));
-                const auto& hoverBand = *found;
-                const float t = Aestra::Audio::Plugins::AestraEQ::kMaxDynamicBands > 1
-                                    ? static_cast<float>(m_hoveredSelectedSlot) /
-                                          static_cast<float>(Aestra::Audio::Plugins::AestraEQ::kMaxDynamicBands - 1)
-                                    : 0.0f;
-                const float tickX = slotRail.x + t * slotRail.width;
-                const std::string hoverId = hoverBand.name.empty() ? bandIdLabel(hoverIdx) : hoverBand.name;
-                const std::string hoverText = hoverId + "  S" + std::to_string(hoverBand.slotIndex + 1u) + "  " +
-                                              formatFreq(hoverIdx, hoverBand.freq);
-                const float chipW =
-                    std::min(128.0f, std::max(70.0f, static_cast<float>(hoverText.size()) * 5.8f + 16.0f));
-                const float chipX = std::clamp(tickX - chipW * 0.5f, m_bandInspectorRect.x + 10.0f,
-                                               m_bandInspectorRect.right() - chipW - 10.0f);
-                const NUIRect hoverChip{chipX, slotRail.bottom() + 7.0f, chipW, 19.0f};
-                const NUIColor hoverColor = bandColor(hoverBand.slotIndex);
-                renderer.fillRoundedRect(hoverChip, 5.0f, editorNeutral(0.026f, 0.96f));
-                renderer.strokeRoundedRect(hoverChip, 5.0f, 1.0f, hoverColor.withAlpha(0.34f));
-                renderer.drawTextCentered(hoverText, hoverChip, 7.8f, theme.getColor("textSecondary").withAlpha(0.88f));
-            }
-        }
-    }
-    auto drawHeaderButtonFrame = [&](const NUIRect& rect, bool hovered, bool enabled) {
-        const NUIColor fill = enabled && hovered ? band.withAlpha(0.13f) : editorInk(enabled ? 0.018f : 0.006f);
-        const NUIColor edge =
-            enabled ? (hovered ? band.withAlpha(0.34f) : editorInk(0.085f)) : editorInk(0.018f);
-        renderer.fillRoundedRect(rect, 5.0f, fill);
-        renderer.strokeRoundedRect(rect, 5.0f, 1.0f, edge);
-        return enabled ? theme.getColor("textSecondary").withAlpha(hovered ? 0.88f : 0.42f)
-                       : theme.getColor("textSecondary").withAlpha(0.090f);
-    };
-    auto drawChevronButton = [&](const NUIRect& rect, bool right, bool hovered, bool enabled) {
-        const NUIColor icon = drawHeaderButtonFrame(rect, hovered, enabled);
-        drawSvgIcon(renderer, right ? chevronRightIcon() : chevronLeftIcon(), rect, icon, 12.0f);
-    };
-    auto drawDuplicateButton = [&](const NUIRect& rect, bool hovered, bool enabled) {
-        const NUIColor icon = drawHeaderButtonFrame(rect, hovered, enabled);
-        drawSvgIcon(renderer, duplicateIcon(), rect, icon, 13.0f);
-    };
-    auto drawDeleteButton = [&](const NUIRect& rect, bool hovered, bool enabled) {
-        const NUIColor deleteRed(0.973f, 0.443f, 0.443f, 1.0f);
-        const NUIColor icon =
-            enabled ? deleteRed.withAlpha(hovered ? 1.0f : 0.60f) : theme.getColor("textSecondary").withAlpha(0.090f);
-        renderer.fillRoundedRect(
-            rect, 5.0f, enabled && hovered ? deleteRed.withAlpha(0.08f) : editorInk(enabled ? 0.010f : 0.006f));
-        renderer.strokeRoundedRect(rect, 5.0f, 1.0f,
-                                   enabled ? deleteRed.withAlpha(hovered ? 0.50f : 0.25f) : editorInk(0.018f));
-        drawSvgIcon(renderer, removeIcon(), rect, icon, 12.0f);
-    };
-    auto drawCollapseButton = [&](const NUIRect& rect, bool hovered) {
-        const NUIColor icon = drawHeaderButtonFrame(rect, hovered, true);
-        drawSvgIcon(renderer, m_bandInspectorCollapsed ? chevronDownIcon() : chevronUpIcon(), rect, icon, 12.0f);
-    };
-    const bool canPrev = adjacentGraphBand(-1) >= 0;
-    const bool canNext = adjacentGraphBand(1) >= 0;
-    const bool canCopy = static_cast<int>(idx) >= 0 && static_cast<int>(idx) < static_cast<int>(m_bands.size());
-    const bool canDelete = true;
-    drawCollapseButton(m_selectedCollapseRect, m_selectedCollapseHovered);
-    drawChevronButton(m_selectedPrevRect, false, m_selectedPrevHovered, canPrev);
-    drawChevronButton(m_selectedNextRect, true, m_selectedNextHovered, canNext);
-    drawDuplicateButton(m_selectedDuplicateRect, m_selectedDuplicateHovered, canCopy);
-    drawDeleteButton(m_selectedDeleteRect, m_selectedDeleteHovered, canDelete);
-    if (bd.typeId != 0 || !bd.legacySlot) {
-        renderer.fillRoundedRect(bd.typeButton, 5.0f, bd.enabled ? band.withAlpha(0.055f) : editorInk(0.010f));
-        renderer.strokeRoundedRect(bd.typeButton, 5.0f, 1.0f, band.withAlpha(bd.enabled ? 0.22f : 0.08f));
-    } else {
-        renderer.fillRoundedRect(bd.typeButton, 5.0f, editorInk(bd.enabled ? 0.018f : 0.008f));
-    }
-    renderer.drawTextCentered(typeLabel, bd.typeButton, 9.0f,
-                              theme.getColor("textSecondary").withAlpha(bd.enabled ? 0.72f : 0.36f));
-    const float stereoNorm =
-        (bd.legacySlot && m_instance && bd.stereoId != 0) ? m_instance->getParameter(bd.stereoId) : bd.stereoNorm;
-    const bool stereoScoped = quantizeStereoNorm(stereoNorm) > 0.0f;
-    renderer.fillRoundedRect(bd.stereoButton, 5.0f,
-                             stereoScoped ? band.withAlpha(bd.enabled ? 0.16f : 0.06f)
-                                          : editorInk(bd.enabled ? 0.030f : 0.018f));
-    renderer.strokeRoundedRect(bd.stereoButton, 5.0f, 1.0f,
-                               stereoScoped ? band.withAlpha(bd.enabled ? 0.36f : 0.12f)
-                                            : editorInk(bd.enabled ? 0.08f : 0.04f));
-    renderer.drawTextCentered(stereoModeShortName(stereoNorm), bd.stereoButton, 8.0f,
-                              stereoScoped ? band.withAlpha(bd.enabled ? 0.96f : 0.42f)
-                                           : theme.getColor("textSecondary").withAlpha(bd.enabled ? 0.62f : 0.28f));
-    if (m_selectedStereoHovered) {
-        const std::string modeHelp = "Stereo / Mid-Side / Left / Right";
-        const float tipW = 174.0f;
-        const NUIRect tip{std::clamp(bd.stereoButton.center().x - tipW * 0.5f, m_bandInspectorRect.x + 8.0f,
-                                     m_bandInspectorRect.right() - tipW - 8.0f),
-                          bd.stereoButton.bottom() + 7.0f, tipW, 20.0f};
-        renderer.fillRoundedRect(tip, 5.0f, editorNeutral(0.026f, 0.96f));
-        renderer.strokeRoundedRect(tip, 5.0f, 1.0f, band.withAlpha(0.28f));
-        renderer.drawTextCentered(modeHelp, tip, 8.2f, theme.getColor("textSecondary").withAlpha(0.88f));
-    }
-    if (m_selectedCollapseHovered) {
-        const std::string collapseHelp = m_bandInspectorCollapsed ? "Show inspector" : "Hide inspector";
-        const float tipW = 96.0f;
-        const NUIRect tip{std::clamp(m_selectedCollapseRect.center().x - tipW * 0.5f, m_bandInspectorRect.x + 8.0f,
-                                     m_bandInspectorRect.right() - tipW - 8.0f),
-                          m_selectedCollapseRect.bottom() + 7.0f, tipW, 20.0f};
-        renderer.fillRoundedRect(tip, 5.0f, editorNeutral(0.026f, 0.96f));
-        renderer.strokeRoundedRect(tip, 5.0f, 1.0f, band.withAlpha(0.28f));
-        renderer.drawTextCentered(collapseHelp, tip, 8.2f, theme.getColor("textSecondary").withAlpha(0.88f));
-    }
-
-    if (m_bandInspectorCollapsed)
-        return;
-
-    auto labelColor = bd.enabled ? theme.getColor("textSecondary").withAlpha(0.78f)
-                                 : theme.getColor("textSecondary").withAlpha(0.36f);
-    auto valueColor = bd.enabled ? band.withAlpha(0.96f) : band.withAlpha(0.42f);
-    auto drawParamLane = [&](const NUIRect& lane, const std::string& label, const std::string& value,
-                             float normalized) {
-        const float amount = std::clamp(normalized, 0.0f, 1.0f);
-        const bool draggingThisLane = m_draggingCardBand == static_cast<int>(idx) &&
-                                      std::abs(m_draggingLaneRect.x - lane.x) < 0.5f &&
-                                      std::abs(m_draggingLaneRect.y - lane.y) < 0.5f;
-        const NUIColor edge =
-            bd.enabled ? band.withAlpha(draggingThisLane ? 0.58f : (hot ? 0.38f : 0.19f)) : editorInk(0.065f);
-        const float labelW = 36.0f;
-        const float valueW = 64.0f;
-        const float trackX = lane.x + labelW + 6.0f;
-        const float trackW = std::max(8.0f, lane.width - labelW - valueW - 18.0f);
-        const float trackY = lane.center().y;
-        const float tickX = trackX + trackW * amount;
-
-        renderer.fillRoundedRect(lane, 5.0f, editorNeutral(0.026f, 0.95f));
-        renderer.fillRoundedRect({lane.x, lane.y, labelW, lane.height}, 5.0f,
-                                 bd.enabled ? band.withAlpha(0.050f) : band.withAlpha(0.018f));
-        renderer.fillRoundedRect({trackX, trackY - 1.5f, trackW, 3.0f}, 1.5f, editorInk(0.080f));
-        renderer.fillRoundedRect({trackX, trackY - 1.5f, std::max(2.0f, tickX - trackX), 3.0f}, 1.5f,
-                                 bd.enabled ? band.withAlpha(draggingThisLane ? 0.82f : 0.70f) : band.withAlpha(0.12f));
-        renderer.fillRoundedRect({lane.right() - valueW - 5.0f, lane.y + 5.0f, valueW, lane.height - 10.0f}, 4.0f,
-                                 NUIColor(0, 0, 0, bd.enabled ? 0.18f : 0.08f));
-        renderer.strokeRoundedRect(lane, 5.0f, 1.0f, edge);
-        renderer.drawTextCentered(label, {lane.x + 4.0f, lane.y, labelW - 5.0f, lane.height}, 8.6f,
-                                  labelColor.withAlpha(labelColor.a * 0.84f));
-        const float valueFont = value.size() > 8 ? 9.0f : 10.5f;
-        renderer.drawTextCentered(value, {lane.right() - valueW - 2.0f, lane.y, valueW, lane.height}, valueFont,
-                                  bd.enabled ? theme.getColor("textPrimary").withAlpha(0.90f) : valueColor);
-        renderer.fillCircle({tickX, trackY}, draggingThisLane ? 5.6f : 5.0f,
-                            bd.enabled ? band.withAlpha(draggingThisLane ? 1.0f : 0.88f) : band.withAlpha(0.20f));
-    };
-    auto drawSpacerLane = [&](const NUIRect& lane) { renderer.fillRoundedRect(lane, 5.0f, NUIColor(0, 0, 0, 0)); };
-
-    drawParamLane(bd.freqKnob, "FREQ", formatFreq(idx, bd.freq), bd.freq);
-
-    if (bd.usesSlope) {
-        drawParamLane(bd.gainKnob, "SLOPE", formatSlope(bd.q), quantizeSlopeNorm(bd.q));
-        drawSpacerLane(bd.qKnob);
-    } else if (!bd.usesGain) {
-        drawParamLane(bd.gainKnob, "Q", formatQ(bd.q), bd.q);
-        drawSpacerLane(bd.qKnob);
-    } else {
-        drawParamLane(bd.gainKnob, "GAIN", formatGain(bd.gain), bd.gain);
-        drawParamLane(bd.qKnob, "Q", formatQ(bd.q), bd.q);
-    }
-}
-
 NUIRect AestraEQEditor::graphInnerBounds(const NUIRect& outer) const {
-    // Insets are asymmetric on purpose, and each one has to earn its width:
-    //   left   38 - the dB scale labels are drawn at outer.x + 3 (26 wide), so the
-    //               plot has to start clear of them
-    //   top    18 - the frequency/gain cursor readout
-    //   bottom 18 - the frequency axis labels, drawn at inner.bottom() + 1
-    //   right   1 - flush; sits just inside the 1px frame stroke
-    //
-    // The right inset used to be 10, which held nothing. The curve and the grid both
-    // stop at inner.right(), so those 10px read as the response being cut off before
-    // it reaches the frame — the whole plot looked truncated on that side while the
-    // left looked deliberate because its gutter is visibly occupied by labels.
-    // Founder call: flush, not merely closer. The plot now ends ON its own border.
-    return {outer.x + 38.0f, outer.y + 18.0f, outer.width - 39.0f, outer.height - 36.0f};
+    // FD-73 mock: 28 px on the left hold the dB labels, 20 px under the plot hold the frequency labels.
+    return {outer.x + 28.0f, outer.y + 8.0f, outer.width - 36.0f, outer.height - 28.0f};
 }
 
 NUIPoint AestraEQEditor::graphNodePosition(size_t bandIdx, const NUIRect& graphBounds) const {
@@ -2103,129 +1010,35 @@ bool AestraEQEditor::createBandAtGraphPoint(const NUIPoint& position) {
     return true;
 }
 
-int AestraEQEditor::currentFloatingBandIndex() const {
-    int idx = m_draggingGraphBand;
-    if (idx < 0)
-        idx = m_draggingCardBand;
-    if (idx < 0)
-        idx = m_hoveredFloatingBand;
-    if (idx < 0 && m_typeMenuBand >= 0 && !m_typeMenuFromNodeQuickAction)
-        idx = m_typeMenuBand;
-    if (idx < 0 && m_stereoMenuBand >= 0 && !m_stereoMenuFromNodeQuickAction)
-        idx = m_stereoMenuBand;
-    if (idx < 0 && m_numericEditActive)
-        idx = m_numericEditBand;
-    if (idx < 0 || idx >= static_cast<int>(m_bands.size()))
-        return -1;
-    return idx;
-}
-
-AestraEQEditor::FloatingBandPanelLayout AestraEQEditor::floatingBandPanelLayout(int bandIdx,
-                                                                                const NUIRect& bounds) const {
-    FloatingBandPanelLayout layout;
-    if (bandIdx < 0 || bandIdx >= static_cast<int>(m_bands.size()))
-        return layout;
-
-    const auto& bd = m_bands[static_cast<size_t>(bandIdx)];
-    const auto node = graphNodePosition(static_cast<size_t>(bandIdx), bounds);
-    constexpr float kW = 178.0f;
-    constexpr float kRowH = 18.0f;
-    constexpr float kGap = 4.0f;
-    const bool hasThirdRow = bd.usesGain && !bd.usesSlope;
-    const bool supportsDynamic = !bd.legacySlot && bd.usesGain;
-    const bool dynamicExpanded = supportsDynamic && bd.dynamicEnabled;
-    const float dynToggleRows = supportsDynamic ? 1.0f : 0.0f;
-    const float dynExpandedRows = dynamicExpanded ? 3.0f : 0.0f;
-    const float dynRows = dynToggleRows + dynExpandedRows;
-    const float baseH = hasThirdRow ? 86.0f : 68.0f;
-    const float dynSectionH = dynRows > 0.0f ? kGap + dynRows * kRowH + 6.0f : 0.0f;
-    const float kH = baseH + dynSectionH;
-
-    const auto inner = graphInnerBounds(bounds);
-    const bool nodeOnRight = node.x > inner.x + inner.width * 0.60f;
-    const bool nodeInUpperHalf = node.y <= inner.y + inner.height * 0.50f;
-    const float desiredX = nodeOnRight ? node.x - kW - 12.0f : node.x + 12.0f;
-    const float desiredY = nodeInUpperHalf ? node.y + 18.0f : node.y - kH - 6.0f;
-    const float x = std::clamp(desiredX, bounds.x + 8.0f, bounds.right() - kW - 8.0f);
-    const float y = std::clamp(desiredY, bounds.y + 34.0f, bounds.bottom() - kH - 8.0f);
-
-    layout.valid = true;
-    layout.bandIdx = bandIdx;
-    layout.panel = {x, y, kW, kH};
-    layout.typeRect = {x + 34.0f, y + 4.0f, 76.0f, 17.0f};
-    layout.stereoRect = {x + kW - 48.0f, y + 5.0f, 24.0f, 15.0f};
-    layout.enableRect = {x + kW - 20.0f, y + 5.0f, 16.0f, 16.0f};
-    layout.freqRect = {x + 8.0f, y + 30.0f, kW - 16.0f, kRowH};
-    layout.gainRect = {x + 8.0f, y + 48.0f, kW - 16.0f, kRowH};
-    layout.qRect = {x + 8.0f, y + 66.0f, kW - 16.0f, kRowH};
-    layout.hasQRow = bd.usesGain && !bd.usesSlope;
-
-    layout.hasDynamic = supportsDynamic;
-    layout.dynamicEnableRect = supportsDynamic
-        ? NUIRect{x + 8.0f, y + 30.0f + (hasThirdRow ? 3.0f : 2.0f) * kRowH + kGap, kW - 16.0f, kRowH}
-        : NUIRect();
-    if (dynamicExpanded) {
-        const float dynStart = layout.dynamicEnableRect.y + 1.0f * kRowH;
-        layout.thresholdRect = {x + 8.0f, dynStart, kW - 16.0f, kRowH};
-        layout.attackRect = {x + 8.0f, dynStart + 1.0f * kRowH, kW - 16.0f, kRowH};
-        layout.releaseRect = {x + 8.0f, dynStart + 2.0f * kRowH, kW - 16.0f, kRowH};
-        layout.kneeRect = NUIRect();
-        layout.targetGainRect = NUIRect();
-    }
-    return layout;
-}
-
 void AestraEQEditor::drawSpectrumBackdrop(NUIRenderer& renderer, const NUIRect& bounds) {
-    if (m_lastAnalyzerSerial == 0)
+    if (m_analyzerOff || m_lastAnalyzerSerial == 0)
         return;
+    // FD-73 mock: the analyzer is measured signal, so it is teal: an opaque dark-teal area with a 1 px teal edge,
+    // drawn under the grid and the curve so the curve (violet, what you set) stays the subject.
     const auto inner = graphInnerBounds(bounds);
+    const auto c = EditorKit::emberColors();
     const size_t n = m_spectrumMagnitudes.size();
     const float div = n > 1 ? static_cast<float>(n - 1) : 1.0f;
+    m_curveFillTop.clear();
+    m_curveFillBottom.clear();
     std::vector<NUIPoint> contour;
     contour.reserve(n);
     for (size_t i = 0; i < n; ++i) {
-        const float t = static_cast<float>(i) / div;
-        const float x = inner.x + t * inner.width;
-        const float nextT = static_cast<float>(i + 1) / div;
-        const float nextX = i + 1 < n ? inner.x + nextT * inner.width : inner.right();
-        const float bw = std::max(1.0f, nextX - x);
-        const float mag = std::clamp(m_spectrumMagnitudes[i], 0.0f, 1.0f);
-        const float peak = std::clamp(m_spectrumPeakMagnitudes[i], 0.0f, 1.0f);
-        const float bh = mag * inner.height;
-
-        // One cool neutral, not a hue ramp across frequency.
-        //
-        // The analyzer used to crossfade teal -> gold -> orange by position, which
-        // encoded frequency in colour when the x axis already encodes it — the same
-        // fact drawn twice — and the low/mid crossfade landed on a muddy olive right
-        // through the midrange where most material lives. It also made identical
-        // magnitudes look like different events at different frequencies.
-        //
-        // Magnitude is now the only thing the analyzer varies, and it varies it with
-        // opacity. A desaturated slate also keeps the analyzer behind the response
-        // curve: the spectrum is context, the curve is the subject, and they should
-        // not compete for the same attention.
-        const NUIColor band(0.56f, 0.63f, 0.72f, 1.0f);
-
-        renderer.fillRect({x, inner.bottom() - bh, bw, bh}, band.withAlpha(0.020f + mag * 0.055f));
-        if (mag > 0.08f) {
-            const float capY = inner.bottom() - bh;
-            renderer.drawLine({x, capY}, {x + bw, capY}, 1.0f, band.withAlpha(0.06f + mag * 0.10f));
-        }
-        if (peak > 0.12f && (i % 2 == 0)) {
-            const float peakY = inner.bottom() - peak * inner.height;
-            renderer.drawLine({x, peakY}, {x + bw, peakY}, 1.0f, band.withAlpha(0.13f));
-        }
-        contour.push_back({x + bw * 0.5f, inner.bottom() - bh});
+        const float x = inner.x + static_cast<float>(i) / div * inner.width;
+        const float y = inner.bottom() - std::clamp(m_spectrumMagnitudes[i], 0.0f, 1.0f) * inner.height;
+        contour.push_back({x, y});
     }
-
-    // Contour in the analyzer's own ink rather than the accent, so the spectrum reads
-    // as one object and the accent stays reserved for the response curve.
     const auto smooth = smoothCurve(contour, 3);
-    if (smooth.size() > 1) {
-        renderer.drawPolyline(smooth.data(), static_cast<int>(smooth.size()), 1.0f,
-                              NUIColor(0.56f, 0.63f, 0.72f, 0.32f));
+    for (const auto& p : smooth) {
+        m_curveFillTop.push_back(p);
+        m_curveFillBottom.push_back({p.x, inner.bottom()});
     }
+    const NUIColor fill = NUIColor::lerp(c.well, c.meter, 0.16f);
+    if (m_curveFillTop.size() > 1)
+        renderer.fillWaveform(m_curveFillTop.data(), m_curveFillBottom.data(), static_cast<int>(m_curveFillTop.size()),
+                              fill);
+    if (smooth.size() > 1)
+        renderer.drawPolyline(smooth.data(), static_cast<int>(smooth.size()), 1.0f, c.meter.withAlpha(0.75f));
 }
 
 void AestraEQEditor::drawAnalyzerCollisionOverlay(NUIRenderer& renderer, const NUIRect& bounds) {
@@ -2299,44 +1112,6 @@ void AestraEQEditor::drawAnalyzerCollisionOverlay(NUIRenderer& renderer, const N
     }
 }
 
-void AestraEQEditor::drawBandResponseCurves(NUIRenderer& renderer, const NUIRect& bounds) {
-    auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
-    if (!eq)
-        return;
-
-    const auto inner = graphInnerBounds(bounds);
-    const float dbRange = curveDbRange();
-    constexpr int kNumPoints = 220;
-    const float logMin = std::log10(20.0f), logMax = std::log10(20000.0f);
-
-    for (size_t band = 0; band < m_bands.size(); ++band) {
-        if (!m_bands[band].enabled)
-            continue;
-        const bool selected = static_cast<int>(band) == m_selectedBand;
-        const bool hovered = static_cast<int>(band) == m_hoveredBand;
-        std::vector<NUIPoint> pts;
-        pts.reserve(kNumPoints);
-        for (int p = 0; p < kNumPoints; ++p) {
-            const float t = static_cast<float>(p) / static_cast<float>(kNumPoints - 1);
-            const float hz = std::pow(10.0f, logMin + t * (logMax - logMin));
-            const float db = static_cast<float>(eq->getBandMagnitudeResponseDb(m_bands[band].slotIndex, hz));
-            const float x = inner.x + t * inner.width;
-            pts.push_back({x, curveDbToY(db, dbRange, inner)});
-        }
-
-        const NUIColor c = bandColor(m_bands[band].slotIndex);
-        const bool soloed = eq->isBandSoloed(m_bands[band].slotIndex);
-        // No halo passes here either — the 10px/4.5px blooms behind a soloed or
-        // selected band were the same glare as on the composite curve, multiplied by
-        // however many bands were lit at once. Emphasis comes from weight and opacity
-        // alone, which is enough to pick a band out and does not smear into its
-        // neighbours.
-        const float alpha = soloed ? 0.90f : (selected || hovered ? 0.62f : 0.26f);
-        drawClippedCurve(renderer, pts, inner, soloed ? 1.9f : (selected || hovered ? 1.5f : 1.0f),
-                         c.withAlpha(alpha), m_curveClipScratch);
-    }
-}
-
 void AestraEQEditor::drawGraphCursorReadout(NUIRenderer& renderer, const NUIRect& bounds) {
     if (!m_graphCursorVisible || m_draggingGraphBand >= 0)
         return;
@@ -2355,44 +1130,27 @@ void AestraEQEditor::drawGraphCursorReadout(NUIRenderer& renderer, const NUIRect
         xNorm, std::clamp((db + 18.0f) / 36.0f, 0.0f, 1.0f));
     const NUIColor preview = canAddBand ? accent() : theme.getColor("textSecondary");
 
-    renderer.drawLine({m_graphCursorPoint.x, inner.y}, {m_graphCursorPoint.x, inner.bottom()}, 1.0f,
-                      editorInk(canAddBand ? 0.085f : 0.040f));
-    renderer.drawLine({inner.x, m_graphCursorPoint.y}, {inner.right(), m_graphCursorPoint.y}, 1.0f,
-                      editorInk(canAddBand ? 0.070f : 0.035f));
-    renderer.fillCircle(m_graphCursorPoint, 10.0f, preview.withAlpha(canAddBand ? 0.050f : 0.025f));
-    renderer.fillCircle(m_graphCursorPoint, 4.0f, editorNeutral(0.045f, 0.64f));
-    renderer.strokeCircle(m_graphCursorPoint, 7.0f, 1.1f, preview.withAlpha(canAddBand ? 0.34f : 0.16f));
-    renderer.drawLine({m_graphCursorPoint.x - 3.0f, m_graphCursorPoint.y},
-                      {m_graphCursorPoint.x + 3.0f, m_graphCursorPoint.y}, 1.2f,
-                      preview.withAlpha(canAddBand ? 0.62f : 0.28f));
-    renderer.drawLine({m_graphCursorPoint.x, m_graphCursorPoint.y - 3.0f},
-                      {m_graphCursorPoint.x, m_graphCursorPoint.y + 3.0f}, 1.2f,
-                      preview.withAlpha(canAddBand ? 0.62f : 0.28f));
-
+    // A hairline crosshair and the kit's tooltip: what a click here would add, and where.
+    const auto c = EditorKit::emberColors();
+    renderer.fillRect({std::round(m_graphCursorPoint.x), inner.y, 1.0f, inner.height}, c.gridMajor);
+    renderer.fillRect({inner.x, std::round(m_graphCursorPoint.y), inner.width, 1.0f}, c.gridMajor);
+    (void)preview;
     char freqBuf[24];
     if (hz >= 1000.0f)
         std::snprintf(freqBuf, sizeof(freqBuf), "%.2f kHz", hz / 1000.0f);
     else
         std::snprintf(freqBuf, sizeof(freqBuf), "%.0f Hz", hz);
-
-    constexpr float kW = 116.0f;
-    constexpr float kH = 26.0f;
-    const bool rightSide = m_graphCursorPoint.x > inner.x + inner.width * 0.58f;
-    const bool topSide = m_graphCursorPoint.y < inner.y + inner.height * 0.38f;
-    const float x = std::clamp(rightSide ? m_graphCursorPoint.x - kW - 12.0f : m_graphCursorPoint.x + 12.0f,
-                               bounds.x + 8.0f, bounds.right() - kW - 8.0f);
-    const float y = std::clamp(topSide ? m_graphCursorPoint.y + 12.0f : m_graphCursorPoint.y - kH - 12.0f,
-                               bounds.y + 34.0f, bounds.bottom() - kH - 8.0f);
-    const NUIRect r{x, y, kW, kH};
-    renderer.fillRoundedRect(r, 6.0f, NUIColor(0.031f, 0.031f, 0.031f, canAddBand ? 0.82f : 0.62f));
-    renderer.strokeRoundedRect(r, 6.0f, 1.0f, preview.withAlpha(canAddBand ? 0.26f : 0.12f));
-    const NUIRect labelChip{r.x + 7.0f, r.y + 5.0f, 44.0f, 16.0f};
-    renderer.fillRoundedRect(labelChip, 4.0f, preview.withAlpha(canAddBand ? 0.13f : 0.050f));
-    renderer.strokeRoundedRect(labelChip, 4.0f, 1.0f, preview.withAlpha(canAddBand ? 0.24f : 0.090f));
-    renderer.drawTextCentered(canAddBand ? graphCreateChipLabel(creationDefaults.type) : "FULL", labelChip, 7.0f,
-                              preview.withAlpha(canAddBand ? 0.86f : 0.42f));
-    renderer.drawText(freqBuf, {r.x + 60.0f, std::round(renderer.calculateTextY(r, 8.5f))}, 8.5f,
-                      theme.getColor("textPrimary").withAlpha(canAddBand ? 0.78f : 0.42f));
+    const std::string label = canAddBand ? std::string("+ ") + filterTypeLabel(creationDefaults.type, "Bell") : "Full";
+    const std::string text = label + "  " + freqBuf;
+    const float w = renderer.measureText(text, 11.0f).width + 16.0f;
+    const bool rightSide = m_graphCursorPoint.x > inner.x + inner.width * 0.6f;
+    const float x = std::clamp(rightSide ? m_graphCursorPoint.x - w - 10.0f : m_graphCursorPoint.x + 10.0f,
+                               inner.x + 4.0f, inner.right() - w - 4.0f);
+    const float y = std::clamp(m_graphCursorPoint.y - 32.0f, inner.y + 4.0f, inner.bottom() - 26.0f);
+    const NUIRect r{x, y, w, 22.0f};
+    renderer.fillRect(r, c.panel);
+    renderer.strokeRect(r, 1.0f, c.edge);
+    EditorKit::drawTextLeft(renderer, text, r.x + 8.0f, r.y + 11.0f, 11.0f, canAddBand ? c.ink : c.inkMuted);
 }
 
 void AestraEQEditor::drawAnalyzerReadout(NUIRenderer& renderer, const NUIRect& bounds) {
@@ -2422,7 +1180,7 @@ void AestraEQEditor::drawAnalyzerReadout(NUIRenderer& renderer, const NUIRect& b
 
     auto& theme = NUIThemeManager::getInstance();
     constexpr float kW = 104.0f;
-    const float x = inner.x + 10.0f;
+    const float x = inner.right() - kW - 12.0f; // top right: the source label holds the top left
     const float y = inner.y + 8.0f;
     renderer.drawTextCentered(m_cachedAnalyzerReadoutFreq, {x, y - 2.0f, 48.0f, 16.0f}, 8.8f,
                               theme.getColor("textSecondary").withAlpha(0.62f));
@@ -2437,371 +1195,25 @@ void AestraEQEditor::drawNodeHoverTooltip(NUIRenderer& renderer, const NUIRect& 
         m_stereoMenuBand >= 0 || m_bandContextMenuBand >= 0) {
         return;
     }
-    if (m_hoveredBand == m_selectedBand && m_nodeQuickActionRect.width > 0.0f)
-        return;
 
+    // The kit's tooltip: panel fill, 1 px control edge, 11 px text (FD-73 mock).
     const auto& bd = m_bands[static_cast<size_t>(m_hoveredBand)];
     const auto inner = graphInnerBounds(bounds);
     const auto node = graphNodePosition(static_cast<size_t>(m_hoveredBand), bounds);
-    auto& theme = NUIThemeManager::getInstance();
-    const NUIColor band = bandColor(bd.slotIndex);
-    const std::string bandId = bd.name.empty() ? bandIdLabel(static_cast<size_t>(m_hoveredBand)) : bd.name;
-    const std::string type = bandTypeSuffix(bd.typeName);
-    const std::string freq = formatFreq(static_cast<size_t>(m_hoveredBand), bd.freq);
-    std::string shape = bd.usesSlope ? formatSlope(bd.q) : (bd.usesGain ? formatGain(bd.gain) : ("Q " + formatQ(bd.q)));
-
-    const std::string detail = freq + "   " + shape;
-    const float headerW = 5.8f * static_cast<float>(bandId.size() + type.size()) + 28.0f;
-    const float detailW = 5.2f * static_cast<float>(detail.size()) + 16.0f;
-    const float w = std::clamp(std::max(headerW, detailW), 78.0f, 132.0f);
-    constexpr float h = 28.0f;
-    const float x = std::clamp(node.x - w * 0.5f, inner.x + 6.0f, inner.right() - w - 6.0f);
-    float y = node.y - h - 10.0f;
-    if (y < inner.y + 6.0f)
-        y = node.y + 10.0f;
-    y = std::clamp(y, inner.y + 6.0f, inner.bottom() - h - 6.0f);
-    const NUIRect r{x, y, w, h};
-
-    renderer.fillRoundedRect(r, 5.0f, editorNeutral(0.031f, 0.90f));
-    renderer.strokeRoundedRect(r, 5.0f, 1.0f, band.withAlpha(0.32f));
-    const float stemX = std::clamp(node.x, r.x + 8.0f, r.right() - 8.0f);
-    const float stemY = r.y > node.y ? r.y : r.bottom();
-    renderer.drawLine({node.x, node.y}, {stemX, stemY}, 1.0f, band.withAlpha(0.18f));
-    renderer.drawText(bandId, {r.x + 7.0f, r.y + 5.0f}, 8.0f, band.withAlpha(bd.enabled ? 0.96f : 0.44f));
-    renderer.drawText(type, {r.x + 25.0f, r.y + 5.0f}, 7.7f,
-                      theme.getColor("textSecondary").withAlpha(bd.enabled ? 0.68f : 0.34f));
-    renderer.fillCircle({r.right() - 8.0f, r.y + 8.0f}, 2.0f, band.withAlpha(bd.enabled ? 0.88f : 0.34f));
-    renderer.drawText(detail, {r.x + 7.0f, r.y + 17.0f}, 7.8f,
-                      theme.getColor("textPrimary").withAlpha(bd.enabled ? 0.82f : 0.36f));
-}
-
-void AestraEQEditor::drawSelectedNodeQuickActions(NUIRenderer& renderer, const NUIRect& bounds) {
-    if (m_selectedBand < 0 || m_selectedBand >= static_cast<int>(m_bands.size()))
-        return;
-    if (m_nodeQuickActionRect.width <= 0.0f || m_draggingGraphBand >= 0 || m_draggingCardBand >= 0 ||
-        m_numericEditActive || m_bandContextMenuBand >= 0) {
-        return;
-    }
-
-    auto& theme = NUIThemeManager::getInstance();
-    const auto& bd = m_bands[static_cast<size_t>(m_selectedBand)];
-    const auto node = graphNodePosition(static_cast<size_t>(m_selectedBand), bounds);
-    const NUIColor band = bandColor(bd.slotIndex);
-    auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
-    const bool soloed = eq && eq->isBandSoloed(bd.slotIndex);
-    const bool canType = bd.typeId != 0 || !bd.legacySlot;
-    const bool canDelete = true;
-
-    renderer.fillRoundedRect(m_nodeQuickActionRect, 7.0f, editorNeutral(0.028f, 0.94f));
-    renderer.strokeRoundedRect(m_nodeQuickActionRect, 7.0f, 1.0f, band.withAlpha(0.32f));
-    const float stemX = std::clamp(node.x, m_nodeQuickActionRect.x + 10.0f, m_nodeQuickActionRect.right() - 10.0f);
-    const float stemY = m_nodeQuickActionRect.y > node.y ? m_nodeQuickActionRect.y : m_nodeQuickActionRect.bottom();
-    renderer.drawLine({node.x, node.y}, {stemX, stemY}, 1.0f, band.withAlpha(0.20f));
-
-    const auto drawBase = [&](NodeQuickAction action, bool enabled, bool destructive = false) -> NUIColor {
-        const size_t index = static_cast<size_t>(action);
-        const NUIRect r = m_nodeQuickActionRects[index];
-        const bool hovered = m_hoveredNodeQuickAction == static_cast<int>(index);
-        const bool soloAction = action == NodeQuickAction::Solo && soloed;
-        const NUIColor red(0.973f, 0.443f, 0.443f, 1.0f);
-        const NUIColor base = destructive ? red : band;
-        const NUIColor fill = soloAction ? base.withAlpha(hovered ? 0.24f : 0.17f)
-                                         : (enabled && hovered ? base.withAlpha(destructive ? 0.12f : 0.15f)
-                                                               : editorInk(enabled ? 0.026f : 0.010f));
-        const NUIColor edge = soloAction ? base.withAlpha(hovered ? 0.72f : 0.54f)
-                              : enabled  ? (hovered ? base.withAlpha(destructive ? 0.48f : 0.44f)
-                                                    : base.withAlpha(destructive ? 0.24f : 0.20f))
-                                         : editorInk(0.040f);
-        if (soloAction) {
-            renderer.fillRoundedRect({r.x - 3.0f, r.y - 3.0f, r.width + 6.0f, r.height + 6.0f}, 7.0f,
-                                     base.withAlpha(0.075f));
-            renderer.fillRoundedRect({r.x - 1.5f, r.y - 1.5f, r.width + 3.0f, r.height + 3.0f}, 6.0f,
-                                     base.withAlpha(0.10f));
-        }
-        renderer.fillRoundedRect(r, 5.0f, fill);
-        renderer.strokeRoundedRect(r, 5.0f, 1.0f, edge);
-        return enabled
-                   ? (destructive ? red.withAlpha(hovered ? 0.98f : 0.62f)
-                                  : (soloAction ? band.withAlpha(1.0f)
-                                                : theme.getColor("textSecondary").withAlpha(hovered ? 0.92f : 0.62f)))
-                   : theme.getColor("textSecondary").withAlpha(0.16f);
-    };
-
-    const auto prevTypeRect = m_nodeQuickActionRects[static_cast<size_t>(NodeQuickAction::TypePrev)];
-    NUIColor icon = drawBase(NodeQuickAction::TypePrev, canType);
-    drawSvgIcon(renderer, eqTypePrevIcon(), prevTypeRect, icon, 14.0f);
-
-    const auto nextTypeRect = m_nodeQuickActionRects[static_cast<size_t>(NodeQuickAction::TypeNext)];
-    icon = drawBase(NodeQuickAction::TypeNext, canType);
-    drawSvgIcon(renderer, eqTypeNextIcon(), nextTypeRect, icon, 14.0f);
-
-    const auto stereoRect = m_nodeQuickActionRects[static_cast<size_t>(NodeQuickAction::Stereo)];
-    const float stereoNorm =
-        (bd.legacySlot && bd.stereoId != 0 && m_instance) ? m_instance->getParameter(bd.stereoId) : bd.stereoNorm;
-    const bool scopedStereo = quantizeStereoNorm(stereoNorm) > 0.0f;
-    icon = drawBase(NodeQuickAction::Stereo, true);
-    renderer.drawTextCentered(stereoModeShortName(stereoNorm), stereoRect, 7.5f,
-                              scopedStereo ? band.withAlpha(0.96f) : icon);
-
-    const auto soloRect = m_nodeQuickActionRects[static_cast<size_t>(NodeQuickAction::Solo)];
-    icon = drawBase(NodeQuickAction::Solo, true);
-    const NUIColor soloColor = soloed ? band.withAlpha(0.98f) : icon;
-    if (soloed) {
-        renderer.fillCircle(soloRect.center(), 2.4f, band.withAlpha(0.52f));
-    }
-    drawSvgIcon(renderer, headphonesIcon(), soloRect, soloColor, 14.5f);
-
-    const auto dupRect = m_nodeQuickActionRects[static_cast<size_t>(NodeQuickAction::Duplicate)];
-    icon = drawBase(NodeQuickAction::Duplicate, true);
-    drawSvgIcon(renderer, duplicateIcon(), dupRect, icon, 13.5f);
-
-    const auto delRect = m_nodeQuickActionRects[static_cast<size_t>(NodeQuickAction::Delete)];
-    icon = drawBase(NodeQuickAction::Delete, canDelete, true);
-    drawSvgIcon(renderer, removeIcon(), delRect, icon, 12.5f);
-
-    if (m_hoveredNodeQuickAction >= 0 && m_hoveredNodeQuickAction < static_cast<int>(NodeQuickAction::Count)) {
-        const auto now = std::chrono::steady_clock::now();
-        if (now - m_nodeQuickActionHoverStarted < std::chrono::milliseconds(300)) {
-            setDirty(true);
-            return;
-        }
-        static constexpr const char* kTooltips[] = {
-            "Prev Filter Type", "Next Filter Type", "Stereo \u00B7 Mid \u00B7 Left \u00B7 Right",
-            "Audition band",    "Duplicate",        "Remove",
-        };
-        static_assert(std::size(kTooltips) == static_cast<size_t>(NodeQuickAction::Count),
-                      "Node quick-action tooltips must match toolbar actions");
-        const auto action = static_cast<NodeQuickAction>(m_hoveredNodeQuickAction);
-        if (action != NodeQuickAction::Delete || canDelete) {
-            const std::string label = kTooltips[static_cast<size_t>(action)];
-            const float tipW = std::clamp(static_cast<float>(label.size()) * 5.6f + 16.0f, 58.0f, 170.0f);
-            const auto anchor = m_nodeQuickActionRects[static_cast<size_t>(action)];
-            const auto inner = graphInnerBounds(bounds);
-            const float tipX = std::clamp(anchor.center().x - tipW * 0.5f, inner.x + 6.0f, inner.right() - tipW - 6.0f);
-            const bool actionBarBelowNode = m_nodeQuickActionRect.y > node.y;
-            float tipY = actionBarBelowNode ? m_nodeQuickActionRect.bottom() + 6.0f : m_nodeQuickActionRect.y - 24.0f;
-            if (tipY < inner.y + 4.0f || actionBarBelowNode) {
-                tipY = m_nodeQuickActionRect.bottom() + 6.0f;
-            }
-            if (tipY + 18.0f > inner.bottom() - 4.0f) {
-                tipY = m_nodeQuickActionRect.y - 24.0f;
-            }
-            tipY = std::clamp(tipY, inner.y + 4.0f, inner.bottom() - 22.0f);
-            const NUIRect tip{tipX, tipY, tipW, 18.0f};
-            renderer.fillRoundedRect(tip, 5.0f, editorNeutral(0.026f, 0.94f));
-            renderer.strokeRoundedRect(tip, 5.0f, 1.0f, band.withAlpha(0.26f));
-            renderer.drawTextCentered(label, tip, 7.7f, theme.getColor("textSecondary").withAlpha(0.86f));
-        }
-    }
-}
-
-void AestraEQEditor::drawResponseCurve(NUIRenderer& renderer, const NUIRect& bounds) {
-    auto& theme = NUIThemeManager::getInstance();
-
-    renderer.fillRoundedRect(bounds, 10.0f, graphBg());
-    renderer.strokeRoundedRect(bounds, 10.0f, 1.0f, accentSoft());
-
-    const auto inner = graphInnerBounds(bounds);
-    m_lastGraphInner = inner;
-
-    const float dbRange = curveDbRange();
-    const int gridStep = dbRange <= 12.0f ? 3 : (dbRange <= 24.0f ? 6 : 12);
-    const int gridMax = static_cast<int>(dbRange + 0.5f);
-    for (int db = -gridMax; db <= gridMax; db += gridStep) {
-        const float y = inner.bottom() - (static_cast<float>(db) + dbRange) / (dbRange * 2.0f) * inner.height;
-        const float alpha = (db == 0) ? 0.28f : 0.10f;
-        renderer.drawLine({inner.x, y}, {inner.right(), y}, db == 0 ? 1.2f : 1.0f, editorInk(alpha));
-        const std::string lbl = (db > 0 ? "+" : "") + std::to_string(db);
-        renderer.drawTextCentered(lbl, {bounds.x + 3.0f, y - 7.0f, 26.0f, 14.0f}, 8.6f,
-                                  theme.getColor("textSecondary").withAlpha(0.66f));
-    }
-
-    const float freqs[] = {30, 100, 300, 1000, 3000, 10000};
-    const char* freqLabels[] = {"30", "100", "300", "1k", "3k", "10k"};
-    const float logMin = std::log10(20.0f), logMax = std::log10(20000.0f);
-    for (int i = 0; i < 6; ++i) {
-        const float norm = (std::log10(freqs[i]) - logMin) / (logMax - logMin);
-        const float x = inner.x + norm * inner.width;
-        renderer.drawLine({x, inner.y}, {x, inner.bottom()}, 1.0f, editorInk(0.07f));
-        renderer.drawTextCentered(freqLabels[i], {x - 14.0f, inner.bottom() + 1.0f, 28.0f, 14.0f}, 8.6f,
-                                  theme.getColor("textSecondary").withAlpha(0.70f));
-    }
-    drawSpectrumBackdrop(renderer, bounds);
-    drawAnalyzerCollisionOverlay(renderer, bounds);
-
-    auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
-    drawBandResponseCurves(renderer, bounds);
-    drawDynamicDetectorHandle(renderer, bounds);
-    drawAnalyzerReadout(renderer, bounds);
-
-    constexpr int kNumPoints = 600;
-    std::vector<float> response(kNumPoints, 0.0f);
-    for (int p = 0; p < kNumPoints; ++p) {
-        const float t = static_cast<float>(p) / static_cast<float>(kNumPoints - 1);
-        const float hz = std::pow(10.0f, logMin + t * (logMax - logMin));
-        response[p] = eq ? static_cast<float>(eq->getMagnitudeResponseDb(hz)) : 0.0f;
-    }
-
-    std::vector<NUIPoint> pts;
-    pts.reserve(kNumPoints);
-    for (int p = 0; p < kNumPoints; ++p) {
-        const float t = static_cast<float>(p) / static_cast<float>(kNumPoints - 1);
-        const float x = inner.x + t * inner.width;
-        pts.push_back({x, curveDbToY(response[p], dbRange, inner)});
-    }
-    auto smooth = smoothCurve(pts, 4);
-    float maxAbsResponse = 0.0f;
-    for (float db : response) {
-        maxAbsResponse = std::max(maxAbsResponse, std::abs(db));
-    }
-
-    const NUIColor curveCol(0.54f, 0.92f, 0.70f, 0.96f);
-
-    // Area fill between the curve and the 0 dB line, drawn under the strokes.
-    //
-    // This is what closes the shape against the frame. A bare 1.6px line that
-    // terminates at the plot edge reads as unfinished — the eye expects the graph
-    // to continue past it — whereas a filled region meets the left and right edges
-    // and the floor, so the response reads as anchored.
-    //
-    // The LINE still tells the truth: it is clipped at the boundary, never bent to
-    // it, so a -3 dB cut at 20 kHz still draws at -3 dB. Only the FILL saturates at
-    // the plot edge, which is safe because a filled area carries no slope to lose —
-    // it says "at least this far", not "exactly this value".
-    // No edge walls. An earlier pass closed the curve to the floor at the left and
-    // right boundaries so nothing floated, which looked tidy but cost the reading
-    // that matters more: where the cut actually sits in the range. A curve that ends
-    // at its true value tells you it is -10 dB at 20 Hz; one that drops to the floor
-    // implies the filter keeps going down, which is an illusion. Ending honestly and
-    // hollow is worth more than ending neatly.
-    if (maxAbsResponse > 0.02f) {
-        const float zeroY = inner.bottom() - 0.5f * inner.height;
-        // clear() keeps capacity, so these settle after the first frame and stop
-        // allocating entirely.
-        m_curveFillTop.clear();
-        m_curveFillBottom.clear();
-        m_curveFillTop.reserve(smooth.size());
-        m_curveFillBottom.reserve(smooth.size());
-        for (const auto& p : smooth) {
-            const float cy = std::clamp(p.y, inner.y, inner.bottom());
-            m_curveFillTop.push_back({p.x, std::min(cy, zeroY)});
-            m_curveFillBottom.push_back({p.x, std::max(cy, zeroY)});
-        }
-        if (m_curveFillTop.size() > 1) {
-            renderer.fillWaveform(m_curveFillTop.data(), m_curveFillBottom.data(),
-                                  static_cast<int>(m_curveFillTop.size()), curveCol.withAlpha(0.16f));
-        }
-    }
-
-    // One clean stroke. No glow passes.
-    //
-    // The curve used to be drawn three times — 6.0@0.10, 3.0@0.30, then 1.6@0.96 —
-    // to give it a halo. That halo is what made the line read as artificial: a wide
-    // soft bloom around a hard core is glare, not antialiasing, and the eye reads the
-    // bloom as a rendering artifact rather than as part of the shape. Widening the
-    // falloff (an earlier attempt here) makes it worse, not better, because it
-    // spreads the glare further.
-    //
-    // MSAA is 4x and is requested at context creation, so a single stroke already has
-    // properly antialiased edges. Nothing else is needed to make it look smooth.
-    constexpr float kCurveStrokeWidth = 1.7f;
-    drawClippedCurve(renderer, smooth, inner, kCurveStrokeWidth, curveCol, m_curveClipScratch);
-    if (m_bands.empty()) {
-        const NUIRect emptyTitle{inner.x, inner.center().y - 20.0f, inner.width, 18.0f};
-        const NUIRect emptyHint{inner.x, inner.center().y + 2.0f, inner.width, 16.0f};
-        renderer.drawTextCentered("Click the spectrum to add a band", emptyTitle, 11.0f,
-                                  theme.getColor("textPrimary").withAlpha(0.72f));
-        renderer.drawTextCentered("Start clean. Every node can be removed.", emptyHint, 8.8f,
-                                  theme.getColor("textSecondary").withAlpha(0.54f));
-    }
-    drawAnalyzerMenuPill(renderer);
-    drawCurveScalePill(renderer);
-
-    // Nodes
-    for (size_t i = 0; i < m_bands.size(); ++i) {
-        const auto& bd = m_bands[i];
-        const bool selected = static_cast<int>(i) == m_selectedBand;
-        const bool hovered = static_cast<int>(i) == m_hoveredBand;
-        const bool dragging = static_cast<int>(i) == m_draggingGraphBand;
-        const bool denseNodes = m_bands.size() > 10;
-        const bool quietDynamicNode = denseNodes && !bd.legacySlot && !selected && !hovered && !dragging;
-        const NUIPoint node = graphNodePosition(i, bounds);
-        const float radius = quietDynamicNode ? 4.2f : (dragging ? 8.0f : (selected || hovered ? 7.0f : 5.5f));
-        const NUIColor c = bandColor(bd.slotIndex);
-        auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
-        const bool soloed = eq && eq->isBandSoloed(bd.slotIndex);
-
-        const float activeAlpha = (bd.enabled ? 1.0f : 0.36f) * (quietDynamicNode ? 0.70f : 1.0f);
-        const bool dynamicBouncing = bd.dynamicEnabled && bd.usesGain && bd.enabled && bd.dynamicAmount > 0.004f;
-        if (dynamicBouncing) {
-            const float targetDb = -18.0f + std::clamp(bd.targetGain, 0.0f, 1.0f) * 36.0f;
-            const float liveGain =
-                std::clamp(bd.gain + (bd.targetGain - bd.gain) * std::clamp(bd.dynamicAmount, 0.0f, 1.0f), 0.0f, 1.0f);
-            const float liveDb = -18.0f + liveGain * 36.0f;
-            const float targetY =
-                inner.bottom() - std::clamp((targetDb + dbRange) / (dbRange * 2.0f), 0.0f, 1.0f) * inner.height;
-            const float liveY =
-                inner.bottom() - std::clamp((liveDb + dbRange) / (dbRange * 2.0f), 0.0f, 1.0f) * inner.height;
-            const NUIPoint targetPoint{node.x, targetY};
-            const NUIPoint livePoint{node.x, liveY};
-            const float pulse = std::clamp(bd.dynamicAmount, 0.0f, 1.0f);
-            renderer.drawLine(node, targetPoint, 1.0f, c.withAlpha(0.12f + pulse * 0.12f));
-            renderer.strokeCircle(targetPoint, 5.4f, 1.0f, c.withAlpha(0.20f + pulse * 0.20f));
-            renderer.fillCircle(livePoint, radius + 8.0f, c.withAlpha(0.045f + pulse * 0.090f));
-            renderer.fillCircle(livePoint, radius + 4.0f, c.withAlpha(0.090f + pulse * 0.13f));
-            renderer.strokeCircle(livePoint, radius + 1.2f, 1.4f, c.withAlpha(0.42f + pulse * 0.44f));
-            renderer.fillCircle(livePoint, 2.2f, c.withAlpha(0.82f + pulse * 0.18f));
-        }
-        if (soloed) {
-            renderer.fillCircle(node, radius + 10.0f, c.withAlpha(0.14f * activeAlpha));
-            renderer.fillCircle(node, radius + 6.0f, c.withAlpha(0.20f * activeAlpha));
-        }
-        renderer.fillCircle(
-            node, radius + (quietDynamicNode ? 2.4f : 4.0f),
-            c.withAlpha((selected || dragging || soloed ? 0.18f : (quietDynamicNode ? 0.050f : 0.10f)) * activeAlpha));
-        renderer.fillCircle(node, radius, editorNeutral(0.045f, 0.96f));
-        renderer.strokeCircle(node, radius, bd.enabled ? (quietDynamicNode ? 1.1f : 1.6f) : 1.1f,
-                              c.withAlpha(bd.enabled ? (quietDynamicNode ? 0.58f : 1.0f) : 0.42f));
-        if (bd.enabled) {
-            renderer.fillCircle(node, quietDynamicNode ? 1.35f : 2.0f, c.withAlpha(quietDynamicNode ? 0.78f : 1.0f));
-        } else {
-            renderer.drawLine({node.x - 2.8f, node.y}, {node.x + 2.8f, node.y}, 1.0f, c.withAlpha(0.46f));
-        }
-        bool below = false;
-        for (size_t j = 0; j < m_bands.size(); ++j) {
-            if (j == i) {
-                continue;
-            }
-            const NUIPoint otherNode = graphNodePosition(j, bounds);
-            if (std::abs(node.x - otherNode.x) < 36.0f) {
-                below = node.x > otherNode.x;
-                break;
-            }
-        }
-        constexpr float kLabelAboveTopOffset = 22.0f;
-        constexpr float kLabelBelowTopOffset = 10.0f;
-        if (!below && node.y - kLabelAboveTopOffset < inner.y + 4.0f) {
-            below = true;
-        }
-        if (below && node.y + kLabelBelowTopOffset > inner.bottom() - 10.0f) {
-            below = false;
-        }
-        const bool denseLabels = denseNodes;
-        const bool showLabel = !denseLabels || bd.legacySlot || selected || hovered || dragging;
-        if (showLabel) {
-            const float labelY = below ? node.y + kLabelBelowTopOffset : node.y - kLabelAboveTopOffset;
-            const float labelX = std::clamp(node.x - 6.0f, inner.x + 2.0f, inner.right() - 14.0f);
-            const std::string nodeLabel = bd.name.empty() ? bandIdLabel(i) : bd.name;
-            renderer.drawText(nodeLabel, {labelX, labelY}, denseLabels && !bd.legacySlot ? 8.4f : 9.0f,
-                              c.withAlpha((selected || hovered || dragging ? 0.96f : 0.74f) * activeAlpha));
-        }
-    }
-
-    drawSelectedNodeQuickActions(renderer, bounds);
-    drawNodeHoverTooltip(renderer, bounds);
-    drawGraphCursorReadout(renderer, bounds);
-    drawAnalyzerSettingsPanel(renderer);
-    drawFloatingBandWindow(renderer, bounds);
+    const auto c = EditorKit::emberColors();
+    const std::string bandId = bd.legacySlot ? bd.name : "Slot " + std::to_string(bd.slotIndex + 1u);
+    const std::string shape =
+        bd.usesSlope ? formatSlope(bd.q) : (bd.usesGain ? formatGain(bd.gain) : ("Q " + formatQ(bd.q)));
+    const std::string text = bandId + " " + bandTypeSuffix(bd.typeName) + " - " +
+                             formatFreq(static_cast<size_t>(m_hoveredBand), bd.freq) + " - " + shape +
+                             (bd.enabled ? "" : " (off)");
+    const float w = renderer.measureText(text, 11.0f).width + 16.0f;
+    const float x = std::clamp(node.x - w * 0.5f, inner.x + 4.0f, inner.right() - w - 4.0f);
+    const float y = node.y - 22.0f - 14.0f < inner.y ? node.y + 14.0f : node.y - 22.0f - 14.0f;
+    const NUIRect r{x, y, w, 22.0f};
+    renderer.fillRect(r, c.panel);
+    renderer.strokeRect(r, 1.0f, c.edge);
+    EditorKit::drawTextLeft(renderer, text, r.x + 8.0f, r.y + 11.0f, 11.0f, c.ink);
 }
 
 void AestraEQEditor::drawDynamicDetectorHandle(NUIRenderer& renderer, const NUIRect& bounds) {
@@ -2846,203 +1258,6 @@ void AestraEQEditor::drawDynamicDetectorHandle(NUIRenderer& renderer, const NUIR
                       c.withAlpha(0.76f));
     renderer.drawText(freqBuf, {chip.x + 31.0f, std::round(renderer.calculateTextY(chip, 7.4f))}, 7.4f,
                       NUIThemeManager::getInstance().getColor("textSecondary").withAlpha(0.76f));
-}
-
-void AestraEQEditor::drawFloatingBandWindow(NUIRenderer& renderer, const NUIRect& bounds) {
-    if (!m_bandInspectorCollapsed)
-        return;
-    const int idx = currentFloatingBandIndex();
-    if (idx < 0)
-        return;
-    const auto& bd = m_bands[static_cast<size_t>(idx)];
-    const auto layout = floatingBandPanelLayout(idx, bounds);
-    if (!layout.valid)
-        return;
-
-    auto& theme = NUIThemeManager::getInstance();
-    const auto node = graphNodePosition(static_cast<size_t>(idx), bounds);
-    const NUIRect r = layout.panel;
-    const NUIColor c = bandColor(bd.slotIndex);
-
-    renderer.fillRoundedRect(r, 6.0f, editorNeutral(0.052f, 0.96f));
-    renderer.strokeRoundedRect(r, 6.0f, 1.0f, c.withAlpha(bd.enabled ? 0.35f : 0.16f));
-    const float connectorX = std::clamp(node.x, r.x + 12.0f, r.right() - 12.0f);
-    const float connectorY = node.y < r.y ? r.y + 8.0f : r.bottom() - 8.0f;
-    renderer.drawLine({node.x, node.y}, {connectorX, connectorY}, 1.0f, c.withAlpha(0.24f));
-
-    std::string typeLabel = bandTypeSuffix(bd.typeName);
-    const std::string bandId = bd.name.empty() ? bandIdLabel(static_cast<size_t>(idx)) : bd.name;
-    constexpr float kTooltipHeaderFont = 11.0f;
-    const NUIRect tooltipHeaderTextRect{r.x + 8.0f, r.y + 6.0f, r.width - 28.0f, 14.0f};
-    const float tooltipHeaderY = std::round(renderer.calculateTextY(tooltipHeaderTextRect, kTooltipHeaderFont));
-    renderer.drawText(bandId, {r.x + 8.0f, tooltipHeaderY}, kTooltipHeaderFont,
-                      c.withAlpha(bd.enabled ? 0.98f : 0.44f));
-    renderer.fillRoundedRect(layout.typeRect, 4.0f,
-                             bd.enabled ? c.withAlpha(0.055f) : editorInk(0.010f));
-    if (bd.typeId != 0 || !bd.legacySlot)
-        renderer.strokeRoundedRect(layout.typeRect, 4.0f, 1.0f, c.withAlpha(0.16f));
-    renderer.drawTextCentered(typeLabel, layout.typeRect, 8.0f,
-                              theme.getColor("textSecondary").withAlpha(bd.enabled ? 0.76f : 0.36f));
-    const float stereoNorm =
-        (bd.legacySlot && m_instance && bd.stereoId != 0) ? m_instance->getParameter(bd.stereoId) : bd.stereoNorm;
-    const bool stereoScoped = quantizeStereoNorm(stereoNorm) > 0.0f;
-    renderer.fillRoundedRect(layout.stereoRect, 4.0f,
-                             stereoScoped ? c.withAlpha(0.18f) : editorInk(0.028f));
-    renderer.strokeRoundedRect(layout.stereoRect, 4.0f, 1.0f,
-                               stereoScoped ? c.withAlpha(0.40f) : editorInk(0.08f));
-    renderer.drawTextCentered(stereoModeShortName(stereoNorm), layout.stereoRect, 7.4f,
-                              stereoScoped ? c.withAlpha(0.96f) : theme.getColor("textSecondary").withAlpha(0.58f));
-    renderer.fillCircle(layout.enableRect.center(), 3.0f,
-                        bd.enabled ? c.withAlpha(0.95f) : theme.getColor("textSecondary").withAlpha(0.28f));
-    renderer.drawLine({r.x + 8.0f, r.y + 25.0f}, {r.right() - 8.0f, r.y + 25.0f}, 1.0f, editorInk(0.07f));
-
-    auto drawRow = [&](const NUIRect& row, const char* label, const std::string& value, float normalized, Knob target) {
-        constexpr float labelW = 44.0f;
-        const float amount = std::clamp(normalized, 0.0f, 1.0f);
-        const bool draggingThis = m_draggingCardBand == idx && m_draggingKnob == target &&
-                                  std::abs(m_draggingLaneRect.x - row.x) < 0.5f &&
-                                  std::abs(m_draggingLaneRect.y - row.y) < 0.5f;
-        const float valueW = std::min(70.0f, std::max(46.0f, static_cast<float>(value.size()) * 5.6f + 12.0f));
-        const float trackX = row.x + labelW + 6.0f;
-        const float trackW = std::max(10.0f, row.width - labelW - valueW - 16.0f);
-        const float trackY = row.center().y + 5.0f;
-        const float tickX = trackX + trackW * amount;
-
-        renderer.fillRoundedRect(row, 4.0f, editorNeutral(0.018f, 0.86f));
-        renderer.fillRoundedRect({row.x, row.y, labelW, row.height}, 4.0f,
-                                 bd.enabled ? c.withAlpha(draggingThis ? 0.16f : 0.075f) : c.withAlpha(0.025f));
-        renderer.fillRoundedRect({trackX, trackY - 1.0f, trackW, 2.0f}, 1.0f, editorInk(0.055f));
-        renderer.fillRoundedRect({trackX, trackY - 1.0f, std::max(2.0f, tickX - trackX), 2.0f}, 1.0f,
-                                 bd.enabled ? c.withAlpha(draggingThis ? 0.55f : 0.26f) : c.withAlpha(0.08f));
-        renderer.fillRoundedRect({row.right() - valueW - 4.0f, row.y + 3.0f, valueW, row.height - 6.0f}, 3.0f,
-                                 NUIColor(0, 0, 0, bd.enabled ? 0.20f : 0.10f));
-        renderer.strokeRoundedRect(row, 4.0f, 1.0f,
-                                   bd.enabled ? c.withAlpha(draggingThis ? 0.46f : 0.16f) : editorInk(0.055f));
-        renderer.drawText(label, {row.x + 7.0f, row.y + 4.0f}, 9.5f,
-                          theme.getColor("textSecondary").withAlpha(bd.enabled ? 0.64f : 0.32f));
-        const float valueFont = value.size() > 8 ? 8.2f : 9.0f;
-        renderer.drawText(value, {row.right() - valueW + 2.0f, std::round(renderer.calculateTextY(row, valueFont))},
-                          valueFont, c.withAlpha(bd.enabled ? 0.94f : 0.40f));
-        renderer.drawLine({tickX, row.y + 4.0f}, {tickX, row.bottom() - 4.0f}, draggingThis ? 1.5f : 1.0f,
-                          bd.enabled ? c.withAlpha(draggingThis ? 0.92f : 0.48f) : c.withAlpha(0.16f));
-    };
-
-    drawRow(layout.freqRect, "Freq",
-            bd.legacySlot ? formatFrequencyWithUnit(bd.slotIndex, bd.freq) : formatDynamicFrequencyWithUnit(bd.freq),
-            bd.freq, Knob::Freq);
-    if (bd.usesSlope) {
-        drawRow(layout.gainRect, "Slope", std::to_string(slopeDbFromNorm(bd.q)) + " dB/oct", quantizeSlopeNorm(bd.q),
-                Knob::Gain);
-    } else if (bd.usesGain) {
-        drawRow(layout.gainRect, "Gain", formatGain(bd.gain), bd.gain, Knob::Gain);
-        drawRow(layout.qRect, "Q", formatQ(bd.q), bd.q, Knob::Q);
-    } else {
-        drawRow(layout.gainRect, "Q", formatQ(bd.q), bd.q, Knob::Q);
-    }
-
-    if (layout.hasDynamic) {
-        constexpr float kDynGap = 4.0f;
-        renderer.drawLine({r.x + 8.0f, layout.thresholdRect.y - kDynGap}, {r.right() - 8.0f, layout.thresholdRect.y - kDynGap},
-                          1.0f, c.withAlpha(0.12f));
-
-        const auto dynClamp = [](float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); };
-        const auto dynTimeMs = [dynClamp](float norm, float minMs, float maxMs) {
-            const float clamped = dynClamp(norm);
-            return minMs * std::pow(maxMs / minMs, clamped);
-        };
-
-        const std::string dynLabel = bd.dynamicEnabled ? "DYN" : "DYN";
-        const NUIColor dynColor = bd.dynamicEnabled ? c.withAlpha(0.92f) : theme.getColor("textSecondary").withAlpha(0.40f);
-        renderer.drawText(dynLabel, {layout.dynamicEnableRect.x + 6.0f, layout.dynamicEnableRect.y + 3.0f}, 9.0f, dynColor);
-        renderer.fillCircle({layout.dynamicEnableRect.right() - 14.0f, layout.dynamicEnableRect.center().y}, 4.0f,
-                            bd.dynamicEnabled ? c.withAlpha(0.95f) : theme.getColor("textSecondary").withAlpha(0.25f));
-
-        const float thresholdDb = -72.0f + dynClamp(bd.dynamicThreshold) * 72.0f;
-        char thrBuf[24];
-        std::snprintf(thrBuf, sizeof(thrBuf), "%.1f dB", thresholdDb);
-        drawRow(layout.thresholdRect, "Thresh", thrBuf, bd.dynamicThreshold, Knob::Threshold);
-
-        const float attackMs = dynTimeMs(bd.dynamicAttack, 1.0f, 120.0f);
-        char atkBuf[24];
-        if (attackMs < 10.0f)
-            std::snprintf(atkBuf, sizeof(atkBuf), "%.2f ms", attackMs);
-        else
-            std::snprintf(atkBuf, sizeof(atkBuf), "%.1f ms", attackMs);
-        drawRow(layout.attackRect, "Attack", atkBuf, bd.dynamicAttack, Knob::Attack);
-
-        const float releaseMs = dynTimeMs(bd.dynamicRelease, 10.0f, 1200.0f);
-        char relBuf[24];
-        if (releaseMs < 100.0f)
-            std::snprintf(relBuf, sizeof(relBuf), "%.1f ms", releaseMs);
-        else
-            std::snprintf(relBuf, sizeof(relBuf), "%.0f ms", releaseMs);
-        drawRow(layout.releaseRect, "Release", relBuf, bd.dynamicRelease, Knob::Release);
-    }
-}
-
-void AestraEQEditor::drawBandTypeMenu(NUIRenderer& renderer) {
-    if (m_typeMenuBand < 0 || m_typeMenuBand >= static_cast<int>(m_bands.size()))
-        return;
-    const auto& bd = m_bands[static_cast<size_t>(m_typeMenuBand)];
-    if (bd.typeId == 0 && bd.legacySlot)
-        return;
-
-    auto& theme = NUIThemeManager::getInstance();
-    const NUIColor band = bandColor(bd.slotIndex);
-    const size_t optionCount = bd.legacySlot ? 4u : m_typeOptionRects.size();
-    const int current =
-        bd.legacySlot
-            ? std::clamp(static_cast<int>(std::round(
-                             quantizeTypeNorm(m_instance ? m_instance->getParameter(bd.typeId) : bd.typeNorm) * 3.0f)),
-                         0, 3)
-            : std::clamp(static_cast<int>(std::round(std::clamp(bd.typeNorm, 0.0f, 1.0f) * 7.0f)), 0, 7);
-    renderer.fillRoundedRect(m_typeMenuRect, 8.0f, editorNeutral(0.031f, 0.96f));
-    renderer.strokeRoundedRect(m_typeMenuRect, 8.0f, 1.0f, band.withAlpha(0.42f));
-
-    for (size_t i = 0; i < optionCount; ++i) {
-        const bool selected = static_cast<int>(i) == current;
-        const bool hovered = static_cast<int>(i) == m_hoveredTypeOption;
-        const auto r = m_typeOptionRects[i];
-        if (selected || hovered) {
-            renderer.fillRoundedRect(r, 5.0f, band.withAlpha(selected ? 0.22f : 0.12f));
-        }
-        renderer.drawText(bd.legacySlot ? middleBandTypeName(static_cast<float>(i) / 3.0f) : dynamicBandTypeName(i),
-                          {r.x + 8.0f, std::round(renderer.calculateTextY(r, 9.0f))}, 9.0f,
-                          selected ? theme.getColor("textPrimary") : theme.getColor("textSecondary").withAlpha(0.84f));
-    }
-}
-
-void AestraEQEditor::drawBandStereoMenu(NUIRenderer& renderer) {
-    if (m_stereoMenuBand < 0 || m_stereoMenuBand >= static_cast<int>(m_bands.size()))
-        return;
-    const auto& bd = m_bands[static_cast<size_t>(m_stereoMenuBand)];
-
-    auto& theme = NUIThemeManager::getInstance();
-    const NUIColor band = bandColor(bd.slotIndex);
-    const float stereoNorm =
-        (bd.legacySlot && bd.stereoId != 0 && m_instance) ? m_instance->getParameter(bd.stereoId) : bd.stereoNorm;
-    const int current = std::clamp(static_cast<int>(std::round(quantizeStereoNorm(stereoNorm) * 4.0f)), 0, 4);
-
-    renderer.fillRoundedRect(m_stereoMenuRect, 8.0f, editorNeutral(0.031f, 0.96f));
-    renderer.strokeRoundedRect(m_stereoMenuRect, 8.0f, 1.0f, band.withAlpha(0.42f));
-
-    static constexpr const char* kLabels[] = {"Stereo", "Left", "Right", "Mid", "Side"};
-    static constexpr const char* kShort[] = {"ST", "L", "R", "M", "S"};
-    for (size_t i = 0; i < m_stereoOptionRects.size(); ++i) {
-        const bool selected = static_cast<int>(i) == current;
-        const bool hovered = static_cast<int>(i) == m_hoveredStereoOption;
-        const auto r = m_stereoOptionRects[i];
-        if (selected || hovered) {
-            renderer.fillRoundedRect(r, 5.0f, band.withAlpha(selected ? 0.22f : 0.12f));
-        }
-        renderer.drawText(kLabels[i], {r.x + 8.0f, std::round(renderer.calculateTextY(r, 9.0f))}, 9.0f,
-                          selected ? theme.getColor("textPrimary") : theme.getColor("textSecondary").withAlpha(0.84f));
-        const NUIRect chip{r.right() - 26.0f, r.y + 3.0f, 20.0f, 14.0f};
-        renderer.strokeRoundedRect(chip, 4.0f, 1.0f,
-                                   selected ? band.withAlpha(0.46f) : theme.getColor("textSecondary").withAlpha(0.16f));
-        renderer.drawTextCentered(kShort[i], chip, 7.2f,
-                                  selected ? band.withAlpha(0.98f) : theme.getColor("textSecondary").withAlpha(0.56f));
-    }
 }
 
 void AestraEQEditor::drawBandContextMenu(NUIRenderer& renderer) {
@@ -3169,32 +1384,6 @@ void AestraEQEditor::drawNumericEditBox(NUIRenderer& renderer) {
     renderer.drawText(label, {r.x + 10.0f, r.y + 7.0f}, 8.0f, theme.getColor("textSecondary").withAlpha(0.78f));
     renderer.drawText(m_numericEditText + "_", {r.x + 52.0f, r.y + 6.0f}, 10.0f,
                       theme.getColor("textPrimary").withAlpha(0.94f));
-}
-
-void AestraEQEditor::drawContent(NUIRenderer& renderer, const NUIRect& /*contentRect*/) {
-    updateSpectrumSnapshot();
-    syncBandsFromPlugin();
-    // Recompute layout each frame so cached absolute rects follow window drag.
-    layoutControls();
-    const bool dynamicAnimating = std::any_of(m_bands.begin(), m_bands.end(), [](const Band& band) {
-        return band.enabled && band.dynamicEnabled && band.usesGain && band.dynamicAmount > 0.001f;
-    });
-    if (dynamicAnimating) {
-        setDirty(true);
-    }
-
-    drawBypassPill(renderer);
-    drawOutputGainPill(renderer);
-    drawPolarityPill(renderer);
-    drawComparePills(renderer);
-    drawResponseCurve(renderer, m_graphBounds);
-    for (size_t i = 0; i < m_bands.size(); ++i) {
-        drawBandCard(renderer, i);
-    }
-    drawBandTypeMenu(renderer);
-    drawBandStereoMenu(renderer);
-    drawBandContextMenu(renderer);
-    drawNumericEditBox(renderer);
 }
 
 // ---- Spectrum worker ----
@@ -3412,14 +1601,20 @@ std::string AestraEQEditor::formatSlope(float norm) const {
 int AestraEQEditor::hitTestGraphNode(float x, float y) const {
     if (!m_graphBounds.contains({x, y}))
         return -1;
+    // An enabled node wins over a disabled one under the same pointer (the six fixed bands always have a node, on or
+    // off, so an off band can sit exactly on an on one); an isolated off node stays clickable.
     int best = -1;
     float bestD = 16.0f;
+    bool bestOn = false;
     for (size_t i = 0; i < m_bands.size(); ++i) {
         const NUIPoint n = graphNodePosition(i, m_graphBounds);
         const float d = std::hypot(n.x - x, n.y - y);
-        if (d <= bestD) {
+        const bool on = m_bands[i].enabled;
+        if (d > 16.0f || (bestOn && !on)) continue;
+        if ((on && !bestOn) || d <= bestD) {
             bestD = d;
             best = static_cast<int>(i);
+            bestOn = on;
         }
     }
     return best;
@@ -3528,46 +1723,6 @@ bool AestraEQEditor::writeDynamicBandSnapshot(int bandIdx) {
     next.sidechainFrequencyNorm = bd.sidechainFreq;
     next.sidechainQNorm = bd.sidechainQ;
     return eq->setDynamicBandSlot(bd.slotIndex, next);
-}
-
-int AestraEQEditor::hitTestBandCard(float x, float y, Knob& outKnob) const {
-    const int selectedIdx =
-        (m_selectedBand >= 0 && m_selectedBand < static_cast<int>(m_bands.size())) ? m_selectedBand : 0;
-    if (selectedIdx >= 0 && selectedIdx < static_cast<int>(m_bands.size()) && m_bandInspectorRect.contains({x, y})) {
-        const auto& bd = m_bands[static_cast<size_t>(selectedIdx)];
-        if ((bd.typeId != 0 || !bd.legacySlot) && bd.typeButton.contains({x, y})) {
-            outKnob = Knob::Type;
-            return selectedIdx;
-        }
-        if (bd.stereoButton.contains({x, y})) {
-            outKnob = Knob::Stereo;
-            return selectedIdx;
-        }
-        if (bd.freqKnob.contains({x, y})) {
-            outKnob = Knob::Freq;
-            return selectedIdx;
-        }
-        if (bd.gainKnob.contains({x, y})) {
-            outKnob = Knob::Gain;
-            return selectedIdx;
-        }
-        if (!bd.usesSlope && bd.usesGain && bd.qKnob.contains({x, y})) {
-            outKnob = Knob::Q;
-            return selectedIdx;
-        }
-        outKnob = Knob::None;
-        return selectedIdx;
-    }
-
-    for (size_t i = 0; i < m_bands.size(); ++i) {
-        const auto& bd = m_bands[i];
-        if (!bd.cardBounds.contains({x, y}))
-            continue;
-        outKnob = Knob::None;
-        return static_cast<int>(i);
-    }
-    outKnob = Knob::None;
-    return -1;
 }
 
 void AestraEQEditor::setBandValue(int idx, Knob target, float v) {
@@ -3682,14 +1837,33 @@ void AestraEQEditor::setBandValue(int idx, Knob target, float v) {
         bd.dynamicRelease = v;
         if (!bd.legacySlot) writeDynamicBandSnapshot(idx);
         break;
+    case Knob::Knee:
+        bd.dynamicKnee = v;
+        if (!bd.legacySlot) writeDynamicBandSnapshot(idx);
+        break;
+    case Knob::Range:
+        bd.targetGain = v;
+        if (!bd.legacySlot) writeDynamicBandSnapshot(idx);
+        break;
+    case Knob::Slope:
+        if (bd.usesSlope) {
+            bd.q = quantizeSlopeNorm(v);
+            if (bd.legacySlot) m_instance->setParameter(bd.qId, bd.q);
+            else writeDynamicBandSnapshot(idx);
+        }
+        break;
+    case Knob::SidechainLink:
+        bd.sidechainLinked = v > 0.5f;
+        if (bd.sidechainLinked) {
+            bd.sidechainFreq = bd.freq;
+            bd.sidechainQ = bd.q;
+        }
+        if (!bd.legacySlot) writeDynamicBandSnapshot(idx);
+        break;
     default:
         break;
     }
     setDirty(true);
-}
-
-static float normalizedFromLaneX(const NUIRect& lane, float x) {
-    return std::clamp((x - lane.x) / std::max(1.0f, lane.width), 0.0f, 1.0f);
 }
 
 void AestraEQEditor::setBandType(int idx, uint32_t typeIndex) {
@@ -3815,6 +1989,11 @@ bool AestraEQEditor::deleteBand(int idx) {
     } else if (!eq || !eq->clearDynamicBandSlot(bd.slotIndex)) {
         return false;
     }
+    if (bd.legacySlot) { // a fixed band keeps its tab: deleting it turns it off at its defaults
+        m_bands[static_cast<size_t>(idx)].enabled = false;
+        setDirty(true);
+        return true;
+    }
     m_bands.erase(m_bands.begin() + idx);
     m_selectedBand = m_bands.empty() ? -1 : std::min(idx, static_cast<int>(m_bands.size()) - 1);
     setDirty(true);
@@ -3847,6 +2026,21 @@ bool AestraEQEditor::resetBandControlToDefault(int idx, Knob target) {
             break;
         case Knob::Stereo:
             editable.stereoNorm = stereoNormFromMode(defaults.stereoMode);
+            break;
+        case Knob::Threshold:
+            editable.dynamicThreshold = defaults.thresholdNorm;
+            break;
+        case Knob::Knee:
+            editable.dynamicKnee = defaults.kneeNorm;
+            break;
+        case Knob::Attack:
+            editable.dynamicAttack = defaults.attackNorm;
+            break;
+        case Knob::Release:
+            editable.dynamicRelease = defaults.releaseNorm;
+            break;
+        case Knob::Range:
+            editable.targetGain = defaults.targetGainNorm;
             break;
         case Knob::Enable:
         case Knob::None:
@@ -4200,7 +2394,6 @@ bool AestraEQEditor::clearAllBands() {
     m_selectedBand = m_bands.empty() ? -1 : 0;
     m_hoveredBand = -1;
     m_hoveredBandFromGraph = false;
-    m_hoveredFloatingBand = -1;
     m_typeMenuBand = -1;
     m_hoveredTypeOption = -1;
     m_stereoMenuBand = -1;
@@ -4426,30 +2619,20 @@ NUIRect AestraEQEditor::numericEditBounds() const {
     if (m_numericEditBand < 0 || m_numericEditBand >= static_cast<int>(m_bands.size())) {
         return {m_graphBounds.x + 18.0f, m_graphBounds.y + 42.0f, 150.0f, 28.0f};
     }
-    const auto& bd = m_bands[static_cast<size_t>(m_numericEditBand)];
-    NUIRect anchor = bd.cardBounds;
-    if (m_numericEditTarget == Knob::Freq)
-        anchor = bd.freqKnob;
-    else if (m_numericEditTarget == Knob::Gain)
-        anchor = bd.gainKnob;
-    else if (m_numericEditTarget == Knob::Q)
-        anchor = bd.qKnob;
-
-    const auto floating = floatingBandPanelLayout(m_numericEditBand, m_graphBounds);
-    if (floating.valid) {
-        if (m_numericEditTarget == Knob::Freq)
-            anchor = floating.freqRect;
-        else if (m_numericEditTarget == Knob::Gain)
-            anchor = floating.gainRect;
-        else if (m_numericEditTarget == Knob::Q && floating.hasQRow)
-            anchor = floating.qRect;
+    NUIRect anchor = graphInnerBounds(m_graphBounds);
+    anchor = {anchor.x, anchor.y + 40.0f, 150.0f, 0.0f};
+    for (const auto& item : m_inspectorItems)
+        if (item.kind == InspectorItem::Kind::Knob && item.knob == m_numericEditTarget) anchor = item.rect;
+    if (m_numericEditTarget == Knob::Gain || m_numericEditTarget == Knob::Q || m_numericEditTarget == Knob::Freq) {
+        const auto node = graphNodePosition(static_cast<size_t>(m_numericEditBand), m_graphBounds);
+        if (anchor.height <= 0.0f) anchor = {node.x - 6.0f, node.y - 6.0f, 12.0f, 12.0f};
     }
 
     constexpr float w = 150.0f;
     constexpr float h = 28.0f;
     const auto root = getBounds();
     const float x = std::clamp(anchor.center().x - w * 0.5f, root.x + kPad, root.right() - kPad - w);
-    const float y = std::max(root.y + AestraPanelWindow::TITLE_BAR_H + 8.0f, anchor.y - h - 8.0f);
+    const float y = std::max(root.y + headerHeight() + 8.0f, anchor.y - h - 8.0f);
     return {x, y, w, h};
 }
 
@@ -4551,878 +2734,17 @@ bool AestraEQEditor::handleNumericEditKey(const NUIKeyEvent& event) {
     return true;
 }
 
-bool AestraEQEditor::handleFloatingBandPanelClick(const NUIMouseEvent& event) {
-    if (!event.pressed || event.button != NUIMouseButton::Left)
-        return false;
-    if (!m_bandInspectorCollapsed)
-        return false;
-    const int idx = currentFloatingBandIndex();
-    if (idx < 0)
-        return false;
-    const auto layout = floatingBandPanelLayout(idx, m_graphBounds);
-    if (!layout.valid || !layout.panel.contains(event.position))
-        return false;
-
-    auto& bd = m_bands[static_cast<size_t>(idx)];
-    m_selectedBand = idx;
-    if (layout.enableRect.contains(event.position)) {
-        const bool nowEnabled = !bd.enabled;
-        setBandValue(idx, Knob::Enable, nowEnabled ? 1.0f : 0.0f);
-        return true;
-    }
-    if ((bd.typeId != 0 || !bd.legacySlot) && layout.typeRect.contains(event.position)) {
-        m_typeMenuBand = (m_typeMenuBand == idx) ? -1 : idx;
-        m_typeMenuFromNodeQuickAction = false;
-        m_hoveredTypeOption = -1;
-        m_stereoMenuBand = -1;
-        m_stereoMenuFromNodeQuickAction = false;
-        m_hoveredStereoOption = -1;
-        setDirty(true);
-        return true;
-    }
-    if (layout.stereoRect.contains(event.position)) {
-        m_stereoMenuBand = (m_stereoMenuBand == idx) ? -1 : idx;
-        m_stereoMenuFromNodeQuickAction = false;
-        m_hoveredStereoOption = -1;
-        m_typeMenuBand = -1;
-        m_typeMenuFromNodeQuickAction = false;
-        m_hoveredTypeOption = -1;
-        setDirty(true);
-        return true;
-    }
-    auto beginPanelLaneEdit = [&](Knob target, const NUIRect& lane) {
-        if (event.doubleClick) {
-            beginNumericEdit(idx, target);
-            return;
-        }
-        m_draggingCardBand = idx;
-        m_draggingKnob = target;
-        m_draggingLaneRect = lane;
-        m_dragStartY = event.position.y;
-        m_dragStartValue = (target == Knob::Freq)        ? bd.freq
-                           : (target == Knob::Gain)      ? (bd.usesSlope ? bd.q : bd.gain)
-                           : (target == Knob::Q)         ? bd.q
-                           : (target == Knob::Threshold) ? bd.dynamicThreshold
-                           : (target == Knob::Attack)    ? bd.dynamicAttack
-                           : (target == Knob::Release)   ? bd.dynamicRelease
-                                                         : bd.q;
-        setBandValue(idx, target, normalizedFromLaneX(lane, event.position.x));
-    };
-    if (layout.freqRect.contains(event.position)) {
-        beginPanelLaneEdit(Knob::Freq, layout.freqRect);
-        return true;
-    }
-    if (layout.gainRect.contains(event.position)) {
-        beginPanelLaneEdit(Knob::Gain, layout.gainRect);
-        return true;
-    }
-    if (layout.hasQRow && layout.qRect.contains(event.position)) {
-        beginPanelLaneEdit(Knob::Q, layout.qRect);
-        return true;
-    }
-    if (layout.hasDynamic) {
-        if (layout.dynamicEnableRect.contains(event.position)) {
-            bd.dynamicEnabled = !bd.dynamicEnabled;
-            if (bd.sidechainLinked) {
-                bd.sidechainFreq = bd.freq;
-                bd.sidechainQ = bd.q;
-            }
-            writeDynamicBandSnapshot(idx);
-            setDirty(true);
-            return true;
-        }
-        if (layout.thresholdRect.contains(event.position)) {
-            beginPanelLaneEdit(Knob::Threshold, layout.thresholdRect);
-            return true;
-        }
-        if (layout.attackRect.contains(event.position)) {
-            beginPanelLaneEdit(Knob::Attack, layout.attackRect);
-            return true;
-        }
-        if (layout.releaseRect.contains(event.position)) {
-            beginPanelLaneEdit(Knob::Release, layout.releaseRect);
-            return true;
-        }
-    }
-    return true;
-}
-
-bool AestraEQEditor::handleSelectedNodeQuickActionClick(const NUIMouseEvent& event) {
-    if (!event.pressed || event.button != NUIMouseButton::Left)
-        return false;
-    if (m_selectedBand < 0 || m_selectedBand >= static_cast<int>(m_bands.size()))
-        return false;
-    if (m_nodeQuickActionRect.width <= 0.0f || !m_nodeQuickActionRect.contains(event.position))
-        return false;
-
-    auto& bd = m_bands[static_cast<size_t>(m_selectedBand)];
-    for (size_t i = 0; i < m_nodeQuickActionRects.size(); ++i) {
-        if (!m_nodeQuickActionRects[i].contains(event.position))
-            continue;
-        const auto action = static_cast<NodeQuickAction>(i);
-        switch (action) {
-        case NodeQuickAction::TypePrev:
-        case NodeQuickAction::TypeNext:
-            if (bd.typeId != 0 || !bd.legacySlot) {
-                const int optionCount = bd.legacySlot ? 4 : 8;
-                const int current =
-                    bd.legacySlot
-                        ? std::clamp(
-                              static_cast<int>(std::round(
-                                  quantizeTypeNorm(m_instance ? m_instance->getParameter(bd.typeId) : bd.typeNorm) *
-                                  3.0f)),
-                              0, 3)
-                        : std::clamp(static_cast<int>(std::round(std::clamp(bd.typeNorm, 0.0f, 1.0f) * 7.0f)), 0, 7);
-                const int delta = action == NodeQuickAction::TypePrev ? -1 : 1;
-                const int next = (current + delta + optionCount) % optionCount;
-                m_stereoMenuBand = -1;
-                m_stereoMenuFromNodeQuickAction = false;
-                m_hoveredStereoOption = -1;
-                closeBandContextMenu();
-                setBandType(m_selectedBand, static_cast<uint32_t>(next));
-            }
-            return true;
-        case NodeQuickAction::Stereo:
-            m_stereoMenuBand = (m_stereoMenuBand == m_selectedBand) ? -1 : m_selectedBand;
-            m_stereoMenuFromNodeQuickAction = m_stereoMenuBand >= 0;
-            m_hoveredStereoOption = -1;
-            m_typeMenuBand = -1;
-            m_typeMenuFromNodeQuickAction = false;
-            m_hoveredTypeOption = -1;
-            closeBandContextMenu();
-            setDirty(true);
-            return true;
-        case NodeQuickAction::Solo: {
-            auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
-            if (eq) {
-                const int32_t solo = eq->getSoloBandSlot();
-                eq->setSoloBandSlot(solo == static_cast<int32_t>(bd.slotIndex) ? -1
-                                                                               : static_cast<int32_t>(bd.slotIndex));
-                setDirty(true);
-            }
-            return true;
-        }
-        case NodeQuickAction::Duplicate:
-            copyBandToClipboard(m_selectedBand);
-            duplicateBand(m_selectedBand);
-            return true;
-        case NodeQuickAction::Delete:
-            deleteBand(m_selectedBand);
-            return true;
-        case NodeQuickAction::Count:
-            return true;
-        }
-    }
-    return true;
-}
-
-bool AestraEQEditor::onMouseEvent(const NUIMouseEvent& event) {
-    if (!isVisible())
-        return false;
-    const auto b = getBounds();
-    if (event.pressed && b.contains(event.position)) {
-        setFocused(true);
-    }
-    if (AestraPanelWindow::onMouseEvent(event))
-        return true;
-
-    const bool contains = b.contains(event.position);
-    const bool dragging =
-        m_draggingGraphBand >= 0 || m_draggingDetectorBand >= 0 || m_draggingCardBand >= 0 || m_draggingOutputGain;
-    if (!contains && !isDraggingWindow() && !dragging)
-        return false;
-
-    if (event.pressed && event.button == NUIMouseButton::Left && m_numericEditActive &&
-        !numericEditBounds().contains(event.position)) {
-        commitNumericEdit();
-    }
-
-    if (handleFloatingBandPanelClick(event))
-        return true;
-
-    if (handleSelectedNodeQuickActionClick(event))
-        return true;
-
-    if (handleRightClickActions(event)) {
-        return true;
-    }
-    if (handleOpenMenusClick(event)) {
-        return true;
-    }
-    if (handleHeaderButtonsClick(event)) {
-        return true;
-    }
-    if (handleAnalyzerPanelClick(event)) {
-        return true;
-    }
-    if (handleWheel(event)) {
-        return true;
-    }
-    if (handlePress(event)) {
-        return true;
-    }
-    if (handleDragUpdate(event)) {
-        return true;
-    }
-    handleHoverUpdate(event);
-
-    return contains;
-}
-
-bool AestraEQEditor::handleRightClickActions(const NUIMouseEvent& event) {
-    if (event.pressed && event.button == NUIMouseButton::Right) {
-        using EQ = Aestra::Audio::Plugins::AestraEQ;
-        closeBandContextMenu();
-        if (m_typeMenuBand >= 0 && !m_typeMenuRect.contains(event.position)) {
-            m_typeMenuBand = -1;
-            m_hoveredTypeOption = -1;
-            setDirty(true);
-        }
-        if (m_stereoMenuBand >= 0 && !m_stereoMenuRect.contains(event.position)) {
-            m_stereoMenuBand = -1;
-            m_hoveredStereoOption = -1;
-            setDirty(true);
-        }
-        if (m_bypassRect.contains(event.position)) {
-            resetParameterToDefault(EQ::kParamBypass);
-            return true;
-        }
-        if (m_outputGainRect.contains(event.position)) {
-            resetParameterToDefault(EQ::kParamOutputGain);
-            return true;
-        }
-        if (m_polarityRect.contains(event.position)) {
-            resetParameterToDefault(EQ::kParamPolarityInvert);
-            return true;
-        }
-        if (m_compareCopyRect.contains(event.position)) {
-            copyCompareSlotToOther();
-            return true;
-        }
-
-        const int floatingIdx = currentFloatingBandIndex();
-        if (floatingIdx >= 0) {
-            const auto floating = floatingBandPanelLayout(floatingIdx, m_graphBounds);
-            if (floating.valid && floating.panel.contains(event.position)) {
-                openBandContextMenu(floatingIdx, event.position);
-                return true;
-            }
-        }
-
-        Knob knob = Knob::None;
-        const int cardIdx = hitTestBandCard(event.position.x, event.position.y, knob);
-        if (cardIdx >= 0) {
-            openBandContextMenu(cardIdx, event.position);
-            return true;
-        }
-
-        const int graphIdx = hitTestGraphNode(event.position.x, event.position.y);
-        if (graphIdx >= 0) {
-            openBandContextMenu(graphIdx, event.position);
-            return true;
-        }
-    }
-    return false;
-}
-
-bool AestraEQEditor::handleOpenMenusClick(const NUIMouseEvent& event) {
-    if (m_bandContextMenuBand >= 0 && event.pressed && event.button == NUIMouseButton::Left) {
-        static constexpr BandMenuAction kActions[] = {BandMenuAction::Reset,         BandMenuAction::InvertGain,
-                                                      BandMenuAction::ToggleDynamic, BandMenuAction::SplitLR,
-                                                      BandMenuAction::SplitMS,       BandMenuAction::Copy,
-                                                      BandMenuAction::Paste,         BandMenuAction::Duplicate,
-                                                      BandMenuAction::Delete,        BandMenuAction::ClearAll};
-        static_assert(std::size(kActions) == std::tuple_size_v<decltype(m_bandContextOptionRects)>,
-                      "Band context click actions must match rendered option rows");
-        for (size_t i = 0; i < m_bandContextOptionRects.size(); ++i) {
-            if (m_bandContextOptionRects[i].contains(event.position)) {
-                applyBandContextAction(kActions[i]);
-                return true;
-            }
-        }
-        if (!m_bandContextMenuRect.contains(event.position)) {
-            closeBandContextMenu();
-        }
-    }
-
-    if (m_typeMenuBand >= 0 && event.pressed && event.button == NUIMouseButton::Left) {
-        for (size_t i = 0; i < m_typeOptionRects.size(); ++i) {
-            if (m_typeOptionRects[i].contains(event.position)) {
-                setBandType(m_typeMenuBand, static_cast<uint32_t>(i));
-                return true;
-            }
-        }
-        if (!m_typeMenuRect.contains(event.position)) {
-            m_typeMenuBand = -1;
-            m_hoveredTypeOption = -1;
-            setDirty(true);
-        }
-    }
-
-    if (m_stereoMenuBand >= 0 && event.pressed && event.button == NUIMouseButton::Left) {
-        for (size_t i = 0; i < m_stereoOptionRects.size(); ++i) {
-            if (m_stereoOptionRects[i].contains(event.position)) {
-                setBandStereoMode(m_stereoMenuBand, static_cast<uint32_t>(i));
-                return true;
-            }
-        }
-        if (!m_stereoMenuRect.contains(event.position)) {
-            m_stereoMenuBand = -1;
-            m_hoveredStereoOption = -1;
-            setDirty(true);
-        }
-    }
-    return false;
-}
-
-bool AestraEQEditor::handleHeaderButtonsClick(const NUIMouseEvent& event) {
-    // Bypass click
-    if (event.pressed && event.button == NUIMouseButton::Left && m_bypassRect.contains(event.position)) {
-        setBypassed(!isBypassed());
-        return true;
-    }
-
-    if (event.pressed && event.button == NUIMouseButton::Left && m_polarityRect.contains(event.position)) {
-        setPolarityInverted(!polarityInverted());
-        return true;
-    }
-
-    if (event.pressed && event.button == NUIMouseButton::Left && m_compareARect.contains(event.position)) {
-        switchCompareSlot(0);
-        return true;
-    }
-
-    if (event.pressed && event.button == NUIMouseButton::Left && m_compareBRect.contains(event.position)) {
-        switchCompareSlot(1);
-        return true;
-    }
-
-    if (event.pressed && event.button == NUIMouseButton::Left && m_compareCopyRect.contains(event.position)) {
-        copyCompareSlotToOther();
-        return true;
-    }
-
-    if (event.pressed && event.button == NUIMouseButton::Left && m_curveScaleRect.contains(event.position)) {
-        cycleCurveDbRange();
-        return true;
-    }
-
-    if (event.pressed && event.button == NUIMouseButton::Left && m_analyzerMenuRect.contains(event.position)) {
-        m_analyzerPanelOpen = !m_analyzerPanelOpen;
-        setDirty(true);
-        return true;
-    }
-    return false;
-}
-
-bool AestraEQEditor::handleAnalyzerPanelClick(const NUIMouseEvent& event) {
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        m_analyzerSourceRect.contains(event.position)) {
-        cycleAnalyzerSource();
-        return true;
-    }
-
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        m_analyzerStereoRect.contains(event.position)) {
-        cycleAnalyzerStereoMode();
-        return true;
-    }
-
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        m_analyzerTiltRect.contains(event.position)) {
-        cycleAnalyzerTilt();
-        return true;
-    }
-
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        m_analyzerDecayRect.contains(event.position)) {
-        cycleAnalyzerDecay();
-        return true;
-    }
-
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        m_analyzerFreezeRect.contains(event.position)) {
-        setAnalyzerFrozen(!m_analyzerFrozen);
-        return true;
-    }
-
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        m_analyzerCollisionRect.contains(event.position)) {
-        setAnalyzerCollisionEnabled(!m_analyzerCollisionEnabled);
-        return true;
-    }
-
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        m_analyzerCollisionStrengthRect.contains(event.position)) {
-        cycleAnalyzerCollisionStrength();
-        return true;
-    }
-
-    if (m_analyzerPanelOpen && event.pressed && event.button == NUIMouseButton::Left &&
-        !m_analyzerPanelRect.contains(event.position)) {
-        m_analyzerPanelOpen = false;
-        setDirty(true);
-    }
-    return false;
-}
-
-bool AestraEQEditor::handleWheel(const NUIMouseEvent& event) {
-    if (event.wheelDelta != 0.0f && m_outputGainRect.contains(event.position)) {
-        const float stepDb = (event.modifiers & NUIModifiers::Shift) ? 0.1f : 1.0f;
-        setOutputGain(outputGain() + (event.wheelDelta > 0 ? stepDb : -stepDb) / 36.0f);
-        return true;
-    }
-
-    // Wheel on graph nodes adjusts Q/slope
-    if (event.wheelDelta != 0.0f) {
-        int idx = hitTestGraphNode(event.position.x, event.position.y);
-        if (idx >= 0) {
-            auto& bd = m_bands[idx];
-            m_selectedBand = idx;
-            if (bd.usesSlope) {
-                const float cur = std::round(quantizeSlopeNorm(bd.q) * 6.0f);
-                const float nx = std::clamp(cur + (event.wheelDelta > 0 ? 1.0f : -1.0f), 0.0f, 6.0f);
-                bd.q = nx / 6.0f;
-            } else {
-                const float step = (event.modifiers & NUIModifiers::Shift) ? 0.01f : 0.04f;
-                bd.q = std::clamp(bd.q + (event.wheelDelta > 0 ? step : -step), 0.0f, 1.0f);
-            }
-            if (bd.legacySlot && m_instance)
-                m_instance->setParameter(bd.qId, bd.q);
-            else
-                writeDynamicBandSnapshot(idx);
-            setDirty(true);
-            return true;
-        }
-    }
-    return false;
-}
-
-bool AestraEQEditor::handlePress(const NUIMouseEvent& event) {
-    // Press
-    if (event.pressed && event.button == NUIMouseButton::Left) {
-        const int selectedIdx =
-            (m_selectedBand >= 0 && m_selectedBand < static_cast<int>(m_bands.size())) ? m_selectedBand : 0;
-        const NUIRect slotRailHit{m_selectedSlotRailRect.x, m_selectedSlotRailRect.y - 7.0f,
-                                  m_selectedSlotRailRect.width, m_selectedSlotRailRect.height + 14.0f};
-        if (m_selectedSlotRailRect.width > 0.0f && slotRailHit.contains(event.position)) {
-            const float t =
-                std::clamp((event.position.x - m_selectedSlotRailRect.x) / std::max(1.0f, m_selectedSlotRailRect.width),
-                           0.0f, 1.0f);
-            const uint32_t slot = static_cast<uint32_t>(
-                std::round(t * static_cast<float>(Aestra::Audio::Plugins::AestraEQ::kMaxDynamicBands - 1)));
-            const auto found = std::find_if(m_bands.begin(), m_bands.end(),
-                                            [slot](const Band& band) { return band.slotIndex == slot; });
-            if (found != m_bands.end()) {
-                m_selectedBand = static_cast<int>(std::distance(m_bands.begin(), found));
-                m_typeMenuBand = -1;
-                m_typeMenuFromNodeQuickAction = false;
-                m_hoveredTypeOption = -1;
-                m_stereoMenuBand = -1;
-                m_stereoMenuFromNodeQuickAction = false;
-                m_hoveredStereoOption = -1;
-                closeBandContextMenu();
-                setDirty(true);
-                return true;
-            }
-        }
-        if (m_selectedCollapseRect.contains(event.position)) {
-            m_bandInspectorCollapsed = !m_bandInspectorCollapsed;
-            m_typeMenuBand = -1;
-            m_typeMenuFromNodeQuickAction = false;
-            m_hoveredTypeOption = -1;
-            m_stereoMenuBand = -1;
-            m_stereoMenuFromNodeQuickAction = false;
-            m_hoveredStereoOption = -1;
-            setDirty(true);
-            return true;
-        }
-        if (m_selectedPrevRect.contains(event.position)) {
-            selectAdjacentBand(-1);
-            return true;
-        }
-        if (m_selectedNextRect.contains(event.position)) {
-            selectAdjacentBand(1);
-            return true;
-        }
-        if (m_selectedDuplicateRect.contains(event.position)) {
-            copyBandToClipboard(selectedIdx);
-            setDirty(true);
-            return true;
-        }
-        if (m_selectedDeleteRect.contains(event.position)) {
-            if (selectedIdx >= 0 && selectedIdx < static_cast<int>(m_bands.size())) {
-                deleteBand(selectedIdx);
-            }
-            return true;
-        }
-        int detectorIdx = hitTestDynamicDetectorHandle(event.position.x, event.position.y);
-        if (detectorIdx >= 0) {
-            m_selectedBand = detectorIdx;
-            m_draggingDetectorBand = detectorIdx;
-            auto& bd = m_bands[static_cast<size_t>(detectorIdx)];
-            m_graphDragStartPosition = event.position;
-            m_detectorDragStartFreq = bd.sidechainFreq;
-            m_detectorDragStartQ = bd.sidechainQ;
-            updateDynamicDetectorFromGraphPosition(detectorIdx, event.position, event.modifiers);
-            return true;
-        }
-        int idx = hitTestGraphNode(event.position.x, event.position.y);
-        if (idx >= 0) {
-            m_selectedBand = idx;
-            m_bandInspectorCollapsed = false;
-            auto& bd = m_bands[static_cast<size_t>(idx)];
-            if (event.doubleClick) {
-                beginNumericEdit(idx, bd.usesGain ? Knob::Gain : Knob::Q);
-                return true;
-            }
-            if (!bd.enabled) {
-                setBandValue(idx, Knob::Enable, 1.0f);
-            }
-            m_draggingGraphBand = idx;
-            m_graphDragStartPosition = event.position;
-            m_graphDragStartFreq = bd.freq;
-            m_graphDragStartGain = bd.gain;
-            updateBandFromGraphPosition(idx, event.position, event.modifiers);
-            return true;
-        }
-        if (graphInnerBounds(m_graphBounds).contains(event.position) && createBandAtGraphPoint(event.position)) {
-            m_draggingGraphBand = m_selectedBand;
-            m_graphDragStartPosition = event.position;
-            m_graphDragStartFreq = m_selectedBand >= 0 ? m_bands[static_cast<size_t>(m_selectedBand)].freq : 0.5f;
-            m_graphDragStartGain = m_selectedBand >= 0 ? m_bands[static_cast<size_t>(m_selectedBand)].gain : 0.5f;
-            return true;
-        }
-        if (m_outputGainRect.contains(event.position)) {
-            m_draggingOutputGain = true;
-            // Relative vertical drag → cursor capture (the graph nodes and card
-            // lanes are absolute-position and stay on the visible cursor).
-            beginKnobCapture(m_outputGainRect.center(), event.position);
-            return true;
-        }
-        Knob knob = Knob::None;
-        int cardIdx = hitTestBandCard(event.position.x, event.position.y, knob);
-        if (cardIdx >= 0) {
-            m_selectedBand = cardIdx;
-            if (event.doubleClick && knob != Knob::None && knob != Knob::Enable && knob != Knob::Type &&
-                knob != Knob::Stereo) {
-                beginNumericEdit(cardIdx, knob);
-                return true;
-            }
-            if (knob == Knob::None) {
-                setDirty(true);
-                return true;
-            }
-            if (knob == Knob::Enable) {
-                auto& bd = m_bands[cardIdx];
-                const bool nowEnabled = !bd.enabled;
-                setBandValue(cardIdx, Knob::Enable, nowEnabled ? 1.0f : 0.0f);
-                return true;
-            }
-            if (knob == Knob::Type) {
-                m_typeMenuBand = (m_typeMenuBand == cardIdx) ? -1 : cardIdx;
-                m_typeMenuFromNodeQuickAction = false;
-                m_hoveredTypeOption = -1;
-                m_stereoMenuBand = -1;
-                m_stereoMenuFromNodeQuickAction = false;
-                m_hoveredStereoOption = -1;
-                setDirty(true);
-                return true;
-            }
-            if (knob == Knob::Stereo) {
-                m_stereoMenuBand = (m_stereoMenuBand == cardIdx) ? -1 : cardIdx;
-                m_stereoMenuFromNodeQuickAction = false;
-                m_hoveredStereoOption = -1;
-                m_typeMenuBand = -1;
-                m_typeMenuFromNodeQuickAction = false;
-                m_hoveredTypeOption = -1;
-                setDirty(true);
-                return true;
-            }
-            m_draggingCardBand = cardIdx;
-            m_draggingKnob = knob;
-            m_draggingLaneRect = (knob == Knob::Freq)   ? m_bands[cardIdx].freqKnob
-                                 : (knob == Knob::Gain) ? m_bands[cardIdx].gainKnob
-                                                        : m_bands[cardIdx].qKnob;
-            m_dragStartY = event.position.y;
-            const auto& bd = m_bands[cardIdx];
-            m_dragStartValue = (knob == Knob::Freq)   ? bd.freq
-                               : (knob == Knob::Gain) ? (bd.usesSlope ? bd.q : bd.gain)
-                                                      : bd.q;
-            setBandValue(cardIdx, knob, normalizedFromLaneX(m_draggingLaneRect, event.position.x));
-            return true;
-        }
-    }
-    return false;
-}
-
-bool AestraEQEditor::handleDragUpdate(const NUIMouseEvent& event) {
-    // Drag
-    if (m_draggingGraphBand >= 0) {
-        updateBandFromGraphPosition(m_draggingGraphBand, event.position, event.modifiers);
-        if (!event.pressed && event.button == NUIMouseButton::Left)
-            m_draggingGraphBand = -1;
-        return true;
-    }
-    if (m_draggingDetectorBand >= 0) {
-        updateDynamicDetectorFromGraphPosition(m_draggingDetectorBand, event.position, event.modifiers);
-        if (!event.pressed && event.button == NUIMouseButton::Left)
-            m_draggingDetectorBand = -1;
-        return true;
-    }
-    if (m_draggingOutputGain) {
-        // Service-owned frame delta (up = increase), accumulated into value.
-        setOutputGain(outputGain() + knobDragStep(event, 180.0f));
-        if (!event.pressed && event.button == NUIMouseButton::Left) {
-            endKnobCapture();
-            m_draggingOutputGain = false;
-        }
-        return true;
-    }
-    if (m_draggingCardBand >= 0) {
-        setBandValue(m_draggingCardBand, m_draggingKnob, normalizedFromLaneX(m_draggingLaneRect, event.position.x));
-        if (!event.pressed && event.button == NUIMouseButton::Left) {
-            m_draggingCardBand = -1;
-            m_draggingKnob = Knob::None;
-            m_draggingLaneRect = NUIRect();
-        }
-        return true;
-    }
-    return false;
-}
-
-void AestraEQEditor::handleHoverUpdate(const NUIMouseEvent& event) {
-    const bool contains = getBounds().contains(event.position);
-    // Hover
-    if (!event.pressed && !event.released) {
-        Knob k = Knob::None;
-        const int detectorIdx = hitTestDynamicDetectorHandle(event.position.x, event.position.y);
-        const int graphIdx = detectorIdx >= 0 ? -1 : hitTestGraphNode(event.position.x, event.position.y);
-        int idx = graphIdx;
-        int floatingPanelHover = -1;
-        if (floatingPanelHover < 0) {
-            const int floatingCandidate = m_hoveredFloatingBand;
-            if (floatingCandidate >= 0 && floatingCandidate < static_cast<int>(m_bands.size())) {
-                const auto floating = floatingBandPanelLayout(floatingCandidate, m_graphBounds);
-                if (floating.valid && floating.panel.contains(event.position)) {
-                    floatingPanelHover = floatingCandidate;
-                }
-            }
-        }
-        if (idx < 0 && contains)
-            idx = hitTestBandCard(event.position.x, event.position.y, k);
-        const bool overGraphNode = graphIdx >= 0 || detectorIdx >= 0;
-        const bool overNodeQuickActions = m_nodeQuickActionRect.contains(event.position);
-        const auto graphInner = graphInnerBounds(m_graphBounds);
-        const NUIRect graphControlZone{graphInner.right() - 116.0f, graphInner.y - 2.0f, 118.0f, 28.0f};
-        const bool graphCursorVisible = graphInner.contains(event.position) && !overGraphNode &&
-                                        !overNodeQuickActions && !graphControlZone.contains(event.position);
-        if (graphCursorVisible != m_graphCursorVisible ||
-            (graphCursorVisible && (std::abs(event.position.x - m_graphCursorPoint.x) > 0.5f ||
-                                    std::abs(event.position.y - m_graphCursorPoint.y) > 0.5f))) {
-            m_graphCursorVisible = graphCursorVisible;
-            m_graphCursorPoint = event.position;
-            setDirty(true);
-        }
-        const bool hoveredFromGraph = graphIdx >= 0;
-        if (idx != m_hoveredBand || hoveredFromGraph != m_hoveredBandFromGraph) {
-            m_hoveredBand = idx;
-            m_hoveredBandFromGraph = hoveredFromGraph;
-            setDirty(true);
-        }
-        if (floatingPanelHover != m_hoveredFloatingBand) {
-            m_hoveredFloatingBand = floatingPanelHover;
-            setDirty(true);
-        }
-        const bool hover = m_bypassRect.contains(event.position);
-        if (hover != m_bypassHovered) {
-            m_bypassHovered = hover;
-            setDirty(true);
-        }
-        int typeOptionHover = -1;
-        if (m_typeMenuBand >= 0) {
-            for (size_t i = 0; i < m_typeOptionRects.size(); ++i) {
-                if (m_typeOptionRects[i].contains(event.position)) {
-                    typeOptionHover = static_cast<int>(i);
-                    break;
-                }
-            }
-        }
-        if (typeOptionHover != m_hoveredTypeOption) {
-            m_hoveredTypeOption = typeOptionHover;
-            setDirty(true);
-        }
-        int stereoOptionHover = -1;
-        if (m_stereoMenuBand >= 0) {
-            for (size_t i = 0; i < m_stereoOptionRects.size(); ++i) {
-                if (m_stereoOptionRects[i].contains(event.position)) {
-                    stereoOptionHover = static_cast<int>(i);
-                    break;
-                }
-            }
-        }
-        if (stereoOptionHover != m_hoveredStereoOption) {
-            m_hoveredStereoOption = stereoOptionHover;
-            setDirty(true);
-        }
-        int bandContextOptionHover = -1;
-        if (m_bandContextMenuBand >= 0) {
-            for (size_t i = 0; i < m_bandContextOptionRects.size(); ++i) {
-                if (m_bandContextOptionRects[i].contains(event.position)) {
-                    bandContextOptionHover = static_cast<int>(i);
-                    break;
-                }
-            }
-        }
-        if (bandContextOptionHover != m_hoveredBandContextOption) {
-            m_hoveredBandContextOption = bandContextOptionHover;
-            setDirty(true);
-        }
-        int nodeQuickActionHover = -1;
-        if (m_nodeQuickActionRect.contains(event.position)) {
-            for (size_t i = 0; i < m_nodeQuickActionRects.size(); ++i) {
-                if (m_nodeQuickActionRects[i].contains(event.position)) {
-                    nodeQuickActionHover = static_cast<int>(i);
-                    break;
-                }
-            }
-        }
-        if (nodeQuickActionHover != m_hoveredNodeQuickAction) {
-            m_hoveredNodeQuickAction = nodeQuickActionHover;
-            m_nodeQuickActionHoverStarted = std::chrono::steady_clock::now();
-            setDirty(true);
-        }
-        const bool outputHover = m_outputGainRect.contains(event.position);
-        if (outputHover != m_outputGainHovered) {
-            m_outputGainHovered = outputHover;
-            setDirty(true);
-        }
-        const bool polarityHover = m_polarityRect.contains(event.position);
-        if (polarityHover != m_polarityHovered) {
-            m_polarityHovered = polarityHover;
-            setDirty(true);
-        }
-        const bool compareAHover = m_compareARect.contains(event.position);
-        if (compareAHover != m_compareAHovered) {
-            m_compareAHovered = compareAHover;
-            setDirty(true);
-        }
-        const bool compareBHover = m_compareBRect.contains(event.position);
-        if (compareBHover != m_compareBHovered) {
-            m_compareBHovered = compareBHover;
-            setDirty(true);
-        }
-        const bool compareCopyHover = m_compareCopyRect.contains(event.position);
-        if (compareCopyHover != m_compareCopyHovered) {
-            m_compareCopyHovered = compareCopyHover;
-            setDirty(true);
-        }
-        const bool prevHover = m_selectedPrevRect.contains(event.position);
-        if (prevHover != m_selectedPrevHovered) {
-            m_selectedPrevHovered = prevHover;
-            setDirty(true);
-        }
-        const bool nextHover = m_selectedNextRect.contains(event.position);
-        if (nextHover != m_selectedNextHovered) {
-            m_selectedNextHovered = nextHover;
-            setDirty(true);
-        }
-        const bool duplicateHover = m_selectedDuplicateRect.contains(event.position);
-        if (duplicateHover != m_selectedDuplicateHovered) {
-            m_selectedDuplicateHovered = duplicateHover;
-            setDirty(true);
-        }
-        const bool deleteHover = m_selectedDeleteRect.contains(event.position);
-        if (deleteHover != m_selectedDeleteHovered) {
-            m_selectedDeleteHovered = deleteHover;
-            setDirty(true);
-        }
-        const bool collapseHover = m_selectedCollapseRect.contains(event.position);
-        if (collapseHover != m_selectedCollapseHovered) {
-            m_selectedCollapseHovered = collapseHover;
-            setDirty(true);
-        }
-        const int selectedForHover =
-            (m_selectedBand >= 0 && m_selectedBand < static_cast<int>(m_bands.size())) ? m_selectedBand : -1;
-        const bool stereoHover = selectedForHover >= 0 &&
-                                 m_bands[static_cast<size_t>(selectedForHover)].stereoButton.contains(event.position);
-        if (stereoHover != m_selectedStereoHovered) {
-            m_selectedStereoHovered = stereoHover;
-            setDirty(true);
-        }
-        const bool scaleHover = m_curveScaleRect.contains(event.position);
-        if (scaleHover != m_curveScaleHovered) {
-            m_curveScaleHovered = scaleHover;
-            setDirty(true);
-        }
-        const bool analyzerMenuHover = m_analyzerMenuRect.contains(event.position);
-        if (analyzerMenuHover != m_analyzerMenuHovered) {
-            m_analyzerMenuHovered = analyzerMenuHover;
-            setDirty(true);
-        }
-        const bool analyzerSourceHover = m_analyzerPanelOpen && m_analyzerSourceRect.contains(event.position);
-        if (analyzerSourceHover != m_analyzerSourceHovered) {
-            m_analyzerSourceHovered = analyzerSourceHover;
-            setDirty(true);
-        }
-        const bool analyzerStereoHover = m_analyzerPanelOpen && m_analyzerStereoRect.contains(event.position);
-        if (analyzerStereoHover != m_analyzerStereoHovered) {
-            m_analyzerStereoHovered = analyzerStereoHover;
-            setDirty(true);
-        }
-        const bool analyzerTiltHover = m_analyzerPanelOpen && m_analyzerTiltRect.contains(event.position);
-        if (analyzerTiltHover != m_analyzerTiltHovered) {
-            m_analyzerTiltHovered = analyzerTiltHover;
-            setDirty(true);
-        }
-        const bool analyzerDecayHover = m_analyzerPanelOpen && m_analyzerDecayRect.contains(event.position);
-        if (analyzerDecayHover != m_analyzerDecayHovered) {
-            m_analyzerDecayHovered = analyzerDecayHover;
-            setDirty(true);
-        }
-        const bool analyzerFreezeHover = m_analyzerPanelOpen && m_analyzerFreezeRect.contains(event.position);
-        if (analyzerFreezeHover != m_analyzerFreezeHovered) {
-            m_analyzerFreezeHovered = analyzerFreezeHover;
-            setDirty(true);
-        }
-        const bool analyzerCollisionHover = m_analyzerPanelOpen && m_analyzerCollisionRect.contains(event.position);
-        if (analyzerCollisionHover != m_analyzerCollisionHovered) {
-            m_analyzerCollisionHovered = analyzerCollisionHover;
-            setDirty(true);
-        }
-        const bool analyzerCollisionStrengthHover =
-            m_analyzerPanelOpen && m_analyzerCollisionStrengthRect.contains(event.position);
-        if (analyzerCollisionStrengthHover != m_analyzerCollisionStrengthHovered) {
-            m_analyzerCollisionStrengthHovered = analyzerCollisionStrengthHover;
-            setDirty(true);
-        }
-        int hoveredSlot = -1;
-        const NUIRect slotRailHit{m_selectedSlotRailRect.x, m_selectedSlotRailRect.y - 7.0f,
-                                  m_selectedSlotRailRect.width, m_selectedSlotRailRect.height + 14.0f};
-        if (m_selectedSlotRailRect.width > 0.0f && slotRailHit.contains(event.position)) {
-            const float t =
-                std::clamp((event.position.x - m_selectedSlotRailRect.x) / std::max(1.0f, m_selectedSlotRailRect.width),
-                           0.0f, 1.0f);
-            const uint32_t slot = static_cast<uint32_t>(
-                std::round(t * static_cast<float>(Aestra::Audio::Plugins::AestraEQ::kMaxDynamicBands - 1)));
-            const auto found = std::find_if(m_bands.begin(), m_bands.end(),
-                                            [slot](const Band& band) { return band.slotIndex == slot; });
-            if (found != m_bands.end()) {
-                hoveredSlot = static_cast<int>(slot);
-            }
-        }
-        if (hoveredSlot != m_hoveredSelectedSlot) {
-            m_hoveredSelectedSlot = hoveredSlot;
-            setDirty(true);
-        }
-    }
-}
-
 bool AestraEQEditor::onKeyEvent(const NUIKeyEvent& event) {
-    if (!isVisible())
-        return false;
+    if (!isVisible()) return false;
+    if (routeKeyToAccessory(event)) return true; // the preset bar's browser or Save form takes typing first
     if (handleNumericEditKey(event))
         return true;
+    if (m_lookMenu != LookMenu::None && event.pressed && event.keyCode == NUIKeyCode::Escape) {
+        m_lookMenu = LookMenu::None;
+        m_slopeMenuSlot = -1;
+        setDirty(true);
+        return true;
+    }
     if (m_typeMenuBand >= 0 && event.pressed && event.keyCode == NUIKeyCode::Escape) {
         m_typeMenuBand = -1;
         m_typeMenuFromNodeQuickAction = false;
@@ -5508,16 +2830,6 @@ bool AestraEQEditor::onKeyEvent(const NUIKeyEvent& event) {
         }
         if (event.keyCode == NUIKeyCode::P) {
             setPolarityInverted(!polarityInverted());
-            closeTransientBandMenus();
-            return true;
-        }
-        if (event.keyCode == NUIKeyCode::Num1) {
-            switchCompareSlot(0);
-            closeTransientBandMenus();
-            return true;
-        }
-        if (event.keyCode == NUIKeyCode::Num2) {
-            switchCompareSlot(1);
             closeTransientBandMenus();
             return true;
         }
@@ -5641,6 +2953,537 @@ bool AestraEQEditor::onKeyEvent(const NUIKeyEvent& event) {
     if (nudgeSelectedBand(event))
         return true;
     return AestraPanelWindow::onKeyEvent(event);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The FD-73 mock's EQ tab: a top row (Analyzer, Range, Polarity, Output), the response graph, band tabs with
+// "+ Add", and an inspector for the selected band (Static, or Dynamic on an added slot). Bypass and A/B live in the
+// shared two-row header; presets in its preset bar.
+// ---------------------------------------------------------------------------------------------------------------
+namespace {
+constexpr float kTabW = 56.0f;
+constexpr float kTabGap = 4.0f;
+constexpr float kInspectorGroupGap = 16.0f;
+
+std::string dbText(float db) {
+    char buf[24];
+    std::snprintf(buf, sizeof(buf), "%.1f dB", static_cast<double>(db));
+    return buf;
+}
+
+std::string msText(float ms) {
+    char buf[24];
+    if (ms < 10.0f) std::snprintf(buf, sizeof(buf), "%.2f ms", static_cast<double>(ms));
+    else if (ms < 100.0f) std::snprintf(buf, sizeof(buf), "%.1f ms", static_cast<double>(ms));
+    else std::snprintf(buf, sizeof(buf), "%.0f ms", static_cast<double>(ms));
+    return buf;
+}
+
+/// A menu of @p rows under (or, without room, over) @p anchor, kept inside @p window.
+NUIRect menuUnder(const NUIRect& anchor, size_t rows, float width, const NUIRect& window) {
+    const float h = static_cast<float>(rows) * EditorKit::kMenuRowHeight + 2.0f;
+    const float x = std::clamp(anchor.x, window.x + 4.0f, window.right() - width - 4.0f);
+    const float below = anchor.bottom() + 2.0f;
+    const float y = below + h <= window.bottom() - 4.0f ? below : std::max(window.y + 4.0f, anchor.y - h - 2.0f);
+    return {x, y, width, h};
+}
+} // namespace
+
+void AestraEQEditor::layoutControls() {
+    const auto b = getBounds();
+    const float ox = b.x, oy = b.y + headerHeight();
+    // Top row.
+    m_analyzerSegRect = {ox + 68.0f, oy + 12.0f, 168.0f, 24.0f};
+    m_curveScaleRect = {ox + 292.0f, oy + 12.0f, 92.0f, 24.0f}; // Range dropdown
+    m_polarityRect = {ox + 420.0f, oy + 12.0f, 104.0f, 24.0f};
+    m_outputSlider.rect = {ox + 540.0f, oy + 12.0f, 268.0f, 24.0f};
+    m_outputGainRect = m_outputSlider.track();
+    // Graph.
+    m_graphBounds = {ox + 12.0f, oy + 44.0f, 796.0f, 260.0f};
+    // Tabs: one per band, then "+ Add"; they narrow when many slots exist so they never reach the view switch.
+    m_viewSegRect = {ox + 552.0f, oy + 312.0f, 256.0f, 24.0f};
+    const float tabsLeft = ox + 12.0f, tabsRight = m_viewSegRect.x - 12.0f;
+    const float n = static_cast<float>(m_bands.size() + 1);
+    const float tabW = std::min(kTabW, (tabsRight - tabsLeft - kTabGap * (n - 1.0f)) / n);
+    m_tabRects.clear();
+    for (size_t i = 0; i < m_bands.size(); ++i)
+        m_tabRects.push_back({tabsLeft + static_cast<float>(i) * (tabW + kTabGap), oy + 312.0f, tabW, 24.0f});
+    m_addBandRect = {tabsLeft + static_cast<float>(m_bands.size()) * (tabW + kTabGap), oy + 312.0f, tabW, 24.0f};
+    // Inspector.
+    layoutInspector(ox + 12.0f, oy + 344.0f, 796.0f);
+
+    // The type and placement lists keep their own state (keyboard T and M open them too); anchor them on the
+    // inspector's dropdowns.
+    auto anchorOf = [this](Knob k) {
+        for (const auto& item : m_inspectorItems)
+            if (item.kind == InspectorItem::Kind::Dropdown && item.knob == k) return item.rect;
+        return NUIRect(m_graphBounds.x + 12.0f, m_graphBounds.bottom(), 112.0f, 24.0f);
+    };
+    m_typeMenuRect = NUIRect();
+    for (auto& r : m_typeOptionRects) r = NUIRect();
+    if (m_typeMenuBand >= 0 && m_typeMenuBand < static_cast<int>(m_bands.size())) {
+        const size_t count = m_bands[static_cast<size_t>(m_typeMenuBand)].legacySlot ? 4u : m_typeOptionRects.size();
+        const NUIRect anchor = anchorOf(Knob::Type);
+        m_typeMenuRect = menuUnder(anchor, count, std::max(anchor.width, 128.0f), b);
+        for (size_t i = 0; i < count; ++i)
+            m_typeOptionRects[i] = {m_typeMenuRect.x + 1.0f,
+                                    m_typeMenuRect.y + 1.0f + static_cast<float>(i) * EditorKit::kMenuRowHeight,
+                                    m_typeMenuRect.width - 2.0f, EditorKit::kMenuRowHeight};
+    }
+    m_stereoMenuRect = NUIRect();
+    for (auto& r : m_stereoOptionRects) r = NUIRect();
+    if (m_stereoMenuBand >= 0 && m_stereoMenuBand < static_cast<int>(m_bands.size())) {
+        const NUIRect anchor = anchorOf(Knob::Stereo);
+        m_stereoMenuRect = menuUnder(anchor, m_stereoOptionRects.size(), std::max(anchor.width, 112.0f), b);
+        for (size_t i = 0; i < m_stereoOptionRects.size(); ++i)
+            m_stereoOptionRects[i] = {m_stereoMenuRect.x + 1.0f,
+                                      m_stereoMenuRect.y + 1.0f + static_cast<float>(i) * EditorKit::kMenuRowHeight,
+                                      m_stereoMenuRect.width - 2.0f, EditorKit::kMenuRowHeight};
+    }
+    if (m_lookMenu == LookMenu::Range)
+        m_lookMenuRect = menuUnder(m_curveScaleRect, 4, m_curveScaleRect.width, b);
+    else if (m_lookMenu == LookMenu::Slope)
+        m_lookMenuRect = menuUnder(anchorOf(Knob::Slope), 7, 128.0f, b);
+    if (m_bandContextMenuBand < 0 || m_bandContextMenuBand >= static_cast<int>(m_bands.size())) {
+        m_bandContextMenuRect = NUIRect();
+        for (auto& option : m_bandContextOptionRects) option = NUIRect();
+    }
+}
+
+void AestraEQEditor::layoutInspector(float x, float y, float width) {
+    m_inspectorItems.clear();
+    m_inspectorHeaders.clear();
+    if (m_selectedBand < 0 || m_selectedBand >= static_cast<int>(m_bands.size())) return;
+    const auto& bd = m_bands[static_cast<size_t>(m_selectedBand)];
+    using Kind = InspectorItem::Kind;
+    struct Group {
+        std::string label;
+        std::vector<InspectorItem> items;
+        std::vector<float> widths;
+    };
+    const float knobW = EditorKit::emberKnobCellWidth(EditorKit::KnobSize::Medium);
+    auto knob = [&](Group& g, Knob k, const char* label, bool bipolar = false) {
+        g.items.push_back({Kind::Knob, k, {}, bipolar, label});
+        g.widths.push_back(knobW);
+    };
+    auto control = [&](Group& g, Kind kind, Knob k, float w, const char* label) {
+        g.items.push_back({kind, k, {}, false, label});
+        g.widths.push_back(w);
+    };
+    std::vector<Group> groups;
+    const std::string id = bd.legacySlot ? bd.name : "Slot " + std::to_string(bd.slotIndex + 1u);
+    if (!bd.legacySlot && bd.usesGain && m_dynamicView) { // the detector acts only on gain-capable filters (AestraEQ)
+        Group detector{id + " detector", {}, {}};
+        control(detector, Kind::Toggle, Knob::DynamicEnable, 88.0f, "Dynamic");
+        knob(detector, Knob::Threshold, "Thresh");
+        knob(detector, Knob::Range, "Range", true);
+        knob(detector, Knob::Knee, "Knee");
+        Group timing{"Timing", {}, {}};
+        knob(timing, Knob::Attack, "Attack");
+        knob(timing, Knob::Release, "Release");
+        Group sidechain{"Sidechain", {}, {}};
+        control(sidechain, Kind::Toggle, Knob::SidechainLink, 96.0f, "Linked");
+        groups = {detector, timing, sidechain};
+    } else {
+        Group band{"Band " + id + " " + bandTypeSuffix(bd.typeName), {}, {}};
+        control(band, Kind::Toggle, Knob::Enable, 72.0f, "On");
+        const bool hasType = !bd.legacySlot || bd.typeId != 0;
+        if (hasType) control(band, Kind::Dropdown, Knob::Type, 112.0f, "Type");
+        else if (bd.usesSlope) control(band, Kind::Dropdown, Knob::Slope, 112.0f, "Slope");
+        else control(band, Kind::Dropdown, Knob::None, 112.0f, "Shape"); // a shelf: its shape, not a choice
+        Group shape{"Shape", {}, {}};
+        knob(shape, Knob::Freq, "Freq");
+        if (bd.usesSlope && hasType) control(shape, Kind::Dropdown, Knob::Slope, 112.0f, "Slope");
+        if (bd.usesGain) knob(shape, Knob::Gain, "Gain", true);
+        if (!bd.usesSlope) knob(shape, Knob::Q, "Q");
+        Group placement{"Placement", {}, {}};
+        control(placement, Kind::Dropdown, Knob::Stereo, 104.0f, "Placement");
+        groups = {band, shape, placement};
+    }
+    // Spread the items across the width, groups 16 px apart, as the mock's rowGroups() does.
+    size_t count = 0;
+    float sum = 0.0f;
+    for (const auto& g : groups) {
+        count += g.items.size();
+        for (float w : g.widths) sum += w;
+    }
+    const float gap = std::max(4.0f, (width - sum - static_cast<float>(groups.size() - 1) * kInspectorGroupGap) /
+                                         std::max(1.0f, static_cast<float>(count - 1)));
+    float cx = x;
+    for (size_t gi = 0; gi < groups.size(); ++gi) {
+        auto& g = groups[gi];
+        if (gi) cx += kInspectorGroupGap;
+        const float left = cx;
+        float right = cx;
+        for (size_t i = 0; i < g.items.size(); ++i) {
+            auto item = g.items[i];
+            const float w = g.widths[i];
+            item.rect = item.kind == Kind::Knob
+                            ? NUIRect(cx, y + 20.0f, w, EditorKit::emberKnobCellHeight(EditorKit::KnobSize::Medium))
+                            : NUIRect(cx, y + 24.0f, w, 24.0f);
+            m_inspectorItems.push_back(item);
+            right = cx + w;
+            cx += w + gap;
+        }
+        m_inspectorHeaders.push_back({{left, y, right - left, 12.0f}, g.label});
+    }
+}
+
+float AestraEQEditor::inspectorValue(int idx, Knob k) const {
+    if (idx < 0 || idx >= static_cast<int>(m_bands.size())) return 0.0f;
+    const auto& bd = m_bands[static_cast<size_t>(idx)];
+    switch (k) {
+    case Knob::Freq: return bd.freq;
+    case Knob::Gain: return bd.gain;
+    case Knob::Q: return bd.q;
+    case Knob::Slope: return quantizeSlopeNorm(bd.q);
+    case Knob::Threshold: return bd.dynamicThreshold;
+    case Knob::Range: return bd.targetGain;
+    case Knob::Knee: return bd.dynamicKnee;
+    case Knob::Attack: return bd.dynamicAttack;
+    case Knob::Release: return bd.dynamicRelease;
+    case Knob::Enable: return bd.enabled ? 1.0f : 0.0f;
+    case Knob::DynamicEnable: return bd.dynamicEnabled ? 1.0f : 0.0f;
+    case Knob::SidechainLink: return bd.sidechainLinked ? 1.0f : 0.0f;
+    default: return 0.0f;
+    }
+}
+
+std::string AestraEQEditor::inspectorText(int idx, Knob k) const {
+    if (idx < 0 || idx >= static_cast<int>(m_bands.size())) return {};
+    const auto& bd = m_bands[static_cast<size_t>(idx)];
+    switch (k) {
+    case Knob::Freq: return formatFreq(static_cast<size_t>(idx), bd.freq);
+    case Knob::Gain: return formatGain(bd.gain);
+    case Knob::Q: return formatQ(bd.q);
+    case Knob::Slope: return formatSlope(bd.q);
+    // Same mappings as AestraEQ::dynamicThresholdDb / dynamicKneeDb (private there).
+    case Knob::Threshold: return dbText(-72.0f + std::clamp(bd.dynamicThreshold, 0.0f, 1.0f) * 72.0f);
+    case Knob::Range: return formatGain(bd.targetGain);
+    case Knob::Knee: return dbText(0.5f + std::clamp(bd.dynamicKnee, 0.0f, 1.0f) * 23.5f);
+    case Knob::Attack: return msText(1.0f * std::pow(120.0f, std::clamp(bd.dynamicAttack, 0.0f, 1.0f)));
+    case Knob::Release: return msText(10.0f * std::pow(120.0f, std::clamp(bd.dynamicRelease, 0.0f, 1.0f)));
+    case Knob::Type: // a fixed middle band's type is its own 4-step parameter; a slot's is the 8-type norm
+        return bd.legacySlot ? middleBandTypeName(bd.typeId != 0 && m_instance ? m_instance->getParameter(bd.typeId) : 0.0f)
+                             : dynamicBandTypeName(static_cast<size_t>(std::lround(bd.typeNorm * 7.0f)));
+    case Knob::Stereo: {
+        static constexpr const char* kNames[] = {"Stereo", "Left", "Right", "Mid", "Side"};
+        const float norm = (bd.legacySlot && bd.stereoId != 0 && m_instance) ? m_instance->getParameter(bd.stereoId)
+                                                                              : bd.stereoNorm;
+        return kNames[std::clamp(static_cast<int>(std::lround(quantizeStereoNorm(norm) * 4.0f)), 0, 4)];
+    }
+    case Knob::None: return bandTypeSuffix(bd.typeName);
+    default: return {};
+    }
+}
+
+void AestraEQEditor::drawTopRow(NUIRenderer& renderer, bool bypassed) {
+    const auto c = EditorKit::emberColors();
+    const NUIPoint* mouse = hoverPoint();
+    const float cy = m_analyzerSegRect.y + 12.0f;
+    EditorKit::drawTextLeft(renderer, "Analyzer", m_graphBounds.x, cy, 11.0f, c.inkSoft);
+    static const std::string kSources[] = {"Off", "Pre", "Post"};
+    const int source = m_analyzerOff ? 0 : 1 + static_cast<int>(m_analyzerSourceIndex);
+    int hovered = -1;
+    if (mouse && m_analyzerSegRect.contains(*mouse))
+        hovered = std::clamp(static_cast<int>((mouse->x - m_analyzerSegRect.x) / (m_analyzerSegRect.width / 3.0f)), 0, 2);
+    EditorKit::drawSegmented(renderer, m_analyzerSegRect, kSources, 3, source, hovered, false);
+
+    EditorKit::drawTextLeft(renderer, "Range", m_curveScaleRect.x - 40.0f, cy, 11.0f, c.inkSoft);
+    char range[16];
+    std::snprintf(range, sizeof(range), "\xC2\xB1%d dB", static_cast<int>(curveDbRange()));
+    EditorKit::drawDropdownField(renderer, m_curveScaleRect, range, true, m_lookMenu == LookMenu::Range,
+                                 mouse && m_curveScaleRect.contains(*mouse));
+    EditorKit::drawToggleButton(renderer, m_polarityRect, "Polarity", polarityInverted(),
+                                mouse && m_polarityRect.contains(*mouse), bypassed);
+    m_outputSlider.draw(renderer, *m_instance, mouse, bypassed);
+}
+
+void AestraEQEditor::drawResponseCurve(NUIRenderer& renderer, const NUIRect& bounds) {
+    const auto c = EditorKit::emberColors();
+    const bool bypassed = isBypassed();
+    EditorKit::drawWell(renderer, bounds);
+    const auto inner = graphInnerBounds(bounds);
+    m_lastGraphInner = inner;
+
+    // Analyzer first, under the grid (teal: measured signal).
+    drawSpectrumBackdrop(renderer, bounds);
+    if (!m_analyzerOff) drawAnalyzerCollisionOverlay(renderer, bounds);
+
+    EditorKit::drawFrequencyGrid(renderer, {inner.x, inner.y, inner.width, inner.height + 20.0f});
+    const float dbRange = curveDbRange();
+    for (int i = -3; i <= 3; ++i) {
+        const float db = dbRange * static_cast<float>(i) / 3.0f;
+        const float y = std::round(curveDbToY(db, dbRange, inner));
+        renderer.fillRect({inner.x, y, inner.width, 1.0f}, i == 0 ? c.border : c.gridMinor);
+        char lbl[8];
+        std::snprintf(lbl, sizeof(lbl), "%s%d", db > 0.0f ? "+" : "", static_cast<int>(std::lround(db)));
+        EditorKit::drawTextRight(renderer, lbl, bounds.x + 22.0f, y, 9.0f, c.inkMuted);
+    }
+
+    auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
+    const float logMin = std::log10(20.0f), logMax = std::log10(20000.0f);
+    // The selected band's own curve: a 1.5 px guide line.
+    if (eq && m_selectedBand >= 0 && m_selectedBand < static_cast<int>(m_bands.size()) &&
+        m_bands[static_cast<size_t>(m_selectedBand)].enabled) {
+        constexpr int kBandPoints = 300;
+        std::vector<NUIPoint> pts;
+        pts.reserve(kBandPoints);
+        for (int p = 0; p < kBandPoints; ++p) {
+            const float t = static_cast<float>(p) / static_cast<float>(kBandPoints - 1);
+            const float hz = std::pow(10.0f, logMin + t * (logMax - logMin));
+            const float db = static_cast<float>(
+                eq->getBandMagnitudeResponseDb(m_bands[static_cast<size_t>(m_selectedBand)].slotIndex, hz));
+            pts.push_back({inner.x + t * inner.width, curveDbToY(db, dbRange, inner)});
+        }
+        drawClippedCurve(renderer, pts, inner, 1.5f, c.guide, m_curveClipScratch);
+    }
+
+    // The summed response (the plugin's own getMagnitudeResponseDb): a 2 px violet line.
+    constexpr int kNumPoints = 600;
+    std::vector<NUIPoint> pts;
+    pts.reserve(kNumPoints);
+    for (int p = 0; p < kNumPoints; ++p) {
+        const float t = static_cast<float>(p) / static_cast<float>(kNumPoints - 1);
+        const float hz = std::pow(10.0f, logMin + t * (logMax - logMin));
+        const float db = eq ? static_cast<float>(eq->getMagnitudeResponseDb(hz)) : 0.0f;
+        pts.push_back({inner.x + t * inner.width, curveDbToY(db, dbRange, inner)});
+    }
+    drawClippedCurve(renderer, smoothCurve(pts, 4), inner, 2.0f, bypassed ? c.inkOff : c.secondary,
+                     m_curveClipScratch);
+
+    drawDynamicDetectorHandle(renderer, bounds);
+    const bool anyOn = std::any_of(m_bands.begin(), m_bands.end(), [](const Band& band) { return band.enabled; });
+    if (!anyOn) {
+        EditorKit::drawTextLeft(renderer, "Click the graph, or + Add, to add a band", inner.x + 8.0f, inner.y + 10.0f,
+                                11.0f, c.inkMuted);
+    } else if (!m_analyzerOff) {
+        EditorKit::drawTextLeft(renderer, m_analyzerSourceIndex == 0 ? "Analyzer: input" : "Analyzer: output",
+                                inner.x + 8.0f, inner.y + 10.0f, 11.0f, c.inkMuted);
+        if (m_lastAnalyzerSerial != 0) drawAnalyzerReadout(renderer, bounds); // the measured peak, top right
+    }
+    drawGraphNodes(renderer, bounds, bypassed);
+    drawNodeHoverTooltip(renderer, bounds);
+    drawGraphCursorReadout(renderer, bounds);
+}
+
+void AestraEQEditor::drawGraphNodes(NUIRenderer& renderer, const NUIRect& bounds, bool bypassed) {
+    const auto c = EditorKit::emberColors();
+    const auto inner = graphInnerBounds(bounds);
+    auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
+    const float dbRange = curveDbRange();
+    // Nodes: 12 px squares. Selected: filled violet. On: control fill with a 2 px violet edge. Off: a 1 px muted
+    // outline. A dynamic band shows where it is pulled to (a line and a small square at the live gain).
+    for (size_t i = 0; i < m_bands.size(); ++i) {
+        const auto& bd = m_bands[i];
+        const NUIPoint node = graphNodePosition(i, bounds);
+        const bool selected = static_cast<int>(i) == m_selectedBand;
+        const bool hovered = static_cast<int>(i) == m_hoveredBand && m_hoveredBandFromGraph;
+        const NUIRect sq{std::round(node.x) - 6.0f, std::round(node.y) - 6.0f, 12.0f, 12.0f};
+        if (bd.enabled && bd.dynamicEnabled && bd.usesGain && bd.dynamicAmount > 0.004f) {
+            const float live = std::clamp(bd.gain + (bd.targetGain - bd.gain) * std::clamp(bd.dynamicAmount, 0.0f, 1.0f),
+                                          0.0f, 1.0f);
+            const float liveY = curveDbToY(-18.0f + live * 36.0f, dbRange, inner);
+            renderer.drawLine(node, {node.x, liveY}, 1.0f, c.guide);
+            renderer.fillRect({std::round(node.x) - 3.0f, std::round(liveY) - 3.0f, 6.0f, 6.0f},
+                              bypassed ? c.inkOff : c.secondary);
+        }
+        if (eq && eq->isBandSoloed(bd.slotIndex)) renderer.strokeRect({sq.x - 4.0f, sq.y - 4.0f, sq.width + 8.0f, sq.height + 8.0f}, 1.0f, c.warn);
+        if (selected) {
+            renderer.fillRect(sq, bypassed ? c.inkOff : c.primary);
+        } else if (bd.enabled) {
+            renderer.fillRect(sq, hovered ? c.raised : c.control);
+            renderer.strokeRect(sq, 2.0f, bypassed ? c.inkOff : c.secondary);
+        } else {
+            renderer.strokeRect(sq, 1.0f, hovered ? c.inkSoft : c.inkMuted);
+        }
+        const std::string label = bd.legacySlot ? bd.name : std::to_string(bd.slotIndex + 1u);
+        const float labelY = node.y - 14.0f < inner.y + 4.0f ? node.y + 15.0f : node.y - 14.0f;
+        const float tw = renderer.measureText(label, 9.0f).width;
+        EditorKit::drawCaps(renderer, label, std::round(node.x - tw * 0.5f), labelY, 9.0f,
+                            selected ? c.ink : bd.enabled ? c.inkSoft : c.inkMuted);
+    }
+}
+
+void AestraEQEditor::drawBandTabs(NUIRenderer& renderer, bool bypassed) {
+    const auto c = EditorKit::emberColors();
+    const NUIPoint* mouse = hoverPoint();
+    for (size_t i = 0; i < m_bands.size() && i < m_tabRects.size(); ++i) {
+        const auto& bd = m_bands[i];
+        const NUIRect& r = m_tabRects[i];
+        const bool selected = static_cast<int>(i) == m_selectedBand;
+        const bool hot = mouse && r.contains(*mouse);
+        renderer.fillRect(r, selected ? c.selected : hot ? c.raised : c.body);
+        if (selected) renderer.fillRect({r.x, r.bottom() - 2.0f, r.width, 2.0f}, bypassed ? c.inkOff : c.primary);
+        // Narrow tabs (many slots) drop the dot and centre a short label, so it stays inside its own tab; the on/off
+        // state then reads from the label's ink.
+        const bool compact = r.width < 40.0f;
+        if (!compact) {
+            const NUIRect dot{r.x + 8.0f, r.y + 9.0f, 6.0f, 6.0f};
+            if (bd.enabled) renderer.fillRect(dot, bypassed ? c.inkOff : c.secondary);
+            else renderer.strokeRect(dot, 1.0f, c.inkMuted);
+        }
+        std::string label = bd.legacySlot ? bd.name : (r.width >= 52.0f ? "Slot " : "") + std::to_string(bd.slotIndex + 1u);
+        const float fs = compact ? 10.0f : 12.0f;
+        const float tw = renderer.measureText(label, fs).width;
+        const float lx = compact ? r.x + (r.width - tw) * 0.5f : r.x + 18.0f + std::max(0.0f, (r.width - 18.0f - tw) * 0.5f);
+        const NUIColor ink = selected || hot ? c.ink : (compact && !bd.enabled ? c.inkMuted : c.inkSoft);
+        EditorKit::drawTextLeft(renderer, label, lx, r.y + 12.0f, fs, ink);
+    }
+    auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
+    const bool canAdd = eq && eq->findNextAvailableDynamicBandSlot() >= 0;
+    if (canAdd) {
+        EditorKit::drawPushButton(renderer, m_addBandRect, m_addBandRect.width >= 48.0f ? "+ Add" : "+",
+                                  mouse && m_addBandRect.contains(*mouse));
+    }
+
+    // Static / Dynamic: Dynamic works on added slots only; on a fixed band the switch shows Static, dimmed.
+    const bool slot = m_selectedBand >= 0 && m_selectedBand < static_cast<int>(m_bands.size()) &&
+                      !m_bands[static_cast<size_t>(m_selectedBand)].legacySlot &&
+                      m_bands[static_cast<size_t>(m_selectedBand)].usesGain; // Dynamic needs a gain-capable filter
+    static const std::string kViews[] = {"Static", "Dynamic"};
+    int hovered = -1;
+    if (slot && mouse && m_viewSegRect.contains(*mouse))
+        hovered = mouse->x < m_viewSegRect.x + m_viewSegRect.width * 0.5f ? 0 : 1;
+    EditorKit::drawSegmented(renderer, m_viewSegRect, kViews, 2, slot && m_dynamicView ? 1 : 0, hovered,
+                             bypassed || !slot);
+}
+
+void AestraEQEditor::drawInspector(NUIRenderer& renderer, bool bypassed) {
+    if (m_selectedBand < 0 || m_selectedBand >= static_cast<int>(m_bands.size())) return;
+    const NUIPoint* mouse = hoverPoint();
+    for (const auto& h : m_inspectorHeaders)
+        EditorKit::drawSectionHeader(renderer, h.span.x, h.span.y, h.span.width, h.label);
+    constexpr uint32_t kBase = 0x4000u;
+    for (const auto& item : m_inspectorItems) {
+        const bool hot = mouse && item.rect.contains(*mouse);
+        switch (item.kind) {
+        case InspectorItem::Kind::Knob: {
+            const bool drag = knobDragParam() == static_cast<int>(kBase + static_cast<uint32_t>(item.knob));
+            const auto state = drag ? EditorKit::ControlState::Drag
+                               : hot ? EditorKit::ControlState::Hover
+                                     : EditorKit::ControlState::Idle;
+            EditorKit::drawEmberKnob(renderer, {item.rect.x, item.rect.y}, EditorKit::KnobSize::Medium,
+                                     inspectorValue(m_selectedBand, item.knob), item.label,
+                                     inspectorText(m_selectedBand, item.knob), state, item.bipolar, bypassed);
+            break;
+        }
+        case InspectorItem::Kind::Toggle:
+            EditorKit::drawToggleButton(renderer, item.rect, item.label, inspectorValue(m_selectedBand, item.knob) > 0.5f,
+                                        hot, bypassed);
+            break;
+        case InspectorItem::Kind::Dropdown: {
+            const bool open = (item.knob == Knob::Type && m_typeMenuBand == m_selectedBand) ||
+                              (item.knob == Knob::Stereo && m_stereoMenuBand == m_selectedBand) ||
+                              (item.knob == Knob::Slope && m_lookMenu == LookMenu::Slope);
+            EditorKit::drawDropdownField(renderer, item.rect, inspectorText(m_selectedBand, item.knob),
+                                         item.knob != Knob::None, open, hot);
+            break;
+        }
+        }
+    }
+}
+
+std::vector<std::string> AestraEQEditor::lookMenuLabels() const {
+    switch (m_lookMenu) {
+    case LookMenu::Range: return {"\xC2\xB1" "12 dB", "\xC2\xB1" "18 dB", "\xC2\xB1" "24 dB", "\xC2\xB1" "36 dB"};
+    case LookMenu::Slope: return {"6 dB/oct", "12 dB/oct", "24 dB/oct", "36 dB/oct", "48 dB/oct", "72 dB/oct", "96 dB/oct"};
+    case LookMenu::Analyzer: {
+        static constexpr const char* kTilt[] = {"Tilt: off", "Tilt: 3 dB/oct", "Tilt: 4.5 dB/oct"};
+        static constexpr const char* kChannels[] = {"Channels: stereo", "Channels: left", "Channels: right",
+                                                    "Channels: mid", "Channels: side"};
+        static constexpr const char* kDecay[] = {"Decay: fast", "Decay: medium", "Decay: slow"};
+        static constexpr const char* kStrength[] = {"Masking strength: low", "Masking strength: medium",
+                                                    "Masking strength: high"};
+        return {kTilt[std::min<uint32_t>(m_analyzerTiltIndex.load(std::memory_order_relaxed), 2u)],
+                kChannels[std::min<uint32_t>(m_analyzerStereoIndex, 4u)],
+                kDecay[std::min<uint32_t>(m_analyzerDecayIndex, 2u)],
+                m_analyzerFrozen ? "Unfreeze analyzer" : "Freeze analyzer",
+                m_analyzerCollisionEnabled ? "Hide masking" : "Show masking",
+                kStrength[std::min<uint32_t>(m_analyzerCollisionStrengthIndex.load(std::memory_order_relaxed), 2u)]};
+    }
+    case LookMenu::None: break;
+    }
+    return {};
+}
+
+int AestraEQEditor::lookMenuCurrent() const {
+    if (m_lookMenu == LookMenu::Range) return static_cast<int>(m_curveDbRangeIndex);
+    if (m_lookMenu == LookMenu::Slope && bandIndexOfSlot(m_slopeMenuSlot) >= 0)
+        return static_cast<int>(std::lround(
+            quantizeSlopeNorm(m_bands[static_cast<size_t>(bandIndexOfSlot(m_slopeMenuSlot))].q) * 6.0f));
+    return -1;
+}
+
+void AestraEQEditor::pickLookMenu(int row) {
+    switch (m_lookMenu) {
+    case LookMenu::Range: m_curveDbRangeIndex = static_cast<uint32_t>(std::clamp(row, 0, 3)); break;
+    case LookMenu::Slope:
+        if (const int idx = bandIndexOfSlot(m_slopeMenuSlot); idx >= 0)
+            setBandValue(idx, Knob::Slope, static_cast<float>(row) / 6.0f);
+        break;
+    case LookMenu::Analyzer:
+        if (row == 0) cycleAnalyzerTilt();
+        else if (row == 1) cycleAnalyzerStereoMode();
+        else if (row == 2) cycleAnalyzerDecay();
+        else if (row == 3) setAnalyzerFrozen(!m_analyzerFrozen);
+        else if (row == 4) setAnalyzerCollisionEnabled(!m_analyzerCollisionEnabled);
+        else if (row == 5) cycleAnalyzerCollisionStrength();
+        break;
+    case LookMenu::None: break;
+    }
+    m_lookMenu = LookMenu::None;
+    m_slopeMenuSlot = -1;
+    setDirty(true);
+}
+
+int AestraEQEditor::bandIndexOfSlot(int slot) const {
+    for (size_t i = 0; i < m_bands.size(); ++i)
+        if (static_cast<int>(m_bands[i].slotIndex) == slot) return static_cast<int>(i);
+    return -1;
+}
+
+void AestraEQEditor::drawContent(NUIRenderer& renderer, const NUIRect& /*contentRect*/) {
+    updateSpectrumSnapshot();
+    syncBandsFromPlugin();
+    if (m_selectedBand < 0 || m_selectedBand >= static_cast<int>(m_bands.size())) m_selectedBand = m_bands.empty() ? -1 : 0;
+    if (m_lookMenu == LookMenu::Slope && bandIndexOfSlot(m_slopeMenuSlot) < 0) m_lookMenu = LookMenu::None; // slot gone
+    // Recompute layout each frame so cached absolute rects follow window drag.
+    layoutControls();
+    const bool dynamicAnimating = std::any_of(m_bands.begin(), m_bands.end(), [](const Band& band) {
+        return band.enabled && band.dynamicEnabled && band.usesGain && band.dynamicAmount > 0.001f;
+    });
+    if (dynamicAnimating) setDirty(true);
+    const bool bypassed = isBypassed();
+    drawTopRow(renderer, bypassed);
+    drawResponseCurve(renderer, m_graphBounds);
+    drawBandTabs(renderer, bypassed);
+    drawInspector(renderer, bypassed);
+}
+
+void AestraEQEditor::drawOverlay(NUIRenderer& renderer) {
+    const NUIPoint* mouse = hoverPoint();
+    if (m_typeMenuBand >= 0 && m_typeMenuBand < static_cast<int>(m_bands.size())) {
+        const auto& bd = m_bands[static_cast<size_t>(m_typeMenuBand)];
+        std::vector<std::string> labels;
+        const size_t count = bd.legacySlot ? 4u : 8u;
+        for (size_t i = 0; i < count; ++i)
+            labels.push_back(bd.legacySlot ? middleBandTypeName(static_cast<float>(i) / 3.0f) : dynamicBandTypeName(i));
+        const float legacyType = bd.typeId != 0 && m_instance ? m_instance->getParameter(bd.typeId) : 0.0f;
+        const int current = bd.legacySlot ? static_cast<int>(std::lround(quantizeTypeNorm(legacyType) * 3.0f))
+                                          : static_cast<int>(std::lround(std::clamp(bd.typeNorm, 0.0f, 1.0f) * 7.0f));
+        EditorKit::drawMenuCard(renderer, m_typeMenuRect, labels, current, mouse);
+    }
+    if (m_stereoMenuBand >= 0 && m_stereoMenuBand < static_cast<int>(m_bands.size())) {
+        const auto& bd = m_bands[static_cast<size_t>(m_stereoMenuBand)];
+        const float norm = (bd.legacySlot && bd.stereoId != 0 && m_instance) ? m_instance->getParameter(bd.stereoId)
+                                                                              : bd.stereoNorm;
+        EditorKit::drawMenuCard(renderer, m_stereoMenuRect, {"Stereo", "Left", "Right", "Mid", "Side"},
+                                static_cast<int>(std::lround(quantizeStereoNorm(norm) * 4.0f)), mouse);
+    }
+    if (m_lookMenu != LookMenu::None) EditorKit::drawMenuCard(renderer, m_lookMenuRect, lookMenuLabels(), lookMenuCurrent(), mouse);
+    drawBandContextMenu(renderer);
+    drawNumericEditBox(renderer);
 }
 
 } // namespace AestraUI

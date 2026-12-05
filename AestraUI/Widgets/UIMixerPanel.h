@@ -11,6 +11,7 @@
 #include "NUITypes.h"
 #include "Helpers/MixerPluginListPolicy.h"
 #include "InspectorCollapseState.h"
+#include "InlineRename.h"
 #include "UIMixerInspector.h"
 #include "UIMixerMeter.h"
 #include "UIMixerPluginDropdown.h"
@@ -90,6 +91,8 @@ public:
     void resetPeaks();
     /// Fired when density or grouping changes, so the owner can save the preference.
     std::function<void()> onViewPreferencesChanged;
+    /// "+ Channel" in the toolbar. The owner adds the channel (undoably) and refreshes the strips.
+    std::function<void()> onAddChannelRequested;
     const UIMixerToolbar* toolbar() const { return m_toolbar.get(); }
     const UIMixerNavigator* navigator() const { return m_navigator.get(); }
 
@@ -99,6 +102,8 @@ public:
     std::vector<std::string> groupHeaderLabels() const;
     /// Where a channel's strip is laid out, or nullptr when there is none.
     const UIMixerStrip* stripForChannel(uint32_t channelId) const;
+    /// The "+ insert" plugin finder this panel owns (hidden until a strip opens it).
+    UIMixerPluginDropdown* pluginFinder() const { return m_pluginDropdown.get(); }
 
     /**
      * @brief Replace the plugin dropdown's catalog.
@@ -112,10 +117,25 @@ public:
         }
     }
 
+    /// The finder's Recent and Favorites, owned by the plugin browser (see UIMixerPluginDropdown::PicksSource).
+    /// Where a plugin scan is (the app runs it), for the finder's "Scan for plugins" offer.
+    void setFinderScanState(Aestra::Components::PluginScanState state) {
+        if (m_pluginDropdown) m_pluginDropdown->setScanState(state);
+    }
+    /// The finder asked for a scan. The app layer runs it.
+    std::function<void()> onScanPlugins;
+
+    void setFinderPicks(UIMixerPluginDropdown::PicksSource source) {
+        if (m_pluginDropdown) {
+            m_pluginDropdown->setPicksSource(std::move(source));
+        }
+    }
+
     /// Fired by the dropdown's "Browse all plugins" footer. The app layer
     /// opens the full plugin browser; the current search query is passed so
     /// the browser opens with the same terms the user typed.
-    std::function<void(const std::string& searchQuery)> onBrowseAllPlugins;
+    /// @p target inserts on the channel the finder was opened for and names it on the full list's button.
+    std::function<void(const std::string& searchQuery, Aestra::Components::PaletteInsertTarget target)> onBrowseAllPlugins;
 
     /// Fired when the dropdown opens with an empty catalog and asks the
     /// host to republish (used to recover when the initial setup ran
@@ -183,7 +203,9 @@ private:
     /// `recorder` is passed only by the layout pass (V8-X2b criterion 4); render and hit tests call it bare.
     TrailingLayout trailingLayout(Layout::NUILayoutRecorder* recorder = nullptr) const;
 
-    /// Rail/handle that collapses or restores the inspector.
+    /// The strip the collapse handle sits on, the handle's drawn tab, and what reacts to the pointer (tab + slop).
+    NUIRect getInspectorRailRect() const;
+    NUIRect getInspectorTabRect() const;
     NUIRect getInspectorToggleRect() const;
 
     bool channelLayoutMatchesViewModel() const;
@@ -197,7 +219,6 @@ private:
     float navigatorBlock() const;
 
     void showPluginDropdown(uint32_t channelId);
-    void loadPluginToSelectedChannel(const std::string& pluginId);
     bool loadPluginToChannel(Aestra::ChannelViewModel* vmChannel, const std::string& pluginId);
 
     /// Strip under a screen position (channel strips + master), honoring the
@@ -211,6 +232,8 @@ private:
 
     std::shared_ptr<Aestra::MixerViewModel> m_viewModel;
     std::shared_ptr<Aestra::Audio::TrackManager> m_trackManager;
+    InlineRename m_channelRename; ///< the channel-name field while a strip is being renamed
+    void beginChannelRename(uint32_t channelId, const NUIRect& nameplate);
 
     // Callback for fader undo/redo: channelId, newDb
     std::function<void(uint32_t, float)> m_onFaderChanged;
@@ -238,7 +261,6 @@ private:
     /// Extra width the gaps between groups add to the strip row.
     float groupGapsWidth() const;
     void renderGroupBands(NUIRenderer& renderer);
-    void renderDbScale(NUIRenderer& renderer);
 
     /// Master strip (pinned on the right)
     std::shared_ptr<UIMixerStrip> m_masterStrip;
@@ -250,10 +272,10 @@ private:
 
     /// Plugin finder dropdown (topmost, shown on Add Insert click)
     std::shared_ptr<UIMixerPluginDropdown> m_pluginDropdown;
+    uint32_t m_finderChannelId{0}; ///< the channel the open finder inserts on (set when it opens)
 
     // Drag-and-drop state (#395)
     bool m_dropTargetRegistered{false};
-    bool m_dropOrderClaimedForDrag{false};
     int64_t m_dropHoverChannelId{-1}; ///< Channel id of strip under an active plugin drag, -1 = none
 
     // Horizontal scroll offset for channel strips (pixels).
@@ -267,7 +289,6 @@ private:
     static constexpr float STRIP_SPACING = 6.0f;
     static constexpr float GROUP_HEADER_H = 18.0f;
     static constexpr float GROUP_GAP = 10.0f;
-    static constexpr float SCALE_W = 26.0f; // the shared dB scale at the far left
     static constexpr float HEADER_HEIGHT = 28.0f;
     static constexpr float PADDING = 8.0f;
     static constexpr float MASTER_STRIP_WIDTH = 146.0f;
@@ -282,7 +303,6 @@ private:
 
     // Cached theme colors
     NUIColor m_backgroundColor;
-    NUIColor m_separatorColor;
 
     /**
      * @brief Layout all meter widgets horizontally.
@@ -292,7 +312,7 @@ private:
     /**
      * @brief Render separator lines between strips.
      */
-    void renderSeparators(NUIRenderer& renderer);
+    void renderBed(NUIRenderer& renderer);
 
     /**
      * @brief Cache theme colors.

@@ -1,5 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AuditionHub.h"
+#include "../AestraUI/Core/NUIWheel.h"
+#include "AuditionFit.h"
 #include "AuditionCover.h"
 
 #include "../AestraUI/Core/NUIThemeSystem.h"
@@ -104,8 +106,16 @@ void AuditionHub::refresh() {
     const Project project = m_projectProvider ? m_projectProvider() : Project{};
     m_projectName = project.name;
     m_files->setProjectDir(project.path.empty() ? std::string() : std::filesystem::path(project.path).parent_path().string());
-    m_versions = project.path.empty() ? std::vector<AuditionLibrary::Item>{}
-                                      : AuditionLibrary::versionItems(project.name, project.path, TakeManager::loadManifest(project.path), nowMs());
+    m_versions.clear();
+    m_openBadge.clear();
+    if (!project.path.empty()) {
+        const auto manifest = TakeManager::loadManifest(project.path);
+        m_versions = AuditionLibrary::versionItems(project.name, project.path, manifest, nowMs());
+        // The bounce tile says "Bounce again" when a click would replace the open version's bounce.
+        if (const auto* open = manifest.ok ? manifest.activeTake() : nullptr)
+            for (const auto& v : m_versions)
+                if (v.id == "v:" + open->id) m_openBadge = v.badge;
+    }
     m_references.clear();
     for (const auto& r : m_refList) m_references.push_back(AuditionLibrary::itemOf(r));
     std::sort(m_references.begin(), m_references.end(), [](const auto& a, const auto& b) { return a.title < b.title; });
@@ -279,6 +289,15 @@ void AuditionHub::onUpdate(double deltaTime) {
         if (path != m_lastEnginePath) { m_lastEnginePath = path; m_onActiveTrackPathChanged(path); }
     }
     if (++m_tick % 180 == 0) refresh();
+    const bool hadLine = !m_bounceTile.message.empty();
+    if (m_bounceTile.step(deltaTime, [this]() {
+            refresh();
+            const std::string& badge = m_openBadge;
+            if (badge.empty()) return std::string("Bounced. Press play on it to listen.");
+            return m_bounceReplaced == badge ? "Replaced " + badge + " with the timeline as it is now."
+                                             : "Bounced " + badge + ". Press play on it to listen.";
+        }) || hadLine != !m_bounceTile.message.empty() || m_bounceTile.busy())
+        setDirty(true);
     if (m_engine && m_engine->isPlaying()) setDirty(true);  // the position moves
     layoutQueuePage();
 }
@@ -298,13 +317,13 @@ void AuditionHub::onRender(NUIRenderer& r) {
 
 void AuditionHub::renderNav(NUIRenderer& r, const AuditionHubLayout::Frame& f) {
     auto& theme = NUIThemeManager::getInstance();
-    r.fillRect(f.nav, theme.getColor("backgroundSecondary"));
+    r.fillRect(f.nav, theme.getColor("backgroundPrimary")); // the sidebar is the bed; the open page is a card on it
     r.fillRect({f.nav.right() - 1.0f, f.nav.y, 1.0f, f.nav.height}, theme.getColor("borderSubtle"));
     r.drawText("Audition", {f.nav.x + 24.0f, f.nav.y + 26.0f}, 20.0f, theme.getColor("textPrimary"));
     for (int i = 0; i < AuditionHubLayout::kPages; ++i) {
         const NUIRect& rect = f.navItems[static_cast<size_t>(i)];
         const bool active = static_cast<int>(m_page) == i;
-        if (active) r.fillRect(rect, theme.getColor("surfaceRaised"));
+        if (active) r.fillRect(rect, theme.getColor("backgroundSecondary"));
         else if (m_hoverNav == i) r.fillRect(rect, theme.getColor("surfaceTertiary"));
         r.drawText(pageName(static_cast<Page>(i)), {rect.x + 20.0f, std::round(r.calculateTextY(rect, 13.0f))}, 13.0f,
                    active ? theme.getColor("textPrimary") : theme.getColor("textSecondary"));
@@ -325,7 +344,7 @@ void AuditionHub::renderPage(NUIRenderer& r, const AuditionHubLayout::Frame& f) 
     if (m_page == Page::Home || m_page == Page::Search) {
         const NUIRect box{content.right() - AuditionHubLayout::kPad - 320.0f, content.y + 34.0f, 320.0f, 36.0f};
         r.fillRect(box, theme.getColor("surfaceTertiary"));
-        if (m_page == Page::Search) r.strokeRect(box, 1.0f, theme.getColor("accentPrimary").withAlpha(0.7f));
+        if (m_page == Page::Search) r.strokeRect(box, 1.0f, theme.getColor("selectionEdge"));
         const std::string shown = m_search.empty() ? "Search bounces, references" : m_search + (m_page == Page::Search ? "|" : "");
         r.drawText(shown, {box.x + 14.0f, std::round(r.calculateTextY(box, 12.0f))}, 12.0f, m_search.empty() ? muted.withAlpha(0.7f) : text);
     }
@@ -362,7 +381,7 @@ void AuditionHub::renderPage(NUIRenderer& r, const AuditionHubLayout::Frame& f) 
                         r.fillRect({c.x - 3.0f + static_cast<float>(col), c.y - half, 1.0f, half * 2.0f}, NUIColor::white());
                     }
                 }
-                r.drawText(tile.item.title, {cover.x, cover.bottom() + 10.0f}, 13.0f, text);
+                r.drawText(fitText(r, tile.item.title, 13.0f, cover.width), {cover.x, cover.bottom() + 10.0f}, 13.0f, text);
                 float x = cover.x;
                 if (!tile.item.badge.empty()) {
                     const bool ref = tile.item.kind == AuditionLibrary::Item::Kind::Reference;
@@ -371,7 +390,7 @@ void AuditionHub::renderPage(NUIRenderer& r, const AuditionHubLayout::Frame& f) 
                     r.drawText(tile.item.badge, {x + 6.0f, cover.bottom() + 32.0f}, 9.5f, ref ? NUIColor(0.1f, 0.07f, 0.02f, 1.0f) : NUIColor::white());
                     x += bw + 8.0f;
                 }
-                r.drawText(tile.item.subtitle, {x, cover.bottom() + 31.0f}, 11.0f, muted);
+                r.drawText(fitText(r, tile.item.subtitle, 11.0f, cover.right() - x), {x, cover.bottom() + 31.0f}, 11.0f, muted);
             } else {
                 r.fillRect(cover, hot ? theme.getColor("surfaceTertiary") : NUIColor(0, 0, 0, 0));
                 // A dashed outline: this is a place to put something, not something.
@@ -383,17 +402,53 @@ void AuditionHub::renderPage(NUIRenderer& r, const AuditionHubLayout::Frame& f) 
                     r.fillRect({cover.x, cover.y + d, 1.0f, len}, muted.withAlpha(0.6f));
                     r.fillRect({cover.right() - 1.0f, cover.y + d, 1.0f, len}, muted.withAlpha(0.6f));
                 }
-                const std::string label = tile.kind == Tile::Kind::BounceNow ? "Bounce the timeline now" : "Import a reference...";
+                const bool bounce = tile.kind == Tile::Kind::BounceNow;
+                const std::string replaces = bounce ? m_openBadge : std::string();
+                const std::string label = !bounce ? "Import a reference..." : m_bounceTile.busy() ? "Bouncing..." : AuditionBounceTile::label(replaces);
                 const float lw = r.measureText(label, 12.0f).width;
                 r.drawText(label, {cover.x + (cover.width - lw) * 0.5f, cover.bottom() - 26.0f}, 12.0f, text);
-                const std::string sub = tile.kind == Tile::Kind::BounceNow ? "Adds v" + std::to_string(m_versions.size() + 1) + " to this project" : "Any audio file";
-                r.drawText(sub, {cover.x, cover.bottom() + 12.0f}, 11.0f, muted);
+                std::string sub = bounce ? AuditionBounceTile::sub(replaces, m_versions.size()) : "Any audio file";
+                NUIColor subColor = muted;
+                if (bounce && !m_bounceTile.message.empty()) {
+                    // What the click did, where the eye already is: under the tile it clicked.
+                    sub = m_bounceTile.message;
+                    using S = AuditionBounceTile::State;
+                    subColor = m_bounceTile.state == S::Failed ? theme.getColor("warning")
+                               : m_bounceTile.state == S::Done ? theme.getColor("accentText") : text;
+                    if (m_bounceTile.busy()) renderBounceFill(r, cover);
+                }
+                r.drawText(sub, {cover.x, cover.bottom() + 12.0f}, 11.0f, subColor);
             }
         }
     }
     if (m_shared->measuring.load() > 0) r.drawText("Measuring a reference...", {content.x + AuditionHubLayout::kPad, content.bottom() - 28.0f}, 11.5f, muted);
     (void)rule;
     r.clearClipRect();
+}
+
+void AuditionHub::renderBounceFill(NUIRenderer& r, const NUIRect& cover) {
+    // The render fills the tile from the bottom as it goes (owner, 2026-11-08: "an animation filling up the render").
+    // Loading the song comes first and reports no progress, so until then a soft band sweeps across instead.
+    auto& theme = NUIThemeManager::getInstance();
+    const NUIColor accent = theme.getColor("selectionEdge");
+    r.fillRect(cover, theme.getColor("surfaceTertiary"));
+    const float progress = std::clamp(m_bounceTile.progress(), 0.0f, 1.0f);
+    const float wave = static_cast<float>(m_tick % 90) / 90.0f; // ~1.5 s per sweep at 60 fps
+    if (progress <= 0.0f) {
+        const float band = cover.width * 0.35f;
+        const float x = cover.x - band + (cover.width + band) * wave;
+        const float left = std::max(cover.x, x), right = std::min(cover.right(), x + band);
+        if (right > left) r.fillRect({left, cover.y, right - left, cover.height}, theme.getColor("selectionFill"));
+    } else {
+        const float h = cover.height * progress;
+        r.fillRect({cover.x, cover.bottom() - h, cover.width, h}, theme.getColor("selectionFill"));
+        // The rising edge breathes a little, so a slow render still looks alive between progress updates.
+        const float glow = 0.65f + 0.35f * std::sin(wave * 6.2831853f);
+        r.fillRect({cover.x, cover.bottom() - h, cover.width, 2.0f}, NUIColor::lerp(theme.getColor("selectionFill"), accent, glow));
+    }
+    const std::string label = progress <= 0.0f ? "Loading the song..." : "Bouncing... " + std::to_string(static_cast<int>(progress * 100.0f)) + "%";
+    const float lw = r.measureText(label, 12.0f).width;
+    r.drawText(label, {cover.x + (cover.width - lw) * 0.5f, cover.bottom() - 26.0f}, 12.0f, theme.getColor("textPrimary"));
 }
 
 void AuditionHub::renderPlayer(NUIRenderer& r, const AuditionHubLayout::Frame& f) {
@@ -414,7 +469,7 @@ void AuditionHub::renderPlayer(NUIRenderer& r, const AuditionHubLayout::Frame& f
         if (const auto item = m_engine->getCurrentItem()) { title = item->title.empty() ? std::filesystem::path(item->filePath).stem().string() : item->title; sub = item->artist; seed = AuditionLibrary::seedOf(title); fallbackSeconds = item->durationSeconds; }
     }
     drawCover(r, f.cover, seed);
-    r.drawText(title, {f.cover.right() + 14.0f, f.cover.y + 8.0f}, 13.0f, text);
+    r.drawText(fitText(r, title, 13.0f, f.transportPrev.x - 20.0f - (f.cover.right() + 14.0f)), {f.cover.right() + 14.0f, f.cover.y + 8.0f}, 13.0f, text);
     float x = f.cover.right() + 14.0f;
     if (!badge.empty()) {
         const std::string label = ref ? badge : "MIX " + badge;
@@ -469,7 +524,7 @@ void AuditionHub::renderPlayer(NUIRenderer& r, const AuditionHubLayout::Frame& f
         const std::string full = a + " \xc2\xb7 " + label;
         const float tw = r.measureText(full, 11.5f).width;
         r.drawText(full, {b.x + (b.width - tw) * 0.5f, std::round(r.calculateTextY(b, 11.5f))}, 11.5f,
-                   on ? (amber ? NUIColor(0.1f, 0.07f, 0.02f, 1.0f) : NUIColor::white()) : (enabled ? muted : muted.withAlpha(0.45f)));
+                   on ? (amber ? NUIColor(0.1f, 0.07f, 0.02f, 1.0f) : NUIColor::white()) : (enabled ? muted : theme.getColor("textDisabled")));
     };
     const bool hasRef = m_engine && m_engine->hasReference();
     const bool onRef = hasRef && m_engine->getListenSide() == Audio::AuditionEngine::ListenSide::Reference;
@@ -477,7 +532,8 @@ void AuditionHub::renderPlayer(NUIRenderer& r, const AuditionHubLayout::Frame& f
     segment(f.toggleB, "B", "Ref", onRef, hasRef, true);
     r.fillRect(f.listenOn, m_hoverControl == "listen" ? theme.getColor("surfaceRaised") : theme.getColor("surfaceTertiary"));
     const std::string preset = m_engine ? m_engine->getDSPPreset().name : "Studio";
-    r.drawText(preset, {f.listenOn.x + 14.0f, std::round(r.calculateTextY(f.listenOn, 12.0f))}, 12.0f, text);
+    r.drawText(fitText(r, preset, 12.0f, f.listenOn.width - 14.0f - 30.0f), // room for the arrow on the right
+               {f.listenOn.x + 14.0f, std::round(r.calculateTextY(f.listenOn, 12.0f))}, 12.0f, text);
     const float cx = f.listenOn.right() - 16.0f, cy = f.listenOn.y + f.listenOn.height * 0.5f;
     r.drawLine({cx - 3.5f, cy - 1.5f}, {cx, cy + 2.0f}, 1.3f, muted);
     r.drawLine({cx, cy + 2.0f}, {cx + 3.5f, cy - 1.5f}, 1.3f, muted);
@@ -578,7 +634,7 @@ bool AuditionHub::onMouseEvent(const NUIMouseEvent& event) {
     if (event.type == NUIMouseEventType::Scroll && f.content.contains(p)) {
         const float top = f.content.y + shelvesTop();
         const float contentH = AuditionHubLayout::contentHeight(layoutShelves(), top - m_scroll) + shelvesTop();
-        m_scroll = std::clamp(m_scroll - event.wheelDelta * 60.0f, 0.0f, std::max(0.0f, contentH - f.content.height));
+        m_scroll = std::clamp(m_scroll - event.wheelDelta * AestraUI::kWheelNotchPx, 0.0f, std::max(0.0f, contentH - f.content.height));
         setDirty(true);
         return true;
     }
@@ -600,7 +656,7 @@ bool AuditionHub::onMouseEvent(const NUIMouseEvent& event) {
                 if (!shelves[s].tiles[t].contains(p)) continue;
                 const Tile& tile = models[s].tiles[t];
                 if (tile.kind == Tile::Kind::Item) openItem(tile.item);
-                else if (tile.kind == Tile::Kind::BounceNow) { if (m_onBounceNow && m_onBounceNow()) refresh(); }
+                else if (tile.kind == Tile::Kind::BounceNow) { if (!m_bounceTile.busy()) m_bounceReplaced = m_openBadge; m_bounceTile.press(m_onBounceNow); setDirty(true); }
                 else if (m_onImportReference) m_onImportReference();
                 return true;
             }

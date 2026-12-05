@@ -1,6 +1,7 @@
 #include "UnitManager.h"
 
 #include "GarbageCollector.h"
+#include "RealtimeThreadGuard.h"
 #include "Models/PatternManager.h"
 #include "IO/MetadataParser.h"
 #include "IO/MiniAudioDecoder.h"
@@ -23,7 +24,17 @@ namespace Aestra {
 namespace Audio {
 
 bool shouldRestoreArsenalPluginFromProject(const PluginInfo& plugin) noexcept {
-    return plugin.format == PluginFormat::Internal;
+    // Every format this build knows. The unit names a plugin by id and the caller restores only one that is in this machine's
+    // scanned catalog, so a project cannot introduce a binary, only choose among plugins installed (and approved) here, and
+    // VST3/CLAP plugins are always created in the sandbox helper (HybridPluginFactory). PR #340 restored built-in plugins only,
+    // which left every third-party instrument a name with nothing behind it after a reopen; mixer effects were never restricted.
+    switch (plugin.format) {
+    case PluginFormat::Internal:
+    case PluginFormat::VST3:
+    case PluginFormat::CLAP:
+        return true;
+    }
+    return false; // a format from a newer file
 }
 
 namespace {
@@ -47,6 +58,7 @@ UnitGroup unitGroupForType(UnitType type) {
     default: return UnitGroup::Drums;
     }
 }
+
 
 void applySamplerDefaultsForUnitType(const UnitInfo& unit) {
     auto sampler = std::dynamic_pointer_cast<Plugins::SamplerPlugin>(unit.plugin);
@@ -117,6 +129,22 @@ ArsenalBridgeMode bridgeModeFallbackFromRouteId(int routeId) {
     return routeId < 0 ? ArsenalBridgeMode::PreviewToMaster : ArsenalBridgeMode::LinkedRack;
 }
 } // namespace
+
+// The first group for a sampled sound, from its name (#1400): melodic one-shots (bells, keys, plucks, pads, basses...)
+// follow the key, so they go under Synth; everything else under Drums. A word matches whole or as a word's start, so
+// "keys" and "keyboard" match "key" and "monkey" does not. The user can always move a unit.
+UnitGroup unitGroupForSample(UnitType type, const std::string& name) {
+    if (type != UnitType::Sampler && type != UnitType::PitchedSampler) return unitGroupForType(type);
+    static const char* const kSynth[] = {"bell", "key", "lead", "pluck", "synth", "pad", "chord", "piano", "rhodes", "organ",
+                                         "string", "brass", "flute", "guitar", "arp", "bass", "melod", "choir", "harp", "marimba"};
+    std::string lower(name);
+    for (auto& c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    for (const char* word : kSynth) {
+        for (size_t at = lower.find(word); at != std::string::npos; at = lower.find(word, at + 1))
+            if (at == 0 || !std::isalpha(static_cast<unsigned char>(lower[at - 1]))) return UnitGroup::Synth;
+    }
+    return UnitGroup::Drums;
+}
 
 std::string unitTypeName(UnitType type) {
     switch (type) {
@@ -274,6 +302,16 @@ void UnitManager::publishSnapshot() {
         snapshot->units.push_back(state);
     }
 
+    // What playback needs of the project key: the transpose and who follows it (FD-76).
+    auto playbackHarmony = std::make_shared<PlaybackHarmony>();
+    playbackHarmony->transposeSemitones = m_harmony.transposeSemitones;
+    for (UnitID id : m_unitOrder) {
+        const auto* unit = getUnit(id);
+        if (unit && unit->followsKey()) playbackHarmony->followingUnits.push_back(id);
+    }
+    std::sort(playbackHarmony->followingUnits.begin(), playbackHarmony->followingUnits.end());
+    m_playbackHarmony.store(std::move(playbackHarmony));
+
     m_realtimeSnapshot.publish(snapshot);
     // Retire old snapshot through GC so the audio thread never dereferences freed memory.
     auto old = m_publishedSnapshot.exchange(snapshot, std::memory_order_acq_rel);
@@ -283,6 +321,9 @@ void UnitManager::publishSnapshot() {
 }
 
 std::shared_ptr<const AudioArsenalSnapshot> UnitManager::getAudioSnapshot() const {
+    // Control threads only. AtomicSharedPtr is not guaranteed lock-free (a pooled mutex in a C++17 build, a
+    // lock bit in std::atomic<shared_ptr>), so the audio thread reads readAudioSnapshotRt() instead.
+    reportRealtimeMisuse("UnitManager::getAudioSnapshot");
     auto snapshot = m_publishedSnapshot.load(std::memory_order_acquire);
     return std::const_pointer_cast<const AudioArsenalSnapshot>(snapshot);
 }
@@ -307,7 +348,8 @@ UnitID UnitManager::createUnit(const std::string& name, UnitType type) {
     info.id = id;
     info.name = name;
     info.type = type;
-    info.group = unitGroupForType(type);
+    info.group = unitGroupForSample(type, name);
+    info.role = roleFromName(name); // "Kick 01" arrives as drums; "Audio 17" stays unknown
     if (m_defaultColor) info.color = m_defaultColor(m_unitOrder.size());
     info.bridgeMode = bridgeModeFallbackFromRouteId(info.targetMixerRoute);
 
@@ -347,6 +389,7 @@ UnitID UnitManager::duplicateUnit(UnitID sourceId) {
     dst->isSolo           = src->isSolo;
     dst->isArmed          = src->isArmed;
     dst->group            = src->group;
+    if (src->role.source == RoleSource::User) dst->role = src->role; // a copy keeps what the user said, not just the name
     dst->audioClipPath    = src->audioClipPath;
     dst->soundSet         = src->soundSet;
     dst->audioDurationSeconds  = src->audioDurationSeconds;
@@ -354,10 +397,17 @@ UnitID UnitManager::duplicateUnit(UnitID sourceId) {
     dst->pluginId         = src->pluginId;
     dst->pluginState      = src->pluginState;
 
-    // Duplicate pattern if source has one
+    // createUnit() minted an empty default pattern for the new unit. Replace
+    // that temporary pattern with the source's cloned pad pattern so a unit
+    // duplicate does not leave an orphan pattern behind.
     if (src->defaultPatternId.isValid() && m_patternManager) {
+        const PatternID generatedPatternId = dst->defaultPatternId;
         PatternID newPatternId = m_patternManager->clonePattern(src->defaultPatternId);
-        dst->defaultPatternId = newPatternId;
+        if (newPatternId.isValid()) {
+            dst->defaultPatternId = newPatternId;
+            if (generatedPatternId.isValid() && generatedPatternId != newPatternId)
+                m_patternManager->removePattern(generatedPatternId);
+        }
     }
 
     // Re-instantiate plugin if source has one
@@ -425,9 +475,38 @@ bool UnitManager::removeUnit(UnitID id) {
     return erased;
 }
 
+void UnitManager::setHarmony(ProjectHarmony harmony) {
+    harmony.transposeSemitones = clampTranspose(harmony.transposeSemitones);
+    if (harmony.writtenTonic < 0 || harmony.writtenTonic > 11) harmony.writtenTonic = -1;
+    if (harmony == m_harmony) return;
+    m_harmony = harmony;
+    publishSnapshot();
+}
+
+void UnitManager::setUnitFollowsKey(UnitID id, std::optional<bool> follows) {
+    auto* unit = getUnit(id);
+    if (!unit || unit->followsKeyOverride == follows) return;
+    unit->followsKeyOverride = follows;
+    publishSnapshot();
+}
+
+bool UnitManager::restoreUnit(const UnitInfo& info, size_t index) {
+    if (info.id == 0 || m_units.find(info.id) != m_units.end()) {
+        return false;
+    }
+    UnitInfo restored = info;
+    m_units[restored.id] = std::move(restored);
+    index = std::min(index, m_unitOrder.size());
+    m_unitOrder.insert(m_unitOrder.begin() + static_cast<std::ptrdiff_t>(index), info.id);
+    nextId = std::max(nextId, info.id + 1);
+    publishSnapshot();
+    return true;
+}
+
 void UnitManager::clear() {
     m_units.clear();
     m_unitOrder.clear();
+    m_harmony = ProjectHarmony{};
     nextId = 1;
     publishSnapshot();
 }
@@ -436,7 +515,23 @@ void UnitManager::setUnitSoundSet(UnitID id, const std::string& setName) {
     if (auto* u = getUnit(id)) u->soundSet = setName;
 }
 
-void UnitManager::setUnitName(UnitID id, const std::string& name) { if (auto* u = getUnit(id)) u->name = name; }
+void UnitManager::setUnitName(UnitID id, const std::string& name) {
+    if (auto* u = getUnit(id)) {
+        u->name = name;
+        u->role = roleAfterNaming(u->role, name); // the user's choice stands; a name-given role follows the name
+    }
+}
+
+void UnitManager::setUnitRole(UnitID id, const MusicalRole& role) {
+    auto* u = getUnit(id);
+    if (!u) return;
+    u->role = role.known() ? userRole(role.category, role.sub) : roleFromName(u->name);
+}
+
+MusicalRole UnitManager::unitRole(UnitID id) const {
+    const auto* u = getUnit(id);
+    return u ? u->role : MusicalRole{};
+}
 void UnitManager::setUnitMute(UnitID id, bool muted) { if (auto* u = getUnit(id)) { u->isMuted = muted; publishSnapshot(); } }
 void UnitManager::setUnitSolo(UnitID id, bool solo) { if (auto* u = getUnit(id)) { u->isSolo = solo; publishSnapshot(); } }
 void UnitManager::setUnitArmed(UnitID id, bool armed) { if (auto* u = getUnit(id)) u->isArmed = armed; }
@@ -560,6 +655,11 @@ void UnitManager::setUnitAudioClip(UnitID id, const std::string& path) {
     u->audioPreviewWaveform.clear();
 
     if (path.empty()) {
+        if (auto sampler = std::dynamic_pointer_cast<Plugins::SamplerPlugin>(u->plugin)) {
+            sampler->clearSample();
+            u->pluginState = sampler->saveState();
+        }
+        publishSnapshot();
         return;
     }
 
@@ -625,6 +725,10 @@ bool UnitManager::setUnitAudioClipFromDecoded(UnitID id, const std::string& path
     u->audioPreviewWaveform = std::move(previewWaveform);
 
     if (path.empty()) {
+        if (auto sampler = std::dynamic_pointer_cast<Plugins::SamplerPlugin>(u->plugin)) {
+            sampler->clearSample();
+            u->pluginState = sampler->saveState();
+        }
         publishSnapshot();
         return true;
     }
@@ -665,7 +769,12 @@ bool UnitManager::setUnitAudioClipFromDecoded(UnitID id, const std::string& path
     return loaded;
 }
 void UnitManager::setUnitColor(UnitID id, uint32_t color) { if (auto* u = getUnit(id)) u->color = color; }
-void UnitManager::setUnitGroup(UnitID id, UnitGroup group) { if (auto* u = getUnit(id)) u->group = std::move(group); }
+void UnitManager::setUnitGroup(UnitID id, UnitGroup group) {
+    if (auto* unit = getUnit(id); unit && unit->group != group) {
+        unit->group = group;
+        publishSnapshot();
+    }
+}
 bool UnitManager::setUnitType(UnitID id, UnitType type) {
     auto* unit = getUnit(id);
     if (!unit) {
@@ -790,11 +899,29 @@ JSON UnitManager::saveToJSON() const {
         if (!state.empty()) {
             u.set("pluginStateHex", JSON(bytesToHex(state)));
         }
+        // Only a switch the user set: a unit on its type's default writes nothing (FD-76).
+        if (unit->followsKeyOverride) u.set("followsKey", JSON(*unit->followsKeyOverride));
+        // Only a role the user chose is saved: a role read from the name is read again on load, so a renamed
+        // file or an older Aestra cannot disagree with it. Absent means "from the name".
+        if (unit->role.source == RoleSource::User && unit->role.known()) {
+            JSON role = JSON::object();
+            role.set("category", JSON(std::string(roleCategoryId(unit->role.category))));
+            if (unit->role.sub != RoleSub::None) role.set("sub", JSON(std::string(roleSubId(unit->role.sub))));
+            u.set("role", role);
+        }
 
         units.push(u);
     }
 
     root.set("units", units);
+    // The project key and global transpose (FD-76); absent for a project that never set either.
+    if (m_harmony != ProjectHarmony{}) {
+        JSON harmony = JSON::object();
+        harmony.set("writtenTonic", JSON(static_cast<double>(m_harmony.writtenTonic)));
+        harmony.set("minor", JSON(m_harmony.minor));
+        harmony.set("transpose", JSON(static_cast<double>(m_harmony.transposeSemitones)));
+        root.set("harmony", harmony);
+    }
     return root;
 }
 
@@ -807,6 +934,20 @@ void UnitManager::loadFromJSON(const JSON& json) {
     if (json.has("nextId")) {
         nextId = static_cast<UnitID>(json["nextId"].asNumber());
         if (nextId == 0) nextId = 1;
+    }
+
+    // The project key and global transpose (FD-76). A damaged section loads as "no key, no transpose".
+    if (json.has("harmony") && json["harmony"].isObject()) {
+        const JSON& jh = json["harmony"];
+        const auto wholeNumber = [&jh](const char* key, double low, double high, int fallback) {
+            if (!jh.has(key) || !jh[key].isNumber()) return fallback;
+            const double v = jh[key].asNumber();
+            return std::isfinite(v) && v >= low && v <= high ? static_cast<int>(std::lround(v)) : fallback;
+        };
+        m_harmony.writtenTonic = wholeNumber("writtenTonic", -1.0, 11.0, -1);
+        m_harmony.minor = jh.has("minor") && jh["minor"].isBool() && jh["minor"].asBool();
+        m_harmony.transposeSemitones =
+            wholeNumber("transpose", ProjectHarmony::kMinTranspose, ProjectHarmony::kMaxTranspose, 0);
     }
 
     if (!json.has("units") || !json["units"].isArray()) {
@@ -905,12 +1046,21 @@ void UnitManager::loadFromJSON(const JSON& json) {
         if (ju.has("defaultPatternId")) {
             unit.defaultPatternId = PatternID(static_cast<uint64_t>(ju["defaultPatternId"].asNumber()));
         }
+        if (ju.has("followsKey") && ju["followsKey"].isBool()) unit.followsKeyOverride = ju["followsKey"].asBool();
+        unit.role = roleFromName(unit.name); // the name's reading, unless the user chose one below
+        if (ju.has("role") && ju["role"].isObject() && ju["role"].has("category") && ju["role"]["category"].isString()) {
+            const RoleCategory category = roleCategoryFromId(ju["role"]["category"].asString());
+            const RoleSub sub = ju["role"].has("sub") && ju["role"]["sub"].isString() ? roleSubFromId(ju["role"]["sub"].asString()) : RoleSub::None;
+            if (category != RoleCategory::Unknown) unit.role = userRole(category, sub); // an unknown id (a newer file) is ignored
+        }
 
-        if (ju.has("group")) {
+        const bool hasStoredGroup = ju.has("group");
+        if (hasStoredGroup) {
             unit.group = unitGroupFromJson(ju["group"]);
         }
         unit.type = ju.has("type") ? unitTypeFromJson(ju["type"]) : unitTypeFromGroup(unit.group);
-        unit.group = unitGroupForType(unit.type);
+        // A saved group is the user's (or the first guess they kept): only a file without one falls back to the type.
+        if (!hasStoredGroup || unit.group == UnitGroup::Unknown) unit.group = unitGroupForType(unit.type);
 
         unit.pluginId = ju.has("pluginId") ? ju["pluginId"].asString() : std::string{};
         if (ju.has("pluginStateHex") && ju["pluginStateHex"].isString()) {
@@ -922,8 +1072,8 @@ void UnitManager::loadFromJSON(const JSON& json) {
             if (pluginInfo && shouldRestoreArsenalPluginFromProject(*pluginInfo)) {
                 unit.plugin = pluginManager.createInstance(*pluginInfo);
             } else if (pluginInfo) {
-                Aestra::Log::warning("[UnitManager] Skipping external Arsenal plugin restore from project for unit " +
-                                     std::to_string(unit.id) + ": " + unit.pluginId);
+                Aestra::Log::warning("[UnitManager] Not restoring Arsenal plugin for unit " + std::to_string(unit.id) + ": " +
+                                     unit.pluginId + " has a plugin format this build does not know");
             } else {
                 Aestra::Log::warning("[UnitManager] Missing Arsenal plugin during project restore for unit " +
                                      std::to_string(unit.id) + ": " + unit.pluginId);

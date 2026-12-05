@@ -1,5 +1,9 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIMixerMeter.h"
+#include "../Graphics/NUIDepth.h"
+#include "CorrelationLeds.h"
+#include "MeterLeds.h"
+#include "MeterZones.h"
 #include "MixerScale.h"
 
 #include "NUIRenderer.h"
@@ -45,7 +49,7 @@ void UIMixerMeter::cacheThemeColors()
 // mixer (and the whole app) awake even while dead silent, defeating idle
 // elision. The stored value only advances once the drift crosses the
 // threshold, so slow decays still animate — in ~0.1 dB steps — rather than
-// freezing. kMeterRepaintEpsilonDb is sub-perceptual on a -60..0 dB scale.
+// freezing. kMeterRepaintEpsilonDb is sub-perceptual on the -80..+6 dB scale.
 static constexpr float kMeterRepaintEpsilonDb = 0.1f;
 
 void UIMixerMeter::setLevels(float dbL, float dbR)
@@ -152,17 +156,19 @@ void UIMixerMeter::setIntegratedLufs(float lufs)
 }
 float UIMixerMeter::dbToNormalized(float db) const
 {
-    // The mixer's shared scale (MixerScale.h): +6 at the top, -60 at the floor, the same curve the fader cap
-    // and the scale at the panel's edge use, so level and gain read against each other.
-    return MixerScale::norm(db);
+    // The mixer's shared scale (MixerScale.h): +6 at the top, -80 at the floor, the same curve the fader cap
+    // and the scale at the panel's edge use, so level and gain read against each other. A silent meter is empty
+    // (the scale itself puts -80 at 0.02, which would leave a sliver of green at rest).
+    return db <= DB_MIN ? 0.0f : MixerScale::norm(db);
 }
 
 NUIColor UIMixerMeter::getColorForLevel(float db) const
 {
-    if (db >= DB_RED_THRESHOLD) {
-        return m_colorRed;
-    } else if (db >= DB_YELLOW_THRESHOLD) {
-        return m_colorYellow;
+    // Zones are fractions of the lane's height (MeterZones.h), read off the same scale the bar is drawn on.
+    switch (MeterZones::meterZone(dbToNormalized(db))) {
+    case MeterZones::Zone::Red: return m_colorRed;
+    case MeterZones::Zone::Amber: return m_colorYellow;
+    case MeterZones::Zone::Green: break;
     }
     return m_colorGreen;
 }
@@ -170,87 +176,33 @@ NUIColor UIMixerMeter::getColorForLevel(float db) const
 void UIMixerMeter::renderMeterBar(NUIRenderer& renderer, const NUIRect& bounds,
                                    float peakDb, float rmsDb, float peakOverlayDb, float peakHoldDb, bool clip)
 {
-    // Resting rail. A bare dark fill was indistinguishable from the strip
-    // background, so a silent channel gave no clue where level would appear.
-    // The groove plus its top edge say "meter lives here" before any signal.
-    renderer.fillRect(bounds, m_colorBackground);
-    renderer.strokeRect(bounds, 1.0f, m_colorRailEdge);
-
+    // Stepped LEDs (Design Spec, Mixer, board p-mixer2 locked): 3px lit, 1px of well between, stacked up from the
+    // lane's bottom; an unlit LED is not drawn, the well shows. The well itself is drawn once for both columns
+    // (onRender). The lane is exactly the fader's travel, so level reads against gain.
     const NUIColor& yellow = m_dimmed ? m_colorYellowDim : m_colorYellow;
     const NUIColor& red = m_dimmed ? m_colorRedDim : m_colorRed;
-    const NUIColor& peakOverlay = m_dimmed ? m_colorPeakOverlayDim : m_colorPeakOverlay;
+    const NUIColor green = m_dimmed ? m_colorGreenDim : m_colorGreen;
+    (void)clip;
+    (void)peakOverlayDb; // Unused in this mode (bars are already showing fast peak)
 
-    // Calculate meter fill height
-    float meterAreaHeight = bounds.height - CLIP_HEIGHT;
+    const NUIRect meterArea = bounds;
+    const int count = MeterLeds::ledCount(meterArea.height);
+    const int rmsLit = MeterLeds::litCount(dbToNormalized(rmsDb), count);
+    const int peakLit = MeterLeds::litCount(dbToNormalized(peakDb), count);
 
-    // Meter bar area (below clip indicator)
-    NUIRect meterArea = {
-        bounds.x,
-        bounds.y + CLIP_HEIGHT,
-        bounds.width,
-        meterAreaHeight
-    };
-
-    // RMS Bar (Thick, Solid, Main Body)
-    // User: "RMS thick bar"
-    float normalizedRms = dbToNormalized(rmsDb);
-    float rmsFillHeight = normalizedRms * meterAreaHeight;
-
-    if (rmsFillHeight > 1.0f) {
-        float rmsFillTopY = meterArea.y + meterArea.height - rmsFillHeight;
-        NUIRect rmsFillRect = {
-            meterArea.x,
-            rmsFillTopY,
-            meterArea.width,
-            rmsFillHeight
-        };
-
-        // Standard Gradient Colors for RMS
-        NUIColor bottomColor = m_colorGreen;
-        NUIColor topColor = m_colorGreen;
-
-        if (normalizedRms > 0.8f) { // High levels -> Red tip
-             topColor = m_colorRed;
-        } else if (normalizedRms > 0.5f) { // Mid levels -> Yellow tip
-             topColor = m_colorYellow;
-        } else {
-             topColor = m_colorGreen.lightened(0.2f);
+    for (int i = 0; i < std::max(rmsLit, peakLit); ++i) {
+        const NUIColor* c = &green;
+        switch (MeterZones::meterZone(MeterLeds::ledFraction(i, count))) { // zone by height fraction (MeterZones.h)
+        case MeterZones::Zone::Red: c = &red; break;
+        case MeterZones::Zone::Amber: c = &yellow; break;
+        case MeterZones::Zone::Green: break;
         }
-
-        if (m_dimmed) {
-            bottomColor = bottomColor.withSaturation(0.0f).withAlpha(0.5f);
-            topColor = topColor.withSaturation(0.0f).withAlpha(0.5f);
-        }
-
-        renderer.fillRectGradient(rmsFillRect, topColor, bottomColor, true);
-    }
-
-    // Peak Bar (Full Width, Transparent/Ghost Overlay)
-    // User: "peak the transparent bar"
-    // Renders ON TOP of RMS but transparent so you see the "headroom" between RMS and Peak.
-    float normalizedPeak = dbToNormalized(peakDb);
-    float peakFillHeight = normalizedPeak * meterAreaHeight;
-    
-    // Only render the part of the peak that EXTENDS above RMS to avoid double-blending color
-    // or render fully transparent if that's the desired look.
-    // Ableton approach: Peak is a lighter box surrounding RMS or extending above it.
-    
-    if (peakFillHeight > rmsFillHeight) {
-        float peakTopY = meterArea.y + meterArea.height - peakFillHeight;
-        float peakHeight = peakFillHeight - rmsFillHeight; 
-        
-        // Draw the "excess" peak range as a transparent ghost
-        NUIRect peakRect = {
-            meterArea.x,
-            peakTopY,
-            meterArea.width,
-            peakHeight
-        };
-        
-        NUIColor peakColor = getColorForLevel(peakDb).withAlpha(0.35f); // 35% opacity
-        if (m_dimmed) peakColor = peakColor.withSaturation(0.0f);
-        
-        renderer.fillRect(peakRect, peakColor);
+        // The RMS body is solid; the peak's excess above it stays the 35% ghost the continuous bar had.
+        NUIColor color = i < rmsLit ? *c : c->withAlpha(0.35f);
+        if (m_dimmed) color = color.withSaturation(0.0f).withAlpha(i < rmsLit ? 0.5f : 0.35f);
+        renderer.fillRect(NUIRect{meterArea.x, meterArea.y + MeterLeds::ledTop(i, meterArea.height), meterArea.width,
+                                  MeterLeds::kLedH},
+                          color);
     }
 
     // Peak Hold indicator (white line that sticks)
@@ -267,17 +219,35 @@ void UIMixerMeter::renderMeterBar(NUIRenderer& renderer, const NUIRect& bounds,
             : m_colorPeakHold.withAlpha(0.85f);
         renderer.fillRect(NUIRect{meterArea.x, peakY, meterArea.width, PEAK_HOLD_HEIGHT}, holdColor);
     }
+}
 
-    (void)peakOverlayDb; // Unused in this mode (bars are already showing fast peak)
-
-    // Clip indicator at top
-    NUIRect clipRect = {
-        bounds.x,
-        bounds.y,
-        bounds.width,
-        CLIP_HEIGHT
+void UIMixerMeter::renderCorrelation(NUIRenderer& renderer, const NUIRect& well, float correlation, bool dimmed)
+{
+    // The well is the level meters' (meterBackground, sunk); only the lit segments and the zero marker are drawn.
+    // Positive (in phase) is the meter green, a slight negative the warning colour, a deep negative the error colour:
+    // the same sign logic the continuous bar had.
+    auto& theme = NUIThemeManager::getInstance();
+    Depth::bed(renderer, well, CorrelationLeds::kWellRadius, theme.getColor("meterBackground"), Depth::Cut::Slot);
+    const float laneX = well.x + CorrelationLeds::kPad;
+    const float laneW = well.width - CorrelationLeds::kPad * 2.0f;
+    const float y = well.y + CorrelationLeds::kPad;
+    const int count = CorrelationLeds::segmentCount(laneW);
+    if (count < 1)
+        return;
+    const int centre = CorrelationLeds::centreIndex(count);
+    const auto segment = [&](int i) {
+        return NUIRect{laneX + CorrelationLeds::segmentX(i, count, laneW), y, CorrelationLeds::kSegW, CorrelationLeds::kSegH};
     };
-    renderer.fillRect(clipRect, clip ? red : m_colorClipOff);
+    NUIColor marker = theme.getColor("textPrimary").withAlpha(0.55f);
+    renderer.fillRect(segment(centre), dimmed ? marker.withSaturation(0.0f) : marker);
+    NUIColor color = correlation < -0.25f ? theme.getColor("error")
+                     : correlation < 0.0f ? theme.getColor("warning")
+                                          : theme.getColor("meterSafe");
+    if (dimmed)
+        color = color.withSaturation(0.0f).withAlpha(0.6f);
+    const auto lit = CorrelationLeds::lit(correlation, count);
+    for (int i = lit.from; i <= lit.to; ++i)
+        renderer.fillRect(segment(i), color);
 }
 
 void UIMixerMeter::onRender(NUIRenderer& renderer)
@@ -296,26 +266,49 @@ void UIMixerMeter::onRender(NUIRenderer& renderer)
     // Reserve space for Text Readout at top (increased for better readability).
     // In master mode the strip owns a wider, explicitly labelled readout block,
     // so the meter reclaims that space and only labels its two bars L / R.
-    constexpr float TEXT_HEIGHT = 24.0f;
+    constexpr float TEXT_HEIGHT = READOUT_BAND;
     constexpr float LR_LABEL_HEIGHT = 11.0f;
     // Track strips keep TEXT_HEIGHT reserved even when the compact readout is
     // hidden (idle): reclaiming it on hover would grow the bars by 24 px and
     // then shrink them again — a geometry jump. Stable meter geometry is the
     // deliberate tradeoff; the empty band reads as quiet headroom, not layout.
-    const float topReserve = m_masterMode ? 0.0f : TEXT_HEIGHT;
+    const float topReserve = barsTopOffset() - LAMP_BAND;
     const float bottomReserve = m_masterMode ? LR_LABEL_HEIGHT : 0.0f;
 
-    // Left Meter
-    NUIRect leftBounds = bounds;
-    leftBounds.y += topReserve;
-    leftBounds.height = std::max(1.0f, meterHeight - topReserve - bottomReserve);
-    leftBounds.width = (bounds.width - METER_GAP) * 0.5f;
-    renderMeterBar(renderer, leftBounds, m_peakL, m_rmsL, m_peakOverlayL, m_peakHoldL, m_clipL);
+    // The LED pair (MeterLeds.h): two 6px columns, gap 2, in an 18px well padded 2. The strip still reserves the
+    // old 24px column (slice 3 re-lays it), so the well is centred in whatever width it is given.
+    const float wellW = std::min(bounds.width, MeterLeds::kWellW);
+    const float colW = (wellW - MeterLeds::kPad * 2.0f - MeterLeds::kColumnGap) * 0.5f;
+    const float wellX = std::round(bounds.x + (bounds.width - wellW) * 0.5f);
 
-    // Right Meter
+    NUIRect leftBounds = bounds;
+    leftBounds.x = wellX + MeterLeds::kPad;
+    leftBounds.y += topReserve + LAMP_BAND;
+    leftBounds.height = std::max(1.0f, meterHeight - topReserve - LAMP_BAND - bottomReserve);
+    leftBounds.width = colW;
     NUIRect rightBounds = leftBounds;
-    rightBounds.x += leftBounds.width + METER_GAP;
+    rightBounds.x += colW + MeterLeds::kColumnGap;
+
+    // The well pads the lane by 2px at the top and (track strips) the bottom, so the lane keeps the fader's travel.
+    // The master's L / R labels sit right under the lane, so its well stops at the lane.
+    {
+        const float padBottom = m_masterMode ? 0.0f : MeterLeds::kPad;
+        const NUIRect well{wellX, leftBounds.y - MeterLeds::kPad, wellW,
+                           leftBounds.height + MeterLeds::kPad + padBottom};
+        Depth::bed(renderer, well, MeterLeds::kWellRadius, m_colorBackground, Depth::Cut::Slot);
+    }
+    renderMeterBar(renderer, leftBounds, m_peakL, m_rmsL, m_peakOverlayL, m_peakHoldL, m_clipL);
     renderMeterBar(renderer, rightBounds, m_peakR, m_rmsR, m_peakOverlayR, m_peakHoldR, m_clipR);
+
+    // Design Spec, Mixer (locked): the clip lamp, an 8px sunk dot above the meters. Any sample at or over 0 dBFS
+    // lights it in meterCrit and it stays lit until clicked, so a clip you missed is still there when you look.
+    {
+        const bool clipped = m_clipL || m_clipR;
+        const NUIRect lamp{std::round(bounds.x + (bounds.width - CLIP_LAMP) * 0.5f),
+                           bounds.y + topReserve + (LAMP_BAND - CLIP_LAMP) * 0.5f, CLIP_LAMP, CLIP_LAMP};
+        Depth::bed(renderer, lamp, CLIP_LAMP * 0.5f, clipped ? (m_dimmed ? m_colorRedDim : m_colorRed) : m_colorBackground,
+                   Depth::Cut::Slot);
+    }
 
     // Which bar is which — otherwise the master's two bars are unidentified.
     if (m_masterMode) {
@@ -330,43 +323,11 @@ void UIMixerMeter::onRender(NUIRenderer& renderer)
 
     // Draw Correlation Meter
     if (m_showCorrelation) {
-        NUIRect corrBounds = {
-            bounds.x,
-            bounds.y + bounds.height - CORR_HEIGHT,
-            bounds.width,
-            CORR_HEIGHT
-        };
-        
-        // Background (distinct from main meter)
-        // Use a visible gray track (0.25f)
-        renderer.fillRect(corrBounds, NUIThemeManager::getInstance().getColor("controlBackground"));
-        
-        // Center line (white/bright) - 2px width
-        float centerX = corrBounds.x + corrBounds.width * 0.5f;
-        renderer.fillRect({centerX - 1.0f, corrBounds.y, 2.0f, corrBounds.height}, m_colorPeakHold);
-        
-        // Bar
-        float val = m_correlation; // -1 to 1
-        float barW = (corrBounds.width * 0.5f) * std::abs(val);
-        float barX = (val >= 0.0f) ? centerX : (centerX - barW);
-        
-        NUIRect barRect = {
-            barX,
-            corrBounds.y + 1.0f,
-            barW,
-            CORR_HEIGHT - 2.0f
-        };
-        
-        // Correlation is also semantic status:
-        // positive/in-phase -> audio color, slight negative -> warning, deep negative -> error.
-        auto& theme = NUIThemeManager::getInstance();
-        const NUIColor phaseGood = theme.getColor("meterSafe");
-        const NUIColor phaseWarn = theme.getColor("warning");
-        const NUIColor phaseBad = theme.getColor("error");
-        NUIColor barColor = (val < -0.25f) ? phaseBad : (val < 0.0f ? phaseWarn : phaseGood);
-        if (m_dimmed) barColor = barColor.withSaturation(0.0f).withAlpha(0.6f);
-        
-        renderer.fillRect(barRect, barColor);
+        // Phase correlation in the same dotted LEDs and well as the level meters (CorrelationLeds.h), centred under them.
+        const NUIRect band{wellX, bounds.y + bounds.height - CORR_HEIGHT, wellW, CORR_HEIGHT};
+        renderCorrelation(renderer, NUIRect{band.x, band.y + (CORR_HEIGHT - CorrelationLeds::kWellH) * 0.5f, band.width,
+                                            CorrelationLeds::kWellH},
+                          m_correlation, m_dimmed);
     }
     
     // Draw Value Readout (Top) — track strips only.
@@ -378,7 +339,8 @@ void UIMixerMeter::onRender(NUIRenderer& renderer)
         return;
     }
 
-    const bool showCompactReadout = isHovered() || m_clipL || m_clipR;
+    // Shown while the channel plays (not only on hover), and while hovered or clipped.
+    const bool showCompactReadout = showsLevelReadout(isHovered(), m_clipL || m_clipR, getDisplayPeakDb());
     if (!showCompactReadout) {
         renderChildren(renderer);
         return;

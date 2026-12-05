@@ -73,7 +73,7 @@ endif()
 # RtMidi Integration (MIT-style License) — hardware MIDI input
 # =============================================================================
 # Vendored like RtAudio (same author/license family, owner-approved 2026-07-09).
-# Compiled ONLY into the platform backend targets (AGENTS.md §8), never into
+# Compiled ONLY into the platform backend targets (AGENTS.md "Building and Testing"), never into
 # AestraAudioCore — core/headless builds get the MidiInputService stub instead.
 
 set(RTMIDI_DIR ${CMAKE_CURRENT_SOURCE_DIR}/External/rtmidi)
@@ -217,6 +217,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     
     # Models
     src/Models/TrackManager.cpp
+    src/Models/FrozenTrackState.cpp
     src/Models/RecordingTakeStream.cpp
     src/Models/ClipPrefilterService.cpp
     src/Models/PlaylistModel.cpp
@@ -225,11 +226,11 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Models/ClipSource.cpp
     src/Models/RoutingModel.cpp
     src/Models/ClipRenderService.cpp
+    src/Midi/StandardMidiFile.cpp
     src/Models/AudioClip.cpp
 
     # DSP
     src/DSP/AudioProcessor.cpp
-    src/DSP/Filter.cpp
     src/DSP/Oscillator.cpp
     src/DSP/ReverbSIMD.cpp
     src/DSP/SincAVX512.cpp
@@ -263,7 +264,9 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Commands/CommandTransaction.cpp
     src/Commands/SplitClipCommand.cpp
     src/Commands/RenderAudioClipCommand.cpp
+    src/Commands/DeleteSilenceCommand.cpp
     src/Commands/BounceInPlaceCommand.cpp
+    src/Commands/ThawTrackCommand.cpp
     src/Commands/ImportAudioClipCommand.cpp
     src/Commands/AddClipCommand.cpp
     src/Commands/AttachLaneToTrackCommand.cpp
@@ -285,6 +288,15 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Commands/MuseStubs.cpp
     src/Commands/HostVerbRegistry.cpp
     src/Commands/MuseService.cpp
+    src/Harmony/HarmonyAnalysis.cpp
+    src/Harmony/AudioKeyDetect.cpp
+    src/Harmony/HarmonyGather.cpp
+    src/Muse/MuseIdeas.cpp
+    src/Presets/Preset.cpp
+    src/Presets/PresetLibrary.cpp
+    src/Presets/FactoryPresets.cpp
+    src/Presets/PresetSession.cpp
+    src/Presets/LegacyPresets.cpp
     # One translation unit per Muse verb family. MuseService.cpp is the
     # dispatcher; these hold the verbs themselves. See MuseServiceInternal.h.
     src/Commands/MuseServiceQueries.cpp
@@ -303,13 +315,17 @@ set(AESTRA_AUDIO_CORE_SOURCES
     # Analysis service (V8-S8): R128 loudness, true peak, band energy, correlation
     src/Analysis/AudioAnalysis.cpp
     src/Analysis/ReferenceAnalysis.cpp
+    src/Analysis/SilenceDetector.cpp
     
     # Plugin hosting system
     src/Plugin/PluginScanner.cpp
     src/Plugin/PluginManager.cpp
     src/Plugin/PluginFactory.cpp
+    src/Plugin/PluginHostStatus.cpp
     src/Plugin/OutOfProcessPluginInstance.cpp
     src/Plugin/OutOfProcessPluginInstanceRt.cpp
+    src/Plugin/OutOfProcessPluginInstanceQueries.cpp
+    src/Plugin/OutOfProcessPluginInstanceDiagnostics.cpp
     src/Plugin/InternalPluginRegistry.cpp
     src/Plugin/BuiltInPlugins.cpp
     src/Plugin/SamplerPlugin.cpp
@@ -397,6 +413,7 @@ set(AESTRA_AUDIO_CORE_HEADERS
     include/Core/MixerChannel.h
     include/Models/TrackManager.h
     include/Models/PatternSource.h
+    include/Midi/StandardMidiFile.h
     include/Models/ClipInstance.h
     include/Models/PatternManager.h
     include/IO/MiniAudioDecoder.h
@@ -409,6 +426,15 @@ set(AESTRA_AUDIO_CORE_HEADERS
     include/IO/WaveformCache.h
     include/Models/UnitManager.h
     include/Music/ScaleContext.h
+    include/Harmony/HarmonyAnalysis.h
+    include/Harmony/AudioKeyDetect.h
+    include/Harmony/HarmonyGather.h
+    include/Muse/MuseIdeas.h
+    include/Presets/Preset.h
+    include/Presets/PresetLibrary.h
+    include/Presets/PresetSession.h
+    include/Presets/LegacyPresets.h
+    include/Commands/ApplyPresetCommand.h
 
     include/IO/StreamingDecoder.h
     # Undo/Redo
@@ -453,6 +479,7 @@ set(AESTRA_AUDIO_CORE_HEADERS
     include/Plugin/PluginScanner.h
     include/Plugin/PluginManager.h
     include/Plugin/PluginFactory.h
+    include/Plugin/PluginHostStatus.h
     include/Plugin/OutOfProcessPluginInstance.h
     include/Plugin/InternalPluginRegistry.h
     include/Plugin/BuiltInPlugins.h
@@ -590,15 +617,15 @@ if(TARGET AestraCore)
     target_link_libraries(AestraAudioCore PUBLIC AestraCore)
 endif()
 
-# MuseSocketServer uses winsock on Windows.
+# MuseSocketServer uses winsock on Windows, and bcrypt for its session token.
 if(WIN32)
-    target_link_libraries(AestraAudioCore PUBLIC ws2_32)
+    target_link_libraries(AestraAudioCore PUBLIC ws2_32 bcrypt)
 endif()
 
 # AestraAudioCore stays license-free: no AestraAudio source references any
 # AestraLicense symbol (grep-verified 2026-07-09), and a PUBLIC link here dragged
 # licensing into every headless/test/core consumer, contradicting core-mode
-# semantics (AGENTS.md §2; architecture audit 2026Q2 §1.1). Consumers that
+# semantics (AGENTS.md "Boundaries"; architecture audit 2026Q2 §1.1). Consumers that
 # genuinely need licensing (the app at Source/CMakeLists.txt, license tests)
 # link AestraLicense directly.
 target_link_libraries(AestraAudioCore PUBLIC AestraPlat)
@@ -689,7 +716,7 @@ if(WIN32)
         src/IO/MidiInputService.cpp
     )
 
-    # Real hardware MIDI input lives in the backend (AGENTS.md §8); the
+    # Real hardware MIDI input lives in the backend (AGENTS.md "Building and Testing"); the
     # no-backend stub build of MidiInputService.cpp happens in AestraAudioCore
     # only when no platform backend target exists (see end of backend section).
     target_compile_definitions(AestraAudioWin PRIVATE AESTRA_HAS_RTMIDI)
@@ -742,7 +769,7 @@ elseif(UNIX)
 
         # RtMidi reuses __LINUX_ALSA__ (global add_definitions above) and the
         # ALSA libs already in RTAUDIO_LIBS. Real implementation is backend-only
-        # (AGENTS.md §8); the stub fallback is below the backend section.
+        # (AGENTS.md "Building and Testing"); the stub fallback is below the backend section.
         target_compile_definitions(AestraAudioLinux PRIVATE AESTRA_HAS_RTMIDI)
 
         target_include_directories(AestraAudioLinux
@@ -785,14 +812,24 @@ elseif(UNIX)
         # No ALSA - stub already in AestraAudioCore
         # Create an interface library for compatibility
         add_library(AestraAudio INTERFACE)
-        target_link_libraries(AestraAudio INTERFACE AestraAudioCore)
+        if(TARGET AestraRumble AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            # Rumble is always built now (FD-57), including in headless lab builds without ALSA. GNU ld reads
+            # each archive once, so Rumble's registration (which calls into AestraAudioCore) must sit in the same
+            # rescan group as the core, as in the ALSA branch above. macOS's linker resolves in any order.
+            target_link_libraries(AestraAudio INTERFACE
+                "$<LINK_GROUP:RESCAN,AestraAudioCore,$<LINK_LIBRARY:WHOLE_ARCHIVE,AestraRumble>>"
+            )
+            set(AESTRA_RUMBLE_IN_LINK_GROUP TRUE)
+        else()
+            target_link_libraries(AestraAudio INTERFACE AestraAudioCore)
+        endif()
     endif()
 endif()
 
 # MidiInputService compiles exactly once per build: into the platform backend
 # above (real RtMidi implementation, AESTRA_HAS_RTMIDI defined) when one
 # exists, otherwise here into AestraAudioCore as the no-backend stub — same
-# API, zero ports. Keeps RtMidi out of core/headless builds (AGENTS.md §8).
+# API, zero ports. Keeps RtMidi out of core/headless builds (AGENTS.md "Building and Testing").
 if(NOT TARGET AestraAudioWin AND NOT TARGET AestraAudioLinux)
     target_sources(AestraAudioCore PRIVATE src/IO/MidiInputService.cpp)
 endif()

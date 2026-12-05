@@ -3,6 +3,7 @@
 
 #include "GenericPluginEditor.h"
 #include "Helpers/MixerPluginListPolicy.h"
+#include "Helpers/PluginPaletteRows.h"
 #include "NUIComponent.h"
 #include "NUITypes.h"
 #include "PluginBrowserPanel.h"
@@ -17,6 +18,8 @@ class NUIPlatformBridge;
 #include <PluginScanner.h>
 #include <PluginManager.h>
 #include <EffectChain.h>
+#include "Presets/PresetLibrary.h"
+#include "Presets/PresetSession.h"
 
 #include <functional>
 #include <memory>
@@ -39,6 +42,7 @@ class TrackManager;
 
 namespace AestraUI {
 class UIMixerPluginDropdown;
+class PluginEditorWindow;
 
 /**
  * @brief Controller that bridges plugin UI widgets to AestraAudio backend
@@ -86,6 +90,7 @@ public:
      */
     void setPopupLayer(NUIComponent* layer);
 
+
     /**
      * @brief Provide the current mixer plugin catalog for on-demand popups.
      *
@@ -96,6 +101,20 @@ public:
      * owns the scanned-plugin → MixerPluginEntry mapping.
      */
     void setMixerCatalogProvider(std::function<std::vector<Aestra::Components::MixerPluginEntry>()> provider);
+
+    /// The finder's Recent and Favorites (read) and where a use is recorded (the plugin browser owns both),
+    /// and what Tab / the footer opens. Applied to every finder this controller opens.
+    void setFinderPicks(std::function<Aestra::Components::PalettePicks()> read, std::function<void(const std::string&)> recordUse) {
+        m_finderPicksRead = std::move(read);
+        m_finderRecordUse = std::move(recordUse);
+    }
+    /// The finder's "Scan for plugins": who runs it, and where it is (kept for finders opened later).
+    void setOnScanPlugins(std::function<void()> callback) { m_onScanPlugins = std::move(callback); }
+    void setFinderScanState(Aestra::Components::PluginScanState state);
+    /// A scan finished: an open finder takes the new catalog and re-runs its search in place.
+    void refreshOpenPicker(std::vector<Aestra::Components::MixerPluginEntry> entries);
+    using BrowseAllHandler = std::function<void(const std::string& query, Aestra::Components::PaletteInsertTarget target)>;
+    void setOnBrowseAllPlugins(BrowseAllHandler callback) { m_onBrowseAllPlugins = std::move(callback); }
 
     /**
      * @brief Provide editor-anchor persistence (V8-C14 step 5b).
@@ -122,6 +141,22 @@ public:
     using EditorModeGetter = std::function<PanelMode()>;
     using EditorModeSaver = std::function<void(const PanelMode&)>;
     void setEditorModeProvider(EditorModeGetter getter, EditorModeSaver saver);
+
+    /// What the preset bar needs to know about a plugin that is opening (FD-72): the track it is on, where its
+    /// undo steps go, and the project's own presets. Nothing returned = no bar for that plugin.
+    struct PresetContext {
+        std::string trackName;
+        /// Where it sits, for the header's context text: "Channel 1 · Insert 2". Empty shows nothing.
+        std::string where;
+        std::function<void(std::shared_ptr<Aestra::Audio::ICommand>)> record;
+        Aestra::Audio::Presets::PresetSession::ProjectPresets projectPresets;
+        Aestra::Audio::Presets::PresetSession::SaveToProject saveToProject;
+    };
+    using PresetContextProvider =
+        std::function<std::optional<PresetContext>(const std::shared_ptr<Aestra::Audio::IPluginInstance>&)>;
+    void setPresetContextProvider(PresetContextProvider provider) { m_presetContext = std::move(provider); }
+    /// Keys for an open preset browser or Save form; true when one took the key.
+    bool routeKeyToPresetBar(const NUIKeyEvent& event);
 
     /** @brief Bring every open editor fully inside the popup layer (View > Gather Panels). */
     void gatherEditors();
@@ -298,17 +333,50 @@ private:
     /** Resolve the live chain for a bound rack, or nullptr when the channel
      * (or its chain) no longer exists. Channel id 0 = master channel. */
     Aestra::Audio::EffectChain* resolveBoundChain(EffectChainRack* rack);
+
+    /**
+     * @brief Open the plugin finder for a rack slot.
+     * @param rack Rack whose slot is being filled.
+     * @param slot Slot index to fill.
+     * @param replacing True when the slot already holds a plugin that the choice
+     *        replaces in place (its editor closes, the chain order is kept);
+     *        false for the empty slot's "Add an effect" row.
+     */
+    void openPluginPicker(EffectChainRack* rack, int slot, bool replacing);
     
     // effectChainChanged is a scoped subscription signal for effect-chain mutations.
     std::function<void(int)> m_onScanComplete;
     
     // UI components for popups
     NUIComponent* m_popupLayer = nullptr;
+    /// Window y of the first row below the app's title bar: the popup layer's parent is the content area.
+    float editorContentTop() const { return m_popupLayer && m_popupLayer->getParent() ? m_popupLayer->getParent()->getBounds().y : 0.0f; }
     std::shared_ptr<UIMixerPluginDropdown> m_activeMenu;
     std::vector<std::shared_ptr<NUIComponent>> m_activeEditors;
 
+    // Sandboxed plugins draw their GUI in a window the helper process owns
+    // (OutOfProcessPluginInstance::ownsEditorWindow). Those windows are not NUI
+    // components: they never enter m_activeEditors, and this vector is their only
+    // owner. Closing one is the app's job even though the drawing is not.
+    std::vector<std::shared_ptr<PluginEditorWindow>> m_nativeEditors;
+    bool openNativeEditorWindow(const std::shared_ptr<Aestra::Audio::IPluginInstance>& instance);
+    void closeNativeEditorsFor(const std::shared_ptr<Aestra::Audio::IPluginInstance>& instance);
+    PresetContextProvider m_presetContext;
+    std::unique_ptr<Aestra::Audio::Presets::PresetLibrary> m_presetLibrary;
+    void attachPresetBar(const std::shared_ptr<AestraPanelWindow>& editor,
+                         const std::shared_ptr<Aestra::Audio::IPluginInstance>& instance);
+
     // Catalog source for on-demand popup menus (see setMixerCatalogProvider)
     std::function<std::vector<Aestra::Components::MixerPluginEntry>()> m_mixerCatalogProvider;
+    std::function<Aestra::Components::PalettePicks()> m_finderPicksRead;
+    std::function<void(const std::string&)> m_finderRecordUse;
+    BrowseAllHandler m_onBrowseAllPlugins;
+    std::function<void()> m_onScanPlugins;
+    Aestra::Components::PluginScanState m_scanState;
+    /// "Insert on Vox" / "Replace insert 2": what the full list's button says for a rack slot.
+    std::string pickerTargetLabel(EffectChainRack* rack, int slot, bool replacing) const;
+    /// Seat @p pluginId in @p slot of @p rack's chain (replacing closes the old plugin's editor first).
+    void insertFromPicker(EffectChainRack* rack, int slot, bool replacing, const std::string& pluginId);
 
     // Editor-anchor persistence (V8-C14 step 5b; provided by the app layer).
     EditorAnchorGetter m_editorAnchorGetter;
@@ -318,7 +386,7 @@ private:
     std::vector<std::pair<std::weak_ptr<NUIComponent>, std::string>> m_editorKeys; ///< editor -> its anchor key
     void applyEditorMode(const std::shared_ptr<AestraPanelWindow>& editor, const std::string& anchorKey);
     void showEditorMenu(const std::shared_ptr<AestraPanelWindow>& editor, const std::string& anchorKey,
-                        const NUIPoint& at);
+                        const NUIPoint& at, std::function<void()> resetToDefault = {});
     void placeEditorComp(const std::shared_ptr<NUIComponent>& editorComp, double anchorX, double anchorY);
     void centreEditor(const std::shared_ptr<NUIComponent>& editorComp, const std::string& anchorKey);
 };
@@ -371,8 +439,11 @@ public:
     
     /**
      * @brief Bring window to front
+     * @return True when the window is still on screen and was raised. False means the
+     * window is gone (the user closed it with its own button, where the host owns it)
+     * and the caller should open a new one.
      */
-    void bringToFront();
+    bool bringToFront();
     
     /**
      * @brief Set window position
@@ -397,7 +468,11 @@ private:
     struct Impl;
     std::unique_ptr<Impl> m_impl;
     
-    std::shared_ptr<Aestra::Audio::IPluginInstance> m_instance;
+    // Weak on purpose. The chain owns the plugin; a window that owned it too would
+    // keep a deleted channel's plugin (and, for a sandboxed plugin, its helper
+    // process) alive for as long as the window exists — which is until the app
+    // quits, since nothing else would ever close it.
+    std::weak_ptr<Aestra::Audio::IPluginInstance> m_instance;
     std::function<void()> m_onClose;
     bool m_isOpen = false;
 };

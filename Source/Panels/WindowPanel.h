@@ -4,6 +4,7 @@
 #include "NUIComponent.h"
 #include "NUIButton.h"
 #include "NUIIcon.h"
+#include "../Core/WorkspaceFocus.h"
 #include <chrono>
 #include <string>
 #include <memory>
@@ -52,6 +53,10 @@ public:
 
     float getTitleBarHeight() const { return m_titleBarHeight; }
 
+    /// The panel that can own the keyboard shortcuts (Delete, Backspace, Escape, F2, Ctrl+A), if any. While the app's
+    /// published key owner is this role, the title bar carries the key-owner tick: a short accent bar before the title.
+    void setKeyOwnerRole(WorkspaceFocusModel::KeyOwner role) { m_keyOwnerRole = role; }
+
     /**
      * @brief Host a controls strip inside the title bar, beside the title.
      *
@@ -81,6 +86,16 @@ public:
     void onRender(AestraUI::NUIRenderer& renderer) override;
     void onResize(int width, int height) override;
     bool onMouseEvent(const AestraUI::NUIMouseEvent& event) override;
+
+    /**
+     * @brief Full-area editor mode: the panel fills the workspace under the transport, over the browser.
+     *
+     * The panel stops being a window: no title text, no minimize/maximize, no drag or edge resize, square corners.
+     * The title bar becomes the editor's header: the accessory spans it from the left edge, and the close button
+     * is a boxed X at its right. The owner sets the bounds.
+     */
+    void setFullWindow(bool fullWindow);
+    bool isFullWindow() const { return m_fullWindow; }
 
     // SPEC 3 section 1.1: a docked panel is locked in place (no title-bar drag, no edge resize).
     void setLocked(bool locked) { m_locked = locked; }
@@ -121,11 +136,13 @@ private:
     };
 
     std::string m_title;
+    WorkspaceFocusModel::KeyOwner m_keyOwnerRole = WorkspaceFocusModel::KeyOwner::None;
     std::shared_ptr<AestraUI::NUIComponent> m_content;
     
     // Window state
     bool m_minimized{false};
     bool m_maximized{false};
+    bool m_fullWindow{false};
     float m_titleBarHeight{28.0f};
     static constexpr float kDefaultTitleBarHeight{32.0f};
     std::shared_ptr<AestraUI::NUIComponent> m_titleBarAccessory;
