@@ -70,6 +70,7 @@ set(AESTRAUI_CORE_SOURCES
     Base/NUIIcon.h
     Base/NUIIcon.cpp
     Base/NUIContextMenu.h
+    Base/NUIMenuIcons.h
     Base/NUIContextMenu.cpp
     Base/NUICustomWindow.h
     Base/NUICustomWindow.cpp

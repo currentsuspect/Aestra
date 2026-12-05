@@ -297,6 +297,12 @@ private:
 
     // Interaction state
     bool isVisible_ = false;
+    // Pop in / pop out (polish pass): the card fades and settles from 97% at its opening corner, 4px above where it
+    // lands; closing fades it in 90 ms. Input stops at once on hide(); only the owner's on-hide clean-up waits.
+    float popProgress_ = 1.0f;
+    bool closing_ = false;
+    float closeElapsed_ = 0.0f;
+    void finishClose();
     int hoveredItemIndex_ = -1;
     ButtonMotion rowMotion_{ButtonGroup::Row}; ///< the hovered row's colour pop (NUIButtonMotion.h)
     int rowMotionIndex_ = -1;

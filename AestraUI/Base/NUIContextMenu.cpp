@@ -121,11 +121,28 @@ NUIContextMenu::NUIContextMenu()
     shortcutColor_ = themeManager.getColor("textMuted");
 }
 
+namespace {
+constexpr float kPopInSeconds = 0.14f;
+constexpr float kPopOutSeconds = 0.09f;
+float easeOutCubic(float t) { const float u = 1.0f - std::clamp(t, 0.0f, 1.0f); return 1.0f - u * u * u; }
+} // namespace
+
 void NUIContextMenu::onRender(NUIRenderer& renderer)
 {
-    if (!isVisible()) return;
+    if (!isVisible_ && !closing_) return;
 
     if (needsMeasure_) measureAndFit(renderer);
+
+    // Pop in from the opening corner; pop out in place.
+    const NUIRect card = getBounds();
+    const float e = closing_ ? 1.0f - std::clamp(closeElapsed_ / kPopOutSeconds, 0.0f, 1.0f) : easeOutCubic(popProgress_);
+    const float scale = closing_ ? 0.98f + 0.02f * e : 0.97f + 0.03f * e;
+    const float drop = closing_ ? 0.0f : -4.0f * (1.0f - e);
+    const bool animated = e < 0.999f;
+    if (animated) {
+        renderer.setOpacity(e);
+        renderer.pushTransform(card.x * (1.0f - scale), card.y * (1.0f - scale) + drop, scale);
+    }
 
     drawBackground(renderer);
 
@@ -155,16 +172,27 @@ void NUIContextMenu::onRender(NUIRenderer& renderer)
     const float contentHeight = calculateContentHeight();
     if (scrollable_ && contentHeight > bounds.height) {
         // Same painter as every other scrollbar in the DAW (spec 2 §2).
-        const float sbW = kOverlayScrollbarThickness;
-        const NUIRect gutter(bounds.right() - sbW - 2.0f, bounds.y + 4.0f, sbW,
-                             std::max(1.0f, bounds.height - 8.0f));
+        const float sbW = 6.0f; // a slim slot inside the card's edge
+        const NUIRect gutter(bounds.right() - sbW - 4.0f, bounds.y + 8.0f, sbW,
+                             std::max(1.0f, bounds.height - 16.0f));
         const float thumbHeight =
             std::max(kOverlayScrollbarMinThumb, gutter.height * (bounds.height / contentHeight));
         const float travel = std::max(0.0f, gutter.height - thumbHeight);
         const float progress = maximumScrollOffset() > 0.0f ? scrollOffset_ / maximumScrollOffset() : 0.0f;
-        drawOverlayScrollbar(renderer, gutter, NUIRect(gutter.x, gutter.y + travel * progress, sbW, thumbHeight),
-                             ScrollbarPaintState{});
+        // Sunk slot, raised thumb: the kit's depth, not a flat overlay pill.
+        Depth::bed(renderer, gutter, Depth::Radius::pill(gutter.width), Depth::Cut::Slot);
+        const NUIRect thumb(gutter.x, gutter.y + travel * progress, sbW, thumbHeight);
+        // The thumb is lifted toward the text colour so it reads against the card in dark and light themes alike.
+        Depth::ObjectLook look;
+        look.base = NUIColor::lerp(backgroundColor_, NUIThemeManager::getInstance().getColor("textSecondary"), 0.45f);
+        Depth::object(renderer, thumb, Depth::Radius::pill(thumb.width), look);
     }
+
+    if (animated) {
+        renderer.popTransform();
+        renderer.setOpacity(1.0f);
+    }
+    if (closing_) return;
 
     // Render active submenu on top
     if (activeSubmenu_ && activeSubmenu_->isVisible())
@@ -421,6 +449,8 @@ void NUIContextMenu::showAt(const NUIPoint& position)
 
 void NUIContextMenu::showAt(int x, int y)
 {
+    if (closing_) finishClose(); // reopened while fading out: finish that close first
+    popProgress_ = 0.0f;
     if (!exactPlacement_) { x += 6; y += 6; } // the first row opens clear of the pointer, not under it
     exactPlacement_ = false;
     updateLayout();
@@ -465,7 +495,14 @@ void NUIContextMenu::hide()
     hoveredItemIndex_ = -1;
     pressedItemIndex_ = -1;
     hideSubmenu();
-    triggerHide();
+    // Fade out while still in the tree; the owner's on-hide clean-up (which usually detaches the menu) runs when the
+    // fade ends. A menu that is not in a tree, or was never drawn, closes at once.
+    if (getParent() && popProgress_ > 0.0f && !closing_) {
+        closing_ = true;
+        closeElapsed_ = 0.0f;
+    } else if (!closing_) {
+        triggerHide();
+    }
     if (ownedFocus) {
         setFocused(false);
         if (previousFocus && previousFocus.get() != this && previousFocus->isVisible() && previousFocus->isEnabled()) {
@@ -725,7 +762,17 @@ void NUIContextMenu::drawBackground(NUIRenderer& renderer)
 void NUIContextMenu::onUpdate(double deltaTime)
 {
     NUIComponent::onUpdate(deltaTime);
+    if (closing_) {
+        closeElapsed_ += static_cast<float>(deltaTime);
+        setDirty(true);
+        if (closeElapsed_ >= kPopOutSeconds) finishClose();
+        return;
+    }
     if (!isVisible_) return;
+    if (popProgress_ < 1.0f) {
+        popProgress_ = std::min(1.0f, popProgress_ + static_cast<float>(deltaTime) / kPopInSeconds);
+        setDirty(true);
+    }
     // The hovered row's colour pops in; moving to another row restarts it (group Row: colour only, nothing moves).
     if (rowMotionIndex_ != hoveredItemIndex_) {
         rowMotionIndex_ = hoveredItemIndex_;
@@ -765,6 +812,12 @@ void NUIContextMenu::drawItem(NUIRenderer& renderer, std::shared_ptr<NUIContextM
     if (item->getIconObject())
     {
         float iconY = itemRect.y + (itemRect.height - iconSize_) * 0.5f;
+        // The glyph takes the row's colour: muted at rest, the label's on hover, red when destructive.
+        const bool hotRow = index == hoveredItemIndex_ || index == submenuItemIndex_;
+        item->getIconObject()->setColor(!item->isEnabled()     ? themeManager.getColor("textDisabled")
+                                        : item->isDestructive() ? themeManager.getColor("error")
+                                        : hotRow                ? textColor_
+                                                                : themeManager.getColor("textSecondary"));
         item->getIconObject()->setPosition(x, iconY);
         item->getIconObject()->setIconSize(iconSize_, iconSize_);
         item->getIconObject()->onRender(renderer);
@@ -1166,6 +1219,14 @@ void NUIContextMenu::triggerItemClick(std::shared_ptr<NUIContextMenuItem> item)
     {
         onItemClickCallback_(item);
     }
+}
+
+void NUIContextMenu::finishClose()
+{
+    if (!closing_) return;
+    closing_ = false;
+    closeElapsed_ = 0.0f;
+    triggerHide();
 }
 
 void NUIContextMenu::triggerShow()
