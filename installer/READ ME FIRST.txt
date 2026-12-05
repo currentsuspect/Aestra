@@ -1,8 +1,8 @@
-AESTRA v0.8.3 preview (early access)
-====================================
+AESTRA v0.8.3-alpha (early access)
+==================================
 
-Thank you for trying Aestra this early. This is a preview of the next version, v0.8.3:
-newer than the v0.8.2 alpha, with the fixes made since.
+Thank you for trying Aestra this early. This is v0.8.3-alpha, cut on 5 December 2026:
+about 160 changes since the v0.8.2 alpha. The full list is in CHANGELOG.md in the repository.
 It is an alpha. The main parts work, some parts are rough, and some features are
 still being built.
 
