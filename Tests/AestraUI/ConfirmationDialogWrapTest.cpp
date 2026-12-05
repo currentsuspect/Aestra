@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+using Aestra::fitMessageLines;
 using Aestra::wrapMessageLines;
 
 namespace {
@@ -109,6 +110,25 @@ int main() {
         const auto lines = wrapMessageLines(token, /*maxWidth=*/5.0f, kFont);
         check(noLineStartsMidCharacter(lines), "a one-character width still splits on character boundaries");
         check(joinedWithoutBreaks(lines) == token, "a one-character width still loses no bytes");
+    }
+
+    // --- A message too long for the window keeps the dialog on screen ---------------------------------------------
+    {
+        std::string path = "/home/user/";
+        for (int i = 0; i < 60; ++i) path += "nested-folder-" + std::to_string(i) + "/";
+        path += "TheActualPlugin.clap";
+        const auto lines = wrapMessageLines("Load this plugin?\n" + path, kWidth, kFont);
+        check(lines.size() > 7, "the test path really is longer than the room");
+        const auto fitted = fitMessageLines(lines, 7);
+        check(fitted.size() == 7, "the message is cut to the lines that fit (got " + std::to_string(fitted.size()) + ")");
+        check(!fitted.empty() && fitted.front() == lines.front(), "it keeps the start (the question)");
+        check(!fitted.empty() && fitted.back() == lines.back(), "and the end (the file name)");
+        bool marked = false;
+        for (const auto& l : fitted) marked = marked || l == "\xE2\x80\xA6";
+        check(marked, "and says something was left out");
+        check(fitMessageLines(lines, 1).size() == 1 && fitMessageLines(lines, 1).back() == lines.back(),
+              "one line of room shows the end");
+        check(fitMessageLines({"short"}, 7).size() == 1, "a message that fits is untouched");
     }
 
     if (g_failures > 0) {

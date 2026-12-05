@@ -5,6 +5,8 @@
 #include "Commands/AddUnitCommand.h"
 #include "Commands/CommandHistory.h"
 #include "Commands/DeleteUnitCommand.h"
+#include "Commands/SetUnitMuteCommand.h"
+#include "Commands/SetUnitSoloCommand.h"
 #include "Models/TrackManager.h"
 
 #include <iostream>
@@ -66,6 +68,41 @@ int main() {
         manager.getCommandHistory().redo();
         check(units.getUnit(id) == nullptr && manager.getPatternManager().getPattern(pattern) == nullptr,
               "redo deletes the same unit and pattern again");
+    }
+
+    {
+        // Arsenal mute/solo are project state: one undo step each, undo restores what was there before
+        // (not the opposite of the new value), and a redo lands the same value again.
+        TrackManager manager;
+        manager.getUnitManager().setPatternManager(&manager.getPatternManager()); // the app wires this (AestraContent)
+        auto& units = manager.getUnitManager();
+        auto& history = manager.getCommandHistory();
+        const UnitID id = units.createUnit("Kick", UnitType::Sampler);
+        const size_t stepsBefore = history.getUndoStack().size();
+
+        history.pushAndExecute(std::make_shared<SetUnitMuteCommand>(units, id, true));
+        check(units.getUnit(id)->isMuted, "mute command mutes the unit");
+        check(history.getUndoStack().size() == stepsBefore + 1, "mute is one undo step");
+        history.undo();
+        check(!units.getUnit(id)->isMuted, "undo unmutes");
+        history.redo();
+        check(units.getUnit(id)->isMuted, "redo mutes again");
+
+        history.pushAndExecute(std::make_shared<SetUnitSoloCommand>(units, id, true));
+        check(units.getUnit(id)->isSolo, "solo command solos the unit");
+        history.undo();
+        check(!units.getUnit(id)->isSolo, "undo unsolos");
+        check(units.getUnit(id)->isMuted, "undoing solo leaves the earlier mute alone");
+
+        // A command that sets the value the unit already has must restore THAT value on undo, not flip it.
+        history.pushAndExecute(std::make_shared<SetUnitMuteCommand>(units, id, true));
+        history.undo();
+        check(units.getUnit(id)->isMuted, "undo of a same-value mute keeps the unit muted");
+
+        auto missing = std::make_shared<SetUnitMuteCommand>(units, UnitID{987654}, true);
+        history.pushAndExecute(missing);
+        history.undo();
+        check(units.getUnit(id)->isMuted, "a command on a missing unit touches no other unit on undo");
     }
 
     std::cout << (failures == 0 ? "ArsenalUnitCommandsTest: all passed\n" : "ArsenalUnitCommandsTest: FAILURES\n");

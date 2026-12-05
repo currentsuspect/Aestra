@@ -37,7 +37,7 @@
 #include "../Core/RecoveryInfo.h"
 #include "../Core/VersionEdits.h"
 #include "../Panels/AuditionBounceTile.h"
-namespace Aestra { enum class RecoveryResponse; class UpdateNotifier; class SettingsDialog; namespace Audio { class TakesPanel; } }
+namespace Aestra { enum class RecoveryResponse; class UpdateNotifier; class SettingsDialog; class AboutPanel; namespace Audio { class TakesPanel; } }
 namespace AestraUI { class NUIContextMenu; }
 
 class AestraApp {
@@ -135,6 +135,7 @@ private:
     void buildSettingsAndDialogs();  // heavy — deferred until first open
     void ensureSettingsAndDialogs(); // lazy guard
     void openSettings(const std::string& pageId = {}); // builds the dialogs if needed, then shows Settings
+    void openAboutPanel();
     void buildMenuBar();
     void initializePlugins();
     void loadOrRecoverProject(const std::string& projectPath, bool crashedSession);
@@ -160,6 +161,8 @@ private:
     /// File > Open Recent listing them (newest first, missing files left out).
     void rememberRecentProject(const std::string& path);
     void addOpenRecentMenu(AestraUI::NUIContextMenu& menu);
+    /// File > Import MIDI File..., Export Audio..., Export Selected Pattern as MIDI... (MidiFileMenu.cpp).
+    void addImportExportMenu(AestraUI::NUIContextMenu& menu);
     /// The timeline's view in the project's UI state: track heights (ProjectLifecycle.cpp).
     void captureTimelineView(ProjectSerializer::UIState& state) const;
     /// Destructive timeline actions (Delete Lane, Delete Track on rows with clips) ask through the app's dialog.
@@ -323,6 +326,8 @@ private:
 
     // Lifetime token — set to false during shutdown so async callbacks can bail
     std::shared_ptr<bool> m_aliveToken;
+
+    std::shared_ptr<Aestra::AboutPanel> m_aboutPanel;
 
     // Startup optimization flags
     bool m_audioStreamReady = false;

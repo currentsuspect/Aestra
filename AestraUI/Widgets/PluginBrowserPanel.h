@@ -2,6 +2,7 @@
 #pragma once
 
 #include "NUIComponent.h"
+#include "NUIDoubleClick.h"
 #include "NUITypes.h"
 #include "NUICoreWidgets.h"
 #include <array>
@@ -375,6 +376,7 @@ public:
     void setOnSlotClicked(std::function<void(int slot)> callback);
     void setOnSlotBypassToggled(std::function<void(int slot, bool bypassed)> callback);
     void setOnSlotRemoveRequested(std::function<void(int slot)> callback);
+    void setOnSlotReplaceRequested(std::function<void(int slot)> callback);
     void setOnAddPluginRequested(std::function<void(int slot)> callback);
     void setOnSlotMixChanged(std::function<void(int slot, float mix)> callback);
     void setOnSlotMoveRequested(std::function<void(int from, int to)> callback);
@@ -392,11 +394,20 @@ public:
     /// Rows the rack draws (populated slots plus the add row) and each row's height, so a host can size it to fit.
     int visibleRowCount() const { return visibleSlotCount(); }
     static constexpr float rowHeight() { return SLOT_HEIGHT; }
+    /// The rack height that fits `rows` rows with an even gap around them.
+    static constexpr float heightForRows(int rows) {
+        return static_cast<float>(rows) * SLOT_HEIGHT - kRowGap + 2.0f * kWellInset;
+    }
 
 private:
     void renderSlot(NUIRenderer& renderer, int index, float slotY);
     int hitTestSlot(float y) const;
     NUIRect slotRectForTop(float slotY) const;
+    /// Drop the open context menu, whichever layer it was added to.
+    /// Never called from an item's own callback: the menu owns the item and its handler, so freeing it
+    /// mid-click would pull the ground out from under NUIContextMenu::handleItemClick. A chosen item
+    /// hides the menu itself; this runs on the next right-click and in the destructor.
+    void closeContextMenu();
 
     /// Index of the last slot holding a plugin, or -1 when the rack is empty.
     int lastPopulatedSlot() const;
@@ -429,10 +440,15 @@ private:
     // Drag Interaction State
     int m_activeKnobSlot = -1;
     NUIPoint m_dragStartPos{}; // slot-reorder drag origin (knob drag uses service deltas)
+    // Paired here as well as trusting NUIMouseEvent::doubleClick (house pattern, NUIDoubleClick.h),
+    // so the reset does not depend on the backend flagging it.
+    NUIDoubleClickTracker m_knobClickTracker;
+    int m_knobClickSlot = -1; // the knob the tracker's last press was on: a double-click is two on the same one
 
     std::function<void(int)> m_onSlotClicked;
     std::function<void(int, bool)> m_onSlotBypassToggled;
     std::function<void(int)> m_onSlotRemoveRequested;
+    std::function<void(int)> m_onSlotReplaceRequested;
     std::function<void(int)> m_onAddPluginRequested;
     std::function<void(int, float)> m_onSlotMixChanged;
     std::function<void(int, int)> m_onSlotMoveRequested; // from, to
@@ -444,9 +460,14 @@ private:
 
     // Context Menu State
     std::shared_ptr<NUIContextMenu> m_contextMenu;
-    int m_contextMenuSlot = -1;
 
-    static constexpr float SLOT_HEIGHT = 34.0f;
+    static constexpr float SLOT_HEIGHT = 34.0f; // row pitch: a 28px row plus the gap to the next
+    static constexpr float kRowGap = 6.0f;
+    /// A row's gap to the well's edge, the same on all four sides and the same as the gap between rows.
+    static constexpr float kWellInset = 6.0f;
+    /// What a slot's dry/wet knob returns to on a double-click: fully wet, the value a
+    /// freshly inserted plugin starts at (EffectSlot::dryWetMix, InsertViewModel::mix).
+    static constexpr float kDefaultDryWet = 1.0f;
 };
 
 } // namespace AestraUI

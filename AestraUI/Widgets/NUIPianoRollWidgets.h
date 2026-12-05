@@ -2,6 +2,7 @@
 #pragma once
 
 #include "NUIComponent.h"
+#include "NUISlidingIndicator.h"
 #include "NUIScrollbar.h" // Include Scrollbar
 #include "../Platform/NUICursorStyle.h"
 #include "../Core/NUIHoverCursorClaim.h"
@@ -310,6 +311,8 @@ public:
     void setHostedInTitleBar(bool hosted) { m_hostedInTitleBar = hosted; setDirty(true); }
     bool isHostedInTitleBar() const { return m_hostedInTitleBar; }
 
+    void onUpdate(double deltaTime) override;
+
     struct PatternChoice {
         int value = 0;
         std::string label;
@@ -478,6 +481,7 @@ private:
     std::shared_ptr<NUILabel> m_patternLabel;
 
 private:
+    NUISlidingIndicator m_toolIndicator;
     bool m_hostedInTitleBar = false;
 };
 
@@ -502,7 +506,9 @@ public:
     /** @brief Set the playhead beat rendered on the grid. */
     void setPlayheadBeat(double beat) { const auto next = beat; if (playheadBeat_ == next) return; playheadBeat_ = next; repaint(); }
     void setTotalDurationBeats(double beats) { const auto next = std::max(0.0, beats); if (totalDurationBeats_ == next) return; totalDurationBeats_ = next; repaint(); }
-    void setHoveredPitch(int pitch) { const auto next = pitch; if (hoveredPitch_ == next) return; hoveredPitch_ = next; repaint(); }
+    /// The row of the note being placed, moved or resized is lit, and only then (owner, 5 Dec 2026): at rest the keys
+    /// name the pitch, so a strip following the pointer everywhere was noise. -1 lights nothing.
+    void setGuideRow(int pitch) { if (guideRow_ == pitch) return; guideRow_ = pitch; repaint(); }
     /** @brief The ruler loop zone, drawn as a band across the grid (SPEC 3 §5.2). */
     void setLoopZone(bool active, double startBeat, double endBeat) {
         loopZoneActive_ = active;
@@ -539,7 +545,7 @@ private:
     double loopZoneEnd_ = 0.0;
     double playheadBeat_ = 0.0;
     double totalDurationBeats_ = 8.0;
-    int hoveredPitch_ = -1;
+    int guideRow_ = -1;
     
     // Scale State
     int rootKey_ = 0; // 0=C, 1=C#, etc.
@@ -575,6 +581,8 @@ public:
         float fillAlpha{0.1f};
         /** @brief Stroke alpha. */
         float strokeAlpha{0.2f};
+        /** @brief Another pattern's notes (not another unit in this one): hidden until "Show Other Patterns" is on. */
+        bool otherPattern{false};
     };
 
     /** @brief Create the editable piano-roll note layer. */
@@ -619,6 +627,17 @@ public:
     
     /** @brief Set ghost patterns rendered behind the active notes. */
     void setGhostPatterns(const std::vector<GhostPattern>& ghosts);
+    /// Other patterns' notes are off by default (owner, 5 Dec 2026): your notes are the bright thing; turn this on to
+    /// write against another pattern. Other units in this pattern always show.
+    void setShowOtherPatterns(bool on) { if (showOtherPatterns_ == on) return; showOtherPatterns_ = on; repaint(); }
+    bool showOtherPatterns() const { return showOtherPatterns_; }
+    /// The pitch of the note being placed, moved or resized, or -1: the grid lights that row, and only then.
+    int guideRow() const {
+        const bool editing = state_ == State::Painting || state_ == State::Moving || state_ == State::CopyDragging ||
+                             state_ == State::Resizing || state_ == State::ResizingLeft;
+        if (!editing || dragAnchorIndex_ < 0 || dragAnchorIndex_ >= static_cast<int>(notes_.size())) return -1;
+        return notes_[static_cast<size_t>(dragAnchorIndex_)].pitch;
+    }
     
     /** @brief Set the active editing tool. */
     void setTool(PianoRollTool tool);
@@ -771,6 +790,7 @@ public:
 private:
     std::vector<MidiNote> notes_;
     std::vector<GhostPattern> ghostPatterns_;
+    bool showOtherPatterns_ = false;
     NUIColor noteColor_ = NUIColor(0.40f, 0.62f, 0.95f, 1.0f); ///< the unit's colour until the panel says which
     /// One note, flat: the unit's colour (lifted by state), grips when selected or hovered at an edge, the pitch name inside.
     void paintNote(NUIRenderer& renderer, const NUIRect& r, const MidiNote& note, bool hovered, bool sounding, float rawWidth);

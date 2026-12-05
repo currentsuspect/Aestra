@@ -3,6 +3,7 @@
 
 #include "GenericPluginEditor.h"
 #include "Helpers/MixerPluginListPolicy.h"
+#include "Helpers/PluginPaletteRows.h"
 #include "NUIComponent.h"
 #include "NUITypes.h"
 #include "PluginBrowserPanel.h"
@@ -100,6 +101,20 @@ public:
      * owns the scanned-plugin → MixerPluginEntry mapping.
      */
     void setMixerCatalogProvider(std::function<std::vector<Aestra::Components::MixerPluginEntry>()> provider);
+
+    /// The finder's Recent and Favorites (read) and where a use is recorded (the plugin browser owns both),
+    /// and what Tab / the footer opens. Applied to every finder this controller opens.
+    void setFinderPicks(std::function<Aestra::Components::PalettePicks()> read, std::function<void(const std::string&)> recordUse) {
+        m_finderPicksRead = std::move(read);
+        m_finderRecordUse = std::move(recordUse);
+    }
+    /// The finder's "Scan for plugins": who runs it, and where it is (kept for finders opened later).
+    void setOnScanPlugins(std::function<void()> callback) { m_onScanPlugins = std::move(callback); }
+    void setFinderScanState(Aestra::Components::PluginScanState state);
+    /// A scan finished: an open finder takes the new catalog and re-runs its search in place.
+    void refreshOpenPicker(std::vector<Aestra::Components::MixerPluginEntry> entries);
+    using BrowseAllHandler = std::function<void(const std::string& query, Aestra::Components::PaletteInsertTarget target)>;
+    void setOnBrowseAllPlugins(BrowseAllHandler callback) { m_onBrowseAllPlugins = std::move(callback); }
 
     /**
      * @brief Provide editor-anchor persistence (V8-C14 step 5b).
@@ -318,6 +333,16 @@ private:
     /** Resolve the live chain for a bound rack, or nullptr when the channel
      * (or its chain) no longer exists. Channel id 0 = master channel. */
     Aestra::Audio::EffectChain* resolveBoundChain(EffectChainRack* rack);
+
+    /**
+     * @brief Open the plugin finder for a rack slot.
+     * @param rack Rack whose slot is being filled.
+     * @param slot Slot index to fill.
+     * @param replacing True when the slot already holds a plugin that the choice
+     *        replaces in place (its editor closes, the chain order is kept);
+     *        false for the empty slot's "Add an effect" row.
+     */
+    void openPluginPicker(EffectChainRack* rack, int slot, bool replacing);
     
     // effectChainChanged is a scoped subscription signal for effect-chain mutations.
     std::function<void(int)> m_onScanComplete;
@@ -343,6 +368,15 @@ private:
 
     // Catalog source for on-demand popup menus (see setMixerCatalogProvider)
     std::function<std::vector<Aestra::Components::MixerPluginEntry>()> m_mixerCatalogProvider;
+    std::function<Aestra::Components::PalettePicks()> m_finderPicksRead;
+    std::function<void(const std::string&)> m_finderRecordUse;
+    BrowseAllHandler m_onBrowseAllPlugins;
+    std::function<void()> m_onScanPlugins;
+    Aestra::Components::PluginScanState m_scanState;
+    /// "Insert on Vox" / "Replace insert 2": what the full list's button says for a rack slot.
+    std::string pickerTargetLabel(EffectChainRack* rack, int slot, bool replacing) const;
+    /// Seat @p pluginId in @p slot of @p rack's chain (replacing closes the old plugin's editor first).
+    void insertFromPicker(EffectChainRack* rack, int slot, bool replacing, const std::string& pluginId);
 
     // Editor-anchor persistence (V8-C14 step 5b; provided by the app layer).
     EditorAnchorGetter m_editorAnchorGetter;

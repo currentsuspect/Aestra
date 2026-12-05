@@ -1,0 +1,165 @@
+// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+//
+// Where the pieces of a timeline row header go (FD-14 §10): the expansion chevron, the lane counter, the name label
+// and the M/S/R cluster. Split out of TrackUIComponent::onResize because the geometry was a chain of literal offsets
+// whose last step — "give the name at least 40 px" — drew it straight over the chevron at the shipped controls width.
+//
+// The rules, in the order they are won:
+//   1. the name keeps at least kMinNameWidth — it is the only piece that says which row this is;
+//   2. the chevron gets its own slot, left of the buttons, at the row's vertical centre;
+//   3. the lane counter ("3 LANES") gets what is left, and is dropped rather than crowd the name.
+// Every region is placed from those rules, so no slot can overlap another at any width, and the chevron's presence
+// never moves the name vertically.
+//
+// Free of the theme and the renderer (only TrackManagerUIMath's indent and TrackHeaderText's two-line rule), so
+// TrackHeaderLayoutTest pins the numbers in the headless build.
+
+#pragma once
+
+#include <algorithm>
+#include <cmath>
+
+#include "TrackHeaderText.h"
+#include "TrackManagerUIMath.h"
+
+namespace Aestra {
+namespace Audio {
+namespace TrackHeader {
+
+namespace HeaderMetrics {
+inline constexpr float kLeftPad = 10.0f;
+inline constexpr float kRightPad = 6.0f;
+inline constexpr float kTrackNumberWidth = 14.0f;
+inline constexpr float kNumberNameGap = 5.0f;
+// Width of the "Lane N" prefix a nested row reserves left of its name.
+inline constexpr float kNestedPrefixWidth = 48.0f;
+inline constexpr float kButton = 24.0f;
+inline constexpr float kButtonGap = 2.0f;
+inline constexpr float kLaneCountWidth = 62.0f;
+inline constexpr float kRegionGap = 6.0f;
+inline constexpr float kChevronWidth = 20.0f;
+inline constexpr float kChevronHeight = 24.0f;
+// Air between a reserved slot and the name's right edge.
+inline constexpr float kLabelGutter = 8.0f;
+// The name never shrinks below this; a region that would eat into it is not placed.
+inline constexpr float kMinNameWidth = 24.0f;
+// Minimum controls width that keeps the name at kMinNameWidth even with no optional slot placed.
+inline constexpr float kMinControlsWidth = 143.0f;
+// The second line sits this far under the name, and is one 10 px line box tall.
+inline constexpr float kSourceLineGap = 2.0f;
+inline constexpr float kSourceLineHeight = 12.0f;
+inline constexpr float kMinNameHeight = 14.0f;
+} // namespace HeaderMetrics
+
+struct HeaderRowInput
+{
+    float rowHeight = 46.0f;
+    float controlsWidth = 236.0f;
+    bool nested = false;      // owned non-primary lane row: two buttons, indented name
+    bool showChevron = false; // multi-lane primary row, when the chevron fits
+    bool showLaneCount = false;
+    float nameLineHeight = 26.0f; // theme trackLabelHeight - 2
+    float laneCountWidth = HeaderMetrics::kLaneCountWidth;
+};
+
+struct HeaderRowLayout
+{
+    float buttonsX = 0.0f;
+    float buttonsY = 0.0f;
+
+    bool chevronDrawn = false;
+    float chevronX = 0.0f;
+    float chevronY = 0.0f;
+    float chevronW = 0.0f;
+    float chevronH = 0.0f;
+
+    bool laneCountDrawn = false;
+    float laneCountX = 0.0f;
+    float laneCountY = 0.0f;
+    float laneCountW = 0.0f;
+    float laneCountH = 0.0f;
+
+    float labelX = 0.0f;
+    float labelY = 0.0f;
+    float labelW = 0.0f;
+    float labelH = 0.0f;
+
+    bool sourceLineDrawn = false;
+    float sourceLineY = 0.0f;
+
+    /// Optical centre of the name text: what the "Lane N" / track-number marker aligns to (SPEC 3 §3.2).
+    float nameCentreY = 0.0f;
+};
+
+inline HeaderRowLayout computeRow(const HeaderRowInput& in) {
+    using namespace HeaderMetrics;
+
+    HeaderRowLayout out;
+    const float h = std::max(0.0f, in.rowHeight);
+    const float controls = std::max(kMinControlsWidth, std::max(0.0f, in.controlsWidth));
+
+    // --- right-hand cluster: M/S/R (nested rows carry M/S only) ---------------------------------------------
+    const int numButtons = in.nested ? 2 : 3;
+    const float buttonsTotal = static_cast<float>(numButtons) * kButton + static_cast<float>(numButtons - 1) * kButtonGap;
+    const float chromeIndent = in.nested ? kNestedLaneIndent : 0.0f;
+    out.buttonsX = controls - kRightPad - buttonsTotal - chromeIndent;
+    out.buttonsY = std::round((h - kButton) * 0.5f);
+
+    // --- label band -------------------------------------------------------------------------------------------
+    out.labelX = kLeftPad + kTrackNumberWidth + kNumberNameGap + (in.nested ? kNestedPrefixWidth : 0.0f);
+
+    // Slots are placed from the buttons leftwards, but only while the name keeps its floor. The counter is the
+    // first to go: a 3-lane track already shows the chevron that reveals them.
+    const float available = out.buttonsX - kLabelGutter - out.labelX;
+    const float chevronSlot = kRegionGap + kChevronWidth;
+    const float counterSlot = kRegionGap + in.laneCountWidth;
+
+    if (in.showLaneCount) {
+        const float needed = counterSlot + (in.showChevron ? chevronSlot : 0.0f);
+        out.laneCountDrawn = available - needed >= kMinNameWidth;
+    }
+    if (in.showChevron) {
+        const float needed = chevronSlot + (out.laneCountDrawn ? counterSlot : 0.0f);
+        out.chevronDrawn = available - needed >= kMinNameWidth;
+    }
+
+    float cursor = out.buttonsX;
+    if (out.laneCountDrawn) {
+        out.laneCountW = in.laneCountWidth;
+        out.laneCountX = cursor - kRegionGap - out.laneCountW;
+        cursor = out.laneCountX;
+    }
+    if (out.chevronDrawn) {
+        out.chevronW = kChevronWidth;
+        out.chevronH = std::min(kChevronHeight, h);
+        out.chevronX = cursor - kRegionGap - out.chevronW;
+        out.chevronY = std::round((h - out.chevronH) * 0.5f);
+        cursor = out.chevronX;
+    }
+
+    out.labelW = std::max(0.0f, cursor - kLabelGutter - out.labelX);
+
+    // --- vertical: name (and the second line under it) as one block, centred in the row ------------------------
+    const float nameLineHeight = std::min(in.nameLineHeight, std::max(kMinNameHeight, h));
+    float nameH = nameLineHeight;
+    if (showsSourceLine(h) && h >= kMinNameHeight + kSourceLineGap + kSourceLineHeight) {
+        nameH = std::min(nameLineHeight, h - kSourceLineGap - kSourceLineHeight);
+        out.sourceLineDrawn = true;
+    }
+    nameH = std::max(kMinNameHeight, nameH);
+    const float block = nameH + (out.sourceLineDrawn ? kSourceLineGap + kSourceLineHeight : 0.0f);
+    out.labelY = std::round((h - block) * 0.5f);
+    out.labelH = nameH;
+    out.nameCentreY = out.labelY + nameH * 0.5f;
+    out.sourceLineY = out.labelY + nameH + kSourceLineGap;
+
+    // The counter is chrome, not text: it sits on the row's centre next to M/S/R whatever the name is doing.
+    out.laneCountH = nameH;
+    out.laneCountY = std::round((h - nameH) * 0.5f);
+
+    return out;
+}
+
+} // namespace TrackHeader
+} // namespace Audio
+} // namespace Aestra

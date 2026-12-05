@@ -61,4 +61,21 @@ inline std::vector<std::string> wrapMessageLines(const std::string& text, float 
     return lines;
 }
 
+// Keep a wrapped message within @p maxLines so the dialog never grows past its window and its buttons stay on screen.
+// A long path keeps its start and its end (the file name, which says which plugin it is) with a "…" line between.
+inline std::vector<std::string> fitMessageLines(std::vector<std::string> lines, size_t maxLines) {
+    if (maxLines == 0) maxLines = 1;
+    if (lines.size() <= maxLines) return lines;
+    const std::string ellipsis = "\xE2\x80\xA6"; // "…"
+    if (maxLines == 1) return {lines.back()};
+    if (maxLines == 2) return {ellipsis, lines.back()};
+    const size_t kept = maxLines - 1;   // lines of text around the "…"
+    const size_t head = (kept + 1) / 2; // the start (the question) gets the extra line
+    const size_t tail = kept - head;
+    std::vector<std::string> out(lines.begin(), lines.begin() + static_cast<std::ptrdiff_t>(head));
+    out.push_back(ellipsis);
+    out.insert(out.end(), lines.end() - static_cast<std::ptrdiff_t>(tail), lines.end());
+    return out;
+}
+
 } // namespace Aestra

@@ -15,6 +15,7 @@
 #include "../AestraUI/Widgets/NotificationToast.h"
 #include "../Panels/ArsenalEmptyNotice.h"
 #include "AuditionHooks.h"
+#include "PanelPlacement.h"
 #include "SamplerEditHistory.h"
 
 #include "../AestraUI/Widgets/PanelMode.h"
@@ -25,6 +26,7 @@
 #include "../AestraUI/Core/NUIComponent.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Helpers/MixerPluginListPolicy.h"
+#include "../AestraUI/Helpers/PluginPaletteRows.h"
 #include "../AestraUI/Widgets/UIRoutingMap.h"
 #include "../AestraUI/Widgets/UnitRow.h" // AestraUI::PluginLoadResult, named by the load functions below
 #include "Events/Connection.h"
@@ -58,6 +60,8 @@ namespace AestraUI {
     class FileItem;
     class AudioVisualizer;
     class PluginUIController;
+    class UIMixerPanel;
+    class UIPluginPalettePanel;
     class NotificationToast;
 }
 
@@ -362,6 +366,10 @@ public:
     std::shared_ptr<Aestra::Audio::WindowPanel> panelForView(Aestra::Audio::ViewType view);
     /** @brief Bring an open panel forward when another panel overlaps it from above; false if it was already in front (or closed). */
     bool raiseIfCovered(Aestra::Audio::ViewType view);
+    /** @brief True when an open panel has another visible panel overlapping it from above (it is not in front). */
+    bool isCovered(Aestra::Audio::ViewType view);
+    /** @brief Push each panel key's Closed / Covered / Front look to the transport; redraws only on a change. */
+    void syncPanelPresence();
 
     // One accessor per floating panel, existing so the descriptor table can name
     // a panel without friendship or type erasure. The five members are distinct
@@ -391,8 +399,7 @@ public:
      * region is degenerate (nothing is moved then).
      */
     AestraUI::NUIRect applyPanelPreference(Aestra::Audio::ViewType view);
-    /// A full-area editor (FD-63) takes everything under the transport, over the browser (which it does not use), and
-    /// ignores stored geometry.
+    /// A full-area editor takes everything under the transport, over the browser, and ignores stored geometry.
     /// Returns false for an ordinary floating panel.
     bool placeFullWindowPanel(Aestra::Audio::WindowPanel& panel);
 
@@ -435,6 +442,10 @@ public:
     void setMidiInput(Aestra::Audio::MidiInputService* midiInput);
     /** @brief Propagate transport tempo to tempo-aware internal plugins. */
     void setPluginTempo(float bpm);
+    /** @brief File > Import MIDI File: one pattern per MIDI track, one undo step (AestraContentMidiFile.cpp). */
+    bool importMidiFile(const std::string& path);
+    /** @brief File > Export Selected Pattern as MIDI: the active pattern to a .mid, written atomically. */
+    bool exportActivePatternAsMidi(const std::string& path);
     /** @brief Get the playback graph controller for canonical graph invalidation. */
     Aestra::Audio::PlaybackGraphController* getPlaybackGraphController() const;
 
@@ -450,6 +461,18 @@ public:
     void refreshPluginList();
     /** @brief Map the scanned plugins onto the mixer dropdown's entry type. */
     std::vector<Aestra::Components::MixerPluginEntry> buildMixerCatalogEntries() const;
+    /** @brief Give the inspector's per-click plugin finder its catalog, Recent/Favorites and full-list action. */
+    void wirePluginFinders();
+    /** @brief The same for the mixer strips' finder, plus the catalog refresh it asks for. */
+    void wireMixerFinder(AestraUI::UIMixerPanel& mixerUI);
+    /** @brief Open the full plugin list, seeded with a finder's search. */
+    void openFullPluginList(const std::string& searchQuery, Aestra::Components::PaletteInsertTarget target);
+    /** @brief Scan for plugins (the library's Scan button, the finders' "Scan for plugins"); one at a time. */
+    void scanPlugins();
+    /** @brief Show where a scan is on every surface that offers one. */
+    void publishScanState(Aestra::Components::PluginScanState state, const std::string& status);
+    /** @brief The full plugin list is open: it is modal, so nothing is drawn over it. */
+    bool pluginPaletteOpen() const;
     /** @brief Refresh track/pattern/arsenal UI after an external project load. */
     void refreshProjectViews();
 
@@ -545,6 +568,7 @@ private:
     std::shared_ptr<AestraUI::NUISegmentedControl> m_browserToggle;
     std::shared_ptr<AestraUI::FileBrowser> m_fileBrowser;
     std::shared_ptr<AestraUI::PluginBrowserPanel> m_pluginBrowser;
+    std::shared_ptr<AestraUI::UIPluginPalettePanel> m_pluginPalette; ///< the finder's full list, made on first use
     std::shared_ptr<AestraUI::FilePreviewPanel> m_previewPanel;
     std::shared_ptr<Aestra::Audio::PatternBrowserPanel> m_patternBrowser;
     bool m_pluginScanWasRunning{false};

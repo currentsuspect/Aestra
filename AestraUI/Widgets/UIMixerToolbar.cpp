@@ -4,6 +4,7 @@
 
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
+#include "NUISegmentedControl.h"
 
 #include <algorithm>
 
@@ -84,15 +85,16 @@ void UIMixerToolbar::onRender(NUIRenderer& renderer) {
 
     static constexpr const char* names[3] = {"Wide", "Normal", "Narrow"};
     const auto seg = NUIRect{densityRect(MixerDensity::Wide).x, densityRect(MixerDensity::Wide).y, segW() * 3.0f, kH};
-    // Design Spec, Segment switch (locked): a sunk pill track, the choice on a lit thumb, flat text, quiet hover.
+    // Design Spec, Segment switch (locked): a sunk pill track, the choice on a lit thumb that slides
+    // (NUISlidingIndicator + kIndicatorSpeed, as every segmented switch), flat text, quiet hover.
     Depth::bed(renderer, seg, seg.height * 0.5f, Depth::Cut::Shallow);
+    const float segCount = 3.0f;
+    const float segWf = seg.width / segCount;
+    const NUIRect thumb{seg.x + 2.0f + m_densityIndicator.position() * segWf, seg.y + 2.0f, segWf - 4.0f, seg.height - 4.0f};
+    Depth::object(renderer, thumb, thumb.height * 0.5f);
     for (int i = 0; i < 3; ++i) {
         const auto r = densityRect(static_cast<MixerDensity>(i));
         const bool on = static_cast<int>(m_density) == i;
-        if (on) {
-            const NUIRect thumb{r.x + 2.0f, r.y + 2.0f, r.width - 4.0f, r.height - 4.0f};
-            Depth::object(renderer, thumb, thumb.height * 0.5f);
-        }
         renderer.drawTextCentered(names[i], r, kFont, on || m_hover == i ? text : theme.getColor("textMuted"));
     }
 
@@ -122,6 +124,8 @@ void UIMixerToolbar::onRender(NUIRenderer& renderer) {
 void UIMixerToolbar::onUpdate(double deltaTime) {
     NUIComponent::onUpdate(deltaTime);
     const float dt = static_cast<float>(deltaTime);
+    if (m_densityIndicator.sync(static_cast<float>(static_cast<int>(m_density)), dt, NUISegmentedControl::kIndicatorSpeed))
+        repaint();
     const bool moving = m_resetMotion.animating() || m_addMotion.animating();
     m_resetMotion.update(dt, m_hover == 4, m_pressed == 4);
     m_addMotion.update(dt, m_hover == 5, m_pressed == 5);

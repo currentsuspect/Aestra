@@ -114,6 +114,26 @@ int main() {
         check(list.visibleRowCapacity() == 3, "three rows of height hold three rows");
         list.setBounds({0, 0, 100, AestraUI::UIMixerInsertList::heightForRows(1)});
         check(list.visibleRowCapacity() == 1, "one row of height holds one");
+
+        // The plugin finder hangs from the rows the list draws, not from its whole box: an empty chain in a
+        // three-row box draws one "+ insert" row, and the finder used to open two empty rows below it.
+        list.setBounds({10, 50, 100, AestraUI::UIMixerInsertList::heightForRows(3)});
+        const auto invite = list.drawnRowsBounds();
+        check(invite.y == 50.0f && invite.height == AestraUI::UIMixerInsertList::kChipH,
+              "an empty chain's drawn rows are its one + insert row");
+        list.setRows({{"EQ", false}, {"Comp", false}});
+        check(list.drawnRowsBounds().bottom() == 50.0f + AestraUI::UIMixerInsertList::kRowH + AestraUI::UIMixerInsertList::kChipH,
+              "two inserts draw two rows");
+        list.setRows({{"A", false}, {"B", false}, {"C", false}, {"D", false}, {"E", false}});
+        check(list.drawnRowsBounds().bottom() == 50.0f + 2.0f * AestraUI::UIMixerInsertList::kRowH + AestraUI::UIMixerInsertList::kChipH,
+              "an overflowing chain draws as many rows as fit, the last being + N more");
+        // CodeRabbit (#1512): with room for one row, two inserts draw one row and "+1 more" under it.
+        list.setBounds({10, 50, 100, AestraUI::UIMixerInsertList::heightForRows(1)});
+        list.setRows({{"A", false}, {"B", false}});
+        check(list.drawnRowsBounds().bottom() == 50.0f + AestraUI::UIMixerInsertList::kRowH + AestraUI::UIMixerInsertList::kChipH,
+              "a one-row list that overflows draws two rows: the insert and + N more");
+        list.setRows({});
+        list.setBounds({0, 0, 100, AestraUI::UIMixerInsertList::heightForRows(1)});
         bool clicked = false;
         list.onClicked = [&] { clicked = true; };
         AestraUI::NUIMouseEvent down;
@@ -193,26 +213,29 @@ int main() {
         check(strip.meterBarsRect().width >= 18.0f && strip.meterBarsRect().height > 100.0f, "the meters have room (18 px wide, tall)");
     }
 
-    std::cout << "[9] the top tint ends 4px above the lane's start (the meter well top), in every density, on channels, buses and the master\n";
+    std::cout << "[9] the top tint covers only the channel name: 4px under the name, every density, channels, buses and the master (owner, 29 Nov)\n";
     {
         auto strip = makeStrip(drums->getChannelId());
         for (const auto density : {AestraUI::MixerDensity::Wide, AestraUI::MixerDensity::Normal, AestraUI::MixerDensity::Narrow}) {
             for (const float h : {452.0f, 560.0f}) {
                 strip->setBounds({0, 0, 96, h});
                 strip->setDensity(density);
-                const auto well = strip->meterBarsRect();
-                check(well.y > 40.0f && std::fabs(strip->tintHeight() - (well.y - 4.0f)) < 0.51f,
-                      "density " + std::to_string(static_cast<int>(density)) + ", " + std::to_string(static_cast<int>(h)) +
-                          "px: tint " + std::to_string(strip->tintHeight()) + " = meter well top - 4 " + std::to_string(well.y));
+                const auto name = strip->nameRect();
+                const auto chip = strip->outputChip() ? strip->outputChip()->getBounds() : AestraUI::NUIRect{};
+                const std::string at = "density " + std::to_string(static_cast<int>(density)) + ", " + std::to_string(static_cast<int>(h)) + "px";
+                check(name.height > 0.0f && std::fabs(strip->tintHeight() - (name.bottom() + 4.0f)) < 0.51f,
+                      at + ": tint " + std::to_string(strip->tintHeight()) + " = name bottom + 4 (" + std::to_string(name.bottom()) + ")");
+                check(chip.height <= 0.0f || strip->tintHeight() <= chip.y + 2.0f, at + ": the output chip under the name is not tinted");
+                check(strip->tintHeight() < strip->meterBarsRect().y - 40.0f, at + ": it stops well above the meters");
             }
         }
         auto busStrip = makeStrip(bus->getChannelId());
         busStrip->setBounds({0, 0, 96, 452});
-        check(std::fabs(busStrip->tintHeight() - (busStrip->meterBarsRect().y - 4.0f)) < 0.51f, "a bus follows the same rule as a channel");
+        check(std::fabs(busStrip->tintHeight() - (busStrip->nameRect().bottom() + 4.0f)) < 0.51f, "a bus follows the same rule as a channel");
         auto master = makeStrip(0);
         master->setBounds({0, 0, 120, 600});
-        check(master->meterBarsRect().y > 40.0f && std::fabs(master->tintHeight() - (master->meterBarsRect().y - 4.0f)) < 0.51f,
-              "the master's tint ends 4px above its meter well top too");
+        check(master->nameRect().height > 0.0f && std::fabs(master->tintHeight() - (master->nameRect().bottom() + 4.0f)) < 0.51f,
+              "the master's tint ends 4px under its name too");
     }
 
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");

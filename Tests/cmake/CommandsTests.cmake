@@ -157,6 +157,17 @@ target_include_directories(DeleteTrackUndoTest PRIVATE
 add_test(NAME DeleteTrackUndoTest COMMAND DeleteTrackUndoTest)
 set_tests_properties(DeleteTrackUndoTest PROPERTIES LABELS "commands;regression;contract:application")
 
+# "+ Add Channel" (Clip Editor output + Arsenal router): create a mixer channel
+# and route the source to it in one undoable step.
+add_executable(AddChannelAndRouteCommandTest Commands/AddChannelAndRouteCommandTest.cpp)
+target_link_libraries(AddChannelAndRouteCommandTest PRIVATE AestraAudioCore)
+target_include_directories(AddChannelAndRouteCommandTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME AddChannelAndRouteCommandTest COMMAND AddChannelAndRouteCommandTest)
+set_tests_properties(AddChannelAndRouteCommandTest PROPERTIES LABELS "commands;mixer;routing;regression;contract:application")
+
 # --- Muse surface ------------------------------------------------------------
 # The JSON verb surface agents drive Aestra through, and its clients.
 # Append new targets for this group at the END of this sub-section.

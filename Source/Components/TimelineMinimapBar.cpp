@@ -81,7 +81,8 @@ void TimelineMinimapBar::setModel(const TimelineMinimapModel& model)
                            o.showSelection == model.showSelection && o.showLoop == model.showLoop &&
                            o.showMarkers == model.showMarkers && o.showDiagnostics == model.showDiagnostics &&
                            o.showPlayhead == model.showPlayhead && o.laneColorCount == model.laneColorCount &&
-                           o.laneColorsHash == model.laneColorsHash;
+                           o.laneColorsHash == model.laneColorsHash && o.laneFlagCount == model.laneFlagCount &&
+                           o.laneFlagsHash == model.laneFlagsHash;
 
     model_ = model;
     lastSeenSummaryVersion_ = newSummaryVersion;

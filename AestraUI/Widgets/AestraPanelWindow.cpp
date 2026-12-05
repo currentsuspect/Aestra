@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraPanelWindow.h"
+#include "Plugin/PluginHost.h"
 #include "../Platform/NUIPlatformBridge.h"
 #include "NUIThemeSystem.h"
 #include "NUIRenderer.h"
@@ -87,6 +88,22 @@ bool AestraPanelWindow::handleKnobDrag(const NUIMouseEvent& event, const KnobTar
             set(id, std::clamp(get(id) + knobDragStep(event, rangePx), 0.0f, 1.0f));
             setDirty();
             return true;
+        }
+    }
+    // A double-click on a knob puts it back to the plugin's default and takes no drag. Without a plugin to ask, or a
+    // default for that parameter, it falls through to an ordinary press.
+    if (event.pressed && event.button == NUIMouseButton::Left && event.doubleClick) {
+        if (const auto plugin = m_knobPlugin.lock()) {
+            for (size_t i = 0; i < count; ++i) {
+                if (!targets[i].rect.contains(event.position)) continue;
+                for (const auto& parameter : plugin->getParameters()) {
+                    if (parameter.id != targets[i].paramId) continue;
+                    set(parameter.id, std::clamp(parameter.defaultValue, 0.0f, 1.0f));
+                    setDirty();
+                    return true;
+                }
+                break;
+            }
         }
     }
     if (event.pressed && event.button == NUIMouseButton::Left) {
@@ -292,6 +309,12 @@ bool AestraPanelWindow::onMouseEvent(const NUIMouseEvent& event)
 {
     auto b = getBounds();
 
+    // A press on an editor brings it to the front of the others. The one on top took the press first where they overlap, so this
+    // is what lets an editor that sticks out from behind another be raised.
+    if (event.pressed && event.button == NUIMouseButton::Left && b.contains(event.position)) {
+        bringToFront();
+    }
+
     // Hover for the editors' controls; cleared when the pointer is reported outside the window.
     const bool inside = b.contains(event.position);
     if (inside != m_hoverIn || (inside && (event.position.x != m_hoverPos.x || event.position.y != m_hoverPos.y))) {
@@ -386,6 +409,9 @@ bool AestraPanelWindow::onMouseEvent(const NUIMouseEvent& event)
 void AestraPanelWindow::onUpdate(double deltaTime)
 {
     NUIComponent::onUpdate(deltaTime);
+
+    if (m_accessory && m_accessory->onUpdate(deltaTime)) repaint();
+    if (EditorKit::segmentsSliding()) repaint(); // a plugin's segment thumb is on its way to its new cell
 
     if (!m_enforceParentBounds || isDraggingWindow()) return;
 

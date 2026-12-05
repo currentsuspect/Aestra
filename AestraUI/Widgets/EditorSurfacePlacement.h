@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <vector>
 #include <string>
 
 namespace AestraUI {
@@ -39,6 +40,75 @@ inline Layout::NUIWindowRect editorIntrinsicBounds(float currentWidth, float cur
                              ? currentHeight
                              : ((reportedHeight > 0) ? static_cast<float>(reportedHeight) : 400.0f);
     return Layout::NUIWindowRect(0.0f, 0.0f, width, height);
+}
+
+/** @brief How far each further editor opens from the centre, down and to the right. */
+constexpr double kCascadeStepPx = 28.0;
+/** @brief After this many steps the cascade starts over, instead of walking off the screen. */
+constexpr int kCascadeSteps = 5;
+
+/**
+ * @brief Where a NEW editor with no stored position opens while @p openCount others are already showing: a step down and to the
+ * right of the centre for each, so an older editor's title bar is never exactly under the newer one and can still be clicked to
+ * bring it forward. Only the anchor moves (it still goes through the anchored-placement resolve), the size is never touched.
+ * @p freeWidth / @p freeHeight are the room the editor has to move in (region minus its own size); with none it stays put.
+ */
+inline Layout::NUIAnchoredRect cascadedOpenPreference(const Layout::NUIAnchoredRect& base, int openCount, double freeWidth,
+                                                      double freeHeight) {
+    if (openCount <= 0 || (freeWidth <= 0.0 && freeHeight <= 0.0)) return base;
+    const int step = ((openCount - 1) % kCascadeSteps) + 1;
+    Layout::NUIAnchoredRect result = base; // an axis with no room keeps its anchor
+    if (freeWidth > 0.0) result.anchorX = std::clamp(base.anchorX + step * kCascadeStepPx / freeWidth, 0.0, 1.0);
+    if (freeHeight > 0.0) result.anchorY = std::clamp(base.anchorY + step * kCascadeStepPx / freeHeight, 0.0, 1.0);
+    return result;
+}
+
+/** @brief The strip at the top of an editor that must stay clickable: its header (title, close, drag). */
+constexpr double kTitleStripPx = 24.0;
+
+/** @brief An editor already open, in the placement region's own pixels (its top-left is 0,0). */
+struct OpenEditor {
+    double x, y, w, h;
+};
+
+/**
+ * @brief Where a NEW editor with no stored position opens, given where the open ones ARE (CodeRabbit, #1508).
+ *
+ * A step down and to the right of the centre for each try, the first place where no open editor's title strip is wholly
+ * covered and no open editor starts at the same spot. Counting open editors alone put a new one exactly on an older one
+ * after a middle editor closed, and a bigger editor could cover a smaller one's title bar. When the room to move is small
+ * the step shrinks to fit, so the tries stay distinct. Falls back to cascadedOpenPreference when no try is clear.
+ * @p regionWidth / @p regionHeight are the placement region; only the anchor moves, the size is never touched.
+ */
+inline Layout::NUIAnchoredRect cascadedOpenPlacement(const Layout::NUIAnchoredRect& base, const std::vector<OpenEditor>& open,
+                                                     double regionWidth, double regionHeight) {
+    const double freeW = regionWidth - base.width, freeH = regionHeight - base.height;
+    // The axes move independently (CodeRabbit, #1508): an editor as wide as the region still cascades down. An axis with
+    // no room stays at the region's start, where the resolve puts it, and keeps its anchor (no divide by zero).
+    const bool moveX = freeW > 0.0, moveY = freeH > 0.0;
+    if (open.empty() || (!moveX && !moveY)) return base;
+    const int tries = 4 * kCascadeSteps;
+    const double room = std::min(moveX ? freeW : freeH, moveY ? freeH : freeW); // the smaller room of the axes that move
+    const double step = std::max(2.0, std::min(kCascadeStepPx, room / static_cast<double>(kCascadeSteps)));
+    const double x0 = moveX ? base.anchorX * freeW : 0.0, y0 = moveY ? base.anchorY * freeH : 0.0;
+    const auto clear = [&](double x, double y) {
+        for (const auto& o : open) {
+            if (std::abs(x - o.x) < 1.0 && std::abs(y - o.y) < 1.0) return false; // the same spot
+            const bool coversTitle = x <= o.x && y <= o.y && x + base.width >= o.x + o.w && y + base.height >= o.y + kTitleStripPx;
+            if (coversTitle) return false;
+        }
+        return true;
+    };
+    for (int k = 0; k <= tries; ++k) {
+        const double x = moveX ? std::clamp(x0 + k * step, 0.0, freeW) : 0.0;
+        const double y = moveY ? std::clamp(y0 + k * step, 0.0, freeH) : 0.0;
+        if (!clear(x, y)) continue;
+        Layout::NUIAnchoredRect result = base;
+        if (moveX) result.anchorX = x / freeW;
+        if (moveY) result.anchorY = y / freeH;
+        return result;
+    }
+    return cascadedOpenPreference(base, static_cast<int>(open.size()), freeW, freeH);
 }
 
 /**

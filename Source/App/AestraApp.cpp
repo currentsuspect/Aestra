@@ -26,6 +26,7 @@
 #include "UnifiedHUD.h"
 #include "RecoveryDialog.h"
 #include "ConfirmationDialog.h"
+#include "../Settings/AboutPanel.h"
 #include "../Settings/MissingAssetsDialog.h"
 #include "../Settings/ExportDialog.h"
 #include "PluginManager.h"
@@ -814,6 +815,15 @@ void AestraApp::ensureSettingsAndDialogs() {
 // so neither depends on the other having built the (lazily created) dialog first.
 // @p pageId selects a page first (show() keeps the active page); empty keeps whichever page
 // the dialog was last on, which is what File -> Settings does.
+void AestraApp::openAboutPanel() {
+    if (!m_windowManager) return;
+    if (!m_aboutPanel) {
+        m_aboutPanel = std::make_shared<AboutPanel>();
+        m_windowManager->setAboutPanel(m_aboutPanel);
+    }
+    m_aboutPanel->show();
+}
+
 void AestraApp::openSettings(const std::string& pageId) {
     ensureSettingsAndDialogs();
     if (auto dialog = m_windowManager->getSettingsDialog()) {
@@ -858,7 +868,7 @@ void AestraApp::buildMenuBar() {
         versionsItem->setShortcut("Ctrl+H"); versionsItem->setOnClick([this]() { if (m_content) m_content->toggleTakesPanel(); }); menu->addItem(versionsItem);
 
         menu->addSeparator();
-        menu->addItem("Export Audio...", [this]() { startExport(); });
+        addImportExportMenu(*menu); // MidiFileMenu.cpp
         menu->addSeparator();
         menu->addItem("Settings...", [this]() { openSettings(); });
         menu->addSeparator();
@@ -957,9 +967,7 @@ void AestraApp::buildMenuBar() {
     // Help Menu
     menuBar->addItem("Help", [this]() {
         auto menu = std::make_shared<AestraUI::NUIContextMenu>();
-        menu->addItem("About Aestra", []() {
-            Log::info("Aestra Help: About requested");
-        });
+        menu->addItem("About Aestra", [this]() { openAboutPanel(); });
         m_windowManager->showDropdownMenu(menu, 145.0f);
     });
 
@@ -1273,11 +1281,8 @@ void AestraApp::connectAudioToUI() {
 }
 
 void AestraApp::finalizeAudioSetup() {
-    if (m_audioStreamReady) return;
-    StartupTimer t("Deferred audio stream start");
-    // Pass nullptr so openDefaultStream falls back to 'this' (the controller)
-    // as the audio-callback userData, which the callback expects.
-    const bool streamOpened = m_audioController->openDefaultStream(nullptr);
+    bool streamOpened = false; // the deferred open's result, delivered once (Linux opens it off the UI thread)
+    if (m_audioStreamReady || !m_audioController->pollDeferredOpen(streamOpened)) return;
     if (streamOpened) {
         // Establish the effective DSP configuration BEFORE the stream starts
         // producing callbacks. This is not merely tidier ordering: setThreadCount
@@ -1411,11 +1416,10 @@ void AestraApp::setupCallbacks() {
 void AestraApp::run() {
     m_windowManager->render(); // Initial render — window visible NOW
 
-    // Complete heavy audio init after window is already showing,
-    // so the UI feels instant even if the stream takes a second.
-    finalizeAudioSetup();
-
+    // The stream opens while the window already answers; finalizeAudioSetup() completes it when the open lands.
+    m_audioController->beginDeferredOpen(nullptr); // nullptr: the controller is the callback's userData
     while (m_running && m_windowManager->processEvents()) {
+        finalizeAudioSetup();
         // A logout or `kill` never waits on a dialog nobody will answer; shutdown() autosaves (SPEC 3 §6.7).
         if ((m_exitSignal = Aestra::TerminationSignal::pending()) != 0) {
             Log::info("[Close] Signal " + std::to_string(m_exitSignal) + ": exiting without the unsaved-changes prompt");

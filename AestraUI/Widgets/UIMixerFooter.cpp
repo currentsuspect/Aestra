@@ -62,6 +62,13 @@ void UIMixerFooter::setPeakDb(float db, bool clipped) {
         onInvalidateRequested();
 }
 
+NUIRect UIMixerFooter::gainPillRect() const {
+    const auto b = getBounds();
+    if (m_compact)
+        return b;
+    return NUIRect{b.x, b.y + (b.height - kPillH) * 0.5f, std::min(b.width, std::max(kPillMinW, b.width * 0.5f)), kPillH};
+}
+
 void UIMixerFooter::onRender(NUIRenderer& renderer) {
     const auto b = getBounds();
     if (b.isEmpty())
@@ -69,15 +76,19 @@ void UIMixerFooter::onRender(NUIRenderer& renderer) {
     // Design Spec, Mixer (board p-mixer2): the gain sits in one sunk pill at the strip's foot, at least 58 wide and
     // 23 tall, 11px / 500, tabular. A Narrow strip keeps its small pill.
     if (m_compact) {
+        if (m_gainEditing)
+            return;
         Depth::bed(renderer, b, b.height * 0.5f, Depth::Cut::Shallow);
         renderer.drawTextCentered(m_gainText, b, 9.5f, m_text.withAlpha(0.95f));
         return;
     }
     const NUIRect gainPill{b.x, b.y + (b.height - kPillH) * 0.5f, std::min(b.width, std::max(kPillMinW, renderer.measureText(m_gainText, kFont).width + 16.0f)), kPillH};
-    Depth::bed(renderer, gainPill, gainPill.height * 0.5f, Depth::Cut::Shallow);
-    const float pillTextY = SlotText::slotTextY(renderer, gainPill, kFont);
-    renderer.drawText(m_gainText, {std::round(gainPill.x + (gainPill.width - renderer.measureText(m_gainText, kFont).width) * 0.5f), pillTextY},
-                      kFont, m_text);
+    if (!m_gainEditing) { // the type-a-gain field covers the pill while it is open
+        Depth::bed(renderer, gainPill, gainPill.height * 0.5f, Depth::Cut::Shallow);
+        const float pillTextY = SlotText::slotTextY(renderer, gainPill, kFont);
+        const float textX = std::round(gainPill.x + (gainPill.width - renderer.measureText(m_gainText, kFont).width) * 0.5f);
+        renderer.drawText(m_gainText, {textX, pillTextY}, kFont, m_text);
+    }
 
     const float peakW = renderer.measureText(m_peakText, kFont).width;
     if (m_clipped) {
@@ -94,14 +105,23 @@ bool UIMixerFooter::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible() || !isEnabled())
         return false;
     const auto b = getBounds();
-    // Only the right half is the peak; the gain on the left is just a readout.
+    if (!(event.pressed && event.button == NUIMouseButton::Left) || !b.contains(event.position))
+        return false;
+    // The right half is the peak (a click resets it); the left half is the gain (a double-click types it). A Narrow
+    // strip's footer is the gain alone.
     const NUIRect peakArea{b.x + b.width * 0.5f, b.y, b.width * 0.5f, b.height};
-    if (event.pressed && event.button == NUIMouseButton::Left && peakArea.contains(event.position)) {
+    if (!m_compact && peakArea.contains(event.position)) {
+        m_gainClicks.reset();
         if (onResetPeakRequested)
             onResetPeakRequested();
         return true;
     }
-    return false;
+    if (m_gainClicks.registerPress() || event.doubleClick) {
+        m_gainClicks.reset();
+        if (onGainEditRequested)
+            onGainEditRequested(gainPillRect());
+    }
+    return true;
 }
 
 } // namespace AestraUI

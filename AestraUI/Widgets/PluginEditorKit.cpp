@@ -3,10 +3,15 @@
 #include "../Graphics/NUIDepth.h"
 
 #include "NUIRenderer.h"
+#include "NUISegmentedControl.h"
+#include "NUISlidingIndicator.h"
 #include "NUIThemeSystem.h"
 
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <map>
+#include <tuple>
 #include <cctype>
 #include <vector>
 #include <cmath>
@@ -224,28 +229,77 @@ void drawEmberKnob(NUIRenderer& renderer, const NUIPoint& cell, KnobSize size, f
     }
 }
 
+namespace {
+// Every segment switch drawn without its own indicator slides on one of these (polish pass): keyed by where it is
+// drawn, advanced by the time since it was last drawn (capped, so an idle editor still starts a slide smoothly), and
+// forgotten when it has not been drawn for a while. A window that moves gets a fresh key, so its thumbs snap once.
+struct AutoSlide {
+    NUISlidingIndicator indicator;
+    std::chrono::steady_clock::time_point lastDrawn;
+};
+std::map<std::tuple<int, int, int, int>, AutoSlide>& autoSlides() {
+    static std::map<std::tuple<int, int, int, int>, AutoSlide> slides;
+    return slides;
+}
+std::chrono::steady_clock::time_point g_lastSlideMoving{};
+
+float autoSlidePosition(const NUIRect& rect, int count, int selected) {
+    using Clock = std::chrono::steady_clock;
+    const auto now = Clock::now();
+    auto& slides = autoSlides();
+    for (auto it = slides.begin(); it != slides.end();)
+        it = now - it->second.lastDrawn > std::chrono::seconds(5) ? slides.erase(it) : std::next(it);
+    auto& slide = slides[{static_cast<int>(std::lround(rect.x)), static_cast<int>(std::lround(rect.y)),
+                          static_cast<int>(std::lround(rect.width)), count}];
+    const double dt = slide.indicator.isInitialized()
+                          ? std::min(1.0 / 30.0, std::chrono::duration<double>(now - slide.lastDrawn).count())
+                          : 0.0;
+    slide.lastDrawn = now;
+    slide.indicator.sync(static_cast<float>(selected), dt, NUISegmentedControl::kIndicatorSpeed);
+    if (std::abs(slide.indicator.position() - static_cast<float>(selected)) > NUISlidingIndicator::kSettleEpsilon)
+        g_lastSlideMoving = now;
+    return slide.indicator.position();
+}
+} // namespace
+
+bool segmentsSliding() {
+    // A thumb was still on its way within the last few frames: every open editor window keeps drawing, so none is
+    // left frozen part-way (one window reading the state never clears it for another).
+    return std::chrono::steady_clock::now() - g_lastSlideMoving < std::chrono::milliseconds(60);
+}
+
 void drawSegmented(NUIRenderer& renderer, const NUIRect& rect, const std::string* labels, int count, int selected,
-                   int hovered, bool bypassed, const SegmentGlyph& glyph) {
+                   int hovered, bool bypassed, const SegmentGlyph& glyph, float position) {
     if (count <= 0) return;
+    if (position < 0.0f && selected >= 0 && selected < count) position = autoSlidePosition(rect, count, selected);
     const auto c = emberColors();
     // Design Spec, Segment switch (locked): a sunk pill track with 3px of padding and no outline; the choice sits on
     // a lit thumb. Unchosen labels are muted; the chosen one and the one under the pointer are full ink. Hover is
-    // quiet: no fill.
+    // quiet: no fill. The thumb slides: position (segment-index space, e.g. NUISlidingIndicator) when >= 0,
+    // otherwise it snaps to selected.
     Depth::bed(renderer, rect, Depth::Radius::pill(rect.height), Depth::Cut::Shallow);
     constexpr float kPad = 3.0f;
     const float cellW = rect.width / static_cast<float>(count);
+    const float pos = position >= 0.0f ? std::clamp(position, 0.0f, static_cast<float>(count - 1)) : static_cast<float>(selected);
+    const float pi0 = std::floor(pos);
+    const int ti0 = std::min(count - 1, static_cast<int>(pi0));
+    const int ti1 = std::min(count - 1, ti0 + 1);
+    const float frac = pos - pi0;
+    const bool drawThumb = selected >= 0 && selected < count;
+    if (drawThumb) {
+        const float tx0 = std::round(rect.x + cellW * static_cast<float>(ti0)) + kPad + (std::round(rect.x + cellW * static_cast<float>(ti1)) - std::round(rect.x + cellW * static_cast<float>(ti0))) * frac;
+        const float thumbW = cellW - kPad * 2.0f;
+        const NUIRect thumb(tx0, rect.y + kPad, thumbW, rect.height - kPad * 2.0f);
+        Depth::ObjectLook look;
+        look.base = bypassed ? c.control : c.raised;
+        Depth::object(renderer, thumb, Depth::Radius::pill(thumb.height), look);
+    }
     for (int i = 0; i < count; ++i) {
         const float x0 = std::round(rect.x + cellW * static_cast<float>(i));
         const float x1 = std::round(rect.x + cellW * static_cast<float>(i + 1));
         const NUIRect cell(x0, rect.y, x1 - x0, rect.height);
         const bool on = i == selected;
         const bool hot = i == hovered;
-        if (on) {
-            const NUIRect thumb(x0 + kPad, rect.y + kPad, cell.width - kPad * 2.0f, rect.height - kPad * 2.0f);
-            Depth::ObjectLook look;
-            look.base = bypassed ? c.control : c.raised;
-            Depth::object(renderer, thumb, Depth::Radius::pill(thumb.height), look);
-        }
         const NUIColor ink = (on || hot) ? c.ink : c.inkMuted;
         if (glyph) {
             glyph(renderer, i, cell.x + 10.0f, rect.y + rect.height * 0.5f, ink);
@@ -286,7 +340,7 @@ EmberSliderGeometry emberSliderGeometry(const NUIRect& rect, float labelWidth) {
 }
 
 void drawEmberSlider(NUIRenderer& renderer, const NUIRect& rect, float labelWidth, const std::string& label,
-                     float value, const std::string& valueText, ControlState state, bool bypassed) {
+                     float value, const std::string& valueText, ControlState state, bool bypassed, float origin) {
     const auto c = emberColors();
     const bool lit = state == ControlState::Hover || state == ControlState::Drag;
     const float v = std::clamp(value, 0.0f, 1.0f);
@@ -298,7 +352,7 @@ void drawEmberSlider(NUIRenderer& renderer, const NUIRect& rect, float labelWidt
     // Design Spec, Slider (locked): a sunk slot, the travel in primary, the fader cap on its side.
     (void)tx;
     const bool live = !bypassed && state != ControlState::Disabled;
-    Depth::sliderSlot(renderer, NUIRect(g.x0, cy - 3.0f, g.x1 - g.x0, 6.0f), v, 0.0f, live);
+    Depth::sliderSlot(renderer, NUIRect(g.x0, cy - 3.0f, g.x1 - g.x0, 6.0f), v, origin, live);
     Depth::sliderCap(renderer, {g.x0 + (g.x1 - g.x0) * v, cy}, state == ControlState::Drag);
     if (state == ControlState::Drag) {
         const float w = renderer.measureText(valueText, 12.0f).width + 16.0f;

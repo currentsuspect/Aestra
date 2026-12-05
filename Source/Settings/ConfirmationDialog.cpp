@@ -140,6 +140,12 @@ void ConfirmationDialog::calculateLayout() {
     const float lineHeight = theme.fontSizeM * 1.25f;
     const float messageMaxWidth = dialogWidth - margin * 2.0f;
     m_messageLines = wrapMessageLines(m_message, messageMaxWidth, theme.fontSizeM);
+    // Never taller than the window: the message gives up lines (keeping its start and end) so the buttons stay visible.
+    const float chromeH =
+        AestraUI::AestraPanelWindow::TITLE_BAR_H + margin + margin + kDividerGap + buttonHeight + margin;
+    const float roomForMessage = std::max(lineHeight, parentBounds.height - margin * 2.0f - chromeH);
+    m_messageLines = fitMessageLines(std::move(m_messageLines),
+                                     static_cast<size_t>(std::max(1.0f, std::floor(roomForMessage / lineHeight))));
     const float messageBandH = std::max(kMessageBandH, lineHeight * static_cast<float>(m_messageLines.size()));
     const float dialogHeight =
         AestraUI::AestraPanelWindow::TITLE_BAR_H + margin + messageBandH + margin + kDividerGap + buttonHeight + margin;

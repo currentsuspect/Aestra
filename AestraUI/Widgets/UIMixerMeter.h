@@ -95,6 +95,16 @@ public:
     /// Highest peak currently shown, in dBFS (peak-hold when one is latched).
     float getDisplayPeakDb() const;
 
+    /// Below this the channel is idle and its level readout steps back (hover or a clip still bring it up).
+    static constexpr float kReadoutActivityDb = -70.0f;
+    /// A track strip's level readout shows while the channel is doing work, so a playing level reads without a
+    /// hover. @p displayPeakDb is getDisplayPeakDb(): the held peak holds 1.5 s and then falls, so the number stays
+    /// up between hits and leaves a few seconds after the signal stops, instead of flickering on every gap.
+    static bool showsLevelReadout(bool hovered, bool clipped, float displayPeakDb)
+    {
+        return hovered || clipped || displayPeakDb > kReadoutActivityDb;
+    }
+
     /// Where the bars start below the meter's top: the readout band (track strips) plus the clip lamp's band.
     /// The channel fader lines its track up with this, so level and gain read against each other.
     /// The correlation meter as dotted LEDs (CorrelationLeds.h) in @p well: a sunk well, a zero marker, and the

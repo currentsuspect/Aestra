@@ -405,8 +405,10 @@ void TransportBar::createButtons() {
         btn->setSize(TRANSPORT_BUTTON_W, TRANSPORT_BUTTON_H);
         
         btn->setBackgroundColor(AestraUI::NUIColor::transparent());
-        btn->setHoverColor(theme.getColor("selectionTint"));
-        btn->setPressedColor(theme.getColor("selectionFill"));
+        // The bar paints every key's face itself (keyFace / pillFace below): the button's own hover and press fills
+        // stay clear, or their violet shows round the face's corners as a halo (polish pass).
+        btn->setHoverColor(AestraUI::NUIColor::transparent());
+        btn->setPressedColor(AestraUI::NUIColor::transparent());
         btn->setBorderEnabled(false);
         btn->setCornerRadius(6.0f);
         btn->setGlowEnabled(false);
@@ -616,17 +618,20 @@ void TransportBar::updateMetronomePose() {
     }
 }
 
-void TransportBar::setViewToggled(Audio::ViewType view, bool active) {
+void TransportBar::setViewPresence(Audio::ViewType view, WorkspaceFocusModel::PanelPresence presence) {
+    WorkspaceFocusModel::PanelPresence* slot = nullptr;
     switch (view) {
-        case Audio::ViewType::Mixer: m_mixerActive = active; break;
-        case Audio::ViewType::Sequencer: m_sequencerActive = active; break;
-        case Audio::ViewType::PianoRoll: m_pianoRollActive = active; break;
+        case Audio::ViewType::Mixer: slot = &m_mixerPresence; break;
+        case Audio::ViewType::Sequencer: slot = &m_sequencerPresence; break;
+        case Audio::ViewType::PianoRoll: slot = &m_pianoRollPresence; break;
         // Timeline has no toolbar control to light up — the title-bar tab owns it.
         case Audio::ViewType::Playlist: break;
         // Versions has no toolbar control either; Count is a sentinel.
         case Audio::ViewType::Takes:
         case Audio::ViewType::Count: break;
     }
+    if (!slot || *slot == presence) return; // polled every frame: an unchanged key must not keep the app awake
+    *slot = presence;
     setDirty(true);
 }
 
@@ -792,24 +797,34 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
     lampChip(m_loopRecordButton, m_loopRecordActive, TRANSPORT_LABEL_LOOP_REC, nullptr);
     lampChip(m_metronomeButton, m_metronomeActive, nullptr, m_metronomeIcon);
 
-    // Panel switches: the three share one sunk bed, like the view switcher; an open panel is a thumb in the selection
-    // colour with the selected-text glyph, so a token swap changes it. The glyph is centred in its cell.
+    // Panel switches: the three share one sunk bed, like the view switcher. A panel in front is a thumb in the
+    // selection colour with the selected-text glyph; a panel that is open but under another one is a ring in the
+    // selection colour around the same thumb, so the key says "open, press to bring it forward" (owner ruling
+    // 2026-12-01: outline vs filled). Both read tokens, so a theme swap changes them. The glyph is centred in its cell.
     if (m_mixerButton && m_mixerButton->isVisible() && m_pianoRollButton) {
         const AestraUI::NUIRect bed = Aestra::TransportPill::groupBed(m_mixerButton->getBounds(), m_pianoRollButton->getBounds());
         AestraUI::Depth::bed(renderer, bed, Aestra::TransportPill::radius(bed), AestraUI::Depth::Cut::Shallow);
     }
     const AestraUI::NUIColor selectedInk = theme.getColor("selectedText");
+    constexpr float kCoveredRing = 1.5f;
     const auto panelKey = [&](const std::shared_ptr<AestraUI::NUIButton>& btn,
-                              const std::shared_ptr<AestraUI::NUIIcon>& icon, bool open) {
+                              const std::shared_ptr<AestraUI::NUIIcon>& icon, WorkspaceFocusModel::PanelPresence presence) {
         if (!btn || !btn->isVisible()) return;
         const AestraUI::NUIRect rect = btn->getBounds();
         const bool hovered = btn->isHovered() && btn->isEnabled();
-        pillFace(rect, rect, open || btn->isPressed(), hovered, true);
-        drawIcon(icon, rect, PANEL_ICON, open ? selectedInk : (hovered ? ink : inkQuiet), Aestra::TransportPill::kGlyphOpticalDy);
+        const bool front = presence == WorkspaceFocusModel::PanelPresence::Front;
+        const bool covered = presence == WorkspaceFocusModel::PanelPresence::Covered;
+        pillFace(rect, rect, front || btn->isPressed(), hovered, true);
+        if (covered && !btn->isPressed()) {
+            const AestraUI::NUIRect t = Aestra::TransportPill::thumb(rect);
+            renderer.strokeRoundedRect(t, Aestra::TransportPill::radius(t), kCoveredRing, selectedFill);
+        }
+        drawIcon(icon, rect, PANEL_ICON, front ? selectedInk : ((covered || hovered) ? ink : inkQuiet),
+                 Aestra::TransportPill::kGlyphOpticalDy);
     };
-    panelKey(m_mixerButton, m_mixerIcon, m_mixerActive);
-    panelKey(m_sequencerButton, m_sequencerIcon, m_sequencerActive);
-    panelKey(m_pianoRollButton, m_pianoRollIcon, m_pianoRollActive);
+    panelKey(m_mixerButton, m_mixerIcon, m_mixerPresence);
+    panelKey(m_sequencerButton, m_sequencerIcon, m_sequencerPresence);
+    panelKey(m_pianoRollButton, m_pianoRollIcon, m_pianoRollPresence);
 }
 
 // =============================================================================
@@ -1025,6 +1040,15 @@ void TransportBar::setDspLoad(float percent) {
     const int shown = percent < 0.0f ? -1 : static_cast<int>(percent + 0.5f);
     if (shown == m_dspLoadShown)
         return; // repaint only when the number changes
+    // At idle the figure wobbles a point or two several times a second, and each change repainted the whole window
+    // (the profiler's DirtyWho at rest was this, 2-4 frames a second). A wobble under 3 points waits a second; a
+    // real jump, an overload, or showing / hiding the readout updates at once.
+    const auto now = std::chrono::steady_clock::now();
+    const bool wobble = shown >= 0 && m_dspLoadShown >= 0 && std::abs(shown - m_dspLoadShown) < 3 &&
+                        DspLoadReadout::levelFor(static_cast<float>(shown)) ==
+                            DspLoadReadout::levelFor(static_cast<float>(m_dspLoadShown));
+    if (wobble && now - m_dspLoadShownAt < std::chrono::seconds(1)) return;
+    m_dspLoadShownAt = now;
     m_dspLoadShown = shown;
     repaint();
 }

@@ -25,6 +25,18 @@ int UIMixerInsertList::visibleRowCapacity() const {
     return std::max(1, static_cast<int>(std::floor((getBounds().height - kPad * 2.0f) / kRowH)));
 }
 
+NUIRect UIMixerInsertList::drawnRowsBounds() const {
+    const NUIRect b = getBounds();
+    // The rows onRender draws: one invitation row for an empty chain; otherwise the inserts that fit, plus "+N more"
+    // when they do not (with room for one row that is the insert and the "+N more" under it).
+    const int count = static_cast<int>(m_rows.size());
+    const int capacity = visibleRowCapacity();
+    const bool overflow = count > capacity;
+    const int shown = overflow ? std::max(1, capacity - 1) : count;
+    const int drawn = m_rows.empty() ? 1 : shown + (overflow ? 1 : 0);
+    return {b.x, b.y + kPad, b.width, (drawn - 1) * kRowH + kChipH};
+}
+
 void UIMixerInsertList::setRows(std::vector<Row> rows) {
     const bool same = rows.size() == m_rows.size() &&
                       std::equal(rows.begin(), rows.end(), m_rows.begin(), [](const Row& a, const Row& b) {

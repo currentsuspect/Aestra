@@ -172,7 +172,7 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     // Handle instant clip dragging
     if (m_isDraggingClipInstant) {
         if (event.released && event.button == AestraUI::NUIMouseButton::Left) {
-            finishInstantClipDrag();
+            finishInstantClipDrag(&event.position);
             return true;
         }
         updateInstantClipDrag(event.position);
