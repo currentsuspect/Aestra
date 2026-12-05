@@ -2,6 +2,7 @@
 #pragma once
 
 #include "../AestraUI/Core/NUIComponent.h"
+#include "NUISlidingIndicator.h"
 #include "NUIIcon.h"
 #include "../AestraUI/Core/NUIDragDrop.h"
 #include "BrowserLibrary.h"
@@ -110,6 +111,24 @@ struct FileItem {
         : name(n), path(p), type(t), isDirectory(isDir), size(s), lastModified(modified) {}
         
     void invalidateCache() const { cacheValid = false; }
+
+    /// This item without its loaded subtree: what a view of one row (the preview panel) needs. Copying a whole
+    /// FileItem copies every loaded child recursively, which on an expanded library folder is the UI thread's time.
+    FileItem withoutChildren() const {
+        FileItem c(name, path, type, isDirectory, size, lastModified);
+        c.modifiedTime = modifiedTime;
+        c.isExpanded = isExpanded;
+        c.hasLoadedChildren = hasLoadedChildren;
+        c.isLoadingChildren = isLoadingChildren;
+        c.isPlaceholder = isPlaceholder;
+        c.depth = depth;
+        c.detectedBpm = detectedBpm;
+        c.durationSec = durationSec;
+        c.sampleRate = sampleRate;
+        c.channels = channels;
+        c.musicalKey = musicalKey;
+        return c;
+    }
 };
 
 /**
@@ -625,11 +644,16 @@ public:
             bool hasTag = false;    //!< a tag chip; tag "" is All
             std::string tag;
             std::string path;       //!< a breadcrumb
+            float hoverRadius = 3.0f; //!< the hover fill follows the item's own shape (a pill chip is round)
+            bool ownHover = false;    //!< the item draws its own hover (a segment tab, a chosen chip): no fill
         };
         std::vector<ChromeHit> chromeHits_;
         int hoveredChromeHit_ = -1;
         void activateNav(const BrowserNavHit& hit);
         void renderKindTabs(NUIRenderer& renderer, const BrowserLayout& layout);
+        /// Slides the Sounds | Patterns | Plugins thumb toward the chosen kind (the kit's shared motion, #1523).
+        void advanceKindIndicator(double deltaTime);
+        NUISlidingIndicator kindIndicator_;
         void renderLocationRow(NUIRenderer& renderer, const BrowserLayout& layout);
         void renderTagChips(NUIRenderer& renderer, const BrowserLayout& layout);
         void renderSearchScope(NUIRenderer& renderer, const BrowserLayout& layout);

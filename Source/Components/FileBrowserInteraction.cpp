@@ -431,7 +431,9 @@ bool FileBrowser::handleListMouse(const NUIMouseEvent& event, const std::vector<
                 const double currentTime = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
                 // A double-click is two presses in one spot, whatever row is under the second: the first click can show
                 // or hide the preview dock, and the rows shift under a still pointer (owner, 4 Nov 2026).
-                const bool isDoubleClick = (currentTime - lastClickTime_) < DOUBLE_CLICK_TIME &&
+                // The platform's flag pairs presses by when they happened; the time check here covers platforms that
+                // do not say. Either way it must be the same spot and the same item.
+                const bool isDoubleClick = (event.doubleClick || (currentTime - lastClickTime_) < DOUBLE_CLICK_TIME) &&
                     std::abs(event.position.x - lastClickPos_.x) <= 6.0f && std::abs(event.position.y - lastClickPos_.y) <= 6.0f &&
                     lastClickedIndex_ >= 0 && lastClickedIndex_ < static_cast<int>(view.size()) && view[lastClickedIndex_] && view[lastClickedIndex_]->path == lastClickPath_;
                 if (isDoubleClick) itemIndex = lastClickedIndex_;

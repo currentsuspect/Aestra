@@ -81,6 +81,7 @@ public:
     void setMouseMoveCallback(std::function<void(int x, int y)> callback) override { m_mouseMoveCallback = callback; }
     void setMouseEnterCallback(std::function<void()> callback) override { m_mouseEnterCallback = callback; }
     void setMouseLeaveCallback(std::function<void()> callback) override { m_mouseLeaveCallback = callback; }
+    uint64_t lastMouseButtonTimeMs() const override { return m_lastButtonTimeMs; }
     void setMouseButtonCallback(std::function<void(MouseButton button, bool pressed, int x, int y)> callback) override {
         m_mouseButtonCallback = callback;
     }
@@ -151,6 +152,7 @@ private:
     // Helpers
     KeyCode translateKey(SDL_Keycode key);
     KeyModifiers getModifiers(Uint16 mod) const;
+    uint64_t m_lastButtonTimeMs = 0; ///< SDL timestamp of the button event being delivered
 };
 
 } // namespace Aestra

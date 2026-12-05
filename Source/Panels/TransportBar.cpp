@@ -405,8 +405,10 @@ void TransportBar::createButtons() {
         btn->setSize(TRANSPORT_BUTTON_W, TRANSPORT_BUTTON_H);
         
         btn->setBackgroundColor(AestraUI::NUIColor::transparent());
-        btn->setHoverColor(theme.getColor("selectionTint"));
-        btn->setPressedColor(theme.getColor("selectionFill"));
+        // The bar paints every key's face itself (keyFace / pillFace below): the button's own hover and press fills
+        // stay clear, or their violet shows round the face's corners as a halo (polish pass).
+        btn->setHoverColor(AestraUI::NUIColor::transparent());
+        btn->setPressedColor(AestraUI::NUIColor::transparent());
         btn->setBorderEnabled(false);
         btn->setCornerRadius(6.0f);
         btn->setGlowEnabled(false);

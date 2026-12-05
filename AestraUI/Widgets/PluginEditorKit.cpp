@@ -3,10 +3,15 @@
 #include "../Graphics/NUIDepth.h"
 
 #include "NUIRenderer.h"
+#include "NUISegmentedControl.h"
+#include "NUISlidingIndicator.h"
 #include "NUIThemeSystem.h"
 
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <map>
+#include <tuple>
 #include <cctype>
 #include <vector>
 #include <cmath>
@@ -224,9 +229,49 @@ void drawEmberKnob(NUIRenderer& renderer, const NUIPoint& cell, KnobSize size, f
     }
 }
 
+namespace {
+// Every segment switch drawn without its own indicator slides on one of these (polish pass): keyed by where it is
+// drawn, advanced by the time since it was last drawn (capped, so an idle editor still starts a slide smoothly), and
+// forgotten when it has not been drawn for a while. A window that moves gets a fresh key, so its thumbs snap once.
+struct AutoSlide {
+    NUISlidingIndicator indicator;
+    std::chrono::steady_clock::time_point lastDrawn;
+};
+std::map<std::tuple<int, int, int, int>, AutoSlide>& autoSlides() {
+    static std::map<std::tuple<int, int, int, int>, AutoSlide> slides;
+    return slides;
+}
+std::chrono::steady_clock::time_point g_lastSlideMoving{};
+
+float autoSlidePosition(const NUIRect& rect, int count, int selected) {
+    using Clock = std::chrono::steady_clock;
+    const auto now = Clock::now();
+    auto& slides = autoSlides();
+    for (auto it = slides.begin(); it != slides.end();)
+        it = now - it->second.lastDrawn > std::chrono::seconds(5) ? slides.erase(it) : std::next(it);
+    auto& slide = slides[{static_cast<int>(std::lround(rect.x)), static_cast<int>(std::lround(rect.y)),
+                          static_cast<int>(std::lround(rect.width)), count}];
+    const double dt = slide.indicator.isInitialized()
+                          ? std::min(1.0 / 30.0, std::chrono::duration<double>(now - slide.lastDrawn).count())
+                          : 0.0;
+    slide.lastDrawn = now;
+    slide.indicator.sync(static_cast<float>(selected), dt, NUISegmentedControl::kIndicatorSpeed);
+    if (std::abs(slide.indicator.position() - static_cast<float>(selected)) > NUISlidingIndicator::kSettleEpsilon)
+        g_lastSlideMoving = now;
+    return slide.indicator.position();
+}
+} // namespace
+
+bool segmentsSliding() {
+    // A thumb was still on its way within the last few frames: every open editor window keeps drawing, so none is
+    // left frozen part-way (one window reading the state never clears it for another).
+    return std::chrono::steady_clock::now() - g_lastSlideMoving < std::chrono::milliseconds(60);
+}
+
 void drawSegmented(NUIRenderer& renderer, const NUIRect& rect, const std::string* labels, int count, int selected,
                    int hovered, bool bypassed, const SegmentGlyph& glyph, float position) {
     if (count <= 0) return;
+    if (position < 0.0f && selected >= 0 && selected < count) position = autoSlidePosition(rect, count, selected);
     const auto c = emberColors();
     // Design Spec, Segment switch (locked): a sunk pill track with 3px of padding and no outline; the choice sits on
     // a lit thumb. Unchosen labels are muted; the chosen one and the one under the pointer are full ink. Hover is

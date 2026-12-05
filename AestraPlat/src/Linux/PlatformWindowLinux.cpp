@@ -202,6 +202,7 @@ bool PlatformWindowLinux::pollEvents() {
             if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT &&
                 e.button.windowID == SDL_GetWindowID(m_window))
                 reclaimFocusForPress(e.button.x, e.button.y);
+            m_lastButtonTimeMs = e.button.timestamp; // when it happened (SDL ticks), for double-click pairing
             if (m_mouseButtonCallback) {
                 MouseButton btn = MouseButton::Left;
                 if (e.button.button == SDL_BUTTON_RIGHT)

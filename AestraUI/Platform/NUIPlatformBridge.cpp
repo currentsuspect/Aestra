@@ -211,9 +211,13 @@ void NUIPlatformBridge::setupEventBridges() {
             event.released = !pressed;
             if (pressed) {
                 // Nothing in the platform assigned this flag, so every control reading only the flag was dead.
-                const auto nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                       std::chrono::steady_clock::now().time_since_epoch())
-                                       .count();
+                // Pair presses by when they happened where the platform says (SDL's event time), else by now: a slow
+                // frame between the two presses of one double-click must not split it into two clicks.
+                const uint64_t eventMs = m_window ? m_window->lastMouseButtonTimeMs() : 0;
+                const auto nowMs = eventMs != 0 ? static_cast<long long>(eventMs)
+                                                : static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                                      std::chrono::steady_clock::now().time_since_epoch())
+                                                      .count());
                 event.doubleClick = m_pressPairer.registerPress(event.button, event.position.x, event.position.y, nowMs);
             }
             event.wheelDelta = 0.0f;
