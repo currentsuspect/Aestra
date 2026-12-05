@@ -321,6 +321,12 @@ public:
     /** @brief Set the mouse-button callback. */
     virtual void
     setMouseButtonCallback(std::function<void(MouseButton button, bool pressed, int x, int y)> callback) = 0;
+    /**
+     * @brief When the mouse-button event now being delivered actually happened, in milliseconds on the platform's own
+     * monotonic clock; 0 when the platform does not say. Pairing two presses into a double-click by this time, not by
+     * when they are processed, keeps a slow frame between them from splitting one double-click into two clicks.
+     */
+    virtual uint64_t lastMouseButtonTimeMs() const { return 0; }
     /** @brief Set the mouse-wheel callback. */
     virtual void setMouseWheelCallback(std::function<void(float delta)> callback) = 0;
     /** @brief Set the key-press callback. */
