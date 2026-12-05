@@ -599,8 +599,8 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
     
     // 1. GHOST NOTES (Read-only backgrounds)
     for (const auto& ghost : ghostPatterns_) {
-        NUIColor gCol = ghost.color.withAlpha(ghost.fillAlpha);
-        NUIColor gBorder = ghost.color.withAlpha(ghost.strokeAlpha);
+        if (ghost.otherPattern && !showOtherPatterns_) continue; // off by default: your notes are the bright thing
+        const NUIColor gBorder = ghost.color.withAlpha(ghost.strokeAlpha);
         
         for (const auto& n : ghost.notes) {
             float x = snapRectX(beatToScreenX(n.startBeat, pixelsPerBeat_, scrollX_, b.x));
@@ -611,8 +611,7 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
             if (x + w < b.x || x > b.x + b.width || y + h < b.y || y > b.y + b.height) continue;
             
             NUIRect r(x, y + 1, std::max(4.0f, w - 1.0f), h - 2); // FD-63: an outline in the unit's colour, no fill
-            (void)gCol;
-            renderer.strokeRect(r, 1.0f, gBorder.withAlpha(std::max(gBorder.a, 0.5f)));
+            renderer.strokeRect(r, 1.0f, gBorder); // at its own strength: a ghost never matches a real note
         }
     }
     

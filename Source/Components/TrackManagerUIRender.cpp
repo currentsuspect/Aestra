@@ -10,6 +10,7 @@
 #include "../AestraUI/Common/MusicHelpers.h"
 #include "../AestraUI/Core/NUIDragDrop.h"
 #include "../AestraUI/Base/NUITextInput.h"
+#include "../AestraUI/Core/NUICanvasBed.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "../AestraUI/Helpers/TimelineGridRenderer.h"
@@ -250,11 +251,7 @@ void TrackManagerUI::renderTrackManagerStatic(AestraUI::NUIRenderer& renderer) {
     // The timeline canvas (owner, 5 Dec 2026): on a dark theme it is a warm charcoal lifted off the outer bed, a step
     // below the panels, never the darkest thing on screen (pure black made the grid harsh against the track headers).
     // Light themes keep their near-white bed.
-    const AestraUI::NUIColor outerBed = themeManager.getColor("timelineBed");
-    const AestraUI::NUIColor panelBody = themeManager.getColor("backgroundPrimary");
-    const auto luma = [](const AestraUI::NUIColor& c) { return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b; };
-    const AestraUI::NUIColor gridBgColor =
-        luma(outerBed) < luma(panelBody) ? AestraUI::NUIColor::lerp(outerBed, panelBody, 0.8f) : outerBed;
+    const AestraUI::NUIColor gridBgColor = AestraUI::canvasBed();
 
     if (m_playlistVisible) {
         // Background for control area (always visible)
