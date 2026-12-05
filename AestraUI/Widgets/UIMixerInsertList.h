@@ -43,6 +43,9 @@ public:
     const std::vector<Row>& rows() const { return m_rows; }
     /// How many insert rows fit in the current bounds (the rest fold into "+N more").
     int visibleRowCapacity() const;
+    /// The rows actually drawn (the "+ insert" row for an empty chain), which can be shorter than the bounds.
+    /// What a popup opened from the list hangs from.
+    NUIRect drawnRowsBounds() const;
 
     std::function<void()> onClicked;
     std::function<void()> onInvalidateRequested;

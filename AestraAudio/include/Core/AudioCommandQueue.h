@@ -42,6 +42,10 @@ enum class AudioQueueCommandType : uint8_t {
     // Tempo change that keeps the playhead on its beat: value1 = new BPM, value2 = old BPM.
     // The audio thread rescales the playhead by old/new in the same block it switches tempo.
     SetTempoKeepingBeat,
+    // Recording session active (TrackManager capture start/end): value1 = 1.0 recording, 0.0 not.
+    // While recording, the transport playhead does not wrap at the loop end: a take isn't itself looping,
+    // so a wrapped playhead is misleading. Scheduling is untouched.
+    SetRecording,
 };
 
 /**

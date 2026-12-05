@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <vector>
 #include "NUIComponent.h"
 #include "NUIButton.h"
@@ -22,6 +23,7 @@
 #include "NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "ViewTypes.h"
+#include "../Core/WorkspaceFocus.h"
 #include "TransportInfoContainer.h"
 #include "Music/ProjectHarmony.h"
 
@@ -97,7 +99,8 @@ public:
     TransportInfoContainer* getInfoContainer() const { return m_infoContainer.get(); }
     
     // Push state from authority
-    void setViewToggled(Audio::ViewType view, bool active);
+    /** @brief A panel key's look: closed, open under another panel, or open in front. Redraws only on a change. */
+    void setViewPresence(Audio::ViewType view, WorkspaceFocusModel::PanelPresence presence);
     void syncTransportState(bool playing, bool paused, bool recordArmed);
     /** @brief Show computer-keyboard note-input state and base octave. */
     void setMusicalTypingStatus(bool enabled, int octave);
@@ -213,11 +216,12 @@ private:
     double m_position;
     float m_rightReservedWidth = 0.0f;
     int m_dspLoadShown = -1; ///< whole percent drawn; -1: hidden
+    std::chrono::steady_clock::time_point m_dspLoadShownAt{}; ///< when it last changed (the idle wobble settles)
 
     // View Toggles state
-    bool m_mixerActive{false};
-    bool m_sequencerActive{false};
-    bool m_pianoRollActive{false};
+    WorkspaceFocusModel::PanelPresence m_mixerPresence{WorkspaceFocusModel::PanelPresence::Closed};
+    WorkspaceFocusModel::PanelPresence m_sequencerPresence{WorkspaceFocusModel::PanelPresence::Closed};
+    WorkspaceFocusModel::PanelPresence m_pianoRollPresence{WorkspaceFocusModel::PanelPresence::Closed};
     bool m_metronomeActive{false};
     
     // Transport Extras

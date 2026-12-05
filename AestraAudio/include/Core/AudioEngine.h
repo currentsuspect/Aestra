@@ -103,10 +103,10 @@ public:
      *
      * Not yet AESTRA_RT_NONBLOCKING. Annotating this entry point pulls its whole
      * callee graph under the compile-time check (RealtimeThreadGuard.h), and a
-     * survey of that graph found real work behind it — including a shared_ptr
-     * returned by value from UnitManager::getAudioSnapshot(), whose destructor
-     * can free on the audio thread. Tracked separately; do not annotate this
-     * without doing that work, because a red gate teaches people to skip gates.
+     * survey of that graph found real work behind it. The Arsenal snapshot is no longer
+     * part of it: the live path reads UnitManager::readAudioSnapshotRt(), and
+     * ArsenalSnapshotRealtimeReadTest fails on a return to getAudioSnapshot(). Tracked
+     * in #886; do not annotate this without finishing that work (a red gate teaches skipping).
      */
     int processBlock(float* outputBuffer, const float* inputBuffer, uint32_t numFrames, double streamTime);
     void beginManualRender(); // non-RT; see ManualRenderLease (Core/ManualRenderLease.h)
@@ -458,6 +458,10 @@ public:
     void setLoopEnabled(bool enabled) { m_loopEnabled.store(enabled, std::memory_order_relaxed); }
     /** @brief Check whether transport looping is enabled. */
     bool isLoopEnabled() const { return m_loopEnabled.load(std::memory_order_relaxed); }
+    /** @brief Set whether a recording session is active (playhead does not wrap at the loop end while recording). */
+    void setRecording(bool recording) { m_isRecording.store(recording, std::memory_order_relaxed); }
+    /** @brief Check whether a recording session is active. */
+    bool isRecording() const { return m_isRecording.load(std::memory_order_relaxed); }
     /** @brief Set the loop region in beats. */
     void setLoopRegion(double startBeat, double endBeat);
     /** @brief Get the loop start position in beats. */
@@ -1277,6 +1281,8 @@ private:
 
     // Loop state
     std::atomic<bool> m_loopEnabled{false};
+    // A recording session suppresses playhead wrap at the loop end; scheduling is unaffected.
+    std::atomic<bool> m_isRecording{false};
     std::atomic<double> m_loopStartBeat{0.0};
     std::atomic<double> m_loopEndBeat{4.0}; // Default: 1 bar (4 beats)
 

@@ -2,6 +2,8 @@
 #include <unordered_set>
 #include "TrackManager.h"
 #include "LoopRecordPasses.h"
+#include "Commands/CompSync.h"
+#include "Commands/CompStateCommand.h"
 #include <unordered_map>
 #include <algorithm>
 
@@ -17,6 +19,38 @@ namespace Audio {
 // destroyed FIRST here — the worker joins while the graph-dirty atomics its
 // completion callback touches are still alive.
 TrackManager::~TrackManager() { stopTakeDrainThread(); }
+
+// Move a clip to another beat/lane and keep the track's comp true. A live move (drag, nudge): no history entry, safe
+// to call per pointer motion. When the clip leaves a lane the comp plays from, the range covering the clip's span
+// follows it to its new lane (same track only) and the master lane is re-derived. The comp is keyed by lane id, so a
+// lane reorder cannot make this resolve to the wrong lane. Returns true when the comp changed: callers then owe a
+// CompStateCommand for undo.
+bool TrackManager::moveClipWithComp(ClipInstanceID clipId, double newStartBeat, PlaylistLaneID newLaneId) {
+    const PlaylistLaneID from = m_playlistModel.findClipLane(clipId);
+    // Capture the clip's span before the move so the comp redirect targets the
+    // take's own comp intervals, not unrelated ranges that happen to overlap
+    // the destination span (combined time+lane moves).
+    const ClipInstance* beforeClip = m_playlistModel.getClip(clipId);
+    const double oldStart = beforeClip ? beforeClip->startBeat : newStartBeat;
+    const double oldEnd = beforeClip ? (beforeClip->startBeat + beforeClip->durationBeats) : newStartBeat;
+    m_playlistModel.moveClip(clipId, newStartBeat, newLaneId);
+
+    const ClipInstance* clip = m_playlistModel.getClip(clipId);
+    const PlaylistLane* fromLane = from.isValid() ? m_playlistModel.getLane(from) : nullptr;
+    const PlaylistLane* toLane = newLaneId.isValid() ? m_playlistModel.getLane(newLaneId) : nullptr;
+    if (!clip || !fromLane || !toLane || from == newLaneId) return false;
+    // A move across tracks is a different take; only the same Track's comp has something to say about it.
+    if (fromLane->trackId == 0 || fromLane->trackId != toLane->trackId) return false;
+
+    Track* track = getTrack(fromLane->trackId);
+    if (!track) return false;
+
+    if (!followCompForClipLaneChange(m_playlistModel, *track, from, newLaneId, oldStart, oldEnd)) return false;
+
+    m_modified.store(true, std::memory_order_relaxed);
+    requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
+    return true;
+}
 
 void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture& capture, double fallbackStartBeat,
                                        bool forcePlacementStartBeat) {
@@ -135,12 +169,46 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
         clip.sourceId = patternId.value;
         clip.edits.gainLinear = 1.0f;
 
-        if (recordTakeInPlace(m_playlistModel, m_commandHistory, *track, clip)) { // the armed lane, if the span is free
+        const bool compedActive = track->compLaneId.isValid() && track->activeLaneId != track->compLaneId &&
+                                  std::find(track->laneIds.begin(), track->laneIds.end(), track->activeLaneId) != track->laneIds.end();
+        CompSnapshot beforeCompActive;
+        auto captureBeforeActive = [&]() { if (compedActive) beforeCompActive = captureComp(m_playlistModel, *track); };
+        auto finalizeCompActive = [&]() -> std::shared_ptr<ICommand> {
+            if (!compedActive) return nullptr;
+            rebuildComp(m_playlistModel, *track);
+            CompSnapshot after = captureComp(m_playlistModel, *track);
+            return std::make_shared<CompStateCommand>(m_playlistModel, *this, track->trackId, beforeCompActive, after);
+        };
+        if (recordTakeInPlace(m_playlistModel, m_commandHistory, *track, clip, captureBeforeActive, finalizeCompActive)) { // the armed lane, if the span is free
             requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged); m_modified.store(true, std::memory_order_relaxed);
             Log::info("[TrackManager] Recorded take committed in the track's own lane: " + takePath);
             if (m_onTakeCommitted) m_onTakeCommitted(track->activeLaneId);
             return true;
         }
+        // Before minting a new take lane, reuse an existing empty/valid slot on the track (not a comp lane, not a
+        // lane whose span is already taken): no unnecessary lane proliferation, ordering preserved.
+        if (const PlaylistLaneID reusable =
+                findReusableTakeLane(m_playlistModel, *track, clip, track->activeLaneId);
+            reusable.isValid() && [&, reusable]() {
+                const bool compedReusable = track->compLaneId.isValid() && reusable != track->compLaneId &&
+                                            std::find(track->laneIds.begin(), track->laneIds.end(), reusable) != track->laneIds.end();
+                CompSnapshot beforeCompReusable;
+                auto captureBeforeReusable = [&]() { if (compedReusable) beforeCompReusable = captureComp(m_playlistModel, *track); };
+                auto finalizeCompReusable = [&]() -> std::shared_ptr<ICommand> {
+                    if (!compedReusable) return nullptr;
+                    rebuildComp(m_playlistModel, *track);
+                    CompSnapshot after = captureComp(m_playlistModel, *track);
+                    return std::make_shared<CompStateCommand>(m_playlistModel, *this, track->trackId, beforeCompReusable, after);
+                };
+                return recordTakeOnLane(m_playlistModel, m_commandHistory, track->trackId, reusable, clip,
+                                       captureBeforeReusable, finalizeCompReusable);
+            }()) {
+            requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged); m_modified.store(true, std::memory_order_relaxed);
+            Log::info("[TrackManager] Recorded take committed on existing take lane: " + takePath);
+            if (m_onTakeCommitted) m_onTakeCommitted(reusable);
+            return true;
+        }
+
         // Recording destination and Playlist placement are separate: a take lane, the PatternSource keeps the armed insert.
         auto createLane = std::make_shared<CreateLaneCommand>(m_playlistModel, takeName);
         createLane->execute();
@@ -418,7 +486,12 @@ std::filesystem::path projectSubfolder(const std::string& projectPath, const cha
     namespace fs = std::filesystem;
     if (!projectPath.empty()) {
         const fs::path p(projectPath);
-        return (p.has_extension() ? p.parent_path() : p) / leaf;
+        // A project with an extension is a file; so is one that exists as a plain file: Aestra saves projects with no
+        // extension (Projects/EROS), and treating those as a folder tried to create a directory inside a file. Anything
+        // else with no extension is a project folder.
+        std::error_code ec;
+        const bool isFile = p.has_extension() || fs::is_regular_file(p, ec);
+        return (isFile ? p.parent_path() : p) / leaf;
     }
     if (const char* home = std::getenv("HOME")) return fs::path(home) / "Documents" / "Aestra" / leaf;
     return fs::current_path() / leaf;

@@ -524,7 +524,7 @@ void AuditionHub::renderPlayer(NUIRenderer& r, const AuditionHubLayout::Frame& f
         const std::string full = a + " \xc2\xb7 " + label;
         const float tw = r.measureText(full, 11.5f).width;
         r.drawText(full, {b.x + (b.width - tw) * 0.5f, std::round(r.calculateTextY(b, 11.5f))}, 11.5f,
-                   on ? (amber ? NUIColor(0.1f, 0.07f, 0.02f, 1.0f) : NUIColor::white()) : (enabled ? muted : muted.withAlpha(0.45f)));
+                   on ? (amber ? NUIColor(0.1f, 0.07f, 0.02f, 1.0f) : NUIColor::white()) : (enabled ? muted : theme.getColor("textDisabled")));
     };
     const bool hasRef = m_engine && m_engine->hasReference();
     const bool onRef = hasRef && m_engine->getListenSide() == Audio::AuditionEngine::ListenSide::Reference;

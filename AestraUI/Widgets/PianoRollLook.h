@@ -12,6 +12,7 @@
 // Colours come from the unit (Arsenal colour); the rest are fixed here because they describe a physical keyboard.
 
 #include "../Common/MusicHelpers.h"
+#include "../Core/NUICanvasBed.h"
 #include "../Core/NUIThemeSystem.h"
 #include "../Core/NUITypes.h"
 
@@ -87,7 +88,7 @@ inline std::string scaleDegreeLabel(int pitch, int rootKey, ScaleType scale) {
 /// land on the board's values (#000, #0b0a09, #14100c).
 inline NUIColor rowFill(int pitch, int rootKey, ScaleType scale) {
     const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
-    const NUIColor bed = t.timelineBed.withAlpha(1.0f);
+    const NUIColor bed = canvasBed(); // the timeline's canvas, so the two editors sit in the same light
     const NUIColor step = NUIColor::lerp(bed, t.textPrimary, 0.04f).withAlpha(1.0f);
     const int pc = ((pitch % 12) + 12) % 12;
     if (scale == ScaleType::Chromatic) return isAccidental(pitch) ? bed : step;
@@ -98,7 +99,7 @@ inline NUIColor rowFill(int pitch, int rootKey, ScaleType scale) {
 /// The line under a row: brighter under every C so the octaves can be counted (from tokens, as rowFill).
 inline NUIColor rowLine(int pitch) {
     const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
-    return NUIColor::lerp(t.timelineBed.withAlpha(1.0f), t.textPrimary, pitch % 12 == 0 ? 0.17f : 0.07f).withAlpha(1.0f);
+    return NUIColor::lerp(canvasBed(), t.textPrimary, pitch % 12 == 0 ? 0.17f : 0.07f).withAlpha(1.0f);
 }
 
 /// The line under a row: every C is stronger than the rest, so the octaves can be counted at a glance.

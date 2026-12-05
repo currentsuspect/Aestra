@@ -81,6 +81,7 @@ public:
     void setMouseMoveCallback(std::function<void(int x, int y)> callback) override { m_mouseMoveCallback = callback; }
     void setMouseEnterCallback(std::function<void()> callback) override { m_mouseEnterCallback = callback; }
     void setMouseLeaveCallback(std::function<void()> callback) override { m_mouseLeaveCallback = callback; }
+    uint64_t lastMouseButtonTimeMs() const override { return m_lastButtonTimeMs; }
     void setMouseButtonCallback(std::function<void(MouseButton button, bool pressed, int x, int y)> callback) override {
         m_mouseButtonCallback = callback;
     }
@@ -96,6 +97,8 @@ public:
     void setFocusCallback(std::function<void(bool focused)> callback) override { m_focusCallback = callback; }
     void requestFocus() override;
     void reclaimInputFocus() override;
+    bool queryPointer(int& x, int& y, bool& anyButtonDown) const override;
+    bool inputFocusInsideChild(std::uintptr_t child) const override;
     void setDPIChangeCallback(std::function<void(float dpiScale)> callback) override { m_dpiChangeCallback = callback; }
 
 private:
@@ -149,6 +152,7 @@ private:
     // Helpers
     KeyCode translateKey(SDL_Keycode key);
     KeyModifiers getModifiers(Uint16 mod) const;
+    uint64_t m_lastButtonTimeMs = 0; ///< SDL timestamp of the button event being delivered
 };
 
 } // namespace Aestra

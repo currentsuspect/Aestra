@@ -14,6 +14,7 @@
 #include "PanelMode.h"
 #include "UISurfaceStore.h"
 
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <vector>
@@ -70,6 +71,14 @@ std::vector<View> contextualViewsToClose(const std::vector<View>& sawOutsidePres
         if (isOpenAndContextual(view))
             toClose.push_back(view);
     return toClose;
+}
+
+/// Width the docked file-browser rail reserves in the workspace. A hidden browser reserves nothing —
+/// the timeline extends fully; otherwise the stored width, clamped to [@p minWidth, @p maxWidth].
+inline float fileBrowserReservedWidth(bool fileBrowserVisible, float preferredWidth, float minWidth, float maxWidth) {
+    if (!fileBrowserVisible)
+        return 0.0f;
+    return std::clamp(preferredWidth, minWidth, std::max(minWidth, maxWidth));
 }
 
 } // namespace Aestra

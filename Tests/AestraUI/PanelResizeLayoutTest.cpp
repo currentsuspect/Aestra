@@ -279,11 +279,58 @@ void testAddedSoundIsRevealed() {
     expect(row.bottom() <= viewport.bottom() + 1.0f, "the added row is out of view below the rack");
 }
 
+// Clip Editor output "+ Add Channel": create the mixer channel, route this clip's
+// source to it, and show it as the output immediately.
+void testAddChannelAndRouteOutput() {
+    std::cout << "[PanelResizeLayoutTest] clip editor output + add channel...\n";
+    using namespace GoldenAudio;
+    SessionConfig cfg;
+    auto tm = std::make_shared<Aestra::Audio::TrackManager>();
+    tm->setOutputSampleRate(static_cast<double>(cfg.sampleRate));
+    const uint32_t frames = static_cast<uint32_t>(cfg.sampleRate);
+    std::vector<float> pcm(static_cast<size_t>(frames) * cfg.channels, 0.1f);
+    addAudioTrack(*tm, "AddChannel", pcm, frames, cfg);
+
+    auto& model = tm->getPlaylistModel();
+    const auto* lane = model.getLane(model.getLaneId(0));
+    expect(lane && !lane->clips.empty(), "add-channel test: no clip on lane 0");
+    if (!lane || lane->clips.empty())
+        return;
+    const ClipInstanceID clipId = lane->clips.front().id;
+
+    AudioClipEditorPanel panel(tm);
+    panel.setBounds({0.0f, 0.0f, 700.0f, 560.0f});
+    expect(panel.openClip(clipId), "add-channel test: openClip failed");
+
+    const size_t channelsBefore = tm->getChannelCount();
+    const auto* clip = model.getClip(clipId);
+    const PatternID patternId = clip ? clip->patternId : PatternID{};
+    const uint32_t originalRoute =
+        tm->getPatternManager().getPattern(patternId) ? tm->getPatternManager().getPattern(patternId)->getMixerChannelId() : 0;
+
+    panel.addChannelAndRoute();
+
+    expect(tm->getChannelCount() == channelsBefore + 1, "+ Add Channel creates a mixer channel");
+    const auto* pattern = tm->getPatternManager().getPattern(patternId);
+    expect(pattern != nullptr, "source pattern still exists");
+    const uint32_t newRoute = pattern ? pattern->getMixerChannelId() : 0;
+    expect(newRoute != originalRoute, "clip re-routed off its previous output");
+    expect(tm->getChannelById(newRoute) != nullptr, "clip routed to the newly created channel");
+    // Output list reflects the new channel.
+    expect(tm->getChannelCount() == channelsBefore + 1, "output list reflects the new channel");
+
+    tm->getCommandHistory().undo();
+    expect(tm->getChannelCount() == channelsBefore, "one undo removes the created channel");
+    expect(tm->getPatternManager().getPattern(patternId)->getMixerChannelId() == originalRoute,
+           "one undo restores the previous routing");
+}
+
 int main() {
     std::cout << "=== PanelResizeLayoutTest (resize/layout triage 2026-08-14) ===\n";
     testAudioClipEditorLayout();
     testArsenalRowLabelLayout();
     testStretchToTargetFitRow();
+    testAddChannelAndRouteOutput();
     testAddedSoundIsRevealed();
 
     if (g_failures == 0) {

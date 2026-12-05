@@ -218,6 +218,15 @@ public:
     }
 
     /**
+     * @brief Mint an unused pattern ID without creating a pattern.
+     *
+     * For restoring a detached pattern whose old identity was taken in the meantime:
+     * keep the pattern object (and everything it carries) and give it a fresh ID.
+     * @return An ID no pattern currently uses.
+     */
+    PatternID mintId() { return PatternID{nextId++}; }
+
+    /**
      * @brief Reinsert a detached pattern with the same stable identity.
      * @param pattern Detached pattern ownership; retained by the caller on failure.
      * @return True when the pattern was restored.

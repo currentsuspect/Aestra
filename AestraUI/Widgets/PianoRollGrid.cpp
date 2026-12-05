@@ -26,7 +26,8 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
     auto& theme = NUIThemeManager::getInstance();
 
     renderer.setClipRect(bounds);
-    renderer.fillRect(bounds, NUIColor::fromHex(0x000000)); // FD-63: the board's bed is true black
+    // The timeline's canvas (owner, 5 Dec 2026): warm charcoal in dark, the light bed in light. FD-63's true black read harsh.
+    renderer.fillRect(bounds, canvasBed());
 
     // The ruler loop zone: pattern playback loops only this range (SPEC 3 §5.2).
     if (loopZoneActive_ && loopZoneEnd_ > loopZoneStart_) {
@@ -34,12 +35,6 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
         const float x2 = bounds.x + static_cast<float>(loopZoneEnd_ * pixelsPerBeat_) - scrollX_;
         renderer.fillRect(NUIRect(x1, bounds.y, x2 - x1, bounds.height),
                           theme.getColor("selectionTint"));
-    }
-
-    // The hovered pitch row is an opaque tint under the grid lines, so the beat lines still run through it.
-    if (hoveredPitch_ >= 0 && hoveredPitch_ <= 127) {
-        const float hoverY = bounds.y + (127 - hoveredPitch_) * keyHeight_ - scrollY_;
-        renderer.fillRect(NUIRect(bounds.x, hoverY, bounds.width, keyHeight_), theme.getColor("selectionTint"));
     }
 
     const auto gridInk = theme.getCurrentTheme().textPrimary;
@@ -74,6 +69,13 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
         }
     }
 
+    // While a note is placed or dragged, its row is one tint over the row shading and under the grid
+    // lines, so the beat lines run through it (drawn before the rows, the opaque rows hid it).
+    if (guideRow_ >= 0 && guideRow_ <= 127) {
+        const float guideY = bounds.y + (127 - guideRow_) * keyHeight_ - scrollY_;
+        renderer.fillRect(NUIRect(bounds.x, guideY, bounds.width, keyHeight_), theme.getColor("selectionTint"));
+    }
+
     TimelineGridStyle gridStyle;
     // Gamma-space alphas (F3): converted from linear-era tuning, which inflated
     // low-alpha light-on-dark roughly 6x before compositing was unified. Same
@@ -88,19 +90,6 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
     gridStyle.zebraAlpha = 0.0f;
     renderTimelineGrid(renderer, bounds, bounds.x, bounds.right(), scrollX_, pixelsPerBeat_, beatsPerBar_, gridInk,
                        gridStyle, getSnapSubdivisionBeats());
-
-    if (hoveredPitch_ >= 0 && hoveredPitch_ <= 127) {
-        const float hoverY = bounds.y + (127 - hoveredPitch_) * keyHeight_ - scrollY_;
-        const NUIRect hoverRow(bounds.x, hoverY, bounds.width, keyHeight_);
-        renderer.drawLine(NUIPoint(bounds.x, hoverRow.y),
-                          NUIPoint(bounds.right(), hoverRow.y),
-                          1.0f,
-                          theme.getColor("selectionEdge"));
-        renderer.drawLine(NUIPoint(bounds.x, hoverRow.bottom()),
-                          NUIPoint(bounds.right(), hoverRow.bottom()),
-                          1.0f,
-                          theme.getColor("controlGuide"));
-    }
 
     const float patternEndX =
         beatToScreenX(totalDurationBeats_, pixelsPerBeat_, scrollX_, bounds.x);

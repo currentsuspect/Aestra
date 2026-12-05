@@ -9,6 +9,8 @@
 #include "ArsenalSceneStrip.h"
 #include "ArsenalSceneMenu.h"
 #include "WindowPanel.h"
+#include "NUISlidingIndicator.h"
+#include "NUISegmentedControl.h"
 #include "TrackManager.h"
 #include <chrono>
 #include "../AestraUI/Widgets/UnitRow.h"
@@ -299,6 +301,7 @@ private:
     AestraUI::NUIRect m_fitToggleRect{};
     AestraUI::NUIRect m_fitModeRect{};
     int m_fitHover = -1; // 0 = Fit, 1 = Scroll under the pointer: its label lights up, like the title-bar switcher
+    AestraUI::NUISlidingIndicator m_fitIndicator;
     AestraUI::NUIRect m_scrollModeRect{};
     float m_scrollIndicatorAlpha = 0.0f;
     std::chrono::steady_clock::time_point m_lastUserGridScroll{};

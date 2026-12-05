@@ -11,6 +11,9 @@
 #include "UIMixerToolbar.h"
 
 #include "Core/ChannelSlotMap.h"
+#include "Core/MixerChannel.h"
+#include "Plugin/PluginManager.h"
+#include "UIMixerPluginDropdown.h"
 #include "Models/TrackManager.h"
 
 #include <algorithm>
@@ -251,6 +254,34 @@ int main() {
                                           std::to_string(wide.x) + ")");
         tb.setBounds({0, 0, 900, 28});
         check(tb.groupRect().width > group.width, "with room, the controls take their full labels again");
+    }
+
+    std::cout << "[11] the finder inserts on the channel that opened it, whatever is selected by then\n";
+    {
+        // CodeRabbit on #1512: the routing map can change the selection while the finder stays open.
+        check(Audio::PluginManager::getInstance().initialize(), "plugin registry initialises");
+        const auto* sKick = panel.stripForChannel(kick->getChannelId());
+        auto* finder = panel.pluginFinder();
+        check(sKick && sKick->onFXClicked && finder, "Kick's strip opens the panel's finder");
+        if (sKick && sKick->onFXClicked && finder) {
+            sKick->onFXClicked(kick->getChannelId());
+            vm->setSelectedChannelId(static_cast<int32_t>(pad->getChannelId()));
+
+            std::string label;
+            panel.onBrowseAllPlugins = [&label](const std::string&, Components::PaletteInsertTarget t) {
+                label = t.label;
+            };
+            check(static_cast<bool>(finder->onBrowseAllRequested), "the finder offers the full list");
+            if (finder->onBrowseAllRequested)
+                finder->onBrowseAllRequested("");
+            check(label == "Insert on Kick", "the full list inserts on Kick, not the selection ('" + label + "')");
+
+            check(static_cast<bool>(finder->onPluginSelected), "the finder inserts a row");
+            if (finder->onPluginSelected)
+                finder->onPluginSelected("com.Aestrastudios.eq", "Aestra EQ");
+            check(!kick->getEffectChain().isSlotEmpty(0), "the row lands on Kick");
+            check(pad->getEffectChain().isSlotEmpty(0), "and not on Pad, the selection now");
+        }
     }
 
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");
