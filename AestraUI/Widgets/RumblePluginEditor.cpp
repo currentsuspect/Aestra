@@ -98,7 +98,7 @@ void drawArc(NUIRenderer& r, NUIPoint c, float radius, float from, float to, flo
     r.drawPolyline(pts.data(), static_cast<int>(pts.size()), thickness, color);
 }
 
-bool near(const NUIPoint& a, const NUIPoint& b, float d) {
+bool isNear(const NUIPoint& a, const NUIPoint& b, float d) { // not "near": windows.h defines near as a macro
     return std::abs(a.x - b.x) <= d && std::abs(a.y - b.y) <= d;
 }
 
@@ -744,8 +744,8 @@ bool RumblePluginEditor::handlePress(const NUIPoint& p) {
         const double length = RumbleVoice::holdSeconds(sound[RumbleSound::Hold]) + RumbleVoice::tailSeconds(sound[RumbleSound::Tail]);
         const NUIPoint sq{pictureX(length), m_picture.y + kPicTop + (m_picture.height - kPicTop - kPicBottom) * 0.5f};
         const NUIPoint dot{m_picture.x + kPicX, pictureDropY(RumbleVoice::dropSemitones(sound[RumbleSound::Punch]))};
-        if (near(p, sq, 10.0f)) m_dragging = Handle::Length;
-        else if (near(p, dot, 10.0f)) m_dragging = Handle::Drop;
+        if (isNear(p, sq, 10.0f)) m_dragging = Handle::Length;
+        else if (isNear(p, dot, 10.0f)) m_dragging = Handle::Drop;
         setDirty(true);
         return true;
     }
@@ -837,7 +837,7 @@ bool RumblePluginEditor::onMouseEvent(const NUIMouseEvent& event) {
             const uint32_t id = everything ? kEverythingIds[i - kControlCount] : kControlIds[i];
             if (!rect.contains(event.position) || id >= RumbleSound::Count) continue;
             const long long now = nowMs();
-            const bool twice = event.doubleClick || (now - m_lastClickMs < 400 && near(event.position, m_lastClickPos, 5.0f));
+            const bool twice = event.doubleClick || (now - m_lastClickMs < 400 && isNear(event.position, m_lastClickPos, 5.0f));
             m_lastClickMs = twice ? 0 : now;
             m_lastClickPos = event.position;
             if (twice) {
