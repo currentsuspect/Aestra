@@ -3631,6 +3631,39 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(ArsenalDropOrderTest PROPERTIES LABELS "ui;dragdrop;regression;contract:application")
 endif()
 
+# "Start with a kit" follows the units' samples at draw time, so undoing a load brings it back without a layout.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(ArsenalKitOfferRefreshTest AestraUI_Core AestraUI_Platform)
+    add_executable(ArsenalKitOfferRefreshTest
+        AestraUI/ArsenalKitOfferRefreshTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/WindowPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/SampleEditorPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/UISurfaceStore.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+    )
+    target_link_libraries(ArsenalKitOfferRefreshTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(ArsenalKitOfferRefreshTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Tests
+        ${CMAKE_SOURCE_DIR}/Tests/AestraAudio
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ArsenalKitOfferRefreshTest COMMAND ArsenalKitOfferRefreshTest)
+    set_tests_properties(ArsenalKitOfferRefreshTest PROPERTIES LABELS "ui;regression;contract:application")
+endif()
+
 # V8-S1: the export dialog is NUI widgets: fits, per-state visibility, stems toggle, failure path.
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(ExportDialogWidgetsTest AestraUI_Core AestraUI_Platform)
@@ -4251,6 +4284,35 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(TransportPillGeometryTest PROPERTIES LABELS "ui;layout;geometry;regression;contract:application")
 endif()
 
+# The playhead head is a whole marker at the ruler's edges (PlayheadMarker.h headRect / headClip, headless).
+if(AESTRA_ENABLE_UI)
+    add_executable(PlayheadHeadClipTest AestraUI/PlayheadHeadClipTest.cpp)
+    target_include_directories(PlayheadHeadClipTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI
+    )
+    add_test(NAME PlayheadHeadClipTest COMMAND PlayheadHeadClipTest)
+    set_tests_properties(PlayheadHeadClipTest PROPERTIES LABELS "ui;layout;geometry;regression;contract:application")
+endif()
+
+# A panel frame is one closed rectangle with no orphan segments (Source/Panels/PanelFrame.h, rasterised headless).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(PanelFrameTest AestraUI_Core)
+    add_executable(PanelFrameTest AestraUI/PanelFrameTest.cpp)
+    target_link_libraries(PanelFrameTest PRIVATE AestraUI_Core)
+    target_include_directories(PanelFrameTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME PanelFrameTest COMMAND PanelFrameTest)
+    set_tests_properties(PanelFrameTest PROPERTIES LABELS "ui;layout;geometry;regression;contract:application")
+endif()
+
 # Hover fills follow the shape of what is hovered: the guard reads the source for a fillRect on a hover/pressed state, and the
 # shape test rasterises Depth::hoverFill / segment thumbs at their corners.
 if(AESTRA_ENABLE_UI)
@@ -4430,6 +4492,26 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME WindowPanelRaiseTest COMMAND WindowPanelRaiseTest)
     set_tests_properties(WindowPanelRaiseTest PROPERTIES LABELS "ui;input;regression;contract:application")
+endif()
+
+# A panel's frame is drawn over its content, so all four sides show (QA 6 Dec: only the top line did).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(WindowPanelFrameOnTopTest AestraUI_Core AestraUI_Platform)
+    add_executable(WindowPanelFrameOnTopTest
+        AestraUI/WindowPanelFrameOnTopTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/WindowPanel.cpp
+    )
+    target_link_libraries(WindowPanelFrameOnTopTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(WindowPanelFrameOnTopTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Tests
+    )
+    add_test(NAME WindowPanelFrameOnTopTest COMMAND WindowPanelFrameOnTopTest)
+    set_tests_properties(WindowPanelFrameOnTopTest PROPERTIES LABELS "ui;layout;regression;contract:application")
 endif()
 
 # Versions panel (class TakesPanel): takes manifest listing, actions, inline rename, non-destructive branching.
@@ -5429,6 +5511,10 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         TransportPillGeometryTest
         TimelineMinimapGhostTest
         SegmentedControlSyncTest
+        PlayheadHeadClipTest
+        PanelFrameTest
+        WindowPanelFrameOnTopTest
+        ArsenalKitOfferRefreshTest
         HoverShapeGuardTest
         HoverFillShapeTest
     )

@@ -93,7 +93,11 @@ int main() {
         {"AestraUI/Widgets/RumblePluginEditor.cpp", "b.height - headerHeight()}, token(\"backgroundPrimary\"));", "backgroundPrimary", "Rumble editor body"},
         {"Source/Components/TrackManagerUIRender.cpp", "themeManager.getColor(\"backgroundPrimary\"));\n    renderer.drawLine({rulerBounds.x, rulerBounds.bottom()}, {gridStartX", "backgroundPrimary", "timeline ruler corner"},
         {"Source/Components/TrackManagerUIToolbar.cpp", "renderer.fillRect(row, theme.getColor(\"backgroundPrimary\"));", "backgroundPrimary", "timeline toolbar strip"},
-        {"Source/Panels/WindowPanel.cpp", "auto titleBarColor = theme.getColor(\"backgroundSecondary\");", "backgroundSecondary", "panel title strip (opaque)"},
+        {"Source/Panels/WindowPanel.cpp", "auto titleBarColor = theme.getColor(\"backgroundPrimary\");", "backgroundPrimary", "panel title bar (the panel surface, separated by the border line)"},
+        {"Source/Components/TimelineMinimapBar.cpp", "colors_.glassFill = theme.getColor(\"backgroundPrimary\");", "backgroundPrimary", "minimap fill"},
+        {"Source/Components/TimelineMinimapBar.cpp", "colors_.glassBorder = theme.getColor(\"backgroundSecondary\");", "backgroundSecondary", "minimap border"},
+        {"Source/Components/AudioVisualizer.cpp", "renderer.fillRoundedRect(bounds, 4.0f, backgroundColor_);", "backgroundColor_ (the theme's panel colour)", "meter / scope / waveform fill"},
+        {"Source/Components/AudioVisualizer.cpp", "renderer.fillRoundedRect(meter, 4.0f, backgroundColor_);", "backgroundColor_ (the theme's panel colour)", "VU meter fill"},
         {"AestraUI/Widgets/PianoRollToolbar.cpp", "toolbarBg = themeManager.getColor(\"backgroundSecondary\");", "backgroundSecondary", "piano roll toolbar strip"},
         {"AestraUI/Base/NUICustomTitleBar.cpp", "const NUIColor bgColor = themeManager.getColor(\"timelineBed\");", "timelineBed", "title bar (the outer bed)"},
         {"Source/Panels/TransportBar.cpp", "renderer.fillRect(bounds, theme.getColor(\"timelineBed\"));", "timelineBed", "transport strip (the outer bed)"},
@@ -105,6 +109,35 @@ int main() {
         check(!text.empty(), std::string(s.file) + ": readable");
         check(text.find(s.anchor) != std::string::npos,
               std::string(s.what) + ": " + s.file + " no longer paints it with " + s.token);
+    }
+
+    // Things that must be gone: a gradient to another colour under the meter, scope and waveform (it made a strip of another
+    // colour on the transport bar), and rounded corners on the panel frame (a 2 px curve clipped by the window left a broken stub).
+    const struct { const char* file; const char* gone; const char* what; } absent[] = {
+        {"Source/Components/AudioVisualizer.cpp", "gradientColor", "the meter, scope and waveform fill is flat, with no gradient to another colour"},
+        {"Source/Components/AudioVisualizer.cpp", "NUIColor::lerp(topBg", "the VU and scope backgrounds are not lerped"},
+        {"Source/Panels/WindowPanel.cpp", "fillRoundedRect(bounds", "the panel body is a square rectangle"},
+        {"Source/Panels/WindowPanel.cpp", "strokeRoundedRect(bounds", "the panel border is a square rectangle, so its lines are whole"},
+        {"Source/Panels/WindowPanel.cpp", "windowRadius", "the panel frame has no corner radius"},
+        // The transport bar paints every key's face itself; its buttons' own hover and press fills stay clear, on a theme switch
+        // too, or a violet halo shows round the faces' corners (CodeRabbit on #1535).
+        {"Source/Panels/TransportBar.cpp", "b->setHoverColor(theme.getColor(", "a theme switch leaves the transport buttons' hover fill clear"},
+        {"Source/Panels/TransportBar.cpp", "b->setPressedColor(theme.getColor(", "a theme switch leaves the transport buttons' press fill clear"},
+    };
+    for (const auto& a : absent) {
+        const std::string text = slurp(root + "/" + a.file);
+        check(!text.empty() && text.find(a.gone) == std::string::npos, std::string(a.what) + " (" + a.file + ")");
+    }
+
+    {
+        // The frame is drawn after the title bar is filled (a stroke first, then a fill over it, left stubs at the top corners) and
+        // after the content (which fills the panel's width and covered the sides and bottom; WindowPanelFrameOnTopTest renders it).
+        const std::string wp = slurp(root + "/Source/Panels/WindowPanel.cpp");
+        const size_t fillAt = wp.find("renderer.fillRect(titleBarRect, titleBarColor);"), childrenAt = wp.rfind("renderChildren(renderer);"),
+                     frameAt = wp.find("Aestra::PanelFrame::draw(renderer, m_minimized ? titleBarRect : bounds, borderColor);");
+        check(fillAt != std::string::npos && childrenAt != std::string::npos && frameAt != std::string::npos && frameAt > fillAt && frameAt > childrenAt,
+              "WindowPanel draws its frame after the title bar fill and the content, so nothing covers it");
+        check(wp.find("strokeRect(bounds") == std::string::npos, "and not with a stroke that the title bar fill would cut");
     }
 
     std::cout << g_checks << " checks, " << g_failures << " failure(s)\n";
