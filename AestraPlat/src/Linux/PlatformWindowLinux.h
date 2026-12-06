@@ -120,6 +120,7 @@ private:
     int m_restoreH = 0;
     bool m_hasRestoreBounds = false;
     bool m_maximized = false;
+    bool m_maximizeHeldBack = false; ///< saved maximised, but not requested at create (XWayland): the window floats
 
     void rememberRestoreBoundsIfNormal();
 

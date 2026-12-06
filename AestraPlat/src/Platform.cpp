@@ -16,6 +16,9 @@
 #include "Linux/PlatformWindowLinux.h"
 
 #include <SDL2/SDL.h>
+#include "../include/LinuxVideoDriver.h"
+#include <cstdlib>
+#include <string>
 #endif
 #elif AESTRA_PLATFORM_MACOS
 // macOS stub implementation - runtime parity pending
@@ -23,6 +26,33 @@
 #endif
 
 namespace Aestra {
+
+#if AESTRA_PLATFORM_LINUX && defined(AESTRA_HAS_SDL2)
+namespace {
+// Ask SDL for a video driver before SDL_Init. SDL_HINT_VIDEODRIVER exists from SDL 2.0.22; older SDL reads only the
+// SDL_VIDEODRIVER variable. The hint takes override priority because SDL ignores a normal-priority hint whenever the
+// variable exists, even empty, and an empty SDL_VIDEODRIVER counts as unset (LinuxVideoDriver.h).
+void applyVideoDriver(const std::string& driver) {
+#if SDL_VERSION_ATLEAST(2, 0, 22)
+    SDL_SetHintWithPriority(SDL_HINT_VIDEODRIVER, driver.c_str(), SDL_HINT_OVERRIDE);
+#else
+    setenv("SDL_VIDEODRIVER", driver.c_str(), 1);
+#endif
+}
+
+// Undo applyVideoDriver so the retry gets SDL's own pick. Only reached when the user had no SDL_VIDEODRIVER of their
+// own (shouldRetryWithSdlDefault), so there is nothing of theirs to restore.
+void clearVideoDriver() {
+#if SDL_VERSION_ATLEAST(2, 26, 0)
+    SDL_ResetHint(SDL_HINT_VIDEODRIVER);
+#elif SDL_VERSION_ATLEAST(2, 0, 22)
+    SDL_ClearHints(); // nothing else has set a hint this early in startup
+#else
+    unsetenv("SDL_VIDEODRIVER");
+#endif
+}
+} // namespace
+#endif
 
 // Static members
 std::shared_ptr<IPlatformUtils> Platform::s_utils;
@@ -70,8 +100,23 @@ bool Platform::initialize() {
     AESTRA_LOG_INFO("Windows platform initialized");
 #elif AESTRA_PLATFORM_LINUX
 #ifdef AESTRA_HAS_SDL2
+    // Choose the video driver before SDL_Init: X11 (XWayland) on a Wayland session so plugin editors embed.
+    const auto sessionEnv = Aestra::LinuxVideo::readLinuxSessionEnv([](const char* name) { return std::getenv(name); });
+    const auto videoChoice = Aestra::LinuxVideo::chooseLinuxVideoDriver(sessionEnv);
+    if (videoChoice.driver) applyVideoDriver(*videoChoice.driver);
+    AESTRA_LOG_INFO("Video driver: " + (videoChoice.driver ? *videoChoice.driver : std::string("SDL default")) + " (" +
+                    videoChoice.reason + ")");
+
     // Initialize SDL
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_AUDIO) != 0) {
+    bool sdlReady = SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_AUDIO) == 0;
+    if (!sdlReady && Aestra::LinuxVideo::shouldRetryWithSdlDefault(videoChoice, sessionEnv)) {
+        // A DISPLAY that does not answer (stale, or no XWayland) must not stop Aestra starting: fall back to SDL's pick.
+        AESTRA_LOG_WARNING(std::string("SDL_Init with video driver ") + *videoChoice.driver + " failed (" + SDL_GetError() +
+                        "); retrying with SDL's default");
+        clearVideoDriver();
+        sdlReady = SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_AUDIO) == 0;
+    }
+    if (!sdlReady) {
         AESTRA_LOG_ERROR(std::string("SDL_Init failed: ") + SDL_GetError());
         return false;
     }

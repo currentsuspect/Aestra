@@ -5,6 +5,7 @@
 
 #include "AestraLog.h"
 #include "Plugin/PluginHostStatus.h"
+#include "HelperEditorProtocol.h"
 #include "SharedAudioBlock.h"
 
 #include <cstdio>
@@ -1127,13 +1128,22 @@ bool OutOfProcessPluginInstance::hasEditor() const {
 }
 
 bool OutOfProcessPluginInstance::openEditor(void* parentWindow) {
-    (void)parentWindow; // the helper makes the window; there is nothing of the app's to embed into
+    // The helper makes the window; there is nothing of the app's to embed into. On Linux a non-null parentWindow is
+    // the app's own X11 window id, which the helper uses as WM_TRANSIENT_FOR (HelperEditorProtocol.h). Elsewhere it
+    // is not an X11 id, so it is not sent.
+#if defined(_WIN32) || defined(__APPLE__)
+    (void)parentWindow;
+    const std::uintptr_t transientParent = 0;
+#else
+    const auto transientParent = reinterpret_cast<std::uintptr_t>(parentWindow);
+#endif
     if (!hasEditor()) {
         Log::warning("[PluginHost] " + m_info.name + ": no editor to open: " + editorUnavailableReason());
         return false;
     }
     std::string response;
-    if (!sendCommand("EDITOR OPEN " + hexEncode(m_info.name), &response, std::chrono::seconds(15))) {
+    if (!sendCommand(AestraHelper::formatEditorOpenCommand(hexEncode(m_info.name), transientParent), &response,
+                     std::chrono::seconds(15))) {
         Log::warning("[PluginHost] " + m_info.name + ": EDITOR OPEN got no answer from the helper (" +
                      editorUnavailableReason() + ")");
         return false;
