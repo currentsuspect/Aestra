@@ -554,11 +554,13 @@ int main(int argc, char** argv) {
         }
 #endif
         for (;;) {
+            // Windows messages first: a WM_CLOSE already queued finishes in the service pass below, so a RAISE taken
+            // next sees the window gone and says so, instead of answering for a window about to be destroyed.
+            pumpWindowsMessages();
             clapModule.hostContext.service();
 #if defined(AESTRA_HELPER_HAS_EDITORS)
             editorHost.service();
 #endif
-            pumpWindowsMessages();
             if (mailbox.take(out)) {
                 commandInFlight = true;
                 return true;
@@ -1018,7 +1020,11 @@ int main(int argc, char** argv) {
                 const size_t count = got > 0 ? static_cast<size_t>(got) / sizeof(proc_fdinfo) : 0;
                 const auto* infos = reinterpret_cast<const proc_fdinfo*>(buffer.data());
                 for (size_t i = 0; i < count; ++i) {
-                    fds.push_back(static_cast<int>(infos[i].proc_fd));
+                    const int fd = static_cast<int>(infos[i].proc_fd);
+                    // As on Linux: the mailbox's wake pipe is the helper's own, not inherited from the app.
+                    if (!mailbox.ownsFd(fd)) {
+                        fds.push_back(fd);
+                    }
                 }
             }
 #endif
