@@ -188,6 +188,13 @@ void emptyWell(NUIRenderer& renderer, const NUIRect& area) {
         bed(renderer, well, Radius::medium, Cut::Shallow);
 }
 
+void hoverFill(NUIRenderer& renderer, const NUIRect& rect, float radius, const NUIColor& color) {
+    if (rect.width <= 0.0f || rect.height <= 0.0f) return;
+    const float r = std::clamp(radius, 0.0f, std::min(rect.width, rect.height) * 0.5f);
+    if (r <= 0.0f) renderer.fillRect(rect, color); // a sharp component: its own shape is a rectangle
+    else renderer.fillRoundedRect(rect, r, color);
+}
+
 void restingPanel(NUIRenderer& renderer, const NUIRect& rect, float radius, const NUIColor& fill) {
     const auto& t = theme();
     renderer.drawShadow(rect, 0.0f, 2.0f, 4.0f, scaledAlpha(t.neuLo, 0.5f));
