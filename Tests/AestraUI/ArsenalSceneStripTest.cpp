@@ -111,6 +111,28 @@ int main() {
         e.position = {0, 0};
         check(!strip.onMouse(e, pm, b.value, act), "after release the strip leaves pointer events outside it alone");
         check(pm.getPattern(a)->swing == 0.0f, "other patterns keep their own swing");
+
+        // A drag held while the strip narrows past the point where the slider hides: the track is empty, and the drag must keep
+        // the last value instead of writing 0% or 100% from a division by its zero width (CodeRabbit on #1535). A fresh strip, so
+        // this press is not read as the second click of a double-click (which resets swing).
+        ArsenalSceneStrip narrow;
+        narrow.refresh(pm, b.value, rect);
+        const auto ntr = narrow.swingTrackRect();
+        e.position = {ntr.x + ntr.width * 0.3f, ntr.y + 4};
+        e.pressed = true;
+        narrow.onMouse(e, pm, b.value, act);
+        const float held = pm.getPattern(b)->swing;
+        check(std::abs(held - 0.3f) < 0.02f, "control: a press 30% across sets about 30% swing");
+        narrow.refresh(pm, b.value, {rect.x, rect.y, 200.0f, rect.height}); // too narrow for the slider
+        check(narrow.swingTrackRect().width <= 0.0f, "control: the slider is hidden at this width");
+        e.position.x = ntr.x + 2.0f;
+        narrow.onMouse(e, pm, b.value, act);
+        e.position.x = ntr.right() + 50.0f;
+        narrow.onMouse(e, pm, b.value, act);
+        check(pm.getPattern(b)->swing == held, "a drag over a hidden slider keeps the last value");
+        e.pressed = false;
+        narrow.onMouse(e, pm, b.value, act);
+        check(pm.getPattern(b)->swing == held, "and its release commits that value, not 0% or 100%");
     }
 
     std::cout << "[5b] the header: label, slider, divider and the one button are level, one height, evenly spaced\n";

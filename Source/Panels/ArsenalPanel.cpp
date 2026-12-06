@@ -1071,7 +1071,7 @@ void ArsenalPanel::onRender(NUIRenderer& renderer) {
     }
     if (m_listContainer && isVisible()) drawProgressHeader(renderer, m_progressHeaderRect);
     if (m_listContainer && isVisible()) Aestra::drawArsenalRackHeaders(renderer, m_rack, m_listViewportRect, m_progressHeaderRect.bottom() + 8.0f - m_scrollY);
-    if (m_listContainer && isVisible()) m_kitCard.draw(renderer);
+    if (m_listContainer && isVisible()) { if (m_trackManager) m_kitCard.refreshOffer(m_trackManager->getUnitManager(), m_unitRows); m_kitCard.draw(renderer); }
     if (m_listContainer && isVisible()) m_lanes.draw(renderer, m_rack, m_unitRows, m_trackManager.get(), m_activePatternID, m_listViewportRect);
 
     renderDragPreview(renderer); // the drag-hover ghost draws above the panel surfaces

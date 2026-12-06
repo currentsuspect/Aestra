@@ -421,6 +421,7 @@ private:
 
     void setSwing(Audio::PatternManager& pm, uint64_t id, float x) {
         const auto r = swingTrackRect();
+        if (r.width <= 0.0f) return; // the slider is hidden (the strip narrowed mid-drag): keep the last value
         setSwingValue(pm, id, (x - r.x) / r.width);
     }
 

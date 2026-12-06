@@ -978,7 +978,7 @@ void AestraApp::buildMenuBar() {
         auto list = std::make_shared<AestraUI::NUIContextMenu>();
         for (const auto& item : bar->items()) {
             auto action = item.onClick;
-            list->addItem(item.label, [action]() { if (action) action(); });
+            list->addItem(item.label, [this, action]() { m_windowManager->hideActiveMenu(); if (action) action(); }); // close first: File opens at the list's x, and the same-x toggle shut it
         }
         m_windowManager->showDropdownMenu(list, 10.0f);
     });

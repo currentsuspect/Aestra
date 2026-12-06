@@ -3631,6 +3631,39 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(ArsenalDropOrderTest PROPERTIES LABELS "ui;dragdrop;regression;contract:application")
 endif()
 
+# "Start with a kit" follows the units' samples at draw time, so undoing a load brings it back without a layout.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(ArsenalKitOfferRefreshTest AestraUI_Core AestraUI_Platform)
+    add_executable(ArsenalKitOfferRefreshTest
+        AestraUI/ArsenalKitOfferRefreshTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/WindowPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/SampleEditorPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/UISurfaceStore.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+    )
+    target_link_libraries(ArsenalKitOfferRefreshTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(ArsenalKitOfferRefreshTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Tests
+        ${CMAKE_SOURCE_DIR}/Tests/AestraAudio
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ArsenalKitOfferRefreshTest COMMAND ArsenalKitOfferRefreshTest)
+    set_tests_properties(ArsenalKitOfferRefreshTest PROPERTIES LABELS "ui;regression;contract:application")
+endif()
+
 # V8-S1: the export dialog is NUI widgets: fits, per-state visibility, stems toggle, failure path.
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(ExportDialogWidgetsTest AestraUI_Core AestraUI_Platform)
@@ -5481,6 +5514,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         PlayheadHeadClipTest
         PanelFrameTest
         WindowPanelFrameOnTopTest
+        ArsenalKitOfferRefreshTest
         HoverShapeGuardTest
         HoverFillShapeTest
     )

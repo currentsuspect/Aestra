@@ -77,8 +77,10 @@ def main(argv):
                 continue
 
     def aestra_window():
+        # The app's window, not a tiny helper (a tooltip, an unmapped stub): big on at least one side, so a window an earlier
+        # "size 200 768" made narrow is still found.
         for w, name, geo, mapped in windows():
-            if mapped == X.IsViewable and geo.width > 200 and "Aestra" in name:
+            if mapped == X.IsViewable and max(geo.width, geo.height) > 200 and "Aestra" in name:
                 return w
         return None
 
@@ -136,20 +138,20 @@ def main(argv):
                 return 1
             time.sleep(1.0)
             i += 2
-        elif cmd == "fit":
+        elif cmd in ("fit", "size"):
             w = aestra_window()
-            if w is not None:
+            if w is None:  # fail like waitwindow, so a following shot never shows the old layout
+                print(f"drive.py: {cmd}: no Aestra window to resize", file=sys.stderr)
+                return 1
+            if cmd == "fit":
                 g = root.get_geometry()
                 w.configure(x=0, y=0, width=g.width, height=g.height)
-                d.sync()
-            i += 1
-        elif cmd == "size":
-            w = aestra_window()
-            if w is not None:
+                i += 1
+            else:
                 w.configure(x=0, y=0, width=int(a[0]), height=int(a[1]))
-                d.sync()
-                time.sleep(0.8)  # the app lays out again on the resize
-            i += 3
+                i += 3
+            d.sync()
+            time.sleep(0.8)  # the app lays out again on the resize
         else:
             print(f"drive.py: unknown command {cmd!r}", file=sys.stderr)
             return 2

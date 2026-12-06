@@ -93,6 +93,10 @@ public:
     /// while it is scrolled out of the list's viewport, so it neither draws nor takes clicks.
     /// @p kitOffer false drops the "Start with a kit" words (a sample is loaded); the slot's height is unchanged, so no row moves.
     void placeFolded(bool visible, const AestraUI::NUIRect& slot, bool kitOffer = true) { m_mode = Mode::Folded; m_shown = visible; m_slot = slot; m_kitOffer = kitOffer; }
+    /// Refresh the folded line's offer from the units without moving anything. The panel calls this each frame, so a sample cleared
+    /// by an undo (Muse or the undo stack, neither runs a layout) brings "Start with a kit" back at once (ArsenalKitOfferRefreshTest).
+    template <class UnitMgr, class Rows>
+    void refreshOffer(const UnitMgr& units, const Rows& rows) { if (m_mode == Mode::Folded) m_kitOffer = ArsenalKit::offersKitFor(units, rows); }
     bool kitOffered() const { return m_kitOffer; }
     bool shown() const { return m_shown; }
     bool folded() const { return m_mode == Mode::Folded; }

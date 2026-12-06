@@ -119,6 +119,10 @@ int main() {
         {"Source/Panels/WindowPanel.cpp", "fillRoundedRect(bounds", "the panel body is a square rectangle"},
         {"Source/Panels/WindowPanel.cpp", "strokeRoundedRect(bounds", "the panel border is a square rectangle, so its lines are whole"},
         {"Source/Panels/WindowPanel.cpp", "windowRadius", "the panel frame has no corner radius"},
+        // The transport bar paints every key's face itself; its buttons' own hover and press fills stay clear, on a theme switch
+        // too, or a violet halo shows round the faces' corners (CodeRabbit on #1535).
+        {"Source/Panels/TransportBar.cpp", "b->setHoverColor(theme.getColor(", "a theme switch leaves the transport buttons' hover fill clear"},
+        {"Source/Panels/TransportBar.cpp", "b->setPressedColor(theme.getColor(", "a theme switch leaves the transport buttons' press fill clear"},
     };
     for (const auto& a : absent) {
         const std::string text = slurp(root + "/" + a.file);
