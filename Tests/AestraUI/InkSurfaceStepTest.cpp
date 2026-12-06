@@ -126,10 +126,13 @@ int main() {
     }
 
     {
-        // The frame is drawn after the title bar is filled (a stroke first, then a fill over it, left stubs at the top corners).
+        // The frame is drawn after the title bar is filled (a stroke first, then a fill over it, left stubs at the top corners) and
+        // after the content (which fills the panel's width and covered the sides and bottom; WindowPanelFrameOnTopTest renders it).
         const std::string wp = slurp(root + "/Source/Panels/WindowPanel.cpp");
-        const size_t fillAt = wp.find("renderer.fillRect(titleBarRect, titleBarColor);"), frameAt = wp.find("Aestra::PanelFrame::draw(renderer, bounds, borderColor);");
-        check(fillAt != std::string::npos && frameAt != std::string::npos && frameAt > fillAt, "WindowPanel draws its frame after the title bar fill, so nothing covers it");
+        const size_t fillAt = wp.find("renderer.fillRect(titleBarRect, titleBarColor);"), childrenAt = wp.rfind("renderChildren(renderer);"),
+                     frameAt = wp.find("Aestra::PanelFrame::draw(renderer, m_minimized ? titleBarRect : bounds, borderColor);");
+        check(fillAt != std::string::npos && childrenAt != std::string::npos && frameAt != std::string::npos && frameAt > fillAt && frameAt > childrenAt,
+              "WindowPanel draws its frame after the title bar fill and the content, so nothing covers it");
         check(wp.find("strokeRect(bounds") == std::string::npos, "and not with a stroke that the title bar fill would cut");
     }
 

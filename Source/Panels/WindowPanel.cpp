@@ -275,14 +275,11 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     if (!m_minimized) {
         renderer.fillRect(bounds, bodyColor);
         renderer.fillRect(titleBarRect, titleBarColor);
-        // The divider runs the full width inside the frame, and the frame is drawn last, as one closed rectangle of whole-pixel lines:
-        // nothing is painted over it, so no corner shows a stub (PanelFrame.h).
+        // The divider runs the full width inside the frame, so it meets the sides in a T (PanelFrame.h).
         renderer.fillRect(Aestra::PanelFrame::divider(bounds, m_titleBarHeight), borderColor.withAlpha(0.72f));
-        Aestra::PanelFrame::draw(renderer, bounds, borderColor);
     } else {
         // Minimized: titlebar only
         renderer.fillRect(titleBarRect, titleBarColor);
-        Aestra::PanelFrame::draw(renderer, titleBarRect, borderColor);
     }
     
     // Draw title text
@@ -316,6 +313,10 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     drawButtonIcon(m_minimizeButton, m_minimizeIcon);
     drawButtonIcon(m_maximizeButton, m_maximized ? m_restoreIcon : m_maximizeIcon);
     drawButtonIcon(m_closeButton, m_closeIcon);
+
+    // The frame last, as one closed rectangle of whole-pixel lines: the content fills the panel's whole width below the title
+    // bar, so a frame drawn before it was painted over on the left, right and bottom (QA 6 Dec; WindowPanelFrameOnTopTest).
+    Aestra::PanelFrame::draw(renderer, m_minimized ? titleBarRect : bounds, borderColor);
 }
 
 void WindowPanel::onResize(int width, int height) {

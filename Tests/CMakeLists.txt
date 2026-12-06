@@ -4439,6 +4439,26 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(WindowPanelRaiseTest PROPERTIES LABELS "ui;input;regression;contract:application")
 endif()
 
+# A panel's frame is drawn over its content, so all four sides show (QA 6 Dec: only the top line did).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(WindowPanelFrameOnTopTest AestraUI_Core AestraUI_Platform)
+    add_executable(WindowPanelFrameOnTopTest
+        AestraUI/WindowPanelFrameOnTopTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/WindowPanel.cpp
+    )
+    target_link_libraries(WindowPanelFrameOnTopTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(WindowPanelFrameOnTopTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Tests
+    )
+    add_test(NAME WindowPanelFrameOnTopTest COMMAND WindowPanelFrameOnTopTest)
+    set_tests_properties(WindowPanelFrameOnTopTest PROPERTIES LABELS "ui;layout;regression;contract:application")
+endif()
+
 # Versions panel (class TakesPanel): takes manifest listing, actions, inline rename, non-destructive branching.
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(TakesHistoryPanelTest AestraUI_Core)
@@ -5438,6 +5458,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         SegmentedControlSyncTest
         PlayheadHeadClipTest
         PanelFrameTest
+        WindowPanelFrameOnTopTest
     )
     foreach(_t IN LISTS AESTRA_REQUIRED_UI_TESTS)
         if(NOT TARGET ${_t})
