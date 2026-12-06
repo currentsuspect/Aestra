@@ -49,4 +49,25 @@ inline VideoDriverChoice chooseLinuxVideoDriver(const LinuxSessionEnv& env) {
                                     "; X11 so plugin editors embed in their panel (AESTRA_VIDEO_DRIVER=wayland overrides)"};
 }
 
+// Reads the session's variables through @p getenvFn (std::getenv in the app). An empty variable reads as unset, as the
+// header says, so the retry below is not disabled by SDL_VIDEODRIVER="".
+template <class GetEnv> LinuxSessionEnv readLinuxSessionEnv(GetEnv getenvFn) {
+    auto read = [&](const char* name) -> std::optional<std::string> {
+        const char* v = getenvFn(name);
+        return (v && *v != '\0') ? std::optional<std::string>(v) : std::nullopt;
+    };
+    LinuxSessionEnv env;
+    env.sdlVideoDriver = read("SDL_VIDEODRIVER");
+    env.aestraVideoDriver = read("AESTRA_VIDEO_DRIVER");
+    env.xdgSessionType = read("XDG_SESSION_TYPE");
+    env.waylandDisplay = read("WAYLAND_DISPLAY");
+    env.display = read("DISPLAY");
+    return env;
+}
+
+// After SDL_Init failed with the driver Aestra chose: try again with SDL's own pick, unless the user chose the driver.
+inline bool shouldRetryWithSdlDefault(const VideoDriverChoice& choice, const LinuxSessionEnv& env) {
+    return choice.driver.has_value() && !(env.sdlVideoDriver && !env.sdlVideoDriver->empty());
+}
+
 } // namespace Aestra::LinuxVideo

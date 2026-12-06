@@ -42,6 +42,34 @@ int main() {
         expect(got.driver == c.want, std::string(c.name) + ": driver mismatch (got " + got.driver.value_or("<none>") + ")");
         expect(!got.reason.empty(), std::string(c.name) + ": reason must say why");
     }
+    // Reading the environment: an empty variable is unset, so SDL_VIDEODRIVER="" neither counts as the user's choice
+    // nor blocks the retry with SDL's default when the chosen driver fails.
+    {
+        auto fake = [](const char* name) -> const char* {
+            const std::string n = name;
+            if (n == "SDL_VIDEODRIVER") return "";
+            if (n == "XDG_SESSION_TYPE") return "wayland";
+            if (n == "DISPLAY") return ":0";
+            return nullptr;
+        };
+        const auto env = readLinuxSessionEnv(fake);
+        expect(!env.sdlVideoDriver, "an empty SDL_VIDEODRIVER reads as unset");
+        expect(env.display == O(":0") && env.xdgSessionType == O("wayland"), "set variables are read as they are");
+        expect(!env.aestraVideoDriver && !env.waylandDisplay, "missing variables read as unset");
+        const auto choice = chooseLinuxVideoDriver(env);
+        expect(choice.driver == O("x11"), "and the Wayland + DISPLAY rule still picks x11");
+        expect(shouldRetryWithSdlDefault(choice, env), "a failed x11 start retries with SDL's default");
+
+        LinuxSessionEnv rawEmpty = env;
+        rawEmpty.sdlVideoDriver = std::string(); // as the old reader kept it
+        expect(shouldRetryWithSdlDefault(choice, rawEmpty), "an empty SDL_VIDEODRIVER does not block the retry");
+
+        LinuxSessionEnv user = env;
+        user.sdlVideoDriver = std::string("x11");
+        expect(!shouldRetryWithSdlDefault(chooseLinuxVideoDriver(user), user), "the user's own driver is never retried");
+        expect(!shouldRetryWithSdlDefault(VideoDriverChoice{std::nullopt, "default"}, env), "SDL's default is not retried");
+    }
+
     if (g_failures) { std::cerr << g_failures << " failure(s)\n"; return 1; }
     std::cout << "LinuxVideoDriverTest: all passed\n";
     return 0;

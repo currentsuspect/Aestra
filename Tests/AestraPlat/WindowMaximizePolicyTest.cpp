@@ -41,6 +41,22 @@ int main() {
         expect(shouldRequestMaximizeAtCreate(c.start, c.x11, c.wl) == c.want,
                std::string("shouldRequestMaximizeAtCreate: ") + c.name);
 
+    // A saved-maximised window created floating under XWayland: resizing it must update the size that is saved, or
+    // the next launch opens at the old size. A window that is really maximised keeps its restore bounds (#655).
+    struct BoundsCase { const char* name; bool tracked; bool heldBack; bool flag; bool fullscreen; bool want; };
+    const BoundsCase boundsCases[] = {
+        {"normal window -> remember", false, false, false, false, true},
+        {"maximise held back at create (XWayland), floating -> remember", true, true, false, false, true},
+        {"really maximised (tracked) -> keep the old bounds", true, false, false, false, false},
+        {"maximised by the window manager (flag) -> keep", false, false, true, false, false},
+        {"held back, then maximised by the compositor (flag) -> keep", true, true, true, false, false},
+        {"fullscreen -> keep", false, false, false, true, false},
+        {"held back but fullscreen -> keep", true, true, false, true, false},
+    };
+    for (const auto& c : boundsCases)
+        expect(shouldRememberRestoreBounds(c.tracked, c.heldBack, c.flag, c.fullscreen) == c.want,
+               std::string("shouldRememberRestoreBounds: ") + c.name);
+
     if (g_failures == 0) std::cout << "WindowMaximizePolicyTest: all passed\n";
     return g_failures == 0 ? 0 : 1;
 }

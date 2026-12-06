@@ -25,4 +25,14 @@ inline bool shouldRequestMaximizeAtCreate(bool startMaximized, bool driverIsX11,
     return startMaximized && !(driverIsX11 && waylandSession);
 }
 
+// PlatformWindowLinux::rememberRestoreBoundsIfNormal: whether the window's current rect is its normal (restore) size.
+// `trackedMaximized` is the maximise state Aestra records, which also holds a saved-maximised intent that was never
+// requested (`maximizeHeldBack`: the XWayland skip above). Such a window floats, so its moves and resizes are the size
+// to save; a window that is really maximised, or fullscreen, keeps the bounds it had before (#655).
+inline bool shouldRememberRestoreBounds(bool trackedMaximized, bool maximizeHeldBack, bool windowFlagMaximized,
+                                        bool fullscreen) {
+    const bool reallyMaximized = (trackedMaximized && !maximizeHeldBack) || windowFlagMaximized;
+    return !reallyMaximized && !fullscreen;
+}
+
 } // namespace Aestra::WindowMaximize
