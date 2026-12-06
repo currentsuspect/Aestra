@@ -277,7 +277,7 @@ static uint32_t countAudioBusChannels(IComponent* component, BusDirection direct
 /// What one VST3 instance needs to move parameter values between host, controller and processor.
 struct Vst3ParamState {
     ParamBridge toProcessor;     ///< values the processor must hear (host sets, window edits)
-    ParamBridge toController;    ///< values the processor reported, for the controller to show
+    LockFreeParamBridge toController; ///< values the processor reported, for the controller to show (lock-free SPSC)
     HostParameterChanges input;  ///< this block's IParameterChanges, rebuilt every block
     OutputParameterChanges output;
     std::mutex listenerMutex;
@@ -412,7 +412,13 @@ bool VST3PluginInstance::load(const std::filesystem::path& path, int classIndex)
         }
 
         // The controller's host: edits made in the plugin's window come back through this and reach the processor.
-        if (m_controller) static_cast<IEditController*>(m_controller)->setComponentHandler(m_params->handler.get());
+        if (m_controller) {
+            auto* ctrl = static_cast<IEditController*>(m_controller);
+            ctrl->setComponentHandler(m_params->handler.get());
+            // Room for one waiting value per parameter, so a reported value is never lost (here, before audio runs).
+            const int32 count = ctrl->getParameterCount();
+            m_params->toController.reserve(count > 0 ? static_cast<size_t>(count) : 0);
+        }
 
         // Get I/O configuration from the real component buses.
         const uint32_t discoveredInputs = countAudioBusChannels(comp, kInput);

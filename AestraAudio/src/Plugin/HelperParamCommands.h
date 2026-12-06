@@ -11,6 +11,8 @@
 #include "Plugin/VST3Host.h"
 #endif
 
+#include "AestraThreading.h"
+
 #include <cstdint>
 #include <cstdio>
 #include <mutex>
@@ -32,27 +34,30 @@ inline std::string hexOf(const std::string& text) {
 }
 
 /// Edits the plugin's window reported, waiting for the app to ask. Bounded: an app that never asks cannot grow it.
+/// The plugin reports on the audio thread and `take()` runs on the app's thread, so this is a single-producer
+/// single-consumer handoff: `add()` never blocks and holds no lock; `take()` collapses to one entry per id,
+/// only the latest value, keeping first-occurrence order, exactly as a mutex version updating in place would.
 class EditLog {
 public:
-    void add(uint32_t id, double value) {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        for (auto& e : m_edits) {
-            if (e.first == id) {
-                e.second = value; // only the latest matters
-                return;
-            }
-        }
-        if (m_edits.size() < 4096) m_edits.emplace_back(id, value);
-    }
+    void add(uint32_t id, double value) { (void)m_pending.push(std::make_pair(id, value)); }
     std::string take() {
-        std::vector<std::pair<uint32_t, double>> edits;
-        {
-            std::lock_guard<std::mutex> lock(m_mutex);
-            edits.swap(m_edits);
+        std::vector<std::pair<uint32_t, double>> drained;
+        std::pair<uint32_t, double> item;
+        while (m_pending.pop(item)) drained.push_back(item);
+        std::vector<std::pair<uint32_t, double>> collapsed;
+        for (const auto& e : drained) {
+            bool seen = false;
+            for (auto& c : collapsed)
+                if (c.first == e.first) {
+                    c.second = e.second; // only the latest matters
+                    seen = true;
+                    break;
+                }
+            if (!seen) collapsed.push_back(e);
         }
         std::string out = "OK EDITS";
         char buf[64];
-        for (const auto& e : edits) {
+        for (const auto& e : collapsed) {
             std::snprintf(buf, sizeof buf, " %u:%.9g", e.first, e.second);
             out += buf;
         }
@@ -60,8 +65,8 @@ public:
     }
 
 private:
-    std::mutex m_mutex;
-    std::vector<std::pair<uint32_t, double>> m_edits;
+    // producer: the audio thread. consumer: the app thread. preallocated, lock-free, bounded.
+    Aestra::LockFreeRingBuffer<std::pair<uint32_t, double>, 8192> m_pending;
 };
 
 #ifdef AESTRA_HAS_VST3
