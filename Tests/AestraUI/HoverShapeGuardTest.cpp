@@ -59,12 +59,11 @@ std::string slurp(const fs::path& p) {
 // Components that are sharp by design, so their hover rectangle IS their shape.
 const std::map<std::string, std::string>& allowlist() {
     static const std::map<std::string, std::string> list = {
+        {"AestraUI/Widgets/AestraEQEditor.cpp", "EQ band nodes are sharp squares and band tabs are sharp rectangles"},
         {"AestraUI/Base/NUICustomTitleBar.cpp", "the version chip is a sharp filled and stroked rectangle"},
         {"AestraUI/Widgets/NUIStepSequencer.cpp", "step cells are sharp rectangles with a 1 px stroke"},
-        {"AestraUI/Widgets/PianoRollGrid.cpp", "a hovered pitch row of the note grid"},
         {"AestraUI/Widgets/PluginPresetBar.cpp", "2 px dots of the more-menu glyph"},
         {"AestraUI/Widgets/UIInsertRoutePicker.cpp", "sharp trigger and list rows (Design Spec: dropdown lists are radius none)"},
-        {"AestraUI/Widgets/UIMixerPluginDropdown.cpp", "dropdown list rows are radius none"},
         {"AestraUI/Widgets/UIRoutingMapDraw.cpp", "routing list rows are full-width sharp rows"},
         {"Source/Components/TrackUIComponent.cpp", "a track header is a full-width lane row"},
         {"Source/Panels/AuditionFilesPage.cpp", "the Audition pages draw sharp rectangular buttons and rows"},
