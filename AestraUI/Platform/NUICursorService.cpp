@@ -83,12 +83,22 @@ NUICursorService::Delta NUICursorService::feedPhysicalMotion(int physX, int phys
         return d; // no motion, no recenter (avoids warp spam while idle)
     }
 
-    // Recenter to the anchor so the next delta is measured from the anchor
-    // again — the pointer is pinned and can never drift to the window edge.
-    m_host.hostWarpCursor(m_grabOriginX, m_grabOriginY);
-    m_lastPhysX = m_grabOriginX;
-    m_lastPhysY = m_grabOriginY;
-    m_expectRecenterEvent = true;
+    // Recenter to the anchor so the pointer can never drift to the window edge. Where the next reading is measured from
+    // depends on whether the warp is known to have landed:
+    // - Confirmed (Win32): the pointer is at the anchor now, so the anchor is the reference. The warp's echo reports
+    //   wherever the pointer is when it is retrieved, the anchor plus any motion since, and that motion is real.
+    // - Not known (SDL): THIS reading is the reference until the echo arrives on the anchor (above). A platform that
+    //   ignores the warp (native Wayland without a pointer lock) keeps the pointer moving, and measuring from the
+    //   anchor made every reading report the whole distance from it, so the value ran away from the hand.
+    if (m_host.hostWarpCursor(m_grabOriginX, m_grabOriginY)) {
+        m_lastPhysX = m_grabOriginX;
+        m_lastPhysY = m_grabOriginY;
+        m_expectRecenterEvent = false;
+    } else {
+        m_lastPhysX = physX;
+        m_lastPhysY = physY;
+        m_expectRecenterEvent = true;
+    }
     return d;
 }
 

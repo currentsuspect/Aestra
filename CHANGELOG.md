@@ -561,7 +561,110 @@ making music is fixed.
   now carries its entries — the promise "It understands you" was added to the page on
   31 October 2026 and is unchanged.
 
-v0.8.2-alpha was cut on 2026-10-31. v0.8.3 work lands here.
+## v0.8.3-alpha — The Ink look, presets, Rumble, and the instrument polish (2026-12-05)
+
+About 160 merges since v0.8.2-alpha. Aestra has a new default look, Ink, in dark and light. Every built-in plugin
+has presets, and the EQ and the Verb are rebuilt. Rumble has its own screen. Recording gains comping and
+loop record. The piano roll is calmer and knows your harmony. A polish pass smooths what you touch most.
+
+### The look
+
+- **Ink is the new default theme,** in dark and light: solid, warm surfaces, with a warm clay charcoal in dark.
+  (#1451, #1452, #1453, #1474)
+- **The design spec across the app:** depth, actions, keys, fields, mixer, menus, dialogs, glass, timeline,
+  Arsenal, inspector and browser, all from one kit. (#1358–#1376)
+- **A new app icon** from the official mark. (#1473)
+- **Switches slide.** Every segmented control animates its thumb, in the app and in the native plugins. (#1523, #1527)
+- **The v0.8.3 polish pass:**
+  - menus pop in and out with icons and a slim scrollbar;
+  - a double-click on a file-browser folder always opens it;
+  - quieter hovers on the transport bar and in the browser;
+  - light-theme contrast fixes;
+  - the panel buttons can be seen in light mode;
+  - in dark, the timeline canvas is a warm charcoal instead of black. (#1527)
+
+### Plugins
+
+- **Presets in every built-in plugin:** a shared preset bar, factory sets, project presets, A/B compare and
+  browsing by audition. (#1316, #1319, #1321, #1324)
+- **"Keep My Mix While Browsing"** in every plugin's ··· menu holds your Mix while you try presets. (#1524)
+- **The EQ and the Verb, rebuilt** as drawn in the plugin mock. The EQ has square nodes, band tabs and a
+  static/dynamic inspector. The Verb has a decay display drawn from its real values, and its Pre Sync follows the
+  project tempo. (#1524)
+- **The plugin finder is Palette:** type first, with the full list behind Tab. (#1512)
+- **Sandboxed plugins, steadier:**
+  - CLAP plugins are reactivated after loading state, so A/B no longer crashes them;
+  - a double stop no longer bypasses them;
+  - offline renders wait for sandboxed plugins;
+  - editors resize to a size the plugin can draw;
+  - keyboard focus comes back to Aestra;
+  - the host says why an editor did not open. (#1498–#1510)
+- **Plugin scanning moved into the helper process,** saving about 71 MB at idle. (#1420)
+
+### Rumble and sounds
+
+- **Rumble has its own screen** with rounds and keys, plays a sound when you pick it, and keeps "Your 808s" so
+  you can find a sound anywhere. (#1365, #1367, #1368, #1370, #1372)
+- **Roles:** Aestra knows what a sound or track is in the song. Sounds that share a role can share a Drum Bus in
+  one undoable step. (#1447, #1448)
+- **Arsenal:**
+  - sounds land in the right group, with Move to Synth/Drums;
+  - channel colours on chips and pads;
+  - installed instruments come back when a project reopens. (#1427, #1421, #1449, #1509)
+- **Key detection on audio,** and one KEY module on the transport bar, with global transpose.
+  (#1353, #1354, #1414)
+
+### Piano roll and harmony
+
+- **The piano roll as drawn on its board:** a frame under the transport, smart snap, a chord ruler, and Muse
+  ideas in a Quiet mode. (#1300, #1302, #1304, #1307, #1308, #1314, #1315)
+- **A calmer board:**
+  - other patterns' notes are hidden until you ask for them;
+  - the row strip appears only while you place or drag a note;
+  - chord names follow the zoom: every chord up close, the progression's backbone far out;
+  - the board follows the theme. (#1526)
+- **MIDI file import and export.** (#1458)
+
+### Recording and the timeline
+
+- **Comping:** the comp model, comp ranges, and a swipe to comp on the timeline. Loop record, and in-monitors.
+  (#1305, #1313, #1317, #1323, #1377, #1379)
+- **Crossfades:** landing a clip on another crossfades them. **Freeze** a track, and thaw it after a reopen.
+  (#1392, #1395, #1390)
+- **Song markers** on the ruler; **the loop is the ruler highlight.** (#1337, #1391, #1475)
+- **Track tools:** delete, duplicate, and a loudness target. Also recent projects and delete silence.
+  (#1385–#1388, #1378, #1336)
+- **Takes and recording fixes:**
+  - a take is stored as played;
+  - the playhead no longer wraps on takes that don't loop;
+  - you can record onto new tracks;
+  - a live waveform while recording. (#1494, #1517, #1519)
+
+### Undo, versions and safety
+
+- **Undo says what each step touched,** and you can undo just one step and keep the rest. (#1383, #1450)
+- **Versions tell the truth:** an honest unsaved count, a prompt before switching, and a truthful recovery card.
+  (#1345)
+
+### Performance
+
+- **Startup:** on Linux, the audio device opens off the UI thread, so the window responds from its first frame.
+  (#1527)
+- **Idle:**
+  - a still window is no longer redrawn;
+  - the DSP readout no longer repaints the window as it wobbles;
+  - PulseAudio uses a 4 MB pool instead of 64 MB (about 104 MB less at idle). (#1415, #1416, #1418, #1419, #1527)
+
+### Fixes worth knowing
+
+- File > Export Audio no longer writes silence for a project that has not played. (#1408)
+- Setting the tempo no longer flattens stretched audio clips. (#1496)
+- The 808 plays notes for the length drawn. (#1325)
+- Automation composes with the fader. (#1318)
+- A lost audio device falls back and comes back. (#1320)
+- Linux says why there is no sound when the audio driver is missing. (#1491)
+
+v0.8.3-alpha was cut on 2026-12-05. v0.8.4 work lands here.
 
 ## Unfiled — shipped before v0.7.0, never assigned to a release
 

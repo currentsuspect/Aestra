@@ -320,7 +320,7 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
     y += kHeadH;
     if (m_effectRack) {
         const int rows = std::clamp(m_effectRack->visibleRowCount(), 1, 8);
-        m_rackRect = NUIRect{x, y, w, rows * EffectChainRack::rowHeight() + 2.0f};
+        m_rackRect = NUIRect{x, y, w, EffectChainRack::heightForRows(rows)};
         m_effectRack->setBounds(m_rackRect);
         y += m_rackRect.height;
     }
@@ -613,7 +613,11 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
                 NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f),
                 MixerMinimal::kTintDesaturate);
         }
-        const NUIColor ink = channel->trackColorIndex >= 0 ? themeManager.getColor("textOnStatus") : m_text;
+        // Ink by the plate's own lightness: white on a dark plate, the theme's text on a pale one (a light theme's
+        // desaturated lilac master plate made white text vanish; polish pass).
+        const float plateLuma = 0.2126f * plate.r + 0.7152f * plate.g + 0.0722f * plate.b;
+        const NUIColor ink = channel->trackColorIndex >= 0 && plateLuma < 0.55f ? themeManager.getColor("textOnStatus")
+                                                                                 : themeManager.getColor("textPrimary");
         std::string dest = "Output";
         if (!master) {
             const auto* out = m_viewModel->getChannelById(channel->mainOutputId);

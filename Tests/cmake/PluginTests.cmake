@@ -669,6 +669,23 @@ set_tests_properties(CompDeleteLaneTest PROPERTIES
     LABELS "audio;comping;lanes;command;regression;contract:audio"
     TIMEOUT 120)
 
+# CompClipLaneMoveTest: a take moved between lanes keeps the comp playing it (SPEC-022, FD-70/FD-71).
+add_executable(CompClipLaneMoveTest
+    AestraAudio/CompClipLaneMoveTest.cpp
+)
+target_link_libraries(CompClipLaneMoveTest PRIVATE AestraAudio)
+target_include_directories(CompClipLaneMoveTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME CompClipLaneMoveTest COMMAND CompClipLaneMoveTest)
+set_tests_properties(CompClipLaneMoveTest PROPERTIES
+    LABELS "audio;comping;lanes;clip;regression;contract:audio"
+    TIMEOUT 120)
+
 # PresetProjectRoundTripTest: "This project only" presets survive save and load (V83-S2, FD-72).
 add_executable(PresetProjectRoundTripTest
     Integration/PresetProjectRoundTripTest.cpp
@@ -792,6 +809,23 @@ if(UNIX AND NOT APPLE AND TARGET AestraPluginHost)
         LABELS "audio;plugins;rt-safety;regression;contract:plugins")
 endif()
 
+# The scanned-plugin catalog is a snapshot, not a reference into the scanner (CodeRabbit on #1493). Runs on every
+# platform: the contract is the return type, and the scan itself touches no disk.
+add_executable(PluginScannerSnapshotTest AestraAudio/PluginScannerSnapshotTest.cpp)
+target_link_libraries(PluginScannerSnapshotTest PRIVATE AestraAudioCore)
+target_include_directories(PluginScannerSnapshotTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME PluginScannerSnapshotTest COMMAND PluginScannerSnapshotTest)
+set_tests_properties(PluginScannerSnapshotTest PROPERTIES LABELS "audio;plugin;threading;contract:security")
+
+# The first-load prompt's message wrapping: a path longer than a line is split to fit, never drawn past the edge,
+# and never cut inside a UTF-8 character (CodeRabbit on #1493). Header-only, no UI libraries.
+add_executable(ConfirmationDialogWrapTest AestraUI/ConfirmationDialogWrapTest.cpp)
+target_include_directories(ConfirmationDialogWrapTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Settings)
+add_test(NAME ConfirmationDialogWrapTest COMMAND ConfirmationDialogWrapTest)
+set_tests_properties(ConfirmationDialogWrapTest PROPERTIES LABELS "unit;dialog;plugin;contract:security")
 # A double-click on a knob of one of Aestra's own plugins resets it to the plugin's default (nine editors share the helper).
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(KnobDoubleClickResetTest AestraUI_Core AestraUI_Platform)
@@ -861,6 +895,17 @@ add_executable(EditorWindowIdentityTest AestraAudio/EditorWindowIdentityTest.cpp
 target_include_directories(EditorWindowIdentityTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
 add_test(NAME EditorWindowIdentityTest COMMAND EditorWindowIdentityTest)
 set_tests_properties(EditorWindowIdentityTest PROPERTIES LABELS "audio;plugins;editor;regression;contract:plugins" TIMEOUT 30)
+
+# A plugin editor's own window is hidden while another panel sits on top of it (it is an X window, so it always paints over Aestra).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(NativeWindowOcclusionTest AestraUI_Core AestraUI_Platform)
+    add_executable(NativeWindowOcclusionTest AestraUI/NativeWindowOcclusionTest.cpp)
+    target_link_libraries(NativeWindowOcclusionTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(NativeWindowOcclusionTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraUI ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin ${CMAKE_SOURCE_DIR}/AestraCore/include)
+    add_test(NAME NativeWindowOcclusionTest COMMAND NativeWindowOcclusionTest)
+    set_tests_properties(NativeWindowOcclusionTest PROPERTIES LABELS "unit;ui;plugin;regression;contract:plugins" TIMEOUT 30)
+endif()
 
 # An offline render (bounce, freeze, export) through a sandboxed plugin is exact: the plugin waits for the helper instead of dropping blocks.
 add_executable(SandboxOfflineRenderTest AestraAudio/SandboxOfflineRenderTest.cpp)

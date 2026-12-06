@@ -26,6 +26,7 @@
 #include "UnifiedHUD.h"
 #include "RecoveryDialog.h"
 #include "ConfirmationDialog.h"
+#include "../Settings/AboutPanel.h"
 #include "../Settings/MissingAssetsDialog.h"
 #include "../Settings/ExportDialog.h"
 #include "PluginManager.h"
@@ -95,7 +96,7 @@ AestraApp::AestraApp()
     Log::info("Logging initialized to console and " + logPath);
 
     // Project document paths are initialized lazily after Platform is ready.
-    m_windowManager = std::make_unique<AestraWindowManager>();
+    m_windowManager = std::make_shared<AestraWindowManager>();
     m_audioController = std::make_unique<AestraAudioController>();
 }
 
@@ -601,15 +602,11 @@ void AestraApp::buildMissingAssetsDialog() {
     m_windowManager->setMissingAssetsDialog(std::move(dialog));
 }
 
-void AestraApp::enqueueMainThreadTask(std::function<void()> task) {
-    if (!task || !m_mainThreadQueue) {
-        return;
+bool AestraApp::enqueueMainThreadTask(std::function<void()> task) {
+    if (!m_mainThreadQueue) {
+        return false;
     }
-    std::lock_guard<std::mutex> lock(m_mainThreadQueue->mutex);
-    if (m_mainThreadQueue->shuttingDown) {
-        return;
-    }
-    m_mainThreadQueue->tasks.push_back(std::move(task));
+    return m_mainThreadQueue->enqueue(std::move(task));
 }
 
 void AestraApp::drainMainThreadTasks() {
@@ -818,6 +815,15 @@ void AestraApp::ensureSettingsAndDialogs() {
 // so neither depends on the other having built the (lazily created) dialog first.
 // @p pageId selects a page first (show() keeps the active page); empty keeps whichever page
 // the dialog was last on, which is what File -> Settings does.
+void AestraApp::openAboutPanel() {
+    if (!m_windowManager) return;
+    if (!m_aboutPanel) {
+        m_aboutPanel = std::make_shared<AboutPanel>();
+        m_windowManager->setAboutPanel(m_aboutPanel);
+    }
+    m_aboutPanel->show();
+}
+
 void AestraApp::openSettings(const std::string& pageId) {
     ensureSettingsAndDialogs();
     if (auto dialog = m_windowManager->getSettingsDialog()) {
@@ -862,7 +868,7 @@ void AestraApp::buildMenuBar() {
         versionsItem->setShortcut("Ctrl+H"); versionsItem->setOnClick([this]() { if (m_content) m_content->toggleTakesPanel(); }); menu->addItem(versionsItem);
 
         menu->addSeparator();
-        menu->addItem("Export Audio...", [this]() { startExport(); });
+        addImportExportMenu(*menu); // MidiFileMenu.cpp
         menu->addSeparator();
         menu->addItem("Settings...", [this]() { openSettings(); });
         menu->addSeparator();
@@ -961,9 +967,7 @@ void AestraApp::buildMenuBar() {
     // Help Menu
     menuBar->addItem("Help", [this]() {
         auto menu = std::make_shared<AestraUI::NUIContextMenu>();
-        menu->addItem("About Aestra", []() {
-            Log::info("Aestra Help: About requested");
-        });
+        menu->addItem("About Aestra", [this]() { openAboutPanel(); });
         m_windowManager->showDropdownMenu(menu, 145.0f);
     });
 
@@ -977,6 +981,93 @@ void AestraApp::buildMenuBar() {
 }
 
 void AestraApp::initializePlugins() {
+    // Register the first-load trust callback BEFORE PluginManager::initialize():
+    // initialize() can kick off an asynchronous scan when no plugin cache exists,
+    // and untrusted plugins must never be binary-loaded without explicit approval.
+    // The callback runs on the scanner worker thread; it captures no raw app or UI
+    // pointers, only the shared main-thread queue and a weak window-manager ref.
+    {
+        // The confirmation dialog is otherwise created lazily (buildSettingsAndDialogs);
+        // make sure one exists so plugin approval never fails closed on missing UI.
+        if (m_windowManager && !m_windowManager->getConfirmationDialog()) {
+            m_windowManager->setConfirmationDialog(std::make_shared<ConfirmationDialog>());
+        }
+
+        auto queue = m_mainThreadQueue;
+        std::weak_ptr<AestraWindowManager> weakWindowManager = m_windowManager;
+        auto& scanner = Aestra::Audio::PluginManager::getInstance().getScanner();
+
+        scanner.setFirstLoadWarningCallback(
+            [queue, weakWindowManager](const std::filesystem::path& pluginPath, const std::string& pluginName) -> bool {
+                auto& scanner = Aestra::Audio::PluginManager::getInstance().getScanner();
+
+                auto request = std::make_shared<Aestra::Audio::FirstLoadApprovalRequest>();
+                if (!scanner.registerOutstandingApproval(request)) {
+                    Log::warning("[PluginApproval] registration rejected (cancellation in progress); failing closed");
+                    return false; // scan cancellation already in progress: fail closed
+                }
+
+                const std::string fullPath = pluginPath.string();
+                const std::string title = "Allow third-party plugin?";
+                const std::string message =
+                    "Plugin: " + pluginName + "\n" +
+                    "Path: " + fullPath + "\n\n" +
+                    "Allowing runs native third-party code with your permissions. Only allow plugins you trust.";
+
+                const bool enqueued =
+                    queue && queue->enqueue([weakWindowManager, request, title, message]() {
+                        // Runs on the main thread; re-check lifetime + cancellation first.
+                        if (request->isResolved()) {
+                            return; // cancelled while queued: fail closed
+                        }
+
+                        auto windowManager = weakWindowManager.lock();
+                        if (!windowManager) {
+                            Log::warning("[PluginApproval] window manager unavailable; failing closed");
+                            request->cancel(); // missing UI: fail closed
+                            return;
+                        }
+
+                        auto dialog = windowManager->getConfirmationDialog();
+                        if (!dialog) {
+                            Log::warning("[PluginApproval] confirmation dialog unavailable; failing closed");
+                            request->cancel(); // missing UI: fail closed
+                            return;
+                        }
+
+                        // Never replace an already-visible confirmation dialog
+                        // (unsaved-project, destructive-action, ...): fail closed.
+                        if (dialog->isDialogVisible()) {
+                            Log::warning("[PluginApproval] confirmation dialog occupied; failing closed");
+                            request->cancel();
+                            return;
+                        }
+
+                        if (auto* root = windowManager->getRootComponent()) {
+                            dialog->setBounds(root->getBounds());
+                            root->removeChild(dialog);
+                            root->addChild(dialog);
+                        }
+
+                        dialog->showConfirm(title, message, "Allow", [request](Aestra::DialogResponse response) {
+                            // Confirm == allow; Cancel/Escape/click-outside deny. Resolved exactly once.
+                            request->resolve(response == Aestra::DialogResponse::Confirm);
+                        });
+                    });
+
+                if (!enqueued) {
+                    Log::warning("[PluginApproval] main-thread queue rejected task; failing closed");
+                    request->cancel(); // queue rejection / shutdown: fail closed
+                }
+
+                // Block the scanner worker until the dialog answers, the request is
+                // cancelled, or shutdown/cancelScan resolves it. No busy-waiting.
+                const bool allowed = request->wait();
+                scanner.unregisterOutstandingApproval(request);
+                return allowed;
+            });
+    }
+
     if (Aestra::Audio::PluginManager::getInstance().initialize()) {
         Log::info("Plugin Manager initialized");
         Aestra::Audio::PluginManager::getInstance().getScanner().addDefaultSearchPaths();
@@ -1190,11 +1281,8 @@ void AestraApp::connectAudioToUI() {
 }
 
 void AestraApp::finalizeAudioSetup() {
-    if (m_audioStreamReady) return;
-    StartupTimer t("Deferred audio stream start");
-    // Pass nullptr so openDefaultStream falls back to 'this' (the controller)
-    // as the audio-callback userData, which the callback expects.
-    const bool streamOpened = m_audioController->openDefaultStream(nullptr);
+    bool streamOpened = false; // the deferred open's result, delivered once (Linux opens it off the UI thread)
+    if (m_audioStreamReady || !m_audioController->pollDeferredOpen(streamOpened)) return;
     if (streamOpened) {
         // Establish the effective DSP configuration BEFORE the stream starts
         // producing callbacks. This is not merely tidier ordering: setThreadCount
@@ -1328,11 +1416,10 @@ void AestraApp::setupCallbacks() {
 void AestraApp::run() {
     m_windowManager->render(); // Initial render — window visible NOW
 
-    // Complete heavy audio init after window is already showing,
-    // so the UI feels instant even if the stream takes a second.
-    finalizeAudioSetup();
-
+    // The stream opens while the window already answers; finalizeAudioSetup() completes it when the open lands.
+    m_audioController->beginDeferredOpen(nullptr); // nullptr: the controller is the callback's userData
     while (m_running && m_windowManager->processEvents()) {
+        finalizeAudioSetup();
         // A logout or `kill` never waits on a dialog nobody will answer; shutdown() autosaves (SPEC 3 §6.7).
         if ((m_exitSignal = Aestra::TerminationSignal::pending()) != 0) {
             Log::info("[Close] Signal " + std::to_string(m_exitSignal) + ": exiting without the unsaved-changes prompt");
@@ -1712,14 +1799,22 @@ void AestraApp::shutdown() {
         m_audioController->closeStream();
     }
 
+    // Reject pending plugin approvals, stop + join the scanner thread, and
+    // clear the trust callback BEFORE destroying content or the window manager:
+    // no scanner work may still be submitting UI work or waiting on a dialog.
+    {
+        auto& pluginManager = Aestra::Audio::PluginManager::getInstance();
+        pluginManager.getScanner().cancelAndJoin();          // wakes outstanding approvals as denied
+        pluginManager.getScanner().setFirstLoadWarningCallback(nullptr);
+        pluginManager.shutdown();
+    }
+
     // AestraContent owns UI-facing preview state and detaches it from AudioEngine
     // in its destructor. Destroy content while the engine still exists.
     if (m_windowManager) {
         m_windowManager->shutdown();
     }
     m_content.reset();
-
-    Aestra::Audio::PluginManager::getInstance().shutdown();
 
     if (m_audioController) {
         m_audioController->shutdown();

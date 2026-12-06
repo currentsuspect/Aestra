@@ -224,6 +224,11 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     // docked-panel chrome reads as one consistent surface.
     auto titleBarColor = theme.getColor("backgroundSecondary");
     auto borderColor = theme.getColor("border");
+    // The title-bar glyphs follow the theme drawn now, not the one the panel was built under: panels are built before
+    // a saved light theme applies, which left near-white glyphs on a light bar (polish pass).
+    const auto glyphInk = theme.getColor("textPrimary").withAlpha(0.92f);
+    for (const auto& icon : {m_minimizeIcon, m_maximizeIcon, m_restoreIcon, m_closeIcon})
+        if (icon) icon->setColor(glyphInk);
 
     // Flat: no panel drop shadow — border + surface separation carry the frame.
 
@@ -393,8 +398,25 @@ bool WindowPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     }
 
     if (event.pressed && event.button == AestraUI::NUIMouseButton::Left) {
+        // Anything in the title bar that is itself interactive: the window
+        // buttons, and the accessory strip when a panel has put its controls up
+        // here. Edge-resize, drag and double-click-maximize must all decline
+        // these, because this whole branch runs BEFORE children are offered the
+        // event and returns true — so without this test a click on an accessory
+        // control starts a window drag/resize and the control never sees it at all.
+        const auto onTitleBarControl = [this](const AestraUI::NUIPoint& p) {
+            if (m_closeButton && m_closeButton->getBounds().contains(p)) return true;
+            if (m_maximizeButton && m_maximizeButton->getBounds().contains(p)) return true;
+            if (m_minimizeButton && m_minimizeButton->getBounds().contains(p)) return true;
+            if (m_titleBarAccessory && m_titleBarAccessory->isVisible() &&
+                m_titleBarAccessory->getBounds().contains(p)) {
+                return true;
+            }
+            return false;
+        };
+
         // Edge/corner resize handling (skip when minimized/maximized).
-        if (!m_minimized && !m_maximized && !m_locked) {
+        if (!m_minimized && !m_maximized && !m_locked && !onTitleBarControl(event.position)) {
             const int edges = getResizeEdgesAtPoint(event.position);
             if (edges != ResizeNone) {
                 m_resizing = true;
@@ -408,23 +430,6 @@ bool WindowPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
 
         // Double-click the title bar to toggle maximize (excluding its controls).
         bool insideTitle = m_titleBarBounds.contains(event.position);
-
-        // Anything in the title bar that is itself interactive: the window
-        // buttons, and the accessory strip when a panel has put its controls up
-        // here. Both drag and double-click-maximize must decline these, because
-        // this whole branch runs BEFORE children are offered the event and
-        // returns true — so without this test a click on an accessory control
-        // starts a window drag and the control never sees it at all.
-        const auto onTitleBarControl = [this](const AestraUI::NUIPoint& p) {
-            if (m_closeButton && m_closeButton->getBounds().contains(p)) return true;
-            if (m_maximizeButton && m_maximizeButton->getBounds().contains(p)) return true;
-            if (m_minimizeButton && m_minimizeButton->getBounds().contains(p)) return true;
-            if (m_titleBarAccessory && m_titleBarAccessory->isVisible() &&
-                m_titleBarAccessory->getBounds().contains(p)) {
-                return true;
-            }
-            return false;
-        };
 
         auto now = std::chrono::steady_clock::now();
         auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - m_lastTitleBarClickTime).count();

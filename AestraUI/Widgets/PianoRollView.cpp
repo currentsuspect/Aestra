@@ -49,12 +49,10 @@ PianoRollView::PianoRollView()
     m_inspector = std::make_shared<PianoRollInspector>();
 
     m_notes->setOnHoveredPitchChanged([this](int pitch) {
-        if (m_grid) m_grid->setHoveredPitch(pitch);
         if (m_keys) m_keys->setHoveredKey(pitch);
         if (m_statusPitch != pitch) { m_statusPitch = pitch; repaint(); }
     });
     m_keys->setOnHoveredKeyChanged([this](int pitch) {
-        if (m_grid) m_grid->setHoveredPitch(pitch);
         if (m_statusPitch != pitch) { m_statusPitch = pitch; repaint(); }
     });
     // A note pressed in the grid presses its key (SPEC 3 §5.1).
@@ -389,6 +387,7 @@ void PianoRollView::onUpdate(double deltaTime) {
         updateScrollbars();
         syncChildren();
     }
+    if (m_grid && m_notes) m_grid->setGuideRow(m_notes->guideRow()); // repaints only when it changes
 }
 
 NUIRect PianoRollView::getRulerBounds() const {

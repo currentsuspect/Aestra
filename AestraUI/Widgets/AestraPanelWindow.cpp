@@ -309,6 +309,12 @@ bool AestraPanelWindow::onMouseEvent(const NUIMouseEvent& event)
 {
     auto b = getBounds();
 
+    // A press on an editor brings it to the front of the others. The one on top took the press first where they overlap, so this
+    // is what lets an editor that sticks out from behind another be raised.
+    if (event.pressed && event.button == NUIMouseButton::Left && b.contains(event.position)) {
+        bringToFront();
+    }
+
     // Hover for the editors' controls; cleared when the pointer is reported outside the window.
     const bool inside = b.contains(event.position);
     if (inside != m_hoverIn || (inside && (event.position.x != m_hoverPos.x || event.position.y != m_hoverPos.y))) {
@@ -403,6 +409,9 @@ bool AestraPanelWindow::onMouseEvent(const NUIMouseEvent& event)
 void AestraPanelWindow::onUpdate(double deltaTime)
 {
     NUIComponent::onUpdate(deltaTime);
+
+    if (m_accessory && m_accessory->onUpdate(deltaTime)) repaint();
+    if (EditorKit::segmentsSliding()) repaint(); // a plugin's segment thumb is on its way to its new cell
 
     if (!m_enforceParentBounds || isDraggingWindow()) return;
 

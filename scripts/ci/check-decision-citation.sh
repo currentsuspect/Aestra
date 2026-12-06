@@ -252,10 +252,15 @@ main() {
             # The governing decision cannot authorise its own reversal. Permitting
             # it makes 'unparked' indistinguishable from the deferral never having
             # existed, which is precisely the state this kind exists to surface.
-            local reversal_id
+            local reversal_id reversal_num decision_num
             reversal_id="$(printf '%s' "${reversal}" \
                 | sed -E 's/^([Ff][Dd]-[0-9]{2,}).*/\1/' | tr '[:lower:]' '[:upper:]')"
-            if [ -n "${decision_id:-}" ] && [ "${reversal_id}" = "${decision_id}" ]; then
+            # Compare the numeric part, ignoring leading zeros: FD-04, FD-4 and
+            # FD-004 are the same entry. A string compare would let a zero-padded
+            # id reversal cite itself.
+            reversal_num="$(printf '%s' "${reversal_id}" | sed -E 's/^[Ff][Dd]-0*([0-9]+)$/\1/')"
+            decision_num="$(printf '%s' "${decision_id}" | sed -E 's/^[Ff][Dd]-0*([0-9]+)$/\1/')"
+            if [ -n "${decision_id:-}" ] && [ "${reversal_num}" = "${decision_num}" ]; then
                 fail "Reversal cites ${reversal_id}, which is the governing decision itself."
                 note "A decision cannot authorise its own reversal. Unparking requires a NEW"
                 note "entry in the strategic record."

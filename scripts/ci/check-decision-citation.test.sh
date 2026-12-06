@@ -333,5 +333,30 @@ EOF
 
 # ---------------------------------------------------------------------------
 
+# Self-authorisation must not be dodged with zero padding: FD-04 and FD-004 are
+# the same entry, so compare the numeric id, not the raw string.
+expect fail "self-authorisation with zero-padded reversal id" <<'EOF'
+Objective:  A4 — example objective
+Decision:   FD-04 @ a30696a
+Kind:       unparked
+Reversal:   FD-004
+EOF
+
+expect fail "zero-padded governing decision cannot authorise its own reversal" <<'EOF'
+Objective:  A4 — example objective
+Decision:   FD-004 @ a30696a
+Kind:       unparked
+Reversal:   FD-04
+EOF
+
+expect pass "a genuinely different zero-padded reversal entry" <<'EOF'
+Objective:  A4 — example objective
+Decision:   FD-04 @ a30696a
+Kind:       unparked
+Reversal:   FD-005
+EOF
+
+# ---------------------------------------------------------------------------
+
 printf '\n%d checks, %d failures\n' "${checks}" "${failures}"
 [ "${failures}" -eq 0 ]

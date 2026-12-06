@@ -153,7 +153,15 @@ private:
         explicit CursorHostImpl(NUIPlatformBridge& bridge) : m_bridge(bridge) {}
         void hostHideCursor() override { m_bridge.applyCursorStyle(NUICursorStyle::Hidden); }
         void hostShowCursor() override { m_bridge.applyCursorStyle(NUICursorStyle::Arrow); }
-        void hostWarpCursor(int x, int y) override { m_bridge.setCursorPosition(x, y); }
+        bool hostWarpCursor(int x, int y) override {
+            m_bridge.setCursorPosition(x, y);
+            // Confirmed only where the platform warps synchronously; read the window, not getCursorPosition(),
+            // which is pinned to the anchor while captured.
+            if (!m_bridge.m_window || !m_bridge.m_window->cursorWarpIsSynchronous()) return false;
+            int cx = 0, cy = 0;
+            m_bridge.m_window->getCursorPosition(cx, cy);
+            return cx == x && cy == y;
+        }
         void hostSetPointerGrab(bool grabbed) override {
             if (!m_bridge.m_window) return;
             if (grabbed) {

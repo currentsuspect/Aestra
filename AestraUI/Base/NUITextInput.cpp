@@ -1073,6 +1073,9 @@ void NUITextInput::handleKeyInput(const NUIKeyEvent& event)
             }
             break;
             
+        case NUIKeyCode::Tab:
+            if (m_onTabKeyCallback) m_onTabKeyCallback();
+            break;
         case NUIKeyCode::Escape:
             triggerEscapeKey();
             break;

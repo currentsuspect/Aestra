@@ -177,6 +177,22 @@ CLAPPluginInstance::CLAPPluginInstance() {
     m_host = createHost();
 }
 
+#ifdef _WIN32
+namespace {
+/// Loads a plugin module without letting Windows put up its loader error box. A .clap that is not a valid DLL (a
+/// broken download, a file that only carries the extension) otherwise can stop the calling thread behind a "Bad Image"
+/// message box until someone closes it: the plugin scan froze on one, and on a headless machine it never returns.
+HMODULE loadPluginModule(const std::filesystem::path& path) {
+    DWORD previousMode = 0;
+    const bool modeSet = SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, &previousMode) != 0;
+    HMODULE library = LoadLibraryW(path.wstring().c_str());
+    if (modeSet)
+        SetThreadErrorMode(previousMode, nullptr);
+    return library;
+}
+} // namespace
+#endif
+
 CLAPPluginInstance::~CLAPPluginInstance() {
     unload();
 }
@@ -188,7 +204,7 @@ bool CLAPPluginInstance::load(const std::filesystem::path& path, int pluginIndex
 
     // Load the library
 #ifdef _WIN32
-    m_library = LoadLibraryW(path.wstring().c_str());
+    m_library = loadPluginModule(path);
     if (!m_library) {
         Log::error("CLAP: Failed to load library: " + path.string());
         return false;
@@ -756,7 +772,7 @@ std::vector<PluginInfo> CLAPPluginFactory::scanPlugin(const std::filesystem::pat
     std::vector<PluginInfo> result;
 
 #ifdef _WIN32
-    HMODULE library = LoadLibraryW(path.wstring().c_str());
+    HMODULE library = loadPluginModule(path);
     if (!library)
         return result;
 
