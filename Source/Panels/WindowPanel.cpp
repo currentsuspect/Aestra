@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios – All Rights Reserved. Licensed for personal & educational use only.
 #include "WindowPanel.h"
+#include "PanelFrame.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "../AestraUI/Layout/NUILayoutAlgorithms.h"
@@ -66,23 +67,16 @@ WindowPanel::WindowPanel(const std::string& title)
         </svg>
     )";
 
-    const auto iconColor = theme.getColor("textPrimary").withAlpha(0.92f);
     m_minimizeIcon = std::make_shared<AestraUI::NUIIcon>(minimizeSvg);
-    m_minimizeIcon->setColor(iconColor);
     m_maximizeIcon = std::make_shared<AestraUI::NUIIcon>(maximizeSvg);
-    m_maximizeIcon->setColor(iconColor);
     m_restoreIcon = std::make_shared<AestraUI::NUIIcon>(restoreSvg);
-    m_restoreIcon->setColor(iconColor);
     m_closeIcon = std::make_shared<AestraUI::NUIIcon>(closeSvg);
-    m_closeIcon->setColor(iconColor);
 
     // Create close button (X)
     m_closeButton = std::make_shared<AestraUI::NUIButton>();
     m_closeButton->setStyle(AestraUI::NUIButton::Style::Text);
     m_closeButton->setText("");
     m_closeButton->setBackgroundColor(AestraUI::NUIColor::transparent());
-    m_closeButton->setHoverColor(theme.getColor("error").withAlpha(0.24f));
-    m_closeButton->setPressedColor(theme.getColor("error").withAlpha(0.16f));
     m_closeButton->setTextColor(AestraUI::NUIColor::transparent());
     m_closeButton->setOnClick([this]() {
         onCloseClicked();
@@ -94,9 +88,6 @@ WindowPanel::WindowPanel(const std::string& title)
     m_maximizeButton->setStyle(AestraUI::NUIButton::Style::Text);
     m_maximizeButton->setText("");
     m_maximizeButton->setBackgroundColor(AestraUI::NUIColor::transparent());
-    // Quiet, flat and neutral (no accent wash): a pointer crossing the corner on its way to close barely registers.
-    m_maximizeButton->setHoverColor(theme.getColor("hover"));
-    m_maximizeButton->setPressedColor(theme.getColor("pressed"));
     m_maximizeButton->setTextColor(AestraUI::NUIColor::transparent());
     m_maximizeButton->setOnClick([this]() {
         onMaximizeClicked();
@@ -108,14 +99,34 @@ WindowPanel::WindowPanel(const std::string& title)
     m_minimizeButton->setStyle(AestraUI::NUIButton::Style::Text);
     m_minimizeButton->setText("");
     m_minimizeButton->setBackgroundColor(AestraUI::NUIColor::transparent());
-    // Quiet, flat and neutral (no accent wash): a pointer crossing the corner on its way to close barely registers.
-    m_minimizeButton->setHoverColor(theme.getColor("hover"));
-    m_minimizeButton->setPressedColor(theme.getColor("pressed"));
     m_minimizeButton->setTextColor(AestraUI::NUIColor::transparent());
     m_minimizeButton->setOnClick([this]() {
         onMinimizeClicked();
     });
     addChild(m_minimizeButton);
+    applyThemeColors();
+}
+
+void WindowPanel::applyThemeColors() {
+    auto& theme = AestraUI::NUIThemeManager::getInstance();
+    const auto iconColor = theme.getColor("textPrimary").withAlpha(0.92f);
+    for (const auto& icon : {m_minimizeIcon, m_maximizeIcon, m_restoreIcon, m_closeIcon})
+        if (icon) icon->setColor(iconColor);
+    if (m_closeButton) {
+        m_closeButton->setHoverColor(theme.getColor("error").withAlpha(0.24f));
+        m_closeButton->setPressedColor(theme.getColor("error").withAlpha(0.16f));
+    }
+    for (const auto& b : {m_maximizeButton, m_minimizeButton}) {
+        if (!b) continue;
+        // Quiet, flat and neutral (no accent wash): a pointer crossing the corner on its way to close barely registers.
+        b->setHoverColor(theme.getColor("hover"));
+        b->setPressedColor(theme.getColor("pressed"));
+    }
+}
+
+void WindowPanel::onThemeChanged(const AestraUI::NUIThemeProperties& themeProps) {
+    applyThemeColors();
+    AestraUI::NUIComponent::onThemeChanged(themeProps);
 }
 
 void WindowPanel::setContent(std::shared_ptr<AestraUI::NUIComponent> content) {
@@ -216,13 +227,14 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     m_titleBarBounds = titleBarRect;
     
     // Unified panel shell + flat titlebar treatment
-    const float windowRadius = std::min(theme.getRadius("m"), 2.0f); // 2 px, as the clips, pads and mixer strips
+    // The frame is square (owner, 21 Nov): a 2 px rounded corner clipped by the window or its neighbour left a curved stub of the
+    // border at the corner, a line that curves in and is not complete. Square corners make every edge a whole line.
     // The body is the bed (backgroundPrimary, the page's #0a0a0a in Ink): rows, cards and keys rise from it as lighter
     // surfaces instead of sitting inside a flat mid-grey slab. The border keeps the frame.
     auto bodyColor = theme.getColor("backgroundPrimary");
     // Title bar shares the transport bar's charcoal (backgroundSecondary) so all
     // docked-panel chrome reads as one consistent surface.
-    auto titleBarColor = theme.getColor("backgroundSecondary");
+    auto titleBarColor = theme.getColor("backgroundPrimary"); // the panel surface: the header is part of it, separated by the border line
     auto borderColor = theme.getColor("border");
     // The title-bar glyphs follow the theme drawn now, not the one the panel was built under: panels are built before
     // a saved light theme applies, which left near-white glyphs on a light bar (polish pass).
@@ -242,7 +254,13 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
         drawKeyTick();
         if (m_closeButton && m_closeButton->isVisible()) {
             const auto cb = m_closeButton->getBounds();
-            renderer.strokeRect(cb, 1.0f, borderColor);
+            // Four whole-pixel lines, so every corner is closed: the renderer's 1 px strokeRect left one corner of this outline
+            // open at a fractional position (a broken stub on the piano roll's close button, owner 21 Nov).
+            const float ox = std::round(cb.x), oy = std::round(cb.y), ow = std::round(cb.width), oh = std::round(cb.height);
+            renderer.fillRect({ox, oy, ow, 1.0f}, borderColor);
+            renderer.fillRect({ox, oy + oh - 1.0f, ow, 1.0f}, borderColor);
+            renderer.fillRect({ox, oy + 1.0f, 1.0f, oh - 2.0f}, borderColor);
+            renderer.fillRect({ox + ow - 1.0f, oy + 1.0f, 1.0f, oh - 2.0f}, borderColor);
             if (m_closeIcon) {
                 const float iconSize = 12.0f;
                 m_closeIcon->setBounds({cb.x + (cb.width - iconSize) * 0.5f, cb.y + (cb.height - iconSize) * 0.5f,
@@ -255,21 +273,13 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
 
     // Draw content background
     if (!m_minimized) {
-        renderer.fillRoundedRect(bounds, windowRadius, bodyColor);
-        renderer.strokeRoundedRect(bounds, windowRadius, 1.0f, borderColor);
+        renderer.fillRect(bounds, bodyColor);
         renderer.fillRect(titleBarRect, titleBarColor);
-        
-        // Separator for title bar
-        renderer.drawLine(
-            AestraUI::NUIPoint(bounds.x + 1, bounds.y + m_titleBarHeight),
-            AestraUI::NUIPoint(bounds.x + bounds.width - 1, bounds.y + m_titleBarHeight),
-            1.0f, 
-            borderColor.withAlpha(0.72f)
-        );
+        // The divider runs the full width inside the frame, so it meets the sides in a T (PanelFrame.h).
+        renderer.fillRect(Aestra::PanelFrame::divider(bounds, m_titleBarHeight), borderColor.withAlpha(0.72f));
     } else {
         // Minimized: titlebar only
-        renderer.fillRoundedRect(titleBarRect, windowRadius, titleBarColor);
-        renderer.strokeRoundedRect(titleBarRect, windowRadius, 1.0f, borderColor);
+        renderer.fillRect(titleBarRect, titleBarColor);
     }
     
     // Draw title text
@@ -303,6 +313,10 @@ void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     drawButtonIcon(m_minimizeButton, m_minimizeIcon);
     drawButtonIcon(m_maximizeButton, m_maximized ? m_restoreIcon : m_maximizeIcon);
     drawButtonIcon(m_closeButton, m_closeIcon);
+
+    // The frame last, as one closed rectangle of whole-pixel lines: the content fills the panel's whole width below the title
+    // bar, so a frame drawn before it was painted over on the left, right and bottom (QA 6 Dec; WindowPanelFrameOnTopTest).
+    Aestra::PanelFrame::draw(renderer, m_minimized ? titleBarRect : bounds, borderColor);
 }
 
 void WindowPanel::onResize(int width, int height) {

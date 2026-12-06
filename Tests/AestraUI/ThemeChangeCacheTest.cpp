@@ -113,8 +113,39 @@ int main() {
     // Part 3: no panel may copy theme colours into members without an onThemeChanged.
     const fs::path root_dir = AESTRA_SOURCE_DIR;
     const std::regex memberRead("^\\s+(m_\\w+|\\w+_)\\s*=\\s*[^=;]*(getColor|getCurrentTheme\\(\\)\\.)");
+    // Panels also push theme colours into the widgets they build (button.setHoverColor(theme.getColor(...))): the widget keeps them.
+    // A panel that does this needs an onThemeChanged to push them again (owner, 21 Nov 2026: every WindowPanel's header icons kept the old
+    // theme's near-black after a switch to Ink dark, because they were set once in the constructor).
+    const std::regex pushRead("\\bset\\w*Color\\s*\\([^;]*getColor\\(");
+    // A whole statement is read, across line breaks: a setter wrapped after its first argument still names getColor.
+    const auto pushes = [&pushRead](const std::string& code) {
+        std::string text; // line comments out, so a comment's ';' or "getColor(" cannot join or fake a statement
+        std::stringstream ss(code);
+        for (std::string line; std::getline(ss, line);) {
+            const size_t cut = line.find("//");
+            text += (cut == std::string::npos ? line : line.substr(0, cut)) + "\n";
+        }
+        size_t from = 0;
+        while (from < text.size()) {
+            const size_t end = text.find(';', from);
+            const std::string statement = text.substr(from, end == std::string::npos ? std::string::npos : end + 1 - from);
+            if (std::regex_search(statement, pushRead)) return true;
+            if (end == std::string::npos) break;
+            from = end + 1;
+        }
+        return false;
+    };
+    check(pushes("m_closeButton->setHoverColor(theme.getColor(\"error\").withAlpha(0.24f));"),
+          "(negative control) the old WindowPanel constructor line is caught by the push-style rule");
+    check(pushes("m_closeButton->setHoverColor(\n    theme.getColor(\"error\").withAlpha(0.24f));"),
+          "(negative control) the same setter wrapped onto a second line is caught too");
+    check(!pushes("b->setHoverColor(AestraUI::NUIColor::transparent());\nconst auto ink = theme.getColor(\"accentText\");"),
+          "a clear setter followed by an unrelated getColor statement is quiet");
     const std::set<std::string> exempt = {
         "AestraUI/Widgets/UnitRow.cpp", // its m_look is recomputed from the theme on every render; nothing is kept across frames
+        "Source/Panels/ArsenalPanel.cpp", // its Add-a-sound button is rebuilt, with fresh colours, on every refresh
+        "Source/Panels/ArsenalSceneMenu.cpp", // the rename editor lives for one edit and is built from the current theme each time
+        "Source/Panels/SampleEditorPanel.cpp", // KNOWN GAP: buildUI sets ~26 widget colours once; a theme switch leaves them (tracked, not fixed here)
     };
     int scanned = 0;
     for (const char* top : {"AestraUI/Widgets", "AestraUI/Base", "Source/Components", "Source/Panels", "Source/Settings", "Source/ui", "Source/HUD"}) {
@@ -132,6 +163,7 @@ int main() {
             for (std::string line; std::getline(ss, line);) {
                 if (std::regex_search(line, memberRead)) { reads = true; break; }
             }
+            if (!reads && rel.rfind("Source/Panels/", 0) == 0) reads = pushes(body);
             if (!reads || exempt.count(rel)) continue;
             fs::path header = e.path();
             header.replace_extension(".h");
