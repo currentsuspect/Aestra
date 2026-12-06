@@ -4252,7 +4252,7 @@ if(AESTRA_ENABLE_UI)
 endif()
 
 # Hover fills follow the shape of what is hovered: the guard reads the source for a fillRect on a hover/pressed state, and the
-# shape test rasterises Depth::hoverFill / rowHoverFill / segment thumbs at their corners.
+# shape test rasterises Depth::hoverFill / segment thumbs at their corners.
 if(AESTRA_ENABLE_UI)
     add_executable(HoverShapeGuardTest AestraUI/HoverShapeGuardTest.cpp)
     target_compile_definitions(HoverShapeGuardTest PRIVATE AESTRA_SOURCE_DIR="${CMAKE_SOURCE_DIR}")

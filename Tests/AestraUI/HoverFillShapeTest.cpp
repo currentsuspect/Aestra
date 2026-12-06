@@ -1,8 +1,8 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 //
-// Hover fills follow the shape of what is hovered (Depth::hoverFill, Depth::rowHoverFill, NUISegmentedControl::segmentThumb).
+// Hover fills follow the shape of what is hovered (Depth::hoverFill, NUISegmentedControl::segmentThumb).
 // The calls are recorded and rasterised at the pixel centres of the hovered rect's corners: the outermost pixels of a hover over a
-// capsule or a rounded row are NOT painted, which is what made the old rectangles poke out of rounded shapes.
+// capsule are NOT painted, which is what made the old rectangles poke out of rounded shapes.
 
 #include "../Support/NullRenderer.h"
 #include "NUIDepth.h"
@@ -79,28 +79,6 @@ int main() {
         const NUIRect b(20, 20, 60, 28);
         Depth::hoverFill(r, b, 0.0f, c);
         check(r.fills.size() == 1 && r.fills[0].radius == 0.0f && painted(r.fills, b.x + 0.5f, b.y + 0.5f), "a sharp component's hover is a rectangle");
-    }
-    // A row at the bottom of a rounded panel takes the panel's corner at the bottom and stays square against the row above.
-    {
-        const NUIRect panel(0, 0, 200, 300);
-        Recorder r;
-        const NUIRect row(0, 272, 200, 28);
-        Depth::rowHoverFill(r, row, panel, 10.0f, c);
-        check(!painted(r.fills, row.x + 0.5f, row.bottom() - 0.5f) && !painted(r.fills, row.right() - 0.5f, row.bottom() - 0.5f),
-              "a bottom row does not poke out of the panel's rounded bottom corners");
-        check(painted(r.fills, row.x + 0.5f, row.y + 0.5f) && painted(r.fills, row.right() - 0.5f, row.y + 0.5f),
-              "and stays square at its top, against the row above");
-        Recorder top;
-        const NUIRect first(0, 0, 200, 28);
-        Depth::rowHoverFill(top, first, panel, 10.0f, c);
-        check(!painted(top.fills, first.x + 0.5f, first.y + 0.5f) && painted(top.fills, first.x + 0.5f, first.bottom() - 0.5f),
-              "a top row takes the top corners and is square below");
-        Recorder mid;
-        Depth::rowHoverFill(mid, NUIRect(0, 100, 200, 28), panel, 10.0f, c);
-        check(painted(mid.fills, 0.5f, 100.5f) && painted(mid.fills, 0.5f, 127.5f), "a row in the middle is a plain rectangle");
-        Recorder flat;
-        Depth::rowHoverFill(flat, row, panel, 0.0f, c);
-        check(painted(flat.fills, row.x + 0.5f, row.bottom() - 0.5f), "a square panel gives square rows");
     }
     // The browser's tabs: the hover shape of each segment sits inside the pill's own capsule, so it can never poke out of it.
     {

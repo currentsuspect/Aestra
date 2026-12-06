@@ -47,11 +47,6 @@ void object(NUIRenderer& renderer, const NUIRect& rect, float radius, bool held 
 /// this, or fillRoundedRect with the component's radius; none uses fillRect over a rounded component (HoverShapeGuardTest).
 void hoverFill(NUIRenderer& renderer, const NUIRect& rect, float radius, const NUIColor& color);
 
-/// The same for a row that fills the width of a rounded container (a list row, a panel row): the row keeps square corners where
-/// it meets other rows, and takes the container's corner radius at the edge it shares with the container's top or bottom, so the
-/// fill follows the panel's corner instead of poking out of it. @p container is the rounded surface, @p containerRadius its radius.
-void rowHoverFill(NUIRenderer& renderer, const NUIRect& row, const NUIRect& container, float containerRadius, const NUIColor& color);
-
 /// A surface resting on a bed (Design Spec, Mixer: a strip on the mixer bed): a flat fill of @p fill, set apart by
 /// a soft shadow under it, never by a line.
 void restingPanel(NUIRenderer& renderer, const NUIRect& rect, float radius, const NUIColor& fill);
