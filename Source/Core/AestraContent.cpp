@@ -264,10 +264,11 @@ AestraContent::~AestraContent() {
         m_trackManager->setOnTakeCommitted(nullptr);
     }
 
-    // Cancel any running plugin scan to prevent callbacks from accessing dead pointers
+    // Cancel any running plugin scan, wake pending approvals, and join the
+    // scanner thread before content teardown; drop any stale queued UI work.
     auto& pm = Aestra::Audio::PluginManager::getInstance();
-    pm.getScanner().cancelScan();
-    // Note: PluginManager's destructor will join the scan thread
+    pm.getScanner().cancelAndJoin();
+    clearMainThreadTasks();
 
     // Clean up temporary audition files
     for (const auto& file : m_tempFiles) {
@@ -868,7 +869,7 @@ void AestraContent::setupBrowserPanels() {
     // Scan: one path for the library's Scan button and the finders' "Scan for plugins" (AestraContentPluginCatalog.cpp).
     m_pluginBrowser->setOnScanRequested([this]() { scanPlugins(); });
 
-    // Plugin load callback (double-click)
+    // Plugin load callback (single click)
     m_pluginBrowser->setOnPluginLoadRequested([this](const AestraUI::PluginListItem& plugin) {
         AESTRA_LOG_DEBUG("Plugin load requested: " + plugin.name + " (" + plugin.typeName + ")");
         if (plugin.typeName == "Effect") {
@@ -3973,18 +3974,18 @@ void AestraContent::stopSoundPreview() {
 }
 
 void AestraContent::enqueueMainThreadTask(std::function<void()> task) {
-    if (!task) {
+    if (!task || !m_mainThreadTasks) {
         return;
     }
-    std::lock_guard<std::mutex> lock(m_mainThreadTasksMutex);
-    m_mainThreadTasks.push_back(std::move(task));
+    std::lock_guard<std::mutex> lock(m_mainThreadTasks->mutex);
+    m_mainThreadTasks->tasks.push_back(std::move(task));
 }
 
 void AestraContent::drainMainThreadTasks() {
     std::vector<std::function<void()>> tasks;
     {
-        std::lock_guard<std::mutex> lock(m_mainThreadTasksMutex);
-        tasks.swap(m_mainThreadTasks);
+        std::lock_guard<std::mutex> lock(m_mainThreadTasks->mutex);
+        tasks.swap(m_mainThreadTasks->tasks);
     }
 
     for (auto& task : tasks) {
@@ -3992,6 +3993,14 @@ void AestraContent::drainMainThreadTasks() {
             task();
         }
     }
+}
+
+void AestraContent::clearMainThreadTasks() {
+    if (!m_mainThreadTasks) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(m_mainThreadTasks->mutex);
+    m_mainThreadTasks->tasks.clear();
 }
 
 void AestraContent::showToast(const std::string& message) {

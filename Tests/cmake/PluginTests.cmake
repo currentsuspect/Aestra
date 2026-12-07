@@ -770,6 +770,62 @@ set_tests_properties(MarkerRoundTripTest PROPERTIES
     LABELS "integration;serialization;markers;contract:durability"
     TIMEOUT 120)
 
+# The helper answers an audio block while its main thread is busy with the editor: a late block plays dry, a click.
+add_executable(SandboxAudioThreadTest AestraAudio/SandboxAudioThreadTest.cpp)
+target_include_directories(SandboxAudioThreadTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include)
+target_compile_definitions(SandboxAudioThreadTest PRIVATE AESTRA_ENABLE_TEST_HOOKS)
+target_link_libraries(SandboxAudioThreadTest PRIVATE AestraAudio)
+add_dependencies(SandboxAudioThreadTest AestraPluginHost) # the test drives the real helper
+add_test(NAME SandboxAudioThreadTest COMMAND SandboxAudioThreadTest $<TARGET_FILE:AestraPluginHost>)
+set_tests_properties(SandboxAudioThreadTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
+    LABELS "audio;plugins;rt-safety;regression;contract:plugins")
+
+# The hand-over between the helper's pipe thread and its main thread keeps one-command-at-a-time order.
+add_executable(HelperCommandMailboxTest AestraAudio/HelperCommandMailboxTest.cpp)
+target_include_directories(HelperCommandMailboxTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/src)
+target_link_libraries(HelperCommandMailboxTest PRIVATE Threads::Threads)
+add_test(NAME HelperCommandMailboxTest COMMAND HelperCommandMailboxTest)
+set_tests_properties(HelperCommandMailboxTest PROPERTIES TIMEOUT 30 LABELS "audio;plugins;threading;regression;contract:plugins")
+
+# The helper exits when told to: EXIT used to leave main() under a waiting pipe thread, and the process never ended.
+if(UNIX AND TARGET AestraPluginHost)
+    add_executable(SandboxHelperExitTest AestraAudio/SandboxHelperExitTest.cpp)
+    target_compile_definitions(SandboxHelperExitTest PRIVATE HELPER_PATH="$<TARGET_FILE:AestraPluginHost>")
+    add_dependencies(SandboxHelperExitTest AestraPluginHost)
+    add_test(NAME SandboxHelperExitTest COMMAND SandboxHelperExitTest)
+    set_tests_properties(SandboxHelperExitTest PROPERTIES TIMEOUT 120 LABELS "audio;plugins;regression;contract:plugins")
+endif()
+
+# The helper's audio thread runs at real-time priority where RLIMIT_RTPRIO allows it (the app's worker already does).
+if(UNIX AND NOT APPLE AND TARGET AestraPluginHost)
+    add_executable(SandboxHelperPriorityTest AestraAudio/SandboxHelperPriorityTest.cpp)
+    target_compile_definitions(SandboxHelperPriorityTest PRIVATE HELPER_PATH="$<TARGET_FILE:AestraPluginHost>")
+    add_dependencies(SandboxHelperPriorityTest AestraPluginHost)
+    add_test(NAME SandboxHelperPriorityTest COMMAND SandboxHelperPriorityTest)
+    set_tests_properties(SandboxHelperPriorityTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
+        LABELS "audio;plugins;rt-safety;regression;contract:plugins")
+endif()
+
+# The scanned-plugin catalog is a snapshot, not a reference into the scanner (CodeRabbit on #1493). Runs on every
+# platform: the contract is the return type, and the scan itself touches no disk.
+add_executable(PluginScannerSnapshotTest AestraAudio/PluginScannerSnapshotTest.cpp)
+target_link_libraries(PluginScannerSnapshotTest PRIVATE AestraAudioCore)
+target_include_directories(PluginScannerSnapshotTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME PluginScannerSnapshotTest COMMAND PluginScannerSnapshotTest)
+set_tests_properties(PluginScannerSnapshotTest PROPERTIES LABELS "audio;plugin;threading;contract:security")
+
+# The first-load prompt's message wrapping: a path longer than a line is split to fit, never drawn past the edge,
+# and never cut inside a UTF-8 character (CodeRabbit on #1493). Header-only, no UI libraries.
+add_executable(ConfirmationDialogWrapTest AestraUI/ConfirmationDialogWrapTest.cpp)
+target_include_directories(ConfirmationDialogWrapTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Settings)
+add_test(NAME ConfirmationDialogWrapTest COMMAND ConfirmationDialogWrapTest)
+set_tests_properties(ConfirmationDialogWrapTest PROPERTIES LABELS "unit;dialog;plugin;contract:security")
 # A double-click on a knob of one of Aestra's own plugins resets it to the plugin's default (nine editors share the helper).
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(KnobDoubleClickResetTest AestraUI_Core AestraUI_Platform)
@@ -865,7 +921,7 @@ set_tests_properties(SandboxOfflineRenderTest PROPERTIES SKIP_RETURN_CODE 77 TIM
 
 # Preparing an already-active CLAP plugin deactivates it first (the exporter's sample-rate change re-inits every plugin).
 add_executable(ClapInitTwiceTest AestraAudio/ClapInitTwiceTest.cpp)
-target_include_directories(ClapInitTwiceTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraAudio/src ${CMAKE_SOURCE_DIR}/AestraAudio/src/Plugin)
+target_include_directories(ClapInitTwiceTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraCore/include ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraAudio/src ${CMAKE_SOURCE_DIR}/AestraAudio/src/Plugin)
 add_test(NAME ClapInitTwiceTest COMMAND ClapInitTwiceTest)
 set_tests_properties(ClapInitTwiceTest PROPERTIES LABELS "audio;plugins;regression;contract:plugins" TIMEOUT 30)
 

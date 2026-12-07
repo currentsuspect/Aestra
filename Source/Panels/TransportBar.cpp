@@ -671,6 +671,14 @@ void TransportBar::setMusicalTypingStatus(bool enabled, int octave) {
     setDirty(true);
 }
 
+void TransportBar::onThemeChanged(const AestraUI::NUIThemeProperties& themeProps) {
+    auto& theme = AestraUI::NUIThemeManager::getInstance();
+    // The buttons' own hover and press fills stay transparent (createButtons): the faces are painted from the theme each frame,
+    // so they follow a switch already, and a fill set here would show round their corners as a halo.
+    if (m_musicalTypingLabel) m_musicalTypingLabel->setTextColor(theme.getColor("accentText"));
+    AestraUI::NUIComponent::onThemeChanged(themeProps);
+}
+
 void TransportBar::updateButtonStates() {
     // Clear textual fallbacks (we render SVG icons instead)
     if (m_playButton) {

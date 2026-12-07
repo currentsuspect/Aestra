@@ -317,6 +317,17 @@ target_include_directories(SlotTextTest PRIVATE
 add_test(NAME SlotTextTest COMMAND SlotTextTest)
 set_tests_properties(SlotTextTest PROPERTIES LABELS "unit;mixer;text;contract:core")
 
+# Selection System Spec 2.3: selecting repaints what changed and nothing else. Header-only; NUITypes.h for the rect.
+add_executable(SelectionSurfaceTest Integration/SelectionSurfaceTest.cpp)
+target_include_directories(SelectionSurfaceTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Core
+    ${CMAKE_SOURCE_DIR}/AestraUI/Core
+    ${CMAKE_SOURCE_DIR}/AestraUI/Base
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME SelectionSurfaceTest COMMAND SelectionSurfaceTest)
+set_tests_properties(SelectionSurfaceTest PROPERTIES LABELS "unit;selection;contract:core")
+
 # Arsenal unit naming: pure header, no libraries. A new unit takes the lowest free number for its kind.
 add_executable(ArsenalUnitNamingTest Integration/ArsenalUnitNamingTest.cpp)
 target_include_directories(ArsenalUnitNamingTest PRIVATE
@@ -1537,6 +1548,17 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/DeviceManagerRaceTest.cpp")
     set_tests_properties(DeviceManagerRaceTest PROPERTIES LABELS "audio;device;rt-safety;concurrency;contract:realtime" TIMEOUT 60)
 endif()
 
+# MainThreadQueue submission failure is explicit (plugin approval bridges fail closed)
+add_executable(ContentTaskQueueTest App/ContentTaskQueueTest.cpp)
+target_include_directories(ContentTaskQueueTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Core)
+add_test(NAME ContentTaskQueueTest COMMAND ContentTaskQueueTest)
+set_tests_properties(ContentTaskQueueTest PROPERTIES LABELS "app;concurrency;contract:application" TIMEOUT 30)
+
+add_executable(MainThreadQueueTest App/MainThreadQueueTest.cpp)
+target_include_directories(MainThreadQueueTest PRIVATE ${CMAKE_SOURCE_DIR}/Source ${CMAKE_SOURCE_DIR}/Source/App)
+add_test(NAME MainThreadQueueTest COMMAND MainThreadQueueTest)
+set_tests_properties(MainThreadQueueTest PROPERTIES LABELS "app;concurrency;contract:application" TIMEOUT 30)
+
 # #650 (FD-64): the wording the user sees when the audio interface drops out and returns. Header-only, no UI.
 # The real audio driver is missing at startup: the manager keeps the cause and reports it with the fallback (#1274)
 add_executable(DriverRegistrationFailureTest AestraAudio/DriverRegistrationFailureTest.cpp)
@@ -1936,6 +1958,17 @@ if(NOT WIN32)
     add_test(NAME PluginScannerSigpipeTest COMMAND PluginScannerSigpipeTest)
     set_tests_properties(PluginScannerSigpipeTest PROPERTIES LABELS "audio;plugin;security;contract:security")
 endif()
+
+# First-load trust approval for third-party plugins from untrusted paths (SEC-RTM-005)
+add_executable(PluginFirstLoadApprovalTest AestraAudio/PluginFirstLoadApprovalTest.cpp)
+target_link_libraries(PluginFirstLoadApprovalTest PRIVATE AestraAudioCore)
+target_include_directories(PluginFirstLoadApprovalTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Tests
+)
+add_test(NAME PluginFirstLoadApprovalTest COMMAND PluginFirstLoadApprovalTest)
+set_tests_properties(PluginFirstLoadApprovalTest PROPERTIES LABELS "audio;plugin;security;contract:security" TIMEOUT 60)
 
 # Arsenal bridge-mode terminology contract test (Phase 2B policy-only)
 add_executable(ArsenalBridgeContractTest AestraAudio/ArsenalBridgeContractTest.cpp)
@@ -3598,6 +3631,39 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(ArsenalDropOrderTest PROPERTIES LABELS "ui;dragdrop;regression;contract:application")
 endif()
 
+# "Start with a kit" follows the units' samples at draw time, so undoing a load brings it back without a layout.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(ArsenalKitOfferRefreshTest AestraUI_Core AestraUI_Platform)
+    add_executable(ArsenalKitOfferRefreshTest
+        AestraUI/ArsenalKitOfferRefreshTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/WindowPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/SampleEditorPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/UISurfaceStore.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+    )
+    target_link_libraries(ArsenalKitOfferRefreshTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(ArsenalKitOfferRefreshTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Tests
+        ${CMAKE_SOURCE_DIR}/Tests/AestraAudio
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ArsenalKitOfferRefreshTest COMMAND ArsenalKitOfferRefreshTest)
+    set_tests_properties(ArsenalKitOfferRefreshTest PROPERTIES LABELS "ui;regression;contract:application")
+endif()
+
 # V8-S1: the export dialog is NUI widgets: fits, per-state visibility, stems toggle, failure path.
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(ExportDialogWidgetsTest AestraUI_Core AestraUI_Platform)
@@ -4152,6 +4218,23 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(UnitRowLookTest PROPERTIES LABELS "ui;theme;contrast;arsenal;contract:application")
 endif()
 
+# Selection System Spec 2.2: SelectionLook.h in every kit theme and every state.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(SelectionLookTest AestraUI_Core)
+    add_executable(SelectionLookTest AestraUI/SelectionLookTest.cpp)
+    target_link_libraries(SelectionLookTest PRIVATE AestraUI_Core)
+    target_include_directories(SelectionLookTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME SelectionLookTest COMMAND SelectionLookTest)
+    set_tests_properties(SelectionLookTest PROPERTIES LABELS "ui;theme;contrast;selection;contract:application")
+endif()
+
 # Ink theme: the bed, card and control greys keep their order, and the big areas the 21 Nov sweep corrected stay on the bed or card.
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(InkSurfaceStepTest AestraUI_Core)
@@ -4199,6 +4282,57 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME TransportPillGeometryTest COMMAND TransportPillGeometryTest)
     set_tests_properties(TransportPillGeometryTest PROPERTIES LABELS "ui;layout;geometry;regression;contract:application")
+endif()
+
+# The playhead head is a whole marker at the ruler's edges (PlayheadMarker.h headRect / headClip, headless).
+if(AESTRA_ENABLE_UI)
+    add_executable(PlayheadHeadClipTest AestraUI/PlayheadHeadClipTest.cpp)
+    target_include_directories(PlayheadHeadClipTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI
+    )
+    add_test(NAME PlayheadHeadClipTest COMMAND PlayheadHeadClipTest)
+    set_tests_properties(PlayheadHeadClipTest PROPERTIES LABELS "ui;layout;geometry;regression;contract:application")
+endif()
+
+# A panel frame is one closed rectangle with no orphan segments (Source/Panels/PanelFrame.h, rasterised headless).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(PanelFrameTest AestraUI_Core)
+    add_executable(PanelFrameTest AestraUI/PanelFrameTest.cpp)
+    target_link_libraries(PanelFrameTest PRIVATE AestraUI_Core)
+    target_include_directories(PanelFrameTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME PanelFrameTest COMMAND PanelFrameTest)
+    set_tests_properties(PanelFrameTest PROPERTIES LABELS "ui;layout;geometry;regression;contract:application")
+endif()
+
+# Hover fills follow the shape of what is hovered: the guard reads the source for a fillRect on a hover/pressed state, and the
+# shape test rasterises Depth::hoverFill / segment thumbs at their corners.
+if(AESTRA_ENABLE_UI)
+    add_executable(HoverShapeGuardTest AestraUI/HoverShapeGuardTest.cpp)
+    target_compile_definitions(HoverShapeGuardTest PRIVATE AESTRA_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    add_test(NAME HoverShapeGuardTest COMMAND HoverShapeGuardTest)
+    set_tests_properties(HoverShapeGuardTest PROPERTIES LABELS "ui;theme;guard;contract:application" TIMEOUT 120)
+
+    aestra_require_ui_targets(HoverFillShapeTest AestraUI_Core)
+    add_executable(HoverFillShapeTest AestraUI/HoverFillShapeTest.cpp)
+    target_link_libraries(HoverFillShapeTest PRIVATE AestraUI_Core)
+    target_include_directories(HoverFillShapeTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME HoverFillShapeTest COMMAND HoverFillShapeTest)
+    set_tests_properties(HoverFillShapeTest PROPERTIES LABELS "ui;layout;geometry;regression;contract:application")
 endif()
 
 # Selection tokens guard: the accent / selection colours come from the theme's named tokens. Fails on a primary tinted
@@ -4358,6 +4492,26 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME WindowPanelRaiseTest COMMAND WindowPanelRaiseTest)
     set_tests_properties(WindowPanelRaiseTest PROPERTIES LABELS "ui;input;regression;contract:application")
+endif()
+
+# A panel's frame is drawn over its content, so all four sides show (QA 6 Dec: only the top line did).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(WindowPanelFrameOnTopTest AestraUI_Core AestraUI_Platform)
+    add_executable(WindowPanelFrameOnTopTest
+        AestraUI/WindowPanelFrameOnTopTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/WindowPanel.cpp
+    )
+    target_link_libraries(WindowPanelFrameOnTopTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(WindowPanelFrameOnTopTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Tests
+    )
+    add_test(NAME WindowPanelFrameOnTopTest COMMAND WindowPanelFrameOnTopTest)
+    set_tests_properties(WindowPanelFrameOnTopTest PROPERTIES LABELS "ui;layout;regression;contract:application")
 endif()
 
 # Versions panel (class TakesPanel): takes manifest listing, actions, inline rename, non-destructive branching.
@@ -5349,6 +5503,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         TextCentringTest
         AdaptiveFPSIdleTest
         UnitRowLookTest
+        SelectionLookTest
         TrackPaletteVioletTest
         InkSurfaceStepTest
         ThemeChangeCacheTest
@@ -5356,6 +5511,12 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         TransportPillGeometryTest
         TimelineMinimapGhostTest
         SegmentedControlSyncTest
+        PlayheadHeadClipTest
+        PanelFrameTest
+        WindowPanelFrameOnTopTest
+        ArsenalKitOfferRefreshTest
+        HoverShapeGuardTest
+        HoverFillShapeTest
     )
     foreach(_t IN LISTS AESTRA_REQUIRED_UI_TESTS)
         if(NOT TARGET ${_t})
@@ -5970,6 +6131,29 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/InputFocusPolicyTest.cpp")
     add_executable(InputFocusPolicyTest AestraUI/InputFocusPolicyTest.cpp)
     add_test(NAME InputFocusPolicyTest COMMAND InputFocusPolicyTest)
     set_tests_properties(InputFocusPolicyTest PROPERTIES LABELS "ui;regression;contract:application")
+endif()
+
+# Which SDL video driver Aestra picks on Linux (X11 on a Wayland session so plugin editors embed). The decision is
+# a header-only pure function, so this links nothing and builds in every configuration.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraPlat/LinuxVideoDriverTest.cpp")
+    add_executable(LinuxVideoDriverTest AestraPlat/LinuxVideoDriverTest.cpp)
+    add_test(NAME LinuxVideoDriverTest COMMAND LinuxVideoDriverTest)
+    set_tests_properties(LinuxVideoDriverTest PROPERTIES LABELS "platform;regression;contract:application")
+endif()
+
+# When Aestra asks the window system to maximise (each request costs ~1 s on X11). Header-only pure decisions.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraPlat/WindowMaximizePolicyTest.cpp")
+    add_executable(WindowMaximizePolicyTest AestraPlat/WindowMaximizePolicyTest.cpp)
+    add_test(NAME WindowMaximizePolicyTest COMMAND WindowMaximizePolicyTest)
+    set_tests_properties(WindowMaximizePolicyTest PROPERTIES LABELS "platform;regression;contract:application")
+endif()
+
+# `EDITOR OPEN <titleHex> [parentXid]`: the optional transient-parent argument's parse and format. Header-only,
+# links nothing.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/HelperEditorProtocolTest.cpp")
+    add_executable(HelperEditorProtocolTest AestraAudio/HelperEditorProtocolTest.cpp)
+    add_test(NAME HelperEditorProtocolTest COMMAND HelperEditorProtocolTest)
+    set_tests_properties(HelperEditorProtocolTest PROPERTIES LABELS "audio;plugin;regression;contract:application")
 endif()
 
 # V8-C14 step 2 (FD-23): the store half of the resolution contract, driven through

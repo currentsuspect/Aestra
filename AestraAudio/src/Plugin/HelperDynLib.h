@@ -26,7 +26,13 @@ inline void* openLibrary(const std::string& utf8Path) {
     std::wstring wide(static_cast<size_t>(n), L'\0');
     MultiByteToWideChar(CP_UTF8, 0, utf8Path.c_str(), -1, wide.data(), n);
     // The module's own folder first for its dependencies: a plugin's DLLs sit next to it, not next to the helper.
-    return reinterpret_cast<void*>(LoadLibraryExW(wide.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH));
+    // No loader error box: a file that is not a valid DLL would otherwise hold the helper on a hidden "Bad Image" box.
+    DWORD previousMode = 0;
+    const bool modeSet = SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, &previousMode) != 0;
+    void* library = reinterpret_cast<void*>(LoadLibraryExW(wide.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH));
+    if (modeSet)
+        SetThreadErrorMode(previousMode, nullptr);
+    return library;
 #else
     return dlopen(utf8Path.c_str(), RTLD_NOW | RTLD_LOCAL);
 #endif
