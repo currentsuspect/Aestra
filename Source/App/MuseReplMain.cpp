@@ -17,6 +17,11 @@
 //   --schema      print the MuseGrammar command schema as JSON and exit
 //                 (the agent's tool manifest)
 //   --sample-rate <hz>  engine sample rate (default 48000)
+//   --project <file.aes>  open a project before reading requests (FD-104: the
+//                 running app renders from a snapshot in one of these). One
+//                 line {"loaded":{...}} is printed first; exit 2 if it failed.
+//   --asset-base <dir>  resolve the project's relative asset paths against
+//                 <dir> instead of the project file's folder
 
 #include "AudioEngine.h"
 #include "Commands/CommandRegistry.h"
@@ -26,21 +31,28 @@
 #include "Plugin/PluginManager.h"
 #include "TrackManager.h"
 
+#include "AestraJSON.h"
+#include "Core/ProjectSerializer.h"
+
 #include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <string>
 #include <thread>
 
 using namespace Aestra::Audio;
+using Aestra::JSON;
 
 int main(int argc, char** argv) {
     uint32_t sampleRate = 48000;
 
     int socketPort = -1; // -1 = stdin/stdout mode
+    std::string projectPath;
+    std::string assetBase;
 
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -67,10 +79,20 @@ int main(int argc, char** argv) {
             }
             continue;
         }
+        if (arg == "--project" && i + 1 < argc) {
+            projectPath = argv[++i];
+            continue;
+        }
+        if (arg == "--asset-base" && i + 1 < argc) {
+            assetBase = argv[++i];
+            continue;
+        }
         if (arg == "--help" || arg == "-h") {
             std::cout << "MuseRepl: JSONL in on stdin, JSONL out on stdout.\n"
                          "  --schema             print command schema JSON and exit\n"
                          "  --sample-rate <hz>   engine sample rate (default 48000)\n"
+                         "  --project <file.aes> open a project first; prints one {\"loaded\":...} line\n"
+                         "  --asset-base <dir>   resolve the project's assets against <dir>\n"
                          "  --port <port>        serve JSONL on 127.0.0.1:<port> instead of\n"
                          "                       stdin/stdout (0 = ephemeral, printed)\n";
             return 0;
@@ -108,6 +130,38 @@ int main(int argc, char** argv) {
     }
 
     CommandRegistry::initialize();
+
+    // FD-104: open the snapshot the running app handed us, the way the app and
+    // AestraHeadless load a project, and say what loaded before any request.
+    if (!projectPath.empty()) {
+        // The loader's asset base is a project FILE whose folder anchors relative
+        // assets (the app passes the document path), so a folder is given as a
+        // file inside it.
+        const ProjectSerializer::LoadResult load =
+            assetBase.empty()
+                ? ProjectSerializer::load(projectPath, trackManager)
+                : ProjectSerializer::load(projectPath, trackManager,
+                                          (std::filesystem::path(assetBase) / "project.aes").string());
+        JSON missingAssets = JSON::array();
+        for (const auto& asset : load.missingAssets) missingAssets.push(JSON(asset));
+        JSON missingPlugins = JSON::array();
+        for (const auto& plugin : load.missingPlugins) {
+            JSON entry = JSON::object();
+            entry.set("pluginId", JSON(plugin.pluginId));
+            entry.set("location", JSON(plugin.location));
+            missingPlugins.push(entry);
+        }
+        JSON loaded = JSON::object();
+        loaded.set("ok", JSON(load.ok));
+        loaded.set("missingAssets", missingAssets);
+        loaded.set("missingPlugins", missingPlugins);
+        if (!load.errorMessage.empty()) loaded.set("error", JSON(load.errorMessage));
+        JSON line = JSON::object();
+        line.set("loaded", loaded);
+        std::cout << line.toString() << std::endl;
+        if (!load.ok) return 2;
+        engine.setBPM(static_cast<float>(load.tempo));
+    }
 
     MuseService service(trackManager.get(), &engine);
 

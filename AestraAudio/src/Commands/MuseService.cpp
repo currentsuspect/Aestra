@@ -97,6 +97,24 @@ void MuseService::wireHeadlessEngine(const std::shared_ptr<TrackManager>& trackM
     });
 }
 
+void MuseService::handleRequestDeferred(const std::string& requestJson, Reply reply) {
+    if (m_renderOffload) {
+        // Just enough parsing to read the verb; anything odd falls through to
+        // handleRequest, which owns every error response.
+        try {
+            const JSON request = JSON::parse(requestJson);
+            if (request.isObject() && request.has("verb") && request["verb"].isString()) {
+                const std::string verb = request["verb"].asString();
+                if (verb == "render_song" || verb == "verify_render" || verb == "render_pattern") {
+                    if (m_renderOffload(verb, requestJson, reply)) return;
+                }
+            }
+        } catch (...) {
+        }
+    }
+    reply(handleRequest(requestJson));
+}
+
 std::string MuseService::handleRequest(const std::string& requestJson) {
     double id = 0.0;
     std::string verb;

@@ -261,12 +261,19 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/Source/App/MuseReplMain.cpp")
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
   )
 
+  # FD-104: --project opens a snapshot with the same loader the app uses.
+  target_sources(MuseRepl PRIVATE
+    Source/Core/AudioSettingsStore.cpp
+    Source/Core/ProjectSerializer.cpp
+  )
+
   target_link_libraries(MuseRepl PRIVATE
     AestraAudioCore
     AestraCore
   )
 
   target_include_directories(MuseRepl PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source
     ${CMAKE_SOURCE_DIR}/AestraAudio/include
     ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
     ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models

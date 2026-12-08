@@ -72,13 +72,20 @@ public:
      * Runs each through the service and queues the responses for the IO
      * thread to deliver. Requests beyond the per-call bound stay queued for
      * the next call. Call from the main thread only.
+     *
+     * Replies may come later (MuseService::handleRequestDeferred, FD-104). While
+     * a client has a reply outstanding its later request lines stay queued, in
+     * order; other clients are served meanwhile. A reply for a client that has
+     * gone, or that arrives after stop(), is dropped.
      * @return Number of requests processed.
      */
     size_t processPending(MuseService& service);
 
 private:
     struct Impl;
-    std::unique_ptr<Impl> m_impl;
+    // Shared so a deferred reply that arrives after stop() or destruction holds
+    // the state it needs alive and finds it closed (FD-104).
+    std::shared_ptr<Impl> m_impl;
 };
 
 } // namespace Audio

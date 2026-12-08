@@ -810,3 +810,39 @@ set_tests_properties(HeadlessCheckEndToEndTest PROPERTIES
     ENVIRONMENT "AESTRA_HEADLESS=1"
     TIMEOUT 300
 )
+
+# FD-104: MuseRepl --project renders what the app would render, byte for byte; the
+# snapshot runner (MuseRenderOffload) drives the real helper. POSIX only: the runner
+# starts the helper with posix_spawn and the test shells out.
+if(NOT WIN32 AND TARGET MuseRepl)
+    add_executable(MuseReplProjectParityTest
+        MuseReplProjectParityTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/App/MuseRenderOffload.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AudioSettingsStore.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+    )
+    target_link_libraries(MuseReplProjectParityTest PRIVATE AestraAudio)
+    target_include_directories(MuseReplProjectParityTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/App
+    )
+    target_compile_definitions(MuseReplProjectParityTest PRIVATE MUSE_REPL_EXE="$<TARGET_FILE:MuseRepl>")
+    add_dependencies(MuseReplProjectParityTest MuseRepl)
+    add_test(NAME MuseReplProjectParityTest COMMAND MuseReplProjectParityTest)
+    set_tests_properties(MuseReplProjectParityTest PROPERTIES
+        LABELS "headless;muse;integration;contract:audio"
+        ENVIRONMENT "AESTRA_HEADLESS=1"
+        TIMEOUT 300
+    )
+endif()

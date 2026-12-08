@@ -1,0 +1,70 @@
+// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#pragma once
+
+// MuseRenderOffload — FD-104: renders asked of the running app come from a snapshot.
+//
+// render_song, verify_render and render_pattern used to run on the UI thread and take
+// over the live engine, so the owner's window froze for the length of every agent
+// bounce. This runner is the MuseService render offload the app registers: on the UI
+// thread it writes a snapshot of the live session, then a worker thread starts
+//
+//     MuseRepl --project <snapshot> [--asset-base <dir>] --sample-rate <hz>
+//
+// beside the app binary, hands it the same request line and returns its answer
+// (with "renderedBy":"snapshot"). If the helper is missing, the platform cannot start
+// one yet (Windows), or the snapshot loads with missing assets or plugins, the render
+// runs in-app as before and the result says "renderedBy":"in-app" and why.
+
+#include "Commands/MuseService.h"
+
+#include <atomic>
+#include <chrono>
+#include <functional>
+#include <memory>
+#include <string>
+
+namespace Aestra {
+
+struct MuseRenderOffloadHooks {
+    /// UI thread. Serialise the live session the way autosave does; false = could not.
+    std::function<bool(std::string& outContents)> snapshot;
+    /// UI thread. The open project's file, or empty for an unsaved session.
+    std::function<std::string()> projectPath;
+    /// UI thread. The engine's sample rate, handed to the helper.
+    std::function<uint32_t()> sampleRate;
+    /// Any thread. Queue a task onto the UI thread; false if it cannot be queued.
+    std::function<bool(std::function<void()>)> postToMain;
+    /// UI thread. The in-app render: service.handleRequest(line).
+    std::function<std::string(const std::string& line)> renderInApp;
+};
+
+class MuseRenderOffload {
+public:
+    explicit MuseRenderOffload(MuseRenderOffloadHooks hooks,
+                               std::chrono::milliseconds jobTimeout = std::chrono::minutes(15));
+    ~MuseRenderOffload();
+
+    MuseRenderOffload(const MuseRenderOffload&) = delete;
+    MuseRenderOffload& operator=(const MuseRenderOffload&) = delete;
+
+    /// The function to hand to MuseService::setRenderOffload. Valid while this lives.
+    Audio::MuseService::RenderOffload hook();
+
+    /// Kill every helper (SIGTERM, then SIGKILL) and join the workers. Idempotent;
+    /// replies still owed are dropped. Call before the app's service goes away.
+    void shutdown();
+
+    /// $AESTRA_MUSE_REPL_PATH, else MuseRepl beside the running binary.
+    static std::string helperPath();
+
+    /// Adds "renderedBy" (and "renderFallback" when @p fallbackReason is non-empty) to
+    /// the "result" of an ok response. Error responses and non-JSON pass through untouched.
+    static std::string annotate(const std::string& response, const std::string& renderedBy,
+                                const std::string& fallbackReason = "");
+
+private:
+    struct State;
+    std::shared_ptr<State> m_state;
+};
+
+} // namespace Aestra

@@ -11,6 +11,7 @@
 #include "AutosaveManager.h"
 #include "Commands/MuseService.h"
 #include "Commands/MuseSocketServer.h"
+#include "MuseRenderOffload.h"
 #include "AudioDeviceNotice.h"
 #include "ProjectDocumentState.h"
 #include "ProjectSerializer.h"
@@ -235,6 +236,7 @@ private:
     void refreshVersionChip();
     void wireAudition();
     void stopBounceWorker(); ///< cancel and join the Audition bounce worker, if any
+    void installMuseRenderOffload(); ///< FD-104: Muse renders come from a snapshot in MuseRepl (AestraAppMuseRender.cpp)
     std::thread m_bounceThread;
     std::shared_ptr<Aestra::BounceJob> m_bounceJob;
     Aestra::RecoveryInfo::Info recoveryInfoFor(const std::string& originalProjectPath, const std::vector<std::string>& candidates);
@@ -274,6 +276,7 @@ private:
     // its own thread; requests execute on the main thread once per frame.
     std::unique_ptr<Aestra::Audio::MuseService> m_museService;
     std::unique_ptr<Aestra::Audio::MuseSocketServer> m_museSocketServer;
+    std::unique_ptr<Aestra::MuseRenderOffload> m_museRenderOffload; // after the service: torn down first
     std::optional<Aestra::JSON> m_projectLoadReport;
 
     // Main-thread task queue (worker → UI hop). Heap-shared so DETACHED

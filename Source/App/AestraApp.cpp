@@ -1634,6 +1634,7 @@ void AestraApp::startMuseSocketIfConfigured() {
     // thread that does not own the state it touches.
     m_museService->setHostUiThreadAvailable(true);
     registerMuseHostVerbs(*m_museService, *m_content, *this);
+    installMuseRenderOffload();
 
     m_museSocketServer = std::make_unique<Aestra::Audio::MuseSocketServer>();
     std::string error;
@@ -1700,6 +1701,7 @@ void AestraApp::cleanupUnreferencedRecordings(const std::string& keeperProjectPa
 
 void AestraApp::shutdown() {
     stopUpdateChecks(); stopBounceWorker(); Log::info("[SHUTDOWN] Entering shutdown function...");
+    if (m_museRenderOffload) m_museRenderOffload->shutdown(); // kill any snapshot-render helper, join its worker
     Aestra::AppLifecycle::instance().transitionTo(Aestra::AppState::ShuttingDown);
 
     // Invalidate lifetime token so any async callbacks that fire during teardown

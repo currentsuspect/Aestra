@@ -21,6 +21,9 @@ set(Aestra_SOURCES
 	App/AestraAppRecovery.cpp
     App/MuseHostVerbs.cpp
     App/MuseTransportVerbs.cpp
+    App/MuseRenderOffload.h
+    App/MuseRenderOffload.cpp
+    App/AestraAppMuseRender.cpp
     App/MuseProjectLoadReport.h
     App/MuseProjectLoadReport.cpp
     App/ProjectLifecycle.h

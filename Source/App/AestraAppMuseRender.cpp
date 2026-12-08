@@ -1,0 +1,33 @@
+// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+// The app's side of FD-104: Muse renders asked of the running app come from a snapshot.
+#include "AestraApp.h"
+#include "MuseRenderOffload.h"
+
+using namespace Aestra;
+
+void AestraApp::installMuseRenderOffload() {
+    if (!m_museService)
+        return;
+
+    MuseRenderOffloadHooks hooks;
+    // Same tempo/playhead sources as autosave and Save (serializeCurrentProject).
+    hooks.snapshot = [this](std::string& outContents) {
+        auto result = serializeCurrentProject(0);
+        if (!result.ok)
+            return false;
+        outContents = std::move(result.contents);
+        return true;
+    };
+    hooks.projectPath = [this]() { return m_documentState.canonicalPath(); };
+    hooks.sampleRate = [this]() -> uint32_t {
+        const auto* engine = m_audioController ? m_audioController->getEngine() : nullptr;
+        return engine ? engine->getSampleRate() : 48000u;
+    };
+    hooks.postToMain = [this](std::function<void()> task) { return enqueueMainThreadTask(std::move(task)); };
+    hooks.renderInApp = [this](const std::string& line) {
+        return m_museService ? m_museService->handleRequest(line) : std::string();
+    };
+
+    m_museRenderOffload = std::make_unique<MuseRenderOffload>(std::move(hooks));
+    m_museService->setRenderOffload(m_museRenderOffload->hook());
+}
