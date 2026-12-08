@@ -151,10 +151,18 @@ int main(int argc, char** argv) {
             entry.set("location", JSON(plugin.location));
             missingPlugins.push(entry);
         }
+        JSON unreadablePluginState = JSON::array();
+        for (const auto& plugin : load.unreadablePluginState) {
+            JSON entry = JSON::object();
+            entry.set("pluginId", JSON(plugin.pluginId));
+            entry.set("location", JSON(plugin.location));
+            unreadablePluginState.push(entry);
+        }
         JSON loaded = JSON::object();
         loaded.set("ok", JSON(load.ok));
         loaded.set("missingAssets", missingAssets);
         loaded.set("missingPlugins", missingPlugins);
+        loaded.set("unreadablePluginState", unreadablePluginState);
         if (!load.errorMessage.empty()) loaded.set("error", JSON(load.errorMessage));
         JSON line = JSON::object();
         line.set("loaded", loaded);

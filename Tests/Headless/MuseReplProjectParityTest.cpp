@@ -251,11 +251,11 @@ int main() {
         hooks.sampleRate = []() { return static_cast<uint32_t>(kRate); };
         hooks.postToMain = [](std::function<void()>) { return false; };
         hooks.renderInApp = [&](const std::string& l) { return session.service->handleRequest(l); };
-        Aestra::MuseRenderOffload runner(std::move(hooks));
 
         std::mutex m;
         std::condition_variable cv;
         std::string reply;
+        Aestra::MuseRenderOffload runner(std::move(hooks));
         const auto start = std::chrono::steady_clock::now();
         const bool taken = runner.hook()("render_song", requestFor(offloadWav), [&](std::string s) {
             // Notify under the lock so the waiter cannot destroy m/cv while the notify is still running.
@@ -268,17 +268,18 @@ int main() {
         check(taken, "the offload takes the render");
         check(took.count() < 50,
               "and returns to the caller in under 50 ms (took " + std::to_string(took.count()) + " ms)");
+        bool answered = false;
         {
             std::unique_lock<std::mutex> lock(m);
-            check(cv.wait_for(lock, std::chrono::seconds(120), [&] { return !reply.empty(); }),
-                  "the answer arrives later");
+            answered = cv.wait_for(lock, std::chrono::seconds(120), [&] { return !reply.empty(); });
         }
+        runner.shutdown();
+        check(answered, "the answer arrives later");
         const Aestra::JSON answer = Aestra::JSON::parse(reply);
         check(answer["status"].asString() == "ok", "the offloaded render succeeds (" + reply + ")");
         check(answer["result"]["renderedBy"].asString() == "snapshot", "and says it was rendered from a snapshot");
         check(readAll(offloadWav) == readAll(inProcessWav),
               "and the snapshot render is byte-identical to the in-process one");
-        runner.shutdown();
     }
 
     // 5. A missing asset is named in the loaded line (the offload would fall back in-app on it).

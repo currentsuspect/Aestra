@@ -62,6 +62,10 @@ struct Replies {
         std::unique_lock<std::mutex> lock(mutex);
         return cv.wait_for(lock, budget, [&] { return got.size() >= n; });
     }
+    bool empty() {
+        std::lock_guard<std::mutex> lock(mutex);
+        return got.empty();
+    }
     std::string first() {
         std::lock_guard<std::mutex> lock(mutex);
         return got.empty() ? std::string() : got.front();
@@ -118,6 +122,62 @@ fs::path writeScript(const std::string& name, const std::string& body) {
     return path;
 }
 
+bool waitForFile(const fs::path& path, std::chrono::milliseconds budget) {
+    const auto deadline = std::chrono::steady_clock::now() + budget;
+    std::error_code ec;
+    while (std::chrono::steady_clock::now() < deadline) {
+        if (fs::exists(path, ec))
+            return true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return fs::exists(path, ec);
+}
+
+size_t countFiles(const fs::path& dir) {
+    std::error_code ec;
+    if (!fs::exists(dir, ec))
+        return 0;
+    size_t count = 0;
+    for (const auto& entry : fs::directory_iterator(dir, ec)) {
+        (void)entry;
+        ++count;
+    }
+    return count;
+}
+
+bool waitForCount(const fs::path& dir, size_t expected, std::chrono::milliseconds budget) {
+    const auto deadline = std::chrono::steady_clock::now() + budget;
+    while (std::chrono::steady_clock::now() < deadline) {
+        if (countFiles(dir) >= expected)
+            return true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return countFiles(dir) >= expected;
+}
+
+fs::path writeGateHelper(const std::string& name, const fs::path& readyDir, const fs::path& startedDir,
+                         const fs::path& release) {
+    fs::create_directories(readyDir);
+    fs::create_directories(startedDir);
+    return writeScript(name, "echo '{\"loaded\":{\"ok\":true,\"missingAssets\":[],\"missingPlugins\":[]}}'\n"
+                             "touch " +
+                                 readyDir.string() +
+                                 "/ready-$$\n"
+                                 "read line\n"
+                                 "touch " +
+                                 startedDir.string() +
+                                 "/started-$$\n"
+                                 "while [ ! -f '" +
+                                 release.string() +
+                                 "' ]; do sleep 0.01; done\n"
+                                 "echo '{\"id\":1,\"status\":\"ok\",\"verb\":\"render_song\",\"result\":{}}'\n");
+}
+
+std::string renderRequestFor(int id, const fs::path& output) {
+    return "{\"id\":" + std::to_string(id) + ",\"verb\":\"render_song\",\"args\":{\"file\":\"" + output.string() +
+           "\"}}";
+}
+
 const char* kLine = R"({"id":7,"verb":"render_song","args":{"file":"out.wav"}})";
 const char* kLoadedOk = R"({"loaded":{"ok":true,"missingAssets":[],"missingPlugins":[]}})";
 
@@ -166,8 +226,8 @@ int main() {
     {
         ::setenv("AESTRA_MUSE_REPL_PATH", (g_dir / "does-not-exist").c_str(), 1);
         MainQueue queue;
-        MuseRenderOffload runner(makeHooks(queue, ""));
         Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, ""));
         const int before = g_inAppRuns;
         const bool taken = runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
         check(taken, "missing helper: the offload still takes the request");
@@ -182,30 +242,47 @@ int main() {
     // 2. A healthy helper: the call returns at once, the answer comes later, from the helper.
     {
         const fs::path argsFile = g_dir / "args.txt";
-        const fs::path script = writeScript(
-            "helper-ok.sh",
-            "echo \"$@\" > '" + argsFile.string() +
-                "'\n"
-                "echo '[12:00:00] [ERROR] the engine logger shares stdout'\n"
-                "echo '" +
-                std::string(kLoadedOk) +
-                "'\n"
-                "read line\n"
-                "sleep 1\n"
-                "echo '{\"id\":7,\"status\":\"ok\",\"verb\":\"render_song\",\"result\":{\"frames\":99}}'\n");
+        const fs::path renderStarted = g_dir / "render-started";
+        const fs::path renderRelease = g_dir / "render-release";
+        const fs::path renderFinished = g_dir / "render-finished";
+        const fs::path script =
+            writeScript("helper-ok.sh",
+                        "echo \"$@\" > '" + argsFile.string() +
+                            "'\n"
+                            "echo '[12:00:00] [ERROR] the engine logger shares stdout'\n"
+                            "echo '" +
+                            std::string(kLoadedOk) +
+                            "'\n"
+                            "read line\n"
+                            "touch '" +
+                            renderStarted.string() +
+                            "'\n"
+                            "while [ ! -f '" +
+                            renderRelease.string() +
+                            "' ]; do sleep 0.01; done\n"
+                            "echo '{\"id\":7,\"status\":\"ok\",\"verb\":\"render_song\",\"result\":{\"frames\":99}}'\n"
+                            "touch '" +
+                            renderFinished.string() + "'\n");
         ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
         MainQueue queue;
         const fs::path projectFile = g_dir / "proj" / "song.aes";
-        MuseRenderOffload runner(makeHooks(queue, projectFile.string()));
         Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, projectFile.string()));
         const int before = g_inAppRuns;
-        const auto start = std::chrono::steady_clock::now();
-        const bool taken = runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
-        const auto took = std::chrono::duration_cast<ms>(std::chrono::steady_clock::now() - start);
-        check(taken, "helper: the request is taken");
-        check(took < ms(50),
-              "helper: the call returns to the caller in under 50 ms (took " + std::to_string(took.count()) + " ms)");
-        check(replies.got.empty(), "helper: no answer yet while the render runs");
+        std::atomic<bool> hookReturned{false};
+        std::atomic<bool> taken{false};
+        std::thread hookThread([&] {
+            taken = runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
+            hookReturned = true;
+        });
+        const bool renderStartedSeen = waitForFile(renderStarted, ms(10000));
+        check(renderStartedSeen, "helper: the render started");
+        check(hookReturned.load(), "helper: the call returned before rendering finished");
+        check(replies.empty(), "helper: no answer yet while the render runs");
+        check(!fs::exists(renderFinished), "helper: rendering is still blocked at the helper gate");
+        { std::ofstream release(renderRelease); }
+        hookThread.join();
+        check(taken.load(), "helper: the request is taken");
         check(replies.wait(1, ms(10000)), "helper: the answer arrives");
         const std::string reply = replies.first();
         check(resultField(reply, "renderedBy") == "snapshot", "helper: renderedBy is snapshot");
@@ -235,8 +312,8 @@ int main() {
                                               "echo '{\"id\":7,\"status\":\"ok\",\"result\":{}}'\n");
         ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
         MainQueue queue;
-        MuseRenderOffload runner(makeHooks(queue, ""));
         Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, ""));
         runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
         check(replies.wait(1, ms(10000)), "unsaved: the answer arrives");
         std::ifstream in(argsFile);
@@ -253,15 +330,15 @@ int main() {
             "sleep 5\n");
         ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
         MainQueue queue;
-        MuseRenderOffload runner(makeHooks(queue, ""));
         Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, ""));
         const int before = g_inAppRuns;
         runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
-        for (int i = 0; i < 200 && replies.got.empty(); ++i) {
+        for (int i = 0; i < 200 && replies.empty(); ++i) {
             queue.drain();
             std::this_thread::sleep_for(ms(50));
         }
-        check(!replies.got.empty(), "missing asset: the render comes back to the UI thread and answers");
+        check(!replies.empty(), "missing asset: the render comes back to the UI thread and answers");
         check(g_inAppRuns == before + 1, "missing asset: it ran in-app, on the draining thread");
         check(resultField(replies.first(), "renderedBy") == "in-app", "missing asset: renderedBy is in-app");
         check(resultField(replies.first(), "renderFallback").find("missing 1 asset") != std::string::npos,
@@ -271,16 +348,39 @@ int main() {
         check(std::chrono::steady_clock::now() - t0 < ms(5000), "missing asset: the helper was killed, not waited for");
     }
 
+    // 3a. A plugin rejected its saved state: handed back to the UI thread, in-app.
+    {
+        const fs::path script = writeScript(
+            "helper-unreadable-plugin.sh",
+            "echo '{\"loaded\":{\"ok\":true,\"missingAssets\":[],\"missingPlugins\":[],\"unreadablePluginState\":[{"
+            "\"pluginId\":\"com.example.plugin\",\"location\":\"Track 1\"}]}}'\n");
+        ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
+        MainQueue queue;
+        Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, ""));
+        const int before = g_inAppRuns;
+        runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
+        for (int i = 0; i < 200 && replies.empty(); ++i) {
+            queue.drain();
+            std::this_thread::sleep_for(ms(50));
+        }
+        check(!replies.empty(), "unreadable plugin state: the render comes back and answers");
+        check(g_inAppRuns == before + 1, "unreadable plugin state: it ran in-app");
+        check(resultField(replies.first(), "renderFallback").find("saved state could not be read") != std::string::npos,
+              "unreadable plugin state: the reason names rejected saved state");
+        runner.shutdown();
+    }
+
     // 3b. The snapshot did not load at all.
     {
         const fs::path script =
             writeScript("helper-notok.sh", "echo '{\"loaded\":{\"ok\":false,\"error\":\"corrupt\"}}'\nexit 2\n");
         ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
         MainQueue queue;
-        MuseRenderOffload runner(makeHooks(queue, ""));
         Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, ""));
         runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
-        for (int i = 0; i < 200 && replies.got.empty(); ++i) {
+        for (int i = 0; i < 200 && replies.empty(); ++i) {
             queue.drain();
             std::this_thread::sleep_for(ms(50));
         }
@@ -294,8 +394,8 @@ int main() {
             writeScript("helper-crash.sh", "echo '" + std::string(kLoadedOk) + "'\nread line\nexit 3\n");
         ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
         MainQueue queue;
-        MuseRenderOffload runner(makeHooks(queue, ""));
         Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, ""));
         runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
         check(replies.wait(1, ms(10000)), "crash: an answer still arrives");
         const JSON r = JSON::parse(replies.first());
@@ -312,8 +412,8 @@ int main() {
             writeScript("helper-hang.sh", "echo '" + std::string(kLoadedOk) + "'\nread line\nexec sleep 60\n");
         ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
         MainQueue queue;
-        MuseRenderOffload runner(makeHooks(queue, ""), ms(400));
         Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, ""), ms(400));
         runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
         check(replies.wait(1, ms(15000)), "timeout: an answer arrives");
         const JSON r = JSON::parse(replies.first());
@@ -330,8 +430,8 @@ int main() {
                                               "'\nread line\nexec sleep 60\n");
         ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
         MainQueue queue;
-        auto runner = std::make_unique<MuseRenderOffload>(makeHooks(queue, ""));
         Replies replies;
+        auto runner = std::make_unique<MuseRenderOffload>(makeHooks(queue, ""));
         runner->hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
         for (int i = 0; i < 100 && !fs::exists(pidFile); ++i)
             std::this_thread::sleep_for(ms(50));
@@ -340,12 +440,54 @@ int main() {
         runner->shutdown();
         const auto took = std::chrono::duration_cast<ms>(std::chrono::steady_clock::now() - t0);
         check(took < ms(6000), "shutdown: joins promptly (" + std::to_string(took.count()) + " ms)");
-        check(replies.got.empty(), "shutdown: no answer is sent");
+        check(replies.empty(), "shutdown: no answer is sent");
         std::ifstream in(pidFile);
         long pid = 0;
         in >> pid;
         check(pid > 0 && ::kill(static_cast<pid_t>(pid), 0) != 0, "shutdown: the helper process is gone");
         check(!runner->hook()("render_song", kLine, [](std::string) {}), "shutdown: later requests are declined");
+    }
+
+    // Destination identity: equivalent paths share a lock; distinct outputs do not.
+    {
+        const fs::path readyDir = g_dir / "same-ready";
+        const fs::path startedDir = g_dir / "same-started";
+        const fs::path release = g_dir / "same-release";
+        const fs::path script = writeGateHelper("helper-same-output.sh", readyDir, startedDir, release);
+        ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
+        MainQueue queue;
+        Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, ""));
+        const fs::path output = g_dir / "same-output.wav";
+        const fs::path outputSpelling = g_dir / "." / "same-output.wav";
+        runner.hook()("render_song", renderRequestFor(1, output), [&](std::string s) { replies.push(std::move(s)); });
+        runner.hook()("render_song", renderRequestFor(2, outputSpelling),
+                      [&](std::string s) { replies.push(std::move(s)); });
+        check(waitForCount(readyDir, 2, ms(10000)), "same output: both helpers loaded");
+        check(waitForCount(startedDir, 1, ms(10000)) && countFiles(startedDir) == 1,
+              "same output and equivalent spelling: only one render runs");
+        { std::ofstream unlock(release); }
+        check(replies.wait(2, ms(10000)), "same output: both requests answer after serialization");
+        runner.shutdown();
+    }
+    {
+        const fs::path readyDir = g_dir / "distinct-ready";
+        const fs::path startedDir = g_dir / "distinct-started";
+        const fs::path release = g_dir / "distinct-release";
+        const fs::path script = writeGateHelper("helper-distinct-output.sh", readyDir, startedDir, release);
+        ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
+        MainQueue queue;
+        Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, ""));
+        runner.hook()("render_song", renderRequestFor(1, g_dir / "distinct-a.wav"),
+                      [&](std::string s) { replies.push(std::move(s)); });
+        runner.hook()("render_song", renderRequestFor(2, g_dir / "distinct-b.wav"),
+                      [&](std::string s) { replies.push(std::move(s)); });
+        check(waitForCount(readyDir, 2, ms(10000)), "distinct outputs: both helpers loaded");
+        check(waitForCount(startedDir, 2, ms(10000)), "distinct outputs: renders run in parallel");
+        { std::ofstream unlock(release); }
+        check(replies.wait(2, ms(10000)), "distinct outputs: both requests answer");
+        runner.shutdown();
     }
 
     fs::remove_all(g_dir, ec);

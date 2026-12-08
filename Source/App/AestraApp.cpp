@@ -3,6 +3,7 @@
 #include "RunLog.h"
 #include "MuseHostVerbs.h"
 #include "MuseProjectLoadReport.h"
+#include "MuseRenderOffload.h"
 #include "ProjectLifecycle.h"
 #include "AppLifecycle.h"
 #include "CrashFlagPath.h"
@@ -39,7 +40,6 @@
 #include "../../AestraAudio/include/Core/ProjectTempo.h"
 #include "../../AestraAudio/include/IO/AudioExporter.h"
 #include "../../AestraAudio/include/IO/MiniAudioDecoder.h"
-
 #include <iostream>
 #include <fstream>
 #include <sstream>
