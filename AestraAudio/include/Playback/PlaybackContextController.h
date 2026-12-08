@@ -55,6 +55,7 @@ struct PlaybackMirrors {
  *   |-------------------------|--------|------------|----------|----|----------|
  *   | Timeline                |   0    |     0      |    0     | 0  |    0     |
  *   | Arsenal, entered only   |   1    |     0      |    0 (*) | 1  |    0     |
+ *   | Arsenal, timeline live  |   0    |     0      |    0     | 1  |    0     |
  *   | Arsenal, after play     |   1    |     1      |    1     | 1  |    0     |
  *   | ClipPreview             |   0    |     1      |    0     | 1  |    0     |
  *   | Audition                |   0    |     0      |    0     | 0  |    1     |
@@ -78,6 +79,8 @@ public:
     void setUiPatternMirror(std::function<void(bool)> mirror) { m_uiMirror = std::move(mirror); }
 
     PlaybackContext context() const { return m_context; }
+    /** Arsenal's pattern arm was skipped because timeline audio is already playing; it happens on Play or Stop. */
+    bool arsenalArmDeferred() const { return m_arsenalDeferredArm; }
 
     /**
      * @brief True once the audio thread has applied the last context this controller requested.
@@ -112,8 +115,16 @@ public:
         m_context = PlaybackContext::Timeline;
     }
 
-    /** Focus entered Arsenal. The engine arms the pattern loop. TrackManager joins on play (see the table). */
+    /** Focus entered Arsenal. The engine arms the pattern loop unless the timeline is already playing.
+     * While a timeline song runs untouched, the Arsenal arm is DEFERRED: it happens on Arsenal Play,
+     * or, when the transport is stopped in Arsenal first, on that stop. No context change while playing. */
     void enterArsenal(double patternLengthBeats) {
+        if (m_trackManager.isPlaying() && !m_trackManager.isPatternMode()) {
+            m_arsenalDeferredArm = true;
+            setUi(true);
+            m_context = PlaybackContext::Arsenal;
+            return;
+        }
         publishEngineContext(true, m_trackManager.arsenalLoopLengthBeats(m_arsenalPattern, patternLengthBeats), false);
         setUi(true);
         m_context = PlaybackContext::Arsenal;
@@ -123,6 +134,7 @@ public:
     void startArsenalPlayback(PatternID pattern, double patternLengthBeats, double startSeconds = -1.0) {
         // Published before play() pushes its transport command, so both land in one drain.
         // A piano-roll zone on this pattern shortens the loop to the zone (TrackManager::arsenalLoopLengthBeats).
+        m_arsenalDeferredArm = false;
         m_arsenalPattern = pattern;
         const double loopBeats = m_trackManager.arsenalLoopLengthBeats(pattern, patternLengthBeats);
         publishEngineContext(true, loopBeats, m_engineAudition);
@@ -169,6 +181,8 @@ public:
         if (m_context != PlaybackContext::Arsenal) {
             return;
         }
+        if (m_arsenalDeferredArm)
+            return; // timeline-only playback; content edits are queued, no pattern re-arm
         const double loopBeats = m_trackManager.arsenalLoopLengthBeats(m_arsenalPattern, patternLengthBeats);
         publishEngineContext(true, loopBeats, m_engineAudition);
         m_trackManager.setPatternLoopOverride(0.0, loopBeats, true);
@@ -187,6 +201,8 @@ public:
         if (m_context != PlaybackContext::Arsenal) {
             return;
         }
+        if (m_arsenalDeferredArm)
+            return; // no pattern arm while timeline audio is untouched
         publishEngineContext(true, m_trackManager.arsenalLoopLengthBeats(m_arsenalPattern, patternLengthBeats),
                              m_engineAudition);
     }
@@ -261,6 +277,7 @@ public:
      * @return True if it tore anything down.
      */
     bool teardownPatternPlayback() {
+        m_arsenalDeferredArm = false;
         if (!m_trackManager.isPatternMode()) {
             return false;
         }
@@ -268,8 +285,26 @@ public:
         return true;
     }
 
-    /** Focus entered Timeline. Ends any pattern playback still running, then clears every pattern mirror. */
+    /** Stop pressed in Arsenal. In the deferred case the song was stopped; arm pattern for the next Play.
+     * No stop/panic/restart is added here. */
+    void onArsenalStop(double patternLengthBeats) {
+        if (!m_arsenalDeferredArm)
+            return;
+        const double loopBeats = m_trackManager.arsenalLoopLengthBeats(m_arsenalPattern, patternLengthBeats);
+        publishEngineContext(true, loopBeats, false);
+        m_arsenalDeferredArm = false;
+    }
+
+    /** Focus entered Timeline. Ends any pattern playback still running, then clears every pattern mirror.
+     * With only timeline audio having played (arm deferred, pattern never armed), transport is left alone. */
     void enterTimeline() {
+        if (m_arsenalDeferredArm && !m_trackManager.isPatternMode()) {
+            m_arsenalDeferredArm = false;
+            setUi(false);
+            m_context = PlaybackContext::Timeline;
+            return;
+        }
+        m_arsenalDeferredArm = false;
         teardownPatternPlayback();
         publishEngineContext(false, kTimelineLengthBeats, false);
         // The model's mirror of the engine flag just cleared. Only timeline PLAY used to clear it, so after a
@@ -336,6 +371,8 @@ private:
         if (m_context != PlaybackContext::Arsenal) {
             return;
         }
+        if (m_arsenalDeferredArm)
+            return; // do not arm/restart a pattern while timeline-only audio is playing
         const auto wanted = zoneAllowed ? m_trackManager.activeArsenalLoopZone(m_arsenalPattern)
                                         : std::optional<TrackManager::ArsenalLoopZone>{};
         const double loopBeats = wanted ? wanted->endBeat - wanted->startBeat : patternLengthBeats;
@@ -402,6 +439,8 @@ private:
     // else playing). Loop-zone lookups use it, so a zone drawn on one pattern never shapes another.
     PatternID m_arsenalPattern{};
     PlaybackContext m_context = PlaybackContext::Timeline;
+    // Entering Arsenal did not re-arm pattern playback because timeline audio is already playing.
+    bool m_arsenalDeferredArm = false;
 };
 
 } // namespace Audio

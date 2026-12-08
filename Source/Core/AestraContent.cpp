@@ -483,7 +483,6 @@ AestraContent::AestraContent()
     setupArsenalPanels();
     setupHistoryAndTakesPanels();
 
-
     // Create Focus Toggle Buttons
     auto& theme = AestraUI::NUIThemeManager::getInstance();
     const auto& themeProps = theme.getCurrentTheme();
@@ -1129,6 +1128,7 @@ void AestraContent::setupPianoRollPanel() {
             m_trackManagerUI->refreshTracks();
             m_trackManagerUI->invalidateCache();
         }
+        if (m_trackManager && m_trackManager->isPlaying()) m_trackManager->patternContentEdited();
         updatePatternLoopLength(patternId);
     });
     m_pianoRollPanel->setOnEditingUnitChanged([this](UnitID unitId) {
@@ -1508,9 +1508,7 @@ void AestraContent::setupArsenalPanels() {
         // preparePatternForArsenal() — a full rewind here re-fired every note
         // currently sounding (audible flam on each edit) and made fresh
         // placements sound before the playhead reached them (#823).
-        if (m_trackManager) {
-            m_trackManager->patternContentEdited();
-        }
+        if (m_trackManager && m_trackManager->isPlaying()) m_trackManager->patternContentEdited();
         // Update audio engine loop length to match actual pattern length
         updatePatternLoopLength(patternId);
     });
@@ -2700,7 +2698,8 @@ void AestraContent::setViewFocus(ViewFocus focus) {
             // fixed separately. This asymmetry is latent, not the measured cause.)
             const bool leavingArsenal = (previousFocus == ViewFocus::Arsenal);
             const bool patternStillArmed = m_trackManager && m_trackManager->isPatternMode();
-            if (leavingArsenal || patternStillArmed) {
+            const bool arsenalArmDeferred = m_playbackContext->arsenalArmDeferred();
+            if ((leavingArsenal || patternStillArmed) && !(arsenalArmDeferred && !patternStillArmed)) {
                 if (patternStillArmed) {
                     m_playbackContext->teardownPatternPlayback(); // clears the mirror AND the scheduler
                 } else if (m_trackManager && m_trackManager->isPlaying()) {
@@ -2716,8 +2715,8 @@ void AestraContent::setViewFocus(ViewFocus focus) {
                 m_trackManager->setStopPreviewCallback([this]() { stopSoundPreview(); });
             }
 
-            // Restore playback position
-            if (m_trackManager) {
+            // Restore playback position unless timeline-only audio has played through.
+            if (m_trackManager && !(arsenalArmDeferred && !patternStillArmed && m_trackManager->isPlaying())) {
                 m_trackManager->setPosition(m_savedTimelinePosition);
                 m_trackManager->setPlayStartPosition(m_savedTimelinePosition);
             }
@@ -3547,6 +3546,7 @@ void AestraContent::stopFromCurrentFocus(bool hardStop) {
             }
             m_trackManager->stopArsenalPlayback(true);
         }
+        if (m_playbackContext && m_playbackContext->arsenalArmDeferred()) m_playbackContext->onArsenalStop(getActivePatternLengthBeats());
         if (hardStop && m_audioEngine) {
             m_audioEngine->panic();
         }

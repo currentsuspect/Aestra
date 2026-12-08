@@ -145,6 +145,113 @@ void testDocumentedTable() {
     check(f.ctx.context() == PlaybackContext::Audition, "context is Audition");
 }
 
+// ------------------------------------------------- Arsenal while timeline plays --
+
+void testEnteringArsenalLeavesPlayingTimelineUntouched() {
+    auto owned = makeFixture();
+    Fixture& f = *owned;
+
+    f.tm.play();
+    check(f.tm.isPlaying(), "(a) timeline playing before entering Arsenal");
+    check(!f.tm.isPatternMode(), "(a) timeline is not in pattern mode");
+    f.settle();
+    check(!f.ctx.observe().enginePattern, "(a) engine starts in timeline mode");
+
+    f.ctx.enterArsenal(8.0);
+    f.settle();
+    const PlaybackMirrors m = f.ctx.observe();
+    check(!m.enginePattern, "(a) entering Arsenal does NOT ask for pattern context");
+    check(!m.trackManagerPattern, "(a) TrackManager stays in timeline mode");
+    check(!m.loopOverride, "(a) no pattern-loop override is armed");
+    check(m.uiPattern, "(a) Arsenal UI shown");
+    check(f.tm.isPlaying(), "(a) timeline still playing");
+    check(!f.tm.isPatternMode(), "(a) timeline still not in pattern mode");
+    check(f.ctx.arsenalArmDeferred(), "(a) pattern arm is deferred");
+}
+
+void testEnteringArsenalWhileStoppedArmsPattern() {
+    auto owned = makeFixture();
+    Fixture& f = *owned;
+
+    check(!f.tm.isPlaying(), "(b) stopped before entering Arsenal");
+    f.ctx.enterArsenal(8.0);
+    f.settle();
+    const PlaybackMirrors m = f.ctx.observe();
+    check(m.enginePattern, "(b) stopped: engine is armed (unchanged)");
+    check(!m.trackManagerPattern, "(b) stopped: TrackManager joins on play");
+    check(m.uiPattern, "(b) stopped: Arsenal UI shown");
+    check(!f.ctx.arsenalArmDeferred(), "(b) stopped: arm is not deferred");
+}
+
+void testTimelinePlayingEnterArsenalReturnTimelineKeepsPlayingPosition() {
+    auto owned = makeFixture();
+    Fixture& f = *owned;
+
+    f.tm.play();
+    f.settle();
+    const double beforeEnter = f.tm.getPosition();
+    f.ctx.enterArsenal(8.0);
+    f.settle();
+    check(f.tm.isPlaying(), "(c) still playing inside Arsenal");
+    check(!f.tm.isPatternMode(), "(c) still timeline mode inside Arsenal");
+    check(f.tm.getPosition() + 1e-9 >= beforeEnter, "(c) position not moved backwards entering Arsenal");
+    const double beforeReturn = f.tm.getPosition();
+
+    // Controller half; setViewFocus's stop/position restore half is guarded by arsenalArmDeferred().
+    check(f.ctx.arsenalArmDeferred() && !f.tm.isPatternMode(), "(c) case 1 leaving Arsenal");
+    if (f.ctx.arsenalArmDeferred() && !f.tm.isPatternMode()) {
+        // mimic setViewFocus case-1: no stop, no panic, no setPosition restore
+    }
+    f.ctx.enterTimeline();
+    f.settle();
+    check(f.tm.isPlaying(), "(c) return to Timeline: nothing stopped");
+    check(!f.tm.isPatternMode(), "(c) return to Timeline: still timeline mode");
+    check(f.tm.getPosition() + 1e-9 >= beforeReturn, "(c) return to Timeline: position not moved backwards");
+    check(!f.ctx.arsenalArmDeferred(), "(c) deferred-arm flag cleared on enterTimeline");
+}
+
+void testPatternContentEditDoesNotRearmDeferredArsenal() {
+    auto owned = makeFixture();
+    Fixture& f = *owned;
+
+    f.tm.play();
+    f.ctx.enterArsenal(8.0);
+    f.settle();
+    check(!f.ctx.observe().enginePattern, "deferred pattern edit test: engine still timeline");
+    check(!f.ctx.observe().loopOverride, "deferred pattern edit test: no loop override");
+
+    // Arsenal grid + Piano Roll call patternContentEdited(); updatePatternLoopLength then calls this.
+    f.tm.patternContentEdited();
+    f.ctx.applyArsenalLoopLength(8.0); // same or changed length; must not re-arm case 1
+    f.settle();
+    const PlaybackMirrors m = f.ctx.observe();
+    check(!m.enginePattern, "pattern content edit while timeline plays does not re-arm pattern");
+    check(!m.loopOverride, "pattern content edit while timeline plays does not set pattern loop override");
+    check(m.uiPattern, "Arsenal stays shown");
+    check(f.tm.isPlaying() && !f.tm.isPatternMode(), "timeline keeps playing in timeline mode");
+    check(f.ctx.arsenalArmDeferred(), "still deferred until Play or Stop");
+}
+
+void testStoppingInArsenalAfterDeferredArmArmsPattern() {
+    auto owned = makeFixture();
+    Fixture& f = *owned;
+
+    f.tm.play();
+    check(f.tm.isPlaying(), "stop test: timeline playing");
+    f.ctx.enterArsenal(8.0);
+    check(f.ctx.arsenalArmDeferred(), "stop test: deferred arm set");
+    check(!f.ctx.observe().enginePattern, "stop test: engine not armed yet");
+
+    // The app's Arsenal stop route stops transport first; controller receives the deferred-arm stop hook.
+    f.tm.stopArsenalPlayback(true);
+    f.ctx.onArsenalStop(8.0);
+    f.settle();
+    const PlaybackMirrors m = f.ctx.observe();
+    check(m.enginePattern, "timeline playing -> enterArsenal -> stop: engine armed");
+    check(!m.trackManagerPattern || !f.tm.isPlaying(), "stop test: stopped");
+    check(!f.ctx.arsenalArmDeferred(), "stop test: deferred flag cleared");
+}
+
 // ------------------------------------------------------------- the invariant --
 
 struct PriorState {
@@ -581,6 +688,11 @@ void testSwitchingPatternsWhilePlayingTakesOverAtOnce() {
 }
 
 int main() {
+    testEnteringArsenalLeavesPlayingTimelineUntouched();
+    testEnteringArsenalWhileStoppedArmsPattern();
+    testTimelinePlayingEnterArsenalReturnTimelineKeepsPlayingPosition();
+    testStoppingInArsenalAfterDeferredArmArmsPattern();
+    testPatternContentEditDoesNotRearmDeferredArsenal();
     testDocumentedTable();
     testEnteringTimelineOrAuditionClearsEveryPatternMirror();
     testLoopLengthOnlyActsInArsenal();
