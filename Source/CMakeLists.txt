@@ -25,6 +25,7 @@ set(Aestra_SOURCES
     App/MuseProjectLoadReport.cpp
     App/ProjectLifecycle.h
     App/ProjectLifecycle.cpp
+    App/ProjectBrowserWiring.cpp
     App/MidiFileMenu.cpp
 	
 	# Core
@@ -107,6 +108,10 @@ set(Aestra_SOURCES
 	Settings/RecoveryDialog.cpp
 	Settings/MissingAssetsDialog.h
 	Settings/MissingAssetsDialog.cpp
+	Settings/ProjectBrowserDialog.h
+	Settings/ProjectBrowserDialog.cpp
+	Settings/ProjectBrowserModel.h
+	Settings/ProjectBrowserModel.cpp
 	Settings/SettingsDialog.h
 	Settings/SettingsDialog.cpp
 	Settings/ISettingsPage.h
@@ -140,6 +145,7 @@ set(Aestra_SOURCES
 	Components/FileBrowserLibrary.cpp
 	Components/FileBrowserScan.cpp
 	Components/FileBrowserInternal.h
+	Components/TextFit.h
 	Components/FilePreviewPanel.h
 	Components/FilePreviewPanel.cpp
 	Components/AudioVisualizer.h
