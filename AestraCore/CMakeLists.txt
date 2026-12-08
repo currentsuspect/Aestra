@@ -10,6 +10,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # =============================================================================
 add_library(AestraCore STATIC
     src/ChildProcess.cpp
+    src/JobScratch.cpp
     src/AestraProfiler.cpp
     src/AestraUnifiedProfiler.cpp
     src/PointerRegistry.cpp

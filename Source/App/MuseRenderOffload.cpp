@@ -221,6 +221,7 @@ struct MuseRenderOffload::State {
         // "file" in the request means the same place it does for an in-app render.
         ChildProcessOptions options;
         options.argv = argv;
+        options.niceness = 10; // a long render must never starve the owner's audio and UI threads (FD-106)
         std::string startError;
         if (!child.start(options, &startError)) {
             cleanup();

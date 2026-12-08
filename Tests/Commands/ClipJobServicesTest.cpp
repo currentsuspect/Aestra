@@ -193,13 +193,17 @@ PatternID patternOf(Fixture& fx) {
 
 // A fake deep-filter: passes the audio through, shortened by the model delay, after an optional pause.
 std::string fakeDeepFilter(const std::string& pause) {
+    // args: -D -a <db> -o <outdir> <chunk>...
     return "#!/bin/sh\n"
            "sleep " +
            pause +
            "\n"
-           "mkdir -p \"$5\"\n"
-           "size=$(stat -c %s \"$6\")\n"
-           "head -c $((size - 1440 * 4)) \"$6\" > \"$5/in.wav\"\n";
+           "out=\"$5\"; shift 5\n"
+           "mkdir -p \"$out\"\n"
+           "for f in \"$@\"; do\n"
+           "  size=$(stat -c %s \"$f\")\n"
+           "  head -c $((size - 1440 * 4)) \"$f\" > \"$out/$(basename \"$f\")\"\n"
+           "done\n";
 }
 
 struct Harness {
@@ -213,6 +217,7 @@ struct Harness {
     DenoiseServiceHooks hooks;
 
     explicit Harness(const std::string& dir) : fx(makeClip(dir)) {
+        hooks.denoiseScratchRoot = dir + "/jobs";
         hooks.postToMain = [this](std::function<void()> t) { return queue.post(std::move(t)); };
         hooks.trackManager = [this]() { return fx.tm; };
         hooks.notify = [this](const std::string& m) { toasts.push_back(m); };
@@ -587,7 +592,14 @@ void testBounceServiceDropsEditedProject(const std::string& dir) {
     check(h.fx.tm->getCommandHistory().mutationCount() == historyBefore, "no command was pushed");
     check(h.toasts.size() == 1 && h.toasts[0].find("changed") != std::string::npos,
           "one plain toast says the clips changed");
-    check(h.applied.empty() && !fs::exists(dir + "/aestra-bounce-0.wav"), "nothing applied, temp file cleaned");
+    check(h.applied.empty(), "nothing applied");
+    h.offload->shutdown();
+    h.service.reset(); // the job folder goes with the last thing that held it
+    size_t leftovers = 0;
+    for (const auto& e : fs::directory_iterator(dir))
+        if (e.is_directory() && e.path().filename().string().find('-') != std::string::npos)
+            ++leftovers;
+    check(leftovers == 0, "the bounce's job folder is deleted");
 }
 
 void testBounceServiceFallsBack(const std::string& dir) {

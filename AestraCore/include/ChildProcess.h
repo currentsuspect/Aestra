@@ -16,6 +16,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -26,6 +27,10 @@ struct ChildProcessOptions {
     bool pipeStdin = true;         ///< false: the child inherits no stdin (/dev/null is not opened; it just gets none)
     bool pipeStdout = true;
     bool pipeStderr = false; ///< false: the child's stderr stays ours
+    /// Added to the child's niceness before it runs anything (0 = leave it). A helper that crunches for minutes must
+    /// never starve the owner's audio and UI threads: +10 (FD-105 / FD-106). Set in the child, before exec, so every
+    /// thread the helper later starts inherits it.
+    int niceness = 0;
 };
 
 class ChildProcess {
@@ -90,7 +95,10 @@ struct ChildProcessRun {
     /// Checked every tick; when it becomes true the child is killed and the run ends with stopped = true.
     const std::atomic<bool>* stop = nullptr;
     size_t maxOutputBytes =
-        8u << 20; ///< per stream; more than this is dropped (the child is not blocked: it is drained)
+        8u << 20;     ///< per stream; more than this is dropped (the child is not blocked: it is drained)
+    int niceness = 0; ///< see ChildProcessOptions::niceness
+    /// Called on the calling thread about four times a second while the child runs (progress polling).
+    std::function<void()> onTick;
 };
 
 struct ChildProcessResult {

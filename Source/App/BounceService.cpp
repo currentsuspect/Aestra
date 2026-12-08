@@ -5,16 +5,13 @@
 #include "AestraLog.h"
 #include "IO/BounceInPlace.h"
 #include "IO/MiniAudioDecoder.h"
+#include "JobScratch.h"
 #include "Models/TrackManager.h"
 #include "MuseRenderOffload.h"
 
 #include <atomic>
 #include <filesystem>
 #include <mutex>
-
-#ifndef _WIN32
-#include <unistd.h>
-#endif
 
 namespace Aestra {
 
@@ -108,19 +105,18 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
 
     // The edit counter the result must still match, taken with the snapshot (same moment, same thread).
     const uint64_t revision = tm->getCommandHistory().mutationCount();
-    fs::path dir =
-        state->hooks.scratchDirectory.empty() ? fs::temp_directory_path() : fs::path(state->hooks.scratchDirectory);
-#ifndef _WIN32
-    const long pid = static_cast<long>(::getpid());
-#else
-    const long pid = 0;
-#endif
-    const std::string file =
-        (dir / ("aestra-bounce-" + std::to_string(pid) + "-" + std::to_string(state->nextJob.fetch_add(1)) + ".wav"))
-            .string();
+    // The rendered WAV goes to a private folder on DISK, never the system temp folder (often tmpfs, i.e. RAM: a bounce
+    // written there fails exactly when memory is tight). The folder goes with the last lambda that holds it.
+    auto job = std::make_shared<JobDirectory>();
+    if (!job->create(state->hooks.scratchDirectory.empty() ? fs::path() : fs::path(state->hooks.scratchDirectory))) {
+        state->endAll(keys);
+        refuse("The bounce could not make a working folder (is the disk full?).");
+        return;
+    }
+    const std::string file = (job->path() / "bounce.wav").string();
 
     // Back on the UI thread with the helper's answer (or its failure).
-    const auto applyOnMain = [state, clips, plan, revision, keys, file, done](std::string response) {
+    const auto applyOnMain = [state, clips, plan, revision, keys, file, done, job](std::string response) {
         std::error_code ec;
         const auto cleanup = [&]() {
             fs::remove(file, ec);
@@ -200,7 +196,7 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
     };
 
     // Today's path, for when the helper cannot run. It reports through its own toast.
-    const auto inApp = [state, clips, keys, done](const std::string& reason) {
+    const auto inApp = [state, clips, keys, done, job](const std::string& reason) {
         Log::info("[Bounce] rendering in-app: " + reason);
         state->endAll(keys);
         if (state->stopping.load())

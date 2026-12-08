@@ -5,11 +5,13 @@
 #include "ChildProcess.h"
 #include "DSP/SampleRateConverter.h"
 #include "IO/MiniAudioDecoder.h"
+#include "JobScratch.h"
 #include "Models/ClipRenderService.h"
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <locale>
@@ -44,37 +46,6 @@ DenoiseOutcome fail(std::string why) {
     o.error = std::move(why);
     return o;
 }
-
-// A private folder for the helper's input and output; removed on every exit path.
-struct TempDir {
-    fs::path path;
-    ~TempDir() {
-        if (!path.empty()) {
-            std::error_code ec;
-            fs::remove_all(path, ec);
-        }
-    }
-    bool create() {
-        static std::atomic<unsigned> counter{0};
-        std::error_code ec;
-        const fs::path base = fs::temp_directory_path(ec);
-        if (ec)
-            return false;
-#ifndef _WIN32
-        const long pid = static_cast<long>(::getpid());
-#else
-        const long pid = 0;
-#endif
-        path = base / ("aestra-denoise-" + std::to_string(pid) + "-" + std::to_string(counter.fetch_add(1)));
-        fs::remove_all(path, ec);
-        if (!fs::create_directories(path, ec))
-            return false;
-#ifndef _WIN32
-        ::chmod(path.c_str(), 0700); // the clip is the owner's recording
-#endif
-        return true;
-    }
-};
 
 std::string attenuationText(float db) {
     std::ostringstream out;
@@ -155,9 +126,48 @@ std::string denoiseInstalledHelperPath() {
     return !stored.empty() && isExecutableFile(stored) ? stored : std::string();
 }
 
-double estimateDenoiseSeconds(double audioSeconds) {
-    return 0.4 + 0.025 * std::max(0.0, audioSeconds);
+std::chrono::milliseconds denoiseTimeoutFor(double audioSeconds) {
+    return std::chrono::milliseconds(static_cast<long long>((60.0 + 6.0 * std::max(0.0, audioSeconds)) * 1000.0));
 }
+
+namespace {
+
+struct Chunk {
+    uint64_t coreStart = 0, coreEnd = 0; ///< the part of the clip this chunk is responsible for
+    uint64_t start = 0, end = 0;         ///< what was actually written (core plus overlap each side)
+};
+
+std::vector<Chunk> planChunks(uint64_t frames, double chunkSeconds, double overlapSeconds) {
+    const uint64_t chunkFrames = static_cast<uint64_t>(std::max(0.0, chunkSeconds) * kDenoiseModelRate);
+    const uint64_t overlap = static_cast<uint64_t>(std::max(0.0, overlapSeconds) * kDenoiseModelRate);
+    std::vector<Chunk> chunks;
+    if (chunkFrames == 0 || frames <= chunkFrames + chunkFrames / 2) {
+        chunks.push_back({0, frames, 0, frames});
+        return chunks;
+    }
+    const uint64_t count = std::max<uint64_t>(1, frames / chunkFrames);
+    const uint64_t core = (frames + count - 1) / count;
+    for (uint64_t k = 0; k < count; ++k) {
+        Chunk c;
+        c.coreStart = k * core;
+        c.coreEnd = std::min(frames, (k + 1) * core);
+        if (c.coreStart >= c.coreEnd)
+            break;
+        c.start = c.coreStart > overlap ? c.coreStart - overlap : 0;
+        c.end = std::min(frames, c.coreEnd + overlap);
+        chunks.push_back(c);
+    }
+    return chunks;
+}
+
+// Gains for the crossfade, t in [0,1). The two denoised copies of the same audio are highly correlated, so the gains
+// sum to 1 (equal gain): equal-POWER gains would lift a correlated pair by up to 3 dB in the middle of every seam.
+// DenoiseTest measures both.
+float fadeIn(float t) {
+    return t;
+}
+
+} // namespace
 
 DenoiseOutcome denoiseBuffer(const AudioBufferData& region, const DenoiseOptions& options) {
     if (!region.isValid() || region.numFrames == 0)
@@ -174,34 +184,74 @@ DenoiseOutcome denoiseBuffer(const AudioBufferData& region, const DenoiseOptions
     std::vector<float> samples(static_cast<size_t>(region.numFrames) * channels);
     region.copyFloats(0, samples.size(), samples.data());
     std::vector<float> at48 = resampleInterleaved(samples, channels, region.sampleRate, kDenoiseModelRate);
+    samples = {};
     if (at48.empty())
         return fail("Denoise could not prepare this clip.");
+    const uint64_t modelFrames = at48.size() / channels;
 
-    TempDir dir;
-    if (!dir.create())
-        return fail("Denoise could not make a temporary folder.");
-    const fs::path inFile = dir.path / "in.wav";
-    const fs::path outDir = dir.path / "out";
+    // 2. Numbered chunk files in a private job folder on disk.
+    JobDirectory job;
+    if (!job.create(options.scratchRoot.empty() ? fs::path() : fs::path(options.scratchRoot)))
+        return fail("Denoise could not make a working folder.");
+    const fs::path inDir = job.path() / "in";
+    const fs::path outDir = job.path() / "out";
     std::error_code ec;
+    fs::create_directories(inDir, ec);
     fs::create_directories(outDir, ec);
 
-    AudioBufferData wavData;
-    wavData.sampleRate = kDenoiseModelRate;
-    wavData.numChannels = channels;
-    wavData.numFrames = at48.size() / channels;
-    wavData.interleavedData = std::move(at48);
-    if (!ClipRenderService::writeFloatWav(inFile.string(), wavData))
-        return fail("Denoise could not write its working file (is the disk full?).");
-    const uint64_t modelFrames = wavData.numFrames;
-    wavData.interleavedData.clear();
-    wavData.interleavedData.shrink_to_fit();
+    const std::vector<Chunk> chunks = planChunks(modelFrames, options.chunkSeconds, options.overlapSeconds);
+    std::vector<std::string> names;
+    std::vector<uint64_t> expectedBytes;
+    for (size_t k = 0; k < chunks.size(); ++k) {
+        char name[32];
+        std::snprintf(name, sizeof(name), "chunk%03zu.wav", k);
+        names.push_back(name);
+        AudioBufferData wav;
+        wav.sampleRate = kDenoiseModelRate;
+        wav.numChannels = channels;
+        wav.numFrames = chunks[k].end - chunks[k].start;
+        wav.interleavedData.assign(at48.begin() + static_cast<std::ptrdiff_t>(chunks[k].start * channels),
+                                   at48.begin() + static_cast<std::ptrdiff_t>(chunks[k].end * channels));
+        if (!ClipRenderService::writeFloatWav((inDir / name).string(), wav))
+            return fail("Denoise could not write its working files (is the disk full?).");
+        // 16-bit WAV, 44-byte header, -D drops the model delay from the end.
+        expectedBytes.push_back(44 + (wav.numFrames > 1440 ? (wav.numFrames - 1440) : 0) * channels * 2);
+    }
+    // The 48 kHz copy is only needed as the thing to cut chunks from; the result is rebuilt from the helper's output.
+    at48 = {};
 
-    // 2. Run the helper.
+    // 3. One helper run over every chunk (the model loads once), at low priority; progress from the files it finishes.
     ChildProcessRun run;
-    run.argv = {options.helperPath, "-D",           "-a", attenuationText(options.attenuationDb), "-o",
-                outDir.string(),    inFile.string()};
-    run.timeout = options.timeout;
+    run.argv = {options.helperPath, "-D", "-a", attenuationText(options.attenuationDb), "-o", outDir.string()};
+    for (const auto& n : names)
+        run.argv.push_back((inDir / n).string());
+    run.timeout = options.timeout.count() > 0
+                      ? options.timeout
+                      : denoiseTimeoutFor(static_cast<double>(region.numFrames) / region.sampleRate);
     run.stop = options.stop;
+    run.niceness = options.niceness;
+    float lastReported = -1.0f;
+    const auto finishedChunks = [&]() {
+        size_t finished = 0;
+        for (size_t k = 0; k < names.size(); ++k) {
+            std::error_code e;
+            const fs::path out = outDir / names[k];
+            const bool laterStarted = k + 1 < names.size() && fs::exists(outDir / names[k + 1], e);
+            if (laterStarted || (fs::exists(out, e) && fs::file_size(out, e) >= expectedBytes[k]))
+                ++finished;
+        }
+        return finished;
+    };
+    const auto report = [&](float f) {
+        if (options.progress && f != lastReported) {
+            lastReported = f;
+            options.progress(f);
+        }
+    };
+    if (options.progress) {
+        report(0.0f);
+        run.onTick = [&]() { report(static_cast<float>(finishedChunks()) / static_cast<float>(names.size())); };
+    }
     const ChildProcessResult ran = runChildProcess(run);
     if (ran.stopped)
         return fail("Denoise was stopped.");
@@ -216,30 +266,51 @@ DenoiseOutcome denoiseBuffer(const AudioBufferData& region, const DenoiseOptions
                      std::to_string(ran.signal) + "): " + tail);
         return fail("Denoise could not clean this clip.");
     }
+    report(1.0f);
 
-    // 3. Read the result (the helper names it after the input).
-    const fs::path outFile = outDir / "in.wav";
-    std::vector<float> cleaned;
-    uint32_t cleanedRate = 0;
-    uint32_t cleanedChannels = 0;
-    if (!decodeAudioFile(outFile.string(), cleaned, cleanedRate, cleanedChannels) || cleaned.empty())
-        return fail("Denoise finished but its result could not be read.");
-    // The decoder hands mono files back as two identical channels: take one.
-    if (channels == 1 && cleanedChannels == 2) {
-        std::vector<float> mono(cleaned.size() / 2);
-        for (size_t i = 0; i < mono.size(); ++i)
-            mono[i] = cleaned[i * 2];
-        cleaned = std::move(mono);
-        cleanedChannels = 1;
+    // 4. Read each result, pad the -D shortening, and join: chunk k is responsible for its core, and the join is a
+    // crossfade centred on the seam, a quarter of the overlap either side (the outer quarters of an overlap sit next to
+    // a chunk edge, where the model has the least context).
+    const uint64_t half = static_cast<uint64_t>(std::max(0.0, options.overlapSeconds) * kDenoiseModelRate / 2.0);
+    std::vector<float> joined(static_cast<size_t>(modelFrames) * channels, 0.0f);
+    for (size_t k = 0; k < chunks.size(); ++k) {
+        const Chunk& c = chunks[k];
+        std::vector<float> cleaned;
+        uint32_t cleanedRate = 0, cleanedChannels = 0;
+        if (!decodeAudioFile((outDir / names[k]).string(), cleaned, cleanedRate, cleanedChannels) || cleaned.empty())
+            return fail("Denoise finished but its result could not be read.");
+        // The decoder hands mono files back as two identical channels: take one.
+        if (channels == 1 && cleanedChannels == 2) {
+            std::vector<float> mono(cleaned.size() / 2);
+            for (size_t i = 0; i < mono.size(); ++i)
+                mono[i] = cleaned[i * 2];
+            cleaned = std::move(mono);
+            cleanedChannels = 1;
+        }
+        if (cleanedChannels != channels || cleanedRate != kDenoiseModelRate)
+            return fail("Denoise finished with audio in an unexpected format.");
+        cleaned.resize(static_cast<size_t>(c.end - c.start) * channels, 0.0f); // -D shortened the tail
+
+        // The frames of this chunk that count, and the weight of each.
+        const bool first = k == 0, last = k + 1 == chunks.size();
+        const uint64_t from = first ? c.start : std::max(c.start, c.coreStart > half ? c.coreStart - half : 0);
+        const uint64_t to = last ? c.end : std::min(c.end, c.coreEnd + half);
+        for (uint64_t i = from; i < to; ++i) {
+            float w = 1.0f;
+            if (!first && i < c.coreStart + half)
+                w *= fadeIn(static_cast<float>(i - (c.coreStart - half)) / static_cast<float>(2 * half));
+            if (!last && i >= c.coreEnd - half)
+                w *= fadeIn(1.0f - static_cast<float>(i - (c.coreEnd - half)) / static_cast<float>(2 * half));
+            const size_t src = static_cast<size_t>(i - c.start) * channels;
+            const size_t dst = static_cast<size_t>(i) * channels;
+            for (uint32_t ch = 0; ch < channels; ++ch)
+                joined[dst + ch] += cleaned[src + ch] * w;
+        }
     }
-    if (cleanedChannels != channels || cleanedRate != kDenoiseModelRate)
-        return fail("Denoise finished with audio in an unexpected format.");
-
-    // 4. -D shortens the tail by the model delay: pad (or trim) to the length that went in.
-    cleaned.resize(static_cast<size_t>(modelFrames) * channels, 0.0f);
 
     // 5. Back to the clip's rate, and exactly the clip's length.
-    std::vector<float> back = resampleInterleaved(cleaned, channels, kDenoiseModelRate, region.sampleRate);
+    std::vector<float> back = resampleInterleaved(joined, channels, kDenoiseModelRate, region.sampleRate);
+    joined = {};
     back.resize(static_cast<size_t>(region.numFrames) * channels, 0.0f);
     for (float& v : back)
         if (!std::isfinite(v))

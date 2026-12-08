@@ -13,6 +13,7 @@
 #include "Models/ClipRenderService.h"
 #include "Models/TrackManager.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -27,6 +28,7 @@
 #include <vector>
 
 #ifndef _WIN32
+#include <sys/resource.h>
 #include <sys/stat.h>
 #endif
 
@@ -150,16 +152,25 @@ void testCommandRefusesMissingBuffer(const std::string& dir) {
 #ifndef _WIN32
 // A stand-in for deep-filter: same command line, copies the input to <outdir>/in.wav, as a 16-bit-free float WAV, with
 // the tail shortened by 1440 samples (what -D does). $FAKE_MODE: fail | hang.
+std::string fakeHelperScript() {
+    // args: -D -a <db> -o <outdir> <chunk>...   FAKE_MODE: fail | hang   FAKE_PAUSE: seconds per chunk
+    // FAKE_NICE_FILE / FAKE_OUT_NOTE: where to write its niceness and its output folder, for the test to read.
+    return "#!/bin/sh\n"
+           "case \"$FAKE_MODE\" in fail) echo broken >&2; exit 7;; hang) sleep 30;; esac\n"
+           "out=\"$5\"; shift 5\n"
+           "mkdir -p \"$out\"\n"
+           "[ -n \"$FAKE_NICE_FILE\" ] && cat /proc/self/stat | cut -d' ' -f19 > \"$FAKE_NICE_FILE\"\n"
+           "[ -n \"$FAKE_OUT_NOTE\" ] && echo \"$out\" > \"$FAKE_OUT_NOTE\"\n"
+           "for f in \"$@\"; do\n"
+           "  [ -n \"$FAKE_PAUSE\" ] && sleep $FAKE_PAUSE\n"
+           "  size=$(stat -c %s \"$f\")\n"
+           "  head -c $((size - 1440 * ${FAKE_BYTES:-4})) \"$f\" > \"$out/$(basename \"$f\")\"\n"
+           "done\n";
+}
+
 std::string writeFakeHelper(const std::string& dir) {
     const std::string path = dir + "/fake-deep-filter";
-    std::ofstream out(path);
-    out << "#!/bin/sh\n"
-           "# args: -D -a <db> -o <outdir> <in.wav>\n"
-           "case \"$FAKE_MODE\" in fail) echo broken >&2; exit 7;; hang) sleep 30;; esac\n"
-           "mkdir -p \"$5\"\n"
-           "size=$(stat -c %s \"$6\")\n"
-           "head -c $((size - 1440 * FAKE_BYTES)) \"$6\" > \"$5/in.wav\"\n";
-    out.close();
+    std::ofstream(path) << fakeHelperScript();
     chmod(path.c_str(), 0755);
     return path;
 }
@@ -252,6 +263,207 @@ void testProcessorWithFake(const std::string& dir) {
     require(!denoiseBuffer(AudioBufferData{}, options).ok, "an empty clip is refused");
 }
 
+// Largest |sample| of channel 0 in [from, to).
+int64_t peakIn(const AudioBufferData& b, int64_t from, int64_t to) {
+    int64_t best = from;
+    float bestV = -1.0f;
+    for (int64_t f = std::max<int64_t>(0, from); f < std::min<int64_t>(to, static_cast<int64_t>(b.numFrames)); ++f) {
+        const float v = std::fabs(b.interleavedData[static_cast<size_t>(f) * b.numChannels]);
+        if (v > bestV) {
+            bestV = v;
+            best = f;
+        }
+    }
+    return best;
+}
+
+// Chunking (FD-105 follow-up): ~10 s chunks, 0.5 s overlap, ONE helper run, real progress, joined without a trace.
+void testChunked(const std::string& dir) {
+    std::printf("processor: chunks, overlaps, progress, low priority, disk folder\n");
+    const std::string helper = writeFakeHelper(dir);
+    const uint32_t rate = 48000;
+
+    // 25 s with clicks inside the overlaps (seams at 12.5 s for 2 chunks; 5, 10, 15, 20 s for 5 chunks) and at the
+    // ends.
+    const std::vector<double> clickTimes = {0.2, 4.7, 5.1, 9.8, 10.2, 12.3, 12.5, 12.7, 14.9, 19.95, 24.9};
+    auto in = makeBuffer(rate * 25ull, 1, rate, 0.0f);
+    std::mt19937 rng(7);
+    std::normal_distribution<float> dist(0.0f, 0.01f);
+    for (auto& v : in->interleavedData)
+        v = dist(rng);
+    for (const double t : clickTimes)
+        in->interleavedData[static_cast<size_t>(t * rate)] += 0.9f;
+
+    setenv("FAKE_BYTES", "4", 1);
+    for (const double chunkSeconds : {10.0, 5.0, 0.0}) {
+        DenoiseOptions options;
+        options.helperPath = helper;
+        options.chunkSeconds = chunkSeconds;
+        options.timeout = std::chrono::seconds(60);
+        std::vector<float> reports;
+        options.progress = [&](float f) { reports.push_back(f); };
+        setenv("FAKE_PAUSE", "0.5", 1);
+        const auto out = denoiseBuffer(*in, options);
+        unsetenv("FAKE_PAUSE");
+        const std::string label = "chunk " + std::to_string(static_cast<int>(chunkSeconds)) + " s: ";
+        require(out.ok && out.buffer && out.buffer->numFrames == in->numFrames,
+                label + "ok, same length: " + out.error);
+        if (!out.ok)
+            continue;
+        bool aligned = true;
+        for (const double t : clickTimes) {
+            const int64_t at = static_cast<int64_t>(t * rate);
+            const int64_t got = peakIn(*out.buffer, at - 2000, at + 2000);
+            aligned = aligned && std::llabs(got - at) <= 1;
+            if (std::llabs(got - at) > 1)
+                std::printf("    click at %.2f s landed %lld samples off\n", t, static_cast<long long>(got - at));
+        }
+        require(aligned, label + "every click, including those inside an overlap, stays within 1 sample");
+        // The fake passes audio through, so a perfect join reproduces the input (to the very end, where -D's shortening
+        // is padded with silence).
+        double worst = 0.0;
+        const size_t usable = in->interleavedData.size() - 1440;
+        for (size_t i = 0; i < usable; ++i)
+            worst = std::max(worst,
+                             static_cast<double>(std::fabs(out.buffer->interleavedData[i] - in->interleavedData[i])));
+        require(worst < 1e-6,
+                label + "joined audio equals the input through every seam (worst " + std::to_string(worst) + ")");
+        require(!reports.empty() && reports.back() == 1.0f, label + "progress ends at 100%");
+        bool monotone = true, middle = false;
+        for (size_t i = 1; i < reports.size(); ++i)
+            monotone = monotone && reports[i] >= reports[i - 1];
+        for (const float f : reports)
+            middle = middle || (f > 0.0f && f < 1.0f);
+        require(monotone, label + "progress never goes backwards");
+        require(chunkSeconds == 0.0 || middle, label + "progress advances between 0 and 100% with the finished chunks");
+    }
+
+    // The helper runs at low priority, with its files on disk (not the system temp folder), and the folder is gone
+    // after.
+    {
+        const std::string niceFile = dir + "/nice.txt", noteFile = dir + "/outdir.txt", cache = dir + "/cache";
+        setenv("FAKE_NICE_FILE", niceFile.c_str(), 1);
+        setenv("FAKE_OUT_NOTE", noteFile.c_str(), 1);
+        setenv("XDG_CACHE_HOME", cache.c_str(), 1);
+        setenv("TMPDIR", "/nonexistent-tmpfs", 1);
+        DenoiseOptions options;
+        options.helperPath = helper;
+        const auto out = denoiseBuffer(*makeBuffer(rate * 2ull, 1, rate, 0.1f), options);
+        require(out.ok, "scratch on disk, TMPDIR unusable: " + out.error);
+        const int mine = ::getpriority(PRIO_PROCESS, 0);
+        require(std::atoi(readFile(niceFile).c_str()) == std::min(19, mine + 10), "the helper ran at niceness +10");
+        require(readFile(noteFile).find(cache + "/Aestra/jobs/") == 0,
+                "its files lived under the disk cache folder: " + readFile(noteFile));
+        std::error_code ec;
+        size_t left = 0;
+        for (const auto& e : fs::directory_iterator(cache + "/Aestra/jobs", ec)) {
+            (void)e;
+            ++left;
+        }
+        require(left == 0, "the job folder is deleted afterwards");
+        unsetenv("FAKE_NICE_FILE");
+        unsetenv("FAKE_OUT_NOTE");
+        unsetenv("XDG_CACHE_HOME");
+        unsetenv("TMPDIR");
+    }
+
+    require(denoiseTimeoutFor(227.0) == std::chrono::milliseconds(60000 + 6 * 227000),
+            "timeout is 60 s + 6 x the clip's length");
+    require(denoiseTimeoutFor(0.0) == std::chrono::milliseconds(60000), "...and never less than a minute");
+}
+
+// Real helper: chunked output matches whole-file output away from the seams, and the join leaves no step.
+void testRealSeams(const std::string& dir) {
+    const char* env = std::getenv("AESTRA_DEEPFILTER_PATH");
+    if (!env || !*env || !fs::exists(env)) {
+        std::printf("SKIP: real seams (AESTRA_DEEPFILTER_PATH not set)\n");
+        return;
+    }
+    (void)dir;
+    std::printf("processor: real deep-filter, chunked vs whole file\n");
+    const uint32_t rate = 48000;
+    const uint64_t frames = rate * 25ull;
+    auto in = makeBuffer(frames, 1, rate, 0.0f);
+    std::mt19937 rng(11);
+    std::normal_distribution<float> dist(0.0f, 0.02f);
+    for (uint64_t i = 0; i < frames; ++i) {
+        const double t = static_cast<double>(i) / rate;
+        const double env2 = std::max(0.0, std::sin(2.0 * M_PI * 0.7 * t));
+        const double voice =
+            env2 * (0.25 * std::sin(2.0 * M_PI * 180.0 * t) + 0.12 * std::sin(2.0 * M_PI * 540.0 * t + 1.0) +
+                    0.06 * std::sin(2.0 * M_PI * 1230.0 * t));
+        in->interleavedData[i] =
+            static_cast<float>(voice) + dist(rng) + 0.01f * static_cast<float>(std::sin(2.0 * M_PI * 2156.0 * t));
+    }
+    DenoiseOptions whole;
+    whole.helperPath = env;
+    whole.chunkSeconds = 0.0;
+    DenoiseOptions chunked = whole;
+    chunked.chunkSeconds = 10.0;
+    std::vector<float> reports;
+    chunked.progress = [&](float f) { reports.push_back(f); };
+    const auto a = denoiseBuffer(*in, whole);
+    const auto b = denoiseBuffer(*in, chunked);
+    require(a.ok && b.ok, "both runs ok: " + a.error + b.error);
+    if (!a.ok || !b.ok)
+        return;
+    require(!reports.empty() && reports.back() == 1.0f,
+            "real helper: progress reaches 100% (" + std::to_string(reports.size()) + " reports)");
+
+    // 25 s in 2 chunks: one seam at 12.5 s. Compare away from +-0.5 s of it, and not in the first or last 0.6 s (the
+    // whole-file run has its own edge effects).
+    const uint64_t seam = frames / 2;
+    double diffEnergy = 0.0, refEnergy = 0.0;
+    uint64_t n = 0;
+    for (uint64_t i = rate * 6 / 10; i < frames - rate * 6 / 10; ++i) {
+        if (i + rate / 2 > seam && i < seam + rate / 2)
+            continue;
+        const double d = static_cast<double>(a.buffer->interleavedData[i]) - b.buffer->interleavedData[i];
+        diffEnergy += d * d;
+        refEnergy += static_cast<double>(a.buffer->interleavedData[i]) * a.buffer->interleavedData[i];
+        ++n;
+    }
+    const double db = 10.0 * std::log10(std::max(diffEnergy / std::max(refEnergy, 1e-12), 1e-15));
+    std::printf("  chunked vs whole-file, outside +-0.5 s of the seam: %.1f dB RMS over %llu samples\n", db,
+                static_cast<unsigned long long>(n));
+    require(db < -40.0, "chunked differs from whole-file by less than -40 dB RMS away from the seam (" +
+                            std::to_string(db) + " dB)");
+
+    // No step at the seam: the largest sample-to-sample jump across the join is no bigger than the whole-file output's
+    // own largest jump in the same neighbourhood.
+    double jumpChunked = 0.0, jumpWhole = 0.0;
+    for (uint64_t i = seam - rate / 10; i < seam + rate / 10; ++i) {
+        jumpChunked =
+            std::max(jumpChunked,
+                     static_cast<double>(std::fabs(b.buffer->interleavedData[i + 1] - b.buffer->interleavedData[i])));
+        jumpWhole = std::max(
+            jumpWhole, static_cast<double>(std::fabs(a.buffer->interleavedData[i + 1] - a.buffer->interleavedData[i])));
+    }
+    std::printf("  largest sample step within +-0.1 s of the seam: chunked %.5f, whole-file %.5f\n", jumpChunked,
+                jumpWhole);
+    require(jumpChunked <= jumpWhole * 1.5 + 1e-4, "no step discontinuity at the seam");
+
+    // Level through the seam: the join must not dip or bump (measured as RMS in 50 ms windows).
+    const auto rms = [&](const AudioBufferData& x, uint64_t from, uint64_t len) {
+        double e = 0.0;
+        for (uint64_t i = from; i < from + len; ++i)
+            e += static_cast<double>(x.interleavedData[i]) * x.interleavedData[i];
+        return std::sqrt(e / static_cast<double>(len));
+    };
+    const double level = 20.0 * std::log10(std::max(rms(*b.buffer, seam - rate / 40, rate / 20), 1e-9) /
+                                           std::max(rms(*a.buffer, seam - rate / 40, rate / 20), 1e-9));
+    require(std::fabs(level) < 1.0,
+            "the level through the seam matches the whole-file output (" + std::to_string(level) + " dB)");
+
+    // A click that sits inside the overlap, through the real model.
+    auto clicked = std::make_shared<AudioBufferData>(*in);
+    clicked->interleavedData[seam + 3000] += 0.9f;
+    const auto c = denoiseBuffer(*clicked, chunked);
+    require(c.ok && std::llabs(peakIn(*c.buffer, static_cast<int64_t>(seam) + 1000, static_cast<int64_t>(seam) + 5000) -
+                               static_cast<int64_t>(seam + 3000)) <= 1,
+            "real helper: a click inside the overlap lands within 1 sample");
+}
+
 void testRealHelper(const std::string& dir) {
     const char* env = std::getenv("AESTRA_DEEPFILTER_PATH");
     if (!env || !*env || !fs::exists(env)) {
@@ -329,8 +541,7 @@ void testMuseVerb(const std::string& dir) {
     }
     const std::string fake = dir + "/fake-df";
     {
-        std::ofstream(fake) << "#!/bin/sh\nmkdir -p \"$5\"\nsize=$(stat -c %s \"$6\")\nhead -c $((size - 1440 * 4)) "
-                               "\"$6\" > \"$5/in.wav\"\n";
+        std::ofstream(fake) << fakeHelperScript();
         chmod(fake.c_str(), 0755);
     }
     setenv("AESTRA_DEEPFILTER_PATH", fake.c_str(), 1);
@@ -380,6 +591,9 @@ int main() {
     testResampleKeepsAlignment();
     testProcessorWithFake((root / "c").string());
     testRealHelper((root / "c").string());
+    fs::create_directories(root / "e");
+    testChunked((root / "e").string());
+    testRealSeams((root / "e").string());
     fs::create_directories(root / "d");
     testMuseVerb((root / "d").string());
 #endif

@@ -8,6 +8,7 @@
 #include "ConfirmationDialog.h"
 #include "Denoise/DenoiseProcessor.h"
 #include "DenoiseHelperInstaller.h"
+#include "JobScratch.h"
 #include "Models/TrackManager.h"
 
 #include <cstdlib>
@@ -40,6 +41,7 @@ void AestraApp::installClipJobs() {
     if (m_clipJobBoard || !m_content)
         return;
     m_clipJobBoard = std::make_unique<ClipJobBoard>();
+    sweepStaleJobDirectories(); // job folders a crashed run left behind (older than a day)
     ensureMuseRenderOffload();
 
     const auto toast = [this](const std::string& message) {

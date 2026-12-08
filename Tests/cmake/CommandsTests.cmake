@@ -327,6 +327,12 @@ target_link_libraries(ChildProcessTest PRIVATE AestraCore)
 add_test(NAME ChildProcessTest COMMAND ChildProcessTest)
 set_tests_properties(ChildProcessTest PROPERTIES LABELS "core;contract:core" TIMEOUT 60)
 
+# Where long jobs keep their audio: disk, private, swept (never the system temp folder).
+add_executable(JobScratchTest ${CMAKE_SOURCE_DIR}/Tests/AestraCore/JobScratchTest.cpp)
+target_link_libraries(JobScratchTest PRIVATE AestraCore)
+add_test(NAME JobScratchTest COMMAND JobScratchTest)
+set_tests_properties(JobScratchTest PROPERTIES LABELS "core;contract:core" TIMEOUT 60)
+
 # FD-104: the app's snapshot runner, against fake helper scripts (POSIX).
 add_executable(MuseRenderOffloadTest
     Commands/MuseRenderOffloadTest.cpp

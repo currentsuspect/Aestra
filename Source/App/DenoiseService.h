@@ -49,6 +49,8 @@ struct DenoiseServiceHooks {
     std::string helperStoragePath;
     /// The pinned asset; empty name = denoiseHelperAssetForThisPlatform(). (Tests pin a stand-in.)
     DenoiseHelperAsset helperAsset;
+    /// Where job folders go; empty = the disk cache folder (JobScratch.h). Tests point it at their own.
+    std::string denoiseScratchRoot;
 };
 
 struct DenoiseOutcomeInfo {

@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <spawn.h>
+#include <sys/resource.h>
 #include <sys/wait.h>
 #include <unistd.h>
 extern char** environ;
@@ -132,25 +133,75 @@ bool ChildProcess::start(const ChildProcessOptions& options, std::string* error)
         if (fd >= 0)
             ::fcntl(fd, F_SETFD, FD_CLOEXEC);
 
-    posix_spawn_file_actions_t actions;
-    posix_spawn_file_actions_init(&actions);
-    if (options.pipeStdin)
-        posix_spawn_file_actions_adddup2(&actions, toChild[0], STDIN_FILENO);
-    if (options.pipeStdout)
-        posix_spawn_file_actions_adddup2(&actions, fromChild[1], STDOUT_FILENO);
-    if (options.pipeStderr)
-        posix_spawn_file_actions_adddup2(&actions, errChild[1], STDERR_FILENO);
     std::vector<char*> args;
     for (const auto& a : options.argv)
         args.push_back(const_cast<char*>(a.c_str()));
     args.push_back(nullptr);
     // No chdir: the child inherits our working directory.
     pid_t pid = -1;
-    const int spawnError = ::posix_spawn(&pid, options.argv[0].c_str(), &actions, nullptr, args.data(), environ);
-    posix_spawn_file_actions_destroy(&actions);
-    if (spawnError != 0) {
-        closeAll();
-        return fail("could not start the helper (" + std::string(std::strerror(spawnError)) + ")");
+    if (options.niceness == 0) {
+        posix_spawn_file_actions_t actions;
+        posix_spawn_file_actions_init(&actions);
+        if (options.pipeStdin)
+            posix_spawn_file_actions_adddup2(&actions, toChild[0], STDIN_FILENO);
+        if (options.pipeStdout)
+            posix_spawn_file_actions_adddup2(&actions, fromChild[1], STDOUT_FILENO);
+        if (options.pipeStderr)
+            posix_spawn_file_actions_adddup2(&actions, errChild[1], STDERR_FILENO);
+        const int spawnError = ::posix_spawn(&pid, options.argv[0].c_str(), &actions, nullptr, args.data(), environ);
+        posix_spawn_file_actions_destroy(&actions);
+        if (spawnError != 0) {
+            closeAll();
+            return fail("could not start the helper (" + std::string(std::strerror(spawnError)) + ")");
+        }
+    } else {
+        // posix_spawn cannot change niceness, and doing it from the parent afterwards would leave a window in which the
+        // helper has already started threads at normal priority. fork, set it, exec. Only async-signal-safe calls in
+        // the child; a failed exec reports its errno through a close-on-exec pipe.
+        int report[2] = {-1, -1};
+        if (::pipe(report) != 0) {
+            closeAll();
+            return fail("could not start the helper (pipe failed)");
+        }
+        ::fcntl(report[0], F_SETFD, FD_CLOEXEC);
+        ::fcntl(report[1], F_SETFD, FD_CLOEXEC);
+        const int in = toChild[0], out = fromChild[1], err = errChild[1];
+        const int nice = options.niceness;
+        pid = ::fork();
+        if (pid < 0) {
+            const int e = errno;
+            closeFd(report[0]);
+            closeFd(report[1]);
+            closeAll();
+            return fail("could not start the helper (" + std::string(std::strerror(e)) + ")");
+        }
+        if (pid == 0) {
+            if (options.pipeStdin)
+                ::dup2(in, STDIN_FILENO);
+            if (options.pipeStdout)
+                ::dup2(out, STDOUT_FILENO);
+            if (options.pipeStderr)
+                ::dup2(err, STDERR_FILENO);
+            ::setpriority(PRIO_PROCESS, 0, ::getpriority(PRIO_PROCESS, 0) + nice);
+            ::execv(args[0], args.data());
+            const int e = errno;
+            const ssize_t ignored = ::write(report[1], &e, sizeof(e));
+            (void)ignored;
+            ::_exit(127);
+        }
+        closeFd(report[1]);
+        int childErrno = 0;
+        ssize_t got;
+        do {
+            got = ::read(report[0], &childErrno, sizeof(childErrno));
+        } while (got < 0 && errno == EINTR);
+        closeFd(report[0]);
+        if (got == static_cast<ssize_t>(sizeof(childErrno))) {
+            int status = 0;
+            while (::waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+            closeAll();
+            return fail("could not start the helper (" + std::string(std::strerror(childErrno)) + ")");
+        }
     }
     m_pid = static_cast<int>(pid);
     closeFd(toChild[0]);
@@ -229,6 +280,7 @@ ChildProcessResult runChildProcess(const ChildProcessRun& run) {
     ChildProcess child;
     ChildProcessOptions options;
     options.argv = run.argv;
+    options.niceness = run.niceness;
     options.pipeStdin = true;
     options.pipeStdout = true;
     options.pipeStderr = true;
@@ -256,7 +308,12 @@ ChildProcessResult runChildProcess(const ChildProcessRun& run) {
     };
 
     bool killed = false;
+    auto lastTick = std::chrono::steady_clock::now();
     while (child.stdoutFd() >= 0 || child.stderrFd() >= 0) {
+        if (run.onTick && std::chrono::steady_clock::now() - lastTick >= std::chrono::milliseconds(250)) {
+            lastTick = std::chrono::steady_clock::now();
+            run.onTick();
+        }
         if (run.stop && run.stop->load()) {
             result.stopped = true;
             killed = true;
