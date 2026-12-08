@@ -264,6 +264,8 @@ void NUIPlatformBridge::setupEventBridges() {
         }
 
         if (m_rootInputBlockedCallback && m_rootInputBlockedCallback()) {
+            if (m_modalWheelCallback)
+                m_modalWheelCallback(delta);
             return;
         }
 
@@ -587,6 +589,10 @@ void NUIPlatformBridge::setMouseButtonCallback(std::function<void(int, bool)> ca
 
 void NUIPlatformBridge::setMouseWheelCallback(std::function<void(float)> callback) {
     m_mouseWheelCallback = callback;
+}
+
+void NUIPlatformBridge::setModalWheelCallback(std::function<void(float)> callback) {
+    m_modalWheelCallback = std::move(callback);
 }
 
 void NUIPlatformBridge::setRootInputBlockedCallback(std::function<bool()> callback) {

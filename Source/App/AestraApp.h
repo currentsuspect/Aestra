@@ -122,6 +122,7 @@ private:
     void initializeAutosave(bool enabled);
     void buildRecoveryDialog(); // lightweight — needed during startup
     void buildMissingAssetsDialog(); // lightweight — needed before the first project load (T-7)
+    void buildProjectBrowserDialog(); // File > Open Project: Aestra project browser (#19, slice 1)
     void relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEntry& entry);
     // Main-thread hop for workers (the dialog's picker+decode run off-thread so
     // the event loop never blocks behind a native dialog).

@@ -14,6 +14,7 @@
 #include "ConfirmationDialog.h"
 #include "ExportDialog.h"
 #include "MissingAssetsDialog.h"
+#include "ProjectBrowserDialog.h"
 #include "NUIComponent.h"
 #include "NUIDragDrop.h"
 #include "RecoveryDialog.h"
@@ -147,6 +148,12 @@ int main() {
         testLifecycle("MissingAssetsDialog", d,
                       [](NUIComponent& c) { static_cast<Aestra::MissingAssetsDialog&>(c).show({}, nullptr); },
                       [](NUIComponent& c) { static_cast<Aestra::MissingAssetsDialog&>(c).hide(); });
+    }
+    {
+        Aestra::ProjectBrowserDialog d;
+        testLifecycle("ProjectBrowserDialog", d,
+                      [](NUIComponent& c) { static_cast<Aestra::ProjectBrowserDialog&>(c).show(); },
+                      [](NUIComponent& c) { static_cast<Aestra::ProjectBrowserDialog&>(c).hide(); });
     }
     {
         // show() needs a live engine; its constructor and hide() paths are the ones that matter here.
