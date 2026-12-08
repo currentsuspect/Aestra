@@ -3,6 +3,7 @@
 
 #include "NUIComponent.h"
 #include "NUITextInput.h"
+#include "TextFit.h"
 #include "ProjectBrowserModel.h"
 
 #include <algorithm>
@@ -217,6 +218,88 @@ int main() {
     check(sawShortenedPath, "deep path shortened");
 
     check(!renderer.clips.empty(), "clip rects used");
+
+    // Code-point boundaries in shared truncation + candidate that actually fits.
+    {
+        RecordingRenderer fitRenderer;
+        const std::string prefix(23, 'W');
+        const std::string utf8Text = prefix + "\xC3\xA9" + std::string(50, 'x');
+        const float fontSize = 12.0f;
+        const float maxW = fitRenderer.measureText(prefix + "...", fontSize).width;
+        const std::string fitted = ellipsizeEnd(fitRenderer, utf8Text, fontSize, maxW);
+        check(fitted == prefix + "...", "ellipsizeEnd truncates at UTF-8 boundary + fits width");
+        check(fitRenderer.measureText(fitted, fontSize).width <= maxW + 0.5f, "ellipsizeEnd output fits max width");
+        check(ellipsizeEnd(fitRenderer, utf8Text, fontSize, maxW) != utf8Text, "not full input");
+
+        const float narrow = fitRenderer.measureText("...", fontSize).width - 1.0f;
+        const std::string narrowOut = ellipsizeEnd(fitRenderer, utf8Text, fontSize, narrow);
+        check(narrowOut != utf8Text, "width smaller than ellipsis never returns full input");
+        check(fitRenderer.measureText(narrowOut, fontSize).width <= narrow + 0.5f, "narrow output fits");
+
+        const std::string mid =
+            ellipsizeMiddle(fitRenderer, utf8Text, fontSize, fitRenderer.measureText(prefix + "...", fontSize).width);
+        check(mid != utf8Text, "ellipsizeMiddle shortened");
+        const std::size_t leadPos = mid.find(static_cast<char>(0xC3));
+        check(leadPos == std::string::npos ||
+                  (leadPos + 1 < mid.size() && static_cast<unsigned char>(mid[leadPos + 1]) == 0xA9),
+              "no split UTF-8 code point");
+    }
+
+    // Mouse scrolling inside list scrolls bounded; outside list does not.
+    {
+        ProjectBrowserDialog scrollDialog;
+        scrollDialog.setBounds({0.0f, 0.0f, kBoundsW, kBoundsH});
+        scrollDialog.show();
+        scrollDialog.m_view = ProjectBrowserDialog::View::Folder;
+        scrollDialog.m_rows.clear();
+        for (int i = 0; i < 100; ++i)
+            scrollDialog.m_rows.push_back(ProjectBrowserRow{"row" + std::to_string(i), "", false, {}});
+        scrollDialog.m_query.clear();
+        scrollDialog.m_scroll = 0;
+        scrollDialog.calculateLayout();
+        scrollDialog.m_rows.clear();
+        for (int i = 0; i < 100; ++i)
+            scrollDialog.m_rows.push_back(ProjectBrowserRow{"row" + std::to_string(i), "", false, {}});
+        scrollDialog.m_visibleRows = 5;
+
+        NUIMouseEvent wheel;
+        wheel.type = NUIMouseEventType::Scroll;
+        wheel.position = scrollDialog.m_listRect.center();
+        wheel.wheelDelta = -1.0f;
+        scrollDialog.onMouseEvent(wheel);
+        check(scrollDialog.m_scroll == 1, "wheel down scrolls list down one");
+        wheel.wheelDelta = 1.0f;
+        scrollDialog.onMouseEvent(wheel);
+        check(scrollDialog.m_scroll == 0, "wheel up scrolls list up one");
+
+        const int before = scrollDialog.m_scroll;
+        wheel.position = {0.0f, 0.0f};
+        wheel.wheelDelta = -1.0f;
+        scrollDialog.onMouseEvent(wheel);
+        check(scrollDialog.m_scroll == before, "wheel outside list does not scroll list");
+        scrollDialog.hide();
+    }
+
+    // Printable search + editing route.
+    {
+        ProjectBrowserDialog keyDialog;
+        keyDialog.setBounds({0.0f, 0.0f, kBoundsW, kBoundsH});
+        keyDialog.show();
+        keyDialog.m_search->setFocused(true);
+        keyDialog.m_search->setText("");
+        keyDialog.onCharacter(static_cast<unsigned int>('a'));
+        check(keyDialog.m_query == "a", "printable character reaches focused search");
+        check(keyDialog.m_search->getText() == "a", "search text updated");
+
+        NUIKeyEvent selectAll;
+        selectAll.keyCode = NUIKeyCode::A;
+        selectAll.pressed = true;
+        selectAll.modifiers = NUIModifiers::Ctrl;
+        keyDialog.onKeyEvent(selectAll);
+        check(keyDialog.m_search->getSelectionLength() == static_cast<int>(keyDialog.m_search->getText().size()),
+              "Ctrl+A forwarded to search");
+        keyDialog.hide();
+    }
 
     dialog.hide();
     std::filesystem::remove_all(tmp, ec);

@@ -70,13 +70,13 @@ std::vector<ProjectBrowserRow> listProjectFolder(const std::filesystem::path& fo
     }
     const std::filesystem::directory_iterator end;
 
-    std::size_t scanned = 0;
-    while (it != end && scanned < kMaxEntries) {
+    while (it != end && (folders.size() + projects.size()) < kMaxEntries) {
         const auto entry = *it;
-        ++scanned;
         it.increment(ec);
-        if (ec)
-            ec.clear();
+        if (ec) {
+            error = "Can't read this folder";
+            return {};
+        }
 
         const std::filesystem::path p = entry.path();
         const std::string fileName = p.filename().string();

@@ -433,6 +433,14 @@ bool ProjectBrowserDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     const AestraUI::NUIPoint p = event.position;
     const bool leftPress = event.pressed && event.button == AestraUI::NUIMouseButton::Left;
 
+    if (event.wheelDelta != 0.0f && m_listRect.contains(p)) {
+        const int maxScroll = std::max(0, static_cast<int>(m_rows.size()) - std::max(1, m_visibleRows));
+        const int step = event.wheelDelta > 0.0f ? -1 : 1;
+        m_scroll = std::clamp(m_scroll + step, 0, maxScroll);
+        setDirty(true);
+        return true;
+    }
+
     // Search box first.
     const bool inSearch = m_searchRect.contains(p);
     if (m_search) {
@@ -578,8 +586,25 @@ bool ProjectBrowserDialog::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         break;
     }
 
-    // Block all key events while visible; printable characters arrive separately
-    // through NUITextInput once it has focus.
+    // Unhandled keys belong to the focused search field when it has focus.
+    // Nothing reaches components underneath while this modal is visible.
+    if (m_search && m_search->isFocused())
+        m_search->onKeyEvent(event);
+    return true;
+}
+
+bool ProjectBrowserDialog::onCharacter(unsigned int codepoint, AestraUI::NUIModifiers modifiers) {
+    if (!m_isVisible || !m_search || !m_search->isFocused())
+        return true; // still consumed by this modal
+    if (codepoint < 32 || codepoint > 126)
+        return true;
+
+    AestraUI::NUIKeyEvent event;
+    event.keyCode = AestraUI::NUIKeyCode::Unknown;
+    event.character = static_cast<char>(codepoint);
+    event.pressed = true;
+    event.modifiers = modifiers;
+    m_search->onKeyEvent(event);
     return true;
 }
 

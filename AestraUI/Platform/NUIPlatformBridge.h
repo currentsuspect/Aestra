@@ -1,13 +1,13 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
-#include <cstdint>
-
 #include "../../AestraPlat/include/AestraPlatform.h"
-#include "NUICursorService.h"
 #include "../Core/NUIPressPairer.h"
+#include "NUICursorService.h"
 #include "NUICursorStyle.h"
 #include "NUITypes.h"
+
+#include <cstdint>
 #include <functional>
 
 namespace AestraUI {
@@ -27,23 +27,23 @@ public:
 
     // Window creation and management (AestraUI-compatible API)
     bool create(const std::string& title, int width, int height, bool startMaximized = false);
-    bool create(const Aestra::WindowDesc& desc);  // Full control version
+    bool create(const Aestra::WindowDesc& desc); // Full control version
     void destroy();
     void show();
     void hide();
-    
+
     // Main loop
-    bool processEvents();  // Returns false when window should close
+    bool processEvents(); // Returns false when window should close
     void swapBuffers();
     bool isWindowInteractive() const;
-    
+
     // Window properties
     void setTitle(const std::string& title);
     void setSize(int width, int height);
     void getSize(int& width, int& height) const;
     void setPosition(int x, int y);
     void getPosition(int& x, int& y) const;
-    
+
     // Window controls
     void minimize();
     void maximize();
@@ -51,18 +51,18 @@ public:
     bool isMaximized() const;
     /// Non-maximized geometry; false when unknown, leaving outputs untouched (#655).
     bool getRestoreBounds(int& x, int& y, int& width, int& height) const;
-    void requestClose();  // Request window close through platform abstraction
-    
+    void requestClose(); // Request window close through platform abstraction
+
     // Full screen support
     void toggleFullScreen();
     bool isFullScreen() const;
     void enterFullScreen();
     void exitFullScreen();
-    
+
     // OpenGL context
     bool createGLContext();
     bool makeContextCurrent();
-    
+
     // Event callbacks (AestraUI-style - simplified)
     void setMouseMoveCallback(std::function<void(int, int)> callback);
     void setMouseEnterCallback(std::function<void()> callback);
@@ -71,6 +71,8 @@ public:
     void setMouseWheelCallback(std::function<void(float)> callback);
     /** Block root-component pointer/text dispatch while an external modal owns input. */
     void setRootInputBlockedCallback(std::function<bool()> callback);
+    /** Wheel routed only to an explicitly registered modal handler while input is blocked. */
+    void setModalWheelCallback(std::function<void(float)> callback);
     void setMousePositionFilter(std::function<void(int&, int&)> callback);
     void setKeyCallback(std::function<void(int, bool)> callback);
     void setKeyCallbackEx(std::function<void(int, bool, bool ctrl, bool shift, bool alt)> callback);
@@ -80,15 +82,15 @@ public:
     void setDPIChangeCallback(std::function<void(float)> callback);
     void setFocusCallback(std::function<void(bool focused)> callback);
     void setHitTestCallback(Aestra::HitTestCallback callback);
-    
+
     // AestraUI-specific: Root component
     void setRootComponent(NUIComponent* root) { m_rootComponent = root; }
     NUIComponent* getRootComponent() const { return m_rootComponent; }
-    
+
     // AestraUI-specific: Renderer
     void setRenderer(NUIRenderer* renderer) { m_renderer = renderer; }
     NUIRenderer* getRenderer() const { return m_renderer; }
-    
+
     // Native handles
     void* getNativeHandle() const;
     /// A plugin's editor window, made by the helper as a child of ours: place, show or hide it (window pixels).
@@ -105,14 +107,14 @@ public:
 
     // DPI support
     float getDPIScale() const;
-    
+
     // Cursor control
     void setCursorVisible(bool visible);
     void setCursorPosition(int x, int y);
-    NUIPoint getCursorPosition() const;         // Get current absolute cursor position
-    void setCursorStyle(NUICursorStyle style);  // Set cursor appearance
-    NUICursorStyle getCursorStyle() const;       // Get current cursor style
-    
+    NUIPoint getCursorPosition() const;        // Get current absolute cursor position
+    void setCursorStyle(NUICursorStyle style); // Set cursor appearance
+    NUICursorStyle getCursorStyle() const;     // Get current cursor style
+
     // Mouse Capture
     void setMouseCapture(bool captured);
 
@@ -157,13 +159,15 @@ private:
             m_bridge.setCursorPosition(x, y);
             // Confirmed only where the platform warps synchronously; read the window, not getCursorPosition(),
             // which is pinned to the anchor while captured.
-            if (!m_bridge.m_window || !m_bridge.m_window->cursorWarpIsSynchronous()) return false;
+            if (!m_bridge.m_window || !m_bridge.m_window->cursorWarpIsSynchronous())
+                return false;
             int cx = 0, cy = 0;
             m_bridge.m_window->getCursorPosition(cx, cy);
             return cx == x && cy == y;
         }
         void hostSetPointerGrab(bool grabbed) override {
-            if (!m_bridge.m_window) return;
+            if (!m_bridge.m_window)
+                return;
             if (grabbed) {
                 // Confine to a SMALL rect around the anchor, not the whole
                 // window — the title bar and in-window panels are inside the
@@ -192,16 +196,16 @@ private:
 
     // AestraPlat window
     Aestra::IPlatformWindow* m_window;
-    
+
     // AestraUI-specific state
     NUIComponent* m_rootComponent;
     NUIRenderer* m_renderer;
-    
+
     // Mouse position tracking for wheel events
     int m_lastMouseX;
     int m_lastMouseY;
     bool m_capsLockLatched = false;
-    
+
     // Cursor style tracking
     NUICursorStyle m_currentCursorStyle = NUICursorStyle::Arrow;
 
@@ -221,13 +225,14 @@ private:
     // The style channel with no capture guard — used by the cursor host so the
     // service itself can hide/unhide while external calls are locked out.
     void applyCursorStyle(NUICursorStyle style);
-    
+
     // AestraUI-style callbacks
     std::function<void(int, int)> m_mouseMoveCallback;
     std::function<void()> m_mouseEnterCallback;
     std::function<void()> m_mouseLeaveCallback;
     std::function<void(int, bool)> m_mouseButtonCallback;
     std::function<void(float)> m_mouseWheelCallback;
+    std::function<void(float)> m_modalWheelCallback;
     std::function<bool()> m_rootInputBlockedCallback;
     std::function<void(int&, int&)> m_mousePositionFilter;
     std::function<void(int, bool)> m_keyCallback;

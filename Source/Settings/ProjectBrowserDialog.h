@@ -37,6 +37,9 @@ public:
     bool onMouseEvent(const AestraUI::NUIMouseEvent& event) override;
     bool onKeyEvent(const AestraUI::NUIKeyEvent& event) override;
 
+    /// Printable character routed explicitly by the window manager while this modal owns input.
+    bool onCharacter(unsigned int codepoint, AestraUI::NUIModifiers modifiers = AestraUI::NUIModifiers::None);
+
     void show();
     void hide();
     bool isDialogVisible() const { return m_isVisible; }

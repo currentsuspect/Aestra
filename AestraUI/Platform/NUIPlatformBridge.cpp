@@ -1,14 +1,15 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "NUIPlatformBridge.h"
 
-#include <chrono>
-#include <cstdio>
-#include "NUITypes.h"
-#include "NUIComponent.h"
-#include "NUIRenderer.h"
 #include "../../AestraCore/include/AestraLog.h"
 #include "../../AestraPlat/include/AestraInputTrace.h"
 #include "../Widgets/AestraPanelWindow.h"
+#include "NUIComponent.h"
+#include "NUIRenderer.h"
+#include "NUITypes.h"
+
+#include <chrono>
+#include <cstdio>
 #include <typeinfo>
 
 #ifdef _WIN32
@@ -20,15 +21,10 @@
 namespace AestraUI {
 
 NUIPlatformBridge::NUIPlatformBridge()
-    : m_window(nullptr)
-    , m_rootComponent(nullptr)
-    , m_renderer(nullptr)
-    , m_lastMouseX(0)
-    , m_lastMouseY(0)
-{
+    : m_window(nullptr), m_rootComponent(nullptr), m_renderer(nullptr), m_lastMouseX(0), m_lastMouseY(0) {
     // Initialize AestraPlat if not already done
     Aestra::Platform::initialize();
-    
+
     // Create platform window
     m_window = Aestra::Platform::createWindow();
 }
@@ -55,7 +51,8 @@ bool NUIPlatformBridge::create(const std::string& title, int width, int height, 
 }
 
 bool NUIPlatformBridge::create(const Aestra::WindowDesc& desc) {
-    if (!m_window) return false;
+    if (!m_window)
+        return false;
 
     if (!m_window->create(desc)) {
         return false;
@@ -173,7 +170,7 @@ void NUIPlatformBridge::setupEventBridges() {
         // Store mouse position for wheel events
         m_lastMouseX = x;
         m_lastMouseY = y;
-        
+
         // Snapshot modal ownership before the external callback. A button
         // release may close the modal; that same release must still never be
         // forwarded to the application underneath it.
@@ -186,7 +183,7 @@ void NUIPlatformBridge::setupEventBridges() {
         if (rootInputBlocked) {
             return;
         }
-        
+
         // Forward to root component for AestraUI event handling
         if (m_rootComponent) {
             NUIMouseEvent event;
@@ -214,11 +211,13 @@ void NUIPlatformBridge::setupEventBridges() {
                 // Pair presses by when they happened where the platform says (SDL's event time), else by now: a slow
                 // frame between the two presses of one double-click must not split it into two clicks.
                 const uint64_t eventMs = m_window ? m_window->lastMouseButtonTimeMs() : 0;
-                const auto nowMs = eventMs != 0 ? static_cast<long long>(eventMs)
-                                                : static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
-                                                      std::chrono::steady_clock::now().time_since_epoch())
-                                                      .count());
-                event.doubleClick = m_pressPairer.registerPress(event.button, event.position.x, event.position.y, nowMs);
+                const auto nowMs = eventMs != 0
+                                       ? static_cast<long long>(eventMs)
+                                       : static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                                                    std::chrono::steady_clock::now().time_since_epoch())
+                                                                    .count());
+                event.doubleClick =
+                    m_pressPairer.registerPress(event.button, event.position.x, event.position.y, nowMs);
             }
             event.wheelDelta = 0.0f;
             event.cursorCaptured = (m_currentCursorStyle == NUICursorStyle::Hidden);
@@ -233,12 +232,14 @@ void NUIPlatformBridge::setupEventBridges() {
             } else {
                 consumed = NUIComponent::dispatchMouseEvent(m_rootComponent, event);
             }
-            if (pressed && button == Aestra::MouseButton::Left && Aestra::InputTrace::enabled() && Aestra::InputTrace::allow("ui-press", 20)) {
+            if (pressed && button == Aestra::MouseButton::Left && Aestra::InputTrace::enabled() &&
+                Aestra::InputTrace::allow("ui-press", 20)) {
                 const auto* panel = AestraPanelWindow::panelContaining(event.position);
                 const auto* owner = NUIComponent::heldPressOwner();
-                Aestra::InputTrace::log("left press reached UI root at (" + std::to_string(x) + "," + std::to_string(y) +
-                                ") insidePanel=" + (panel ? "YES" : "no") + " consumed=" + (consumed ? "yes" : "no") +
-                                " heldBy=" + (owner ? typeid(*owner).name() : "none"));
+                Aestra::InputTrace::log("left press reached UI root at (" + std::to_string(x) + "," +
+                                        std::to_string(y) + ") insidePanel=" + (panel ? "YES" : "no") +
+                                        " consumed=" + (consumed ? "yes" : "no") +
+                                        " heldBy=" + (owner ? typeid(*owner).name() : "none"));
             }
         }
     });
@@ -264,21 +265,23 @@ void NUIPlatformBridge::setupEventBridges() {
         }
 
         if (m_rootInputBlockedCallback && m_rootInputBlockedCallback()) {
+            if (m_modalWheelCallback)
+                m_modalWheelCallback(delta);
             return;
         }
 
         if (m_mouseWheelCallback) {
             m_mouseWheelCallback(delta);
         }
-        
+
         // Forward to root component for AestraUI event handling
         if (m_rootComponent) {
             NUIMouseEvent event;
             event.type = NUIMouseEventType::Scroll;
             event.position = m_cursorService.isCaptured()
-                ? NUIPoint{static_cast<float>(m_cursorService.anchorX()),
-                           static_cast<float>(m_cursorService.anchorY())}
-                : NUIPoint{static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY)};
+                                 ? NUIPoint{static_cast<float>(m_cursorService.anchorX()),
+                                            static_cast<float>(m_cursorService.anchorY())}
+                                 : NUIPoint{static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY)};
             event.button = NUIMouseButton::None;
             event.pressed = false;
             event.released = false;
@@ -332,12 +335,12 @@ void NUIPlatformBridge::setupEventBridges() {
         if (m_resizeCallback) {
             m_resizeCallback(width, height);
         }
-        
+
         // Update root component bounds on resize
         if (m_rootComponent) {
             m_rootComponent->setBounds(NUIRect(0, 0, width, height));
         }
-        
+
         // Update renderer viewport
         if (m_renderer) {
             m_renderer->resize(width, height);
@@ -356,7 +359,7 @@ void NUIPlatformBridge::setupEventBridges() {
         if (m_dpiChangeCallback) {
             m_dpiChangeCallback(dpiScale);
         }
-        
+
         // Update renderer if needed
         if (m_renderer) {
             // Renderer can handle DPI scaling internally
@@ -422,11 +425,16 @@ int NUIPlatformBridge::convertKeyCode(Aestra::KeyCode key) {
 
 NUIModifiers NUIPlatformBridge::convertModifiers(const Aestra::KeyModifiers& mods) {
     NUIModifiers result = NUIModifiers::None;
-    if (mods.shift) result = result | NUIModifiers::Shift;
-    if (mods.control) result = result | NUIModifiers::Ctrl;
-    if (mods.alt) result = result | NUIModifiers::Alt;
-    if (mods.super) result = result | NUIModifiers::Super;
-    if (mods.capsLock) result = result | NUIModifiers::CapsLock;
+    if (mods.shift)
+        result = result | NUIModifiers::Shift;
+    if (mods.control)
+        result = result | NUIModifiers::Ctrl;
+    if (mods.alt)
+        result = result | NUIModifiers::Alt;
+    if (mods.super)
+        result = result | NUIModifiers::Super;
+    if (mods.capsLock)
+        result = result | NUIModifiers::CapsLock;
     return result;
 }
 
@@ -435,11 +443,13 @@ NUIModifiers NUIPlatformBridge::convertModifiers(const Aestra::KeyModifiers& mod
 // =============================================================================
 
 void NUIPlatformBridge::show() {
-    if (m_window) m_window->show();
+    if (m_window)
+        m_window->show();
 }
 
 void NUIPlatformBridge::hide() {
-    if (m_window) m_window->hide();
+    if (m_window)
+        m_window->hide();
 }
 
 bool NUIPlatformBridge::processEvents() {
@@ -474,7 +484,8 @@ bool NUIPlatformBridge::isWindowInteractive() const {
 }
 
 void NUIPlatformBridge::swapBuffers() {
-    if (m_window) m_window->swapBuffers();
+    if (m_window)
+        m_window->swapBuffers();
 }
 
 // =============================================================================
@@ -482,23 +493,28 @@ void NUIPlatformBridge::swapBuffers() {
 // =============================================================================
 
 void NUIPlatformBridge::setTitle(const std::string& title) {
-    if (m_window) m_window->setTitle(title);
+    if (m_window)
+        m_window->setTitle(title);
 }
 
 void NUIPlatformBridge::setSize(int width, int height) {
-    if (m_window) m_window->setSize(width, height);
+    if (m_window)
+        m_window->setSize(width, height);
 }
 
 void NUIPlatformBridge::getSize(int& width, int& height) const {
-    if (m_window) m_window->getSize(width, height);
+    if (m_window)
+        m_window->getSize(width, height);
 }
 
 void NUIPlatformBridge::setPosition(int x, int y) {
-    if (m_window) m_window->setPosition(x, y);
+    if (m_window)
+        m_window->setPosition(x, y);
 }
 
 void NUIPlatformBridge::getPosition(int& x, int& y) const {
-    if (m_window) m_window->getPosition(x, y);
+    if (m_window)
+        m_window->getPosition(x, y);
 }
 
 // =============================================================================
@@ -506,15 +522,18 @@ void NUIPlatformBridge::getPosition(int& x, int& y) const {
 // =============================================================================
 
 void NUIPlatformBridge::minimize() {
-    if (m_window) m_window->minimize();
+    if (m_window)
+        m_window->minimize();
 }
 
 void NUIPlatformBridge::maximize() {
-    if (m_window) m_window->maximize();
+    if (m_window)
+        m_window->maximize();
 }
 
 void NUIPlatformBridge::restore() {
-    if (m_window) m_window->restore();
+    if (m_window)
+        m_window->restore();
 }
 
 bool NUIPlatformBridge::isMaximized() const {
@@ -546,11 +565,13 @@ bool NUIPlatformBridge::isFullScreen() const {
 }
 
 void NUIPlatformBridge::enterFullScreen() {
-    if (m_window) m_window->setFullscreen(true);
+    if (m_window)
+        m_window->setFullscreen(true);
 }
 
 void NUIPlatformBridge::exitFullScreen() {
-    if (m_window) m_window->setFullscreen(false);
+    if (m_window)
+        m_window->setFullscreen(false);
 }
 
 // =============================================================================
@@ -587,6 +608,10 @@ void NUIPlatformBridge::setMouseButtonCallback(std::function<void(int, bool)> ca
 
 void NUIPlatformBridge::setMouseWheelCallback(std::function<void(float)> callback) {
     m_mouseWheelCallback = callback;
+}
+
+void NUIPlatformBridge::setModalWheelCallback(std::function<void(float)> callback) {
+    m_modalWheelCallback = std::move(callback);
 }
 
 void NUIPlatformBridge::setRootInputBlockedCallback(std::function<bool()> callback) {
@@ -640,7 +665,8 @@ bool NUIPlatformBridge::applyArrowCursorToSubtree(std::uintptr_t child) {
 }
 
 void NUIPlatformBridge::reclaimInputFocus() {
-    if (m_window) m_window->reclaimInputFocus();
+    if (m_window)
+        m_window->reclaimInputFocus();
 }
 
 bool NUIPlatformBridge::queryPointer(int& x, int& y, bool& anyButtonDown) const {
@@ -699,8 +725,7 @@ NUIPoint NUIPlatformBridge::getCursorPosition() const {
     // While captured, the logical cursor is pinned to the capture anchor —
     // the physical pointer only exists to produce deltas.
     if (m_cursorService.isCaptured()) {
-        return NUIPoint(static_cast<float>(m_cursorService.anchorX()),
-                        static_cast<float>(m_cursorService.anchorY()));
+        return NUIPoint(static_cast<float>(m_cursorService.anchorX()), static_cast<float>(m_cursorService.anchorY()));
     }
     int x = 0, y = 0;
     if (m_window) {
@@ -751,44 +776,80 @@ void NUIPlatformBridge::setCursorStyle(NUICursorStyle style) {
 
 void NUIPlatformBridge::applyCursorStyle(NUICursorStyle style) {
     m_currentCursorStyle = style;
-    
+
 #ifdef _WIN32
     HCURSOR cursor = NULL;
 
     // Use system cursor IDs directly - LoadCursor auto-selects A/W
     switch (style) {
-        case NUICursorStyle::Arrow:      cursor = ::LoadCursor(NULL, IDC_ARROW); break;
-        case NUICursorStyle::Hand:       cursor = ::LoadCursor(NULL, IDC_HAND); break;
-        case NUICursorStyle::IBeam:      cursor = ::LoadCursor(NULL, IDC_IBEAM); break;
-        case NUICursorStyle::Wait:       cursor = ::LoadCursor(NULL, IDC_WAIT); break;
-        case NUICursorStyle::WaitArrow:  cursor = ::LoadCursor(NULL, IDC_APPSTARTING); break;
-        case NUICursorStyle::Crosshair:  cursor = ::LoadCursor(NULL, IDC_CROSS); break;
-        // Tool cursors have no system shape; the app's overlay draws the real glyph.
-        case NUICursorStyle::Pencil:     cursor = ::LoadCursor(NULL, IDC_CROSS); break;
-        case NUICursorStyle::Eraser:     cursor = ::LoadCursor(NULL, IDC_CROSS); break;
-        case NUICursorStyle::ResizeNS:   cursor = ::LoadCursor(NULL, IDC_SIZENS); break;
-        case NUICursorStyle::ResizeEW:   cursor = ::LoadCursor(NULL, IDC_SIZEWE); break;
-        case NUICursorStyle::ResizeNESW: cursor = ::LoadCursor(NULL, IDC_SIZENESW); break;
-        case NUICursorStyle::ResizeNWSE: cursor = ::LoadCursor(NULL, IDC_SIZENWSE); break;
-        case NUICursorStyle::ResizeAll:  cursor = ::LoadCursor(NULL, IDC_SIZEALL); break;
-        case NUICursorStyle::NotAllowed: cursor = ::LoadCursor(NULL, IDC_NO); break;
-        case NUICursorStyle::Grab:       cursor = ::LoadCursor(NULL, IDC_HAND); break;
-        case NUICursorStyle::Grabbing:   cursor = :: LoadCursor(NULL, IDC_HAND); break;
-        case NUICursorStyle::Hidden:
-            NUIComponent::setCursorCaptureActive(true);
-            // Don't re-assert a whole-window clip while a drag capture owns the
-            // pointer — the service confines to a small anchor rect (see
-            // hostSetPointerGrab); a whole-window clip here would clobber it.
-            if (m_window && !m_cursorService.isCaptured()) m_window->setCursorClip(true);
-            ::SetCursor(NULL);
-            return;
-        default: cursor = ::LoadCursor(NULL, IDC_ARROW); break;
+    case NUICursorStyle::Arrow:
+        cursor = ::LoadCursor(NULL, IDC_ARROW);
+        break;
+    case NUICursorStyle::Hand:
+        cursor = ::LoadCursor(NULL, IDC_HAND);
+        break;
+    case NUICursorStyle::IBeam:
+        cursor = ::LoadCursor(NULL, IDC_IBEAM);
+        break;
+    case NUICursorStyle::Wait:
+        cursor = ::LoadCursor(NULL, IDC_WAIT);
+        break;
+    case NUICursorStyle::WaitArrow:
+        cursor = ::LoadCursor(NULL, IDC_APPSTARTING);
+        break;
+    case NUICursorStyle::Crosshair:
+        cursor = ::LoadCursor(NULL, IDC_CROSS);
+        break;
+    // Tool cursors have no system shape; the app's overlay draws the real glyph.
+    case NUICursorStyle::Pencil:
+        cursor = ::LoadCursor(NULL, IDC_CROSS);
+        break;
+    case NUICursorStyle::Eraser:
+        cursor = ::LoadCursor(NULL, IDC_CROSS);
+        break;
+    case NUICursorStyle::ResizeNS:
+        cursor = ::LoadCursor(NULL, IDC_SIZENS);
+        break;
+    case NUICursorStyle::ResizeEW:
+        cursor = ::LoadCursor(NULL, IDC_SIZEWE);
+        break;
+    case NUICursorStyle::ResizeNESW:
+        cursor = ::LoadCursor(NULL, IDC_SIZENESW);
+        break;
+    case NUICursorStyle::ResizeNWSE:
+        cursor = ::LoadCursor(NULL, IDC_SIZENWSE);
+        break;
+    case NUICursorStyle::ResizeAll:
+        cursor = ::LoadCursor(NULL, IDC_SIZEALL);
+        break;
+    case NUICursorStyle::NotAllowed:
+        cursor = ::LoadCursor(NULL, IDC_NO);
+        break;
+    case NUICursorStyle::Grab:
+        cursor = ::LoadCursor(NULL, IDC_HAND);
+        break;
+    case NUICursorStyle::Grabbing:
+        cursor = ::LoadCursor(NULL, IDC_HAND);
+        break;
+    case NUICursorStyle::Hidden:
+        NUIComponent::setCursorCaptureActive(true);
+        // Don't re-assert a whole-window clip while a drag capture owns the
+        // pointer — the service confines to a small anchor rect (see
+        // hostSetPointerGrab); a whole-window clip here would clobber it.
+        if (m_window && !m_cursorService.isCaptured())
+            m_window->setCursorClip(true);
+        ::SetCursor(NULL);
+        return;
+    default:
+        cursor = ::LoadCursor(NULL, IDC_ARROW);
+        break;
     }
 
     if (cursor) {
         ::SetCursor(cursor);
     }
-    if (m_window) m_window->setCursorClip(false);
+    if (m_window)
+        m_window->setCursorClip(false);
     NUIComponent::setCursorCaptureActive(false);
 #else
     // Linux/macOS: handle Hidden style via SDL
@@ -798,11 +859,13 @@ void NUIPlatformBridge::applyCursorStyle(NUICursorStyle style) {
             m_window->setCursorVisible(false);
             // See Win32 branch: the service owns a small anchor-rect clip during
             // capture; don't clobber it with a whole-window clip.
-            if (!m_cursorService.isCaptured()) m_window->setCursorClip(true);
+            if (!m_cursorService.isCaptured())
+                m_window->setCursorClip(true);
         }
         return;
     }
-    if (m_window) m_window->setCursorClip(false);
+    if (m_window)
+        m_window->setCursorClip(false);
     NUIComponent::setCursorCaptureActive(false);
 #endif
 }
