@@ -258,10 +258,9 @@ int main() {
         std::string reply;
         const auto start = std::chrono::steady_clock::now();
         const bool taken = runner.hook()("render_song", requestFor(offloadWav), [&](std::string s) {
-            {
-                std::lock_guard<std::mutex> lock(m);
-                reply = std::move(s);
-            }
+            // Notify under the lock so the waiter cannot destroy m/cv while the notify is still running.
+            std::lock_guard<std::mutex> lock(m);
+            reply = std::move(s);
             cv.notify_all();
         });
         const auto took =

@@ -52,10 +52,10 @@ struct Replies {
     std::vector<std::string> got;
 
     void push(std::string s) {
-        {
-            std::lock_guard<std::mutex> lock(mutex);
-            got.push_back(std::move(s));
-        }
+        // Notify while holding the lock: the waiter can then only wake (and destroy this object) after the notify
+        // has finished. Notifying after unlocking raced with ~Replies under TSan.
+        std::lock_guard<std::mutex> lock(mutex);
+        got.push_back(std::move(s));
         cv.notify_all();
     }
     bool wait(size_t n, std::chrono::milliseconds budget) {
