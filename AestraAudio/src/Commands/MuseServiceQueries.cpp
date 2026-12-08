@@ -119,7 +119,14 @@ std::optional<std::string> handleSessionVerbs(const RequestContext& ctx, const R
             for (const auto& clip : lane->clips) {
                 JSON c = JSON::object();
                 c.set("id", JSON(clip.id.toString())); // full UUID — lossless
-                c.set("name", JSON(clip.name));
+                // The name the timeline shows: an audio clip is labelled by the audio it plays, and that changes when a
+                // clip job (Denoise, Reverse, Bounce) repoints it, while the instance's own name stays as it was.
+                std::string shownName = clip.name;
+                if (const PatternSource* pattern = m_trackManager->getPatternManager().getPattern(clip.patternId);
+                    pattern && pattern->isAudio() && !pattern->name.empty()) {
+                    shownName = pattern->name;
+                }
+                c.set("name", JSON(shownName));
                 c.set("startBeat", JSON(clip.startBeat));
                 c.set("durationBeats", JSON(clip.durationBeats));
                 // 0 = not a pattern clip

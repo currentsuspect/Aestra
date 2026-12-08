@@ -162,6 +162,7 @@ std::string fakeHelperScript() {
            "[ -n \"$FAKE_NICE_FILE\" ] && cat /proc/self/stat | cut -d' ' -f19 > \"$FAKE_NICE_FILE\"\n"
            "[ -n \"$FAKE_OUT_NOTE\" ] && echo \"$out\" > \"$FAKE_OUT_NOTE\"\n"
            "for f in \"$@\"; do\n"
+           "  [ -n \"$FAKE_SIZE_NOTE\" ] && stat -c %s \"$f\" >> \"$FAKE_SIZE_NOTE\"\n"
            "  [ -n \"$FAKE_PAUSE\" ] && sleep $FAKE_PAUSE\n"
            "  size=$(stat -c %s \"$f\")\n"
            "  head -c $((size - 1440 * ${FAKE_BYTES:-4})) \"$f\" > \"$out/$(basename \"$f\")\"\n"
@@ -301,7 +302,7 @@ void testChunked(const std::string& dir) {
         options.chunkSeconds = chunkSeconds;
         options.timeout = std::chrono::seconds(60);
         std::vector<float> reports;
-        options.progress = [&](float f) { reports.push_back(f); };
+        options.progress = [&](float f, bool) { reports.push_back(f); };
         setenv("FAKE_PAUSE", "0.5", 1);
         const auto out = denoiseBuffer(*in, options);
         unsetenv("FAKE_PAUSE");
@@ -336,6 +337,101 @@ void testChunked(const std::string& dir) {
             middle = middle || (f > 0.0f && f < 1.0f);
         require(monotone, label + "progress never goes backwards");
         require(chunkSeconds == 0.0 || middle, label + "progress advances between 0 and 100% with the finished chunks");
+    }
+
+    // Two workers (FD-105 QA pass 2): interleaved halves, same result, about half the wall time.
+    {
+        DenoiseOptions options;
+        options.helperPath = helper;
+        options.chunkSeconds = 5.0;
+        options.timeout = std::chrono::seconds(60);
+        setenv("FAKE_PAUSE", "0.6", 1);
+        double seconds[3] = {0, 0, 0};
+        for (const int workers : {1, 2}) {
+            options.workers = workers;
+            const auto t0 = std::chrono::steady_clock::now();
+            const auto out = denoiseBuffer(*in, options);
+            seconds[workers] = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+            double worst = 0.0;
+            if (out.ok)
+                for (size_t i = 0; i < in->interleavedData.size() - 1440; ++i)
+                    worst = std::max(
+                        worst, static_cast<double>(std::fabs(out.buffer->interleavedData[i] - in->interleavedData[i])));
+            require(out.ok && worst < 1e-6,
+                    std::to_string(workers) + " worker(s): joined audio equals the input through every seam");
+        }
+        unsetenv("FAKE_PAUSE");
+        std::printf("    5 chunks at 0.6 s each: 1 worker %.2f s, 2 workers %.2f s\n", seconds[1], seconds[2]);
+        require(seconds[2] < seconds[1] * 0.75, "two workers finish the same chunks in clearly less wall time");
+
+        // One worker failing stops the other and the answer is a plain error.
+        options.workers = 2;
+        setenv("FAKE_MODE", "fail", 1);
+        const auto bad = denoiseBuffer(*in, options);
+        unsetenv("FAKE_MODE");
+        require(!bad.ok && bad.error.find("could not clean") != std::string::npos,
+                "a failing helper in a two-worker run is one plain error");
+    }
+
+    // No dead 0% at the start: before the first chunk is done the fraction creeps (never past one chunk's share).
+    {
+        DenoiseOptions options;
+        options.helperPath = helper;
+        options.chunkSeconds = 5.0;
+        options.workers = 1;
+        options.timeout = std::chrono::seconds(60);
+        std::vector<std::pair<float, bool>> seen;
+        options.progress = [&](float f, bool real) { seen.emplace_back(f, real); };
+        setenv("FAKE_PAUSE", "1.5", 1);
+        const auto out = denoiseBuffer(*in, options);
+        unsetenv("FAKE_PAUSE");
+        float creepMax = 0.0f;
+        bool creepSeen = false, creepOk = true, realOk = true;
+        for (const auto& [f, real] : seen) {
+            if (!real) {
+                creepSeen = creepSeen || f > 0.0f;
+                creepMax = std::max(creepMax, f);
+                creepOk = creepOk && f <= 1.0f / 5.0f + 1e-6f;
+            } else {
+                realOk = realOk && f >= 1.0f / 5.0f - 1e-6f;
+            }
+        }
+        require(out.ok && creepSeen,
+                "before the first chunk finishes the fill creeps (max " + std::to_string(creepMax) + ")");
+        require(creepOk, "the creep never passes one chunk's share");
+        require(realOk && seen.back().second && seen.back().first == 1.0f, "then real counts, ending at 100%");
+    }
+
+    // Mono stays mono: identical channels are processed once and copied back; different channels stay stereo.
+    {
+        const std::string note = dir + "/sizes.txt";
+        setenv("FAKE_SIZE_NOTE", note.c_str(), 1);
+        DenoiseOptions options;
+        options.helperPath = helper;
+        auto stereo = makeBuffer(rate * 1ull, 2, rate, 0.0f);
+        for (uint64_t f = 0; f < stereo->numFrames; ++f)
+            stereo->interleavedData[f * 2] = stereo->interleavedData[f * 2 + 1] = 0.001f * static_cast<float>(f % 100);
+        setenv("FAKE_BYTES", "4", 1); // the helper receives MONO: 4 bytes a frame
+        std::remove(note.c_str());
+        const auto same = denoiseBuffer(*stereo, options);
+        const long monoBytes = std::atol(readFile(note).c_str());
+        require(same.ok && monoBytes == 56 + static_cast<long>(rate) * 4,
+                "identical channels: the helper got ONE channel (" + std::to_string(monoBytes) + " bytes)");
+        require(same.ok && same.buffer->numChannels == 2 && same.buffer->numFrames == stereo->numFrames,
+                "...and the result is stereo again, same length");
+        bool copies = same.ok;
+        for (uint64_t f = 0; same.ok && f < same.buffer->numFrames; ++f)
+            copies = copies && same.buffer->interleavedData[f * 2] == same.buffer->interleavedData[f * 2 + 1];
+        require(copies, "...with both channels identical");
+        stereo->interleavedData[1] += 0.01f; // now genuinely different
+        setenv("FAKE_BYTES", "8", 1);
+        std::remove(note.c_str());
+        const auto diff = denoiseBuffer(*stereo, options);
+        const long stereoBytes = std::atol(readFile(note).c_str());
+        require(diff.ok && stereoBytes == 56 + static_cast<long>(rate) * 8,
+                "different channels: the helper got both (" + std::to_string(stereoBytes) + " bytes)");
+        unsetenv("FAKE_SIZE_NOTE");
+        setenv("FAKE_BYTES", "4", 1);
     }
 
     // The helper runs at low priority, with its files on disk (not the system temp folder), and the folder is gone
@@ -401,7 +497,7 @@ void testRealSeams(const std::string& dir) {
     DenoiseOptions chunked = whole;
     chunked.chunkSeconds = 10.0;
     std::vector<float> reports;
-    chunked.progress = [&](float f) { reports.push_back(f); };
+    chunked.progress = [&](float f, bool) { reports.push_back(f); };
     const auto a = denoiseBuffer(*in, whole);
     const auto b = denoiseBuffer(*in, chunked);
     require(a.ok && b.ok, "both runs ok: " + a.error + b.error);
@@ -553,9 +649,16 @@ void testMuseVerb(const std::string& dir) {
     require(statusOf(ok) == "ok", "denoise_clip runs (synchronously in a headless host): " + ok);
     require(!(fx.tm->getPlaylistModel().getClip(fx.clipId)->patternId == before),
             "the clip points at the denoised audio");
+    {
+        // list_clips names the clip as the timeline does: by the audio it now plays.
+        const std::string listed = service.handleRequest("{\"id\":5,\"verb\":\"list_clips\"}");
+        require(listed.find("Denoised") != std::string::npos, "list_clips shows the denoised clip's current name");
+    }
     require(statusOf(service.handleRequest("{\"id\":2,\"verb\":\"undo\"}")) == "ok" &&
                 fx.tm->getPlaylistModel().getClip(fx.clipId)->patternId == before,
             "one undo step restores the original");
+    require(service.handleRequest("{\"id\":6,\"verb\":\"list_clips\"}").find("Denoised") == std::string::npos,
+            "...and after undo it names the original again");
 
     // A host with its own handler answers later; one that declines falls through to the in-process run.
     int handled = 0;

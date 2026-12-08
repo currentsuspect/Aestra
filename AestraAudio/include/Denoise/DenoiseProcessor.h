@@ -43,9 +43,12 @@ struct DenoiseOptions {
     /// 0 = scale with the clip: 60 s + 6 x its duration (real speech is ~1x realtime on a loaded laptop).
     std::chrono::milliseconds timeout{0};
     const std::atomic<bool>* stop = nullptr; ///< set to kill the helper (app shutdown)
-    /// Real progress 0..1 (finished chunks / chunks), called on the calling thread about four times a second.
-    std::function<void(float)> progress;
-    double chunkSeconds = 10.0;  ///< 0 = the whole clip as one chunk
+    /// Progress 0..1, about four times a second, on the calling thread. @c real is true once it is a count (finished
+    /// chunks / chunks); before the first chunk is done it is false and the fraction only creeps (never past one
+    /// chunk's share), so the bar is not dead for the first twenty seconds.
+    std::function<void(float fraction, bool real)> progress;
+    int workers = 0;            ///< helper processes in parallel; 0 = two on machines with four or more cores, else one
+    double chunkSeconds = 10.0; ///< 0 = the whole clip as one chunk
     double overlapSeconds = 0.5; ///< extra real audio each side of a chunk
     std::string scratchRoot;     ///< where the job folder goes; empty = jobScratchRoot() (disk)
     int niceness = 10;           ///< the helper runs at low priority so it never starves the audio and UI threads

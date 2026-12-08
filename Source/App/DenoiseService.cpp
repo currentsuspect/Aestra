@@ -208,15 +208,16 @@ struct DenoiseService::State : std::enable_shared_from_this<DenoiseService::Stat
                 if (!input) {
                     outcome.error = "There is no audio in this clip to clean up.";
                 } else {
-                    self->board.setFraction(key, 0.0f, "Denoising 0%");
+                    self->board.setFraction(key, 0.0f, "Denoising\xE2\x80\xA6");
                     DenoiseOptions options;
                     options.attenuationDb = attenuationDb;
                     options.helperPath = helper;
                     options.stop = &self->stopping;
                     // Real progress: finished chunks / chunks, polled from the helper's output folder.
-                    options.progress = [self, key](float f) {
+                    options.progress = [self, key](float f, bool real) {
                         self->board.setFraction(key, f,
-                                                "Denoising " + std::to_string(static_cast<int>(f * 100.0f)) + "%");
+                                                real ? "Denoising " + std::to_string(static_cast<int>(f * 100.0f)) + "%"
+                                                     : std::string("Denoising\xE2\x80\xA6"));
                     };
                     if (self->hooks.denoiseScratchRoot.size())
                         options.scratchRoot = self->hooks.denoiseScratchRoot;

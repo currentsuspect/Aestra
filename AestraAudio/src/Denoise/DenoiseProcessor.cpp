@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <locale>
 #include <sstream>
+#include <thread>
 #include <vector>
 
 #ifndef _WIN32
@@ -169,7 +170,7 @@ float fadeIn(float t) {
 
 } // namespace
 
-DenoiseOutcome denoiseBuffer(const AudioBufferData& region, const DenoiseOptions& options) {
+static DenoiseOutcome denoiseChannels(const AudioBufferData& region, const DenoiseOptions& options) {
     if (!region.isValid() || region.numFrames == 0)
         return fail("There is no audio in this clip to clean up.");
     if (region.numChannels > 8)
@@ -220,53 +221,104 @@ DenoiseOutcome denoiseBuffer(const AudioBufferData& region, const DenoiseOptions
     // The 48 kHz copy is only needed as the thing to cut chunks from; the result is rebuilt from the helper's output.
     at48 = {};
 
-    // 3. One helper run over every chunk (the model loads once), at low priority; progress from the files it finishes.
-    ChildProcessRun run;
-    run.argv = {options.helperPath, "-D", "-a", attenuationText(options.attenuationDb), "-o", outDir.string()};
-    for (const auto& n : names)
-        run.argv.push_back((inDir / n).string());
-    run.timeout = options.timeout.count() > 0
-                      ? options.timeout
-                      : denoiseTimeoutFor(static_cast<double>(region.numFrames) / region.sampleRate);
-    run.stop = options.stop;
-    run.niceness = options.niceness;
-    float lastReported = -1.0f;
+    // 3. The helper over every chunk (the model loads once per process), at low priority. On a machine with four or
+    // more cores two processes work on interleaved halves of the chunk list at the same time. Progress is the number of
+    // finished output files, polled from here while they run.
+    const size_t workers = options.workers > 0 ? static_cast<size_t>(options.workers)
+                           : (std::thread::hardware_concurrency() >= 4 && names.size() >= 2) ? 2u
+                                                                                             : 1u;
+    const std::chrono::milliseconds timeout =
+        options.timeout.count() > 0 ? options.timeout
+                                    : denoiseTimeoutFor(static_cast<double>(region.numFrames) / region.sampleRate);
+    std::atomic<bool> localStop{false};
+    std::vector<ChildProcessResult> ran(workers);
+    std::vector<std::thread> threads;
+    std::unique_ptr<std::atomic<bool>[]> finishedWorker(new std::atomic<bool>[workers]);
+    for (size_t w = 0; w < workers; ++w)
+        finishedWorker[w].store(false);
+    for (size_t w = 0; w < workers; ++w) {
+        ChildProcessRun run;
+        run.argv = {options.helperPath, "-D", "-a", attenuationText(options.attenuationDb), "-o", outDir.string()};
+        for (size_t k = w; k < names.size(); k += workers)
+            run.argv.push_back((inDir / names[k]).string());
+        run.timeout = timeout;
+        run.stop = &localStop;
+        run.niceness = options.niceness;
+        threads.emplace_back([&ran, &finishedWorker, w, run]() {
+            ran[w] = runChildProcess(run);
+            finishedWorker[w].store(true, std::memory_order_release);
+        });
+    }
+
+    // A chunk is finished when its output has its full size, or when the same worker has begun its next one.
     const auto finishedChunks = [&]() {
         size_t finished = 0;
         for (size_t k = 0; k < names.size(); ++k) {
             std::error_code e;
             const fs::path out = outDir / names[k];
-            const bool laterStarted = k + 1 < names.size() && fs::exists(outDir / names[k + 1], e);
-            if (laterStarted || (fs::exists(out, e) && fs::file_size(out, e) >= expectedBytes[k]))
+            const bool nextStarted = k + workers < names.size() && fs::exists(outDir / names[k + workers], e);
+            if (nextStarted || (fs::exists(out, e) && fs::file_size(out, e) >= expectedBytes[k]))
                 ++finished;
         }
         return finished;
     };
-    const auto report = [&](float f) {
+    // Before the first chunk is done there is nothing to count, and a bar sitting at 0% for twenty seconds looks dead:
+    // creep slowly toward (but never past) the share of one chunk, then switch to real counts.
+    const auto begun = std::chrono::steady_clock::now();
+    const float firstShare = 1.0f / static_cast<float>(names.size());
+    float lastReported = -1.0f;
+    const auto report = [&](float f, bool real) {
         if (options.progress && f != lastReported) {
             lastReported = f;
-            options.progress(f);
+            options.progress(f, real);
         }
     };
-    if (options.progress) {
-        report(0.0f);
-        run.onTick = [&]() { report(static_cast<float>(finishedChunks()) / static_cast<float>(names.size())); };
+    report(0.0f, false);
+    for (;;) {
+        bool allDone = true;
+        bool anyFailed = false;
+        for (size_t w = 0; w < workers; ++w) {
+            if (!finishedWorker[w].load(std::memory_order_acquire)) {
+                allDone = false;
+                continue;
+            }
+            anyFailed = anyFailed || !ran[w].ok();
+        }
+        if (options.stop && options.stop->load())
+            localStop.store(true);
+        if (anyFailed)
+            localStop.store(true); // one worker failed (or ended): no point finishing the other
+        if (allDone)
+            break;
+        const size_t done = finishedChunks();
+        if (done == 0) {
+            const float seconds = std::chrono::duration<float>(std::chrono::steady_clock::now() - begun).count();
+            report(firstShare * 0.9f * (1.0f - std::exp(-seconds / 25.0f)), false);
+        } else {
+            report(static_cast<float>(done) / static_cast<float>(names.size()), true);
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
     }
-    const ChildProcessResult ran = runChildProcess(run);
-    if (ran.stopped)
-        return fail("Denoise was stopped.");
-    if (!ran.started)
-        return fail("Denoise could not start its helper.");
-    if (ran.timedOut)
-        return fail("Denoise took too long and was stopped.");
-    if (!ran.ok()) {
-        std::string tail =
-            ran.stderrText.size() > 400 ? ran.stderrText.substr(ran.stderrText.size() - 400) : ran.stderrText;
-        Log::warning("[Denoise] helper failed (exit " + std::to_string(ran.exitStatus) + ", signal " +
-                     std::to_string(ran.signal) + "): " + tail);
+    for (auto& t : threads)
+        t.join();
+
+    for (const auto& r : ran) {
+        if (r.ok())
+            continue;
+        if (options.stop && options.stop->load())
+            return fail("Denoise was stopped.");
+        if (!r.started)
+            return fail("Denoise could not start its helper.");
+        if (r.timedOut)
+            return fail("Denoise took too long and was stopped.");
+        if (r.stopped)
+            continue; // killed because the other worker failed: that one carries the reason
+        std::string tail = r.stderrText.size() > 400 ? r.stderrText.substr(r.stderrText.size() - 400) : r.stderrText;
+        Log::warning("[Denoise] helper failed (exit " + std::to_string(r.exitStatus) + ", signal " +
+                     std::to_string(r.signal) + "): " + tail);
         return fail("Denoise could not clean this clip.");
     }
-    report(1.0f);
+    report(1.0f, true);
 
     // 4. Read each result, pad the -D shortening, and join: chunk k is responsible for its core, and the join is a
     // crossfade centred on the seam, a quarter of the overlap either side (the outer quarters of an overlap sit next to
@@ -326,6 +378,47 @@ DenoiseOutcome denoiseBuffer(const AudioBufferData& region, const DenoiseOptions
     ok.ok = true;
     ok.buffer = std::move(result);
     return ok;
+}
+
+DenoiseOutcome denoiseBuffer(const AudioBufferData& region, const DenoiseOptions& options) {
+    // The decoder hands a mono file back as two identical channels. Denoising both is twice the work for the same
+    // answer: when every channel is the same signal, process one and copy it back.
+    if (region.isValid() && region.numChannels > 1 && region.numFrames > 0 && region.numChannels <= 8) {
+        const uint32_t channels = region.numChannels;
+        std::vector<float> all(static_cast<size_t>(region.numFrames) * channels);
+        region.copyFloats(0, all.size(), all.data());
+        bool identical = true;
+        for (size_t i = 0; identical && i < all.size(); i += channels)
+            for (uint32_t c = 1; c < channels; ++c)
+                if (std::fabs(all[i + c] - all[i]) >= 1e-7f) {
+                    identical = false;
+                    break;
+                }
+        if (identical) {
+            AudioBufferData mono;
+            mono.sampleRate = region.sampleRate;
+            mono.numChannels = 1;
+            mono.numFrames = region.numFrames;
+            mono.interleavedData.resize(static_cast<size_t>(region.numFrames));
+            for (size_t f = 0; f < mono.interleavedData.size(); ++f)
+                mono.interleavedData[f] = all[f * channels];
+            all = {};
+            DenoiseOutcome one = denoiseChannels(mono, options);
+            if (!one.ok)
+                return one;
+            auto result = std::make_shared<AudioBufferData>();
+            result->sampleRate = region.sampleRate;
+            result->numChannels = channels;
+            result->numFrames = region.numFrames;
+            result->interleavedData.resize(static_cast<size_t>(region.numFrames) * channels);
+            for (size_t f = 0; f < one.buffer->interleavedData.size(); ++f)
+                for (uint32_t c = 0; c < channels; ++c)
+                    result->interleavedData[f * channels + c] = one.buffer->interleavedData[f];
+            one.buffer = std::move(result);
+            return one;
+        }
+    }
+    return denoiseChannels(region, options);
 }
 
 } // namespace Audio
