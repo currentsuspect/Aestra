@@ -388,7 +388,7 @@ struct MuseRenderOffload::State {
         pid_t pid = -1;
         bool replyAttempted = false;
 
-        const auto cleanup = [&]() {
+        const auto cleanup = [&]() noexcept {
             closeFd(toChild[0]);
             closeFd(toChild[1]);
             closeFd(fromChild[0]);
@@ -743,17 +743,6 @@ Audio::MuseService::RenderOffload MuseRenderOffload::hook() {
             return true;
         }
 
-        std::vector<std::string> argv{helper, "--project", file.string()};
-        const std::string projectPath = state->hooks.projectPath ? state->hooks.projectPath() : std::string();
-        if (!projectPath.empty()) {
-            argv.push_back("--asset-base");
-            argv.push_back(fs::path(projectPath).parent_path().string());
-        }
-        if (state->hooks.sampleRate) {
-            argv.push_back("--sample-rate");
-            argv.push_back(std::to_string(state->hooks.sampleRate()));
-        }
-
         auto removeSnapshot = [&file]() noexcept {
             std::error_code ec;
             std::filesystem::remove(file, ec);
@@ -766,6 +755,17 @@ Audio::MuseService::RenderOffload MuseRenderOffload::hook() {
             return true;
         };
         try {
+            std::vector<std::string> argv{helper, "--project", file.string()};
+            const std::string projectPath = state->hooks.projectPath ? state->hooks.projectPath() : std::string();
+            if (!projectPath.empty()) {
+                argv.push_back("--asset-base");
+                argv.push_back(fs::path(projectPath).parent_path().string());
+            }
+            if (state->hooks.sampleRate) {
+                argv.push_back("--sample-rate");
+                argv.push_back(std::to_string(state->hooks.sampleRate()));
+            }
+
             state->reapFinishedWorkers();
             auto done = std::make_shared<std::atomic<bool>>(false);
             std::unique_lock<std::mutex> lock(state->workersMutex);
