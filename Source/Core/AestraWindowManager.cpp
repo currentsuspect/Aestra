@@ -1,30 +1,30 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraWindowManager.h"
-
-#include "../../AestraPlat/include/WindowMaximizePolicy.h"
-#include "../AestraCore/include/AestraLog.h"
+#include "CursorOwnership.h"
 #include "../AestraUI/Base/NUITextInput.h"
-#include "../AestraUI/Core/NUICursorRegistry.h"
-#include "../AestraUI/Core/NUIDragDrop.h"
-#include "../AestraUI/Core/NUIPerfProbe.h"
-#include "../AestraUI/Graphics/OpenGL/NUIRendererGL.h"
+#include "KeyRouting.h"
+#include "AestraRootComponent.h"
+#include "AestraContent.h"
+#include "UnifiedHUD.h"
+#include "SettingsDialog.h"
+#include "ConfirmationDialog.h"
 #include "../Settings/AboutPanel.h"
-#include "../Settings/ExportDialog.h"
+#include "RecoveryDialog.h"
 #include "../Settings/MissingAssetsDialog.h"
 #include "../Settings/ProjectBrowserDialog.h"
-#include "AestraContent.h"
-#include "AestraRootComponent.h"
-#include "ConfirmationDialog.h"
-#include "CursorOwnership.h"
-#include "FileBrowser.h"
-#include "KeyRouting.h"
-#include "Preferences.h"
-#include "RecoveryDialog.h"
-#include "SettingsDialog.h"
-#include "TrackManagerUI.h"
-#include "TransportBar.h"
-#include "UnifiedHUD.h"
+#include "../Settings/ExportDialog.h"
 #include "ViewTypes.h"
+#include "TrackManagerUI.h"
+#include "FileBrowser.h"
+#include "TransportBar.h"
+#include "Preferences.h"
+
+#include "../AestraUI/Graphics/OpenGL/NUIRendererGL.h"
+#include "../AestraUI/Core/NUIDragDrop.h"
+#include "../AestraUI/Core/NUICursorRegistry.h"
+#include "../AestraUI/Core/NUIPerfProbe.h"
+#include "../AestraCore/include/AestraLog.h"
+#include "../../AestraPlat/include/WindowMaximizePolicy.h"
 
 #include <chrono>
 #include <cmath>
@@ -35,80 +35,64 @@ using namespace Aestra;
 using namespace AestraUI;
 
 namespace {
-/**
- * @brief Convert Aestra::KeyCode to AestraUI::NUIKeyCode
- */
-AestraUI::NUIKeyCode convertToNUIKeyCode(int key) {
-    using KC = Aestra::KeyCode;
-    using NUIKC = AestraUI::NUIKeyCode;
+    /**
+     * @brief Convert Aestra::KeyCode to AestraUI::NUIKeyCode
+     */
+    AestraUI::NUIKeyCode convertToNUIKeyCode(int key) {
+        using KC = Aestra::KeyCode;
+        using NUIKC = AestraUI::NUIKeyCode;
 
-    if (key == static_cast<int>(KC::Space))
-        return NUIKC::Space;
-    if (key == static_cast<int>(KC::Enter))
-        return NUIKC::Enter;
-    if (key == static_cast<int>(KC::Escape))
-        return NUIKC::Escape;
-    if (key == static_cast<int>(KC::Tab))
-        return NUIKC::Tab;
-    if (key == static_cast<int>(KC::Backspace))
-        return NUIKC::Backspace;
-    if (key == static_cast<int>(KC::Delete))
-        return NUIKC::Delete;
-    if (key == static_cast<int>(KC::Insert))
-        return NUIKC::Insert;
-    if (key == static_cast<int>(KC::CapsLock))
-        return NUIKC::CapsLock;
-    if (key == static_cast<int>(KC::Home))
-        return NUIKC::Home;
-    if (key == static_cast<int>(KC::End))
-        return NUIKC::End;
-    if (key == static_cast<int>(KC::PageUp))
-        return NUIKC::PageUp;
-    if (key == static_cast<int>(KC::PageDown))
-        return NUIKC::PageDown;
+        if (key == static_cast<int>(KC::Space)) return NUIKC::Space;
+        if (key == static_cast<int>(KC::Enter)) return NUIKC::Enter;
+        if (key == static_cast<int>(KC::Escape)) return NUIKC::Escape;
+        if (key == static_cast<int>(KC::Tab)) return NUIKC::Tab;
+        if (key == static_cast<int>(KC::Backspace)) return NUIKC::Backspace;
+        if (key == static_cast<int>(KC::Delete)) return NUIKC::Delete;
+        if (key == static_cast<int>(KC::Insert)) return NUIKC::Insert;
+        if (key == static_cast<int>(KC::CapsLock)) return NUIKC::CapsLock;
+        if (key == static_cast<int>(KC::Home)) return NUIKC::Home;
+        if (key == static_cast<int>(KC::End)) return NUIKC::End;
+        if (key == static_cast<int>(KC::PageUp)) return NUIKC::PageUp;
+        if (key == static_cast<int>(KC::PageDown)) return NUIKC::PageDown;
 
-    // Arrow keys
-    if (key == static_cast<int>(KC::Left))
-        return NUIKC::Left;
-    if (key == static_cast<int>(KC::Right))
-        return NUIKC::Right;
-    if (key == static_cast<int>(KC::Up))
-        return NUIKC::Up;
-    if (key == static_cast<int>(KC::Down))
-        return NUIKC::Down;
+        // Arrow keys
+        if (key == static_cast<int>(KC::Left)) return NUIKC::Left;
+        if (key == static_cast<int>(KC::Right)) return NUIKC::Right;
+        if (key == static_cast<int>(KC::Up)) return NUIKC::Up;
+        if (key == static_cast<int>(KC::Down)) return NUIKC::Down;
 
-    // Letters A-Z
-    if (key >= static_cast<int>(KC::A) && key <= static_cast<int>(KC::Z)) {
-        int offset = key - static_cast<int>(KC::A);
-        return static_cast<NUIKC>(static_cast<int>(NUIKC::A) + offset);
+        // Letters A-Z
+        if (key >= static_cast<int>(KC::A) && key <= static_cast<int>(KC::Z)) {
+            int offset = key - static_cast<int>(KC::A);
+            return static_cast<NUIKC>(static_cast<int>(NUIKC::A) + offset);
+        }
+
+        // Numbers 0-9
+        if (key >= static_cast<int>(KC::Num0) && key <= static_cast<int>(KC::Num9)) {
+            int offset = key - static_cast<int>(KC::Num0);
+            return static_cast<NUIKC>(static_cast<int>(NUIKC::Num0) + offset);
+        }
+
+        // Function keys F1-F12
+        if (key >= static_cast<int>(KC::F1) && key <= static_cast<int>(KC::F12)) {
+            int offset = key - static_cast<int>(KC::F1);
+            return static_cast<NUIKC>(static_cast<int>(NUIKC::F1) + offset);
+        }
+
+        return NUIKC::Unknown;
     }
-
-    // Numbers 0-9
-    if (key >= static_cast<int>(KC::Num0) && key <= static_cast<int>(KC::Num9)) {
-        int offset = key - static_cast<int>(KC::Num0);
-        return static_cast<NUIKC>(static_cast<int>(NUIKC::Num0) + offset);
-    }
-
-    // Function keys F1-F12
-    if (key >= static_cast<int>(KC::F1) && key <= static_cast<int>(KC::F12)) {
-        int offset = key - static_cast<int>(KC::F1);
-        return static_cast<NUIKC>(static_cast<int>(NUIKC::F1) + offset);
-    }
-
-    return NUIKC::Unknown;
 }
-} // namespace
 
 AestraWindowManager::AestraWindowManager() {
     // Configure adaptive FPS system
     AestraUI::NUIAdaptiveFPS::Config fpsConfig;
     fpsConfig.fps30 = 30.0;
     fpsConfig.fps60 = 60.0;
-    fpsConfig.idleTimeout = 2.0;            // 2 seconds idle before lowering FPS
-    fpsConfig.performanceThreshold = 0.018; // 18ms max frame time for 60 FPS
-    fpsConfig.performanceSampleCount = 10;  // Average over 10 frames
-    fpsConfig.transitionSpeed = 0.05;       // Smooth transition
-    fpsConfig.enableLogging = false;        // Disable by default (can be toggled)
+    fpsConfig.idleTimeout = 2.0;                // 2 seconds idle before lowering FPS
+    fpsConfig.performanceThreshold = 0.018;     // 18ms max frame time for 60 FPS
+    fpsConfig.performanceSampleCount = 10;      // Average over 10 frames
+    fpsConfig.transitionSpeed = 0.05;           // Smooth transition
+    fpsConfig.enableLogging = false;            // Disable by default (can be toggled)
 
     m_adaptiveFPS = std::make_unique<AestraUI::NUIAdaptiveFPS>(fpsConfig);
 }
@@ -126,7 +110,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     desc.width = config.width;
     desc.height = config.height;
     desc.resizable = true;
-    desc.decorated = false; // Borderless for custom title bar
+    desc.decorated = false;  // Borderless for custom title bar
     // Honour the persisted maximized state instead of forcing it (#655). This
     // was hard-coded true, so every window was born maximized and a stored
     // "not maximized" could never take effect.
@@ -160,8 +144,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         // CRITICAL: Get the ACTUAL client size after window creation
         int actualWidth = 0, actualHeight = 0;
         m_window->getSize(actualWidth, actualHeight);
-        Log::info("Renderer init with actual client size: " + std::to_string(actualWidth) + "x" +
-                  std::to_string(actualHeight));
+        Log::info("Renderer init with actual client size: " + std::to_string(actualWidth) + "x" + std::to_string(actualHeight));
 
         if (!glRenderer->initialize(actualWidth, actualHeight)) {
             Log::error("Failed to initialize UI renderer");
@@ -209,7 +192,8 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         m_renderer = std::move(glRenderer);
 
         Log::info("UI renderer initialized");
-    } catch (const std::exception& e) {
+    }
+    catch (const std::exception& e) {
         Log::error("Exception during renderer initialization: " + std::string(e.what()));
         return false;
     }
@@ -222,8 +206,8 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         themeManager.setActiveTheme(preferences.theme);
         Log::warning("Unknown saved theme; using Aestra-dark");
     }
-    // Design previews (tools/ui/theme_preview.sh): AESTRA_THEME_OVERRIDES names a theme JSON ({"colors": {...}}) laid
-    // on top of the saved theme, so a colour idea is seen in the real renderer without a rebuild. Unset in normal use.
+    // Design previews (tools/ui/theme_preview.sh): AESTRA_THEME_OVERRIDES names a theme JSON ({"colors": {...}}) laid on
+    // top of the saved theme, so a colour idea is seen in the real renderer without a rebuild. Unset in normal use.
     if (const char* overrides = std::getenv("AESTRA_THEME_OVERRIDES"); overrides && *overrides) {
         if (themeManager.loadThemeFromFile("preview-overrides", overrides, preferences.theme))
             themeManager.setActiveTheme("preview-overrides");
@@ -236,12 +220,13 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     m_rootComponent = std::make_shared<AestraRootComponent>();
     m_rootComponent->setBounds(NUIRect(0, 0, desc.width, desc.height));
     m_window->setRootComponent(m_rootComponent.get()); // WIRED: Events flow to this root
-    m_themeSubscriptionId = themeManager.subscribeToThemeChanges([this](const NUIThemeProperties& theme) {
-        if (m_rootComponent)
-            m_rootComponent->onThemeChanged(theme);
-        if (m_adaptiveFPS)
-            m_adaptiveFPS->signalActivity(AestraUI::NUIAdaptiveFPS::ActivityType::Animation);
-    });
+    m_themeSubscriptionId = themeManager.subscribeToThemeChanges(
+        [this](const NUIThemeProperties& theme) {
+            if (m_rootComponent)
+                m_rootComponent->onThemeChanged(theme);
+            if (m_adaptiveFPS)
+                m_adaptiveFPS->signalActivity(AestraUI::NUIAdaptiveFPS::ActivityType::Animation);
+        });
 
     // Create custom window with title bar
     m_customWindow = std::make_shared<NUICustomWindow>();
@@ -254,8 +239,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         if (m_customWindow && m_customWindow->getTitleBar()) {
             // Convert physical pixels (OS) to logical pixels (NUI)
             float dpi = m_window->getDPIScale();
-            if (dpi <= 0.0f)
-                dpi = 1.0f;
+            if (dpi <= 0.0f) dpi = 1.0f;
 
             float lx = static_cast<float>(x) / dpi;
             float ly = static_cast<float>(y) / dpi;
@@ -332,12 +316,13 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         // hand behind, each until the next move. resolveActiveCursorStyle() combines per frame.
         const bool modalOpen = isModalDialogOpen();
         if (m_content && AestraUI::panelEdgesMayOwnCursor(modalOpen, AestraUI::NUIComponent::isAnyPopupOpen())) {
-            m_panelCursorStyle =
-                m_content->getPanelResizeCursorStyle(AestraUI::NUIPoint(static_cast<float>(x), static_cast<float>(y)));
+            m_panelCursorStyle = m_content->getPanelResizeCursorStyle(
+                AestraUI::NUIPoint(static_cast<float>(x), static_cast<float>(y))
+            );
         } else {
             m_panelCursorStyle = AestraUI::NUICursorStyle::Arrow;
         }
-
+        
         // RecoveryDialog is modal - consume mouse move when visible
         if (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) {
             AestraUI::NUIMouseEvent event;
@@ -394,8 +379,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
 
         // Drag & Drop (convert to float for NUI)
         if (m_content) {
-            AestraUI::NUIDragDropManager::getInstance().updateDrag(
-                AestraUI::NUIPoint(static_cast<float>(x), static_cast<float>(y)));
+            AestraUI::NUIDragDropManager::getInstance().updateDrag(AestraUI::NUIPoint(static_cast<float>(x), static_cast<float>(y)));
         }
     });
 
@@ -489,13 +473,11 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
 
         if (!pressed) { // Release
             if (m_content) {
-                AestraUI::NUIDragDropManager::getInstance().endDrag(
-                    AestraUI::NUIPoint((float)m_lastMouseX, (float)m_lastMouseY)); // Fixed arg
+                AestraUI::NUIDragDropManager::getInstance().endDrag(AestraUI::NUIPoint((float)m_lastMouseX, (float)m_lastMouseY)); // Fixed arg
                 // The window hears every release; the timeline does not (one over the transport bar never
                 // reaches it), so a gesture it started must be told the button came up.
                 if (button == 0 && m_content->getTrackManagerUI()) {
-                    m_content->getTrackManagerUI()->onWindowMouseReleased(static_cast<float>(m_lastMouseX),
-                                                                          static_cast<float>(m_lastMouseY));
+                    m_content->getTrackManagerUI()->onWindowMouseReleased(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
                 }
             }
         }
@@ -518,9 +500,9 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         // Track Modifiers
         using NM = AestraUI::NUIModifiers;
         int currentMods = static_cast<int>(m_keyModifiers);
-
+        
         // Use Aestra::KeyCode matching Platform constants
-
+        
         // Use Aestra::KeyCode matching Platform constants
         if (key == static_cast<int>(Aestra::KeyCode::Shift)) { // 16
             if (pressed)
@@ -540,10 +522,9 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             else
                 currentMods &= ~static_cast<int>(NM::Alt);
         }
-
+        
         m_keyModifiers = static_cast<NM>(currentMods);
-        if (pressed && m_inputHold && m_inputHold())
-            return; // a bounce holds input; releases still reach latches
+        if (pressed && m_inputHold && m_inputHold()) return; // a bounce holds input; releases still reach latches
 
         // RecoveryDialog is modal - consume all key events when visible
         if (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) {
@@ -589,8 +570,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.released = !pressed;
             event.modifiers = m_keyModifiers;
             m_aboutPanel->onKeyEvent(event);
-            if (pressed)
-                return;
+            if (pressed) return;
         }
 
         if (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) {
@@ -621,13 +601,13 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             // anywhere else it is play/stop.
             const bool typingInField =
                 dynamic_cast<AestraUI::NUITextInput*>(AestraUI::NUIComponent::getFocusedComponent()) != nullptr;
-            const bool arsenalSelectionKey =
-                event.keyCode == AestraUI::NUIKeyCode::Escape || event.keyCode == AestraUI::NUIKeyCode::Delete ||
-                event.keyCode == AestraUI::NUIKeyCode::Backspace || event.keyCode == AestraUI::NUIKeyCode::F2;
+            const bool arsenalSelectionKey = event.keyCode == AestraUI::NUIKeyCode::Escape ||
+                event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace ||
+                event.keyCode == AestraUI::NUIKeyCode::F2;
             // A field being typed in hears Space, Escape, Delete and Backspace before the app (KeyRouting.h).
-            if (Aestra::KeyRouting::appKeyGoesFirst(event.released, (event.modifiers & AestraUI::NUIModifiers::Ctrl),
-                                                    event.keyCode == AestraUI::NUIKeyCode::Space, arsenalSelectionKey,
-                                                    typingInField)) {
+            if (Aestra::KeyRouting::appKeyGoesFirst(
+                    event.released, (event.modifiers & AestraUI::NUIModifiers::Ctrl),
+                    event.keyCode == AestraUI::NUIKeyCode::Space, arsenalSelectionKey, typingInField)) {
                 if (m_content->onKeyEvent(event))
                     return;
             }
@@ -696,14 +676,14 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     });
 
     m_window->setFocusCallback([this](bool focused) {
-        m_windowFocused = focused;
-        Log::info(std::string("[Cursor] window focus ") + (focused ? "gained" : "lost")); // read with the native flips
-        if (!focused && m_content) {
-            m_content->releaseMusicalTypingNotes();
-        }
-        if (m_useCustomCursor && m_window) {
-            m_window->setCursorVisible(!focused); // Hide if focused (drawn manually)
-        }
+         m_windowFocused = focused;
+         Log::info(std::string("[Cursor] window focus ") + (focused ? "gained" : "lost")); // read with the native flips
+         if (!focused && m_content) {
+             m_content->releaseMusicalTypingNotes();
+         }
+         if (m_useCustomCursor && m_window) {
+             m_window->setCursorVisible(!focused); // Hide if focused (drawn manually)
+         }
     });
 
     return true;
@@ -751,8 +731,7 @@ void AestraWindowManager::setSaveCallback(std::function<void()> cb) {
     m_saveCallback = std::move(cb);
     if (m_rootComponent) {
         m_rootComponent->setSaveCallback([this]() {
-            if (m_saveCallback)
-                m_saveCallback();
+            if (m_saveCallback) m_saveCallback();
         });
     }
 }
@@ -762,12 +741,13 @@ void AestraWindowManager::setContent(std::shared_ptr<AestraContent> content) {
     if (m_rootComponent) {
         m_rootComponent->setContent(m_content.get());
         if (m_transportCallback) {
-            m_rootComponent->setTransportCallback([this](TransportAction action) { m_transportCallback(action); });
+            m_rootComponent->setTransportCallback([this](TransportAction action) {
+                m_transportCallback(action);
+            });
         }
         if (m_saveCallback) {
             m_rootComponent->setSaveCallback([this]() {
-                if (m_saveCallback)
-                    m_saveCallback();
+                if (m_saveCallback) m_saveCallback();
             });
         }
     }
@@ -787,11 +767,9 @@ void AestraWindowManager::setContent(std::shared_ptr<AestraContent> content) {
 
     if (m_window) {
         m_window->setMousePositionFilter([this](int& x, int& y) {
-            if (!m_content)
-                return;
+            if (!m_content) return;
             auto trackUI = m_content->getTrackManagerUI();
-            if (!trackUI || !trackUI->isInstantClipDragActive())
-                return;
+            if (!trackUI || !trackUI->isInstantClipDragActive()) return;
 
             AestraUI::NUIPoint pos(static_cast<float>(x), static_cast<float>(y));
             if (trackUI->clampInstantClipDragPosition(pos)) {
@@ -841,8 +819,7 @@ void AestraWindowManager::setOnMembershipClicked(std::function<void()> callback)
 void AestraWindowManager::setConfirmationDialog(std::shared_ptr<Aestra::ConfirmationDialog> dialog) {
     m_confirmationDialog = dialog;
     m_confirmationDialogRaised = false;
-    if (m_rootComponent && m_confirmationDialog)
-        m_rootComponent->addChild(m_confirmationDialog);
+    if (m_rootComponent && m_confirmationDialog) m_rootComponent->addChild(m_confirmationDialog);
 }
 
 void AestraWindowManager::setAboutPanel(std::shared_ptr<Aestra::AboutPanel> dialog) {
@@ -903,14 +880,12 @@ bool AestraWindowManager::requiresContinuousRender() const {
 
 void AestraWindowManager::setUnifiedHUD(std::shared_ptr<UnifiedHUD> hud) {
     m_unifiedHUD = hud;
-    if (m_rootComponent)
-        m_rootComponent->setUnifiedHUD(m_unifiedHUD);
+    if (m_rootComponent) m_rootComponent->setUnifiedHUD(m_unifiedHUD);
 }
 
 void AestraWindowManager::setTextDiagnostics(std::shared_ptr<TextDiagnosticOverlay> overlay) {
     m_textDiagnostics = overlay;
-    if (m_rootComponent)
-        m_rootComponent->setTextDiagnostics(m_textDiagnostics);
+    if (m_rootComponent) m_rootComponent->setTextDiagnostics(m_textDiagnostics);
 }
 
 void AestraWindowManager::setMenuBar(std::shared_ptr<AestraUI::NUIMenuBar> menuBar) {
@@ -923,8 +898,7 @@ void AestraWindowManager::setMenuBar(std::shared_ptr<AestraUI::NUIMenuBar> menuB
 }
 
 void AestraWindowManager::showDropdownMenu(std::shared_ptr<AestraUI::NUIContextMenu> menu, float xOffset) {
-    if (!menu || !m_rootComponent || !m_customWindow)
-        return;
+    if (!menu || !m_rootComponent || !m_customWindow) return;
 
     // Toggle behavior: if clicking the same menu button, just close it
     if (m_activeMenu && m_activeMenu->isVisible() && m_activeMenuXOffset == xOffset) {
@@ -962,10 +936,8 @@ void AestraWindowManager::hideActiveMenu() {
 }
 
 void AestraWindowManager::retireMenu(std::shared_ptr<AestraUI::NUIContextMenu> menu) {
-    if (!menu)
-        return;
-    if (m_retiredMenu && m_retiredMenu != menu && m_rootComponent)
-        m_rootComponent->removeChild(m_retiredMenu);
+    if (!menu) return;
+    if (m_retiredMenu && m_retiredMenu != menu && m_rootComponent) m_rootComponent->removeChild(m_retiredMenu);
     m_retiredMenu = std::move(menu); // removed from the root at the start of the next frame
 }
 
@@ -979,20 +951,16 @@ void AestraWindowManager::setProjectStatus(const std::string& name, bool modifie
     }
 }
 
-void AestraWindowManager::setVersionChip(const std::string& branch, const AestraUI::NUIColor& color,
-                                         const std::string& version) {
-    if (m_customWindow && m_customWindow->getTitleBar())
-        m_customWindow->getTitleBar()->setVersionChip(branch, color, version);
+void AestraWindowManager::setVersionChip(const std::string& branch, const AestraUI::NUIColor& color, const std::string& version) {
+    if (m_customWindow && m_customWindow->getTitleBar()) m_customWindow->getTitleBar()->setVersionChip(branch, color, version);
 }
 
 void AestraWindowManager::setOnVersionChip(std::function<void(float)> onClick) {
-    if (m_customWindow && m_customWindow->getTitleBar())
-        m_customWindow->getTitleBar()->setOnVersionChip(std::move(onClick));
+    if (m_customWindow && m_customWindow->getTitleBar()) m_customWindow->getTitleBar()->setOnVersionChip(std::move(onClick));
 }
 
 void AestraWindowManager::setWindowTitle(const std::string& title) {
-    if (m_customWindow)
-        m_customWindow->setTitle(title);
+    if (m_customWindow) m_customWindow->setTitle(title);
 }
 
 void AestraWindowManager::setExportProgress(float progress) {
@@ -1020,8 +988,7 @@ void AestraWindowManager::setOnExportRequested(std::function<void()> cb) {
 }
 
 void AestraWindowManager::toggleFullScreen() {
-    if (m_customWindow)
-        m_customWindow->toggleFullScreen();
+    if (m_customWindow) m_customWindow->toggleFullScreen();
 }
 
 bool AestraWindowManager::isFullScreen() const {
@@ -1030,11 +997,9 @@ bool AestraWindowManager::isFullScreen() const {
 
 void AestraWindowManager::swapBuffers() {
     const auto swapStart = std::chrono::steady_clock::now();
-    if (m_window)
-        m_window->swapBuffers();
+    if (m_window) m_window->swapBuffers();
     if (AestraUI::PerfProbe::enabled()) {
-        AestraUI::PerfProbe::recordPhase(
-            AestraUI::PerfProbe::Phase::Swap,
+        AestraUI::PerfProbe::recordPhase(AestraUI::PerfProbe::Phase::Swap,
             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - swapStart).count());
     }
 }
@@ -1063,8 +1028,7 @@ double AestraWindowManager::endFrame() {
 }
 
 void AestraWindowManager::render() {
-    if (!m_renderer || !m_rootComponent)
-        return;
+    if (!m_renderer || !m_rootComponent) return;
     if (m_retiredMenu) { // safe here: no event or update is walking the root's children
         m_rootComponent->removeChild(m_retiredMenu);
         m_retiredMenu.reset();
@@ -1156,15 +1120,13 @@ void AestraWindowManager::render() {
     }
 
     if (probe) { // the tree, the drag ghost, modal dialogs and the cursor: all UI drawing
-        AestraUI::PerfProbe::recordPhase(
-            AestraUI::PerfProbe::Phase::Tree,
+        AestraUI::PerfProbe::recordPhase(AestraUI::PerfProbe::Phase::Tree,
             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - treeStart).count());
     }
     const auto submitStart = std::chrono::steady_clock::now();
     m_renderer->endFrame();
     if (probe) {
-        AestraUI::PerfProbe::recordPhase(
-            AestraUI::PerfProbe::Phase::Submit,
+        AestraUI::PerfProbe::recordPhase(AestraUI::PerfProbe::Phase::Submit,
             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - submitStart).count());
     }
 }
@@ -1233,8 +1195,9 @@ void AestraWindowManager::resolveCursorState() {
         // The owner sees the pointer vanish now and then and it does not reproduce on demand (5 Nov 2026): every
         // flip of the native cursor goes in the log with what decided it, so a live report can be read back.
         const auto pos = m_window->getCursorPosition();
-        Log::info(std::string("[Cursor] native ") + (hideNative ? "hidden" : "shown") + " captured=" +
-                  std::to_string(m_window->isCursorCaptured()) + " focused=" + std::to_string(m_windowFocused) +
+        Log::info(std::string("[Cursor] native ") + (hideNative ? "hidden" : "shown") +
+                  " captured=" + std::to_string(m_window->isCursorCaptured()) +
+                  " focused=" + std::to_string(m_windowFocused) +
                   " timelineCursor=" + std::to_string(trackManagerHasCustomCursor) +
                   " style=" + std::to_string(static_cast<int>(style)) + " modal=" + std::to_string(modalOpen) +
                   " at=" + std::to_string(static_cast<int>(pos.x)) + "," + std::to_string(static_cast<int>(pos.y)));
@@ -1243,8 +1206,7 @@ void AestraWindowManager::resolveCursorState() {
 
 void AestraWindowManager::setInputHold(std::function<bool()> held) {
     m_inputHold = held;
-    if (m_rootComponent)
-        m_rootComponent->setInputHold(std::move(held));
+    if (m_rootComponent) m_rootComponent->setInputHold(std::move(held));
 }
 
 bool AestraWindowManager::isModalDialogOpen() const {
@@ -1284,7 +1246,7 @@ void AestraWindowManager::resolveActiveCursorStyle() {
     if (m_activeCursorStyle != m_lastResolvedCursorStyle &&
         (isResize(m_activeCursorStyle) || isResize(m_lastResolvedCursorStyle))) {
         const auto pos = m_window->getCursorPosition();
-        const char* source = dragging                                      ? "drag-drop"
+        const char* source = dragging                                ? "drag-drop"
                              : (m_activeCursorStyle == m_panelCursorStyle) ? "panel-edge (per move)"
                                                                            : "bridge (held by a component)";
         Log::info(std::string("[Cursor] resize style ") + std::to_string(static_cast<int>(m_lastResolvedCursorStyle)) +
@@ -1318,14 +1280,12 @@ void AestraWindowManager::initializeCustomCursors() {
 
     Log::info("Custom cursor icons initialized");
     m_useCustomCursor = true;
-    if (m_window)
-        m_window->setCursorVisible(false);
+    if (m_window) m_window->setCursorVisible(false);
 }
 
 void AestraWindowManager::renderCustomCursor() {
-    if (!m_renderer)
-        return;
-
+    if (!m_renderer) return;
+    
     // Skip rendering custom cursor when hidden style is active
     if (m_window && m_window->getCursorStyle() == AestraUI::NUICursorStyle::Hidden) {
         return;
@@ -1399,8 +1359,7 @@ AestraWindowManager::WindowState AestraWindowManager::captureWindowState() const
 }
 
 void AestraWindowManager::applyWindowState(const WindowState& state) {
-    if (!m_window)
-        return;
+    if (!m_window) return;
 
     // Restore geometry is applied ALWAYS, then the maximized state is layered on
     // top (#655). Previously the two were exclusive, so a window restored as

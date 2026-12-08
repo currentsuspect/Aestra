@@ -145,6 +145,21 @@ int main() {
           "order preserved (newest first as given)");
     check(recent.size() == 2 && recent[0].name == "recent two" && recent[1].name == "recent one", "name shown");
 
+    std::cout << "[3b] result limit counts eligible rows after filtering\n";
+    {
+        const auto crowded = tmp / "crowded";
+        std::filesystem::create_directories(crowded, ec);
+        for (int i = 0; i < 5000; ++i) touch(crowded / ("noise" + std::to_string(i) + ".wav"));
+        touch(crowded / "Song.aes");
+        std::string crowdedError;
+        auto crowdedRows = listProjectFolder(crowded, crowdedError);
+        bool foundProject = false;
+        for (const auto& r : crowdedRows)
+            if (!r.isFolder && r.name == "Song") foundProject = true;
+        check(foundProject, "ineligible files do not consume the project-listing cap");
+        check(crowdedRows.size() == 1, "only eligible rows returned");
+    }
+
     std::cout << "[4] unreadable or missing folder: empty + error, no throw\n";
     try {
         std::string err2;
