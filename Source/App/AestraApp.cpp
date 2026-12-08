@@ -512,7 +512,7 @@ void AestraApp::initializeContent() {
         trackMgr->setOnModified([this]() { m_autoSaveManager.markDirty(); });
     }
 
-    wireTakesPanel();
+    wireTakesPanel(); installClipJobs(); // FD-105/106: Denoise, Bounce in Place off the UI thread (AestraAppClipJobs.cpp)
     wireTimelineConfirmations(); // ProjectLifecycle.cpp
     wireArsenalConfirmations(); // ProjectLifecycle.cpp
 
@@ -1634,7 +1634,7 @@ void AestraApp::startMuseSocketIfConfigured() {
     // thread that does not own the state it touches.
     m_museService->setHostUiThreadAvailable(true);
     registerMuseHostVerbs(*m_museService, *m_content, *this);
-    installMuseRenderOffload();
+    installMuseRenderOffload(); installMuseClipJobVerbs();
 
     m_museSocketServer = std::make_unique<Aestra::Audio::MuseSocketServer>();
     std::string error;
@@ -1701,7 +1701,7 @@ void AestraApp::cleanupUnreferencedRecordings(const std::string& keeperProjectPa
 
 void AestraApp::shutdown() {
     stopUpdateChecks(); stopBounceWorker(); Log::info("[SHUTDOWN] Entering shutdown function...");
-    if (m_museRenderOffload) m_museRenderOffload->shutdown(); // kill any snapshot-render helper, join its worker
+    if (m_denoise) m_denoise->shutdown(); if (m_bounce) m_bounce->shutdown(); if (m_museRenderOffload) m_museRenderOffload->shutdown(); // kill any helper (denoise, snapshot render), join the workers
     Aestra::AppLifecycle::instance().transitionTo(Aestra::AppState::ShuttingDown);
 
     // Invalidate lifetime token so any async callbacks that fire during teardown

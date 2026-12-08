@@ -3,6 +3,8 @@
 
 #include "Models/ClipInstance.h"
 
+#include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -10,6 +12,7 @@ namespace Aestra {
 namespace Audio {
 
 class AudioEngine;
+struct AudioBufferData;
 class TrackManager;
 
 /** @brief What Bounce in Place did, or why it refused. A refusal changes nothing. */
@@ -18,6 +21,41 @@ struct BounceInPlaceResult {
     std::string error;   ///< one sentence the user can act on; empty on success
     ClipInstanceID clip; ///< the clip that replaced the selection
 };
+
+/**
+ * @brief What a bounce will render, decided from the project alone (no engine).
+ *
+ * Bounce in Place is three steps so the render can run somewhere else (FD-106): plan (checks, span, destinations),
+ * render (the heavy part: in the app's engine, or in a MuseRepl snapshot), apply (the undoable project edit).
+ */
+struct BouncePlan {
+    bool ok = false;
+    std::string error; ///< why the clips cannot be bounced; empty when ok
+    std::vector<uint32_t> channels;
+    bool toMaster = false;
+    double spanStart = 0.0;
+    double spanEnd = 0.0;
+    bool freeze = false;
+};
+
+/** @brief The rendered audio and the tail the apply step needs. */
+struct BounceRender {
+    bool ok = false;
+    std::string error;
+    std::shared_ptr<AudioBufferData> buffer;
+    double tailBeats = 0.0;
+};
+
+BouncePlan planBounce(TrackManager& trackManager, const std::vector<ClipInstanceID>& clipIds, bool freeze = false);
+
+/** @brief Blocking render of @p plan through @p engine. @p progress gets 0..1; @p cancelled is polled. */
+BounceRender renderBounce(AudioEngine& engine, TrackManager& trackManager, const BouncePlan& plan,
+                          const std::function<void(float)>& progress = nullptr,
+                          const std::function<bool()>& cancelled = nullptr);
+
+/** @brief Push BounceInPlaceCommand with an already rendered buffer. */
+BounceInPlaceResult applyBounce(TrackManager& trackManager, const std::vector<ClipInstanceID>& clipIds,
+                                const BouncePlan& plan, std::shared_ptr<AudioBufferData> buffer, double tailBeats);
 
 /**
  * @brief Bounce the selected audio clips in place (V8-W5).

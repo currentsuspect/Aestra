@@ -125,6 +125,13 @@ std::shared_ptr<AudioBufferData> ReverseAudioClipCommand::renderBuffer(const Cli
     return buffer;
 }
 
+// --- Denoise ----------------------------------------------------------------
+
+std::shared_ptr<AudioBufferData> DenoiseAudioClipCommand::renderBuffer(const ClipInstance& /*clip*/) {
+    // The audio was produced before this command existed; nothing to run here.
+    return m_denoised;
+}
+
 // --- Commit clip edits ------------------------------------------------------
 
 std::shared_ptr<AudioBufferData> CommitAudioClipEditsCommand::renderBuffer(const ClipInstance& clip) {

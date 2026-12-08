@@ -301,6 +301,7 @@ void TrackManagerUI::refreshTracks() {
                 m_onOpenPatternInPianoRoll(patternId);
             }
         });
+        if (m_clipJobs.status) trackUI->setClipJobStatus(m_clipJobs.status);
         trackUI->setOnAudioClipOpenRequested([this](ClipInstanceID clipId) {
             if (m_onOpenAudioClipEditor) {
                 m_onOpenAudioClipEditor(clipId);

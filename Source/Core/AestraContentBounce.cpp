@@ -32,6 +32,15 @@ bool AestraContent::bounceRangeWithStreamPaused(double startBeat, double endBeat
 }
 
 void AestraContent::bounceClipsInPlace(const std::vector<Aestra::Audio::ClipInstanceID>& clipIds) {
+    // FD-106: off the UI thread when the app can; otherwise (and as that path's own fallback) the blocking bounce.
+    if (m_clipJobHooks.bounce) {
+        m_clipJobHooks.bounce(clipIds);
+        return;
+    }
+    bounceClipsInPlaceBlocking(clipIds);
+}
+
+void AestraContent::bounceClipsInPlaceBlocking(const std::vector<Aestra::Audio::ClipInstanceID>& clipIds) {
     if (!m_audioEngine || !m_trackManager) {
         return;
     }

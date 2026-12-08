@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "ClipJobUi.h"
+
 #include "MixerChannel.h"
 #include "ClipInstance.h"
 #include "PlaylistModel.h"
@@ -120,6 +122,10 @@ public:
     void setOnAudioClipOpenRequested(std::function<void(ClipInstanceID)> callback) {
         m_onAudioClipOpenRequested = std::move(callback);
     }
+
+    /// FD-106: what each clip's long job (Denoise, Bounce) is doing, drawn as a thin fill along the clip's bottom edge.
+    void setClipJobStatus(std::function<ClipJobStatus(ClipInstanceID)> status) { m_clipJobStatus = std::move(status); }
+    void drawClipJobFills(AestraUI::NUIRenderer& renderer);
 
     // Callback for track selection
     void setOnTrackSelected(std::function<void(TrackUIComponent*, TrackSelectionIntent)> callback) {
@@ -297,6 +303,7 @@ private:
     std::function<void(TrackUIComponent*, ClipInstanceID)> m_onClipSelectionAddCallback;
     std::function<void(PatternID)> m_onPatternClipOpenRequested;
     std::function<void(ClipInstanceID)> m_onAudioClipOpenRequested;
+    std::function<ClipJobStatus(ClipInstanceID)> m_clipJobStatus;
     std::function<void(TrackUIComponent*, TrackSelectionIntent)> m_onTrackSelectedCallback;
     std::function<void()> m_onSendToAuditionCallback;
 

@@ -136,8 +136,21 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
         renderer.drawLine({ax + 1.0f, ay - 3.0f}, {ax + 4.0f, ay}, 1.5f, text);
         renderer.drawLine({ax + 1.0f, ay + 3.0f}, {ax + 4.0f, ay}, 1.5f, text);
     }
+    renderProgressFill(renderer, r, radius);
     renderer.drawTextCentered(text_, textRect, fontSize, text);
     renderChildren(renderer);
+}
+
+void NUIButton::renderProgressFill(NUIRenderer& renderer, const NUIRect& rect, float radius) {
+    if (!progress_.active())
+        return;
+    const float shown = progress_.shown();
+    if (shown <= 0.0f)
+        return;
+    NUIColor color = hasProgressColor_ ? progressColor_ : NUIThemeManager::getInstance().getCurrentTheme().primary.withAlpha(0.38f);
+    NUIRect fill = rect;
+    fill.width = std::max(1.0f, rect.width * shown);
+    renderer.fillRoundedRect(fill, std::min(radius, fill.width * 0.5f), color);
 }
 
 void NUIButton::onRender(NUIRenderer& renderer) {
@@ -239,6 +252,8 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
         renderer.strokeRoundedRect(strokeRect, strokeRadius, borderWidth, borderColor);
     }
     
+    renderProgressFill(renderer, visualRect, radius);
+
     // Draw text
     float fontSize = fontSize_ > 0.0f ? fontSize_ : (theme ? theme->getFontSizeNormal() : themeProps.fontSizeS);
     NUIColor textColor = getCurrentTextColor();
@@ -259,6 +274,7 @@ void NUIButton::onUpdate(double deltaTime) {
     const bool wasMoving = motion_.animating();
     motion_.update(static_cast<float>(deltaTime), hovered, isEnabled() && pressed_);
     if (wasMoving || motion_.animating()) setDirty();
+    if (progress_.update(static_cast<float>(deltaTime))) setDirty();
 }
 
 bool NUIButton::onMouseEvent(const NUIMouseEvent& event) {

@@ -98,6 +98,16 @@ void MuseService::wireHeadlessEngine(const std::shared_ptr<TrackManager>& trackM
 }
 
 void MuseService::handleRequestDeferred(const std::string& requestJson, Reply reply) {
+    if (!m_deferredVerbs.empty()) {
+        try {
+            const JSON request = JSON::parse(requestJson);
+            if (request.isObject() && request.has("verb") && request["verb"].isString()) {
+                const auto it = m_deferredVerbs.find(request["verb"].asString());
+                if (it != m_deferredVerbs.end() && it->second(requestJson, reply)) return;
+            }
+        } catch (...) {
+        }
+    }
     if (m_renderOffload) {
         // Just enough parsing to read the verb; anything odd falls through to
         // handleRequest, which owns every error response.
@@ -105,7 +115,8 @@ void MuseService::handleRequestDeferred(const std::string& requestJson, Reply re
             const JSON request = JSON::parse(requestJson);
             if (request.isObject() && request.has("verb") && request["verb"].isString()) {
                 const std::string verb = request["verb"].asString();
-                if (verb == "render_song" || verb == "verify_render" || verb == "render_pattern") {
+                if (verb == "render_song" || verb == "verify_render" || verb == "render_pattern" ||
+                    verb == "render_bounce") {
                     if (m_renderOffload(verb, requestJson, reply)) return;
                 }
             }
@@ -202,7 +213,7 @@ std::string MuseService::handleRequest(const std::string& requestJson) {
         // own `CommandContext ctx`, lifted verbatim from the original, and two
         // locals of that name in one scope is a redefinition.
         const MuseInternal::RequestContext museCtx{
-            id, verb, &request, m_trackManager, m_engine, &m_projectLoadReport};
+            id, verb, &request, m_trackManager, m_engine, &m_projectLoadReport, &m_progressSink};
         const MuseInternal::ResponseEnvelope envelope(id, verb);
 
         if (auto handled = MuseInternal::handleSessionVerbs(museCtx, envelope)) return *handled;
@@ -289,7 +300,8 @@ std::string MuseService::handleRequest(const std::string& requestJson) {
                     if (paused && resume) resume();
                 }
             };
-            const bool isRender = verb == "render_song" || verb == "render_pattern" || verb == "verify_render";
+            const bool isRender = verb == "render_song" || verb == "render_pattern" || verb == "verify_render" ||
+                                  verb == "render_bounce" || verb == "bounce_in_place";
             StreamPause pause{m_resumeStreamAfterRender,
                               isRender && m_pauseStreamForRender && m_pauseStreamForRender()};
             if (auto handled = MuseInternal::handleRenderVerbs(museCtx, envelope)) return *handled;

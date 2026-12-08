@@ -3,6 +3,7 @@
 
 #include "NUIComponent.h"
 #include "../Core/NUIButtonMotion.h"
+#include "../Core/NUIProgressFill.h"
 #include "NUITypes.h"
 #include "NUIIcon.h"
 #include <functional>
@@ -76,6 +77,24 @@ public:
     void setOnClick(std::function<void()> callback);
     std::function<void()> getOnClick() const { return onClickCallback_; }
 
+    /**
+     * @brief FD-106: a row that is its own progress bar.
+     *
+     * What a running job says about itself, asked every frame while the menu is open. A row with a provider keeps the
+     * menu open when it is chosen AND the job is active at that moment: the row fills left to right, shows
+     * @c label, the other rows are disabled, and the menu closes itself when the job stops being active. If the job did
+     * not start (a question was asked first), the menu closes as for any row. Dismissing the menu never stops the job.
+     */
+    struct Progress {
+        bool active = false;
+        float fraction = 0.0f; ///< 0..1
+        std::string label;     ///< shown instead of the text while active; empty keeps the text
+    };
+    using ProgressProvider = std::function<Progress()>;
+    void setProgressProvider(ProgressProvider provider) { progressProvider_ = std::move(provider); }
+    bool hasProgressProvider() const { return static_cast<bool>(progressProvider_); }
+    Progress progress() const { return progressProvider_ ? progressProvider_() : Progress{}; }
+
     // Radio group
     void setRadioGroup(const std::string& group);
     const std::string& getRadioGroup() const { return radioGroup_; }
@@ -94,6 +113,7 @@ private:
     std::shared_ptr<NUIIcon> icon_;
     std::shared_ptr<NUIContextMenu> submenu_;
     std::function<void()> onClickCallback_;
+    ProgressProvider progressProvider_;
     std::string radioGroup_;
 };
 
@@ -309,6 +329,9 @@ private:
     int pressedItemIndex_ = -1;
     std::shared_ptr<NUIContextMenu> activeSubmenu_;
     int submenuItemIndex_ = -1;
+    int busyItemIndex_ = -1; ///< the row that is a progress bar right now (FD-106); -1 when none
+    NUIProgressFill busyFill_;
+    std::string busyLabel_;
     std::weak_ptr<NUIComponent> previousFocus_;
 
     // Owner lifetime gate. ownerBound_ distinguishes "no owner" from "dead

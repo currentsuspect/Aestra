@@ -14,6 +14,7 @@
 
 #include "../AestraUI/Widgets/NotificationToast.h"
 #include "../Panels/ArsenalEmptyNotice.h"
+#include "../Components/ClipJobUi.h"
 #include "AuditionHooks.h"
 #include "PanelPlacement.h"
 #include "SamplerEditHistory.h"
@@ -498,9 +499,16 @@ public:
     /** @brief Update the preview playhead visible in the UI. */
     void updatePreviewPlayhead();
 
+    /// Today's bounce: stops the stream and renders on the UI thread. The fallback when the off-thread one cannot run.
+    void bounceClipsInPlaceBlocking(const std::vector<Aestra::Audio::ClipInstanceID>& clipIds);
+    /// FD-105 / FD-106: the long clip jobs (Denoise, Bounce in Place) the views start and show (AestraContentEditorPreview.cpp).
+    void setClipJobHooks(Aestra::ClipJobUiHooks hooks);
+    /// A clip job finished and changed the project: refresh the editor and the timeline.
+    void clipJobApplied(Aestra::Audio::ClipInstanceID clip);
     /** @brief Show a transient status pill (bottom-center overlay). */
     /// A project file was opened from the file browser (double-click, Enter). The app asks about unsaved work, then loads it.
     std::function<void(const std::string&)> onOpenProjectRequested;
+
     void showToast(const std::string& message); // one wait time for every toast (ToastStack.h)
     /// A toast with buttons, in the same bottom slot (the "no sound yet" notice; AestraContentEmptyNotice.cpp).
     void showActionToast(AestraUI::ActionToastSpec spec);
@@ -672,6 +680,7 @@ private:
     /// AudioEngine::bounceRangeToWav with the live stream paused around it (AestraContentBounce.cpp).
     bool bounceRangeWithStreamPaused(double startBeat, double endBeat, const std::string& path, int32_t trackId);
     void syncSampleEditorToUnit(Aestra::Audio::UnitID unitId);
+    Aestra::ClipJobUiHooks m_clipJobHooks;
     void wireEditorActions(); ///< normalize, reverse, Preview in both editors (AestraContentEditorPreview.cpp)
     void updateDspLoadReadout(double dt); ///< feeds the transport's DSP load (AestraContentMeters.cpp)
     /// Per-frame services that live outside this (size-pinned) file: the DSP load readout and, every two seconds, a

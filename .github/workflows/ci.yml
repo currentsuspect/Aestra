@@ -96,6 +96,18 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         run: cmake --build build --config ${{env.BUILD_TYPE}}
 
+      # FD-105 / SPEC-030: DenoiseTest's alignment and determinism checks run the real deep-filter. The pinned asset comes
+      # from the upstream GitHub release (not the update host, which only the owner uploads to); the hash is checked here
+      # and again by the app before it ever runs a downloaded copy.
+      - name: Fetch deep-filter for the Denoise tests
+        if: steps.scope.outputs.run == 'true'
+        run: |
+          asset=deep-filter-0.5.6-x86_64-unknown-linux-musl
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$asset" "https://github.com/Rikorose/DeepFilterNet/releases/download/v0.5.6/$asset"
+          echo "70775e251eee44c0f2451a1e833326cf8bcbbe304d3e7cd12851e6fce72ef7da  $RUNNER_TEMP/$asset" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/$asset"
+          echo "AESTRA_DEEPFILTER_PATH=$RUNNER_TEMP/$asset" >> "$GITHUB_ENV"
+
       - name: Test
         if: steps.scope.outputs.run == 'true'
         working-directory: build

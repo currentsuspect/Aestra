@@ -16,6 +16,7 @@
 #include "Core/AudioEngine.h"
 #include "Core/PlaybackGraphController.h"
 #include "IO/AudioExporter.h"
+#include "IO/BounceInPlace.h"
 #include "Models/TrackManager.h"
 
 #include "AestraJSON.h"
@@ -224,6 +225,59 @@ void addSongScopeToResult(JSON& result, const SongRenderScope& scope) {
     }
 }
 
+
+// FD-106: the render half of Bounce in Place for a host with no live stream (MuseRepl, a snapshot). Same preparation
+// as renderFullSong: the engine is driven by hand, the slot map and the audio graph are current. Does not touch the
+// transport (the bounce schedules the timeline itself).
+BounceRender renderBounceHeadless(AudioEngine& engine, TrackManager& trackManager, const BouncePlan& plan,
+                                  const std::function<void(float)>& progress) {
+    ManualRenderLease lease(engine);
+    trackManager.buildAndShareSlotMap();
+    if (auto slotMap = trackManager.getChannelSlotMapShared()) {
+        engine.setChannelSlotMap(slotMap);
+    }
+    PlaybackGraphController graphController;
+    graphController.setTrackManager(&trackManager);
+    graphController.setAudioEngine(&engine);
+    graphController.requestRebuild(GraphDirtyReason::TimelineChanged);
+    graphController.drainIfDirty(static_cast<double>(engine.getSampleRate()));
+    BounceRender out = renderBounce(engine, trackManager, plan, progress);
+    std::vector<float> settle(1024, 0.0f);
+    for (int i = 0; i < 2; ++i) {
+        engine.processBlock(settle.data(), nullptr, 512, 0.0);
+        engine.performNonRealtimeMaintenance();
+    }
+    return out;
+}
+
+// Whole-percent progress lines only: a long render must not flood the pipe.
+std::function<void(float)> throttledProgress(const std::function<void(float)>* sink) {
+    if (!sink || !*sink) return nullptr;
+    auto last = std::make_shared<int>(-1);
+    const std::function<void(float)> target = *sink;
+    return [target, last](float f) {
+        const int pct = static_cast<int>(std::clamp(f, 0.0f, 1.0f) * 100.0f);
+        if (pct == *last) return;
+        *last = pct;
+        target(static_cast<float>(pct) / 100.0f);
+    };
+}
+
+// args.clips: a non-empty array of clip id strings (list_clips). Empty string on success, else the reason.
+std::string parseClipIds(JSON& args, TrackManager& trackManager, std::vector<ClipInstanceID>& out) {
+    if (!args.has("clips") || !args["clips"].isArray() || args["clips"].size() == 0)
+        return "arg 'clips' must be a non-empty array of clip ids from list_clips";
+    for (size_t i = 0; i < args["clips"].size(); ++i) {
+        const JSON& entry = args["clips"][i];
+        if (!entry.isString()) return "every entry of 'clips' must be a clip id string";
+        const ClipInstanceID id = ClipInstanceID::fromString(entry.asString());
+        if (!id.isValid() || !trackManager.getPlaylistModel().getClip(id))
+            return "no clip with id " + entry.asString();
+        out.push_back(id);
+    }
+    return {};
+}
+
 } // namespace
 
 namespace MuseInternal {
@@ -304,6 +358,67 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
         result.set("sampleRate", JSON(static_cast<double>(m_engine->getSampleRate())));
         result.set("peakDb", JSON(exportResult.peakDb));
         addSongScopeToResult(result, scope);
+        JSON response = makeOk();
+        response.set("result", result);
+        return finish(response);
+    }
+
+    if (verb == "render_bounce" || verb == "bounce_in_place") {
+        if (!m_trackManager || !m_engine) {
+            return makeError(id, "execution_error", verb + " needs a track manager and an audio engine", verb).toString();
+        }
+        const bool applies = verb == "bounce_in_place";
+        if (!request.has("args") || !request["args"].isObject()) {
+            return makeError(id, "validation_error",
+                             applies ? "bounce_in_place requires args: {\"clips\": [<clip id>, ...]}"
+                                     : "render_bounce requires args: {\"clips\": [<clip id>, ...], \"file\": <path>}",
+                             verb)
+                .toString();
+        }
+        JSON& args = request["args"];
+        for (auto& entry : args.asObject()) {
+            if (entry.first != "clips" && (applies || entry.first != "file")) {
+                return makeError(id, "validation_error", "unknown arg for " + verb + ": " + entry.first, verb).toString();
+            }
+        }
+        if (!applies && (!args.has("file") || !args["file"].isString() || args["file"].asString().empty())) {
+            return makeError(id, "validation_error", "arg 'file' must be a non-empty string", verb).toString();
+        }
+        std::vector<ClipInstanceID> clips;
+        if (const std::string bad = parseClipIds(args, *m_trackManager, clips); !bad.empty()) {
+            return makeError(id, "validation_error", bad, verb).toString();
+        }
+        const BouncePlan plan = planBounce(*m_trackManager, clips);
+        if (!plan.ok) {
+            return makeError(id, "execution_error", plan.error, verb).toString();
+        }
+        BounceRender rendered = renderBounceHeadless(*m_engine, *m_trackManager, plan, throttledProgress(ctx.progressSink));
+        if (!rendered.ok || !rendered.buffer) {
+            return makeError(id, "execution_error", rendered.error.empty() ? "The render produced no audio." : rendered.error, verb)
+                .toString();
+        }
+        JSON result = JSON::object();
+        result.set("frames", JSON(static_cast<double>(rendered.buffer->numFrames)));
+        result.set("sampleRate", JSON(static_cast<double>(rendered.buffer->sampleRate)));
+        result.set("spanStartBeat", JSON(plan.spanStart));
+        result.set("spanEndBeat", JSON(plan.spanEnd));
+        result.set("tailBeats", JSON(rendered.tailBeats));
+        result.set("toMaster", JSON(plan.toMaster));
+        if (applies) {
+            const BounceInPlaceResult done =
+                applyBounce(*m_trackManager, clips, plan, std::move(rendered.buffer), rendered.tailBeats);
+            if (!done.ok) {
+                return makeError(id, "execution_error", done.error, verb).toString();
+            }
+            result.set("clip", JSON(done.clip.toString()));
+            result.set("undoable", JSON(true));
+        } else {
+            if (!writeFloat32Wav(args["file"].asString(), rendered.buffer->interleavedData, rendered.buffer->sampleRate)) {
+                return makeError(id, "execution_error", "cannot write output file: " + args["file"].asString(), verb)
+                    .toString();
+            }
+            result.set("file", JSON(args["file"].asString()));
+        }
         JSON response = makeOk();
         response.set("result", result);
         return finish(response);

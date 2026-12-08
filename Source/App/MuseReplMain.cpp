@@ -164,7 +164,6 @@ int main(int argc, char** argv) {
     }
 
     MuseService service(trackManager.get(), &engine);
-
     // Socket mode: the same headless session served over localhost — what
     // muse-agent connects to when no GUI is running.
     if (socketPort >= 0) {
@@ -182,6 +181,12 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
+
+    // FD-106: a long render says how far it is, one {"progress": x} line per percent, ahead of its answer. The app's
+    // snapshot runner shows it on the control that was pressed; anything else reading these lines skips the unknown line.
+    service.setProgressSink([](float fraction) {
+        std::cout << "{\"progress\":" << fraction << "}" << std::endl;
+    });
 
     std::string line;
     while (std::getline(std::cin, line)) {

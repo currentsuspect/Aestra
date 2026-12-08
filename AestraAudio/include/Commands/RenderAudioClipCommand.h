@@ -82,6 +82,28 @@ protected:
 };
 
 /**
+ * @brief Replace a clip's audio with a denoised copy (SPEC-030, FD-105).
+ *
+ * Constructed with the audio the helper already produced (off the UI thread), so executing it only writes the new
+ * source and repoints the clip, exactly as Reverse does. Undo puts the original back instantly; redo reinserts the same
+ * pattern and never runs the helper again. The original file is never touched.
+ */
+class DenoiseAudioClipCommand final : public RenderAudioClipCommand {
+public:
+    DenoiseAudioClipCommand(TrackManager& manager, ClipInstanceID clipId, std::shared_ptr<AudioBufferData> denoised)
+        : RenderAudioClipCommand(manager, clipId), m_denoised(std::move(denoised)) {}
+
+    std::string getName() const override { return "Denoise Audio Clip"; }
+
+protected:
+    std::shared_ptr<AudioBufferData> renderBuffer(const ClipInstance& clip) override;
+    std::string renderSuffix() const override { return "Denoised"; }
+
+private:
+    std::shared_ptr<AudioBufferData> m_denoised;
+};
+
+/**
  * @brief Bake a clip's own gain and fades into a new flat source.
  *
  * The clip sounds the same afterwards but its edits return to unity, so the

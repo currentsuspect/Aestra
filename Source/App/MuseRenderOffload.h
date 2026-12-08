@@ -47,6 +47,20 @@ public:
     MuseRenderOffload(const MuseRenderOffload&) = delete;
     MuseRenderOffload& operator=(const MuseRenderOffload&) = delete;
 
+    /// One request for a snapshot helper. FD-106: also used by Bounce in Place, which needs the progress and a
+    /// fallback that is not "run the same request in-app".
+    struct Request {
+        std::string line;                                   ///< the JSON request line for MuseRepl
+        Audio::MuseService::Reply reply;                    ///< called exactly once, with the helper's answer (any thread)
+        std::function<void(float)> progress;                ///< optional, worker thread: {"progress": x} lines
+        /// UI thread. Called instead of `reply` when the snapshot path cannot run (no helper, Windows, a snapshot that
+        /// loads with missing assets or plugins, could not be written). Required.
+        std::function<void(const std::string& reason)> fallback;
+    };
+
+    /// Start @p request. False (nothing will be called) if this is shutting down or the request has no fallback.
+    bool submit(Request request);
+
     /// The function to hand to MuseService::setRenderOffload. Valid while this lives.
     Audio::MuseService::RenderOffload hook();
 
@@ -64,6 +78,7 @@ public:
 
 private:
     struct State;
+    static bool submitRequest(const std::shared_ptr<State>& state, Request request);
     std::shared_ptr<State> m_state;
 };
 

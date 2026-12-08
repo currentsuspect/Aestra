@@ -12,6 +12,9 @@
 #include "Commands/MuseService.h"
 #include "Commands/MuseSocketServer.h"
 #include "MuseRenderOffload.h"
+#include "ClipJobBoard.h"
+#include "DenoiseService.h"
+#include "BounceService.h"
 #include "AudioDeviceNotice.h"
 #include "ProjectDocumentState.h"
 #include "ProjectSerializer.h"
@@ -236,6 +239,9 @@ private:
     void refreshVersionChip();
     void wireAudition();
     void stopBounceWorker(); ///< cancel and join the Audition bounce worker, if any
+    void ensureMuseRenderOffload();  ///< the snapshot runner exists with or without a Muse socket (Bounce in Place uses it)
+    void installClipJobs();          ///< FD-105 / FD-106: Denoise and Bounce in Place off the UI thread (AestraAppClipJobs.cpp)
+    void installMuseClipJobVerbs();  ///< denoise_clip and bounce_in_place answered through deferred replies
     void installMuseRenderOffload(); ///< FD-104: Muse renders come from a snapshot in MuseRepl (AestraAppMuseRender.cpp)
     std::thread m_bounceThread;
     std::shared_ptr<Aestra::BounceJob> m_bounceJob;
@@ -277,6 +283,9 @@ private:
     std::unique_ptr<Aestra::Audio::MuseService> m_museService;
     std::unique_ptr<Aestra::Audio::MuseSocketServer> m_museSocketServer;
     std::unique_ptr<Aestra::MuseRenderOffload> m_museRenderOffload; // after the service: torn down first
+    std::unique_ptr<Aestra::ClipJobBoard> m_clipJobBoard;           // the services below report to it: declared first
+    std::unique_ptr<Aestra::DenoiseService> m_denoise;
+    std::unique_ptr<Aestra::BounceService> m_bounce;
     std::optional<Aestra::JSON> m_projectLoadReport;
 
     // Main-thread task queue (worker → UI hop). Heap-shared so DETACHED

@@ -491,6 +491,8 @@ void NUIContextMenu::hide()
     setDropPassThrough(true);
     hoveredItemIndex_ = -1;
     pressedItemIndex_ = -1;
+    busyItemIndex_ = -1; // the job (if any) goes on; only this menu stops showing it
+    busyFill_.set(-1.0f);
     hideSubmenu();
     // Fade out while still in the tree; the owner's on-hide clean-up (which usually detaches the menu) runs when the
     // fade ends. A menu that is not in a tree, or was never drawn, closes at once.
@@ -766,6 +768,31 @@ void NUIContextMenu::onUpdate(double deltaTime)
         return;
     }
     if (!isVisible_) return;
+    if (busyItemIndex_ < 0) {
+        // A menu opened while a job it offers is already running shows that job at once.
+        for (int i = 0; i < static_cast<int>(items_.size()); ++i) {
+            if (items_[i] && items_[i]->hasProgressProvider() && items_[i]->progress().active) {
+                busyItemIndex_ = i;
+                busyFill_.set(0.0f);
+                break;
+            }
+        }
+    }
+    if (busyItemIndex_ >= 0) {
+        // The job's own word on how far it is, every frame; when it is done the menu closes itself.
+        const auto row = getItem(busyItemIndex_);
+        const auto state = row ? row->progress() : NUIContextMenuItem::Progress{};
+        if (!state.active) {
+            busyItemIndex_ = -1;
+            busyFill_.set(-1.0f);
+            hide();
+            return;
+        }
+        busyLabel_ = state.label;
+        busyFill_.set(state.fraction);
+        busyFill_.update(static_cast<float>(deltaTime));
+        setDirty(true);
+    }
     if (popProgress_ < 1.0f) {
         popProgress_ = std::min(1.0f, popProgress_ + static_cast<float>(deltaTime) / kPopInSeconds);
         setDirty(true);
@@ -791,8 +818,18 @@ void NUIContextMenu::drawItem(NUIRenderer& renderer, std::shared_ptr<NUIContextM
     
     auto& themeManager = NUIThemeManager::getInstance();
     const auto& props = themeManager.getCurrentTheme();
+    // FD-106: while a row runs a job, it is the progress bar and every other row waits.
+    const bool busyMenu = busyItemIndex_ >= 0;
+    const bool busyRow = busyMenu && index == busyItemIndex_;
+    if (busyRow) {
+        NUIRect fill = itemRect;
+        fill.width = std::max(1.0f, itemRect.width * busyFill_.shown());
+        renderer.fillRoundedRect(fill, kRowRadius, props.primary.withAlpha(0.38f));
+    }
     // Hover is quiet; the row whose submenu is open lays `selected`.
-    if (index == pressedItemIndex_ && item->isEnabled()) {
+    if (busyMenu) {
+        // nothing lights while a job runs
+    } else if (index == pressedItemIndex_ && item->isEnabled()) {
         renderer.fillRoundedRect(itemRect, kRowRadius, themeManager.getColor("pressed"));
     } else if (index == submenuItemIndex_ && activeSubmenu_ && activeSubmenu_->isVisible()) {
         renderer.fillRoundedRect(itemRect, kRowRadius, themeManager.getColor("selected"));
@@ -844,11 +881,11 @@ void NUIContextMenu::drawItem(NUIRenderer& renderer, std::shared_ptr<NUIContextM
 
     // Draw text
     const bool litRow = index == submenuItemIndex_ && activeSubmenu_ && activeSubmenu_->isVisible() && index != pressedItemIndex_;
-    NUIColor textColor = !item->isEnabled() ? themeManager.getColor("textDisabled")
+    NUIColor textColor = (!item->isEnabled() || (busyMenu && !busyRow)) ? themeManager.getColor("textDisabled")
                        : item->isDestructive() ? themeManager.getColor("error")
                        : litRow ? labelOnSelected(textColor_)
                        : textColor_;
-    renderer.drawText(item->getText(), NUIPoint(x, y), itemFontSize, textColor);
+    renderer.drawText(busyRow && !busyLabel_.empty() ? busyLabel_ : item->getText(), NUIPoint(x, y), itemFontSize, textColor);
     
     // Draw shortcut
     if (!item->getShortcut().empty())
@@ -983,6 +1020,7 @@ void NUIContextMenu::handleItemClick(int index)
 {
     auto item = getItem(index);
     if (!item || !item->isEnabled()) return;
+    if (busyItemIndex_ >= 0) return; // a job is running on this menu: its row is the progress bar, the rest wait
     
     // Handle radio group selection
     if (item->getType() == NUIContextMenuItem::Type::Radio && !item->getRadioGroup().empty())
@@ -1008,7 +1046,19 @@ void NUIContextMenu::handleItemClick(int index)
     
     // Trigger item click
     triggerItemClick(item);
-    
+
+    // FD-106: a row that started a long job stays open as that job's progress bar.
+    if (item->hasProgressProvider() && item->progress().active)
+    {
+        busyItemIndex_ = index;
+        const auto state = item->progress();
+        busyLabel_ = state.label;
+        busyFill_.set(0.0f);
+        busyFill_.set(state.fraction);
+        setDirty(true);
+        return;
+    }
+
     // Close menu if configured to do so
     if (closeOnSelection_)
     {
