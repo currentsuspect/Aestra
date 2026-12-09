@@ -76,6 +76,14 @@ inline ViewFocus focusForSegmentIndex(size_t index) {
  * @return True when the focus owns a segment (outIndex is written). False for
  * foci without one (RoutingMap) — callers leave the prior selection untouched.
  */
+/// Whether a stop sends the playhead back to the top (zero) instead of to the last play start (the cue).
+/// A hard stop always does. In the Arsenal every stop does: it is a loop sketchpad, Stop means stop and
+/// back to beat 1, so the next Play starts the idea from the top (a stop after switching patterns used to
+/// resume from the switch point).
+inline constexpr bool stopReturnsToTop(ViewFocus focus, bool hardStop) {
+    return hardStop || focus == ViewFocus::Arsenal;
+}
+
 inline bool segmentIndexForFocus(ViewFocus focus, size_t& outIndex) {
     switch (focus) {
     case ViewFocus::Arsenal:

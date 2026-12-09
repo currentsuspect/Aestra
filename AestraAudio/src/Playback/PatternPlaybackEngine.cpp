@@ -44,8 +44,10 @@ bool eventComesBefore(const ScheduledEvent& a, const ScheduledEvent& b) {
     if (a.sampleFrame != b.sampleFrame) {
         return a.sampleFrame < b.sampleFrame;
     }
-    if (a.priority != b.priority) {
-        return a.priority < b.priority;
+    const uint8_t pa = a.priority & ScheduledEvent::kPriorityMask;
+    const uint8_t pb = b.priority & ScheduledEvent::kPriorityMask;
+    if (pa != pb) {
+        return pa < pb;
     }
     if (a.instanceId != b.instanceId) {
         return a.instanceId < b.instanceId;
@@ -468,6 +470,8 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
             m_gatedNotes.erase(m_gatedNotes.begin() + static_cast<std::ptrdiff_t>(*it));
         }
         for (auto& inst : m_activeInstances) {
+            // What the old queue covered: re-queued note-ons below this sounded (or will) from it.
+            inst.replannedBelowFrame = inst.scheduledThroughFrame;
             inst.scheduledThroughFrame = std::min(inst.scheduledThroughFrame, currentFrame);
         }
         invalidateQueuedEventsLocked();
@@ -591,6 +595,9 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
                 static_cast<uint8_t>(std::clamp<long>(64 + std::lround(note.pan * 64.0f), 1, 127));
 
             if (noteFrame >= scheduleFromFrame && noteFrame < windowEnd) {
+                // Re-queued by a content edit for a frame the old queue already held: played late it
+                // would sound twice (see ScheduledEvent::kReplanned), so processAudio may drop it.
+                const uint8_t replanned = noteFrame < inst.replannedBelowFrame ? ScheduledEvent::kReplanned : 0;
                 if (hasPan) {
                     ScheduledEvent panEvent{};
                     panEvent.sampleFrame = noteFrame;
@@ -600,7 +607,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
                     panEvent.statusByte = 0xA0;
                     panEvent.data1 = static_cast<uint8_t>(resolvedMidiNote);
                     panEvent.data2 = panByte;
-                    panEvent.priority = 1;
+                    panEvent.priority = static_cast<uint8_t>(1 | replanned);
                     m_scratchEvents.push_back(panEvent);
                 }
                 ScheduledEvent onEvent{};
@@ -611,7 +618,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
                 onEvent.statusByte = 0x90;
                 onEvent.data1 = static_cast<uint8_t>(resolvedMidiNote);
                 onEvent.data2 = toMidiVelocity(note.velocity);
-                onEvent.priority = 2;
+                onEvent.priority = static_cast<uint8_t>(2 | replanned);
                 onEvent.noteId = noteId;
                 m_scratchEvents.push_back(onEvent);
                 if (!suppressNoteOff) {
@@ -679,6 +686,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
         } // loopIter
 
         inst.scheduledThroughFrame = windowEnd;
+        inst.replannedBelowFrame = 0;
     }
     if (anyLate) {
         m_lateRefills.fetch_add(1, std::memory_order_relaxed);
@@ -727,6 +735,13 @@ void PatternPlaybackEngine::processAudio(uint64_t currentFrame, int bufferSize, 
         // Check if event is in current buffer
         if (ev.sampleFrame >= currentFrame + static_cast<uint64_t>(bufferSize)) {
             break; // Event is in the future
+        }
+
+        // A content-edit replan re-queued this note-on for a frame that has already played: the old
+        // queue sounded it then. Playing it now, late at offset 0, would sound it twice.
+        if ((ev.priority & ScheduledEvent::kReplanned) && ev.sampleFrame < currentFrame) {
+            m_rtQueue.pop();
+            continue;
         }
 
         // Check cancellation flag (RT-safe)

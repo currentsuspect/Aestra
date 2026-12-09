@@ -580,6 +580,39 @@ void testSwitchingPatternsWhilePlayingTakesOverAtOnce() {
     check(f.tm.scheduledArsenalPattern() == f.pattern, "and back again");
 }
 
+// Switching to a pattern of the same loop length while Arsenal plays (Duplicate makes the copy active)
+// must not seek the transport. The seek re-located the audio to the UI's copy of the playhead, which
+// lags the audio thread, so the hits in between played twice (the doubled hi-hat on Duplicate), and
+// the scheduler clear cut every sounding note. The slot's pattern is swapped in place instead.
+void testSameLengthSwitchDoesNotSeek() {
+    auto owned = makeFixture();
+    auto& f = *owned;
+    auto& patterns = f.tm.getPatternManager();
+    const PatternID copy = patterns.createPattern();
+    if (auto* source = patterns.getPattern(copy)) {
+        source->type = PatternSource::Type::Midi;
+        source->lengthBeats = 8.0;
+        source->payload = MidiPayload{};
+    }
+    f.ctx.enterArsenal(8.0);
+    f.ctx.startArsenalPlayback(f.pattern, 8.0, 1.0);
+    f.settle();
+    int seeks = 0;
+    f.tm.setCommandSink([&seeks](const AudioQueueCommand& cmd) {
+        if (cmd.type == AudioQueueCommandType::SetTransportState)
+            ++seeks;
+        return true;
+    });
+    f.ctx.switchArsenalPattern(copy, 8.0);
+    f.settle();
+    check(seeks == 0, "a same-length switch sends no transport seek, sent " + std::to_string(seeks));
+    check(f.tm.scheduledArsenalPattern() == copy, "the copy is the one scheduled");
+    auto insts = f.tm.getPatternPlaybackEngine().snapshotInstances();
+    check(insts.size() == 1 && insts[0].patternId == copy, "and it plays in the same slot, alone");
+    check(f.tm.isPlaying() && f.tm.isPatternMode(), "and the Arsenal keeps playing");
+    f.tm.setCommandSink([](const AudioQueueCommand&) { return true; });
+}
+
 int main() {
     testDocumentedTable();
     testEnteringTimelineOrAuditionClearsEveryPatternMirror();
@@ -598,6 +631,7 @@ int main() {
     testAZoneShapesOnlyItsPatternInArsenal();
     testTheScheduledArsenalPatternIsKnownAndClearsOnStop();
     testSwitchingPatternsWhilePlayingTakesOverAtOnce();
+    testSameLengthSwitchDoesNotSeek();
 
     if (g_failures == 0) {
         std::cout << "Playback context tests passed\n";

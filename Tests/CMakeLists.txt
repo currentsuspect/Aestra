@@ -1149,6 +1149,19 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/PatternContentEditDuringPlayb
         PROPERTIES LABELS "audio;playback;regression;contract:audio")
 endif()
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/PatternEditLaggingRefillTest.cpp")
+    add_executable(PatternEditLaggingRefillTest AestraAudio/PatternEditLaggingRefillTest.cpp)
+    target_link_libraries(PatternEditLaggingRefillTest PRIVATE AestraAudio)
+    target_include_directories(PatternEditLaggingRefillTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME PatternEditLaggingRefillTest COMMAND PatternEditLaggingRefillTest)
+    set_tests_properties(PatternEditLaggingRefillTest
+        PROPERTIES LABELS "audio;playback;regression;contract:audio")
+endif()
+
 # V83-KEY2 (FD-76): the project key and the global transpose; key-following units sound transposed.
 add_executable(GlobalTransposePlaybackTest AestraAudio/GlobalTransposePlaybackTest.cpp)
 target_link_libraries(GlobalTransposePlaybackTest PRIVATE AestraAudio)

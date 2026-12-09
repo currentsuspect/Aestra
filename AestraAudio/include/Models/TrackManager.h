@@ -2083,6 +2083,15 @@ public:
         }
     }
 
+    /// Swap the playing Arsenal slot's pattern at its current beat (same loop length, no zone): no transport
+    /// seek (it re-located to the UI's lagging playhead, so hits replayed) and no clear (it cut sounding notes).
+    void swapArsenalPattern(PatternID pid) {
+        m_scheduledArsenalPattern = pid;
+        m_scheduledArsenalLoopZone = std::nullopt;
+        m_patternPlaybackEngine.updatePatternInstance(pid, 0.0, 1, 0.0, 0.0, false);
+        m_patternPlaybackEngine.patternContentEdited();
+    }
+
     /**
      * @brief Rewind the Arsenal scheduler before arming a pattern for playback.
      * @param pid Pattern identifier prepared for playback.
