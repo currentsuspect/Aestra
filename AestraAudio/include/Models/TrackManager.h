@@ -2083,8 +2083,7 @@ public:
         }
     }
 
-    /// Swap the playing Arsenal slot's pattern at its current beat (same loop length, no zone): no transport
-    /// seek (it re-located to the UI's lagging playhead, so hits replayed) and no clear (it cut sounding notes).
+    /// Swap the playing Arsenal slot's pattern in place: no seek to the lagging UI playhead, no clear (no replays).
     void swapArsenalPattern(PatternID pid) {
         m_scheduledArsenalPattern = pid;
         m_scheduledArsenalLoopZone = std::nullopt;
@@ -2092,10 +2091,8 @@ public:
         m_patternPlaybackEngine.patternContentEdited();
     }
 
-    /// Ready the scheduler for an Arsenal pattern change. Stopped: rewind. Playing: replan in place, as an edit
-    /// does; a rewind re-struck sounding notes and replayed the lag window (the Duplicate double hit).
-    void preparePatternForArsenal(PatternID pid) {
-        (void)pid;
+    /// Ready an Arsenal pattern change: stopped, rewind; playing, replan in place (a rewind re-struck notes).
+    void preparePatternForArsenal(PatternID /*pid*/) {
         if (m_isPlaying.load(std::memory_order_relaxed))
             m_patternPlaybackEngine.patternContentEdited();
         else
