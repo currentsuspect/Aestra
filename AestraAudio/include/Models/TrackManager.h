@@ -2092,13 +2092,14 @@ public:
         m_patternPlaybackEngine.patternContentEdited();
     }
 
-    /**
-     * @brief Rewind the Arsenal scheduler before arming a pattern for playback.
-     * @param pid Pattern identifier prepared for playback.
-     */
+    /// Ready the scheduler for an Arsenal pattern change. Stopped: rewind. Playing: replan in place, as an edit
+    /// does; a rewind re-struck sounding notes and replayed the lag window (the Duplicate double hit).
     void preparePatternForArsenal(PatternID pid) {
         (void)pid;
-        m_patternPlaybackEngine.rewindScheduledInstances();
+        if (m_isPlaying.load(std::memory_order_relaxed))
+            m_patternPlaybackEngine.patternContentEdited();
+        else
+            m_patternPlaybackEngine.rewindScheduledInstances();
     }
 
     /**

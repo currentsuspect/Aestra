@@ -223,6 +223,24 @@ int main() {
         check(ons.size() == 16, "placing a pad does not double the hats, got " + std::to_string(ons.size()));
     }
 
+    // E: suppression follows what was really dispatched, not what was queued. The block holding a hat is
+    // never played under the old queue (the audio thread ran it while the replan's new queue was not yet
+    // pushed: modelled by skipping that block). The replacement arrives late and must still sound.
+    {
+        std::vector<MidiNote> hats;
+        for (int i = 0; i < 16; ++i)
+            hats.push_back(note(42, i * 0.25, 0.1));
+        hats.push_back(note(50, 3.75, 0.1));
+        Harness fx(hats);
+        std::vector<uint64_t> ons;
+        const uint64_t lastPlayed = kSixteenth * 4 - 448; // 23552: the block before the hat at 24000
+        fx.run(0, lastPlayed, ons, 42);
+        fx.editFarNote();
+        fx.run(lastPlayed + kBlockSize, kLoopLength, ons, 42); // [23552, 24064) never dispatched
+        check(countNear(ons, kSixteenth * 4) == 1, "a hat the old queue never dispatched still sounds, got " +
+                                                       std::to_string(countNear(ons, kSixteenth * 4)));
+    }
+
     if (g_failures == 0)
         std::cout << "PatternEditLaggingRefillTest: all checks passed\n";
     return g_failures == 0 ? 0 : 1;

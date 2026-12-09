@@ -370,6 +370,9 @@ private:
     // Diagnostics (atomic counters)
     std::atomic<uint32_t> m_overflowCounter;
     std::atomic<uint32_t> m_processedCounter;
+    // End frame of the last block processAudio() ran (audio thread writes, the scheduler reads it right after
+    // a replan's invalidation): only occurrences below it were really dispatched from the old queue.
+    std::atomic<uint64_t> m_dispatchedThroughFrame{0};
     uint64_t m_lastRefillFrame{0}; // Detect loop wraps
 
     // Queue epoch. Discarding queued events is a counter bump, never an index

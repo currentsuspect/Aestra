@@ -603,6 +603,11 @@ void testSameLengthSwitchDoesNotSeek() {
             ++seeks;
         return true;
     });
+    // The Arsenal panel readies the scheduler before it reports the switch (ArsenalPanel::setActivePattern).
+    // Playing, that must not rewind: a rewind re-struck sounding notes and replayed the lag window.
+    const uint16_t ticket = f.tm.getPatternPlaybackEngine().refillTicket();
+    f.tm.preparePatternForArsenal(copy);
+    check(f.tm.getPatternPlaybackEngine().refillTicket() == ticket, "readying a switch while playing does not rewind");
     f.ctx.switchArsenalPattern(copy, 8.0);
     f.settle();
     check(seeks == 0, "a same-length switch sends no transport seek, sent " + std::to_string(seeks));

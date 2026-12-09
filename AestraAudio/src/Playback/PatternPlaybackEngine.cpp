@@ -469,12 +469,14 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
         for (auto it = consumedGates.rbegin(); it != consumedGates.rend(); ++it) {
             m_gatedNotes.erase(m_gatedNotes.begin() + static_cast<std::ptrdiff_t>(*it));
         }
+        invalidateQueuedEventsLocked();
+        // Read after the invalidation: below this the audio thread dispatched the old queue's copies; at or
+        // above it an old copy can only have been dropped unplayed, so its replacement must still sound.
+        const uint64_t dispatched = m_dispatchedThroughFrame.load(std::memory_order_acquire);
         for (auto& inst : m_activeInstances) {
-            // What the old queue covered: re-queued note-ons below this sounded (or will) from it.
-            inst.replannedBelowFrame = inst.scheduledThroughFrame;
+            inst.replannedBelowFrame = std::min(inst.scheduledThroughFrame, dispatched);
             inst.scheduledThroughFrame = std::min(inst.scheduledThroughFrame, currentFrame);
         }
-        invalidateQueuedEventsLocked();
         for (const auto& ev : deletedOffs) {
             pushScheduledLocked(ev);
         }
@@ -773,6 +775,7 @@ void PatternPlaybackEngine::processAudio(uint64_t currentFrame, int bufferSize, 
 
         m_rtQueue.pop();
     }
+    m_dispatchedThroughFrame.store(currentFrame + static_cast<uint64_t>(bufferSize), std::memory_order_release);
 }
 
 std::vector<PatternPlaybackEngine::InstanceSnapshot> PatternPlaybackEngine::snapshotInstances() const {
