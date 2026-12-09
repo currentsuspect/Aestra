@@ -2632,6 +2632,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
     bool wasPlaying = (m_transportBar && m_transportBar->getState() == TransportState::Playing);
     ViewFocus previousFocus = m_viewFocus;
     const bool focusChanged = (focus != previousFocus);
+    const bool preservePlayingTimeline = focusChanged && focus == ViewFocus::Timeline && previousFocus == ViewFocus::Arsenal && m_playbackContext && m_playbackContext->arsenalArmDeferred();
 
     m_viewFocus = focus;
 
@@ -2683,7 +2684,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
         }
         // === ENTERING TIMELINE ===
         else if (focusChanged && focus == ViewFocus::Timeline) {
-            stopPatternClipPreview(false);
+            if (!(m_playbackContext->arsenalArmDeferred() && !(m_trackManager && m_trackManager->isPatternMode()))) stopPatternClipPreview(false);
             // Pattern mode is mirrored in two places: AudioEngine (drives the transport's
             // loop/wrap) and TrackManager (gates the pattern scheduler and, in play(),
             // whether the timeline is scheduled at all). The engine mirror is cleared
@@ -2923,11 +2924,10 @@ void AestraContent::setViewFocus(ViewFocus focus) {
     // and every ordinary workspace transition leave playback/scheduled-instances
     // untouched.
     const auto transitionKind = WorkspaceFocusModel::classifyTransition(focus, previousFocus);
-    if (wasPlaying && m_transportBar &&
+    if (wasPlaying && m_transportBar && !preservePlayingTimeline &&
         transitionKind == WorkspaceFocusModel::WorkspaceTransitionKind::PlaybackHotSwap) {
         AESTRA_LOG_DEBUG("[Focus] Hot-swapping playback mode");
-        m_transportBar->stop();
-        m_transportBar->play();
+        m_transportBar->stop(); m_transportBar->play();
     }
 
     isUpdating = false;
