@@ -583,6 +583,17 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             return;
         }
 
+        // Ctrl+S saves. Placed after every modal block: a dialog cannot be saved behind,
+        // and a focused text field cannot swallow it. Ctrl+Shift+S stays free for Save As.
+        const bool ctrl = (m_keyModifiers & AestraUI::NUIModifiers::Ctrl);
+        const bool shift = (m_keyModifiers & AestraUI::NUIModifiers::Shift);
+        const bool alt = (m_keyModifiers & AestraUI::NUIModifiers::Alt);
+        const bool isS = convertToNUIKeyCode(key) == AestraUI::NUIKeyCode::S;
+        if (Aestra::KeyRouting::isSaveChord(pressed, ctrl, shift, alt, isS) && m_saveCallback) {
+            m_saveCallback();
+            return;
+        }
+
         // Dispatch to Content / Focused widgets for both press and release so
         // key latches and controls can observe the full key lifecycle.
         if (m_content) {
