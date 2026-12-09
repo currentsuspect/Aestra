@@ -2,6 +2,7 @@
 #pragma once
 
 #include "../AestraCore/include/AestraJSON.h"
+#include "AudioPiecesJson.h" // clip-editor pieces (FD-107), kept out of the size-pinned .cpp
 #include "ProjectMigrations.h"
 #include "TrackManager.h"
 

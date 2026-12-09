@@ -2,19 +2,20 @@
 #pragma once
 
 #include "../AestraUUID.h"
+#include "AudioPiecesRuntime.h"
 #include "ClipInstance.h"
 #include "CrossfadeResolve.h"
 #include "PatternManager.h"
 #include "PlaylistRuntimeSnapshot.h"
 #include "SourceManager.h"
 
-#include <optional>
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <functional>
 #include <limits>
 #include <mutex>
+#include <optional>
 #include <shared_mutex>
 #include <unordered_map>
 #include <vector>
@@ -653,12 +654,18 @@ public:
                 }
 
                 // Resolve audio data through pattern → AudioSlicePayload → source
+                const AudioPieceList* pieces = nullptr; // a sliced clip plays as its pieces (AudioPiecesRuntime.h)
+                const ClipSource* pieceSource = nullptr;
                 if (clip.patternId.isValid()) {
                     auto* pattern = patterns.getPattern(clip.patternId);
                     if (pattern && pattern->isAudio()) {
                         clipInfo.mixerChannelId = pattern->getMixerChannelId();
                         auto& audioPayload = std::get<AudioSlicePayload>(pattern->payload);
                         if (auto* source = sources.getSource(audioPayload.audioSourceId)) {
+                            if (audioPayload.pieces.active()) {
+                                pieces = &audioPayload.pieces;
+                                pieceSource = source;
+                            }
                             // Phase 4 (F1): prefer the anti-aliased filtered copy when
                             // this clip is DOWNSAMPLED into the session and the copy is
                             // ready; otherwise the original buffer (pre-Phase-4 path).
@@ -682,6 +689,11 @@ public:
                     }
                 }
 
+                if (pieces && clipInfo.isValid()) {
+                    AudioPiecesRuntime::appendSegments(clipInfo, *pieces, *pieceSource, m_projectSampleRate,
+                                                       laneInfo.clips);
+                    continue;
+                }
                 laneInfo.clips.push_back(clipInfo);
             }
 

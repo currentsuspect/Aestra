@@ -350,6 +350,18 @@ void TrackManager::rebuildAndPushSnapshot() {
 
 void TrackManager::ensureClipPrefilters() {
     // Graph-build thread only (see the ClipSource threading contract).
+    // Clip editor (CE-1): a source with a reversed piece gets its reversed copy before the snapshot reads it.
+    for (const auto& pattern : m_patternManager.getAllPatterns()) {
+        if (!pattern || !pattern->isAudio())
+            continue;
+        const auto& payload = std::get<AudioSlicePayload>(pattern->payload);
+        const bool anyReversed = std::any_of(payload.pieces.pieces.begin(), payload.pieces.pieces.end(),
+                                             [](const AudioPiece& p) { return p.reversed; });
+        if (anyReversed)
+            if (ClipSource* source = m_sourceManager.getSource(payload.audioSourceId))
+                source->ensureReversedVariant();
+    }
+
     const double projectRate = m_playlistModel.getProjectSampleRate();
     const uint32_t targetRate = projectRate > 0.0 ? static_cast<uint32_t>(projectRate) : 0;
 

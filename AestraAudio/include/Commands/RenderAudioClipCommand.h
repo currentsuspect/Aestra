@@ -47,6 +47,8 @@ protected:
 
     /** @brief Suffix appended to the new pattern/file name, e.g. "Reversed". */
     virtual std::string renderSuffix() const = 0;
+    /// True when rendering twice undoes the first render (Reverse): the suffix toggles instead of stacking.
+    virtual bool suffixToggles() const { return false; }
 
     /**
      * @brief Hook for edits that become redundant once baked into the audio.
@@ -79,6 +81,7 @@ public:
 protected:
     std::shared_ptr<AudioBufferData> renderBuffer(const ClipInstance& clip) override;
     std::string renderSuffix() const override { return "Reversed"; }
+    bool suffixToggles() const override { return true; }
 };
 
 /**

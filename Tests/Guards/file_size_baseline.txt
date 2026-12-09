@@ -15,7 +15,7 @@
 3097 Source/Components/FileBrowser.cpp
 3187 Source/Components/TrackUIComponent.cpp
 4839 Source/Core/AestraContent.cpp
-2880 Source/Core/ProjectSerializer.cpp
+2883 Source/Core/ProjectSerializer.cpp
 2101 Source/Panels/ArsenalPanel.cpp
 
 1506 AestraAudio/include/Core/AudioEngine.h

@@ -302,6 +302,29 @@ public:
         m_filteredSpecVersion = 0;
     }
 
+    // ---- Reversed variant (clip editor pieces) --------------------------------
+    // The whole buffer, back to front, for pieces that play reversed (AudioPieces.h): the render kernel reads
+    // it forwards, so reversing needs no engine change. Same threading contract as the filtered variant.
+    std::shared_ptr<const AudioBufferData> getReversedBuffer() const {
+        return m_reversedContentRevision == m_contentRevision ? m_reversedBuffer : nullptr;
+    }
+    /// Build the reversed copy for the current content if it is missing. Model thread; O(frames).
+    void ensureReversedVariant() {
+        if (!m_buffer || !m_buffer->isValid() || getReversedBuffer())
+            return;
+        auto rev = std::make_shared<AudioBufferData>();
+        rev->sampleRate = m_buffer->sampleRate;
+        rev->numChannels = m_buffer->numChannels;
+        rev->numFrames = m_buffer->numFrames;
+        const uint64_t ch = m_buffer->numChannels;
+        rev->interleavedData.resize(static_cast<size_t>(m_buffer->numFrames * ch));
+        for (uint64_t f = 0; f < m_buffer->numFrames; ++f)
+            m_buffer->copyFloats((m_buffer->numFrames - 1 - f) * ch, ch, rev->interleavedData.data() + f * ch);
+        rev->tryCompact();
+        m_reversedBuffer = std::move(rev);
+        m_reversedContentRevision = m_contentRevision;
+    }
+
     uint32_t filteredVariantRate() const { return m_filteredForRate; }
     uint32_t filteredVariantSpec() const { return m_filteredSpecVersion; }
     bool hasFilteredVariant() const { return m_filteredBuffer != nullptr; }
@@ -329,6 +352,9 @@ private:
     uint32_t m_filteredForRate{0};
     uint64_t m_filteredContentRevision{0};
     uint32_t m_filteredSpecVersion{0};
+
+    std::shared_ptr<AudioBufferData> m_reversedBuffer;
+    uint64_t m_reversedContentRevision{~uint64_t{0}};
 };
 
 } // namespace Audio
