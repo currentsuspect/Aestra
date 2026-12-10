@@ -1136,6 +1136,26 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/RoutingRenderSemanticsTest.cp
     set_tests_properties(RoutingRenderSemanticsTest PROPERTIES LABELS "audio;routing;contract:audio")
 endif()
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/AudioPiecesTest.cpp")
+    add_executable(AudioPiecesTest AestraAudio/AudioPiecesTest.cpp)
+    target_include_directories(AudioPiecesTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
+    add_test(NAME AudioPiecesTest COMMAND AudioPiecesTest)
+    set_tests_properties(AudioPiecesTest PROPERTIES LABELS "audio;clip-editor;contract:audio")
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/ClipPiecesEngineTest.cpp")
+    add_executable(ClipPiecesEngineTest AestraAudio/ClipPiecesEngineTest.cpp)
+    target_link_libraries(ClipPiecesEngineTest PRIVATE AestraAudio)
+    target_include_directories(ClipPiecesEngineTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source/Core
+    )
+    add_test(NAME ClipPiecesEngineTest COMMAND ClipPiecesEngineTest)
+    set_tests_properties(ClipPiecesEngineTest PROPERTIES LABELS "audio;clip-editor;regression;contract:audio")
+endif()
+
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/PatternContentEditDuringPlaybackTest.cpp")
     add_executable(PatternContentEditDuringPlaybackTest AestraAudio/PatternContentEditDuringPlaybackTest.cpp)
     target_link_libraries(PatternContentEditDuringPlaybackTest PRIVATE AestraAudio)

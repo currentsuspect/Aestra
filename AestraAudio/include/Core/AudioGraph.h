@@ -39,6 +39,10 @@ struct ClipRenderState {
     uint64_t fadeOutSamples{0};
     uint8_t fadeInShape{0};  // FadeShape: 0 linear, 1 equal power (crossfades, FD-94)
     uint8_t fadeOutShape{0};
+    uint64_t fadeInOffsetSamples{0};  // Anchored fade-in elapsed before this segment (clip-editor pieces)
+    uint64_t fadeOutOffsetSamples{0}; // Anchored fade-out remaining after this segment
+    uint64_t sliceFadeInSamples{0};   // Anti-click ramp at this segment's own start
+    uint64_t sliceFadeOutSamples{0};
 };
 
 /**

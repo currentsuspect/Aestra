@@ -46,6 +46,10 @@ ClipRenderState makeClipRenderState(const ClipRuntimeInfo& clipInfo, double proj
     clip.fadeOutSamples = clipInfo.fadeOutSamples;
     clip.fadeInShape = clipInfo.fadeInShape;
     clip.fadeOutShape = clipInfo.fadeOutShape;
+    clip.fadeInOffsetSamples = clipInfo.fadeInOffsetSamples;
+    clip.fadeOutOffsetSamples = clipInfo.fadeOutOffsetSamples;
+    clip.sliceFadeInSamples = clipInfo.sliceFadeInSamples;
+    clip.sliceFadeOutSamples = clipInfo.sliceFadeOutSamples;
     return clip;
 }
 
@@ -124,10 +128,16 @@ ClipRenderResult renderClipInto(const ClipRenderState& clip, uint64_t blockStart
         double* dst = dstBase + static_cast<size_t>(localOffset) * 2;
 
         const uint64_t clipLength = clip.endSample - clip.startSample;
-        const uint64_t fadeInLen =
-            std::min(clipLength, std::max<uint64_t>(kClipEdgeFadeSamples, clip.fadeInSamples));
-        const uint64_t fadeOutLen =
-            std::min(clipLength, std::max<uint64_t>(kClipEdgeFadeSamples, clip.fadeOutSamples));
+        const bool anchoredIn = clip.fadeInOffsetSamples > 0 || clip.sliceFadeInSamples > 0;
+        const bool anchoredOut = clip.fadeOutOffsetSamples > 0 || clip.sliceFadeOutSamples > 0;
+        const uint64_t fadeInLen = anchoredIn
+                                       ? std::max<uint64_t>(kClipEdgeFadeSamples, clip.fadeInSamples)
+                                       : std::min(clipLength,
+                                                  std::max<uint64_t>(kClipEdgeFadeSamples, clip.fadeInSamples));
+        const uint64_t fadeOutLen = anchoredOut
+                                        ? std::max<uint64_t>(kClipEdgeFadeSamples, clip.fadeOutSamples)
+                                        : std::min(clipLength,
+                                                   std::max<uint64_t>(kClipEdgeFadeSamples, clip.fadeOutSamples));
         // A ramp is x in [0,1] (0 silent, 1 full). Equal power bends it so two ramps that cross keep their
         // combined power steady: sin for the rising side, and the falling side is the same curve read backwards.
         const auto shapeRamp = [](double x, uint8_t shape) {
@@ -135,15 +145,30 @@ ClipRenderResult renderClipInto(const ClipRenderState& clip, uint64_t blockStart
         };
         const auto clipFadeAt = [&clip, fadeInLen, fadeOutLen, &shapeRamp](uint64_t projectSample) {
             double fade = 1.0;
-            if (fadeInLen > 0 && projectSample < clip.startSample + fadeInLen) {
-                fade = std::min(fade, shapeRamp(static_cast<double>(projectSample - clip.startSample) /
-                                                    static_cast<double>(fadeInLen),
-                                                clip.fadeInShape));
+            const uint64_t sinceStart = projectSample - clip.startSample;
+            const uint64_t untilEnd = clip.endSample - projectSample;
+            if (fadeInLen > 0) {
+                const uint64_t pos = sinceStart + clip.fadeInOffsetSamples;
+                if (pos < fadeInLen) {
+                    fade = std::min(fade, shapeRamp(static_cast<double>(pos) / static_cast<double>(fadeInLen),
+                                                    clip.fadeInShape));
+                }
             }
-            if (fadeOutLen > 0 && projectSample + fadeOutLen > clip.endSample) {
-                fade = std::min(fade, shapeRamp(static_cast<double>(clip.endSample - projectSample) /
-                                                    static_cast<double>(fadeOutLen),
-                                                clip.fadeOutShape));
+            if (fadeOutLen > 0) {
+                const uint64_t remaining = untilEnd + clip.fadeOutOffsetSamples;
+                if (remaining < fadeOutLen) {
+                    fade = std::min(fade, shapeRamp(static_cast<double>(remaining) /
+                                                        static_cast<double>(fadeOutLen),
+                                                    clip.fadeOutShape));
+                }
+            }
+            if (clip.sliceFadeInSamples > 0 && sinceStart < clip.sliceFadeInSamples) {
+                fade = std::min(fade, static_cast<double>(sinceStart) /
+                                          static_cast<double>(clip.sliceFadeInSamples));
+            }
+            if (clip.sliceFadeOutSamples > 0 && untilEnd < clip.sliceFadeOutSamples) {
+                fade = std::min(fade, static_cast<double>(untilEnd) /
+                                          static_cast<double>(clip.sliceFadeOutSamples));
             }
             return fade;
         };
