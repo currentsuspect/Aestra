@@ -165,6 +165,10 @@ public:
     struct SerializeResult {
         bool ok{false};
         std::string contents;
+        /// A plugin's state could not be captured during serialize (its record carries the
+        /// last-good blob). Save keeps today's behaviour; the FD-104 snapshot render treats
+        /// this as snapshot failure and renders in-app instead.
+        bool pluginStateCaptureFailed{false};
     };
 
     struct CandidateLoadResult {

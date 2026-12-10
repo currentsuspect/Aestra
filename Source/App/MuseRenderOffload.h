@@ -32,6 +32,9 @@ struct MuseRenderOffloadHooks {
     std::function<std::string()> projectPath;
     /// UI thread. The engine's sample rate, handed to the helper.
     std::function<uint32_t()> sampleRate;
+    /// UI thread. Live master DSP the helper must render with (FD-104 parity): unset = helper defaults.
+    std::function<bool()> safetyLimiterEnabled;
+    std::function<bool()> dcRemovalEnabled;
     /// Any thread. Queue a task onto the UI thread; false if it cannot be queued.
     std::function<bool(std::function<void()>)> postToMain;
     /// UI thread. The in-app render: service.handleRequest(line).

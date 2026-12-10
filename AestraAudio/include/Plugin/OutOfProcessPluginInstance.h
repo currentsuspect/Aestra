@@ -57,6 +57,7 @@ public:
     std::vector<ParameterEdit> takeEditedParameters();
 
     std::vector<uint8_t> saveState() const override;
+    bool saveStateWithResult(std::vector<uint8_t>& outState) const override;
     bool loadState(const std::vector<uint8_t>& state) override;
 
     // The plugin's own window (V82-H3). The helper owns it (Linux, VST3): the app only asks for it to open or close and

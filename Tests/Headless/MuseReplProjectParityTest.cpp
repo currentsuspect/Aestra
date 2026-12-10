@@ -9,8 +9,7 @@
 //   2. checks the one-line {"loaded":...} report: ok, a missing asset named, an
 //      unreadable project exits 2, and no --project prints no extra line;
 //   3. drives MuseRenderOffload with the real MuseRepl: the call returns to the caller
-//      in under 50 ms and the answer arrives later, renderedBy "snapshot", with the same
-//      bytes again.
+//      at once and the answer arrives later, renderedBy "snapshot", with the same bytes again.
 
 #include "../../Source/App/MuseRenderOffload.h"
 #include "../../Source/Core/ProjectSerializer.h"
@@ -36,6 +35,11 @@
 #include <sstream>
 #include <string>
 #include <thread>
+#include <vector>
+
+#include <fcntl.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #ifndef MUSE_REPL_EXE
 #error "MUSE_REPL_EXE must name the MuseRepl binary"
@@ -115,22 +119,49 @@ std::string readAll(const fs::path& p) {
 }
 
 std::string requestFor(const fs::path& wavOut) {
-    return "{\"id\":5,\"verb\":\"render_song\",\"args\":{\"file\":\"" + wavOut.string() + "\"}}";
+    Aestra::JSON args = Aestra::JSON::object();
+    args.set("file", Aestra::JSON(wavOut.string()));
+    Aestra::JSON request = Aestra::JSON::object();
+    request.set("id", Aestra::JSON(5.0));
+    request.set("verb", Aestra::JSON("render_song"));
+    request.set("args", args);
+    return request.toString();
 }
 
-// Runs MuseRepl with `args`, stdin from `requests` (written to a file), stdout captured.
-int runRepl(const fs::path& dir, const std::string& args, const std::string& requests, std::string& stdoutText) {
+// Runs MuseRepl with literal `args` (no shell, so paths survive spaces and metacharacters),
+// stdin from `requests` (written to a file), stdout captured.
+int runRepl(const fs::path& dir, const std::vector<std::string>& args, const std::string& requests,
+            std::string& stdoutText) {
     const fs::path in = dir / "repl-in.jsonl";
     const fs::path out = dir / "repl-out.jsonl";
+    const fs::path err = dir / "repl-err.txt";
     {
         std::ofstream f(in, std::ios::trunc);
         f << requests;
     }
-    const std::string cmd = std::string("\"") + MUSE_REPL_EXE + "\" " + args + " < \"" + in.string() + "\" > \"" +
-                            out.string() + "\" 2> \"" + (dir / "repl-err.txt").string() + "\"";
-    const int raw = std::system(cmd.c_str());
+    const pid_t pid = ::fork();
+    if (pid == 0) {
+        const int inFd = ::open(in.c_str(), O_RDONLY);
+        const int outFd = ::open(out.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        const int errFd = ::open(err.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (inFd >= 0)
+            ::dup2(inFd, STDIN_FILENO);
+        if (outFd >= 0)
+            ::dup2(outFd, STDOUT_FILENO);
+        if (errFd >= 0)
+            ::dup2(errFd, STDERR_FILENO);
+        std::vector<char*> argv;
+        argv.push_back(const_cast<char*>(MUSE_REPL_EXE));
+        for (const auto& a : args)
+            argv.push_back(const_cast<char*>(a.c_str()));
+        argv.push_back(nullptr);
+        ::execv(MUSE_REPL_EXE, argv.data());
+        ::_exit(127);
+    }
+    int status = 0;
+    ::waitpid(pid, &status, 0);
     stdoutText = readAll(out);
-    return WIFEXITED(raw) ? WEXITSTATUS(raw) : -1;
+    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
 std::vector<std::string> lines(const std::string& text) {
@@ -193,7 +224,7 @@ int main() {
     {
         const fs::path replWav = dir.path() / "repl.wav";
         std::string out;
-        const int code = runRepl(dir.path(), "--project \"" + project.string() + "\" --sample-rate 48000",
+        const int code = runRepl(dir.path(), {"--project", project.string(), "--sample-rate", "48000"},
                                  requestFor(replWav) + "\n", out);
         const auto got = lines(out);
         check(code == 0, "MuseRepl --project exits 0");
@@ -218,7 +249,8 @@ int main() {
     // 2. Without --project nothing extra is printed.
     {
         std::string out;
-        const int code = runRepl(dir.path(), "--sample-rate 48000", "{\"id\":1,\"verb\":\"list_tracks\"}\n", out);
+        const int code =
+            runRepl(dir.path(), {"--sample-rate", "48000"}, "{\"id\":1,\"verb\":\"list_tracks\"}\n", out);
         const auto got = lines(out);
         check(code == 0 && got.size() == 1 && got[0].find("\"loaded\"") == std::string::npos,
               "without --project there is no loaded line");
@@ -227,7 +259,7 @@ int main() {
     // 3. A project that cannot be read: reported, exit 2, no requests served.
     {
         std::string out;
-        const int code = runRepl(dir.path(), "--project \"" + (dir.path() / "nope.aes").string() + "\"",
+        const int code = runRepl(dir.path(), {"--project", (dir.path() / "nope.aes").string()},
                                  "{\"id\":1,\"verb\":\"list_tracks\"}\n", out);
         const auto got = lines(out);
         check(code == 2, "an unreadable project exits 2");
@@ -282,7 +314,7 @@ int main() {
         std::error_code ec;
         fs::remove(wav, ec);
         std::string out;
-        const int code = runRepl(dir.path(), "--project \"" + project.string() + "\"", "", out);
+        const int code = runRepl(dir.path(), {"--project", project.string()}, "", out);
         const auto got = lines(out);
         check(code == 0 && got.size() == 1, "a project with a missing asset still opens");
         if (!got.empty()) {

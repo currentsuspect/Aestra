@@ -1085,23 +1085,26 @@ std::string OutOfProcessPluginInstance::getParameterDisplay(uint32_t id) const {
     return text;
 }
 
-std::vector<uint8_t> OutOfProcessPluginInstance::saveState() const {
+bool OutOfProcessPluginInstance::saveStateWithResult(std::vector<uint8_t>& outState) const {
+    outState.clear();
     if (!m_process || !m_process->isRunning()) {
-        return {};
+        return false;
     }
     std::string response;
     auto* self = const_cast<OutOfProcessPluginInstance*>(this);
     if (!self->sendCommand("SAVESTATE", &response, std::chrono::seconds(5))) {
-        return {};
+        return false;
     }
     constexpr const char* kPrefix = "OK ";
     if (response.compare(0, 3, kPrefix) != 0) {
-        return {};
+        return false;
     }
+    return hexDecodeRaw(response.substr(3), outState);
+}
+
+std::vector<uint8_t> OutOfProcessPluginInstance::saveState() const {
     std::vector<uint8_t> state;
-    if (!hexDecodeRaw(response.substr(3), state)) {
-        return {};
-    }
+    saveStateWithResult(state);
     return state;
 }
 

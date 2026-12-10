@@ -299,6 +299,15 @@ public:
     virtual std::vector<uint8_t> saveState() const = 0;
 
     /**
+     * @brief saveState() that can tell a failed capture from a genuinely empty state.
+     * @return true when @p outState holds the plugin's state (possibly empty); false on capture failure.
+     */
+    virtual bool saveStateWithResult(std::vector<uint8_t>& outState) const {
+        outState = saveState();
+        return true;
+    }
+
+    /**
      * @brief Load plugin state from binary data
      * @param state State data from previous saveState()
      * @return true on success

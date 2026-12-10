@@ -766,6 +766,7 @@ void EffectChainSnapshot::process(float** buffer, uint32_t numChannels, uint32_t
 // ==============================
 
 std::vector<uint8_t> EffectChain::saveState() const {
+    m_lastCaptureFailed = false;
     std::vector<uint8_t> state;
 
     // Write header
@@ -833,8 +834,12 @@ std::vector<uint8_t> EffectChain::saveState() const {
         // A successful non-empty capture refreshes the last-good cache (#931),
         // keyed by instance id so a replaced occupant can never inherit it.
         const auto& info = slot.plugin->getInfo();
-        auto pluginState = slot.plugin->saveState();
-        if (!pluginState.empty()) {
+        std::vector<uint8_t> pluginState;
+        if (!slot.plugin->saveStateWithResult(pluginState)) {
+            m_lastCaptureFailed = true;
+            if (slot.lastGoodInstanceId == slot.instanceId)
+                pluginState = slot.lastGoodPluginState;
+        } else if (!pluginState.empty()) {
             slot.lastGoodPluginState = pluginState;
             slot.lastGoodInstanceId = slot.instanceId;
         }

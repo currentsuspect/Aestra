@@ -326,13 +326,20 @@ int main() {
         ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
         MainQueue queue;
         Replies replies;
-        MuseRenderOffload runner(makeHooks(queue, ""));
+        auto hooks = makeHooks(queue, "");
+        hooks.safetyLimiterEnabled = [] { return false; };
+        hooks.dcRemovalEnabled = [] { return true; };
+        MuseRenderOffload runner(hooks);
         runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
         check(replies.wait(1, ms(10000)), "unsaved: the answer arrives");
         std::ifstream in(argsFile);
         std::string args;
         std::getline(in, args);
         check(args.find("--asset-base") == std::string::npos, "unsaved project: no --asset-base");
+        check(args.find("--safety-limiter 0") != std::string::npos,
+              "unsaved: the live limiter setting reaches the helper");
+        check(args.find("--dc-removal 1") != std::string::npos,
+              "unsaved: the live DC-removal setting reaches the helper");
     }
 
     // 3. The snapshot loads with a missing asset: handed back to the UI thread, in-app.
@@ -479,6 +486,11 @@ int main() {
         check(waitForCount(readyDir, 2, ms(10000)), "same output: both helpers loaded");
         check(waitForCount(startedDir, 1, ms(10000)) && countFiles(startedDir) == 1,
               "same output and equivalent spelling: only one render runs");
+        const auto contentionDeadline = std::chrono::steady_clock::now() + ms(1000);
+        while (countFiles(startedDir) < 2 && std::chrono::steady_clock::now() < contentionDeadline)
+            std::this_thread::sleep_for(ms(10));
+        check(countFiles(startedDir) == 1,
+              "same output: the second worker waits on the destination instead of starting its render");
         { std::ofstream unlock(release); }
         check(replies.wait(2, ms(10000)), "same output: both requests answer after serialization");
         runner.shutdown();
@@ -564,6 +576,55 @@ int main() {
         check(replies.wait(1, ms(10000)), "diagnostic line: an answer arrives");
         check(JSON::parse(replies.first())["result"]["frames"].asNumber() == 5.0,
               "diagnostic line: the answer is the real reply, not the diagnostic");
+        runner.shutdown();
+    }
+
+    // A non-numeric request id gets the service's parse_error at once: no snapshot, no helper.
+    {
+        const fs::path script =
+            writeScript("helper-id.sh", "echo '" + std::string(kLoadedOk) +
+                                            "'\nread line\necho '{\"id\":7,\"status\":\"ok\",\"result\":{}}\n");
+        ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
+        MainQueue queue;
+        Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, ""));
+        const int before = g_inAppRuns;
+        const std::string badId = "{\"id\":\"seven\",\"verb\":\"render_song\",\"args\":{\"file\":\"out.wav\"}}";
+        const bool taken = runner.hook()("render_song", badId, [&](std::string s) { replies.push(std::move(s)); });
+        check(taken, "string id: the offload takes the request");
+        const JSON r = JSON::parse(replies.first());
+        check(r["status"].asString() == "parse_error", "string id: parse_error, like the in-app service");
+        check(g_inAppRuns == before, "string id: nothing rendered in-app");
+        check(snapshotsLeft() == 0, "string id: no snapshot taken for a helper that never starts");
+        runner.shutdown();
+    }
+
+    // verify_render reserves its reference file too: while a render is writing the file a
+    // verify reads its digest from, the verify's helper does not receive its request yet.
+    {
+        const fs::path readyDir = g_dir / "verify-ready";
+        const fs::path startedDir = g_dir / "verify-started";
+        const fs::path release = g_dir / "verify-release";
+        const fs::path script = writeGateHelper("helper-verify.sh", readyDir, startedDir, release);
+        ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
+        MainQueue queue;
+        Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, ""));
+        const fs::path output = g_dir / "verify-target.wav";
+        runner.hook()("render_song", renderRequestFor(1, output), [&](std::string s) { replies.push(std::move(s)); });
+        const std::string verify = "{\"id\":2,\"verb\":\"verify_render\",\"args\":{\"file\":\"" +
+                                   (g_dir / "verify-out.wav").string() + "\",\"against\":\"" + output.string() +
+                                   "\"}}";
+        runner.hook()("verify_render", verify, [&](std::string s) { replies.push(std::move(s)); });
+        check(waitForCount(readyDir, 2, ms(10000)), "verify reserve: both helpers loaded");
+        check(waitForCount(startedDir, 1, ms(10000)), "verify reserve: the render starts");
+        const auto verifyDeadline = std::chrono::steady_clock::now() + ms(1000);
+        while (countFiles(startedDir) < 2 && std::chrono::steady_clock::now() < verifyDeadline)
+            std::this_thread::sleep_for(ms(10));
+        check(countFiles(startedDir) == 1,
+              "verify reserve: verify_render waits for the reference it reads, not just its output");
+        { std::ofstream unlock(release); }
+        check(replies.wait(2, ms(10000)), "verify reserve: both requests answer after the render finishes");
         runner.shutdown();
     }
 

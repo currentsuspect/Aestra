@@ -23,6 +23,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <optional>
 #include <string>
@@ -36,10 +37,32 @@ namespace Audio {
 
 namespace {
 
+std::string stagedPathBeside(const std::string& destination) {
+    std::string candidate = destination + ".part";
+    for (int suffix = 1; suffix < 100 && std::filesystem::exists(candidate); ++suffix)
+        candidate = destination + ".part-" + std::to_string(suffix);
+    return candidate;
+}
+
+// Publish a finished file over its destination: staged beside it and renamed once complete, so a
+// failed or killed render never truncates the WAV that was there.
+bool publishStagedFile(const std::string& stagedPath, const std::string& destination) {
+    std::error_code ec;
+    std::filesystem::rename(stagedPath, destination, ec);
+    if (ec) {
+        std::error_code removeEc;
+        std::filesystem::remove(destination, removeEc);
+        ec.clear();
+        std::filesystem::rename(stagedPath, destination, ec);
+    }
+    return !ec;
+}
+
 // Interleaved stereo float32 WAV — the format the offline test renderer uses.
 bool writeFloat32Wav(const std::string& path, const std::vector<float>& samples,
                      uint32_t sampleRate) {
-    std::ofstream file(path, std::ios::binary);
+    const std::string staged = stagedPathBeside(path);
+    std::ofstream file(staged, std::ios::binary);
     if (!file) return false;
 
     const uint32_t dataBytes = static_cast<uint32_t>(samples.size() * sizeof(float));
@@ -64,7 +87,12 @@ bool writeFloat32Wav(const std::string& path, const std::vector<float>& samples,
     u32(dataBytes);
     file.write(reinterpret_cast<const char*>(samples.data()), dataBytes);
     file.close(); // a failed flush on close must not report success
-    return !file.fail();
+    if (file.fail() || !publishStagedFile(staged, path)) {
+        std::error_code ec;
+        std::filesystem::remove(staged, ec);
+        return false;
+    }
+    return true;
 }
 
 // Render the whole timeline through AudioExporter and report the measurements
@@ -134,7 +162,8 @@ bool renderFullSong(AudioEngine& engine, TrackManager& trackManager,
 
         AudioExporter exporter(engine, trackManager);
         AudioExporter::Config config;
-        config.outputPath = outputPath;
+        const std::string stagedPath = stagedPathBeside(outputPath);
+        config.outputPath = stagedPath;
         config.scope = AudioExporter::RenderScope::FullSong;
         config.sampleRate = engine.getSampleRate();
         config.bitDepth = AudioExporter::BitDepth::Float_32;
@@ -145,6 +174,18 @@ bool renderFullSong(AudioEngine& engine, TrackManager& trackManager,
         config.captureMixerChannelId = scope.channelId;
         config.captureAfterFader = scope.postFader;
         outResult = exporter.render(config);
+        if (outResult.success) {
+            if (publishStagedFile(stagedPath, outputPath)) {
+                outResult.outputPath = outputPath;
+            } else {
+                outResult.success = false;
+                outResult.errorMessage = "could not publish rendered file to " + outputPath;
+            }
+        }
+        if (!outResult.success) {
+            std::error_code ec;
+            std::filesystem::remove(stagedPath, ec);
+        }
     }
     return outResult.success;
 }

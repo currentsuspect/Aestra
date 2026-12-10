@@ -13,7 +13,7 @@ void AestraApp::installMuseRenderOffload() {
     // Same tempo/playhead sources as autosave and Save (serializeCurrentProject).
     hooks.snapshot = [this](std::string& outContents) {
         auto result = serializeCurrentProject(0);
-        if (!result.ok)
+        if (!result.ok || result.pluginStateCaptureFailed)
             return false;
         outContents = std::move(result.contents);
         return true;
@@ -22,6 +22,14 @@ void AestraApp::installMuseRenderOffload() {
     hooks.sampleRate = [this]() -> uint32_t {
         const auto* engine = m_audioController ? m_audioController->getEngine() : nullptr;
         return engine ? engine->getSampleRate() : 48000u;
+    };
+    hooks.safetyLimiterEnabled = [this]() {
+        const auto* engine = m_audioController ? m_audioController->getEngine() : nullptr;
+        return engine ? engine->isSafetyLimiterEnabled() : true;
+    };
+    hooks.dcRemovalEnabled = [this]() {
+        const auto* engine = m_audioController ? m_audioController->getEngine() : nullptr;
+        return engine ? engine->isDCRemovalEnabled() : false;
     };
     hooks.postToMain = [this](std::function<void()> task) { return enqueueMainThreadTask(std::move(task)); };
     hooks.renderInApp = [this](const std::string& line) {

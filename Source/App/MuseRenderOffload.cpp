@@ -4,6 +4,7 @@
 #include "AestraJSON.h"
 #include "AestraLog.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
@@ -64,14 +65,9 @@ std::string errorResponse(const std::string& line, const std::string& message) {
     return response.toString();
 }
 
-std::string renderDestinationKey(const std::string& line) {
+std::string destinationKeyForPath(const std::string& file) {
     namespace fs = std::filesystem;
     try {
-        const JSON request = JSON::parse(line);
-        if (!request.isObject() || !request.has("args") || !request["args"].isObject() ||
-            !request["args"].has("file") || !request["args"]["file"].isString())
-            return {};
-        const std::string file = request["args"]["file"].asString();
         if (file.empty())
             return {};
         fs::path output(file);
@@ -97,6 +93,30 @@ std::string renderDestinationKey(const std::string& line) {
     }
 }
 
+// Every file a render request touches: its output, plus verify_render's reference, whose digest
+// read must not race another render writing it. Sorted and deduped so multi-key waits cannot
+// deadlock against a request naming the same files in the opposite roles.
+std::vector<std::string> renderDestinationKeys(const std::string& line) {
+    std::vector<std::string> keys;
+    try {
+        const JSON request = JSON::parse(line);
+        if (!request.isObject() || !request.has("args") || !request["args"].isObject())
+            return keys;
+        const JSON& args = request["args"];
+        const auto addKey = [&keys, &args](const char* argName) {
+            if (!args.has(argName) || !args[argName].isString())
+                return;
+            std::string key = destinationKeyForPath(args[argName].asString());
+            if (!key.empty() && std::find(keys.begin(), keys.end(), key) == keys.end())
+                keys.push_back(std::move(key));
+        };
+        addKey("file");
+        addKey("against");
+    } catch (...) {}
+    std::sort(keys.begin(), keys.end());
+    return keys;
+}
+
 bool isValidReplyEnvelope(const std::string& response, const std::string& line) {
     try {
         const JSON parsed = JSON::parse(response);
@@ -117,6 +137,8 @@ struct DestinationEntry {
     int users = 0;
 };
 
+std::atomic<unsigned long long> g_snapshotJobCounter{0};
+
 std::mutex renderDestinationRegistryMutex;
 std::unordered_map<std::string, std::shared_ptr<DestinationEntry>> renderDestinationRegistry;
 
@@ -127,13 +149,53 @@ public:
     DestinationGuard& operator=(const DestinationGuard&) = delete;
     ~DestinationGuard() { release(); }
 
+    // Non-blocking when @p blocking is false (the UI thread must never wait), plain wait otherwise.
     bool acquire(const std::string& line, bool blocking) {
         release();
-        const std::string key = renderDestinationKey(line);
-        if (key.empty()) {
-            m_active = true;
-            return true;
+        for (const std::string& key : renderDestinationKeys(line)) {
+            if (!acquireKey(key, blocking, nullptr, nullptr)) {
+                release();
+                m_active = false;
+                return false;
+            }
         }
+        m_active = true;
+        return true;
+    }
+
+    // Worker wait: poll the destinations until acquired, the job deadline passes, or the app stops,
+    // so a worker queued behind a slow render still reports its own timeout/stop outcome.
+    bool acquire(const std::string& line, std::chrono::steady_clock::time_point deadline,
+                 const std::atomic<bool>& stopping) {
+        release();
+        for (const std::string& key : renderDestinationKeys(line)) {
+            if (!acquireKey(key, true, &deadline, &stopping)) {
+                release();
+                m_active = false;
+                return false;
+            }
+        }
+        m_active = true;
+        return true;
+    }
+
+    bool release() {
+        if (!m_active)
+            return false;
+        m_active = false;
+        const bool held = !m_held.empty();
+        for (auto& heldKey : m_held) {
+            heldKey.second->mutex.unlock();
+            finishUse(heldKey.second, heldKey.first);
+        }
+        m_held.clear();
+        return held;
+    }
+
+private:
+    bool acquireKey(const std::string& key, bool blocking,
+                    const std::chrono::steady_clock::time_point* deadline,
+                    const std::atomic<bool>* stopping) {
         std::shared_ptr<DestinationEntry> entry;
         {
             std::lock_guard<std::mutex> registryLock(renderDestinationRegistryMutex);
@@ -143,32 +205,28 @@ public:
             entry = slot;
             ++entry->users;
         }
-        if (blocking)
+        bool locked = false;
+        if (!blocking) {
+            locked = entry->mutex.try_lock();
+        } else if (deadline) {
+            while (!locked) {
+                locked = entry->mutex.try_lock();
+                if (locked || stopping->load() || std::chrono::steady_clock::now() >= *deadline)
+                    break;
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+        } else {
             entry->mutex.lock();
-        else if (!entry->mutex.try_lock()) {
+            locked = true;
+        }
+        if (!locked) {
             finishUse(entry, key);
             return false;
         }
-        m_entry = std::move(entry);
-        m_key = key;
-        m_active = true;
+        m_held.push_back({key, std::move(entry)});
         return true;
     }
 
-    bool release() {
-        if (!m_active)
-            return false;
-        m_active = false;
-        if (!m_entry)
-            return false;
-        m_entry->mutex.unlock();
-        finishUse(m_entry, m_key);
-        m_entry.reset();
-        m_key.clear();
-        return true;
-    }
-
-private:
     static void finishUse(const std::shared_ptr<DestinationEntry>& entry, const std::string& key) {
         std::lock_guard<std::mutex> registryLock(renderDestinationRegistryMutex);
         if (--entry->users <= 0) {
@@ -178,8 +236,7 @@ private:
         }
     }
 
-    std::shared_ptr<DestinationEntry> m_entry;
-    std::string m_key;
+    std::vector<std::pair<std::string, std::shared_ptr<DestinationEntry>>> m_held;
     bool m_active = false;
 };
 
@@ -228,10 +285,12 @@ bool ensurePrivateSnapshotDirectory(const std::filesystem::path& dir) {
     return S_ISDIR(info.st_mode) && info.st_uid == ::geteuid() && (info.st_mode & 0777) == 0700;
 }
 
-bool writePrivateFile(const std::filesystem::path& path, const std::string& contents) {
+bool writePrivateFile(const std::filesystem::path& path, const std::string& contents, bool& created) {
+    created = false;
     const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
     if (fd < 0)
         return false;
+    created = true;
     size_t done = 0;
     while (done < contents.size()) {
         const ssize_t n = ::write(fd, contents.data() + done, contents.size() - done);
@@ -355,7 +414,6 @@ struct MuseRenderOffload::State {
     MuseRenderOffloadHooks hooks;
     std::chrono::milliseconds jobTimeout;
     std::atomic<bool> stopping{false};
-    std::atomic<unsigned> nextJob{0};
 
     struct Worker {
         std::thread thread;
@@ -641,11 +699,11 @@ struct MuseRenderOffload::State {
 
             // 2. Send the request, take the one answer.
             if (proceed) {
-                renderGuard.acquire(line, true);
+                const bool acquired = renderGuard.acquire(line, deadline, stopping);
                 std::string framed = line + "\n";
                 size_t written = 0;
-                bool sent = true;
-                while (written < framed.size()) {
+                bool sent = acquired;
+                while (acquired && written < framed.size()) {
                     if (stopping.load() || std::chrono::steady_clock::now() >= deadline) {
                         sent = false;
                         break;
@@ -839,6 +897,21 @@ Audio::MuseService::RenderOffload MuseRenderOffload::hook() {
     return [state](const std::string& /*verb*/, const std::string& line, Audio::MuseService::Reply reply) -> bool {
         if (state->stopping.load())
             return false;
+        try {
+            const JSON request = JSON::parse(line);
+            if (request.isObject() && request.has("id") && !request["id"].isNumber()) {
+                JSON response = JSON::object();
+                response.set("id", JSON(0.0));
+                response.set("status", JSON("parse_error"));
+                response.set("message", JSON("id must be a number"));
+                try {
+                    reply(response.toString());
+                } catch (...) {}
+                return true;
+            }
+        } catch (...) {
+            return false;
+        }
 #ifdef _WIN32
         // No process launch for the helper yet (as with the plugin scanner).
         state->runInAppNow(line, reply, "snapshot rendering is not available on this platform yet");
@@ -863,10 +936,13 @@ Audio::MuseService::RenderOffload MuseRenderOffload::hook() {
             return true;
         }
         const fs::path file = dir / ("muse-render-" + std::to_string(::getpid()) + "-" +
-                                     std::to_string(state->nextJob.fetch_add(1)) + ".aes");
-        if (!writePrivateFile(file, contents)) {
-            std::error_code ec;
-            fs::remove(file, ec);
+                                     std::to_string(g_snapshotJobCounter.fetch_add(1)) + ".aes");
+        bool snapshotCreated = false;
+        if (!writePrivateFile(file, contents, snapshotCreated)) {
+            if (snapshotCreated) {
+                std::error_code ec;
+                fs::remove(file, ec);
+            }
             state->runInAppNow(line, reply, "the snapshot could not be written (" + file.string() + ")");
             return true;
         }
@@ -892,6 +968,14 @@ Audio::MuseService::RenderOffload MuseRenderOffload::hook() {
             if (state->hooks.sampleRate) {
                 argv.push_back("--sample-rate");
                 argv.push_back(std::to_string(state->hooks.sampleRate()));
+            }
+            if (state->hooks.safetyLimiterEnabled) {
+                argv.push_back("--safety-limiter");
+                argv.push_back(state->hooks.safetyLimiterEnabled() ? "1" : "0");
+            }
+            if (state->hooks.dcRemovalEnabled) {
+                argv.push_back("--dc-removal");
+                argv.push_back(state->hooks.dcRemovalEnabled() ? "1" : "0");
             }
 
             state->reapFinishedWorkers();

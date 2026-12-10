@@ -422,6 +422,11 @@ public:
      */
     std::vector<uint8_t> saveState() const;
 
+    /// True when the most recent saveState() could not capture some occupant's state (its record
+    /// then carries the last-good blob, if any). Lets a caller that cannot tolerate a substituted
+    /// state — the FD-104 snapshot render — fall back instead of rendering the wrong sound.
+    bool lastSaveStateFailed() const { return m_lastCaptureFailed; }
+
     /**
      * @brief Load entire chain state
      *
@@ -522,6 +527,7 @@ private:
 
     std::function<void()> m_onLatencyChanged;
     uint32_t m_announcedLatency{0}; ///< the total the owner was last told (refreshLatency compares against it)
+    mutable bool m_lastCaptureFailed{false};
     void announceLatency();
 
     // Pre-allocated buffers for dry/wet mixing
