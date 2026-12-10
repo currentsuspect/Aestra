@@ -2,6 +2,7 @@
 #include "Commands/RenderAudioClipCommand.h"
 
 #include "AestraLog.h"
+#include "Commands/RenderedName.h"
 #include "Models/ClipRenderService.h"
 #include "Models/TrackManager.h"
 
@@ -39,7 +40,8 @@ void RenderAudioClipCommand::execute() {
 
         ClipRenderService service(m_manager.getSourceManager(), m_manager.getPatternManager());
         const auto region = service.resolveClipRegion(clipCopy, m_manager.getPlaylistModel().getProjectSampleRate());
-        const std::string baseName = (region.name.empty() ? clipCopy.name : region.name) + " " + renderSuffix();
+        const std::string baseName =
+            renderedName(region.name.empty() ? clipCopy.name : region.name, renderSuffix(), suffixToggles());
 
         const auto result = service.commit(*rendered, m_manager.renderRootDirectory(), baseName, region.lengthBeats,
                                            region.mixerChannelId);
