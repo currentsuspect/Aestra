@@ -837,22 +837,18 @@ void AestraApp::openSettings(const std::string& pageId) {
 void AestraApp::buildMenuBar() {
     auto menuBar = std::make_shared<AestraUI::NUIMenuBar>();
 
+    buildProjectBrowserDialog(); // File > Open Project browser (#19, slice 1)
+
     // File Menu
     menuBar->addItem("File", [this]() {
         auto menu = std::make_shared<AestraUI::NUIContextMenu>();
 
         menu->addItem("New Project", [this]() { confirmLeaveProject("starting a new project", [this]() { createNewProject(); }); });
-        menu->addItem("Open Project...", [this]() { confirmLeaveProject("opening another project", [this]() {
-            const std::string filter = std::string("Aestra Project\0*.aes\0All Files\0*.*\0",
-                                                   sizeof("Aestra Project\0*.aes\0All Files\0*.*\0") - 1);
-            pickFileAsync(
-                [filter](Aestra::IPlatformUtils& utils) { return utils.openFileDialog("Open Project", filter); },
-                [this](const std::string& pickedPath) {
-                if (!pickedPath.empty() && std::filesystem::exists(pickedPath)) {
-                    openProjectFromPath(pickedPath);
-                }
+        menu->addItem("Open Project...", [this]() {
+            confirmLeaveProject("opening another project", [this]() {
+                m_windowManager->showProjectBrowserDialog();
             });
-        }); });
+        });
         addOpenRecentMenu(*menu); // ProjectLifecycle.cpp
         menu->addSeparator();
 

@@ -4,6 +4,12 @@
 namespace Aestra {
 namespace KeyRouting {
 
+inline bool isSaveChord(bool pressed, bool ctrl, bool shift, bool alt, bool isS) {
+    return pressed && ctrl && !shift && !alt && isS;
+}
+
+/**
+ * @brief Does the app see a key before the focused widget does?
 /**
  * @brief Does the app see a key before the focused widget does?
  *

@@ -262,7 +262,19 @@ void testPanelPresence() {
     require(panelPresence(true, false) == PanelPresence::Front, "open panel nothing overlaps is Front");
 }
 
+// The Arsenal is a loop sketchpad: Stop means stop and back to the top, so the next Play starts the
+// idea from beat 1. A soft stop used to return to the last play start, and switching patterns while
+// playing moved that start to the switch point, so Stop then Play resumed mid-loop on the old spot.
+void testStopReturnsToLoopTop() {
+    using WorkspaceFocusModel::stopReturnsToTop;
+    require(stopReturnsToTop(ViewFocus::Arsenal, false), "an Arsenal stop goes back to the loop top");
+    require(stopReturnsToTop(ViewFocus::Arsenal, true), "and so does an Arsenal hard stop");
+    require(!stopReturnsToTop(ViewFocus::Timeline, false), "a timeline stop returns to its cue");
+    require(stopReturnsToTop(ViewFocus::Timeline, true), "a timeline hard stop goes to zero");
+}
+
 int main() {
+    testStopReturnsToLoopTop();
     testTabClickPanelRequest();
     testPanelPresence();
     testKeySurfaceTransitions();

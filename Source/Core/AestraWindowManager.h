@@ -25,6 +25,7 @@ namespace Aestra {
     class AboutPanel;
     class RecoveryDialog;
     class MissingAssetsDialog;
+    class ProjectBrowserDialog;
 }
 class UnifiedHUD;
 class TextDiagnosticOverlay;
@@ -99,6 +100,8 @@ public:
     void setRecoveryDialog(std::shared_ptr<Aestra::RecoveryDialog> dialog);
     /** @brief Attach the missing-assets dialog (T-7 relink/recovery). */
     void setMissingAssetsDialog(std::shared_ptr<Aestra::MissingAssetsDialog> dialog);
+    /** @brief Attach the File > Open Project browser (#19, slice 1). */
+    void setProjectBrowserDialog(std::shared_ptr<Aestra::ProjectBrowserDialog> dialog);
     /** @brief Attach the unified HUD overlay. */
     void setUnifiedHUD(std::shared_ptr<UnifiedHUD> hud);
     void setTextDiagnostics(std::shared_ptr<TextDiagnosticOverlay> overlay);
@@ -113,6 +116,10 @@ public:
     std::shared_ptr<Aestra::RecoveryDialog> getRecoveryDialog() { return m_recoveryDialog; }
     /** @brief Get the missing-assets dialog. */
     std::shared_ptr<Aestra::MissingAssetsDialog> getMissingAssetsDialog() { return m_missingAssetsDialog; }
+    /** @brief Get the File > Open Project browser. */
+    std::shared_ptr<Aestra::ProjectBrowserDialog> getProjectBrowserDialog() { return m_projectBrowserDialog; }
+    /** @brief Show the File > Open Project browser. */
+    void showProjectBrowserDialog();
     /** @brief Get the export dialog. */
     std::shared_ptr<class ExportDialog> getExportDialog() { return m_exportDialog; }
     /** @brief Attach the export dialog. */
@@ -222,6 +229,7 @@ private:
     bool m_confirmationDialogRaised{false};
     std::shared_ptr<Aestra::RecoveryDialog> m_recoveryDialog;
     std::shared_ptr<Aestra::MissingAssetsDialog> m_missingAssetsDialog;
+    std::shared_ptr<Aestra::ProjectBrowserDialog> m_projectBrowserDialog;
     std::shared_ptr<UnifiedHUD> m_unifiedHUD;
     std::shared_ptr<TextDiagnosticOverlay> m_textDiagnostics;
     std::shared_ptr<class ExportDialog> m_exportDialog;

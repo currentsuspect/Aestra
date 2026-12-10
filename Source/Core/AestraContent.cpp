@@ -3539,10 +3539,9 @@ void AestraContent::stopFromCurrentFocus(bool hardStop) {
     if (focus == ViewFocus::Arsenal) {
         if (m_trackManager) {
             AESTRA_LOG_DEBUG("[Arsenal] Focus-aware stop");
-            if (hardStop) {
-                // Zero the cue BEFORE the stop command goes out: stop() pushes the
-                // stored play-start into the command, and the audio thread's drain is
-                // authoritative — a UI-side rewind after the fact races it.
+            if (WorkspaceFocusModel::stopReturnsToTop(focus, hardStop)) { // every Arsenal stop: back to beat 1
+                // Zero the cue BEFORE the stop command goes out: stop() pushes the stored play-start into the
+                // command, and the audio thread's drain is authoritative — a UI-side rewind after it races it.
                 m_trackManager->setPlayStartPosition(0.0);
             }
             m_trackManager->stopArsenalPlayback(true);
@@ -3550,7 +3549,7 @@ void AestraContent::stopFromCurrentFocus(bool hardStop) {
         if (hardStop && m_audioEngine) {
             m_audioEngine->panic();
         }
-        if (hardStop && m_trackManager) {
+        if (WorkspaceFocusModel::stopReturnsToTop(focus, hardStop) && m_trackManager) {
             m_trackManager->setPlayStartPosition(0.0);
             m_trackManager->setPosition(0.0);
             m_trackManager->clearDisplayPositionOverride();

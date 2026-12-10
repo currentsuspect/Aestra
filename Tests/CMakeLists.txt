@@ -1149,6 +1149,19 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/PatternContentEditDuringPlayb
         PROPERTIES LABELS "audio;playback;regression;contract:audio")
 endif()
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/PatternEditLaggingRefillTest.cpp")
+    add_executable(PatternEditLaggingRefillTest AestraAudio/PatternEditLaggingRefillTest.cpp)
+    target_link_libraries(PatternEditLaggingRefillTest PRIVATE AestraAudio)
+    target_include_directories(PatternEditLaggingRefillTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME PatternEditLaggingRefillTest COMMAND PatternEditLaggingRefillTest)
+    set_tests_properties(PatternEditLaggingRefillTest
+        PROPERTIES LABELS "audio;playback;regression;contract:audio")
+endif()
+
 # V83-KEY2 (FD-76): the project key and the global transpose; key-following units sound transposed.
 add_executable(GlobalTransposePlaybackTest AestraAudio/GlobalTransposePlaybackTest.cpp)
 target_link_libraries(GlobalTransposePlaybackTest PRIVATE AestraAudio)
@@ -3693,6 +3706,61 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(ExportDialogWidgetsTest PROPERTIES LABELS "ui;layout;export;regression;contract:application")
 endif()
 
+# Open Project browser: pure listing/filtering/recent logic (#19, slice 1)
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(ProjectBrowserModelTest AestraUI_Core AestraUI_Platform)
+    add_executable(ProjectBrowserModelTest
+        AestraUI/ProjectBrowserModelTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/ProjectBrowserModel.cpp
+    )
+    target_link_libraries(ProjectBrowserModelTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio AestraPlat)
+    target_include_directories(ProjectBrowserModelTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+        ${CMAKE_SOURCE_DIR}/AestraPlat/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ProjectBrowserModelTest COMMAND ProjectBrowserModelTest)
+    set_tests_properties(ProjectBrowserModelTest PROPERTIES LABELS "ui;project-browser;regression;contract:application")
+
+    aestra_require_ui_targets(ProjectBrowserDialogTextFitTest AestraUI_Core AestraUI_Platform)
+    add_executable(ProjectBrowserDialogTextFitTest
+        AestraUI/ProjectBrowserDialogTextFitTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/ProjectBrowserDialog.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/ProjectBrowserModel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/Preferences.cpp
+    )
+    target_link_libraries(ProjectBrowserDialogTextFitTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio AestraPlat)
+    target_include_directories(ProjectBrowserDialogTextFitTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+        ${CMAKE_SOURCE_DIR}/AestraPlat/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ProjectBrowserDialogTextFitTest COMMAND ProjectBrowserDialogTextFitTest)
+    set_tests_properties(ProjectBrowserDialogTextFitTest PROPERTIES LABELS "ui;project-browser;regression;contract:application")
+endif()
+
 # A never-shown dialog is hidden at the base level, so it cannot cover drop targets (founder QA, 22 Nov 2026)
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(DialogsStartHiddenTest AestraUI_Core AestraUI_Platform)
@@ -3702,6 +3770,9 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Settings/ConfirmationDialog.cpp
         ${CMAKE_SOURCE_DIR}/Source/Settings/RecoveryDialog.cpp
         ${CMAKE_SOURCE_DIR}/Source/Settings/MissingAssetsDialog.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/ProjectBrowserDialog.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/ProjectBrowserModel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/Preferences.cpp
         ${CMAKE_SOURCE_DIR}/Source/Settings/ExportDialog.cpp
         ${CMAKE_SOURCE_DIR}/Source/Settings/ExportDialogBoard.cpp
         ${CMAKE_SOURCE_DIR}/Source/Core/UISurfaceStore.cpp
@@ -5453,6 +5524,8 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         PanelResizeLayoutTest
         DropTargetZOrderTest
         DialogsStartHiddenTest
+        ProjectBrowserModelTest
+        ProjectBrowserDialogTextFitTest
         ArsenalDropOrderTest
         ExportDialogWidgetsTest
         AutomationClipLayerTest
