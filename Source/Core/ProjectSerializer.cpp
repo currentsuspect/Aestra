@@ -1794,7 +1794,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                                 payload.slices.push_back(slice);
                             }
                         }
-                        payload.pieces = audioPiecesFromJson(pj[i], 0); // clip editor slices (AudioPiecesJson.h)
+                        payload.pieces = audioPiecesFromJsonOrThrow(pj[i], 0); // clip editor slices (AudioPiecesJson.h)
                         // Restore serialized pattern identity (#446); the map
                         // still covers collision/mint fallbacks.
                         PatternID newId = patternManager.createAudioPatternWithId(PatternID{oldId}, name, length, payload);

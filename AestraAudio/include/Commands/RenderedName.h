@@ -23,6 +23,8 @@ inline std::string renderedName(std::string base, const std::string& suffix, boo
     }
     if (base.empty())
         return suffix;
+    if (!toggles && base == suffix)
+        return suffix;
     if (toggles && stripped % 2 == 1)
         return base;
     return base + tail;

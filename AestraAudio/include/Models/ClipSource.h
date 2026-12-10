@@ -300,6 +300,10 @@ public:
         m_filteredForRate = 0;
         m_filteredContentRevision = 0;
         m_filteredSpecVersion = 0;
+        m_reversedFilteredBuffer.reset();
+        m_reversedFilteredForRate = 0;
+        m_reversedFilteredContentRevision = ~uint64_t{0};
+        m_reversedFilteredSpecVersion = 0;
     }
 
     // ---- Reversed variant (clip editor pieces) --------------------------------
@@ -312,17 +316,30 @@ public:
     void ensureReversedVariant() {
         if (!m_buffer || !m_buffer->isValid() || getReversedBuffer())
             return;
-        auto rev = std::make_shared<AudioBufferData>();
-        rev->sampleRate = m_buffer->sampleRate;
-        rev->numChannels = m_buffer->numChannels;
-        rev->numFrames = m_buffer->numFrames;
-        const uint64_t ch = m_buffer->numChannels;
-        rev->interleavedData.resize(static_cast<size_t>(m_buffer->numFrames * ch));
-        for (uint64_t f = 0; f < m_buffer->numFrames; ++f)
-            m_buffer->copyFloats((m_buffer->numFrames - 1 - f) * ch, ch, rev->interleavedData.data() + f * ch);
-        rev->tryCompact();
-        m_reversedBuffer = std::move(rev);
+        m_reversedBuffer = reversedCopyOf(*m_buffer);
         m_reversedContentRevision = m_contentRevision;
+    }
+
+    // The reversed copy of the ANTI-ALIASED filtered variant: a reversed piece must not lose the
+    // prefilter a forward piece gets (a 96 kHz source in a 48 kHz project would alias its top
+    // octave when reversed). Keyed like the filtered variant itself; built on the model thread
+    // from the ready filtered copy, O(frames). Null/no-op until that copy exists.
+    std::shared_ptr<const AudioBufferData> getReversedFilteredBufferFor(uint32_t targetRate) const {
+        if (m_reversedFilteredBuffer && m_filteredBuffer && m_reversedFilteredForRate == targetRate &&
+            m_reversedFilteredContentRevision == m_filteredContentRevision &&
+            m_reversedFilteredSpecVersion == m_filteredSpecVersion) {
+            return m_reversedFilteredBuffer;
+        }
+        return nullptr;
+    }
+    void ensureReversedFilteredVariant(uint32_t targetRate) {
+        const auto filtered = getFilteredBufferFor(targetRate);
+        if (!filtered || getReversedFilteredBufferFor(targetRate))
+            return;
+        m_reversedFilteredBuffer = reversedCopyOf(*filtered);
+        m_reversedFilteredForRate = targetRate;
+        m_reversedFilteredContentRevision = m_filteredContentRevision;
+        m_reversedFilteredSpecVersion = m_filteredSpecVersion;
     }
 
     uint32_t filteredVariantRate() const { return m_filteredForRate; }
@@ -330,6 +347,19 @@ public:
     bool hasFilteredVariant() const { return m_filteredBuffer != nullptr; }
 
 private:
+    static std::shared_ptr<AudioBufferData> reversedCopyOf(const AudioBufferData& buffer) {
+        auto rev = std::make_shared<AudioBufferData>();
+        rev->sampleRate = buffer.sampleRate;
+        rev->numChannels = buffer.numChannels;
+        rev->numFrames = buffer.numFrames;
+        const uint64_t ch = buffer.numChannels;
+        rev->interleavedData.resize(static_cast<size_t>(buffer.numFrames * ch));
+        for (uint64_t f = 0; f < buffer.numFrames; ++f)
+            buffer.copyFloats((buffer.numFrames - 1 - f) * ch, ch, rev->interleavedData.data() + f * ch);
+        rev->tryCompact();
+        return rev;
+    }
+
     // Owning manager, bound at creation time inside SourceManager. Null for
     // sources minted elsewhere (e.g. AuditionEngine's standalone preview
     // source) — those have no sweep to wake, so a null owner simply skips the
@@ -355,6 +385,12 @@ private:
 
     std::shared_ptr<AudioBufferData> m_reversedBuffer;
     uint64_t m_reversedContentRevision{~uint64_t{0}};
+
+    // Reversed copy of the filtered variant (see getReversedFilteredBufferFor).
+    std::shared_ptr<AudioBufferData> m_reversedFilteredBuffer;
+    uint32_t m_reversedFilteredForRate{0};
+    uint64_t m_reversedFilteredContentRevision{~uint64_t{0}};
+    uint32_t m_reversedFilteredSpecVersion{0};
 };
 
 } // namespace Audio

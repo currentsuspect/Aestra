@@ -358,8 +358,11 @@ void TrackManager::ensureClipPrefilters() {
         const bool anyReversed = std::any_of(payload.pieces.pieces.begin(), payload.pieces.pieces.end(),
                                              [](const AudioPiece& p) { return p.reversed; });
         if (anyReversed)
-            if (ClipSource* source = m_sourceManager.getSource(payload.audioSourceId))
+            if (ClipSource* source = m_sourceManager.getSource(payload.audioSourceId)) {
                 source->ensureReversedVariant();
+                source->ensureReversedFilteredVariant(
+                    static_cast<uint32_t>(m_playlistModel.getProjectSampleRate()));
+            }
     }
 
     const double projectRate = m_playlistModel.getProjectSampleRate();

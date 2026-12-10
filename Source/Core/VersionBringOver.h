@@ -67,6 +67,8 @@ inline uint64_t patternSignature(const PatternSource& p, const SourceManager& so
         if (const auto* source = sources.getSource(a.audioSourceId)) mix(h, strHash(source->getFilePath()));
         mix(h, q(a.startOffsetSeconds)); mix(h, q(a.durationSeconds));
         for (const auto& s : a.slices) { mix(h, q(s.startSamples)); mix(h, q(s.lengthSamples)); }
+        if (a.pieces.active())
+            mix(h, q(a.pieces.sliceFadeMs));
         for (const auto& pc : a.pieces.pieces) { // clip-editor pieces change what the clip plays
             mix(h, pc.start);
             mix(h, pc.length);

@@ -33,6 +33,10 @@ struct AudioPiece {
     }
 };
 
+/// One limit for piece counts across editing, saving and loading: a list the
+/// editor can build must survive a save/load round trip unchanged.
+inline constexpr size_t kMaxAudioPieces = 4096;
+
 struct AudioPieceList {
     std::vector<uint64_t> cuts;     ///< slice lines on the source, ascending, strictly inside (0, sourceFrames)
     std::vector<AudioPiece> pieces; ///< play order
@@ -68,6 +72,8 @@ inline AudioPieceList sliceAt(std::vector<uint64_t> cuts, uint64_t sourceFrames,
     cuts.erase(std::unique(cuts.begin(), cuts.end()), cuts.end());
     cuts.erase(std::remove_if(cuts.begin(), cuts.end(), [&](uint64_t c) { return c == 0 || c >= sourceFrames; }),
                cuts.end());
+    if (cuts.size() >= kMaxAudioPieces)
+        cuts.resize(kMaxAudioPieces - 1);
     AudioPieceList list;
     list.cuts = cuts;
     list.pieces = piecesFromCuts(cuts, sourceFrames);
@@ -133,6 +139,10 @@ inline bool cutAt(AudioPieceList& list, uint64_t frame, uint64_t sourceFrames) {
         return false;
     if (std::binary_search(list.cuts.begin(), list.cuts.end(), frame))
         return false;
+    if (list.pieces.size() >= kMaxAudioPieces)
+        return false;
+    if (!list.active())
+        list.pieces = piecesFromCuts({}, sourceFrames);
     list.cuts.insert(std::upper_bound(list.cuts.begin(), list.cuts.end(), frame), frame);
     std::vector<AudioPiece> out;
     out.reserve(list.pieces.size() + 2);
@@ -232,12 +242,14 @@ struct PieceSegment {
  */
 inline std::vector<PieceSegment> layout(const AudioPieceList& list, uint64_t sourceFrames, double sourceRate,
                                         double projectRate, uint64_t clipStart, uint64_t clipDuration, double clipRate,
-                                        double clipPitchSemitones, float clipGainLinear) {
+                                        double clipPitchSemitones, float clipGainLinear,
+                                        uint64_t skipSamples = 0) {
     std::vector<PieceSegment> out;
     if (!(sourceRate > 0.0) || !(projectRate > 0.0))
         return out;
     const double toProject = projectRate / sourceRate;
     uint64_t t = 0;
+    uint64_t skip = skipSamples;
     for (size_t i = 0; i < list.pieces.size() && t < clipDuration; ++i) {
         const AudioPiece& p = list.pieces[i];
         if (p.length == 0 || p.end() > sourceFrames)
@@ -246,13 +258,23 @@ inline std::vector<PieceSegment> layout(const AudioPieceList& list, uint64_t sou
         uint64_t dur = static_cast<uint64_t>(std::llround(static_cast<double>(p.length) * toProject / speed));
         if (dur == 0)
             continue;
+        uint64_t sourceAdvance = 0;
+        if (skip > 0) {
+            if (skip >= dur) {
+                skip -= dur;
+                continue;
+            }
+            sourceAdvance = skip;
+            dur -= skip;
+            skip = 0;
+        }
         dur = std::min(dur, clipDuration - t);
         PieceSegment s;
         s.pieceIndex = i;
         s.startTime = clipStart + t;
         s.duration = dur;
         const uint64_t readFrom = p.reversed ? sourceFrames - p.end() : p.start;
-        s.sourceStart = static_cast<uint64_t>(std::llround(static_cast<double>(readFrom) * toProject));
+        s.sourceStart = static_cast<uint64_t>(std::llround(static_cast<double>(readFrom) * toProject)) + sourceAdvance;
         s.reversed = p.reversed;
         s.gainLinear = clipGainLinear * static_cast<float>(std::pow(10.0, static_cast<double>(p.gainDb) / 20.0));
         s.pitchSemitones = static_cast<float>(clipPitchSemitones) + p.pitchSemitones;
@@ -267,11 +289,12 @@ inline uint64_t playLength(const AudioPieceList& list, double sourceRate, double
                            double clipPitchSemitones) {
     if (!(sourceRate > 0.0))
         return 0;
-    double total = 0.0;
+    uint64_t total = 0;
     for (const auto& p : list.pieces)
-        total +=
-            static_cast<double>(p.length) * (projectRate / sourceRate) / varispeed(clipRate, clipPitchSemitones, p);
-    return static_cast<uint64_t>(std::llround(total));
+        total += static_cast<uint64_t>(
+            std::llround(static_cast<double>(p.length) * (projectRate / sourceRate) /
+                         varispeed(clipRate, clipPitchSemitones, p)));
+    return total;
 }
 
 } // namespace AudioPieces

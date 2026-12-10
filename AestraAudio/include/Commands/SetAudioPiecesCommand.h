@@ -28,6 +28,8 @@ public:
 
     /// Write @p list onto the pattern and have the engine pick it up. False when the pattern is not audio.
     static bool apply(TrackManager& manager, PatternID patternId, const AudioPieceList& list) {
+        if (list.pieces.size() > kMaxAudioPieces)
+            return false;
         auto& patterns = manager.getPatternManager();
         const PatternSource* pattern = patterns.getPattern(patternId);
         if (!pattern || !pattern->isAudio())
@@ -54,6 +56,7 @@ public:
                (m_before.cuts.size() + m_after.cuts.size()) * sizeof(uint64_t);
     }
     bool changesProjectState() const override { return true; }
+    bool isUndoable() const override { return m_executed; }
 
     const AudioPieceList& before() const { return m_before; }
     const AudioPieceList& after() const { return m_after; }

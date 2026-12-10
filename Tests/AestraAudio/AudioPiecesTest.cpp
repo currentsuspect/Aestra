@@ -94,8 +94,9 @@ int main() {
 
     // Zero crossing: a sine at 100 frames per cycle crosses at multiples of 50.
     {
-        const auto sine = [](uint64_t f) {
-            return static_cast<float>(std::sin(2.0 * M_PI * (static_cast<double>(f) + 0.5) / 100.0));
+        constexpr double kPi = 3.14159265358979323846;
+        const auto sine = [kPi](uint64_t f) {
+            return static_cast<float>(std::sin(2.0 * kPi * (static_cast<double>(f) + 0.5) / 100.0));
         };
         const uint64_t z = AudioPieces::nearestZeroCrossing(1040, 30, N, sine);
         check(z == 1050, "the cut moves to the nearest crossing, got " + std::to_string(z));
@@ -128,6 +129,32 @@ int main() {
             AudioPieces::layout(AudioPieces::sliceAt({}, 4800), 4800, 48000.0, 96000.0, 0, 1u << 30, 1.0, 0.0, 1.0f);
         check(rates.size() == 1 && rates[0].duration == 9600, "source-to-project rate scales the length");
         check(AudioPieces::playLength(l, 48000.0, 48000.0, 1.0, 0.0) == 6000, "play length sums the pieces");
+        AudioPieceList odd;
+        odd.pieces = {{0, 4001}, {4001, 4001}};
+        check(AudioPieces::playLength(odd, 48000.0, 48000.0, 2.0, 0.0) == 4002,
+              "play length rounds per piece, like layout (2001 + 2001)");
+    }
+
+    // The first cut on an untouched clip materializes the implicit whole-source piece.
+    {
+        AudioPieceList l;
+        check(AudioPieces::cutAt(l, 4000, N), "the first cut lands on an untouched clip");
+        check(describe(l) == "[0+4000][4000+4000]", "the implicit source piece is materialized: " + describe(l));
+        check(l.active(), "the cut survives as an active list");
+    }
+
+    // Laying out a clip that starts part-way through its pieces skips the front (a split clip).
+    {
+        AudioPieceList l = AudioPieces::sliceAt({4000}, N);
+        const auto segs = AudioPieces::layout(l, N, 48000.0, 48000.0, 0, N, 1.0, 0.0, 1.0f, 6000);
+        check(segs.size() == 1 && segs[0].sourceStart == 6000 && segs[0].duration == 2000,
+              "a 6000-sample skip lands mid-piece");
+    }
+
+    // The piece limit is one number everywhere: slicing clamps to it.
+    {
+        const AudioPieceList many = AudioPieces::sliceAt(AudioPieces::evenCuts(48000, 6000), 48000);
+        check(many.pieces.size() == kMaxAudioPieces, "slicing clamps to the piece limit");
     }
 
     if (g_failures == 0)
