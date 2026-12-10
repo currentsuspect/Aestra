@@ -866,9 +866,10 @@ std::string VST3PluginInstance::getParameterDisplay(uint32_t id) const {
     return "";
 }
 
-std::vector<uint8_t> VST3PluginInstance::saveState() const {
+bool VST3PluginInstance::saveStateWithResult(std::vector<uint8_t>& outState) const {
+    outState.clear();
     if (!m_component)
-        return {};
+        return false;
 
     auto component = static_cast<IComponent*>(m_component);
 
@@ -965,12 +966,19 @@ std::vector<uint8_t> VST3PluginInstance::saveState() const {
 
     // Save component state (audio processing state)
     if (component->getState(&stream) != kResultOk)
-        return {};
+        return false;
 
     // Also save controller state (UI/parameter state) if different
     // For most plugins, component state is sufficient
-    std::vector<uint8_t> result = std::move(stream.data);
-    return result;
+    outState = std::move(stream.data);
+    return true;
+}
+
+std::vector<uint8_t> VST3PluginInstance::saveState() const {
+    std::vector<uint8_t> state;
+    if (!saveStateWithResult(state))
+        return {};
+    return state;
 }
 
 bool VST3PluginInstance::loadState(const std::vector<uint8_t>& state) {

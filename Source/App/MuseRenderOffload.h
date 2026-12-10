@@ -35,6 +35,10 @@ struct MuseRenderOffloadHooks {
     /// UI thread. Live master DSP the helper must render with (FD-104 parity): unset = helper defaults.
     std::function<bool()> safetyLimiterEnabled;
     std::function<bool()> dcRemovalEnabled;
+    /// UI thread. The current document generation, bumped whenever the session is replaced
+    /// (project load, Take switch). A fallback queued under an older generation must not
+    /// render against the new session; 0/unset disables the check.
+    std::function<uint64_t()> documentGeneration;
     /// Any thread. Queue a task onto the UI thread; false if it cannot be queued.
     std::function<bool(std::function<void()>)> postToMain;
     /// UI thread. The in-app render: service.handleRequest(line).

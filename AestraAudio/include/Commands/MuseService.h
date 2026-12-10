@@ -80,6 +80,11 @@ public:
     static void wireHeadlessEngine(const std::shared_ptr<TrackManager>& trackManager,
                                    AudioEngine& engine);
 
+    /// Helper-process only (MuseRepl --staging-file): the exact staging path the parent
+    /// offload owns for its render, so it can remove an unfinished WAV after killing the
+    /// helper. Empty (the default) stages under a random name beside each destination.
+    static void setHelperStagingFile(std::string path);
+
     /**
      * @brief The seam the application registers its capabilities into.
      *

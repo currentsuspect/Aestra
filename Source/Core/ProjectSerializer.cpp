@@ -1149,6 +1149,8 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
 
     // 4. Save Arsenal Units
     root.set("arsenal", trackManager->getUnitManager().saveToJSON());
+    if (trackManager->getUnitManager().lastCaptureFailed())
+        result.pluginStateCaptureFailed = true;
     saveMarkers(root, trackManager->markers()); // only when the project has some (MarkerJson.h)
     if (!trackManager->projectPresets().empty()) root.set("presets", projectPresetsToJson(trackManager->projectPresets()));
 

@@ -11,6 +11,8 @@
 #include <filesystem>
 #include <limits.h>
 #include <mutex>
+#include <random>
+#include <sstream>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -36,6 +38,7 @@ namespace {
 
 constexpr size_t kMaxLoadedLineBytes = 1u << 20;
 constexpr size_t kMaxResponseBytes = 64u << 20;
+constexpr int kMaxConcurrentRenderJobs = 4;
 constexpr auto kPollTick = std::chrono::milliseconds(100);
 
 std::string requestVerb(const std::string& line) {
@@ -117,6 +120,32 @@ std::vector<std::string> renderDestinationKeys(const std::string& line) {
     return keys;
 }
 
+// The exact staging path this job's helper will write its WAV to, generated here so the worker
+// can own its cleanup even when the helper is killed mid-render (it cannot remove the file
+// itself). Empty when the request names no output file.
+std::string stagingPathForLine(const std::string& line) {
+    std::string file;
+    try {
+        const JSON request = JSON::parse(line);
+        if (request.isObject() && request.has("args") && request["args"].isObject() &&
+            request["args"].has("file") && request["args"]["file"].isString())
+            file = request["args"]["file"].asString();
+    } catch (...) {}
+    if (file.empty())
+        return {};
+    const std::string key = destinationKeyForPath(file);
+    if (key.empty())
+        return {};
+    namespace fs = std::filesystem;
+    fs::path dir = fs::path(key).parent_path();
+    if (dir.empty())
+        dir = ".";
+    std::random_device random;
+    std::ostringstream name;
+    name << ".aestra-part-" << std::hex << random() << random();
+    return (dir / name.str()).string();
+}
+
 bool isValidReplyEnvelope(const std::string& response, const std::string& line) {
     try {
         const JSON parsed = JSON::parse(response);
@@ -154,8 +183,7 @@ public:
         release();
         for (const std::string& key : renderDestinationKeys(line)) {
             if (!acquireKey(key, blocking, nullptr, nullptr)) {
-                release();
-                m_active = false;
+                m_releasedPartially = release();
                 return false;
             }
         }
@@ -170,8 +198,7 @@ public:
         release();
         for (const std::string& key : renderDestinationKeys(line)) {
             if (!acquireKey(key, true, &deadline, &stopping)) {
-                release();
-                m_active = false;
+                m_releasedPartially = release();
                 return false;
             }
         }
@@ -179,8 +206,13 @@ public:
         return true;
     }
 
+    // True when the last failed acquire had to free a partial reservation, so a parked
+    // fallback for one of those destinations may now be runnable.
+    bool releasedPartially() const { return m_releasedPartially; }
+
     bool release() {
         m_active = false;
+        m_releasedPartially = false;
         const bool held = !m_held.empty();
         for (auto& heldKey : m_held) {
             heldKey.second->mutex.unlock();
@@ -221,7 +253,22 @@ private:
             finishUse(entry, key);
             return false;
         }
-        m_held.push_back({key, std::move(entry)});
+        struct Reservation {
+            std::shared_ptr<DestinationEntry> entry;
+            std::string key;
+            bool transferred{false};
+            ~Reservation() {
+                if (!transferred) {
+                    entry->mutex.unlock();
+                    finishUse(entry, key);
+                }
+            }
+        };
+        Reservation reservation;
+        reservation.entry = std::move(entry);
+        reservation.key = key;
+        m_held.push_back({reservation.key, reservation.entry});
+        reservation.transferred = true;
         return true;
     }
 
@@ -236,6 +283,7 @@ private:
 
     std::vector<std::pair<std::string, std::shared_ptr<DestinationEntry>>> m_held;
     bool m_active = false;
+    bool m_releasedPartially = false;
 };
 
 #ifndef _WIN32
@@ -424,18 +472,35 @@ struct MuseRenderOffload::State {
         std::string line;
         Audio::MuseService::Reply reply;
         std::string reason;
+        uint64_t generation{0};
     };
     std::mutex pendingMutex;
     std::vector<PendingInApp> pendingInApp;
+    std::atomic<int> activeWorkers{0};
+
+    bool sessionChanged(uint64_t generation) const {
+        return generation != 0 && hooks.documentGeneration && hooks.documentGeneration() != generation;
+    }
+
+    void replySessionChanged(const std::string& line, const Audio::MuseService::Reply& reply) {
+        try {
+            reply(errorResponse(line, "the session changed while the render was queued"));
+        } catch (...) {}
+    }
 
     // UI thread: run the request in-app, say so and why, answer. A destination another
     // render is writing to must never park the UI thread on its lock, so a contended
     // fallback waits in pendingInApp until drainPendingInApp runs it on the UI thread.
-    void runInAppNow(const std::string& line, const Audio::MuseService::Reply& reply, const std::string& reason) {
+    void runInAppNow(const std::string& line, const Audio::MuseService::Reply& reply, const std::string& reason,
+                     uint64_t generation) {
+        if (sessionChanged(generation)) {
+            replySessionChanged(line, reply);
+            return;
+        }
         DestinationGuard guard;
         if (!guard.acquire(line, false)) {
             std::lock_guard<std::mutex> lock(pendingMutex);
-            pendingInApp.push_back(PendingInApp{line, reply, reason});
+            pendingInApp.push_back(PendingInApp{line, reply, reason, generation});
             return;
         }
         reply(annotate(hooks.renderInApp(line), "in-app", reason));
@@ -461,6 +526,11 @@ struct MuseRenderOffload::State {
             }
             if (!found || stopping.load())
                 return;
+            if (sessionChanged(next.generation)) {
+                replySessionChanged(next.line, next.reply);
+                guard.release();
+                continue;
+            }
             next.reply(annotate(hooks.renderInApp(next.line), "in-app", next.reason));
             guard.release();
         }
@@ -479,17 +549,18 @@ struct MuseRenderOffload::State {
 
     // Any thread: hand the request back to the UI thread to run in-app.
     void fallBackToUiThread(const std::shared_ptr<State>& self, const std::string& line,
-                            const Audio::MuseService::Reply& reply, const std::string& reason) {
+                            const Audio::MuseService::Reply& reply, const std::string& reason,
+                            uint64_t generation) {
         bool queued = false;
         try {
             Log::info("[MuseRender] rendering in-app: " + reason);
         } catch (...) {}
         if (hooks.postToMain) {
             try {
-                queued = hooks.postToMain([self, line, reply, reason]() {
+                queued = hooks.postToMain([self, line, reply, reason, generation]() {
                     if (self->stopping.load())
                         return;
-                    self->runInAppNow(line, reply, reason);
+                    self->runInAppNow(line, reply, reason, generation);
                 });
             } catch (...) {}
         }
@@ -515,6 +586,8 @@ struct MuseRenderOffload::State {
             if (newline != std::string::npos) {
                 if (newline > cap)
                     return ReadEnd::TooLong;
+                if (std::chrono::steady_clock::now() >= deadline)
+                    return ReadEnd::Timeout;
                 line = buffer.substr(0, newline);
                 buffer.erase(0, newline + 1);
                 return ReadEnd::Line;
@@ -523,10 +596,13 @@ struct MuseRenderOffload::State {
                 return ReadEnd::TooLong;
             if (stopping.load())
                 return ReadEnd::Stopped;
-            if (std::chrono::steady_clock::now() >= deadline)
+            const auto now = std::chrono::steady_clock::now();
+            if (now >= deadline)
                 return ReadEnd::Timeout;
+            const auto remaining = deadline - now;
+            const int waitMs = remaining < kPollTick ? static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(remaining).count()) : static_cast<int>(kPollTick.count());
             pollfd pfd{fd, POLLIN, 0};
-            const int ready = ::poll(&pfd, 1, static_cast<int>(kPollTick.count()));
+            const int ready = ::poll(&pfd, 1, waitMs);
             if (ready < 0 && errno != EINTR)
                 return ReadEnd::Eof;
             if (ready <= 0)
@@ -555,7 +631,8 @@ struct MuseRenderOffload::State {
 
     // Worker thread: one helper process, one request.
     void runJob(const std::shared_ptr<State>& self, const std::string& line, const Audio::MuseService::Reply& reply,
-                const std::vector<std::string>& argv, const std::filesystem::path& snapshotFile) {
+                const std::vector<std::string>& argv, const std::filesystem::path& snapshotFile,
+                const std::string& stagingFile, uint64_t generation) {
         ScopedSigpipeBlock noSigpipe;
         Outcome outcome;
         int toChild[2] = {-1, -1};
@@ -571,20 +648,22 @@ struct MuseRenderOffload::State {
             closeFd(fromChild[1]);
             std::error_code ec;
             std::filesystem::remove(snapshotFile, ec);
+            if (!stagingFile.empty())
+                std::filesystem::remove(stagingFile, ec);
         };
 
         try {
             if (!pipeCloexec(toChild) || !pipeCloexec(fromChild)) {
                 cleanup();
                 replyAttempted = true;
-                fallBackToUiThread(self, line, reply, "could not start the render helper (pipe failed)");
+                fallBackToUiThread(self, line, reply, "could not start the render helper (pipe failed)", generation);
                 return;
             }
             const int toChildFlags = ::fcntl(toChild[1], F_GETFL, 0);
             if (toChildFlags < 0 || ::fcntl(toChild[1], F_SETFL, toChildFlags | O_NONBLOCK) < 0) {
                 cleanup();
                 replyAttempted = true;
-                fallBackToUiThread(self, line, reply, "could not start the render helper (pipe failed)");
+                fallBackToUiThread(self, line, reply, "could not start the render helper (pipe failed)", generation);
                 return;
             }
 
@@ -631,7 +710,8 @@ struct MuseRenderOffload::State {
                 replyAttempted = true;
                 fallBackToUiThread(self, line, reply,
                                    "could not start the render helper (" + std::string(std::strerror(spawnError)) +
-                                       ")");
+                                       ")",
+                                   generation);
                 return;
             }
             closeFd(toChild[0]);
@@ -680,14 +760,14 @@ struct MuseRenderOffload::State {
             } else if (end == ReadEnd::Stopped) {
                 outcome.kind = Outcome::Aborted;
             } else {
-                outcome.kind = Outcome::Failed;
-                outcome.text = end == ReadEnd::Timeout ? "the render helper did not start in time"
-                                                       : "the render helper ended before it loaded the snapshot";
+                fallBack = true;
+                reason = end == ReadEnd::Timeout ? "the render helper did not start in time"
+                                                 : "the render helper ended before it loaded the snapshot";
                 if (end == ReadEnd::Eof) {
                     // Exit status explains an early death far better than "ended".
                     int status = 0;
                     if (waitForExit(pid, status, std::chrono::milliseconds(500))) {
-                        outcome.text += " (" + describeStatus(status) + ")";
+                        reason += " (" + describeStatus(status) + ")";
                         pid = -1;
                     }
                 }
@@ -778,14 +858,16 @@ struct MuseRenderOffload::State {
             }
             cleanup();
 
-            const bool heldDestination = renderGuard.release();
+            const bool partialRelease = renderGuard.releasedPartially();
+            const bool releasedNow = renderGuard.release();
+            const bool heldDestination = partialRelease || releasedNow;
             if (stopping.load() || outcome.kind == Outcome::Aborted)
                 return; // app is shutting down
             if (heldDestination)
                 postDrainPendingInApp(self);
             replyAttempted = true;
             if (fallBack) {
-                fallBackToUiThread(self, line, reply, reason);
+                fallBackToUiThread(self, line, reply, reason, generation);
             } else if (outcome.kind == Outcome::Answered) {
                 reply(annotate(outcome.text, "snapshot"));
             } else {
@@ -799,7 +881,9 @@ struct MuseRenderOffload::State {
                 pid = -1;
             }
             cleanup();
-            const bool heldDestination = renderGuard.release();
+            const bool partialRelease = renderGuard.releasedPartially();
+            const bool releasedNow = renderGuard.release();
+            const bool heldDestination = partialRelease || releasedNow;
             if (!stopping.load() && !replyAttempted) {
                 try {
                     reply(errorResponse(line, "the render helper failed unexpectedly"));
@@ -910,27 +994,43 @@ Audio::MuseService::RenderOffload MuseRenderOffload::hook() {
         } catch (...) {
             return false;
         }
+        const uint64_t generation = state->hooks.documentGeneration ? state->hooks.documentGeneration() : 0;
+        if (state->activeWorkers.fetch_add(1, std::memory_order_relaxed) >= kMaxConcurrentRenderJobs) {
+            state->activeWorkers.fetch_sub(1, std::memory_order_relaxed);
+            try {
+                reply(errorResponse(line, "render queue is full; try again shortly"));
+            } catch (...) {}
+            return true;
+        }
+        struct JobReservation {
+            explicit JobReservation(State* s) : state(s) {}
+            ~JobReservation() { state->activeWorkers.fetch_sub(1, std::memory_order_relaxed); }
+            JobReservation(const JobReservation&) = delete;
+            JobReservation& operator=(const JobReservation&) = delete;
+            State* state;
+        };
+        auto jobReservation = std::make_shared<JobReservation>(state.get());
 #ifdef _WIN32
         // No process launch for the helper yet (as with the plugin scanner).
-        state->runInAppNow(line, reply, "snapshot rendering is not available on this platform yet");
+        state->runInAppNow(line, reply, "snapshot rendering is not available on this platform yet", generation);
         return true;
 #else
         namespace fs = std::filesystem;
         const std::string helper = MuseRenderOffload::helperPath();
         if (!isExecutableFile(helper)) {
-            state->runInAppNow(line, reply, "the render helper was not found (" + helper + ")");
+            state->runInAppNow(line, reply, "the render helper was not found (" + helper + ")", generation);
             return true;
         }
 
         std::string contents;
         if (!state->hooks.snapshot || !state->hooks.snapshot(contents)) {
-            state->runInAppNow(line, reply, "the session could not be snapshotted");
+            state->runInAppNow(line, reply, "the session could not be snapshotted", generation);
             return true;
         }
 
         const fs::path dir = snapshotDirectory();
         if (!ensurePrivateSnapshotDirectory(dir)) {
-            state->runInAppNow(line, reply, "the snapshot directory is not private (" + dir.string() + ")");
+            state->runInAppNow(line, reply, "the snapshot directory is not private (" + dir.string() + ")", generation);
             return true;
         }
         const fs::path file = dir / ("muse-render-" + std::to_string(::getpid()) + "-" +
@@ -941,7 +1041,7 @@ Audio::MuseService::RenderOffload MuseRenderOffload::hook() {
                 std::error_code ec;
                 fs::remove(file, ec);
             }
-            state->runInAppNow(line, reply, "the snapshot could not be written (" + file.string() + ")");
+            state->runInAppNow(line, reply, "the snapshot could not be written (" + file.string() + ")", generation);
             return true;
         }
 
@@ -952,7 +1052,7 @@ Audio::MuseService::RenderOffload MuseRenderOffload::hook() {
         auto launchFailed = [&](const std::string& reason) {
             removeSnapshot();
             try {
-                state->fallBackToUiThread(state, line, reply, reason);
+                state->fallBackToUiThread(state, line, reply, reason, generation);
             } catch (...) {}
             return true;
         };
@@ -975,6 +1075,11 @@ Audio::MuseService::RenderOffload MuseRenderOffload::hook() {
                 argv.push_back("--dc-removal");
                 argv.push_back(state->hooks.dcRemovalEnabled() ? "1" : "0");
             }
+            const std::string stagingFile = stagingPathForLine(line);
+            if (!stagingFile.empty()) {
+                argv.push_back("--staging-file");
+                argv.push_back(stagingFile);
+            }
 
             state->reapFinishedWorkers();
             auto done = std::make_shared<std::atomic<bool>>(false);
@@ -983,9 +1088,10 @@ Audio::MuseService::RenderOffload MuseRenderOffload::hook() {
             State::Worker& worker = state->workers.back();
             worker.done = done;
             try {
-                worker.thread = std::thread([state, line, reply, argv, file, done]() noexcept {
+                worker.thread = std::thread([state, line, reply, argv, file, stagingFile, generation,
+                                             jobReservation, done]() noexcept {
                     try {
-                        state->runJob(state, line, reply, argv, file);
+                        state->runJob(state, line, reply, argv, file, stagingFile, generation);
                     } catch (...) {
                         std::error_code ec;
                         std::filesystem::remove(file, ec);
@@ -1001,7 +1107,7 @@ Audio::MuseService::RenderOffload MuseRenderOffload::hook() {
         } catch (...) {
             removeSnapshot();
             try {
-                state->fallBackToUiThread(state, line, reply, "could not start the render helper (worker failed)");
+                state->fallBackToUiThread(state, line, reply, "could not start the render helper (worker failed)", generation);
             } catch (...) {}
             return true;
         }

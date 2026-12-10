@@ -31,6 +31,7 @@ void AestraApp::installMuseRenderOffload() {
         const auto* engine = m_audioController ? m_audioController->getEngine() : nullptr;
         return engine ? engine->isDCRemovalEnabled() : false;
     };
+    hooks.documentGeneration = [this]() { return m_documentGeneration.load(std::memory_order_relaxed); };
     hooks.postToMain = [this](std::function<void()> task) { return enqueueMainThreadTask(std::move(task)); };
     hooks.renderInApp = [this](const std::string& line) {
         return m_museService ? m_museService->handleRequest(line) : std::string();

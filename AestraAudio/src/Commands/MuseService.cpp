@@ -99,6 +99,11 @@ void MuseService::wireHeadlessEngine(const std::shared_ptr<TrackManager>& trackM
 
 void MuseService::handleRequestDeferred(const std::string& requestJson, Reply reply) {
     if (m_renderOffload) {
+        bool replied = false;
+        const Reply guardedReply = [&replied, &reply](std::string response) {
+            replied = true;
+            reply(std::move(response));
+        };
         // Just enough parsing to read the verb; anything odd falls through to
         // handleRequest, which owns every error response.
         try {
@@ -106,10 +111,12 @@ void MuseService::handleRequestDeferred(const std::string& requestJson, Reply re
             if (request.isObject() && request.has("verb") && request["verb"].isString()) {
                 const std::string verb = request["verb"].asString();
                 if (verb == "render_song" || verb == "verify_render" || verb == "render_pattern") {
-                    if (m_renderOffload(verb, requestJson, reply)) return;
+                    if (m_renderOffload(verb, requestJson, guardedReply)) return;
+                    if (replied) return;
                 }
             }
         } catch (...) {
+            if (replied) return;
         }
     }
     reply(handleRequest(requestJson));

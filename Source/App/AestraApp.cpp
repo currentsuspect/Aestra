@@ -2004,6 +2004,7 @@ ProjectSerializer::LoadResult AestraApp::loadProjectFromPath(const std::string& 
         Log::error("Failed to load project: " + path + " (" + result.errorMessage + ")");
         return result;
     }
+    m_documentGeneration.fetch_add(1, std::memory_order_relaxed);
     // Keep-length samplers start rendering the loaded notes now, off the audio thread.
     if (m_content && m_content->getTrackManager()) {
         m_content->getTrackManager()->prewarmSamplerKeepLength(false);

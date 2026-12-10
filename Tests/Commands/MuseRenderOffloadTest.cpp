@@ -628,6 +628,61 @@ int main() {
         runner.shutdown();
     }
 
+    // A fallback queued under one session must not render against the next one.
+    {
+        const fs::path script = writeScript(
+            "helper-gen.sh",
+            "echo '{\"loaded\":{\"ok\":true,\"missingAssets\":[\"kick.wav\"],\"missingPlugins\":[]}}'\nread line\nexec "
+            "sleep 5\n");
+        ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
+        MainQueue queue;
+        Replies replies;
+        auto hooks = makeHooks(queue, "");
+        std::atomic<uint64_t> generation{7};
+        hooks.documentGeneration = [&generation]() { return generation.load(); };
+        MuseRenderOffload runner(hooks);
+        const int before = g_inAppRuns;
+        runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
+        std::this_thread::sleep_for(ms(500));
+        generation.store(8);
+        for (int i = 0; i < 200 && replies.empty(); ++i) {
+            queue.drain();
+            std::this_thread::sleep_for(ms(50));
+        }
+        check(!replies.empty(), "generation: an answer still arrives");
+        const JSON r = JSON::parse(replies.first());
+        check(r["status"].asString() == "execution_error",
+              "generation: a session-changed fallback is an error, not a render");
+        check(g_inAppRuns == before, "generation: nothing rendered against the new session");
+        runner.shutdown();
+    }
+
+    // Concurrent jobs are bounded before any snapshot is taken: the fifth request is refused
+    // at once with a correlated error while four gated renders hold the slots.
+    {
+        const fs::path readyDir = g_dir / "busy-ready";
+        const fs::path startedDir = g_dir / "busy-started";
+        const fs::path release = g_dir / "busy-release";
+        const fs::path script = writeGateHelper("helper-busy.sh", readyDir, startedDir, release);
+        ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
+        MainQueue queue;
+        Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, ""));
+        for (int id = 1; id <= 5; ++id) {
+            runner.hook()("render_song", renderRequestFor(id, g_dir / ("busy-" + std::to_string(id) + ".wav")),
+                          [&](std::string s) { replies.push(std::move(s)); });
+        }
+        check(waitForCount(startedDir, 4, ms(10000)), "busy bound: four renders hold the job slots");
+        check(replies.size() == 1, "busy bound: the fifth request is refused at once, before any render");
+        const JSON busy = JSON::parse(replies.first());
+        check(busy["status"].asString() == "execution_error" &&
+                  busy["message"].asString().find("queue is full") != std::string::npos,
+              "busy bound: the refusal is a correlated execution_error");
+        { std::ofstream unlock(release); }
+        check(replies.wait(5, ms(10000)), "busy bound: the four admitted renders answer after release");
+        runner.shutdown();
+    }
+
     fs::remove_all(g_dir, ec);
     std::cout << (g_failures == 0 ? "ALL PASSED\n" : "FAILURES\n");
     return g_failures == 0 ? 0 : 1;
