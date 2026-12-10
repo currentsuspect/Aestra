@@ -786,6 +786,14 @@ struct ClapModule {
         }
         if (pending.empty())
             return true;
+        if (active) {
+            // params.flush() must run on the audio thread for an active plugin; this protocol
+            // thread is not it, and REQUIRES_PROCESS parameters must ride process() anyway.
+            // Restore the edits and fail the capture so the caller falls back safely.
+            std::lock_guard<std::mutex> lock(paramMutex);
+            pendingParams.insert(pendingParams.begin(), pending.begin(), pending.end());
+            return false;
+        }
         const auto restore = [&]() {
             std::lock_guard<std::mutex> lock(paramMutex);
             pendingParams.insert(pendingParams.begin(), pending.begin(), pending.end());

@@ -638,13 +638,13 @@ int main() {
         MainQueue queue;
         Replies replies;
         auto hooks = makeHooks(queue, "");
-        std::atomic<uint64_t> generation{7};
+        std::atomic<uint64_t> generation{1};
         hooks.documentGeneration = [&generation]() { return generation.load(); };
         MuseRenderOffload runner(hooks);
         const int before = g_inAppRuns;
         runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
         std::this_thread::sleep_for(ms(500));
-        generation.store(8);
+        generation.store(2);
         for (int i = 0; i < 200 && replies.empty(); ++i) {
             queue.drain();
             std::this_thread::sleep_for(ms(50));
@@ -693,13 +693,13 @@ int main() {
         MainQueue queue;
         Replies replies;
         auto hooks = makeHooks(queue, "");
-        std::atomic<uint64_t> generation{7};
+        std::atomic<uint64_t> generation{1};
         hooks.documentGeneration = [&generation]() { return generation.load(); };
         MuseRenderOffload runner(hooks);
         const int before = g_inAppRuns;
         runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
         std::this_thread::sleep_for(ms(500));
-        generation.store(8);
+        generation.store(2);
         for (int i = 0; i < 200 && replies.empty(); ++i) {
             queue.drain();
             std::this_thread::sleep_for(ms(50));
