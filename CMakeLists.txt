@@ -280,10 +280,6 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/Source/App/MuseReplMain.cpp")
     ${CMAKE_SOURCE_DIR}/AestraCore/include
   )
 
-  if(NOT WIN32 AND TARGET Aestra)
-    add_dependencies(Aestra MuseRepl)
-  endif()
-
   if(WIN32)
     target_compile_definitions(MuseRepl PRIVATE
       _CRT_SECURE_NO_WARNINGS

@@ -97,23 +97,91 @@ std::string renderDestinationKey(const std::string& line) {
     }
 }
 
-std::mutex renderDestinationRegistryMutex;
-std::unordered_map<std::string, std::shared_ptr<std::mutex>> renderDestinationRegistry;
-
-std::unique_lock<std::mutex> lockRenderDestination(const std::string& line) {
-    const std::string key = renderDestinationKey(line);
-    if (key.empty())
-        return {};
-    std::shared_ptr<std::mutex> destination;
-    {
-        std::lock_guard<std::mutex> registryLock(renderDestinationRegistryMutex);
-        auto& slot = renderDestinationRegistry[key];
-        if (!slot)
-            slot = std::make_shared<std::mutex>();
-        destination = slot;
+bool isValidReplyEnvelope(const std::string& response, const std::string& line) {
+    try {
+        const JSON parsed = JSON::parse(response);
+        if (!parsed.isObject() || !parsed.has("status") || !parsed["status"].isString())
+            return false;
+        const JSON request = JSON::parse(line);
+        if (request.isObject() && request.has("id") && request["id"].isNumber()) {
+            return parsed.has("id") && parsed["id"].isNumber() && parsed["id"].asNumber() == request["id"].asNumber();
+        }
+        return true;
+    } catch (...) {
+        return false;
     }
-    return std::unique_lock<std::mutex>(*destination);
 }
+
+struct DestinationEntry {
+    std::mutex mutex;
+    int users = 0;
+};
+
+std::mutex renderDestinationRegistryMutex;
+std::unordered_map<std::string, std::shared_ptr<DestinationEntry>> renderDestinationRegistry;
+
+class DestinationGuard {
+public:
+    DestinationGuard() = default;
+    DestinationGuard(const DestinationGuard&) = delete;
+    DestinationGuard& operator=(const DestinationGuard&) = delete;
+    ~DestinationGuard() { release(); }
+
+    bool acquire(const std::string& line, bool blocking) {
+        release();
+        const std::string key = renderDestinationKey(line);
+        if (key.empty()) {
+            m_active = true;
+            return true;
+        }
+        std::shared_ptr<DestinationEntry> entry;
+        {
+            std::lock_guard<std::mutex> registryLock(renderDestinationRegistryMutex);
+            auto& slot = renderDestinationRegistry[key];
+            if (!slot)
+                slot = std::make_shared<DestinationEntry>();
+            entry = slot;
+            ++entry->users;
+        }
+        if (blocking)
+            entry->mutex.lock();
+        else if (!entry->mutex.try_lock()) {
+            finishUse(entry, key);
+            return false;
+        }
+        m_entry = std::move(entry);
+        m_key = key;
+        m_active = true;
+        return true;
+    }
+
+    bool release() {
+        if (!m_active)
+            return false;
+        m_active = false;
+        if (!m_entry)
+            return false;
+        m_entry->mutex.unlock();
+        finishUse(m_entry, m_key);
+        m_entry.reset();
+        m_key.clear();
+        return true;
+    }
+
+private:
+    static void finishUse(const std::shared_ptr<DestinationEntry>& entry, const std::string& key) {
+        std::lock_guard<std::mutex> registryLock(renderDestinationRegistryMutex);
+        if (--entry->users <= 0) {
+            const auto it = renderDestinationRegistry.find(key);
+            if (it != renderDestinationRegistry.end() && it->second == entry)
+                renderDestinationRegistry.erase(it);
+        }
+    }
+
+    std::shared_ptr<DestinationEntry> m_entry;
+    std::string m_key;
+    bool m_active = false;
+};
 
 #ifndef _WIN32
 
@@ -296,10 +364,61 @@ struct MuseRenderOffload::State {
     std::mutex workersMutex;
     std::vector<Worker> workers;
 
-    // UI thread: run the request in-app, say so and why, answer.
+    struct PendingInApp {
+        std::string line;
+        Audio::MuseService::Reply reply;
+        std::string reason;
+    };
+    std::mutex pendingMutex;
+    std::vector<PendingInApp> pendingInApp;
+
+    // UI thread: run the request in-app, say so and why, answer. A destination another
+    // render is writing to must never park the UI thread on its lock, so a contended
+    // fallback waits in pendingInApp until drainPendingInApp runs it on the UI thread.
     void runInAppNow(const std::string& line, const Audio::MuseService::Reply& reply, const std::string& reason) {
-        auto renderLock = lockRenderDestination(line);
+        DestinationGuard guard;
+        if (!guard.acquire(line, false)) {
+            std::lock_guard<std::mutex> lock(pendingMutex);
+            pendingInApp.push_back(PendingInApp{line, reply, reason});
+            return;
+        }
         reply(annotate(hooks.renderInApp(line), "in-app", reason));
+        guard.release();
+        drainPendingInApp();
+    }
+
+    void drainPendingInApp() {
+        for (;;) {
+            PendingInApp next;
+            DestinationGuard guard;
+            bool found = false;
+            {
+                std::lock_guard<std::mutex> lock(pendingMutex);
+                for (size_t i = 0; i < pendingInApp.size(); ++i) {
+                    if (guard.acquire(pendingInApp[i].line, false)) {
+                        next = std::move(pendingInApp[i]);
+                        pendingInApp.erase(pendingInApp.begin() + static_cast<std::ptrdiff_t>(i));
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            if (!found || stopping.load())
+                return;
+            next.reply(annotate(hooks.renderInApp(next.line), "in-app", next.reason));
+            guard.release();
+        }
+    }
+
+    void postDrainPendingInApp(const std::shared_ptr<State>& self) {
+        if (!hooks.postToMain)
+            return;
+        try {
+            hooks.postToMain([self]() {
+                if (!self->stopping.load())
+                    self->drainPendingInApp();
+            });
+        } catch (...) {}
     }
 
     // Any thread: hand the request back to the UI thread to run in-app.
@@ -387,6 +506,7 @@ struct MuseRenderOffload::State {
         int fromChild[2] = {-1, -1};
         pid_t pid = -1;
         bool replyAttempted = false;
+        DestinationGuard renderGuard;
 
         const auto cleanup = [&]() noexcept {
             closeFd(toChild[0]);
@@ -521,7 +641,7 @@ struct MuseRenderOffload::State {
 
             // 2. Send the request, take the one answer.
             if (proceed) {
-                auto renderLock = lockRenderDestination(line);
+                renderGuard.acquire(line, true);
                 std::string framed = line + "\n";
                 size_t written = 0;
                 bool sent = true;
@@ -563,6 +683,8 @@ struct MuseRenderOffload::State {
                 ReadEnd answerEnd = ReadEnd::Eof;
                 if (sent) {
                     answerEnd = readJsonLine(fromChild[0], buffer, response, kMaxResponseBytes, deadline);
+                    while (answerEnd == ReadEnd::Line && !isValidReplyEnvelope(response, line))
+                        answerEnd = readJsonLine(fromChild[0], buffer, response, kMaxResponseBytes, deadline);
                 } else if (stopping.load()) {
                     answerEnd = ReadEnd::Stopped;
                 } else if (std::chrono::steady_clock::now() >= deadline) {
@@ -600,8 +722,11 @@ struct MuseRenderOffload::State {
             }
             cleanup();
 
+            const bool heldDestination = renderGuard.release();
             if (stopping.load() || outcome.kind == Outcome::Aborted)
                 return; // app is shutting down
+            if (heldDestination)
+                postDrainPendingInApp(self);
             replyAttempted = true;
             if (fallBack) {
                 fallBackToUiThread(self, line, reply, reason);
@@ -618,11 +743,14 @@ struct MuseRenderOffload::State {
                 pid = -1;
             }
             cleanup();
+            const bool heldDestination = renderGuard.release();
             if (!stopping.load() && !replyAttempted) {
                 try {
                     reply(errorResponse(line, "the render helper failed unexpectedly"));
                 } catch (...) {}
             }
+            if (heldDestination)
+                postDrainPendingInApp(self);
         }
     }
 

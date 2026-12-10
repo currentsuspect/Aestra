@@ -70,6 +70,14 @@ struct Replies {
         std::lock_guard<std::mutex> lock(mutex);
         return got.empty() ? std::string() : got.front();
     }
+    size_t size() {
+        std::lock_guard<std::mutex> lock(mutex);
+        return got.size();
+    }
+    std::vector<std::string> all() {
+        std::lock_guard<std::mutex> lock(mutex);
+        return got;
+    }
 };
 
 // A queue standing in for the app's main-thread task queue.
@@ -160,17 +168,19 @@ fs::path writeGateHelper(const std::string& name, const fs::path& readyDir, cons
     fs::create_directories(readyDir);
     fs::create_directories(startedDir);
     return writeScript(name, "echo '{\"loaded\":{\"ok\":true,\"missingAssets\":[],\"missingPlugins\":[]}}'\n"
-                             "touch " +
+                             "touch '" +
                                  readyDir.string() +
-                                 "/ready-$$\n"
+                                 "/ready-'$$\n"
                                  "read line\n"
-                                 "touch " +
+                                 "reqid=$(printf '%s' \"$line\" | grep -o '[0-9][0-9]*' | head -n 1)\n"
+                                 "[ -n \"$reqid\" ] || reqid=1\n"
+                                 "touch '" +
                                  startedDir.string() +
-                                 "/started-$$\n"
+                                 "/started-'$$\n"
                                  "while [ ! -f '" +
                                  release.string() +
                                  "' ]; do sleep 0.01; done\n"
-                                 "echo '{\"id\":1,\"status\":\"ok\",\"verb\":\"render_song\",\"result\":{}}'\n");
+                                 "printf '{\"id\":%s,\"status\":\"ok\",\"verb\":\"render_song\",\"result\":{}}\n' \"$reqid\"\n");
 }
 
 std::string renderRequestFor(int id, const fs::path& output) {
@@ -277,6 +287,9 @@ int main() {
         });
         const bool renderStartedSeen = waitForFile(renderStarted, ms(10000));
         check(renderStartedSeen, "helper: the render started");
+        const auto hookDeadline = std::chrono::steady_clock::now() + ms(10000);
+        while (!hookReturned.load() && std::chrono::steady_clock::now() < hookDeadline)
+            std::this_thread::sleep_for(ms(10));
         check(hookReturned.load(), "helper: the call returned before rendering finished");
         check(replies.empty(), "helper: no answer yet while the render runs");
         check(!fs::exists(renderFinished), "helper: rendering is still blocked at the helper gate");
@@ -487,6 +500,70 @@ int main() {
         check(waitForCount(startedDir, 2, ms(10000)), "distinct outputs: renders run in parallel");
         { std::ofstream unlock(release); }
         check(replies.wait(2, ms(10000)), "distinct outputs: both requests answer");
+        runner.shutdown();
+    }
+
+    // A fallback for a destination a helper is already writing must not park the
+    // calling (UI) thread on that destination's lock: it queues and runs in-app
+    // once the helper's render releases the destination.
+    {
+        const fs::path readyDir = g_dir / "contended-ready";
+        const fs::path startedDir = g_dir / "contended-started";
+        const fs::path release = g_dir / "contended-release";
+        const fs::path script = writeGateHelper("helper-contended.sh", readyDir, startedDir, release);
+        ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
+        MainQueue queue;
+        Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, ""));
+        const fs::path output = g_dir / "contended.wav";
+        const int before = g_inAppRuns;
+        runner.hook()("render_song", renderRequestFor(1, output), [&](std::string s) { replies.push(std::move(s)); });
+        check(waitForCount(startedDir, 1, ms(10000)), "contended fallback: the helper render holds the destination");
+        ::setenv("AESTRA_MUSE_REPL_PATH", (g_dir / "does-not-exist").c_str(), 1);
+        const auto t0 = std::chrono::steady_clock::now();
+        const bool taken = runner.hook()("render_song", renderRequestFor(2, g_dir / "." / "contended.wav"),
+                                         [&](std::string s) { replies.push(std::move(s)); });
+        const auto took = std::chrono::duration_cast<ms>(std::chrono::steady_clock::now() - t0);
+        check(taken, "contended fallback: the request is taken");
+        check(took < ms(5000), "contended fallback: the caller did not wait for the destination (" +
+                                  std::to_string(took.count()) + " ms)");
+        check(replies.empty(), "contended fallback: nothing answered while the helper renders");
+        { std::ofstream unlock(release); }
+        const auto drainDeadline = std::chrono::steady_clock::now() + ms(10000);
+        while (replies.size() < 2 && std::chrono::steady_clock::now() < drainDeadline) {
+            queue.drain();
+            std::this_thread::sleep_for(ms(10));
+        }
+        check(replies.size() == 2, "contended fallback: both requests answer");
+        check(g_inAppRuns == before + 1,
+              "contended fallback: the second render ran in-app after the first finished");
+        int snapshot = 0, inApp = 0;
+        for (const auto& r : replies.all()) {
+            if (resultField(r, "renderedBy") == "snapshot")
+                ++snapshot;
+            if (resultField(r, "renderedBy") == "in-app")
+                ++inApp;
+        }
+        check(snapshot == 1 && inApp == 1, "contended fallback: one snapshot render, one in-app render");
+        runner.shutdown();
+    }
+
+    // A diagnostic JSON line from the helper is not the reply: the real envelope after it is.
+    {
+        const fs::path script =
+            writeScript("helper-diagnostic.sh",
+                        "echo '" + std::string(kLoadedOk) +
+                            "'\nread line\n"
+                            "echo '{\"level\":\"info\",\"message\":\"still rendering\"}'\n"
+                            "echo '{\"id\":7,\"status\":\"ok\",\"verb\":\"render_song\",\"result\":{\"frames\":5}}'\n");
+        ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
+        MainQueue queue;
+        Replies replies;
+        MuseRenderOffload runner(makeHooks(queue, ""));
+        runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
+        check(replies.wait(1, ms(10000)), "diagnostic line: an answer arrives");
+        check(JSON::parse(replies.first())["result"]["frames"].asNumber() == 5.0,
+              "diagnostic line: the answer is the real reply, not the diagnostic");
         runner.shutdown();
     }
 

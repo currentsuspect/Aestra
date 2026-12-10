@@ -258,8 +258,10 @@ struct MuseSocketServer::Impl {
     void ioLoop() {
         while (running.load(std::memory_order_relaxed)) {
             std::unordered_map<uint64_t, size_t> queuedByClient;
+            size_t inboxSize = 0;
             {
                 std::lock_guard<std::mutex> lock(mutex);
+                inboxSize = inbox.size();
                 for (const auto& [id, request] : inbox) {
                     (void)request;
                     ++queuedByClient[id];
@@ -273,7 +275,8 @@ struct MuseSocketServer::Impl {
             FD_SET(listenSocket, &readSet);
             SocketHandle maxFd = listenSocket;
             for (const auto& [clientId, client] : clients) {
-                if (!client.authenticated || queuedByClient[clientId] < kMaxQueuedPerClient)
+                if (!client.authenticated ||
+                    (inboxSize < kMaxInboxRequests && queuedByClient[clientId] < kMaxQueuedPerClient))
                     FD_SET(client.socket, &readSet);
                 // Wake as soon as a client with pending output can take more.
                 if (!client.writeBuffer.empty()) FD_SET(client.socket, &writeSet);
