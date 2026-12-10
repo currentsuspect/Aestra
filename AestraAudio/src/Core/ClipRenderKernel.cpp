@@ -128,11 +128,13 @@ ClipRenderResult renderClipInto(const ClipRenderState& clip, uint64_t blockStart
         double* dst = dstBase + static_cast<size_t>(localOffset) * 2;
 
         const uint64_t clipLength = clip.endSample - clip.startSample;
-        const uint64_t fadeInLen = clip.fadeInOffsetSamples > 0
+        const bool anchoredIn = clip.fadeInOffsetSamples > 0 || clip.sliceFadeInSamples > 0;
+        const bool anchoredOut = clip.fadeOutOffsetSamples > 0 || clip.sliceFadeOutSamples > 0;
+        const uint64_t fadeInLen = anchoredIn
                                        ? std::max<uint64_t>(kClipEdgeFadeSamples, clip.fadeInSamples)
                                        : std::min(clipLength,
                                                   std::max<uint64_t>(kClipEdgeFadeSamples, clip.fadeInSamples));
-        const uint64_t fadeOutLen = clip.fadeOutOffsetSamples > 0
+        const uint64_t fadeOutLen = anchoredOut
                                         ? std::max<uint64_t>(kClipEdgeFadeSamples, clip.fadeOutSamples)
                                         : std::min(clipLength,
                                                    std::max<uint64_t>(kClipEdgeFadeSamples, clip.fadeOutSamples));
