@@ -151,6 +151,13 @@ public:
             return;
         }
         const double loopBeats = m_trackManager.arsenalLoopLengthBeats(pattern, patternLengthBeats);
+        if (!m_trackManager.activeArsenalLoopZone(pattern) && std::abs(loopBeats - m_engineLength) < 1e-9) {
+            // Same loop (Duplicate makes the copy active; most variations): swap the slot's pattern in place.
+            // Re-playing from a computed beat sought the transport to the UI's lagging playhead, and the hits
+            // in between sounded twice. The loop and its override are already right.
+            m_trackManager.swapArsenalPattern(pattern);
+            return;
+        }
         const double bpm = std::max(1.0, m_trackManager.getTimelineClock().getCurrentTempo());
         double beat = std::fmod(std::max(0.0, m_trackManager.getPosition()) * bpm / 60.0, std::max(1e-6, loopBeats));
         if (m_trackManager.activeArsenalLoopZone(pattern)) {

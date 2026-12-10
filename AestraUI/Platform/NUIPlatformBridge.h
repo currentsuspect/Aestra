@@ -71,6 +71,8 @@ public:
     void setMouseWheelCallback(std::function<void(float)> callback);
     /** Block root-component pointer/text dispatch while an external modal owns input. */
     void setRootInputBlockedCallback(std::function<bool()> callback);
+    /** Wheel routed only to an explicitly registered modal handler while input is blocked. */
+    void setModalWheelCallback(std::function<void(float)> callback);
     void setMousePositionFilter(std::function<void(int&, int&)> callback);
     void setKeyCallback(std::function<void(int, bool)> callback);
     void setKeyCallbackEx(std::function<void(int, bool, bool ctrl, bool shift, bool alt)> callback);
@@ -228,6 +230,7 @@ private:
     std::function<void()> m_mouseLeaveCallback;
     std::function<void(int, bool)> m_mouseButtonCallback;
     std::function<void(float)> m_mouseWheelCallback;
+    std::function<void(float)> m_modalWheelCallback;
     std::function<bool()> m_rootInputBlockedCallback;
     std::function<void(int&, int&)> m_mousePositionFilter;
     std::function<void(int, bool)> m_keyCallback;

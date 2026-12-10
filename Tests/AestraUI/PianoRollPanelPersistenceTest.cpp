@@ -152,6 +152,20 @@ void testNoteEditsGrowButNeverShrinkThePattern() {
     stored = pm.getPattern(tight);
     expect(stored && std::abs(stored->lengthBeats - 8.0) < 0.001,
            "a note edit past the end still grows the pattern to the next whole bar");
+
+    // Opening is not an edit. An 808 whose tail runs past a 1-bar pattern, and a half-bar pattern,
+    // keep their stored length when the Piano Roll opens them: loadPattern used to grow them, which
+    // changed what was playing (the 808 rang longer) and made the scheduler replan mid-play.
+    const PatternID tail = oneNotePattern(pm, "808 tail", 3.0, 4.0); // note ends at beat 4
+    pm.applyPatch(tail, [](PatternSource& p) { std::get<MidiPayload>(p.payload).notes[0].durationBeats = 2.5; });
+    editor.loadPattern(tail);
+    stored = pm.getPattern(tail);
+    expect(stored && std::abs(stored->lengthBeats - 4.0) < 0.001,
+           "opening a pattern does not grow it to fit a long tail");
+    const PatternID half = oneNotePattern(pm, "Half bar", 0.0, 2.0);
+    editor.loadPattern(half);
+    stored = pm.getPattern(half);
+    expect(stored && std::abs(stored->lengthBeats - 2.0) < 0.001, "opening a half-bar pattern does not round it up");
 }
 
 } // namespace

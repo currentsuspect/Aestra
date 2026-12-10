@@ -2083,13 +2083,20 @@ public:
         }
     }
 
-    /**
-     * @brief Rewind the Arsenal scheduler before arming a pattern for playback.
-     * @param pid Pattern identifier prepared for playback.
-     */
-    void preparePatternForArsenal(PatternID pid) {
-        (void)pid;
-        m_patternPlaybackEngine.rewindScheduledInstances();
+    /// Swap the playing Arsenal slot's pattern in place: no seek to the lagging UI playhead, no clear (no replays).
+    void swapArsenalPattern(PatternID pid) {
+        m_scheduledArsenalPattern = pid;
+        m_scheduledArsenalLoopZone = std::nullopt;
+        m_patternPlaybackEngine.updatePatternInstance(pid, 0.0, 1, 0.0, 0.0, false);
+        m_patternPlaybackEngine.patternContentEdited();
+    }
+
+    /// Ready an Arsenal pattern change: stopped, rewind; playing, replan in place (a rewind re-struck notes).
+    void preparePatternForArsenal(PatternID /*pid*/) {
+        if (m_isPlaying.load(std::memory_order_relaxed))
+            m_patternPlaybackEngine.patternContentEdited();
+        else
+            m_patternPlaybackEngine.rewindScheduledInstances();
     }
 
     /**

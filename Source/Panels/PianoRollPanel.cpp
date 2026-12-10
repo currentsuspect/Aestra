@@ -370,21 +370,11 @@ void PianoRollPanel::loadPattern(PatternID patternId) {
         m_pianoRoll->setNotes(uiNotes);
         refreshHarmony();
         if (switchedPattern) m_pianoRoll->frameNotesVertically(); // FD-63: open on the notes, not a fixed octave
-        double longestBeat = pattern->lengthBeats;
-        for (const auto& note : midiPayload.notes) {
-            longestBeat = std::max(longestBeat, note.startBeat + note.durationBeats);
-        }
-        const double barBeats = static_cast<double>(beatsPerBar());
-        const double quantizedLengthBeats = quantizePatternLengthBeats(longestBeat, beatsPerBar());
-        const double resolvedLengthBeats = std::max(barBeats, std::max(pattern->lengthBeats, quantizedLengthBeats));
-        if (std::abs(resolvedLengthBeats - pattern->lengthBeats) > 0.001) {
-            pm.applyPatch(patternId, [resolvedLengthBeats](PatternSource& p) {
-                p.lengthBeats = resolvedLengthBeats;
-            });
-            m_patternDurationBeats = resolvedLengthBeats;
-        } else {
-            m_patternDurationBeats = resolvedLengthBeats;
-        }
+        // Opening is not an edit: show the stored length (at least a bar, as savePattern's no-edit path
+        // does) and never write it. Growing it here to fit a note's tail changed what was playing (an 808
+        // rang on past the loop end) and, mid-play, made the scheduler replan: the "refresh" heard on open.
+        // A real note edit still grows the pattern to fit (savePattern).
+        m_patternDurationBeats = std::max(static_cast<double>(beatsPerBar()), pattern->lengthBeats);
         m_pianoRoll->setPatternLengthBeats(m_patternDurationBeats);
         m_pianoRoll->setTotalDurationBeats(m_patternDurationBeats);
         m_pianoRoll->setPatternName(sourceLabel);
