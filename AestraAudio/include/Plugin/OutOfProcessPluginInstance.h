@@ -295,6 +295,11 @@ private:
     mutable std::vector<PluginParameter> m_paramList;
     mutable bool m_paramListValid = false;
     std::atomic<uint64_t> m_paramDrops{0};
+    // Currency counters for state capture: queued counts accepted changes, drained counts the
+    // ones the worker has sent to the child. saveStateWithResult waits for drained == queued
+    // so a snapshot cannot serialize a value from before a queued edit.
+    std::atomic<uint64_t> m_paramsQueued{0};
+    std::atomic<uint64_t> m_paramsDrained{0};
     std::atomic<uint64_t> m_helperBlocks{0};
     void reportLostBlocks(); ///< worker thread: once a second, log blocks lost since the last report (nothing when none)
     uint64_t m_reportedDry = 0, m_reportedUnsent = 0;

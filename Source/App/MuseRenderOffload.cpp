@@ -180,8 +180,6 @@ public:
     }
 
     bool release() {
-        if (!m_active)
-            return false;
         m_active = false;
         const bool held = !m_held.empty();
         for (auto& heldKey : m_held) {

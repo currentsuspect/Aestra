@@ -483,6 +483,15 @@ bool EffectChain::isSlotBypassedByNonFiniteOutput(size_t slotIndex) const {
     return isFaultBypassed(at(slotIndex).faultState);
 }
 
+bool EffectChain::hasFaultBypassedOccupant() const {
+    for (size_t i = 0; i < slotCount(); ++i) {
+        const auto& slot = at(i);
+        if (slot.plugin && isFaultBypassed(slot.faultState))
+            return true;
+    }
+    return false;
+}
+
 void EffectChain::setChainBypassed(bool bypassed) {
     m_chainBypassed.store(bypassed, std::memory_order_release);
     if (!reportRealtimeMisuse("EffectChain::setChainBypassed")) {
@@ -818,6 +827,7 @@ std::vector<uint8_t> EffectChain::saveState() const {
         // record layout with the last good blob instead, so a reload restores
         // the plugin (when available) with its pre-crash state.
         if (slot.plugin->isCrashed()) {
+            m_lastCaptureFailed = true;
             const auto& crashedInfo = slot.plugin->getInfo();
             static const std::vector<uint8_t> kEmptyFallback;
             const std::vector<uint8_t>& preserved =

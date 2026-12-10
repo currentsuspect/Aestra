@@ -939,7 +939,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         mjs.set("routing", routingJson);
 
         const auto effectChainState = channel->getEffectChain().saveState();
-        if (channel->getEffectChain().lastSaveStateFailed())
+        if (channel->getEffectChain().lastSaveStateFailed() || channel->getEffectChain().hasFaultBypassedOccupant())
             result.pluginStateCaptureFailed = true;
         if (!effectChainState.empty()) {
             mjs.set("effectChainStateHex", JSON(bytesToHex(effectChainState)));
@@ -953,7 +953,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     if (const auto* master = trackManager->getMasterChannel()) {
         JSON masterJson = JSON::object();
         const auto masterChainState = master->getEffectChain().saveState();
-        if (master->getEffectChain().lastSaveStateFailed())
+        if (master->getEffectChain().lastSaveStateFailed() || master->getEffectChain().hasFaultBypassedOccupant())
             result.pluginStateCaptureFailed = true;
         if (!masterChainState.empty()) {
             masterJson.set("effectChainStateHex", JSON(bytesToHex(masterChainState)));
@@ -1011,7 +1011,8 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                 ljs.set("routing", routingJson);
 
                 const auto effectChainState = channel->getEffectChain().saveState();
-                if (channel->getEffectChain().lastSaveStateFailed())
+                if (channel->getEffectChain().lastSaveStateFailed() ||
+                    channel->getEffectChain().hasFaultBypassedOccupant())
                     result.pluginStateCaptureFailed = true;
                 if (!effectChainState.empty()) {
                     ljs.set("effectChainStateHex", JSON(bytesToHex(effectChainState)));

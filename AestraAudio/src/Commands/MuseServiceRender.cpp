@@ -26,8 +26,17 @@
 #include <filesystem>
 #include <fstream>
 #include <optional>
+#include <random>
+#include <sstream>
 #include <string>
 #include <vector>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace Aestra {
 namespace Audio {
@@ -37,25 +46,37 @@ namespace Audio {
 
 namespace {
 
+// A staging name no other render can predict or claim: a destination literally called
+// "mix.wav.part" must never be clobbered by (or publish as) another render's staging file.
 std::string stagedPathBeside(const std::string& destination) {
-    std::string candidate = destination + ".part";
-    for (int suffix = 1; suffix < 100 && std::filesystem::exists(candidate); ++suffix)
-        candidate = destination + ".part-" + std::to_string(suffix);
-    return candidate;
+    std::random_device random;
+    for (int attempt = 0; attempt < 100; ++attempt) {
+        std::ostringstream candidate;
+        candidate << destination << ".part-" << std::hex << random() << random();
+        if (!std::filesystem::exists(candidate.str()))
+            return candidate.str();
+    }
+    std::ostringstream candidate;
+    candidate << destination << ".part-" << std::hex << random() << random() << random();
+    return candidate.str();
 }
 
 // Publish a finished file over its destination: staged beside it and renamed once complete, so a
-// failed or killed render never truncates the WAV that was there.
+// failed or killed render never truncates the WAV that was there. A failed publication leaves the
+// destination exactly as it was (POSIX rename replaces atomically; Windows gets MoveFileEx with
+// REPLACE_EXISTING, which likewise preserves the destination on failure).
 bool publishStagedFile(const std::string& stagedPath, const std::string& destination) {
     std::error_code ec;
     std::filesystem::rename(stagedPath, destination, ec);
-    if (ec) {
-        std::error_code removeEc;
-        std::filesystem::remove(destination, removeEc);
-        ec.clear();
-        std::filesystem::rename(stagedPath, destination, ec);
-    }
-    return !ec;
+    if (!ec)
+        return true;
+#ifdef _WIN32
+    const std::filesystem::path staged(stagedPath);
+    const std::filesystem::path dest(destination);
+    return ::MoveFileExW(staged.c_str(), dest.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+#else
+    return false;
+#endif
 }
 
 // Interleaved stereo float32 WAV — the format the offline test renderer uses.

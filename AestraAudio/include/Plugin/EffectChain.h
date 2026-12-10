@@ -360,6 +360,11 @@ public:
      */
     bool isSlotBypassedByNonFiniteOutput(size_t slotIndex) const;
 
+    /// True when any occupant is currently fault-bypassed (quarantined for non-finite output).
+    /// Live playback skips such a slot, but a save/load only carries the user's bypass flag, so
+    /// a restored copy would run the plugin again — snapshot renders must fall back instead.
+    bool hasFaultBypassedOccupant() const;
+
     /**
      * @brief Number of times a slot produced non-finite output and was quarantined.
      */

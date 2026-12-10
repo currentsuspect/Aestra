@@ -1026,12 +1026,14 @@ void OutOfProcessPluginInstance::applyAutomation(uint32_t id, float normalizedVa
         if (r.valid && r.id == id) {
             if (r.value == normalizedValue) return;
             r.value = normalizedValue;
-            m_autoQueue.push(ParamChange{id, normalizedValue}); // a full ring loses a step the next block repeats
+            if (m_autoQueue.push(ParamChange{id, normalizedValue}))
+                m_paramsQueued.fetch_add(1, std::memory_order_relaxed);
             return;
         }
     RecentAutomation& slot = m_recentAutomation[m_recentAutomationNext++ % m_recentAutomation.size()];
     slot = {id, normalizedValue, true};
-    m_autoQueue.push(ParamChange{id, normalizedValue});
+    if (m_autoQueue.push(ParamChange{id, normalizedValue}))
+        m_paramsQueued.fetch_add(1, std::memory_order_relaxed);
 }
 
 void OutOfProcessPluginInstance::setParameter(uint32_t id, float value) {
@@ -1046,6 +1048,8 @@ void OutOfProcessPluginInstance::setParameter(uint32_t id, float value) {
             Log::warning("[PluginHost] parameter queue full for " + m_info.name +
                          "; dropping changes (raise kParamQueueCapacity if this recurs)");
         }
+    } else {
+        m_paramsQueued.fetch_add(1, std::memory_order_relaxed);
     }
 }
 
@@ -1070,6 +1074,7 @@ void OutOfProcessPluginInstance::drainParamQueueToChild() {
             Log::warning("[PluginHost] SETPARAM rejected for " + m_info.name + " (id=" +
                          std::to_string(change.id) + ")");
         }
+        m_paramsDrained.fetch_add(1, std::memory_order_relaxed);
     }
 }
 
@@ -1088,6 +1093,19 @@ std::string OutOfProcessPluginInstance::getParameterDisplay(uint32_t id) const {
 bool OutOfProcessPluginInstance::saveStateWithResult(std::vector<uint8_t>& outState) const {
     outState.clear();
     if (!m_process || !m_process->isRunning()) {
+        return false;
+    }
+    // The child must hold every accepted edit before it serializes: the worker is the only
+    // consumer of the queues, so capture waits on the drained counter (bounded) instead of
+    // popping anything itself. A queue that cannot drain in time fails the capture.
+    const uint64_t queued = m_paramsQueued.load(std::memory_order_acquire);
+    const auto drainDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    while (m_paramsDrained.load(std::memory_order_acquire) < queued &&
+           std::chrono::steady_clock::now() < drainDeadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    if (m_paramsDrained.load(std::memory_order_acquire) < queued) {
+        Log::warning("[PluginHost] state capture for " + m_info.name +
+                     " timed out waiting for queued parameter changes to drain");
         return false;
     }
     std::string response;
