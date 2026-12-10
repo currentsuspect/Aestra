@@ -330,6 +330,7 @@ private:
     int m_exitSignal{0};                  // the SIGTERM/SIGINT that ended the run loop, or 0
     bool m_keepSessionForRecovery{false}; // signal exit + emergency autosave written: keep the crash flag
     Aestra::ProjectDocumentState m_documentState;
+    std::atomic<uint64_t> m_documentGeneration{0}; // bumped on every successful project/Take load
 
     // Auto-save
     Aestra::Audio::AutosaveManager m_autoSaveManager;

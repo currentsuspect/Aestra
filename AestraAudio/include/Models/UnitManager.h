@@ -399,6 +399,11 @@ public:
 
     /** @brief Serialize the manager to JSON. */
     JSON saveToJSON() const;
+
+    /// True when the most recent saveToJSON() could not capture some unit plugin's state.
+    /// Ordinary saves keep their previous behaviour (the retained blob is written instead);
+    /// the FD-104 snapshot gate treats this as snapshot failure and renders in-app.
+    bool lastCaptureFailed() const { return m_lastCaptureFailed; }
     /** @brief Restore unit state from JSON. */
     void loadFromJSON(const JSON& json);
 
@@ -421,6 +426,7 @@ private:
     UnitID nextId{1};
     std::unordered_map<UnitID, UnitInfo> m_units;
     std::vector<UnitID> m_unitOrder;
+    mutable bool m_lastCaptureFailed{false};
     std::function<uint32_t(size_t)> m_defaultColor;
     std::atomic<double> m_sampleRate{48000.0};
     std::atomic<uint32_t> m_blockSize{512};

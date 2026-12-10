@@ -775,6 +775,53 @@ struct ClapModule {
         return true;
     }
 
+    // Apply queued host parameter edits through params.flush() so state capture cannot read a
+    // value from before an acknowledged edit. Legal here: SAVESTATE runs on the protocol thread,
+    // never inside process(). False (edits restored to the queue) when the plugin cannot flush.
+    bool flushPendingParams() {
+        std::vector<std::pair<uint32_t, double>> pending;
+        {
+            std::lock_guard<std::mutex> lock(paramMutex);
+            pending.swap(pendingParams);
+        }
+        if (pending.empty())
+            return true;
+        const auto restore = [&]() {
+            std::lock_guard<std::mutex> lock(paramMutex);
+            pendingParams.insert(pendingParams.begin(), pending.begin(), pending.end());
+        };
+        if (!paramsExt || !paramsExt->flush) {
+            restore();
+            return false;
+        }
+        std::vector<ClapEventParamValue> events;
+        events.reserve(pending.size());
+        for (const auto& [id, value] : pending) {
+            ClapEventParamValue event{};
+            event.header.size = sizeof(event);
+            event.header.time = 0;
+            event.header.spaceId = kClapCoreEventSpaceId;
+            event.header.type = kClapEventParamValue;
+            event.header.flags = 0;
+            event.paramId = id;
+            event.cookie = nullptr;
+            event.noteId = -1;
+            event.portIndex = -1;
+            event.channel = -1;
+            event.key = -1;
+            event.value = value;
+            events.push_back(event);
+        }
+        std::vector<const ClapEventHeader*> order;
+        order.reserve(events.size());
+        for (const auto& event : events)
+            order.push_back(&event.header);
+        ClapInputEvents in{&order, orderedEventsSize, orderedEventsGet};
+        ClapOutputEvents out{nullptr, dropOutputEvent};
+        paramsExt->flush(plugin, &in, &out);
+        return true;
+    }
+
     bool saveState(std::vector<uint8_t>& stateData) {
         stateData.clear();
         if (!plugin || !plugin->getExtension) {
@@ -784,6 +831,8 @@ struct ClapModule {
         if (!state || !state->save) {
             return false;
         }
+        if (!flushPendingParams())
+            return false;
         ClapOstream stream = {&stateData, writeStateStream};
         return state->save(plugin, &stream);
     }

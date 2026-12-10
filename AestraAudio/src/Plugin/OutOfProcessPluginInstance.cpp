@@ -197,15 +197,16 @@ bool hexDecodeRaw(const std::string& input, std::vector<uint8_t>& output) {
     if ((input.size() % 2) != 0) {
         return false;
     }
-    output.resize(input.size() / 2);
-    for (size_t i = 0; i < output.size(); ++i) {
+    std::vector<uint8_t> decoded(input.size() / 2);
+    for (size_t i = 0; i < decoded.size(); ++i) {
         const int hi = hexValue(input[i * 2]);
         const int lo = hexValue(input[i * 2 + 1]);
         if (hi < 0 || lo < 0) {
             return false;
         }
-        output[i] = static_cast<uint8_t>((hi << 4) | lo);
+        decoded[i] = static_cast<uint8_t>((hi << 4) | lo);
     }
+    output = std::move(decoded);
     return true;
 }
 
@@ -1027,13 +1028,13 @@ void OutOfProcessPluginInstance::applyAutomation(uint32_t id, float normalizedVa
             if (r.value == normalizedValue) return;
             r.value = normalizedValue;
             if (m_autoQueue.push(ParamChange{id, normalizedValue}))
-                m_paramsQueued.fetch_add(1, std::memory_order_relaxed);
+                m_autoQueued.fetch_add(1, std::memory_order_relaxed);
             return;
         }
     RecentAutomation& slot = m_recentAutomation[m_recentAutomationNext++ % m_recentAutomation.size()];
     slot = {id, normalizedValue, true};
     if (m_autoQueue.push(ParamChange{id, normalizedValue}))
-        m_paramsQueued.fetch_add(1, std::memory_order_relaxed);
+        m_autoQueued.fetch_add(1, std::memory_order_relaxed);
 }
 
 void OutOfProcessPluginInstance::setParameter(uint32_t id, float value) {
@@ -1049,7 +1050,7 @@ void OutOfProcessPluginInstance::setParameter(uint32_t id, float value) {
                          "; dropping changes (raise kParamQueueCapacity if this recurs)");
         }
     } else {
-        m_paramsQueued.fetch_add(1, std::memory_order_relaxed);
+        m_manualQueued.fetch_add(1, std::memory_order_relaxed);
     }
 }
 
@@ -1059,12 +1060,17 @@ void OutOfProcessPluginInstance::drainParamQueueToChild() {
     // burst against a slow child cannot starve PROCESS; the remainder drains on
     // the next worker iteration, in order.
     ParamChange change;
-    for (size_t drained = 0;
-         drained < kMaxParamDrainPerPass && (m_autoQueue.pop(change) || m_paramQueue.pop(change)); ++drained) {
+    for (size_t drained = 0; drained < kMaxParamDrainPerPass; ++drained) {
+        bool fromAuto = false;
+        if (m_autoQueue.pop(change))
+            fromAuto = true;
+        else if (!m_paramQueue.pop(change))
+            break;
         std::ostringstream command;
         command << "SETPARAM " << change.id << " " << change.value;
         std::string response;
-        if (!sendCommand(command.str(), &response) || response.find("OK") != 0) {
+        const bool responded = sendCommand(command.str(), &response);
+        if (!responded || response.find("OK") != 0) {
             // A dead/unresponsive child fails the whole instance safely; a plugin
             // that rejects one parameter (ERR) is logged but does not crash us.
             if (!m_process || !m_process->isRunning()) {
@@ -1073,8 +1079,13 @@ void OutOfProcessPluginInstance::drainParamQueueToChild() {
             }
             Log::warning("[PluginHost] SETPARAM rejected for " + m_info.name + " (id=" +
                          std::to_string(change.id) + ")");
+            if (!responded)
+                m_unconfirmedDeliveries.fetch_add(1, std::memory_order_relaxed);
         }
-        m_paramsDrained.fetch_add(1, std::memory_order_relaxed);
+        if (fromAuto)
+            m_autoDrained.fetch_add(1, std::memory_order_relaxed);
+        else
+            m_manualDrained.fetch_add(1, std::memory_order_relaxed);
     }
 }
 
@@ -1098,14 +1109,23 @@ bool OutOfProcessPluginInstance::saveStateWithResult(std::vector<uint8_t>& outSt
     // The child must hold every accepted edit before it serializes: the worker is the only
     // consumer of the queues, so capture waits on the drained counter (bounded) instead of
     // popping anything itself. A queue that cannot drain in time fails the capture.
-    const uint64_t queued = m_paramsQueued.load(std::memory_order_acquire);
+    const uint64_t manualTarget = m_manualQueued.load(std::memory_order_acquire);
+    const uint64_t autoTarget = m_autoQueued.load(std::memory_order_acquire);
+    const uint64_t unconfirmedAtStart = m_unconfirmedDeliveries.load(std::memory_order_acquire);
     const auto drainDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
-    while (m_paramsDrained.load(std::memory_order_acquire) < queued &&
+    while ((m_manualDrained.load(std::memory_order_acquire) < manualTarget ||
+            m_autoDrained.load(std::memory_order_acquire) < autoTarget) &&
            std::chrono::steady_clock::now() < drainDeadline)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    if (m_paramsDrained.load(std::memory_order_acquire) < queued) {
+    if (m_manualDrained.load(std::memory_order_acquire) < manualTarget ||
+        m_autoDrained.load(std::memory_order_acquire) < autoTarget) {
         Log::warning("[PluginHost] state capture for " + m_info.name +
                      " timed out waiting for queued parameter changes to drain");
+        return false;
+    }
+    if (m_unconfirmedDeliveries.load(std::memory_order_acquire) != unconfirmedAtStart) {
+        Log::warning("[PluginHost] state capture for " + m_info.name +
+                     " aborted: a queued parameter change was never confirmed applied");
         return false;
     }
     std::string response;

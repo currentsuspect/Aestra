@@ -35,6 +35,10 @@ struct MuseRenderOffloadHooks {
     /// UI thread. Live master DSP the helper must render with (FD-104 parity): unset = helper defaults.
     std::function<bool()> safetyLimiterEnabled;
     std::function<bool()> dcRemovalEnabled;
+    /// UI thread. The current document generation, bumped whenever the session is replaced
+    /// (project load, Take switch). A fallback queued under an older generation must not
+    /// render against the new session; 0/unset disables the check.
+    std::function<uint64_t()> documentGeneration;
     /// Any thread. Queue a task onto the UI thread; false if it cannot be queued.
     std::function<bool(std::function<void()>)> postToMain;
     /// UI thread. The in-app render: service.handleRequest(line).
@@ -59,6 +63,12 @@ public:
         /// UI thread. Called instead of `reply` when the snapshot path cannot run (no helper, Windows, a snapshot that
         /// loads with missing assets or plugins, could not be written). Required.
         std::function<void(const std::string& reason)> fallback;
+        /// Document generation captured with the snapshot; a delayed fallback must not run against a
+        /// replaced session. ~0 (the default) means capture from the hook at submit time.
+        uint64_t documentGeneration{~uint64_t{0}};
+        /// Muse hook requests answer a full job queue with a correlated busy error; other submitters
+        /// prefer a false return so their own fallback runs instead.
+        bool replyBusyWhenFull{false};
     };
 
     /// Start @p request. False (nothing will be called) if this is shutting down or the request has no fallback.

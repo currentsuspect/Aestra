@@ -598,22 +598,26 @@ std::string CLAPPluginInstance::getParameterDisplay(uint32_t id) const {
     return std::to_string(value);
 }
 
-std::vector<uint8_t> CLAPPluginInstance::saveState() const {
+bool CLAPPluginInstance::saveStateWithResult(std::vector<uint8_t>& outState) const {
+    outState.clear();
     if (!m_plugin) {
-        return {};
+        return false;
     }
 
     auto state = static_cast<const clap_plugin_state*>(m_plugin->get_extension(m_plugin, CLAP_EXT_STATE));
     if (!state || !state->save) {
-        return {};
+        return true; // no state extension: a valid empty capture (loadState({}) succeeds)
     }
 
-    std::vector<uint8_t> data;
-    clap_ostream stream = {&data, writeStateStream};
-    if (!state->save(m_plugin, &stream)) {
+    clap_ostream stream = {&outState, writeStateStream};
+    return state->save(m_plugin, &stream);
+}
+
+std::vector<uint8_t> CLAPPluginInstance::saveState() const {
+    std::vector<uint8_t> state;
+    if (!saveStateWithResult(state))
         return {};
-    }
-    return data;
+    return state;
 }
 
 bool CLAPPluginInstance::loadState(const std::vector<uint8_t>& stateData) {

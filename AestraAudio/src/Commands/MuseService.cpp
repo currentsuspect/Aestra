@@ -98,14 +98,21 @@ void MuseService::wireHeadlessEngine(const std::shared_ptr<TrackManager>& trackM
 }
 
 void MuseService::handleRequestDeferred(const std::string& requestJson, Reply reply) {
+    bool replied = false;
+    const Reply guardedReply = [&replied, &reply](std::string response) {
+        replied = true;
+        reply(std::move(response));
+    };
     if (!m_deferredVerbs.empty()) {
         try {
             const JSON request = JSON::parse(requestJson);
             if (request.isObject() && request.has("verb") && request["verb"].isString()) {
                 const auto it = m_deferredVerbs.find(request["verb"].asString());
-                if (it != m_deferredVerbs.end() && it->second(requestJson, reply)) return;
+                if (it != m_deferredVerbs.end() && it->second(requestJson, guardedReply)) return;
+                if (replied) return;
             }
         } catch (...) {
+            if (replied) return;
         }
     }
     if (m_renderOffload) {
@@ -117,10 +124,12 @@ void MuseService::handleRequestDeferred(const std::string& requestJson, Reply re
                 const std::string verb = request["verb"].asString();
                 if (verb == "render_song" || verb == "verify_render" || verb == "render_pattern" ||
                     verb == "render_bounce") {
-                    if (m_renderOffload(verb, requestJson, reply)) return;
+                    if (m_renderOffload(verb, requestJson, guardedReply)) return;
+                    if (replied) return;
                 }
             }
         } catch (...) {
+            if (replied) return;
         }
     }
     reply(handleRequest(requestJson));

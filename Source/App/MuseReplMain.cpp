@@ -57,6 +57,7 @@ int main(int argc, char** argv) {
     bool hasSafetyLimiter = false;
     bool dcRemoval = false;
     bool hasDcRemoval = false;
+    std::string stagingFile;
 
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -101,6 +102,10 @@ int main(int argc, char** argv) {
             hasDcRemoval = true;
             continue;
         }
+        if (arg == "--staging-file" && i + 1 < argc) {
+            stagingFile = argv[++i];
+            continue;
+        }
         if (arg == "--help" || arg == "-h") {
             std::cout << "MuseRepl: JSONL in on stdin, JSONL out on stdout.\n"
                          "  --schema             print command schema JSON and exit\n"
@@ -133,6 +138,9 @@ int main(int argc, char** argv) {
     // The app wires this in AestraContent; without it, creating a unit does
     // not create its default MIDI pattern.
     trackManager->getUnitManager().setPatternManager(&trackManager->getPatternManager());
+
+    if (!stagingFile.empty())
+        MuseService::setHelperStagingFile(stagingFile);
 
     AudioEngine engine;
     if (hasSafetyLimiter)
