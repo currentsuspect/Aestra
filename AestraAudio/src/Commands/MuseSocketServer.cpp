@@ -85,6 +85,7 @@ constexpr int kSendFlags = 0;
 constexpr size_t kMaxLineBytes = 1 << 20;         // one request line
 constexpr size_t kMaxClientWriteBytes = 1 << 20;  // unsent responses per client
 constexpr size_t kMaxInboxRequests = 256;         // queued, not yet executed
+constexpr size_t kMaxQueuedPerClient = 32;        // per-client share of the shared inbox
 
 
 constexpr size_t kMaxAuthFailures = 3;            // unauthorized requests before the client is dropped
@@ -256,13 +257,15 @@ struct MuseSocketServer::Impl {
 
     void ioLoop() {
         while (running.load(std::memory_order_relaxed)) {
-            // Backpressure (#1271): while the inbox is full, stop reading from
-            // every client. Unread bytes stay in the kernel receive buffer, so
-            // a flooding client is slowed by TCP rather than by our memory.
-            bool inboxHasRoom;
+            std::unordered_map<uint64_t, size_t> queuedByClient;
+            size_t inboxSize = 0;
             {
                 std::lock_guard<std::mutex> lock(mutex);
-                inboxHasRoom = inbox.size() < kMaxInboxRequests;
+                inboxSize = inbox.size();
+                for (const auto& [id, request] : inbox) {
+                    (void)request;
+                    ++queuedByClient[id];
+                }
             }
 
             fd_set readSet;
@@ -272,7 +275,9 @@ struct MuseSocketServer::Impl {
             FD_SET(listenSocket, &readSet);
             SocketHandle maxFd = listenSocket;
             for (const auto& [clientId, client] : clients) {
-                if (inboxHasRoom) FD_SET(client.socket, &readSet);
+                if (!client.authenticated ||
+                    (inboxSize < kMaxInboxRequests && queuedByClient[clientId] < kMaxQueuedPerClient))
+                    FD_SET(client.socket, &readSet);
                 // Wake as soon as a client with pending output can take more.
                 if (!client.writeBuffer.empty()) FD_SET(client.socket, &writeSet);
                 if (client.socket > maxFd) maxFd = client.socket;
@@ -315,7 +320,7 @@ struct MuseSocketServer::Impl {
                     disconnected.push_back(clientId); // never authenticated: do not hold a slot
                     continue;
                 }
-                if (!client.closeWhenFlushed && inboxHasRoom && ready > 0 && FD_ISSET(client.socket, &readSet)) {
+                if (!client.closeWhenFlushed && ready > 0 && FD_ISSET(client.socket, &readSet)) {
                     char chunk[4096];
                     const auto received = ::recv(client.socket, chunk, sizeof(chunk), 0);
                     if (received == 0 || (received < 0 && !wouldBlock())) {
@@ -340,6 +345,13 @@ struct MuseSocketServer::Impl {
                     {
                         std::lock_guard<std::mutex> lock(mutex);
                         if (inbox.size() >= kMaxInboxRequests) break;
+                        size_t clientQueued = 0;
+                        for (const auto& [id, request] : inbox) {
+                            (void)request;
+                            if (id == clientId)
+                                ++clientQueued;
+                        }
+                        if (clientQueued >= kMaxQueuedPerClient) break;
                         std::string line = client.readBuffer.substr(0, newline);
                         client.readBuffer.erase(0, newline + 1);
                         if (!line.empty() && line.back() == '\r') line.pop_back();

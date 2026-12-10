@@ -41,7 +41,14 @@
 #include "../Core/RecoveryInfo.h"
 #include "../Core/VersionEdits.h"
 #include "../Panels/AuditionBounceTile.h"
-namespace Aestra { enum class RecoveryResponse; class UpdateNotifier; class SettingsDialog; class AboutPanel; namespace Audio { class TakesPanel; } }
+namespace Aestra {
+enum class RecoveryResponse;
+class MuseRenderOffload;
+class UpdateNotifier;
+class SettingsDialog;
+class AboutPanel;
+namespace Audio { class TakesPanel; }
+}
 namespace AestraUI { class NUIContextMenu; }
 
 class AestraApp {

@@ -120,6 +120,19 @@ public:
     bool sawNonFiniteInput = false;
 };
 
+class FailingCapturePlugin final : public TestEffectPlugin {
+public:
+    FailingCapturePlugin() : TestEffectPlugin("test.failing-capture") {}
+    bool saveStateWithResult(std::vector<uint8_t>&) const override { return false; }
+    void process(const float* const* inputs, float** outputs, uint32_t, uint32_t numOutputChannels, uint32_t numFrames,
+                 const MidiBuffer*, MidiBuffer*) override {
+        for (uint32_t ch = 0; ch < numOutputChannels; ++ch) {
+            for (uint32_t i = 0; i < numFrames; ++i)
+                outputs[ch][i] = inputs ? inputs[ch][i] : 0.0f;
+        }
+    }
+};
+
 void emptyChainSnapshotHasNoPlugins() {
     EffectChain chain;
     chain.prepare(48000.0, 512);
@@ -538,6 +551,39 @@ void eqCurrentStateRoundTripsThroughEffectChain() {
     std::cout << "PASS: eqCurrentStateRoundTripsThroughEffectChain\n";
 }
 
+void faultBypassedOccupantIsReported() {
+    constexpr uint32_t kChannels = 2;
+    constexpr uint32_t kFrames = 8;
+
+    EffectChain chain;
+    chain.prepare(48000.0, kFrames);
+    require(!chain.hasFaultBypassedOccupant(), "faultBypassedOccupantIsReported: fresh chain reports a fault");
+    chain.insertPlugin(0, std::make_shared<NonFiniteOutputPlugin>());
+
+    auto snapshot = chain.getSnapshot();
+    require(snapshot != nullptr, "faultBypassedOccupantIsReported: snapshot is null");
+    std::array<float, kFrames> left{};
+    std::array<float, kFrames> right{};
+    float* channels[kChannels] = {left.data(), right.data()};
+    std::array<float, kFrames * kChannels> dryBuffer{};
+    snapshot->process(channels, kChannels, kFrames, nullptr, 0, dryBuffer.data());
+
+    require(chain.isSlotBypassedByNonFiniteOutput(0),
+            "faultBypassedOccupantIsReported: slot not fault-bypassed after non-finite output");
+    require(chain.hasFaultBypassedOccupant(), "faultBypassedOccupantIsReported: fault occupant not reported");
+    std::cout << "PASS: faultBypassedOccupantIsReported\n";
+}
+
+void failedStateCaptureIsReported() {
+    EffectChain chain;
+    chain.prepare(48000.0, 512);
+    auto plugin = std::make_shared<FailingCapturePlugin>();
+    require(chain.insertPlugin(0, plugin), "failedStateCaptureIsReported: insert failed");
+    (void)chain.saveState();
+    require(chain.lastSaveStateFailed(), "failedStateCaptureIsReported: failed capture must be reported");
+    std::cout << "PASS: failedStateCaptureIsReported\n";
+}
+
 } // namespace
 
 int main() {
@@ -557,6 +603,8 @@ int main() {
     movedPluginCarriesFaultStateForInFlightSnapshots();
     replacingPluginIsolatedFromInFlightSnapshotFaults();
     eqCurrentStateRoundTripsThroughEffectChain();
+    faultBypassedOccupantIsReported();
+    failedStateCaptureIsReported();
 
     std::cout << "\n=== All EffectChainSnapshot tests passed ===\n";
     return 0;

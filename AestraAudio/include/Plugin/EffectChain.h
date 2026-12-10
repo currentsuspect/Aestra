@@ -360,6 +360,11 @@ public:
      */
     bool isSlotBypassedByNonFiniteOutput(size_t slotIndex) const;
 
+    /// True when any occupant is currently fault-bypassed (quarantined for non-finite output).
+    /// Live playback skips such a slot, but a save/load only carries the user's bypass flag, so
+    /// a restored copy would run the plugin again — snapshot renders must fall back instead.
+    bool hasFaultBypassedOccupant() const;
+
     /**
      * @brief Number of times a slot produced non-finite output and was quarantined.
      */
@@ -421,6 +426,11 @@ public:
      * @return Binary state data
      */
     std::vector<uint8_t> saveState() const;
+
+    /// True when the most recent saveState() could not capture some occupant's state (its record
+    /// then carries the last-good blob, if any). Lets a caller that cannot tolerate a substituted
+    /// state — the FD-104 snapshot render — fall back instead of rendering the wrong sound.
+    bool lastSaveStateFailed() const { return m_lastCaptureFailed; }
 
     /**
      * @brief Load entire chain state
@@ -522,6 +532,7 @@ private:
 
     std::function<void()> m_onLatencyChanged;
     uint32_t m_announcedLatency{0}; ///< the total the owner was last told (refreshLatency compares against it)
+    mutable bool m_lastCaptureFailed{false};
     void announceLatency();
 
     // Pre-allocated buffers for dry/wet mixing

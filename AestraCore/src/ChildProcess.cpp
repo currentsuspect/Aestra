@@ -67,6 +67,30 @@ void closeFd(int& fd) {
 
 constexpr auto kTick = std::chrono::milliseconds(50);
 
+// Close-on-exec from birth where the kernel offers it: a second worker spawning between pipe()
+// and an F_SETFD loop could inherit the first job's pipe ends and hold them open past exec.
+bool pipeCloexec(int fds[2]) {
+#if defined(__linux__)
+    if (::pipe2(fds, O_CLOEXEC) == 0)
+        return true;
+    if (errno != ENOSYS && errno != EINVAL)
+        return false;
+#endif
+    if (::pipe(fds) != 0)
+        return false;
+    for (int fd : {fds[0], fds[1]}) {
+        const int flags = ::fcntl(fd, F_GETFD, 0);
+        if (flags < 0 || ::fcntl(fd, F_SETFD, flags | FD_CLOEXEC) < 0) {
+            ::close(fds[0]);
+            ::close(fds[1]);
+            fds[0] = -1;
+            fds[1] = -1;
+            return false;
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 static_assert(sizeof(sigset_t) <= 256, "ScopedSigpipeBlock storage must hold a sigset_t");
@@ -84,8 +108,20 @@ ChildProcess::ScopedSigpipeBlock::~ScopedSigpipeBlock() {
     sigset_t mask;
     sigemptyset(&mask);
     sigaddset(&mask, SIGPIPE);
+#if defined(__APPLE__)
+    sigset_t pending;
+    while (sigpending(&pending) == 0 && sigismember(&pending, SIGPIPE) == 1) {
+        int sig = 0;
+        const int result = sigwait(&mask, &sig);
+        if (result == EINTR)
+            continue;
+        if (result != 0)
+            break;
+    }
+#else
     const timespec none{0, 0};
     while (sigtimedwait(&mask, nullptr, &none) > 0) {}
+#endif
     pthread_sigmask(SIG_SETMASK, reinterpret_cast<sigset_t*>(m_previous), nullptr);
 }
 
@@ -124,14 +160,11 @@ bool ChildProcess::start(const ChildProcessOptions& options, std::string* error)
             closeFd(p[1]);
         }
     };
-    if ((options.pipeStdin && ::pipe(toChild) != 0) || (options.pipeStdout && ::pipe(fromChild) != 0) ||
-        (options.pipeStderr && ::pipe(errChild) != 0)) {
+    if ((options.pipeStdin && !pipeCloexec(toChild)) || (options.pipeStdout && !pipeCloexec(fromChild)) ||
+        (options.pipeStderr && !pipeCloexec(errChild))) {
         closeAll();
         return fail("could not start the helper (pipe failed)");
     }
-    for (int fd : {toChild[0], toChild[1], fromChild[0], fromChild[1], errChild[0], errChild[1]})
-        if (fd >= 0)
-            ::fcntl(fd, F_SETFD, FD_CLOEXEC);
 
     std::vector<char*> args;
     for (const auto& a : options.argv)
@@ -141,15 +174,33 @@ bool ChildProcess::start(const ChildProcessOptions& options, std::string* error)
     pid_t pid = -1;
     if (options.niceness == 0) {
         posix_spawn_file_actions_t actions;
-        posix_spawn_file_actions_init(&actions);
-        if (options.pipeStdin)
-            posix_spawn_file_actions_adddup2(&actions, toChild[0], STDIN_FILENO);
-        if (options.pipeStdout)
-            posix_spawn_file_actions_adddup2(&actions, fromChild[1], STDOUT_FILENO);
-        if (options.pipeStderr)
-            posix_spawn_file_actions_adddup2(&actions, errChild[1], STDERR_FILENO);
-        const int spawnError = ::posix_spawn(&pid, options.argv[0].c_str(), &actions, nullptr, args.data(), environ);
-        posix_spawn_file_actions_destroy(&actions);
+        posix_spawnattr_t attr;
+        bool actionsReady = ::posix_spawn_file_actions_init(&actions) == 0;
+        bool attrReady = ::posix_spawnattr_init(&attr) == 0;
+        int setupError = 0;
+        if (!actionsReady || !attrReady)
+            setupError = ENOMEM;
+#if defined(POSIX_SPAWN_CLOEXEC_DEFAULT)
+        if (setupError == 0) {
+            short flags = 0;
+            setupError = ::posix_spawnattr_getflags(&attr, &flags);
+            if (setupError == 0)
+                setupError = ::posix_spawnattr_setflags(&attr, static_cast<short>(flags | POSIX_SPAWN_CLOEXEC_DEFAULT));
+        }
+#endif
+        if (setupError == 0 && options.pipeStdin)
+            setupError = ::posix_spawn_file_actions_adddup2(&actions, toChild[0], STDIN_FILENO);
+        if (setupError == 0 && options.pipeStdout)
+            setupError = ::posix_spawn_file_actions_adddup2(&actions, fromChild[1], STDOUT_FILENO);
+        if (setupError == 0 && options.pipeStderr)
+            setupError = ::posix_spawn_file_actions_adddup2(&actions, errChild[1], STDERR_FILENO);
+        const int spawnError =
+            setupError == 0 ? ::posix_spawn(&pid, options.argv[0].c_str(), &actions, &attr, args.data(), environ)
+                            : setupError;
+        if (actionsReady)
+            posix_spawn_file_actions_destroy(&actions);
+        if (attrReady)
+            posix_spawnattr_destroy(&attr);
         if (spawnError != 0) {
             closeAll();
             return fail("could not start the helper (" + std::string(std::strerror(spawnError)) + ")");
@@ -159,12 +210,10 @@ bool ChildProcess::start(const ChildProcessOptions& options, std::string* error)
         // helper has already started threads at normal priority. fork, set it, exec. Only async-signal-safe calls in
         // the child; a failed exec reports its errno through a close-on-exec pipe.
         int report[2] = {-1, -1};
-        if (::pipe(report) != 0) {
+        if (!pipeCloexec(report)) {
             closeAll();
             return fail("could not start the helper (pipe failed)");
         }
-        ::fcntl(report[0], F_SETFD, FD_CLOEXEC);
-        ::fcntl(report[1], F_SETFD, FD_CLOEXEC);
         const int in = toChild[0], out = fromChild[1], err = errChild[1];
         const int nice = options.niceness;
         pid = ::fork();

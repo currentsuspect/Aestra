@@ -258,6 +258,12 @@ if(TARGET AestraPluginHost)
 		VERBATIM)
 endif()
 
+# FD-104: snapshot renders run in MuseRepl beside the app. Without this a clean
+# --target Aestra build ships no helper and every render silently runs in-app.
+if(NOT WIN32 AND TARGET MuseRepl)
+	add_dependencies(Aestra MuseRepl)
+endif()
+
 # Link against AESTRA libraries
 # --start-group around audio libs so GNU ld resolves RegisterPlatformDrivers
 # (Core calls it, Linux provides it — circular dependency)

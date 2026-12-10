@@ -53,6 +53,10 @@ int main(int argc, char** argv) {
     int socketPort = -1; // -1 = stdin/stdout mode
     std::string projectPath;
     std::string assetBase;
+    bool safetyLimiter = true;
+    bool hasSafetyLimiter = false;
+    bool dcRemoval = false;
+    bool hasDcRemoval = false;
 
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -87,12 +91,24 @@ int main(int argc, char** argv) {
             assetBase = argv[++i];
             continue;
         }
+        if (arg == "--safety-limiter" && i + 1 < argc) {
+            safetyLimiter = std::string(argv[++i]) != "0";
+            hasSafetyLimiter = true;
+            continue;
+        }
+        if (arg == "--dc-removal" && i + 1 < argc) {
+            dcRemoval = std::string(argv[++i]) != "0";
+            hasDcRemoval = true;
+            continue;
+        }
         if (arg == "--help" || arg == "-h") {
             std::cout << "MuseRepl: JSONL in on stdin, JSONL out on stdout.\n"
                          "  --schema             print command schema JSON and exit\n"
                          "  --sample-rate <hz>   engine sample rate (default 48000)\n"
                          "  --project <file.aes> open a project first; prints one {\"loaded\":...} line\n"
                          "  --asset-base <dir>   resolve the project's assets against <dir>\n"
+                         "  --safety-limiter <0|1> master safety limiter (default on)\n"
+                         "  --dc-removal <0|1>   master DC removal (default off)\n"
                          "  --port <port>        serve JSONL on 127.0.0.1:<port> instead of\n"
                          "                       stdin/stdout (0 = ephemeral, printed)\n";
             return 0;
@@ -119,6 +135,10 @@ int main(int argc, char** argv) {
     trackManager->getUnitManager().setPatternManager(&trackManager->getPatternManager());
 
     AudioEngine engine;
+    if (hasSafetyLimiter)
+        engine.setSafetyLimiterEnabled(safetyLimiter);
+    if (hasDcRemoval)
+        engine.setDCRemovalEnabled(dcRemoval);
     engine.setSampleRate(sampleRate);
     // Must cover AudioExporter's 4096-frame render blocks (render_song):
     // processBlock does not split blocks larger than the configured maximum.
@@ -151,10 +171,18 @@ int main(int argc, char** argv) {
             entry.set("location", JSON(plugin.location));
             missingPlugins.push(entry);
         }
+        JSON unreadablePluginState = JSON::array();
+        for (const auto& plugin : load.unreadablePluginState) {
+            JSON entry = JSON::object();
+            entry.set("pluginId", JSON(plugin.pluginId));
+            entry.set("location", JSON(plugin.location));
+            unreadablePluginState.push(entry);
+        }
         JSON loaded = JSON::object();
         loaded.set("ok", JSON(load.ok));
         loaded.set("missingAssets", missingAssets);
         loaded.set("missingPlugins", missingPlugins);
+        loaded.set("unreadablePluginState", unreadablePluginState);
         if (!load.errorMessage.empty()) loaded.set("error", JSON(load.errorMessage));
         JSON line = JSON::object();
         line.set("loaded", loaded);

@@ -847,6 +847,8 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                 slicesArray.push(sl);
             }
             pjs.set("slices", slicesArray);
+            if (JSON pieces = audioPiecesToJson(payload.pieces); !pieces.isNull())
+                pjs.set("pieces", pieces); // clip editor
         } else {
             pjs.set("type", JSON("midi"));
             const auto& payload = std::get<MidiPayload>(p->payload);
@@ -939,6 +941,8 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         mjs.set("routing", routingJson);
 
         const auto effectChainState = channel->getEffectChain().saveState();
+        if (channel->getEffectChain().lastSaveStateFailed() || channel->getEffectChain().hasFaultBypassedOccupant())
+            result.pluginStateCaptureFailed = true;
         if (!effectChainState.empty()) {
             mjs.set("effectChainStateHex", JSON(bytesToHex(effectChainState)));
         }
@@ -951,6 +955,8 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     if (const auto* master = trackManager->getMasterChannel()) {
         JSON masterJson = JSON::object();
         const auto masterChainState = master->getEffectChain().saveState();
+        if (master->getEffectChain().lastSaveStateFailed() || master->getEffectChain().hasFaultBypassedOccupant())
+            result.pluginStateCaptureFailed = true;
         if (!masterChainState.empty()) {
             masterJson.set("effectChainStateHex", JSON(bytesToHex(masterChainState)));
         }
@@ -1007,6 +1013,9 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                 ljs.set("routing", routingJson);
 
                 const auto effectChainState = channel->getEffectChain().saveState();
+                if (channel->getEffectChain().lastSaveStateFailed() ||
+                    channel->getEffectChain().hasFaultBypassedOccupant())
+                    result.pluginStateCaptureFailed = true;
                 if (!effectChainState.empty()) {
                     ljs.set("effectChainStateHex", JSON(bytesToHex(effectChainState)));
                 }
@@ -1792,6 +1801,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                                 payload.slices.push_back(slice);
                             }
                         }
+                        payload.pieces = audioPiecesFromJsonOrThrow(pj[i], 0); // clip editor slices (AudioPiecesJson.h)
                         // Restore serialized pattern identity (#446); the map
                         // still covers collision/mint fallbacks.
                         PatternID newId = patternManager.createAudioPatternWithId(PatternID{oldId}, name, length, payload);
