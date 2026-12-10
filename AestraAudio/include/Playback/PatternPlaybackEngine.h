@@ -39,12 +39,23 @@ struct ScheduledEvent {
     uint8_t data1;        // 1 byte (note number)
     /** @brief Second MIDI data byte, usually velocity. */
     uint8_t data2;        // 1 byte (velocity)
-    /** @brief Event priority inside a frame. */
+    /** @brief Event priority inside a frame (low 7 bits) plus the kReplanned flag (top bit). */
     uint8_t priority;     // 1 byte (0=note-off, 1=per-note pan, 2=note-on)
     /** @brief Queue epoch the event was scheduled in; stale epochs are dropped unplayed. */
     uint16_t epoch;       // 2 bytes (fills the former padding before noteId)
     /** @brief Note identity shared by a note's on and off (0 = none). 4 bytes, aligned -> Total 32. */
     uint32_t noteId;
+
+    /** Order bits of `priority`; compare these, never the raw byte. */
+    static constexpr uint8_t kPriorityMask = 0x7F;
+    /**
+     * Set on a note-on (and its pan) re-queued by a content-edit replan for a frame the old queue
+     * already covered. The replan plans from the playhead the audio thread published one or more
+     * blocks ago, so such an event can arrive with a frame already played: the old queue sounded
+     * it then. processAudio drops it when late instead of playing it again at the block start
+     * (the doubled hi-hat / restruck 808 on an edit, duplicate or Piano Roll open while playing).
+     */
+    static constexpr uint8_t kReplanned = 0x80;
 };
 static_assert(sizeof(ScheduledEvent) == 32, "ScheduledEvent must be 32 bytes");
 
@@ -335,6 +346,9 @@ private:
         // Fingerprint of the pattern's notes when this instance was last scheduled; a change
         // re-queues from the playhead (see refillWindow). 0 = not seen yet.
         uint64_t contentFingerprint{0};
+        // Set for one refill after a content edit: the frontier the old queue had reached. A note-on
+        // below it was already queued once, so the re-queued copy is marked ScheduledEvent::kReplanned.
+        uint64_t replannedBelowFrame{0};
     };
 
     TimelineClock* m_clock;
@@ -356,6 +370,9 @@ private:
     // Diagnostics (atomic counters)
     std::atomic<uint32_t> m_overflowCounter;
     std::atomic<uint32_t> m_processedCounter;
+    // End frame of the last block processAudio() ran (audio thread writes, the scheduler reads it right after
+    // a replan's invalidation): only occurrences below it were really dispatched from the old queue.
+    std::atomic<uint64_t> m_dispatchedThroughFrame{0};
     uint64_t m_lastRefillFrame{0}; // Detect loop wraps
 
     // Queue epoch. Discarding queued events is a counter bump, never an index

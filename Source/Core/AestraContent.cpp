@@ -483,7 +483,6 @@ AestraContent::AestraContent()
     setupArsenalPanels();
     setupHistoryAndTakesPanels();
 
-
     // Create Focus Toggle Buttons
     auto& theme = AestraUI::NUIThemeManager::getInstance();
     const auto& themeProps = theme.getCurrentTheme();
@@ -1129,6 +1128,7 @@ void AestraContent::setupPianoRollPanel() {
             m_trackManagerUI->refreshTracks();
             m_trackManagerUI->invalidateCache();
         }
+        if (m_trackManager && m_trackManager->isPlaying()) m_trackManager->patternContentEdited();
         updatePatternLoopLength(patternId);
     });
     m_pianoRollPanel->setOnEditingUnitChanged([this](UnitID unitId) {
@@ -1508,9 +1508,7 @@ void AestraContent::setupArsenalPanels() {
         // preparePatternForArsenal() — a full rewind here re-fired every note
         // currently sounding (audible flam on each edit) and made fresh
         // placements sound before the playhead reached them (#823).
-        if (m_trackManager) {
-            m_trackManager->patternContentEdited();
-        }
+        if (m_trackManager && m_trackManager->isPlaying()) m_trackManager->patternContentEdited();
         // Update audio engine loop length to match actual pattern length
         updatePatternLoopLength(patternId);
     });
@@ -2634,6 +2632,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
     bool wasPlaying = (m_transportBar && m_transportBar->getState() == TransportState::Playing);
     ViewFocus previousFocus = m_viewFocus;
     const bool focusChanged = (focus != previousFocus);
+    const bool preservePlayingTimeline = focusChanged && focus == ViewFocus::Timeline && previousFocus == ViewFocus::Arsenal && m_playbackContext && m_playbackContext->arsenalArmDeferred();
 
     m_viewFocus = focus;
 
@@ -2685,7 +2684,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
         }
         // === ENTERING TIMELINE ===
         else if (focusChanged && focus == ViewFocus::Timeline) {
-            stopPatternClipPreview(false);
+            if (!(m_playbackContext->arsenalArmDeferred() && !(m_trackManager && m_trackManager->isPatternMode()))) stopPatternClipPreview(false);
             // Pattern mode is mirrored in two places: AudioEngine (drives the transport's
             // loop/wrap) and TrackManager (gates the pattern scheduler and, in play(),
             // whether the timeline is scheduled at all). The engine mirror is cleared
@@ -2700,7 +2699,8 @@ void AestraContent::setViewFocus(ViewFocus focus) {
             // fixed separately. This asymmetry is latent, not the measured cause.)
             const bool leavingArsenal = (previousFocus == ViewFocus::Arsenal);
             const bool patternStillArmed = m_trackManager && m_trackManager->isPatternMode();
-            if (leavingArsenal || patternStillArmed) {
+            const bool arsenalArmDeferred = m_playbackContext->arsenalArmDeferred();
+            if ((leavingArsenal || patternStillArmed) && !(arsenalArmDeferred && !patternStillArmed)) {
                 if (patternStillArmed) {
                     m_playbackContext->teardownPatternPlayback(); // clears the mirror AND the scheduler
                 } else if (m_trackManager && m_trackManager->isPlaying()) {
@@ -2716,8 +2716,8 @@ void AestraContent::setViewFocus(ViewFocus focus) {
                 m_trackManager->setStopPreviewCallback([this]() { stopSoundPreview(); });
             }
 
-            // Restore playback position
-            if (m_trackManager) {
+            // Restore playback position unless timeline-only audio has played through.
+            if (m_trackManager && !(arsenalArmDeferred && !patternStillArmed && m_trackManager->isPlaying())) {
                 m_trackManager->setPosition(m_savedTimelinePosition);
                 m_trackManager->setPlayStartPosition(m_savedTimelinePosition);
             }
@@ -2924,11 +2924,10 @@ void AestraContent::setViewFocus(ViewFocus focus) {
     // and every ordinary workspace transition leave playback/scheduled-instances
     // untouched.
     const auto transitionKind = WorkspaceFocusModel::classifyTransition(focus, previousFocus);
-    if (wasPlaying && m_transportBar &&
+    if (wasPlaying && m_transportBar && !preservePlayingTimeline &&
         transitionKind == WorkspaceFocusModel::WorkspaceTransitionKind::PlaybackHotSwap) {
         AESTRA_LOG_DEBUG("[Focus] Hot-swapping playback mode");
-        m_transportBar->stop();
-        m_transportBar->play();
+        m_transportBar->stop(); m_transportBar->play();
     }
 
     isUpdating = false;
@@ -3539,18 +3538,18 @@ void AestraContent::stopFromCurrentFocus(bool hardStop) {
     if (focus == ViewFocus::Arsenal) {
         if (m_trackManager) {
             AESTRA_LOG_DEBUG("[Arsenal] Focus-aware stop");
-            if (hardStop) {
-                // Zero the cue BEFORE the stop command goes out: stop() pushes the
-                // stored play-start into the command, and the audio thread's drain is
-                // authoritative — a UI-side rewind after the fact races it.
+            if (WorkspaceFocusModel::stopReturnsToTop(focus, hardStop)) { // every Arsenal stop: back to beat 1
+                // Zero the cue BEFORE the stop command goes out: stop() pushes the stored play-start into the
+                // command, and the audio thread's drain is authoritative — a UI-side rewind after it races it.
                 m_trackManager->setPlayStartPosition(0.0);
             }
             m_trackManager->stopArsenalPlayback(true);
         }
+        if (m_playbackContext && m_playbackContext->arsenalArmDeferred()) m_playbackContext->onArsenalStop(getActivePatternLengthBeats());
         if (hardStop && m_audioEngine) {
             m_audioEngine->panic();
         }
-        if (hardStop && m_trackManager) {
+        if (WorkspaceFocusModel::stopReturnsToTop(focus, hardStop) && m_trackManager) {
             m_trackManager->setPlayStartPosition(0.0);
             m_trackManager->setPosition(0.0);
             m_trackManager->clearDisplayPositionOverride();
