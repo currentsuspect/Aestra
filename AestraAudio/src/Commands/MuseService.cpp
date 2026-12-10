@@ -99,9 +99,9 @@ void MuseService::wireHeadlessEngine(const std::shared_ptr<TrackManager>& trackM
 
 void MuseService::handleRequestDeferred(const std::string& requestJson, Reply reply) {
     if (m_renderOffload) {
-        bool replied = false;
-        const Reply guardedReply = [&replied, &reply](std::string response) {
-            replied = true;
+        auto replied = std::make_shared<std::atomic<bool>>(false);
+        const Reply guardedReply = [replied, reply](std::string response) {
+            replied->store(true, std::memory_order_release);
             reply(std::move(response));
         };
         // Just enough parsing to read the verb; anything odd falls through to
@@ -112,11 +112,11 @@ void MuseService::handleRequestDeferred(const std::string& requestJson, Reply re
                 const std::string verb = request["verb"].asString();
                 if (verb == "render_song" || verb == "verify_render" || verb == "render_pattern") {
                     if (m_renderOffload(verb, requestJson, guardedReply)) return;
-                    if (replied) return;
+                    if (replied->load(std::memory_order_acquire)) return;
                 }
             }
         } catch (...) {
-            if (replied) return;
+            if (replied->load(std::memory_order_acquire)) return;
         }
     }
     reply(handleRequest(requestJson));

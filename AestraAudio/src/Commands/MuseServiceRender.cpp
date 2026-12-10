@@ -64,9 +64,21 @@ StagingPaths prepareStaging(const std::string& destination) {
     namespace fs = std::filesystem;
     fs::path dest(destination);
     std::error_code ec;
-    if (fs::is_symlink(dest, ec)) {
-        if (auto target = fs::read_symlink(dest, ec); !ec)
+    if (auto canonical = fs::canonical(dest, ec); !ec) {
+        dest = canonical;
+    } else {
+        ec.clear();
+        for (int hop = 0; hop < 40 && fs::is_symlink(dest, ec); ++hop) {
+            auto target = fs::read_symlink(dest, ec);
+            if (ec)
+                break;
             dest = target.is_absolute() ? target : (dest.parent_path() / target);
+            ec.clear();
+            if (auto resolved = fs::canonical(dest, ec); !ec) {
+                dest = resolved;
+                break;
+            }
+        }
         dest = dest.lexically_normal();
     }
     StagingPaths out;
