@@ -95,7 +95,7 @@ std::shared_ptr<AudioBuffer> PreviewEngine::loadBuffer(const std::string& path, 
 }
 
 PreviewResult PreviewEngine::startVoiceWithBuffer(std::shared_ptr<AudioBuffer> buffer, const std::string& path,
-                                                  float gainDb, double maxSeconds) {
+                                                  float gainDb, double maxSeconds, double startSeconds, bool loop) {
     uint32_t sampleRate = buffer->sampleRate;
     uint32_t channels = buffer->channels;
 
@@ -109,7 +109,8 @@ PreviewResult PreviewEngine::startVoiceWithBuffer(std::shared_ptr<AudioBuffer> b
     voice->maxPlaySeconds = maxSeconds;
     const float totalGain = dbToLinear(gainDb + m_globalGainDb.load(std::memory_order_relaxed));
     voice->gain = totalGain;
-    voice->phaseFrames = 0.0;
+    voice->loop = loop;
+    voice->phaseFrames = std::clamp(startSeconds, 0.0, voice->durationSeconds) * voice->sampleRate;
     voice->elapsedSeconds = 0.0;
     voice->fadeInPos = 0.0;
     voice->fadeOutPos = 0.0;
@@ -227,6 +228,17 @@ PreviewResult PreviewEngine::play(const std::string& path, float gainDb, double 
 
     Log::info("PreviewEngine: Async decode started for '" + path + "'");
     return PreviewResult::Pending;
+}
+
+PreviewResult PreviewEngine::playBuffer(std::shared_ptr<AudioBuffer> buffer, const std::string& label, float gainDb,
+                                        double startSeconds, bool loop) {
+    if (!buffer || buffer->numFrames < 2 || buffer->channels == 0)
+        return PreviewResult::Failed;
+    stop();
+    m_decodeGeneration.fetch_add(1, std::memory_order_acq_rel); // an older decode still in flight must not replace this
+    m_playbackRate.store(1.0f, std::memory_order_relaxed);
+    buffer->ready.store(true, std::memory_order_release);
+    return startVoiceWithBuffer(std::move(buffer), label, gainDb, 0.0, startSeconds, loop);
 }
 
 void PreviewEngine::stop() {
@@ -500,6 +512,9 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
 
     // Scalar Loop (Cleanup & Fades)
     for (; i < numFrames; ++i) {
+        if (static_cast<uint64_t>(phase) >= totalFrames - 1 && voice->loop && totalFrames > 1 &&
+            !voice->fadeOutActive)
+            phase = std::fmod(phase, static_cast<double>(totalFrames - 1)); // the clip editor's loop: round again
         if (static_cast<uint64_t>(phase) >= totalFrames - 1) {
             voice->stopRequested.store(true, std::memory_order_release);
             voice->fadeOutActive = true;
