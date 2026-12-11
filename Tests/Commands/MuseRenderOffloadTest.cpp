@@ -7,6 +7,7 @@
 #include "MuseRenderOffload.h"
 
 #include "AestraJSON.h"
+#include "Plugin/PluginHost.h"
 
 #include <atomic>
 #include <chrono>
@@ -16,6 +17,7 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -34,6 +36,12 @@ int main() {
 using Aestra::JSON;
 using Aestra::MuseRenderOffload;
 using Aestra::MuseRenderOffloadHooks;
+using Aestra::Audio::IPluginInstance;
+using Aestra::Audio::MidiBuffer;
+using Aestra::Audio::PluginFormat;
+using Aestra::Audio::PluginInfo;
+using Aestra::Audio::PluginParameter;
+using Aestra::Audio::PluginType;
 
 namespace {
 
@@ -99,6 +107,83 @@ struct MainQueue {
             t();
         return now.size();
     }
+};
+
+class BlockingOopPlugin final : public IPluginInstance {
+public:
+    BlockingOopPlugin() {
+        m_info.id = "test.blocking-oop";
+        m_info.name = "test.blocking-oop";
+        m_info.vendor = "Aestra Tests";
+        m_info.version = "1.0";
+        m_info.category = "Test";
+        m_info.format = PluginFormat::Internal;
+        m_info.type = PluginType::Effect;
+        m_info.numAudioInputs = 2;
+        m_info.numAudioOutputs = 2;
+    }
+
+    bool initialize(double, uint32_t) override { return true; }
+    void shutdown() override {}
+    void activate() override {}
+    void deactivate() override {}
+    bool isActive() const override { return true; }
+
+    std::vector<PluginParameter> getParameters() const override { return {}; }
+    uint32_t getParameterCount() const override { return 0; }
+    float getParameter(uint32_t) const override { return 0.0f; }
+    void setParameter(uint32_t, float) override {}
+    std::string getParameterDisplay(uint32_t) const override { return {}; }
+
+    bool isOutOfProcess() const noexcept override { return true; }
+    void process(const float* const* inputs, float** outputs, uint32_t, uint32_t numOutputChannels, uint32_t numFrames,
+                 const MidiBuffer*, MidiBuffer*) override {
+        for (uint32_t ch = 0; ch < numOutputChannels; ++ch) {
+            for (uint32_t i = 0; i < numFrames; ++i)
+                outputs[ch][i] = inputs ? inputs[ch][i] : 0.0f;
+        }
+    }
+    bool saveStateWithResult(std::vector<uint8_t>& out) const override {
+        entered.store(true, std::memory_order_release);
+        std::unique_lock<std::mutex> lock(mutex);
+        wakeCv.wait(lock, [&] { return gate.load(std::memory_order_acquire); });
+        out = blob;
+        return true;
+    }
+    std::vector<uint8_t> saveState() const override { return blob; }
+    bool loadState(const std::vector<uint8_t>&) override { return true; }
+
+    bool hasEditor() const override { return false; }
+    bool openEditor(void*) override { return false; }
+    void closeEditor() override {}
+    bool isEditorOpen() const override { return false; }
+    std::pair<int, int> getEditorSize() const override { return {0, 0}; }
+    bool resizeEditor(int, int) override { return false; }
+
+    const PluginInfo& getInfo() const override { return m_info; }
+    uint32_t getLatencySamples() const override { return 0; }
+    uint32_t getTailSamples() const override { return 0; }
+    WatchdogStats getWatchdogStats() const override { return {}; }
+    void resetWatchdog() override {}
+    bool isBypassedByWatchdog() const override { return false; }
+    bool isCrashed() const override { return false; }
+
+    void releaseGate() {
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            gate.store(true, std::memory_order_release);
+        }
+        wakeCv.notify_all();
+    }
+
+    const std::vector<uint8_t> blob{0x09, 0x09};
+    mutable std::atomic<bool> entered{false};
+    mutable std::atomic<bool> gate{false};
+    mutable std::mutex mutex;
+    mutable std::condition_variable wakeCv;
+
+private:
+    PluginInfo m_info;
 };
 
 fs::path g_dir;
@@ -710,6 +795,75 @@ int main() {
               "generation: a session-changed fallback is an error, not a render");
         check(g_inAppRuns == before, "generation: nothing rendered against the new session");
         runner.shutdown();
+    }
+
+    // Async plugin-state capture (#1548): a wedged out-of-process plugin parks a worker,
+    // never the thread that took the request; serialize runs back on the main queue.
+    {
+        const fs::path script =
+            writeScript("helper-async.sh", "echo '" + std::string(kLoadedOk) +
+                                               "'\nread line\necho "
+                                               "'{\"id\":7,\"status\":\"ok\",\"result\":{\"frames\":5}}'\n");
+        ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
+        MainQueue queue;
+        Replies replies;
+        auto plugin = std::make_shared<BlockingOopPlugin>();
+        std::atomic<bool> syncSnapshotUsed{false};
+        std::atomic<bool> serializeRan{false};
+        std::atomic<bool> serializeOnMain{false};
+        std::atomic<bool> capturerServedBlob{false};
+        const std::thread::id mainThreadId = std::this_thread::get_id();
+        auto hooks = makeHooks(queue, "");
+        hooks.snapshot = [&syncSnapshotUsed](std::string& out) {
+            syncSnapshotUsed.store(true, std::memory_order_release);
+            out = "{}";
+            return true;
+        };
+        hooks.collectPluginStateTargets = [plugin]() { return std::vector<Aestra::Audio::PluginInstancePtr>{plugin}; };
+        hooks.snapshotWithPluginStates = [&plugin, &serializeRan, &serializeOnMain, &capturerServedBlob, mainThreadId](
+                                             const Aestra::Audio::PluginStatePreCapture& pre, std::string& out) {
+            serializeRan.store(true, std::memory_order_release);
+            serializeOnMain.store(std::this_thread::get_id() == mainThreadId, std::memory_order_release);
+            auto capturer = pre.capturer();
+            std::vector<uint8_t> blob;
+            capturerServedBlob.store(capturer(*plugin, blob) && blob == plugin->blob, std::memory_order_release);
+            out = "{\"async\":true}";
+            return true;
+        };
+        MuseRenderOffload runner(hooks);
+        const int before = g_inAppRuns;
+        const bool taken = runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
+        check(taken, "async capture: the request is taken");
+
+        const auto enteredDeadline = std::chrono::steady_clock::now() + ms(10000);
+        while (!plugin->entered.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < enteredDeadline)
+            std::this_thread::sleep_for(ms(10));
+        check(plugin->entered.load(std::memory_order_acquire), "async capture: plugin capture started on a worker");
+        check(!serializeRan.load(std::memory_order_acquire),
+              "async capture: serialize did not wait for the wedged plugin");
+        check(!syncSnapshotUsed.load(std::memory_order_acquire),
+              "async capture: the synchronous snapshot hook is not used");
+
+        plugin->releaseGate();
+        bool pumped = false;
+        const auto pumpDeadline = std::chrono::steady_clock::now() + ms(10000);
+        while (std::chrono::steady_clock::now() < pumpDeadline) {
+            if (queue.drain() > 0) {
+                pumped = true;
+                break;
+            }
+            std::this_thread::sleep_for(ms(10));
+        }
+        check(pumped, "async capture: serialize was posted back to the main queue");
+        check(serializeRan.load(std::memory_order_acquire) && serializeOnMain.load(std::memory_order_acquire),
+              "async capture: serialize ran on the main thread");
+        check(capturerServedBlob.load(std::memory_order_acquire),
+              "async capture: the capturer served the pre-captured blob");
+        check(replies.wait(1, ms(10000)), "async capture: the helper answer arrives");
+        check(resultField(replies.first(), "renderedBy") == "snapshot", "async capture: renderedBy is snapshot");
+        check(g_inAppRuns == before, "async capture: nothing ran in-app");
+        runner.shutdown();
+        check(snapshotsLeft() == 0, "async capture: the snapshot file is deleted afterwards");
     }
 
     fs::remove_all(g_dir, ec);

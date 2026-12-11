@@ -3,6 +3,7 @@
 
 #include "../AestraCore/include/AestraJSON.h"
 #include "AudioPiecesJson.h" // clip-editor pieces (FD-107), kept out of the size-pinned .cpp
+#include "Plugin/PluginHost.h"
 #include "ProjectMigrations.h"
 #include "TrackManager.h"
 
@@ -192,11 +193,12 @@ public:
 
     // Serialize project state into a JSON string (used for async autosave).
     // indentSpaces=0 produces compact output (faster + smaller).
-    static SerializeResult serialize(const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager,
-                                    double tempo,
-                                    double playheadSeconds,
-                                    int indentSpaces = 2,
-                                    const UIState* uiState = nullptr);
+    static SerializeResult serialize(const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager, double tempo,
+                                     double playheadSeconds, int indentSpaces = 2, const UIState* uiState = nullptr,
+                                     const Aestra::Audio::PluginStateCaptureFn* capturer = nullptr);
+
+    static std::vector<Aestra::Audio::PluginInstancePtr>
+    collectPluginStateTargets(const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager);
 
     // Write file using a temp file + replace to reduce corruption risk.
     static bool writeAtomically(const std::string& path, const std::string& contents);

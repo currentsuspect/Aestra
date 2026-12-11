@@ -780,11 +780,42 @@ static void writeHistorySnapshot(const std::string& projectPath, const std::stri
     pruneHistorySnapshots(historyDir);
 }
 
+std::vector<PluginInstancePtr>
+ProjectSerializer::collectPluginStateTargets(const std::shared_ptr<TrackManager>& trackManager) {
+    std::vector<PluginInstancePtr> targets;
+    if (!trackManager)
+        return targets;
+    std::unordered_set<const IPluginInstance*> seen;
+    const auto addPlugin = [&targets, &seen](const PluginInstancePtr& plugin) {
+        if (plugin != nullptr && plugin->isOutOfProcess() && seen.insert(plugin.get()).second)
+            targets.push_back(plugin);
+    };
+    const auto addChain = [&addPlugin](const EffectChain& chain) {
+        for (const auto& plugin : chain.livePluginInstances())
+            addPlugin(plugin);
+    };
+    for (size_t i = 0; i < trackManager->getChannelCount(); ++i) {
+        if (const auto* channel = trackManager->getChannel(i))
+            addChain(channel->getEffectChain());
+    }
+    if (const auto* master = trackManager->getMasterChannel())
+        addChain(master->getEffectChain());
+    for (const auto laneId : trackManager->getPlaylistModel().getLaneIDs()) {
+        const uint32_t channelId = trackManager->resolveLaneChannelId(laneId);
+        if (channelId == 0)
+            continue;
+        if (const auto* channel = trackManager->getChannelById(channelId))
+            addChain(channel->getEffectChain());
+    }
+    for (const auto& plugin : trackManager->getUnitManager().livePluginInstances())
+        addPlugin(plugin);
+    return targets;
+}
+
 ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::shared_ptr<TrackManager>& trackManager,
-                                                               double tempo,
-                                                               double playheadSeconds,
-                                                               int indentSpaces,
-                                                               const UIState* uiState) {
+                                                                double tempo, double playheadSeconds, int indentSpaces,
+                                                                const UIState* uiState,
+                                                                const PluginStateCaptureFn* capturer) {
     SerializeResult result;
     if (!trackManager) return result;
 
@@ -940,7 +971,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         routingJson.set("sends", sendsJson);
         mjs.set("routing", routingJson);
 
-        const auto effectChainState = channel->getEffectChain().saveState();
+        const auto effectChainState = channel->getEffectChain().saveState(capturer);
         if (channel->getEffectChain().lastSaveStateFailed() || channel->getEffectChain().hasFaultBypassedOccupant())
             result.pluginStateCaptureFailed = true;
         if (!effectChainState.empty()) {
@@ -954,7 +985,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     // terminal sink: no routing, no lane, just its insert chain).
     if (const auto* master = trackManager->getMasterChannel()) {
         JSON masterJson = JSON::object();
-        const auto masterChainState = master->getEffectChain().saveState();
+        const auto masterChainState = master->getEffectChain().saveState(capturer);
         if (master->getEffectChain().lastSaveStateFailed() || master->getEffectChain().hasFaultBypassedOccupant())
             result.pluginStateCaptureFailed = true;
         if (!masterChainState.empty()) {
@@ -1012,7 +1043,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                 routingJson.set("sends", sendsJson);
                 ljs.set("routing", routingJson);
 
-                const auto effectChainState = channel->getEffectChain().saveState();
+                const auto effectChainState = channel->getEffectChain().saveState(capturer);
                 if (channel->getEffectChain().lastSaveStateFailed() ||
                     channel->getEffectChain().hasFaultBypassedOccupant())
                     result.pluginStateCaptureFailed = true;
@@ -1148,7 +1179,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     }
 
     // 4. Save Arsenal Units
-    root.set("arsenal", trackManager->getUnitManager().saveToJSON());
+    root.set("arsenal", trackManager->getUnitManager().saveToJSON(capturer));
     if (trackManager->getUnitManager().lastCaptureFailed())
         result.pluginStateCaptureFailed = true;
     saveMarkers(root, trackManager->markers()); // only when the project has some (MarkerJson.h)

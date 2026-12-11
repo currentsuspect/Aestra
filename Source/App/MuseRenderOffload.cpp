@@ -383,6 +383,14 @@ struct MuseRenderOffload::State {
     std::vector<PendingInApp> pendingInApp;
     std::atomic<int> activeWorkers{0};
 
+    struct JobReservation {
+        explicit JobReservation(State* s) : state(s) {}
+        ~JobReservation() { state->activeWorkers.fetch_sub(1, std::memory_order_relaxed); }
+        JobReservation(const JobReservation&) = delete;
+        JobReservation& operator=(const JobReservation&) = delete;
+        State* state;
+    };
+
     bool sessionChanged(const Request& req) const {
         return req.documentGeneration != ~uint64_t{0} && hooks.documentGeneration &&
                hooks.documentGeneration() != req.documentGeneration;
@@ -476,6 +484,86 @@ struct MuseRenderOffload::State {
     }
 
 #ifndef _WIN32
+    void spawnHelperFromContents(const std::shared_ptr<State>& self, const Request& req, const std::string& helper,
+                                 std::string contents, const std::shared_ptr<JobReservation>& jobReservation) {
+        namespace fs = std::filesystem;
+        const fs::path dir = snapshotDirectory();
+        if (!ensurePrivateSnapshotDirectory(dir)) {
+            runInAppNow(req, "the snapshot directory is not private (" + dir.string() + ")");
+            return;
+        }
+        const fs::path file = dir / ("muse-render-" + std::to_string(::getpid()) + "-" +
+                                     std::to_string(g_snapshotJobCounter.fetch_add(1)) + ".aes");
+        bool snapshotCreated = false;
+        if (!writePrivateFile(file, contents, snapshotCreated)) {
+            if (snapshotCreated) {
+                std::error_code ec;
+                fs::remove(file, ec);
+            }
+            runInAppNow(req, "the snapshot could not be written (" + file.string() + ")");
+            return;
+        }
+
+        auto removeSnapshot = [&file]() noexcept {
+            std::error_code ec;
+            std::filesystem::remove(file, ec);
+        };
+        try {
+            std::vector<std::string> argv{helper, "--project", file.string()};
+            const std::string projectPath = hooks.projectPath ? hooks.projectPath() : std::string();
+            if (!projectPath.empty()) {
+                argv.push_back("--asset-base");
+                argv.push_back(fs::path(projectPath).parent_path().string());
+            }
+            if (hooks.sampleRate) {
+                argv.push_back("--sample-rate");
+                argv.push_back(std::to_string(hooks.sampleRate()));
+            }
+            if (hooks.safetyLimiterEnabled) {
+                argv.push_back("--safety-limiter");
+                argv.push_back(hooks.safetyLimiterEnabled() ? "1" : "0");
+            }
+            if (hooks.dcRemovalEnabled) {
+                argv.push_back("--dc-removal");
+                argv.push_back(hooks.dcRemovalEnabled() ? "1" : "0");
+            }
+            const std::string stagingFile = stagingPathForLine(req.line);
+            if (!stagingFile.empty()) {
+                argv.push_back("--staging-file");
+                argv.push_back(stagingFile);
+            }
+
+            reapFinishedWorkers();
+            auto done = std::make_shared<std::atomic<bool>>(false);
+            std::unique_lock<std::mutex> lock(workersMutex);
+            workers.push_back(State::Worker{});
+            State::Worker& worker = workers.back();
+            worker.done = done;
+            try {
+                worker.thread = std::thread([self, req, argv, file, stagingFile, jobReservation, done]() noexcept {
+                    try {
+                        self->runJob(self, req, argv, file, stagingFile);
+                    } catch (...) {
+                        std::error_code ec;
+                        std::filesystem::remove(file, ec);
+                    }
+                    done->store(true);
+                });
+            } catch (...) {
+                workers.pop_back();
+                lock.unlock();
+                removeSnapshot();
+                fallBackToUiThread(self, req, "could not start the render helper (worker launch failed)");
+                return;
+            }
+        } catch (...) {
+            removeSnapshot();
+            try {
+                fallBackToUiThread(self, req, "could not start the render helper (worker failed)");
+            } catch (...) {}
+        }
+    }
+
     struct Outcome {
         enum Kind { Answered, FallBack, Failed, Aborted } kind = Failed;
         std::string text; // the response, the fallback reason, or the failure message
@@ -886,23 +974,57 @@ MuseRenderOffload::SubmitResult MuseRenderOffload::submitRequest(const std::shar
         }
         return SubmitResult::Busy;
     }
-    struct JobReservation {
-        explicit JobReservation(State* s) : state(s) {}
-        ~JobReservation() { state->activeWorkers.fetch_sub(1, std::memory_order_relaxed); }
-        JobReservation(const JobReservation&) = delete;
-        JobReservation& operator=(const JobReservation&) = delete;
-        State* state;
-    };
-    auto jobReservation = std::make_shared<JobReservation>(state.get());
+    auto jobReservation = std::make_shared<State::JobReservation>(state.get());
 #ifdef _WIN32
     // No process launch for the helper yet (as with the plugin scanner).
     state->runInAppNow(req, "snapshot rendering is not available on this platform yet");
     return SubmitResult::Accepted;
 #else
-    namespace fs = std::filesystem;
     const std::string helper = MuseRenderOffload::helperPath();
     if (!isExecutableFile(helper)) {
         state->runInAppNow(req, "the render helper was not found (" + helper + ")");
+        return SubmitResult::Accepted;
+    }
+
+    if (state->hooks.collectPluginStateTargets && state->hooks.snapshotWithPluginStates && state->hooks.postToMain) {
+        std::vector<Audio::PluginInstancePtr> targets;
+        try {
+            targets = state->hooks.collectPluginStateTargets();
+        } catch (...) {
+            state->runInAppNow(req, "the session could not be snapshotted");
+            return SubmitResult::Accepted;
+        }
+        auto preCapture = std::make_shared<Audio::PluginStatePreCapture>();
+        preCapture->targets = std::move(targets);
+        try {
+            std::thread([state, req, helper, preCapture, jobReservation]() {
+                try {
+                    preCapture->captureAll();
+                    const bool queued = state->hooks.postToMain([state, req, helper, preCapture, jobReservation]() {
+                        if (state->stopping.load())
+                            return;
+                        std::string contents;
+                        bool ok = false;
+                        try {
+                            ok = state->hooks.snapshotWithPluginStates(*preCapture, contents);
+                        } catch (...) {
+                            ok = false;
+                        }
+                        if (!ok) {
+                            state->runInAppNow(req, "the session could not be snapshotted");
+                            return;
+                        }
+                        state->spawnHelperFromContents(state, req, helper, std::move(contents), jobReservation);
+                    });
+                    if (!queued)
+                        state->fallBackToUiThread(state, req, "the session could not be snapshotted");
+                } catch (...) {
+                    state->fallBackToUiThread(state, req, "the session could not be snapshotted");
+                }
+            }).detach();
+        } catch (...) {
+            state->runInAppNow(req, "the session could not be snapshotted");
+        }
         return SubmitResult::Accepted;
     }
 
@@ -911,82 +1033,7 @@ MuseRenderOffload::SubmitResult MuseRenderOffload::submitRequest(const std::shar
         state->runInAppNow(req, "the session could not be snapshotted");
         return SubmitResult::Accepted;
     }
-
-    const fs::path dir = snapshotDirectory();
-    if (!ensurePrivateSnapshotDirectory(dir)) {
-        state->runInAppNow(req, "the snapshot directory is not private (" + dir.string() + ")");
-        return SubmitResult::Accepted;
-    }
-    const fs::path file = dir / ("muse-render-" + std::to_string(::getpid()) + "-" +
-                                 std::to_string(g_snapshotJobCounter.fetch_add(1)) + ".aes");
-    bool snapshotCreated = false;
-    if (!writePrivateFile(file, contents, snapshotCreated)) {
-        if (snapshotCreated) {
-            std::error_code ec;
-            fs::remove(file, ec);
-        }
-        state->runInAppNow(req, "the snapshot could not be written (" + file.string() + ")");
-        return SubmitResult::Accepted;
-    }
-
-    auto removeSnapshot = [&file]() noexcept {
-        std::error_code ec;
-        std::filesystem::remove(file, ec);
-    };
-    try {
-        std::vector<std::string> argv{helper, "--project", file.string()};
-        const std::string projectPath = state->hooks.projectPath ? state->hooks.projectPath() : std::string();
-        if (!projectPath.empty()) {
-            argv.push_back("--asset-base");
-            argv.push_back(fs::path(projectPath).parent_path().string());
-        }
-        if (state->hooks.sampleRate) {
-            argv.push_back("--sample-rate");
-            argv.push_back(std::to_string(state->hooks.sampleRate()));
-        }
-        if (state->hooks.safetyLimiterEnabled) {
-            argv.push_back("--safety-limiter");
-            argv.push_back(state->hooks.safetyLimiterEnabled() ? "1" : "0");
-        }
-        if (state->hooks.dcRemovalEnabled) {
-            argv.push_back("--dc-removal");
-            argv.push_back(state->hooks.dcRemovalEnabled() ? "1" : "0");
-        }
-        const std::string stagingFile = stagingPathForLine(req.line);
-        if (!stagingFile.empty()) {
-            argv.push_back("--staging-file");
-            argv.push_back(stagingFile);
-        }
-
-        state->reapFinishedWorkers();
-        auto done = std::make_shared<std::atomic<bool>>(false);
-        std::unique_lock<std::mutex> lock(state->workersMutex);
-        state->workers.push_back(State::Worker{});
-        State::Worker& worker = state->workers.back();
-        worker.done = done;
-        try {
-            worker.thread = std::thread([state, req, argv, file, stagingFile, jobReservation, done]() noexcept {
-                try {
-                    state->runJob(state, req, argv, file, stagingFile);
-                } catch (...) {
-                    std::error_code ec;
-                    std::filesystem::remove(file, ec);
-                }
-                done->store(true);
-            });
-        } catch (...) {
-            state->workers.pop_back();
-            lock.unlock();
-            removeSnapshot();
-            state->fallBackToUiThread(state, req, "could not start the render helper (worker launch failed)");
-            return SubmitResult::Accepted;
-        }
-    } catch (...) {
-        removeSnapshot();
-        try {
-            state->fallBackToUiThread(state, req, "could not start the render helper (worker failed)");
-        } catch (...) {}
-    }
+    state->spawnHelperFromContents(state, req, helper, std::move(contents), jobReservation);
     return SubmitResult::Accepted;
 #endif
 }

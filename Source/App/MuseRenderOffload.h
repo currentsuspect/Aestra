@@ -16,6 +16,7 @@
 // runs in-app as before and the result says "renderedBy":"in-app" and why.
 
 #include "Commands/MuseService.h"
+#include "Plugin/PluginHost.h"
 
 #include <atomic>
 #include <chrono>
@@ -28,6 +29,14 @@ namespace Aestra {
 struct MuseRenderOffloadHooks {
     /// UI thread. Serialise the live session the way autosave does; false = could not.
     std::function<bool(std::string& outContents)> snapshot;
+    /// UI thread. The live out-of-process plugin instances a snapshot must capture state from.
+    /// Set together with snapshotWithPluginStates to capture plugin state on a worker thread
+    /// instead of parking this thread on out-of-process state requests (#1548).
+    std::function<std::vector<Audio::PluginInstancePtr>()> collectPluginStateTargets;
+    /// UI thread. Serialise the live session serving out-of-process plugin state from a
+    /// pre-capture; false = could not (including a failed or missing pre-capture).
+    std::function<bool(const Audio::PluginStatePreCapture& captured, std::string& outContents)>
+        snapshotWithPluginStates;
     /// UI thread. The open project's file, or empty for an unsaved session.
     std::function<std::string()> projectPath;
     /// UI thread. The engine's sample rate, handed to the helper.

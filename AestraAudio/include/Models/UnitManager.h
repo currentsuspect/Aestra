@@ -398,12 +398,14 @@ public:
     int getUnitRootMidiNote(UnitID id) const;
 
     /** @brief Serialize the manager to JSON. */
-    JSON saveToJSON() const;
+    JSON saveToJSON(const PluginStateCaptureFn* capturer = nullptr) const;
 
     /// True when the most recent saveToJSON() could not capture some unit plugin's state.
     /// Ordinary saves keep their previous behaviour (the retained blob is written instead);
     /// the FD-104 snapshot gate treats this as snapshot failure and renders in-app.
     bool lastCaptureFailed() const { return m_lastCaptureFailed; }
+
+    std::vector<PluginInstancePtr> livePluginInstances() const;
     /** @brief Restore unit state from JSON. */
     void loadFromJSON(const JSON& json);
 

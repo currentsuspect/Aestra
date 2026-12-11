@@ -9,6 +9,8 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace Aestra {
@@ -248,6 +250,8 @@ public:
      */
     virtual void applyAutomation(uint32_t /*id*/, float /*normalizedValue*/) noexcept {}
 
+    virtual bool isOutOfProcess() const noexcept { return false; }
+
     /**
      * @brief Get parameter value as display string
      * @param id Parameter ID
@@ -448,6 +452,44 @@ public:
  * @brief Unique pointer type for plugin instances
  */
 using PluginInstancePtr = std::shared_ptr<IPluginInstance>;
+
+using PluginStateCaptureFn = std::function<bool(const IPluginInstance& plugin, std::vector<uint8_t>& outState)>;
+
+struct PluginStatePreCapture {
+    struct Store {
+        std::vector<PluginInstancePtr> targets;
+        std::unordered_map<const IPluginInstance*, std::vector<uint8_t>> captured;
+    };
+
+    std::vector<PluginInstancePtr> targets;
+
+    void captureAll() {
+        for (const auto& target : targets) {
+            if (!target || !target->isOutOfProcess())
+                continue;
+            std::vector<uint8_t> state;
+            if (target->saveStateWithResult(state))
+                captured[target.get()] = std::move(state);
+        }
+    }
+
+    PluginStateCaptureFn capturer() const {
+        auto store = std::make_shared<Store>();
+        store->targets = targets;
+        store->captured = captured;
+        return [store](const IPluginInstance& plugin, std::vector<uint8_t>& outState) {
+            if (!plugin.isOutOfProcess())
+                return plugin.saveStateWithResult(outState);
+            const auto it = store->captured.find(&plugin);
+            if (it == store->captured.end())
+                return false;
+            outState = it->second;
+            return true;
+        };
+    }
+
+    std::unordered_map<const IPluginInstance*, std::vector<uint8_t>> captured;
+};
 
 /**
  * @brief Simple MIDI buffer for plugin processing

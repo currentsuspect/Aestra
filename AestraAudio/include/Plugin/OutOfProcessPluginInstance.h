@@ -87,6 +87,7 @@ public:
     void resetWatchdog() override;
     bool isBypassedByWatchdog() const override;
     bool isCrashed() const override { return m_crashed.load(std::memory_order_acquire); }
+    bool isOutOfProcess() const noexcept override { return true; }
 
     // Number of parameter changes dropped because the queue was full. Non-zero
     // means setParameter outran the worker's drain — surfaced for diagnostics and

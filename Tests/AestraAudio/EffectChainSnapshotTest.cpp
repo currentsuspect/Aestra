@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved.
 // Test EffectChainSnapshot creation and behavior
 
+#include "Models/UnitManager.h"
 #include "Plugin/AestraEQ.h"
 #include "Plugin/BuiltInPlugins.h"
 #include "Plugin/EffectChain.h"
@@ -11,11 +12,15 @@
 #include <array>
 #include <atomic>
 #include <cassert>
+#include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdint>
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <mutex>
+#include <thread>
 #include <vector>
 #define require(cond, msg) assert((cond) && (msg))
 
@@ -132,6 +137,57 @@ public:
         }
     }
 };
+
+class ScriptedCapturePlugin final : public TestEffectPlugin {
+public:
+    ScriptedCapturePlugin(const char* id, bool outOfProcess) : TestEffectPlugin(id), outOfProcess(outOfProcess) {}
+
+    bool isOutOfProcess() const noexcept override { return outOfProcess; }
+
+    void process(const float* const* inputs, float** outputs, uint32_t, uint32_t numOutputChannels, uint32_t numFrames,
+                 const MidiBuffer*, MidiBuffer*) override {
+        for (uint32_t ch = 0; ch < numOutputChannels; ++ch) {
+            for (uint32_t i = 0; i < numFrames; ++i)
+                outputs[ch][i] = inputs ? inputs[ch][i] : 0.0f;
+        }
+    }
+
+    bool saveStateWithResult(std::vector<uint8_t>& out) const override {
+        saveCalls.fetch_add(1, std::memory_order_relaxed);
+        entered.store(true, std::memory_order_release);
+        if (gate != nullptr) {
+            std::unique_lock<std::mutex> lock(mutex);
+            wakeCv.wait(lock, [&] { return gate->load(std::memory_order_acquire); });
+        }
+        if (!succeeds)
+            return false;
+        out = blob;
+        return true;
+    }
+
+    void releaseGate() {
+        if (gate != nullptr) {
+            std::lock_guard<std::mutex> lock(mutex);
+            gate->store(true, std::memory_order_release);
+        }
+        wakeCv.notify_all();
+    }
+
+    bool outOfProcess;
+    bool succeeds{true};
+    std::vector<uint8_t> blob{0x01, 0x02, 0x03};
+    std::atomic<bool>* gate{nullptr};
+    mutable std::atomic<int> saveCalls{0};
+    mutable std::atomic<bool> entered{false};
+    mutable std::mutex mutex;
+    mutable std::condition_variable wakeCv;
+};
+
+bool containsBytes(const std::vector<uint8_t>& haystack, const std::vector<uint8_t>& needle) {
+    if (needle.empty() || haystack.size() < needle.size())
+        return false;
+    return std::search(haystack.begin(), haystack.end(), needle.begin(), needle.end()) != haystack.end();
+}
 
 void emptyChainSnapshotHasNoPlugins() {
     EffectChain chain;
@@ -584,6 +640,144 @@ void failedStateCaptureIsReported() {
     std::cout << "PASS: failedStateCaptureIsReported\n";
 }
 
+void outOfProcessStateIsPreCapturedAndServedFromCapture() {
+    EffectChain chain;
+    chain.prepare(48000.0, 512);
+    auto plugin = std::make_shared<ScriptedCapturePlugin>("test.oop-precapture", true);
+    require(chain.insertPlugin(0, plugin), "outOfProcessStateIsPreCaptured: insert failed");
+
+    PluginStatePreCapture pre;
+    pre.targets = {plugin};
+    pre.captureAll();
+    require(plugin->saveCalls.load(std::memory_order_relaxed) == 1,
+            "outOfProcessStateIsPreCaptured: captureAll must capture the out-of-process plugin once");
+
+    plugin->saveCalls.store(0, std::memory_order_relaxed);
+    auto capturer = pre.capturer();
+    const auto state = chain.saveState(&capturer);
+    require(plugin->saveCalls.load(std::memory_order_relaxed) == 0,
+            "outOfProcessStateIsPreCaptured: saveState must not call the out-of-process plugin");
+    require(!chain.lastSaveStateFailed(), "outOfProcessStateIsPreCaptured: pre-captured state must not fail");
+    require(containsBytes(state, plugin->blob), "outOfProcessStateIsPreCaptured: state must carry the captured blob");
+    std::cout << "PASS: outOfProcessStateIsPreCapturedAndServedFromCapture\n";
+}
+
+void outOfProcessCaptureMissFailsTheSaveState() {
+    EffectChain chain;
+    chain.prepare(48000.0, 512);
+    auto plugin = std::make_shared<ScriptedCapturePlugin>("test.oop-miss", true);
+    require(chain.insertPlugin(0, plugin), "outOfProcessCaptureMiss: insert failed");
+
+    PluginStatePreCapture pre;
+    auto capturer = pre.capturer();
+    (void)chain.saveState(&capturer);
+    require(chain.lastSaveStateFailed(), "outOfProcessCaptureMiss: a capture miss must fail the saveState");
+    require(plugin->saveCalls.load(std::memory_order_relaxed) == 0,
+            "outOfProcessCaptureMiss: a miss must not fall back to calling the plugin inline");
+    std::cout << "PASS: outOfProcessCaptureMissFailsTheSaveState\n";
+}
+
+void failedPreCaptureIsReportedThroughCapturer() {
+    EffectChain chain;
+    chain.prepare(48000.0, 512);
+    auto plugin = std::make_shared<ScriptedCapturePlugin>("test.oop-failed", true);
+    plugin->succeeds = false;
+    require(chain.insertPlugin(0, plugin), "failedPreCapture: insert failed");
+
+    PluginStatePreCapture pre;
+    pre.targets = {plugin};
+    pre.captureAll();
+
+    auto capturer = pre.capturer();
+    std::vector<uint8_t> out;
+    require(!capturer(*plugin, out), "failedPreCapture: capturer must report the failed capture");
+    (void)chain.saveState(&capturer);
+    require(chain.lastSaveStateFailed(), "failedPreCapture: saveState must report the failed capture");
+    std::cout << "PASS: failedPreCaptureIsReportedThroughCapturer\n";
+}
+
+void inProcessPluginStillCapturesDirectlyThroughCapturer() {
+    EffectChain chain;
+    chain.prepare(48000.0, 512);
+    auto plugin = std::make_shared<ScriptedCapturePlugin>("test.inprocess-direct", false);
+    require(chain.insertPlugin(0, plugin), "inProcessDirect: insert failed");
+
+    PluginStatePreCapture pre;
+    pre.targets = {plugin};
+    pre.captureAll();
+    require(plugin->saveCalls.load(std::memory_order_relaxed) == 0,
+            "inProcessDirect: captureAll must skip in-process plugins");
+
+    auto capturer = pre.capturer();
+    const auto state = chain.saveState(&capturer);
+    require(plugin->saveCalls.load(std::memory_order_relaxed) == 1,
+            "inProcessDirect: saveState must capture an in-process plugin directly");
+    require(!chain.lastSaveStateFailed(), "inProcessDirect: direct capture must not fail");
+    require(containsBytes(state, plugin->blob), "inProcessDirect: state must carry the captured blob");
+    std::cout << "PASS: inProcessPluginStillCapturesDirectlyThroughCapturer\n";
+}
+
+void captureAllWaitsForOutOfProcessPluginOnCallingThread() {
+    auto plugin = std::make_shared<ScriptedCapturePlugin>("test.oop-gated", true);
+    std::atomic<bool> gate{false};
+    plugin->gate = &gate;
+
+    PluginStatePreCapture pre;
+    pre.targets = {plugin};
+    std::atomic<bool> done{false};
+    std::thread worker([&] {
+        pre.captureAll();
+        done.store(true, std::memory_order_release);
+    });
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (!plugin->entered.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    require(plugin->entered.load(std::memory_order_acquire), "captureAllWaits: capture never reached the plugin");
+    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+    require(!done.load(std::memory_order_acquire),
+            "captureAllWaits: captureAll must wait while the plugin has not answered");
+
+    plugin->releaseGate();
+    worker.join();
+    require(done.load(std::memory_order_acquire), "captureAllWaits: captureAll must finish after the answer");
+
+    auto capturer = pre.capturer();
+    std::vector<uint8_t> out;
+    require(capturer(*plugin, out) && out == plugin->blob, "captureAllWaits: capturer must serve the waited-for blob");
+    std::cout << "PASS: captureAllWaitsForOutOfProcessPluginOnCallingThread\n";
+}
+
+void unitManagerSaveToJSONUsesCapturerForOutOfProcessPlugin() {
+    UnitManager manager;
+    const UnitID id = manager.createUnit();
+    auto* unit = manager.getUnit(id);
+    require(unit != nullptr, "unitManagerCapturer: unit missing");
+    auto plugin = std::make_shared<ScriptedCapturePlugin>("test.unit-oop", true);
+    unit->plugin = plugin;
+
+    PluginStatePreCapture pre;
+    pre.targets = {plugin};
+    pre.captureAll();
+    plugin->saveCalls.store(0, std::memory_order_relaxed);
+
+    auto capturer = pre.capturer();
+    const Aestra::JSON saved = manager.saveToJSON(&capturer);
+    require(plugin->saveCalls.load(std::memory_order_relaxed) == 0,
+            "unitManagerCapturer: saveToJSON must not call the out-of-process plugin");
+    require(!manager.lastCaptureFailed(), "unitManagerCapturer: pre-captured unit state must not fail");
+    require(saved.toString().find("010203") != std::string::npos,
+            "unitManagerCapturer: saved unit must carry the pre-captured blob");
+
+    PluginStatePreCapture empty;
+    auto missing = empty.capturer();
+    (void)manager.saveToJSON(&missing);
+    require(manager.lastCaptureFailed(), "unitManagerCapturer: a capture miss must fail the unit save");
+    require(plugin->saveCalls.load(std::memory_order_relaxed) == 0,
+            "unitManagerCapturer: a miss must not fall back to calling the plugin inline");
+    std::cout << "PASS: unitManagerSaveToJSONUsesCapturerForOutOfProcessPlugin\n";
+}
+
 } // namespace
 
 int main() {
@@ -605,6 +799,12 @@ int main() {
     eqCurrentStateRoundTripsThroughEffectChain();
     faultBypassedOccupantIsReported();
     failedStateCaptureIsReported();
+    outOfProcessStateIsPreCapturedAndServedFromCapture();
+    outOfProcessCaptureMissFailsTheSaveState();
+    failedPreCaptureIsReportedThroughCapturer();
+    inProcessPluginStillCapturesDirectlyThroughCapturer();
+    captureAllWaitsForOutOfProcessPluginOnCallingThread();
+    unitManagerSaveToJSONUsesCapturerForOutOfProcessPlugin();
 
     std::cout << "\n=== All EffectChainSnapshot tests passed ===\n";
     return 0;
