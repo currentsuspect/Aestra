@@ -71,6 +71,9 @@ public:
      */
     static int64_t readPartialFrameCount(const std::string& path);
 
+    /** @brief The sample rate a partial take's header claims, or 0 when it is not one of ours. */
+    static uint32_t readPartialSampleRate(const std::string& path);
+
 private:
     void openFile();
     void appendToFile(const float* data, size_t count);

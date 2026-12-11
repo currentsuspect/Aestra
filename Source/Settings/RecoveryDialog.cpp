@@ -112,13 +112,32 @@ void RecoveryDialog::hide() {
     setVisible(false);
 }
 
+void RecoveryDialog::setUnfinishedRecordings(std::vector<UnfinishedRecordingRow> rows,
+                                             std::function<void(const std::string& partialPath)> onRecover,
+                                             std::function<void(const std::string& partialPath)> onDelete) {
+    m_unfinishedRows = std::move(rows);
+    m_onRecoverRecording = std::move(onRecover);
+    m_onDeleteRecording = std::move(onDelete);
+    m_pressedRecordingAction = RecordingAction::None;
+    m_pressedRecordingPath.clear();
+}
+
 void RecoveryDialog::calculateLayout() {
     auto bounds = getBounds();
     const auto& theme = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
 
-    // The card: banner, a small timeline, two lines of explanation, three buttons.
+    // The card: banner, a small timeline, two lines of explanation, unfinished
+    // recording rows when there are any, then the buttons.
     const float dialogWidth = std::min(900.0f, bounds.width - 40.0f);
-    const float dialogHeight = 392.0f + AestraUI::AestraPanelWindow::TITLE_BAR_H;
+    const float baseCardHeight = recordingsOnly() ? 222.0f : 392.0f;
+    const float recordingsOverhead = m_unfinishedRows.empty() ? 0.0f : 46.0f;
+    const float recordingsBudget = std::max(0.0f, bounds.height - 40.0f - baseCardHeight -
+                                                      AestraUI::AestraPanelWindow::TITLE_BAR_H - recordingsOverhead);
+    const float recordingsHeight = std::min(static_cast<float>(m_unfinishedRows.size()) * 36.0f, recordingsBudget);
+    m_visibleUnfinishedRows = m_unfinishedRows.empty() ? 0 : static_cast<size_t>(recordingsHeight / 36.0f);
+    const float dialogHeight =
+        std::min(baseCardHeight + AestraUI::AestraPanelWindow::TITLE_BAR_H + recordingsOverhead + recordingsHeight,
+                 std::max(220.0f, bounds.height - 40.0f));
     m_dialogRect = AestraUI::NUIRect((bounds.width - dialogWidth) * 0.5f, (bounds.height - dialogHeight) * 0.5f, dialogWidth, dialogHeight);
 
     const float buttonHeight = 38.0f;
@@ -128,6 +147,15 @@ void RecoveryDialog::calculateLayout() {
     m_recoverButtonRect = place(204.0f);
     m_altButtonRect = place(176.0f);
     m_discardButtonRect = place(188.0f);
+    m_doneButtonRect = AestraUI::NUIRect(m_dialogRect.x + 32.0f, buttonY, 160.0f, buttonHeight);
+
+    m_recordingsTop = buttonY - recordingsOverhead - static_cast<float>(m_visibleUnfinishedRows) * 36.0f - 8.0f;
+    for (size_t i = 0; i < m_visibleUnfinishedRows && i < m_unfinishedRows.size(); ++i) {
+        auto& row = m_unfinishedRows[i];
+        const float rowY = m_recordingsTop + 34.0f + static_cast<float>(i) * 36.0f;
+        row.recoverRect = AestraUI::NUIRect(m_dialogRect.right() - 260.0f, rowY, 118.0f, 28.0f);
+        row.deleteRect = AestraUI::NUIRect(m_dialogRect.right() - 32.0f - 76.0f, rowY, 76.0f, 28.0f);
+    }
 }
 
 void RecoveryDialog::onRender(AestraUI::NUIRenderer& renderer) {
@@ -152,11 +180,15 @@ void RecoveryDialog::onRender(AestraUI::NUIRenderer& renderer) {
     // Banner: said plainly, and kindly.
     renderer.fillRect({c.x, c.y, c.width, 60.0f}, amber.withAlpha(0.10f));
     renderer.fillCircle({c.x + 32.0f, c.y + 30.0f}, 5.0f, amber);
-    const std::string headline = "Aestra closed unexpectedly. Your work is still here.";
+    const bool recordingsOnlyMode = recordingsOnly();
+    const std::string headline = recordingsOnlyMode ? "An unfinished recording was found."
+                                                    : "Aestra closed unexpectedly. Your work is still here.";
     renderer.drawText(headline, {c.x + 52.0f, c.y + 12.0f}, 15.0f, text);
     // Under the headline, not beside it: at a restored 640 px window the sentence ran off the card.
     const std::string detail =
-        m_info.detail.empty() ? "An autosave was found from " + m_autosaveTimestamp : m_info.detail;
+        recordingsOnlyMode
+            ? "A recording was interrupted before it could be saved."
+            : (m_info.detail.empty() ? "An autosave was found from " + m_autosaveTimestamp : m_info.detail);
     renderer.drawText(detail, {c.x + 52.0f, c.y + 34.0f}, 12.0f, muted);
     renderer.fillRect({c.x, c.y + 60.0f, c.width, 1.0f}, theme.borderSubtle);
 
@@ -202,11 +234,19 @@ void RecoveryDialog::onRender(AestraUI::NUIRenderer& renderer) {
         renderer.drawText(sub, {savedX - sw * 0.5f, laneY - 28.0f}, 10.5f, muted);
     }
 
-    const float textY = laneY + 70.0f;
-    renderer.drawText("Autosaves always show as small dots on the timeline; here they are lit because they hold work you have not saved.",
-                      {c.x + 32.0f, textY}, 11.5f, muted);
-    renderer.drawText("Open the last saved version and the autosave is kept as a rescued session, so nothing is thrown away.",
-                      {c.x + 32.0f, textY + 20.0f}, 11.5f, muted);
+    const float textY = recordingsOnlyMode ? c.y + 108.0f : laneY + 70.0f;
+    if (!recordingsOnlyMode) {
+        renderer.drawText("Autosaves always show as small dots on the timeline; here they are lit because they hold "
+                          "work you have not saved.",
+                          {c.x + 32.0f, textY}, 11.5f, muted);
+        renderer.drawText(
+            "Open the last saved version and the autosave is kept as a rescued session, so nothing is thrown away.",
+            {c.x + 32.0f, textY + 20.0f}, 11.5f, muted);
+    } else {
+        renderer.drawText(
+            "Recover puts the recording on the timeline at the playhead. Delete removes the partial file for good.",
+            {c.x + 32.0f, textY}, 11.5f, muted);
+    }
 
     const auto button = [&](const AestraUI::NUIRect& r, const std::string& label, bool primary, bool hovered, bool pressed) {
         AestraUI::NUIColor fill = primary ? amber : theme.buttonBgDefault;
@@ -218,6 +258,30 @@ void RecoveryDialog::onRender(AestraUI::NUIRenderer& renderer) {
         renderer.drawText(label, {r.x + (r.width - tw) * 0.5f, std::round(renderer.calculateTextY(r, 13.0f))}, 13.0f,
                           primary ? AestraUI::NUIColor(0.10f, 0.07f, 0.02f, 1.0f) : text);
     };
+    if (!m_unfinishedRows.empty()) {
+        renderer.fillCircle({c.x + 32.0f, m_recordingsTop + 11.0f}, 5.0f, amber);
+        renderer.drawText("Unfinished recordings", {c.x + 52.0f, m_recordingsTop}, 13.0f, text);
+        for (size_t i = 0; i < m_visibleUnfinishedRows && i < m_unfinishedRows.size(); ++i) {
+            auto& row = m_unfinishedRows[i];
+            renderer.drawText(row.label, {c.x + 32.0f, row.recoverRect.y + 5.0f}, 12.0f, text);
+            button(row.recoverRect, "Recover", false, row.recoverHovered,
+                   m_pressedRecordingAction == RecordingAction::Recover && m_pressedRecordingPath == row.partialPath);
+            button(row.deleteRect, "Delete", false, row.deleteHovered,
+                   m_pressedRecordingAction == RecordingAction::Delete && m_pressedRecordingPath == row.partialPath);
+        }
+        if (m_unfinishedRows.size() > m_visibleUnfinishedRows) {
+            renderer.drawText(
+                "+" + std::to_string(m_unfinishedRows.size() - m_visibleUnfinishedRows) +
+                    " more in the Recordings folder",
+                {c.x + 32.0f, m_recordingsTop + 34.0f + static_cast<float>(m_visibleUnfinishedRows) * 36.0f}, 11.0f,
+                muted);
+        }
+    }
+
+    if (recordingsOnlyMode) {
+        button(m_doneButtonRect, "Done", true, m_doneHovered, m_pressedResponse == RecoveryResponse::Cancel);
+        return;
+    }
     button(m_recoverButtonRect, "Recover newest autosave", true, m_recoverHovered, m_pressedResponse == RecoveryResponse::Recover);
     button(m_altButtonRect, "Recover as an alt", false, m_altHovered, m_pressedResponse == RecoveryResponse::RecoverAsAlt);
     button(m_discardButtonRect, m_info.hasVersion ? "Open last saved version" : "Start a new project", false, m_discardHovered,
@@ -238,15 +302,40 @@ bool RecoveryDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     const bool recoverHovered = m_recoverButtonRect.contains(mx, my);
     const bool discardHovered = m_discardButtonRect.contains(mx, my);
     const bool altHovered = m_altButtonRect.contains(mx, my);
-    if (recoverHovered != m_recoverHovered || discardHovered != m_discardHovered || altHovered != m_altHovered) {
-        m_recoverHovered = recoverHovered;
-        m_discardHovered = discardHovered;
-        m_altHovered = altHovered;
-        setDirty(true);
+    bool hoverChanged = recoverHovered != m_recoverHovered || discardHovered != m_discardHovered ||
+                        altHovered != m_altHovered || m_doneButtonRect.contains(mx, my) != m_doneHovered;
+    m_recoverHovered = recoverHovered;
+    m_discardHovered = discardHovered;
+    m_altHovered = altHovered;
+    m_doneHovered = m_doneButtonRect.contains(mx, my);
+    for (size_t i = 0; i < m_visibleUnfinishedRows && i < m_unfinishedRows.size(); ++i) {
+        auto& row = m_unfinishedRows[i];
+        const bool rowRecoverHovered = row.recoverRect.contains(mx, my);
+        const bool rowDeleteHovered = row.deleteRect.contains(mx, my);
+        if (rowRecoverHovered != row.recoverHovered || rowDeleteHovered != row.deleteHovered)
+            hoverChanged = true;
+        row.recoverHovered = rowRecoverHovered;
+        row.deleteHovered = rowDeleteHovered;
     }
-    
+    if (hoverChanged)
+        setDirty(true);
+
     if (event.button == AestraUI::NUIMouseButton::Left) {
         if (event.pressed) {
+            for (size_t i = 0; i < m_visibleUnfinishedRows && i < m_unfinishedRows.size(); ++i) {
+                auto& row = m_unfinishedRows[i];
+                if (row.recoverHovered || row.deleteHovered) {
+                    m_pressedRecordingPath = row.partialPath;
+                    m_pressedRecordingAction = row.recoverHovered ? RecordingAction::Recover : RecordingAction::Delete;
+                    setDirty(true);
+                    return true;
+                }
+            }
+            if (recordingsOnly() && m_doneHovered) {
+                m_pressedResponse = RecoveryResponse::Cancel;
+                setDirty(true);
+                return true;
+            }
             m_pressedResponse = m_recoverHovered ? RecoveryResponse::Recover
                               : m_altHovered ? RecoveryResponse::RecoverAsAlt
                               : m_discardHovered ? RecoveryResponse::OpenLastSaved
@@ -255,6 +344,34 @@ bool RecoveryDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             return true;
         }
         if (event.released) {
+            if (m_pressedRecordingAction != RecordingAction::None) {
+                const std::string path = m_pressedRecordingPath;
+                const RecordingAction action = m_pressedRecordingAction;
+                m_pressedRecordingPath.clear();
+                m_pressedRecordingAction = RecordingAction::None;
+                for (auto it = m_unfinishedRows.begin(); it != m_unfinishedRows.end(); ++it) {
+                    if (it->partialPath != path)
+                        continue;
+                    const bool confirmed = action == RecordingAction::Recover ? it->recoverHovered : it->deleteHovered;
+                    if (confirmed) {
+                        if (action == RecordingAction::Recover && m_onRecoverRecording)
+                            m_onRecoverRecording(path);
+                        else if (action == RecordingAction::Delete && m_onDeleteRecording)
+                            m_onDeleteRecording(path);
+                        m_unfinishedRows.erase(it);
+                    }
+                    break;
+                }
+                setDirty(true);
+                return true;
+            }
+            if (recordingsOnly() && m_pressedResponse == RecoveryResponse::Cancel) {
+                m_pressedResponse = RecoveryResponse::None;
+                setDirty(true);
+                if (m_doneHovered)
+                    handleResponse(RecoveryResponse::Cancel);
+                return true;
+            }
             const RecoveryResponse armed = m_pressedResponse;
             m_pressedResponse = RecoveryResponse::None;
             setDirty(true);
@@ -275,14 +392,15 @@ bool RecoveryDialog::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
     if (!m_isVisible) return false;
     
     if (event.pressed) {
+        const RecoveryResponse primary = recordingsOnly() ? RecoveryResponse::Cancel : RecoveryResponse::Recover;
         if (event.keyCode == AestraUI::NUIKeyCode::Escape) {
-            // Escape = Recover (safe default)
-            handleResponse(RecoveryResponse::Recover);
+            // Escape = the safe default (Recover, or Done with recordings only)
+            handleResponse(primary);
             return true;
         }
         if (event.keyCode == AestraUI::NUIKeyCode::Enter) {
-            // Enter = Recover (primary action)
-            handleResponse(RecoveryResponse::Recover);
+            // Enter = the primary action
+            handleResponse(primary);
             return true;
         }
     }

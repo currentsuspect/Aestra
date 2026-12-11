@@ -2336,6 +2336,9 @@ private:
     void commitRecordingTake(uint64_t trackId, const RecordingCapture& capture, double fallbackStartBeat,
                              bool forcePlacementStartBeat); // TrackManager.cpp
 
+    bool commitRecordedTake(std::vector<float> samples, Track& track, uint32_t channelId, double placeBeat,
+                            const std::string& takePath, double sampleRateOverride); // TrackManager.cpp
+
     /**
      * @brief Remove recording files that no session can reference anymore.
      *
@@ -2430,6 +2433,19 @@ public:
         }
         return removed;
     }
+
+    struct UnfinishedRecording {
+        std::string partialPath;
+        std::string finalPath;
+        int64_t frames{0};
+        double sampleRate{0.0};
+        uint32_t channelId{0};
+        bool hasChannelId{false};
+    };
+
+    std::vector<UnfinishedRecording> listUnfinishedRecordings() const;
+    bool recoverUnfinishedRecording(const std::string& partialPath);
+    bool discardUnfinishedRecording(const std::string& partialPath);
 
 private:
     std::string buildRecordingTakePath(uint32_t channelId) const {
