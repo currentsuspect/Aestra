@@ -222,7 +222,7 @@ std::string MuseService::handleRequest(const std::string& requestJson) {
         // own `CommandContext ctx`, lifted verbatim from the original, and two
         // locals of that name in one scope is a redefinition.
         const MuseInternal::RequestContext museCtx{
-            id, verb, &request, m_trackManager, m_engine, &m_projectLoadReport, &m_progressSink};
+            id, verb, &request, m_trackManager, m_engine, &m_projectLoadReport, &m_progressSink, &m_hasDeferredVerb};
         const MuseInternal::ResponseEnvelope envelope(id, verb);
 
         if (auto handled = MuseInternal::handleSessionVerbs(museCtx, envelope)) return *handled;

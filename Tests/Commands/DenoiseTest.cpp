@@ -159,12 +159,12 @@ std::string fakeHelperScript() {
            "case \"$FAKE_MODE\" in fail) echo broken >&2; exit 7;; hang) sleep 30;; esac\n"
            "out=\"$5\"; shift 5\n"
            "mkdir -p \"$out\"\n"
-           "[ -n \"$FAKE_NICE_FILE\" ] && cat /proc/self/stat | cut -d' ' -f19 > \"$FAKE_NICE_FILE\"\n"
+           "[ -n \"$FAKE_NICE_FILE\" ] && ps -o ni= -p $$ > \"$FAKE_NICE_FILE\"\n"
            "[ -n \"$FAKE_OUT_NOTE\" ] && echo \"$out\" > \"$FAKE_OUT_NOTE\"\n"
            "for f in \"$@\"; do\n"
-           "  [ -n \"$FAKE_SIZE_NOTE\" ] && stat -c %s \"$f\" >> \"$FAKE_SIZE_NOTE\"\n"
+           "  [ -n \"$FAKE_SIZE_NOTE\" ] && wc -c < \"$f\" >> \"$FAKE_SIZE_NOTE\"\n"
            "  [ -n \"$FAKE_PAUSE\" ] && sleep $FAKE_PAUSE\n"
-           "  size=$(stat -c %s \"$f\")\n"
+           "  size=$(wc -c < \"$f\")\n"
            "  head -c $((size - 1440 * ${FAKE_BYTES:-4})) \"$f\" > \"$out/$(basename \"$f\")\"\n"
            "done\n";
 }

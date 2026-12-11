@@ -74,6 +74,9 @@ public:
     /// Start @p request. False (nothing will be called) if this is shutting down or the request has no fallback.
     bool submit(Request request);
 
+    /// UI thread. True when every render slot is taken (a submit() right now would be refused).
+    bool jobsFull() const;
+
     /// The function to hand to MuseService::setRenderOffload. Valid while this lives.
     Audio::MuseService::RenderOffload hook();
 

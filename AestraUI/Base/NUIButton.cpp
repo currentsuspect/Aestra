@@ -147,7 +147,7 @@ void NUIButton::renderProgressFill(NUIRenderer& renderer, const NUIRect& rect, f
     const float shown = progress_.shown();
     if (shown <= 0.0f)
         return;
-    NUIColor color = hasProgressColor_ ? progressColor_ : NUIThemeManager::getInstance().getCurrentTheme().primary.withAlpha(0.38f);
+    NUIColor color = hasProgressColor_ ? progressColor_ : NUIThemeManager::getInstance().getColor("selectionFill");
     NUIRect fill = rect;
     fill.width = std::max(1.0f, rect.width * shown);
     renderer.fillRoundedRect(fill, std::min(radius, fill.width * 0.5f), color);

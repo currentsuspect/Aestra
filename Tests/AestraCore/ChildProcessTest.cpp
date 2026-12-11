@@ -84,12 +84,12 @@ int main() {
     {
         // FD-105 / FD-106: a helper runs at low priority, set before it executes anything.
         const int mine = ::getpriority(PRIO_PROCESS, 0);
-        auto run = sh("cat /proc/self/stat | cut -d' ' -f19");
+        auto run = sh("ps -o ni= -p $$");
         run.niceness = 10;
         auto r = runChildProcess(run);
         check(r.ok() && std::atoi(r.stdoutText.c_str()) == std::min(19, mine + 10),
               "niceness +10 reaches the child (got " + r.stdoutText.substr(0, 3) + ")");
-        auto plain = runChildProcess(sh("cat /proc/self/stat | cut -d' ' -f19"));
+        auto plain = runChildProcess(sh("ps -o ni= -p $$"));
         check(plain.ok() && std::atoi(plain.stdoutText.c_str()) == mine, "without it the child keeps ours");
         ChildProcessRun missing;
         missing.argv = {"/nonexistent/helper"};

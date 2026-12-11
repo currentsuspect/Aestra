@@ -69,6 +69,7 @@ struct RequestContext {
     AudioEngine* engine = nullptr;
     const std::optional<JSON>* projectLoadReport = nullptr;
     const std::function<void(float)>* progressSink = nullptr; ///< long renders report 0..1 here
+    const std::function<bool(const std::string&)>* hasDeferredVerb = nullptr; ///< app-registered async verbs (batch guard)
 };
 
 /**

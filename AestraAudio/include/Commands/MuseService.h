@@ -167,6 +167,9 @@ private:
     std::function<void()> m_resumeStreamAfterRender;
     RenderOffload m_renderOffload;
     std::map<std::string, DeferredVerbHandler> m_deferredVerbs;
+    std::function<bool(const std::string&)> m_hasDeferredVerb = [this](const std::string& verb) {
+        return m_deferredVerbs.count(verb) > 0;
+    };
     std::function<void(float)> m_progressSink;
 };
 

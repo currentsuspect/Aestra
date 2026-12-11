@@ -61,6 +61,7 @@ struct DenoiseOutcome {
     bool ok = false;
     std::string error;                       ///< one plain sentence when !ok
     std::shared_ptr<AudioBufferData> buffer; ///< same sample rate, channels and frame count as the input
+    std::string renderedPath;                ///< WAV written by the caller off the UI thread (DenoiseService), empty until then
 };
 
 DenoiseOutcome denoiseBuffer(const AudioBufferData& region, const DenoiseOptions& options);

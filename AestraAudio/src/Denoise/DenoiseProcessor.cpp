@@ -233,6 +233,17 @@ static DenoiseOutcome denoiseChannels(const AudioBufferData& region, const Denoi
     std::atomic<bool> localStop{false};
     std::vector<ChildProcessResult> ran(workers);
     std::vector<std::thread> threads;
+    struct ThreadGuard {
+        std::vector<std::thread>& threads;
+        std::atomic<bool>& stop;
+        ~ThreadGuard() {
+            stop.store(true);
+            for (auto& t : threads)
+                if (t.joinable())
+                    t.join();
+        }
+    };
+    ThreadGuard threadGuard{threads, localStop};
     std::unique_ptr<std::atomic<bool>[]> finishedWorker(new std::atomic<bool>[workers]);
     for (size_t w = 0; w < workers; ++w)
         finishedWorker[w].store(false);
@@ -341,6 +352,10 @@ static DenoiseOutcome denoiseChannels(const AudioBufferData& region, const Denoi
         }
         if (cleanedChannels != channels || cleanedRate != kDenoiseModelRate)
             return fail("Denoise finished with audio in an unexpected format.");
+        const uint64_t cleanedFrames = cleanedChannels > 0 ? cleaned.size() / cleanedChannels : 0;
+        const uint64_t expectedFrames = c.end > c.start + 1440 ? (c.end - c.start) - 1440 : 0;
+        if (cleanedFrames < expectedFrames)
+            return fail("Denoise finished but its result was too short to use.");
         cleaned.resize(static_cast<size_t>(c.end - c.start) * channels, 0.0f); // -D shortened the tail
 
         // The frames of this chunk that count, and the weight of each.

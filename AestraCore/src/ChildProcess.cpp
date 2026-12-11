@@ -327,6 +327,7 @@ ChildProcessResult runChildProcess(const ChildProcessRun& run) {
     ChildProcessResult result;
     ChildProcess::ScopedSigpipeBlock noSigpipe;
     ChildProcess child;
+    try {
     ChildProcessOptions options;
     options.argv = run.argv;
     options.niceness = run.niceness;
@@ -421,13 +422,26 @@ ChildProcessResult runChildProcess(const ChildProcessRun& run) {
         return result;
     }
     // Both streams are closed; the child is ending (or has a descendant keeping nothing open). Give it the rest of
-    // the time, then insist.
-    const auto left =
-        std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
-    if (!child.waitForExit(std::max(left, std::chrono::milliseconds(0)), status)) {
-        result.timedOut = true;
-        status = child.reap(std::chrono::milliseconds(0));
-        return result;
+    // the time, then insist — in slices, so cancellation still lands during this wait (a helper that closes its
+    // streams and keeps running must not outwait the stop flag).
+    bool exitedNow = false;
+    while (!exitedNow) {
+        if (run.stop && run.stop->load()) {
+            result.stopped = true;
+            status = child.reap(std::chrono::milliseconds(0));
+            result.exited = false;
+            if (WIFSIGNALED(status))
+                result.signal = WTERMSIG(status);
+            return result;
+        }
+        if (std::chrono::steady_clock::now() >= deadline) {
+            result.timedOut = true;
+            status = child.reap(std::chrono::milliseconds(0));
+            if (WIFSIGNALED(status))
+                result.signal = WTERMSIG(status);
+            return result;
+        }
+        exitedNow = child.waitForExit(kTick, status);
     }
     result.exited = true;
     if (WIFEXITED(status))
@@ -435,6 +449,14 @@ ChildProcessResult runChildProcess(const ChildProcessRun& run) {
     else if (WIFSIGNALED(status))
         result.signal = WTERMSIG(status);
     return result;
+    } catch (...) {
+        try {
+            if (child.running())
+                child.reap(std::chrono::milliseconds(0));
+        } catch (...) {}
+        result.exited = false;
+        return result;
+    }
 }
 
 #endif // _WIN32

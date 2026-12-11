@@ -3,6 +3,7 @@
 
 #include "AestraLog.h"
 #include "Commands/RenderAudioClipCommand.h"
+#include "Commands/RenderedName.h"
 #include "Denoise/DenoiseProcessor.h"
 #include "DenoiseHelperInstaller.h"
 #include "Models/ClipRenderService.h"
@@ -108,8 +109,9 @@ struct DenoiseService::State : std::enable_shared_from_this<DenoiseService::Stat
 
     // Worker thread: the helper's path (downloading it if needed), or an error sentence.
     std::string obtainHelper(const std::string& key, std::string& error) {
+        const char* overridePath = std::getenv("AESTRA_DEEPFILTER_PATH");
         if (std::string installed = denoiseInstalledHelperPath();
-            !installed.empty() && std::getenv("AESTRA_DEEPFILTER_PATH"))
+            !installed.empty() && overridePath && *overridePath)
             return installed; // the developer override: no download, no pin check
         const DenoiseHelperAsset asset = pinnedAsset();
         const std::string path = storagePath();
@@ -152,8 +154,15 @@ struct DenoiseService::State : std::enable_shared_from_this<DenoiseService::Stat
     // UI thread: the worker finished. Apply or drop.
     void apply(const std::string& key, const ClipInstanceID& clipId, const RegionIdentity& began,
                DenoiseOutcome outcome, const Done& done) {
+        const auto dropRenderedFile = [&outcome]() {
+            if (!outcome.renderedPath.empty()) {
+                std::error_code ec;
+                std::filesystem::remove(outcome.renderedPath, ec);
+            }
+        };
         DenoiseOutcomeInfo info;
         if (stopping.load()) {
+            dropRenderedFile();
             board.end(key);
             return;
         }
@@ -166,19 +175,25 @@ struct DenoiseService::State : std::enable_shared_from_this<DenoiseService::Stat
         RegionIdentity now;
         if (!tm || !tm->getPlaylistModel().getClip(clipId)) {
             Log::info("[Denoise] the clip was deleted while it ran; the result is dropped");
+            dropRenderedFile();
             info.error = "The clip was removed while Denoise ran.";
             finish(key, done, info, false);
             return;
         }
+        if (hooks.beforeApply)
+            hooks.beforeApply(clipId);
         if (!resolveIdentity(*tm, clipId, now, nullptr) || !(now == began)) {
             Log::info("[Denoise] the clip's audio changed while it ran; the result is dropped");
+            dropRenderedFile();
             info.error = "The clip changed while Denoise ran, so its result was not applied.";
             finish(key, done, info, true);
             return;
         }
-        auto command = std::make_shared<DenoiseAudioClipCommand>(*tm, clipId, std::move(outcome.buffer));
+        auto command =
+            std::make_shared<DenoiseAudioClipCommand>(*tm, clipId, std::move(outcome.buffer), outcome.renderedPath);
         tm->getCommandHistory().pushAndExecute(command);
         if (!command->isUndoable()) {
+            dropRenderedFile();
             info.error = "Denoise could not save the cleaned clip.";
             finish(key, done, info, true);
             return;
@@ -190,50 +205,81 @@ struct DenoiseService::State : std::enable_shared_from_this<DenoiseService::Stat
     }
 
     void startWorker(const std::shared_ptr<State>& self, ClipInstanceID clipId, RegionIdentity began,
-                     std::shared_ptr<const AudioBufferData> keepAlive, float attenuationDb, Done done) {
+                     std::shared_ptr<const AudioBufferData> keepAlive, float attenuationDb,
+                     const std::string& renderRoot, const std::string& baseName, Done done) {
         reapFinishedWorkers();
         auto finished = std::make_shared<std::atomic<bool>>(false);
-        std::lock_guard<std::mutex> lock(workersMutex);
-        Worker worker;
+        std::unique_lock<std::mutex> lock(workersMutex);
+        workers.push_back(Worker{});
+        Worker& worker = workers.back();
         worker.done = finished;
-        worker.thread = std::thread([self, clipId, began, keepAlive, attenuationDb, done, finished]() {
-            const std::string key = keyOf(clipId);
-            DenoiseOutcome outcome;
-            std::string helperError;
-            const std::string helper = self->obtainHelper(key, helperError);
-            if (helper.empty()) {
-                outcome.error = helperError.empty() ? "Denoise's helper is not available." : helperError;
-            } else if (!self->stopping.load()) {
-                auto input = ClipRenderService::extractRegion(*keepAlive, began.startFrame, began.frameCount);
-                if (!input) {
-                    outcome.error = "There is no audio in this clip to clean up.";
-                } else {
-                    self->board.setFraction(key, 0.0f, "Denoising\xE2\x80\xA6");
-                    DenoiseOptions options;
-                    options.attenuationDb = attenuationDb;
-                    options.helperPath = helper;
-                    options.stop = &self->stopping;
-                    // Real progress: finished chunks / chunks, polled from the helper's output folder.
-                    options.progress = [self, key](float f, bool real) {
-                        self->board.setFraction(key, f,
-                                                real ? "Denoising " + std::to_string(static_cast<int>(f * 100.0f)) + "%"
-                                                     : std::string("Denoising\xE2\x80\xA6"));
-                    };
-                    if (self->hooks.denoiseScratchRoot.size())
-                        options.scratchRoot = self->hooks.denoiseScratchRoot;
-                    outcome = denoiseBuffer(*input, options);
+        try {
+            worker.thread = std::thread([self, clipId, began, keepAlive, attenuationDb, renderRoot, baseName, done,
+                                         finished]() noexcept {
+                const std::string key = keyOf(clipId);
+                DenoiseOutcome outcome;
+                try {
+                    std::string helperError;
+                    const std::string helper = self->obtainHelper(key, helperError);
+                    if (helper.empty()) {
+                        outcome.error = helperError.empty() ? "Denoise's helper is not available." : helperError;
+                    } else if (!self->stopping.load()) {
+                        auto input = ClipRenderService::extractRegion(*keepAlive, began.startFrame, began.frameCount);
+                        if (!input) {
+                            outcome.error = "There is no audio in this clip to clean up.";
+                        } else {
+                            self->board.setFraction(key, 0.0f, "Denoising\xE2\x80\xA6");
+                            DenoiseOptions options;
+                            options.attenuationDb = attenuationDb;
+                            options.helperPath = helper;
+                            options.stop = &self->stopping;
+                            // Real progress: finished chunks / chunks, polled from the helper's output folder.
+                            options.progress = [self, key](float f, bool real) {
+                                self->board.setFraction(
+                                    key, f, real ? "Denoising " + std::to_string(static_cast<int>(f * 100.0f)) + "%"
+                                                 : std::string("Denoising\xE2\x80\xA6"));
+                            };
+                            if (self->hooks.denoiseScratchRoot.size())
+                                options.scratchRoot = self->hooks.denoiseScratchRoot;
+                            outcome = denoiseBuffer(*input, options);
+                            if (outcome.ok) {
+                                // The WAV write lands here on the worker, never on the UI thread.
+                                outcome.renderedPath =
+                                    ClipRenderService::writeRenderedFile(*outcome.buffer, renderRoot, baseName);
+                                if (outcome.renderedPath.empty()) {
+                                    outcome.ok = false;
+                                    outcome.error = "Denoise could not save the cleaned clip.";
+                                    outcome.buffer.reset();
+                                }
+                            }
+                        }
+                    }
+                } catch (...) {
+                    outcome = DenoiseOutcome{};
+                    outcome.error = "Denoise failed unexpectedly.";
                 }
-            }
-            auto holder = std::make_shared<DenoiseOutcome>(std::move(outcome));
-            const bool queued = self->hooks.postToMain && !self->stopping.load() &&
-                                self->hooks.postToMain([self, key, clipId, began, holder, done]() {
-                                    self->apply(key, clipId, began, std::move(*holder), done);
-                                });
-            if (!queued)
-                self->board.end(key); // shutting down: nothing is left to tell
+                auto holder = std::make_shared<DenoiseOutcome>(std::move(outcome));
+                const bool queued = self->hooks.postToMain && !self->stopping.load() &&
+                                    self->hooks.postToMain([self, key, clipId, began, holder, done]() {
+                                        self->apply(key, clipId, began, std::move(*holder), done);
+                                    });
+                if (!queued) {
+                    self->board.end(key); // shutting down: nothing is left to tell
+                    if (holder && !holder->renderedPath.empty()) {
+                        std::error_code ec;
+                        std::filesystem::remove(holder->renderedPath, ec);
+                    }
+                }
+                finished->store(true);
+            });
+        } catch (...) {
+            workers.pop_back();
+            lock.unlock();
+            DenoiseOutcomeInfo info;
+            info.error = "Denoise could not start its worker.";
+            finish(keyOf(clipId), done, info, true);
             finished->store(true);
-        });
-        workers.push_back(std::move(worker));
+        }
     }
 };
 
@@ -280,6 +326,15 @@ void DenoiseService::request(ClipInstanceID clip, float attenuationDb, Done done
     }
     const float atten =
         std::isfinite(attenuationDb) ? std::clamp(attenuationDb, 0.0f, 100.0f) : kDefaultDenoiseAttenuationDb;
+    const std::string renderRoot = tm->renderRootDirectory();
+    std::string baseName;
+    {
+        ClipRenderService nameService(tm->getSourceManager(), tm->getPatternManager());
+        if (const ClipInstance* clipPtr = tm->getPlaylistModel().getClip(clip)) {
+            const auto region = nameService.resolveClipRegion(*clipPtr, tm->getPlaylistModel().getProjectSampleRate());
+            baseName = renderedName(region.name.empty() ? clipPtr->name : region.name, "Denoised", false);
+        }
+    }
     state->board.setFraction(key, 0.0f, "Denoising\xE2\x80\xA6");
 
     // The one-time download is asked about once, before anything is fetched. A developer override or a helper that is
@@ -292,8 +347,8 @@ void DenoiseService::request(ClipInstanceID clip, float attenuationDb, Done done
         needsDownload = path.empty() || !std::filesystem::is_regular_file(path, ec) ||
                         std::filesystem::file_size(path, ec) != asset.size;
     }
-    const auto go = [state, clip, began, keepAlive, atten, done]() {
-        state->startWorker(state, clip, began, keepAlive, atten, done);
+    const auto go = [state, clip, began, keepAlive, atten, renderRoot, baseName, done]() {
+        state->startWorker(state, clip, began, keepAlive, atten, renderRoot, baseName, done);
     };
     if (!needsDownload || !state->hooks.confirm) {
         go();

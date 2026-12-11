@@ -59,6 +59,10 @@ void AestraApp::installClipJobs() {
         if (m_content)
             m_content->clipJobApplied(clip);
     };
+    denoise.beforeApply = [this](Audio::ClipInstanceID clip) {
+        if (m_content)
+            m_content->clipJobApplied(clip);
+    };
     denoise.confirm = [this](const std::string& title, const std::string& message, const std::string& confirmLabel,
                              std::function<void(bool)> answer) {
         if (!answer)
@@ -68,6 +72,10 @@ void AestraApp::installClipJobs() {
         auto dialog = m_windowManager ? m_windowManager->getConfirmationDialog() : nullptr;
         if (!dialog) {
             answer(false); // no surface to ask on: do not download unasked
+            return;
+        }
+        if (dialog->isDialogVisible()) {
+            answer(false); // a question is already open: decline rather than replace its callback
             return;
         }
         if (auto* root = m_windowManager->getRootComponent()) {
@@ -89,9 +97,17 @@ void AestraApp::installClipJobs() {
         if (m_content)
             m_content->clipJobApplied(clip);
     };
-    bounce.bounceInApp = [this](const std::vector<Audio::ClipInstanceID>& clips) {
-        if (m_content)
-            m_content->bounceClipsInPlaceBlocking(clips);
+    bounce.bounceInApp = [this](const std::vector<Audio::ClipInstanceID>& clips) -> BounceOutcomeInfo {
+        BounceOutcomeInfo info;
+        info.inApp = true;
+        if (!m_content)
+            return info;
+        const auto result = m_content->bounceClipsInPlaceBlocking(clips);
+        info.ok = result.ok;
+        info.error = result.error;
+        if (result.clip.isValid())
+            info.clip = result.clip.toString();
+        return info;
     };
     bounce.offload = m_museRenderOffload.get();
     m_bounce = std::make_unique<BounceService>(std::move(bounce), *m_clipJobBoard);

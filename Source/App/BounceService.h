@@ -29,24 +29,24 @@ namespace Audio {
 class TrackManager;
 }
 
-struct BounceServiceHooks {
-    std::function<bool(std::function<void()>)> postToMain;              ///< any thread
-    std::function<std::shared_ptr<Audio::TrackManager>()> trackManager; ///< UI thread
-    std::function<void(const std::string&)> notify;                     ///< UI thread: one plain line
-    std::function<void(Audio::ClipInstanceID)> onApplied;               ///< UI thread: refresh the timeline
-    /// UI thread. Today's blocking bounce, for when the snapshot path cannot run.
-    std::function<void(const std::vector<Audio::ClipInstanceID>&)> bounceInApp;
-    /// The snapshot runner. Null: always the in-app path.
-    MuseRenderOffload* offload = nullptr;
-    /// Where the helper writes the rendered WAV; empty = the system temp folder.
-    std::string scratchDirectory;
-};
-
 struct BounceOutcomeInfo {
     bool ok = false;
     bool inApp = false; ///< done by the in-app path (it reports through its own toast)
     std::string error;
     std::string clip; ///< the new clip's id, when ok and not in-app
+};
+
+struct BounceServiceHooks {
+    std::function<bool(std::function<void()>)> postToMain;              ///< any thread
+    std::function<std::shared_ptr<Audio::TrackManager>()> trackManager; ///< UI thread
+    std::function<void(const std::string&)> notify;                     ///< UI thread: one plain line
+    std::function<void(Audio::ClipInstanceID)> onApplied;               ///< UI thread: refresh the timeline
+    /// UI thread. Today's blocking bounce, for when the snapshot path cannot run. Returns the real outcome.
+    std::function<BounceOutcomeInfo(const std::vector<Audio::ClipInstanceID>&)> bounceInApp;
+    /// The snapshot runner. Null: always the in-app path.
+    MuseRenderOffload* offload = nullptr;
+    /// Where the helper writes the rendered WAV; empty = the system temp folder.
+    std::string scratchDirectory;
 };
 
 class BounceService {

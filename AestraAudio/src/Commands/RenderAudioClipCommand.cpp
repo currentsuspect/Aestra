@@ -43,8 +43,12 @@ void RenderAudioClipCommand::execute() {
         const std::string baseName =
             renderedName(region.name.empty() ? clipCopy.name : region.name, renderSuffix(), suffixToggles());
 
-        const auto result = service.commit(*rendered, m_manager.renderRootDirectory(), baseName, region.lengthBeats,
-                                           region.mixerChannelId);
+        const auto result =
+            !m_prerenderedPath.empty()
+                ? service.commitWrittenFile(m_prerenderedPath, *rendered, baseName, region.lengthBeats,
+                                            region.mixerChannelId)
+                : service.commit(*rendered, m_manager.renderRootDirectory(), baseName, region.lengthBeats,
+                                 region.mixerChannelId);
         if (!result.isValid()) {
             return;
         }

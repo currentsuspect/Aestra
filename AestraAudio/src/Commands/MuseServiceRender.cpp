@@ -27,6 +27,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <optional>
 #include <random>
 #include <sstream>
@@ -127,6 +128,8 @@ bool publishStagedFile(const std::string& stagedPath, const std::string& destina
 // Interleaved stereo float32 WAV — the format the offline test renderer uses.
 bool writeFloat32Wav(const std::string& path, const std::vector<float>& samples,
                      uint32_t sampleRate) {
+    if (samples.size() > (std::numeric_limits<uint32_t>::max() - 48u) / sizeof(float))
+        return false; // would not fit a RIFF WAV; refusing beats publishing a truncated file
     const StagingPaths staging = prepareStaging(path);
     std::ofstream file(staging.stagedPath, std::ios::binary);
     if (!file) return false;
@@ -379,7 +382,8 @@ std::string parseClipIds(JSON& args, TrackManager& trackManager, std::vector<Cli
         const ClipInstanceID id = ClipInstanceID::fromString(entry.asString());
         if (!id.isValid() || !trackManager.getPlaylistModel().getClip(id))
             return "no clip with id " + entry.asString();
-        out.push_back(id);
+        if (std::find(out.begin(), out.end(), id) == out.end())
+            out.push_back(id);
     }
     return {};
 }
@@ -501,6 +505,13 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
         const BouncePlan plan = planBounce(*m_trackManager, clips);
         if (!plan.ok) {
             return makeError(id, "execution_error", plan.error, verb).toString();
+        }
+        const double spanSeconds =
+            (plan.spanEnd - plan.spanStart) * 60.0 / std::max(1.0, m_trackManager->getPlaylistModel().getBPM());
+        const double estimatedBytes =
+            (spanSeconds + 30.0) * static_cast<double>(m_engine->getSampleRate()) * 2.0 * sizeof(float);
+        if (estimatedBytes > static_cast<double>(std::numeric_limits<uint32_t>::max() - 48u)) {
+            return makeError(id, "validation_error", "this bounce is too long for a WAV file", verb).toString();
         }
         BounceRender rendered = renderBounceHeadless(*m_engine, *m_trackManager, plan, throttledProgress(ctx.progressSink));
         if (!rendered.ok || !rendered.buffer) {

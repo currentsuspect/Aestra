@@ -201,7 +201,7 @@ std::string fakeDeepFilter(const std::string& pause) {
            "out=\"$5\"; shift 5\n"
            "mkdir -p \"$out\"\n"
            "for f in \"$@\"; do\n"
-           "  size=$(stat -c %s \"$f\")\n"
+           "  size=$(wc -c < \"$f\")\n"
            "  head -c $((size - 1440 * 4)) \"$f\" > \"$out/$(basename \"$f\")\"\n"
            "done\n";
 }
@@ -527,7 +527,13 @@ struct BounceHarness {
         bh.trackManager = [this]() { return fx.tm; };
         bh.notify = [this](const std::string& m) { toasts.push_back(m); };
         bh.onApplied = [this](ClipInstanceID id) { applied.push_back(id); };
-        bh.bounceInApp = [this](const std::vector<ClipInstanceID>&) { ++inApp; };
+        bh.bounceInApp = [this](const std::vector<ClipInstanceID>&) {
+            ++inApp;
+            BounceOutcomeInfo info;
+            info.ok = true;
+            info.inApp = true;
+            return info;
+        };
         bh.offload = offload.get();
         bh.scratchDirectory = dir;
         service = std::make_unique<BounceService>(std::move(bh), board);

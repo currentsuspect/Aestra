@@ -56,6 +56,8 @@ protected:
      */
     virtual void adjustEditsAfterRender(ClipEdits& /*edits*/) const {}
 
+    std::string m_prerenderedPath; ///< already-written WAV to register instead of writing in execute()
+
     TrackManager& m_manager;
     ClipInstanceID m_clipId;
 
@@ -95,6 +97,13 @@ class DenoiseAudioClipCommand final : public RenderAudioClipCommand {
 public:
     DenoiseAudioClipCommand(TrackManager& manager, ClipInstanceID clipId, std::shared_ptr<AudioBufferData> denoised)
         : RenderAudioClipCommand(manager, clipId), m_denoised(std::move(denoised)) {}
+
+    /// @p prerenderedPath was written off the UI thread; execute() registers it instead of writing again.
+    DenoiseAudioClipCommand(TrackManager& manager, ClipInstanceID clipId, std::shared_ptr<AudioBufferData> denoised,
+                            std::string prerenderedPath)
+        : RenderAudioClipCommand(manager, clipId), m_denoised(std::move(denoised)) {
+        m_prerenderedPath = std::move(prerenderedPath);
+    }
 
     std::string getName() const override { return "Denoise Audio Clip"; }
 

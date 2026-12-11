@@ -42,6 +42,9 @@ struct DenoiseServiceHooks {
         confirm;
     /// UI thread. After the command was pushed: re-open the clip in the editor, refresh the timeline.
     std::function<void(Audio::ClipInstanceID)> onApplied;
+    /// UI thread. Before the command is pushed: commit any pending editor gesture against the
+    /// pre-edit audio, so the gesture's recorded edits cannot land on the denoised result.
+    std::function<void(Audio::ClipInstanceID)> beforeApply;
     /// Any thread. A fresh transport for the download. Default: the app's HTTP transport.
     std::function<std::unique_ptr<License::IHttpTransport>()> makeTransport;
     std::string updateBaseUrl = "https://update.aestra.studio";

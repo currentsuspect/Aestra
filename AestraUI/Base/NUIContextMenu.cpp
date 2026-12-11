@@ -824,7 +824,7 @@ void NUIContextMenu::drawItem(NUIRenderer& renderer, std::shared_ptr<NUIContextM
     if (busyRow) {
         NUIRect fill = itemRect;
         fill.width = std::max(1.0f, itemRect.width * busyFill_.shown());
-        renderer.fillRoundedRect(fill, kRowRadius, props.primary.withAlpha(0.38f));
+        renderer.fillRoundedRect(fill, kRowRadius, themeManager.getColor("selectionFill"));
     }
     // Hover is quiet; the row whose submenu is open lays `selected`.
     if (busyMenu) {

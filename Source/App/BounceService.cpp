@@ -201,14 +201,22 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
         state->endAll(keys);
         if (state->stopping.load())
             return;
-        if (state->hooks.bounceInApp)
-            state->hooks.bounceInApp(clips);
-        if (done) {
+        if (state->hooks.offload && state->hooks.offload->jobsFull()) {
             BounceOutcomeInfo info;
-            info.ok = true;
-            info.inApp = true;
-            done(info);
+            info.error = "Render queue is full; try the bounce again in a moment.";
+            if (state->hooks.notify)
+                state->hooks.notify(info.error);
+            if (done)
+                done(info);
+            return;
         }
+        BounceOutcomeInfo info;
+        info.inApp = true;
+        if (state->hooks.bounceInApp)
+            info = state->hooks.bounceInApp(clips);
+        info.inApp = true;
+        if (done)
+            done(info);
     };
 
     if (!state->hooks.offload) {

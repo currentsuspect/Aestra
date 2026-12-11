@@ -40,9 +40,10 @@ void AestraContent::bounceClipsInPlace(const std::vector<Aestra::Audio::ClipInst
     bounceClipsInPlaceBlocking(clipIds);
 }
 
-void AestraContent::bounceClipsInPlaceBlocking(const std::vector<Aestra::Audio::ClipInstanceID>& clipIds) {
+Aestra::Audio::BounceInPlaceResult
+AestraContent::bounceClipsInPlaceBlocking(const std::vector<Aestra::Audio::ClipInstanceID>& clipIds) {
     if (!m_audioEngine || !m_trackManager) {
-        return;
+        return {};
     }
     // The render drives the engine by hand, as Export does: the live callback must not be
     // running it at the same time.
@@ -56,6 +57,7 @@ void AestraContent::bounceClipsInPlaceBlocking(const std::vector<Aestra::Audio::
         deviceManager->startStream();
     }
     showToast(result.ok ? "Bounced in place. Undo puts the clips and effects back." : result.error);
+    return result;
 }
 
 bool AestraContent::pauseStreamForRender() {

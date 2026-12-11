@@ -372,13 +372,10 @@ bool ClipRenderService::writeFloatWav(const std::string& path, const AudioBuffer
     return file.good();
 }
 
-ClipRenderService::CommitResult ClipRenderService::commit(const AudioBufferData& buffer,
-                                                          const std::string& renderDirectory,
-                                                          const std::string& baseName, double lengthBeats,
-                                                          uint32_t mixerChannelId) {
-    CommitResult result;
+std::string ClipRenderService::writeRenderedFile(const AudioBufferData& buffer,
+                                                 const std::string& renderDirectory, const std::string& baseName) {
     if (!buffer.isValid() || buffer.numFrames == 0) {
-        return result;
+        return {};
     }
 
     namespace fs = std::filesystem;
@@ -386,7 +383,7 @@ ClipRenderService::CommitResult ClipRenderService::commit(const AudioBufferData&
     fs::create_directories(renderDirectory, ec);
     if (ec) {
         Log::error("[ClipRenderService] Could not create render directory: " + renderDirectory);
-        return result;
+        return {};
     }
 
     const std::string path = uniqueRenderPath(renderDirectory, baseName);
@@ -394,6 +391,24 @@ ClipRenderService::CommitResult ClipRenderService::commit(const AudioBufferData&
         Log::error("[ClipRenderService] Failed to write rendered audio: " + path);
         // A partial file would look like a valid source on the next load.
         fs::remove(path, ec);
+        return {};
+    }
+    return path;
+}
+
+ClipRenderService::CommitResult ClipRenderService::commitWrittenFile(const std::string& path,
+                                                                     const AudioBufferData& buffer,
+                                                                     const std::string& baseName,
+                                                                     double lengthBeats,
+                                                                     uint32_t mixerChannelId) {
+    CommitResult result;
+    if (!buffer.isValid() || buffer.numFrames == 0) {
+        return result;
+    }
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (!fs::exists(path, ec)) {
+        Log::error("[ClipRenderService] Rendered file is missing: " + path);
         return result;
     }
 
@@ -427,6 +442,17 @@ ClipRenderService::CommitResult ClipRenderService::commit(const AudioBufferData&
     result.sourceId = sourceId;
     result.filePath = path;
     return result;
+}
+
+ClipRenderService::CommitResult ClipRenderService::commit(const AudioBufferData& buffer,
+                                                          const std::string& renderDirectory,
+                                                          const std::string& baseName, double lengthBeats,
+                                                          uint32_t mixerChannelId) {
+    const std::string path = writeRenderedFile(buffer, renderDirectory, baseName);
+    if (path.empty()) {
+        return {};
+    }
+    return commitWrittenFile(path, buffer, baseName, lengthBeats, mixerChannelId);
 }
 
 } // namespace Audio

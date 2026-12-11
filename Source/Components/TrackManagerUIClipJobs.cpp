@@ -77,7 +77,7 @@ void TrackUIComponent::drawClipJobFills(AestraUI::NUIRenderer& renderer) {
         constexpr float kThickness = 3.0f;
         const float width = std::max(1.0f, r.width * std::clamp(status.fraction, 0.0f, 1.0f));
         renderer.fillRect(AestraUI::NUIRect(r.x, r.y + r.height - kThickness, r.width, kThickness),
-                          theme.primary.withAlpha(0.25f));
+                          theme.selectionFill);
         renderer.fillRect(AestraUI::NUIRect(r.x, r.y + r.height - kThickness, width, kThickness), theme.primary);
     }
 }

@@ -869,6 +869,10 @@ bool MuseRenderOffload::submit(Request request) {
     return submitRequest(m_state, std::move(request));
 }
 
+bool MuseRenderOffload::jobsFull() const {
+    return m_state->activeWorkers.load(std::memory_order_relaxed) >= kMaxConcurrentRenderJobs;
+}
+
 bool MuseRenderOffload::submitRequest(const std::shared_ptr<State>& state, Request req) {
     if (state->stopping.load())
         return false;
