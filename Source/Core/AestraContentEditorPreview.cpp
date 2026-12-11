@@ -4,6 +4,7 @@
 // sounds the unit itself (AuditionUnit at its root note, for the trimmed sample's length), so trim, envelope and
 // pitch are all heard; in the Audio Clip Editor it plays the clip's part of its source through the preview engine.
 // Rumble's editor auditions a picked sound on its own unit the same way (SPEC-025 R6).
+#include "../Components/TrackManagerUI.h"
 #include "../Panels/AudioClipEditorPanel.h"
 #include "../Panels/SampleEditorPanel.h"
 #include "AestraContent.h"
@@ -85,4 +86,27 @@ void AestraContent::wireEditorActions() {
             if (startSeconds > 0.0)
                 preview->seek(startSeconds);
         });
+}
+
+void AestraContent::setClipJobHooks(Aestra::ClipJobUiHooks hooks) {
+    m_clipJobHooks = hooks;
+    if (m_audioClipEditorPanel)
+        m_audioClipEditorPanel->setClipJobHooks(hooks);
+    if (m_trackManagerUI)
+        m_trackManagerUI->setClipJobHooks(std::move(hooks));
+}
+
+void AestraContent::finalizeClipEditorGesture(Aestra::Audio::ClipInstanceID clip) {
+    // openClip() first commits any pending slider gesture, recording it against the audio the
+    // gesture was made on — exactly what a job must do before it replaces that audio.
+    if (m_audioClipEditorPanel && m_audioClipEditorPanel->isVisible() && m_audioClipEditorPanel->getClipId() == clip)
+        m_audioClipEditorPanel->openClip(clip);
+}
+
+void AestraContent::clipJobApplied(Aestra::Audio::ClipInstanceID clip) {
+    // The clip points at new audio (Denoise) or was replaced (Bounce): re-read the editor and redraw the timeline.
+    if (m_audioClipEditorPanel && m_audioClipEditorPanel->isVisible() && m_audioClipEditorPanel->getClipId() == clip)
+        m_audioClipEditorPanel->openClip(clip);
+    if (m_trackManagerUI)
+        m_trackManagerUI->afterClipJobApplied();
 }

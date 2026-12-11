@@ -56,17 +56,28 @@ bool overlaps(double aStart, double aEnd, double bStart, double bEnd) {
     return aStart < bEnd && bStart < aEnd;
 }
 
+BouncePlan planRefuse(std::string why) {
+    BouncePlan p;
+    p.error = std::move(why);
+    return p;
+}
+
+BounceRender renderRefuse(std::string why) {
+    BounceRender r;
+    r.error = std::move(why);
+    return r;
+}
+
 bool shares(const std::vector<uint32_t>& a, const std::vector<uint32_t>& b) {
     return std::any_of(a.begin(), a.end(), [&b](uint32_t c) { return std::find(b.begin(), b.end(), c) != b.end(); });
 }
 
 } // namespace
 
-BounceInPlaceResult bounceClipsInPlace(AudioEngine& engine, TrackManager& trackManager,
-                                       const std::vector<ClipInstanceID>& clipIds, bool freeze) {
+BouncePlan planBounce(TrackManager& trackManager, const std::vector<ClipInstanceID>& clipIds, bool freeze) {
     auto& playlist = trackManager.getPlaylistModel();
     if (clipIds.empty())
-        return refuse("Select the clips to bounce first.");
+        return planRefuse("Select the clips to bounce first.");
 
     std::vector<uint32_t> channels;
     double spanStart = 0.0;
@@ -76,19 +87,19 @@ BounceInPlaceResult bounceClipsInPlace(AudioEngine& engine, TrackManager& trackM
         const ClipInstance* clip = playlist.getClip(id);
         const PatternSource* pattern = clip ? trackManager.getPatternManager().getPattern(clip->patternId) : nullptr;
         if (!clip || !pattern)
-            return refuse("Bounce in Place works on audio and pattern clips.");
+            return planRefuse("Bounce in Place works on audio and pattern clips.");
         std::string why;
         if (!patternChannels(trackManager, *pattern, channels, &why))
-            return refuse(why);
+            return planRefuse(why);
         spanStart = first ? clip->startBeat : std::min(spanStart, clip->startBeat);
         spanEnd = first ? clip->endBeat() : std::max(spanEnd, clip->endBeat());
         first = false;
     }
     if (!(spanEnd > spanStart))
-        return refuse("The selected clips have no length to bounce.");
+        return planRefuse("The selected clips have no length to bounce.");
     for (const uint32_t c : channels)
         if (c != MASTER_MIXER_CHANNEL_ID && !trackManager.getChannelById(c))
-            return refuse("The clips' track no longer exists.");
+            return planRefuse("The clips' track no longer exists.");
 
     // One track: the bounce goes back onto that track, rendered before its fader (which stays live) with its
     // inserts bypassed afterwards. Several tracks, or Master directly (owner ruling 2026-10-15): one clip that
@@ -97,10 +108,10 @@ BounceInPlaceResult bounceClipsInPlace(AudioEngine& engine, TrackManager& trackM
     const bool toMaster = channels.size() != 1 || channels.front() == MASTER_MIXER_CHANNEL_ID;
     if (freeze) {
         if (toMaster)
-            return refuse("Freeze works on a track that plays through one mixer track of its own.");
+            return planRefuse("Freeze works on a track that plays through one mixer track of its own.");
         MixerChannel* target = trackManager.getChannelById(channels.front());
         if (target && target->frozenTrack().active())
-            return refuse("This track is already frozen.");
+            return planRefuse("This track is already frozen.");
     }
 
     // Anything else playing through the same tracks across the span would be baked into the bounce and then
@@ -120,12 +131,30 @@ BounceInPlaceResult bounceClipsInPlace(AudioEngine& engine, TrackManager& trackM
             std::vector<uint32_t> otherChannels;
             if (otherPattern && patternChannels(trackManager, *otherPattern, otherChannels, nullptr) &&
                 shares(otherChannels, channels))
-                return refuse(toMaster ? "Other clips play through the same tracks during this stretch. Select them "
+                return planRefuse(toMaster ? "Other clips play through the same tracks during this stretch. Select them "
                                          "too, or move them away, so nothing plays twice."
                                        : "Other clips on this track play during the same stretch. Select them too, or "
                                          "move them away, so nothing plays twice.");
         }
     }
+    BouncePlan plan;
+    plan.ok = true;
+    plan.channels = std::move(channels);
+    plan.toMaster = toMaster;
+    plan.spanStart = spanStart;
+    plan.spanEnd = spanEnd;
+    plan.freeze = freeze;
+    return plan;
+}
+
+BounceRender renderBounce(AudioEngine& engine, TrackManager& trackManager, const BouncePlan& plan,
+                          const std::function<void(float)>& progress, const std::function<bool()>& cancelled) {
+    const auto& channels = plan.channels;
+    const bool toMaster = plan.toMaster;
+    const bool freeze = plan.freeze;
+    const double spanStart = plan.spanStart;
+    const double spanEnd = plan.spanEnd;
+    auto& playlist = trackManager.getPlaylistModel();
     AudioExporter::Config config;
     config.scope = AudioExporter::RenderScope::FullSong;
     config.startBeat = spanStart;
@@ -153,16 +182,30 @@ BounceInPlaceResult bounceClipsInPlace(AudioEngine& engine, TrackManager& trackM
     std::vector<float> mixed;
     uint64_t frames = 0;
     uint32_t rate = 0;
+    size_t renderIndex = 0;
     for (const uint32_t c : toMaster ? channels : std::vector<uint32_t>{channels.front()}) {
         config.captureMixerChannelId = c == MASTER_MIXER_CHANNEL_ID ? TrackOutputTap::kMasterDirect : c;
         config.captureAfterFader = toMaster;
         scheduler.clearScheduledInstances();
         trackManager.scheduleTimelineForOfflineRender(startSeconds);
         AudioExporter exporter(engine, trackManager);
+        if (progress) {
+            const size_t done = renderIndex;
+            const size_t total = toMaster ? channels.size() : 1;
+            exporter.setProgressCallback([&progress, done, total](float f) {
+                progress((static_cast<float>(done) + std::clamp(f, 0.0f, 1.0f)) / static_cast<float>(total));
+            });
+        }
+        if (cancelled)
+            exporter.setCancelCheck(cancelled);
+        ++renderIndex;
         AudioExporter::RenderedAudio rendered;
         const auto result = exporter.renderToBuffer(config, rendered);
         if (!result.ok() || rendered.frames == 0)
-            return refuse(result.errorMessage.empty() ? "The render produced no audio." : result.errorMessage);
+            return renderRefuse(cancelled && cancelled() ? "The bounce was cancelled." : result.errorMessage.empty() ? "The render produced no audio." : result.errorMessage);
+        // The exporter reports at most every 100 ms; a short render could finish without a word. Say where each pass ended.
+        if (progress)
+            progress(static_cast<float>(renderIndex) / static_cast<float>(toMaster ? channels.size() : 1));
         if (mixed.empty()) {
             mixed = std::move(rendered.interleaved);
             frames = rendered.frames;
@@ -181,9 +224,19 @@ BounceInPlaceResult bounceClipsInPlace(AudioEngine& engine, TrackManager& trackM
     buffer->numChannels = 2;
     buffer->numFrames = frames;
 
-    auto command = std::make_shared<BounceInPlaceCommand>(trackManager, clipIds,
-                                                          toMaster ? MASTER_MIXER_CHANNEL_ID : channels.front(),
-                                                          std::move(buffer), spanStart, spanEnd - spanStart + tailBeats, freeze);
+    BounceRender out;
+    out.ok = true;
+    out.buffer = std::move(buffer);
+    out.tailBeats = tailBeats;
+    return out;
+}
+
+BounceInPlaceResult applyBounce(TrackManager& trackManager, const std::vector<ClipInstanceID>& clipIds,
+                                const BouncePlan& plan, std::shared_ptr<AudioBufferData> buffer, double tailBeats,
+                                const std::string& prerenderedPath) {
+    auto command = std::make_shared<BounceInPlaceCommand>(
+        trackManager, clipIds, plan.toMaster ? MASTER_MIXER_CHANNEL_ID : plan.channels.front(), std::move(buffer),
+        plan.spanStart, plan.spanEnd - plan.spanStart + tailBeats, plan.freeze, prerenderedPath);
     trackManager.getCommandHistory().pushAndExecute(command);
     if (!command->isUndoable())
         return refuse("The bounced audio could not be saved.");
@@ -192,6 +245,17 @@ BounceInPlaceResult bounceClipsInPlace(AudioEngine& engine, TrackManager& trackM
     done.ok = true;
     done.clip = command->bouncedClipId();
     return done;
+}
+
+BounceInPlaceResult bounceClipsInPlace(AudioEngine& engine, TrackManager& trackManager,
+                                       const std::vector<ClipInstanceID>& clipIds, bool freeze) {
+    const BouncePlan plan = planBounce(trackManager, clipIds, freeze);
+    if (!plan.ok)
+        return refuse(plan.error);
+    BounceRender rendered = renderBounce(engine, trackManager, plan);
+    if (!rendered.ok)
+        return refuse(rendered.error);
+    return applyBounce(trackManager, clipIds, plan, std::move(rendered.buffer), rendered.tailBeats);
 }
 
 BounceInPlaceResult freezeTrack(AudioEngine& engine, TrackManager& trackManager, const PlaylistLaneID& laneId) {

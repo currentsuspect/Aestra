@@ -3146,6 +3146,12 @@ add_executable(ButtonMotionTest AestraUI/ButtonMotionTest.cpp)
 add_test(NAME ButtonMotionTest COMMAND ButtonMotionTest)
 set_tests_properties(ButtonMotionTest PROPERTIES LABELS "ui;buttons;regression;contract:application")
 
+# FD-106: the control that was pressed is the progress bar (NUIProgressFill.h).
+add_executable(ProgressFillTest AestraUI/ProgressFillTest.cpp)
+target_include_directories(ProgressFillTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraUI)
+add_test(NAME ProgressFillTest COMMAND ProgressFillTest)
+set_tests_properties(ProgressFillTest PROPERTIES LABELS "ui;buttons;progress;regression;contract:application")
+
 # Toasts stack three high, share one wait time, and a fourth pushes the oldest off (ToastStack.h).
 add_executable(ToastStackTest AestraUI/ToastStackTest.cpp)
 add_test(NAME ToastStackTest COMMAND ToastStackTest)
@@ -4804,6 +4810,8 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
@@ -4867,6 +4875,8 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
@@ -4930,6 +4940,8 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
@@ -4995,6 +5007,8 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
@@ -5059,6 +5073,8 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
@@ -5123,6 +5139,8 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
@@ -5189,6 +5207,8 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
@@ -5254,6 +5274,8 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
@@ -5317,6 +5339,8 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
@@ -5381,6 +5405,8 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp

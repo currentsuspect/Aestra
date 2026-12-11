@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "ClipJobUi.h"
+
 #include "ClipInstance.h"
 #include "Commands/CompStateCommand.h"
 #include "Commands/DeleteSilenceCommand.h"
@@ -204,6 +206,13 @@ public:
     }
     /** @brief Bounce the selected clips in place (V8-W5). */
     void bounceSelectedClipsInPlace();
+    /// FD-106: Denoise and Bounce in Place rows for a clip's right-click menu. Each row is its own progress bar: it
+    /// keeps the menu open while its job runs, fills left to right, and the menu closes itself when the job is done.
+    void addClipJobMenuItems(::AestraUI::NUIContextMenu& menu, ClipInstanceID clip, bool audio, bool bounceable);
+    void setClipJobHooks(ClipJobUiHooks hooks);
+    /// A clip job replaced or changed clips: drop the selection and redraw from the model.
+    void afterClipJobApplied();
+    const ClipJobUiHooks& clipJobHooks() const { return m_clipJobs; }
     /** @brief Delete Silence (founder request 2026-11-07) on the selected audio clips, or on @p fallback when none is selected. */
     void deleteSilenceInSelection(SilenceRipple ripple, ClipInstanceID fallback = ClipInstanceID{});
     /** @brief Adds "Delete Silence" with its ripple choice (This lane is the default) to a clip menu. */
@@ -823,6 +832,7 @@ private:
     std::function<void(PatternID)> m_onOpenPatternInPianoRoll;
     std::function<void(ClipInstanceID)> m_onOpenAudioClipEditor;
     std::function<void(const std::vector<ClipInstanceID>&)> m_onBounceInPlace;
+    ClipJobUiHooks m_clipJobs;
     std::function<void(int)> m_onLoopPresetChanged;        // Called when loop preset dropdown changes
     std::function<void(double, double)> m_onSelectionMade; // Called when ruler selection finalized
     std::function<void(double, double)>

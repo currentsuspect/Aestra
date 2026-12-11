@@ -321,6 +321,18 @@ target_include_directories(MuseDeferredReplyTest PRIVATE
 add_test(NAME MuseDeferredReplyTest COMMAND MuseDeferredReplyTest)
 set_tests_properties(MuseDeferredReplyTest PROPERTIES LABELS "commands;muse;contract:application")
 
+# FD-105: the shared child-process helper extracted from the snapshot runner.
+add_executable(ChildProcessTest ${CMAKE_SOURCE_DIR}/Tests/AestraCore/ChildProcessTest.cpp)
+target_link_libraries(ChildProcessTest PRIVATE AestraCore)
+add_test(NAME ChildProcessTest COMMAND ChildProcessTest)
+set_tests_properties(ChildProcessTest PROPERTIES LABELS "core;contract:core" TIMEOUT 60)
+
+# Where long jobs keep their audio: disk, private, swept (never the system temp folder).
+add_executable(JobScratchTest ${CMAKE_SOURCE_DIR}/Tests/AestraCore/JobScratchTest.cpp)
+target_link_libraries(JobScratchTest PRIVATE AestraCore)
+add_test(NAME JobScratchTest COMMAND JobScratchTest)
+set_tests_properties(JobScratchTest PROPERTIES LABELS "core;contract:core" TIMEOUT 60)
+
 # FD-104: the app's snapshot runner, against fake helper scripts (POSIX).
 add_executable(MuseRenderOffloadTest
     Commands/MuseRenderOffloadTest.cpp
@@ -438,6 +450,40 @@ if(TARGET AestraAudioCore AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Commands/Rende
     )
     add_test(NAME RenderAudioClipCommandTest COMMAND RenderAudioClipCommandTest)
     set_tests_properties(RenderAudioClipCommandTest PROPERTIES LABELS "commands;audio;clip-render;undo;contract:audio")
+endif()
+
+# SPEC-030 Denoise (FD-105): the command and the processor (fake helper everywhere, real deep-filter when
+# $AESTRA_DEEPFILTER_PATH names one).
+if(TARGET AestraAudioCore)
+    add_executable(DenoiseTest Commands/DenoiseTest.cpp)
+    target_link_libraries(DenoiseTest PRIVATE AestraAudioCore)
+    target_include_directories(DenoiseTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME DenoiseTest COMMAND DenoiseTest)
+    set_tests_properties(DenoiseTest PROPERTIES LABELS "commands;audio;denoise;undo;contract:audio" TIMEOUT 180)
+endif()
+
+# FD-105 / FD-106: the app's Denoise and Bounce in Place services against fake helpers (POSIX).
+if(NOT WIN32 AND TARGET AestraAudioCore AND TARGET AestraLicense)
+    add_executable(ClipJobServicesTest
+        Commands/ClipJobServicesTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/App/DenoiseHelperInstaller.cpp
+        ${CMAKE_SOURCE_DIR}/Source/App/DenoiseService.cpp
+        ${CMAKE_SOURCE_DIR}/Source/App/BounceService.cpp
+        ${CMAKE_SOURCE_DIR}/Source/App/MuseRenderOffload.cpp
+    )
+    target_link_libraries(ClipJobServicesTest PRIVATE AestraAudioCore AestraCore AestraLicense)
+    target_include_directories(ClipJobServicesTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/App
+        ${CMAKE_SOURCE_DIR}/AestraLicense/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ClipJobServicesTest COMMAND ClipJobServicesTest)
+    set_tests_properties(ClipJobServicesTest PROPERTIES LABELS "commands;audio;denoise;bounce;contract:application" TIMEOUT 180)
 endif()
 
 # Delete Silence (founder request 2026-11-07): detector on synthetic speech, then the one-undo-step command

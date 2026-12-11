@@ -22,6 +22,14 @@ set(Aestra_SOURCES
     App/MuseHostVerbs.cpp
     App/MuseTransportVerbs.cpp
     App/MuseRenderOffload.h
+    App/DenoiseHelperInstaller.cpp
+    App/DenoiseHelperInstaller.h
+    App/DenoiseService.cpp
+    App/DenoiseService.h
+    App/BounceService.cpp
+    App/BounceService.h
+    App/ClipJobBoard.h
+    App/AestraAppClipJobs.cpp
     App/MuseRenderOffload.cpp
     App/AestraAppMuseRender.cpp
     App/MuseProjectLoadReport.h
@@ -171,6 +179,7 @@ set(Aestra_SOURCES
 	Components/TrackManagerUIToolbar.cpp
 	Components/TrackManagerUIAutomation.cpp
 	Components/TrackManagerUIClipOps.cpp
+	Components/TrackManagerUIClipJobs.cpp
 	Components/TrackManagerUIRender.cpp
 	Components/TrackManagerUIEvents.cpp
 	Components/TrackManagerUIMarkers.cpp

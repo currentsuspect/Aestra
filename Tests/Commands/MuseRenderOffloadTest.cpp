@@ -683,6 +683,35 @@ int main() {
         runner.shutdown();
     }
 
+    // A fallback queued under one session must not render against the next one.
+    {
+        const fs::path script = writeScript(
+            "helper-gen.sh",
+            "echo '{\"loaded\":{\"ok\":true,\"missingAssets\":[\"kick.wav\"],\"missingPlugins\":[]}}'\nread line\nexec "
+            "sleep 5\n");
+        ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
+        MainQueue queue;
+        Replies replies;
+        auto hooks = makeHooks(queue, "");
+        std::atomic<uint64_t> generation{1};
+        hooks.documentGeneration = [&generation]() { return generation.load(); };
+        MuseRenderOffload runner(hooks);
+        const int before = g_inAppRuns;
+        runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
+        std::this_thread::sleep_for(ms(500));
+        generation.store(2);
+        for (int i = 0; i < 200 && replies.empty(); ++i) {
+            queue.drain();
+            std::this_thread::sleep_for(ms(50));
+        }
+        check(!replies.empty(), "generation: an answer still arrives");
+        const JSON r = JSON::parse(replies.first());
+        check(r["status"].asString() == "execution_error",
+              "generation: a session-changed fallback is an error, not a render");
+        check(g_inAppRuns == before, "generation: nothing rendered against the new session");
+        runner.shutdown();
+    }
+
     fs::remove_all(g_dir, ec);
     std::cout << (g_failures == 0 ? "ALL PASSED\n" : "FAILURES\n");
     return g_failures == 0 ? 0 : 1;

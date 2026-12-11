@@ -31,6 +31,8 @@
 #include "Commands/SetUnitMixerChannelCommand.h"
 #include "Commands/RenderAudioClipCommand.h"
 #include "Commands/DeleteSilenceCommand.h"
+#include "Denoise/DenoiseProcessor.h"
+#include "Models/ClipRenderService.h"
 #include "Commands/RemoveNoteCommand.h"
 #include "Commands/SetMuteCommand.h"
 #include "Commands/SetPanCommand.h"
@@ -421,6 +423,42 @@ void CommandRegistry::initialize() {
         const auto ripple = (allLanes && parseFlagBool(*allLanes)) ? SilenceRipple::AllLanes : SilenceRipple::ThisLane;
         return std::make_unique<DeleteSilenceCommand>(*ctx.trackManager, std::vector<ClipInstanceID>{ClipInstanceID(*idOpt)},
                                                       ripple);
+    });
+
+    // FD-105: the helper runs here, on the calling thread (MuseRepl, tests). The running app answers this verb through
+    // a deferred handler instead (Source/App/DenoiseService), so its window keeps working.
+    reg.registerCommand("denoise_clip", [](const auto& flags, const CommandContext& ctx) -> std::unique_ptr<ICommand> {
+        if (!ctx.trackManager) return nullptr;
+        auto idRaw = requireFlag(flags, "clip");
+        if (!idRaw) return nullptr;
+        auto idOpt = parseObjectId(*idRaw);
+        if (!idOpt) return CommandRegistry::fail("not a clip id: " + std::string(*idRaw));
+        float attenuation = kDefaultDenoiseAttenuationDb;
+        if (auto raw = requireFlag(flags, "attenuation")) {
+            auto parsed = safeStof(*raw);
+            if (!parsed || *parsed < 0.0f || *parsed > 100.0f)
+                return CommandRegistry::fail("attenuation must be 0..100 dB");
+            attenuation = *parsed;
+        }
+        const ClipInstanceID clipId(*idOpt);
+        auto& tm = *ctx.trackManager;
+        const ClipInstance* clip = tm.getPlaylistModel().getClip(clipId);
+        if (!clip) return CommandRegistry::fail("no clip with id " + std::string(*idRaw));
+        ClipRenderService service(tm.getSourceManager(), tm.getPatternManager());
+        const auto region = service.resolveClipRegion(*clip, tm.getPlaylistModel().getProjectSampleRate());
+        if (!region.isValid()) return CommandRegistry::fail("this clip has no audio to denoise");
+        auto input = ClipRenderService::extractRegion(*region.buffer, region.startFrame, region.frameCount);
+        if (!input) return CommandRegistry::fail("this clip has no audio to denoise");
+        DenoiseOptions options;
+        options.attenuationDb = attenuation;
+        options.helperPath = denoiseInstalledHelperPath();
+        if (options.helperPath.empty())
+            return CommandRegistry::fail(
+                "Denoise's helper is not installed here. Run Denoise once in the Aestra app (it downloads the helper), "
+                "or set AESTRA_DEEPFILTER_PATH to a deep-filter 0.5.6 executable.");
+        const DenoiseOutcome out = denoiseBuffer(*input, options);
+        if (!out.ok) return CommandRegistry::fail(out.error);
+        return std::make_unique<DenoiseAudioClipCommand>(tm, clipId, out.buffer);
     });
 
     reg.registerCommand("commit_clip_edits", [](const auto& flags,

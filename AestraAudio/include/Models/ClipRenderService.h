@@ -132,8 +132,22 @@ public:
     CommitResult commit(const AudioBufferData& buffer, const std::string& renderDirectory,
                         const std::string& baseName, double lengthBeats, uint32_t mixerChannelId);
 
-private:
+    /**
+     * @brief Write @p buffer to a fresh unique file and return its path (empty on failure).
+     * Pure file I/O with no manager state: safe on a worker thread, so a long render's write
+     * never lands on the UI thread. commitWrittenFile registers the result.
+     */
+    static std::string writeRenderedFile(const AudioBufferData& buffer, const std::string& renderDirectory,
+                                         const std::string& baseName);
+
+    /** @brief Register an already-written rendered file as a new source + pattern. UI/model thread. */
+    CommitResult commitWrittenFile(const std::string& path, const AudioBufferData& buffer, const std::string& baseName,
+                                   double lengthBeats, uint32_t mixerChannelId);
+
+    /** @brief Write @p buffer as a float32 WAV (also what Denoise hands its helper). False if it cannot be written. */
     static bool writeFloatWav(const std::string& path, const AudioBufferData& buffer);
+
+private:
     static std::string uniqueRenderPath(const std::string& directory, const std::string& baseName);
 
     SourceManager& m_sources;

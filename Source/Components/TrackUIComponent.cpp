@@ -309,7 +309,7 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
         addAction("Cut", "Ctrl+X", [parentManager]() { parentManager->cutSelectedClip(); });
         addAction("Copy", "Ctrl+C", [parentManager]() { parentManager->copySelectedClip(); });
         addAction("Duplicate", "Ctrl+D", [parentManager]() { parentManager->duplicateSelectedClip(); }); addAction(parentManager->isClipMuted(clipId) ? "Unmute" : "Mute", "Alt+Click", [parentManager, clipId]() { parentManager->toggleClipMute(clipId); });
-        if (pattern) addAction("Bounce in Place", "", [parentManager]() { parentManager->bounceSelectedClipsInPlace(); });
+        if (pattern) parentManager->addClipJobMenuItems(*m_clipRoutingMenu, clipId, pattern->isAudio(), true); // Bounce in Place, Denoise: each row its own progress bar (FD-106)
         if (pattern && pattern->isAudio()) parentManager->addDeleteSilenceMenu(*m_clipRoutingMenu, clipId); // Ctrl+Shift+X
         if (pattern && m_trackManager) {
             // Break shared pattern identity for this clip only (duplicate → make unique).
@@ -1628,7 +1628,7 @@ void TrackUIComponent::renderDynamic(AestraUI::NUIRenderer& renderer) {
     }
 
     // Live Recording Waveform (v3.0.2) - Dynamic real-time update
-    drawLiveWaveform(renderer, bounds, controlAreaWidth); drawCompOverlay(renderer, bounds, controlAreaWidth);
+    drawLiveWaveform(renderer, bounds, controlAreaWidth); drawCompOverlay(renderer, bounds, controlAreaWidth); drawClipJobFills(renderer);
 
     // Apply overlay for muted/solo state (Grid Area Only)
     if (m_isPrimaryForLane) {

@@ -3,6 +3,7 @@
 
 #include "NUIComponent.h"
 #include "../Core/NUIButtonMotion.h"
+#include "../Core/NUIProgressFill.h"
 #include "NUIRenderer.h"
 #include <string>
 #include <functional>
@@ -147,6 +148,15 @@ public:
      */
     void setBorderWidth(float width) { borderWidth_ = width; hasCustomBorderWidth_ = true; setDirty(); }
     
+    /**
+     * FD-106: the button is its own progress bar. 0..1 fills it left to right (eased, flat: no glow, no lift); a
+     * negative value clears it. The caller also sets the label ("Downloading 40%", "Denoising...").
+     */
+    void setProgress(float fraction) { progress_.set(fraction); setDirty(); }
+    bool hasProgress() const { return progress_.active(); }
+    float getProgress() const { return progress_.shown(); }
+    void setProgressColor(const NUIColor& color) { progressColor_ = color; hasProgressColor_ = true; setDirty(); }
+
     // ========================================================================
     // Component Overrides
     // ========================================================================
@@ -195,6 +205,11 @@ private:
     std::function<void()> onClick_;
     std::function<void(bool)> onToggle_;
     
+    NUIProgressFill progress_;
+    NUIColor progressColor_;
+    bool hasProgressColor_ = false;
+    void renderProgressFill(NUIRenderer& renderer, const NUIRect& rect, float radius);
+
     // Design Spec look
     Look look_ = Look::Legacy;
     Tone tone_ = Tone::Neutral;

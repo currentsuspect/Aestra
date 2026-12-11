@@ -5,8 +5,8 @@
 
 using namespace Aestra;
 
-void AestraApp::installMuseRenderOffload() {
-    if (!m_museService)
+void AestraApp::ensureMuseRenderOffload() {
+    if (m_museRenderOffload)
         return;
 
     MuseRenderOffloadHooks hooks;
@@ -38,5 +38,11 @@ void AestraApp::installMuseRenderOffload() {
     };
 
     m_museRenderOffload = std::make_unique<MuseRenderOffload>(std::move(hooks));
+}
+
+void AestraApp::installMuseRenderOffload() {
+    if (!m_museService)
+        return;
+    ensureMuseRenderOffload();
     m_museService->setRenderOffload(m_museRenderOffload->hook());
 }

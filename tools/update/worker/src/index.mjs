@@ -5,6 +5,10 @@
 //   GET|HEAD /<channel>/<platform>/latest.json        the signed feed (the app verifies the signature, not this Worker)
 //   GET|HEAD /<channel>/<platform>/<package file>     a package (supports Range, so a download can resume)
 //   PUT      /<channel>/<platform>/<file>             CI uploads a build (Authorization: Bearer <UPLOAD_KEY>)
+//   GET|HEAD /tools/<tool>/<version>/<file>           a helper program Aestra downloads on first use (FD-105: DeepFilterNet's
+//                                                     deep-filter). PUBLIC and read-only: no founder key, nothing noted. The app
+//                                                     pins each file's SHA-256 in its own code, so this host cannot swap one.
+//   PUT      /tools/<tool>/<version>/<file>           the owner uploads one (tools/update/publish_tool.sh), with the UPLOAD_KEY
 //
 // Channels: `stable` is public. `early` is for founders: every read needs `Authorization: Bearer <founder key>`; the key
 // is hashed here and looked up in the FOUNDERS KV namespace (only hashes are stored, so reading the namespace does not
@@ -28,6 +32,18 @@ export function parseRoute(pathname) {
   const [channel, platform, file] = parts;
   if (!CHANNELS.has(channel) || !PLATFORMS.has(platform) || !FILE.test(file) || file.includes('..')) return null;
   return { channel, platform, file, key: `${channel}/${platform}/${file}` };
+}
+
+const TOOL = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const VERSION = /^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$/;
+
+/** /tools/<tool>/<version>/<file> -> a route in the same shape as parseRoute's (R2 key prefix `tools/`), or null. */
+export function parseToolRoute(pathname) {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts.length !== 4 || parts[0] !== 'tools') return null;
+  const [, tool, version, file] = parts;
+  if (!TOOL.test(tool) || !VERSION.test(version) || !FILE.test(file) || file.includes('..')) return null;
+  return { tool, version, file, isTool: true, key: `tools/${tool}/${version}/${file}` };
 }
 
 function bearer(req) {
@@ -120,7 +136,21 @@ async function serve(req, env, route) {
 
 export default {
   async fetch(req, env, ctx) {
-    const route = parseRoute(new URL(req.url).pathname);
+    const pathname = new URL(req.url).pathname;
+    const tool = parseToolRoute(pathname);
+    if (tool) {
+      if (req.method === 'GET' || req.method === 'HEAD') return serve(req, env, tool);
+      if (req.method === 'PUT') {
+        if (!isUploader(req, env)) return json({ error: 'auth' }, 401);
+        const length = Number(req.headers.get('content-length') ?? 0);
+        if (!req.body || !(length > 0)) return json({ error: 'body' }, 400);
+        if (length > MAX_UPLOAD_BYTES) return json({ error: 'too large' }, 413);
+        await env.RELEASES.put(tool.key, req.body, { httpMetadata: { contentType: 'application/octet-stream' } });
+        return json({ ok: true });
+      }
+      return json({ error: 'method' }, 405);
+    }
+    const route = parseRoute(pathname);
     if (!route) return json({ error: 'none' }, 404);
 
     if (req.method === 'GET' || req.method === 'HEAD') {

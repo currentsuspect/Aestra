@@ -54,6 +54,32 @@ public:
     MuseRenderOffload(const MuseRenderOffload&) = delete;
     MuseRenderOffload& operator=(const MuseRenderOffload&) = delete;
 
+    /// One request for a snapshot helper. FD-106: also used by Bounce in Place, which needs the progress and a
+    /// fallback that is not "run the same request in-app".
+    struct Request {
+        std::string line;                                   ///< the JSON request line for MuseRepl
+        Audio::MuseService::Reply reply;                    ///< called exactly once, with the helper's answer (any thread)
+        std::function<void(float)> progress;                ///< optional, worker thread: {"progress": x} lines
+        /// UI thread. Called instead of `reply` when the snapshot path cannot run (no helper, Windows, a snapshot that
+        /// loads with missing assets or plugins, could not be written). Required.
+        std::function<void(const std::string& reason)> fallback;
+        /// Document generation captured with the snapshot; a delayed fallback must not run against a
+        /// replaced session. ~0 (the default) means capture from the hook at submit time.
+        uint64_t documentGeneration{~uint64_t{0}};
+        /// Muse hook requests answer a full job queue with a correlated busy error; other submitters
+        /// prefer a false return so their own fallback runs instead.
+        bool replyBusyWhenFull{false};
+    };
+
+    enum class SubmitResult {
+        Accepted, ///< taken: the worker (or an immediate fallback) owns the reply
+        Busy,     ///< refused because every job slot is taken; nothing was called
+        Refused,  ///< not taken: shutting down, or the request has no fallback
+    };
+
+    /// Start @p request. Busy/Refused guarantee nothing will be called.
+    SubmitResult submit(Request request);
+
     /// The function to hand to MuseService::setRenderOffload. Valid while this lives.
     Audio::MuseService::RenderOffload hook();
 
@@ -71,6 +97,7 @@ public:
 
 private:
     struct State;
+    static SubmitResult submitRequest(const std::shared_ptr<State>& state, Request request);
     std::shared_ptr<State> m_state;
 };
 

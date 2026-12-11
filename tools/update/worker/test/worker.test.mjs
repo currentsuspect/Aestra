@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import worker, { parseRoute } from '../src/index.mjs';
+import worker, { parseRoute, parseToolRoute } from '../src/index.mjs';
 
 class FakeR2 {
   constructor() { this.objects = new Map(); }
@@ -157,4 +157,43 @@ test('counting never fails the request', async () => {
   await env.RELEASES.put('early/linux-x64/Aestra-9.tar.gz', 'pkg');
   const res = await worker.fetch(req('GET', '/early/linux-x64/Aestra-9.tar.gz', { authorization: `Bearer ${FOUNDER}` }), env);
   assert.equal(res.status, 200);
+});
+
+test('tool routes are exactly tools/<tool>/<version>/<file>', () => {
+  assert.equal(parseToolRoute('/tools/deep-filter/0.5.6/deep-filter-0.5.6-x86_64-unknown-linux-musl')?.key,
+    'tools/deep-filter/0.5.6/deep-filter-0.5.6-x86_64-unknown-linux-musl');
+  for (const bad of ['/tools', '/tools/deep-filter', '/tools/deep-filter/0.5.6', '/tools/Deep/0.5.6/a', '/tools/deep-filter/latest/a',
+    '/tools/deep-filter/0.5.6/../a', '/tools/deep-filter/0.5.6/.hidden', '/tools/deep-filter/0.5.6/a/b', '/other/deep-filter/0.5.6/a',
+    '/tools/deep-filter/0.5.6/' + 'x'.repeat(200)])
+    assert.equal(parseToolRoute(bad), null, bad);
+  // The channel routes are not tool routes and the other way round.
+  assert.equal(parseRoute('/tools/deep-filter/0.5.6/a'), null);
+  assert.equal(parseToolRoute('/stable/windows-x64/a.zip'), null);
+});
+
+test('a tool is public: no founder key, no auth, Range works, and nothing is counted', async () => {
+  const env = setup();
+  await env.RELEASES.put('tools/deep-filter/0.5.6/deep-filter-0.5.6-x86_64-unknown-linux-musl', 'ELF-bytes-here');
+  const path = '/tools/deep-filter/0.5.6/deep-filter-0.5.6-x86_64-unknown-linux-musl';
+  const full = await worker.fetch(req('GET', path), env);
+  assert.equal(full.status, 200);
+  assert.equal(await full.text(), 'ELF-bytes-here');
+  assert.match(full.headers.get('cache-control'), /immutable/);
+  assert.equal((await worker.fetch(req('HEAD', path), env)).headers.get('content-length'), '14');
+  const part = await worker.fetch(req('GET', path, { range: 'bytes=4-8' }), env);
+  assert.equal(part.status, 206);
+  assert.equal(await part.text(), 'bytes');
+  assert.equal(env.FOUNDERS.puts ?? 0, 0, 'a tool download writes no usage record');
+  assert.equal((await worker.fetch(req('GET', '/tools/deep-filter/0.5.6/missing'), env)).status, 404);
+});
+
+test('only the owner can put a tool, and it never touches the update feeds', async () => {
+  const env = setup();
+  const path = '/tools/deep-filter/0.5.6/deep-filter-0.5.6-x86_64-unknown-linux-musl';
+  assert.equal((await worker.fetch(req('PUT', path, {}, 'ELF'), env)).status, 401);
+  assert.equal((await worker.fetch(req('PUT', path, { authorization: 'Bearer wrong-wrong-wrong-wrong' }, 'ELF'), env)).status, 401);
+  assert.equal((await worker.fetch(req('PUT', path, up, 'ELF'), env)).status, 200);
+  assert.equal([...env.RELEASES.objects.keys()].join(), 'tools/deep-filter/0.5.6/deep-filter-0.5.6-x86_64-unknown-linux-musl');
+  assert.equal((await worker.fetch(req('POST', path), env)).status, 405);
+  assert.equal((await worker.fetch(req('PUT', '/tools/deep-filter/latest/x', up, 'ELF'), env)).status, 404);
 });

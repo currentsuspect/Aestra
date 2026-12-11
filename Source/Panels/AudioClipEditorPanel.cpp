@@ -250,6 +250,8 @@ void AudioClipEditorPanel::buildUI() {
     m_makeUniqueButton = std::make_shared<NUIButton>("Make unique");
     m_reverseButton = std::make_shared<NUIButton>("Reverse");
     m_commitButton = std::make_shared<NUIButton>("Commit");
+    m_denoiseButton = std::make_shared<NUIButton>("Denoise");
+    m_denoiseButton->setTooltip("Clean up background noise with DeepFilterNet. Undo puts the original back.");
     m_previewButton = std::make_shared<NUIButton>("Preview");
     m_previewButton->setTooltip("Hear this clip's part of the source at its speed, pitch and level");
     styleButton(m_previewButton);
@@ -260,6 +262,7 @@ void AudioClipEditorPanel::buildUI() {
     styleButton(m_makeUniqueButton);
     styleButton(m_reverseButton);
     styleButton(m_commitButton);
+    styleButton(m_denoiseButton);
     m_resetButton->setBackgroundColor(NUIColor::transparent());
     m_resetButton->setHoverColor(NUIThemeManager::getInstance().getColor("error").withAlpha(0.14f));
     m_resetButton->setPressedColor(NUIThemeManager::getInstance().getColor("error").withAlpha(0.14f));
@@ -347,6 +350,10 @@ void AudioClipEditorPanel::buildUI() {
         // the waveform and the edit values.
         openClip(m_clipId);
     });
+    m_denoiseButton->setOnClick([this]() {
+        if (m_clipId.isValid() && m_clipJobs.denoise && !(m_clipJobs.status && m_clipJobs.status(m_clipId).active))
+            m_clipJobs.denoise(m_clipId); // the work, the download question and the result belong to the app's service
+    });
     m_commitButton->setOnClick([this]() {
         if (!m_trackManager || !m_clipId.isValid())
             return;
@@ -371,7 +378,7 @@ void AudioClipEditorPanel::buildUI() {
         m_gainSlider,         m_panSlider,          m_fadeInSlider,      m_fadeOutSlider,   m_pitchSlider,
         m_speedSlider,        m_sourceStartSlider,  m_muteButton,        m_fitLabel,        m_fitButtons[0],
         m_fitButtons[1],      m_fitButtons[2],      m_fitButtons[3],     m_fitButtons[4],   m_normalizeButton,
-        m_resetButton,        m_makeUniqueButton,   m_reverseButton,     m_commitButton,    m_previewButton};
+        m_resetButton,        m_makeUniqueButton,   m_reverseButton,     m_denoiseButton,   m_commitButton,    m_previewButton};
     for (const auto& child : children) {
         m_surface->addChild(child);
     }
@@ -825,7 +832,7 @@ void AudioClipEditorPanel::onResize(int width, int height) {
     const float actionH = 24.0f;
     const float resetWidth = 104.0f;
     float actionX = bounds.x + pad;
-    const float totalRequired = buttonGap * 4.0f + 78.0f + 78.0f + 78.0f + 88.0f + 88.0f +
+    const float totalRequired = buttonGap * 5.0f + 78.0f + 78.0f + 92.0f + 78.0f + 88.0f + 88.0f +
                                 (m_makeUniqueButton->isVisible() ? buttonGap + 100.0f : 0.0f);
     const float available = (bounds.right() - pad - resetWidth) - actionX - buttonGap;
     const float scale = totalRequired > 0.0f ? std::clamp(available / totalRequired, 0.0f, 1.0f) : 1.0f;
@@ -836,6 +843,7 @@ void AudioClipEditorPanel::onResize(int width, int height) {
     };
     placeAction(m_previewButton, 78.0f);
     placeAction(m_reverseButton, 78.0f);
+    placeAction(m_denoiseButton, 92.0f); // wide enough for "Downloading 100%"
     placeAction(m_commitButton, 78.0f);
     placeAction(m_normalizeButton, 88.0f);
     placeAction(m_muteButton, 88.0f);
@@ -919,8 +927,32 @@ void AudioClipEditorPanel::onThemeChanged(const AestraUI::NUIThemeProperties& th
     WindowPanel::onThemeChanged(themeProps);
 }
 
+void AudioClipEditorPanel::setClipJobHooks(ClipJobUiHooks hooks) {
+    m_clipJobs = std::move(hooks);
+    const std::string unavailable = m_clipJobs.denoiseUnavailable ? m_clipJobs.denoiseUnavailable() : std::string();
+    m_denoiseButton->setEnabled(unavailable.empty());
+    if (!unavailable.empty())
+        m_denoiseButton->setTooltip(unavailable);
+}
+
+// The Denoise button is its own progress bar (FD-106): it fills as the job goes and says what it is doing, then goes
+// back to what it was.
+void AudioClipEditorPanel::syncDenoiseButton() {
+    const ClipJobStatus job = (m_clipJobs.status && m_clipId.isValid()) ? m_clipJobs.status(m_clipId) : ClipJobStatus{};
+    if (job.active) {
+        m_denoiseButton->setText(job.label.empty() ? "Denoising\xE2\x80\xA6" : job.label);
+        m_denoiseButton->setProgress(job.fraction);
+        repaint();
+    } else if (m_denoiseButton->hasProgress() || m_denoiseButton->getText() != "Denoise") {
+        m_denoiseButton->setText("Denoise");
+        m_denoiseButton->setProgress(-1.0f);
+        repaint();
+    }
+}
+
 void AudioClipEditorPanel::onUpdate(double deltaTime) {
     WindowPanel::onUpdate(deltaTime);
+    syncDenoiseButton();
     if (m_previewSecondsLeft > 0.0) {
         m_previewSecondsLeft -= deltaTime;
         if (m_previewSecondsLeft <= 0.0) {

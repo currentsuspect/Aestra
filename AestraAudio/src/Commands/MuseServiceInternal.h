@@ -31,6 +31,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <functional>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -67,6 +68,8 @@ struct RequestContext {
     TrackManager* trackManager = nullptr;
     AudioEngine* engine = nullptr;
     const std::optional<JSON>* projectLoadReport = nullptr;
+    const std::function<void(float)>* progressSink = nullptr; ///< long renders report 0..1 here
+    const std::function<bool(const std::string&)>* hasDeferredVerb = nullptr; ///< app-registered async verbs (batch guard)
 };
 
 /**
@@ -220,7 +223,8 @@ inline bool queryTakesArgs(const std::string& verb) {
 // it renders, and a render is not an undoable project edit either.
 inline bool isActionVerb(const std::string& verb) {
     return verb == "render_pattern" || verb == "render_song" || verb == "batch" ||
-           verb == "undo" || verb == "redo" || verb == "verify_render";
+           verb == "undo" || verb == "redo" || verb == "verify_render" || verb == "render_bounce" ||
+           verb == "bounce_in_place";
 }
 
 inline bool isKnownVerb(const std::string& verb) {

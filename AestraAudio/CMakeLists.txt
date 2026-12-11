@@ -241,6 +241,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     # IO
     src/IO/AudioExporter.cpp
     src/IO/BounceInPlace.cpp
+    src/Denoise/DenoiseProcessor.cpp
     src/IO/StemExport.cpp
     src/IO/EncodedAudioWriter.cpp
     src/IO/MiniAudioDecoder.cpp
