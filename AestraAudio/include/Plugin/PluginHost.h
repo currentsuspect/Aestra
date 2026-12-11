@@ -463,8 +463,10 @@ struct PluginStatePreCapture {
 
     std::vector<PluginInstancePtr> targets;
 
-    void captureAll() {
+    void captureAll(const std::atomic<bool>* stopRequested = nullptr) {
         for (const auto& target : targets) {
+            if (stopRequested != nullptr && stopRequested->load(std::memory_order_acquire))
+                break;
             if (!target || !target->isOutOfProcess())
                 continue;
             std::vector<uint8_t> state;

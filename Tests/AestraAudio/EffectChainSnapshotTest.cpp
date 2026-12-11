@@ -778,6 +778,47 @@ void unitManagerSaveToJSONUsesCapturerForOutOfProcessPlugin() {
     std::cout << "PASS: unitManagerSaveToJSONUsesCapturerForOutOfProcessPlugin\n";
 }
 
+void preCapturedBlobDoesNotReplaceNewerRecoveryCache() {
+    EffectChain chain;
+    chain.prepare(48000.0, 512);
+    auto plugin = std::make_shared<ScriptedCapturePlugin>("test.oop-cache-order", true);
+    const std::vector<uint8_t> blobA{0xA1, 0xA2, 0xA3};
+    const std::vector<uint8_t> blobB{0xB1, 0xB2, 0xB3};
+    plugin->blob = blobA;
+    require(chain.insertPlugin(0, plugin), "preCapturedCacheOrder: insert failed");
+
+    PluginStatePreCapture pre;
+    pre.targets = {plugin};
+    pre.captureAll();
+
+    plugin->blob = blobB;
+    (void)chain.saveState();
+    require(!chain.lastSaveStateFailed(), "preCapturedCacheOrder: direct save must succeed");
+
+    auto capturer = pre.capturer();
+    const auto snapshot = chain.saveState(&capturer);
+    require(containsBytes(snapshot, blobA), "preCapturedCacheOrder: snapshot must carry the pre-captured blob");
+
+    plugin->succeeds = false;
+    const auto recovered = chain.saveState();
+    require(chain.lastSaveStateFailed(), "preCapturedCacheOrder: failing capture must be reported");
+    require(containsBytes(recovered, blobB), "preCapturedCacheOrder: recovery cache must keep the newer direct blob");
+    require(!containsBytes(recovered, blobA),
+            "preCapturedCacheOrder: the older pre-captured blob must not replace the recovery cache");
+    std::cout << "PASS: preCapturedBlobDoesNotReplaceNewerRecoveryCache\n";
+}
+
+void captureAllStopsWhenStopRequested() {
+    auto plugin = std::make_shared<ScriptedCapturePlugin>("test.oop-stop", true);
+    PluginStatePreCapture pre;
+    pre.targets = {plugin};
+    std::atomic<bool> stop{true};
+    pre.captureAll(&stop);
+    require(plugin->saveCalls.load(std::memory_order_relaxed) == 0,
+            "captureAllStops: a stop request must prevent any capture");
+    std::cout << "PASS: captureAllStopsWhenStopRequested\n";
+}
+
 } // namespace
 
 int main() {
@@ -805,6 +846,8 @@ int main() {
     inProcessPluginStillCapturesDirectlyThroughCapturer();
     captureAllWaitsForOutOfProcessPluginOnCallingThread();
     unitManagerSaveToJSONUsesCapturerForOutOfProcessPlugin();
+    preCapturedBlobDoesNotReplaceNewerRecoveryCache();
+    captureAllStopsWhenStopRequested();
 
     std::cout << "\n=== All EffectChainSnapshot tests passed ===\n";
     return 0;

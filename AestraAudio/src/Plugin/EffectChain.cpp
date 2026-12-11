@@ -850,7 +850,7 @@ std::vector<uint8_t> EffectChain::saveState(const PluginStateCaptureFn* capturer
             m_lastCaptureFailed = true;
             if (slot.lastGoodInstanceId == slot.instanceId)
                 pluginState = slot.lastGoodPluginState;
-        } else if (!pluginState.empty()) {
+        } else if (!pluginState.empty() && !(capturer != nullptr && slot.plugin->isOutOfProcess())) {
             slot.lastGoodPluginState = pluginState;
             slot.lastGoodInstanceId = slot.instanceId;
         }

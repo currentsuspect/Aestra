@@ -295,6 +295,8 @@ private:
     mutable std::mutex m_paramListMutex;
     mutable std::vector<PluginParameter> m_paramList;
     mutable bool m_paramListValid = false;
+    mutable std::mutex m_paramCacheMutex;
+    mutable std::unordered_map<uint32_t, float> m_paramCache;
     std::atomic<uint64_t> m_paramDrops{0};
     // Currency counters for state capture, per queue: the worker drains automation first, so a
     // shared drained count could let capture proceed while a manual edit is still queued.
