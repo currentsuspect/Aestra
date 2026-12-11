@@ -6,6 +6,7 @@
 #include "IO/BounceInPlace.h"
 #include "IO/MiniAudioDecoder.h"
 #include "JobScratch.h"
+#include "Models/ClipRenderService.h"
 #include "Models/TrackManager.h"
 #include "MuseRenderOffload.h"
 
@@ -38,6 +39,26 @@ bool sameBounce(const BouncePlan& a, const BouncePlan& b) {
     return a.ok && b.ok && a.channels == b.channels && a.toMaster == b.toMaster && a.spanStart == b.spanStart &&
            a.spanEnd == b.spanEnd;
 }
+
+struct StagedBounce {
+    bool ok{false};
+    std::string error;
+    double tailBeats{0};
+    std::shared_ptr<AudioBufferData> buffer;
+    std::string renderedPath;
+};
+
+struct StagedBounceGuard {
+    explicit StagedBounceGuard(std::string p) : path(std::move(p)) {}
+    std::string path;
+    bool released{false};
+    ~StagedBounceGuard() {
+        if (!released && !path.empty()) {
+            std::error_code ec;
+            std::filesystem::remove(path, ec);
+        }
+    }
+};
 
 std::string clipIdsJson(const std::vector<ClipInstanceID>& clips, const std::string& file) {
     JSON ids = JSON::array();
@@ -114,9 +135,15 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
         return;
     }
     const std::string file = (job->path() / "bounce.wav").string();
+    const std::string renderRoot = tm->renderRootDirectory();
+    std::string baseNameHint = "Clip Bounced";
+    if (const Audio::ClipInstance* first = tm->getPlaylistModel().getClip(clips.front()))
+        baseNameHint = (first->name.empty() ? std::string("Clip") : first->name) + " Bounced";
 
-    // Back on the UI thread with the helper's answer (or its failure).
-    const auto applyOnMain = [state, clips, plan, revision, keys, file, done, job](std::string response) {
+    // Back on the UI thread with the staged result (or its failure). The WAV was decoded and
+    // written to its final home on the worker; registration here is metadata only.
+    const auto applyOnMain = [state, clips, plan, revision, keys, file, done, job](
+                                 StagedBounce staged, const std::shared_ptr<StagedBounceGuard>& guard) {
         std::error_code ec;
         const auto cleanup = [&]() {
             fs::remove(file, ec);
@@ -135,20 +162,8 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
             cleanup();
             return;
         }
-        double tailBeats = 0.0;
-        try {
-            const JSON parsed = JSON::parse(response);
-            if (!parsed.isObject() || !parsed.has("status") || parsed["status"].asString() != "ok") {
-                const std::string why = parsed.isObject() && parsed.has("message") && parsed["message"].isString()
-                                            ? parsed["message"].asString()
-                                            : "The bounce could not be rendered.";
-                fail(why);
-                return;
-            }
-            if (parsed.has("result") && parsed["result"].has("tailBeats") && parsed["result"]["tailBeats"].isNumber())
-                tailBeats = parsed["result"]["tailBeats"].asNumber();
-        } catch (...) {
-            fail("The bounce could not be rendered.");
+        if (!staged.ok) {
+            fail(staged.error);
             return;
         }
         auto tm = state->hooks.trackManager ? state->hooks.trackManager() : nullptr;
@@ -164,18 +179,8 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
             fail("The clips changed while they were bouncing, so the bounce was not applied.");
             return;
         }
-        std::vector<float> samples;
-        uint32_t rate = 0, channels = 0;
-        if (!decodeAudioFile(file, samples, rate, channels) || samples.empty() || channels != 2) {
-            fail("The bounce could not be read back.");
-            return;
-        }
-        auto buffer = std::make_shared<AudioBufferData>();
-        buffer->sampleRate = rate;
-        buffer->numChannels = 2;
-        buffer->numFrames = samples.size() / 2;
-        buffer->interleavedData = std::move(samples);
-        const BounceInPlaceResult applied = applyBounce(*tm, clips, plan, std::move(buffer), tailBeats);
+        const BounceInPlaceResult applied =
+            applyBounce(*tm, clips, plan, std::move(staged.buffer), staged.tailBeats, staged.renderedPath);
         cleanup();
         if (!applied.ok) {
             info.error = applied.error;
@@ -185,6 +190,7 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
                 done(info);
             return;
         }
+        guard->released = true; // the registered clip owns the staged file now
         if (state->hooks.notify)
             state->hooks.notify("Bounced in place. Undo puts the clips and effects back.");
         if (state->hooks.onApplied)
@@ -201,15 +207,6 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
         state->endAll(keys);
         if (state->stopping.load())
             return;
-        if (state->hooks.offload && state->hooks.offload->jobsFull()) {
-            BounceOutcomeInfo info;
-            info.error = "Render queue is full; try the bounce again in a moment.";
-            if (state->hooks.notify)
-                state->hooks.notify(info.error);
-            if (done)
-                done(info);
-            return;
-        }
         BounceOutcomeInfo info;
         info.inApp = true;
         if (state->hooks.bounceInApp)
@@ -230,13 +227,62 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
         for (const auto& k : keys)
             state->board.setFraction(k, f, "Bouncing " + std::to_string(percent) + "%");
     };
-    req.reply = [state, applyOnMain](std::string response) {
-        if (!state->hooks.postToMain || !state->hooks.postToMain([applyOnMain, response]() { applyOnMain(response); }))
-            return;
+    req.reply = [state, file, renderRoot, baseNameHint, applyOnMain](std::string response) {
+        StagedBounce staged;
+        try {
+            const JSON parsed = JSON::parse(response);
+            if (!parsed.isObject() || !parsed.has("status") || parsed["status"].asString() != "ok") {
+                staged.error = parsed.isObject() && parsed.has("message") && parsed["message"].isString()
+                                   ? parsed["message"].asString()
+                                   : "The bounce could not be rendered.";
+            } else {
+                if (parsed.has("result") && parsed["result"].has("tailBeats") &&
+                    parsed["result"]["tailBeats"].isNumber())
+                    staged.tailBeats = parsed["result"]["tailBeats"].asNumber();
+                std::vector<float> samples;
+                uint32_t rate = 0, channels = 0;
+                if (!decodeAudioFile(file, samples, rate, channels) || samples.empty() || channels != 2) {
+                    staged.error = "The bounce could not be read back.";
+                } else {
+                    auto buffer = std::make_shared<AudioBufferData>();
+                    buffer->sampleRate = rate;
+                    buffer->numChannels = 2;
+                    buffer->numFrames = samples.size() / 2;
+                    buffer->interleavedData = std::move(samples);
+                    staged.renderedPath =
+                        ClipRenderService::writeRenderedFile(*buffer, renderRoot, baseNameHint);
+                    if (staged.renderedPath.empty()) {
+                        staged.error = "The bounce could not be saved.";
+                    } else {
+                        staged.buffer = std::move(buffer);
+                        staged.ok = true;
+                    }
+                }
+            }
+        } catch (...) {
+            staged = StagedBounce{};
+            staged.error = "The bounce could not be rendered.";
+        }
+        auto guard = std::make_shared<StagedBounceGuard>(staged.renderedPath);
+        if (!state->hooks.postToMain ||
+            !state->hooks.postToMain([applyOnMain, staged = std::move(staged), guard]() mutable {
+                applyOnMain(std::move(staged), guard);
+            }))
+            return; // guard removes the staged file: the queued task was discarded
     };
     req.fallback = inApp;
-    if (!state->hooks.offload->submit(std::move(req)))
+    const auto submitted = state->hooks.offload->submit(std::move(req));
+    if (submitted == MuseRenderOffload::SubmitResult::Busy) {
+        state->endAll(keys);
+        BounceOutcomeInfo info;
+        info.error = "Render queue is full; try the bounce again in a moment.";
+        if (state->hooks.notify)
+            state->hooks.notify(info.error);
+        if (done)
+            done(info);
+    } else if (submitted == MuseRenderOffload::SubmitResult::Refused) {
         inApp("the snapshot runner is not running");
+    }
 }
 
 } // namespace Aestra

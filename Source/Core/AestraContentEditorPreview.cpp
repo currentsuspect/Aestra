@@ -96,6 +96,13 @@ void AestraContent::setClipJobHooks(Aestra::ClipJobUiHooks hooks) {
         m_trackManagerUI->setClipJobHooks(std::move(hooks));
 }
 
+void AestraContent::finalizeClipEditorGesture(Aestra::Audio::ClipInstanceID clip) {
+    // openClip() first commits any pending slider gesture, recording it against the audio the
+    // gesture was made on — exactly what a job must do before it replaces that audio.
+    if (m_audioClipEditorPanel && m_audioClipEditorPanel->isVisible() && m_audioClipEditorPanel->getClipId() == clip)
+        m_audioClipEditorPanel->openClip(clip);
+}
+
 void AestraContent::clipJobApplied(Aestra::Audio::ClipInstanceID clip) {
     // The clip points at new audio (Denoise) or was replaced (Bounce): re-read the editor and redraw the timeline.
     if (m_audioClipEditorPanel && m_audioClipEditorPanel->isVisible() && m_audioClipEditorPanel->getClipId() == clip)

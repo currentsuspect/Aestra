@@ -61,7 +61,7 @@ void AestraApp::installClipJobs() {
     };
     denoise.beforeApply = [this](Audio::ClipInstanceID clip) {
         if (m_content)
-            m_content->clipJobApplied(clip);
+            m_content->finalizeClipEditorGesture(clip);
     };
     denoise.confirm = [this](const std::string& title, const std::string& message, const std::string& confirmLabel,
                              std::function<void(bool)> answer) {

@@ -11,7 +11,6 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
-#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <locale>
@@ -233,6 +232,11 @@ static DenoiseOutcome denoiseChannels(const AudioBufferData& region, const Denoi
     std::atomic<bool> localStop{false};
     std::vector<ChildProcessResult> ran(workers);
     std::vector<std::thread> threads;
+    std::unique_ptr<std::atomic<bool>[]> finishedWorker(new std::atomic<bool>[workers]);
+    for (size_t w = 0; w < workers; ++w)
+        finishedWorker[w].store(false);
+    // Declared last so it destructs first: workers still touching finishedWorker/ran are
+    // stopped and joined before that state goes away on any exceptional exit.
     struct ThreadGuard {
         std::vector<std::thread>& threads;
         std::atomic<bool>& stop;
@@ -244,9 +248,6 @@ static DenoiseOutcome denoiseChannels(const AudioBufferData& region, const Denoi
         }
     };
     ThreadGuard threadGuard{threads, localStop};
-    std::unique_ptr<std::atomic<bool>[]> finishedWorker(new std::atomic<bool>[workers]);
-    for (size_t w = 0; w < workers; ++w)
-        finishedWorker[w].store(false);
     for (size_t w = 0; w < workers; ++w) {
         ChildProcessRun run;
         run.argv = {options.helperPath, "-D", "-a", attenuationText(options.attenuationDb), "-o", outDir.string()};

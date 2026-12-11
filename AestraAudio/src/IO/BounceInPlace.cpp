@@ -232,10 +232,11 @@ BounceRender renderBounce(AudioEngine& engine, TrackManager& trackManager, const
 }
 
 BounceInPlaceResult applyBounce(TrackManager& trackManager, const std::vector<ClipInstanceID>& clipIds,
-                                const BouncePlan& plan, std::shared_ptr<AudioBufferData> buffer, double tailBeats) {
+                                const BouncePlan& plan, std::shared_ptr<AudioBufferData> buffer, double tailBeats,
+                                const std::string& prerenderedPath) {
     auto command = std::make_shared<BounceInPlaceCommand>(
         trackManager, clipIds, plan.toMaster ? MASTER_MIXER_CHANNEL_ID : plan.channels.front(), std::move(buffer),
-        plan.spanStart, plan.spanEnd - plan.spanStart + tailBeats, plan.freeze);
+        plan.spanStart, plan.spanEnd - plan.spanStart + tailBeats, plan.freeze, prerenderedPath);
     trackManager.getCommandHistory().pushAndExecute(command);
     if (!command->isUndoable())
         return refuse("The bounced audio could not be saved.");

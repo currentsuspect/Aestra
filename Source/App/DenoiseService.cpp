@@ -76,6 +76,20 @@ struct DenoiseService::State : std::enable_shared_from_this<DenoiseService::Stat
 
     State(DenoiseServiceHooks h, ClipJobBoard& b) : hooks(std::move(h)), board(b) {}
 
+    // Owns a worker-written WAV until apply() registers it: if the queued apply task is
+    // discarded at shutdown, the file still goes away with the guard.
+    struct StagedFileGuard {
+        explicit StagedFileGuard(std::string p) : path(std::move(p)) {}
+        std::string path;
+        bool released{false};
+        ~StagedFileGuard() {
+            if (!released && !path.empty()) {
+                std::error_code ec;
+                std::filesystem::remove(path, ec);
+            }
+        }
+    };
+
     DenoiseHelperAsset pinnedAsset() const {
         return hooks.helperAsset.name.empty() ? denoiseHelperAssetForThisPlatform() : hooks.helperAsset;
     }
@@ -153,7 +167,7 @@ struct DenoiseService::State : std::enable_shared_from_this<DenoiseService::Stat
 
     // UI thread: the worker finished. Apply or drop.
     void apply(const std::string& key, const ClipInstanceID& clipId, const RegionIdentity& began,
-               DenoiseOutcome outcome, const Done& done) {
+               DenoiseOutcome outcome, const Done& done, const std::shared_ptr<StagedFileGuard>& stagedGuard) {
         const auto dropRenderedFile = [&outcome]() {
             if (!outcome.renderedPath.empty()) {
                 std::error_code ec;
@@ -198,6 +212,8 @@ struct DenoiseService::State : std::enable_shared_from_this<DenoiseService::Stat
             finish(key, done, info, true);
             return;
         }
+        if (stagedGuard)
+            stagedGuard->released = true; // the registered clip owns the file now
         if (hooks.onApplied)
             hooks.onApplied(clipId);
         info.ok = true;
@@ -259,9 +275,10 @@ struct DenoiseService::State : std::enable_shared_from_this<DenoiseService::Stat
                     outcome.error = "Denoise failed unexpectedly.";
                 }
                 auto holder = std::make_shared<DenoiseOutcome>(std::move(outcome));
+                auto stagedGuard = std::make_shared<StagedFileGuard>(holder->renderedPath);
                 const bool queued = self->hooks.postToMain && !self->stopping.load() &&
-                                    self->hooks.postToMain([self, key, clipId, began, holder, done]() {
-                                        self->apply(key, clipId, began, std::move(*holder), done);
+                                    self->hooks.postToMain([self, key, clipId, began, holder, stagedGuard, done]() {
+                                        self->apply(key, clipId, began, std::move(*holder), done, stagedGuard);
                                     });
                 if (!queued) {
                     self->board.end(key); // shutting down: nothing is left to tell

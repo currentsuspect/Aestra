@@ -42,7 +42,7 @@ class BounceInPlaceCommand final : public ICommand {
 public:
     BounceInPlaceCommand(TrackManager& manager, std::vector<ClipInstanceID> clipIds, uint32_t mixerChannelId,
                          std::shared_ptr<AudioBufferData> rendered, double startBeat, double lengthBeats,
-                         bool freeze = false);
+                         bool freeze = false, std::string prerenderedPath = "");
 
     void execute() override;
     void undo() override;
@@ -87,6 +87,7 @@ private:
     std::vector<LaneAutomation> m_mutedLanes;  ///< lanes whose curves this command changed, as they were
     bool m_executed{false};
     bool m_freeze{false};
+    std::string m_prerenderedPath; ///< WAV already written off the UI thread; empty = commit writes it
     FrozenTrackState m_frozen; ///< freeze only: what this command did, also written to the channel
 };
 

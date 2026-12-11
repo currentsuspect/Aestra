@@ -53,9 +53,11 @@ BounceRender renderBounce(AudioEngine& engine, TrackManager& trackManager, const
                           const std::function<void(float)>& progress = nullptr,
                           const std::function<bool()>& cancelled = nullptr);
 
-/** @brief Push BounceInPlaceCommand with an already rendered buffer. */
+/** @brief Push BounceInPlaceCommand with an already rendered buffer.
+ *  @p prerenderedPath (already written off the UI thread) is registered instead of writing again. */
 BounceInPlaceResult applyBounce(TrackManager& trackManager, const std::vector<ClipInstanceID>& clipIds,
-                                const BouncePlan& plan, std::shared_ptr<AudioBufferData> buffer, double tailBeats);
+                                const BouncePlan& plan, std::shared_ptr<AudioBufferData> buffer, double tailBeats,
+                                const std::string& prerenderedPath = "");
 
 /**
  * @brief Bounce the selected audio clips in place (V8-W5).

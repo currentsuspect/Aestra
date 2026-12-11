@@ -861,23 +861,19 @@ Audio::MuseService::RenderOffload MuseRenderOffload::hook() {
         req.fallback = [state, line, reply](const std::string& reason) {
             reply(annotate(state->hooks.renderInApp(line), "in-app", reason));
         };
-        return submitRequest(state, std::move(req));
+        return submitRequest(state, std::move(req)) != SubmitResult::Refused;
     };
 }
 
-bool MuseRenderOffload::submit(Request request) {
+MuseRenderOffload::SubmitResult MuseRenderOffload::submit(Request request) {
     return submitRequest(m_state, std::move(request));
 }
 
-bool MuseRenderOffload::jobsFull() const {
-    return m_state->activeWorkers.load(std::memory_order_relaxed) >= kMaxConcurrentRenderJobs;
-}
-
-bool MuseRenderOffload::submitRequest(const std::shared_ptr<State>& state, Request req) {
+MuseRenderOffload::SubmitResult MuseRenderOffload::submitRequest(const std::shared_ptr<State>& state, Request req) {
     if (state->stopping.load())
-        return false;
+        return SubmitResult::Refused;
     if (!req.fallback)
-        return false;
+        return SubmitResult::Refused;
     if (req.documentGeneration == ~uint64_t{0} && state->hooks.documentGeneration)
         req.documentGeneration = state->hooks.documentGeneration();
     if (state->activeWorkers.fetch_add(1, std::memory_order_relaxed) >= kMaxConcurrentRenderJobs) {
@@ -886,9 +882,9 @@ bool MuseRenderOffload::submitRequest(const std::shared_ptr<State>& state, Reque
             try {
                 req.reply(errorResponse(req.line, "render queue is full; try again shortly"));
             } catch (...) {}
-            return true;
+            return SubmitResult::Busy;
         }
-        return false;
+        return SubmitResult::Busy;
     }
     struct JobReservation {
         explicit JobReservation(State* s) : state(s) {}
@@ -901,25 +897,25 @@ bool MuseRenderOffload::submitRequest(const std::shared_ptr<State>& state, Reque
 #ifdef _WIN32
     // No process launch for the helper yet (as with the plugin scanner).
     state->runInAppNow(req, "snapshot rendering is not available on this platform yet");
-    return true;
+    return SubmitResult::Accepted;
 #else
     namespace fs = std::filesystem;
     const std::string helper = MuseRenderOffload::helperPath();
     if (!isExecutableFile(helper)) {
         state->runInAppNow(req, "the render helper was not found (" + helper + ")");
-        return true;
+        return SubmitResult::Accepted;
     }
 
     std::string contents;
     if (!state->hooks.snapshot || !state->hooks.snapshot(contents)) {
         state->runInAppNow(req, "the session could not be snapshotted");
-        return true;
+        return SubmitResult::Accepted;
     }
 
     const fs::path dir = snapshotDirectory();
     if (!ensurePrivateSnapshotDirectory(dir)) {
         state->runInAppNow(req, "the snapshot directory is not private (" + dir.string() + ")");
-        return true;
+        return SubmitResult::Accepted;
     }
     const fs::path file = dir / ("muse-render-" + std::to_string(::getpid()) + "-" +
                                  std::to_string(g_snapshotJobCounter.fetch_add(1)) + ".aes");
@@ -930,7 +926,7 @@ bool MuseRenderOffload::submitRequest(const std::shared_ptr<State>& state, Reque
             fs::remove(file, ec);
         }
         state->runInAppNow(req, "the snapshot could not be written (" + file.string() + ")");
-        return true;
+        return SubmitResult::Accepted;
     }
 
     auto removeSnapshot = [&file]() noexcept {
@@ -983,7 +979,7 @@ bool MuseRenderOffload::submitRequest(const std::shared_ptr<State>& state, Reque
             lock.unlock();
             removeSnapshot();
             state->fallBackToUiThread(state, req, "could not start the render helper (worker launch failed)");
-            return true;
+            return SubmitResult::Accepted;
         }
     } catch (...) {
         removeSnapshot();
@@ -991,7 +987,7 @@ bool MuseRenderOffload::submitRequest(const std::shared_ptr<State>& state, Reque
             state->fallBackToUiThread(state, req, "could not start the render helper (worker failed)");
         } catch (...) {}
     }
-    return true;
+    return SubmitResult::Accepted;
 #endif
 }
 

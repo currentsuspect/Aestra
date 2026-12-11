@@ -193,10 +193,12 @@ uint64_t peakFrame(const AudioBufferData& b) {
 std::shared_ptr<AudioBufferData> clickBuffer(uint64_t frames, uint32_t channels, uint32_t rate, uint64_t clickAt,
                                              float noise) {
     auto b = makeBuffer(frames, channels, rate, 0.0f);
-    std::mt19937 rng(42);
-    std::normal_distribution<float> dist(0.0f, noise);
-    for (auto& v : b->interleavedData)
-        v = dist(rng);
+    if (noise > 0.0f) {
+        std::mt19937 rng(42);
+        std::normal_distribution<float> dist(0.0f, noise);
+        for (auto& v : b->interleavedData)
+            v = dist(rng);
+    }
     for (uint32_t c = 0; c < channels; ++c)
         b->interleavedData[clickAt * channels + c] += 0.9f;
     return b;
@@ -227,8 +229,8 @@ void testProcessorWithFake(const std::string& dir) {
     options.timeout = std::chrono::seconds(20);
 
     for (const auto& [channels, rate] : {std::pair<uint32_t, uint32_t>{2, 48000}, {1, 44100}}) {
-        // the fake needs the bytes-per-frame of the 48 kHz float WAV it receives
-        setenv("FAKE_BYTES", std::to_string(channels * 4).c_str(), 1);
+        // the processor splits channels and the helper always receives mono: 4 bytes a frame
+        setenv("FAKE_BYTES", "4", 1);
         const uint64_t frames = rate; // one second
         auto in = clickBuffer(frames, channels, rate, rate / 2, 0.0f);
         const auto out = denoiseBuffer(*in, options);

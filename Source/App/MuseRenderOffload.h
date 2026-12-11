@@ -71,11 +71,14 @@ public:
         bool replyBusyWhenFull{false};
     };
 
-    /// Start @p request. False (nothing will be called) if this is shutting down or the request has no fallback.
-    bool submit(Request request);
+    enum class SubmitResult {
+        Accepted, ///< taken: the worker (or an immediate fallback) owns the reply
+        Busy,     ///< refused because every job slot is taken; nothing was called
+        Refused,  ///< not taken: shutting down, or the request has no fallback
+    };
 
-    /// UI thread. True when every render slot is taken (a submit() right now would be refused).
-    bool jobsFull() const;
+    /// Start @p request. Busy/Refused guarantee nothing will be called.
+    SubmitResult submit(Request request);
 
     /// The function to hand to MuseService::setRenderOffload. Valid while this lives.
     Audio::MuseService::RenderOffload hook();
@@ -94,7 +97,7 @@ public:
 
 private:
     struct State;
-    static bool submitRequest(const std::shared_ptr<State>& state, Request request);
+    static SubmitResult submitRequest(const std::shared_ptr<State>& state, Request request);
     std::shared_ptr<State> m_state;
 };
 

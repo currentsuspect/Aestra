@@ -506,6 +506,8 @@ public:
     void setClipJobHooks(Aestra::ClipJobUiHooks hooks);
     /// A clip job finished and changed the project: refresh the editor and the timeline.
     void clipJobApplied(Aestra::Audio::ClipInstanceID clip);
+    /// Commit any pending editor gesture on @p clip against the CURRENT audio (no selection side effects).
+    void finalizeClipEditorGesture(Aestra::Audio::ClipInstanceID clip);
     /** @brief Show a transient status pill (bottom-center overlay). */
     /// A project file was opened from the file browser (double-click, Enter). The app asks about unsaved work, then loads it.
     std::function<void(const std::string&)> onOpenProjectRequested;
