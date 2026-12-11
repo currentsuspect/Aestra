@@ -87,6 +87,7 @@ public:
     std::string getParameterDisplay(uint32_t id) const override;
 
     std::vector<uint8_t> saveState() const override;
+    bool saveStateWithResult(std::vector<uint8_t>& outState) const override;
     bool loadState(const std::vector<uint8_t>& state) override;
 
     bool hasEditor() const override;

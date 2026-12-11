@@ -42,6 +42,32 @@ public:
     /** @brief Process one JSON request line and return the JSON response. */
     std::string handleRequest(const std::string& requestJson);
 
+    /** @brief Delivers one response line; the offload owns calling it exactly once. */
+    using Reply = std::function<void(std::string)>;
+
+    /**
+     * @brief Hands a render request to somewhere that is not the caller's thread (FD-104).
+     *
+     * Called on the thread that called handleRequestDeferred() with the verb and the
+     * raw request line. Return true to take the request: the offload then calls
+     * @p reply exactly once, possibly from another thread, and handleRequestDeferred()
+     * does nothing more. Return false and the request runs in-process as usual.
+     */
+    using RenderOffload =
+        std::function<bool(const std::string& verb, const std::string& line, Reply reply)>;
+
+    /** @brief Install (or clear, with an empty function) the render offload. */
+    void setRenderOffload(RenderOffload offload) { m_renderOffload = std::move(offload); }
+
+    /**
+     * @brief handleRequest() for hosts that can take the answer later.
+     *
+     * render_song, verify_render and render_pattern go to the render offload when
+     * one is set and takes them; everything else, and every request the offload
+     * declines, is answered at once through @p reply(handleRequest(line)).
+     */
+    void handleRequestDeferred(const std::string& requestJson, Reply reply);
+
     /**
      * @brief Attach an engine to a track manager the way the app does.
      *
@@ -53,6 +79,11 @@ public:
      */
     static void wireHeadlessEngine(const std::shared_ptr<TrackManager>& trackManager,
                                    AudioEngine& engine);
+
+    /// Helper-process only (MuseRepl --staging-file): the exact staging path the parent
+    /// offload owns for its render, so it can remove an unfinished WAV after killing the
+    /// helper. Empty (the default) stages under a random name beside each destination.
+    static void setHelperStagingFile(std::string path);
 
     /**
      * @brief The seam the application registers its capabilities into.
@@ -112,6 +143,7 @@ private:
     std::optional<JSON> m_projectLoadReport;
     std::function<bool()> m_pauseStreamForRender;
     std::function<void()> m_resumeStreamAfterRender;
+    RenderOffload m_renderOffload;
 };
 
 } // namespace Audio

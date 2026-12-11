@@ -3,6 +3,7 @@
 #include "RunLog.h"
 #include "MuseHostVerbs.h"
 #include "MuseProjectLoadReport.h"
+#include "MuseRenderOffload.h"
 #include "ProjectLifecycle.h"
 #include "AppLifecycle.h"
 #include "CrashFlagPath.h"
@@ -39,7 +40,6 @@
 #include "../../AestraAudio/include/Core/ProjectTempo.h"
 #include "../../AestraAudio/include/IO/AudioExporter.h"
 #include "../../AestraAudio/include/IO/MiniAudioDecoder.h"
-
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -1630,6 +1630,7 @@ void AestraApp::startMuseSocketIfConfigured() {
     // thread that does not own the state it touches.
     m_museService->setHostUiThreadAvailable(true);
     registerMuseHostVerbs(*m_museService, *m_content, *this);
+    installMuseRenderOffload();
 
     m_museSocketServer = std::make_unique<Aestra::Audio::MuseSocketServer>();
     std::string error;
@@ -1696,6 +1697,7 @@ void AestraApp::cleanupUnreferencedRecordings(const std::string& keeperProjectPa
 
 void AestraApp::shutdown() {
     stopUpdateChecks(); stopBounceWorker(); Log::info("[SHUTDOWN] Entering shutdown function...");
+    if (m_museRenderOffload) m_museRenderOffload->shutdown(); // kill any snapshot-render helper, join its worker
     Aestra::AppLifecycle::instance().transitionTo(Aestra::AppState::ShuttingDown);
 
     // Invalidate lifetime token so any async callbacks that fire during teardown
@@ -2002,6 +2004,7 @@ ProjectSerializer::LoadResult AestraApp::loadProjectFromPath(const std::string& 
         Log::error("Failed to load project: " + path + " (" + result.errorMessage + ")");
         return result;
     }
+    m_documentGeneration.fetch_add(1, std::memory_order_relaxed);
     // Keep-length samplers start rendering the loaded notes now, off the audio thread.
     if (m_content && m_content->getTrackManager()) {
         m_content->getTrackManager()->prewarmSamplerKeepLength(false);

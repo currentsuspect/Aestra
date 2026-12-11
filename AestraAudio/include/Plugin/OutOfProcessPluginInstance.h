@@ -57,6 +57,7 @@ public:
     std::vector<ParameterEdit> takeEditedParameters();
 
     std::vector<uint8_t> saveState() const override;
+    bool saveStateWithResult(std::vector<uint8_t>& outState) const override;
     bool loadState(const std::vector<uint8_t>& state) override;
 
     // The plugin's own window (V82-H3). The helper owns it (Linux, VST3): the app only asks for it to open or close and
@@ -294,6 +295,15 @@ private:
     mutable std::vector<PluginParameter> m_paramList;
     mutable bool m_paramListValid = false;
     std::atomic<uint64_t> m_paramDrops{0};
+    // Currency counters for state capture, per queue: the worker drains automation first, so a
+    // shared drained count could let capture proceed while a manual edit is still queued.
+    // saveStateWithResult waits for both drained counts to reach the queued targets sampled at
+    // capture start, and fails if any delivery in that window went unconfirmed (no response).
+    std::atomic<uint64_t> m_manualQueued{0};
+    std::atomic<uint64_t> m_manualDrained{0};
+    std::atomic<uint64_t> m_autoQueued{0};
+    std::atomic<uint64_t> m_autoDrained{0};
+    std::atomic<uint64_t> m_unconfirmedDeliveries{0};
     std::atomic<uint64_t> m_helperBlocks{0};
     void reportLostBlocks(); ///< worker thread: once a second, log blocks lost since the last report (nothing when none)
     uint64_t m_reportedDry = 0, m_reportedUnsent = 0;

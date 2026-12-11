@@ -197,6 +197,14 @@ struct Vst3Module {
         return plugin->saveState();
     }
 
+    bool saveStateWithResult(std::vector<uint8_t>& outState) const {
+        if (!plugin) {
+            outState.clear();
+            return false;
+        }
+        return plugin->saveStateWithResult(outState);
+    }
+
     bool loadState(const std::vector<uint8_t>& stateData) {
         if (!plugin) {
             return false;
@@ -1081,7 +1089,10 @@ int main(int argc, char** argv) {
             }
 #ifdef AESTRA_HAS_VST3
             if (vst3Module.plugin) {
-                stateBuffer = vst3Module.saveState();
+                if (!vst3Module.saveStateWithResult(stateBuffer)) {
+                    reply("ERR state-unavailable");
+                    continue;
+                }
                 reply("OK " + hexEncodeBytes(stateBuffer.data(), stateBuffer.size()));
                 continue;
             }

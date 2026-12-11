@@ -21,6 +21,9 @@ set(Aestra_SOURCES
 	App/AestraAppRecovery.cpp
     App/MuseHostVerbs.cpp
     App/MuseTransportVerbs.cpp
+    App/MuseRenderOffload.h
+    App/MuseRenderOffload.cpp
+    App/AestraAppMuseRender.cpp
     App/MuseProjectLoadReport.h
     App/MuseProjectLoadReport.cpp
     App/ProjectLifecycle.h
@@ -244,6 +247,12 @@ if(TARGET AestraPluginHost)
 		COMMAND ${CMAKE_COMMAND} -DAESTRA_EXE=$<TARGET_FILE:Aestra> -DHELPER=$<TARGET_FILE:AestraPluginHost>
 			-P ${CMAKE_SOURCE_DIR}/cmake/CheckPluginHostBesideApp.cmake
 		VERBATIM)
+endif()
+
+# FD-104: snapshot renders run in MuseRepl beside the app. Without this a clean
+# --target Aestra build ships no helper and every render silently runs in-app.
+if(NOT WIN32 AND TARGET MuseRepl)
+	add_dependencies(Aestra MuseRepl)
 endif()
 
 # Link against AESTRA libraries

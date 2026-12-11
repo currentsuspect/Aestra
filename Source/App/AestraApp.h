@@ -37,7 +37,14 @@
 #include "../Core/RecoveryInfo.h"
 #include "../Core/VersionEdits.h"
 #include "../Panels/AuditionBounceTile.h"
-namespace Aestra { enum class RecoveryResponse; class UpdateNotifier; class SettingsDialog; class AboutPanel; namespace Audio { class TakesPanel; } }
+namespace Aestra {
+enum class RecoveryResponse;
+class MuseRenderOffload;
+class UpdateNotifier;
+class SettingsDialog;
+class AboutPanel;
+namespace Audio { class TakesPanel; }
+}
 namespace AestraUI { class NUIContextMenu; }
 
 class AestraApp {
@@ -236,6 +243,7 @@ private:
     void refreshVersionChip();
     void wireAudition();
     void stopBounceWorker(); ///< cancel and join the Audition bounce worker, if any
+    void installMuseRenderOffload(); ///< FD-104: Muse renders come from a snapshot in MuseRepl (AestraAppMuseRender.cpp)
     std::thread m_bounceThread;
     std::shared_ptr<Aestra::BounceJob> m_bounceJob;
     Aestra::RecoveryInfo::Info recoveryInfoFor(const std::string& originalProjectPath, const std::vector<std::string>& candidates);
@@ -275,6 +283,7 @@ private:
     // its own thread; requests execute on the main thread once per frame.
     std::unique_ptr<Aestra::Audio::MuseService> m_museService;
     std::unique_ptr<Aestra::Audio::MuseSocketServer> m_museSocketServer;
+    std::unique_ptr<Aestra::MuseRenderOffload> m_museRenderOffload; // after the service: torn down first
     std::optional<Aestra::JSON> m_projectLoadReport;
 
     // Main-thread task queue (worker → UI hop). Heap-shared so DETACHED
@@ -311,6 +320,7 @@ private:
     int m_exitSignal{0};                  // the SIGTERM/SIGINT that ended the run loop, or 0
     bool m_keepSessionForRecovery{false}; // signal exit + emergency autosave written: keep the crash flag
     Aestra::ProjectDocumentState m_documentState;
+    std::atomic<uint64_t> m_documentGeneration{1}; // bumped on every successful project/Take load; nonzero so 0 stays "unchecked"
 
     // Auto-save
     Aestra::Audio::AutosaveManager m_autoSaveManager;

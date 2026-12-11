@@ -311,6 +311,31 @@ target_include_directories(MuseSocketServerTest PRIVATE
 add_test(NAME MuseSocketServerTest COMMAND MuseSocketServerTest)
 set_tests_properties(MuseSocketServerTest PROPERTIES LABELS "commands;muse;contract:application")
 
+add_executable(MuseDeferredReplyTest Commands/MuseDeferredReplyTest.cpp)
+target_link_libraries(MuseDeferredReplyTest PRIVATE AestraAudioCore)
+target_include_directories(MuseDeferredReplyTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME MuseDeferredReplyTest COMMAND MuseDeferredReplyTest)
+set_tests_properties(MuseDeferredReplyTest PROPERTIES LABELS "commands;muse;contract:application")
+
+# FD-104: the app's snapshot runner, against fake helper scripts (POSIX).
+add_executable(MuseRenderOffloadTest
+    Commands/MuseRenderOffloadTest.cpp
+    ${CMAKE_SOURCE_DIR}/Source/App/MuseRenderOffload.cpp
+)
+target_link_libraries(MuseRenderOffloadTest PRIVATE AestraAudioCore AestraCore)
+target_include_directories(MuseRenderOffloadTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/App
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME MuseRenderOffloadTest COMMAND MuseRenderOffloadTest)
+set_tests_properties(MuseRenderOffloadTest PROPERTIES LABELS "commands;muse;contract:application" TIMEOUT 120)
+
 if(TARGET MuseAgentCore)
     add_executable(MuseAgentLoopTest Commands/MuseAgentLoopTest.cpp)
     target_link_libraries(MuseAgentLoopTest PRIVATE MuseAgentCore AestraAudioCore)

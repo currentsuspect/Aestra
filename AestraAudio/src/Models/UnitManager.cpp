@@ -847,6 +847,7 @@ int UnitManager::getUnitRootMidiNote(UnitID id) const {
 }
 
 JSON UnitManager::saveToJSON() const {
+    m_lastCaptureFailed = false;
     JSON root = JSON::object();
     root.set("nextId", JSON(static_cast<double>(nextId)));
 
@@ -894,7 +895,11 @@ JSON UnitManager::saveToJSON() const {
 
         std::vector<uint8_t> state = unit->pluginState;
         if (unit->plugin) {
-            state = unit->plugin->saveState();
+            std::vector<uint8_t> captured;
+            if (unit->plugin->saveStateWithResult(captured))
+                state = std::move(captured);
+            else
+                m_lastCaptureFailed = true;
         }
         if (!state.empty()) {
             u.set("pluginStateHex", JSON(bytesToHex(state)));

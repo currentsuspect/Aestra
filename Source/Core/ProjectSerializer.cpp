@@ -941,6 +941,8 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         mjs.set("routing", routingJson);
 
         const auto effectChainState = channel->getEffectChain().saveState();
+        if (channel->getEffectChain().lastSaveStateFailed() || channel->getEffectChain().hasFaultBypassedOccupant())
+            result.pluginStateCaptureFailed = true;
         if (!effectChainState.empty()) {
             mjs.set("effectChainStateHex", JSON(bytesToHex(effectChainState)));
         }
@@ -953,6 +955,8 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     if (const auto* master = trackManager->getMasterChannel()) {
         JSON masterJson = JSON::object();
         const auto masterChainState = master->getEffectChain().saveState();
+        if (master->getEffectChain().lastSaveStateFailed() || master->getEffectChain().hasFaultBypassedOccupant())
+            result.pluginStateCaptureFailed = true;
         if (!masterChainState.empty()) {
             masterJson.set("effectChainStateHex", JSON(bytesToHex(masterChainState)));
         }
@@ -1009,6 +1013,9 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                 ljs.set("routing", routingJson);
 
                 const auto effectChainState = channel->getEffectChain().saveState();
+                if (channel->getEffectChain().lastSaveStateFailed() ||
+                    channel->getEffectChain().hasFaultBypassedOccupant())
+                    result.pluginStateCaptureFailed = true;
                 if (!effectChainState.empty()) {
                     ljs.set("effectChainStateHex", JSON(bytesToHex(effectChainState)));
                 }
@@ -1142,6 +1149,8 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
 
     // 4. Save Arsenal Units
     root.set("arsenal", trackManager->getUnitManager().saveToJSON());
+    if (trackManager->getUnitManager().lastCaptureFailed())
+        result.pluginStateCaptureFailed = true;
     saveMarkers(root, trackManager->markers()); // only when the project has some (MarkerJson.h)
     if (!trackManager->projectPresets().empty()) root.set("presets", projectPresetsToJson(trackManager->projectPresets()));
 

@@ -11,6 +11,7 @@
 // and otherwise untouched. If you change a verb's behaviour, change it here.
 
 #include "Core/ManualRenderLease.h"
+#include "Commands/MuseService.h"
 #include "Commands/MuseServiceInternal.h"
 #include "Commands/MuseFileDigest.h"
 #include "Core/AudioEngine.h"
@@ -23,10 +24,20 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <optional>
+#include <random>
+#include <sstream>
 #include <string>
 #include <vector>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace Aestra {
 namespace Audio {
@@ -36,10 +47,87 @@ namespace Audio {
 
 namespace {
 
+// A staging name no other render can predict or claim: a destination literally called
+// "mix.wav.part" must never be clobbered by (or publish as) another render's staging file.
+std::string g_helperStagingFile;
+
+struct StagingPaths {
+    std::string stagedPath;
+    std::string publishPath;
+};
+
+// A short random staging name in the destination's own directory: same filesystem for the rename,
+// no extension of what may already be a 255-byte basename, and no predictable name another valid
+// destination could claim. A symlink destination resolves to its target so publication updates
+// the file the caller named through the link instead of replacing the link itself.
+StagingPaths prepareStaging(const std::string& destination) {
+    namespace fs = std::filesystem;
+    fs::path dest(destination);
+    std::error_code ec;
+    if (auto canonical = fs::canonical(dest, ec); !ec) {
+        dest = canonical;
+    } else {
+        ec.clear();
+        for (int hop = 0; hop < 40 && fs::is_symlink(dest, ec); ++hop) {
+            auto target = fs::read_symlink(dest, ec);
+            if (ec)
+                break;
+            dest = target.is_absolute() ? target : (dest.parent_path() / target);
+            ec.clear();
+            if (auto resolved = fs::canonical(dest, ec); !ec) {
+                dest = resolved;
+                break;
+            }
+        }
+        dest = dest.lexically_normal();
+    }
+    StagingPaths out;
+    out.publishPath = dest.string();
+    if (!g_helperStagingFile.empty()) {
+        out.stagedPath = g_helperStagingFile;
+        return out;
+    }
+    fs::path dir = dest.parent_path();
+    if (dir.empty())
+        dir = ".";
+    std::random_device random;
+    for (int attempt = 0; attempt < 100; ++attempt) {
+        std::ostringstream name;
+        name << ".aestra-part-" << std::hex << random() << random();
+        std::string candidate = (dir / name.str()).string();
+        std::error_code existsEc;
+        if (!fs::exists(candidate, existsEc)) {
+            out.stagedPath = candidate;
+            return out;
+        }
+    }
+    out.stagedPath = (dir / ".aestra-part").string();
+    return out;
+}
+
+// Publish a finished file over its destination: staged beside it and renamed once complete, so a
+// failed or killed render never truncates the WAV that was there. A failed publication leaves the
+// destination exactly as it was (POSIX rename replaces atomically; Windows gets MoveFileEx with
+// REPLACE_EXISTING, which likewise preserves the destination on failure).
+bool publishStagedFile(const std::string& stagedPath, const std::string& destination) {
+    std::error_code ec;
+    std::filesystem::rename(stagedPath, destination, ec);
+    if (!ec)
+        return true;
+#ifdef _WIN32
+    const std::filesystem::path staged(stagedPath);
+    const std::filesystem::path dest(destination);
+    return ::MoveFileExW(staged.c_str(), dest.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+#else
+    return false;
+#endif
+}
+
 // Interleaved stereo float32 WAV — the format the offline test renderer uses.
 bool writeFloat32Wav(const std::string& path, const std::vector<float>& samples,
                      uint32_t sampleRate) {
-    std::ofstream file(path, std::ios::binary);
+    const StagingPaths staging = prepareStaging(path);
+    std::ofstream file(staging.stagedPath, std::ios::binary);
     if (!file) return false;
 
     const uint32_t dataBytes = static_cast<uint32_t>(samples.size() * sizeof(float));
@@ -64,7 +152,12 @@ bool writeFloat32Wav(const std::string& path, const std::vector<float>& samples,
     u32(dataBytes);
     file.write(reinterpret_cast<const char*>(samples.data()), dataBytes);
     file.close(); // a failed flush on close must not report success
-    return !file.fail();
+    if (file.fail() || !publishStagedFile(staging.stagedPath, staging.publishPath)) {
+        std::error_code ec;
+        std::filesystem::remove(staging.stagedPath, ec);
+        return false;
+    }
+    return true;
 }
 
 // Render the whole timeline through AudioExporter and report the measurements
@@ -134,7 +227,8 @@ bool renderFullSong(AudioEngine& engine, TrackManager& trackManager,
 
         AudioExporter exporter(engine, trackManager);
         AudioExporter::Config config;
-        config.outputPath = outputPath;
+        const StagingPaths staging = prepareStaging(outputPath);
+        config.outputPath = staging.stagedPath;
         config.scope = AudioExporter::RenderScope::FullSong;
         config.sampleRate = engine.getSampleRate();
         config.bitDepth = AudioExporter::BitDepth::Float_32;
@@ -145,6 +239,18 @@ bool renderFullSong(AudioEngine& engine, TrackManager& trackManager,
         config.captureMixerChannelId = scope.channelId;
         config.captureAfterFader = scope.postFader;
         outResult = exporter.render(config);
+        if (outResult.success) {
+            if (publishStagedFile(staging.stagedPath, staging.publishPath)) {
+                outResult.outputPath = outputPath;
+            } else {
+                outResult.success = false;
+                outResult.errorMessage = "could not publish rendered file to " + outputPath;
+            }
+        }
+        if (!outResult.success) {
+            std::error_code ec;
+            std::filesystem::remove(staging.stagedPath, ec);
+        }
     }
     return outResult.success;
 }
@@ -225,6 +331,10 @@ void addSongScopeToResult(JSON& result, const SongRenderScope& scope) {
 }
 
 } // namespace
+
+void MuseService::setHelperStagingFile(std::string path) {
+    g_helperStagingFile = std::move(path);
+}
 
 namespace MuseInternal {
 

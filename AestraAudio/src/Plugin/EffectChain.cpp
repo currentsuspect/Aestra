@@ -483,6 +483,15 @@ bool EffectChain::isSlotBypassedByNonFiniteOutput(size_t slotIndex) const {
     return isFaultBypassed(at(slotIndex).faultState);
 }
 
+bool EffectChain::hasFaultBypassedOccupant() const {
+    for (size_t i = 0; i < slotCount(); ++i) {
+        const auto& slot = at(i);
+        if (slot.plugin && isFaultBypassed(slot.faultState))
+            return true;
+    }
+    return false;
+}
+
 void EffectChain::setChainBypassed(bool bypassed) {
     m_chainBypassed.store(bypassed, std::memory_order_release);
     if (!reportRealtimeMisuse("EffectChain::setChainBypassed")) {
@@ -766,6 +775,7 @@ void EffectChainSnapshot::process(float** buffer, uint32_t numChannels, uint32_t
 // ==============================
 
 std::vector<uint8_t> EffectChain::saveState() const {
+    m_lastCaptureFailed = false;
     std::vector<uint8_t> state;
 
     // Write header
@@ -817,6 +827,7 @@ std::vector<uint8_t> EffectChain::saveState() const {
         // record layout with the last good blob instead, so a reload restores
         // the plugin (when available) with its pre-crash state.
         if (slot.plugin->isCrashed()) {
+            m_lastCaptureFailed = true;
             const auto& crashedInfo = slot.plugin->getInfo();
             static const std::vector<uint8_t> kEmptyFallback;
             const std::vector<uint8_t>& preserved =
@@ -833,8 +844,12 @@ std::vector<uint8_t> EffectChain::saveState() const {
         // A successful non-empty capture refreshes the last-good cache (#931),
         // keyed by instance id so a replaced occupant can never inherit it.
         const auto& info = slot.plugin->getInfo();
-        auto pluginState = slot.plugin->saveState();
-        if (!pluginState.empty()) {
+        std::vector<uint8_t> pluginState;
+        if (!slot.plugin->saveStateWithResult(pluginState)) {
+            m_lastCaptureFailed = true;
+            if (slot.lastGoodInstanceId == slot.instanceId)
+                pluginState = slot.lastGoodPluginState;
+        } else if (!pluginState.empty()) {
             slot.lastGoodPluginState = pluginState;
             slot.lastGoodInstanceId = slot.instanceId;
         }
