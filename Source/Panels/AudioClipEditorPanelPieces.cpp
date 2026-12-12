@@ -20,6 +20,8 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
+#include <system_error>
 #include <initializer_list>
 
 using namespace AestraUI;
@@ -149,7 +151,7 @@ void AudioClipEditorPanel::buildPiecesUI() {
         AudioPieceList after = currentPieces();
         const size_t to = AudioPieces::movePiece(after, from, slot);
         if (applyPieces(after, "Drag piece"))
-            m_piecesView->setSelected(static_cast<int>(to));
+            selectPiece(static_cast<int>(to));
     };
 
     // CE-3: the picked piece's own Gain and Pitch, on top of the clip's.
@@ -317,7 +319,7 @@ void AudioClipEditorPanel::cutAt(uint64_t frame) {
             break;
         }
     if (AudioPieces::cutAt(after, at, m_sourceFrames) && applyPieces(after, "Cut"))
-        m_piecesView->setSelected(picked);
+        selectPiece(picked);
 }
 
 void AudioClipEditorPanel::sliceBy(int which) {
@@ -338,7 +340,7 @@ void AudioClipEditorPanel::sliceBy(int which) {
                                       [this](uint64_t f) { return sourceMono(f); });
     const float fades = currentPieces().sliceFadeMs;
     if (applyPieces(AudioPieces::sliceAt(cuts, m_sourceFrames, fades), name))
-        m_piecesView->setSelected(-1);
+        selectPiece(-1);
 }
 
 void AudioClipEditorPanel::pieceAction(int which) {
@@ -370,7 +372,12 @@ void AudioClipEditorPanel::pieceAction(int which) {
         break;
     }
     if (changed && applyPieces(after, kPieceActionNames[which]))
-        m_piecesView->setSelected(select);
+        selectPiece(select);
+}
+
+void AudioClipEditorPanel::selectPiece(int piece) {
+    m_piecesView->setSelected(piece);
+    syncToolButtons(); // the knobs show the piece now picked, so the next turn starts from its own values
 }
 
 void AudioClipEditorPanel::syncToolButtons() {
@@ -410,6 +417,8 @@ void AudioClipEditorPanel::syncToolButtons() {
 // A turn is heard and seen as it happens (the pattern changes live), then lands as one undo step from where it began.
 void AudioClipEditorPanel::wireKnob(const std::shared_ptr<ClipKnob>& knob, bool gain) {
     knob->onBegin = [this]() {
+        m_knobTurning = true;
+        m_knobPiece = m_piecesView->selected();
         m_knobBefore = {};
         if (const auto* pattern =
                 m_trackManager ? m_trackManager->getPatternManager().getPattern(m_patternId) : nullptr)
@@ -417,7 +426,7 @@ void AudioClipEditorPanel::wireKnob(const std::shared_ptr<ClipKnob>& knob, bool 
                 m_knobBefore = payload->pieces;
     };
     knob->onChange = [this, gain](float value) {
-        const int picked = m_piecesView->selected();
+        const int picked = m_knobPiece; // not the selection now: one turn, one piece
         AudioPieceList list = currentPieces();
         if (picked < 0 || picked >= static_cast<int>(list.pieces.size()) || !m_trackManager)
             return;
@@ -428,6 +437,8 @@ void AudioClipEditorPanel::wireKnob(const std::shared_ptr<ClipKnob>& knob, bool 
             m_onClipEditsCommitted();
     };
     knob->onEnd = [this, gain]() {
+        m_knobTurning = false;
+        m_knobPiece = -1;
         AudioPieceList after;
         if (const auto* pattern =
                 m_trackManager ? m_trackManager->getPatternManager().getPattern(m_patternId) : nullptr)
@@ -457,6 +468,7 @@ void AudioClipEditorPanel::sendToArsenal() {
     const ClipEdits edits = m_workingEdits;
     const std::string dir = m_trackManager->renderRootDirectory();
     const std::string base = clip->name.empty() ? std::string("Clip") : clip->name;
+    m_sendClip = m_clipId;
     m_sendButton->setText("Sending\xE2\x80\xA6");
     m_sendButton->setEnabled(false);
     m_sendJob = std::async(std::launch::async, [buffer, list, edits, dir, base]() {
@@ -490,6 +502,13 @@ void AudioClipEditorPanel::pollSendToArsenal() {
     m_sendButton->setEnabled(true);
     if (written.empty() || !m_trackManager)
         return;
+    // The project changed under the send (New, Open, the clip deleted): these pads belong to a project that is gone.
+    if (!m_trackManager->getPlaylistModel().getClip(m_sendClip)) {
+        std::error_code ignored;
+        for (const auto& [name, path] : written)
+            std::filesystem::remove(path, ignored);
+        return;
+    }
     std::vector<SendPiecesToArsenalCommand::Pad> pads;
     for (const auto& [name, path] : written)
         pads.push_back({name, path});
@@ -558,6 +577,8 @@ bool AudioClipEditorPanel::handleKey(const NUIKeyEvent& event) {
             togglePlay();
         return true; // linked: Space is the clip's, the song stays where it is
     }
+    if (m_hasKeys && m_knobTurning)
+        return true; // a piece knob is held: its turn lands as one step before any key edits the pieces
     if (!m_hasKeys || ctrl)
         return false;
     const bool shift = static_cast<bool>(event.modifiers & NUIModifiers::Shift);
@@ -579,10 +600,9 @@ bool AudioClipEditorPanel::handleKey(const NUIKeyEvent& event) {
             AudioPieceList after = currentPieces();
             const size_t to = AudioPieces::nudgePiece(after, static_cast<size_t>(picked), dir);
             if (applyPieces(after, "Move piece"))
-                m_piecesView->setSelected(static_cast<int>(to));
+                selectPiece(static_cast<int>(to));
         } else if (count > 0) {
-            m_piecesView->setSelected(picked < 0 ? (dir > 0 ? 0 : count - 1) : std::clamp(picked + dir, 0, count - 1));
-            syncToolButtons();
+            selectPiece(picked < 0 ? (dir > 0 ? 0 : count - 1) : std::clamp(picked + dir, 0, count - 1));
         }
         return true;
     }

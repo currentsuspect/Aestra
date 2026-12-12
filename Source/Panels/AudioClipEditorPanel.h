@@ -113,6 +113,10 @@ private:
     std::shared_ptr<ClipKnob> m_pieceGainKnob;
     std::shared_ptr<ClipKnob> m_piecePitchKnob;
     AudioPieceList m_knobBefore;    ///< the pattern's pieces when a knob turn began: the turn is one undo step
+    int m_knobPiece{-1};            ///< the piece a turn began on: the whole turn edits that piece only
+    bool m_knobTurning{false};      ///< a piece knob is held: the editor's keys wait until it lets go
+    ClipInstanceID m_sendClip;      ///< the clip a send began on: its pads land only if that clip is still here
+    void selectPiece(int piece);    ///< pick a piece and bring the knobs and keys to it
     std::shared_ptr<AestraUI::NUIButton> m_sendButton;
     std::future<std::vector<std::pair<std::string, std::string>>> m_sendJob; ///< (name, file) per piece
     std::function<void(size_t)> m_onSentToArsenal;
