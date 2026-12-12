@@ -186,7 +186,7 @@ public:
         auto* raw = channel.get();
         m_channels.push_back(std::move(channel));
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
 
         // Rebuild channel slot map
         if (!m_channelSlotMap) {
@@ -216,7 +216,7 @@ public:
         m_channels.pop_back();
         resetMixerRoutingDestination(removedChannelId);
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         if (m_channelSlotMap) {
             m_channelSlotMap->rebuild(m_channels);
         }
@@ -237,7 +237,7 @@ public:
         m_channels.erase(it);
         resetMixerRoutingDestination(channelId);
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         if (m_channelSlotMap) {
             m_channelSlotMap->rebuild(m_channels);
         }
@@ -303,7 +303,7 @@ public:
         std::unique_ptr<MixerChannel> detached = std::move(*it);
         m_channels.erase(it);
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         if (m_channelSlotMap) {
             m_channelSlotMap->rebuild(m_channels);
         }
@@ -335,7 +335,7 @@ public:
         const size_t clamped = std::min(index, m_channels.size());
         m_channels.insert(m_channels.begin() + static_cast<std::ptrdiff_t>(clamped), std::move(channel));
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         if (!m_channelSlotMap) {
             m_channelSlotMap = std::make_shared<ChannelSlotMap>();
         }
@@ -639,7 +639,7 @@ public:
             return false;
         }
         requestAudioGraphRebuild(GraphDirtyReason::RoutingChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         return true;
     }
 
