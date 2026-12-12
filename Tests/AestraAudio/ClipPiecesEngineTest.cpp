@@ -7,6 +7,9 @@
 
 #include "AudioPiecesJson.h"
 #include "Commands/RenderedName.h"
+#include "Commands/SendPiecesToArsenalCommand.h"
+#include "Models/AudioPiecesRender.h"
+#include "Models/ClipRenderService.h"
 #include "Commands/SetAudioPiecesCommand.h"
 #include "Core/ClipRenderKernel.h"
 #include "Models/AudioPiecesRuntime.h"
@@ -16,6 +19,7 @@
 #include "Models/TrackManager.h"
 
 #include <cmath>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -188,6 +192,45 @@ int main() {
         check(piecesNow() == reversed, "redo replays both edits");
         check(rev.getName() == "Reverse piece", "the edit is named for the undo menu");
         check(tm.isModified(), "an edit marks the project modified");
+    }
+
+    // --- Send to Arsenal (CE-3): one pad per piece, one undo step ----------------------------------------
+    {
+        TrackManager tm;
+        auto& units = tm.getUnitManager();
+        const auto dir = std::filesystem::temp_directory_path() / "aestra-ce3-send-test";
+        std::filesystem::create_directories(dir);
+        std::vector<SendPiecesToArsenalCommand::Pad> pads;
+        const AudioPieceList list = AudioPieces::sliceAt(AudioPieces::evenCuts(kFrames, 3), kFrames);
+        for (size_t i = 0; i < list.pieces.size(); ++i) {
+            AudioPieceList one = list;
+            one.pieces = {list.pieces[i]};
+            auto r = AudioPieces::renderPieces(*rampBuffer(), one, 1.0, 0.0, 1.0f, UINT64_MAX / 4);
+            AudioBufferData out;
+            out.sampleRate = r.sampleRate;
+            out.numChannels = 2;
+            out.numFrames = r.frames;
+            out.interleavedData = std::move(r.stereo);
+            const std::string name = "vox " + std::to_string(i + 1);
+            const std::string path = ClipRenderService::writeRenderedFile(out, dir.string(), name);
+            check(!path.empty(), "a piece renders to its own file");
+            pads.push_back({name, path});
+        }
+        const size_t before = units.getAllUnitIDs().size();
+        SendPiecesToArsenalCommand send(units, pads);
+        send.execute();
+        const auto ids = send.unitIds();
+        check(ids.size() == 3 && units.getAllUnitIDs().size() == before + 3, "three pieces make three pads");
+        if (ids.size() == 3) {
+            const auto* pad = units.getUnit(ids[1]);
+            check(pad && pad->name == "vox 2" && pad->audioClipPath == pads[1].path,
+                  "a pad is named for its piece and plays its file");
+        }
+        send.undo();
+        check(units.getAllUnitIDs().size() == before, "one undo takes every pad back");
+        send.redo();
+        check(units.getAllUnitIDs().size() == before + 3, "redo brings them back");
+        std::filesystem::remove_all(dir);
     }
 
     // --- Offset clips and anchored fades --------------------------------------------------------------

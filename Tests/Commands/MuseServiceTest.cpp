@@ -715,6 +715,9 @@ int main() {
         r = call(service, "{\"id\": 183, \"verb\": \"get_pattern\", \"args\": {\"pattern\": " +
                               std::to_string(clonedId) + "}}");
         check(r["result"]["lengthBeats"].asNumber() == 16.0, "length readback is 16 beats");
+        const auto* sizedClone = trackManager->getPatternManager().getPattern(Aestra::Audio::PatternID{clonedId});
+        check(sizedClone && sizedClone->explicitLengthBeats == 16.0,
+              "set_pattern_length records the chosen length as the explicit floor");
 
         // Undo unwinds length then the clone itself.
         trackManager->getCommandHistory().undo();

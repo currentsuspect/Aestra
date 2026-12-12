@@ -13,6 +13,8 @@
 // math that the render-time fixes depend on.
 
 #include "AudioClipEditorPanel.h"
+#include "ClipPiecesView.h"
+#include "NUIButton.h"
 #include "ArsenalPanel.h"
 #include "Models/TrackManager.h"
 #include "Models/UnitManager.h"
@@ -25,6 +27,9 @@
 #include "UnitNameLabel.h"
 
 #include <algorithm>
+#include <chrono>
+#include <filesystem>
+#include <thread>
 #include <cmath>
 #include <cstdlib>
 #include <functional>
@@ -46,18 +51,13 @@ void expect(bool condition, const std::string& message) {
     }
 }
 
-// Find the waveform child of the audio clip editor's surface (the surface is
-// the parent of the waveform, so bounds are surface-local).
-NUIRect waveformBounds(const AudioClipEditorPanel& panel) {
-    NUIRect empty;
-    for (const auto& child : panel.getChildren()) {
-        for (const auto& grand : child->getChildren()) {
-            if (dynamic_cast<WaveformDisplayComponent*>(grand.get())) {
-                return grand->getBounds();
-            }
-        }
-    }
-    return empty;
+// The clip editor's Source / Plays as strips (CE-2) in surface-local bounds; empty when hidden.
+NUIRect stripsBounds(const AudioClipEditorPanel& panel) {
+    for (const auto& child : panel.getChildren())
+        for (const auto& grand : child->getChildren())
+            if (dynamic_cast<Aestra::Audio::ClipPiecesView*>(grand.get()))
+                return grand->isVisible() ? grand->getBounds() : NUIRect{};
+    return {};
 }
 
 NUIRect surfaceBounds(const AudioClipEditorPanel& panel) {
@@ -73,39 +73,32 @@ void testAudioClipEditorLayout() {
     std::cout << "[PanelResizeLayoutTest] audio clip editor layout...\n";
     auto tm = std::make_shared<Aestra::Audio::TrackManager>();
 
-    // The old default open size (430px tall) sat below the 458px threshold
-    // where the waveform region collides with the controls card. The waveform
-    // must now be hidden instead of painted over the card.
+    // Squeezed below its minimum (430px tall), nothing above the controls may paint over them: the strips hide,
+    // and every key (tool row, piece row, actions) still ends above the controls.
     {
         AudioClipEditorPanel panel(tm);
         panel.setBounds({0.0f, 0.0f, 700.0f, 430.0f});
         const NUIRect surf = surfaceBounds(panel);
         const float controlsCardTop = surf.bottom() - 188.0f; // the controls region (columns under titled rules)
-        const NUIRect wf = waveformBounds(panel);
-        const bool hiddenOrAbove = wf.isEmpty() || wf.bottom() <= controlsCardTop;
-        expect(hiddenOrAbove, "waveform overlaps the controls card at 430px height");
-        if (!hiddenOrAbove) {
-            std::cout << "  at 700x430: waveform bottom " << wf.bottom() << " vs card top " << controlsCardTop << "\n";
-        }
+        const NUIRect strips = stripsBounds(panel);
+        expect(strips.isEmpty() || strips.bottom() <= controlsCardTop, "strips overlap the controls card at 430px");
+        for (const auto& child : panel.getChildren())
+            for (const auto& grand : child->getChildren())
+                if (auto* button = dynamic_cast<NUIButton*>(grand.get()); button && !button->getBounds().isEmpty())
+                    expect(button->getBounds().bottom() <= controlsCardTop + 0.5f ||
+                               button->getBounds().y >= controlsCardTop,
+                           "a key straddles the controls card at 430px: " + button->getText());
     }
 
-    // At the 520px minimum (surface = panel - 28px title bar) the waveform
-    // must be visible and at least 64px tall.
+    // At the 600px minimum (CE-2) the two strips are visible with room to read both.
     {
         AudioClipEditorPanel panel(tm);
-        panel.setBounds({0.0f, 0.0f, 700.0f, 520.0f});
-        const NUIRect wf = waveformBounds(panel);
-        expect(!wf.isEmpty(), "waveform hidden at the 520px minimum height");
-        expect(wf.height >= 64.0f, "waveform shorter than 64px at the 520px minimum");
-    }
-
-    // At 500px tall the waveform must be visible and at least 64px tall.
-    {
-        AudioClipEditorPanel panel(tm);
-        panel.setBounds({0.0f, 0.0f, 700.0f, 500.0f});
-        const NUIRect wf = waveformBounds(panel);
-        expect(!wf.isEmpty(), "waveform hidden at 500px height");
-        expect(wf.height >= 64.0f, "waveform shorter than 64px at 500px height");
+        panel.setBounds({0.0f, 0.0f, 700.0f, 600.0f});
+        const NUIRect surf = surfaceBounds(panel);
+        const NUIRect strips = stripsBounds(panel);
+        expect(!strips.isEmpty(), "strips hidden at the 600px minimum height");
+        expect(strips.height >= 150.0f, "strips shorter than 150px at the 600px minimum");
+        expect(strips.bottom() <= surf.bottom() - 188.0f - 42.0f, "strips run into the action row at 600px");
     }
 
     // No slider may ever get a negative width, even far below the panel's
@@ -186,7 +179,7 @@ void testStretchToTargetFitRow() {
     const ClipInstanceID clipId = lane->clips.front().id;
 
     AudioClipEditorPanel panel(tm);
-    panel.setBounds({0.0f, 0.0f, 700.0f, 560.0f});
+    panel.setBounds({0.0f, 0.0f, 700.0f, 600.0f});
     expect(panel.openClip(clipId), "fit row test: openClip failed");
 
     std::vector<NUIButton*> fit;
@@ -194,7 +187,9 @@ void testStretchToTargetFitRow() {
         [&](const std::shared_ptr<NUIComponent>& node) {
             if (auto* b = dynamic_cast<NUIButton*>(node.get())) {
                 const std::string text = b->getText();
-                if (!text.empty() && std::all_of(text.begin(), text.end(), ::isdigit))
+                // CE-2's Slice by keys (4 8 16 32) are numbers too; they say what they cut.
+                if (!text.empty() && std::all_of(text.begin(), text.end(), ::isdigit) &&
+                    b->getTooltip().rfind("Cut into", 0) != 0)
                     fit.push_back(b);
             }
             for (const auto& c : node->getChildren())
@@ -242,6 +237,92 @@ void testStretchToTargetFitRow() {
     }
 }
 
+
+// CE-3 review: a Send to Arsenal that finishes after the project was reloaded must not add the old send's pads, even
+// when the reload restores the same clip (same ID). A send with no reload adds its pads: the positive control.
+void testSendToArsenalAfterReload() {
+    std::cout << "[PanelResizeLayoutTest] send to arsenal across a reload...\n";
+    using namespace GoldenAudio;
+    SessionConfig cfg;
+    auto tm = std::make_shared<Aestra::Audio::TrackManager>();
+    tm->setOutputSampleRate(static_cast<double>(cfg.sampleRate));
+    // A throwaway folder named by the clock, so parallel runs never share one (portable: no PID, no /tmp).
+    const std::filesystem::path dir =
+        std::filesystem::temp_directory_path() /
+        ("aestra-send-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    tm->setRecordingProjectPath((dir / "send.aes").string()); // renders land in dir/Renders, thrown away below
+    const uint32_t frames = static_cast<uint32_t>(cfg.sampleRate);
+    std::vector<float> pcm(static_cast<size_t>(frames) * cfg.channels, 0.25f);
+    addAudioTrack(*tm, "Send", pcm, frames, cfg);
+    auto& model = tm->getPlaylistModel();
+    const auto laneId = model.getLaneId(0);
+    const auto* lane = model.getLane(laneId);
+    expect(lane && !lane->clips.empty(), "send test: no clip on lane 0");
+    if (!lane || lane->clips.empty())
+        return;
+    const ClipInstance saved = lane->clips.front();
+
+    AudioClipEditorPanel panel(tm);
+    panel.setBounds({0.0f, 0.0f, 700.0f, 600.0f});
+    expect(panel.openClip(saved.id), "send test: openClip failed");
+    NUIButton* send = nullptr;
+    const std::function<void(const std::shared_ptr<NUIComponent>&)> find = [&](const std::shared_ptr<NUIComponent>& n) {
+        if (auto* b = dynamic_cast<NUIButton*>(n.get()); b && b->getText() == "Send to Arsenal")
+            send = b;
+        for (const auto& c : n->getChildren())
+            find(c);
+    };
+    for (const auto& child : panel.getChildren())
+        find(child);
+    expect(send != nullptr, "send test: no Send to Arsenal key");
+    if (!send)
+        return;
+    const auto press = [&]() {
+        const NUIRect r = send->getBounds();
+        NUIMouseEvent down;
+        down.type = NUIMouseEventType::Down;
+        down.position = {r.x + r.width * 0.5f, r.y + r.height * 0.5f};
+        down.button = NUIMouseButton::Left;
+        down.pressed = true;
+        NUIMouseEvent up = down;
+        up.type = NUIMouseEventType::Up;
+        up.pressed = false;
+        up.released = true;
+        send->onMouseEvent(down);
+        send->onMouseEvent(up);
+    };
+    // The render runs off the UI thread; the panel collects it on update. True once the send has finished, so a send
+    // that never started or never finished cannot pass as "no pads were added".
+    const auto settle = [&]() {
+        for (int i = 0; i < 1000 && send->getText() != "Send to Arsenal"; ++i) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            panel.onUpdate(0.01);
+        }
+        panel.onUpdate(0.01);
+        return send->getText() == "Send to Arsenal";
+    };
+    const auto sending = [&]() { return send->getText() != "Send to Arsenal"; };
+
+    auto& units = tm->getUnitManager();
+    const size_t before = units.getUnitCount();
+    press();
+    expect(sending(), "the first send starts");
+    expect(settle(), "the first send finishes");
+    expect(units.getUnitCount() > before, "a send with no reload adds its pads");
+
+    const size_t afterFirst = units.getUnitCount();
+    press();
+    expect(sending(), "the second send starts");
+    model.clear(); // a reload of the same project: the same lane and the same clip ID come back
+    const auto relane = model.createLaneWithId(laneId, "Send");
+    model.addClip(relane, saved);
+    expect(model.getClip(saved.id) != nullptr, "send test: the reload did not restore the clip");
+    expect(settle(), "the second send finishes");
+    expect(units.getUnitCount() == afterFirst, "a send that lands after a reload added the old project's pads");
+
+    std::error_code ignored;
+    std::filesystem::remove_all(dir, ignored);
+}
 } // namespace
 
 // A sound added to a full rack is scrolled into view, not scrolled to the bottom of the rack: a
@@ -332,6 +413,7 @@ int main() {
     testStretchToTargetFitRow();
     testAddChannelAndRouteOutput();
     testAddedSoundIsRevealed();
+    testSendToArsenalAfterReload();
 
     if (g_failures == 0) {
         std::cout << "=== PanelResizeLayoutTest: all checks passed ===\n";

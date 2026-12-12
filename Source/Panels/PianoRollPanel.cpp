@@ -444,12 +444,16 @@ void PianoRollPanel::savePattern() {
         for (const auto& note : currentNotes) {
             longestBeat = std::max(longestBeat, note.startBeat + note.durationBeats);
         }
-        // Keep patterns musical in whole bars. A note edit only ever grows the
-        // pattern to fit its notes; shrinking is the length control's job (owner
-        // ruling, #981), so an explicitly sized pattern keeps its length.
+        // Keep patterns musical in whole bars, sized to their notes: an edit
+        // grows the pattern to fit, and removing the notes that grew it
+        // shrinks it back — floor 2 bars and the Arsenal's 8-beat minimum
+        // loop (so the screen keeps matching the sound in any signature).
+        // A length the bars control set is recorded in explicitLengthBeats
+        // and is never shrunk past.
         newLengthBeats = quantizePatternLengthBeats(longestBeat, beatsPerBar());
         if (const auto* storedPattern = pm.getPattern(m_currentPatternId)) {
-            newLengthBeats = std::max(newLengthBeats, storedPattern->lengthBeats);
+            newLengthBeats = std::max({8.0, 2.0 * static_cast<double>(beatsPerBar()),
+                                       storedPattern->explicitLengthBeats, newLengthBeats});
         }
     } else if (const auto* storedPattern = pm.getPattern(m_currentPatternId)) {
         // Nothing changed: adopt the stored length instead of rewriting it, so an
@@ -581,9 +585,10 @@ void PianoRollPanel::adjustPatternLengthBars(int barsDelta) {
     }
 
     m_patternDurationBeats = newLengthBeats;
-    pm.applyPatch(m_currentPatternId, [newLengthBeats](PatternSource& source) {
-        source.lengthBeats = newLengthBeats;
-    });
+    m_applyingUndoRedo = true; // own push: keep the view lengths below, no reload
+    m_trackManager->getCommandHistory().pushAndExecute(
+        std::make_shared<SetPatternLengthCommand>(pm, m_currentPatternId, newLengthBeats, true));
+    m_applyingUndoRedo = false;
 
     m_pianoRoll->setPatternLengthBeats(m_patternDurationBeats);
     m_pianoRoll->setTotalDurationBeats(m_patternDurationBeats);
