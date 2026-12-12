@@ -1,7 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
-#include "Models/AudioPieces.h"
+#include "Models/AudioPiecesEdit.h"
 #include "NUIComponent.h"
 
 #include <cstdint>
@@ -33,12 +33,14 @@ public:
     void setTool(Tool tool);
     /// The snap grid on the source, in frames (0 = off): drawn under the Slice tool, where cuts will land.
     void setSnapFrames(double framesPerStep);
+    /// The waveform wears its output channel's colour; a transparent colour means the theme's neutral ink.
+    void setInk(const AestraUI::NUIColor& color);
     /// Play clip's position in output frames, or -1 when it is not playing.
     void setPlayhead(int64_t outputFrame);
 
-    std::function<void(uint64_t frame)> onCut;       ///< Slice tool, a click on the source away from a line
-    std::function<void(uint64_t cut)> onRemoveCut;   ///< Slice tool, a click on a line
-    std::function<void(int piece)> onSelect;         ///< Select tool, a click on a piece (-1: on nothing)
+    std::function<void(uint64_t frame)> onCut;     ///< Slice tool, a click on the source away from a line
+    std::function<void(uint64_t cut)> onRemoveCut; ///< Slice tool, a click on a line
+    std::function<void(int piece)> onSelect;       ///< Select tool, a click on a piece (-1: on nothing)
 
     void onRender(AestraUI::NUIRenderer& renderer) override;
     bool onMouseEvent(const AestraUI::NUIMouseEvent& event) override;
@@ -61,6 +63,7 @@ private:
     double m_snapFrames{0.0};
     int64_t m_playhead{-1};
     float m_hoverX{-1.0f};
+    AestraUI::NUIColor m_ink{0.0f, 0.0f, 0.0f, 0.0f};
 };
 
 } // namespace Audio

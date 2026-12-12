@@ -2,6 +2,7 @@
 // AudioPiecesEditTest: the clip editor's piece actions and the Play clip render (CE-2).
 
 #include "Models/AudioPiecesEdit.h"
+
 #include "Models/AudioPiecesRender.h"
 #include "Playback/PreviewEngine.h"
 
@@ -34,8 +35,12 @@ AudioBufferData ramp(uint64_t frames, uint32_t rate = 1000) {
     return b;
 }
 
-float left(const RenderedPieces& r, uint64_t frame) { return r.stereo[frame * 2]; }
-bool near(float a, float b) { return std::fabs(a - b) < 1.0e-4f; }
+float left(const RenderedPieces& r, uint64_t frame) {
+    return r.stereo[frame * 2];
+}
+bool near(float a, float b) {
+    return std::fabs(a - b) < 1.0e-4f;
+}
 
 void testActions() {
     AudioPieceList list = sliceAt(evenCuts(400, 4), 400); // [0,100) [100,200) [200,300) [300,400)
@@ -97,7 +102,8 @@ void testRender() {
 
     RenderedPieces r = renderPieces(src, list, 1.0, 0.0, 1.0f, 400);
     check(r.frames == 400 && r.sampleRate == 1000, "four pieces fill the clip");
-    check(near(left(r, 150), 0.150f) && near(r.stereo[150 * 2 + 1], 0.150f), "source order plays the source, mono to both sides");
+    check(near(left(r, 150), 0.150f) && near(r.stereo[150 * 2 + 1], 0.150f),
+          "source order plays the source, mono to both sides");
 
     movePiece(list, 3, 0); // 300.. first
     r = renderPieces(src, list, 1.0, 0.0, 1.0f, 400);

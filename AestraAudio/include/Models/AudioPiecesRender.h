@@ -26,9 +26,9 @@ struct RenderedPieces {
  *
  * The clip plays its pieces from its start for @p clipFrames (output frames at the source's rate),
  * skipping @p skipFrames of piece playback first (a split clip's second half; for an unsliced clip, source
- * frames). Each piece reads its stretch forwards or backwards at the clip's speed times its own pitch, with its gain and the list's
- * slice fades. Pan, the clip's own fades and the mixer are left out: this is the clip, not the mix.
- * An unsliced list plays the whole source as one piece. Linear interpolation: a preview, not a bounce.
+ * frames). Each piece reads its stretch forwards or backwards at the clip's speed times its own pitch, with its gain
+ * and the list's slice fades. Pan, the clip's own fades and the mixer are left out: this is the clip, not the mix. An
+ * unsliced list plays the whole source as one piece. Linear interpolation: a preview, not a bounce.
  */
 inline RenderedPieces renderPieces(const AudioBufferData& src, AudioPieceList list, double clipRate,
                                    double clipPitchSemitones, float clipGainLinear, uint64_t clipFrames,

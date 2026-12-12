@@ -14,11 +14,13 @@ namespace Aestra {
 namespace Audio {
 
 namespace {
-constexpr float kLabelH = 16.0f;  // the strip's name above it
+constexpr float kLabelH = 16.0f; // the strip's name above it
 constexpr float kStripGap = 10.0f;
 constexpr float kLineHitPx = 5.0f; // a click this close to a slice line acts on the line
 
-NUIColor themed(const char* name) { return NUIThemeManager::getInstance().getColor(name); }
+NUIColor themed(const char* name) {
+    return NUIThemeManager::getInstance().getColor(name);
+}
 } // namespace
 
 void ClipPiecesView::setSource(std::vector<float> peaks, uint64_t frames, double rate) {
@@ -51,6 +53,11 @@ void ClipPiecesView::setTool(Tool tool) {
 
 void ClipPiecesView::setSnapFrames(double framesPerStep) {
     m_snapFrames = framesPerStep;
+    repaint();
+}
+
+void ClipPiecesView::setInk(const NUIColor& color) {
+    m_ink = color;
     repaint();
 }
 
@@ -114,7 +121,7 @@ void ClipPiecesView::onRender(NUIRenderer& renderer) {
     if (!isVisible())
         return;
     const NUIColor bed = themed("backgroundSecondary");
-    const NUIColor ink = themed("textSecondary");
+    const NUIColor ink = m_ink.a > 0.0f ? m_ink : themed("textSecondary");
     const NUIColor muted = themed("textMuted");
     const NUIColor accent = themed("accentPrimary");
     const NUIColor line = themed("textPrimary");
@@ -127,7 +134,8 @@ void ClipPiecesView::onRender(NUIRenderer& renderer) {
     const AudioPiece* picked =
         (m_selected >= 0 && m_selected < static_cast<int>(m_list.pieces.size())) ? &m_list.pieces[m_selected] : nullptr;
     const auto xOfFrame = [&](double frame) {
-        return src.x + static_cast<float>(frame / std::max<double>(1.0, static_cast<double>(m_sourceFrames))) * src.width;
+        return src.x +
+               static_cast<float>(frame / std::max<double>(1.0, static_cast<double>(m_sourceFrames))) * src.width;
     };
     if (picked)
         renderer.fillRect({xOfFrame(static_cast<double>(picked->start)), src.y,

@@ -672,6 +672,11 @@ double PreviewEngine::getPlaybackPosition() const {
     return voice ? voice->elapsedSeconds : 0.0;
 }
 
+double PreviewEngine::getBufferPosition() const {
+    auto voice = m_activeVoice.owner();
+    return voice && voice->sampleRate > 0.0 ? voice->phaseFrames / voice->sampleRate : 0.0;
+}
+
 double PreviewEngine::getDuration() const {
     auto voice = m_activeVoice.owner();
     return voice ? voice->durationSeconds : 0.0;

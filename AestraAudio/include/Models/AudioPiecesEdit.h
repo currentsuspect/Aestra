@@ -124,8 +124,8 @@ struct PlaySpan {
 inline std::vector<PlaySpan> playSpans(const AudioPieceList& list, uint64_t sourceFrames, double sourceRate,
                                        double clipRate, double clipPitchSemitones) {
     std::vector<PlaySpan> out;
-    const auto segments = layout(list, sourceFrames, sourceRate, sourceRate, 0, UINT64_MAX / 4, clipRate,
-                                 clipPitchSemitones, 1.0f);
+    const auto segments =
+        layout(list, sourceFrames, sourceRate, sourceRate, 0, UINT64_MAX / 4, clipRate, clipPitchSemitones, 1.0f);
     out.reserve(segments.size());
     for (const auto& s : segments)
         out.push_back({s.pieceIndex, s.startTime, s.duration});
