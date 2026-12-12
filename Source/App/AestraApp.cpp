@@ -740,7 +740,7 @@ void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEnt
                 sourceManager.attachBuffer(sourceManager.getSource(sourceId), buffer);
 
                 // The new path must survive save/autosave, not just this session.
-                tm->setModified(true);
+                tm->markModified();
                 Log::info("[MissingAssets] Relinked '" + storedPath + "' -> " + pickedPath + " (" +
                           std::to_string(numFrames) + " frames)");
                 dialog->markRelinked(storedPath);
@@ -2465,7 +2465,8 @@ void AestraApp::restoreWorkingState(const std::string& stagedPath) {
         std::filesystem::remove(stagedPath, ec);
         if (restored.ok) {
             m_documentState.openCanonical(m_documentState.canonicalPath());
-            if (m_content && m_content->getTrackManager()) m_content->getTrackManager()->setModified(true);
+            if (m_content && m_content->getTrackManager())
+                m_content->getTrackManager()->markModified();
             updateWindowTitle();
             return;
         }
