@@ -18,4 +18,4 @@
 3185 Source/Components/TrackUIComponent.cpp
 4837 Source/Core/AestraContent.cpp
 2898 Source/Core/ProjectSerializer.cpp
-2103 Source/Panels/ArsenalPanel.cpp
+2114 Source/Panels/ArsenalPanel.cpp
