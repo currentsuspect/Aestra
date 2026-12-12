@@ -112,7 +112,8 @@ public:
         look.base = enabled ? props.surfaceRaised : props.surfaceTertiary;
         look.lightTop = 0.12f;
         look.shadeBottom = 0.14f;
-        Depth::object(renderer, thumb, thumb.height * 0.5f, look);
+        if (selected < labels.size()) // a menu's choice row before anything is chosen lights none (menu rule 2)
+            Depth::object(renderer, thumb, thumb.height * 0.5f, look);
 
         for (size_t i = 0; i < labels.size(); ++i) {
             const NUIRect segmentBounds(bounds.x + kPad + static_cast<float>(i) * segmentWidth, bounds.y, segmentWidth,

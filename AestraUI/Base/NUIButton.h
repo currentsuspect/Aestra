@@ -64,7 +64,13 @@ public:
     void setTrailingArrow(bool on) { trailingArrow_ = on; setDirty(); }
     /// A small chevron after the text: this button opens a menu (Design Spec pill picker). Flat ink in the text's
     /// colour, centred on the text's middle, never sunk.
-    void setTrailingChevron(bool on) { trailingChevron_ = on; setDirty(); }
+    void setTrailingChevron(bool on) { trailingChevron_ = on; opensMenu_ = opensMenu_ || on; setDirty(); }
+    /// This button opens a menu (menu rule 8): with another menu open, a click on it switches straight to its menu
+    /// rather than only closing the open one. A trailing chevron sets it.
+    void setOpensMenu(bool opens) { opensMenu_ = opens; }
+    bool opensMenu() const { return opensMenu_; }
+    /// Menu rule 8: while the menu this button opened is up, the button sits pushed in.
+    void setHeldOpen(bool held) { heldOpen_ = held; setDirty(); }
     /// A leading glyph drawn in the text's colour; with no text the button is an icon button (Design Spec).
     void setIcon(std::shared_ptr<NUIIcon> icon) { icon_ = std::move(icon); setDirty(); }
 
@@ -223,6 +229,8 @@ private:
     HoverStrength hoverStrength_ = HoverStrength::Full;
     bool trailingArrow_ = false;
     bool trailingChevron_ = false;
+    bool heldOpen_ = false;
+    bool opensMenu_ = false;
     std::shared_ptr<NUIIcon> icon_;
     void drawLabel(NUIRenderer& renderer, const NUIRect& r, float fontSize, const NUIColor& text);
     ButtonMotion motion_{ButtonGroup::Action}; ///< hover colour pop and the press bounce (NUIButtonMotion.h)

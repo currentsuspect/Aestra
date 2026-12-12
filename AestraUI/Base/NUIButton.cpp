@@ -92,7 +92,7 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
 
     const bool full = hoverStrength_ == HoverStrength::Full;
     const float e = motion_.hover();
-    const bool latched = toggleable_ && toggled_;
+    const bool latched = (toggleable_ && toggled_) || heldOpen_;
 
     NUIColor text = look_ == Look::Solid ? ton : tt;
 

@@ -174,7 +174,7 @@ void AudioClipEditorPanel::buildUI() {
     m_clipMenuButton = pill("Clip", "Reverse, Denoise, Normalize, Commit, Fit to bars, Mute, Reset");
     m_clipMenuButton->setLook(NUIButton::Look::Quiet, NUIButton::Tone::Neutral, NUIButton::HoverStrength::Quiet);
     m_clipMenuButton->setTrailingChevron(true);
-    m_clipMenuButton->setOnClick([this]() { showMenu(buildClipMenu(), *m_clipMenuButton); });
+    m_clipMenuButton->setOnClick([this]() { showMenu(buildClipMenu(), m_clipMenuButton); });
     m_bounceButton = pill("Bounce to new clip", "Render this clip as you hear it to a new clip. Undo puts the original back.");
     m_bounceButton->setOnClick([this]() {
         if (m_clipId.isValid() && m_clipJobs.bounce && !(m_clipJobs.status && m_clipJobs.status(m_clipId).active)) {
@@ -213,17 +213,28 @@ void AudioClipEditorPanel::wireEditKnob(const std::shared_ptr<ClipKnob>& knob,
     };
 }
 
-void AudioClipEditorPanel::showMenu(const std::shared_ptr<NUIContextMenu>& menu, const NUIButton& under) {
+void AudioClipEditorPanel::showMenu(const std::shared_ptr<NUIContextMenu>& menu,
+                                    const std::shared_ptr<NUIButton>& under) {
     if (m_menu)
         NUIContextMenu::detach(m_menu);
+    m_menu = nullptr;
+    const auto r = under->getBounds();
+    if (!NUIContextMenu::attachAndShow(this, menu, {r.x, r.bottom() + 4.0f}, r))
+        return; // the second click on its button: the press already closed it
     m_menu = menu;
-    const auto r = under.getBounds();
-    NUIContextMenu::attachAndShow(this, m_menu, {r.x, r.bottom() + 4.0f});
+    under->setHeldOpen(true);
+    m_menu->setOnHide([weak = std::weak_ptr<NUIButton>(under)]() {
+        if (auto button = weak.lock())
+            button->setHeldOpen(false);
+    });
 }
 
+// The menu system (rules 1, 7): two named groups, the one risky action last and alone.
 std::shared_ptr<NUIContextMenu> AudioClipEditorPanel::buildClipMenu() {
     auto menu = std::make_shared<NUIContextMenu>();
+    menu->addHeader("Sound");
     menu->addItem("Reverse clip", [this]() { reverseClip(); });
+    menu->addItem("Normalize", [this]() { normalizeClip(); });
     {
         auto item = std::make_shared<NUIContextMenuItem>("Denoise");
         const std::string unavailable = m_clipJobs.denoiseUnavailable ? m_clipJobs.denoiseUnavailable() : std::string();
@@ -236,16 +247,7 @@ std::shared_ptr<NUIContextMenu> AudioClipEditorPanel::buildClipMenu() {
         });
         menu->addItem(item);
     }
-    menu->addItem("Normalize", [this]() { normalizeClip(); });
-    {
-        auto item = std::make_shared<NUIContextMenuItem>("Commit edits to audio");
-        const auto& e = m_workingEdits; // nothing baked: nothing to commit
-        item->setEnabled(!(e.gainLinear == 1.0f && e.fadeInBeats == 0.0f && e.fadeOutBeats == 0.0f &&
-                           e.playbackRate == 1.0f && e.pitchSemitones == 0.0f && e.sourceStart == 0.0));
-        item->setOnClick([this]() { commitClip(); });
-        menu->addItem(item);
-    }
-    menu->addSeparator();
+    menu->addHeader("Clip");
     auto fit = std::make_shared<NUIContextMenu>();
     for (size_t i = 0; i < kFitTargetCount; ++i) {
         if (m_fitBars[i] <= 0)
@@ -262,7 +264,15 @@ std::shared_ptr<NUIContextMenu> AudioClipEditorPanel::buildClipMenu() {
         applyDiscreteEdit(edits);
     });
     if (m_linkedInstances > 1)
-        menu->addItem("Make unique (only this copy changes)", [this]() { makeUnique(); });
+        menu->addItem("Make unique", [this]() { makeUnique(); });
+    {
+        auto item = std::make_shared<NUIContextMenuItem>("Commit edits to audio");
+        const auto& e = m_workingEdits; // nothing baked: nothing to commit
+        item->setEnabled(!(e.gainLinear == 1.0f && e.fadeInBeats == 0.0f && e.fadeOutBeats == 0.0f &&
+                           e.playbackRate == 1.0f && e.pitchSemitones == 0.0f && e.sourceStart == 0.0));
+        item->setOnClick([this]() { commitClip(); });
+        menu->addItem(item);
+    }
     menu->addSeparator();
     auto reset = std::make_shared<NUIContextMenuItem>("Reset clip");
     reset->setDestructive(true);
