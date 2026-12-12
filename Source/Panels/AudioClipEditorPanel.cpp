@@ -2,6 +2,7 @@
 #include "AudioClipEditorPanel.h"
 
 #include "ChannelDisplayName.h"
+#include "ClipPiecesView.h"
 #include "Commands/AddChannelAndRouteCommand.h"
 #include "Commands/MakeAudioClipUniqueCommand.h"
 #include "Commands/RenderAudioClipCommand.h"
@@ -41,12 +42,13 @@ constexpr float kMinPanelWidth = 660.0f;
 // the waveform top is at surfaceY + 130, so a 64px waveform needs a surface
 // of 458px, i.e. a panel of 486px. The card has since grown 14px: the minimum is 520, which leaves ~96px of waveform and
 // guarantees the card can never overlap the waveform (triage 2026-08-14).
-constexpr float kMinPanelHeight = 520.0f;
+constexpr float kMinPanelHeight = 600.0f; // CE-2: + the tool and piece rows, strips >= 150 px
 constexpr size_t kWaveformBuckets = 768;
 constexpr float kNormalizeTargetLinear = 0.89125094f; // -1 dBFS peak
 constexpr float kControlsCardHeight = 188.0f; // the two titled columns
 constexpr float kHeaderHeight = 62.0f;        // name, facts, output chip
 constexpr float kActionRowHeight = 42.0f;     // Reverse, Commit, Normalize, Mute, Reset
+constexpr float kPieceRowHeight = 30.0f;      // CE-2: the tool row above the strips and the piece row below
 
 // All editor colors come from the theme system. The editor uses the standard
 // surface hierarchy (canvas < card < sub-card < raised) and the Aestra accent
@@ -196,7 +198,7 @@ void AudioClipEditorPanel::buildUI() {
     m_routePicker->setOnRouteSelected([this](uint32_t routeId) { selectRoute(routeId); });
     m_routePicker->setOnAddChannelRequested([this]() { addChannelAndRoute(); });
 
-    m_waveform = std::make_shared<WaveformDisplayComponent>();
+    m_piecesView = std::make_shared<ClipPiecesView>();
     m_waveformTitleLabel = makeLabel("WAVEFORM", 10.5f);
     m_waveformTitleLabel->setTextColor(secondaryTextColor());
     m_instanceLabel = makeLabel("CLIP ACTIONS", 9.0f);
@@ -218,7 +220,8 @@ void AudioClipEditorPanel::buildUI() {
     m_pitchValueLabel = makeLabel("0.0 st  •  1.00x", 11.5f);
     m_speedValueLabel = makeLabel("1.00x", 11.5f);
     m_sourceStartValueLabel = makeLabel("0.000 s", 11.5f);
-    m_waveformHintLabel = makeLabel("Scroll to zoom • edits are non-destructive", 11.0f);
+    m_waveformHintLabel = makeLabel("V select • C slice • Arrows pick • Shift+Arrows move • R reverse • D duplicate • "
+                                    "Del remove", 11.0f);
     m_waveformHintLabel->setAlignment(NUILabel::Alignment::Left);
     for (const auto& value : {m_gainValueLabel, m_panValueLabel, m_fadeInValueLabel, m_fadeOutValueLabel,
                               m_pitchValueLabel, m_speedValueLabel, m_sourceStartValueLabel}) {
@@ -252,10 +255,6 @@ void AudioClipEditorPanel::buildUI() {
     m_commitButton = std::make_shared<NUIButton>("Commit");
     m_denoiseButton = std::make_shared<NUIButton>("Denoise");
     m_denoiseButton->setTooltip("Clean up background noise with DeepFilterNet. Undo puts the original back.");
-    m_previewButton = std::make_shared<NUIButton>("Preview");
-    m_previewButton->setTooltip("Hear this clip's part of the source at its speed, pitch and level");
-    styleButton(m_previewButton);
-    m_previewButton->setOnClick([this]() { togglePreview(); });
     styleButton(m_muteButton);
     styleButton(m_normalizeButton);
     styleButton(m_resetButton);
@@ -371,17 +370,18 @@ void AudioClipEditorPanel::buildUI() {
 
     const std::vector<std::shared_ptr<NUIComponent>> children{
         m_sourceNameLabel,    m_sourceMetaLabel,    m_routeLabel,        m_routeHintLabel,  m_routePicker,
-        m_waveform,           m_waveformTitleLabel, m_waveformHintLabel, m_instanceLabel,   m_toneSectionLabel,
+        m_piecesView,         m_waveformTitleLabel, m_waveformHintLabel, m_instanceLabel,   m_toneSectionLabel,
         m_timingSectionLabel, m_gainLabel,          m_panLabel,          m_fadeInLabel,     m_fadeOutLabel,
         m_pitchLabel,         m_speedLabel,         m_sourceStartLabel,  m_gainValueLabel,  m_panValueLabel,
         m_fadeInValueLabel,   m_fadeOutValueLabel,  m_pitchValueLabel,   m_speedValueLabel, m_sourceStartValueLabel,
         m_gainSlider,         m_panSlider,          m_fadeInSlider,      m_fadeOutSlider,   m_pitchSlider,
         m_speedSlider,        m_sourceStartSlider,  m_muteButton,        m_fitLabel,        m_fitButtons[0],
         m_fitButtons[1],      m_fitButtons[2],      m_fitButtons[3],     m_fitButtons[4],   m_normalizeButton,
-        m_resetButton,        m_makeUniqueButton,   m_reverseButton,     m_denoiseButton,   m_commitButton,    m_previewButton};
+        m_resetButton,        m_makeUniqueButton,   m_reverseButton,     m_denoiseButton,   m_commitButton};
     for (const auto& child : children) {
         m_surface->addChild(child);
     }
+    buildPiecesUI(); // CE-2: the tools, the piece actions, Link and Play (AudioClipEditorPanelPieces.cpp)
     setContent(m_surface);
 }
 
@@ -436,8 +436,8 @@ void AudioClipEditorPanel::rebuildWaveform() {
         m_sourcePeak = 0.0f;
         m_sourceNameLabel->setText(clip->name.empty() ? "Audio clip" : clip->name);
         m_sourceMetaLabel->setText("Source unavailable");
-        m_waveformData.assign(kWaveformBuckets * 2, 0.0f);
-        m_waveform->setWaveformData(m_waveformData);
+        m_sourceFrames = 0;
+        m_piecesView->setSource({}, 0, 0.0);
         return;
     }
 
@@ -453,7 +453,6 @@ void AudioClipEditorPanel::rebuildWaveform() {
     }
 
     m_sourceDurationSeconds = buffer->durationSeconds();
-    m_waveform->setDurationSeconds(m_sourceDurationSeconds);
     m_sourcePeak = buffer->peakAbs();
 
     m_sourceNameLabel->setText(source->getName().empty() ? clip->name : source->getName());
@@ -477,56 +476,32 @@ void AudioClipEditorPanel::rebuildWaveform() {
     m_makeUniqueButton->setText(linkedInstances > 1 ? "Make unique" : "Unique");
     m_routeHintLabel->setText("");
 
-    ClipRenderService renderService(m_trackManager->getSourceManager(), m_trackManager->getPatternManager());
-    const auto region = renderService.resolveClipRegion(
-        *clip, std::max(1.0, m_trackManager->getPlaylistModel().getProjectSampleRate()));
-    const size_t sourceStartFrame = region.isValid() ? static_cast<size_t>(region.startFrame) : 0;
-    const size_t sourceFrameCount =
-        region.isValid() ? static_cast<size_t>(region.frameCount) : static_cast<size_t>(buffer->numFrames);
-    const size_t sourceEndFrame = sourceStartFrame + sourceFrameCount;
-    const size_t channels = static_cast<size_t>(buffer->numChannels);
-    // The waveform width represents the clip's fixed timeline duration. Map
-    // each output-time bucket through playbackRate: faster rates exhaust the
-    // source early and leave visible silence, while slower rates stretch the
-    // audible prefix across the clip. Normalizing the pitched output back to
-    // the full width would make every rate look unchanged.
-    const double clipFrames = clip->durationSeconds * static_cast<double>(buffer->sampleRate);
-    const size_t outputFrameCount = std::max<size_t>(
-        1, std::isfinite(clipFrames) && clipFrames > 0.0 ? static_cast<size_t>(clipFrames) : sourceFrameCount);
-    const size_t framesPerBucket = std::max<size_t>(1, (outputFrameCount + kWaveformBuckets - 1) / kWaveformBuckets);
-    m_waveformData.clear();
-    m_waveformData.reserve(kWaveformBuckets * 2);
+    // The Source strip: the whole recording, unpitched (CE-2). Pitch and speed show in Plays as, on the clip's time.
+    // Sampled at most 256 frames a bucket, so opening a long recording stays quick.
+    const uint64_t frames = buffer->numFrames;
+    const size_t channels = std::max<size_t>(1, buffer->numChannels);
+    const uint64_t framesPerBucket = std::max<uint64_t>(1, (frames + kWaveformBuckets - 1) / kWaveformBuckets);
+    const uint64_t stride = std::max<uint64_t>(1, framesPerBucket / 256);
+    m_waveformData.assign(kWaveformBuckets * 2, 0.0f);
     for (size_t bucket = 0; bucket < kWaveformBuckets; ++bucket) {
-        const size_t begin = bucket * framesPerBucket;
-        const size_t end = std::min(outputFrameCount, begin + framesPerBucket);
-        float minimum = 0.0f;
-        float maximum = 0.0f;
-        const size_t sampleStride = std::max<size_t>(1, framesPerBucket / 256);
-        for (size_t outputFrame = begin; outputFrame < end; outputFrame += sampleStride) {
-            const double phase =
-                static_cast<double>(sourceStartFrame) + static_cast<double>(outputFrame) * varispeed;
-            if (phase >= static_cast<double>(sourceEndFrame))
-                continue;
-            const size_t frame = static_cast<size_t>(phase);
-            const size_t nextFrame = std::min(sourceEndFrame - 1, frame + 1);
-            const float fraction = static_cast<float>(phase - static_cast<double>(frame));
+        float hi = 0.0f, lo = 0.0f;
+        const uint64_t end = std::min<uint64_t>(frames, (bucket + 1) * framesPerBucket);
+        for (uint64_t f = bucket * framesPerBucket; f < end; f += stride) {
             float mono = 0.0f;
-            for (size_t channel = 0; channel < channels; ++channel) {
-                const float a = buffer->sampleAt(frame * channels + channel);
-                const float b = buffer->sampleAt(nextFrame * channels + channel);
-                mono += a + (b - a) * fraction;
-            }
+            for (size_t c = 0; c < channels; ++c)
+                mono += buffer->sampleAt(f * channels + c);
             mono /= static_cast<float>(channels);
-            minimum = std::min(minimum, mono);
-            maximum = std::max(maximum, mono);
+            hi = std::max(hi, mono);
+            lo = std::min(lo, mono);
         }
-        m_waveformData.push_back(maximum);
-        m_waveformData.push_back(minimum);
+        m_waveformData[bucket * 2] = hi;
+        m_waveformData[bucket * 2 + 1] = lo;
     }
-    m_waveform->setWaveformData(m_waveformData);
-    m_waveformTitleLabel->setText(std::abs(varispeed - 1.0) < 1.0e-5
-                                      ? "WAVEFORM"
-                                      : "PITCHED WAVEFORM  •  " + formatFixed(outputDurationSeconds, 2) + " s");
+    m_sourceFrames = frames;
+    m_sourceRate = static_cast<double>(buffer->sampleRate);
+    m_piecesView->setSource(m_waveformData, frames, m_sourceRate);
+    m_shownPieces = {}; // force the re-read: the source (or its speed) changed
+    refreshPieces();
 }
 
 uint64_t AudioClipEditorPanel::calculateRouteFingerprint() const {
@@ -579,7 +554,7 @@ void AudioClipEditorPanel::rebuildRoutes(bool force) {
     for (const auto& route : routes)
         if (route.id == selectedRoute && route.colorArgb != 0)
             signal = NUIColor::fromARGB(route.colorArgb);
-    m_waveform->setColor(signal);
+    m_piecesView->setInk(signal);
     m_routePicker->setRoutes(std::move(routes), selectedRoute);
     m_suppressCallbacks = false;
 }
@@ -805,8 +780,14 @@ void AudioClipEditorPanel::onResize(int width, int height) {
     // Header: the clip's name and facts at the left, the output as a small chip at the right.
     const float chipWidth = std::min(150.0f, contentWidth * 0.3f);
     const float chipX = bounds.right() - pad - chipWidth;
-    m_sourceNameLabel->setBounds({bounds.x + pad, bounds.y + 12.0f, chipX - bounds.x - pad - 52.0f, 20.0f});
-    m_sourceMetaLabel->setBounds({bounds.x + pad, bounds.y + 36.0f, chipX - bounds.x - pad - 52.0f, 16.0f});
+    // Link and Play sit left of the output chip (CE-2): the Play key's own words say what it will play.
+    const float playW = 86.0f, linkW = 64.0f;
+    const float playX = chipX - 52.0f - playW;
+    m_playButton->setBounds({playX, bounds.y + 14.0f, playW, 26.0f});
+    m_linkButton->setBounds({playX - 4.0f - linkW, bounds.y + 14.0f, linkW, 26.0f});
+    const float nameW = std::max(0.0f, playX - 4.0f - linkW - 12.0f - bounds.x - pad);
+    m_sourceNameLabel->setBounds({bounds.x + pad, bounds.y + 12.0f, nameW, 20.0f});
+    m_sourceMetaLabel->setBounds({bounds.x + pad, bounds.y + 36.0f, nameW, 16.0f});
     m_routeLabel->setBounds({chipX - 44.0f, bounds.y + 19.0f, 38.0f, 14.0f});
     m_routePicker->setTriggerBounds({chipX, bounds.y + 14.0f, chipWidth, 26.0f});
     m_routeHintLabel->setBounds({});
@@ -815,24 +796,17 @@ void AudioClipEditorPanel::onResize(int width, int height) {
 
     const float controlsTop = bounds.bottom() - kControlsCardHeight;
     const float actionY = controlsTop - kActionRowHeight + 8.0f;
-    const float waveformTop = bounds.y + kHeaderHeight;
-    const float waveformBottom = actionY - 26.0f; // the hint line sits between the waveform and the actions
-    const float waveformHeight = std::max(0.0f, waveformBottom - waveformTop);
-    const bool waveformUsable = waveformHeight >= 64.0f;
-    m_waveform->setVisible(waveformUsable);
-    if (waveformUsable) {
-        m_waveform->setBounds({bounds.x + pad, waveformTop, contentWidth, waveformHeight});
-    } else {
-        m_waveform->setBounds({});
-    }
-    m_waveformHintLabel->setBounds({bounds.x + pad, waveformBottom + 6.0f, contentWidth, 14.0f});
+    // CE-2: the tool row, then Source over Plays as, then the piece actions with the key hint beside them.
+    const float toolY = bounds.y + kHeaderHeight;
+    const float pieceY = actionY - kPieceRowHeight;
+    layoutPiecesUI(bounds.x + pad, toolY, contentWidth, toolY + kPieceRowHeight + 2.0f, pieceY - 8.0f, pieceY);
 
     // Actions: flat keys at the left, Reset at the right, shrinking together when the panel is narrow.
     const float buttonGap = 6.0f;
     const float actionH = 24.0f;
     const float resetWidth = 104.0f;
     float actionX = bounds.x + pad;
-    const float totalRequired = buttonGap * 5.0f + 78.0f + 78.0f + 92.0f + 78.0f + 88.0f + 88.0f +
+    const float totalRequired = buttonGap * 4.0f + 78.0f + 92.0f + 78.0f + 88.0f + 88.0f +
                                 (m_makeUniqueButton->isVisible() ? buttonGap + 100.0f : 0.0f);
     const float available = (bounds.right() - pad - resetWidth) - actionX - buttonGap;
     const float scale = totalRequired > 0.0f ? std::clamp(available / totalRequired, 0.0f, 1.0f) : 1.0f;
@@ -841,7 +815,6 @@ void AudioClipEditorPanel::onResize(int width, int height) {
         button->setBounds({actionX, actionY, w, actionH});
         actionX += w + buttonGap * scale;
     };
-    placeAction(m_previewButton, 78.0f);
     placeAction(m_reverseButton, 78.0f);
     placeAction(m_denoiseButton, 92.0f); // wide enough for "Downloading 100%"
     placeAction(m_commitButton, 78.0f);
@@ -890,34 +863,6 @@ void AudioClipEditorPanel::onResize(int width, int height) {
     }
 }
 
-// Preview plays the clip's part of the source (from its start, for its length) at its varispeed and level, so you can
-// hear what the clip holds while editing it. Fades and pan are not applied: this is the source, not the mix.
-void AudioClipEditorPanel::togglePreview() {
-    if (!m_onPreviewRequested)
-        return;
-    if (m_previewSecondsLeft > 0.0) {
-        m_previewSecondsLeft = 0.0;
-        m_onPreviewRequested({}, 0.0, 0.0, 1.0f, 0.0f);
-    } else {
-        ClipInstance* clip = nullptr;
-        PatternSource* pattern = nullptr;
-        if (!resolveClip(clip, pattern))
-            return;
-        const auto* payload = std::get_if<AudioSlicePayload>(&pattern->payload);
-        const auto* source = payload ? m_trackManager->getSourceManager().getSource(payload->audioSourceId) : nullptr;
-        if (!source || source->getFilePath().empty())
-            return;
-        const float rate =
-            std::max(0.01f, m_workingEdits.playbackRate * std::pow(2.0f, m_workingEdits.pitchSemitones / 12.0f));
-        const double length = std::clamp(clip->durationSeconds > 0.0 ? clip->durationSeconds : 4.0, 0.1, 60.0);
-        const float gainDb = 20.0f * std::log10(std::max(1e-4f, m_workingEdits.gainLinear));
-        m_previewSecondsLeft = length;
-        m_onPreviewRequested(source->getFilePath(), m_workingEdits.sourceStart, length, rate, gainDb);
-    }
-    m_previewButton->setText(m_previewSecondsLeft > 0.0 ? "Stop" : "Preview");
-    repaint();
-}
-
 void AudioClipEditorPanel::onThemeChanged(const AestraUI::NUIThemeProperties& themeProps) {
     if (m_resetButton) {
         m_resetButton->setHoverColor(NUIThemeManager::getInstance().getColor("error").withAlpha(0.14f));
@@ -953,14 +898,7 @@ void AudioClipEditorPanel::syncDenoiseButton() {
 void AudioClipEditorPanel::onUpdate(double deltaTime) {
     WindowPanel::onUpdate(deltaTime);
     syncDenoiseButton();
-    if (m_previewSecondsLeft > 0.0) {
-        m_previewSecondsLeft -= deltaTime;
-        if (m_previewSecondsLeft <= 0.0) {
-            m_previewSecondsLeft = 0.0;
-            m_previewButton->setText("Preview");
-            repaint();
-        }
-    }
+    pollClipPlay(); // stops it when the panel is hidden or the song starts
     if (!isVisible())
         return;
     ClipInstance* clip = nullptr;
@@ -980,7 +918,11 @@ void AudioClipEditorPanel::onUpdate(double deltaTime) {
         rebuildRoutes(true);
     } else if (!editsEqual(clip->edits, m_workingEdits) && !m_editGestureActive) {
         syncControlsFromModel();
+        refreshPieces(); // speed or pitch changed (undo): Plays as follows
     }
+    if (const auto* payload = std::get_if<AudioSlicePayload>(&pattern->payload); payload && payload->pieces != m_shownPieces)
+        refreshPieces(); // undo / redo of a piece edit
+
     rebuildRoutes(false);
 }
 

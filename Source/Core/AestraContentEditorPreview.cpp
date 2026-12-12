@@ -72,20 +72,39 @@ void AestraContent::wireEditorActions() {
         }
         m_audioEngine->commandQueue().push(cmd);
     };
-    // Clip preview: the clip's part of its source through the preview engine (the browser's), then seek to its start.
-    m_audioClipEditorPanel->setOnPreviewRequested(
-        [this](const std::string& path, double startSeconds, double lengthSeconds, float rate, float gainDb) {
-            auto* preview = getPreviewEngine();
-            if (!preview)
-                return;
-            if (path.empty()) {
-                preview->stop();
-                return;
-            }
-            preview->play(path, gainDb, lengthSeconds, rate);
-            if (startSeconds > 0.0)
-                preview->seek(startSeconds);
-        });
+    // Play clip loops the clip's rendered pieces in the preview player; Play song is the transport, as Space is (CE-2).
+    Aestra::Audio::AudioClipEditorPanel::PlayHooks play;
+    play.playLoop = [this](std::shared_ptr<Aestra::Audio::AudioBuffer> buffer, double startSeconds) {
+        auto* preview = getPreviewEngine();
+        return preview && preview->playBuffer(std::move(buffer), "Clip editor", 0.0f, startSeconds, true) ==
+                              Aestra::Audio::PreviewResult::Success;
+    };
+    play.stop = [this]() {
+        if (auto* preview = getPreviewEngine())
+            preview->stop();
+    };
+    play.position = [this]() {
+        auto* preview = getPreviewEngine();
+        return preview ? preview->getBufferPosition() : 0.0;
+    };
+    play.songPlaying = [this]() { return isTransportRolling(); };
+    play.toggleSong = [this]() {
+        if (!m_transportBar)
+            return;
+        if (isTransportRolling()) {
+            clearPendingCountIn();
+            m_transportBar->stop();
+        } else {
+            m_transportBar->play();
+        }
+    };
+    play.stopSong = [this]() {
+        if (m_transportBar && isTransportRolling()) {
+            clearPendingCountIn();
+            m_transportBar->stop();
+        }
+    };
+    m_audioClipEditorPanel->setPlayHooks(std::move(play));
 }
 
 void AestraContent::setClipJobHooks(Aestra::ClipJobUiHooks hooks) {

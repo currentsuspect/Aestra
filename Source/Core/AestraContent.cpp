@@ -1351,7 +1351,7 @@ void AestraContent::setupArsenalPanels() {
         setDirty(true);
     });
     m_audioClipEditorPanel->setOnDragEnd([this]() { m_sampleEditorDragging = false; });
-    m_audioClipEditorPanel->setMinimumPanelSize(660.0f, 520.0f);
+    m_audioClipEditorPanel->setMinimumPanelSize(660.0f, 600.0f);
     m_audioClipEditorPanel->setOnResizeMove([this](const AestraUI::NUIRect& proposed) {
         m_sampleEditorRect = clampRectToAllowed(proposed, computePlacementRegion());
         if (m_audioClipEditorPanel)
@@ -2204,8 +2204,8 @@ void AestraContent::onResize(int width, int height) {
     if ((m_sampleEditorPanel && m_sampleEditorPanel->isVisible()) ||
         (m_audioClipEditorPanel && m_audioClipEditorPanel->isVisible())) {
         if (m_sampleEditorRect.x == 0.0f && m_sampleEditorRect.y == 0.0f) {
-            m_sampleEditorRect.width = std::min(700.0f, region.width);
-            m_sampleEditorRect.height = std::min(500.0f, region.height);
+            m_sampleEditorRect.width = std::min(760.0f, region.width);
+            m_sampleEditorRect.height = std::min(620.0f, region.height);
             m_sampleEditorRect.x = region.x + (region.width - m_sampleEditorRect.width) * 0.5f;
             m_sampleEditorRect.y = region.y + (region.height - m_sampleEditorRect.height) * 0.5f;
         }
@@ -2269,6 +2269,7 @@ bool AestraContent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                                  m_pianoRollPanel->getBounds().contains(event.position);
         applyKeySurfaceEvent(inPianoRoll ? WorkspaceFocusModel::KeySurfaceEvent::PressInPianoRoll
                                          : WorkspaceFocusModel::KeySurfaceEvent::PressElsewhere);
+        if (m_audioClipEditorPanel) m_audioClipEditorPanel->notePointerPress(event.position); // its keys (CE-2)
     }
 
     // Any left-press outside the file-browser search box dismisses its caret.
@@ -4191,9 +4192,7 @@ void AestraContent::openSampleEditorForUnit(UnitID unitId, const std::string& sa
         return;
     }
     m_sampleEditorUnitId = unitId;
-    if (m_audioClipEditorPanel) {
-        m_audioClipEditorPanel->setVisible(false);
-    }
+    if (m_audioClipEditorPanel) m_audioClipEditorPanel->setVisible(false);
     syncSampleEditorToUnit(unitId);
     m_sampleEditorPanel->loadSample(samplePath);
     m_sampleEditorPanel->setVisible(true);
@@ -4611,6 +4610,7 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
     // Takes panel inline rename captures typing while active: it wins over global shortcuts (Ctrl+Z mid-edit).
     if (m_takesPanel && m_takesPanel->isVisible() && m_takesPanel->handleKeyEvent(event))
         return true;
+    if (m_audioClipEditorPanel && m_audioClipEditorPanel->handleKey(event)) return true; // CE-2: Space when linked
 
     const bool ctrlA = (event.modifiers & AestraUI::NUIModifiers::Ctrl) &&
                        event.keyCode == AestraUI::NUIKeyCode::A;
@@ -4716,7 +4716,6 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         }
     }
 
-    // Debug log
     if (event.keyCode == AestraUI::NUIKeyCode::Space) {
         if (m_spaceShortcutLatched) {
             return true;
