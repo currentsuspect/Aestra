@@ -354,6 +354,28 @@ target_include_directories(ArsenalScrollIntoViewTest PRIVATE
 add_test(NAME ArsenalScrollIntoViewTest COMMAND ArsenalScrollIntoViewTest)
 set_tests_properties(ArsenalScrollIntoViewTest PROPERTIES LABELS "unit;arsenal;scroll;contract:core")
 
+# Arsenal playhead in timeline mode: pure header, no libraries. The step grid
+# follows the timeline clip playing the active pattern (pattern-local beat),
+# and pattern mode keeps its existing loop beat.
+add_executable(ArsenalTimelinePlayheadTest AestraUI/ArsenalTimelinePlayheadTest.cpp)
+target_include_directories(ArsenalTimelinePlayheadTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Panels
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Source
+)
+add_test(NAME ArsenalTimelinePlayheadTest COMMAND ArsenalTimelinePlayheadTest)
+set_tests_properties(ArsenalTimelinePlayheadTest PROPERTIES LABELS "unit;arsenal;playhead;contract:core")
+
 add_executable(ProjectLifecycleInteractionTest
     Integration/ProjectLifecycleInteractionTest.cpp
     ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp

@@ -430,6 +430,7 @@ namespace {
                 }
                 if (!validFiniteNumber(patterns[i], "id", error, true)) return false;
                 if (!validFiniteNumber(patterns[i], "length", error, true)) return false;
+                if (!validFiniteNumber(patterns[i], "explicitLength", error)) return false;
                 if (!validStringField(patterns[i], "name", PROJECT_MAX_STRING_BYTES, error)) return false;
                 if (!validStringField(patterns[i], "type", PROJECT_MAX_STRING_BYTES, error, true)) return false;
                 const std::string type = patterns[i]["type"].asString();
@@ -829,6 +830,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         pjs.set("id", JSON(static_cast<double>(p->id.value)));
         pjs.set("name", JSON(p->name));
         pjs.set("length", JSON(p->lengthBeats));
+        pjs.set("explicitLength", JSON(p->explicitLengthBeats));
         pjs.set("mixerChannelId", JSON(static_cast<double>(p->getMixerChannelId())));
         
         if (p->isAudio()) {
@@ -1777,6 +1779,8 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                 uint64_t oldId = static_cast<uint64_t>(finiteNumberOr(pj[i], "id", 0.0, 0.0, static_cast<double>(UINT64_MAX)));
                 std::string name = boundedStringOr(pj[i], "name", "Pattern", PROJECT_MAX_STRING_BYTES);
                 double length = finiteNumberOr(pj[i], "length", 4.0, 0.0001, 1000000.0);
+                // Absent key = pre-explicitLength project: the stored length becomes the explicit floor.
+                double explicitLength = finiteNumberOr(pj[i], "explicitLength", length, 0.0, 1000000.0);
                 std::string type = boundedStringOr(pj[i], "type", "midi", PROJECT_MAX_STRING_BYTES);
                 if (oldId == 0) {
                     continue;
@@ -1808,6 +1812,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                         // still covers collision/mint fallbacks.
                         PatternID newId = patternManager.createAudioPatternWithId(PatternID{oldId}, name, length, payload);
                         if (auto* pattern = patternManager.getPattern(newId)) {
+                            pattern->explicitLengthBeats = explicitLength;
                             if (pj[i].has("mixerChannelId") && pj[i]["mixerChannelId"].isNumber()) {
                                 const double rawMixerChannelId = pj[i]["mixerChannelId"].asNumber();
                                 if (std::isfinite(rawMixerChannelId) && rawMixerChannelId >= 0.0 &&
@@ -1848,6 +1853,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     PatternID newId = patternManager.createMidiPatternWithId(PatternID{oldId}, name, length, payload);
                     patternMap[oldId] = newId;
                     if (PatternSource* sp = patternManager.getPattern(newId)) {
+                        sp->explicitLengthBeats = explicitLength;
                         sp->swing = static_cast<float>(finiteNumberOr(pj[i], "swing", 0.0, 0.0, 1.0));
                         if (pj[i].has("unitSwing") && pj[i]["unitSwing"].isArray()) {
                             const JSON& unitSwing = pj[i]["unitSwing"];
