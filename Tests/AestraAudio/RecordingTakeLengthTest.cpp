@@ -14,11 +14,18 @@
 
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
+
+#ifndef _WIN32
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 
 using namespace Aestra::Audio;
 
@@ -285,9 +292,260 @@ void testTakeIsTransparent() {
     check(maxDiff == 0.0f, "stored samples equal the input exactly (max diff " + std::to_string(maxDiff) + ")");
 }
 
+void clearPartials(const std::filesystem::path& home) {
+    for (const auto& p : filesWithExtension(home, RecordingTakeStream::kPartialExtension)) {
+        std::filesystem::remove(p);
+    }
+}
+
+/** Start a take, feed it, drain it, and leave without stopping — the on-disk
+ *  state a crash leaves behind. */
+void abandonTake(TrackManager& tm, double seconds) {
+    tm.record();
+    startTake(tm);
+    feedInput(tm, seconds);
+    tm.drainRecordingCaptures();
+}
+
+#ifndef _WIN32
+/** Child-process crash driver (--crash-after-record): records DC, drains, then
+ *  _Exit()s so no destructors run — the kill -9 case. Never returns. */
+[[noreturn]] void crashAfterRecord(const std::filesystem::path& projectDir, double seconds) {
+    g_projectDir = projectDir;
+    auto tm = makeRecorder();
+    if (armTrack(*tm, "Vocal", 0) == 0) {
+        std::_Exit(3);
+    }
+    tm->record();
+    startTake(*tm);
+    const uint32_t frames = static_cast<uint32_t>(seconds * kSampleRate);
+    const uint32_t channels = std::max(1u, static_cast<uint32_t>(tm->getInputChannelCount()));
+    std::vector<float> input(static_cast<size_t>(frames) * channels, 0.5f);
+    constexpr uint32_t kBlock = 512;
+    size_t sinceDrain = 0;
+    for (uint32_t off = 0; off < frames; off += kBlock) {
+        const uint32_t n = std::min<uint32_t>(kBlock, frames - off);
+        tm->processInput(input.data() + static_cast<size_t>(off) * channels, n);
+        sinceDrain += n;
+        if (sinceDrain >= kSampleRate / 2) {
+            tm->drainRecordingCaptures();
+            sinceDrain = 0;
+        }
+    }
+    tm->drainRecordingCaptures();
+    std::_Exit(7);
+}
+#endif
+
+void testUnfinishedTakeIsListedAndRecovered(const std::filesystem::path& home) {
+    std::cout << "[5] an unfinished take is listed and recovers onto its track\n";
+    clearPartials(home);
+    uint32_t channelId = 0;
+    {
+        auto tm = makeRecorder();
+        const uint64_t trackId = armTrack(*tm, "Vocal", 0);
+        check(trackId != 0, "track created and armed");
+        if (trackId == 0) {
+            return;
+        }
+        channelId = tm->getTrack(trackId)->channelId;
+        abandonTake(*tm, 3.0);
+    }
+
+    auto tm = makeRecorder();
+    const uint64_t trackId = armTrack(*tm, "Vocal", 0);
+    check(trackId != 0, "relaunch track created and armed");
+    if (trackId == 0) {
+        return;
+    }
+    tm->setPosition(6.0);
+
+    const auto listed = tm->listUnfinishedRecordings();
+    check(listed.size() == 1, "exactly one unfinished recording is listed (got " + std::to_string(listed.size()) + ")");
+    if (listed.size() != 1) {
+        return;
+    }
+    const auto& rec = listed.front();
+    check(rec.frames == static_cast<int64_t>(3.0 * kSampleRate), "listed length is the drained 3 s");
+    check(rec.hasChannelId && rec.channelId == channelId, "listed take carries its recording channel");
+    check(std::abs(rec.sampleRate - static_cast<double>(kSampleRate)) < 0.5, "listed take carries its sample rate");
+
+    check(tm->recoverUnfinishedRecording(rec.partialPath), "recovery succeeds");
+    check(!std::filesystem::exists(rec.partialPath), "the .partial is consumed by recovery");
+    check(std::filesystem::exists(rec.finalPath), "the recovered .wav exists");
+    check(tm->listUnfinishedRecordings().empty(), "nothing unfinished remains listed");
+
+    auto* lane = tm->getPlaylistModel().getLane(takeLaneOf(*tm, trackId));
+    check(lane != nullptr && !lane->clips.empty(), "the recovered take landed on the track lane");
+    if (!lane || lane->clips.empty()) {
+        return;
+    }
+    const auto& clip = lane->clips.front();
+    check(std::abs(clip.startBeat - 12.0) < 0.01, "recovered clip starts at the playhead (12 beats at 6 s/120 bpm)");
+    check(std::abs(clip.durationBeats - 6.0) < 0.01, "recovered clip is 3 s long");
+    auto* pattern = tm->getPatternManager().getPattern(clip.patternId);
+    check(pattern != nullptr, "recovered clip has a pattern");
+    if (!pattern) {
+        return;
+    }
+    const auto& payload = std::get<AudioSlicePayload>(pattern->payload);
+    const auto* source = tm->getSourceManager().getSource(payload.audioSourceId);
+    check(source != nullptr && source->getNumFrames() == static_cast<uint64_t>(3.0 * kSampleRate),
+          "recovered source holds every drained frame");
+}
+
+void testZeroFramePartialIsNotListedAndDiscardIsGuarded(const std::filesystem::path& home) {
+    std::cout << "[6] a zero-frame partial is not offered, and discard only deletes listed takes\n";
+    clearPartials(home);
+    auto tm = makeRecorder();
+    const std::filesystem::path root = home / "Recordings";
+    std::filesystem::create_directories(root);
+    const std::string emptyPartial = (root / "track_1_take_20000101_000000_000_0.wav.partial").string();
+    { RecordingTakeStream stream(emptyPartial, kSampleRate); }
+    check(std::filesystem::exists(emptyPartial), "zero-frame partial was written");
+    check(tm->listUnfinishedRecordings().empty(), "zero-frame partial is not listed");
+    check(!tm->discardUnfinishedRecording(emptyPartial), "an unlisted partial cannot be discarded through the guard");
+    check(std::filesystem::exists(emptyPartial), "the guarded discard left the file alone");
+
+    const uint64_t trackId = armTrack(*tm, "Vocal", 0);
+    check(trackId != 0, "track created and armed");
+    if (trackId == 0) {
+        return;
+    }
+    abandonTake(*tm, 1.0);
+    const auto listed = tm->listUnfinishedRecordings();
+    check(listed.size() == 1, "the real unfinished take is listed");
+    if (listed.size() != 1) {
+        return;
+    }
+    check(tm->discardUnfinishedRecording(listed.front().partialPath), "discard removes the listed take");
+    check(!std::filesystem::exists(listed.front().partialPath), "discarded partial is gone");
+    check(std::filesystem::exists(emptyPartial), "discard leaves other files alone");
+}
+
+void testRecoveryWithoutMatchingTrackCreatesOne(const std::filesystem::path& home) {
+    std::cout << "[7] a take from another session recovers onto a new track\n";
+    clearPartials(home);
+    {
+        auto tm = makeRecorder();
+        const uint64_t trackId = armTrack(*tm, "Vocal", 0);
+        check(trackId != 0, "track created and armed");
+        if (trackId == 0) {
+            return;
+        }
+        abandonTake(*tm, 2.0);
+    }
+
+    auto tm = makeRecorder();
+    const auto listed = tm->listUnfinishedRecordings();
+    check(listed.size() == 1, "the foreign take is still listed");
+    if (listed.size() != 1) {
+        return;
+    }
+    check(tm->recoverUnfinishedRecording(listed.front().partialPath), "recovery succeeds without a matching track");
+    check(tm->getTracks().size() == 1, "a recovery track was created");
+    if (tm->getTracks().empty()) {
+        return;
+    }
+    check(takeLaneOf(*tm, tm->getTracks().front()->trackId).isValid(), "the recovered take landed on the new track");
+    check(tm->listUnfinishedRecordings().empty(), "nothing unfinished remains listed");
+}
+
+void testTwoUnfinishedTakesRecoverIndependently(const std::filesystem::path& home) {
+    std::cout << "[8] two unfinished takes recover independently\n";
+    clearPartials(home);
+    for (double seconds : {2.0, 1.0}) {
+        auto tm = makeRecorder();
+        const uint64_t trackId = armTrack(*tm, "Vocal", 0);
+        check(trackId != 0, "track created and armed");
+        if (trackId == 0) {
+            return;
+        }
+        abandonTake(*tm, seconds);
+    }
+
+    auto tm = makeRecorder();
+    const auto listed = tm->listUnfinishedRecordings();
+    check(listed.size() == 2, "both unfinished takes are listed (got " + std::to_string(listed.size()) + ")");
+    if (listed.size() != 2) {
+        return;
+    }
+    check(tm->recoverUnfinishedRecording(listed.front().partialPath), "first recovery succeeds");
+    const auto remaining = tm->listUnfinishedRecordings();
+    check(remaining.size() == 1 && remaining.front().partialPath == listed.back().partialPath,
+          "the other take is untouched");
+    check(std::filesystem::exists(listed.back().partialPath), "the other partial is still on disk");
+}
+
+#ifndef _WIN32
+void testKillNineTakeIsRecoverable(const std::filesystem::path& home) {
+    std::cout << "[9] a kill -9 mid-take is listed and recovered sample-exact\n";
+    clearPartials(home);
+    char exeBuf[4096];
+    const ssize_t n = ::readlink("/proc/self/exe", exeBuf, sizeof(exeBuf) - 1);
+    check(n > 0, "self executable resolved");
+    if (n <= 0) {
+        return;
+    }
+    exeBuf[n] = '\0';
+    const std::string cmd = "\"" + std::string(exeBuf) + "\" --crash-after-record \"" + home.string() + "\" 2";
+    const int rc = std::system(cmd.c_str());
+    check(WIFEXITED(rc) && WEXITSTATUS(rc) == 7, "child died without destructors (kill -9 stand-in)");
+
+    auto tm = makeRecorder();
+    const auto listed = tm->listUnfinishedRecordings();
+    check(listed.size() == 1, "the killed take is listed (got " + std::to_string(listed.size()) + ")");
+    if (listed.size() != 1) {
+        return;
+    }
+    check(listed.front().frames == static_cast<int64_t>(2.0 * kSampleRate),
+          "the killed take holds every drained frame");
+
+    const uint64_t trackId = armTrack(*tm, "Vocal", 0);
+    check(trackId != 0, "relaunch track created and armed");
+    if (trackId == 0) {
+        return;
+    }
+    check(tm->recoverUnfinishedRecording(listed.front().partialPath), "kill -9 recovery succeeds");
+
+    auto* lane = tm->getPlaylistModel().getLane(takeLaneOf(*tm, trackId));
+    check(lane != nullptr && !lane->clips.empty(), "the killed take landed on the track lane");
+    if (!lane || lane->clips.empty()) {
+        return;
+    }
+    auto* pattern = tm->getPatternManager().getPattern(lane->clips.front().patternId);
+    check(pattern != nullptr, "killed take has a pattern");
+    if (!pattern) {
+        return;
+    }
+    const auto& payload = std::get<AudioSlicePayload>(pattern->payload);
+    const auto* source = tm->getSourceManager().getSource(payload.audioSourceId);
+    check(source != nullptr && source->getBuffer() != nullptr, "killed take has a source buffer");
+    if (!source || !source->getBuffer()) {
+        return;
+    }
+    const auto buffer = source->getBuffer();
+    check(buffer->numFrames == static_cast<uint64_t>(2.0 * kSampleRate), "recovered take holds every frame");
+    const size_t probes[] = {0, buffer->numFrames / 2, buffer->numFrames - 1};
+    bool dcExact = true;
+    for (const size_t at : probes) {
+        dcExact = dcExact && std::abs(buffer->sampleAt(static_cast<uint32_t>(at * 2)) - 0.5f) < 1e-6f;
+    }
+    check(dcExact, "recovered samples are the played DC exactly");
+}
+#endif
+
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+#ifndef _WIN32
+    if (argc == 4 && std::strcmp(argv[1], "--crash-after-record") == 0) {
+        crashAfterRecord(argv[2], std::atof(argv[3]));
+    }
+#else
+    (void)argc;
+    (void)argv;
+#endif
     // Takes go to <project>/Recordings; keep the project in a temp dir.
     Aestra::Tests::ScopedTempDirectory home("recording-take-length");
     g_projectDir = home.path();
@@ -296,6 +554,13 @@ int main() {
     testFinishedTakeLeavesNoPartialFile(home.path());
     testCrashMidTakeKeepsAudioOnDisk(home.path());
     testTakeIsTransparent();
+    testUnfinishedTakeIsListedAndRecovered(home.path());
+    testZeroFramePartialIsNotListedAndDiscardIsGuarded(home.path());
+    testRecoveryWithoutMatchingTrackCreatesOne(home.path());
+    testTwoUnfinishedTakesRecoverIndependently(home.path());
+#ifndef _WIN32
+    testKillNineTakeIsRecoverable(home.path());
+#endif
 
     if (g_failures > 0) {
         std::cerr << g_failures << " failure(s)\n";

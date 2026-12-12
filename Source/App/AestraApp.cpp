@@ -1087,6 +1087,17 @@ void AestraApp::initializePlugins() {
     }
 }
 
+static std::string unfinishedRecordingLabel(const Aestra::Audio::TrackManager::UnfinishedRecording& rec) {
+    const long long totalSeconds = rec.sampleRate > 0.0 ? static_cast<long long>(rec.frames / rec.sampleRate) : 0;
+    char buf[64];
+    if (totalSeconds >= 3600)
+        std::snprintf(buf, sizeof(buf), "Unfinished recording - %lld:%02lld:%02lld", totalSeconds / 3600,
+                      (totalSeconds / 60) % 60, totalSeconds % 60);
+    else
+        std::snprintf(buf, sizeof(buf), "Unfinished recording - %02lld:%02lld", totalSeconds / 60, totalSeconds % 60);
+    return buf;
+}
+
 void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashedSession) {
     const bool hasRequestedProject = !projectPath.empty() && std::filesystem::exists(projectPath);
     const std::string autosavePath = m_documentState.autosavePath();
@@ -1105,6 +1116,36 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
         }
     }
 
+    std::shared_ptr<Aestra::Audio::TrackManager> recordingTrackManager =
+        m_content ? m_content->getTrackManager() : nullptr;
+    std::vector<RecoveryDialog::UnfinishedRecordingRow> recordingRows;
+    if (recordingTrackManager != nullptr) {
+        for (const auto& rec : recordingTrackManager->listUnfinishedRecordings()) {
+            RecoveryDialog::UnfinishedRecordingRow row;
+            row.partialPath = rec.partialPath;
+            row.label = unfinishedRecordingLabel(rec);
+            recordingRows.push_back(std::move(row));
+        }
+    }
+    auto pendingRecordingRecoveries = std::make_shared<std::vector<std::string>>();
+    const auto runPendingRecordingRecoveries = [this, pendingRecordingRecoveries]() {
+        if (!m_content || !m_content->getTrackManager())
+            return;
+        for (const auto& path : *pendingRecordingRecoveries)
+            m_content->getTrackManager()->recoverUnfinishedRecording(path);
+        pendingRecordingRecoveries->clear();
+    };
+    const auto wireRecordingCallbacks = [this, pendingRecordingRecoveries, &recordingRows](RecoveryDialog& dialog) {
+        auto alive = m_aliveToken;
+        dialog.setUnfinishedRecordings(
+            recordingRows,
+            [pendingRecordingRecoveries](const std::string& path) { pendingRecordingRecoveries->push_back(path); },
+            [this, alive](const std::string& path) {
+                if (*alive && m_content && m_content->getTrackManager())
+                    m_content->getTrackManager()->discardUnfinishedRecording(path);
+            });
+    };
+
     if (!recoveryCandidates.empty()) {
         const std::string recoveryDisplayPath = recoveryCandidates.front();
         Log::info("[Recovery] Crash detected, showing recovery dialog");
@@ -1115,11 +1156,18 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
             auto alive = m_aliveToken;
             const std::string originalProjectPath =
                 readRecoveryOriginalProjectPath(recoveryMarkerPath, m_previousRecoverySessionToken);
-            recoveryDialog->show(recoveryDisplayPath,
-                                 [this, alive, autosavePath, projectPath, hasRequestedProject, originalProjectPath,
-                                  recoveryCandidates](Aestra::RecoveryResponse response) {
-                if (*alive) onRecoveryResponse(response, autosavePath, projectPath, hasRequestedProject, originalProjectPath, recoveryCandidates);
-            }, recoveryInfoFor(originalProjectPath, recoveryCandidates));
+            wireRecordingCallbacks(*recoveryDialog);
+            recoveryDialog->show(
+                recoveryDisplayPath,
+                [this, alive, autosavePath, projectPath, hasRequestedProject, originalProjectPath, recoveryCandidates,
+                 runPendingRecordingRecoveries](Aestra::RecoveryResponse response) {
+                    if (!*alive)
+                        return;
+                    onRecoveryResponse(response, autosavePath, projectPath, hasRequestedProject, originalProjectPath,
+                                       recoveryCandidates);
+                    runPendingRecordingRecoveries();
+                },
+                recoveryInfoFor(originalProjectPath, recoveryCandidates));
             Log::info("[Recovery] Showing recovery dialog for autosave");
         } else {
             Log::warning("[Recovery] RecoveryDialog not available — discarding autosave");
@@ -1134,6 +1182,31 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
             }
         }
         return;
+    }
+
+    if (!recordingRows.empty()) {
+        if (auto recoveryDialog = m_windowManager->getRecoveryDialog()) {
+            auto alive = m_aliveToken;
+            m_recoveryHandled = false;
+            wireRecordingCallbacks(*recoveryDialog);
+            recoveryDialog->show("", [this, alive, projectPath, hasRequestedProject,
+                                      runPendingRecordingRecoveries](Aestra::RecoveryResponse) {
+                if (!*alive)
+                    return;
+                m_recoveryHandled = true;
+                if (hasRequestedProject) {
+                    auto result = loadProjectFromPath(projectPath);
+                    if (!result.ok)
+                        Log::error("Failed to load requested project: " + projectPath + " (" + result.errorMessage +
+                                   ")");
+                }
+                runPendingRecordingRecoveries();
+            });
+            Log::info("[Recovery] Showing unfinished recordings dialog");
+            return;
+        }
+        Log::warning(
+            "[Recovery] RecoveryDialog not available — unfinished recordings are not offered (and never deleted)");
     }
 
     m_recoveryHandled = true;
