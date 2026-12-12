@@ -12,6 +12,7 @@
 #include "Plugin/SamplerPlugin.h"
 
 #include <cassert>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -1029,6 +1030,72 @@ void testSamplerSettingsSurviveAbsoluteSamplePath() {
     std::cout << "[PASS] Sampler settings survive the absolute sample path every save writes (#998)" << std::endl;
 }
 
+void testWrittenProjectVerifiesAndCorruptionIsRejected() {
+    const Aestra::Tests::ScopedTempDirectory dir{"SaveVerify"};
+    auto tm = std::make_shared<Aestra::Audio::TrackManager>();
+    const std::filesystem::path project = dir.path() / "verify.aes";
+    assert(ProjectSerializer::save(project.string(), tm, 120.0, 0.0));
+    assert(ProjectSerializer::verifyWrittenProject(project.string()));
+
+    std::ifstream in(project, std::ios::binary);
+    std::string contents((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    const size_t hashAt = contents.find("\"hash\": \"");
+    assert(hashAt != std::string::npos);
+    char& hashChar = contents[hashAt + 9];
+    hashChar = hashChar == '0' ? '1' : '0';
+
+    const std::filesystem::path corrupted = dir.path() / "corrupted.aes";
+    {
+        std::ofstream out(corrupted, std::ios::binary);
+        out << contents;
+    }
+    assert(!ProjectSerializer::verifyWrittenProject(corrupted.string()));
+
+    const std::filesystem::path truncated = dir.path() / "truncated.aes";
+    {
+        std::ofstream out(truncated, std::ios::binary);
+        out << contents.substr(0, contents.size() / 2);
+    }
+    assert(!ProjectSerializer::verifyWrittenProject(truncated.string()));
+    assert(!ProjectSerializer::verifyWrittenProject((dir.path() / "missing.aes").string()));
+    std::cout << "[PASS] written project verifies and corruption is rejected (#1350)" << std::endl;
+}
+
+void testOrphanedRollbacksAreListedNewestFirst() {
+    const Aestra::Tests::ScopedTempDirectory dir{"RollbackSweep"};
+    const std::filesystem::path project = dir.path() / "song.aes";
+    auto tm = std::make_shared<Aestra::Audio::TrackManager>();
+    assert(ProjectSerializer::save(project.string(), tm, 120.0, 0.0));
+
+    const std::filesystem::path historyDir = dir.path() / "song.history";
+    const auto older = historyDir / "rollback-100-0.aes.rollback";
+    const auto newer = historyDir / "rollback-200-1.aes.rollback";
+    std::filesystem::copy_file(project, older);
+    std::filesystem::copy_file(project, newer);
+
+    const auto now = std::filesystem::file_time_type::clock::now();
+    std::error_code ec;
+    std::filesystem::last_write_time(older, now - std::chrono::hours(2), ec);
+    assert(!ec);
+    std::filesystem::last_write_time(newer, now - std::chrono::hours(1), ec);
+    assert(!ec);
+
+    const auto listed = ProjectSerializer::listOrphanedRollbacks(project.string());
+    assert(listed.size() == 2);
+    assert(listed[0] == newer.string() && listed[1] == older.string());
+    assert(ProjectSerializer::listOrphanedRollbacks((dir.path() / "never-saved.aes").string()).empty());
+
+    const std::filesystem::path corrupt = dir.path() / "corrupt.aes";
+    { std::ofstream(corrupt) << "{\"version\":4,"; }
+    auto tm2 = std::make_shared<Aestra::Audio::TrackManager>();
+    const auto selected =
+        ProjectSerializer::loadFirstValid({corrupt.string(), newer.string()}, tm2, dir.path().string());
+    assert(selected.result.ok);
+    std::cout << "[PASS] orphaned rollbacks are listed newest-first and load as recovery candidates (#1350)"
+              << std::endl;
+}
+
 int main() {
     std::cout << "=== Project Round-Trip Integrity Tests ===" << std::endl;
 
@@ -1047,6 +1114,8 @@ int main() {
     testLegacyProjectWithoutAutomation();
     testAudioClipDurationSecondsMigrationAndTempoRecompute();
     testAudioClipPlacementHelperPersistsClipAndDurationSeconds();
+    testWrittenProjectVerifiesAndCorruptionIsRejected();
+    testOrphanedRollbacksAreListedNewestFirst();
 
     std::cout << "=== All tests passed ===" << std::endl;
     return 0;

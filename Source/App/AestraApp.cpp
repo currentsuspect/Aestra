@@ -1105,6 +1105,12 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
         }
     }
 
+    if (hasRequestedProject) {
+        const auto rollbacks = ProjectSerializer::listOrphanedRollbacks(projectPath);
+        for (size_t i = 0; i < rollbacks.size() && i < 2; ++i)
+            recoveryCandidates.push_back(rollbacks[i]);
+    }
+
     if (!recoveryCandidates.empty()) {
         const std::string recoveryDisplayPath = recoveryCandidates.front();
         Log::info("[Recovery] Crash detected, showing recovery dialog");

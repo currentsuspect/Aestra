@@ -201,6 +201,9 @@ public:
     // Write file using a temp file + replace to reduce corruption risk.
     static bool writeAtomically(const std::string& path, const std::string& contents);
 
+    static bool verifyWrittenProject(const std::string& path);
+    static std::vector<std::string> listOrphanedRollbacks(const std::string& projectPath);
+
     static LoadResult load(const std::string& path,
                            const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager);
 
