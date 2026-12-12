@@ -774,7 +774,7 @@ void EffectChainSnapshot::process(float** buffer, uint32_t numChannels, uint32_t
 // State Management
 // ==============================
 
-std::vector<uint8_t> EffectChain::saveState() const {
+std::vector<uint8_t> EffectChain::saveState(const PluginStateCaptureFn* capturer) const {
     m_lastCaptureFailed = false;
     std::vector<uint8_t> state;
 
@@ -845,11 +845,12 @@ std::vector<uint8_t> EffectChain::saveState() const {
         // keyed by instance id so a replaced occupant can never inherit it.
         const auto& info = slot.plugin->getInfo();
         std::vector<uint8_t> pluginState;
-        if (!slot.plugin->saveStateWithResult(pluginState)) {
+        if (!(capturer != nullptr ? (*capturer)(*slot.plugin, pluginState)
+                                  : slot.plugin->saveStateWithResult(pluginState))) {
             m_lastCaptureFailed = true;
             if (slot.lastGoodInstanceId == slot.instanceId)
                 pluginState = slot.lastGoodPluginState;
-        } else if (!pluginState.empty()) {
+        } else if (!pluginState.empty() && !(capturer != nullptr && slot.plugin->isOutOfProcess())) {
             slot.lastGoodPluginState = pluginState;
             slot.lastGoodInstanceId = slot.instanceId;
         }
@@ -859,6 +860,16 @@ std::vector<uint8_t> EffectChain::saveState() const {
     }
 
     return state;
+}
+
+std::vector<PluginInstancePtr> EffectChain::livePluginInstances() const {
+    std::vector<PluginInstancePtr> plugins;
+    for (size_t i = 0; i < slotCount(); ++i) {
+        const auto& slot = at(i);
+        if (slot.plugin != nullptr)
+            plugins.push_back(slot.plugin);
+    }
+    return plugins;
 }
 
 bool EffectChain::loadState(const std::vector<uint8_t>& state, PluginManager& manager, LoadReport* outReport) {

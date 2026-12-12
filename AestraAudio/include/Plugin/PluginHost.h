@@ -9,6 +9,8 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace Aestra {
@@ -199,6 +201,8 @@ public:
      */
     virtual float getParameter(uint32_t id) const = 0;
 
+    virtual float getParameterApproximate(uint32_t id) const { return getParameter(id); }
+
     /**
      * @brief Set parameter value (normalized 0-1)
      * @param id Parameter ID
@@ -247,6 +251,8 @@ public:
      * change mechanism (VST3 IParameterChanges, CLAP param events).
      */
     virtual void applyAutomation(uint32_t /*id*/, float /*normalizedValue*/) noexcept {}
+
+    virtual bool isOutOfProcess() const noexcept { return false; }
 
     /**
      * @brief Get parameter value as display string
@@ -448,6 +454,46 @@ public:
  * @brief Unique pointer type for plugin instances
  */
 using PluginInstancePtr = std::shared_ptr<IPluginInstance>;
+
+using PluginStateCaptureFn = std::function<bool(const IPluginInstance& plugin, std::vector<uint8_t>& outState)>;
+
+struct PluginStatePreCapture {
+    struct Store {
+        std::vector<PluginInstancePtr> targets;
+        std::unordered_map<const IPluginInstance*, std::vector<uint8_t>> captured;
+    };
+
+    std::vector<PluginInstancePtr> targets;
+
+    void captureAll(const std::atomic<bool>* stopRequested = nullptr) {
+        for (const auto& target : targets) {
+            if (stopRequested != nullptr && stopRequested->load(std::memory_order_acquire))
+                break;
+            if (!target || !target->isOutOfProcess())
+                continue;
+            std::vector<uint8_t> state;
+            if (target->saveStateWithResult(state))
+                captured[target.get()] = std::move(state);
+        }
+    }
+
+    PluginStateCaptureFn capturer() const {
+        auto store = std::make_shared<Store>();
+        store->targets = targets;
+        store->captured = captured;
+        return [store](const IPluginInstance& plugin, std::vector<uint8_t>& outState) {
+            if (!plugin.isOutOfProcess())
+                return plugin.saveStateWithResult(outState);
+            const auto it = store->captured.find(&plugin);
+            if (it == store->captured.end())
+                return false;
+            outState = it->second;
+            return true;
+        };
+    }
+
+    std::unordered_map<const IPluginInstance*, std::vector<uint8_t>> captured;
+};
 
 /**
  * @brief Simple MIDI buffer for plugin processing

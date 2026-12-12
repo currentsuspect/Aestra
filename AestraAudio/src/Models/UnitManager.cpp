@@ -846,7 +846,17 @@ int UnitManager::getUnitRootMidiNote(UnitID id) const {
     return 60;
 }
 
-JSON UnitManager::saveToJSON() const {
+std::vector<PluginInstancePtr> UnitManager::livePluginInstances() const {
+    std::vector<PluginInstancePtr> plugins;
+    for (UnitID id : m_unitOrder) {
+        const auto* unit = getUnit(id);
+        if (unit != nullptr && unit->plugin != nullptr)
+            plugins.push_back(unit->plugin);
+    }
+    return plugins;
+}
+
+JSON UnitManager::saveToJSON(const PluginStateCaptureFn* capturer) const {
     m_lastCaptureFailed = false;
     JSON root = JSON::object();
     root.set("nextId", JSON(static_cast<double>(nextId)));
@@ -896,7 +906,9 @@ JSON UnitManager::saveToJSON() const {
         std::vector<uint8_t> state = unit->pluginState;
         if (unit->plugin) {
             std::vector<uint8_t> captured;
-            if (unit->plugin->saveStateWithResult(captured))
+            const bool capturedOk = capturer != nullptr ? (*capturer)(*unit->plugin, captured)
+                                                        : unit->plugin->saveStateWithResult(captured);
+            if (capturedOk)
                 state = std::move(captured);
             else
                 m_lastCaptureFailed = true;
