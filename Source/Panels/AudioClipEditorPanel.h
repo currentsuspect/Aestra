@@ -116,6 +116,7 @@ private:
     int m_knobPiece{-1};            ///< the piece a turn began on: the whole turn edits that piece only
     bool m_knobTurning{false};      ///< a piece knob is held: the editor's keys wait until it lets go
     ClipInstanceID m_sendClip;      ///< the clip a send began on: its pads land only if that clip is still here
+    uint64_t m_sendGeneration{0};   ///< the playlist's generation then: a New or a load since voids the send
     void selectPiece(int piece);    ///< pick a piece and bring the knobs and keys to it
     std::shared_ptr<AestraUI::NUIButton> m_sendButton;
     std::future<std::vector<std::pair<std::string, std::string>>> m_sendJob; ///< (name, file) per piece
