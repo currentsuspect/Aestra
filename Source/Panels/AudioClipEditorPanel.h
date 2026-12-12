@@ -3,12 +3,14 @@
 
 #include "ClipInstance.h"
 #include "ClipJobUi.h"
+#include "Models/AudioPieces.h"
 #include "PatternSource.h"
 #include "WindowPanel.h"
 
 #include <cstdint>
 #include <functional>
 #include <array>
+#include <future>
 #include <memory>
 #include <vector>
 
@@ -23,7 +25,8 @@ namespace Aestra {
 namespace Audio {
 
 class TrackManager;
-class WaveformDisplayComponent;
+class ClipPiecesView;
+struct AudioBuffer;
 
 /**
  * Focused editor for one Playlist audio-clip instance and its shared source route.
@@ -43,11 +46,25 @@ public:
 
     /** @brief Fired after committed clip edits reach the model (slider commit or discrete edit). */
     void setOnClipEditsCommitted(std::function<void()> callback) { m_onClipEditsCommitted = std::move(callback); }
-    /// Preview: play the clip's part of its source at the clip's speed, pitch and gain (path, start s, length s, rate,
-    /// gain dB). An empty path stops it.
-    void setOnPreviewRequested(std::function<void(const std::string&, double, double, float, float)> callback) {
-        m_onPreviewRequested = std::move(callback);
-    }
+
+    /// What Play clip and Play song need from the app (CE-2): the preview player and the song's transport.
+    struct PlayHooks {
+        std::function<bool(std::shared_ptr<AudioBuffer>, double startSeconds)> playLoop; ///< loop this from there
+        std::function<void()> stop;
+        std::function<double()> position; ///< seconds into what playLoop started
+        std::function<bool()> songPlaying;
+        std::function<void()> toggleSong;
+        std::function<void()> stopSong;
+    };
+    void setPlayHooks(PlayHooks hooks) { m_play = std::move(hooks); }
+
+    /// Linked, Play and Space play the clip; unlinked they play the song, so opening a clip never takes over.
+    bool isLinked() const { return m_linked; }
+    void togglePlay(); ///< the header's Play: the clip when linked, the song when not
+    /// The editor's keys (V C, arrows, R D Delete, Space when linked). True when the key was used.
+    bool handleKey(const AestraUI::NUIKeyEvent& event);
+    /// Every left press in the app: one inside the editor gives it the keys, one elsewhere takes them away.
+    void notePointerPress(const AestraUI::NUIPoint& position);
 
     /// FD-105 / FD-106: Denoise starts through these hooks, and its button is its own progress bar.
     void setClipJobHooks(ClipJobUiHooks hooks);
@@ -62,10 +79,48 @@ private:
     ClipInstanceID m_clipId;
     PatternID m_patternId;
     std::function<void()> m_onClipEditsCommitted;
-    std::function<void(const std::string&, double, double, float, float)> m_onPreviewRequested;
-    std::shared_ptr<AestraUI::NUIButton> m_previewButton;
-    double m_previewSecondsLeft = 0.0; ///< > 0 while a preview plays: the key reads Stop
-    void togglePreview();
+
+    // --- CE-2: pieces, tools and Play clip (FD-107) ---
+    std::shared_ptr<ClipPiecesView> m_piecesView;
+    AudioPieceList m_shownPieces;  ///< what the view shows; a different list on the pattern (undo) re-reads it
+    uint64_t m_sourceFrames{0};
+    double m_sourceRate{0.0};
+    bool m_sliceTool{false};
+    bool m_zeroCross{true};
+    int m_snapIndex{3};             ///< into kSnapSteps; 1/16 by default
+    bool m_hasKeys{false};
+    bool m_linked{false};
+    PlayHooks m_play;
+    bool m_clipPlaying{false};
+    bool m_renderWanted{false};     ///< an edit landed while a render was running: render again after it
+    double m_playedSeconds{0.0};    ///< length of the buffer now looping
+    std::future<std::shared_ptr<AudioBuffer>> m_render;
+    std::shared_ptr<AestraUI::NUIButton> m_linkButton;
+    std::shared_ptr<AestraUI::NUIButton> m_playButton;
+    std::shared_ptr<AestraUI::NUIButton> m_selectToolButton;
+    std::shared_ptr<AestraUI::NUIButton> m_sliceToolButton;
+    std::shared_ptr<AestraUI::NUILabel> m_sliceByLabel;
+    std::vector<std::shared_ptr<AestraUI::NUIButton>> m_sliceByButtons; ///< Even 4 8 16 32, Grid bar 1/4 1/8 1/16
+    std::shared_ptr<AestraUI::NUIButton> m_snapButton;
+    std::shared_ptr<AestraUI::NUIButton> m_zeroCrossButton;
+    std::shared_ptr<AestraUI::NUIButton> m_sliceFadeButton;
+    std::vector<std::shared_ptr<AestraUI::NUIButton>> m_pieceButtons; ///< Reverse, Duplicate, Remove, Shuffle, Source order
+    void buildPiecesUI();
+    void layoutPiecesUI(float x, float toolY, float width, float stripTop, float stripBottom, float pieceY);
+    void refreshPieces();                    ///< re-read the pattern's pieces into the view
+    AudioPieceList currentPieces() const;    ///< the pattern's list, made whole (an unsliced clip as one piece)
+    bool applyPieces(const AudioPieceList& after, const std::string& name); ///< one undo step, or none
+    void pieceAction(int which);             ///< the piece buttons and keys, on the picked piece
+    void sliceBy(int which);
+    void cutAt(uint64_t frame);
+    double snapFrames() const;
+    double framesPerBeat() const;
+    float sourceMono(uint64_t frame) const;
+    void syncToolButtons();
+    void startClipPlay(double fromSeconds);
+    void stopClipPlay();
+    void pollClipPlay();
+    void syncPlayButton();
     ClipEdits m_workingEdits;
     ClipEdits m_gestureStartEdits;
     bool m_editGestureActive{false};
@@ -76,7 +131,6 @@ private:
     std::vector<float> m_waveformData;
 
     std::shared_ptr<AestraUI::NUIComponent> m_surface;
-    std::shared_ptr<WaveformDisplayComponent> m_waveform;
     std::shared_ptr<AestraUI::NUILabel> m_sourceNameLabel;
     std::shared_ptr<AestraUI::NUILabel> m_sourceMetaLabel;
     std::shared_ptr<AestraUI::NUILabel> m_routeLabel;
