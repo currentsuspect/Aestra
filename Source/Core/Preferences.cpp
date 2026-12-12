@@ -203,7 +203,7 @@ void Preferences::createDefaults() {
     gridSize = 0.25f;
     theme = "Aestra-dark";
     autoSaveEnabled = true;
-    autoSaveIntervalSeconds = 300;
+    autoSaveIntervalSeconds = 30;
     recentFiles.clear();
 }
 

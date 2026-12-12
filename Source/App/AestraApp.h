@@ -117,7 +117,9 @@ public:
     /// Empty disables autosave downstream (AutosaveManager treats an empty
     /// override as "not set"), which is the correct degraded behaviour:
     /// no autosave beats an autosave written somewhere unexpected.
-    static std::string autosavePathOrEmpty();
+    std::string autosavePathOrEmpty();
+    std::optional<std::string> autosavesRootPath();
+    void retargetAutosavePath();
 
 private:
     enum class ProjectLoadSource { Canonical, Recovery, Snapshot };

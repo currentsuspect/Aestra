@@ -151,12 +151,31 @@ std::optional<std::string> AestraApp::getCrashFlagPath() {
 }
 
 std::string AestraApp::autosavePathOrEmpty() {
-    const auto path = getAutosavePath();
-    if (!path) {
+    static std::atomic<uint64_t> s_untitledCounter{0};
+    const auto root = autosavesRootPath();
+    if (!root) {
         Log::warning("[Autosave] No app-data path could be resolved; autosave is disabled for this document");
         return {};
     }
-    return *path;
+    return ProjectDocumentState::autosavePathForUntitled(*root, m_recoverySessionToken,
+                                                         s_untitledCounter.fetch_add(1, std::memory_order_relaxed));
+}
+
+std::optional<std::string> AestraApp::autosavesRootPath() {
+    return appDataFile(getAppDataPath(), "autosaves");
+}
+
+void AestraApp::retargetAutosavePath() {
+    if (m_documentState.canonicalPath().empty())
+        return;
+    const auto root = autosavesRootPath();
+    if (!root) {
+        Log::warning(
+            "[Autosave] No app-data path could be resolved; autosave stays on its current path for this document");
+        return;
+    }
+    m_documentState.setAutosavePath(
+        ProjectDocumentState::autosavePathForProject(*root, m_documentState.canonicalPath()));
 }
 
 std::optional<std::string> AestraApp::activeCrashFlagPath() {
@@ -571,6 +590,7 @@ void AestraApp::initializeAutosave(bool enabled) {
     // the persisted authority; clamped because it is user-editable JSON on disk.
     config.autosaveInterval = resolveAutosaveInterval();
     config.captureSnapshotOnCallingThread = true;
+    retargetAutosavePath();
     config.autosavePathOverride = m_documentState.autosavePath();
     const std::string canonicalProjectPath = m_documentState.canonicalPath();
     config.onAutosaveCommitted = [this, canonicalProjectPath](const std::string& autosavePath) {
@@ -1090,18 +1110,37 @@ void AestraApp::initializePlugins() {
 void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashedSession) {
     const bool hasRequestedProject = !projectPath.empty() && std::filesystem::exists(projectPath);
     const std::string autosavePath = m_documentState.autosavePath();
-    std::string timestamp;
-    const std::string recoveryMarkerPath = getRecoveryMarkerPath(autosavePath);
     std::vector<std::string> recoveryCandidates;
-    const bool primaryAutosaveDetected =
-        crashedSession && !m_previousRecoverySessionToken.empty() &&
-        RecoveryDialog::detectAutosave(autosavePath, recoveryMarkerPath, m_previousRecoverySessionToken, timestamp);
-    if (primaryAutosaveDetected) {
-        recoveryCandidates.push_back(autosavePath);
-    }
     if (crashedSession && !m_previousRecoverySessionToken.empty()) {
-        for (auto& backup : Aestra::Audio::AutosaveManager::listBackupsForAutosavePath(autosavePath)) {
-            recoveryCandidates.push_back(std::move(backup));
+        std::vector<std::pair<std::filesystem::file_time_type, std::string>> found;
+        const auto consider = [&](const std::string& candidate) {
+            if (candidate.empty())
+                return;
+            std::ifstream marker(getRecoveryMarkerPath(candidate), std::ios::binary);
+            std::string token;
+            if (!std::getline(marker, token) || token != m_previousRecoverySessionToken)
+                return;
+            std::error_code ec;
+            const auto written = std::filesystem::last_write_time(candidate, ec);
+            if (!ec)
+                found.push_back({written, candidate});
+        };
+        if (const auto root = autosavesRootPath()) {
+            for (const auto& candidate : Aestra::Audio::AutosaveManager::listAutosaveFiles(*root))
+                consider(candidate);
+        }
+        consider(autosavePath);
+        std::sort(found.begin(), found.end(), [](const auto& a, const auto& b) {
+            return a.first != b.first ? a.first > b.first : a.second > b.second;
+        });
+        for (auto& [written, candidate] : found) {
+            (void)written;
+            if (std::find(recoveryCandidates.begin(), recoveryCandidates.end(), candidate) == recoveryCandidates.end())
+                recoveryCandidates.push_back(candidate);
+        }
+        if (!recoveryCandidates.empty()) {
+            for (auto& backup : Aestra::Audio::AutosaveManager::listBackupsForAutosavePath(recoveryCandidates.front()))
+                recoveryCandidates.push_back(std::move(backup));
         }
     }
 
@@ -1113,8 +1152,8 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
 
         if (auto recoveryDialog = m_windowManager->getRecoveryDialog()) {
             auto alive = m_aliveToken;
-            const std::string originalProjectPath =
-                readRecoveryOriginalProjectPath(recoveryMarkerPath, m_previousRecoverySessionToken);
+            const std::string originalProjectPath = readRecoveryOriginalProjectPath(
+                getRecoveryMarkerPath(recoveryDisplayPath), m_previousRecoverySessionToken);
             recoveryDialog->show(recoveryDisplayPath,
                                  [this, alive, autosavePath, projectPath, hasRequestedProject, originalProjectPath,
                                   recoveryCandidates](Aestra::RecoveryResponse response) {
@@ -1125,7 +1164,7 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
             Log::warning("[Recovery] RecoveryDialog not available — discarding autosave");
             std::error_code ec;
             std::filesystem::remove(autosavePath, ec);
-            std::filesystem::remove(recoveryMarkerPath, ec);
+            std::filesystem::remove(getRecoveryMarkerPath(recoveryDisplayPath), ec);
             m_recoveryHandled = true;
             if (hasRequestedProject) {
                 loadProjectFromPath(projectPath);
@@ -2594,6 +2633,7 @@ void AestraApp::reinitAutosaveManager() {
     config.enabled = m_autoSaveManager.isEnabled();
     config.autosaveInterval = resolveAutosaveInterval();
     config.captureSnapshotOnCallingThread = true;
+    retargetAutosavePath();
     config.autosavePathOverride = m_documentState.autosavePath();
     const std::string canonicalProjectPath = m_documentState.canonicalPath();
     config.onAutosaveCommitted = [this, canonicalProjectPath](const std::string& autosavePath) {
