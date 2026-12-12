@@ -85,7 +85,7 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
     if (!isEnabled()) {
         if (look_ != Look::Quiet)
             renderer.fillRoundedRect(r, radius, t.surfaceTertiary);
-        renderer.drawTextCentered(text_, r, fontSize, t.textDisabled);
+        drawLabel(renderer, r, fontSize, t.textDisabled);
         renderChildren(renderer);
         return;
     }
@@ -137,8 +137,34 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
         renderer.drawLine({ax + 1.0f, ay + 3.0f}, {ax + 4.0f, ay}, 1.5f, text);
     }
     renderProgressFill(renderer, r, radius);
-    renderer.drawTextCentered(text_, textRect, fontSize, text);
+    drawLabel(renderer, textRect, fontSize, text);
     renderChildren(renderer);
+}
+
+// The icon, the text and the chevron as one group centred in the pill: each glyph sits on the text's middle line.
+void NUIButton::drawLabel(NUIRenderer& renderer, const NUIRect& r, float fontSize, const NUIColor& text) {
+    if (!icon_ && !trailingChevron_) {
+        renderer.drawTextCentered(text_, r, fontSize, text);
+        return;
+    }
+    constexpr float kIcon = 14.0f, kGap = 6.0f, kChevron = 8.0f;
+    const float textW = text_.empty() ? 0.0f : renderer.measureText(text_, fontSize).width;
+    const float iconW = icon_ ? kIcon + (text_.empty() ? 0.0f : kGap) : 0.0f;
+    const float chevronW = trailingChevron_ ? kGap + kChevron : 0.0f;
+    float x = std::round(r.x + (r.width - (iconW + textW + chevronW)) * 0.5f);
+    const float cy = r.y + r.height * 0.5f;
+    if (icon_) {
+        icon_->renderAt(renderer, {x, std::round(cy - kIcon * 0.5f), kIcon, kIcon}, text);
+        x += iconW;
+    }
+    if (!text_.empty())
+        renderer.drawTextCentered(text_, {x, r.y, textW, r.height}, fontSize, text);
+    if (trailingChevron_) {
+        const float cx = x + textW + kGap + kChevron * 0.5f;
+        const NUIColor ink = text.withAlpha(text.a * 0.7f);
+        renderer.drawLine({cx - 3.5f, cy - 1.5f}, {cx, cy + 2.0f}, 1.4f, ink);
+        renderer.drawLine({cx, cy + 2.0f}, {cx + 3.5f, cy - 1.5f}, 1.4f, ink);
+    }
 }
 
 void NUIButton::renderProgressFill(NUIRenderer& renderer, const NUIRect& rect, float radius) {

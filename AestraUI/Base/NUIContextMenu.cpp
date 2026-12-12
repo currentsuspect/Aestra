@@ -1305,4 +1305,23 @@ void NUIContextMenu::triggerHide()
     }
 }
 
+void NUIContextMenu::attachAndShow(NUIComponent* owner, const std::shared_ptr<NUIContextMenu>& menu,
+                                   const NUIPoint& at) {
+    if (!owner || !menu)
+        return;
+    NUIComponent* root = owner;
+    while (root->getParent())
+        root = root->getParent();
+    root->addChild(menu);
+    menu->setOwner(owner->weak_from_this());
+    menu->showAt(at);
+    root->repaint();
+}
+
+void NUIContextMenu::detach(const std::shared_ptr<NUIContextMenu>& menu) {
+    if (menu)
+        if (auto* parent = menu->getParent())
+            parent->removeChild(menu);
+}
+
 } // namespace AestraUI
