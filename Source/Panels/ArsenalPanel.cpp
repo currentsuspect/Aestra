@@ -1361,7 +1361,8 @@ void ArsenalPanel::adjustPatternBars(int deltaBars) {
         return;
     }
 
-    auto lengthCommand = std::make_shared<SetPatternLengthCommand>(patternManager, m_activePatternID, nextLengthBeats);
+    auto lengthCommand = std::make_shared<SetPatternLengthCommand>(patternManager, m_activePatternID,
+                                                                   nextLengthBeats, true);
     m_trackManager->getCommandHistory().pushAndExecute(lengthCommand);
     m_trackManager->preparePatternForArsenal(m_activePatternID);
     refreshUnits();
@@ -1402,7 +1403,8 @@ void ArsenalPanel::adjustPatternSteps(int deltaBars) {
         return;
     }
 
-    auto lengthCommand = std::make_shared<SetPatternLengthCommand>(patternManager, m_activePatternID, nextLengthBeats);
+    auto lengthCommand = std::make_shared<SetPatternLengthCommand>(patternManager, m_activePatternID,
+                                                                   nextLengthBeats, true);
     m_trackManager->getCommandHistory().pushAndExecute(lengthCommand);
     m_trackManager->preparePatternForArsenal(m_activePatternID);
     refreshUnits();
