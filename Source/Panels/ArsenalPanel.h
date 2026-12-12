@@ -221,7 +221,7 @@ private:
     // Progress-header scrubbing helpers (#831).
     double headerLengthBeats() const;
     std::pair<float, float> gridSpan() const; ///< the pads' left edge and width, from the rows
-    double calculatePlayheadBeat(); ///< the playhead in grid beats (steps at 0.25), looping over the pattern; -1 outside pattern mode
+    double calculatePlayheadBeat(); ///< pattern-local playhead beat; -1 when none applies (see ArsenalPlayhead.h)
     int computeLoopStepCount() const; // Steps spanning the full active-pattern loop (4/beat)
     int beatsPerBar() const; // Time-signature numerator from the timeline clock
     void adjustPatternBars(int deltaBars);
