@@ -189,6 +189,24 @@ void testHits() {
         before = before && ((c <= 12000 && c + 240 >= 12000) || (c <= 36000 && c + 240 >= 36000));
     check(before, "each cut lands within 5 ms before its hit, keeping the attack whole");
     check(hitCuts(48000, rate, HitSensitivity::High, [](uint64_t) { return 0.0f; }).empty(), "silence has no hits");
+
+    // CE-4 review: an isolated hit 30 ms in (inside the 60 ms flam window, but with nothing before it) still gets its cut.
+    std::vector<float> early(48000, 0.0f);
+    for (uint64_t i = 0; i < 4800; ++i)
+        early[1440 + i] = 0.9f * std::exp(-static_cast<float>(i) / 600.0f) * ((i % 7) < 3 ? 1.0f : -1.0f);
+    const auto earlyCuts = hitCuts(early.size(), rate, HitSensitivity::Medium, [&](uint64_t f) { return early[f]; });
+    check(earlyCuts.size() == 1 && earlyCuts[0] > 0 && earlyCuts[0] <= 1440,
+          "an isolated hit 30 ms in is cut just before it");
+
+    // A hit's cut moves back to a zero crossing, never forward past the onset into the attack.
+    std::vector<float> rise(1000, 0.01f); // quiet and positive, then the attack at 600, crossing zero at 601
+    for (size_t i = 600; i < rise.size(); ++i)
+        rise[i] = (i == 600) ? 0.9f : -0.9f;
+    const auto atRise = [&](uint64_t f) { return rise[f]; };
+    check(zeroCrossBefore(590, 240, atRise) == 590, "with no crossing before it, the cut stays put");
+    rise[500] = -0.01f; // a crossing 90 frames before the cut
+    check(zeroCrossBefore(590, 240, atRise) == 501, "the cut moves back to the crossing before it");
+    check(zeroCrossBefore(590, 240, atRise) <= 590, "and never forward");
 }
 
 /// Play clip loops: a looping buffer is still sounding long after its end; a one-shot one has stopped.

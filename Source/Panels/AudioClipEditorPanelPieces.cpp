@@ -536,14 +536,18 @@ void AudioClipEditorPanel::sliceByHits() {
         return;
     const auto sensitivity = static_cast<AudioPieces::HitSensitivity>(m_hitSensitivity);
     m_hitsButton->setEnabled(false);
+    m_hitsPattern = m_patternId; // the cuts belong to this pattern, in this project (pollHits checks both)
+    m_hitsGeneration = m_trackManager->getPlaylistModel().contentGeneration();
     m_hitsJob = std::async(std::launch::async, [buffer, sensitivity]() {
         const uint32_t ch = std::max<uint32_t>(1, buffer->numChannels);
+        // The loudest channel, not the channels' average: a stereo recording whose channels are opposite in polarity
+        // averages to silence, and its hits would vanish (CE-4 review). hitCuts reads levels, never signs.
         return AudioPieces::hitCuts(buffer->numFrames, static_cast<double>(buffer->sampleRate), sensitivity,
                                     [&](uint64_t f) {
-                                        float sum = 0.0f;
+                                        float level = 0.0f;
                                         for (uint32_t c = 0; c < ch; ++c)
-                                            sum += buffer->sampleAt(f * ch + c);
-                                        return sum / static_cast<float>(ch);
+                                            level = std::max(level, std::fabs(buffer->sampleAt(f * ch + c)));
+                                        return level;
                                     });
     });
 }
@@ -553,10 +557,15 @@ void AudioClipEditorPanel::pollHits() {
         return;
     auto cuts = m_hitsJob.get();
     m_hitsButton->setEnabled(true);
+    // Another clip opened, or the project changed, while the hits were found: these cuts are not for what is open now.
+    if (m_patternId != m_hitsPattern ||
+        (m_trackManager && m_trackManager->getPlaylistModel().contentGeneration() != m_hitsGeneration))
+        return;
+    // A hit's cut moves back to a zero crossing, never forward past its onset (the attack stays whole in its piece).
     if (m_zeroCross)
         for (auto& c : cuts)
-            c = AudioPieces::placeCut(c, 0.0, true, m_sourceRate, m_sourceFrames,
-                                      [this](uint64_t f) { return sourceMono(f); });
+            c = AudioPieces::zeroCrossBefore(c, static_cast<uint64_t>(m_sourceRate * 0.005),
+                                             [this](uint64_t f) { return sourceMono(f); });
     if (cuts.empty() || m_sourceFrames == 0)
         return;
     const float fades = currentPieces().sliceFadeMs;

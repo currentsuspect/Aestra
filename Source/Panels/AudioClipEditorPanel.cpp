@@ -268,7 +268,7 @@ void AudioClipEditorPanel::buildUI() {
     styleButton(m_bounceButton);
     m_bounceButton->setOnClick([this]() {
         if (m_clipId.isValid() && m_clipJobs.bounce && !(m_clipJobs.status && m_clipJobs.status(m_clipId).active)) {
-            m_jobIsBounce = true;
+            m_bounceClip = m_clipId;
             m_clipJobs.bounce({m_clipId});
         }
     });
@@ -284,7 +284,7 @@ void AudioClipEditorPanel::buildUI() {
                                    bool updatesWaveform = false) {
         slider->setOnDragStart([this]() { beginEditGesture(); });
         slider->setOnValueChange([this, slider, update, updatesWaveform](double value) {
-            if (m_suppressCallbacks)
+            if (m_suppressCallbacks || m_dragOrphaned)
                 return;
             if (!m_editGestureActive)
                 beginEditGesture();
@@ -299,6 +299,10 @@ void AudioClipEditorPanel::buildUI() {
             }
         });
         slider->setOnDragEnd([this, updatesWaveform]() {
+            if (m_dragOrphaned) { // held across a clip switch (Bounce's new clip): its value was never this clip's
+                m_dragOrphaned = false;
+                return;
+            }
             if (updatesWaveform)
                 rebuildWaveform();
             commitEditGesture();
@@ -361,7 +365,6 @@ void AudioClipEditorPanel::buildUI() {
     });
     m_denoiseButton->setOnClick([this]() {
         if (m_clipId.isValid() && m_clipJobs.denoise && !(m_clipJobs.status && m_clipJobs.status(m_clipId).active)) {
-            m_jobIsBounce = false;
             m_clipJobs.denoise(m_clipId);
         } // the work, the download question and the result belong to the app's service
     });
@@ -417,6 +420,12 @@ bool AudioClipEditorPanel::resolveClip(ClipInstance*& clip, PatternSource*& patt
 
 bool AudioClipEditorPanel::openClip(ClipInstanceID clipId) {
     commitEditGesture(); // V8-W6: an edit in progress on the previous clip ends as its own undo step
+    // A slider still held now belongs to the clip it began on: switching clips (the editor following Bounce) must not
+    // hand its next move to the new clip (CE-4 review).
+    if (clipId != m_clipId)
+        for (const auto& slider : {m_gainSlider, m_panSlider, m_fadeInSlider, m_fadeOutSlider, m_pitchSlider,
+                                   m_speedSlider, m_sourceStartSlider})
+            m_dragOrphaned = m_dragOrphaned || slider->isDragging();
     m_clipId = clipId;
     ClipInstance* clip = nullptr;
     PatternSource* pattern = nullptr;
@@ -898,9 +907,13 @@ void AudioClipEditorPanel::setClipJobHooks(ClipJobUiHooks hooks) {
 // back to what it was.
 void AudioClipEditorPanel::syncDenoiseButton() {
     const ClipJobStatus job = (m_clipJobs.status && m_clipId.isValid()) ? m_clipJobs.status(m_clipId) : ClipJobStatus{};
-    // The key you pressed carries the job (CE-4 adds Bounce beside Denoise); a job started elsewhere shows on Denoise
-    // unless its label says it is a bounce.
-    const bool bounce = job.active && (m_jobIsBounce || job.label.rfind("Bounc", 0) == 0);
+    // The key you pressed carries the job (CE-4 adds Bounce beside Denoise), for the clip it was pressed on: a Bounce
+    // on clip A never shows on B's keys (CE-4 review). A job started elsewhere shows on Denoise unless its label says
+    // it is a bounce. The marker clears when that clip's own job ends, wherever the editor is.
+    if (m_bounceClip.isValid() && !(m_clipJobs.status && m_clipJobs.status(m_bounceClip).active))
+        m_bounceClip = {};
+    const bool bounce =
+        job.active && ((m_bounceClip.isValid() && m_bounceClip == m_clipId) || job.label.rfind("Bounc", 0) == 0);
     const auto show = [&](const std::shared_ptr<NUIButton>& key, const char* idle, const char* busy, bool active) {
         if (active) {
             key->setText(job.label.empty() ? busy : job.label);
@@ -914,8 +927,6 @@ void AudioClipEditorPanel::syncDenoiseButton() {
     };
     show(m_denoiseButton, "Denoise", "Denoising\xE2\x80\xA6", job.active && !bounce);
     show(m_bounceButton, "Bounce", "Bouncing\xE2\x80\xA6", bounce);
-    if (!job.active)
-        m_jobIsBounce = false;
 }
 
 void AudioClipEditorPanel::onUpdate(double deltaTime) {
