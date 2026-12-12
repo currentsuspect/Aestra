@@ -1,0 +1,66 @@
+# © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#
+# Actions cache janitor: keeps the shared 10 GB cache under an 8 GB budget, so it never needs thinking about.
+#
+# WHY THIS EXISTS
+#
+# Over GitHub's 10 GB cap the cache evicts whatever is least recently used, and that was develop's own compiler
+# cache: the entries every pull request reads. On 2026-12-12 it held 10.6 GB, 3.8 GB of it nine copies of the Windows
+# vcpkg bundle. ci.yml now keys that bundle on its contents and saves it from develop and main only; this lane is the
+# backstop for whatever else grows, as artifact-retention.yml is for artifacts. The rules, and why each is safe, are
+# in tools/ci/cache_janitor.py, which this lane tests before it trusts.
+#
+# WHEN IT RUNS
+#
+# - A pull request closes: its own caches go at once (nothing else can ever read them).
+# - Daily: everything else, as the rules say. Scheduled runs use the workflow on the default branch (main), so the
+#   daily sweep starts once this reaches main; until then, the close trigger and a manual run do the work.
+# - By hand: Actions > Cache Janitor > Run workflow. A manual run reports only unless "dry run" is unticked.
+
+name: Cache Janitor
+
+on:
+  pull_request:
+    types: [closed]
+  schedule:
+    # 02:15 UTC daily, before the 03:30 artifact sweep and after the night's develop pushes.
+    - cron: "15 2 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report what would be deleted without deleting it
+        type: boolean
+        default: true
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: cache-janitor
+  cancel-in-progress: false
+
+jobs:
+  trim:
+    name: Trim the Actions cache
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          sparse-checkout: tools/ci
+
+      - name: Test the rules
+        run: python3 -m unittest tools/ci/test_cache_janitor.py
+
+      - name: Trim
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          CLOSED_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.number || '' }}
+        run: |
+          args=(--repo "${{ github.repository }}")
+          [ "$DRY_RUN" = "true" ] && args+=(--dry-run)
+          [ -n "$CLOSED_PR" ] && args+=(--closed-pr "$CLOSED_PR")
+          python3 tools/ci/cache_janitor.py "${args[@]}"
