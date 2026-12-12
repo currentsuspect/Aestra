@@ -143,6 +143,7 @@ private:
     ClipEdits m_workingEdits;
     ClipEdits m_gestureStartEdits;
     bool m_editGestureActive{false};
+    bool m_dragOrphaned{false}; ///< a slider was held when the editor switched clips: it does nothing until let go
     bool m_suppressCallbacks{false};
     uint64_t m_routeFingerprint{0};
     double m_sourceDurationSeconds{0.0};
@@ -194,6 +195,17 @@ private:
     std::shared_ptr<AestraUI::NUIButton> m_makeUniqueButton;
     std::shared_ptr<AestraUI::NUIButton> m_reverseButton;
     std::shared_ptr<AestraUI::NUIButton> m_denoiseButton;
+    std::shared_ptr<AestraUI::NUIButton> m_bounceButton; ///< CE-4: FD-106's Bounce in Place on this clip
+    ClipInstanceID m_bounceClip; ///< the clip a Bounce started on: its job shows on Bounce, any other clip's on Denoise
+    // CE-4: Slice by drum hits, found off the UI thread.
+    int m_hitSensitivity{1}; ///< 0 Low, 1 Medium, 2 High
+    std::shared_ptr<AestraUI::NUIButton> m_hitsButton;
+    std::shared_ptr<AestraUI::NUIButton> m_hitsSensitivityButton;
+    std::future<std::vector<uint64_t>> m_hitsJob;
+    PatternID m_hitsPattern;        ///< the pattern a Slice by hits began on: its cuts land only there
+    uint64_t m_hitsGeneration{0};   ///< and only if no New or load happened meanwhile
+    void sliceByHits();
+    void pollHits();
     ClipJobUiHooks m_clipJobs;
     void syncDenoiseButton();
     std::shared_ptr<AestraUI::NUIButton> m_commitButton;
