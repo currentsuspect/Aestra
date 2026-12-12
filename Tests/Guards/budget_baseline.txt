@@ -12,6 +12,9 @@
 #                  ceiling: a 7 MB Linux download unpacks to about 16 MB; the download itself is held by
 #                  tools/update/size_budget.txt at publish time)
 #   rss_kb.*       AestraHeadless peak RSS (KiB) for a fixed offline scenario, no audio device
-bundle_bytes 12220644 16777216
+# 2026-12-12, CE-2 (#1553): raised to the measured 13443845. develop was already at 13357829 (+9.3%) from the work
+# merged since the last raise; CE-2 adds 86 KB (the clip editor's strips, tools and timeline pieces). Still under the
+# 16 MiB cap.
+bundle_bytes 13443845 16777216
 rss_kb.stress 28692 -
 rss_kb.tone 24744 -

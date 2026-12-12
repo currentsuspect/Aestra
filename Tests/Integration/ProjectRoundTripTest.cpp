@@ -176,6 +176,7 @@ int main() {
 
     PatternID patId = tm1->getPatternManager().createAudioPattern("TestPattern", 4.0, payload);
     require(patId.value != 0, "PatternManager failed to create audio pattern");
+    tm1->getPatternManager().applyPatch(patId, [](PatternSource& p) { p.explicitLengthBeats = 12.0; });
 
     auto& playlist1 = tm1->getPlaylistModel();
     playlist1.setBPM(128.0);
@@ -360,6 +361,9 @@ int main() {
     auto patterns2 = tm2->getPatternManager().getAllPatterns();
     require(patterns2.size() == 1, "Pattern count mismatch after load");
     require(patterns2[0] != nullptr && patterns2[0]->name == "TestPattern", "Pattern name mismatch after load");
+    require(std::abs(patterns2[0]->lengthBeats - 4.0) < 1e-9, "Pattern length mismatch after load");
+    require(std::abs(patterns2[0]->explicitLengthBeats - 12.0) < 1e-9,
+            "Pattern explicit length mismatch after load");
 
     auto srcIds2 = tm2->getSourceManager().getAllSourceIDs();
     require(srcIds2.size() == 1, "Source count mismatch after load");
@@ -396,6 +400,30 @@ int main() {
             "Trimmed clip duration mismatch after autosave load");
     require(std::abs(autosaveClip.sourceOffsetSeconds - expectedTrimSourceOffsetSeconds) < 1e-9,
             "Trimmed clip source offset mismatch after autosave load");
+
+    // Pre-explicitLength projects carry no key: the stored length migrates
+    // into the explicit floor (a present value, even 0, is kept as-is). Strip
+    // the key from a copy of the autosave and load that.
+    std::string legacyContents = autosaveContents;
+    const std::string explicitKey = "\"explicitLength\":";
+    const size_t explicitKeyAt = legacyContents.find(explicitKey);
+    require(explicitKeyAt != std::string::npos, "Serialized explicitLength missing for legacy strip");
+    const size_t explicitValueAt = explicitKeyAt + explicitKey.size();
+    const size_t explicitValueEnd = legacyContents.find_first_of(",}", explicitValueAt);
+    require(explicitValueEnd != std::string::npos, "Serialized explicitLength terminator missing");
+    legacyContents.erase(explicitKeyAt, explicitValueEnd - explicitKeyAt + 1); // key, value and comma
+    const auto legacyPath = tempDir / "legacy-no-explicit.aes";
+    require(ProjectSerializer::writeAtomically(legacyPath.string(), legacyContents),
+            "Failed to write legacy project");
+    auto tm5 = std::make_shared<TrackManager>();
+    tm5->getPlaylistModel().setPatternManager(&tm5->getPatternManager());
+    const auto legacyLoad = ProjectSerializer::load(legacyPath.string(), tm5);
+    require(legacyLoad.ok, "Legacy project without explicitLength failed to load");
+    const auto legacyPatterns = tm5->getPatternManager().getAllPatterns();
+    require(legacyPatterns.size() == 1 && legacyPatterns[0] != nullptr, "Legacy pattern missing after load");
+    require(std::abs(legacyPatterns[0]->lengthBeats - 4.0) < 1e-9 &&
+                std::abs(legacyPatterns[0]->explicitLengthBeats - 4.0) < 1e-9,
+            "missing explicitLength migrates the stored length as the explicit floor");
 
     // Historical builds could persist a negative sourceOffsetSeconds after a
     // left-edge extension. Such a file cannot reveal source material before
