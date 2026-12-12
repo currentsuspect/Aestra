@@ -189,6 +189,15 @@ private:
     std::shared_ptr<AestraUI::NUIButton> m_makeUniqueButton;
     std::shared_ptr<AestraUI::NUIButton> m_reverseButton;
     std::shared_ptr<AestraUI::NUIButton> m_denoiseButton;
+    std::shared_ptr<AestraUI::NUIButton> m_bounceButton; ///< CE-4: FD-106's Bounce in Place on this clip
+    bool m_jobIsBounce{false};                            ///< which key carries the running job's progress
+    // CE-4: Slice by drum hits, found off the UI thread.
+    int m_hitSensitivity{1}; ///< 0 Low, 1 Medium, 2 High
+    std::shared_ptr<AestraUI::NUIButton> m_hitsButton;
+    std::shared_ptr<AestraUI::NUIButton> m_hitsSensitivityButton;
+    std::future<std::vector<uint64_t>> m_hitsJob;
+    void sliceByHits();
+    void pollHits();
     ClipJobUiHooks m_clipJobs;
     void syncDenoiseButton();
     std::shared_ptr<AestraUI::NUIButton> m_commitButton;

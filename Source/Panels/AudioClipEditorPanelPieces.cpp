@@ -8,6 +8,7 @@
 #include "Commands/SetAudioPiecesCommand.h"
 #include "IO/SamplePool.h"
 #include "Models/AudioPiecesEdit.h"
+#include "Models/AudioPiecesHits.h"
 #include "Models/AudioPiecesRender.h"
 #include "Models/ClipRenderService.h"
 #include "NUIButton.h"
@@ -103,6 +104,15 @@ void AudioClipEditorPanel::buildPiecesUI() {
         b->setOnClick([this, i]() { sliceBy(4 + i); });
         m_sliceByButtons.push_back(b);
     }
+    // CE-4: Slice by drum hits, and how readily a hit counts.
+    m_hitsButton = makeKey("Hits", "Cut before every drum hit");
+    m_hitsButton->setOnClick([this]() { sliceByHits(); });
+    m_hitsSensitivityButton =
+        makeKey("Med", "How readily a hit counts: Low takes the clear ones, High the ghost notes");
+    m_hitsSensitivityButton->setOnClick([this]() {
+        m_hitSensitivity = (m_hitSensitivity + 1) % 3;
+        m_hitsSensitivityButton->setText(m_hitSensitivity == 0 ? "Low" : m_hitSensitivity == 1 ? "Med" : "High");
+    });
     m_snapButton = makeKey(kSnapSteps[m_snapIndex].label, "Where a click cuts: on this grid (click to change)");
     m_snapButton->setOnClick([this]() {
         m_snapIndex = (m_snapIndex + 1) % static_cast<int>(std::size(kSnapSteps));
@@ -164,7 +174,8 @@ void AudioClipEditorPanel::buildPiecesUI() {
 
     for (const auto& c : std::initializer_list<std::shared_ptr<NUIComponent>>{
              m_linkButton, m_playButton, m_selectToolButton, m_sliceToolButton, m_sliceByLabel, m_snapButton,
-             m_zeroCrossButton, m_sliceFadeButton, m_pieceKnobsLabel, m_pieceGainKnob, m_piecePitchKnob, m_sendButton})
+             m_zeroCrossButton, m_sliceFadeButton, m_pieceKnobsLabel, m_pieceGainKnob, m_piecePitchKnob, m_sendButton,
+             m_hitsButton, m_hitsSensitivityButton})
         m_surface->addChild(c);
     for (const auto& b : m_sliceByButtons)
         m_surface->addChild(b);
@@ -178,7 +189,7 @@ void AudioClipEditorPanel::layoutPiecesUI(float x, float toolY, float width, flo
                                           float pieceY) {
     const float h = 24.0f, gap = 4.0f;
     // Tools | Slice by 4 8 16 32 Bar 1/4 1/8 1/16 | Snap | Zero-cross | Fades, shrinking together when narrow.
-    const float want = 60 * 2 + 54 + 8 * 34 + 74 + 78 + 76 + gap * 13 + 24;
+    const float want = 60 * 2 + 54 + 8 * 34 + 80 + 74 + 78 + 76 + gap * 13 + 32;
     const float k = std::clamp(width / want, 0.5f, 1.0f);
     float at = x;
     const auto place = [&](const std::shared_ptr<NUIComponent>& c, float w, float after) {
@@ -190,7 +201,8 @@ void AudioClipEditorPanel::layoutPiecesUI(float x, float toolY, float width, flo
     place(m_sliceByLabel, 50.0f, gap);
     for (size_t i = 0; i < m_sliceByButtons.size(); ++i)
         place(m_sliceByButtons[i], 34.0f, i == 3 ? 8.0f : 1.0f);
-    at += 4.0f * k;
+    place(m_hitsButton, 40.0f, 1.0f);
+    place(m_hitsSensitivityButton, 40.0f, 8.0f);
     place(m_snapButton, 74.0f, gap);
     place(m_zeroCrossButton, 78.0f, gap);
     place(m_sliceFadeButton, 76.0f, gap);
@@ -487,6 +499,49 @@ void AudioClipEditorPanel::pollSendToArsenal() {
         m_onSentToArsenal(command->unitIds().size());
 }
 
+// --- CE-4: Slice by drum hits -------------------------------------------------------------------------------------
+
+// The hits are found off the UI thread (the whole recording is read); the cuts land as one "Slice by hits" step.
+void AudioClipEditorPanel::sliceByHits() {
+    ClipInstance* clip = nullptr;
+    PatternSource* pattern = nullptr;
+    if (m_hitsJob.valid() || !resolveClip(clip, pattern))
+        return;
+    const auto* payload = std::get_if<AudioSlicePayload>(&pattern->payload);
+    const auto* source = payload ? m_trackManager->getSourceManager().getSource(payload->audioSourceId) : nullptr;
+    std::shared_ptr<const AudioBufferData> buffer = source ? source->getBuffer() : nullptr;
+    if (!buffer || !buffer->isValid())
+        return;
+    const auto sensitivity = static_cast<AudioPieces::HitSensitivity>(m_hitSensitivity);
+    m_hitsButton->setEnabled(false);
+    m_hitsJob = std::async(std::launch::async, [buffer, sensitivity]() {
+        const uint32_t ch = std::max<uint32_t>(1, buffer->numChannels);
+        return AudioPieces::hitCuts(buffer->numFrames, static_cast<double>(buffer->sampleRate), sensitivity,
+                                    [&](uint64_t f) {
+                                        float sum = 0.0f;
+                                        for (uint32_t c = 0; c < ch; ++c)
+                                            sum += buffer->sampleAt(f * ch + c);
+                                        return sum / static_cast<float>(ch);
+                                    });
+    });
+}
+
+void AudioClipEditorPanel::pollHits() {
+    if (!m_hitsJob.valid() || m_hitsJob.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+        return;
+    auto cuts = m_hitsJob.get();
+    m_hitsButton->setEnabled(true);
+    if (m_zeroCross)
+        for (auto& c : cuts)
+            c = AudioPieces::placeCut(c, 0.0, true, m_sourceRate, m_sourceFrames,
+                                      [this](uint64_t f) { return sourceMono(f); });
+    if (cuts.empty() || m_sourceFrames == 0)
+        return;
+    const float fades = currentPieces().sliceFadeMs;
+    if (applyPieces(AudioPieces::sliceAt(cuts, m_sourceFrames, fades), "Slice by hits"))
+        m_piecesView->setSelected(-1);
+}
+
 // --- keys ---------------------------------------------------------------------------------------------------------
 
 void AudioClipEditorPanel::notePointerPress(const NUIPoint& position) {
@@ -627,6 +682,7 @@ void AudioClipEditorPanel::stopClipPlay() {
 
 void AudioClipEditorPanel::pollClipPlay() {
     pollSendToArsenal();
+    pollHits();
     if (!m_clipPlaying) {
         if (m_playButton && !m_linked) {
             const bool songPlaying = m_play.songPlaying && m_play.songPlaying();
