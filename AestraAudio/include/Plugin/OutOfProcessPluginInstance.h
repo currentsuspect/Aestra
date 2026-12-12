@@ -44,6 +44,7 @@ public:
     std::vector<PluginParameter> getParameters() const override;
     uint32_t getParameterCount() const override { return static_cast<uint32_t>(getParameters().size()); }
     float getParameter(uint32_t id) const override;
+    float getParameterApproximate(uint32_t id) const override;
     void setParameter(uint32_t id, float value) override;
     std::string getParameterDisplay(uint32_t id) const override;
     bool supportsRealtimeAutomation() const noexcept override;

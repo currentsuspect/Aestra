@@ -201,6 +201,8 @@ public:
      */
     virtual float getParameter(uint32_t id) const = 0;
 
+    virtual float getParameterApproximate(uint32_t id) const { return getParameter(id); }
+
     /**
      * @brief Set parameter value (normalized 0-1)
      * @param id Parameter ID

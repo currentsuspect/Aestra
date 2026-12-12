@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved.
 // Test EffectChainSnapshot creation and behavior
 
+#include "Models/TrackManager.h"
 #include "Models/UnitManager.h"
 #include "Plugin/AestraEQ.h"
 #include "Plugin/BuiltInPlugins.h"
@@ -808,6 +809,14 @@ void preCapturedBlobDoesNotReplaceNewerRecoveryCache() {
     std::cout << "PASS: preCapturedBlobDoesNotReplaceNewerRecoveryCache\n";
 }
 
+void editRevisionAdvancesOnMarkModified() {
+    TrackManager tracks;
+    const uint64_t before = tracks.editRevision();
+    tracks.markModified();
+    require(tracks.editRevision() > before, "editRevisionAdvances: markModified must advance the edit revision");
+    std::cout << "PASS: editRevisionAdvancesOnMarkModified\n";
+}
+
 void captureAllStopsWhenStopRequested() {
     auto plugin = std::make_shared<ScriptedCapturePlugin>("test.oop-stop", true);
     PluginStatePreCapture pre;
@@ -848,6 +857,7 @@ int main() {
     unitManagerSaveToJSONUsesCapturerForOutOfProcessPlugin();
     preCapturedBlobDoesNotReplaceNewerRecoveryCache();
     captureAllStopsWhenStopRequested();
+    editRevisionAdvancesOnMarkModified();
 
     std::cout << "\n=== All EffectChainSnapshot tests passed ===\n";
     return 0;

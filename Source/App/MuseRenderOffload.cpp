@@ -1018,6 +1018,7 @@ MuseRenderOffload::SubmitResult MuseRenderOffload::submitRequest(const std::shar
             state->runInAppNow(req, "the session could not be snapshotted");
             return SubmitResult::Accepted;
         }
+        const uint64_t editRevisionAtCapture = state->hooks.editRevision ? state->hooks.editRevision() : 0;
         auto preCapture = std::make_shared<Audio::PluginStatePreCapture>();
         preCapture->targets = std::move(targets);
         try {
@@ -1028,39 +1029,46 @@ MuseRenderOffload::SubmitResult MuseRenderOffload::submitRequest(const std::shar
             State::Worker& captureWorker = state->captureWorkers.back();
             captureWorker.done = captureDone;
             try {
-                captureWorker.thread = std::thread([state, req, helper, preCapture, jobReservation, captureDone]() {
-                    struct CaptureDoneGuard {
-                        std::shared_ptr<std::atomic<bool>> done;
-                        ~CaptureDoneGuard() { done->store(true, std::memory_order_release); }
-                    } guard{captureDone};
-                    try {
-                        preCapture->captureAll(&state->stopping);
-                        const bool queued = state->hooks.postToMain([state, req, helper, preCapture, jobReservation]() {
-                            if (state->stopping.load())
-                                return;
-                            if (state->sessionChanged(req)) {
-                                state->replySessionChanged(req);
-                                return;
-                            }
-                            std::string contents;
-                            bool ok = false;
-                            try {
-                                ok = state->hooks.snapshotWithPluginStates(*preCapture, contents);
-                            } catch (...) {
-                                ok = false;
-                            }
-                            if (!ok) {
-                                state->runInAppNow(req, "the session could not be snapshotted");
-                                return;
-                            }
-                            state->spawnHelperFromContents(state, req, helper, std::move(contents), jobReservation);
-                        });
-                        if (!queued)
+                captureWorker.thread =
+                    std::thread([state, req, helper, preCapture, jobReservation, captureDone, editRevisionAtCapture]() {
+                        struct CaptureDoneGuard {
+                            std::shared_ptr<std::atomic<bool>> done;
+                            ~CaptureDoneGuard() { done->store(true, std::memory_order_release); }
+                        } guard{captureDone};
+                        try {
+                            preCapture->captureAll(&state->stopping);
+                            const bool queued = state->hooks.postToMain([state, req, helper, preCapture, jobReservation,
+                                                                         editRevisionAtCapture]() {
+                                if (state->stopping.load())
+                                    return;
+                                if (state->sessionChanged(req)) {
+                                    state->replySessionChanged(req);
+                                    return;
+                                }
+                                if (state->hooks.editRevision && editRevisionAtCapture != 0 &&
+                                    state->hooks.editRevision() != editRevisionAtCapture) {
+                                    state->runInAppNow(req, "the session changed while plugin state was captured");
+                                    return;
+                                }
+                                std::string contents;
+                                bool ok = false;
+                                try {
+                                    ok = state->hooks.snapshotWithPluginStates(*preCapture, contents);
+                                } catch (...) {
+                                    ok = false;
+                                }
+                                if (!ok) {
+                                    state->runInAppNow(req, "the session could not be snapshotted");
+                                    return;
+                                }
+                                state->spawnHelperFromContents(state, req, helper, std::move(contents), jobReservation);
+                            });
+                            if (!queued)
+                                state->fallBackToUiThread(state, req, "the session could not be snapshotted");
+                        } catch (...) {
                             state->fallBackToUiThread(state, req, "the session could not be snapshotted");
-                    } catch (...) {
-                        state->fallBackToUiThread(state, req, "the session could not be snapshotted");
-                    }
-                });
+                        }
+                    });
             } catch (...) {
                 state->captureWorkers.pop_back();
                 lock.unlock();

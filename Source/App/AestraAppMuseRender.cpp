@@ -45,6 +45,10 @@ void AestraApp::ensureMuseRenderOffload() {
         return engine ? engine->isDCRemovalEnabled() : false;
     };
     hooks.documentGeneration = [this]() { return m_documentGeneration.load(std::memory_order_relaxed); };
+    hooks.editRevision = [this]() {
+        auto* tracks = m_content ? m_content->getTrackManager().get() : nullptr;
+        return tracks ? tracks->editRevision() : uint64_t{0};
+    };
     hooks.postToMain = [this](std::function<void()> task) { return enqueueMainThreadTask(std::move(task)); };
     hooks.renderInApp = [this](const std::string& line) {
         return m_museService ? m_museService->handleRequest(line) : std::string();

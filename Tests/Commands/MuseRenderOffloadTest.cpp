@@ -915,6 +915,57 @@ int main() {
         runner.shutdown();
     }
 
+    // Async capture across a same-session edit: plugin state and session state
+    // must come from one moment, or the render falls back in-app (#1550 round 2).
+    {
+        const fs::path script =
+            writeScript("helper-async-edit.sh", "echo '" + std::string(kLoadedOk) +
+                                                    "'\nread line\necho "
+                                                    "'{\"id\":7,\"status\":\"ok\",\"result\":{\"frames\":5}}'\n");
+        ::setenv("AESTRA_MUSE_REPL_PATH", script.c_str(), 1);
+        MainQueue queue;
+        Replies replies;
+        auto plugin = std::make_shared<BlockingOopPlugin>();
+        std::atomic<uint64_t> revision{1};
+        std::atomic<bool> serializeRan{false};
+        auto hooks = makeHooks(queue, "");
+        hooks.editRevision = [&revision]() { return revision.load(); };
+        hooks.collectPluginStateTargets = [plugin]() { return std::vector<Aestra::Audio::PluginInstancePtr>{plugin}; };
+        hooks.snapshotWithPluginStates = [&serializeRan](const Aestra::Audio::PluginStatePreCapture& pre,
+                                                         std::string& out) {
+            (void)pre;
+            serializeRan.store(true, std::memory_order_release);
+            out = "{\"async\":true}";
+            return true;
+        };
+        MuseRenderOffload runner(hooks);
+        const int before = g_inAppRuns;
+        const bool taken = runner.hook()("render_song", kLine, [&](std::string s) { replies.push(std::move(s)); });
+        check(taken, "async edit: the request is taken");
+
+        const auto enteredDeadline = std::chrono::steady_clock::now() + ms(10000);
+        while (!plugin->entered.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < enteredDeadline)
+            std::this_thread::sleep_for(ms(10));
+        check(plugin->entered.load(std::memory_order_acquire), "async edit: capture started");
+
+        revision.store(2);
+        plugin->releaseGate();
+        const auto replyDeadline = std::chrono::steady_clock::now() + ms(10000);
+        while (replies.empty() && std::chrono::steady_clock::now() < replyDeadline) {
+            queue.drain();
+            std::this_thread::sleep_for(ms(10));
+        }
+        check(!replies.empty(), "async edit: an answer still arrives");
+        check(!serializeRan.load(std::memory_order_acquire),
+              "async edit: serialize did not mix new session state with captured plugin state");
+        check(resultField(replies.first(), "renderedBy") == "in-app", "async edit: renderedBy is in-app");
+        check(resultField(replies.first(), "renderFallback").find("changed while plugin state was captured") !=
+                  std::string::npos,
+              "async edit: the fallback reason names the edit during capture");
+        check(g_inAppRuns == before + 1, "async edit: the render ran in-app");
+        runner.shutdown();
+    }
+
     fs::remove_all(g_dir, ec);
     std::cout << (g_failures == 0 ? "ALL PASSED\n" : "FAILURES\n");
     return g_failures == 0 ? 0 : 1;

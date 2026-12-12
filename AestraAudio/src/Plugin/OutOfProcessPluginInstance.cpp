@@ -1005,20 +1005,40 @@ std::vector<PluginParameter> OutOfProcessPluginInstance::getParameters() const {
     }
     m_paramList = std::move(list);
     m_paramListValid = true;
+    {
+        std::lock_guard<std::mutex> cacheLock(m_paramCacheMutex);
+        for (const auto& p : m_paramList)
+            m_paramCache.emplace(p.id, p.defaultValue);
+    }
     return m_paramList;
 }
 
 float OutOfProcessPluginInstance::getParameter(uint32_t id) const {
+    if (!m_loaded.load(std::memory_order_acquire) || m_crashed.load(std::memory_order_acquire))
+        return 0.0f;
+    std::string response;
+    auto* self = const_cast<OutOfProcessPluginInstance*>(this);
+    if (!self->sendCommand("GETPARAM " + std::to_string(id), &response) || response.rfind("OK GETPARAM ", 0) != 0)
+        return 0.0f;
+    const float value = std::strtof(response.c_str() + 12, nullptr);
+    {
+        std::lock_guard<std::mutex> cacheLock(m_paramCacheMutex);
+        m_paramCache[id] = value;
+    }
+    return value;
+}
+
+float OutOfProcessPluginInstance::getParameterApproximate(uint32_t id) const {
     if (!m_loaded.load(std::memory_order_acquire) || m_crashed.load(std::memory_order_acquire)) return 0.0f;
     const auto cachedValue = [this, id]() {
         std::lock_guard<std::mutex> lock(m_paramCacheMutex);
         const auto it = m_paramCache.find(id);
         return it != m_paramCache.end() ? it->second : 0.0f;
     };
-    auto* self = const_cast<OutOfProcessPluginInstance*>(this);
     std::unique_lock<std::mutex> lock(m_ipcMutex, std::try_to_lock);
     if (!lock.owns_lock())
         return cachedValue();
+    auto* self = const_cast<OutOfProcessPluginInstance*>(this);
     std::string response;
     if (!self->sendCommandLocked("GETPARAM " + std::to_string(id), &response) || response.rfind("OK GETPARAM ", 0) != 0)
         return cachedValue();
@@ -1064,8 +1084,6 @@ void OutOfProcessPluginInstance::setParameter(uint32_t id, float value) {
         }
     } else {
         m_manualQueued.fetch_add(1, std::memory_order_relaxed);
-        std::lock_guard<std::mutex> lock(m_paramCacheMutex);
-        m_paramCache[id] = value;
     }
 }
 

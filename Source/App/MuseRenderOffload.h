@@ -48,6 +48,10 @@ struct MuseRenderOffloadHooks {
     /// (project load, Take switch). A fallback queued under an older generation must not
     /// render against the new session; 0/unset disables the check.
     std::function<uint64_t()> documentGeneration;
+    /// UI thread. Monotonic edit revision of the live document; the async capture
+    /// path falls back in-app when it moves during capture, so plugin state and
+    /// session state always come from one moment. Unset = no check.
+    std::function<uint64_t()> editRevision;
     /// Any thread. Queue a task onto the UI thread; false if it cannot be queued.
     std::function<bool(std::function<void()>)> postToMain;
     /// UI thread. The in-app render: service.handleRequest(line).
