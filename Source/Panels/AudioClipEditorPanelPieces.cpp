@@ -558,7 +558,7 @@ void AudioClipEditorPanel::pollHits() {
         return;
     const float fades = currentPieces().sliceFadeMs;
     if (applyPieces(AudioPieces::sliceAt(cuts, m_sourceFrames, fades), "Slice by hits"))
-        m_piecesView->setSelected(-1);
+        selectPiece(-1);
 }
 
 // --- keys ---------------------------------------------------------------------------------------------------------
