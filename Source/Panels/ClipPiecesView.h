@@ -63,7 +63,7 @@ private:
     Tool m_tool{Tool::Select};
     double m_snapFrames{0.0};
     int64_t m_playhead{-1};
-    float m_hoverX{-1.0f};
+    float m_cutPreviewX{-1.0f};
     int m_pressPiece{-1}; ///< the piece a press in Plays as landed on, until release
     float m_pressX{0.0f};
     bool m_dragging{false}; ///< moved far enough to be a drag: a line shows where it will land
