@@ -465,9 +465,13 @@ jobs:
       - name: Setup sccache
         if: steps.scope.outputs.run == 'true'
         uses: ./.github/actions/setup-sccache
-      - name: Cache vcpkg artifacts
+      # The bundle's key is what decides its contents: the vcpkg pin and this lane's library list, nothing else.
+      # It used to hash all of ci.yml, so every edit to this file (a comment) saved another 419 MB copy; nine of them
+      # filled 3.8 GB of the shared 10 GB cache (2026-12-12). Pull requests restore and never save (as sccache, FD-93).
+      - name: Restore vcpkg artifacts
+        id: vcpkg-cache
         if: steps.scope.outputs.run == 'true'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ${{ runner.temp }}\vcpkg\downloads
@@ -475,7 +479,7 @@ jobs:
             ${{ runner.temp }}\vcpkg\packages
             ${{ runner.temp }}\vcpkg\installed
             ${{ runner.temp }}\vcpkg\archives
-          key: windows-vcpkg-${{ env.VCPKG_REF }}-${{ runner.os }}-${{ hashFiles('.github/workflows/ci.yml') }}
+          key: windows-vcpkg-${{ env.VCPKG_REF }}-${{ runner.os }}-libsodium-gtest
           restore-keys: |
             windows-vcpkg-${{ env.VCPKG_REF }}-${{ runner.os }}-
 
@@ -513,6 +517,19 @@ jobs:
             & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics
           }
           & "$env:VCPKG_ROOT\vcpkg.exe" install libsodium:x64-windows gtest:x64-windows
+
+      - name: Save vcpkg artifacts
+        # develop and main only, and only when this exact bundle was not already restored (see Restore above).
+        if: steps.scope.outputs.run == 'true' && github.event_name != 'pull_request' && steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ${{ runner.temp }}\vcpkg\downloads
+            ${{ runner.temp }}\vcpkg\buildtrees
+            ${{ runner.temp }}\vcpkg\packages
+            ${{ runner.temp }}\vcpkg\installed
+            ${{ runner.temp }}\vcpkg\archives
+          key: windows-vcpkg-${{ env.VCPKG_REF }}-${{ runner.os }}-libsodium-gtest
 
       # Ninja does not discover MSVC the way the Visual Studio generator
       # does: without a VsDevCmd environment, CMake falls back to mingw64 g++
@@ -632,9 +649,13 @@ jobs:
           git -C AestraAudio/External/vst3sdk submodule update --init --depth 1 \
             base pluginterfaces public.sdk
 
-      - name: Cache vcpkg artifacts
+      # The bundle's key is what decides its contents: the vcpkg pin and this lane's library list, nothing else.
+      # It used to hash all of ci.yml, so every edit to this file (a comment) saved another 419 MB copy; nine of them
+      # filled 3.8 GB of the shared 10 GB cache (2026-12-12). Pull requests restore and never save (as sccache, FD-93).
+      - name: Restore vcpkg artifacts
+        id: vcpkg-cache
         if: steps.scope.outputs.run == 'true'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ${{ runner.temp }}\vcpkg\downloads
@@ -642,7 +663,7 @@ jobs:
             ${{ runner.temp }}\vcpkg\packages
             ${{ runner.temp }}\vcpkg\installed
             ${{ runner.temp }}\vcpkg\archives
-          key: windows-vcpkg-${{ env.VCPKG_REF }}-${{ runner.os }}-${{ hashFiles('.github/workflows/ci.yml') }}
+          key: windows-vcpkg-${{ env.VCPKG_REF }}-${{ runner.os }}-libsodium
           restore-keys: |
             windows-vcpkg-${{ env.VCPKG_REF }}-${{ runner.os }}-
 
@@ -684,6 +705,19 @@ jobs:
             & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics
           }
           & "$env:VCPKG_ROOT\vcpkg.exe" install libsodium:x64-windows
+
+      - name: Save vcpkg artifacts
+        # develop and main only, and only when this exact bundle was not already restored (see Restore above).
+        if: steps.scope.outputs.run == 'true' && github.event_name != 'pull_request' && steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ${{ runner.temp }}\vcpkg\downloads
+            ${{ runner.temp }}\vcpkg\buildtrees
+            ${{ runner.temp }}\vcpkg\packages
+            ${{ runner.temp }}\vcpkg\installed
+            ${{ runner.temp }}\vcpkg\archives
+          key: windows-vcpkg-${{ env.VCPKG_REF }}-${{ runner.os }}-libsodium
 
       - name: Setup MSVC environment
         if: steps.scope.outputs.run == 'true'
