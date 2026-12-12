@@ -102,6 +102,7 @@ int main() {
 
     PatternID patId = tm1->getPatternManager().createAudioPattern("TestPattern", 4.0, payload);
     require(patId.value != 0, "PatternManager failed to create audio pattern");
+    tm1->getPatternManager().applyPatch(patId, [](PatternSource& p) { p.explicitLengthBeats = 12.0; });
 
     auto& playlist1 = tm1->getPlaylistModel();
     playlist1.setBPM(128.0);
@@ -286,6 +287,9 @@ int main() {
     auto patterns2 = tm2->getPatternManager().getAllPatterns();
     require(patterns2.size() == 1, "Pattern count mismatch after load");
     require(patterns2[0] != nullptr && patterns2[0]->name == "TestPattern", "Pattern name mismatch after load");
+    require(std::abs(patterns2[0]->lengthBeats - 4.0) < 1e-9, "Pattern length mismatch after load");
+    require(std::abs(patterns2[0]->explicitLengthBeats - 12.0) < 1e-9,
+            "Pattern explicit length mismatch after load");
 
     auto srcIds2 = tm2->getSourceManager().getAllSourceIDs();
     require(srcIds2.size() == 1, "Source count mismatch after load");

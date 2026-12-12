@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
+#include "Commands/SetPatternLengthCommand.h"
 #include "Models/PatternSource.h"
 #include "Models/TrackManager.h"
 #include "Music/ScaleContext.h"
@@ -109,10 +110,10 @@ void testSelectionSurvivesCommittedEditRoundTrip() {
            "selection must survive repeated committed edits");
 }
 
-// Review, #981 (owner ruling 2026-09-28): a note edit only ever grows a pattern. Shrinking is
-// the length control's job. Before, nudging the one note of an explicitly 4-bar pattern
-// recomputed the length from content and collapsed the loop to 1 bar.
-void testNoteEditsGrowButNeverShrinkThePattern() {
+// A note edit sizes the pattern to its notes: content past the end grows it
+// (whole bars), and deleting that content shrinks it back — never below 2 bars.
+// A length set with the bars control is recorded as explicit and stays.
+void testNoteEditsSizeThePatternToItsNotes() {
     auto nudgeAll = [](PianoRollPanel& editor) {
         AestraUI::NUIKeyEvent ctrlA;
         ctrlA.keyCode = AestraUI::NUIKeyCode::A;
@@ -123,6 +124,17 @@ void testNoteEditsGrowButNeverShrinkThePattern() {
         right.keyCode = AestraUI::NUIKeyCode::Right;
         right.pressed = true;
         editor.handleKeyEvent(right);
+    };
+    auto deleteAll = [](PianoRollPanel& editor) {
+        AestraUI::NUIKeyEvent ctrlA;
+        ctrlA.keyCode = AestraUI::NUIKeyCode::A;
+        ctrlA.modifiers = AestraUI::NUIModifiers::Ctrl;
+        ctrlA.pressed = true;
+        editor.handleKeyEvent(ctrlA);
+        AestraUI::NUIKeyEvent del;
+        del.keyCode = AestraUI::NUIKeyCode::Delete;
+        del.pressed = true;
+        editor.handleKeyEvent(del);
     };
     auto oneNotePattern = [](PatternManager& pm, const char* name, double noteStart, double lengthBeats) {
         MidiPayload payload;
@@ -136,6 +148,7 @@ void testNoteEditsGrowButNeverShrinkThePattern() {
     auto& pm = trackManager->getPatternManager();
 
     const PatternID wide = oneNotePattern(pm, "Four bars", 0.0, 16.0);
+    pm.applyPatch(wide, [](PatternSource& p) { p.explicitLengthBeats = 16.0; }); // what the bars control records
     PianoRollPanel editor(trackManager);
     editor.loadPattern(wide);
     editor.setSnap(AestraUI::SnapGrid::Beat); // fixed, so a nudge is one beat
@@ -152,6 +165,66 @@ void testNoteEditsGrowButNeverShrinkThePattern() {
     stored = pm.getPattern(tight);
     expect(stored && std::abs(stored->lengthBeats - 8.0) < 0.001,
            "a note edit past the end still grows the pattern to the next whole bar");
+
+    // Grown by notes, shrinks back when they go: a 2-bar pattern edited so a
+    // note ends in bar 4 grows to 16 beats; deleting that note returns it to
+    // the 2-bar floor (8 beats), not the grown 4 bars.
+    const PatternID grown = oneNotePattern(pm, "Grown", 12.0, 8.0);
+    editor.loadPattern(grown);
+    editor.setSnap(AestraUI::SnapGrid::Beat);
+    nudgeAll(editor); // note now ends at beat 14, in bar 4
+    stored = pm.getPattern(grown);
+    expect(stored && std::abs(stored->lengthBeats - 16.0) < 0.001,
+           "a note ending in bar 4 grows a 2-bar pattern to 4 bars");
+    deleteAll(editor);
+    stored = pm.getPattern(grown);
+    expect(stored && std::get<MidiPayload>(stored->payload).notes.empty(),
+           "precondition: the bar-4 note was deleted from the pattern");
+    expect(stored && std::abs(stored->lengthBeats - 8.0) < 0.001,
+           "deleting the notes that grew the pattern shrinks it back to 2 bars");
+
+    // Explicit length is a floor, not a freeze: sized to 4 bars by hand, a
+    // note drawn into bar 6 grows it to 24, and deleting that note shrinks
+    // it back to the hand-set 16 — not to the 2-bar floor.
+    const PatternID floored = oneNotePattern(pm, "Floored", 20.0, 16.0);
+    pm.applyPatch(floored, [](PatternSource& p) { p.explicitLengthBeats = 16.0; });
+    editor.loadPattern(floored);
+    editor.setSnap(AestraUI::SnapGrid::Beat);
+    nudgeAll(editor); // note now ends at beat 22, in bar 6
+    stored = pm.getPattern(floored);
+    expect(stored && std::abs(stored->lengthBeats - 24.0) < 0.001,
+           "a hand-sized pattern still grows when a note passes its end");
+    deleteAll(editor);
+    stored = pm.getPattern(floored);
+    expect(stored && std::abs(stored->lengthBeats - 16.0) < 0.001,
+           "deleting the grown note returns a hand-sized pattern to its explicit length");
+
+    // The bars controls record explicit length through SetPatternLengthCommand
+    // (markExplicit) in the same undo step; a plain length set (the note-edit
+    // path) must leave the recorded explicit length untouched.
+    const PatternID cmd = oneNotePattern(pm, "Command", 0.0, 8.0);
+    auto setLen = std::make_shared<SetPatternLengthCommand>(pm, cmd, 16.0, true);
+    setLen->execute();
+    stored = pm.getPattern(cmd);
+    expect(stored && std::abs(stored->lengthBeats - 16.0) < 0.001 &&
+               std::abs(stored->explicitLengthBeats - 16.0) < 0.001,
+           "a hand-set length records both length and explicit length");
+    setLen->undo();
+    stored = pm.getPattern(cmd);
+    expect(stored && std::abs(stored->lengthBeats - 8.0) < 0.001 &&
+               std::abs(stored->explicitLengthBeats) < 0.001,
+           "undoing a hand-set length restores length and explicit length together");
+    setLen->redo();
+    stored = pm.getPattern(cmd);
+    expect(stored && std::abs(stored->lengthBeats - 16.0) < 0.001 &&
+               std::abs(stored->explicitLengthBeats - 16.0) < 0.001,
+           "redoing a hand-set length re-records both lengths");
+    auto plainLen = std::make_shared<SetPatternLengthCommand>(pm, cmd, 24.0);
+    plainLen->execute();
+    stored = pm.getPattern(cmd);
+    expect(stored && std::abs(stored->lengthBeats - 24.0) < 0.001 &&
+               std::abs(stored->explicitLengthBeats - 16.0) < 0.001,
+           "a plain length set changes the length but not the recorded explicit length");
 
     // Opening is not an edit. An 808 whose tail runs past a 1-bar pattern, and a half-bar pattern,
     // keep their stored length when the Piano Roll opens them: loadPattern used to grow them, which
@@ -382,7 +455,7 @@ int main() {
     testClearedLoopZoneDoesNotPinTheStoppedPlayhead();
     testHarmonyContextRoundtripThroughPanel();
     testSelectionSurvivesCommittedEditRoundTrip();
-    testNoteEditsGrowButNeverShrinkThePattern();
+    testNoteEditsSizeThePatternToItsNotes();
     if (failures == 0) {
         std::cout << "PianoRollPanelPersistenceTest passed\n";
         return EXIT_SUCCESS;
