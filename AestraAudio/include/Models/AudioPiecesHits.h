@@ -19,8 +19,8 @@ enum class HitSensitivity { Low, Medium, High };
  * Reads the level in 2.5 ms hops. A hit is a hop whose peak rises sharply over the quietest of the hops just
  * before it, and comes close enough to the recording's loudest moment to matter (Low 12 dB, Medium 24, High 48); hits
  * closer than 60 ms count once (a flam, a snare's rattle). Each cut lands at the start of the hop before the rise, so
- * the attack stays whole in its piece; the panel then moves it to a zero crossing as it does every cut. A hit right at
- * the start needs no cut.
+ * the attack stays whole in its piece; the panel then moves it back to a zero crossing (zeroCrossBefore). A hit at frame
+ * zero needs no cut; an isolated hit just after the start does.
  * @p mono(frame) returns one value per frame (the caller mixes the channels). Pure, so the tests share it.
  */
 template <typename Mono>
@@ -62,10 +62,28 @@ std::vector<uint64_t> hitCuts(uint64_t frames, double rate, HitSensitivity sensi
             continue;
         any = true;
         lastHit = at;
-        if (at >= minGap && at < frames)
+        if (at > 0 && at < frames) // a hit right at the start needs no cut; an early one after silence does
             cuts.push_back(at);
     }
     return cuts;
+}
+
+/**
+ * @brief A hit's cut moved back to the nearest zero crossing, never forward (CE-4 review).
+ *
+ * placeCut() searches both ways, which can carry a hit's cut past its onset and split the attack into the piece
+ * before. This looks only at the @p maxBack frames before @p frame and returns the first crossing (a sign change, or
+ * silence) it meets going back; with none, the cut stays where it was.
+ */
+template <typename SampleAt>
+uint64_t zeroCrossBefore(uint64_t frame, uint64_t maxBack, SampleAt&& sampleAt) {
+    const uint64_t floor = frame > maxBack ? frame - maxBack : 1;
+    for (uint64_t f = frame; f >= floor && f > 0; --f) {
+        const float here = sampleAt(f), before = sampleAt(f - 1);
+        if (here == 0.0f || (here > 0.0f) != (before > 0.0f))
+            return f;
+    }
+    return frame;
 }
 
 } // namespace AudioPieces

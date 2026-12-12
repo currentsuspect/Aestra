@@ -178,7 +178,7 @@ void AudioClipEditorPanel::buildUI() {
     m_bounceButton = pill("Bounce to new clip", "Render this clip as you hear it to a new clip. Undo puts the original back.");
     m_bounceButton->setOnClick([this]() {
         if (m_clipId.isValid() && m_clipJobs.bounce && !(m_clipJobs.status && m_clipJobs.status(m_clipId).active)) {
-            m_jobIsBounce = true;
+            m_bounceClip = m_clipId;
             m_clipJobs.bounce({m_clipId});
         }
     });
@@ -197,12 +197,16 @@ void AudioClipEditorPanel::wireEditKnob(const std::shared_ptr<ClipKnob>& knob,
                                         std::function<void(ClipEdits&, float)> update, bool updatesWaveform) {
     knob->onBegin = [this]() { beginEditGesture(); };
     knob->onChange = [this, update](float value) {
-        if (m_suppressCallbacks)
+        if (m_suppressCallbacks || m_dragOrphaned)
             return;
         update(m_workingEdits, value);
         applyWorkingEdits();
     };
     knob->onEnd = [this, updatesWaveform]() {
+        if (m_dragOrphaned) { // held across a clip switch (Bounce's new clip): its turn was never this clip's
+            m_dragOrphaned = false;
+            return;
+        }
         if (updatesWaveform)
             rebuildWaveform();
         commitEditGesture();
@@ -238,7 +242,6 @@ std::shared_ptr<NUIContextMenu> AudioClipEditorPanel::buildClipMenu() {
         item->setEnabled(unavailable.empty() && !busy && m_clipJobs.denoise);
         item->setOnClick([this]() {
             if (m_clipId.isValid() && m_clipJobs.denoise && !(m_clipJobs.status && m_clipJobs.status(m_clipId).active)) {
-                m_jobIsBounce = false;
                 m_clipJobs.denoise(m_clipId);
             } // the work, the download question and the result belong to the app's service
         });
@@ -334,6 +337,13 @@ bool AudioClipEditorPanel::resolveClip(ClipInstance*& clip, PatternSource*& patt
 
 bool AudioClipEditorPanel::openClip(ClipInstanceID clipId) {
     commitEditGesture(); // V8-W6: an edit in progress on the previous clip ends as its own undo step
+    // A knob still held now belongs to the clip it began on: switching clips (the editor following Bounce) must not
+    // hand its next move to the new clip (CE-4 review).
+    if (clipId != m_clipId) {
+        for (const auto& knob : m_clipKnobs)
+            m_dragOrphaned = m_dragOrphaned || knob->isTurning();
+        m_dragOrphaned = m_dragOrphaned || m_pieceGainKnob->isTurning() || m_piecePitchKnob->isTurning();
+    }
     m_clipId = clipId;
     ClipInstance* clip = nullptr;
     PatternSource* pattern = nullptr;
@@ -714,7 +724,12 @@ void AudioClipEditorPanel::setClipJobHooks(ClipJobUiHooks hooks) {
 // Clip menu, fills the Clip key. Each says what it is doing, then goes back to what it was.
 void AudioClipEditorPanel::syncJobKeys() {
     const ClipJobStatus job = (m_clipJobs.status && m_clipId.isValid()) ? m_clipJobs.status(m_clipId) : ClipJobStatus{};
-    const bool bounce = job.active && (m_jobIsBounce || job.label.rfind("Bounc", 0) == 0);
+    // For the clip it was pressed on: a Bounce on clip A never shows on B's keys (CE-4 review). A job started elsewhere
+    // shows on the Clip key unless its label says it is a bounce; the marker clears when that clip's own job ends.
+    if (m_bounceClip.isValid() && !(m_clipJobs.status && m_clipJobs.status(m_bounceClip).active))
+        m_bounceClip = {};
+    const bool bounce =
+        job.active && ((m_bounceClip.isValid() && m_bounceClip == m_clipId) || job.label.rfind("Bounc", 0) == 0);
     const auto show = [&](const std::shared_ptr<NUIButton>& key, const char* idle, const char* busy, bool active) {
         if (active) {
             key->setText(job.label.empty() ? busy : job.label);
@@ -729,8 +744,6 @@ void AudioClipEditorPanel::syncJobKeys() {
     show(m_clipMenuButton, "Clip", "Denoising\xE2\x80\xA6", job.active && !bounce);
     show(m_bounceButton, "Bounce to new clip", "Bouncing\xE2\x80\xA6", bounce);
     m_clipMenuButton->setTrailingChevron(!(job.active && !bounce));
-    if (!job.active)
-        m_jobIsBounce = false;
 }
 
 void AudioClipEditorPanel::onUpdate(double deltaTime) {
