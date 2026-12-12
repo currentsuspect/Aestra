@@ -2,6 +2,10 @@
 #include "NUIContextMenu.h"
 #include "../Graphics/NUIDepth.h"
 #include "NUIScrollbar.h"
+#include "NUIButton.h"
+#include "NUISegmentedControl.h"
+#include <cctype>
+#include <chrono>
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
 #include <algorithm>
@@ -27,6 +31,32 @@ constexpr float kCardRadius = 10.0f;
 constexpr float kCardPad = 5.0f;
 constexpr float kRowRadius = 6.0f;
 constexpr float kSubmenuGap = 4.0f;
+
+// Rule 8: the press that closed a button's menu was on that button. Its release reaches the button, which would open
+// the menu again; the button's next attachAndShow() reads this and opens nothing, so the second click closes.
+struct OpenerDismissal {
+    NUIRect rect{};
+    std::chrono::steady_clock::time_point at{};
+    bool set = false;
+};
+OpenerDismissal g_openerDismissal;
+
+bool sameRect(const NUIRect& a, const NUIRect& b) {
+    return std::abs(a.x - b.x) < 0.5f && std::abs(a.y - b.y) < 0.5f && std::abs(a.width - b.width) < 0.5f &&
+           std::abs(a.height - b.height) < 0.5f;
+}
+
+// The front-most visible component under @p p, menus aside: where an outside press would have landed.
+NUIComponent* deepestAt(NUIComponent* node, const NUIPoint& p) {
+    const auto& children = node->getChildren();
+    for (auto it = children.rbegin(); it != children.rend(); ++it) {
+        NUIComponent* child = it->get();
+        if (!child || !child->isVisible() || dynamic_cast<NUIContextMenu*>(child)) continue;
+        if (child->getBounds().contains(p)) return deepestAt(child, p);
+    }
+    return node;
+}
+
 } // namespace
 
 
@@ -234,7 +264,21 @@ bool NUIContextMenu::onMouseEvent(const NUIMouseEvent& event)
 
     // Check if mouse is within our global bounds
     if (!menuBounds.contains(event.position)) {
-        if (event.pressed) hide(); // dismiss on click outside, don't consume the event
+        if (event.pressed) {
+            if (isSubmenu_) { // a submenu: the press may be on its parent's rows, which handle it
+                hide();
+                return false;
+            }
+            if (openerRect_.width > 0.0f && openerRect_.contains(event.position))
+                g_openerDismissal = {openerRect_, std::chrono::steady_clock::now(), true};
+            NUIComponent* root = this;
+            while (root->getParent()) root = root->getParent();
+            const auto* under = dynamic_cast<NUIButton*>(deepestAt(root, event.position));
+            hide();
+            // Rule 8: a click anywhere else only closes the menu. On another menu's button it goes on through, so
+            // that button opens its menu in the same click (Pattern to Unit, File to View).
+            return !(under && under->opensMenu());
+        }
         return false;
     }
 
@@ -255,6 +299,15 @@ bool NUIContextMenu::onMouseEvent(const NUIMouseEvent& event)
     localPos.y -= menuBounds.y;
 
     int itemIndex = getItemAtPosition(localPos);
+    lastPointerX_ = event.position.x;
+    {
+        const auto row = getItem(itemIndex);
+        const int chip = row && row->getType() == NUIContextMenuItem::Type::Choice ? choiceAt(itemIndex, lastPointerX_) : -1;
+        if (chip != hoveredChoice_) {
+            hoveredChoice_ = chip;
+            setDirty(true);
+        }
+    }
 
     if (event.pressed && event.button == NUIMouseButton::Left)
     {
@@ -427,6 +480,21 @@ void NUIContextMenu::addRadioItem(const std::string& text, const std::string& gr
     item->setChecked(selected);
     item->setOnClick(callback);
     addItem(item);
+}
+
+void NUIContextMenu::addHeader(const std::string& text)
+{
+    addItem(std::make_shared<NUIContextMenuItem>(text, NUIContextMenuItem::Type::Header));
+}
+
+std::shared_ptr<NUIContextMenuItem> NUIContextMenu::addChoiceRow(const std::string& label,
+                                                                 std::vector<std::string> choices, int chosen,
+                                                                 std::function<void(int)> onChoose)
+{
+    auto item = std::make_shared<NUIContextMenuItem>(label, NUIContextMenuItem::Type::Choice);
+    item->setChoices(std::move(choices), chosen, std::move(onChoose));
+    addItem(item);
+    return item;
 }
 
 void NUIContextMenu::clear()
@@ -688,7 +756,8 @@ bool NUIContextMenu::isSelectableItem(int index) const
 {
     auto item = getItem(index);
     return item && item->isVisible() && item->isEnabled() &&
-           item->getType() != NUIContextMenuItem::Type::Separator;
+           item->getType() != NUIContextMenuItem::Type::Separator &&
+           item->getType() != NUIContextMenuItem::Type::Header;
 }
 
 int NUIContextMenu::findSelectableItem(int startIndex, int direction) const
@@ -709,37 +778,9 @@ bool NUIContextMenu::ownsMenuFocus() const
 float NUIContextMenu::calculateContentHeight() const
 {
     float height = kCardPad * 2.0f;
-    for (const auto& item : items_) {
-        if (!item || !item->isVisible()) continue;
-        height += item->getType() == NUIContextMenuItem::Type::Separator ? 8.0f : itemHeight_;
-    }
+    for (int i = 0; i < getItemCount(); ++i) height += rowHeight(i);
     return height;
 }
-
-float NUIContextMenu::maximumScrollOffset() const
-{
-    if (!scrollable_) return 0.0f;
-    return std::max(0.0f, calculateContentHeight() - getBounds().height);
-}
-
-void NUIContextMenu::clampScrollOffset()
-{
-    scrollOffset_ = std::clamp(scrollOffset_, 0.0f, maximumScrollOffset());
-}
-
-void NUIContextMenu::ensureItemVisible(int index)
-{
-    if (!scrollable_ || index < 0 || index >= getItemCount()) return;
-    const NUIRect itemRect = getItemRect(index);
-    const NUIRect bounds = getBounds();
-    if (itemRect.y < bounds.y) {
-        scrollOffset_ -= bounds.y - itemRect.y;
-    } else if (itemRect.bottom() > bounds.bottom()) {
-        scrollOffset_ += itemRect.bottom() - bounds.bottom();
-    }
-    clampScrollOffset();
-}
-
 
 std::shared_ptr<NUIContextMenuItem> NUIContextMenu::getItem(int index) const
 {
@@ -813,9 +854,17 @@ void NUIContextMenu::onUpdate(double deltaTime)
 void NUIContextMenu::drawItem(NUIRenderer& renderer, std::shared_ptr<NUIContextMenuItem> item, int index)
 {
     if (!item || !item->isVisible()) return;
+    if (item->getType() == NUIContextMenuItem::Type::Header) {
+        drawHeader(renderer, item, index);
+        return;
+    }
+    if (item->getType() == NUIContextMenuItem::Type::Choice) {
+        drawChoice(renderer, item, index);
+        return;
+    }
 
     NUIRect itemRect = getItemRect(index);
-    
+
     auto& themeManager = NUIThemeManager::getInstance();
     const auto& props = themeManager.getCurrentTheme();
     // FD-106: while a row runs a job, it is the progress bar and every other row waits.
@@ -890,13 +939,7 @@ void NUIContextMenu::drawItem(NUIRenderer& renderer, std::shared_ptr<NUIContextM
     // Draw shortcut
     if (!item->getShortcut().empty())
     {
-        const float shortcutFontSize = props.fontSizeS;
-        // Right-aligned against the measured width rather than a fixed 60px
-        // reservation, which only landed correctly at the old fixed menu width.
-        float shortcutX = itemRect.right() - itemPadding_ -
-                          renderer.measureText(item->getShortcut(), shortcutFontSize).width;
-        float shortcutY = std::round(renderer.calculateTextY(itemRect, shortcutFontSize));
-        renderer.drawText(item->getShortcut(), NUIPoint(shortcutX, shortcutY), shortcutFontSize, litRow ? labelOnSelected(shortcutColor_) : shortcutColor_);
+        drawShortcut(renderer, item->getShortcut(), itemRect, litRow ? labelOnSelected(shortcutColor_) : shortcutColor_);
     }
     
     // Draw submenu arrow using NUIIcon
@@ -953,19 +996,11 @@ NUIRect NUIContextMenu::getItemRect(int index) const
         if (!item || !item->isVisible()) {
             continue;
         }
-        if (item && item->getType() == NUIContextMenuItem::Type::Separator)
-        {
-            y += 8.0f; // Separators are shorter
-        }
-        else
-        {
-            y += itemHeight_;
-        }
+        y += rowHeight(i);
     }
-    
-    auto currentItem = getItem(index);
-    float height = (currentItem && currentItem->getType() == NUIContextMenuItem::Type::Separator) ? 8.0f : itemHeight_;
-    
+
+    const float height = rowHeight(index);
+
     return NUIRect(bounds.x + kCardPad, y, bounds.width - kCardPad * 2.0f, height);
 }
 
@@ -997,12 +1032,13 @@ int NUIContextMenu::getItemAtPosition(const NUIPoint& position) const
         auto item = getItem(i);
         if (item && item->isVisible())
         {
-            float itemH = (item->getType() == NUIContextMenuItem::Type::Separator) ? 8.0f : itemHeight_;
-            
+            const float itemH = rowHeight(i);
+
             if (relativeY >= currentY && relativeY < currentY + itemH)
             {
-                // Don't allow selecting separators
-                if (item->getType() != NUIContextMenuItem::Type::Separator)
+                // A line or a group's name is not something to choose
+                if (item->getType() != NUIContextMenuItem::Type::Separator &&
+                    item->getType() != NUIContextMenuItem::Type::Header)
                 {
                     return i;
                 }
@@ -1021,6 +1057,14 @@ void NUIContextMenu::handleItemClick(int index)
     auto item = getItem(index);
     if (!item || !item->isEnabled()) return;
     if (busyItemIndex_ >= 0) return; // a job is running on this menu: its row is the progress bar, the rest wait
+    if (item->getType() == NUIContextMenuItem::Type::Header) return;
+    if (item->getType() == NUIContextMenuItem::Type::Choice) {
+        const int chip = choiceAt(index, lastPointerX_);
+        if (chip < 0) return; // the row's name, not one of its steps
+        item->choose(chip);
+        if (closeOnSelection_) hide();
+        return;
+    }
     
     // Handle radio group selection
     if (item->getType() == NUIContextMenuItem::Type::Radio && !item->getRadioGroup().empty())
@@ -1088,7 +1132,8 @@ float NUIContextMenu::estimateItemWidth(const std::shared_ptr<NUIContextMenuItem
     if (!item) return 0.0f;
     const float em = NUIThemeManager::getInstance().getCurrentTheme().fontSizeM;
     float w = item->getText().size() * em * 0.55f;
-    if (!item->getShortcut().empty()) w += item->getShortcut().size() * em * 0.46f + kMenuShortcutGap;
+    if (!item->getShortcut().empty()) w += item->getShortcut().size() * em * 0.62f + kMenuShortcutGap;
+    if (item->getType() == NUIContextMenuItem::Type::Choice) w += 24.0f + choiceWidth(nullptr, item);
     return w;
 }
 
@@ -1110,12 +1155,7 @@ void NUIContextMenu::updateSize()
 // the two cannot disagree about what a row has to fit.
 bool NUIContextMenu::hasLeadingSlot() const
 {
-    for (const auto& item : items_) {
-        if (!item || !item->isVisible()) continue;
-        if (item->getIconObject() || item->getType() == NUIContextMenuItem::Type::Checkbox ||
-            item->getType() == NUIContextMenuItem::Type::Radio) return true;
-    }
-    return false;
+    return true; // rule 3: every menu keeps the state gutter, so labels start on one line in every menu
 }
 
 float NUIContextMenu::decorationWidthFor(const std::shared_ptr<NUIContextMenuItem>& item) const
@@ -1138,10 +1178,13 @@ void NUIContextMenu::measureAndFit(NUIRenderer& renderer)
         if (!item || !item->isVisible()) continue;
         if (item->getType() == NUIContextMenuItem::Type::Separator) continue;
 
-        float row = renderer.measureText(item->getText(), props.fontSizeM).width;
+        float row = renderer.measureText(item->getText(),
+                                         item->getType() == NUIContextMenuItem::Type::Header ? props.fontSizeXS
+                                                                                             : props.fontSizeM).width;
         if (!item->getShortcut().empty()) {
-            row += kMenuShortcutGap + renderer.measureText(item->getShortcut(), props.fontSizeS).width;
+            row += kMenuShortcutGap + shortcutWidth(renderer, item->getShortcut());
         }
+        if (item->getType() == NUIContextMenuItem::Type::Choice) row += 24.0f + choiceWidth(&renderer, item);
         widest = std::max(widest, row + decorationWidthFor(item));
     }
 
@@ -1205,6 +1248,7 @@ void NUIContextMenu::showSubmenu(int itemIndex)
     float targetY = itemRect.y - kCardPad;
 
     activeSubmenu_->exactPlacement_ = true;
+    activeSubmenu_->isSubmenu_ = true;
     if (auto* viewportOwner = getParent()) {
         activeSubmenu_->viewport_ = viewportOwner->getBounds();
         activeSubmenu_->flipsLeft_ = true;
@@ -1316,6 +1360,21 @@ void NUIContextMenu::attachAndShow(NUIComponent* owner, const std::shared_ptr<NU
     menu->setOwner(owner->weak_from_this());
     menu->showAt(at);
     root->repaint();
+}
+
+bool NUIContextMenu::attachAndShow(NUIComponent* owner, const std::shared_ptr<NUIContextMenu>& menu, const NUIPoint& at,
+                                   const NUIRect& opener) {
+    if (g_openerDismissal.set) {
+        const bool secondClick = sameRect(g_openerDismissal.rect, opener) &&
+                                 std::chrono::steady_clock::now() - g_openerDismissal.at < std::chrono::milliseconds(800);
+        g_openerDismissal.set = false;
+        if (secondClick) return false; // this press already closed the button's menu
+    }
+    if (!owner || !menu) return false;
+    menu->openerRect_ = opener;
+    menu->exactPlacement_ = true; // rule 8: under its button, where it was asked to open
+    attachAndShow(owner, menu, at);
+    return true;
 }
 
 void NUIContextMenu::detach(const std::shared_ptr<NUIContextMenu>& menu) {

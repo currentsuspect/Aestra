@@ -73,6 +73,7 @@ set(AESTRAUI_CORE_SOURCES
     Base/NUIMenuIcons.h
     Core/NUICanvasBed.h
     Base/NUIContextMenu.cpp
+    Base/NUIContextMenuRows.cpp
     Base/NUICustomWindow.h
     Base/NUICustomWindow.cpp
     Base/NUICustomTitleBar.h

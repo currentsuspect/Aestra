@@ -128,7 +128,12 @@ private:
     std::shared_ptr<AestraUI::NUIButton> m_bounceButton;   ///< CE-4: FD-106's Bounce in Place on this clip
     std::shared_ptr<AestraUI::NUIButton> m_sendButton;     ///< CE-3: every piece to an Arsenal pad
     std::shared_ptr<AestraUI::NUIContextMenu> m_menu;      ///< the one menu open from this panel, if any
-    void showMenu(const std::shared_ptr<AestraUI::NUIContextMenu>& menu, const AestraUI::NUIButton& under);
+    /// Open @p menu under @p under (menu rule 8): the button sits pushed in while it is up, and a second click on it
+    /// closes it rather than opening it again.
+    void showMenu(const std::shared_ptr<AestraUI::NUIContextMenu>& menu,
+                  const std::shared_ptr<AestraUI::NUIButton>& under);
+    int m_slicePickRow{-1};  ///< which Slice by row was used last (Even, Grid, Hits), so its step shows lit
+    int m_slicePickChip{-1};
     std::shared_ptr<AestraUI::NUIContextMenu> buildSliceByMenu();
     std::shared_ptr<AestraUI::NUIContextMenu> buildSnapMenu();
 

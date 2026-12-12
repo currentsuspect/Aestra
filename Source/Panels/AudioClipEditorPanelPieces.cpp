@@ -101,22 +101,23 @@ void AudioClipEditorPanel::buildPiecesUI() {
     });
     m_sliceByButton = makePill(m_sliceByText, "Cut the whole clip: into even pieces, on the grid, or at drum hits");
     m_sliceByButton->setTrailingChevron(true);
-    m_sliceByButton->setOnClick([this]() { showMenu(buildSliceByMenu(), *m_sliceByButton); });
+    m_sliceByButton->setOnClick([this]() { showMenu(buildSliceByMenu(), m_sliceByButton); });
     m_snapButton = makePill("Snap", "Where a click cuts: on this grid, then at the nearest silent point");
     m_snapButton->setTrailingChevron(true);
-    m_snapButton->setOnClick([this]() { showMenu(buildSnapMenu(), *m_snapButton); });
+    m_snapButton->setOnClick([this]() { showMenu(buildSnapMenu(), m_snapButton); });
 
     m_pieceButtons.push_back(makeIconKey(std::make_shared<NUIIcon>(kReverseGlyph), "Reverse   R"));
     m_pieceButtons.push_back(makeIconKey(NUIIcon::createCopyIcon(), "Duplicate   D"));
     m_pieceButtons.push_back(makeIconKey(NUIIcon::createTrashIcon(), "Remove   Del"));
     m_pieceButtons.push_back(makeIconKey(std::make_shared<NUIIcon>(kMoreGlyph), "Shuffle, back to source order"));
+    m_pieceButtons[3]->setOpensMenu(true);
     for (int i = 0; i < 3; ++i)
         m_pieceButtons[i]->setOnClick([this, i]() { pieceAction(i); });
     m_pieceButtons[3]->setOnClick([this]() {
         auto menu = std::make_shared<NUIContextMenu>();
         menu->addItem(kPieceActionNames[kShuffle], [this]() { pieceAction(kShuffle); });
         menu->addItem(kPieceActionNames[kSourceOrder], [this]() { pieceAction(kSourceOrder); });
-        showMenu(menu, *m_pieceButtons[3]);
+        showMenu(menu, m_pieceButtons[3]);
     });
 
     m_piecesView->onCut = [this](uint64_t frame) { cutAt(frame); };
@@ -174,32 +175,37 @@ void AudioClipEditorPanel::buildPiecesUI() {
     syncPlayButton();
 }
 
+// The menu system (rule 2): each way to slice is one row of its steps, and the last step used shows lit.
 std::shared_ptr<NUIContextMenu> AudioClipEditorPanel::buildSliceByMenu() {
     auto menu = std::make_shared<NUIContextMenu>();
-    for (int i = 0; i < 4; ++i)
-        menu->addItem(std::to_string(kEvenCounts[i]) + " even pieces", [this, i]() { sliceBy(i); });
-    menu->addSeparator();
-    for (int i = 0; i < 4; ++i)
-        menu->addItem(std::string("Every ") + kGridSteps[i].label, [this, i]() { sliceBy(4 + i); });
-    menu->addSeparator();
-    // How readily a hit counts (CE-4): the clear hits, the usual ones, or the ghost notes too.
-    menu->addItem("Drum hits, the clear ones", [this]() { sliceByHits(0); });
-    menu->addItem("Drum hits", [this]() { sliceByHits(1); });
-    menu->addItem("Drum hits and ghost notes", [this]() { sliceByHits(2); });
-    menu->setMaxHeight(420.0f); // eleven choices in three groups: all of them in view, no scrolling
+    const auto lit = [this](int row) { return m_slicePickRow == row ? m_slicePickChip : -1; };
+    const auto picked = [this](int row, int chip) {
+        m_slicePickRow = row;
+        m_slicePickChip = chip;
+    };
+    menu->addChoiceRow("Even pieces", {"4", "8", "16", "32"}, lit(0), [this, picked](int i) {
+        picked(0, i);
+        sliceBy(i);
+    });
+    menu->addChoiceRow("On the grid", {"Bar", "Beat", "1/8", "1/16"}, lit(1), [this, picked](int i) {
+        picked(1, i);
+        sliceBy(4 + i);
+    });
+    // How readily a hit counts (CE-4): the clear hits, most of them, or every one down to the ghost notes.
+    menu->addChoiceRow("At drum hits", {"Clear", "Most", "All"}, lit(2), [this, picked](int i) {
+        picked(2, i);
+        sliceByHits(i);
+    });
     return menu;
 }
 
 std::shared_ptr<NUIContextMenu> AudioClipEditorPanel::buildSnapMenu() {
     auto menu = std::make_shared<NUIContextMenu>();
-    for (int i = 0; i < static_cast<int>(std::size(kSnapSteps)); ++i)
-        menu->addRadioItem(i == 0 ? "Off" : std::string("Snap to ") + kSnapSteps[i].label, "ClipSnap",
-                           i == m_snapIndex, [this, i]() {
-                               m_snapIndex = i;
-                               syncToolButtons();
-                           });
-    menu->addSeparator();
-    menu->addCheckbox("Cut at the nearest silent point", m_zeroCross, [this](bool on) {
+    menu->addChoiceRow("Snap to", {"Off", "1/4", "1/8", "1/16", "1/32"}, m_snapIndex, [this](int i) {
+        m_snapIndex = i;
+        syncToolButtons();
+    });
+    menu->addCheckbox("Cut at silent points", m_zeroCross, [this](bool on) {
         m_zeroCross = on;
         syncToolButtons();
     });

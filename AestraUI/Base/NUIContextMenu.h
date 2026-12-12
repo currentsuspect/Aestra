@@ -29,7 +29,9 @@ public:
         Separator,  // Visual separator
         Submenu,    // Item with submenu
         Checkbox,   // Checkable item
-        Radio       // Radio button item (exclusive selection)
+        Radio,      // Radio button item (exclusive selection)
+        Header,     // A group's quiet name (menu rule 1); not a choice
+        Choice      // One row of steps of one thing, the current one lit (menu rule 2)
     };
 
     NUIContextMenuItem(const std::string& text = "", Type type = Type::Normal);
@@ -95,6 +97,19 @@ public:
     bool hasProgressProvider() const { return static_cast<bool>(progressProvider_); }
     Progress progress() const { return progressProvider_ ? progressProvider_() : Progress{}; }
 
+    /// A Choice row's steps ("4", "8", "16", "32"), the lit one (-1: none yet) and what picking one does.
+    void setChoices(std::vector<std::string> choices, int chosen, std::function<void(int)> onChoose) {
+        choices_ = std::move(choices);
+        chosen_ = chosen;
+        onChoose_ = std::move(onChoose);
+    }
+    const std::vector<std::string>& getChoices() const { return choices_; }
+    int getChosen() const { return chosen_; }
+    void choose(int index) {
+        chosen_ = index;
+        if (onChoose_) onChoose_(index);
+    }
+
     // Radio group
     void setRadioGroup(const std::string& group);
     const std::string& getRadioGroup() const { return radioGroup_; }
@@ -115,6 +130,9 @@ private:
     std::function<void()> onClickCallback_;
     ProgressProvider progressProvider_;
     std::string radioGroup_;
+    std::vector<std::string> choices_;
+    int chosen_ = -1;
+    std::function<void(int)> onChoose_;
 };
 
 /**
@@ -150,6 +168,11 @@ public:
     void addSubmenu(const std::string& text, std::shared_ptr<NUIContextMenu> submenu);
     void addCheckbox(const std::string& text, bool checked, std::function<void(bool)> callback = nullptr);
     void addRadioItem(const std::string& text, const std::string& group, bool selected, std::function<void()> callback = nullptr);
+    /// Menu rule 1: a quiet name over the group that follows (a group of two or more rows).
+    void addHeader(const std::string& text);
+    /// Menu rule 2: steps of one thing in one row, @p chosen lit (-1 for none); picking one calls @p onChoose and closes.
+    std::shared_ptr<NUIContextMenuItem> addChoiceRow(const std::string& label, std::vector<std::string> choices,
+                                                     int chosen, std::function<void(int)> onChoose);
     void clear();
 
     // Menu display
@@ -227,6 +250,10 @@ public:
     /// Show @p menu over everything: it joins @p owner's root (so it outlives the owner's clip rect) and drops its
     /// callbacks if the owner goes away while it is up. The one way to pop a menu; detach() takes it off again.
     static void attachAndShow(NUIComponent* owner, const std::shared_ptr<NUIContextMenu>& menu, const NUIPoint& at);
+    /// The same, opened from a button at @p opener (menu rule 8): when the press that closed this button's last menu
+    /// was on the button itself, that click was the second click, so nothing opens and this returns false.
+    static bool attachAndShow(NUIComponent* owner, const std::shared_ptr<NUIContextMenu>& menu, const NUIPoint& at,
+                              const NUIRect& opener);
     static void detach(const std::shared_ptr<NUIContextMenu>& menu);
 
     /** @brief False only when an owner was bound and has since been destroyed. */
@@ -292,6 +319,19 @@ private:
     bool isSelectableItem(int index) const;
     bool ownsMenuFocus() const;
     float calculateContentHeight() const;
+    float rowHeight(int index) const;                ///< each kind of row has its own height (header, choice, rule)
+    NUIRect choiceTrack(int index) const;            ///< where a Choice row's chips sit
+    int choiceAt(int index, float x) const;          ///< which chip of a Choice row is under @p x, or -1
+    void drawHeader(NUIRenderer& renderer, const std::shared_ptr<NUIContextMenuItem>& item, int index);
+    void drawChoice(NUIRenderer& renderer, const std::shared_ptr<NUIContextMenuItem>& item, int index);
+    float labelX(const NUIRect& row) const;          ///< where every label starts: past the fixed state gutter
+    float shortcutWidth(NUIRenderer& renderer, const std::string& shortcut) const;
+    void drawShortcut(NUIRenderer& renderer, const std::string& shortcut, const NUIRect& row, const NUIColor& ink);
+    float choiceWidth(NUIRenderer* renderer, const std::shared_ptr<NUIContextMenuItem>& item) const;
+    int hoveredChoice_ = -1;                         ///< the chip under the pointer on the hovered Choice row
+    float lastPointerX_ = 0.0f;
+    NUIRect openerRect_{};                           ///< the button this menu opened from, if any
+    bool isSubmenu_ = false;                         ///< opened from a row of another menu
     float maximumScrollOffset() const;
     void clampScrollOffset();
     void ensureItemVisible(int index);
@@ -317,7 +357,7 @@ private:
     // Menu behavior
     bool autoHide_ = true;
     bool closeOnSelection_ = true;
-    float maxHeight_ = 300.0f;
+    float maxHeight_ = 560.0f; // menu rule 6: a menu of actions never scrolls; only long lists of your things do
     bool scrollable_ = true;
 
     // Interaction state
