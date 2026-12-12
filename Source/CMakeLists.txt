@@ -110,6 +110,8 @@ set(Aestra_SOURCES
 	Panels/AudioClipEditorPanelPieces.cpp
 	Panels/ClipPiecesView.h
 	Panels/ClipPiecesView.cpp
+	Panels/ClipKnob.h
+	Panels/ClipKnob.cpp
 	
 	# Settings
 	Settings/SettingsForm.h

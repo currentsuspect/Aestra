@@ -149,6 +149,13 @@ void testGeometry() {
     check(pieceAtX(spans, 500, 500.0f, 400.0f) == -1, "x past the last piece picks nothing");
     check(pieceAtX(spans, 350, 0.0f, 10.0f) == -1, "a zero-width strip picks nothing");
 
+    // Drag: the nearest gap between pieces (350 frames on 350 px; gaps at 0, 100, 150, 250, 350).
+    check(slotAtX(spans, 350, 350.0f, 5.0f) == 0, "a drop at the very start lands first");
+    check(slotAtX(spans, 350, 350.0f, 140.0f) == 2, "a drop near a gap lands in it");
+    check(slotAtX(spans, 350, 350.0f, 400.0f) == 4, "a drop past the end lands last");
+    AudioPieceList dragged = list;
+    check(movePiece(dragged, 0, slotAtX(spans, 350, 350.0f, 260.0f)) == 2 && dragged.pieces[2] == list.pieces[0],
+          "dragging the first piece to the gap after the third puts it third");
     check(frameAtX(400, 200.0f, 50.0f) == 100, "x maps onto the source");
     check(frameAtX(400, 200.0f, 999.0f) == 400, "x past the strip clamps to the end");
     uint64_t found = 0;

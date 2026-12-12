@@ -2,11 +2,14 @@
 // The clip editor's pieces (CE-2, FD-107): the tool row, the piece actions, Link and Play clip, and the editor's keys.
 // The model, sound and undo are CE-1 (AudioPieces.h, SetAudioPiecesCommand); this file only edits through them.
 #include "AudioClipEditorPanel.h"
+#include "ClipKnob.h"
 #include "ClipPiecesView.h"
+#include "Commands/SendPiecesToArsenalCommand.h"
 #include "Commands/SetAudioPiecesCommand.h"
 #include "IO/SamplePool.h"
 #include "Models/AudioPiecesEdit.h"
 #include "Models/AudioPiecesRender.h"
+#include "Models/ClipRenderService.h"
 #include "NUIButton.h"
 #include "NUILabel.h"
 #include "NUIThemeSystem.h"
@@ -15,6 +18,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <initializer_list>
 
 using namespace AestraUI;
@@ -131,10 +135,36 @@ void AudioClipEditorPanel::buildPiecesUI() {
             applyPieces(after, "Remove slice line");
     };
     m_piecesView->onSelect = [this](int) { syncToolButtons(); };
+    m_piecesView->onMovePiece = [this](size_t from, size_t slot) {
+        AudioPieceList after = currentPieces();
+        const size_t to = AudioPieces::movePiece(after, from, slot);
+        if (applyPieces(after, "Drag piece"))
+            m_piecesView->setSelected(static_cast<int>(to));
+    };
+
+    // CE-3: the picked piece's own Gain and Pitch, on top of the clip's.
+    m_pieceKnobsLabel = std::make_shared<NUILabel>("PIECE");
+    m_pieceKnobsLabel->setFontSize(10.0f);
+    m_pieceKnobsLabel->setTextColor(themed("textMuted"));
+    const auto fmt = [](float v, const char* unit) {
+        char text[24];
+        std::snprintf(text, sizeof(text), "%+.1f %s", static_cast<double>(v), unit);
+        return std::string(std::fabs(v) < 0.05f ? (std::string("0 ") + unit) : text);
+    };
+    m_pieceGainKnob =
+        std::make_shared<ClipKnob>("Gain", -24.0f, 12.0f, 0.0f, true, [fmt](float v) { return fmt(v, "dB"); });
+    m_piecePitchKnob =
+        std::make_shared<ClipKnob>("Pitch", -24.0f, 24.0f, 0.0f, true, [fmt](float v) { return fmt(v, "st"); });
+    wireKnob(m_pieceGainKnob, true);
+    wireKnob(m_piecePitchKnob, false);
+    m_sendButton = makeKey("Send to Arsenal", "Every piece becomes a sampler pad in the Arsenal (one undo step)");
+    m_sendButton->setBackgroundColor(themed("accentPrimary").withAlpha(0.22f));
+    m_sendButton->setTextColor(themed("textPrimary"));
+    m_sendButton->setOnClick([this]() { sendToArsenal(); });
 
     for (const auto& c : std::initializer_list<std::shared_ptr<NUIComponent>>{
              m_linkButton, m_playButton, m_selectToolButton, m_sliceToolButton, m_sliceByLabel, m_snapButton,
-             m_zeroCrossButton, m_sliceFadeButton})
+             m_zeroCrossButton, m_sliceFadeButton, m_pieceKnobsLabel, m_pieceGainKnob, m_piecePitchKnob, m_sendButton})
         m_surface->addChild(c);
     for (const auto& b : m_sliceByButtons)
         m_surface->addChild(b);
@@ -168,7 +198,20 @@ void AudioClipEditorPanel::layoutPiecesUI(float x, float toolY, float width, flo
     // Too short to read (the panel squeezed under its minimum): no strips rather than strips over other rows.
     const bool roomy = stripBottom - stripTop >= 60.0f;
     m_piecesView->setVisible(roomy);
-    m_piecesView->setBounds(roomy ? NUIRect{x, stripTop, width, stripBottom - stripTop} : NUIRect{});
+    // The piece knobs stand at the right of Plays as (CE-3); the strips take the rest of the width.
+    const float knobW = 56.0f, knobH = 66.0f, knobsW = knobW * 2.0f + 4.0f;
+    const bool knobsFit = roomy && stripBottom - stripTop >= knobH + 18.0f && width > knobsW + 300.0f;
+    const float stripW = knobsFit ? width - knobsW - 12.0f : width;
+    m_piecesView->setBounds(roomy ? NUIRect{x, stripTop, stripW, stripBottom - stripTop} : NUIRect{});
+    for (const auto& c :
+         std::initializer_list<std::shared_ptr<NUIComponent>>{m_pieceKnobsLabel, m_pieceGainKnob, m_piecePitchKnob})
+        c->setVisible(knobsFit);
+    if (knobsFit) {
+        const float kx = x + width - knobsW;
+        m_pieceKnobsLabel->setBounds({kx, stripBottom - knobH - 18.0f, knobsW, 14.0f});
+        m_pieceGainKnob->setBounds({kx, stripBottom - knobH, knobW, knobH});
+        m_piecePitchKnob->setBounds({kx + knobW + 4.0f, stripBottom - knobH, knobW, knobH});
+    }
 
     // The piece actions under Plays as; the key hint takes what is left of the row.
     at = x;
@@ -178,7 +221,9 @@ void AudioClipEditorPanel::layoutPiecesUI(float x, float toolY, float width, flo
         m_pieceButtons[i]->setBounds({at, pieceY, pieceW[i] * pk, h});
         at += (pieceW[i] + gap) * pk;
     }
-    m_waveformHintLabel->setBounds({at + 8.0f, pieceY + 5.0f, std::max(0.0f, x + width - at - 8.0f), 14.0f});
+    const float sendW = 120.0f * pk;
+    m_sendButton->setBounds({x + width - sendW, pieceY, sendW, h});
+    m_waveformHintLabel->setBounds({at + 8.0f, pieceY + 5.0f, std::max(0.0f, x + width - sendW - at - 16.0f), 14.0f});
 }
 
 // --- the model ----------------------------------------------------------------------------------------------------
@@ -329,11 +374,117 @@ void AudioClipEditorPanel::syncToolButtons() {
     const float fades = currentPieces().sliceFadeMs;
     m_sliceFadeButton->setText(fades <= 0.0f ? "Fades off"
                                              : "Fades " + std::to_string(static_cast<int>(fades)) + " ms");
-    const bool picked = m_piecesView->selected() >= 0;
+    const int pickedIndex = m_piecesView->selected();
+    const bool picked = pickedIndex >= 0;
+    if (m_pieceGainKnob) {
+        const AudioPieceList list = currentPieces();
+        const bool valid = picked && pickedIndex < static_cast<int>(list.pieces.size());
+        m_pieceGainKnob->setEnabled(valid);
+        m_piecePitchKnob->setEnabled(valid);
+        if (!m_pieceGainKnob->isTurning())
+            m_pieceGainKnob->setValue(valid ? list.pieces[pickedIndex].gainDb : 0.0f);
+        if (!m_piecePitchKnob->isTurning())
+            m_piecePitchKnob->setValue(valid ? list.pieces[pickedIndex].pitchSemitones : 0.0f);
+        m_sendButton->setEnabled(!m_sendJob.valid());
+    }
     m_pieceButtons[kReverse]->setEnabled(picked);
     m_pieceButtons[kDuplicate]->setEnabled(picked);
     m_pieceButtons[kRemove]->setEnabled(picked && currentPieces().pieces.size() > 1);
     repaint();
+}
+
+// --- CE-3: piece knobs and Send to Arsenal ----------------------------------------------------------------------
+
+// A turn is heard and seen as it happens (the pattern changes live), then lands as one undo step from where it began.
+void AudioClipEditorPanel::wireKnob(const std::shared_ptr<ClipKnob>& knob, bool gain) {
+    knob->onBegin = [this]() {
+        m_knobBefore = {};
+        if (const auto* pattern =
+                m_trackManager ? m_trackManager->getPatternManager().getPattern(m_patternId) : nullptr)
+            if (const auto* payload = std::get_if<AudioSlicePayload>(&pattern->payload))
+                m_knobBefore = payload->pieces;
+    };
+    knob->onChange = [this, gain](float value) {
+        const int picked = m_piecesView->selected();
+        AudioPieceList list = currentPieces();
+        if (picked < 0 || picked >= static_cast<int>(list.pieces.size()) || !m_trackManager)
+            return;
+        (gain ? list.pieces[picked].gainDb : list.pieces[picked].pitchSemitones) = value;
+        SetAudioPiecesCommand::apply(*m_trackManager, m_patternId, list);
+        refreshPieces();
+        if (m_onClipEditsCommitted)
+            m_onClipEditsCommitted();
+    };
+    knob->onEnd = [this, gain]() {
+        AudioPieceList after;
+        if (const auto* pattern =
+                m_trackManager ? m_trackManager->getPatternManager().getPattern(m_patternId) : nullptr)
+            if (const auto* payload = std::get_if<AudioSlicePayload>(&pattern->payload))
+                after = payload->pieces;
+        if (after == m_knobBefore)
+            return;
+        m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<SetAudioPiecesCommand>(
+            *m_trackManager, m_patternId, m_knobBefore, after, gain ? "Piece gain" : "Piece pitch"));
+        refreshPieces();
+    };
+}
+
+// Each piece is rendered as it sounds (the clip's speed and pitch, the piece's own, its gain and slice fades) and
+// written to its own file off the UI thread; the pads are added when that lands (pollSendToArsenal).
+void AudioClipEditorPanel::sendToArsenal() {
+    ClipInstance* clip = nullptr;
+    PatternSource* pattern = nullptr;
+    if (m_sendJob.valid() || !resolveClip(clip, pattern))
+        return;
+    const auto* payload = std::get_if<AudioSlicePayload>(&pattern->payload);
+    const auto* source = payload ? m_trackManager->getSourceManager().getSource(payload->audioSourceId) : nullptr;
+    std::shared_ptr<const AudioBufferData> buffer = source ? source->getBuffer() : nullptr;
+    if (!buffer || !buffer->isValid())
+        return;
+    const AudioPieceList list = currentPieces();
+    const ClipEdits edits = m_workingEdits;
+    const std::string dir = m_trackManager->renderRootDirectory();
+    const std::string base = clip->name.empty() ? std::string("Clip") : clip->name;
+    m_sendButton->setText("Sending\xE2\x80\xA6");
+    m_sendButton->setEnabled(false);
+    m_sendJob = std::async(std::launch::async, [buffer, list, edits, dir, base]() {
+        std::vector<std::pair<std::string, std::string>> pads;
+        for (size_t i = 0; i < list.pieces.size(); ++i) {
+            AudioPieceList one = list;
+            one.pieces = {list.pieces[i]};
+            auto rendered = AudioPieces::renderPieces(*buffer, one, edits.playbackRate, edits.pitchSemitones,
+                                                      edits.gainLinear, UINT64_MAX / 4);
+            if (rendered.frames == 0)
+                continue;
+            AudioBufferData out;
+            out.sampleRate = rendered.sampleRate;
+            out.numChannels = 2;
+            out.numFrames = rendered.frames;
+            out.interleavedData = std::move(rendered.stereo);
+            const std::string name = base + " " + std::to_string(i + 1);
+            const std::string path = ClipRenderService::writeRenderedFile(out, dir, name);
+            if (!path.empty())
+                pads.emplace_back(name, path);
+        }
+        return pads;
+    });
+}
+
+void AudioClipEditorPanel::pollSendToArsenal() {
+    if (!m_sendJob.valid() || m_sendJob.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+        return;
+    const auto written = m_sendJob.get();
+    m_sendButton->setText("Send to Arsenal");
+    m_sendButton->setEnabled(true);
+    if (written.empty() || !m_trackManager)
+        return;
+    std::vector<SendPiecesToArsenalCommand::Pad> pads;
+    for (const auto& [name, path] : written)
+        pads.push_back({name, path});
+    auto command = std::make_shared<SendPiecesToArsenalCommand>(m_trackManager->getUnitManager(), std::move(pads));
+    m_trackManager->getCommandHistory().pushAndExecute(command);
+    if (m_onSentToArsenal)
+        m_onSentToArsenal(command->unitIds().size());
 }
 
 // --- keys ---------------------------------------------------------------------------------------------------------
@@ -475,6 +626,7 @@ void AudioClipEditorPanel::stopClipPlay() {
 }
 
 void AudioClipEditorPanel::pollClipPlay() {
+    pollSendToArsenal();
     if (!m_clipPlaying) {
         if (m_playButton && !m_linked) {
             const bool songPlaying = m_play.songPlaying && m_play.songPlaying();

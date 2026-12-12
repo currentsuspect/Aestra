@@ -5,6 +5,7 @@
 // pitch are all heard; in the Audio Clip Editor it plays the clip's part of its source through the preview engine.
 // Rumble's editor auditions a picked sound on its own unit the same way (SPEC-025 R6).
 #include "../Components/TrackManagerUI.h"
+#include "../Panels/ArsenalPanel.h"
 #include "../Panels/AudioClipEditorPanel.h"
 #include "../Panels/SampleEditorPanel.h"
 #include "AestraContent.h"
@@ -105,6 +106,11 @@ void AestraContent::wireEditorActions() {
         }
     };
     m_audioClipEditorPanel->setPlayHooks(std::move(play));
+    m_audioClipEditorPanel->setOnSentToArsenal([this](size_t pads) {
+        if (m_sequencerPanel)
+            m_sequencerPanel->refreshUnits();
+        showToast(std::to_string(pads) + (pads == 1 ? " piece" : " pieces") + " sent to the Arsenal as pads");
+    });
 }
 
 void AestraContent::setClipJobHooks(Aestra::ClipJobUiHooks hooks) {

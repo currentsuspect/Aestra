@@ -26,6 +26,7 @@ namespace Audio {
 
 class TrackManager;
 class ClipPiecesView;
+class ClipKnob;
 struct AudioBuffer;
 
 /**
@@ -65,6 +66,8 @@ public:
     bool handleKey(const AestraUI::NUIKeyEvent& event);
     /// Every left press in the app: one inside the editor gives it the keys, one elsewhere takes them away.
     void notePointerPress(const AestraUI::NUIPoint& position);
+    /// After Send to Arsenal added its pads (CE-3): the app refreshes the Arsenal and says how many.
+    void setOnSentToArsenal(std::function<void(size_t pads)> callback) { m_onSentToArsenal = std::move(callback); }
 
     /// FD-105 / FD-106: Denoise starts through these hooks, and its button is its own progress bar.
     void setClipJobHooks(ClipJobUiHooks hooks);
@@ -105,6 +108,17 @@ private:
     std::shared_ptr<AestraUI::NUIButton> m_zeroCrossButton;
     std::shared_ptr<AestraUI::NUIButton> m_sliceFadeButton;
     std::vector<std::shared_ptr<AestraUI::NUIButton>> m_pieceButtons; ///< Reverse, Duplicate, Remove, Shuffle, Source order
+    // CE-3: the picked piece's own knobs, and Send to Arsenal.
+    std::shared_ptr<AestraUI::NUILabel> m_pieceKnobsLabel;
+    std::shared_ptr<ClipKnob> m_pieceGainKnob;
+    std::shared_ptr<ClipKnob> m_piecePitchKnob;
+    AudioPieceList m_knobBefore;    ///< the pattern's pieces when a knob turn began: the turn is one undo step
+    std::shared_ptr<AestraUI::NUIButton> m_sendButton;
+    std::future<std::vector<std::pair<std::string, std::string>>> m_sendJob; ///< (name, file) per piece
+    std::function<void(size_t)> m_onSentToArsenal;
+    void wireKnob(const std::shared_ptr<ClipKnob>& knob, bool gain);
+    void sendToArsenal();
+    void pollSendToArsenal();
     void buildPiecesUI();
     void layoutPiecesUI(float x, float toolY, float width, float stripTop, float stripBottom, float pieceY);
     void refreshPieces();                    ///< re-read the pattern's pieces into the view
