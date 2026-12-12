@@ -71,6 +71,14 @@ bool TrackUIComponent::drawPiecesForClip(AestraUI::NUIRenderer& renderer, const 
         } else {
             cache->getPeaksForRangePrecise(0, s0, s1, static_cast<uint32_t>(columns), m_waveformPeaksL);
         }
+        if (const float g = std::pow(10.0f, pieces.pieces[seg.pieceIndex].gainDb / 20.0f); g != 1.0f) {
+            for (auto* peaks : {&m_waveformPeaksL, &m_waveformPeaksR}) // drawn at the piece's own gain (CE-3)
+                for (auto& pk : *peaks) {
+                    pk.min *= g;
+                    pk.max *= g;
+                    pk.rms *= g;
+                }
+        }
         if (seg.reversed) {
             std::reverse(m_waveformPeaksL.begin(), m_waveformPeaksL.end());
             std::reverse(m_waveformPeaksR.begin(), m_waveformPeaksR.end());

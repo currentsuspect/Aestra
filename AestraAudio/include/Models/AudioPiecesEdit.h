@@ -143,6 +143,23 @@ inline int pieceAtX(const std::vector<PlaySpan>& spans, uint64_t axisFrames, flo
     return -1;
 }
 
+/// Where a dragged piece lands: the gap between pieces nearest @p x, as a slot 0..pieces (for movePiece).
+inline size_t slotAtX(const std::vector<PlaySpan>& spans, uint64_t axisFrames, float width, float x) {
+    if (spans.empty() || axisFrames == 0 || !(width > 0.0f))
+        return 0;
+    const double frame = std::max(0.0, static_cast<double>(x)) / width * static_cast<double>(axisFrames);
+    size_t best = 0;
+    double bestDistance = std::fabs(frame - static_cast<double>(spans.front().start));
+    for (size_t i = 0; i < spans.size(); ++i) {
+        const double edge = static_cast<double>(spans[i].start + spans[i].length);
+        if (std::fabs(frame - edge) < bestDistance) {
+            bestDistance = std::fabs(frame - edge);
+            best = spans[i].piece + 1;
+        }
+    }
+    return best;
+}
+
 /// The source frame under @p x of the Source strip.
 inline uint64_t frameAtX(uint64_t sourceFrames, float width, float x) {
     if (!(width > 0.0f))
