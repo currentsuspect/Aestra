@@ -151,8 +151,8 @@ void ClipPiecesView::onRender(NUIRenderer& renderer) {
     drawPeaks(renderer, src, 0, m_sourceFrames, false, ink);
     for (uint64_t c : m_list.cuts)
         renderer.fillRect({xOfFrame(static_cast<double>(c)), src.y, 1.0f, src.height}, line);
-    if (m_tool == Tool::Slice && m_hoverX >= src.x && m_hoverX < src.right())
-        renderer.fillRect({std::floor(m_hoverX), src.y, 1.0f, src.height}, accent);
+    if (m_tool == Tool::Slice && m_cutPreviewX >= src.x && m_cutPreviewX < src.right())
+        renderer.fillRect({std::floor(m_cutPreviewX), src.y, 1.0f, src.height}, accent);
 
     // Plays as: the pieces in order on the clip's time, the clip's end marked.
     renderer.drawText("PLAYS AS", {plays.x, plays.y - kLabelH + 2.0f}, 10.0f, muted);
@@ -203,9 +203,9 @@ bool ClipPiecesView::onMouseEvent(const NUIMouseEvent& event) {
     const NUIRect plays = playsRect();
     const bool inSource = src.contains(event.position);
     const bool inPlays = plays.contains(event.position);
-    const float hover = (m_tool == Tool::Slice && inSource) ? event.position.x : -1.0f;
-    if (hover != m_hoverX) {
-        m_hoverX = hover;
+    const float preview = (m_tool == Tool::Slice && inSource) ? event.position.x : -1.0f;
+    if (preview != m_cutPreviewX) {
+        m_cutPreviewX = preview;
         repaint();
     }
     // CE-3: a press on a piece in Plays as, then a move of more than 4 px, is a drag to a new place.
