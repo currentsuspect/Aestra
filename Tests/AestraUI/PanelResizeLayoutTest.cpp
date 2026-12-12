@@ -30,7 +30,6 @@
 #include <chrono>
 #include <filesystem>
 #include <thread>
-#include <unistd.h>
 #include <cmath>
 #include <cstdlib>
 #include <functional>
@@ -247,9 +246,10 @@ void testSendToArsenalAfterReload() {
     SessionConfig cfg;
     auto tm = std::make_shared<Aestra::Audio::TrackManager>();
     tm->setOutputSampleRate(static_cast<double>(cfg.sampleRate));
-    const char* tmp = std::getenv("TMPDIR");
+    // A throwaway folder named by the clock, so parallel runs never share one (portable: no PID, no /tmp).
     const std::filesystem::path dir =
-        std::filesystem::path(tmp ? tmp : "/tmp") / ("aestra-send-test-" + std::to_string(::getpid()));
+        std::filesystem::temp_directory_path() /
+        ("aestra-send-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     tm->setRecordingProjectPath((dir / "send.aes").string()); // renders land in dir/Renders, thrown away below
     const uint32_t frames = static_cast<uint32_t>(cfg.sampleRate);
     std::vector<float> pcm(static_cast<size_t>(frames) * cfg.channels, 0.25f);
@@ -291,27 +291,33 @@ void testSendToArsenalAfterReload() {
         send->onMouseEvent(down);
         send->onMouseEvent(up);
     };
-    const auto settle = [&]() { // the render runs off the UI thread; the panel collects it on update
-        for (int i = 0; i < 500 && send->getText() != "Send to Arsenal"; ++i) {
+    // The render runs off the UI thread; the panel collects it on update. True once the send has finished, so a send
+    // that never started or never finished cannot pass as "no pads were added".
+    const auto settle = [&]() {
+        for (int i = 0; i < 1000 && send->getText() != "Send to Arsenal"; ++i) {
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
             panel.onUpdate(0.01);
         }
         panel.onUpdate(0.01);
+        return send->getText() == "Send to Arsenal";
     };
+    const auto sending = [&]() { return send->getText() != "Send to Arsenal"; };
 
     auto& units = tm->getUnitManager();
     const size_t before = units.getUnitCount();
     press();
-    settle();
+    expect(sending(), "the first send starts");
+    expect(settle(), "the first send finishes");
     expect(units.getUnitCount() > before, "a send with no reload adds its pads");
 
     const size_t afterFirst = units.getUnitCount();
     press();
+    expect(sending(), "the second send starts");
     model.clear(); // a reload of the same project: the same lane and the same clip ID come back
     const auto relane = model.createLaneWithId(laneId, "Send");
     model.addClip(relane, saved);
     expect(model.getClip(saved.id) != nullptr, "send test: the reload did not restore the clip");
-    settle();
+    expect(settle(), "the second send finishes");
     expect(units.getUnitCount() == afterFirst, "a send that lands after a reload added the old project's pads");
 
     std::error_code ignored;
