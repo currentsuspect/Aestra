@@ -458,6 +458,7 @@ void AudioClipEditorPanel::sendToArsenal() {
     const std::string dir = m_trackManager->renderRootDirectory();
     const std::string base = clip->name.empty() ? std::string("Clip") : clip->name;
     m_sendClip = m_clipId;
+    m_sendGeneration = m_trackManager->getPlaylistModel().contentGeneration();
     m_sendButton->setText("Sending\xE2\x80\xA6");
     m_sendButton->setEnabled(false);
     m_sendJob = std::async(std::launch::async, [buffer, list, edits, dir, base]() {
@@ -491,8 +492,10 @@ void AudioClipEditorPanel::pollSendToArsenal() {
     m_sendButton->setEnabled(true);
     if (written.empty() || !m_trackManager)
         return;
-    // The project changed under the send (New, Open, the clip deleted): these pads belong to a project that is gone.
-    if (!m_trackManager->getPlaylistModel().getClip(m_sendClip)) {
+    // The project changed under the send (New, Open, a reload of the same project, the clip deleted): these pads
+    // belong to a project that is gone. A reload restores the same clip IDs, so the generation is what tells.
+    auto& playlist = m_trackManager->getPlaylistModel();
+    if (playlist.contentGeneration() != m_sendGeneration || !playlist.getClip(m_sendClip)) {
         std::error_code ignored;
         for (const auto& [name, path] : written)
             std::filesystem::remove(path, ignored);
