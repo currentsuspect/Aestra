@@ -62,7 +62,7 @@ private:
     Tool m_tool{Tool::Select};
     double m_snapFrames{0.0};
     int64_t m_playhead{-1};
-    float m_hoverX{-1.0f};
+    float m_cutPreviewX{-1.0f};
     AestraUI::NUIColor m_ink{0.0f, 0.0f, 0.0f, 0.0f};
 };
 
