@@ -585,10 +585,10 @@ void PianoRollPanel::adjustPatternLengthBars(int barsDelta) {
     }
 
     m_patternDurationBeats = newLengthBeats;
-    pm.applyPatch(m_currentPatternId, [newLengthBeats](PatternSource& source) {
-        source.lengthBeats = newLengthBeats;
-        source.explicitLengthBeats = newLengthBeats;
-    });
+    m_applyingUndoRedo = true; // own push: keep the view lengths below, no reload
+    m_trackManager->getCommandHistory().pushAndExecute(
+        std::make_shared<SetPatternLengthCommand>(pm, m_currentPatternId, newLengthBeats, true));
+    m_applyingUndoRedo = false;
 
     m_pianoRoll->setPatternLengthBeats(m_patternDurationBeats);
     m_pianoRoll->setTotalDurationBeats(m_patternDurationBeats);
