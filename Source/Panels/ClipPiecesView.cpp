@@ -32,8 +32,13 @@ void ClipPiecesView::setSource(std::vector<float> peaks, uint64_t frames, double
 
 void ClipPiecesView::setPieces(const AudioPieceList& list, double clipRate, double clipPitchSemitones,
                                uint64_t clipFrames) {
-    m_list = list;
-    AudioPieces::ensurePieces(m_list, m_sourceFrames); // an unsliced clip shows as one piece
+    AudioPieceList shown = list;
+    AudioPieces::ensurePieces(shown, m_sourceFrames); // an unsliced clip shows as one piece
+    if (shown.pieces != m_list.pieces) { // the pieces changed under a held press (a key, undo): that drag is void
+        m_pressPiece = -1;
+        m_dragging = false;
+    }
+    m_list = std::move(shown);
     m_spans = AudioPieces::playSpans(m_list, m_sourceFrames, m_sourceRate, clipRate, clipPitchSemitones);
     m_clipFrames = clipFrames;
     if (m_selected >= static_cast<int>(m_list.pieces.size()))
@@ -185,7 +190,7 @@ void ClipPiecesView::onRender(NUIRenderer& renderer) {
             renderer.fillRect({endX, plays.y, plays.right() - endX, plays.height}, bed.withAlpha(0.55f));
             renderer.fillRect({endX, plays.y - 4.0f, 1.0f, plays.height + 4.0f}, muted);
         }
-        if (m_dragging) { // where the dragged piece will land
+        if (m_dragging && !m_spans.empty()) { // where the dragged piece will land
             uint64_t at = m_spans.front().start;
             for (const auto& s : m_spans)
                 if (s.piece + 1 == m_dropSlot)
