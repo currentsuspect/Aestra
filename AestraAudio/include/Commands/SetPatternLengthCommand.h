@@ -17,14 +17,19 @@ namespace Audio {
  */
 class SetPatternLengthCommand : public ICommand {
 public:
-    SetPatternLengthCommand(PatternManager& patternManager, PatternID patternId, double beats)
-        : m_patternManager(patternManager), m_patternId(patternId), m_beats(beats) {}
+    SetPatternLengthCommand(PatternManager& patternManager, PatternID patternId, double beats,
+                            bool markExplicit = false)
+        : m_patternManager(patternManager), m_patternId(patternId), m_beats(beats), m_markExplicit(markExplicit) {}
 
     void execute() override {
         if (m_executed) return;
         m_patternManager.applyPatch(m_patternId, [this](PatternSource& pattern) {
             m_previousBeats = pattern.lengthBeats;
             pattern.lengthBeats = m_beats;
+            if (m_markExplicit) {
+                m_previousExplicitBeats = pattern.explicitLengthBeats;
+                pattern.explicitLengthBeats = m_beats;
+            }
         });
         m_executed = true;
     }
@@ -33,6 +38,7 @@ public:
         if (!m_executed) return;
         m_patternManager.applyPatch(m_patternId, [this](PatternSource& pattern) {
             pattern.lengthBeats = m_previousBeats;
+            if (m_markExplicit) pattern.explicitLengthBeats = m_previousExplicitBeats;
         });
         m_executed = false;
     }
@@ -50,7 +56,9 @@ private:
     PatternManager& m_patternManager;
     PatternID m_patternId;
     double m_beats;
+    bool m_markExplicit = false;
     double m_previousBeats = 0.0;
+    double m_previousExplicitBeats = 0.0;
     bool m_executed = false;
 };
 
