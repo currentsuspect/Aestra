@@ -186,6 +186,7 @@ std::shared_ptr<NUIContextMenu> AudioClipEditorPanel::buildSliceByMenu() {
     menu->addItem("Drum hits, the clear ones", [this]() { sliceByHits(0); });
     menu->addItem("Drum hits", [this]() { sliceByHits(1); });
     menu->addItem("Drum hits and ghost notes", [this]() { sliceByHits(2); });
+    menu->setMaxHeight(420.0f); // eleven choices in three groups: all of them in view, no scrolling
     return menu;
 }
 
