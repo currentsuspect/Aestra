@@ -2,6 +2,7 @@
 // AudioPiecesEditTest: the clip editor's piece actions and the Play clip render (CE-2).
 
 #include "Models/AudioPiecesEdit.h"
+#include "Models/AudioPiecesHits.h"
 
 #include "Models/AudioPiecesRender.h"
 #include "Playback/PreviewEngine.h"
@@ -149,12 +150,65 @@ void testGeometry() {
     check(pieceAtX(spans, 500, 500.0f, 400.0f) == -1, "x past the last piece picks nothing");
     check(pieceAtX(spans, 350, 0.0f, 10.0f) == -1, "a zero-width strip picks nothing");
 
+    // Drag: the nearest gap between pieces (350 frames on 350 px; gaps at 0, 100, 150, 250, 350).
+    check(slotAtX(spans, 350, 350.0f, 5.0f) == 0, "a drop at the very start lands first");
+    check(slotAtX(spans, 350, 350.0f, 140.0f) == 2, "a drop near a gap lands in it");
+    check(slotAtX(spans, 350, 350.0f, 400.0f) == 4, "a drop past the end lands last");
+    AudioPieceList dragged = list;
+    check(movePiece(dragged, 0, slotAtX(spans, 350, 350.0f, 260.0f)) == 2 && dragged.pieces[2] == list.pieces[0],
+          "dragging the first piece to the gap after the third puts it third");
     check(frameAtX(400, 200.0f, 50.0f) == 100, "x maps onto the source");
     check(frameAtX(400, 200.0f, 999.0f) == 400, "x past the strip clamps to the end");
     uint64_t found = 0;
     check(cutNear(list.cuts, 400, 200.0f, 52.0f, 4.0f, found) && found == 100, "a click near a line finds it");
     check(!cutNear(list.cuts, 400, 200.0f, 75.0f, 4.0f, found), "a click between lines finds none");
 }
+/// Slice by drum hits (CE-4): a cut just before each hit, as many hits as the sensitivity hears.
+void testHits() {
+    const double rate = 48000.0;
+    std::vector<float> mono(48000, 0.0f); // one second
+    const auto hit = [&](uint64_t at, float level) {
+        for (uint64_t i = 0; i < 4800 && at + i < mono.size(); ++i) // a 100 ms decaying burst
+            mono[at + i] += level * std::exp(-static_cast<float>(i) / 600.0f) * ((i % 7) < 3 ? 1.0f : -1.0f);
+    };
+    hit(0, 0.9f);         // at the very start: needs no cut
+    hit(12000, 0.9f);     // 0.25 s, loud
+    hit(24000, 0.08f);    // 0.50 s, -22 dBFS: a medium hit
+    hit(30000, 0.008f);   // 0.625 s, -42 dBFS: a ghost note
+    hit(36000, 0.9f);     // 0.75 s, loud, with a flam 20 ms later
+    hit(36960, 0.9f);
+    const auto at = [&](uint64_t f) { return mono[f]; };
+    const auto low = hitCuts(mono.size(), rate, HitSensitivity::Low, at);
+    const auto med = hitCuts(mono.size(), rate, HitSensitivity::Medium, at);
+    const auto high = hitCuts(mono.size(), rate, HitSensitivity::High, at);
+    check(low.size() == 2, "Low hears the two clear hits, got " + std::to_string(low.size()));
+    check(med.size() == 3, "Medium adds the medium hit, got " + std::to_string(med.size()));
+    check(high.size() == 4, "High adds the ghost note, got " + std::to_string(high.size()));
+    bool before = !low.empty();
+    for (uint64_t c : low)
+        before = before && ((c <= 12000 && c + 240 >= 12000) || (c <= 36000 && c + 240 >= 36000));
+    check(before, "each cut lands within 5 ms before its hit, keeping the attack whole");
+    check(hitCuts(48000, rate, HitSensitivity::High, [](uint64_t) { return 0.0f; }).empty(), "silence has no hits");
+
+    // CE-4 review: an isolated hit 30 ms in (inside the 60 ms flam window, but with nothing before it) still gets its cut.
+    std::vector<float> early(48000, 0.0f);
+    for (uint64_t i = 0; i < 4800; ++i)
+        early[1440 + i] = 0.9f * std::exp(-static_cast<float>(i) / 600.0f) * ((i % 7) < 3 ? 1.0f : -1.0f);
+    const auto earlyCuts = hitCuts(early.size(), rate, HitSensitivity::Medium, [&](uint64_t f) { return early[f]; });
+    check(earlyCuts.size() == 1 && earlyCuts[0] > 0 && earlyCuts[0] <= 1440,
+          "an isolated hit 30 ms in is cut just before it");
+
+    // A hit's cut moves back to a zero crossing, never forward past the onset into the attack.
+    std::vector<float> rise(1000, 0.01f); // quiet and positive, then the attack at 600, crossing zero at 601
+    for (size_t i = 600; i < rise.size(); ++i)
+        rise[i] = (i == 600) ? 0.9f : -0.9f;
+    const auto atRise = [&](uint64_t f) { return rise[f]; };
+    check(zeroCrossBefore(590, 240, atRise) == 590, "with no crossing before it, the cut stays put");
+    rise[500] = -0.01f; // a crossing 90 frames before the cut
+    check(zeroCrossBefore(590, 240, atRise) == 501, "the cut moves back to the crossing before it");
+    check(zeroCrossBefore(590, 240, atRise) <= 590, "and never forward");
+}
+
 /// Play clip loops: a looping buffer is still sounding long after its end; a one-shot one has stopped.
 void testPreviewLoop() {
     for (bool loop : {true, false}) {
@@ -189,6 +243,7 @@ int main() {
     testRender();
     testGeometry();
     testPreviewLoop();
+    testHits();
     if (g_failures == 0)
         std::cout << "AudioPiecesEditTest: all checks passed\n";
     return g_failures == 0 ? 0 : 1;

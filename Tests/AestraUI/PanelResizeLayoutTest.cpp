@@ -27,6 +27,9 @@
 #include "UnitNameLabel.h"
 
 #include <algorithm>
+#include <chrono>
+#include <filesystem>
+#include <thread>
 #include <cmath>
 #include <cstdlib>
 #include <functional>
@@ -234,6 +237,92 @@ void testStretchToTargetFitRow() {
     }
 }
 
+
+// CE-3 review: a Send to Arsenal that finishes after the project was reloaded must not add the old send's pads, even
+// when the reload restores the same clip (same ID). A send with no reload adds its pads: the positive control.
+void testSendToArsenalAfterReload() {
+    std::cout << "[PanelResizeLayoutTest] send to arsenal across a reload...\n";
+    using namespace GoldenAudio;
+    SessionConfig cfg;
+    auto tm = std::make_shared<Aestra::Audio::TrackManager>();
+    tm->setOutputSampleRate(static_cast<double>(cfg.sampleRate));
+    // A throwaway folder named by the clock, so parallel runs never share one (portable: no PID, no /tmp).
+    const std::filesystem::path dir =
+        std::filesystem::temp_directory_path() /
+        ("aestra-send-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    tm->setRecordingProjectPath((dir / "send.aes").string()); // renders land in dir/Renders, thrown away below
+    const uint32_t frames = static_cast<uint32_t>(cfg.sampleRate);
+    std::vector<float> pcm(static_cast<size_t>(frames) * cfg.channels, 0.25f);
+    addAudioTrack(*tm, "Send", pcm, frames, cfg);
+    auto& model = tm->getPlaylistModel();
+    const auto laneId = model.getLaneId(0);
+    const auto* lane = model.getLane(laneId);
+    expect(lane && !lane->clips.empty(), "send test: no clip on lane 0");
+    if (!lane || lane->clips.empty())
+        return;
+    const ClipInstance saved = lane->clips.front();
+
+    AudioClipEditorPanel panel(tm);
+    panel.setBounds({0.0f, 0.0f, 700.0f, 600.0f});
+    expect(panel.openClip(saved.id), "send test: openClip failed");
+    NUIButton* send = nullptr;
+    const std::function<void(const std::shared_ptr<NUIComponent>&)> find = [&](const std::shared_ptr<NUIComponent>& n) {
+        if (auto* b = dynamic_cast<NUIButton*>(n.get()); b && b->getText() == "Send to Arsenal")
+            send = b;
+        for (const auto& c : n->getChildren())
+            find(c);
+    };
+    for (const auto& child : panel.getChildren())
+        find(child);
+    expect(send != nullptr, "send test: no Send to Arsenal key");
+    if (!send)
+        return;
+    const auto press = [&]() {
+        const NUIRect r = send->getBounds();
+        NUIMouseEvent down;
+        down.type = NUIMouseEventType::Down;
+        down.position = {r.x + r.width * 0.5f, r.y + r.height * 0.5f};
+        down.button = NUIMouseButton::Left;
+        down.pressed = true;
+        NUIMouseEvent up = down;
+        up.type = NUIMouseEventType::Up;
+        up.pressed = false;
+        up.released = true;
+        send->onMouseEvent(down);
+        send->onMouseEvent(up);
+    };
+    // The render runs off the UI thread; the panel collects it on update. True once the send has finished, so a send
+    // that never started or never finished cannot pass as "no pads were added".
+    const auto settle = [&]() {
+        for (int i = 0; i < 1000 && send->getText() != "Send to Arsenal"; ++i) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            panel.onUpdate(0.01);
+        }
+        panel.onUpdate(0.01);
+        return send->getText() == "Send to Arsenal";
+    };
+    const auto sending = [&]() { return send->getText() != "Send to Arsenal"; };
+
+    auto& units = tm->getUnitManager();
+    const size_t before = units.getUnitCount();
+    press();
+    expect(sending(), "the first send starts");
+    expect(settle(), "the first send finishes");
+    expect(units.getUnitCount() > before, "a send with no reload adds its pads");
+
+    const size_t afterFirst = units.getUnitCount();
+    press();
+    expect(sending(), "the second send starts");
+    model.clear(); // a reload of the same project: the same lane and the same clip ID come back
+    const auto relane = model.createLaneWithId(laneId, "Send");
+    model.addClip(relane, saved);
+    expect(model.getClip(saved.id) != nullptr, "send test: the reload did not restore the clip");
+    expect(settle(), "the second send finishes");
+    expect(units.getUnitCount() == afterFirst, "a send that lands after a reload added the old project's pads");
+
+    std::error_code ignored;
+    std::filesystem::remove_all(dir, ignored);
+}
 } // namespace
 
 // A sound added to a full rack is scrolled into view, not scrolled to the bottom of the rack: a
@@ -324,6 +413,7 @@ int main() {
     testStretchToTargetFitRow();
     testAddChannelAndRouteOutput();
     testAddedSoundIsRevealed();
+    testSendToArsenalAfterReload();
 
     if (g_failures == 0) {
         std::cout << "=== PanelResizeLayoutTest: all checks passed ===\n";

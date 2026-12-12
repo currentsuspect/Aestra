@@ -38,9 +38,10 @@ public:
     /// Play clip's position in output frames, or -1 when it is not playing.
     void setPlayhead(int64_t outputFrame);
 
-    std::function<void(uint64_t frame)> onCut;     ///< Slice tool, a click on the source away from a line
-    std::function<void(uint64_t cut)> onRemoveCut; ///< Slice tool, a click on a line
-    std::function<void(int piece)> onSelect;       ///< Select tool, a click on a piece (-1: on nothing)
+    std::function<void(uint64_t frame)> onCut;                 ///< Slice tool, a click on the source away from a line
+    std::function<void(uint64_t cut)> onRemoveCut;             ///< Slice tool, a click on a line
+    std::function<void(int piece)> onSelect;                   ///< Select tool, a click on a piece (-1: on nothing)
+    std::function<void(size_t from, size_t slot)> onMovePiece; ///< Select tool, a piece dragged to a gap (CE-3)
 
     void onRender(AestraUI::NUIRenderer& renderer) override;
     bool onMouseEvent(const AestraUI::NUIMouseEvent& event) override;
@@ -50,7 +51,7 @@ private:
     AestraUI::NUIRect playsRect() const;
     uint64_t axisFrames() const;
     void drawPeaks(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& rect, uint64_t from, uint64_t to,
-                   bool reversed, const AestraUI::NUIColor& color) const;
+                   bool reversed, const AestraUI::NUIColor& color, float gain = 1.0f) const;
 
     std::vector<float> m_peaks;
     uint64_t m_sourceFrames{0};
@@ -63,6 +64,10 @@ private:
     double m_snapFrames{0.0};
     int64_t m_playhead{-1};
     float m_cutPreviewX{-1.0f};
+    int m_pressPiece{-1}; ///< the piece a press in Plays as landed on, until release
+    float m_pressX{0.0f};
+    bool m_dragging{false}; ///< moved far enough to be a drag: a line shows where it will land
+    size_t m_dropSlot{0};
     AestraUI::NUIColor m_ink{0.0f, 0.0f, 0.0f, 0.0f};
 };
 

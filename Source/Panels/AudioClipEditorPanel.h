@@ -26,6 +26,7 @@ namespace Audio {
 
 class TrackManager;
 class ClipPiecesView;
+class ClipKnob;
 struct AudioBuffer;
 
 /**
@@ -65,6 +66,8 @@ public:
     bool handleKey(const AestraUI::NUIKeyEvent& event);
     /// Every left press in the app: one inside the editor gives it the keys, one elsewhere takes them away.
     void notePointerPress(const AestraUI::NUIPoint& position);
+    /// After Send to Arsenal added its pads (CE-3): the app refreshes the Arsenal and says how many.
+    void setOnSentToArsenal(std::function<void(size_t pads)> callback) { m_onSentToArsenal = std::move(callback); }
 
     /// FD-105 / FD-106: Denoise starts through these hooks, and its button is its own progress bar.
     void setClipJobHooks(ClipJobUiHooks hooks);
@@ -105,6 +108,22 @@ private:
     std::shared_ptr<AestraUI::NUIButton> m_zeroCrossButton;
     std::shared_ptr<AestraUI::NUIButton> m_sliceFadeButton;
     std::vector<std::shared_ptr<AestraUI::NUIButton>> m_pieceButtons; ///< Reverse, Duplicate, Remove, Shuffle, Source order
+    // CE-3: the picked piece's own knobs, and Send to Arsenal.
+    std::shared_ptr<AestraUI::NUILabel> m_pieceKnobsLabel;
+    std::shared_ptr<ClipKnob> m_pieceGainKnob;
+    std::shared_ptr<ClipKnob> m_piecePitchKnob;
+    AudioPieceList m_knobBefore;    ///< the pattern's pieces when a knob turn began: the turn is one undo step
+    int m_knobPiece{-1};            ///< the piece a turn began on: the whole turn edits that piece only
+    bool m_knobTurning{false};      ///< a piece knob is held: the editor's keys wait until it lets go
+    ClipInstanceID m_sendClip;      ///< the clip a send began on: its pads land only if that clip is still here
+    uint64_t m_sendGeneration{0};   ///< the playlist's generation then: a New or a load since voids the send
+    void selectPiece(int piece);    ///< pick a piece and bring the knobs and keys to it
+    std::shared_ptr<AestraUI::NUIButton> m_sendButton;
+    std::future<std::vector<std::pair<std::string, std::string>>> m_sendJob; ///< (name, file) per piece
+    std::function<void(size_t)> m_onSentToArsenal;
+    void wireKnob(const std::shared_ptr<ClipKnob>& knob, bool gain);
+    void sendToArsenal();
+    void pollSendToArsenal();
     void buildPiecesUI();
     void layoutPiecesUI(float x, float toolY, float width, float stripTop, float stripBottom, float pieceY);
     void refreshPieces();                    ///< re-read the pattern's pieces into the view
@@ -124,6 +143,7 @@ private:
     ClipEdits m_workingEdits;
     ClipEdits m_gestureStartEdits;
     bool m_editGestureActive{false};
+    bool m_dragOrphaned{false}; ///< a slider was held when the editor switched clips: it does nothing until let go
     bool m_suppressCallbacks{false};
     uint64_t m_routeFingerprint{0};
     double m_sourceDurationSeconds{0.0};
@@ -175,6 +195,17 @@ private:
     std::shared_ptr<AestraUI::NUIButton> m_makeUniqueButton;
     std::shared_ptr<AestraUI::NUIButton> m_reverseButton;
     std::shared_ptr<AestraUI::NUIButton> m_denoiseButton;
+    std::shared_ptr<AestraUI::NUIButton> m_bounceButton; ///< CE-4: FD-106's Bounce in Place on this clip
+    ClipInstanceID m_bounceClip; ///< the clip a Bounce started on: its job shows on Bounce, any other clip's on Denoise
+    // CE-4: Slice by drum hits, found off the UI thread.
+    int m_hitSensitivity{1}; ///< 0 Low, 1 Medium, 2 High
+    std::shared_ptr<AestraUI::NUIButton> m_hitsButton;
+    std::shared_ptr<AestraUI::NUIButton> m_hitsSensitivityButton;
+    std::future<std::vector<uint64_t>> m_hitsJob;
+    PatternID m_hitsPattern;        ///< the pattern a Slice by hits began on: its cuts land only there
+    uint64_t m_hitsGeneration{0};   ///< and only if no New or load happened meanwhile
+    void sliceByHits();
+    void pollHits();
     ClipJobUiHooks m_clipJobs;
     void syncDenoiseButton();
     std::shared_ptr<AestraUI::NUIButton> m_commitButton;

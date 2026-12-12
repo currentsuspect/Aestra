@@ -5,6 +5,7 @@
 // pitch are all heard; in the Audio Clip Editor it plays the clip's part of its source through the preview engine.
 // Rumble's editor auditions a picked sound on its own unit the same way (SPEC-025 R6).
 #include "../Components/TrackManagerUI.h"
+#include "../Panels/ArsenalPanel.h"
 #include "../Panels/AudioClipEditorPanel.h"
 #include "../Panels/SampleEditorPanel.h"
 #include "AestraContent.h"
@@ -105,6 +106,11 @@ void AestraContent::wireEditorActions() {
         }
     };
     m_audioClipEditorPanel->setPlayHooks(std::move(play));
+    m_audioClipEditorPanel->setOnSentToArsenal([this](size_t pads) {
+        if (m_sequencerPanel)
+            m_sequencerPanel->refreshUnits();
+        showToast(std::to_string(pads) + (pads == 1 ? " piece" : " pieces") + " sent to the Arsenal as pads");
+    });
 }
 
 void AestraContent::setClipJobHooks(Aestra::ClipJobUiHooks hooks) {
@@ -124,7 +130,10 @@ void AestraContent::finalizeClipEditorGesture(Aestra::Audio::ClipInstanceID clip
 
 void AestraContent::clipJobApplied(Aestra::Audio::ClipInstanceID clip) {
     // The clip points at new audio (Denoise) or was replaced (Bounce): re-read the editor and redraw the timeline.
-    if (m_audioClipEditorPanel && m_audioClipEditorPanel->isVisible() && m_audioClipEditorPanel->getClipId() == clip)
+    // Bounce replaces the clip with a new one (CE-4's Bounce key): the open editor follows it instead of closing.
+    if (m_audioClipEditorPanel && m_audioClipEditorPanel->isVisible() &&
+        (m_audioClipEditorPanel->getClipId() == clip ||
+         (m_trackManager && !m_trackManager->getPlaylistModel().getClip(m_audioClipEditorPanel->getClipId()))))
         m_audioClipEditorPanel->openClip(clip);
     if (m_trackManagerUI)
         m_trackManagerUI->afterClipJobApplied();

@@ -32,8 +32,13 @@ void ClipPiecesView::setSource(std::vector<float> peaks, uint64_t frames, double
 
 void ClipPiecesView::setPieces(const AudioPieceList& list, double clipRate, double clipPitchSemitones,
                                uint64_t clipFrames) {
-    m_list = list;
-    AudioPieces::ensurePieces(m_list, m_sourceFrames); // an unsliced clip shows as one piece
+    AudioPieceList shown = list;
+    AudioPieces::ensurePieces(shown, m_sourceFrames); // an unsliced clip shows as one piece
+    if (shown.pieces != m_list.pieces) { // the pieces changed under a held press (a key, undo): that drag is void
+        m_pressPiece = -1;
+        m_dragging = false;
+    }
+    m_list = std::move(shown);
     m_spans = AudioPieces::playSpans(m_list, m_sourceFrames, m_sourceRate, clipRate, clipPitchSemitones);
     m_clipFrames = clipFrames;
     if (m_selected >= static_cast<int>(m_list.pieces.size()))
@@ -90,7 +95,7 @@ uint64_t ClipPiecesView::axisFrames() const {
 }
 
 void ClipPiecesView::drawPeaks(NUIRenderer& renderer, const NUIRect& rect, uint64_t from, uint64_t to, bool reversed,
-                               const NUIColor& color) const {
+                               const NUIColor& color, float gain) const {
     const size_t buckets = m_peaks.size() / 2;
     if (buckets == 0 || m_sourceFrames == 0 || to <= from || rect.width < 1.0f || rect.height < 2.0f)
         return;
@@ -111,8 +116,8 @@ void ClipPiecesView::drawPeaks(NUIRenderer& renderer, const NUIRect& rect, uint6
             hi = std::max(hi, m_peaks[b * 2]);
             lo = std::min(lo, m_peaks[b * 2 + 1]);
         }
-        const float top = mid - std::clamp(hi, 0.0f, 1.0f) * half;
-        const float bottom = mid - std::clamp(lo, -1.0f, 0.0f) * half;
+        const float top = mid - std::clamp(hi * gain, 0.0f, 1.0f) * half;
+        const float bottom = mid - std::clamp(lo * gain, -1.0f, 0.0f) * half;
         renderer.fillRect({rect.x + static_cast<float>(x), top, 1.0f, std::max(1.0f, bottom - top)}, color);
     }
 }
@@ -172,7 +177,9 @@ void ClipPiecesView::onRender(NUIRenderer& renderer) {
             if (isPicked)
                 renderer.fillRect(r, accent.withAlpha(0.16f));
             const NUIColor wave = (isPicked ? accent : ink).withAlpha(pastEnd ? 0.3f : 1.0f);
-            drawPeaks(renderer, {r.x, r.y + 6.0f, r.width, r.height - 6.0f}, p.start, p.end(), p.reversed, wave);
+            // A piece's waveform is drawn at its own gain (CE-3), so a turned-down piece looks quieter.
+            drawPeaks(renderer, {r.x, r.y + 6.0f, r.width, r.height - 6.0f}, p.start, p.end(), p.reversed, wave,
+                      std::pow(10.0f, p.gainDb / 20.0f));
             if (isPicked)
                 renderer.fillRect({r.x, r.y, r.width, 2.0f}, accent);
             if (p.reversed && r.width >= 12.0f) // marked by more than colour (kit rule)
@@ -182,6 +189,13 @@ void ClipPiecesView::onRender(NUIRenderer& renderer) {
             const float endX = xOfOut(m_clipFrames);
             renderer.fillRect({endX, plays.y, plays.right() - endX, plays.height}, bed.withAlpha(0.55f));
             renderer.fillRect({endX, plays.y - 4.0f, 1.0f, plays.height + 4.0f}, muted);
+        }
+        if (m_dragging && !m_spans.empty()) { // where the dragged piece will land
+            uint64_t at = m_spans.front().start;
+            for (const auto& s : m_spans)
+                if (s.piece + 1 == m_dropSlot)
+                    at = s.start + s.length;
+            renderer.fillRect({xOfOut(at) - 1.0f, plays.y - 3.0f, 2.0f, plays.height + 6.0f}, accent);
         }
         if (m_playhead >= 0)
             renderer.fillRect({xOfOut(static_cast<uint64_t>(m_playhead)), plays.y, 1.0f, plays.height}, accent);
@@ -199,6 +213,26 @@ bool ClipPiecesView::onMouseEvent(const NUIMouseEvent& event) {
         m_cutPreviewX = preview;
         repaint();
     }
+    // CE-3: a press on a piece in Plays as, then a move of more than 4 px, is a drag to a new place.
+    if (m_pressPiece >= 0 && !event.pressed && !event.released && event.button == NUIMouseButton::None) {
+        if (!m_dragging && std::fabs(event.position.x - m_pressX) > 4.0f)
+            m_dragging = true;
+        if (m_dragging) {
+            m_dropSlot = AudioPieces::slotAtX(m_spans, axisFrames(), plays.width, event.position.x - plays.x);
+            repaint();
+        }
+        return true;
+    }
+    if (event.released && event.button == NUIMouseButton::Left && m_pressPiece >= 0) {
+        const bool dropped = m_dragging;
+        const auto from = static_cast<size_t>(m_pressPiece);
+        m_pressPiece = -1;
+        m_dragging = false;
+        repaint();
+        if (dropped && onMovePiece)
+            onMovePiece(from, m_dropSlot);
+        return true;
+    }
     if (!event.pressed || event.button != NUIMouseButton::Left || (!inSource && !inPlays))
         return inSource || inPlays;
     if (inSource && m_tool == Tool::Slice) {
@@ -214,6 +248,8 @@ bool ClipPiecesView::onMouseEvent(const NUIMouseEvent& event) {
     int piece = -1;
     if (inPlays) {
         piece = AudioPieces::pieceAtX(m_spans, axisFrames(), plays.width, event.position.x - plays.x);
+        m_pressPiece = piece;
+        m_pressX = event.position.x;
     } else { // Select on the source: the first piece that plays that stretch
         const uint64_t f = AudioPieces::frameAtX(m_sourceFrames, src.width, event.position.x - src.x);
         for (size_t i = 0; i < m_list.pieces.size() && piece < 0; ++i)

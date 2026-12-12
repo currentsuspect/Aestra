@@ -262,6 +262,16 @@ void AudioClipEditorPanel::buildUI() {
     styleButton(m_reverseButton);
     styleButton(m_commitButton);
     styleButton(m_denoiseButton);
+    // CE-4: Bounce is FD-106's Bounce in Place on this clip: the pieces (and the channel) rendered to new audio.
+    m_bounceButton = std::make_shared<NUIButton>("Bounce");
+    m_bounceButton->setTooltip("Render this clip as you hear it to a new clip. Undo puts the original back.");
+    styleButton(m_bounceButton);
+    m_bounceButton->setOnClick([this]() {
+        if (m_clipId.isValid() && m_clipJobs.bounce && !(m_clipJobs.status && m_clipJobs.status(m_clipId).active)) {
+            m_bounceClip = m_clipId;
+            m_clipJobs.bounce({m_clipId});
+        }
+    });
     m_resetButton->setBackgroundColor(NUIColor::transparent());
     m_resetButton->setHoverColor(NUIThemeManager::getInstance().getColor("error").withAlpha(0.14f));
     m_resetButton->setPressedColor(NUIThemeManager::getInstance().getColor("error").withAlpha(0.14f));
@@ -274,7 +284,7 @@ void AudioClipEditorPanel::buildUI() {
                                    bool updatesWaveform = false) {
         slider->setOnDragStart([this]() { beginEditGesture(); });
         slider->setOnValueChange([this, slider, update, updatesWaveform](double value) {
-            if (m_suppressCallbacks)
+            if (m_suppressCallbacks || m_dragOrphaned)
                 return;
             if (!m_editGestureActive)
                 beginEditGesture();
@@ -289,6 +299,10 @@ void AudioClipEditorPanel::buildUI() {
             }
         });
         slider->setOnDragEnd([this, updatesWaveform]() {
+            if (m_dragOrphaned) { // held across a clip switch (Bounce's new clip): its value was never this clip's
+                m_dragOrphaned = false;
+                return;
+            }
             if (updatesWaveform)
                 rebuildWaveform();
             commitEditGesture();
@@ -350,8 +364,9 @@ void AudioClipEditorPanel::buildUI() {
         openClip(m_clipId);
     });
     m_denoiseButton->setOnClick([this]() {
-        if (m_clipId.isValid() && m_clipJobs.denoise && !(m_clipJobs.status && m_clipJobs.status(m_clipId).active))
-            m_clipJobs.denoise(m_clipId); // the work, the download question and the result belong to the app's service
+        if (m_clipId.isValid() && m_clipJobs.denoise && !(m_clipJobs.status && m_clipJobs.status(m_clipId).active)) {
+            m_clipJobs.denoise(m_clipId);
+        } // the work, the download question and the result belong to the app's service
     });
     m_commitButton->setOnClick([this]() {
         if (!m_trackManager || !m_clipId.isValid())
@@ -377,7 +392,8 @@ void AudioClipEditorPanel::buildUI() {
         m_gainSlider,         m_panSlider,          m_fadeInSlider,      m_fadeOutSlider,   m_pitchSlider,
         m_speedSlider,        m_sourceStartSlider,  m_muteButton,        m_fitLabel,        m_fitButtons[0],
         m_fitButtons[1],      m_fitButtons[2],      m_fitButtons[3],     m_fitButtons[4],   m_normalizeButton,
-        m_resetButton,        m_makeUniqueButton,   m_reverseButton,     m_denoiseButton,   m_commitButton};
+        m_resetButton,        m_makeUniqueButton,   m_reverseButton,     m_denoiseButton,   m_commitButton,
+        m_bounceButton};
     for (const auto& child : children) {
         m_surface->addChild(child);
     }
@@ -404,6 +420,12 @@ bool AudioClipEditorPanel::resolveClip(ClipInstance*& clip, PatternSource*& patt
 
 bool AudioClipEditorPanel::openClip(ClipInstanceID clipId) {
     commitEditGesture(); // V8-W6: an edit in progress on the previous clip ends as its own undo step
+    // A slider still held now belongs to the clip it began on: switching clips (the editor following Bounce) must not
+    // hand its next move to the new clip (CE-4 review).
+    if (clipId != m_clipId)
+        for (const auto& slider : {m_gainSlider, m_panSlider, m_fadeInSlider, m_fadeOutSlider, m_pitchSlider,
+                                   m_speedSlider, m_sourceStartSlider})
+            m_dragOrphaned = m_dragOrphaned || slider->isDragging();
     m_clipId = clipId;
     ClipInstance* clip = nullptr;
     PatternSource* pattern = nullptr;
@@ -806,7 +828,7 @@ void AudioClipEditorPanel::onResize(int width, int height) {
     const float actionH = 24.0f;
     const float resetWidth = 104.0f;
     float actionX = bounds.x + pad;
-    const float totalRequired = buttonGap * 4.0f + 78.0f + 92.0f + 78.0f + 88.0f + 88.0f +
+    const float totalRequired = buttonGap * 5.0f + 78.0f + 92.0f + 78.0f + 78.0f + 88.0f + 88.0f +
                                 (m_makeUniqueButton->isVisible() ? buttonGap + 100.0f : 0.0f);
     const float available = (bounds.right() - pad - resetWidth) - actionX - buttonGap;
     const float scale = totalRequired > 0.0f ? std::clamp(available / totalRequired, 0.0f, 1.0f) : 1.0f;
@@ -818,6 +840,7 @@ void AudioClipEditorPanel::onResize(int width, int height) {
     placeAction(m_reverseButton, 78.0f);
     placeAction(m_denoiseButton, 92.0f); // wide enough for "Downloading 100%"
     placeAction(m_commitButton, 78.0f);
+    placeAction(m_bounceButton, 78.0f);
     placeAction(m_normalizeButton, 88.0f);
     placeAction(m_muteButton, 88.0f);
     if (m_makeUniqueButton->isVisible())
@@ -884,15 +907,26 @@ void AudioClipEditorPanel::setClipJobHooks(ClipJobUiHooks hooks) {
 // back to what it was.
 void AudioClipEditorPanel::syncDenoiseButton() {
     const ClipJobStatus job = (m_clipJobs.status && m_clipId.isValid()) ? m_clipJobs.status(m_clipId) : ClipJobStatus{};
-    if (job.active) {
-        m_denoiseButton->setText(job.label.empty() ? "Denoising\xE2\x80\xA6" : job.label);
-        m_denoiseButton->setProgress(job.fraction);
-        repaint();
-    } else if (m_denoiseButton->hasProgress() || m_denoiseButton->getText() != "Denoise") {
-        m_denoiseButton->setText("Denoise");
-        m_denoiseButton->setProgress(-1.0f);
-        repaint();
-    }
+    // The key you pressed carries the job (CE-4 adds Bounce beside Denoise), for the clip it was pressed on: a Bounce
+    // on clip A never shows on B's keys (CE-4 review). A job started elsewhere shows on Denoise unless its label says
+    // it is a bounce. The marker clears when that clip's own job ends, wherever the editor is.
+    if (m_bounceClip.isValid() && !(m_clipJobs.status && m_clipJobs.status(m_bounceClip).active))
+        m_bounceClip = {};
+    const bool bounce =
+        job.active && ((m_bounceClip.isValid() && m_bounceClip == m_clipId) || job.label.rfind("Bounc", 0) == 0);
+    const auto show = [&](const std::shared_ptr<NUIButton>& key, const char* idle, const char* busy, bool active) {
+        if (active) {
+            key->setText(job.label.empty() ? busy : job.label);
+            key->setProgress(job.fraction);
+            repaint();
+        } else if (key->hasProgress() || key->getText() != idle) {
+            key->setText(idle);
+            key->setProgress(-1.0f);
+            repaint();
+        }
+    };
+    show(m_denoiseButton, "Denoise", "Denoising\xE2\x80\xA6", job.active && !bounce);
+    show(m_bounceButton, "Bounce", "Bouncing\xE2\x80\xA6", bounce);
 }
 
 void AudioClipEditorPanel::onUpdate(double deltaTime) {
