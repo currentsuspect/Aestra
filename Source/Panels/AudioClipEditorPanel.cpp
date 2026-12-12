@@ -16,8 +16,10 @@
 #include "NUIButton.h"
 #include "NUILabel.h"
 #include "NUIRenderer.h"
-#include "NUISlider.h"
-#include "Widgets/FlatSlider.h"
+#include "NUIContextMenu.h"
+#include "NUIIcon.h"
+#include "NUISegmentedControl.h"
+#include "ClipKnob.h"
 #include "NUIThemeSystem.h"
 #include "SampleEditorPanel.h"
 #include "TrackColorPalette.h"
@@ -36,84 +38,39 @@ namespace Audio {
 
 namespace {
 constexpr float kMinPanelWidth = 660.0f;
-// Minimum height that keeps the waveform region usable. The layout runs on
-// the surface (panel height minus the 28px WindowPanel title bar); the
-// controls card starts at surfaceBottom - kControlsCardHeight - 8 - 14 and
-// the waveform top is at surfaceY + 130, so a 64px waveform needs a surface
-// of 458px, i.e. a panel of 486px. The card has since grown 14px: the minimum is 520, which leaves ~96px of waveform and
-// guarantees the card can never overlap the waveform (triage 2026-08-14).
-constexpr float kMinPanelHeight = 600.0f; // CE-2: + the tool and piece rows, strips >= 150 px
+// CE-5: the strips need >= 150 px at the minimum; above them the header and the tool row, below them the picked
+// piece's row, the whole clip's knobs and the results row (the layout in onResize).
+constexpr float kMinPanelHeight = 600.0f;
 constexpr size_t kWaveformBuckets = 768;
 constexpr float kNormalizeTargetLinear = 0.89125094f; // -1 dBFS peak
-constexpr float kControlsCardHeight = 188.0f; // the two titled columns
-constexpr float kHeaderHeight = 62.0f;        // name, facts, output chip
-constexpr float kActionRowHeight = 42.0f;     // Reverse, Commit, Normalize, Mute, Reset
-constexpr float kPieceRowHeight = 30.0f;      // CE-2: the tool row above the strips and the piece row below
+constexpr float kPad = 16.0f;
+constexpr float kHeaderHeight = 58.0f;    // name over the facts line; Link and Play at the right
+constexpr float kToolRowHeight = 38.0f;   // Select | Slice, Slice by, Snap
+constexpr float kPieceRowHeight = 72.0f;  // the picked piece: its knobs and its actions
+constexpr float kClipRowHeight = 104.0f;  // WHOLE CLIP and its knobs
+constexpr float kResultRowHeight = 44.0f; // Clip, Bounce, Send to Arsenal
+constexpr float kMaxGainDb = 6.0206f;     // the clip's gain tops out at 2x
+constexpr float kMinGainDb = -36.0f;
 
-// All editor colors come from the theme system. The editor uses the standard
-// surface hierarchy (canvas < card < sub-card < raised) and the Aestra accent
-// for identity, so it follows palette changes instead of carrying its own.
 NUIColor canvasColor() {
     return NUIThemeManager::getInstance().getColor("backgroundPrimary");
 }
 
-NUIColor surface1Color() {
-    return NUIThemeManager::getInstance().getColor("backgroundSecondary");
+NUIColor themeColor(const char* name) {
+    return NUIThemeManager::getInstance().getColor(name);
 }
 
-NUIColor surface2Color() {
-    return NUIThemeManager::getInstance().getColor("surfaceTertiary");
-}
-
-NUIColor surface3Color() {
-    return NUIThemeManager::getInstance().getColor("surfaceRaised");
-}
-
-NUIColor borderColor() {
-    return NUIThemeManager::getInstance().getColor("border");
-}
-
-NUIColor primaryTextColor() {
-    return NUIThemeManager::getInstance().getColor("textPrimary");
-}
-
-NUIColor secondaryTextColor() {
-    return NUIThemeManager::getInstance().getColor("textSecondary");
-}
-
-NUIColor mutedTextColor() {
-    return NUIThemeManager::getInstance().getColor("textMuted");
-}
-
-NUIColor clipAccent() {
-    return NUIThemeManager::getInstance().getColor("accentPrimary");
-}
-
-NUIColor accentStrongColor() {
-    return NUIThemeManager::getInstance().getColor("primaryHover");
-}
-
-using ClipRangeSlider = FlatSlider; // the shared sharp slider; a bipolar one fills from zero
-
+// One panel colour, and one hairline between the work (strips, the picked piece) and the whole clip.
 class AudioClipEditorSurface final : public NUIComponent {
 public:
+    float ruleY{-1.0f};
     void onRender(NUIRenderer& renderer) override {
         if (!isVisible())
             return;
         const auto bounds = getBounds();
-        // One panel colour. What you read (waveform, value wells) sits on the darker bed; there are no cards inside
-        // the panel, only one-pixel rules between the regions and under each section title.
         renderer.fillRect(bounds, canvasColor());
-
-        const NUIColor rule = NUIThemeManager::getInstance().getColor("borderSubtle");
-        const float controlsTop = bounds.bottom() - kControlsCardHeight;
-        renderer.fillRect({bounds.x, controlsTop, bounds.width, 1.0f}, rule);
-        const float splitX = bounds.x + bounds.width * 0.5f;
-        renderer.fillRect({splitX, controlsTop, 1.0f, kControlsCardHeight}, rule);
-        const float pad = 16.0f;
-        const float titleRuleY = controlsTop + 30.0f;
-        renderer.fillRect({bounds.x + pad, titleRuleY, bounds.width * 0.5f - pad * 2.0f, 1.0f}, rule);
-        renderer.fillRect({splitX + pad, titleRuleY, bounds.width * 0.5f - pad * 2.0f, 1.0f}, rule);
+        if (ruleY > bounds.y)
+            renderer.fillRect({bounds.x + kPad, ruleY, bounds.width - kPad * 2.0f, 1.0f}, themeColor("borderSubtle"));
         renderChildren(renderer);
         setDirty(false);
     }
@@ -123,13 +80,6 @@ std::string formatFixed(double value, int precision) {
     std::ostringstream stream;
     stream << std::fixed << std::setprecision(precision) << value;
     return stream.str();
-}
-
-std::string formatGainDb(float linear) {
-    if (!std::isfinite(linear) || linear <= 0.000001f)
-        return "-inf dB";
-    const double db = 20.0 * std::log10(static_cast<double>(linear));
-    return formatFixed(db, 1) + " dB";
 }
 
 bool editsEqual(const ClipEdits& a, const ClipEdits& b) {
@@ -148,257 +98,214 @@ AudioClipEditorPanel::AudioClipEditorPanel(std::shared_ptr<TrackManager> trackMa
 
 void AudioClipEditorPanel::buildUI() {
     m_surface = std::make_shared<AudioClipEditorSurface>();
-    const auto makeLabel = [](const std::string& text, float size = 12.5f) {
-        auto label = std::make_shared<NUILabel>(text);
-        label->setFontSize(size);
-        label->setTextColor(secondaryTextColor());
-        label->setEllipsize(true);
-        return label;
-    };
-    const auto makeSlider = [](const std::string& name, double minimum, double maximum, double initial,
-                               bool bipolar = false) {
-        auto slider = std::make_shared<ClipRangeSlider>(bipolar);
-        slider->setId(name);
-        slider->setOrientation(NUISlider::Orientation::Horizontal);
-        slider->setTextBoxVisible(false);
-        slider->setSliderRadius(3.0f);
-        slider->setSliderThickness(3.0f);
-        slider->setRange(minimum, maximum);
-        slider->setValue(initial);
-        slider->setDefaultValue(initial);
-        slider->setDoubleClickReturnValue(true, initial);
-        slider->setTrackColor(surface3Color());
-        slider->setFillColor(clipAccent());
-        slider->setThumbColor(primaryTextColor());
-        slider->setThumbHoverColor(accentStrongColor());
-        return slider;
-    };
-    const auto styleButton = [](const std::shared_ptr<NUIButton>& button) {
-        button->setStyle(NUIButton::Style::Text);
-        button->setFontSize(12.0f);
-        button->setCornerRadius(2.0f);
-        button->setGlowEnabled(false);
-        button->setBackgroundColor(surface2Color());
-        button->setHoverColor(surface3Color());
-        button->setPressedColor(surface3Color());
-        button->setTextColor(secondaryTextColor());
-        button->setBorderEnabled(false); // flat keys, no outline
-    };
-
-    m_sourceNameLabel = makeLabel("No audio clip selected", 15.0f);
-    m_sourceNameLabel->setTextColor(primaryTextColor());
-    m_sourceMetaLabel = makeLabel("");
-    m_routeLabel = makeLabel("OUT", 10.0f);
-    m_routeLabel->setTextColor(mutedTextColor());
-    m_routeLabel->setAlignment(NUILabel::Alignment::Right); m_routeLabel->setEllipsize(false);
-    m_routeHintLabel = makeLabel("");
-    m_routeHintLabel->setVisible(false);
+    m_sourceNameLabel = std::make_shared<NUILabel>("No audio clip selected");
+    m_sourceNameLabel->setFontSize(16.0f);
+    m_sourceNameLabel->setTextColor(themeColor("textPrimary"));
+    m_sourceNameLabel->setEllipsize(true);
+    m_sourceMetaLabel = std::make_shared<NUILabel>("");
+    m_sourceMetaLabel->setFontSize(11.0f);
+    m_sourceMetaLabel->setTextColor(themeColor("textMuted"));
+    m_sourceMetaLabel->setEllipsize(true);
+    m_routeLabel = std::make_shared<NUILabel>("plays on");
+    m_routeLabel->setFontSize(11.0f);
+    m_routeLabel->setTextColor(themeColor("textMuted"));
     m_routePicker = std::make_shared<UIInsertRoutePicker>();
     m_routePicker->setCompactChipStyle(true);
     m_routePicker->setOnRouteSelected([this](uint32_t routeId) { selectRoute(routeId); });
     m_routePicker->setOnAddChannelRequested([this]() { addChannelAndRoute(); });
-
     m_piecesView = std::make_shared<ClipPiecesView>();
-    m_waveformTitleLabel = makeLabel("WAVEFORM", 10.5f);
-    m_waveformTitleLabel->setTextColor(secondaryTextColor());
-    m_instanceLabel = makeLabel("CLIP ACTIONS", 9.0f);
-    m_toneSectionLabel = makeLabel("LEVEL & PITCH", 10.5f);
-    m_timingSectionLabel = makeLabel("TIMING & SOURCE", 10.5f);
-    m_toneSectionLabel->setTextColor(secondaryTextColor());
-    m_timingSectionLabel->setTextColor(secondaryTextColor());
-    m_gainLabel = makeLabel("Gain");
-    m_panLabel = makeLabel("Pan");
-    m_fadeInLabel = makeLabel("Fade in");
-    m_fadeOutLabel = makeLabel("Fade out");
-    m_pitchLabel = makeLabel("Pitch");
-    m_speedLabel = makeLabel("Speed");
-    m_sourceStartLabel = makeLabel("Start");
-    m_gainValueLabel = makeLabel("0.0 dB", 11.5f);
-    m_panValueLabel = makeLabel("Center", 11.5f);
-    m_fadeInValueLabel = makeLabel("0.00 beats", 11.5f);
-    m_fadeOutValueLabel = makeLabel("0.00 beats", 11.5f);
-    m_pitchValueLabel = makeLabel("0.0 st  •  1.00x", 11.5f);
-    m_speedValueLabel = makeLabel("1.00x", 11.5f);
-    m_sourceStartValueLabel = makeLabel("0.000 s", 11.5f);
-    m_waveformHintLabel = makeLabel("V select • C slice • Arrows pick • Shift+Arrows move • R reverse • D duplicate • "
-                                    "Del remove", 11.0f);
-    m_waveformHintLabel->setAlignment(NUILabel::Alignment::Left);
-    for (const auto& value : {m_gainValueLabel, m_panValueLabel, m_fadeInValueLabel, m_fadeOutValueLabel,
-                              m_pitchValueLabel, m_speedValueLabel, m_sourceStartValueLabel}) {
-        value->setAlignment(NUILabel::Alignment::Right);
-    }
 
-    m_gainSlider = makeSlider("Clip gain", 0.0, 2.0, DEFAULT_AUDIO_CLIP_GAIN_LINEAR);
-    m_panSlider = makeSlider("Clip pan", -1.0, 1.0, 0.0, true);
-    m_fadeInSlider = makeSlider("Fade in", 0.0, 4.0, 0.0);
-    m_fadeOutSlider = makeSlider("Fade out", 0.0, 4.0, 0.0);
-    m_pitchSlider = makeSlider("Clip pitch (varispeed)", ClipEdits::kMinPitchSemitones, ClipEdits::kMaxPitchSemitones,
-                               0.0, true);
-    m_speedSlider = makeSlider("Speed", 0.25, 4.0, 1.0);
-    m_sourceStartSlider = makeSlider("Source start", 0.0, 1.0, 0.0);
-    m_fitLabel = makeLabel("Fit");
-    for (size_t i = 0; i < m_fitButtons.size(); ++i) {
-        m_fitButtons[i] = std::make_shared<NUIButton>("");
-        styleButton(m_fitButtons[i]);
-        m_fitButtons[i]->setVisible(false); // shown by refreshFitTargets() once the clip's length is known
-        m_fitButtons[i]->setOnClick([this, i]() {
-            if (m_fitBars[i] > 0)
-                applyFitToBars(m_fitBars[i]);
+    // The whole clip: every setting a knob (owner, 9 Dec), turned live and landing as one undo step a turn.
+    const auto fixed = [](float v, int places, const char* unit) {
+        char text[32];
+        std::snprintf(text, sizeof(text), "%.*f%s", places, static_cast<double>(v), unit);
+        return std::string(text);
+    };
+    const auto signedFixed = [fixed](float v, int places, const char* unit) {
+        return (v > 0.0049f ? "+" : "") + fixed(std::fabs(v) < 0.005f ? 0.0f : v, places, unit);
+    };
+    m_clipKnobs[kGainKnob] = std::make_shared<ClipKnob>("Gain", kMinGainDb, kMaxGainDb, 0.0f, false,
+                                                        [signedFixed](float v) { return signedFixed(v, 1, " dB"); });
+    m_clipKnobs[kPanKnob] = std::make_shared<ClipKnob>("Pan", -1.0f, 1.0f, 0.0f, true, [](float v) {
+        const int amount = static_cast<int>(std::round(std::fabs(v) * 100.0f));
+        return amount == 0 ? std::string("C") : std::string(v < 0.0f ? "L " : "R ") + std::to_string(amount);
+    });
+    m_clipKnobs[kPitchKnob] =
+        std::make_shared<ClipKnob>("Pitch", ClipEdits::kMinPitchSemitones, ClipEdits::kMaxPitchSemitones, 0.0f, true,
+                                   [signedFixed](float v) { return signedFixed(v, 1, " st"); });
+    m_clipKnobs[kSpeedKnob] = std::make_shared<ClipKnob>("Speed", 0.25f, 4.0f, 1.0f, false,
+                                                         [fixed](float v) { return fixed(v, 2, "\xC3\x97"); });
+    const auto beats = [fixed](float v) { return v < 0.005f ? std::string("Off") : fixed(v, 2, " beat"); };
+    m_clipKnobs[kFadeInKnob] = std::make_shared<ClipKnob>("Fade in", 0.0f, 4.0f, 0.0f, false, beats);
+    m_clipKnobs[kFadeOutKnob] = std::make_shared<ClipKnob>("Fade out", 0.0f, 4.0f, 0.0f, false, beats);
+    m_clipKnobs[kStartKnob] = std::make_shared<ClipKnob>("Start", 0.0f, 1.0f, 0.0f, false,
+                                                         [fixed](float v) { return fixed(v, 2, " s"); });
+    m_clipKnobs[kSliceFadesKnob] =
+        std::make_shared<ClipKnob>("Slice fades", 0.0f, 20.0f, 2.0f, false, [fixed](float v) {
+            return v < 0.05f ? std::string("Off") : fixed(v, v < 10.0f ? 1 : 0, " ms");
         });
-    }
-    m_muteButton = std::make_shared<NUIButton>("Mute clip");
-    m_muteButton->setToggleable(true);
-    m_normalizeButton = std::make_shared<NUIButton>("Normalize");
-    m_resetButton = std::make_shared<NUIButton>("Reset instance");
-    m_makeUniqueButton = std::make_shared<NUIButton>("Make unique");
-    m_reverseButton = std::make_shared<NUIButton>("Reverse");
-    m_commitButton = std::make_shared<NUIButton>("Commit");
-    m_denoiseButton = std::make_shared<NUIButton>("Denoise");
-    m_denoiseButton->setTooltip("Clean up background noise with DeepFilterNet. Undo puts the original back.");
-    styleButton(m_muteButton);
-    styleButton(m_normalizeButton);
-    styleButton(m_resetButton);
-    styleButton(m_makeUniqueButton);
-    styleButton(m_reverseButton);
-    styleButton(m_commitButton);
-    styleButton(m_denoiseButton);
-    // CE-4: Bounce is FD-106's Bounce in Place on this clip: the pieces (and the channel) rendered to new audio.
-    m_bounceButton = std::make_shared<NUIButton>("Bounce");
-    m_bounceButton->setTooltip("Render this clip as you hear it to a new clip. Undo puts the original back.");
-    styleButton(m_bounceButton);
+    wireEditKnob(m_clipKnobs[kGainKnob], [](ClipEdits& e, float db) {
+        e.gainLinear = db <= kMinGainDb + 0.01f ? 0.0f : std::min(2.0f, std::pow(10.0f, db / 20.0f));
+    }, false);
+    wireEditKnob(m_clipKnobs[kPanKnob], [](ClipEdits& e, float v) { e.pan = v; }, false);
+    wireEditKnob(m_clipKnobs[kPitchKnob], [](ClipEdits& e, float v) { e.pitchSemitones = v; }, true);
+    wireEditKnob(m_clipKnobs[kSpeedKnob], [](ClipEdits& e, float v) { e.playbackRate = v; }, true);
+    wireEditKnob(m_clipKnobs[kFadeInKnob], [](ClipEdits& e, float v) { e.fadeInBeats = v; }, false);
+    wireEditKnob(m_clipKnobs[kFadeOutKnob], [](ClipEdits& e, float v) { e.fadeOutBeats = v; }, false);
+    wireEditKnob(m_clipKnobs[kStartKnob], [this](ClipEdits& e, float seconds) {
+        const double projectRate =
+            m_trackManager ? std::max(1.0, m_trackManager->getPlaylistModel().getProjectSampleRate()) : 48000.0;
+        e.sourceStart = static_cast<double>(seconds) * projectRate;
+    }, true);
+    m_clipKnobs[kSliceFadesKnob]->setTooltip("A short fade at both ends of every piece, so cuts never click");
+    m_wholeClipLabel = std::make_shared<NUILabel>("WHOLE CLIP");
+    m_wholeClipLabel->setFontSize(9.5f);
+    m_wholeClipLabel->setTextColor(themeColor("textMuted"));
+
+    // What leaves the editor: Bounce and Send to Arsenal; everything rarer is under Clip.
+    const auto pill = [](const std::string& text, const std::string& tip) {
+        auto b = std::make_shared<NUIButton>(text);
+        b->setLook(NUIButton::Look::Soft, NUIButton::Tone::Neutral, NUIButton::HoverStrength::Quiet);
+        b->setFontSize(11.5f);
+        if (!tip.empty())
+            b->setTooltip(tip);
+        return b;
+    };
+    m_clipMenuButton = pill("Clip", "Reverse, Denoise, Normalize, Commit, Fit to bars, Mute, Reset");
+    m_clipMenuButton->setLook(NUIButton::Look::Quiet, NUIButton::Tone::Neutral, NUIButton::HoverStrength::Quiet);
+    m_clipMenuButton->setTrailingChevron(true);
+    m_clipMenuButton->setOnClick([this]() { showMenu(buildClipMenu(), *m_clipMenuButton); });
+    m_bounceButton = pill("Bounce to new clip", "Render this clip as you hear it to a new clip. Undo puts the original back.");
     m_bounceButton->setOnClick([this]() {
         if (m_clipId.isValid() && m_clipJobs.bounce && !(m_clipJobs.status && m_clipJobs.status(m_clipId).active)) {
             m_bounceClip = m_clipId;
             m_clipJobs.bounce({m_clipId});
         }
     });
-    m_resetButton->setBackgroundColor(NUIColor::transparent());
-    m_resetButton->setHoverColor(NUIThemeManager::getInstance().getColor("error").withAlpha(0.14f));
-    m_resetButton->setPressedColor(NUIThemeManager::getInstance().getColor("error").withAlpha(0.14f));
-    m_resetButton->setTextColor(mutedTextColor());
-    m_resetButton->setBorderEnabled(false);
-    m_muteButton->setPressedColor(clipAccent().withAlpha(0.16f));
-    m_muteButton->setTextColor(secondaryTextColor());
 
-    const auto wireSlider = [this](const std::shared_ptr<NUISlider>& slider, auto update,
-                                   bool updatesWaveform = false) {
-        slider->setOnDragStart([this]() { beginEditGesture(); });
-        slider->setOnValueChange([this, slider, update, updatesWaveform](double value) {
-            if (m_suppressCallbacks || m_dragOrphaned)
-                return;
-            if (!m_editGestureActive)
-                beginEditGesture();
-            update(m_workingEdits, value);
-            applyWorkingEdits();
-            // Double-click resets and other non-drag changes do not receive a
-            // drag-end callback, so commit them immediately.
-            if (!slider->isDragging()) {
-                if (updatesWaveform)
-                    rebuildWaveform();
-                commitEditGesture();
-            }
-        });
-        slider->setOnDragEnd([this, updatesWaveform]() {
-            if (m_dragOrphaned) { // held across a clip switch (Bounce's new clip): its value was never this clip's
-                m_dragOrphaned = false;
-                return;
-            }
-            if (updatesWaveform)
-                rebuildWaveform();
-            commitEditGesture();
-        });
-    };
-    wireSlider(m_gainSlider, [](ClipEdits& edits, double value) {
-        edits.gainLinear = static_cast<float>(value);
-    });
-    wireSlider(m_panSlider, [](ClipEdits& edits, double value) { edits.pan = static_cast<float>(value); });
-    wireSlider(m_fadeInSlider, [](ClipEdits& edits, double value) { edits.fadeInBeats = static_cast<float>(value); });
-    wireSlider(m_fadeOutSlider, [](ClipEdits& edits, double value) { edits.fadeOutBeats = static_cast<float>(value); });
-    wireSlider(
-        m_pitchSlider,
-        [](ClipEdits& edits, double value) { edits.pitchSemitones = static_cast<float>(value); },
-        true);
-    wireSlider(
-        m_speedSlider,
-        [](ClipEdits& edits, double value) { edits.playbackRate = static_cast<float>(value); },
-        true);
-    wireSlider(
-        m_sourceStartSlider,
-        [this](ClipEdits& edits, double value) {
-            const double projectRate =
-                m_trackManager ? std::max(1.0, m_trackManager->getPlaylistModel().getProjectSampleRate()) : 48000.0;
-            edits.sourceStart = value * projectRate;
-        },
-        true);
+    for (const auto& child : std::initializer_list<std::shared_ptr<NUIComponent>>{
+             m_sourceNameLabel, m_sourceMetaLabel, m_routeLabel, m_routePicker, m_piecesView, m_wholeClipLabel,
+             m_clipMenuButton, m_bounceButton})
+        m_surface->addChild(child);
+    for (const auto& knob : m_clipKnobs)
+        m_surface->addChild(knob);
+    buildPiecesUI(); // CE-2: the tools, the piece row, Link and Play (AudioClipEditorPanelPieces.cpp)
+    setContent(m_surface);
+}
 
-    m_muteButton->setOnToggle([this](bool muted) {
-        if (m_suppressCallbacks)
+void AudioClipEditorPanel::wireEditKnob(const std::shared_ptr<ClipKnob>& knob,
+                                        std::function<void(ClipEdits&, float)> update, bool updatesWaveform) {
+    knob->onBegin = [this]() { beginEditGesture(); };
+    knob->onChange = [this, update](float value) {
+        if (m_suppressCallbacks || m_dragOrphaned)
             return;
+        update(m_workingEdits, value);
+        applyWorkingEdits();
+    };
+    knob->onEnd = [this, updatesWaveform]() {
+        if (m_dragOrphaned) { // held across a clip switch (Bounce's new clip): its turn was never this clip's
+            m_dragOrphaned = false;
+            return;
+        }
+        if (updatesWaveform)
+            rebuildWaveform();
+        commitEditGesture();
+    };
+}
+
+void AudioClipEditorPanel::showMenu(const std::shared_ptr<NUIContextMenu>& menu, const NUIButton& under) {
+    if (m_menu)
+        NUIContextMenu::detach(m_menu);
+    m_menu = menu;
+    const auto r = under.getBounds();
+    NUIContextMenu::attachAndShow(this, m_menu, {r.x, r.bottom() + 4.0f});
+}
+
+std::shared_ptr<NUIContextMenu> AudioClipEditorPanel::buildClipMenu() {
+    auto menu = std::make_shared<NUIContextMenu>();
+    menu->addItem("Reverse clip", [this]() { reverseClip(); });
+    {
+        auto item = std::make_shared<NUIContextMenuItem>("Denoise");
+        const std::string unavailable = m_clipJobs.denoiseUnavailable ? m_clipJobs.denoiseUnavailable() : std::string();
+        const bool busy = m_clipJobs.status && m_clipId.isValid() && m_clipJobs.status(m_clipId).active;
+        item->setEnabled(unavailable.empty() && !busy && m_clipJobs.denoise);
+        item->setOnClick([this]() {
+            if (m_clipId.isValid() && m_clipJobs.denoise && !(m_clipJobs.status && m_clipJobs.status(m_clipId).active)) {
+                m_clipJobs.denoise(m_clipId);
+            } // the work, the download question and the result belong to the app's service
+        });
+        menu->addItem(item);
+    }
+    menu->addItem("Normalize", [this]() { normalizeClip(); });
+    {
+        auto item = std::make_shared<NUIContextMenuItem>("Commit edits to audio");
+        const auto& e = m_workingEdits; // nothing baked: nothing to commit
+        item->setEnabled(!(e.gainLinear == 1.0f && e.fadeInBeats == 0.0f && e.fadeOutBeats == 0.0f &&
+                           e.playbackRate == 1.0f && e.pitchSemitones == 0.0f && e.sourceStart == 0.0));
+        item->setOnClick([this]() { commitClip(); });
+        menu->addItem(item);
+    }
+    menu->addSeparator();
+    auto fit = std::make_shared<NUIContextMenu>();
+    for (size_t i = 0; i < kFitTargetCount; ++i) {
+        if (m_fitBars[i] <= 0)
+            continue;
+        const int bars = m_fitBars[i];
+        // The interface describes what the engine does: varispeed, pitch follows (never "stretch").
+        fit->addItem(m_fitText[i] + (i == 0 ? "  (best fit)" : ""), [this, bars]() { applyFitToBars(bars); });
+    }
+    if (!fit->getItems().empty())
+        menu->addSubmenu("Fit to bars", fit);
+    menu->addCheckbox("Mute clip", m_workingEdits.muted, [this](bool muted) {
         auto edits = m_workingEdits;
         edits.muted = muted;
         applyDiscreteEdit(edits);
     });
-    m_resetButton->setOnClick([this]() { applyDiscreteEdit(ClipEdits::forNewAudioClip()); });
-    m_normalizeButton->setOnClick([this]() {
-        if (!std::isfinite(m_sourcePeak) || m_sourcePeak <= 0.000001f)
-            return;
-        auto edits = m_workingEdits;
-        const float normalizedGain = std::clamp(kNormalizeTargetLinear / m_sourcePeak, 0.0f, 2.0f);
-        edits.gainLinear = normalizedGain;
-        applyDiscreteEdit(edits);
-    });
-    m_makeUniqueButton->setOnClick([this]() {
-        if (!m_trackManager || !m_clipId.isValid())
-            return;
-        auto command = std::make_shared<MakeAudioClipUniqueCommand>(*m_trackManager, m_clipId);
-        m_trackManager->getCommandHistory().pushAndExecute(command);
-        openClip(m_clipId);
-    });
-    m_reverseButton->setOnClick([this]() {
-        if (!m_trackManager || !m_clipId.isValid())
-            return;
-        auto command = std::make_shared<ReverseAudioClipCommand>(*m_trackManager, m_clipId);
-        m_trackManager->getCommandHistory().pushAndExecute(command);
-        // The clip now points at a different source, so re-read it to refresh
-        // the waveform and the edit values.
-        openClip(m_clipId);
-    });
-    m_denoiseButton->setOnClick([this]() {
-        if (m_clipId.isValid() && m_clipJobs.denoise && !(m_clipJobs.status && m_clipJobs.status(m_clipId).active)) {
-            m_clipJobs.denoise(m_clipId);
-        } // the work, the download question and the result belong to the app's service
-    });
-    m_commitButton->setOnClick([this]() {
-        if (!m_trackManager || !m_clipId.isValid())
-            return;
-        // Nothing baked means nothing to commit: rendering here would write a
-        // dead file, mint a source and pattern, and add an undo step that
-        // changes nothing audible.
-        if (m_workingEdits.gainLinear == 1.0f && m_workingEdits.fadeInBeats == 0.0f &&
-            m_workingEdits.fadeOutBeats == 0.0f && m_workingEdits.playbackRate == 1.0f &&
-            m_workingEdits.pitchSemitones == 0.0f && m_workingEdits.sourceStart == 0.0)
-            return;
-        auto command = std::make_shared<CommitAudioClipEditsCommand>(*m_trackManager, m_clipId);
-        m_trackManager->getCommandHistory().pushAndExecute(command);
-        openClip(m_clipId);
-    });
+    if (m_linkedInstances > 1)
+        menu->addItem("Make unique (only this copy changes)", [this]() { makeUnique(); });
+    menu->addSeparator();
+    auto reset = std::make_shared<NUIContextMenuItem>("Reset clip");
+    reset->setDestructive(true);
+    reset->setOnClick([this]() { applyDiscreteEdit(ClipEdits::forNewAudioClip()); });
+    menu->addItem(reset);
+    return menu;
+}
 
-    const std::vector<std::shared_ptr<NUIComponent>> children{
-        m_sourceNameLabel,    m_sourceMetaLabel,    m_routeLabel,        m_routeHintLabel,  m_routePicker,
-        m_piecesView,         m_waveformTitleLabel, m_waveformHintLabel, m_instanceLabel,   m_toneSectionLabel,
-        m_timingSectionLabel, m_gainLabel,          m_panLabel,          m_fadeInLabel,     m_fadeOutLabel,
-        m_pitchLabel,         m_speedLabel,         m_sourceStartLabel,  m_gainValueLabel,  m_panValueLabel,
-        m_fadeInValueLabel,   m_fadeOutValueLabel,  m_pitchValueLabel,   m_speedValueLabel, m_sourceStartValueLabel,
-        m_gainSlider,         m_panSlider,          m_fadeInSlider,      m_fadeOutSlider,   m_pitchSlider,
-        m_speedSlider,        m_sourceStartSlider,  m_muteButton,        m_fitLabel,        m_fitButtons[0],
-        m_fitButtons[1],      m_fitButtons[2],      m_fitButtons[3],     m_fitButtons[4],   m_normalizeButton,
-        m_resetButton,        m_makeUniqueButton,   m_reverseButton,     m_denoiseButton,   m_commitButton,
-        m_bounceButton};
-    for (const auto& child : children) {
-        m_surface->addChild(child);
-    }
-    buildPiecesUI(); // CE-2: the tools, the piece actions, Link and Play (AudioClipEditorPanelPieces.cpp)
-    setContent(m_surface);
+void AudioClipEditorPanel::reverseClip() {
+    if (!m_trackManager || !m_clipId.isValid())
+        return;
+    m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<ReverseAudioClipCommand>(*m_trackManager, m_clipId));
+    openClip(m_clipId); // the clip now points at a different source: re-read it
+}
+
+void AudioClipEditorPanel::normalizeClip() {
+    if (!std::isfinite(m_sourcePeak) || m_sourcePeak <= 0.000001f)
+        return;
+    auto edits = m_workingEdits;
+    edits.gainLinear = std::clamp(kNormalizeTargetLinear / m_sourcePeak, 0.0f, 2.0f);
+    applyDiscreteEdit(edits);
+}
+
+void AudioClipEditorPanel::commitClip() {
+    if (!m_trackManager || !m_clipId.isValid())
+        return;
+    const auto& e = m_workingEdits;
+    // Nothing baked means nothing to commit: rendering here would write a dead file, mint a source and pattern, and
+    // add an undo step that changes nothing audible.
+    if (e.gainLinear == 1.0f && e.fadeInBeats == 0.0f && e.fadeOutBeats == 0.0f && e.playbackRate == 1.0f &&
+        e.pitchSemitones == 0.0f && e.sourceStart == 0.0)
+        return;
+    m_trackManager->getCommandHistory().pushAndExecute(
+        std::make_shared<CommitAudioClipEditsCommand>(*m_trackManager, m_clipId));
+    openClip(m_clipId);
+}
+
+void AudioClipEditorPanel::makeUnique() {
+    if (!m_trackManager || !m_clipId.isValid())
+        return;
+    m_trackManager->getCommandHistory().pushAndExecute(
+        std::make_shared<MakeAudioClipUniqueCommand>(*m_trackManager, m_clipId));
+    openClip(m_clipId);
 }
 
 void AudioClipEditorPanel::onRender(NUIRenderer& renderer) {
@@ -420,12 +327,13 @@ bool AudioClipEditorPanel::resolveClip(ClipInstance*& clip, PatternSource*& patt
 
 bool AudioClipEditorPanel::openClip(ClipInstanceID clipId) {
     commitEditGesture(); // V8-W6: an edit in progress on the previous clip ends as its own undo step
-    // A slider still held now belongs to the clip it began on: switching clips (the editor following Bounce) must not
+    // A knob still held now belongs to the clip it began on: switching clips (the editor following Bounce) must not
     // hand its next move to the new clip (CE-4 review).
-    if (clipId != m_clipId)
-        for (const auto& slider : {m_gainSlider, m_panSlider, m_fadeInSlider, m_fadeOutSlider, m_pitchSlider,
-                                   m_speedSlider, m_sourceStartSlider})
-            m_dragOrphaned = m_dragOrphaned || slider->isDragging();
+    if (clipId != m_clipId) {
+        for (const auto& knob : m_clipKnobs)
+            m_dragOrphaned = m_dragOrphaned || knob->isTurning();
+        m_dragOrphaned = m_dragOrphaned || m_pieceGainKnob->isTurning() || m_piecePitchKnob->isTurning();
+    }
     m_clipId = clipId;
     ClipInstance* clip = nullptr;
     PatternSource* pattern = nullptr;
@@ -457,7 +365,7 @@ void AudioClipEditorPanel::rebuildWaveform() {
         m_sourceDurationSeconds = 0.0;
         m_sourcePeak = 0.0f;
         m_sourceNameLabel->setText(clip->name.empty() ? "Audio clip" : clip->name);
-        m_sourceMetaLabel->setText("Source unavailable");
+        m_sourceMetaLabel->setText("The recording is missing");
         m_sourceFrames = 0;
         m_piecesView->setSource({}, 0, 0.0);
         return;
@@ -477,26 +385,16 @@ void AudioClipEditorPanel::rebuildWaveform() {
     m_sourceDurationSeconds = buffer->durationSeconds();
     m_sourcePeak = buffer->peakAbs();
 
+    m_linkedInstances = linkedInstances;
     m_sourceNameLabel->setText(source->getName().empty() ? clip->name : source->getName());
-    const char* channelText =
-        buffer->numChannels == 1 ? "Mono" : (buffer->numChannels == 2 ? "Stereo" : "Multichannel");
-    const float playbackRate =
-        std::isfinite(m_workingEdits.playbackRate) ? std::clamp(m_workingEdits.playbackRate, 0.25f, 4.0f) : 1.0f;
-    const float pitchSemitones =
-        std::isfinite(m_workingEdits.pitchSemitones)
-            ? std::clamp(m_workingEdits.pitchSemitones, ClipEdits::kMinPitchSemitones, ClipEdits::kMaxPitchSemitones)
-            : 0.0f;
-    const double varispeed =
-        std::clamp(static_cast<double>(playbackRate) * std::pow(2.0, pitchSemitones / 12.0), 0.25, 4.0);
-    const double outputDurationSeconds = buffer->durationSeconds() / varispeed;
-    m_sourceMetaLabel->setText(
-        formatFixed(buffer->durationSeconds(), 2) + " s source  •  " + formatFixed(outputDurationSeconds, 2) +
-        " s output  •  " + std::to_string(buffer->sampleRate) + " Hz  •  " + channelText + "  •  " +
-        (linkedInstances > 1 ? "Shared source • " + std::to_string(linkedInstances) + " instances"
-                             : "Unique source • 1 instance"));
-    m_makeUniqueButton->setVisible(linkedInstances > 1);
-    m_makeUniqueButton->setText(linkedInstances > 1 ? "Make unique" : "Unique");
-    m_routeHintLabel->setText("");
+    // The facts a producer reads: how long it is in the song, and whether editing it changes other copies.
+    const double clipBars = clip->durationBeats / 4.0; // bars are 4 beats, as everywhere in Aestra today
+    std::string meta = formatFixed(clipBars, std::fabs(clipBars - std::round(clipBars)) < 0.01 ? 0 : 2) +
+                       (std::fabs(clipBars - 1.0) < 0.01 ? " bar" : " bars") + "  \xC2\xB7  " +
+                       formatFixed(buffer->durationSeconds(), 2) + " s";
+    if (linkedInstances > 1)
+        meta += "  \xC2\xB7  " + std::to_string(linkedInstances) + " copies share these edits";
+    m_sourceMetaLabel->setText(meta);
 
     // The Source strip: the whole recording, unpitched (CE-2). Pitch and speed show in Plays as, on the clip's time.
     // Sampled at most 256 frames a bucket, so opening a long recording stays quick.
@@ -587,46 +485,25 @@ void AudioClipEditorPanel::syncControlsFromModel() {
     if (!resolveClip(clip, pattern))
         return;
     m_workingEdits = clip->edits;
-    m_suppressCallbacks = true;
-    m_gainSlider->setValue(m_workingEdits.gainLinear);
-    m_panSlider->setValue(m_workingEdits.pan);
-    const double fadeMaximum = std::max(0.01, clip->durationBeats);
-    m_fadeInSlider->setRange(0.0, fadeMaximum);
-    m_fadeOutSlider->setRange(0.0, fadeMaximum);
-    m_fadeInSlider->setValue(std::min<double>(m_workingEdits.fadeInBeats, fadeMaximum));
-    m_fadeOutSlider->setValue(std::min<double>(m_workingEdits.fadeOutBeats, fadeMaximum));
-    m_pitchSlider->setValue(m_workingEdits.pitchSemitones);
-    m_speedSlider->setValue(m_workingEdits.playbackRate);
+    const auto& e = m_workingEdits;
     const double projectRate = std::max(1.0, m_trackManager->getPlaylistModel().getProjectSampleRate());
-    const double sourceStartSeconds = std::max(0.0, m_workingEdits.sourceStart) / projectRate;
-    const double sourceStartMaximum = std::max(0.001, m_sourceDurationSeconds);
-    m_sourceStartSlider->setRange(0.0, sourceStartMaximum);
-    m_sourceStartSlider->setValue(std::min(sourceStartSeconds, sourceStartMaximum));
-    m_muteButton->setToggled(m_workingEdits.muted);
-    m_muteButton->setText(m_workingEdits.muted ? "Unmute clip" : "Mute clip");
-    m_suppressCallbacks = false;
-    updateValueLabels();
+    const float fadeMaximum = static_cast<float>(std::max(0.01, clip->durationBeats));
+    m_clipKnobs[kFadeInKnob]->setRange(0.0f, fadeMaximum);
+    m_clipKnobs[kFadeOutKnob]->setRange(0.0f, fadeMaximum);
+    m_clipKnobs[kStartKnob]->setRange(0.0f, static_cast<float>(std::max(0.001, m_sourceDurationSeconds)));
+    const float gainDb = e.gainLinear > 0.0f ? 20.0f * std::log10(e.gainLinear) : kMinGainDb;
+    const float values[kClipKnobCount] = {gainDb,
+                                          e.pan,
+                                          e.pitchSemitones,
+                                          e.playbackRate,
+                                          e.fadeInBeats,
+                                          e.fadeOutBeats,
+                                          static_cast<float>(std::max(0.0, e.sourceStart) / projectRate),
+                                          m_clipKnobs[kSliceFadesKnob]->value()};
+    for (int k = 0; k < kSliceFadesKnob; ++k)
+        if (!m_clipKnobs[k]->isTurning())
+            m_clipKnobs[k]->setValue(values[k]);
     refreshFitTargets();
-}
-
-void AudioClipEditorPanel::updateValueLabels() {
-    m_gainValueLabel->setText(formatGainDb(m_workingEdits.gainLinear));
-    if (std::abs(m_workingEdits.pan) < 0.005f) {
-        m_panValueLabel->setText("Center");
-    } else {
-        const char side = m_workingEdits.pan < 0.0f ? 'L' : 'R';
-        m_panValueLabel->setText(std::to_string(static_cast<int>(std::round(std::abs(m_workingEdits.pan) * 100.0f))) +
-                                 side);
-    }
-    m_fadeInValueLabel->setText(formatFixed(m_workingEdits.fadeInBeats, 2) + " beats");
-    m_fadeOutValueLabel->setText(formatFixed(m_workingEdits.fadeOutBeats, 2) + " beats");
-    const float pitchSemitones = m_workingEdits.pitchSemitones;
-    const std::string pitchSign = pitchSemitones > 0.049f ? "+" : "";
-    m_pitchValueLabel->setText(pitchSign + formatFixed(pitchSemitones, 1) + " st");
-    m_speedValueLabel->setText(formatFixed(m_workingEdits.playbackRate, 2) + "x");
-    const double projectRate =
-        m_trackManager ? std::max(1.0, m_trackManager->getPlaylistModel().getProjectSampleRate()) : 48000.0;
-    m_sourceStartValueLabel->setText(formatFixed(std::max(0.0, m_workingEdits.sourceStart) / projectRate, 3) + " s");
 }
 
 void AudioClipEditorPanel::beginEditGesture() {
@@ -643,7 +520,6 @@ void AudioClipEditorPanel::applyWorkingEdits() {
         beginEditGesture();
     m_trackManager->getPlaylistModel().setClipEdits(m_clipId, m_workingEdits);
     m_trackManager->markModified();
-    updateValueLabels();
 }
 
 void AudioClipEditorPanel::commitEditGesture() {
@@ -698,18 +574,10 @@ void AudioClipEditorPanel::refreshFitTargets() {
         const double lengthBars = contentSeconds * bpm / (60.0 * Audio::FIT_BARS_BEATS_PER_BAR);
         list = Audio::rankStretchTargets(lengthBars);
     }
-    for (size_t i = 0; i < m_fitButtons.size(); ++i) {
-        if (i < list.ranked.size()) {
-            const auto& target = list.ranked[i];
-            m_fitBars[i] = target.bars;
-            m_fitButtons[i]->setText(std::to_string(target.bars));
-            // The interface describes what the engine does: varispeed, pitch follows (never "stretch").
-            m_fitButtons[i]->setTooltip((i == 0 ? "Best fit: " : "Fit: ") + Audio::formatStretchTarget(target));
-            m_fitButtons[i]->setVisible(true);
-        } else {
-            m_fitBars[i] = 0;
-            m_fitButtons[i]->setVisible(false);
-        }
+    for (size_t i = 0; i < kFitTargetCount; ++i) {
+        const bool has = i < list.ranked.size();
+        m_fitBars[i] = has ? list.ranked[i].bars : 0;
+        m_fitText[i] = has ? Audio::formatStretchTarget(list.ranked[i]) : std::string();
     }
 }
 
@@ -794,122 +662,60 @@ void AudioClipEditorPanel::onResize(int width, int height) {
     WindowPanel::onResize(width, height);
     if (!m_surface)
         return;
-
     const auto bounds = m_surface->getBounds();
-    const float pad = 16.0f;
-    const float contentWidth = bounds.width - pad * 2.0f;
+    const float x = bounds.x + kPad, w = std::max(0.0f, bounds.width - kPad * 2.0f);
 
-    // Header: the clip's name and facts at the left, the output as a small chip at the right.
-    const float chipWidth = std::min(150.0f, contentWidth * 0.3f);
-    const float chipX = bounds.right() - pad - chipWidth;
-    // Link and Play sit left of the output chip (CE-2): the Play key's own words say what it will play.
-    const float playW = 86.0f, linkW = 64.0f;
-    const float playX = chipX - 52.0f - playW;
-    m_playButton->setBounds({playX, bounds.y + 14.0f, playW, 26.0f});
-    m_linkButton->setBounds({playX - 4.0f - linkW, bounds.y + 14.0f, linkW, 26.0f});
-    const float nameW = std::max(0.0f, playX - 4.0f - linkW - 12.0f - bounds.x - pad);
-    m_sourceNameLabel->setBounds({bounds.x + pad, bounds.y + 12.0f, nameW, 20.0f});
-    m_sourceMetaLabel->setBounds({bounds.x + pad, bounds.y + 36.0f, nameW, 16.0f});
-    m_routeLabel->setBounds({chipX - 44.0f, bounds.y + 19.0f, 38.0f, 14.0f});
-    m_routePicker->setTriggerBounds({chipX, bounds.y + 14.0f, chipWidth, 26.0f});
-    m_routeHintLabel->setBounds({});
-    m_waveformTitleLabel->setBounds({});
-    m_instanceLabel->setBounds({});
+    // 1 · Header: the name over its facts and its output at the left; Linked and Play at the right.
+    const float playW = 104.0f, linkW = 84.0f, keyY = bounds.y + 14.0f;
+    m_playButton->setBounds({x + w - playW, keyY, playW, 30.0f});
+    m_linkButton->setBounds({x + w - playW - 8.0f - linkW, keyY + 1.0f, linkW, 28.0f});
+    const float textW = std::max(0.0f, w - playW - linkW - 24.0f);
+    m_sourceNameLabel->setBounds({x + 4.0f, bounds.y + 10.0f, textW, 22.0f});
+    const float chipW = std::min(140.0f, textW * 0.4f), onW = 50.0f;
+    const float metaW = std::max(0.0f, textW - chipW - onW - 8.0f);
+    m_sourceMetaLabel->setBounds({x + 4.0f, bounds.y + 34.0f, std::min(metaW, 230.0f), 16.0f});
+    const float onX = x + 4.0f + std::min(metaW, 230.0f) + 8.0f;
+    m_routeLabel->setBounds({onX, bounds.y + 34.0f, onW, 16.0f});
+    m_routePicker->setTriggerBounds({onX + onW, bounds.y + 30.0f, chipW, 24.0f});
 
-    const float controlsTop = bounds.bottom() - kControlsCardHeight;
-    const float actionY = controlsTop - kActionRowHeight + 8.0f;
-    // CE-2: the tool row, then Source over Plays as, then the piece actions with the key hint beside them.
+    // 6 · Results, at the foot; 5 · the whole clip above it; 4 · the picked piece above that; the strips take the rest.
+    const float resultY = bounds.bottom() - kResultRowHeight + 4.0f;
+    const float clipY = resultY - kClipRowHeight;
+    const float pieceY = clipY - kPieceRowHeight;
     const float toolY = bounds.y + kHeaderHeight;
-    const float pieceY = actionY - kPieceRowHeight;
-    layoutPiecesUI(bounds.x + pad, toolY, contentWidth, toolY + kPieceRowHeight + 2.0f, pieceY - 8.0f, pieceY);
+    layoutPiecesUI(x, toolY, w, toolY + kToolRowHeight, pieceY - 4.0f, pieceY);
 
-    // Actions: flat keys at the left, Reset at the right, shrinking together when the panel is narrow.
-    const float buttonGap = 6.0f;
-    const float actionH = 24.0f;
-    const float resetWidth = 104.0f;
-    float actionX = bounds.x + pad;
-    const float totalRequired = buttonGap * 5.0f + 78.0f + 92.0f + 78.0f + 78.0f + 88.0f + 88.0f +
-                                (m_makeUniqueButton->isVisible() ? buttonGap + 100.0f : 0.0f);
-    const float available = (bounds.right() - pad - resetWidth) - actionX - buttonGap;
-    const float scale = totalRequired > 0.0f ? std::clamp(available / totalRequired, 0.0f, 1.0f) : 1.0f;
-    const auto placeAction = [&](const std::shared_ptr<NUIButton>& button, float width) {
-        const float w = width * scale;
-        button->setBounds({actionX, actionY, w, actionH});
-        actionX += w + buttonGap * scale;
-    };
-    placeAction(m_reverseButton, 78.0f);
-    placeAction(m_denoiseButton, 92.0f); // wide enough for "Downloading 100%"
-    placeAction(m_commitButton, 78.0f);
-    placeAction(m_bounceButton, 78.0f);
-    placeAction(m_normalizeButton, 88.0f);
-    placeAction(m_muteButton, 88.0f);
-    if (m_makeUniqueButton->isVisible())
-        placeAction(m_makeUniqueButton, 100.0f);
-    m_resetButton->setBounds({bounds.right() - pad - resetWidth, actionY, resetWidth, actionH});
-    m_instanceLabel->setBounds({});
+    static_cast<AudioClipEditorSurface*>(m_surface.get())->ruleY = clipY;
+    m_wholeClipLabel->setBounds({x + 4.0f, clipY + 12.0f, 120.0f, 12.0f});
+    // Eight knobs spread across the row; at the minimum width they still fit (8 x 56 + gaps < 628).
+    const float knobW = 56.0f, knobH = 66.0f;
+    const float step = std::max(knobW, (w - knobW) / static_cast<float>(kClipKnobCount - 1));
+    for (int k = 0; k < kClipKnobCount; ++k)
+        m_clipKnobs[k]->setBounds({x + std::min(step * static_cast<float>(k), w - knobW), clipY + 30.0f, knobW, knobH});
 
-    // Two columns of four rows under titled rules.
-    const float columnWidth = bounds.width * 0.5f - pad * 2.0f;
-    const float labelWidth = 60.0f;
-    const float valueWidth = 78.0f;
-    const float sliderWidth = std::max(0.0f, columnWidth - labelWidth - valueWidth - 12.0f);
-    const auto layoutControl = [&](float x, float y, const auto& label, const auto& slider, const auto& value) {
-        label->setBounds({x, y + 4.0f, labelWidth, 16.0f});
-        slider->setBounds({x + labelWidth, y, sliderWidth, 24.0f});
-        value->setBounds({x + labelWidth + sliderWidth + 12.0f, y + 4.0f, valueWidth, 16.0f});
-    };
-    const float left = bounds.x + pad;
-    const float right = bounds.x + bounds.width * 0.5f + pad;
-    m_toneSectionLabel->setBounds({left, controlsTop + 10.0f, columnWidth, 14.0f});
-    m_timingSectionLabel->setBounds({right, controlsTop + 10.0f, columnWidth, 14.0f});
-    const float rowTop = controlsTop + 40.0f;
-    const float rowStep = 32.0f;
-    layoutControl(left, rowTop, m_gainLabel, m_gainSlider, m_gainValueLabel);
-    layoutControl(left, rowTop + rowStep, m_panLabel, m_panSlider, m_panValueLabel);
-    layoutControl(left, rowTop + rowStep * 2.0f, m_pitchLabel, m_pitchSlider, m_pitchValueLabel);
-    layoutControl(left, rowTop + rowStep * 3.0f, m_speedLabel, m_speedSlider, m_speedValueLabel);
-    layoutControl(right, rowTop, m_fadeInLabel, m_fadeInSlider, m_fadeInValueLabel);
-    layoutControl(right, rowTop + rowStep, m_fadeOutLabel, m_fadeOutSlider, m_fadeOutValueLabel);
-    layoutControl(right, rowTop + rowStep * 2.0f, m_sourceStartLabel, m_sourceStartSlider, m_sourceStartValueLabel);
-
-    // Fit-to-bars (#747): the fourth row of the right column, five keys that end inside it.
-    const float fitY = rowTop + rowStep * 3.0f;
-    m_fitLabel->setBounds({right, fitY + 4.0f, labelWidth, 16.0f});
-    {
-        const float fitGap = 1.0f;
-        float fitX = right + labelWidth;
-        const float fitW = std::max(0.0f, (columnWidth - labelWidth - 4.0f * fitGap) / 5.0f);
-        for (const auto& fitButton : m_fitButtons) {
-            fitButton->setBounds({fitX, fitY, fitW, 24.0f});
-            fitX += fitW + fitGap;
-        }
-    }
+    m_clipMenuButton->setBounds({x, resultY, 78.0f, 28.0f});
+    const float sendW = 128.0f, bounceW = 146.0f;
+    m_sendButton->setBounds({x + w - sendW, resultY, sendW, 28.0f});
+    m_bounceButton->setBounds({x + w - sendW - 8.0f - bounceW, resultY, bounceW, 28.0f});
 }
 
 void AudioClipEditorPanel::onThemeChanged(const AestraUI::NUIThemeProperties& themeProps) {
-    if (m_resetButton) {
-        m_resetButton->setHoverColor(NUIThemeManager::getInstance().getColor("error").withAlpha(0.14f));
-        m_resetButton->setPressedColor(NUIThemeManager::getInstance().getColor("error").withAlpha(0.14f));
-        m_resetButton->setTextColor(mutedTextColor());
-    }
+    m_sourceNameLabel->setTextColor(themeColor("textPrimary"));
+    for (const auto& label : {m_sourceMetaLabel, m_routeLabel, m_wholeClipLabel})
+        label->setTextColor(themeColor("textMuted"));
     WindowPanel::onThemeChanged(themeProps);
 }
 
 void AudioClipEditorPanel::setClipJobHooks(ClipJobUiHooks hooks) {
-    m_clipJobs = std::move(hooks);
-    const std::string unavailable = m_clipJobs.denoiseUnavailable ? m_clipJobs.denoiseUnavailable() : std::string();
-    m_denoiseButton->setEnabled(unavailable.empty());
-    if (!unavailable.empty())
-        m_denoiseButton->setTooltip(unavailable);
+    m_clipJobs = std::move(hooks); // Denoise reads its availability when the Clip menu opens
 }
 
-// The Denoise button is its own progress bar (FD-106): it fills as the job goes and says what it is doing, then goes
-// back to what it was.
-void AudioClipEditorPanel::syncDenoiseButton() {
+// A running job shows on the key that started it (FD-106): Bounce fills as it renders; Denoise, which lives in the
+// Clip menu, fills the Clip key. Each says what it is doing, then goes back to what it was.
+void AudioClipEditorPanel::syncJobKeys() {
     const ClipJobStatus job = (m_clipJobs.status && m_clipId.isValid()) ? m_clipJobs.status(m_clipId) : ClipJobStatus{};
-    // The key you pressed carries the job (CE-4 adds Bounce beside Denoise), for the clip it was pressed on: a Bounce
-    // on clip A never shows on B's keys (CE-4 review). A job started elsewhere shows on Denoise unless its label says
-    // it is a bounce. The marker clears when that clip's own job ends, wherever the editor is.
+    // For the clip it was pressed on: a Bounce on clip A never shows on B's keys (CE-4 review). A job started elsewhere
+    // shows on the Clip key unless its label says it is a bounce; the marker clears when that clip's own job ends.
     if (m_bounceClip.isValid() && !(m_clipJobs.status && m_clipJobs.status(m_bounceClip).active))
         m_bounceClip = {};
     const bool bounce =
@@ -925,13 +731,14 @@ void AudioClipEditorPanel::syncDenoiseButton() {
             repaint();
         }
     };
-    show(m_denoiseButton, "Denoise", "Denoising\xE2\x80\xA6", job.active && !bounce);
-    show(m_bounceButton, "Bounce", "Bouncing\xE2\x80\xA6", bounce);
+    show(m_clipMenuButton, "Clip", "Denoising\xE2\x80\xA6", job.active && !bounce);
+    show(m_bounceButton, "Bounce to new clip", "Bouncing\xE2\x80\xA6", bounce);
+    m_clipMenuButton->setTrailingChevron(!(job.active && !bounce));
 }
 
 void AudioClipEditorPanel::onUpdate(double deltaTime) {
     WindowPanel::onUpdate(deltaTime);
-    syncDenoiseButton();
+    syncJobKeys();
     pollClipPlay(); // stops it when the panel is hidden or the song starts
     if (!isVisible())
         return;

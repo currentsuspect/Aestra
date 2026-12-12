@@ -12,7 +12,10 @@
 #include "Models/AudioPiecesRender.h"
 #include "Models/ClipRenderService.h"
 #include "NUIButton.h"
+#include "NUIContextMenu.h"
+#include "NUIIcon.h"
 #include "NUILabel.h"
+#include "NUISegmentedControl.h"
 #include "NUIThemeSystem.h"
 #include "TrackManager.h"
 
@@ -35,110 +38,86 @@ struct Step {
     const char* label;
     double beats;
 };
-constexpr Step kSnapSteps[] = {
-    {"Snap off", 0.0}, {"Snap 1/4", 1.0}, {"Snap 1/8", 0.5}, {"Snap 1/16", 0.25}, {"Snap 1/32", 0.125}};
+constexpr Step kSnapSteps[] = {{"Off", 0.0}, {"1/4", 1.0}, {"1/8", 0.5}, {"1/16", 0.25}, {"1/32", 0.125}};
 constexpr int kEvenCounts[] = {4, 8, 16, 32};
-constexpr Step kGridSteps[] = {{"Bar", 4.0}, {"1/4", 1.0}, {"1/8", 0.5}, {"1/16", 0.25}};
-constexpr float kSliceFades[] = {0.0f, 2.0f, 5.0f, 10.0f, 20.0f};
+constexpr Step kGridSteps[] = {{"bar", 4.0}, {"beat", 1.0}, {"1/8", 0.5}, {"1/16", 0.25}};
 enum PieceAction { kReverse, kDuplicate, kRemove, kShuffle, kSourceOrder, kPieceActionCount };
-constexpr const char* kPieceActionNames[] = {"Reverse piece", "Duplicate", "Remove", "Shuffle", "Source order"};
+constexpr const char* kPieceActionNames[] = {"Reverse piece", "Duplicate piece", "Remove piece", "Shuffle",
+                                             "Back to source order"};
 constexpr double kMaxPlaySeconds = 120.0; // Play clip renders at most this much of a long clip
+
+// The piece row's glyphs, 24-unit strokes as NUIIcon's own set draws them.
+constexpr const char* kReverseGlyph = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+    stroke-linecap="round" stroke-linejoin="round"><path d="M19 8H5l3-3M5 16h14l-3 3"/></svg>)";
+constexpr const char* kPlayGlyph = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>)";
+constexpr const char* kStopGlyph = R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>)";
+constexpr const char* kMoreGlyph = R"(<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/>
+    <circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>)";
 
 NUIColor themed(const char* name) {
     return NUIThemeManager::getInstance().getColor(name);
 }
 
-std::shared_ptr<NUIButton> makeKey(const std::string& text, const std::string& tip = {}) {
+/// The Design Spec pill in a dense row: soft fill, the quiet hover, no outline, no glow.
+std::shared_ptr<NUIButton> makePill(const std::string& text, const std::string& tip = {}) {
     auto b = std::make_shared<NUIButton>(text);
-    b->setStyle(NUIButton::Style::Text);
-    b->setFontSize(12.0f);
-    b->setCornerRadius(2.0f);
-    b->setGlowEnabled(false);   // owner rule: no glow
-    b->setBorderEnabled(false); // flat keys, no outline
-    b->setBackgroundColor(themed("surfaceTertiary"));
-    b->setHoverColor(themed("surfaceRaised"));
-    b->setPressedColor(themed("surfaceRaised"));
-    b->setTextColor(themed("textSecondary"));
+    b->setLook(NUIButton::Look::Soft, NUIButton::Tone::Neutral, NUIButton::HoverStrength::Quiet);
+    b->setFontSize(11.5f);
     if (!tip.empty())
         b->setTooltip(tip);
     return b;
 }
 
-/// A key that reads as on: the accent fill, as the Link toggle and the current tool do.
-void showOn(const std::shared_ptr<NUIButton>& b, bool on) {
-    b->setBackgroundColor(on ? themed("accentPrimary").withAlpha(0.22f) : themed("surfaceTertiary"));
-    b->setTextColor(on ? themed("textPrimary") : themed("textSecondary"));
+/// An icon button (Design Spec): no fill at rest, one step lighter on hover; its key is in the tooltip.
+std::shared_ptr<NUIButton> makeIconKey(std::shared_ptr<NUIIcon> icon, const std::string& tip) {
+    auto b = std::make_shared<NUIButton>("");
+    b->setLook(NUIButton::Look::Quiet, NUIButton::Tone::Neutral, NUIButton::HoverStrength::Quiet);
+    b->setIcon(std::move(icon));
+    b->setTooltip(tip);
+    return b;
 }
 } // namespace
 
 void AudioClipEditorPanel::buildPiecesUI() {
-    m_linkButton = makeKey("Link", "Linked: Play and Space play this clip. Unlinked: they play the song.");
+    // Linked is a latch: pushed in while on (Design Spec rule 1), so the key's state needs no words of its own.
+    m_linkButton = makePill("Link", "Linked: Play and Space play this clip. Unlinked: they play the song.");
+    m_linkButton->setToggleable(true);
     m_linkButton->setOnClick([this]() {
         m_linked = !m_linked;
         if (!m_linked)
             stopClipPlay();
         syncPlayButton();
     });
-    m_playButton = makeKey("Play song");
+    m_playButton = makePill("Play song");
+    m_playButton->setFontSize(12.0f);
     m_playButton->setOnClick([this]() { togglePlay(); });
 
-    m_selectToolButton = makeKey("Select", "Pick pieces (V)");
-    m_selectToolButton->setOnClick([this]() {
-        m_sliceTool = false;
+    m_toolSwitch = std::make_shared<NUISegmentedControl>(std::vector<std::string>{"Select", "Slice"});
+    m_toolSwitch->setTooltip("Select (V) picks pieces. Slice (C) cuts the source where you click; click a line to "
+                             "remove it.");
+    m_toolSwitch->setOnSelectionChanged([this](size_t index) {
+        m_sliceTool = index == 1;
         syncToolButtons();
     });
-    m_sliceToolButton = makeKey("Slice", "Click the source to cut it; click a line to remove it (C)");
-    m_sliceToolButton->setOnClick([this]() {
-        m_sliceTool = true;
-        syncToolButtons();
+    m_sliceByButton = makePill(m_sliceByText, "Cut the whole clip: into even pieces, on the grid, or at drum hits");
+    m_sliceByButton->setTrailingChevron(true);
+    m_sliceByButton->setOnClick([this]() { showMenu(buildSliceByMenu(), *m_sliceByButton); });
+    m_snapButton = makePill("Snap", "Where a click cuts: on this grid, then at the nearest silent point");
+    m_snapButton->setTrailingChevron(true);
+    m_snapButton->setOnClick([this]() { showMenu(buildSnapMenu(), *m_snapButton); });
+
+    m_pieceButtons.push_back(makeIconKey(std::make_shared<NUIIcon>(kReverseGlyph), "Reverse   R"));
+    m_pieceButtons.push_back(makeIconKey(NUIIcon::createCopyIcon(), "Duplicate   D"));
+    m_pieceButtons.push_back(makeIconKey(NUIIcon::createTrashIcon(), "Remove   Del"));
+    m_pieceButtons.push_back(makeIconKey(std::make_shared<NUIIcon>(kMoreGlyph), "Shuffle, back to source order"));
+    for (int i = 0; i < 3; ++i)
+        m_pieceButtons[i]->setOnClick([this, i]() { pieceAction(i); });
+    m_pieceButtons[3]->setOnClick([this]() {
+        auto menu = std::make_shared<NUIContextMenu>();
+        menu->addItem(kPieceActionNames[kShuffle], [this]() { pieceAction(kShuffle); });
+        menu->addItem(kPieceActionNames[kSourceOrder], [this]() { pieceAction(kSourceOrder); });
+        showMenu(menu, *m_pieceButtons[3]);
     });
-    m_sliceByLabel = std::make_shared<NUILabel>("Slice by");
-    m_sliceByLabel->setFontSize(11.0f);
-    m_sliceByLabel->setTextColor(themed("textMuted"));
-    for (int i = 0; i < 4; ++i) {
-        auto b = makeKey(std::to_string(kEvenCounts[i]), "Cut into " + std::to_string(kEvenCounts[i]) + " even pieces");
-        b->setOnClick([this, i]() { sliceBy(i); });
-        m_sliceByButtons.push_back(b);
-    }
-    for (int i = 0; i < 4; ++i) {
-        auto b =
-            makeKey(kGridSteps[i].label, std::string("Cut on every ") + kGridSteps[i].label + " at the clip's speed");
-        b->setOnClick([this, i]() { sliceBy(4 + i); });
-        m_sliceByButtons.push_back(b);
-    }
-    // CE-4: Slice by drum hits, and how readily a hit counts.
-    m_hitsButton = makeKey("Hits", "Cut before every drum hit");
-    m_hitsButton->setOnClick([this]() { sliceByHits(); });
-    m_hitsSensitivityButton =
-        makeKey("Med", "How readily a hit counts: Low takes the clear ones, High the ghost notes");
-    m_hitsSensitivityButton->setOnClick([this]() {
-        m_hitSensitivity = (m_hitSensitivity + 1) % 3;
-        m_hitsSensitivityButton->setText(m_hitSensitivity == 0 ? "Low" : m_hitSensitivity == 1 ? "Med" : "High");
-    });
-    m_snapButton = makeKey(kSnapSteps[m_snapIndex].label, "Where a click cuts: on this grid (click to change)");
-    m_snapButton->setOnClick([this]() {
-        m_snapIndex = (m_snapIndex + 1) % static_cast<int>(std::size(kSnapSteps));
-        syncToolButtons();
-    });
-    m_zeroCrossButton = makeKey("Zero-cross", "Move every cut to the nearest silent point, so slices never click");
-    m_zeroCrossButton->setOnClick([this]() {
-        m_zeroCross = !m_zeroCross;
-        syncToolButtons();
-    });
-    m_sliceFadeButton = makeKey("Fades 2 ms", "A short fade at both ends of every piece (click to change)");
-    m_sliceFadeButton->setOnClick([this]() {
-        AudioPieceList after = currentPieces();
-        size_t at = 0;
-        while (at < std::size(kSliceFades) && kSliceFades[at] != after.sliceFadeMs)
-            ++at;
-        after.sliceFadeMs = kSliceFades[(at + 1) % std::size(kSliceFades)];
-        applyPieces(after, "Slice fades");
-    });
-    for (int i = 0; i < kPieceActionCount; ++i) {
-        auto b = makeKey(kPieceActionNames[i]);
-        b->setOnClick([this, i]() { pieceAction(i); });
-        m_pieceButtons.push_back(b);
-    }
 
     m_piecesView->onCut = [this](uint64_t frame) { cutAt(frame); };
     m_piecesView->onRemoveCut = [this](uint64_t cut) {
@@ -155,9 +134,8 @@ void AudioClipEditorPanel::buildPiecesUI() {
     };
 
     // CE-3: the picked piece's own Gain and Pitch, on top of the clip's.
-    m_pieceKnobsLabel = std::make_shared<NUILabel>("PIECE");
-    m_pieceKnobsLabel->setFontSize(10.0f);
-    m_pieceKnobsLabel->setTextColor(themed("textMuted"));
+    m_pieceLabel = std::make_shared<NUILabel>("");
+    m_pieceLabel->setFontSize(12.0f);
     const auto fmt = [](float v, const char* unit) {
         char text[24];
         std::snprintf(text, sizeof(text), "%+.1f %s", static_cast<double>(v), unit);
@@ -167,77 +145,89 @@ void AudioClipEditorPanel::buildPiecesUI() {
         std::make_shared<ClipKnob>("Gain", -24.0f, 12.0f, 0.0f, true, [fmt](float v) { return fmt(v, "dB"); });
     m_piecePitchKnob =
         std::make_shared<ClipKnob>("Pitch", -24.0f, 24.0f, 0.0f, true, [fmt](float v) { return fmt(v, "st"); });
-    wireKnob(m_pieceGainKnob, true);
-    wireKnob(m_piecePitchKnob, false);
-    m_sendButton = makeKey("Send to Arsenal", "Every piece becomes a sampler pad in the Arsenal (one undo step)");
-    m_sendButton->setBackgroundColor(themed("accentPrimary").withAlpha(0.22f));
-    m_sendButton->setTextColor(themed("textPrimary"));
+    const auto picked = [this](AudioPieceList& list) -> AudioPiece* {
+        const int at = m_knobPiece; // the piece the turn began on, not the selection now: one turn, one piece
+        return at >= 0 && at < static_cast<int>(list.pieces.size()) ? &list.pieces[at] : nullptr;
+    };
+    wirePiecesKnob(m_pieceGainKnob, "Piece gain", [picked](AudioPieceList& list, float v) {
+        auto* piece = picked(list);
+        return piece ? (piece->gainDb = v, true) : false;
+    });
+    wirePiecesKnob(m_piecePitchKnob, "Piece pitch", [picked](AudioPieceList& list, float v) {
+        auto* piece = picked(list);
+        return piece ? (piece->pitchSemitones = v, true) : false;
+    });
+    wirePiecesKnob(m_clipKnobs[kSliceFadesKnob], "Slice fades", [](AudioPieceList& list, float v) {
+        list.sliceFadeMs = v < 0.05f ? 0.0f : v;
+        return true;
+    });
+    m_sendButton = makePill("Send to Arsenal", "Every piece becomes a sampler pad in the Arsenal (one undo step)");
     m_sendButton->setOnClick([this]() { sendToArsenal(); });
 
     for (const auto& c : std::initializer_list<std::shared_ptr<NUIComponent>>{
-             m_linkButton, m_playButton, m_selectToolButton, m_sliceToolButton, m_sliceByLabel, m_snapButton,
-             m_zeroCrossButton, m_sliceFadeButton, m_pieceKnobsLabel, m_pieceGainKnob, m_piecePitchKnob, m_sendButton,
-             m_hitsButton, m_hitsSensitivityButton})
+             m_linkButton, m_playButton, m_toolSwitch, m_sliceByButton, m_snapButton, m_pieceLabel, m_pieceGainKnob,
+             m_piecePitchKnob, m_sendButton})
         m_surface->addChild(c);
-    for (const auto& b : m_sliceByButtons)
-        m_surface->addChild(b);
     for (const auto& b : m_pieceButtons)
         m_surface->addChild(b);
     syncToolButtons();
     syncPlayButton();
 }
 
+std::shared_ptr<NUIContextMenu> AudioClipEditorPanel::buildSliceByMenu() {
+    auto menu = std::make_shared<NUIContextMenu>();
+    for (int i = 0; i < 4; ++i)
+        menu->addItem(std::to_string(kEvenCounts[i]) + " even pieces", [this, i]() { sliceBy(i); });
+    menu->addSeparator();
+    for (int i = 0; i < 4; ++i)
+        menu->addItem(std::string("Every ") + kGridSteps[i].label, [this, i]() { sliceBy(4 + i); });
+    menu->addSeparator();
+    // How readily a hit counts (CE-4): the clear hits, the usual ones, or the ghost notes too.
+    menu->addItem("Drum hits, the clear ones", [this]() { sliceByHits(0); });
+    menu->addItem("Drum hits", [this]() { sliceByHits(1); });
+    menu->addItem("Drum hits and ghost notes", [this]() { sliceByHits(2); });
+    menu->setMaxHeight(420.0f); // eleven choices in three groups: all of them in view, no scrolling
+    return menu;
+}
+
+std::shared_ptr<NUIContextMenu> AudioClipEditorPanel::buildSnapMenu() {
+    auto menu = std::make_shared<NUIContextMenu>();
+    for (int i = 0; i < static_cast<int>(std::size(kSnapSteps)); ++i)
+        menu->addRadioItem(i == 0 ? "Off" : std::string("Snap to ") + kSnapSteps[i].label, "ClipSnap",
+                           i == m_snapIndex, [this, i]() {
+                               m_snapIndex = i;
+                               syncToolButtons();
+                           });
+    menu->addSeparator();
+    menu->addCheckbox("Cut at the nearest silent point", m_zeroCross, [this](bool on) {
+        m_zeroCross = on;
+        syncToolButtons();
+    });
+    return menu;
+}
+
 void AudioClipEditorPanel::layoutPiecesUI(float x, float toolY, float width, float stripTop, float stripBottom,
                                           float pieceY) {
-    const float h = 24.0f, gap = 4.0f;
-    // Tools | Slice by 4 8 16 32 Bar 1/4 1/8 1/16 | Snap | Zero-cross | Fades, shrinking together when narrow.
-    const float want = 60 * 2 + 54 + 8 * 34 + 80 + 74 + 78 + 76 + gap * 13 + 32;
-    const float k = std::clamp(width / want, 0.5f, 1.0f);
-    float at = x;
-    const auto place = [&](const std::shared_ptr<NUIComponent>& c, float w, float after) {
-        c->setBounds({at, toolY, w * k, h});
-        at += (w + after) * k;
-    };
-    place(m_selectToolButton, 60.0f, 1.0f);
-    place(m_sliceToolButton, 60.0f, 12.0f);
-    place(m_sliceByLabel, 50.0f, gap);
-    for (size_t i = 0; i < m_sliceByButtons.size(); ++i)
-        place(m_sliceByButtons[i], 34.0f, i == 3 ? 8.0f : 1.0f);
-    place(m_hitsButton, 40.0f, 1.0f);
-    place(m_hitsSensitivityButton, 40.0f, 8.0f);
-    place(m_snapButton, 74.0f, gap);
-    place(m_zeroCrossButton, 78.0f, gap);
-    place(m_sliceFadeButton, 76.0f, gap);
+    // 2 · Tools: Select | Slice, Slice by, Snap.
+    m_toolSwitch->setBounds({x, toolY, 132.0f, 28.0f});
+    m_sliceByButton->setBounds({x + 140.0f, toolY, 140.0f, 28.0f});
+    m_snapButton->setBounds({x + 288.0f, toolY, 104.0f, 28.0f});
 
-    // Too short to read (the panel squeezed under its minimum): no strips rather than strips over other rows.
+    // 3 · The strips: too short to read (the panel squeezed under its minimum), none rather than strips over rows.
     const bool roomy = stripBottom - stripTop >= 60.0f;
     m_piecesView->setVisible(roomy);
-    // The piece knobs stand at the right of Plays as (CE-3); the strips take the rest of the width.
-    const float knobW = 56.0f, knobH = 66.0f, knobsW = knobW * 2.0f + 4.0f;
-    const bool knobsFit = roomy && stripBottom - stripTop >= knobH + 18.0f && width > knobsW + 300.0f;
-    const float stripW = knobsFit ? width - knobsW - 12.0f : width;
-    m_piecesView->setBounds(roomy ? NUIRect{x, stripTop, stripW, stripBottom - stripTop} : NUIRect{});
-    for (const auto& c :
-         std::initializer_list<std::shared_ptr<NUIComponent>>{m_pieceKnobsLabel, m_pieceGainKnob, m_piecePitchKnob})
-        c->setVisible(knobsFit);
-    if (knobsFit) {
-        const float kx = x + width - knobsW;
-        m_pieceKnobsLabel->setBounds({kx, stripBottom - knobH - 18.0f, knobsW, 14.0f});
-        m_pieceGainKnob->setBounds({kx, stripBottom - knobH, knobW, knobH});
-        m_piecePitchKnob->setBounds({kx + knobW + 4.0f, stripBottom - knobH, knobW, knobH});
-    }
+    m_piecesView->setBounds(roomy ? NUIRect{x, stripTop, width, stripBottom - stripTop} : NUIRect{});
 
-    // The piece actions under Plays as; the key hint takes what is left of the row.
-    at = x;
-    const float pieceW[] = {98.0f, 80.0f, 70.0f, 70.0f, 96.0f};
-    const float pk = std::clamp(width * 0.62f / (98 + 80 + 70 + 70 + 96 + gap * 4), 0.5f, 1.0f);
-    for (int i = 0; i < kPieceActionCount; ++i) {
-        m_pieceButtons[i]->setBounds({at, pieceY, pieceW[i] * pk, h});
-        at += (pieceW[i] + gap) * pk;
+    // 4 · The picked piece: its name, its two knobs, then its actions at the right.
+    const float knobY = pieceY + 3.0f;
+    m_pieceLabel->setBounds({x + 4.0f, pieceY + 26.0f, 96.0f, 16.0f});
+    m_pieceGainKnob->setBounds({x + 104.0f, knobY, 56.0f, 66.0f});
+    m_piecePitchKnob->setBounds({x + 164.0f, knobY, 56.0f, 66.0f});
+    float at = x + width - 28.0f;
+    for (auto it = m_pieceButtons.rbegin(); it != m_pieceButtons.rend(); ++it) {
+        (*it)->setBounds({at, pieceY + 20.0f, 28.0f, 28.0f});
+        at -= 32.0f;
     }
-    const float sendW = 120.0f * pk;
-    m_sendButton->setBounds({x + width - sendW, pieceY, sendW, h});
-    m_waveformHintLabel->setBounds({at + 8.0f, pieceY + 5.0f, std::max(0.0f, x + width - sendW - at - 16.0f), 14.0f});
 }
 
 // --- the model ----------------------------------------------------------------------------------------------------
@@ -330,9 +320,11 @@ void AudioClipEditorPanel::sliceBy(int which) {
     if (which < 4) {
         cuts = AudioPieces::evenCuts(m_sourceFrames, kEvenCounts[which]);
         name = "Slice into " + std::to_string(kEvenCounts[which]);
+        m_sliceByText = "Slice by " + std::to_string(kEvenCounts[which]) + " even";
     } else {
         cuts = AudioPieces::gridCuts(m_sourceFrames, framesPerBeat() * kGridSteps[which - 4].beats);
         name = std::string("Slice by ") + kGridSteps[which - 4].label;
+        m_sliceByText = name;
     }
     if (m_zeroCross)
         for (auto& c : cuts)
@@ -381,41 +373,40 @@ void AudioClipEditorPanel::selectPiece(int piece) {
 }
 
 void AudioClipEditorPanel::syncToolButtons() {
-    if (!m_selectToolButton)
+    if (!m_toolSwitch)
         return;
-    showOn(m_selectToolButton, !m_sliceTool);
-    showOn(m_sliceToolButton, m_sliceTool);
+    m_toolSwitch->syncSelectedIndex(m_sliceTool ? 1 : 0);
     m_piecesView->setTool(m_sliceTool ? ClipPiecesView::Tool::Slice : ClipPiecesView::Tool::Select);
-    m_snapButton->setText(kSnapSteps[m_snapIndex].label);
-    showOn(m_snapButton, m_snapIndex != 0);
-    showOn(m_zeroCrossButton, m_zeroCross);
+    m_snapButton->setText(m_snapIndex == 0 ? std::string("Snap off") : std::string("Snap ") + kSnapSteps[m_snapIndex].label);
+    m_sliceByButton->setText(m_sliceByText);
     m_piecesView->setSnapFrames(snapFrames());
-    const float fades = currentPieces().sliceFadeMs;
-    m_sliceFadeButton->setText(fades <= 0.0f ? "Fades off"
-                                             : "Fades " + std::to_string(static_cast<int>(fades)) + " ms");
+    const AudioPieceList list = currentPieces();
+    if (!m_clipKnobs[kSliceFadesKnob]->isTurning())
+        m_clipKnobs[kSliceFadesKnob]->setValue(list.sliceFadeMs);
     const int pickedIndex = m_piecesView->selected();
-    const bool picked = pickedIndex >= 0;
-    if (m_pieceGainKnob) {
-        const AudioPieceList list = currentPieces();
-        const bool valid = picked && pickedIndex < static_cast<int>(list.pieces.size());
-        m_pieceGainKnob->setEnabled(valid);
-        m_piecePitchKnob->setEnabled(valid);
-        if (!m_pieceGainKnob->isTurning())
-            m_pieceGainKnob->setValue(valid ? list.pieces[pickedIndex].gainDb : 0.0f);
-        if (!m_piecePitchKnob->isTurning())
-            m_piecePitchKnob->setValue(valid ? list.pieces[pickedIndex].pitchSemitones : 0.0f);
-        m_sendButton->setEnabled(!m_sendJob.valid());
-    }
+    const bool picked = pickedIndex >= 0 && pickedIndex < static_cast<int>(list.pieces.size());
+    // With none picked the row says how to pick one, instead of showing dead keys' names.
+    m_pieceLabel->setText(picked ? "Piece " + std::to_string(pickedIndex + 1) : std::string("Pick a piece"));
+    m_pieceLabel->setTextColor(themed(picked ? "textPrimary" : "textMuted"));
+    m_pieceGainKnob->setEnabled(picked);
+    m_piecePitchKnob->setEnabled(picked);
+    if (!m_pieceGainKnob->isTurning())
+        m_pieceGainKnob->setValue(picked ? list.pieces[pickedIndex].gainDb : 0.0f);
+    if (!m_piecePitchKnob->isTurning())
+        m_piecePitchKnob->setValue(picked ? list.pieces[pickedIndex].pitchSemitones : 0.0f);
+    m_sendButton->setEnabled(!m_sendJob.valid());
     m_pieceButtons[kReverse]->setEnabled(picked);
     m_pieceButtons[kDuplicate]->setEnabled(picked);
-    m_pieceButtons[kRemove]->setEnabled(picked && currentPieces().pieces.size() > 1);
+    m_pieceButtons[kRemove]->setEnabled(picked && list.pieces.size() > 1);
+    m_pieceButtons[3]->setEnabled(list.pieces.size() > 1);
     repaint();
 }
 
 // --- CE-3: piece knobs and Send to Arsenal ----------------------------------------------------------------------
 
 // A turn is heard and seen as it happens (the pattern changes live), then lands as one undo step from where it began.
-void AudioClipEditorPanel::wireKnob(const std::shared_ptr<ClipKnob>& knob, bool gain) {
+void AudioClipEditorPanel::wirePiecesKnob(const std::shared_ptr<ClipKnob>& knob, const char* name,
+                                          std::function<bool(AudioPieceList&, float)> set) {
     knob->onBegin = [this]() {
         m_knobTurning = true;
         m_knobPiece = m_piecesView->selected();
@@ -425,20 +416,24 @@ void AudioClipEditorPanel::wireKnob(const std::shared_ptr<ClipKnob>& knob, bool 
             if (const auto* payload = std::get_if<AudioSlicePayload>(&pattern->payload))
                 m_knobBefore = payload->pieces;
     };
-    knob->onChange = [this, gain](float value) {
-        const int picked = m_knobPiece; // not the selection now: one turn, one piece
+    knob->onChange = [this, set](float value) {
+        if (m_dragOrphaned)
+            return; // held across a clip switch: this turn belongs to the clip it began on
         AudioPieceList list = currentPieces();
-        if (picked < 0 || picked >= static_cast<int>(list.pieces.size()) || !m_trackManager)
+        if (!m_trackManager || !set(list, value))
             return;
-        (gain ? list.pieces[picked].gainDb : list.pieces[picked].pitchSemitones) = value;
         SetAudioPiecesCommand::apply(*m_trackManager, m_patternId, list);
         refreshPieces();
         if (m_onClipEditsCommitted)
             m_onClipEditsCommitted();
     };
-    knob->onEnd = [this, gain]() {
+    knob->onEnd = [this, name]() {
         m_knobTurning = false;
         m_knobPiece = -1;
+        if (m_dragOrphaned) {
+            m_dragOrphaned = false;
+            return;
+        }
         AudioPieceList after;
         if (const auto* pattern =
                 m_trackManager ? m_trackManager->getPatternManager().getPattern(m_patternId) : nullptr)
@@ -446,8 +441,8 @@ void AudioClipEditorPanel::wireKnob(const std::shared_ptr<ClipKnob>& knob, bool 
                 after = payload->pieces;
         if (after == m_knobBefore)
             return;
-        m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<SetAudioPiecesCommand>(
-            *m_trackManager, m_patternId, m_knobBefore, after, gain ? "Piece gain" : "Piece pitch"));
+        m_trackManager->getCommandHistory().pushAndExecute(
+            std::make_shared<SetAudioPiecesCommand>(*m_trackManager, m_patternId, m_knobBefore, after, name));
         refreshPieces();
     };
 }
@@ -524,7 +519,7 @@ void AudioClipEditorPanel::pollSendToArsenal() {
 // --- CE-4: Slice by drum hits -------------------------------------------------------------------------------------
 
 // The hits are found off the UI thread (the whole recording is read); the cuts land as one "Slice by hits" step.
-void AudioClipEditorPanel::sliceByHits() {
+void AudioClipEditorPanel::sliceByHits(int sensitivity) {
     ClipInstance* clip = nullptr;
     PatternSource* pattern = nullptr;
     if (m_hitsJob.valid() || !resolveClip(clip, pattern))
@@ -534,15 +529,15 @@ void AudioClipEditorPanel::sliceByHits() {
     std::shared_ptr<const AudioBufferData> buffer = source ? source->getBuffer() : nullptr;
     if (!buffer || !buffer->isValid())
         return;
-    const auto sensitivity = static_cast<AudioPieces::HitSensitivity>(m_hitSensitivity);
-    m_hitsButton->setEnabled(false);
+    const auto rule = static_cast<AudioPieces::HitSensitivity>(std::clamp(sensitivity, 0, 2));
     m_hitsPattern = m_patternId; // the cuts belong to this pattern, in this project (pollHits checks both)
     m_hitsGeneration = m_trackManager->getPlaylistModel().contentGeneration();
-    m_hitsJob = std::async(std::launch::async, [buffer, sensitivity]() {
+    m_sliceByText = "Finding hits\xE2\x80\xA6";
+    m_sliceByButton->setEnabled(false);
+    syncToolButtons();
+    m_hitsJob = std::async(std::launch::async, [buffer, rule]() {
         const uint32_t ch = std::max<uint32_t>(1, buffer->numChannels);
-        // The loudest channel, not the channels' average: a stereo recording whose channels are opposite in polarity
-        // averages to silence, and its hits would vanish (CE-4 review). hitCuts reads levels, never signs.
-        return AudioPieces::hitCuts(buffer->numFrames, static_cast<double>(buffer->sampleRate), sensitivity,
+        return AudioPieces::hitCuts(buffer->numFrames, static_cast<double>(buffer->sampleRate), rule,
                                     [&](uint64_t f) {
                                         float level = 0.0f;
                                         for (uint32_t c = 0; c < ch; ++c)
@@ -556,12 +551,13 @@ void AudioClipEditorPanel::pollHits() {
     if (!m_hitsJob.valid() || m_hitsJob.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
         return;
     auto cuts = m_hitsJob.get();
-    m_hitsButton->setEnabled(true);
+    m_sliceByButton->setEnabled(true);
+    m_sliceByText = "Slice by hits";
+    syncToolButtons();
     // Another clip opened, or the project changed, while the hits were found: these cuts are not for what is open now.
     if (m_patternId != m_hitsPattern ||
         (m_trackManager && m_trackManager->getPlaylistModel().contentGeneration() != m_hitsGeneration))
         return;
-    // A hit's cut moves back to a zero crossing, never forward past its onset (the attack stays whole in its piece).
     if (m_zeroCross)
         for (auto& c : cuts)
             c = AudioPieces::zeroCrossBefore(c, static_cast<uint64_t>(m_sourceRate * 0.005),
@@ -638,7 +634,11 @@ bool AudioClipEditorPanel::handleKey(const NUIKeyEvent& event) {
 void AudioClipEditorPanel::syncPlayButton() {
     if (!m_playButton)
         return;
-    showOn(m_linkButton, m_linked);
+    const bool stopping = m_linked ? m_clipPlaying : (m_play.songPlaying && m_play.songPlaying());
+    static const auto playIcon = std::make_shared<NUIIcon>(kPlayGlyph); // parsed once
+    static const auto stopIcon = std::make_shared<NUIIcon>(kStopGlyph);
+    m_playButton->setIcon(stopping ? stopIcon : playIcon);
+    m_linkButton->setToggled(m_linked);
     m_linkButton->setText(m_linked ? "Linked" : "Link");
     const bool songPlaying = m_play.songPlaying && m_play.songPlaying();
     if (m_linked)

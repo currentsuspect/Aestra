@@ -16,9 +16,10 @@
 
 namespace AestraUI {
 class NUIButton;
+class NUIContextMenu;
+class NUISegmentedControl;
 class UIInsertRoutePicker;
 class NUILabel;
-class NUISlider;
 } // namespace AestraUI
 
 namespace Aestra {
@@ -77,6 +78,10 @@ public:
     void onUpdate(double deltaTime) override;
     void onThemeChanged(const AestraUI::NUIThemeProperties& theme) override; ///< re-reads the Reset button's fills
 
+    /// The Clip menu as it opens now (Reverse, Denoise, Normalize, Commit, Fit to bars, Mute, Make unique, Reset).
+    /// Built fresh each time so it reads the clip as it is; tests read it too.
+    std::shared_ptr<AestraUI::NUIContextMenu> buildClipMenu();
+
 private:
     std::shared_ptr<TrackManager> m_trackManager;
     ClipInstanceID m_clipId;
@@ -98,30 +103,46 @@ private:
     bool m_renderWanted{false};     ///< an edit landed while a render was running: render again after it
     double m_playedSeconds{0.0};    ///< length of the buffer now looping
     std::future<std::shared_ptr<AudioBuffer>> m_render;
+
+    // CE-5 (the calm layout): header, one tool row, the strips, the picked piece, the whole clip, what leaves.
+    std::shared_ptr<AestraUI::NUIComponent> m_surface;
+    std::shared_ptr<AestraUI::NUILabel> m_sourceNameLabel;
+    std::shared_ptr<AestraUI::NUILabel> m_sourceMetaLabel;
+    std::shared_ptr<AestraUI::NUILabel> m_routeLabel; ///< "plays on", before the output chip
+    std::shared_ptr<AestraUI::UIInsertRoutePicker> m_routePicker;
     std::shared_ptr<AestraUI::NUIButton> m_linkButton;
     std::shared_ptr<AestraUI::NUIButton> m_playButton;
-    std::shared_ptr<AestraUI::NUIButton> m_selectToolButton;
-    std::shared_ptr<AestraUI::NUIButton> m_sliceToolButton;
-    std::shared_ptr<AestraUI::NUILabel> m_sliceByLabel;
-    std::vector<std::shared_ptr<AestraUI::NUIButton>> m_sliceByButtons; ///< Even 4 8 16 32, Grid bar 1/4 1/8 1/16
-    std::shared_ptr<AestraUI::NUIButton> m_snapButton;
-    std::shared_ptr<AestraUI::NUIButton> m_zeroCrossButton;
-    std::shared_ptr<AestraUI::NUIButton> m_sliceFadeButton;
-    std::vector<std::shared_ptr<AestraUI::NUIButton>> m_pieceButtons; ///< Reverse, Duplicate, Remove, Shuffle, Source order
-    // CE-3: the picked piece's own knobs, and Send to Arsenal.
-    std::shared_ptr<AestraUI::NUILabel> m_pieceKnobsLabel;
+    std::shared_ptr<AestraUI::NUISegmentedControl> m_toolSwitch; ///< Select | Slice
+    std::shared_ptr<AestraUI::NUIButton> m_sliceByButton;        ///< opens Even / Grid / Drum hits
+    std::shared_ptr<AestraUI::NUIButton> m_snapButton;           ///< opens the grid and Zero-cross
+    std::string m_sliceByText{"Slice by"};
+    std::shared_ptr<AestraUI::NUILabel> m_pieceLabel;            ///< "Piece 3", or what to do with none picked
     std::shared_ptr<ClipKnob> m_pieceGainKnob;
     std::shared_ptr<ClipKnob> m_piecePitchKnob;
+    std::vector<std::shared_ptr<AestraUI::NUIButton>> m_pieceButtons; ///< Reverse, Duplicate, Remove, More
+    std::shared_ptr<AestraUI::NUILabel> m_wholeClipLabel;
+    enum ClipKnobId { kGainKnob, kPanKnob, kPitchKnob, kSpeedKnob, kFadeInKnob, kFadeOutKnob, kStartKnob,
+                      kSliceFadesKnob, kClipKnobCount };
+    std::array<std::shared_ptr<ClipKnob>, kClipKnobCount> m_clipKnobs;
+    std::shared_ptr<AestraUI::NUIButton> m_clipMenuButton; ///< Clip: the rarer actions; carries Denoise's progress
+    std::shared_ptr<AestraUI::NUIButton> m_bounceButton;   ///< CE-4: FD-106's Bounce in Place on this clip
+    std::shared_ptr<AestraUI::NUIButton> m_sendButton;     ///< CE-3: every piece to an Arsenal pad
+    std::shared_ptr<AestraUI::NUIContextMenu> m_menu;      ///< the one menu open from this panel, if any
+    void showMenu(const std::shared_ptr<AestraUI::NUIContextMenu>& menu, const AestraUI::NUIButton& under);
+    std::shared_ptr<AestraUI::NUIContextMenu> buildSliceByMenu();
+    std::shared_ptr<AestraUI::NUIContextMenu> buildSnapMenu();
+
     AudioPieceList m_knobBefore;    ///< the pattern's pieces when a knob turn began: the turn is one undo step
     int m_knobPiece{-1};            ///< the piece a turn began on: the whole turn edits that piece only
     bool m_knobTurning{false};      ///< a piece knob is held: the editor's keys wait until it lets go
     ClipInstanceID m_sendClip;      ///< the clip a send began on: its pads land only if that clip is still here
     uint64_t m_sendGeneration{0};   ///< the playlist's generation then: a New or a load since voids the send
     void selectPiece(int piece);    ///< pick a piece and bring the knobs and keys to it
-    std::shared_ptr<AestraUI::NUIButton> m_sendButton;
     std::future<std::vector<std::pair<std::string, std::string>>> m_sendJob; ///< (name, file) per piece
     std::function<void(size_t)> m_onSentToArsenal;
-    void wireKnob(const std::shared_ptr<ClipKnob>& knob, bool gain);
+    /// A knob that edits the pieces (a piece's gain or pitch, the slice fades): heard live, one undo step a turn.
+    void wirePiecesKnob(const std::shared_ptr<ClipKnob>& knob, const char* name,
+                        std::function<bool(AudioPieceList&, float)> set);
     void sendToArsenal();
     void pollSendToArsenal();
     void buildPiecesUI();
@@ -143,90 +164,52 @@ private:
     ClipEdits m_workingEdits;
     ClipEdits m_gestureStartEdits;
     bool m_editGestureActive{false};
-    bool m_dragOrphaned{false}; ///< a slider was held when the editor switched clips: it does nothing until let go
+    bool m_dragOrphaned{false}; ///< a knob was held when the editor switched clips: it does nothing until let go
     bool m_suppressCallbacks{false};
     uint64_t m_routeFingerprint{0};
     double m_sourceDurationSeconds{0.0};
     float m_sourcePeak{0.0f};
+    size_t m_linkedInstances{1};
     std::vector<float> m_waveformData;
 
-    std::shared_ptr<AestraUI::NUIComponent> m_surface;
-    std::shared_ptr<AestraUI::NUILabel> m_sourceNameLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_sourceMetaLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_routeLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_routeHintLabel;
-    std::shared_ptr<AestraUI::UIInsertRoutePicker> m_routePicker;
-    std::shared_ptr<AestraUI::NUILabel> m_instanceLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_waveformTitleLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_toneSectionLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_timingSectionLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_gainLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_panLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_fadeInLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_fadeOutLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_pitchLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_speedLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_sourceStartLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_gainValueLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_panValueLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_fadeInValueLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_fadeOutValueLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_pitchValueLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_speedValueLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_sourceStartValueLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_waveformHintLabel;
-    std::shared_ptr<AestraUI::NUISlider> m_gainSlider;
-    std::shared_ptr<AestraUI::NUISlider> m_panSlider;
-    std::shared_ptr<AestraUI::NUISlider> m_fadeInSlider;
-    std::shared_ptr<AestraUI::NUISlider> m_fadeOutSlider;
-    std::shared_ptr<AestraUI::NUISlider> m_pitchSlider;
-    std::shared_ptr<AestraUI::NUISlider> m_speedSlider;
-    std::shared_ptr<AestraUI::NUISlider> m_sourceStartSlider;
-    std::shared_ptr<AestraUI::NUILabel> m_fitLabel;
-    // The ranked fit targets for this clip (V8-W1, SPEC-001): the top candidates from the
-    // generator/ranker in Models/StretchTargets.h, best first, replacing the fixed 1/2/4/8 row.
+    // The ranked fit targets for this clip (V8-W1, SPEC-001): the top candidates from the generator/ranker in
+    // Models/StretchTargets.h, best first; offered under Clip > Fit to bars.
     static constexpr size_t kFitTargetCount = 5;
-    std::array<std::shared_ptr<AestraUI::NUIButton>, kFitTargetCount> m_fitButtons;
     std::array<int, kFitTargetCount> m_fitBars{};
+    std::array<std::string, kFitTargetCount> m_fitText{};
     double m_fitCachedBpm{0.0};
-    std::shared_ptr<AestraUI::NUIButton> m_muteButton;
-    std::shared_ptr<AestraUI::NUIButton> m_normalizeButton;
-    std::shared_ptr<AestraUI::NUIButton> m_resetButton;
-    std::shared_ptr<AestraUI::NUIButton> m_makeUniqueButton;
-    std::shared_ptr<AestraUI::NUIButton> m_reverseButton;
-    std::shared_ptr<AestraUI::NUIButton> m_denoiseButton;
-    std::shared_ptr<AestraUI::NUIButton> m_bounceButton; ///< CE-4: FD-106's Bounce in Place on this clip
-    ClipInstanceID m_bounceClip; ///< the clip a Bounce started on: its job shows on Bounce, any other clip's on Denoise
+    ClipInstanceID m_bounceClip; ///< the clip a Bounce started on: its job shows on Bounce, any other clip's on the Clip key
     // CE-4: Slice by drum hits, found off the UI thread.
-    int m_hitSensitivity{1}; ///< 0 Low, 1 Medium, 2 High
-    std::shared_ptr<AestraUI::NUIButton> m_hitsButton;
-    std::shared_ptr<AestraUI::NUIButton> m_hitsSensitivityButton;
     std::future<std::vector<uint64_t>> m_hitsJob;
     PatternID m_hitsPattern;        ///< the pattern a Slice by hits began on: its cuts land only there
     uint64_t m_hitsGeneration{0};   ///< and only if no New or load happened meanwhile
-    void sliceByHits();
+    void sliceByHits(int sensitivity);
     void pollHits();
     ClipJobUiHooks m_clipJobs;
-    void syncDenoiseButton();
-    std::shared_ptr<AestraUI::NUIButton> m_commitButton;
+    void syncJobKeys();
 
     void buildUI();
+    void wireEditKnob(const std::shared_ptr<ClipKnob>& knob, std::function<void(ClipEdits&, float)> update,
+                      bool updatesWaveform);
     bool resolveClip(ClipInstance*& clip, PatternSource*& pattern) const;
     void applyFitToBars(int bars);
     /// Region-aware length of the clip's audible content, in source seconds: what the render consumes.
     bool resolveFitContentSeconds(double& contentSeconds) const;
-    /// Recompute the ranked fit buttons from the clip's length and the project tempo.
+    /// Recompute the ranked fit targets from the clip's length and the project tempo.
     void refreshFitTargets();
     void rebuildWaveform();
     void rebuildRoutes(bool force);
     uint64_t calculateRouteFingerprint() const;
     void syncControlsFromModel();
-    void updateValueLabels();
     void beginEditGesture();
     void applyWorkingEdits();
     void commitEditGesture();
     void applyDiscreteEdit(const ClipEdits& edits);
     void selectRoute(uint32_t routeId);
+    void reverseClip();
+    void normalizeClip();
+    void commitClip();
+    void makeUnique();
 };
 
 } // namespace Audio

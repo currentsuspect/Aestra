@@ -21,7 +21,8 @@
 #include "GoldenAudio/GoldenAudioHarness.h"
 #include "NUIButton.h"
 #include "NUIComponent.h"
-#include "NUISlider.h"
+#include "NUIContextMenu.h"
+#include "ClipKnob.h"
 #include "SampleEditorPanel.h"
 #include "UnitRow.h"
 #include "UnitNameLabel.h"
@@ -69,50 +70,55 @@ NUIRect surfaceBounds(const AudioClipEditorPanel& panel) {
     return NUIRect();
 }
 
+// Every key and knob in the clip editor's surface, with its bounds.
+std::vector<std::shared_ptr<NUIComponent>> editorControls(const AudioClipEditorPanel& panel) {
+    std::vector<std::shared_ptr<NUIComponent>> out;
+    for (const auto& child : panel.getChildren())
+        for (const auto& grand : child->getChildren())
+            if (dynamic_cast<NUIButton*>(grand.get()) || dynamic_cast<Aestra::Audio::ClipKnob*>(grand.get()))
+                out.push_back(grand);
+    return out;
+}
+
 void testAudioClipEditorLayout() {
     std::cout << "[PanelResizeLayoutTest] audio clip editor layout...\n";
     auto tm = std::make_shared<Aestra::Audio::TrackManager>();
 
-    // Squeezed below its minimum (430px tall), nothing above the controls may paint over them: the strips hide,
-    // and every key (tool row, piece row, actions) still ends above the controls.
-    {
+    // CE-5: rows never paint over each other. Squeezed below its minimum (430px), at the minimum, and roomy, no two
+    // keys or knobs overlap, and the strips (when shown) end above every key and knob below them.
+    for (const float height : {430.0f, 600.0f, 760.0f}) {
         AudioClipEditorPanel panel(tm);
-        panel.setBounds({0.0f, 0.0f, 700.0f, 430.0f});
-        const NUIRect surf = surfaceBounds(panel);
-        const float controlsCardTop = surf.bottom() - 188.0f; // the controls region (columns under titled rules)
+        panel.setBounds({0.0f, 0.0f, 700.0f, height});
+        const auto controls = editorControls(panel);
+        const std::string at = " at " + std::to_string(static_cast<int>(height)) + "px";
+        for (size_t a = 0; a < controls.size(); ++a)
+            for (size_t b = a + 1; b < controls.size(); ++b) {
+                const NUIRect ra = controls[a]->getBounds(), rb = controls[b]->getBounds();
+                if (ra.isEmpty() || rb.isEmpty())
+                    continue;
+                const bool apart = ra.right() <= rb.x + 0.5f || rb.right() <= ra.x + 0.5f ||
+                                   ra.bottom() <= rb.y + 0.5f || rb.bottom() <= ra.y + 0.5f;
+                expect(apart, "two controls overlap" + at);
+            }
         const NUIRect strips = stripsBounds(panel);
-        expect(strips.isEmpty() || strips.bottom() <= controlsCardTop, "strips overlap the controls card at 430px");
-        for (const auto& child : panel.getChildren())
-            for (const auto& grand : child->getChildren())
-                if (auto* button = dynamic_cast<NUIButton*>(grand.get()); button && !button->getBounds().isEmpty())
-                    expect(button->getBounds().bottom() <= controlsCardTop + 0.5f ||
-                               button->getBounds().y >= controlsCardTop,
-                           "a key straddles the controls card at 430px: " + button->getText());
+        if (!strips.isEmpty())
+            for (const auto& c : controls) {
+                const NUIRect r = c->getBounds();
+                if (!r.isEmpty() && r.y > strips.y)
+                    expect(strips.bottom() <= r.y + 0.5f, "the strips run into a key or knob below them" + at);
+            }
+        if (height >= 600.0f) {
+            expect(!strips.isEmpty(), "strips hidden" + at);
+            expect(strips.height >= 150.0f, "strips shorter than 150px" + at);
+        }
     }
 
-    // At the 600px minimum (CE-2) the two strips are visible with room to read both.
-    {
-        AudioClipEditorPanel panel(tm);
-        panel.setBounds({0.0f, 0.0f, 700.0f, 600.0f});
-        const NUIRect surf = surfaceBounds(panel);
-        const NUIRect strips = stripsBounds(panel);
-        expect(!strips.isEmpty(), "strips hidden at the 600px minimum height");
-        expect(strips.height >= 150.0f, "strips shorter than 150px at the 600px minimum");
-        expect(strips.bottom() <= surf.bottom() - 188.0f - 42.0f, "strips run into the action row at 600px");
-    }
-
-    // No slider may ever get a negative width, even far below the panel's
-    // declared minimum (clampRectToAllowed can force panels to 100px).
+    // Far below the declared minimum (clampRectToAllowed can force panels to 100px) nothing gets a negative size.
     {
         AudioClipEditorPanel panel(tm);
         panel.setBounds({0.0f, 0.0f, 400.0f, 460.0f});
-        for (const auto& child : panel.getChildren()) {
-            for (const auto& grand : child->getChildren()) {
-                if (auto* slider = dynamic_cast<NUISlider*>(grand.get())) {
-                    expect(slider->getBounds().width >= 0.0f, "slider with negative width");
-                }
-            }
-        }
+        for (const auto& c : editorControls(panel))
+            expect(c->getBounds().width >= 0.0f && c->getBounds().height >= 0.0f, "a control with negative size");
     }
 }
 
@@ -182,51 +188,26 @@ void testStretchToTargetFitRow() {
     panel.setBounds({0.0f, 0.0f, 700.0f, 600.0f});
     expect(panel.openClip(clipId), "fit row test: openClip failed");
 
-    std::vector<NUIButton*> fit;
-    const std::function<void(const std::shared_ptr<NUIComponent>&)> collect =
-        [&](const std::shared_ptr<NUIComponent>& node) {
-            if (auto* b = dynamic_cast<NUIButton*>(node.get())) {
-                const std::string text = b->getText();
-                // CE-2's Slice by keys (4 8 16 32) are numbers too; they say what they cut.
-                if (!text.empty() && std::all_of(text.begin(), text.end(), ::isdigit) &&
-                    b->getTooltip().rfind("Cut into", 0) != 0)
-                    fit.push_back(b);
-            }
-            for (const auto& c : node->getChildren())
-                collect(c);
-        };
-    for (const auto& child : panel.getChildren())
-        collect(child);
-    expect(fit.size() == 5, "expected five numeric fit buttons, found " + std::to_string(fit.size()));
+    // CE-5: the fit targets live under Clip > Fit to bars, best first.
+    std::shared_ptr<NUIContextMenu> fitMenu;
+    for (const auto& item : panel.buildClipMenu()->getItems())
+        if (item->getText() == "Fit to bars")
+            fitMenu = item->getSubmenu();
+    expect(fitMenu != nullptr, "the Clip menu has no Fit to bars");
+    if (!fitMenu)
+        return;
+    const auto fit = fitMenu->getItems();
+    expect(fit.size() == 5, "expected five fit targets, found " + std::to_string(fit.size()));
     if (fit.size() != 5)
         return;
-
-    const char* expected[5] = {"16", "12", "10", "8", "20"};
-    for (size_t i = 0; i < 5; ++i) {
-        expect(fit[i]->getText() == expected[i], std::string("fit button ") + std::to_string(i) + " is " + fit[i]->getText() +
-                                                     ", expected " + expected[i]);
-        expect(fit[i]->isVisible(), "fit button hidden");
-        if (i > 0) {
-            const NUIRect a = fit[i - 1]->getBounds(), b = fit[i]->getBounds();
-            expect(a.right() <= b.x + 0.01f, "fit buttons overlap");
-        }
-    }
-    expect(fit[0]->getTooltip().rfind("Best fit: 16 bars", 0) == 0, "best-fit tooltip: " + fit[0]->getTooltip());
-    expect(fit[0]->getTooltip().find("pitch follows") != std::string::npos, "tooltip lacks varispeed wording");
-    expect(fit[0]->getTooltip().find("tretch") == std::string::npos, "tooltip uses the word stretch");
-
-    const NUIRect r = fit[0]->getBounds();
-    NUIMouseEvent down;
-    down.type = NUIMouseEventType::Down;
-    down.position = {r.x + r.width * 0.5f, r.y + r.height * 0.5f};
-    down.button = NUIMouseButton::Left;
-    down.pressed = true;
-    NUIMouseEvent up = down;
-    up.type = NUIMouseEventType::Up;
-    up.pressed = false;
-    up.released = true;
-    fit[0]->onMouseEvent(down);
-    fit[0]->onMouseEvent(up);
+    const char* expected[5] = {"16 bars", "12 bars", "10 bars", "8 bars", "20 bars"};
+    for (size_t i = 0; i < 5; ++i)
+        expect(fit[i]->getText().rfind(expected[i], 0) == 0,
+               "fit target " + std::to_string(i) + " is " + fit[i]->getText() + ", expected " + expected[i]);
+    expect(fit[0]->getText().find("best fit") != std::string::npos, "the first target is not marked best");
+    expect(fit[0]->getText().find("pitch follows") != std::string::npos, "fit target lacks varispeed wording");
+    expect(fit[0]->getText().find("tretch") == std::string::npos, "fit target uses the word stretch");
+    fit[0]->getOnClick()();
 
     const auto* clip = model.getClip(clipId);
     expect(clip != nullptr, "clip vanished after fit");

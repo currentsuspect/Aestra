@@ -224,6 +224,11 @@ public:
      */
     void setOwner(std::weak_ptr<NUIComponent> owner);
 
+    /// Show @p menu over everything: it joins @p owner's root (so it outlives the owner's clip rect) and drops its
+    /// callbacks if the owner goes away while it is up. The one way to pop a menu; detach() takes it off again.
+    static void attachAndShow(NUIComponent* owner, const std::shared_ptr<NUIContextMenu>& menu, const NUIPoint& at);
+    static void detach(const std::shared_ptr<NUIContextMenu>& menu);
+
     /** @brief False only when an owner was bound and has since been destroyed. */
     bool hasLiveOwner() const;
     /// True when @p point is on this menu or on any submenu open under it (a submenu lies outside its parent's rect).
