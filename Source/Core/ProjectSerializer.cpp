@@ -1779,7 +1779,8 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                 uint64_t oldId = static_cast<uint64_t>(finiteNumberOr(pj[i], "id", 0.0, 0.0, static_cast<double>(UINT64_MAX)));
                 std::string name = boundedStringOr(pj[i], "name", "Pattern", PROJECT_MAX_STRING_BYTES);
                 double length = finiteNumberOr(pj[i], "length", 4.0, 0.0001, 1000000.0);
-                double explicitLength = finiteNumberOr(pj[i], "explicitLength", 0.0, 0.0, 1000000.0);
+                // Absent key = pre-explicitLength project: the stored length becomes the explicit floor.
+                double explicitLength = finiteNumberOr(pj[i], "explicitLength", length, 0.0, 1000000.0);
                 std::string type = boundedStringOr(pj[i], "type", "midi", PROJECT_MAX_STRING_BYTES);
                 if (oldId == 0) {
                     continue;

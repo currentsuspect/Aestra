@@ -446,13 +446,14 @@ void PianoRollPanel::savePattern() {
         }
         // Keep patterns musical in whole bars, sized to their notes: an edit
         // grows the pattern to fit, and removing the notes that grew it
-        // shrinks it back — floor 2 bars (the Arsenal's minimum loop, so the
-        // screen keeps matching the sound). A length the bars control set is
-        // recorded in explicitLengthBeats and is never shrunk past.
+        // shrinks it back — floor 2 bars and the Arsenal's 8-beat minimum
+        // loop (so the screen keeps matching the sound in any signature).
+        // A length the bars control set is recorded in explicitLengthBeats
+        // and is never shrunk past.
         newLengthBeats = quantizePatternLengthBeats(longestBeat, beatsPerBar());
         if (const auto* storedPattern = pm.getPattern(m_currentPatternId)) {
-            newLengthBeats = std::max({2.0 * static_cast<double>(beatsPerBar()), storedPattern->explicitLengthBeats,
-                                       newLengthBeats});
+            newLengthBeats = std::max({8.0, 2.0 * static_cast<double>(beatsPerBar()),
+                                       storedPattern->explicitLengthBeats, newLengthBeats});
         }
     } else if (const auto* storedPattern = pm.getPattern(m_currentPatternId)) {
         // Nothing changed: adopt the stored length instead of rewriting it, so an

@@ -226,6 +226,19 @@ void testNoteEditsSizeThePatternToItsNotes() {
                std::abs(stored->explicitLengthBeats - 16.0) < 0.001,
            "a plain length set changes the length but not the recorded explicit length");
 
+    // Outside 4/4 the 2-bar floor alone undercuts the Arsenal's 8-beat
+    // minimum loop: two bars of 3/4 is 6 beats, so the committed length
+    // carries the 8-beat floor too (screen keeps matching the sound).
+    trackManager->getTimelineClock().setBeatsPerBar(3);
+    const PatternID threeFour = oneNotePattern(pm, "Three four", 4.0, 12.0);
+    editor.loadPattern(threeFour);
+    editor.setSnap(AestraUI::SnapGrid::Beat);
+    nudgeAll(editor); // note ends at beat 6 = 2 bars of 3/4
+    stored = pm.getPattern(threeFour);
+    expect(stored && std::abs(stored->lengthBeats - 8.0) < 0.001,
+           "in 3/4 a note edit never commits below the 8-beat Arsenal minimum");
+    trackManager->getTimelineClock().setBeatsPerBar(4);
+
     // Opening is not an edit. An 808 whose tail runs past a 1-bar pattern, and a half-bar pattern,
     // keep their stored length when the Piano Roll opens them: loadPattern used to grow them, which
     // changed what was playing (the 808 rang longer) and made the scheduler replan mid-play.
