@@ -58,7 +58,7 @@ bool UIMixerInsertList::hits(const NUIPoint& p) const {
 void UIMixerInsertList::setRows(std::vector<Row> rows) {
     const bool same = rows.size() == m_rows.size() &&
                       std::equal(rows.begin(), rows.end(), m_rows.begin(), [](const Row& a, const Row& b) {
-                          return a.name == b.name && a.bypassed == b.bypassed;
+                          return a.name == b.name && a.bypassed == b.bypassed && a.slot == b.slot;
                       });
     if (same)
         return;

@@ -25,16 +25,23 @@ int main() {
     auto verb = std::make_shared<NUIComponent>();
     verb->setBounds({135, 396, 760, 372}); // the owner's screenshot: the Verb across the divider at x=266
     overlay->addChild(verb);
-    auto popupLayer = std::make_shared<NUIComponent>();
-    popupLayer->setBounds({0, 88, 1366, 680}); // a layer as big as the overlay is not a window
-    overlay->addChild(popupLayer);
+    auto toast = std::make_shared<NUIComponent>();
+    toast->setBounds({0, 600, 1366, 130}); // a passive toast strip spanning the divider: not a window
+    overlay->addChild(toast);
 
+    // The test's coverage rule: the Verb is a window, the toast strip is not (the app's rule, DividerCoverage.h,
+    // decides that by type and uses a minimized panel's title bar).
+    const Aestra::DividerLayering::Coverage onlyWindows = [&](const NUIComponent& c) -> std::optional<NUIRect> {
+        if (&c == verb.get()) return c.getBounds();
+        return std::nullopt;
+    };
     using Aestra::DividerLayering::coveredByFloating;
-    expect(coveredByFloating(overlay.get(), {266, 447}), "where the Verb covers the divider, the divider is not there");
-    expect(!coveredByFloating(overlay.get(), {266, 300}), "above the Verb the divider works as before");
+    expect(coveredByFloating(overlay.get(), {266, 447}, onlyWindows), "where the Verb covers the divider, the divider is not there");
+    expect(!coveredByFloating(overlay.get(), {266, 300}, onlyWindows), "above the Verb the divider works as before");
+    expect(!coveredByFloating(overlay.get(), {1000, 700}, onlyWindows), "a toast strip (outside any window) does not block it");
     verb->setVisible(false);
-    expect(!coveredByFloating(overlay.get(), {266, 447}), "a hidden window covers nothing");
-    expect(!coveredByFloating(nullptr, {266, 447}), "no overlay, nothing covered");
+    expect(!coveredByFloating(overlay.get(), {266, 447}, onlyWindows), "a hidden window covers nothing");
+    expect(!coveredByFloating(nullptr, {266, 447}, onlyWindows), "no overlay, nothing covered");
 
     if (failures) {
         std::cout << failures << " check(s) failed\n";

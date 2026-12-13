@@ -656,6 +656,7 @@ void UIMixerStrip::onUpdate(double deltaTime)
         }
         m_header->setTrackColorIndex(channel->trackColorIndex);
         m_header->setSelected(selected);
+        m_header->setMuted(channel && channel->muted);
     }
 
     if (m_buttons && m_buttons->isVisible()) {
@@ -706,7 +707,9 @@ void UIMixerStrip::onUpdate(double deltaTime)
             if (insert.isEmpty || insert.pendingRemoval)
                 continue;
             rows.push_back({insert.name, insert.bypassed, static_cast<int>(slot)});
-            sig += insert.name + (insert.bypassed ? "~|" : "|");
+            // The slot is part of the row: an insert moved to another slot keeps its name, and a click on it must
+            // open the slot it is in now (CodeRabbit, #1570).
+            sig += insert.name + "@" + std::to_string(slot) + (insert.bypassed ? "~|" : "|");
         }
         if (m_cachedInsertSig != sig) {
             m_cachedInsertSig = sig;
@@ -806,6 +809,7 @@ void UIMixerStrip::onRender(NUIRenderer& renderer)
         }
         if (channel && channel->muted) {
             renderer.fillRect(getBounds(), m_mutedOverlay);
+            if (m_buttons && m_buttons->isVisible()) m_buttons->onRender(renderer); // keys stay readable (see below)
         }
         return;
     }
@@ -857,6 +861,9 @@ void UIMixerStrip::onRender(NUIRenderer& renderer)
     }
     if (channel && channel->muted) {
         renderer.fillRect(getBounds(), m_mutedOverlay);
+        // The keys stay readable and usable on a muted strip: bare letters dimmed by the overlay fell to ~1.8:1
+        // (CodeRabbit, #1570). M is lit there anyway, which says why the strip is dim.
+        if (m_buttons && m_buttons->isVisible()) m_buttons->onRender(renderer);
     }
 }
 

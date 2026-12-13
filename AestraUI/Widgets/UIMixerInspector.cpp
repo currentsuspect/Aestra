@@ -959,6 +959,12 @@ bool UIMixerInspector::onMouseEvent(const NUIMouseEvent& event)
     for (auto it = kids.rbegin(); it != kids.rend(); ++it) {
         auto& child = *it;
         if (child->isVisible()) {
+             // A NEW press only reaches the scrolling column's widgets inside its viewport: a rack row scrolled under
+             // the header is clipped from view (InsertRackClipTest) and must not take a press there either. Moves and
+             // releases still reach them, so a gesture that started inside finishes (CodeRabbit, #1570).
+             if (event.pressed && !m_viewportRect.contains(event.position) && child.get() != m_mainOutputDropdown.get() &&
+                 child.get() != m_ioInputDropdown.get())
+                 continue;
              // Try to handle event without transforming coordinates (Raw dispatch)
              if (child->onMouseEvent(event)) return true;
         }

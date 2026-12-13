@@ -98,6 +98,12 @@ int main() {
     press(38.0f, 44.0f + 10.0f);
     check(opened == -1 && added == 1, "\"+ insert\" under them adds");
 
+    // The same insert moved to another slot (dragged in the inspector) opens its new slot (CodeRabbit, #1570).
+    two.setRows({{"EQ", false, 1}, {"Sat", false, 3}});
+    opened = -1;
+    press(20.0f, 10.0f);
+    check(opened == 1, "after a move to slot 1, a click opens slot 1, not the old slot 0");
+
     if (failures == 0) std::cout << "Insert hit-area tests passed\n";
     return failures == 0 ? 0 : 1;
 }

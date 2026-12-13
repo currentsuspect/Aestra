@@ -62,7 +62,7 @@ constexpr int kCountInStartupFrameLimit = 60;
 #include "TransportBar.h"
 #include "UISurfaceResolution.h"
 #include "DockedRailWidths.h"
-#include "DividerLayering.h"
+#include "DividerCoverage.h"
 
 // App includes
 #include "../App/ServiceLocator.h"
@@ -3045,7 +3045,7 @@ AestraUI::NUIRect AestraContent::clampRectToAllowed(AestraUI::NUIRect panel, con
 
 AestraContent::BrowserResizeTarget
 AestraContent::hitTestBrowserResizeTarget(const AestraUI::NUIPoint& mouseScreen) const {
-    if (DividerLayering::coveredByFloating(m_overlayLayer.get(), mouseScreen)) return BrowserResizeTarget::None;
+    if (DividerLayering::coveredByFloating(m_overlayLayer.get(), mouseScreen, DividerLayering::windowCoverage)) return BrowserResizeTarget::None;
     const auto isNearRightEdge = [&mouseScreen](const auto& component) {
         if (!component || !component->isVisible()) {
             return false;
