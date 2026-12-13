@@ -154,6 +154,9 @@ bool JournalManager::captureAndAppend() {
             return true;
         if (m_failed)
             return false;
+        if (m_haveBase && rootHash == m_lastHash) {
+            return true; // dirty flag without a state change: nothing to journal
+        }
         if (!m_haveBase) {
             frame.kind = JournalCodec::kFullFrame;
             frame.baseHash = rootHash;
