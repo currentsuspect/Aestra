@@ -23,10 +23,27 @@ int FileBrowser::kindOf(BrowserNavAction action) {
     }
 }
 
+// The Places list's scrollbar fades the same way as the file list's once the pointer leaves it alone (owner,
+// 13 Dec 2026): shown on open, on scroll and on hover, then out after SCROLLBAR_FADE_DELAY.
+void FileBrowser::updateNavScrollbarFade(double deltaTime) {
+    if (!placesOpen_ || navScrollbarOpacity_ <= 0.0f) return;
+    navScrollbarFadeTimer_ += static_cast<float>(deltaTime);
+    if (navScrollbarFadeTimer_ <= SCROLLBAR_FADE_DELAY) return;
+    const float t = (navScrollbarFadeTimer_ - SCROLLBAR_FADE_DELAY) / SCROLLBAR_FADE_DURATION;
+    const float next = std::max(0.0f, 1.0f - std::min(1.0f, t));
+    if (std::abs(next - navScrollbarOpacity_) > 0.001f) {
+        navScrollbarOpacity_ = next;
+        invalidateCache();
+    }
+}
+
 void FileBrowser::setPlacesOpen(bool open) {
     if (placesOpen_ == open) return;
     placesOpen_ = open;
     hoveredNavIndex_ = -1;
+    hoveredIndex_ = -1;            // the rows go under Places: none stays lit
+    navScrollbarOpacity_ = 1.0f;   // shows it scrolls, then fades
+    navScrollbarFadeTimer_ = 0.0f;
     if (!open) NUIComponent::hideRemoteTooltip(this);
     invalidateCache();
 }
@@ -383,8 +400,9 @@ void FileBrowser::renderNavigationPane(NUIRenderer& renderer, const BrowserLayou
         const float thumbH = std::max(AestraUI::kOverlayScrollbarMinThumb,
                                       navViewportHeight_ * (navViewportHeight_ / navContentHeight_));
         const float thumbY = navContentTop + (navScrollOffset_ / navOverflow) * (navViewportHeight_ - thumbH);
-        AestraUI::drawOverlayScrollbar(renderer, gutter, NUIRect(gutter.x, thumbY, sbW, thumbH),
-                                       AestraUI::ScrollbarPaintState{});
+        AestraUI::ScrollbarPaintState state;
+        state.opacity = std::clamp(navScrollbarOpacity_, 0.0f, 1.0f); // fades like the file list's
+        AestraUI::drawOverlayScrollbar(renderer, gutter, NUIRect(gutter.x, thumbY, sbW, thumbH), state);
     }
 
     renderer.clearClipRect();

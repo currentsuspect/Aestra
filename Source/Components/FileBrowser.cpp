@@ -478,7 +478,7 @@ void FileBrowser::renderHoverOverlays(NUIRenderer& renderer) {
     // File-list hover wash (parity with the old in-cache visual: skipped when
     // the row is selected; translucent, so drawing it over the cached text is
     // visually equivalent to the old under-text fill at this alpha).
-    if (hoveredIndex_ >= 0 && hoveredIndex_ != selectedIndex_) {
+    if (hoveredIndex_ >= 0 && hoveredIndex_ != selectedIndex_ && !placesOpen_) { // rows under open Places stay dark
         const auto& view = getActiveView();
         if (hoveredIndex_ < static_cast<int>(view.size())) {
             const BrowserLayout browserLayout = computeBrowserLayout();
@@ -722,6 +722,7 @@ void FileBrowser::onUpdate(double deltaTime) {
 	        }
 	    }
 
+    updateNavScrollbarFade(deltaTime); // the Places list's scrollbar fades like the list's (FileBrowserNavigation.cpp)
     // Search caret blink handled by NUITextInput now
 }
 }

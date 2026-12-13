@@ -737,6 +737,7 @@ private:
 
     // === SMOOTH ZOOM ANIMATION ===
     bool m_pendingStartView = false; // showStartOfNewProject() asked, not yet applied
+    float m_snapValueMaxW = 0.0f;    // the widest snap name, measured at first paint; sizes the snap button
     float m_targetPixelsPerBeat = 50.0f; // Target zoom level for animation (match initial m_pixelsPerBeat)
     float m_zoomVelocity = 0.0f;         // Current zoom velocity for momentum
     float m_lastMouseZoomX = 0.0f;       // Mouse X position during zoom for pivot

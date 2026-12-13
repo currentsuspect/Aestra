@@ -378,8 +378,11 @@ void TrackManagerUI::updateToolbarBounds() {
     m_multiSelectToolBounds = AestraUI::NUIRect(); // not on the board; empty-grid drag marquees (ruling 2026-09-23)
 
     x += 10.0f;
-    m_snapBounds = AestraUI::NUIRect(x, y, 78.0f, h);
-    x += 78.0f + 10.0f;
+    // Wide enough for the widest snap name (measured at first paint, m_snapValueMaxW), so a long value like
+    // "1/16 Beat" never runs into the follow arrow and the button never changes width as the value changes.
+    const float snapW = m_snapValueMaxW > 0.0f ? 40.0f + m_snapValueMaxW + 7.0f + 5.0f + 8.0f : 78.0f;
+    m_snapBounds = AestraUI::NUIRect(x, y, snapW, h);
+    x += snapW + 10.0f;
     m_followPlayheadBounds = AestraUI::NUIRect(x, y, h, h);
 
     float right = bounds.right() - kTimelineScrollbarWidth - 10.0f;
@@ -502,6 +505,14 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     }
 
     // SNAP value: small caps label, then the current value and a caret.
+    if (m_snapValueMaxW <= 0.0f) {
+        // Measure every name once; the button is laid out for the widest (owner, 13 Dec 2026: "1/16 Beat" overran).
+        float widest = renderer.measureText("Off", fontSize).width;
+        for (const auto snap : AestraUI::MusicTheory::getSnapOptions())
+            widest = std::max(widest, renderer.measureText(AestraUI::MusicTheory::getSnapName(snap), fontSize).width);
+        m_snapValueMaxW = std::ceil(widest);
+        updateToolbarBounds();
+    }
     {
         const AestraUI::NUIRect& r = m_snapBounds;
         if (m_snapHovered) renderer.fillRoundedRect(r, 8.0f, theme.getColor("surfaceTertiary"));
