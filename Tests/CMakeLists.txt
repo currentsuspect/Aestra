@@ -6317,6 +6317,19 @@ add_executable(PanelReachTest AestraUI/PanelReachTest.cpp)
 add_test(NAME PanelReachTest COMMAND PanelReachTest)
 set_tests_properties(PanelReachTest PROPERTIES LABELS "ui;input;regression;contract:application")
 
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(DividerLayeringTest AestraUI_Core)
+    add_executable(DividerLayeringTest AestraUI/DividerLayeringTest.cpp)
+    target_link_libraries(DividerLayeringTest PRIVATE AestraUI_Core)
+    target_include_directories(DividerLayeringTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME DividerLayeringTest COMMAND DividerLayeringTest)
+    set_tests_properties(DividerLayeringTest PROPERTIES LABELS "ui;input;regression;contract:application")
+endif()
+
 # Shortening a label to a width with "...": fits, keeps the most it can, never splits a UTF-8 character.
 # Header-only, links nothing.
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/TextFitTest.cpp")
