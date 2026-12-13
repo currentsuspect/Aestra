@@ -95,7 +95,8 @@ void AudioClipEditorPanel::layoutHeaderLine(NUIRenderer& renderer) {
         return;
     const std::string& text = m_sourceMetaLabel->getText();
     const bool hasRoute = text.size() >= 8 && text.compare(text.size() - 8, 8, "plays on") == 0;
-    const float metaW = std::min(line.width, std::ceil(renderer.measureText(text, 11.0f).width) + 2.0f);
+    // + the label's own inset: with only 2 px it ellipsized "plays on" to "plays…" (seen 14 Dec 2026)
+    const float metaW = std::min(line.width, std::ceil(renderer.measureText(text, 11.0f).width) + 10.0f);
     m_sourceMetaLabel->setBounds({line.x, line.y, metaW, line.height});
     float next = line.x + metaW + 5.0f;
     NUIRect trigger{};
