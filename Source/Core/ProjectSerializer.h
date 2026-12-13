@@ -200,6 +200,14 @@ public:
     static std::vector<Aestra::Audio::PluginInstancePtr>
     collectPluginStateTargets(const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager);
 
+    using MainThreadPoster = std::function<bool(std::function<void()>)>;
+
+    static SerializeResult
+    serializeWithAsyncPluginCapture(const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager, double tempo,
+                                    double playheadSeconds, int indentSpaces = 2, const UIState* uiState = nullptr,
+                                    const MainThreadPoster& postToMain = {},
+                                    std::chrono::seconds hopTimeout = std::chrono::seconds(10));
+
     // Write file using a temp file + replace to reduce corruption risk.
     static bool writeAtomically(const std::string& path, const std::string& contents);
 
