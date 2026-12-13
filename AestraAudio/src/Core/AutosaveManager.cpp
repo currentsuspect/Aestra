@@ -312,6 +312,35 @@ std::vector<std::string> AutosaveManager::listBackupsForAutosavePath(const std::
     return backups;
 }
 
+std::vector<std::string> AutosaveManager::listAutosaveFiles(const std::string& rootPath) {
+    std::vector<std::pair<fs::file_time_type, std::string>> found;
+    std::error_code ec;
+    if (!fs::is_directory(rootPath, ec) || ec) {
+        return {};
+    }
+    for (auto it = fs::directory_iterator(rootPath, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) {
+        std::error_code entryEc;
+        if (!it->is_directory(entryEc) || entryEc)
+            continue;
+        const fs::path candidate = it->path() / "autosave.aes";
+        if (!fs::is_regular_file(candidate, entryEc) || entryEc)
+            continue;
+        const auto written = fs::last_write_time(candidate, entryEc);
+        if (!entryEc)
+            found.push_back({written, candidate.string()});
+    }
+    std::sort(found.begin(), found.end(), [](const auto& a, const auto& b) {
+        return a.first != b.first ? a.first > b.first : a.second > b.second;
+    });
+    std::vector<std::string> paths;
+    paths.reserve(found.size());
+    for (auto& [written, path] : found) {
+        (void)written;
+        paths.push_back(std::move(path));
+    }
+    return paths;
+}
+
 //==============================================================================
 // Recovery (Static)
 //==============================================================================

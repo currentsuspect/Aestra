@@ -2,6 +2,7 @@
 
 #include "Core/AutosaveManager.h"
 
+#include "../../Source/Core/ProjectDocumentState.h"
 #include "../Support/TestTempDirectory.h"
 #include "AestraLog.h"
 
@@ -268,6 +269,56 @@ int main() {
         std::string contents((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         require(contents == "immutable owner-thread snapshot", "owner-thread snapshot contents mismatch");
         std::cout << "[INFO] owner-thread snapshot capture passed.\n";
+    }
+
+    // --- Test: per-project autosave identity (#1349) ---
+    {
+        const std::string root = (tempDir / "autosaves").string();
+        const std::string a1 = Aestra::ProjectDocumentState::autosavePathForProject(root, "/music/angel-dust.aes");
+        const std::string a2 = Aestra::ProjectDocumentState::autosavePathForProject(root, "/music/angel-dust.aes");
+        const std::string b = Aestra::ProjectDocumentState::autosavePathForProject(root, "/music/other.aes");
+        require(a1 == a2, "per-project autosave path must be stable across calls");
+        require(a1 != b, "different projects must not share an autosave path");
+        require(a1.size() > 13 && a1.compare(a1.size() - 13, 13, "/autosave.aes") == 0,
+                "per-project path ends in /autosave.aes");
+        require(Aestra::ProjectDocumentState::autosavePathForProject(root + "/", "/music/angel-dust.aes") == a1,
+                "a trailing slash on the root must not change the path");
+        const std::string spaced =
+            Aestra::ProjectDocumentState::autosavePathForProject(root, "/music/my song (final).aes");
+        require(spaced.find(' ') == std::string::npos, "project stem is sanitized for path use");
+
+        const std::string u1 = Aestra::ProjectDocumentState::autosavePathForUntitled(root, "tok123", 0);
+        const std::string u2 = Aestra::ProjectDocumentState::autosavePathForUntitled(root, "tok123", 1);
+        const std::string u3 = Aestra::ProjectDocumentState::autosavePathForUntitled(root, "tok999", 0);
+        require(u1 != u2 && u1 != u3 && u1 != a1, "untitled identities are distinct per index and session");
+        std::cout << "[INFO] per-project autosave identity passed.\n";
+    }
+
+    // --- Test: autosave file enumeration (#1349) ---
+    {
+        const auto root = tempDir / "autosave-root";
+        const auto older = root / "oldproj" / "autosave.aes";
+        const auto newer = root / "newproj" / "autosave.aes";
+        std::filesystem::create_directories(older.parent_path());
+        std::filesystem::create_directories(newer.parent_path());
+        std::filesystem::create_directories(root / "nofile");
+        { std::ofstream(older) << "x"; }
+        { std::ofstream(newer) << "y"; }
+        { std::ofstream(root / "newproj" / "other.aes") << "z"; }
+        const auto now = std::filesystem::file_time_type::clock::now();
+        std::error_code ec;
+        std::filesystem::last_write_time(older, now - std::chrono::hours(2), ec);
+        require(!ec, "setting older autosave mtime failed");
+        std::filesystem::last_write_time(newer, now - std::chrono::hours(1), ec);
+        require(!ec, "setting newer autosave mtime failed");
+
+        const auto listed = AutosaveManager::listAutosaveFiles(root.string());
+        require(listed.size() == 2, "only subdir autosave.aes files are listed");
+        require(listed.size() == 2 && listed[0] == newer.string() && listed[1] == older.string(),
+                "autosave files are listed newest first");
+        require(AutosaveManager::listAutosaveFiles((tempDir / "does-not-exist").string()).empty(),
+                "a missing root lists nothing");
+        std::cout << "[INFO] autosave file enumeration passed.\n";
     }
 
     std::cout << "[PASS] AutosaveManagerTest\n";
