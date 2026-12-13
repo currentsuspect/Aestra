@@ -8,6 +8,7 @@
 #include "ArsenalGridScroll.h"
 #include "ArsenalScrollIntoView.h"
 #include "ArsenalUnitNaming.h"
+#include "ArsenalPlayhead.h"
 #include "../AestraUI/Core/NUIWheel.h"
 #include "ArsenalRackDraw.h"
 #include "../App/ServiceLocator.h"
@@ -1285,30 +1286,25 @@ std::pair<float, float> ArsenalPanel::gridSpan() const {
 }
 
 double ArsenalPanel::calculatePlayheadBeat() {
-    if (!m_trackManager || !m_trackManager->isPatternMode()) return -1.0;
-    const double len = std::max(0.25, headerLengthBeats());
-    const double pb = std::fmod(m_trackManager->getPosition() * m_trackManager->getTimelineClock().getCurrentTempo() / 60.0, len);
-    return pb < 0.0 ? pb + len : pb;
+    if (!m_trackManager) return -1.0;
+    const bool patternMode = m_trackManager->isPatternMode();
+    double patternModeBeat = -1.0;
+    if (patternMode) {
+        const double len = std::max(0.25, headerLengthBeats());
+        const double pb = std::fmod(m_trackManager->getPosition() *
+                                        m_trackManager->getTimelineClock().getCurrentTempo() / 60.0,
+                                    len);
+        patternModeBeat = pb < 0.0 ? pb + len : pb;
+    }
+    const double arrangementBeat =
+        m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getUIPosition());
+    return arsenalPlayheadBeat(m_trackManager->getScheduledTimelineInstances(), m_activePatternID, arrangementBeat,
+                               m_trackManager->isPlaying(), patternMode, patternModeBeat);
 }
 
 int ArsenalPanel::calculateCurrentStep() {
     if (!m_trackManager) return -1;
-    
-    // Check if playing using TrackManager's method
-    // Check if playing using TrackManager's method
-    // Note: We allow visualization while paused if in pattern mode to show current position
-    // if (!m_trackManager->isPlaying()) return -1;
-    
-    // [FIX] Freeze Arsenal Playhead in Timeline Mode (only animate in Pattern Mode)
-    if (!m_trackManager->isPatternMode()) return -1;
-    
-    // Get position in seconds, convert to beats
-    TimelineClock& clock = m_trackManager->getTimelineClock();
-    double positionSeconds = m_trackManager->getPosition();
-    double bpm = clock.getCurrentTempo();
-    double beatsPerSecond = bpm / 60.0;
-    double currentBeat = positionSeconds * beatsPerSecond;
-    
+
     // Use the actual pattern length instead of a hard-coded 1-bar step grid.
     const double barBeats = static_cast<double>(beatsPerBar());
     double patternLengthBeats = barBeats;
@@ -1319,10 +1315,25 @@ int ArsenalPanel::calculateCurrentStep() {
     }
     const double beatsPerVisualStep = patternLengthBeats / std::max(1, m_stepCount);
 
-    // Calculate position within pattern (looping)
-    double patternBeat = std::fmod(currentBeat, patternLengthBeats);
-    if (patternBeat < 0) patternBeat += patternLengthBeats;
-    
+    // Pattern mode keeps its existing looped transport beat (visualisation
+    // while paused too). Timeline mode stays Timeline — opening the Arsenal
+    // never switches it — but while the timeline plays a clip of this pattern
+    // the grid shows the pattern-local beat, like the Piano Roll playhead.
+    const bool patternMode = m_trackManager->isPatternMode();
+    double patternModeBeat = -1.0;
+    if (patternMode) {
+        TimelineClock& clock = m_trackManager->getTimelineClock();
+        const double currentBeat = m_trackManager->getPosition() * clock.getCurrentTempo() / 60.0;
+        patternModeBeat = std::fmod(currentBeat, patternLengthBeats);
+        if (patternModeBeat < 0) patternModeBeat += patternLengthBeats;
+    }
+    const double arrangementBeat =
+        m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getUIPosition());
+    const double patternBeat =
+        arsenalPlayheadBeat(m_trackManager->getScheduledTimelineInstances(), m_activePatternID, arrangementBeat,
+                            m_trackManager->isPlaying(), patternMode, patternModeBeat);
+    if (patternBeat < 0.0) return -1;
+
     // Convert to step index
     int step = static_cast<int>(patternBeat / std::max(1e-6, beatsPerVisualStep));
     return std::clamp(step, 0, m_stepCount - 1);
@@ -1350,7 +1361,8 @@ void ArsenalPanel::adjustPatternBars(int deltaBars) {
         return;
     }
 
-    auto lengthCommand = std::make_shared<SetPatternLengthCommand>(patternManager, m_activePatternID, nextLengthBeats);
+    auto lengthCommand = std::make_shared<SetPatternLengthCommand>(patternManager, m_activePatternID,
+                                                                   nextLengthBeats, true);
     m_trackManager->getCommandHistory().pushAndExecute(lengthCommand);
     m_trackManager->preparePatternForArsenal(m_activePatternID);
     refreshUnits();
@@ -1391,7 +1403,8 @@ void ArsenalPanel::adjustPatternSteps(int deltaBars) {
         return;
     }
 
-    auto lengthCommand = std::make_shared<SetPatternLengthCommand>(patternManager, m_activePatternID, nextLengthBeats);
+    auto lengthCommand = std::make_shared<SetPatternLengthCommand>(patternManager, m_activePatternID,
+                                                                   nextLengthBeats, true);
     m_trackManager->getCommandHistory().pushAndExecute(lengthCommand);
     m_trackManager->preparePatternForArsenal(m_activePatternID);
     refreshUnits();

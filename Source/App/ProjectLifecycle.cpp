@@ -183,7 +183,7 @@ void AestraApp::addOpenRecentMenu(AestraUI::NUIContextMenu& menu) {
             Preferences::instance().save();
         });
     }
-    menu.addSubmenu("Open Recent", recent);
+    menu.addSubmenu("Open recent", recent);
 }
 
 // --- Timeline confirmations --------------------------------------------------

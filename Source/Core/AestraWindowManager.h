@@ -245,6 +245,9 @@ private:
     std::shared_ptr<AestraUI::NUIContextMenu> m_retiredMenu;
     void retireMenu(std::shared_ptr<AestraUI::NUIContextMenu> menu);
     float m_activeMenuXOffset{-1.0f};
+    /// The title-bar menu this press just closed (its x offset), or -1. The press lands outside the open menu, so it
+    /// closes it; the release then reaches the menu bar, which would reopen it. This lets that release finish the toggle.
+    float m_menuClosedByPressXOffset{-1.0f};
 
     // Cursor
     bool m_useCustomCursor{true};

@@ -96,6 +96,7 @@ public:
     PatternID id;
     std::string name;
     double lengthBeats{4.0};
+    double explicitLengthBeats{0.0};
     Type type{Type::Empty};
     std::variant<std::monostate, MidiPayload, AudioSlicePayload> payload;
     /** Stable mixer destination for audio patterns (0 routes directly to Master). */

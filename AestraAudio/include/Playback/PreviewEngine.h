@@ -41,6 +41,9 @@ public:
 
     PreviewResult play(const std::string& path, float gainDb = -6.0f, double maxSeconds = 30.0,
                        float playbackRate = 1.0f);
+    /// Play audio already in memory (the clip editor's pieces) from @p startSeconds, looping when @p loop.
+    PreviewResult playBuffer(std::shared_ptr<AudioBuffer> buffer, const std::string& label, float gainDb,
+                             double startSeconds, bool loop);
     void stop();
     void seek(double seconds); // New seek method
     void setOutputSampleRate(double sr);
@@ -66,6 +69,8 @@ public:
     void setGlobalPreviewVolume(float gainDb);
     float getGlobalPreviewVolume() const;
     double getPlaybackPosition() const; // New method
+    /// Where in its buffer the voice is, in seconds: wraps with a loop (the clip editor's playhead).
+    double getBufferPosition() const;
     double getDuration() const;
     void handleDeferredCompletion();
     float getCurrentPlaybackRate() const { return m_playbackRate.load(std::memory_order_relaxed); }
@@ -83,6 +88,7 @@ private:
         double elapsedSeconds{0.0};
         double fadeInPos{0.0};
         double fadeOutPos{0.0};
+        bool loop{false}; ///< wraps at the end instead of stopping (set before publish, read on the audio thread)
         std::atomic<bool> stopRequested{false};
         std::atomic<double> seekRequestSeconds{-1.0}; // -1.0 = no seek
         std::atomic<bool> fadeOutActive{false};
@@ -98,7 +104,7 @@ private:
     // Async decode support
     void decodeAsync(const std::string& path, std::shared_ptr<PreviewVoice> voice, double maxSeconds);
     PreviewResult startVoiceWithBuffer(std::shared_ptr<AudioBuffer> buffer, const std::string& path, float gainDb,
-                                       double maxSeconds);
+                                       double maxSeconds, double startSeconds = 0.0, bool loop = false);
     void publishActiveVoice(std::shared_ptr<PreviewVoice> voice);
     void collectRetiredVoices();
 

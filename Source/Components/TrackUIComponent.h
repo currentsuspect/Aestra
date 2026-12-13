@@ -508,6 +508,10 @@ private:
     void drawWaveformForClip(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds,
                               const ClipInstance& clip, float offsetRatio = 0.0f, float visibleRatio = 1.0f);
 
+    /// CE-2: a sliced clip drawn piece by piece (TrackUIComponentPieces.cpp). False when it is not sliced.
+    bool drawPiecesForClip(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds, const ClipInstance& clip,
+                           const ClipSource& source, const AudioPieceList& pieces, const AestraUI::NUIColor& tint,
+                           float offsetRatio, float visibleRatio);
     void generateWaveformCache(int width, int height);
 
     // Zoom-aware waveform drawing helpers

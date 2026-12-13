@@ -107,6 +107,11 @@ set(Aestra_SOURCES
 	Panels/SampleEditorPanel.cpp
 	Panels/AudioClipEditorPanel.h
 	Panels/AudioClipEditorPanel.cpp
+	Panels/AudioClipEditorPanelPieces.cpp
+	Panels/ClipPiecesView.h
+	Panels/ClipPiecesView.cpp
+	Panels/ClipKnob.h
+	Panels/ClipKnob.cpp
 	
 	# Settings
 	Settings/SettingsForm.h
@@ -166,6 +171,7 @@ set(Aestra_SOURCES
 	Components/TrackUIComponentAutomationClips.cpp
 	Components/TrackUIComponentHeader.cpp
 	Components/TrackUIComponentMute.cpp
+	Components/TrackUIComponentPieces.cpp
 	Components/TrackUIComponentComp.cpp
 	Components/TrackUIComponentAutomationRow.cpp
 	Components/TrackHeaderText.h

@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include <atomic>
+
 #include "../AestraUUID.h"
 #include "AudioPiecesRuntime.h"
 #include "ClipInstance.h"
@@ -1028,9 +1030,15 @@ public:
         m_lanes.clear();
         m_laneMap.clear();
         m_clipLaneMap.clear();
+        ++m_contentGeneration;
     }
 
+    /// Bumps every time the whole playlist is cleared: New Project and every project load. Work started before
+    /// (a render, an export) compares it to know its project is gone, even when a reload restores the same clip IDs.
+    uint64_t contentGeneration() const { return m_contentGeneration.load(); }
+
 private:
+    std::atomic<uint64_t> m_contentGeneration{0};
     std::vector<PlaylistLane> m_lanes;
     std::unordered_map<PlaylistLaneID, size_t> m_laneMap;
     std::unordered_map<ClipInstanceID, PlaylistLaneID> m_clipLaneMap;

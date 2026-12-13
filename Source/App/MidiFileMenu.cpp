@@ -7,8 +7,11 @@
 
 #include <filesystem>
 
+// File > Import and File > Export, each a submenu, so the File menu stays one screen of actions (menu rule 6).
 void AestraApp::addImportExportMenu(AestraUI::NUIContextMenu& menu) {
-    menu.addItem("Import MIDI File...", [this]() {
+    auto importMenu = std::make_shared<AestraUI::NUIContextMenu>();
+    auto exportMenu = std::make_shared<AestraUI::NUIContextMenu>();
+    importMenu->addItem("MIDI file\xE2\x80\xA6", [this]() {
         const std::string filter = std::string("MIDI File\0*.mid;*.midi\0All Files\0*.*\0",
                                                sizeof("MIDI File\0*.mid;*.midi\0All Files\0*.*\0") - 1);
         pickFileAsync([filter](Aestra::IPlatformUtils& utils) { return utils.openFileDialog("Import MIDI File", filter); },
@@ -16,8 +19,8 @@ void AestraApp::addImportExportMenu(AestraUI::NUIContextMenu& menu) {
                           if (!pickedPath.empty() && m_content) m_content->importMidiFile(pickedPath);
                       });
     });
-    menu.addItem("Export Audio...", [this]() { startExport(); });
-    menu.addItem("Export Selected Pattern as MIDI...", [this]() {
+    exportMenu->addItem("Audio\xE2\x80\xA6", [this]() { startExport(); });
+    exportMenu->addItem("Selected pattern as MIDI\xE2\x80\xA6", [this]() {
         if (!m_content) return;
         Aestra::IPlatformUtils::SaveFileDialogOptions options;
         options.title = "Export Selected Pattern as MIDI";
@@ -28,4 +31,6 @@ void AestraApp::addImportExportMenu(AestraUI::NUIContextMenu& menu) {
                           if (!pickedPath.empty() && m_content) m_content->exportActivePatternAsMidi(pickedPath);
                       });
     });
+    menu.addSubmenu("Import", importMenu);
+    menu.addSubmenu("Export", exportMenu);
 }

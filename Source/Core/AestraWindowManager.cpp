@@ -482,11 +482,13 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             }
         }
         if (pressed && button == 0) { // Left click
+            m_menuClosedByPressXOffset = -1.0f; // only this press's own release may use it
             // Only hide the menu if clicking OUTSIDE of it
             if (m_activeMenu && m_activeMenu->isVisible()) {
                 AestraUI::NUIPoint clickPos(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
                 // The menu or a submenu open under it: a submenu lies outside its parent's rect.
                 if (!m_activeMenu->containsPointInMenuTree(clickPos)) {
+                    m_menuClosedByPressXOffset = m_activeMenuXOffset; // a press on its own title (File again): closed
                     hideActiveMenu();
                 }
                 // If clicking inside the menu, let the event propagate to the menu component
@@ -914,6 +916,12 @@ void AestraWindowManager::showDropdownMenu(std::shared_ptr<AestraUI::NUIContextM
     // Toggle behavior: if clicking the same menu button, just close it
     if (m_activeMenu && m_activeMenu->isVisible() && m_activeMenuXOffset == xOffset) {
         hideActiveMenu();
+        return;
+    }
+    // The same toggle when the press already closed it (a press outside the menu closes it before this release
+    // reaches the bar): the second click on File closes File, it does not reopen it.
+    if (m_menuClosedByPressXOffset >= 0.0f && m_menuClosedByPressXOffset == xOffset) {
+        m_menuClosedByPressXOffset = -1.0f;
         return;
     }
 

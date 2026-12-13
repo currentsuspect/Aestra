@@ -1173,7 +1173,7 @@ void CommandRegistry::initialize() {
         if (!tm->getPatternManager().getPattern(patternId))
             return CommandRegistry::fail("no such pattern: " + std::string(*patternRaw));
         return std::make_unique<SetPatternLengthCommand>(tm->getPatternManager(), patternId,
-                                                         static_cast<double>(*beatsOpt));
+                                                         static_cast<double>(*beatsOpt), true);
     });
 
     reg.registerCommand("set_note", [parseNoteKey, findNote](const auto& flags, const CommandContext& ctx) -> std::unique_ptr<ICommand> {

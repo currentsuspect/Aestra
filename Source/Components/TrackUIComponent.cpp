@@ -833,14 +833,12 @@ void TrackUIComponent::drawWaveformForClip(AestraUI::NUIRenderer& renderer, cons
     if (!audioPayload) return;
 
     auto source = sourceMgr.getSource(audioPayload->audioSourceId);
-    if (!source || !source->isReady()) {
-        return;
-    }
-
+    if (!source || !source->isReady()) return;
     auto bufferPtr = source->getBuffer();
-    if (!bufferPtr || bufferPtr->numFrames == 0) {
-        return;
-    }
+    if (!bufferPtr || bufferPtr->numFrames == 0) return;
+    if (drawPiecesForClip(renderer, bounds, clip, *source, audioPayload->pieces,
+                          AestraUI::waveformTintTone(resolveClipDisplayColor(clip), isClipHighlighted(clip.id)),
+                          offsetRatio, visibleRatio)) return;
 
     const auto& audioData = *bufferPtr;
 

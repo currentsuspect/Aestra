@@ -5,6 +5,7 @@
 // pitch are all heard; in the Audio Clip Editor it plays the clip's part of its source through the preview engine.
 // Rumble's editor auditions a picked sound on its own unit the same way (SPEC-025 R6).
 #include "../Components/TrackManagerUI.h"
+#include "../Panels/ArsenalPanel.h"
 #include "../Panels/AudioClipEditorPanel.h"
 #include "../Panels/SampleEditorPanel.h"
 #include "AestraContent.h"
@@ -72,20 +73,44 @@ void AestraContent::wireEditorActions() {
         }
         m_audioEngine->commandQueue().push(cmd);
     };
-    // Clip preview: the clip's part of its source through the preview engine (the browser's), then seek to its start.
-    m_audioClipEditorPanel->setOnPreviewRequested(
-        [this](const std::string& path, double startSeconds, double lengthSeconds, float rate, float gainDb) {
-            auto* preview = getPreviewEngine();
-            if (!preview)
-                return;
-            if (path.empty()) {
-                preview->stop();
-                return;
-            }
-            preview->play(path, gainDb, lengthSeconds, rate);
-            if (startSeconds > 0.0)
-                preview->seek(startSeconds);
-        });
+    // Play clip loops the clip's rendered pieces in the preview player; Play song is the transport, as Space is (CE-2).
+    Aestra::Audio::AudioClipEditorPanel::PlayHooks play;
+    play.playLoop = [this](std::shared_ptr<Aestra::Audio::AudioBuffer> buffer, double startSeconds) {
+        auto* preview = getPreviewEngine();
+        return preview && preview->playBuffer(std::move(buffer), "Clip editor", 0.0f, startSeconds, true) ==
+                              Aestra::Audio::PreviewResult::Success;
+    };
+    play.stop = [this]() {
+        if (auto* preview = getPreviewEngine())
+            preview->stop();
+    };
+    play.position = [this]() {
+        auto* preview = getPreviewEngine();
+        return preview ? preview->getBufferPosition() : 0.0;
+    };
+    play.songPlaying = [this]() { return isTransportRolling(); };
+    play.toggleSong = [this]() {
+        if (!m_transportBar)
+            return;
+        if (isTransportRolling()) {
+            clearPendingCountIn();
+            m_transportBar->stop();
+        } else {
+            m_transportBar->play();
+        }
+    };
+    play.stopSong = [this]() {
+        if (m_transportBar && isTransportRolling()) {
+            clearPendingCountIn();
+            m_transportBar->stop();
+        }
+    };
+    m_audioClipEditorPanel->setPlayHooks(std::move(play));
+    m_audioClipEditorPanel->setOnSentToArsenal([this](size_t pads) {
+        if (m_sequencerPanel)
+            m_sequencerPanel->refreshUnits();
+        showToast(std::to_string(pads) + (pads == 1 ? " piece" : " pieces") + " sent to the Arsenal as pads");
+    });
 }
 
 void AestraContent::setClipJobHooks(Aestra::ClipJobUiHooks hooks) {
@@ -105,7 +130,10 @@ void AestraContent::finalizeClipEditorGesture(Aestra::Audio::ClipInstanceID clip
 
 void AestraContent::clipJobApplied(Aestra::Audio::ClipInstanceID clip) {
     // The clip points at new audio (Denoise) or was replaced (Bounce): re-read the editor and redraw the timeline.
-    if (m_audioClipEditorPanel && m_audioClipEditorPanel->isVisible() && m_audioClipEditorPanel->getClipId() == clip)
+    // Bounce replaces the clip with a new one (CE-4's Bounce key): the open editor follows it instead of closing.
+    if (m_audioClipEditorPanel && m_audioClipEditorPanel->isVisible() &&
+        (m_audioClipEditorPanel->getClipId() == clip ||
+         (m_trackManager && !m_trackManager->getPlaylistModel().getClip(m_audioClipEditorPanel->getClipId()))))
         m_audioClipEditorPanel->openClip(clip);
     if (m_trackManagerUI)
         m_trackManagerUI->afterClipJobApplied();

@@ -36,6 +36,17 @@ int main() {
     assert(DspLoadReadout::refreshDue(5.0f, -1.0f, 0.0) && "the first value after hidden at once");
     std::printf("[PASS] the readout redraws on a tick, not on every digit\n");
 
+    // The region's name and the readout share one row: the name at the left, the number at the right. At the width the
+    // bar gives the region at 1280 px (84 px, 56 inside the padding) "OUTPUT" (38) and "DSP 0%" (32) overlapped.
+    using RN = DspLoadReadout::RegionName;
+    assert(DspLoadReadout::regionName(120.0f, 38.0f, 20.0f, 32.0f) == RN::Full && "room for both: the full name");
+    assert(DspLoadReadout::regionName(64.0f, 38.0f, 20.0f, 32.0f) == RN::Short && "room for the short name only");
+    assert(DspLoadReadout::regionName(56.0f, 38.0f, 20.0f, 32.0f) == RN::None && "the 1280 px case: the number alone");
+    assert(DspLoadReadout::regionName(78.0f, 38.0f, 20.0f, 32.0f) == RN::Full && "exactly enough is enough (38+8+32)");
+    assert(DspLoadReadout::regionName(77.9f, 38.0f, 20.0f, 32.0f) == RN::Short && "a hair less is not");
+    assert(DspLoadReadout::regionName(56.0f, 38.0f, 20.0f, 0.0f) == RN::Full && "no readout shown: the name has the row");
+    std::printf("[PASS] the region's name gives way to the readout, never overlaps it\n");
+
     assert(DspLoadReadout::levelFor(69.9f) == DspLoadReadout::Level::Normal);
     assert(DspLoadReadout::levelFor(70.0f) == DspLoadReadout::Level::Busy);
     assert(DspLoadReadout::levelFor(95.0f) == DspLoadReadout::Level::Overload);
