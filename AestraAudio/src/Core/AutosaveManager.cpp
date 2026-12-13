@@ -318,11 +318,11 @@ std::vector<std::string> AutosaveManager::listAutosaveFiles(const std::string& r
     if (!fs::is_directory(rootPath, ec) || ec) {
         return {};
     }
-    for (const auto& entry : fs::directory_iterator(rootPath, ec)) {
+    for (auto it = fs::directory_iterator(rootPath, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) {
         std::error_code entryEc;
-        if (!entry.is_directory(entryEc) || entryEc)
+        if (!it->is_directory(entryEc) || entryEc)
             continue;
-        const fs::path candidate = entry.path() / "autosave.aes";
+        const fs::path candidate = it->path() / "autosave.aes";
         if (!fs::is_regular_file(candidate, entryEc) || entryEc)
             continue;
         const auto written = fs::last_write_time(candidate, entryEc);

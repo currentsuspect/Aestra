@@ -1127,15 +1127,13 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
                 consider(candidate);
         }
         consider(autosavePath);
+        if (const auto legacy = getAutosavePath())
+            consider(*legacy);
         std::sort(found.begin(), found.end(), [](const auto& a, const auto& b) {
             return a.first != b.first ? a.first > b.first : a.second > b.second;
         });
-        for (auto& [written, candidate] : found) {
-            (void)written;
-            if (std::find(recoveryCandidates.begin(), recoveryCandidates.end(), candidate) == recoveryCandidates.end())
-                recoveryCandidates.push_back(candidate);
-        }
-        if (!recoveryCandidates.empty()) {
+        if (!found.empty()) {
+            recoveryCandidates.push_back(found.front().second);
             for (auto& backup : Aestra::Audio::AutosaveManager::listBackupsForAutosavePath(recoveryCandidates.front()))
                 recoveryCandidates.push_back(std::move(backup));
         }
