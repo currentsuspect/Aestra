@@ -43,6 +43,7 @@
 #include "../Panels/AuditionBounceTile.h"
 namespace Aestra {
 enum class RecoveryResponse;
+enum class DialogResponse;
 class MuseRenderOffload;
 class UpdateNotifier;
 class SettingsDialog;
@@ -264,6 +265,9 @@ private:
     void showVersionSwitchPrompt(const std::string& takeId, const Aestra::VersionEdits::State& edits);
     /** @brief Steps the open version recorded, and whether the project has moved on from it. Cheap between changes. */
     Aestra::VersionEdits::State currentVersionEdits();
+    /// The unsaved-work prompt (close, open, new): the shared history sheet with the unsaved steps (AestraAppVersions.cpp).
+    void showUnsavedPrompt(Aestra::ConfirmationDialog& dialog, const std::string& what,
+                           std::function<void(Aestra::DialogResponse)> answer);
     /** The open version's log, the commands it was saved with, and the history evictions seen then. */
     Aestra::VersionEdits::Baseline m_versionBaseline;
     Aestra::VersionEdits::State m_versionEdits;

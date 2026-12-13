@@ -2032,8 +2032,7 @@ void AestraApp::requestClose() {
         root->addChild(dialog);
     }
 
-    dialog->show("Unsaved Changes",
-                 "You have unsaved changes. Save before closing?",
+    showUnsavedPrompt(*dialog, "closing",
                  [this](Aestra::DialogResponse response) {
                      switch (response) {
                      case Aestra::DialogResponse::Save:

@@ -5,6 +5,7 @@
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "../AestraUI/Graphics/NUIDepth.h"
+#include "../AestraUI/Widgets/HistorySheet.h"
 
 #include <algorithm>
 #include <chrono>
@@ -29,14 +30,33 @@ uint64_t nowMs() {
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count());
 }
 
-void dashedLine(NUIRenderer& r, NUIPoint a, NUIPoint b, const NUIColor& color, float dash = 5.0f, float gap = 4.0f) {
-    const float len = std::hypot(b.x - a.x, b.y - a.y);
-    if (len <= 0.0f) return;
-    const float dx = (b.x - a.x) / len, dy = (b.y - a.y) / len;
-    for (float t = 0.0f; t < len; t += dash + gap) {
-        const float e = std::min(len, t + dash);
-        r.drawLine({a.x + dx * t, a.y + dy * t}, {a.x + dx * e, a.y + dy * e}, 1.4f, color);
+/// The history line's dashes: the rule shared with the close prompt and the recovery card (HistorySheet.h).
+void historyDash(NUIRenderer& r, NUIPoint start, NUIPoint end, const NUIColor& color) {
+    AestraUI::HistorySheet::dash(r, start, end, color);
+}
+
+/// Draws @p text wrapped to @p width (no-bleed: copy never runs past its box). Returns the height used.
+float drawWrapped(NUIRenderer& r, const std::string& text, float x, float y, float width, float size, const NUIColor& color) {
+    const float lineH = std::round(size * 1.5f);
+    std::string line;
+    float used = 0.0f;
+    size_t pos = 0;
+    while (pos <= text.size()) {
+        size_t end = text.find(' ', pos);
+        if (end == std::string::npos) end = text.size();
+        const std::string word = text.substr(pos, end - pos);
+        const std::string tryLine = line.empty() ? word : line + " " + word;
+        if (!line.empty() && r.measureText(tryLine, size).width > width) {
+            r.drawText(line, {x, y + used}, size, color);
+            used += lineH;
+            line = word;
+        } else {
+            line = tryLine;
+        }
+        pos = end + 1;
     }
+    if (!line.empty()) { r.drawText(line, {x, y + used}, size, color); used += lineH; }
+    return used;
 }
 
 // A fork: down from the parent, then an elbow along the child's lane.
@@ -239,7 +259,13 @@ TakesPanel::Layout TakesPanel::computeLayout() const {
         layout.bouncePlay = NUIRect(layout.bounceCard.x + 16.0f, layout.bounceCard.y + 12.0f, 34.0f, 34.0f);
     }
     const float listTop = layout.dock.y + 100.0f + (hasBounce ? 124.0f : 0.0f);
-    layout.stepsList = NUIRect(dx, listTop, dw, std::max(0.0f, by - 16.0f - listTop - 22.0f));
+    // Room under the list for its two-line note.
+    layout.stepsList = NUIRect(dx, listTop, dw, std::max(0.0f, by - 16.0f - listTop - 40.0f));
+    layout.unsavedTimeline = m_takeRows.empty() && m_manifestError.empty() && m_selectedSnapshot < 0;
+    layout.showSteps = layout.unsavedTimeline ||
+                       (m_selectedSnapshot < 0 && shown >= 0 && m_takeRows[static_cast<size_t>(shown)].take.active);
+    if (layout.unsavedTimeline) layout.saveButton = NUIRect(x + w - kPad - 144.0f, top + 12.0f, 144.0f, 28.0f); // "Save first version"
+    if (layout.unsavedTimeline) layout.branchButton = NUIRect(layout.saveButton.x - 8.0f - 128.0f, top + 12.0f, 128.0f, 28.0f);
     return layout;
 }
 
@@ -256,8 +282,16 @@ int TakesPanel::snapshotRowAt(const NUIPoint& point, const Layout& layout) const
     return (index >= 0 && index < static_cast<int>(m_snapshotRows.size())) ? index : -1;
 }
 
+bool TakesPanel::getStepRowCenter(int index, NUIPoint& out) const {
+    const Layout layout = computeLayout();
+    if (!layout.showSteps || index < 0 || index >= static_cast<int>(m_steps.size())) return false;
+    out = {layout.stepsList.x + layout.stepsList.width * 0.5f,
+           layout.stepsList.y + (static_cast<float>(index) + 0.5f) * STEP_ROW_HEIGHT - m_stepScroll};
+    return layout.stepsList.contains(out);
+}
+
 int TakesPanel::stepRowAt(const NUIPoint& point, const Layout& layout) const {
-    if (!layout.stepsList.contains(point)) return -1;
+    if (!layout.showSteps || !layout.stepsList.contains(point)) return -1;
     const int index = static_cast<int>((point.y - layout.stepsList.y + m_stepScroll) / STEP_ROW_HEIGHT);
     return (index >= 0 && index < static_cast<int>(m_steps.size())) ? index : -1;
 }
@@ -501,17 +535,18 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
         m_timelineScrollPlaced = true;
     }
     const Layout layout = computeLayout();
-    const NUIColor rule = theme.getColor("borderSubtle");
     const NUIColor text = theme.getColor("textPrimary");
     const NUIColor muted = theme.getColor("textSecondary");
     const NUIColor quiet = theme.getColor("textMuted");
-    const NUIColor bed = theme.getColor("backgroundPrimary");
     const uint64_t now = nowMs();
     const int shown = getDockVersion();
 
-    renderer.fillRect(NUIRect(bounds.x, layout.bar.y, bounds.width, bounds.bottom() - layout.bar.y), theme.getColor("backgroundPrimary")); // the panel body is the bed
-    // Design Spec, "Panels: Versions": the map sits in the bed; branches are lanes, time runs left to right.
-    Depth::bed(renderer, layout.timeline, 0.0f, Depth::Cut::Deep);
+    // One world with the close prompt and the recovery card (canvas 9DiuPEuniZKskvFKSMqJQJ, 13 Dec 2026): the bar and
+    // the dock sit on the panel colour, the map on one flat bed that runs edge to edge (no sunk inner box), hairlines between.
+    renderer.fillRect(NUIRect(bounds.x, layout.bar.y, bounds.width, bounds.bottom() - layout.bar.y), theme.getColor("backgroundSecondary"));
+    renderer.fillRect(NUIRect(layout.timeline.x, layout.timeline.y, layout.timeline.width, layout.legend.bottom() - layout.timeline.y), theme.getColor("timelineBed"));
+    renderer.fillRect(NUIRect(bounds.x, layout.timeline.y - 1.0f, bounds.width, 1.0f), theme.getColor("divider"));
+    renderer.fillRect(NUIRect(layout.dock.x - 1.0f, layout.dock.y, 1.0f, layout.dock.height), theme.getColor("divider"));
 
     // --- Top bar: what this is, the project, the open branch; the two verbs you reach for most.
     int openRow = -1;
@@ -545,7 +580,7 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
                           primary ? theme.getColor("textOnPrimary") : danger ? theme.getColor("error") : text);
     };
     drawButton(layout.branchButton, "Try an alt from here", false, false, m_hoveredButton == "bar-branch");
-    drawButton(layout.saveButton, "Save version", true, false, m_hoveredButton == "bar-save");
+    drawButton(layout.saveButton, layout.unsavedTimeline ? "Save first version" : "Save version", true, false, m_hoveredButton == "bar-save");
 
     // --- Timeline: lanes, links, nodes.
     renderer.setClipRect({layout.timeline.x + kLaneColumn, layout.timeline.y, std::max(0.0f, layout.timeline.width - kLaneColumn), layout.timeline.height});
@@ -566,15 +601,12 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
         const auto& v = m_takeRows[i].take;
         const NUIColor c = laneColor(n.lane);
         const bool isShown = static_cast<int>(i) == shown;
-        if (n.autosave) {  // an autosave: a small sunk dot
-            renderer.fillCircle({n.x, n.y}, 4.0f, theme.getColor("meterBackground"));
-            renderer.strokeCircle({n.x, n.y}, 4.0f, 1.0f, rule);
+        if (n.autosave) {  // an autosave: a small filled dot (every history mark is filled, owner 13 Dec)
+            renderer.fillCircle({n.x, n.y}, 3.5f, muted);
             continue;
         }
         // A saved version: a lit cap you could pick up; the open one is bigger and carries a ring.
-        const float r = n.open ? 10.0f : (isShown ? 9.0f : 8.0f);
-        if (n.open) renderer.strokeCircle({n.x, n.y}, r + 4.0f, 2.0f, text);
-        else if (isShown) renderer.strokeCircle({n.x, n.y}, r + 3.0f, 1.5f, muted);
+        const float r = n.open ? 10.0f : (isShown ? 9.0f : 7.0f);
         Depth::ObjectLook look;
         look.base = c;
         Depth::object(renderer, {n.x - r, n.y - r, r * 2.0f, r * 2.0f}, r, look);
@@ -591,7 +623,8 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
         if (n.open) {
             if (unsaved.steps > 0 || !unsaved.counted) { // the dashed tail: what has been done since the version was saved
                 const NUIPoint tailEnd{std::min(layout.timeline.right() - 24.0f, n.x + 150.0f), n.y};
-                dashedLine(renderer, {n.x + 16.0f, n.y}, tailEnd, muted.withAlpha(0.6f));
+                historyDash(renderer, {n.x + 14.0f, n.y}, tailEnd, theme.getColor("warning"));
+                renderer.fillCircle(tailEnd, 6.0f, theme.getColor("primary")); // you are here
                 // A number only when it is exact: steps taken back leave no honest count, and the title bar
                 // says "Edited" too. A clean, counted zero draws no tail.
                 const std::string label = !unsaved.counted
@@ -599,10 +632,12 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
                                               : std::to_string(unsaved.steps) +
                                                     (unsaved.steps == 1 ? " unsaved change" : " unsaved changes");
                 const float lw = renderer.measureText(label, 11.0f).width;
-                const NUIRect chip{std::min(tailEnd.x + 8.0f, layout.timeline.right() - lw - 40.0f), n.y - 14.0f, lw + 34.0f, 28.0f};
+                const NUIRect chip{std::min(tailEnd.x + 14.0f, layout.timeline.right() - lw - 40.0f), n.y - 14.0f, lw + 34.0f, 28.0f};
                 renderer.fillRoundedRect(chip, Depth::Radius::pill(chip.height), theme.getColor("surfaceTertiary"));
                 renderer.fillCircle({chip.x + 14.0f, chip.y + 14.0f}, 3.5f, theme.getColor("warning"));
                 renderer.drawText(label, {chip.x + 24.0f, chip.y + 8.0f}, 11.0f, text);
+            } else {
+                renderer.fillCircle({n.x, n.y}, 5.0f, theme.getColor("primary")); // you are here: the version itself
             }
         }
     }
@@ -618,43 +653,122 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
             renderer.drawText(day, {layout.nodes.nodes[i].x - 12.0f, axisY + 10.0f}, 10.0f, quiet);
         }
     }
-    if (m_takeRows.empty()) {
+    const float unsavedLaneY = std::round(layout.timeline.y + layout.timeline.height * 0.42f);
+    if (layout.unsavedTimeline) {
+        // Never saved: the history is still here, as the unsaved timeline (owner, 13 Dec 2026). Started -> a tick per
+        // step -> you are here; steps taken back stay as dim redo dashes after it. m_steps is newest first.
+        const int n = static_cast<int>(m_steps.size());
+        int done = 0;
+        for (const auto& s : m_steps) if (!s.undone) ++done;
+        const float x0 = layout.timeline.x + kLaneColumn + 28.0f, x1 = layout.timeline.right() - 56.0f;
+        const auto at = [&](int oldest) { return x0 + (x1 - x0) * static_cast<float>(oldest + 1) / static_cast<float>(n + 1); };
+        const float hereX = done > 0 ? at(done - 1) : x0;
+        if (n > done) historyDash(renderer, {hereX, unsavedLaneY}, {at(n - 1) + 3.0f, unsavedLaneY}, theme.getColor("textDisabled"));
+        if (done > 0) historyDash(renderer, {x0 + 6.0f, unsavedLaneY}, {hereX, unsavedLaneY}, theme.getColor("warning"));
+        for (int j = 0; j < n; ++j)
+            renderer.fillRect({std::round(at(j)) - 1.0f, unsavedLaneY - 6.0f, 2.0f, 12.0f}, j < done ? theme.getColor("warning") : theme.getColor("textDisabled"));
+        renderer.fillCircle({x0, unsavedLaneY}, 6.0f, muted);
+        const std::string started = n > 0 ? VersionsTimeline::clockLabel(m_steps.back().atMs) : std::string();
+        renderer.drawText(started.empty() ? std::string("Started") : "Started " + started, {x0 - 6.0f, unsavedLaneY + 14.0f}, 10.0f, quiet);
+        renderer.fillCircle({hereX, unsavedLaneY}, 7.0f, theme.getColor("primary"));
+        const float hw = renderer.measureText("You are here", 10.0f).width;
+        renderer.drawText("You are here", {hereX - hw * 0.5f, unsavedLaneY - 26.0f}, 10.0f, theme.getColor("accentText"));
+        drawWrapped(renderer, "Everything you do is kept here, even before the first save. Save to make it your first version.",
+                    x0, layout.legend.y - 44.0f, std::max(120.0f, layout.timeline.right() - x0 - kPad), 11.0f, quiet);
+    } else if (m_takeRows.empty()) {
         const std::string hint = !m_manifestError.empty() ? ("Versions unavailable: " + m_manifestError)
                                                           : "No versions yet. Save one to start the timeline.";
         renderer.drawTextCentered(hint, layout.timeline, 12.0f, quiet);
     }
     renderer.clearClipRect();
     // The branch names stay put while the versions pan under them.
-    renderer.fillRect({layout.timeline.x, layout.timeline.y + 3.0f, kLaneColumn, layout.timeline.height - 3.0f}, bed);
+    renderer.fillRect({layout.timeline.x, layout.timeline.y, kLaneColumn, layout.timeline.height}, theme.getColor("timelineBed"));
     for (size_t i = 0; i < layout.nodes.lanes.size(); ++i) {
         const float y = layout.nodes.laneY[i];
         renderer.fillCircle({layout.timeline.x + 18.0f, y}, 3.5f, laneColor(static_cast<int>(i)));
         renderer.drawText(laneLabel(layout.nodes.lanes[i]), {layout.timeline.x + 28.0f, y - 11.0f * 0.62f}, 11.0f, muted);
     }
 
+    if (layout.unsavedTimeline) {
+        renderer.fillCircle({layout.timeline.x + 18.0f, unsavedLaneY - 6.0f}, 3.5f, theme.getColor("warning"));
+        renderer.drawText("Unsaved timeline", {layout.timeline.x + 28.0f, unsavedLaneY - 6.0f - 11.0f * 0.62f}, 11.0f, text);
+        renderer.drawText("Not a version yet", {layout.timeline.x + 28.0f, unsavedLaneY + 6.0f}, 10.0f, quiet);
+    }
+
     // --- Legend.
     float lx = layout.legend.x + kPad;
     const float ly = layout.legend.y + 12.0f;
-    Depth::ObjectLook legendLook;
-    legendLook.base = muted;
-    Depth::object(renderer, {lx + 1.0f, ly + 1.0f, 10.0f, 10.0f}, 5.0f, legendLook);
-    renderer.drawText("Version you saved", {lx + 18.0f, ly}, 10.5f, quiet);
-    lx += 140.0f;
-    renderer.fillCircle({lx + 4.0f, ly + 6.0f}, 3.5f, theme.getColor("meterBackground"));
-    renderer.strokeCircle({lx + 4.0f, ly + 6.0f}, 3.5f, 1.0f, rule);
-    renderer.drawText("Autosave", {lx + 14.0f, ly}, 10.5f, quiet);
-    lx += 90.0f;
-    dashedLine(renderer, {lx, ly + 6.0f}, {lx + 18.0f, ly + 6.0f}, quiet, 3.0f, 3.0f);
-    renderer.drawText("Unsaved changes", {lx + 26.0f, ly}, 10.5f, quiet);
+    renderer.fillCircle({lx + 5.0f, ly + 6.0f}, 5.0f, text);
+    renderer.drawText("Saved version", {lx + 16.0f, ly}, 10.5f, quiet);
+    lx += 16.0f + renderer.measureText("Saved version", 10.5f).width + 22.0f;
+    renderer.fillCircle({lx + 3.5f, ly + 6.0f}, 3.5f, muted);
+    renderer.drawText("Autosave", {lx + 13.0f, ly}, 10.5f, quiet);
+    lx += 13.0f + renderer.measureText("Autosave", 10.5f).width + 22.0f;
+    historyDash(renderer, {lx, ly + 6.0f}, {lx + 21.0f, ly + 6.0f}, theme.getColor("warning"));
+    renderer.drawText("Unsaved steps", {lx + 28.0f, ly}, 10.5f, quiet);
+    lx += 28.0f + renderer.measureText("Unsaved steps", 10.5f).width + 22.0f;
+    renderer.fillCircle({lx + 6.0f, ly + 6.0f}, 6.0f, theme.getColor("primary"));
+    renderer.drawText("You are here", {lx + 18.0f, ly}, 10.5f, quiet);
 
     // --- Dock.
     const float dx = layout.dock.x + kPad, dw = layout.dock.width - kPad * 2.0f;
+    // The steps: every undo and redo of the open history, newest first. A click goes there; steps above the current
+    // one stay as redo until something changes. Shared by the open version and the unsaved timeline.
+    const auto drawSteps = [&](const std::string& heading) {
+        renderer.drawText(heading, {dx, layout.stepsList.y - 22.0f}, 10.5f, muted);
+        renderer.setClipRect(layout.stepsList);
+        for (int i = 0; i < static_cast<int>(m_steps.size()); ++i) {
+            const float ry = layout.stepsList.y + static_cast<float>(i) * STEP_ROW_HEIGHT - m_stepScroll;
+            if (ry + STEP_ROW_HEIGHT < layout.stepsList.y || ry > layout.stepsList.bottom()) continue;
+            const NUIRect row{layout.stepsList.x, ry + 1.0f, layout.stepsList.width, STEP_ROW_HEIGHT - 2.0f};
+            const bool undone = m_steps[static_cast<size_t>(i)].undone;
+            const bool current = !undone && (i == 0 || m_steps[static_cast<size_t>(i - 1)].undone);
+            if (current) renderer.fillRoundedRect(row, 3.0f, theme.getColor("selected"));
+            else if (i == m_hoveredStep) renderer.fillRoundedRect(row, 3.0f, theme.getColor("hover"));
+            renderer.fillCircle({row.x + 12.0f, row.y + row.height * 0.5f}, 3.0f,
+                                undone ? theme.getColor("textDisabled") : theme.getColor("warning"));
+            float right = row.right() - 8.0f;
+            if (const std::string clock = VersionsTimeline::clockLabel(m_steps[static_cast<size_t>(i)].atMs); !clock.empty()) {
+                const float cw = renderer.measureText(clock, 10.0f).width;
+                renderer.drawText(clock, {right - cw, std::round(renderer.calculateTextY(row, 10.0f))}, 10.0f, quiet);
+                right -= cw + 10.0f;
+            }
+            const char* tag = current ? "You are here" : undone ? "Redo" : nullptr;
+            if (tag) {
+                const float tw = renderer.measureText(tag, 9.5f).width;
+                renderer.drawText(tag, {right - tw, std::round(renderer.calculateTextY(row, 9.5f))}, 9.5f,
+                                  current ? labelOnSelected(text) : quiet);
+                right -= tw + 10.0f;
+            }
+            // The label is cut with an ellipsis before the tag and the time, never under them.
+            std::string label = m_steps[static_cast<size_t>(i)].label;
+            const float room = right - (row.x + 24.0f);
+            if (renderer.measureText(label, 12.0f).width > room) {
+                while (label.size() > 1 && renderer.measureText(label + "\xE2\x80\xA6", 12.0f).width > room) label.pop_back();
+                label += "\xE2\x80\xA6";
+            }
+            renderer.drawText(label, {row.x + 24.0f, std::round(renderer.calculateTextY(row, 12.0f))}, 12.0f,
+                              undone ? quiet : (current || i == m_hoveredStep) ? text : muted);
+        }
+        if (m_steps.empty()) renderer.drawTextCentered("Nothing done yet", layout.stepsList, 12.0f, quiet);
+        renderer.clearClipRect();
+        drawWrapped(renderer, "Click a step to go back to it. The steps above it stay as redo until you change something.",
+                    dx, layout.stepsList.bottom() + 10.0f, dw, 10.5f, quiet);
+    };
     if (m_selectedSnapshot >= 0 && m_selectedSnapshot < static_cast<int>(m_snapshotRows.size())) {
         renderer.fillCircle({dx + 5.0f, layout.dock.y + 36.0f}, 5.0f, theme.getColor("warning"));
         renderer.drawText("Autosave", {dx + 20.0f, layout.dock.y + 27.0f}, 17.0f, text);
         renderer.drawText(m_snapshotRows[static_cast<size_t>(m_selectedSnapshot)].label, {dx, layout.dock.y + 58.0f}, 11.5f, muted);
         renderer.drawText("Work the app kept on its own. Recovering it opens its state in place of the current one.",
                           {dx, layout.dock.y + 86.0f}, 11.5f, muted.withAlpha(0.85f));
+    } else if (layout.unsavedTimeline) {
+        const float titleY = layout.dock.y + 26.0f;
+        renderer.fillCircle({dx + 5.0f, titleY + 9.0f}, 5.0f, theme.getColor("warning"));
+        renderer.drawText("Unsaved timeline", {dx + 18.0f, titleY}, 15.0f, text);
+        const int stepCount = static_cast<int>(m_steps.size());
+        renderer.drawText("Not saved yet  \xc2\xb7  " + std::to_string(stepCount) + (stepCount == 1 ? " step" : " steps"),
+                          {dx + 18.0f, titleY + 22.0f}, 10.5f, quiet);
+        drawSteps("Steps on the unsaved timeline");
     } else if (shown >= 0) {
         const auto& v = m_takeRows[static_cast<size_t>(shown)].take;
         const int lane = static_cast<int>(std::find(layout.nodes.lanes.begin(), layout.nodes.lanes.end(), v.branch.empty() ? "Main" : v.branch) - layout.nodes.lanes.begin());
@@ -699,29 +813,7 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
             }
         }
         if (v.active) {
-            renderer.drawText("Steps in this version", {dx, layout.stepsList.y - 22.0f}, 10.5f, muted);
-            // The steps sit in a sunk well with inset rows, like a menu.
-            Depth::bed(renderer, layout.stepsList, Depth::Radius::medium);
-            renderer.setClipRect(layout.stepsList);
-            for (int i = 0; i < static_cast<int>(m_steps.size()); ++i) {
-                const float ry = layout.stepsList.y + static_cast<float>(i) * STEP_ROW_HEIGHT - m_stepScroll;
-                if (ry + STEP_ROW_HEIGHT < layout.stepsList.y || ry > layout.stepsList.bottom()) continue;
-                const NUIRect row{layout.stepsList.x + 4.0f, ry + 2.0f, layout.stepsList.width - 8.0f, STEP_ROW_HEIGHT - 2.0f};
-                const bool current = !m_steps[static_cast<size_t>(i)].undone && (i == 0 || m_steps[static_cast<size_t>(i - 1)].undone);
-                if (current) renderer.fillRoundedRect(row, 6.0f, theme.getColor("selected"));
-                else if (i == m_hoveredStep) renderer.fillRoundedRect(row, 6.0f, theme.getColor("hover"));
-                const bool undone = m_steps[static_cast<size_t>(i)].undone;
-                renderer.fillCircle({row.x + 12.0f, row.y + row.height * 0.5f}, 3.0f, current ? labelOnSelected(c) : quiet);
-                renderer.drawText(m_steps[static_cast<size_t>(i)].label, {row.x + 24.0f, std::round(renderer.calculateTextY(row, 12.0f))}, 12.0f,
-                                  undone ? quiet : (current ? labelOnSelected(text) : i == m_hoveredStep ? text : muted));
-                if (const std::string clock = VersionsTimeline::clockLabel(m_steps[static_cast<size_t>(i)].atMs); !clock.empty()) {
-                    const float cw = renderer.measureText(clock, 10.0f).width;
-                    renderer.drawText(clock, {row.right() - 8.0f - cw, std::round(renderer.calculateTextY(row, 10.0f))}, 10.0f, current ? labelOnSelected(quiet) : quiet);
-                }
-            }
-            if (m_steps.empty()) renderer.drawTextCentered("Nothing done in this version yet", layout.stepsList, 12.0f, quiet);
-            renderer.clearClipRect();
-            renderer.drawText("Click a step to go back to it. Recording a take is a step too.", {dx, layout.stepsList.bottom() + 10.0f}, 10.5f, quiet);
+            drawSteps("Steps in this version");
         } else {
             // An older version: its notes and its read-only log. Going back into it means opening it.
             float y = layout.stepsList.y - 26.0f;

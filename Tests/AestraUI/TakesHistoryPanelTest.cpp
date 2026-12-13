@@ -293,10 +293,39 @@ void testTakesPanel() {
     std::cout << "[PASS] Takes panel actions\n";
 }
 
+// =============================================================================
+// A project never saved still has a history: the unsaved timeline (owner, 13 Dec 2026)
+// =============================================================================
+
+void testUnsavedTimelineShowsSteps() {
+    TakesPanel panel;
+    panel.setBounds(AestraUI::NUIRect(0.0f, 0.0f, 1100.0f, 560.0f));
+    panel.setVisible(true);
+    panel.setTakesProvider([]() { TakeManager::Manifest m; m.errorMessage = "No Takes manifest"; return m; }); // never saved: no manifest yet
+    // Newest first, as the command history gives them: one step taken back (redo), two done.
+    panel.setStepsProvider([]() {
+        return std::vector<TakesPanel::StepEntry>{{"Set tempo to 92", true, 0, 0}, {"Move clip to bar 5", false, 1, 0}, {"Add track", false, 0, 0}};
+    });
+    std::string wentTo;
+    panel.setOnStepActivated([&](const TakesPanel::StepEntry& e) { wentTo = e.label; });
+    panel.refreshTakes();
+
+    require(panel.getTakeCount() == 0, "A never-saved project has no versions");
+    require(panel.showsUnsavedTimeline(), "A never-saved project shows the unsaved timeline, not an empty panel");
+    AestraUI::NUIPoint row;
+    require(panel.getStepRowCenter(2, row), "Its steps are listed, even before the first save");
+    require(panel.onMouseEvent(leftPress(row.x, row.y)), "A click on a step is taken");
+    require(wentTo == "Add track", "A click on a step goes back to that step");
+    require(panel.getStepRowCenter(0, row), "A step taken back stays listed as redo");
+
+    std::cout << "[PASS] Unsaved timeline shows the steps\n";
+}
+
 } // namespace
 
 int main() {
     testTakesPanel();
+    testUnsavedTimelineShowsSteps();
     std::cout << "[PASS] TakesHistoryPanelTest\n";
     return 0;
 }

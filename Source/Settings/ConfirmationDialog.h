@@ -3,6 +3,7 @@
 
 #include "NUIComponent.h"
 #include "NUICoreWidgets.h"
+#include "HistorySheet.h"
 #include <functional>
 #include <string>
 #include <vector>
@@ -83,6 +84,19 @@ public:
      * @brief Get the last response (None if dialog still open)
      */
     DialogResponse getResponse() const { return m_response; }
+
+    /// One unsaved step as the close prompt lists it.
+    struct HistoryStep {
+        std::string label;
+        std::string clock;  ///< "20:46", empty when unknown
+    };
+    /// The history line under the sentence (canvas 9DiuPEuniZKskvFKSMqJQJ): the unsaved steps ending at now, and the
+    /// last few listed by name. Set before show(); hide() clears it. Unsaved prompts only.
+    void setHistory(AestraUI::HistorySheet::Line line, std::vector<HistoryStep> recentNewestFirst);
+    /// The words on the three answers (defaults: "Don't save", "Keep working", "Save").
+    void setLabels(const std::string& dontSave, const std::string& cancel, const std::string& save);
+    /// Where an answer's button is, laid out for the current bounds (tests click these, not copied geometry).
+    AestraUI::NUIRect buttonRect(DialogResponse response);
     
 private:
     std::string m_title;
@@ -94,6 +108,23 @@ private:
     std::string m_confirmLabel{"Delete"};
     bool m_isVersionMode{false};
     
+    std::string m_dontSaveLabel{"Don't save"};
+    std::string m_cancelLabel{"Keep working"};
+    std::string m_saveLabel{"Save"};
+    bool m_hasHistory{false};
+    AestraUI::HistorySheet::Line m_line;
+    std::vector<HistoryStep> m_recent;
+    // Wrapped with the renderer at the last paint (no bleed); layout reuses them for hit tests.
+    std::vector<std::string> m_titleLines;
+    AestraUI::NUIRect m_closeRect;
+    AestraUI::NUIRect m_lineBand;
+    float m_titleY{0.0f};
+    float m_messageY{0.0f};
+    float m_listY{0.0f};
+    float m_dividerY{0.0f};
+    bool m_closeHovered{false};
+    bool m_keyboardFocus{false};  ///< the focus ring shows only after Left/Right, never as a resting outline
+
     // Button hover states
     bool m_saveHovered;
     bool m_dontSaveHovered;

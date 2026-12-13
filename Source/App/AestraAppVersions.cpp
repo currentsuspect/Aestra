@@ -7,6 +7,7 @@
 #include "VersionPicker.h"
 #include "VersionsPanelWiring.h"
 #include "../Panels/TakesPanel.h"
+#include "../Panels/VersionsTimeline.h"
 #include "../Core/AestraWindowManager.h"
 #include "../Settings/ConfirmationDialog.h"
 #include "../AestraUI/Base/NUIContextMenu.h"
@@ -30,6 +31,35 @@ bool sameSteps(const std::vector<TakeManager::TakeEntry::Step>& a,
 }
 
 } // namespace
+
+void AestraApp::showUnsavedPrompt(ConfirmationDialog& dialog, const std::string& what,
+                                  std::function<void(DialogResponse)> answer) {
+    // The close prompt joins the history surfaces (canvas 9DiuPEuniZKskvFKSMqJQJ, 13 Dec 2026): it names what would be
+    // lost and shows it on the same line the Versions panel draws, ending at now.
+    std::vector<Audio::TakesPanel::StepEntry> done;
+    if (m_content && m_content->getTrackManager())
+        for (auto& step : versionStepEntries(m_content->getTrackManager()->getCommandHistory()))
+            if (!step.undone) done.push_back(std::move(step));  // newest first
+    const auto edits = currentVersionEdits();
+    const size_t unsaved = edits.counted ? std::min(done.size(), static_cast<size_t>(std::max(0, edits.steps))) : done.size();
+    done.resize(unsaved);
+
+    AestraUI::HistorySheet::Line line;
+    const bool neverSaved = m_documentState.canonicalPath().empty();
+    const std::string oldest = done.empty() ? std::string() : VersionsTimeline::clockLabel(done.back().atMs);
+    line.startLabel = neverSaved ? (oldest.empty() ? std::string("Started") : "Started " + oldest) : std::string("Last saved");
+    line.endLabel = "Now";
+    for (size_t i = 0; i < unsaved; ++i) line.ticks.push_back(static_cast<float>(i + 1) / static_cast<float>(unsaved + 1));
+    std::vector<ConfirmationDialog::HistoryStep> recent;
+    for (const auto& step : done) recent.push_back({step.label, VersionsTimeline::clockLabel(step.atMs)});
+    dialog.setHistory(std::move(line), std::move(recent));
+
+    const std::string message = !edits.counted && unsaved == 0 ? std::string("Some changes aren't in a saved version yet.")
+                                : unsaved == 1 ? std::string("1 change isn't in a saved version yet.")
+                                               : std::to_string(unsaved) + " changes aren't in a saved version yet.";
+    dialog.show("Save \"" + m_documentState.displayName() + "\" before " + what + "?", message, std::move(answer));
+    dialog.setLabels(what == "closing" ? "Close without saving" : "Don't save", "Keep working", "Save");
+}
 
 void AestraApp::wireVersionsPanel(Aestra::Audio::TakesPanel& panel) {
     const auto path = [this]() { return m_documentState.canonicalPath(); };

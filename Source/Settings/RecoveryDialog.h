@@ -77,6 +77,10 @@ public:
      * @brief Get the last response (None if dialog still open)
      */
     RecoveryResponse getResponse() const { return m_response; }
+
+    /// Where an answer's button is, laid out for the current bounds (tests click these, not copied geometry).
+    /// RecoveryResponse::Cancel is the close cross.
+    AestraUI::NUIRect buttonRect(RecoveryResponse response);
     
     /**
      * @brief Check if an autosave file exists and return info
@@ -120,6 +124,18 @@ private:
     RecordingAction m_pressedRecordingAction{RecordingAction::None};
     AestraUI::NUIRect m_doneButtonRect;
     bool m_doneHovered{false};
+    // The shared history sheet (HistorySheet.h): close cross, the line, copy wrapped at the last paint (no bleed).
+    AestraUI::NUIRect m_closeRect;
+    bool m_closeHovered{false};
+    AestraUI::NUIRect m_lineBand;
+    std::vector<std::string> m_titleLines, m_messageLines, m_captionLines, m_noteLines;
+    float m_titleY{0.0f}, m_messageY{0.0f}, m_captionY{0.0f}, m_noteY{0.0f}, m_dividerY{0.0f};
+    std::string titleText() const;
+    std::string messageText() const;
+    std::string captionText() const;
+    std::string noteText() const;
+    std::string primaryLabel() const;
+    std::string quietLabel() const;
 
     bool recordingsOnly() const { return m_autosavePath.empty() && !m_unfinishedRows.empty(); }
 

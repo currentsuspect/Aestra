@@ -41,17 +41,10 @@ void testRecoveryRequiresMatchingPressAndRelease() {
         ++callbacks;
     });
 
-    const auto& theme = NUIThemeManager::getInstance().getCurrentTheme();
-    // These mirror RecoveryDialog::calculateLayout(). The title-bar term is the shared chrome's rather than a second
-    // copy of 32, so the two cannot drift if the chrome's bar height is retuned. The card is 900 wide where it can
-    // be, and three buttons sit in a row from 32 px inside its left edge.
-    const float dialogW = 800.0f - 40.0f;
-    const float dialogX = (800.0f - dialogW) * 0.5f;
-    const float dialogH = 392.0f + AestraUI::AestraPanelWindow::TITLE_BAR_H;
-    const float dialogY = (600.0f - dialogH) * 0.5f;
-    const float lastSavedX = dialogX + 32.0f + 204.0f + theme.spacingM + 176.0f + theme.spacingM + 188.0f * 0.5f;
-    const float buttonY = dialogY + dialogH - 38.0f - 28.0f + 19.0f;
-    const float discardX = lastSavedX;
+    // The card says where its buttons are; copying its geometry here broke on every restyle.
+    const auto lastSaved = dialog.buttonRect(RecoveryResponse::OpenLastSaved);
+    const float discardX = lastSaved.x + lastSaved.width * 0.5f;
+    const float buttonY = lastSaved.y + lastSaved.height * 0.5f;
 
     check(dialog.onMouseEvent(leftButton(discardX, buttonY, true)), "recovery consumes the button press");
     check(dialog.isDialogVisible() && callbacks == 0, "recovery waits for the matching release");
@@ -70,20 +63,44 @@ void testConfirmationReleaseCannotEscapeModal() {
         ++callbacks;
     });
 
-    const auto& theme = NUIThemeManager::getInstance().getCurrentTheme();
-    const float dialogX = (800.0f - 400.0f) * 0.5f;
-    // Mirrors ConfirmationDialog::calculateLayout(), title bar included.
-    const float dialogH = 172.0f + AestraUI::AestraPanelWindow::TITLE_BAR_H;
-    const float dialogY = (600.0f - dialogH) * 0.5f;
-    const float totalWidth = 84.0f + 104.0f + 96.0f + theme.spacingS * 2.0f;
-    const float startX = dialogX + 400.0f - theme.spacingL - totalWidth;
-    const float dontSaveX = startX + 84.0f + theme.spacingS + 20.0f;
-    const float buttonY = dialogY + dialogH - theme.spacingL - theme.layout.dialogActionHeight + 10.0f;
-
+    // The dialog says where its buttons are; copying its geometry here broke on every restyle.
+    const auto dontSave = dialog.buttonRect(DialogResponse::DontSave);
+    const float dontSaveX = dontSave.x + dontSave.width * 0.5f;
+    const float buttonY = dontSave.y + dontSave.height * 0.5f;
     dialog.onMouseEvent(leftButton(dontSaveX, buttonY, true));
     dialog.onMouseEvent(leftButton(dontSaveX, buttonY, false));
     check(!dialog.isDialogVisible() && response == DialogResponse::DontSave && callbacks == 1,
           "confirmation consumes the full click and activates Don't Save once");
+}
+
+bool overlaps(const NUIRect& a, const NUIRect& b) {
+    return a.x < b.right() && b.x < a.right() && a.y < b.bottom() && b.y < a.bottom();
+}
+
+// No bleed (owner, 13 Dec 2026): at a narrow window the answers stack instead of hiding one another, and every one
+// stays inside the window. The 400 px case hid "Start a new project" behind "Recover as an alt".
+void testNarrowWindowAnswersNeverOverlap() {
+    for (const float w : {400.0f, 520.0f, 900.0f}) {
+        RecoveryDialog card;
+        card.setBounds({0.0f, 0.0f, w, 640.0f});
+        RecoveryInfo::Info info;
+        info.autosaveMs = {1797200000000ull, 1797200060000ull};
+        info.detail = "No version of this project has been saved yet.";
+        card.show("", [](RecoveryResponse) {}, info);
+        const NUIRect a = card.buttonRect(RecoveryResponse::Recover), b = card.buttonRect(RecoveryResponse::RecoverAsAlt),
+                      c = card.buttonRect(RecoveryResponse::OpenLastSaved);
+        check(!overlaps(a, b) && !overlaps(a, c) && !overlaps(b, c), "recovery answers never overlap at any width");
+        check(a.x >= 0.0f && c.x >= 0.0f && a.right() <= w && b.right() <= w && c.right() <= w, "recovery answers stay inside the window");
+
+        ConfirmationDialog prompt;
+        prompt.setBounds({0.0f, 0.0f, w, 640.0f});
+        prompt.showVersionSwitch("Unsaved work", "Save before switching?", [](DialogResponse) {});
+        const NUIRect s1 = prompt.buttonRect(DialogResponse::Save), s2 = prompt.buttonRect(DialogResponse::SaveAsBranch),
+                      s3 = prompt.buttonRect(DialogResponse::Cancel), s4 = prompt.buttonRect(DialogResponse::DontSave);
+        check(!overlaps(s1, s2) && !overlaps(s1, s3) && !overlaps(s1, s4) && !overlaps(s2, s3) && !overlaps(s2, s4) && !overlaps(s3, s4),
+              "version-switch answers never overlap at any width");
+        check(s4.x >= 0.0f && s1.right() <= w, "version-switch answers stay inside the window");
+    }
 }
 
 } // namespace
@@ -91,6 +108,7 @@ void testConfirmationReleaseCannotEscapeModal() {
 int main() {
     testRecoveryRequiresMatchingPressAndRelease();
     testConfirmationReleaseCannotEscapeModal();
+    testNarrowWindowAnswersNeverOverlap();
 
     if (failures == 0) {
         std::cout << "Modal dialog interaction tests passed\n";
