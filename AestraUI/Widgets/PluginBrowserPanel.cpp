@@ -1121,7 +1121,7 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
                  m_activeKnobSlot = slotIdx;
                  if (m_platformBridge) {
                      m_platformBridge->beginCursorCapture(
-                         this, NUICursorRestorePolicy::GrabOrigin, // the pointer comes back exactly where it was pressed (owner, 13 Dec 2026)
+                         this, NUICursorRestorePolicy::KnobCenter,
                          static_cast<int>(event.position.x), static_cast<int>(event.position.y));
                  }
                  return true;
