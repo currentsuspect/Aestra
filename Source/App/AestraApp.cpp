@@ -1180,6 +1180,15 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
             });
     };
 
+    std::vector<std::string> offeredRollbacks;
+    if (hasRequestedProject) {
+        const auto rollbacks = ProjectSerializer::listOrphanedRollbacks(projectPath);
+        for (size_t i = 0; i < rollbacks.size() && i < 2; ++i) {
+            offeredRollbacks.push_back(rollbacks[i]);
+            recoveryCandidates.push_back(rollbacks[i]);
+        }
+    }
+
     if (!recoveryCandidates.empty()) {
         const std::string recoveryDisplayPath = recoveryCandidates.front();
         Log::info("[Recovery] Crash detected, showing recovery dialog");
@@ -1188,18 +1197,41 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
 
         if (auto recoveryDialog = m_windowManager->getRecoveryDialog()) {
             auto alive = m_aliveToken;
-            const std::string originalProjectPath = readRecoveryOriginalProjectPath(
+            std::string originalProjectPath = readRecoveryOriginalProjectPath(
                 getRecoveryMarkerPath(recoveryDisplayPath), m_previousRecoverySessionToken);
+            if (originalProjectPath.empty()) {
+                const std::filesystem::path displayPath(recoveryDisplayPath);
+                if (displayPath.parent_path().filename() == ".history")
+                    originalProjectPath = displayPath.parent_path().parent_path().string();
+            }
             wireRecordingCallbacks(*recoveryDialog);
             recoveryDialog->show(
                 recoveryDisplayPath,
                 [this, alive, autosavePath, projectPath, hasRequestedProject, originalProjectPath, recoveryCandidates,
-                 runPendingRecordingRecoveries](Aestra::RecoveryResponse response) {
+                 offeredRollbacks, runPendingRecordingRecoveries](Aestra::RecoveryResponse response) {
                     if (!*alive)
                         return;
                     onRecoveryResponse(response, autosavePath, projectPath, hasRequestedProject, originalProjectPath,
                                        recoveryCandidates);
                     runPendingRecordingRecoveries();
+                    for (const auto& rollback : offeredRollbacks) {
+                        std::error_code ec;
+                        const std::filesystem::path src(rollback);
+                        const std::filesystem::path archiveDir = src.parent_path() / "archive";
+                        std::filesystem::create_directories(archiveDir, ec);
+                        if (ec) {
+                            Log::warning("[Recovery] Could not archive offered rollback " + rollback + ": " +
+                                         ec.message());
+                            continue;
+                        }
+                        const auto stamp = std::chrono::system_clock::now().time_since_epoch().count();
+                        const std::filesystem::path dest =
+                            archiveDir / (src.filename().string() + ".archived-" + std::to_string(stamp));
+                        std::filesystem::rename(src, dest, ec);
+                        if (ec)
+                            Log::warning("[Recovery] Could not archive offered rollback " + rollback + ": " +
+                                         ec.message());
+                    }
                 },
                 recoveryInfoFor(originalProjectPath, recoveryCandidates));
             Log::info("[Recovery] Showing recovery dialog for autosave");
