@@ -41,6 +41,7 @@ class TrackManager;
 } // namespace Aestra
 
 namespace AestraUI {
+class NUIContextMenu;
 class UIMixerPluginDropdown;
 class PluginEditorWindow;
 
@@ -392,6 +393,8 @@ private:
     EditorModeSaver m_editorModeSaver;
     std::vector<std::pair<std::weak_ptr<NUIComponent>, std::string>> m_editorKeys; ///< editor -> its anchor key
     void applyEditorMode(const std::shared_ptr<AestraPanelWindow>& editor, const std::string& anchorKey);
+    void showEditorMenuOnTop(const std::shared_ptr<NUIContextMenu>& menu, const NUIPoint& at);
+    std::weak_ptr<NUIContextMenu> m_openEditorMenu; // at most one plugin title-bar menu at a time
     void showEditorMenu(const std::shared_ptr<AestraPanelWindow>& editor, const std::string& anchorKey,
                         const NUIPoint& at, std::function<void()> resetToDefault = {});
     void placeEditorComp(const std::shared_ptr<NUIComponent>& editorComp, double anchorX, double anchorY);

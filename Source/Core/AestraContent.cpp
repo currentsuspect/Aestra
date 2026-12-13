@@ -542,7 +542,7 @@ AestraContent::AestraContent()
     // steals clicks from the panels beneath it.
     m_notificationToast = std::make_shared<AestraUI::NotificationToast>();
     m_notificationToast->setVisible(false);
-    m_overlayLayer->addChild(m_notificationToast);
+    m_notificationToast->setAlwaysOnTop(true); m_overlayLayer->addChild(m_notificationToast); // above plugin windows
 
     // Initialize preview engine
     m_previewEngine = std::make_unique<PreviewEngine>();

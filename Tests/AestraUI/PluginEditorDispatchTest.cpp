@@ -13,6 +13,8 @@
 // closed when the controller goes away.
 
 #include "PluginUIController.h"
+#include "NUIContextMenu.h"
+#include "PanelMode.h"
 #include "Plugin/PluginHost.h"
 
 #include <iostream>
@@ -160,6 +162,50 @@ int main() {
             layer.addChild(mixer);
             mixer->bringToFront();
             expect(first && layer.getChildren().back() == first, "raising the mixer leaves the plugin window above it");
+        }
+    }
+
+    // The editor's own title-bar menu must open ABOVE the editor (owner, 13 Dec 2026: after plugin windows moved to
+    // the top tier the menu opened behind its editor, invisible, and a second right-click stacked a second menu).
+    {
+        auto builtin = std::make_shared<SandboxedTestPlugin>("com.aestra.test.menu");
+        builtin->ownsWindow = false;
+        NUIComponent layer;
+        layer.setBounds({0.0f, 0.0f, 1366.0f, 768.0f});
+        {
+            PluginUIController controller;
+            controller.setPopupLayer(&layer);
+            controller.setEditorModeProvider([] { return PanelMode{false, true}; }, [](PanelMode) {});
+            controller.openPluginEditor(builtin, nullptr, "menu");
+            auto editor = layer.getChildren().empty() ? nullptr : layer.getChildren().back();
+            expect(editor != nullptr, "the editor opened");
+            auto countMenus = [&] {
+                int n = 0;
+                for (const auto& c : layer.getChildren())
+                    if (std::dynamic_pointer_cast<NUIContextMenu>(c) && c->isVisible()) ++n;
+                return n;
+            };
+            auto rightClickTitle = [&] {
+                const auto b = editor->getBounds();
+                NUIMouseEvent e;
+                e.position = {b.x + 40.0f, b.y + 10.0f};
+                e.button = NUIMouseButton::Right;
+                e.type = NUIMouseEventType::Down;
+                e.pressed = true;
+                editor->onMouseEvent(e);
+                e.type = NUIMouseEventType::Up;
+                e.pressed = false;
+                e.released = true;
+                editor->onMouseEvent(e);
+            };
+            if (editor) {
+                rightClickTitle();
+                expect(countMenus() == 1, "a right-click on the title bar opens the menu");
+                expect(std::dynamic_pointer_cast<NUIContextMenu>(layer.getChildren().back()) != nullptr,
+                       "the menu is the top-most thing in the layer, above its editor");
+                rightClickTitle();
+                expect(countMenus() == 1, "a second right-click does not stack a second menu");
+            }
         }
     }
 

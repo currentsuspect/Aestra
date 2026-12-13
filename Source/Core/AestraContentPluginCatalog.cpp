@@ -131,6 +131,7 @@ void AestraContent::openFullPluginList(const std::string& searchQuery, Aestra::C
         // In the overlay with the panels and toasts (AestraContent renders only its layers); open() brings it to
         // the front there, and onRender skips the dock rail while it is open.
         m_pluginPalette->onScanRequested = [this]() { scanPlugins(); };
+        m_pluginPalette->setAlwaysOnTop(true); // the full list is modal: above plugin windows too
         m_overlayLayer->addChild(m_pluginPalette);
     }
     m_pluginPalette->open(buildMixerCatalogEntries(), searchQuery, std::move(target));

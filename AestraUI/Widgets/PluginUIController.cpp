@@ -145,8 +145,7 @@ void PluginUIController::showEditorMenu(const std::shared_ptr<AestraPanelWindow>
             if (auto shown = weak.lock(); shown && m_popupLayer)
                 m_popupLayer->removeChild(shown);
         });
-        m_popupLayer->addChild(menu);
-        menu->showAt(at);
+        showEditorMenuOnTop(menu, at);
         return;
     }
     PanelModeMenuActions actions;
@@ -174,7 +173,20 @@ void PluginUIController::showEditorMenu(const std::shared_ptr<AestraPanelWindow>
         if (auto shown = weak.lock(); shown && m_popupLayer)
             m_popupLayer->removeChild(shown);
     });
+    showEditorMenuOnTop(menu, at);
+}
+
+void PluginUIController::showEditorMenuOnTop(const std::shared_ptr<NUIContextMenu>& menu, const NUIPoint& at) {
+    // Plugin windows are always-on-top in this layer, so a menu added as an ordinary child sorts UNDER them: the
+    // title-bar menu opened behind its own editor, invisible, and the next right-click stacked a second one (owner,
+    // 13 Dec 2026). A menu joins the same tier and, added last, sits above every plugin window; one at a time.
+    if (auto previous = m_openEditorMenu.lock(); previous && previous->getParent() == m_popupLayer) {
+        previous->hide();
+        m_popupLayer->removeChild(previous);
+    }
+    menu->setAlwaysOnTop(true);
     m_popupLayer->addChild(menu);
+    m_openEditorMenu = menu;
     menu->showAt(at);
 }
 
@@ -479,6 +491,7 @@ void PluginUIController::openPluginPicker(EffectChainRack* rack, int slot, bool 
     }
 
     // Add to popup layer if available, otherwise fallback to rack's parent
+    m_activeMenu->setAlwaysOnTop(true); // above plugin windows, like every popup in this layer
     if (m_popupLayer) {
         m_popupLayer->addChild(std::static_pointer_cast<NUIComponent>(m_activeMenu));
     } else if (auto parent = rack->getParent()) {
