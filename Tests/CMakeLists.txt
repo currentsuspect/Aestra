@@ -6313,6 +6313,10 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/PopupPlacementTest.cpp")
     set_tests_properties(PopupPlacementTest PROPERTIES LABELS "ui;input;regression;contract:application")
 endif()
 
+add_executable(PanelReachTest AestraUI/PanelReachTest.cpp)
+add_test(NAME PanelReachTest COMMAND PanelReachTest)
+set_tests_properties(PanelReachTest PROPERTIES LABELS "ui;input;regression;contract:application")
+
 # Shortening a label to a width with "...": fits, keeps the most it can, never splits a UTF-8 character.
 # Header-only, links nothing.
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/TextFitTest.cpp")

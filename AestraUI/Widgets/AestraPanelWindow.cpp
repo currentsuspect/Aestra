@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraPanelWindow.h"
+#include "Helpers/PanelReach.h"
 #include "Plugin/PluginHost.h"
 #include "../Platform/NUIPlatformBridge.h"
 #include "NUIThemeSystem.h"
@@ -393,10 +394,12 @@ bool AestraPanelWindow::onMouseEvent(const NUIMouseEvent& event)
         float newY = m_windowStartPos.y + dy;
         if (m_enforceParentBounds) {
             if (auto* parent = getParent()) {
+                // The title bar stays reachable; the rest of the panel may go past the edge (PanelReach.h).
                 const auto pb = parent->getBounds();
-                const float margin = 14.0f;
-                newX = std::clamp(newX, pb.x + margin, std::max(pb.x + margin, pb.right() - margin - b.width));
-                newY = std::clamp(newY, pb.y + margin, std::max(pb.y + margin, pb.bottom() - margin - b.height));
+                const auto p = PanelReach::keepTitleBarReachable(newX, newY, b.width, b.height, TITLE_BAR_H,
+                                                                 pb.x, pb.y, pb.width, pb.height);
+                newX = p.x;
+                newY = p.y;
             }
         }
         setBounds(NUIRect(newX, newY, b.width, b.height));
@@ -441,13 +444,13 @@ void AestraPanelWindow::enforceBoundsInParent(float safeMargin)
     const NUIRect pb = parent->getBounds();
     if (pb.isEmpty()) return;
 
+    // The same rule as a drag: the title bar stays reachable after the window shrinks (PanelReach.h).
+    (void)safeMargin;
     auto b = getBounds();
-    float minX = pb.x + safeMargin;
-    float minY = pb.y + safeMargin;
-    float maxX = std::max(minX, pb.right() - safeMargin - b.width);
-    float maxY = std::max(minY, pb.bottom() - safeMargin - b.height);
-    float targetX = std::clamp(b.x, minX, maxX);
-    float targetY = std::clamp(b.y, minY, maxY);
+    const auto p = PanelReach::keepTitleBarReachable(b.x, b.y, b.width, b.height, TITLE_BAR_H, pb.x, pb.y, pb.width,
+                                                     pb.height);
+    const float targetX = p.x;
+    const float targetY = p.y;
 
     if (std::abs(b.x - targetX) > 0.5f || std::abs(b.y - targetY) > 0.5f) {
         setPosition(targetX, targetY);
