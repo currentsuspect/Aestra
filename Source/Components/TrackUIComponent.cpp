@@ -18,6 +18,7 @@
 #include "Commands/SetPanCommand.h"
 #include "Commands/SetMuteCommand.h"
 #include "Commands/SetSoloCommand.h"
+#include "Commands/SetLaneMuteSoloCommand.h"
 #include "Commands/SetClipEditsCommand.h"
 #include "Commands/TrimClipCommand.h"
 #include "ClipFadesView.h"
@@ -599,15 +600,10 @@ void TrackUIComponent::onPanChanged(float pan) {
 void TrackUIComponent::onMuteToggled() {
     if (m_trackManager) {
         bool isMuted = m_muteButton->isToggled();
-        if (auto* lane = m_trackManager->getPlaylistModel().getLane(m_laneId)) {
-            lane->muted = isMuted;
-            m_trackManager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
-            // Lane mute is baked into the scheduler instance set at schedule
-            // time: without a reschedule, muting/unmuting mid-playback does
-            // not take effect until an unrelated op rebuilds the set.
-            m_trackManager->refreshTimelinePatternInstances();
-            m_trackManager->markModified();
-        }
+        // Through the history, so Ctrl+Z undoes it; the command also reschedules (lane mute is baked into the
+        // scheduler's instance set) and asks for the graph rebuild.
+        m_trackManager->getCommandHistory().pushAndExecute(
+            std::make_shared<Aestra::Audio::SetLaneMuteSoloCommand>(*m_trackManager, m_laneId, Aestra::Audio::LaneFlag::Mute, isMuted));
 
         Log::info("Lane " + m_laneId.toString() + " muted: " + (isMuted ? "ON" : "OFF"));
         updateUI();
@@ -620,14 +616,8 @@ void TrackUIComponent::onMuteToggled() {
 void TrackUIComponent::onSoloToggled() {
     if (m_trackManager) {
         bool newSolo = m_soloButton->isToggled(); // Use button state
-        if (auto* lane = m_trackManager->getPlaylistModel().getLane(m_laneId)) {
-            lane->solo = newSolo;
-            m_trackManager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
-            // Same scheduler-set staleness as mute: solo changes who is
-            // audible, and the set is only rebuilt on reschedule.
-            m_trackManager->refreshTimelinePatternInstances();
-            m_trackManager->markModified();
-        }
+        m_trackManager->getCommandHistory().pushAndExecute(
+            std::make_shared<Aestra::Audio::SetLaneMuteSoloCommand>(*m_trackManager, m_laneId, Aestra::Audio::LaneFlag::Solo, newSolo));
 
         if (m_onSoloToggledCallback) {
             m_onSoloToggledCallback(this);
