@@ -109,6 +109,11 @@ void NUIPlatformBridge::setupEventBridges() {
         float deltaY = static_cast<float>(y - m_lastMouseY);
 
         // Store mouse position for wheel events and delta calculation
+        if (m_traceAfterRelease > 0 && !m_cursorService.isCaptured()) {
+            --m_traceAfterRelease;
+            AESTRA_LOG_INFO("[CursorTrace] after release motion=" + std::to_string(x) + "," + std::to_string(y) +
+                            " from-last=" + std::to_string(x - m_lastMouseX) + "," + std::to_string(y - m_lastMouseY));
+        }
         m_lastMouseX = x;
         m_lastMouseY = y;
 
@@ -726,6 +731,7 @@ void NUIPlatformBridge::beginCursorCapture(NUIComponent* owner, NUICursorRestore
 
 void NUIPlatformBridge::endCursorCapture(int x, int y) {
     m_cursorService.endDragCapture(x, y);
+    if (cursorTraceEnabled()) m_traceAfterRelease = 20;
     // The cursor was warped here: the second press of a knob's double-click lands here, not where the first did.
     m_pressPairer.noteCursorWarp(static_cast<float>(x), static_cast<float>(y));
     m_cursorCaptureOwner = nullptr;

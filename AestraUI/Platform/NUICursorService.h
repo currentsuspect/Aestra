@@ -28,6 +28,9 @@
 
 namespace AestraUI {
 
+/// True when AESTRA_CURSOR_TRACE=1: capture steps and the pointer readings right after a release are logged.
+bool cursorTraceEnabled();
+
 /** Where the cursor reappears when a capture ends. */
 enum class NUICursorRestorePolicy {
     KnobCenter,     ///< Center of the control's bounds (rotary knobs).

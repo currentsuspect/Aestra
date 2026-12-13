@@ -146,6 +146,7 @@ public:
     bool isCursorCaptured() const { return m_cursorService.isCaptured(); }
 
 private:
+    int m_traceAfterRelease = 0; // AESTRA_CURSOR_TRACE: pointer readings still to log after a capture ends
     // NUICursorHost backing for m_cursorService: hide/show ride the existing
     // style channel (which already clips/unclips and stamps cursorCaptured on
     // events); the explicit grab call is belt-and-braces confinement so the

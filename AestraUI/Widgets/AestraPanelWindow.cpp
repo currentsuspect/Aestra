@@ -50,7 +50,7 @@ void AestraPanelWindow::beginKnobCapture(const NUIPoint& knobCenter, const NUIPo
     if (!m_platformBridge) return;
     m_captureKnobCenter = knobCenter;
     m_platformBridge->beginCursorCapture(
-        this, AestraUI::NUICursorRestorePolicy::KnobCenter,
+        this, AestraUI::NUICursorRestorePolicy::GrabOrigin, // the pointer comes back exactly where it was pressed (owner, 13 Dec 2026)
         static_cast<int>(grabPos.x), static_cast<int>(grabPos.y));
 }
 

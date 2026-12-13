@@ -216,6 +216,15 @@ bool PlatformWindowLinux::pollEvents() {
             break;
 
         case SDL_MOUSEMOTION:
+            if (m_pointerLocked) {
+                // Locked (a knob drag): the absolute position is meaningless, the hand's motion is in xrel/yrel.
+                // Report a virtual position that starts at the anchor and follows the hand.
+                m_lockedX += e.motion.xrel;
+                m_lockedY += e.motion.yrel;
+                if (m_mouseMoveCallback)
+                    m_mouseMoveCallback(m_lockedX, m_lockedY);
+                break;
+            }
             if (m_mouseMoveCallback)
                 m_mouseMoveCallback(e.motion.x, e.motion.y);
             break;
@@ -616,7 +625,7 @@ void PlatformWindowLinux::getCursorPosition(int& x, int& y) const {
 
 void PlatformWindowLinux::setMouseCapture(bool captured) {
     // No-op — cursor capture handled via warp in NUISlider
-    // SDL_SetRelativeMouseMode removed: focus-dependent, unreliable
+    // Relative mode is taken per drag in setCursorClipRect (pointer lock), not here.
     (void)captured;
 }
 
@@ -629,6 +638,11 @@ void PlatformWindowLinux::setCursorClip(bool clipped) {
             SDL_SetWindowMouseRect(m_window, &rect);
         } else {
             SDL_SetWindowMouseRect(m_window, nullptr);
+            if (m_pointerLocked) {
+                SDL_SetRelativeMouseMode(SDL_FALSE);
+                SDL_SetWindowMouseGrab(m_window, SDL_FALSE);
+                m_pointerLocked = false;
+            }
         }
     }
 }
@@ -637,6 +651,17 @@ void PlatformWindowLinux::setCursorClipRect(int x, int y, int w, int h) {
     if (m_window) {
         SDL_Rect rect = {x, y, w, h}; // window-relative, matches SDL_WarpMouseInWindow
         SDL_SetWindowMouseRect(m_window, &rect);
+        // Lock the pointer for the drag (relative mode). Measured 13 Dec 2026 on the owner's Hyprland (XWayland)
+        // with AESTRA_CURSOR_TRACE: without a lock every warp is ignored, so the hidden pointer travelled with the
+        // hand and the release warp never landed (a grab alone changed nothing). Locked, the release warp lands.
+        // Motion comes as xrel/yrel then; the event loop turns it into a virtual position from the anchor.
+        if (!m_pointerLocked) {
+            m_lockedX = x + w / 2;
+            m_lockedY = y + h / 2;
+            SDL_SetWindowMouseGrab(m_window, SDL_TRUE);
+            m_pointerLocked = SDL_SetRelativeMouseMode(SDL_TRUE) == 0;
+            if (!m_pointerLocked) SDL_SetWindowMouseGrab(m_window, SDL_FALSE);
+        }
     }
 }
 

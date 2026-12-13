@@ -194,7 +194,7 @@ bool NUISlider::onMouseEvent(const NUIMouseEvent& event)
             // release-warp is always valid (native Wayland warps silently
             // no-op once the hidden pointer drifts out and loses focus).
             platformBridge_->beginCursorCapture(
-                this, NUICursorRestorePolicy::KnobCenter,
+                this, NUICursorRestorePolicy::GrabOrigin, // the pointer comes back exactly where it was pressed (owner, 13 Dec 2026)
                 static_cast<int>(event.position.x), static_cast<int>(event.position.y));
         }
 

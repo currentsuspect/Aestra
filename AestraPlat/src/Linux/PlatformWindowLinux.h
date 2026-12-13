@@ -102,6 +102,8 @@ public:
     void setDPIChangeCallback(std::function<void(float dpiScale)> callback) override { m_dpiChangeCallback = callback; }
 
 private:
+    bool m_pointerLocked = false; // relative mode for a knob drag (setCursorClipRect .. setCursorClip(false))
+    int m_lockedX = 0, m_lockedY = 0; // the virtual position reported while locked
     SDL_Window* m_window = nullptr;
     SDL_GLContext m_glContext = nullptr;
     bool m_isFullscreen = false;
