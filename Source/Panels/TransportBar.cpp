@@ -1024,15 +1024,21 @@ void TransportBar::onRender(AestraUI::NUIRenderer& renderer) {
     if (m_rightReservedWidth > 0.0f) {
         const float outX = bounds.right() - m_rightReservedWidth;
         TM::drawDivider(renderer, outX, bounds.y, bounds.height);
-        TM::drawLabel(renderer, "OUTPUT", outX + TM::kPadX, bounds.y);
-        if (m_dspLoadShown >= 0) {
-            // How much of each callback's time the engine used: a producer's early warning before dropouts.
-            const std::string text = "DSP " + std::to_string(m_dspLoadShown) + "%";
+        // How much of each callback's time the engine used: a producer's early warning before dropouts.
+        const std::string text = m_dspLoadShown >= 0 ? "DSP " + std::to_string(m_dspLoadShown) + "%" : std::string();
+        const float readoutW = text.empty() ? 0.0f : renderer.measureText(text, TM::kLabelFontSize).width;
+        // The name and the number share the label row; in a narrow region the name gives way instead of running into it.
+        const auto name = DspLoadReadout::regionName(m_rightReservedWidth - 2.0f * TM::kPadX,
+                                                     renderer.measureText("OUTPUT", TM::kLabelFontSize).width,
+                                                     renderer.measureText("OUT", TM::kLabelFontSize).width, readoutW);
+        if (name != DspLoadReadout::RegionName::None)
+            TM::drawLabel(renderer, name == DspLoadReadout::RegionName::Full ? "OUTPUT" : "OUT", outX + TM::kPadX, bounds.y);
+        if (!text.empty()) {
             const auto level = DspLoadReadout::levelFor(static_cast<float>(m_dspLoadShown));
             const auto color = level == DspLoadReadout::Level::Overload ? theme.getColor("error")
                                : level == DspLoadReadout::Level::Busy   ? theme.getColor("warning")
                                                                         : theme.getColor("textMuted");
-            const float w = renderer.measureText(text, TM::kLabelFontSize).width;
+            const float w = readoutW;
             const AestraUI::NUIRect labelRect(bounds.right() - TM::kPadX - w, bounds.y + TM::kLabelTop, w,
                                               TM::kLabelHeight);
             renderer.drawText(text, {labelRect.x, renderer.calculateTextY(labelRect, TM::kLabelFontSize)},
