@@ -12,7 +12,7 @@ namespace AestraUI {
 namespace EditorKit {
 
 bool isBypassed(const Aestra::Audio::IPluginInstance& plugin, uint32_t bypassParam) {
-    return plugin.getParameter(bypassParam) > 0.5f;
+    return plugin.getParameterApproximate(bypassParam) > 0.5f;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -86,9 +86,9 @@ void EmberKnobBoard::draw(NUIRenderer& renderer, const Aestra::Audio::IPluginIns
         if (!c.enabled) state = ControlState::Disabled;
         else if (dragParam == static_cast<int>(c.spec.param)) state = ControlState::Drag;
         else if (mouse && c.rect.contains(*mouse)) state = ControlState::Hover;
-        drawEmberKnob(renderer, {c.rect.x, c.rect.y}, c.spec.size, plugin.getParameter(c.spec.param), c.spec.label,
-                      c.valueText.empty() ? plugin.getParameterDisplay(c.spec.param) : c.valueText, state, c.spec.bipolar,
-                      bypassed);
+        drawEmberKnob(renderer, {c.rect.x, c.rect.y}, c.spec.size, plugin.getParameterApproximate(c.spec.param),
+                      c.spec.label, c.valueText.empty() ? plugin.getParameterDisplay(c.spec.param) : c.valueText, state,
+                      c.spec.bipolar, bypassed);
     }
 }
 
@@ -110,7 +110,8 @@ const std::vector<int>& noteDivisionMenuOrder() {
 int EmberSegments::index(const Aestra::Audio::IPluginInstance& plugin) const {
     const int n = static_cast<int>(labels.size());
     if (n < 2) return 0;
-    return static_cast<int>(std::lround(std::clamp(plugin.getParameter(param), 0.0f, 1.0f) * static_cast<float>(n - 1)));
+    return static_cast<int>(
+        std::lround(std::clamp(plugin.getParameterApproximate(param), 0.0f, 1.0f) * static_cast<float>(n - 1)));
 }
 
 int EmberSegments::hit(const NUIPoint& p) const {
@@ -168,8 +169,8 @@ void EmberSliderControl::draw(NUIRenderer& renderer, const Aestra::Audio::IPlugi
     const ControlState state = dragging ? ControlState::Drag
                                : (mouse && track().contains(*mouse)) ? ControlState::Hover
                                                                      : ControlState::Idle;
-    drawEmberSlider(renderer, rect, labelWidth, label, plugin.getParameter(param), plugin.getParameterDisplay(param),
-                    state, bypassed, bipolar ? 0.5f : 0.0f);
+    drawEmberSlider(renderer, rect, labelWidth, label, plugin.getParameterApproximate(param),
+                    plugin.getParameterDisplay(param), state, bypassed, bipolar ? 0.5f : 0.0f);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -183,7 +184,8 @@ constexpr float kMenuRowH = kMenuRowHeight;
 int EmberDropdown::index(const Aestra::Audio::IPluginInstance& plugin) const {
     const int n = static_cast<int>(labels.size());
     if (n < 2) return 0;
-    return static_cast<int>(std::lround(std::clamp(plugin.getParameter(param), 0.0f, 1.0f) * static_cast<float>(n - 1)));
+    return static_cast<int>(
+        std::lround(std::clamp(plugin.getParameterApproximate(param), 0.0f, 1.0f) * static_cast<float>(n - 1)));
 }
 
 NUIRect EmberDropdown::menuRect(const NUIRect& window) const {

@@ -1771,6 +1771,7 @@ public:
      */
     void markModified() {
         m_modified.store(true, std::memory_order_relaxed);
+        m_editRevision.fetch_add(1, std::memory_order_relaxed);
         if (m_onModified)
             m_onModified();
     }
@@ -1784,6 +1785,7 @@ public:
      * @return True when the project has been modified.
      */
     bool isModified() const { return m_modified.load(std::memory_order_relaxed); }
+    uint64_t editRevision() const { return m_editRevision.load(std::memory_order_relaxed); }
     /**
      * @brief Register a callback invoked every time markModified() is called.
      * Used by the application layer to forward dirty state to AutosaveManager.
@@ -2634,6 +2636,7 @@ private:
     std::atomic<bool> m_patternMode{false};
     std::atomic<bool> m_userScrubbing{false};
     std::atomic<bool> m_modified{false};
+    std::atomic<uint64_t> m_editRevision{0};
     std::function<void()> m_onModified;
     std::function<void(PlaylistLaneID)> m_onTakeCommitted;
     std::atomic<bool> m_graphDirty{true}; // Owned by TrackManager, consumed by PlaybackGraphController only
