@@ -44,6 +44,7 @@
 namespace Aestra {
 enum class RecoveryResponse;
 enum class DialogResponse;
+class RecoveryDialog;
 class MuseRenderOffload;
 class UpdateNotifier;
 class SettingsDialog;
@@ -258,6 +259,8 @@ private:
     std::thread m_bounceThread;
     std::shared_ptr<Aestra::BounceJob> m_bounceJob;
     Aestra::RecoveryInfo::Info recoveryInfoFor(const std::string& originalProjectPath, const std::vector<std::string>& candidates);
+    /// The recovery card's player for unfinished recordings (AestraAppRecovery.cpp): preview engine, shapes read on a worker.
+    void wireRecordingPreview(Aestra::RecoveryDialog& dialog);
     void onRecoveryResponse(Aestra::RecoveryResponse response, const std::string& autosavePath, const std::string& projectPath,
                             bool hasRequestedProject, const std::string& originalProjectPath, const std::vector<std::string>& candidates);
     void showVersionPicker(float x);

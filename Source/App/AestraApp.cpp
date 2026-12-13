@@ -1170,7 +1170,7 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
         pendingRecordingRecoveries->clear();
     };
     const auto wireRecordingCallbacks = [this, pendingRecordingRecoveries, &recordingRows](RecoveryDialog& dialog) {
-        auto alive = m_aliveToken;
+        auto alive = m_aliveToken; wireRecordingPreview(dialog); // listen before you decide
         dialog.setUnfinishedRecordings(
             recordingRows,
             [pendingRecordingRecoveries](const std::string& path) { pendingRecordingRecoveries->push_back(path); },

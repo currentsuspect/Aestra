@@ -9,7 +9,9 @@
 #include "../Panels/VersionsTimeline.h"
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <ctime>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
@@ -110,7 +112,18 @@ void RecoveryDialog::show(const std::string& autosavePath, ResponseCallback call
     Log::info("[Recovery] Showing recovery dialog");
 }
 
+void RecoveryDialog::setRecordingShape(const std::string& partialPath, std::vector<float> peaks, double seconds) {
+    for (auto& row : m_unfinishedRows)
+        if (row.partialPath == partialPath) { row.peaks = std::move(peaks); row.seconds = seconds; setDirty(true); return; }
+}
+
+void RecoveryDialog::stopPreview() {
+    for (const auto& row : m_unfinishedRows)
+        if (m_preview.isPlaying && m_preview.isPlaying(row.partialPath) && m_preview.stop) { m_preview.stop(); return; }
+}
+
 void RecoveryDialog::hide() {
+    stopPreview();  // a recording you were listening to stops with the card
     m_isVisible = false;
     setVisible(false);
 }
@@ -119,6 +132,17 @@ void RecoveryDialog::setUnfinishedRecordings(std::vector<UnfinishedRecordingRow>
                                              std::function<void(const std::string& partialPath)> onRecover,
                                              std::function<void(const std::string& partialPath)> onDelete) {
     m_unfinishedRows = std::move(rows);
+    // The length shows under the name (and the section already says "Unfinished recordings"), so the name says which
+    // track and when: "track_1_take_20261214_003516_491_0.wav.partial" reads "Track 1 · recorded 00:35".
+    for (auto& row : m_unfinishedRows) {
+        const std::string file = std::filesystem::path(row.partialPath).filename().string();
+        int track = 0, ymd = 0, hms = 0;
+        if (std::sscanf(file.c_str(), "track_%d_take_%8d_%6d", &track, &ymd, &hms) == 3) {
+            char name[64];
+            std::snprintf(name, sizeof name, "Track %d \xC2\xB7 recorded %02d:%02d", track, hms / 10000, (hms / 100) % 100);
+            row.label = name;
+        }
+    }
     m_onRecoverRecording = std::move(onRecover);
     m_onDeleteRecording = std::move(onDelete);
     m_pressedRecordingAction = RecordingAction::None;
@@ -168,7 +192,7 @@ AestraUI::NUIRect RecoveryDialog::buttonRect(RecoveryResponse response) {
 void RecoveryDialog::calculateLayout() {
     namespace HS = AestraUI::HistorySheet;
     const auto bounds = getBounds();
-    constexpr float kPadX = 24.0f, kTitleSize = 16.0f, kBodySize = 12.0f, kCaptionSize = 11.0f, kRowH = 36.0f;
+    constexpr float kPadX = 24.0f, kTitleSize = 16.0f, kBodySize = 12.0f, kCaptionSize = 11.0f, kRowH = 44.0f;
     const float width = std::min(640.0f, std::max(300.0f, bounds.width - 32.0f));
     // Before the first paint the estimate sizes the card; after it, the renderer's exact wrap does (no bleed).
     const auto lines = [&](const std::vector<std::string>& cached, const std::string& text, float w, float size) {
@@ -208,9 +232,14 @@ void RecoveryDialog::calculateLayout() {
     for (size_t i = 0; i < m_unfinishedRows.size(); ++i) {
         auto& row = m_unfinishedRows[i];
         if (i >= m_visibleUnfinishedRows) { row.recoverRect = {}; row.deleteRect = {}; continue; }
-        const float rowY = m_recordingsTop + 26.0f + static_cast<float>(i) * kRowH + 4.0f;
+        const float rowY = m_recordingsTop + 26.0f + static_cast<float>(i) * kRowH + 8.0f;
         row.deleteRect = AestraUI::NUIRect(m_dialogRect.right() - kPadX - 72.0f, rowY, 72.0f, 28.0f);
         row.recoverRect = AestraUI::NUIRect(row.deleteRect.x - 8.0f - 84.0f, rowY, 84.0f, 28.0f);
+        row.playRect = AestraUI::NUIRect(m_dialogRect.x + kPadX, rowY, 28.0f, 28.0f);
+        // The waveform takes the room between the name and the answers; it gives way first on a narrow card.
+        const float waveX = m_dialogRect.x + kPadX + 36.0f + 150.0f;
+        const float waveW = row.recoverRect.x - 12.0f - waveX;
+        row.waveRect = waveW >= 60.0f ? AestraUI::NUIRect(waveX, rowY + 2.0f, waveW, 24.0f) : AestraUI::NUIRect{};
     }
 
     // The answers (HistorySheet::layoutAnswers): the quiet one alone on the left, Recover as an alt and the primary on
@@ -271,20 +300,66 @@ void RecoveryDialog::onRender(AestraUI::NUIRenderer& renderer) {
     if (!m_unfinishedRows.empty()) {
         renderer.fillCircle({m_dialogRect.x + kPadX + 4.0f, m_recordingsTop + 8.0f}, 4.0f, theme.warning);
         renderer.drawText("Unfinished recordings", {m_dialogRect.x + kPadX + 16.0f, m_recordingsTop}, 13.0f, theme.textPrimary);
+        bool anyPlaying = false;
         for (size_t i = 0; i < m_visibleUnfinishedRows && i < m_unfinishedRows.size(); ++i) {
             auto& row = m_unfinishedRows[i];
+            const bool playing = m_preview.isPlaying && m_preview.isPlaying(row.partialPath);
+            anyPlaying = anyPlaying || playing;
+            // Play / stop: a filled circle, the accent while it plays.
+            const AestraUI::NUIPoint c{row.playRect.x + 14.0f, row.playRect.y + 14.0f};
+            renderer.fillCircle(c, 14.0f, playing ? theme.primary : (row.playHovered ? theme.surfaceRaised : theme.surfaceTertiary));
+            const AestraUI::NUIColor ink = playing ? theme.textOnPrimary : theme.textPrimary;
+            if (playing) {
+                renderer.fillRect({c.x - 4.5f, c.y - 4.5f, 9.0f, 9.0f}, ink);
+            } else {
+                for (int col = 0; col < 9; ++col) {  // a play triangle, a column at a time
+                    const float half = 5.5f * (1.0f - static_cast<float>(col) / 9.0f);
+                    renderer.fillRect({c.x - 3.0f + static_cast<float>(col), c.y - half, 1.0f, half * 2.0f}, ink);
+                }
+            }
+            // The name and its length, stacked beside the button.
+            const float textX = row.playRect.right() + 8.0f;
+            const float textRight = row.waveRect.width > 0.0f ? row.waveRect.x - 12.0f : row.recoverRect.x - 12.0f;
+            // The name shortens with an ellipsis, never mid-word without one (no bleed).
             std::string label = row.label;
-            const float room = row.recoverRect.x - 12.0f - (m_dialogRect.x + kPadX);
-            while (label.size() > 1 && renderer.measureText(label, kBodySize).width > room) label.pop_back();
-            renderer.drawText(label, {m_dialogRect.x + kPadX, std::round(renderer.calculateTextY(row.recoverRect, kBodySize))}, kBodySize, theme.textPrimary);
+            if (renderer.measureText(label, kBodySize).width > textRight - textX) {
+                while (label.size() > 1 && renderer.measureText(label + "\xE2\x80\xA6", kBodySize).width > textRight - textX) label.pop_back();
+                while (!label.empty() && (static_cast<unsigned char>(label.back()) & 0xC0) == 0x80) label.pop_back(); // whole characters
+                label += "\xE2\x80\xA6";
+            }
+            renderer.drawText(label, {textX, row.playRect.y - 1.0f}, kBodySize, theme.textPrimary);
+            if (row.seconds > 0.0) {
+                const int total = static_cast<int>(row.seconds + 0.5);
+                char len[16];
+                std::snprintf(len, sizeof len, "%d:%02d", total / 60, total % 60);
+                renderer.drawText(len, {textX, row.playRect.y + 15.0f}, 10.5f, theme.textMuted);
+            }
+            // The shape: bars from the peaks, the played part in the accent, a playhead while it plays.
+            if (row.waveRect.width > 0.0f) {
+                const auto& w = row.waveRect;
+                renderer.fillRect(w, theme.timelineBed);
+                const double at = playing && m_preview.position && row.seconds > 0.0 ? m_preview.position() / row.seconds : 0.0;
+                const float headX = w.x + w.width * static_cast<float>(std::clamp(at, 0.0, 1.0));
+                if (!row.peaks.empty()) {
+                    const float step = w.width / static_cast<float>(row.peaks.size());
+                    for (size_t k = 0; k < row.peaks.size(); ++k) {
+                        const float h = std::max(1.0f, row.peaks[k] * (w.height - 4.0f));
+                        const float x = w.x + step * static_cast<float>(k);
+                        renderer.fillRect({x, w.y + (w.height - h) * 0.5f, std::max(1.0f, step - 1.0f), h},
+                                          playing && x < headX ? theme.primary : theme.textMuted);
+                    }
+                }
+                if (playing) renderer.fillRect({std::round(headX) - 1.0f, w.y, 2.0f, w.height}, theme.textPrimary);
+            }
             HS::drawButton(renderer, row.recoverRect, "Recover", HS::ButtonKind::Secondary, row.recoverHovered,
                            m_pressedRecordingAction == RecordingAction::Recover && m_pressedRecordingPath == row.partialPath);
             HS::drawButton(renderer, row.deleteRect, "Delete", HS::ButtonKind::Danger, row.deleteHovered,
                            m_pressedRecordingAction == RecordingAction::Delete && m_pressedRecordingPath == row.partialPath);
         }
+        if (anyPlaying) setDirty(true);  // the playhead moves
         if (m_unfinishedRows.size() > m_visibleUnfinishedRows)
             renderer.drawText("+" + std::to_string(m_unfinishedRows.size() - m_visibleUnfinishedRows) + " more in the Recordings folder",
-                              {m_dialogRect.x + kPadX, m_recordingsTop + 30.0f + static_cast<float>(m_visibleUnfinishedRows) * 36.0f}, 11.0f, theme.textMuted);
+                              {m_dialogRect.x + kPadX, m_recordingsTop + 30.0f + static_cast<float>(m_visibleUnfinishedRows) * 44.0f}, 11.0f, theme.textMuted);
     }
 
     renderer.fillRect({m_dialogRect.x, m_dividerY, m_dialogRect.width, 1.0f}, theme.divider);
@@ -327,12 +402,29 @@ bool RecoveryDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             hoverChanged = true;
         row.recoverHovered = rowRecoverHovered;
         row.deleteHovered = rowDeleteHovered;
+        const bool playHovered = row.playRect.contains(mx, my);
+        if (playHovered != row.playHovered) hoverChanged = true;
+        row.playHovered = playHovered;
     }
     if (hoverChanged)
         setDirty(true);
 
     if (event.button == AestraUI::NUIMouseButton::Left) {
         if (event.pressed) {
+            // Listening never answers the card: play/stop, or jump to a point on the waveform.
+            for (size_t i = 0; i < m_visibleUnfinishedRows && i < m_unfinishedRows.size(); ++i) {
+                auto& row = m_unfinishedRows[i];
+                if (row.playHovered && m_preview.toggle) {
+                    m_preview.toggle(row.partialPath);
+                    setDirty(true);
+                    return true;
+                }
+                if (row.waveRect.width > 0.0f && row.waveRect.contains(mx, my) && m_preview.playFrom && row.seconds > 0.0) {
+                    m_preview.playFrom(row.partialPath, row.seconds * std::clamp((mx - row.waveRect.x) / row.waveRect.width, 0.0f, 1.0f));
+                    setDirty(true);
+                    return true;
+                }
+            }
             for (size_t i = 0; i < m_visibleUnfinishedRows && i < m_unfinishedRows.size(); ++i) {
                 auto& row = m_unfinishedRows[i];
                 if (row.recoverHovered || row.deleteHovered) {
@@ -366,6 +458,7 @@ bool RecoveryDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                         continue;
                     const bool confirmed = action == RecordingAction::Recover ? it->recoverHovered : it->deleteHovered;
                     if (confirmed) {
+                        if (m_preview.isPlaying && m_preview.isPlaying(path) && m_preview.stop) m_preview.stop();
                         if (action == RecordingAction::Recover && m_onRecoverRecording)
                             m_onRecoverRecording(path);
                         else if (action == RecordingAction::Delete && m_onDeleteRecording)

@@ -5,7 +5,9 @@
 #include "NUIThemeSystem.h"
 #include "RecoveryDialog.h"
 
+#include <cmath>
 #include <iostream>
+#include <vector>
 
 using namespace Aestra;
 using namespace AestraUI;
@@ -103,12 +105,43 @@ void testNarrowWindowAnswersNeverOverlap() {
     }
 }
 
+// Listen before you decide (13 Dec 2026): a recording on the recovery card plays from its own button, and a click on
+// its waveform plays from that point. Listening never answers the card.
+void testUnfinishedRecordingPlaysOnTheCard() {
+    RecoveryDialog card;
+    card.setBounds({0.0f, 0.0f, 1000.0f, 700.0f});
+    std::vector<RecoveryDialog::UnfinishedRecordingRow> rows(1);
+    rows[0].partialPath = "/takes/Vocal.wav.partial";
+    rows[0].label = "Vocal, 21:30";
+    card.setUnfinishedRecordings(rows, [](const std::string&) {}, [](const std::string&) {});
+    std::string toggled, from;
+    double fromSeconds = -1.0;
+    RecoveryDialog::RecordingPreview preview;
+    preview.toggle = [&](const std::string& p) { toggled = p; return true; };
+    preview.isPlaying = [](const std::string&) { return false; };
+    preview.playFrom = [&](const std::string& p, double s) { from = p; fromSeconds = s; };
+    card.setRecordingPreview(preview);
+    RecoveryInfo::Info info;
+    card.show("", [](RecoveryResponse) {}, info);
+    card.setRecordingShape("/takes/Vocal.wav.partial", std::vector<float>(160, 0.5f), 40.0);
+
+    const NUIRect play = card.recordingPlayRect(0), wave = card.recordingWaveRect(0);
+    check(play.width > 0.0f, "the recording has a play button");
+    card.onMouseEvent(leftButton(play.x + 14.0f, play.y + 14.0f, true));
+    check(toggled == "/takes/Vocal.wav.partial", "its play button plays that recording");
+    check(card.isDialogVisible(), "listening does not answer the card");
+    check(wave.width > 0.0f, "the recording shows its waveform");
+    card.onMouseEvent(leftButton(wave.x + wave.width * 0.5f, wave.y + 5.0f, true));
+    check(from == "/takes/Vocal.wav.partial" && std::abs(fromSeconds - 20.0) < 0.6, "a click halfway plays from halfway");
+}
+
 } // namespace
 
 int main() {
     testRecoveryRequiresMatchingPressAndRelease();
     testConfirmationReleaseCannotEscapeModal();
     testNarrowWindowAnswersNeverOverlap();
+    testUnfinishedRecordingPlaysOnTheCard();
 
     if (failures == 0) {
         std::cout << "Modal dialog interaction tests passed\n";
