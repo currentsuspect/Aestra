@@ -104,6 +104,8 @@ public:
 private:
     bool m_pointerLocked = false; // relative mode for a knob drag (setCursorClipRect .. setCursorClip(false))
     int m_lockedX = 0, m_lockedY = 0; // the virtual position reported while locked
+    /// Ends a drag's pointer lock (relative mode, grab, clip). Also on focus loss and on a press while "locked".
+    void releasePointerLock();
     SDL_Window* m_window = nullptr;
     SDL_GLContext m_glContext = nullptr;
     bool m_isFullscreen = false;

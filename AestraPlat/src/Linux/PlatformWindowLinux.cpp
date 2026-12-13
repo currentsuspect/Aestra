@@ -181,6 +181,9 @@ bool PlatformWindowLinux::pollEvents() {
                         m_focusCallback(true);
                     break;
                 case SDL_WINDOWEVENT_FOCUS_LOST:
+                    // A drag's pointer lock never outlives focus: the release that ends the drag may go to another
+                    // window, and a lock left on makes presses land a row away from the pointer (owner, 14 Dec 2026).
+                    releasePointerLock();
                     if (m_focusCallback)
                         m_focusCallback(false);
                     break;
@@ -236,7 +239,15 @@ bool PlatformWindowLinux::pollEvents() {
                 e.button.windowID == SDL_GetWindowID(m_window))
                 reclaimFocusForPress(e.button.x, e.button.y);
             m_lastButtonTimeMs = e.button.timestamp; // when it happened (SDL ticks), for double-click pairing
-            if (m_mouseButtonCallback) {
+            // A lock lives only while the drag's button is held, so a new press means the drag ended unseen: drop the
+            // stale lock before the press is handled. While a real lock is on (its release), the button reports the
+            // same virtual position as the motion did, so hover and press can never point at different places.
+            if (e.type == SDL_MOUSEBUTTONDOWN && m_pointerLocked) releasePointerLock();
+            if (m_mouseButtonCallback && m_pointerLocked) {
+                MouseButton btn = e.button.button == SDL_BUTTON_RIGHT ? MouseButton::Right
+                                  : e.button.button == SDL_BUTTON_MIDDLE ? MouseButton::Middle : MouseButton::Left;
+                m_mouseButtonCallback(btn, e.type == SDL_MOUSEBUTTONDOWN, m_lockedX, m_lockedY);
+            } else if (m_mouseButtonCallback) {
                 MouseButton btn = MouseButton::Left;
                 if (e.button.button == SDL_BUTTON_RIGHT)
                     btn = MouseButton::Right;
@@ -638,11 +649,7 @@ void PlatformWindowLinux::setCursorClip(bool clipped) {
             SDL_SetWindowMouseRect(m_window, &rect);
         } else {
             SDL_SetWindowMouseRect(m_window, nullptr);
-            if (m_pointerLocked) {
-                SDL_SetRelativeMouseMode(SDL_FALSE);
-                SDL_SetWindowMouseGrab(m_window, SDL_FALSE);
-                m_pointerLocked = false;
-            }
+            releasePointerLock();
         }
     }
 }
@@ -663,6 +670,14 @@ void PlatformWindowLinux::setCursorClipRect(int x, int y, int w, int h) {
             if (!m_pointerLocked) SDL_SetWindowMouseGrab(m_window, SDL_FALSE);
         }
     }
+}
+
+void PlatformWindowLinux::releasePointerLock() {
+    if (!m_window || !m_pointerLocked) return;
+    SDL_SetRelativeMouseMode(SDL_FALSE);
+    SDL_SetWindowMouseGrab(m_window, SDL_FALSE);
+    SDL_SetWindowMouseRect(m_window, nullptr);
+    m_pointerLocked = false;
 }
 
 KeyModifiers PlatformWindowLinux::getCurrentModifiers() const {
