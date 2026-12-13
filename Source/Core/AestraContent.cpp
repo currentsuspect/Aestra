@@ -1934,8 +1934,8 @@ void AestraContent::onRender(AestraUI::NUIRenderer& renderer) {
         m_fileBrowser->getActiveNavAction() == AestraUI::FileBrowser::BrowserNavAction::Patterns;
     if (m_overlayLayer && m_overlayLayer->isVisible()) {
         m_overlayLayer->onRender(renderer);
+        if (WindowPanel::renderClosing(*m_overlayLayer, renderer)) setDirty(true); // closing panels fade out on top
     }
-
     // Keep the dock divider visible over floating panels such as Arsenal (not over the modal full plugin list).
     if (pluginPaletteOpen()) return;
     if (m_fileBrowser && m_fileBrowser->isVisible()) {

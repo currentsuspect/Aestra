@@ -209,7 +209,69 @@ void WindowPanel::setTitle(const std::string& title) {
     m_title = title;
 }
 
+// Motion (owner-approved spec, 13 Dec 2026): a panel fades in and grows from 97% when it opens, and fades out to 98%
+// when it closes. Logically a close is immediate (hidden at once: no clicks, keys or logic see a half-closed panel); the
+// fading copy is drawn by renderClosing() from its layer for the length of the close.
+void WindowPanel::setVisible(bool visible) {
+    const auto& theme = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
+    m_motion.setDurations(theme.durationNormal, theme.durationFast);
+    const bool was = isVisible();
+    if (visible && (!was || m_motion.closing())) {
+        m_motion.open();
+        m_motionLast = {};
+    } else if (!visible && was) {
+        m_motion.close();
+        m_motionLast = {};
+    }
+    AestraUI::NUIComponent::setVisible(visible);
+}
+
+float WindowPanel::motionStep() {
+    const auto now = std::chrono::steady_clock::now();
+    const float dt = m_motionLast.time_since_epoch().count() == 0
+                         ? 0.0f
+                         : std::min(0.1f, std::chrono::duration<float>(now - m_motionLast).count()); // a stall never skips the motion
+    m_motionLast = now;
+    m_motion.update(dt);
+    return dt;
+}
+
+void WindowPanel::renderWithMotion(AestraUI::NUIRenderer& renderer) {
+    const auto b = getBounds();
+    const float s = m_motion.scale();
+    const float cx = b.x + b.width * 0.5f, cy = b.y + b.height * 0.5f;
+    const float base = renderer.opacityBase();
+    renderer.pushTransform(cx * (1.0f - s), cy * (1.0f - s), s); // scale about the panel's centre
+    renderer.setOpacityBase(base * m_motion.amount());
+    renderPanel(renderer);
+    renderer.setOpacityBase(base);
+    renderer.popTransform();
+}
+
 void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
+    if (!m_motion.moving()) {
+        renderPanel(renderer);
+        return;
+    }
+    motionStep();
+    renderWithMotion(renderer);
+    setDirty(true); // the next frame carries the motion on
+}
+
+bool WindowPanel::renderClosing(AestraUI::NUIComponent& layer, AestraUI::NUIRenderer& renderer) {
+    bool active = false;
+    for (const auto& child : layer.getChildren()) {
+        auto* panel = dynamic_cast<WindowPanel*>(child.get());
+        if (!panel || panel->isVisible() || !panel->m_motion.closing()) continue;
+        panel->motionStep();
+        if (!panel->m_motion.closing()) continue; // done this frame
+        panel->renderWithMotion(renderer);
+        active = true;
+    }
+    return active;
+}
+
+void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
     auto& theme = AestraUI::NUIThemeManager::getInstance();
     auto bounds = getBounds();
     // The key-owner tick: 3 x 10 px, rounded, accent, in the padding before the title (or the header's first control).

@@ -834,7 +834,7 @@ void NUIRendererGL::clearClipRect() {
 }
 
 void NUIRendererGL::setOpacity(float opacity) {
-    globalOpacity_ = opacity;
+    globalOpacity_ = opacity * opacityBase_; // under a fading panel's base (NUIRenderer::setOpacityBase)
 }
 
 // ============================================================================
