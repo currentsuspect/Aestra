@@ -5681,6 +5681,9 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         TakesHistoryPanelTest
         PluginBrowserSelectionTest
         InsertRackReplaceAndResetTest
+        UIMixerInsertHitAreaTest
+        InsertRackClipTest
+        DividerLayeringTest
         UIInsertRoutePickerTest
         NUITextInputLayoutTest
         NUITextInputEditingTest
