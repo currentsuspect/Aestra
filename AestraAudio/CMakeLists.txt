@@ -200,6 +200,8 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Core/ClipRenderKernel.cpp
     src/Core/AudioDeviceManager.cpp
     src/Core/AutosaveManager.cpp
+    src/Core/JournalCodec.cpp
+    src/Core/JournalManager.cpp
     src/Core/ArsenalProcessingContext.cpp
     src/Core/LatencyTopology.cpp
     src/Core/MixerBus.cpp

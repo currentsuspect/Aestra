@@ -204,6 +204,7 @@ void Preferences::createDefaults() {
     theme = "Aestra-dark";
     autoSaveEnabled = true;
     autoSaveIntervalSeconds = 30;
+    journalLocation = "appdata";
     recentFiles.clear();
 }
 
@@ -240,6 +241,7 @@ JSON Preferences::toJson() const {
     JSON autoSave = JSON::object();
     autoSave.set("enabled", JSON(autoSaveEnabled));
     autoSave.set("intervalSeconds", JSON(static_cast<double>(autoSaveIntervalSeconds)));
+    autoSave.set("journalLocation", JSON(journalLocation));
     root.set("autoSave", autoSave);
     
     return root;
@@ -288,6 +290,10 @@ void Preferences::fromJson(const JSON& json) {
         }
         if (autoSave.has("intervalSeconds") && autoSave["intervalSeconds"].isNumber()) {
             autoSaveIntervalSeconds = static_cast<int>(autoSave["intervalSeconds"].asNumber());
+        }
+        if (autoSave.has("journalLocation") && autoSave["journalLocation"].isString()) {
+            const std::string& loc = autoSave["journalLocation"].asString();
+            journalLocation = (loc == "project") ? "project" : "appdata";
         }
     }
 }

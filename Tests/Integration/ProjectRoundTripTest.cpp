@@ -4,6 +4,7 @@
 #include "../AestraCore/include/AestraLog.h"
 #include "../Support/TestTempDirectory.h"
 #include "Commands/TrimClipCommand.h"
+#include "Core/JournalCodec.h"
 #include "Models/ClipSource.h"
 #include "Models/PatternSource.h"
 #include "Models/TrackManager.h"
@@ -293,6 +294,19 @@ int main() {
         require(ProjectSerializer::writeAtomically(autosavePath.string(), ser.contents),
                 "ProjectSerializer::writeAtomically failed");
         std::cout << "[INFO] Autosave written: " << autosavePath.string() << " (" << ser.contents.size() << " bytes)\n";
+
+        // SPEC-033 pin: the journal codec's canonical hash must equal the
+        // serializer's integrity hash for the same tree, or replay chains
+        // would never verify against serializer-stamped snapshots.
+        {
+            Aestra::JSON root = Aestra::JSON::parse(ser.contents);
+            require(root.isObject() && root.has("integrity"), "serialized output carries an integrity slot");
+            const std::string stamped = root["integrity"]["hash"].asString();
+            require(!stamped.empty(), "serializer stamped a non-empty integrity hash");
+            require(Aestra::Audio::JournalCodec::canonicalHashHex(root) == stamped,
+                    "JournalCodec canonical hash must match the serializer integrity hash");
+            std::cout << "[INFO] JournalCodec hash parity with serializer integrity verified\n";
+        }
     }
 
     // --- Canonical save path: pretty-printed save (indent=2) + atomic write internally

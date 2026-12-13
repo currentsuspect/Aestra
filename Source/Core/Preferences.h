@@ -64,6 +64,10 @@ public:
     bool autoSaveEnabled = true;
     int autoSaveIntervalSeconds = 30;
 
+    // State journal location (SPEC-033): "appdata" (default, beside the
+    // per-project autosave) or "project" (opt-in, <project>.history/).
+    std::string journalLocation = "appdata";
+
     // --- Recent files ----------------------------------------------------------
     // Filled by AestraApp::rememberRecentProject (a project opened, or saved as the
     // document) and listed by File > Open Recent (ProjectLifecycle.cpp).

@@ -468,6 +468,20 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/AutosaveManagerTest.cpp")
     set_tests_properties(AutosaveManagerTest PROPERTIES LABELS "unit;autosave;recovery;contract:durability")
 endif()
 
+# State journal (SPEC-033): codec diff/frames/replay + journal manager ticks.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/JournalManagerTest.cpp")
+    add_executable(JournalManagerTest AestraAudio/JournalManagerTest.cpp)
+    target_link_libraries(JournalManagerTest PRIVATE AestraAudioCore)
+    target_include_directories(JournalManagerTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source
+    )
+    add_test(NAME JournalManagerTest COMMAND JournalManagerTest)
+    set_tests_properties(JournalManagerTest PROPERTIES LABELS "unit;journal;recovery;contract:durability" TIMEOUT 120)
+endif()
+
 # Project Round-Trip Integrity Test
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/ProjectRoundTripIntegrityTest.cpp")
     add_executable(ProjectRoundTripIntegrityTest
