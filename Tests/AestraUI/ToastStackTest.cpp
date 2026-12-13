@@ -58,12 +58,23 @@ int main() {
     check(std::fabs(toastSecondsFor("Bounced to Renders") - 2.75) < 1e-9, "three words: 2750 ms");
     const std::string longText = "Lead vox has no sound yet. Load a sample or an instrument from the browser to hear it.";
     check(std::fabs(toastSecondsFor(longText) - (2.0 + 18.0 / 4.0)) < 1e-9, "eighteen words: 2000 + 18/4 x 1000 = 6500 ms");
-    check(toastSecondsFor(longText + " " + longText + " " + longText) == kToastMaxSeconds, "a 54-word toast stops at the ceiling");
+    check(toastSecondsFor(longText + " " + longText) == kToastMaxSeconds, "a 36-word toast stops at the 10 s ceiling");
     ToastStack r;
     r.push(longText);
     check(!r.update(5.0), "a long message is still there after 5 s");
     check(!r.update(1.4), "still there at 6.4 s");
     check(r.update(0.2) && r.empty(), "and leaves when its own 6.5 s are up");
+
+    // Owner, 13 Dec 2026: the time stands still while the pointer is over a toast, and resumes when it leaves.
+    ToastStack h;
+    h.push("Saved");
+    h.update(1.0);
+    h.setHeld(true);
+    check(!h.update(30.0) && h.entries().size() == 1, "held under the pointer, it never leaves");
+    h.setHeld(false);
+    check(!h.update(1.2), "released, it carries on from where it was (1.0 of 2.25 s used)");
+    check(h.update(0.1) && h.empty(), "and leaves when the rest of its time is up");
+    check(kToastMaxSeconds == 10.0, "ordinary notifications wait 10 s at most");
 
     if (g_failures) {
         std::cerr << g_failures << " check(s) failed\n";

@@ -68,6 +68,7 @@ private:
     std::optional<ActionToastSpec> action_;
     ActionToastTimer actionTimer_;
     NUIRect pill_{}, primaryRect_{}, secondaryRect_{}, closeRect_{};
+    std::vector<NUIRect> passivePills_; // where each plain toast was drawn, for the hover hold
 };
 
 } // namespace AestraUI

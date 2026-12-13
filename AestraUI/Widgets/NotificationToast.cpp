@@ -46,6 +46,7 @@ void NotificationToast::onRender(NUIRenderer& renderer)
 
     // Newest in the bottom slot, each older one a slot higher.
     const auto& entries = stack_.entries();
+    passivePills_.clear();
     for (std::size_t i = 0; i < entries.size(); ++i) {
         const ToastEntry& e = entries[entries.size() - 1 - i];
         const double remaining = e.duration - e.age;
@@ -56,6 +57,7 @@ void NotificationToast::onRender(NUIRenderer& renderer)
         const float slotY = bounds.bottom() - kSlotHeight * static_cast<float>(i + 1 + (action_ ? 1 : 0));
         const NUIRect pill(bounds.x + (bounds.width - pillW) * 0.5f, slotY + (kSlotHeight - pillH) * 0.5f, pillW, pillH);
         // Design Spec, Toast (locked 12 Nov 2026): an accent-filled pill floating on a soft shadow, no outline.
+        passivePills_.push_back(pill);
         renderer.setOpacity(alpha);
         Depth::floatingCard(renderer, pill, pillH * 0.5f, t.primary);
         renderer.drawTextCentered(e.text, pill, kFontSize, t.textOnPrimary);
@@ -75,6 +77,8 @@ void NotificationToast::onUpdate(double deltaTime)
             finishAction(action_->onClose); // its time is up: the same as the x
     }
     if (stack_.empty() && !action_) {
+        passivePills_.clear();
+        stack_.setHeld(false);
         setVisible(false);
         return;
     }
@@ -86,6 +90,11 @@ void NotificationToast::trackPointer(const NUIPoint& position)
 {
     if (action_)
         actionTimer_.setHovered(pill_.width > 0.0f && pill_.contains(position)); // the time stands still while it is over the pill
+    // A plain toast holds too while the pointer is over it, so it can be read to the end (owner, 13 Dec 2026). It
+    // still takes no clicks: the pointer only stops its clock.
+    bool over = false;
+    for (const auto& r : passivePills_) over = over || r.contains(position);
+    stack_.setHeld(over && !stack_.empty());
 }
 
 bool NotificationToast::onMouseEvent(const NUIMouseEvent& event)

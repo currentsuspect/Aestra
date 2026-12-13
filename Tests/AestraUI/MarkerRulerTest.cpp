@@ -432,6 +432,20 @@ void testNewProjectViewShowsSixteenBarsFromTheStart() {
     check(std::fabs(beatsVisible - 16.0 * 4.0) < 0.5, "16 bars fill the grid");
     check(f.ui->getHorizontalScroll() == 0.0f, "scrolled back to bar 1");
     check(f.ui->getVerticalScroll() == 0.0f, "and back to the first track");
+
+    // Asked while the timeline is hidden (New project from Audition, or at launch before layout): nothing is fitted
+    // to a width the user does not see; it applies once the timeline is visible (CodeRabbit, #1571).
+    Fixture g;
+    g.ui->setHorizontalZoom(400.0f);
+    g.ui->setHorizontalScroll(5000.0f);
+    g.ui->setVisible(false);
+    g.ui->showStartOfNewProject();
+    check(g.ui->getHorizontalScroll() == 5000.0f, "hidden: the view is left alone for now");
+    g.ui->setVisible(true);
+    g.ui->applyPendingStartView(); // what the next frame update does
+    const double shown = g.ui->getTimelineGridWidthPixels() / g.ui->getHorizontalZoom();
+    check(std::fabs(shown - 16.0 * 4.0) < 0.5 && g.ui->getHorizontalScroll() == 0.0f,
+          "shown again: 16 bars from bar 1 at the width it is seen at");
 }
 
 int main() {

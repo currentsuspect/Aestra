@@ -22,7 +22,7 @@ namespace AestraUI {
 //   T_base: time to notice the toast and look at it; W: words in the text; R: reading speed, 4 words a second.
 inline constexpr double kToastBaseMs = 2000.0;   ///< T_base
 inline constexpr double kWordsPerSecond = 4.0;   ///< R (240 words a minute, the adult average)
-inline constexpr double kToastMaxSeconds = 12.0; ///< a safety net only: a 40-word toast; none should be that long
+inline constexpr double kToastMaxSeconds = 10.0; ///< the owner's 8-10 s cap for ordinary notifications (32 words)
 inline constexpr double kToastSeconds = kToastBaseMs / 1000.0; ///< what an empty text gets: T_base alone
 inline constexpr std::size_t kMaxToasts = 3;
 
@@ -59,8 +59,13 @@ public:
         if (m_entries.size() > kMaxToasts) m_entries.erase(m_entries.begin(), m_entries.end() - kMaxToasts);
     }
 
+    /// While the pointer is over a toast the time stands still for all of them (owner, 13 Dec 2026).
+    void setHeld(bool held) { m_held = held; }
+    bool held() const { return m_held; }
+
     /// Ages every toast and drops the ones that have had their time. True when the stack changed.
     bool update(double dt) {
+        if (m_held) return false;
         for (auto& e : m_entries) e.age += dt;
         const std::size_t before = m_entries.size();
         m_entries.erase(std::remove_if(m_entries.begin(), m_entries.end(),
@@ -71,6 +76,7 @@ public:
 
 private:
     std::vector<ToastEntry> m_entries;
+    bool m_held = false;
 };
 
 /// A toast with buttons (the "no sound yet" notice): it stays 6 s, and the time stands still while the pointer is over it.

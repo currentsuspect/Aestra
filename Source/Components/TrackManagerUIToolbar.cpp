@@ -409,8 +409,18 @@ void TrackManagerUI::fitSong() {
 
 void TrackManagerUI::showStartOfNewProject() {
     // Not the last project's zoom and scroll: a new song starts at bar 1 with the empty project's 16 bars in view.
+    // A request, applied when the timeline is visible at its real width: at launch the layout is not done yet, and
+    // from Audition the hidden timeline is laid out wider than it will be (CodeRabbit, #1571).
+    m_pendingStartView = true;
+    applyPendingStartView();
+}
+
+void TrackManagerUI::applyPendingStartView() {
+    if (!m_pendingStartView || !isVisible()) return;
     const float gridWidth = getTimelineGridWidthPixels();
-    if (gridWidth > 0.0f) setHorizontalZoom(static_cast<float>(gridWidth / (16.0 * std::max(1, m_beatsPerBar))));
+    if (gridWidth <= 0.0f) return;
+    m_pendingStartView = false;
+    setHorizontalZoom(static_cast<float>(gridWidth / (16.0 * std::max(1, m_beatsPerBar))));
     setHorizontalScroll(0.0f);
     setVerticalScroll(0.0f);
     setDirty(true);
