@@ -269,9 +269,10 @@ void AestraApp::saveProjectCopy() {
                       [this](const std::string& pickedPath) {
                           if (pickedPath.empty())
                               return;
-                          const bool ok = pickedPath == m_documentState.canonicalPath()
+                          const std::string target = Aestra::withProjectExtension(pickedPath);
+                          const bool ok = target == m_documentState.canonicalPath()
                                               ? saveProject()
-                                              : saveProjectToPath(pickedPath, false);
+                                              : saveProjectToPath(target, false);
                           if (ok)
                               Log::info("Project copy saved: " + pickedPath);
                           else
