@@ -407,6 +407,15 @@ void TrackManagerUI::fitSong() {
     setDirty(true);
 }
 
+void TrackManagerUI::showStartOfNewProject() {
+    // Not the last project's zoom and scroll: a new song starts at bar 1 with the empty project's 16 bars in view.
+    const float gridWidth = getTimelineGridWidthPixels();
+    if (gridWidth > 0.0f) setHorizontalZoom(static_cast<float>(gridWidth / (16.0 * std::max(1, m_beatsPerBar))));
+    setHorizontalScroll(0.0f);
+    setVerticalScroll(0.0f);
+    setDirty(true);
+}
+
 void TrackManagerUI::showSnapMenuAt(const AestraUI::NUIPoint& anchor) {
     if (m_activeContextMenu) {
         detachContextMenu(m_activeContextMenu);

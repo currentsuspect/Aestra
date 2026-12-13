@@ -48,7 +48,7 @@ void NotificationToast::onRender(NUIRenderer& renderer)
     const auto& entries = stack_.entries();
     for (std::size_t i = 0; i < entries.size(); ++i) {
         const ToastEntry& e = entries[entries.size() - 1 - i];
-        const double remaining = kToastSeconds - e.age;
+        const double remaining = e.duration - e.age;
         const float alpha = static_cast<float>(std::clamp(std::min(e.age / kFadeIn, remaining / kFadeOut), 0.0, 1.0));
         const NUISize textSize = renderer.measureText(e.text, kFontSize);
         const float pillW = std::min(bounds.width, textSize.width + 32.0f);
@@ -59,6 +59,11 @@ void NotificationToast::onRender(NUIRenderer& renderer)
         renderer.setOpacity(alpha);
         Depth::floatingCard(renderer, pill, pillH * 0.5f, t.primary);
         renderer.drawTextCentered(e.text, pill, kFontSize, t.textOnPrimary);
+        // It shows it is waiting (owner, 13 Dec 2026): a thin line along the pill's foot runs down with its time.
+        const float left = static_cast<float>(std::clamp(remaining / e.duration, 0.0, 1.0));
+        const float inset = pillH * 0.5f;
+        const float trackW = std::max(0.0f, pillW - inset * 2.0f);
+        renderer.fillRect({pill.x + inset, pill.bottom() - 4.0f, trackW * left, 1.5f}, t.textOnPrimary.withAlpha(0.45f));
     }
     renderer.setOpacity(1.0f);
 }

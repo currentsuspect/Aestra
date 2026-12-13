@@ -14,7 +14,7 @@
 1943 AestraUI/Widgets/PianoRollNoteLayer.cpp
 1968 AestraUI/Widgets/UnitRow.cpp
 2681 Source/App/AestraApp.cpp
-3097 Source/Components/FileBrowser.cpp
+3095 Source/Components/FileBrowser.cpp
 3185 Source/Components/TrackUIComponent.cpp
 4837 Source/Core/AestraContent.cpp
 2898 Source/Core/ProjectSerializer.cpp

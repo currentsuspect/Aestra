@@ -43,7 +43,7 @@ public:
         top-most z-order. */
     bool onMouseEvent(const NUIMouseEvent& event) override;
 
-    /** Shows @p text as the newest toast. Every toast stays kToastSeconds. */
+    /** Shows @p text as the newest toast. It stays as long as its text takes to read (toastSecondsFor). */
     void show(const std::string& text);
 
     const ToastStack& stack() const { return stack_; }

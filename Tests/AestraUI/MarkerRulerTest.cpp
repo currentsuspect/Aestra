@@ -420,6 +420,20 @@ void testEscMidDragCancelsTheMove() {
     check(marker && std::abs(marker->beat - 4.0) < 1e-6, "Esc during a drag leaves the marker where it was");
 }
 
+// A new project opens on 16 bars from bar 1, whatever the last project left (owner, 13 Dec 2026: it kept the old
+// zoom and scroll, so you started deep in a huge timeline you were not using).
+void testNewProjectViewShowsSixteenBarsFromTheStart() {
+    Fixture f;
+    f.ui->setHorizontalZoom(400.0f); // deep zoom
+    f.ui->setHorizontalScroll(5000.0f); // far along
+    f.ui->setVerticalScroll(300.0f);
+    f.ui->showStartOfNewProject();
+    const double beatsVisible = f.ui->getTimelineGridWidthPixels() / f.ui->getHorizontalZoom();
+    check(std::fabs(beatsVisible - 16.0 * 4.0) < 0.5, "16 bars fill the grid");
+    check(f.ui->getHorizontalScroll() == 0.0f, "scrolled back to bar 1");
+    check(f.ui->getVerticalScroll() == 0.0f, "and back to the first track");
+}
+
 int main() {
     std::cout << "MarkerRulerTest: song markers on the ruler\n";
     testMAddsAMarkerAtThePlayhead();
@@ -440,6 +454,7 @@ int main() {
     testDragWhileScrolledLandsOnTheBeatUnderThePointer();
     testDragLeftOfTheGridClampsAtTheStart();
     testEscMidDragCancelsTheMove();
+    testNewProjectViewShowsSixteenBarsFromTheStart();
 
     if (g_failures == 0) {
         std::cout << "All marker ruler checks passed.\n";

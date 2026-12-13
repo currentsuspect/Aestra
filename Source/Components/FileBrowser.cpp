@@ -467,10 +467,8 @@ void FileBrowser::renderStaticContent(NUIRenderer& renderer, const NUIRect& boun
         renderScrollbar(renderer);
     }
     renderNavigationPane(renderer, browserLayout);
-    if (isFocused() && (!searchInput_ || !searchInput_->isFocused())) {
-        renderer.strokeRoundedRect(browserLayout.list, 2.0f, 1.0f,
-                                   themeManager.getColor("focusRing"));
-    }
+    // No focus box around the list (owner, 13 Dec 2026: "it doesn't have a purpose now"). Which surface has the
+    // keys is shown once, app-wide, by the key-owner cue, not by a ring on each panel.
 }
 
 void FileBrowser::renderHoverOverlays(NUIRenderer& renderer) {

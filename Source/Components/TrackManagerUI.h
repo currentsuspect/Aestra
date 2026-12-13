@@ -444,6 +444,9 @@ public:
     static constexpr float kMaxTimelinePixelsPerBeat = 32000.0f;
 
     // Issue #120: Track View Zoom/Scroll State Persistence
+    /// A new project's view: 16 bars across the grid from bar 1, the first track at the top (owner, 13 Dec 2026).
+    void showStartOfNewProject();
+    float getTimelineGridWidthPixels() const; // the grid's drawable width (read-only; tests and view resets use it)
     float getHorizontalZoom() const { return m_pixelsPerBeat; }
     void setHorizontalZoom(float zoom) {
         m_pixelsPerBeat = std::clamp(zoom, 1.0f, kMaxTimelinePixelsPerBeat);
@@ -874,7 +877,6 @@ private:
                                            double edgeBeat, bool isFinal);
     void centerTimelineViewAtBeat(double centerBeat);
     void zoomTimelineAroundBeat(double anchorBeat, float zoomMultiplier);
-    float getTimelineGridWidthPixels() const;
     double secondsToBeats(double seconds) const;
     void renderTimeRuler(::AestraUI::NUIRenderer& renderer, const ::AestraUI::NUIRect& rulerBounds);
     void renderPlayhead(::AestraUI::NUIRenderer& renderer);

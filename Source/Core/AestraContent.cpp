@@ -3793,7 +3793,7 @@ void AestraContent::resetToDefaultProject() {
     // Pattern 1 and empty Sampler 1. More are added when the user asks (+ Track, + Channel).
     addDemoTracks();
     if (m_sequencerPanel) m_sequencerPanel->resetToDefault();
-
+    if (m_trackManagerUI) m_trackManagerUI->showStartOfNewProject(); // 16 bars from bar 1, not the last project's view
     // Reset modified flag
     m_trackManager->setModified(false);
 
