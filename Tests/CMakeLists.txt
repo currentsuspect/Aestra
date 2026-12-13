@@ -1344,6 +1344,17 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/MuteSoloCommandRebuildTest.cp
     set_tests_properties(MuteSoloCommandRebuildTest PROPERTIES LABELS "audio;mixer;regression;contract:audio")
 endif()
 
+# Timeline track-header mute/solo is undoable (owner, 21 Nov 2026)
+add_executable(LaneMuteSoloUndoTest Commands/LaneMuteSoloUndoTest.cpp)
+target_link_libraries(LaneMuteSoloUndoTest PRIVATE AestraAudio)
+target_include_directories(LaneMuteSoloUndoTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands)
+add_test(NAME LaneMuteSoloUndoTest COMMAND LaneMuteSoloUndoTest)
+set_tests_properties(LaneMuteSoloUndoTest PROPERTIES LABELS "audio;mixer;regression;contract:audio")
+
 # Sinc Interpolator Benchmark
 add_executable(AestraSincBenchmark AestraAudio/SincBenchmark.cpp)
 target_link_libraries(AestraSincBenchmark PRIVATE AestraAudioCore)
@@ -4745,6 +4756,19 @@ if(AESTRA_ENABLE_UI)
 endif()
 
 if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(DividerLayeringTest AestraUI_Core)
+    add_executable(DividerLayeringTest AestraUI/DividerLayeringTest.cpp)
+    target_link_libraries(DividerLayeringTest PRIVATE AestraUI_Core)
+    target_include_directories(DividerLayeringTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME DividerLayeringTest COMMAND DividerLayeringTest)
+    set_tests_properties(DividerLayeringTest PROPERTIES LABELS "ui;input;regression;contract:application")
+endif()
+
+if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(UIInsertRoutePickerTest AestraUI_Core)
     add_executable(UIInsertRoutePickerTest AestraUI/UIInsertRoutePickerTest.cpp)
     target_link_libraries(UIInsertRoutePickerTest PRIVATE AestraUI_Core AestraPlat)
@@ -6320,18 +6344,6 @@ add_executable(PanelReachTest AestraUI/PanelReachTest.cpp)
 add_test(NAME PanelReachTest COMMAND PanelReachTest)
 set_tests_properties(PanelReachTest PROPERTIES LABELS "ui;input;regression;contract:application")
 
-if(AESTRA_ENABLE_UI)
-    aestra_require_ui_targets(DividerLayeringTest AestraUI_Core)
-    add_executable(DividerLayeringTest AestraUI/DividerLayeringTest.cpp)
-    target_link_libraries(DividerLayeringTest PRIVATE AestraUI_Core)
-    target_include_directories(DividerLayeringTest PRIVATE
-        ${CMAKE_SOURCE_DIR}/AestraUI
-        ${CMAKE_SOURCE_DIR}/AestraUI/Core
-        ${CMAKE_SOURCE_DIR}/AestraCore/include
-    )
-    add_test(NAME DividerLayeringTest COMMAND DividerLayeringTest)
-    set_tests_properties(DividerLayeringTest PROPERTIES LABELS "ui;input;regression;contract:application")
-endif()
 
 # Shortening a label to a width with "...": fits, keeps the most it can, never splits a UTF-8 character.
 # Header-only, links nothing.

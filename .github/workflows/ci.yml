@@ -551,20 +551,65 @@ jobs:
           # (proven by a 30-minute zero-request Windows run). No VS-specific
           # properties exist anywhere in the CMake tree, so nothing depends on
           # MSBuild semantics.
+          #
+          # Link-time optimisation OFF here (2026-12-13). With the cache working, PR #1567 measured all 778
+          # compiles in 92 s, then 81 min of links: the core libraries carry /GL, so each of the ~540 test
+          # executables re-ran whole-program code generation over them at link time (single links up to 139 s).
+          # This lane checks that the code builds and the tests pass; it does not ship. The build that ships,
+          # private-release.yml, does not pass this flag and keeps LTO, so the release keeps its inlining.
           cmake -B build -S . `
-            -G Ninja `
             -G Ninja `
             -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} `
             -DAestra_CORE_MODE=ON `
             -DAESTRA_CI=ON `
+            -DAESTRA_ENABLE_IPO=OFF `
             -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=x64-windows `
             -DCMAKE_C_COMPILER_LAUNCHER=sccache `
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
 
+      # The sccache server is started here, on purpose, before the build (2026-12-13). Every Windows run from
+      # 14 Nov to 12 Dec reported "Compile requests 0" in the post-job stats, including "Non-compilation calls 0":
+      # the server that answered at the end never saw the build. Left to itself, the server starts lazily on the
+      # first compile, under ninja's full parallel load while the GHA backend initialises; when that start fails,
+      # SCCACHE_IGNORE_SERVER_IO_ERROR (setup-sccache) quietly sends every compile straight to cl.exe, and the
+      # post-job step starts a fresh, empty server. So every Windows build was cold (81-105 min) without a sign.
+      # Starting it on an idle runner, with an error log and no idle timeout across the long build, removes the
+      # race, and the stats step after the build shows the truth either way. A failed start still never turns
+      # the build red (same rule as setup-sccache): it warns, prints the log, and the build compiles directly.
+      - name: Start sccache server
+        if: steps.scope.outputs.run == 'true'
+        shell: bash
+        run: |
+          echo "SCCACHE_ERROR_LOG=$RUNNER_TEMP/sccache-server.log" >> "$GITHUB_ENV"
+          echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
+          sccache --stop-server > /dev/null 2>&1 || true
+          # The default 10 s startup allowance is enough on an idle runner (measured: up in 2 s).
+          if SCCACHE_ERROR_LOG="$RUNNER_TEMP/sccache-server.log" SCCACHE_IDLE_TIMEOUT=0 SCCACHE_LOG=info \
+             sccache --start-server; then
+            # Whole output to a file, never piped into head: under pipefail a head that exits early can fail the step.
+            sccache --show-stats > "$RUNNER_TEMP/sccache-start-stats.txt" 2>&1 || true
+            head -n 3 "$RUNNER_TEMP/sccache-start-stats.txt" || true
+          else
+            echo "::warning title=sccache::server failed to start; this build compiles without the cache"
+            cat "$RUNNER_TEMP/sccache-server.log" 2>/dev/null || true
+          fi
+
       - name: Build
         if: steps.scope.outputs.run == 'true'
         run: cmake --build build --config ${{env.BUILD_TYPE}}
+
+      # Straight after the build, from the server that served it (the post-job stats can come from a new one).
+      # "Compile requests" near the build's step count is the healthy reading; 0 means the cache was bypassed.
+      - name: sccache stats after build
+        if: always() && steps.scope.outputs.run == 'true'
+        shell: bash
+        run: |
+          sccache --show-stats || true
+          if [ -s "$RUNNER_TEMP/sccache-server.log" ]; then
+            echo "--- sccache server log (last 80 lines) ---"
+            tail -n 80 "$RUNNER_TEMP/sccache-server.log"
+          fi
 
       - name: Test
         if: steps.scope.outputs.run == 'true'
