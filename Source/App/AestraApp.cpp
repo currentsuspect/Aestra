@@ -1136,7 +1136,21 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
                                        recoveryCandidates);
                     for (const auto& rollback : offeredRollbacks) {
                         std::error_code ec;
-                        std::filesystem::remove(rollback, ec);
+                        const std::filesystem::path src(rollback);
+                        const std::filesystem::path archiveDir = src.parent_path() / "archive";
+                        std::filesystem::create_directories(archiveDir, ec);
+                        if (ec) {
+                            Log::warning("[Recovery] Could not archive offered rollback " + rollback + ": " +
+                                         ec.message());
+                            continue;
+                        }
+                        const auto stamp = std::chrono::system_clock::now().time_since_epoch().count();
+                        const std::filesystem::path dest =
+                            archiveDir / (src.filename().string() + ".archived-" + std::to_string(stamp));
+                        std::filesystem::rename(src, dest, ec);
+                        if (ec)
+                            Log::warning("[Recovery] Could not archive offered rollback " + rollback + ": " +
+                                         ec.message());
                     }
                 },
                 recoveryInfoFor(originalProjectPath, recoveryCandidates));
