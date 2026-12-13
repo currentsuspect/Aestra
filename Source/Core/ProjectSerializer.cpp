@@ -141,6 +141,43 @@ namespace {
         return std::string(buf);
     }
 
+    bool hasJsonObjectEnvelope(const std::string& contents);
+    bool hasUnsafeNumericToken(const std::string& contents);
+    bool validateProjectStructure(const JSON& root, std::string& error);
+
+    bool verifyProjectFileContents(const std::string& path) {
+        std::ifstream in(path, std::ios::binary);
+        if (!in)
+            return false;
+        std::string contents((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        if (contents.empty() || contents.size() > PROJECT_MAX_FILE_BYTES)
+            return false;
+        if (!hasJsonObjectEnvelope(contents) || hasUnsafeNumericToken(contents))
+            return false;
+        bool consumedAllInput = false;
+        JSON root;
+        try {
+            root = JSON::parseStrict(contents, consumedAllInput);
+        } catch (...) {
+            return false;
+        }
+        if (!root.isObject() || !consumedAllInput)
+            return false;
+        std::string structureError;
+        if (!validateProjectStructure(root, structureError))
+            return false;
+        if (!root.has("integrity") || !root["integrity"].isObject())
+            return false;
+        const JSON& integrityField = root["integrity"];
+        const std::string storedAlgo =
+            integrityField.has("algo") && integrityField["algo"].isString() ? integrityField["algo"].asString() : "";
+        const std::string storedHash =
+            integrityField.has("hash") && integrityField["hash"].isString() ? integrityField["hash"].asString() : "";
+        if (storedAlgo != INTEGRITY_ALGO || storedHash.size() != 16)
+            return false;
+        return computeIntegrityHashHex(root) == storedHash;
+    }
+
     std::string bytesToHex(const std::vector<uint8_t>& bytes) {
         std::ostringstream oss;
         oss << std::hex << std::setfill('0');
@@ -271,28 +308,47 @@ namespace {
         return hasDecodableAudioExtension(path) && std::filesystem::is_regular_file(path, ec) && !ec;
     }
 
-    std::filesystem::path makePrivateRollbackPath() {
+    static std::filesystem::path getHistoryDirImpl(const std::filesystem::path& projectPath) {
+        if (projectPath.empty()) {
+            return {};
+        }
+
+        return projectPath.parent_path() / (projectPath.stem().string() + ".history");
+    }
+
+    std::filesystem::path makePrivateRollbackPath(const std::string& capturedProjectPath) {
         namespace fs = std::filesystem;
 
         std::error_code ec;
-        fs::path base = fs::temp_directory_path(ec);
-        if (ec || base.empty()) {
-            return {};
+        fs::path base;
+        const bool besideProject = !capturedProjectPath.empty();
+        if (besideProject) {
+            base = getHistoryDirImpl(fs::path(capturedProjectPath));
+            if (base.empty()) {
+                return {};
+            }
+        } else {
+            base = fs::temp_directory_path(ec);
+            if (ec || base.empty()) {
+                return {};
+            }
+            base /= "Aestra";
+            base /= "project-load-rollback";
         }
-        base /= "Aestra";
-        base /= "project-load-rollback";
 
         fs::create_directories(base, ec);
         if (ec) {
             return {};
         }
+        if (!besideProject) {
 #ifndef _WIN32
-        // On shared /tmp, permissions may fail if another user owns the dir.
-        // Treat this as non-fatal — the dir exists and we can still write to it
-        // if the umask allows; only the chmod fails.
-        fs::permissions(base, fs::perms::owner_all, fs::perm_options::replace, ec);
-        ec.clear(); // non-fatal
+            // On shared /tmp, permissions may fail if another user owns the dir.
+            // Treat this as non-fatal — the dir exists and we can still write to it
+            // if the umask allows; only the chmod fails.
+            fs::permissions(base, fs::perms::owner_all, fs::perm_options::replace, ec);
+            ec.clear(); // non-fatal
 #endif
+        }
 
         const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
         const auto seq = g_projectHistoryCounter.fetch_add(1, std::memory_order_relaxed);
@@ -595,7 +651,8 @@ namespace {
     }
 }
 
-static bool writeAtomicallyImpl(const std::string& path, const std::string& contents) {
+static bool writeAtomicallyImpl(const std::string& path, const std::string& contents,
+                                const std::function<bool(const std::string&)>& verifyTempPath = {}) {
     namespace fs = std::filesystem;
 
     std::error_code ec;
@@ -630,6 +687,12 @@ static bool writeAtomicallyImpl(const std::string& path, const std::string& cont
         }
     }
 
+    if (verifyTempPath && !verifyTempPath(tmp.string())) {
+        Log::error("Project save failed: written file failed verification: " + tmp.string());
+        fs::remove(tmp, ec);
+        return false;
+    }
+
 #ifdef _WIN32
     if (!MoveFileExW(tmp.wstring().c_str(), target.wstring().c_str(),
                      MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
@@ -657,12 +720,38 @@ static bool writeAtomicallyImpl(const std::string& path, const std::string& cont
     return true;
 }
 
-static std::filesystem::path getHistoryDirImpl(const std::filesystem::path& projectPath) {
-    if (projectPath.empty()) {
-        return {};
-    }
+bool ProjectSerializer::verifyWrittenProject(const std::string& path) {
+    return verifyProjectFileContents(path);
+}
 
-    return projectPath.parent_path() / (projectPath.stem().string() + ".history");
+std::vector<std::string> ProjectSerializer::listOrphanedRollbacks(const std::string& projectPath) {
+    namespace fs = std::filesystem;
+    std::vector<std::pair<fs::file_time_type, std::string>> found;
+    const fs::path historyDir = getHistoryDirImpl(fs::path(projectPath));
+    std::error_code ec;
+    if (historyDir.empty() || !fs::is_directory(historyDir, ec) || ec)
+        return {};
+    for (const auto& entry : fs::directory_iterator(historyDir, ec)) {
+        std::error_code entryEc;
+        if (!entry.is_regular_file(entryEc) || entryEc)
+            continue;
+        const std::string name = entry.path().filename().string();
+        if (name.rfind("rollback-", 0) != 0 || entry.path().extension() != ".rollback")
+            continue;
+        const auto written = fs::last_write_time(entry.path(), entryEc);
+        if (!entryEc)
+            found.push_back({written, entry.path().string()});
+    }
+    std::sort(found.begin(), found.end(), [](const auto& a, const auto& b) {
+        return a.first != b.first ? a.first > b.first : a.second > b.second;
+    });
+    std::vector<std::string> paths;
+    paths.reserve(found.size());
+    for (auto& [written, path] : found) {
+        (void)written;
+        paths.push_back(std::move(path));
+    }
+    return paths;
 }
 
 static std::string buildHistorySnapshotName(const std::filesystem::path& projectPath) {
@@ -1228,21 +1317,26 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     return result;
 }
 
-ProjectSerializer::SerializeResult ProjectSerializer::serializeWithAsyncPluginCapture(
-    const std::shared_ptr<TrackManager>& trackManager, double tempo, double playheadSeconds, int indentSpaces,
-    const UIState* uiState, const MainThreadPoster& postToMain, std::chrono::seconds hopTimeout) {
+ProjectSerializer::SerializeResult
+ProjectSerializer::serializeWithAsyncPluginCapture(const std::shared_ptr<TrackManager>& trackManager, double tempo,
+                                                   double playheadSeconds, int indentSpaces, const UIState* uiState,
+                                                   const MainThreadPoster& postToMain, std::chrono::seconds hopTimeout,
+                                                   const TempoPlayheadSampler& tempoPlayheadSampler) {
     SerializeResult result;
     if (!trackManager)
         return result;
     if (!postToMain)
         return serialize(trackManager, tempo, playheadSeconds, indentSpaces, uiState);
 
-    std::vector<PluginInstancePtr> targets;
+    // Shared ownership: if the bounded wait below times out, this function
+    // returns while the queued collect task may still run later. The result
+    // must outlive the stack frame (the task captures it by value).
+    auto targets = std::make_shared<std::vector<PluginInstancePtr>>();
     auto collectPromise = std::make_shared<std::promise<void>>();
     auto collectFuture = collectPromise->get_future();
-    if (!postToMain([collectPromise, &targets, trackManager]() {
+    if (!postToMain([collectPromise, targets, trackManager]() {
             try {
-                targets = collectPluginStateTargets(trackManager);
+                *targets = collectPluginStateTargets(trackManager);
             } catch (...) {}
             collectPromise->set_value();
         }))
@@ -1253,20 +1347,29 @@ ProjectSerializer::SerializeResult ProjectSerializer::serializeWithAsyncPluginCa
     }
 
     PluginStatePreCapture preCapture;
-    preCapture.targets = std::move(targets);
+    preCapture.targets = std::move(*targets);
     preCapture.captureAll();
 
     auto capturer = preCapture.capturer();
     auto serializePromise = std::make_shared<std::promise<SerializeResult>>();
     auto serializeFuture = serializePromise->get_future();
-    if (!postToMain(
-            [serializePromise, capturer, trackManager, tempo, playheadSeconds, indentSpaces, uiState]() mutable {
-                SerializeResult inner;
-                try {
-                    inner = serialize(trackManager, tempo, playheadSeconds, indentSpaces, uiState, &capturer);
-                } catch (...) {}
-                serializePromise->set_value(std::move(inner));
-            }))
+    if (!postToMain([serializePromise, capturer, trackManager, tempo, playheadSeconds, indentSpaces, uiState,
+                     tempoPlayheadSampler]() mutable {
+            SerializeResult inner;
+            try {
+                // Sample tempo/playhead here, on the model thread, so the
+                // snapshot is not mixed-time (old tempo, new material).
+                double sampleTempo = tempo;
+                double samplePlayhead = playheadSeconds;
+                if (tempoPlayheadSampler) {
+                    const auto sampled = tempoPlayheadSampler();
+                    sampleTempo = sampled.first;
+                    samplePlayhead = sampled.second;
+                }
+                inner = serialize(trackManager, sampleTempo, samplePlayhead, indentSpaces, uiState, &capturer);
+            } catch (...) {}
+            serializePromise->set_value(std::move(inner));
+        }))
         return result;
     if (serializeFuture.wait_for(hopTimeout) != std::future_status::ready) {
         Log::warning("[ProjectLoad] Async capture serialize timed out; skipping this serialize");
@@ -1303,7 +1406,8 @@ bool ProjectSerializer::save(const std::string& path,
         }
     }
 
-    if (!writeAtomicallyImpl(path, ser.contents)) {
+    if (!writeAtomicallyImpl(path, ser.contents,
+                             [](const std::string& tempPath) { return verifyProjectFileContents(tempPath); })) {
         Log::error("Project save failed: " + path);
         return false;
     }
@@ -1736,7 +1840,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         }
         if (preloadSnapshot.ok && !preloadSnapshot.contents.empty()) {
             namespace fs = std::filesystem;
-            fs::path tmpPath = makePrivateRollbackPath();
+            fs::path tmpPath = makePrivateRollbackPath(trackManager->recordingProjectPath());
             if (!tmpPath.empty() && writeAtomicallyImpl(tmpPath.string(), preloadSnapshot.contents)) {
                 rollbackPath = tmpPath.string();
             } else {
@@ -1748,6 +1852,27 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
 #if defined(AESTRA_ENABLE_PROJECT_LOAD_LOGS)
     Log::info("[ProjectLoad] Clearing existing state");
 #endif
+
+    const auto restoreFromRollback = [&]() {
+        if (rollbackPath.empty())
+            return;
+        namespace fs = std::filesystem;
+        Log::warning("[ProjectLoad] Attempting to restore previous state from rollback");
+        try {
+            LoadResult rollbackResult = load(rollbackPath, trackManager, path);
+            if (rollbackResult.ok) {
+                Log::info("[ProjectLoad] Rollback successful — previous state restored");
+            } else {
+                Log::error("[ProjectLoad] Rollback failed: " + rollbackResult.errorMessage);
+            }
+        } catch (const std::exception& restoreEx) {
+            Log::error("[ProjectLoad] Rollback threw exception: " + std::string(restoreEx.what()));
+        } catch (...) {
+            Log::error("[ProjectLoad] Rollback threw an unknown exception");
+        }
+        std::error_code rmEc;
+        fs::remove(rollbackPath, rmEc);
+    };
 
     try {
         playlist.clear();
@@ -2868,26 +2993,12 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
     catch (const std::exception& e) {
         result.errorMessage = std::string("Project load failed at Phase 4: ") + e.what();
         Log::error("[ProjectLoad] " + result.errorMessage);
-
-        // Attempt to restore previous state from rollback file.
-        if (!rollbackPath.empty()) {
-            namespace fs = std::filesystem;
-            Log::warning("[ProjectLoad] Attempting to restore previous state from rollback");
-            try {
-                LoadResult rollbackResult = load(rollbackPath, trackManager, path);
-                if (rollbackResult.ok) {
-                    Log::info("[ProjectLoad] Rollback successful — previous state restored");
-                } else {
-                    Log::error("[ProjectLoad] Rollback failed: " + rollbackResult.errorMessage);
-                }
-            } catch (const std::exception& restoreEx) {
-                Log::error("[ProjectLoad] Rollback threw exception: " + std::string(restoreEx.what()));
-            }
-            // Clean up rollback file regardless of outcome
-            std::error_code rmEc;
-            fs::remove(rollbackPath, rmEc);
-        }
-
+        restoreFromRollback();
+        return result;
+    } catch (...) {
+        result.errorMessage = "Project load failed at Phase 4: unknown exception";
+        Log::error("[ProjectLoad] " + result.errorMessage);
+        restoreFromRollback();
         return result;
     }
 

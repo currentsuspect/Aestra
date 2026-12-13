@@ -334,6 +334,8 @@ bool ensurePrivateSnapshotDirectory(const std::filesystem::path& dir) {
         return false;
     if (created && ::chmod(dir.c_str(), 0700) != 0)
         return false;
+    if (!created)
+        ::chmod(dir.c_str(), 0700);
     if (::lstat(dir.c_str(), &info) != 0)
         return false;
     return S_ISDIR(info.st_mode) && info.st_uid == ::geteuid() && (info.st_mode & 0777) == 0700;
@@ -491,6 +493,9 @@ struct MuseRenderOffload::State {
         namespace fs = std::filesystem;
         const fs::path dir = snapshotDirectory();
         if (!ensurePrivateSnapshotDirectory(dir)) {
+            try {
+                Log::warning("[MuseRender] snapshot directory is not usable: " + dir.string());
+            } catch (...) {}
             runInAppNow(req, "the snapshot directory is not private (" + dir.string() + ")");
             return;
         }
@@ -502,6 +507,9 @@ struct MuseRenderOffload::State {
                 std::error_code ec;
                 fs::remove(file, ec);
             }
+            try {
+                Log::warning("[MuseRender] snapshot file could not be written: " + file.string());
+            } catch (...) {}
             runInAppNow(req, "the snapshot could not be written (" + file.string() + ")");
             return;
         }
@@ -1006,6 +1014,9 @@ MuseRenderOffload::SubmitResult MuseRenderOffload::submitRequest(const std::shar
 #else
     const std::string helper = MuseRenderOffload::helperPath();
     if (!isExecutableFile(helper)) {
+        try {
+            Log::warning("[MuseRender] render helper was not found: " + helper);
+        } catch (...) {}
         state->runInAppNow(req, "the render helper was not found (" + helper + ")");
         return SubmitResult::Accepted;
     }

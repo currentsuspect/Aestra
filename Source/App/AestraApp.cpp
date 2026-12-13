@@ -585,15 +585,44 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer
     return [this](std::string& outData) -> bool {
         if (!m_content || !m_content->getTrackManager())
             return false;
+        // Tempo/playhead are sampled on the model thread inside the final
+        // hop (sampler below), not here on the autosave worker: edits that
+        // land during capture would otherwise serialize mixed-time.
+        auto sampler = [this]() -> std::pair<double, double> {
+            const double tempo = (m_audioController && m_audioController->getEngine())
+                                     ? static_cast<double>(m_audioController->getEngine()->getBPM())
+                                     : (m_content && m_content->getTransportBar()
+                                            ? static_cast<double>(m_content->getTransportBar()->getTempo())
+                                            : 120.0);
+            const double playhead =
+                (m_content && m_content->getTrackManager()) ? m_content->getTrackManager()->getPosition() : 0.0;
+            return {tempo, playhead};
+        };
+        auto ser = ProjectSerializer::serializeWithAsyncPluginCapture(
+            m_content->getTrackManager(), 120.0, 0.0, 0, nullptr,
+            [this](std::function<void()> task) { return enqueueMainThreadTask(std::move(task)); },
+            std::chrono::seconds(10), sampler);
+        if (!ser.ok || ser.pluginStateCaptureFailed)
+            return false;
+        outData = std::move(ser.contents);
+        return true;
+    };
+}
+
+Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeSyncAutosaveSerializer() {
+    // Emergency path (forceAutosave from the model thread, signal-exit
+    // recovery): serialize inline on the caller thread. The async hop would
+    // deadlock or time out empty in exactly these cases.
+    return [this](std::string& outData) -> bool {
+        if (!m_content || !m_content->getTrackManager())
+            return false;
         const double tempo =
             (m_audioController && m_audioController->getEngine())
                 ? static_cast<double>(m_audioController->getEngine()->getBPM())
                 : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo())
                                                 : 120.0);
         const double playhead = m_content->getTrackManager()->getPosition();
-        auto ser = ProjectSerializer::serializeWithAsyncPluginCapture(
-            m_content->getTrackManager(), tempo, playhead, 0, nullptr,
-            [this](std::function<void()> task) { return enqueueMainThreadTask(std::move(task)); });
+        auto ser = ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, 0, nullptr);
         if (!ser.ok || ser.pluginStateCaptureFailed)
             return false;
         outData = std::move(ser.contents);
@@ -616,6 +645,7 @@ void AestraApp::initializeAutosave(bool enabled) {
         writeRecoveryMarkerForAutosave(autosavePath, canonicalProjectPath);
     };
     config.serializer = makeAutosaveSerializer();
+    config.syncSerializer = makeSyncAutosaveSerializer();
     m_autoSaveManager.initialize(m_documentState.canonicalPath(), std::move(config));
 }
 
@@ -1189,6 +1219,15 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
             });
     };
 
+    std::vector<std::string> offeredRollbacks;
+    if (hasRequestedProject) {
+        const auto rollbacks = ProjectSerializer::listOrphanedRollbacks(projectPath);
+        for (size_t i = 0; i < rollbacks.size() && i < 2; ++i) {
+            offeredRollbacks.push_back(rollbacks[i]);
+            recoveryCandidates.push_back(rollbacks[i]);
+        }
+    }
+
     if (!recoveryCandidates.empty()) {
         const std::string recoveryDisplayPath = recoveryCandidates.front();
         Log::info("[Recovery] Crash detected, showing recovery dialog");
@@ -1197,18 +1236,41 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
 
         if (auto recoveryDialog = m_windowManager->getRecoveryDialog()) {
             auto alive = m_aliveToken;
-            const std::string originalProjectPath = readRecoveryOriginalProjectPath(
+            std::string originalProjectPath = readRecoveryOriginalProjectPath(
                 getRecoveryMarkerPath(recoveryDisplayPath), m_previousRecoverySessionToken);
+            if (originalProjectPath.empty()) {
+                const std::filesystem::path displayPath(recoveryDisplayPath);
+                if (displayPath.parent_path().filename() == ".history")
+                    originalProjectPath = displayPath.parent_path().parent_path().string();
+            }
             wireRecordingCallbacks(*recoveryDialog);
             recoveryDialog->show(
                 recoveryDisplayPath,
                 [this, alive, autosavePath, projectPath, hasRequestedProject, originalProjectPath, recoveryCandidates,
-                 runPendingRecordingRecoveries](Aestra::RecoveryResponse response) {
+                 offeredRollbacks, runPendingRecordingRecoveries](Aestra::RecoveryResponse response) {
                     if (!*alive)
                         return;
                     onRecoveryResponse(response, autosavePath, projectPath, hasRequestedProject, originalProjectPath,
                                        recoveryCandidates);
                     runPendingRecordingRecoveries();
+                    for (const auto& rollback : offeredRollbacks) {
+                        std::error_code ec;
+                        const std::filesystem::path src(rollback);
+                        const std::filesystem::path archiveDir = src.parent_path() / "archive";
+                        std::filesystem::create_directories(archiveDir, ec);
+                        if (ec) {
+                            Log::warning("[Recovery] Could not archive offered rollback " + rollback + ": " +
+                                         ec.message());
+                            continue;
+                        }
+                        const auto stamp = std::chrono::system_clock::now().time_since_epoch().count();
+                        const std::filesystem::path dest =
+                            archiveDir / (src.filename().string() + ".archived-" + std::to_string(stamp));
+                        std::filesystem::rename(src, dest, ec);
+                        if (ec)
+                            Log::warning("[Recovery] Could not archive offered rollback " + rollback + ": " +
+                                         ec.message());
+                    }
                 },
                 recoveryInfoFor(originalProjectPath, recoveryCandidates));
             Log::info("[Recovery] Showing recovery dialog for autosave");
@@ -2718,6 +2780,7 @@ void AestraApp::reinitAutosaveManager() {
         writeRecoveryMarkerForAutosave(autosavePath, canonicalProjectPath);
     };
     config.serializer = makeAutosaveSerializer();
+    config.syncSerializer = makeSyncAutosaveSerializer();
     m_autoSaveManager.initialize(m_documentState.canonicalPath(), std::move(config));
 }
 
