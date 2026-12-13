@@ -357,6 +357,9 @@ private:
     float editorContentTop() const { return m_popupLayer && m_popupLayer->getParent() ? m_popupLayer->getParent()->getBounds().y : 0.0f; }
     std::shared_ptr<UIMixerPluginDropdown> m_activeMenu;
     std::vector<std::shared_ptr<NUIComponent>> m_activeEditors;
+    /// Which plugin instance each open built-in editor drives, so opening that instance again raises its editor
+    /// instead of building a second one on the same parameters (owner, 13 Dec 2026).
+    std::vector<std::pair<std::weak_ptr<NUIComponent>, std::weak_ptr<Aestra::Audio::IPluginInstance>>> m_editorInstances;
 
     // Sandboxed plugins draw their GUI in a window the helper process owns
     // (OutOfProcessPluginInstance::ownsEditorWindow). Those windows are not NUI

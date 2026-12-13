@@ -758,6 +758,23 @@ void PluginUIController::openPluginEditor(
     // A new special editor is a table row, and a typo'd plugin id can no longer
     // silently degrade to the generic editor because the ids are enumerable and
     // checked by PluginEditorRegistryTest.
+    // One editor per plugin instance. Whatever surface key this open came from (the strip, the inspector, a
+    // double-tap elsewhere), a live editor for the same instance is shown and raised, never doubled: two editors
+    // on one plugin both drove its parameters (owner, 13 Dec 2026, with Keep Open).
+    if (!editorComp && m_popupLayer) {
+        m_editorInstances.erase(std::remove_if(m_editorInstances.begin(), m_editorInstances.end(),
+                                               [](const auto& e) { return e.first.expired() || e.second.expired(); }),
+                                m_editorInstances.end());
+        for (const auto& [weakEditor, weakInstance] : m_editorInstances) {
+            auto open = weakEditor.lock();
+            if (!open || weakInstance.lock() != instance || open->getParent() != m_popupLayer) continue;
+            m_popupLayer->removeChild(open);
+            m_popupLayer->addChild(open); // last child draws on top
+            open->setVisible(true);
+            return;
+        }
+    }
+
     if (!editorComp)
         editorComp = pluginEditorFactoryFor(pluginId)(instance, m_platformBridge);
 
@@ -914,8 +931,13 @@ void PluginUIController::openPluginEditor(
             }
         }
 
+        // Layers (owner, 13 Dec 2026): panels (mixer, piano roll, Arsenal) are one tier; plugin windows sit above
+        // all of them. A panel raised by a click reorders among the panels only (keepAlwaysOnTopLast), so a Keep
+        // Open plugin opened from the mixer stays in front of it, and stays open when the mixer closes.
+        editorComp->setAlwaysOnTop(true);
         m_popupLayer->addChild(editorComp);
         m_activeEditors.push_back(editorComp);
+        m_editorInstances.emplace_back(editorComp, instance);
         m_editorKeys.erase(std::remove_if(m_editorKeys.begin(), m_editorKeys.end(),
                                           [](const auto& entry) { return entry.first.expired(); }),
                            m_editorKeys.end());
