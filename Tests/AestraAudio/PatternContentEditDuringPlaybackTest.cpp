@@ -126,6 +126,18 @@ bool firesNear(const std::vector<NoteOn>& ons, uint8_t pitch, uint64_t frame) {
     });
 }
 
+size_t countNoteOns(const std::vector<MidiEventRecord>& events, uint8_t pitch) {
+    return static_cast<size_t>(std::count_if(events.begin(), events.end(), [pitch](const MidiEventRecord& event) {
+        return event.status == 0x90 && event.pitch == pitch && event.velocity != 0;
+    }));
+}
+
+size_t countNoteOffs(const std::vector<MidiEventRecord>& events, uint8_t pitch) {
+    return static_cast<size_t>(std::count_if(events.begin(), events.end(), [pitch](const MidiEventRecord& event) {
+        return event.status == 0x80 && event.pitch == pitch;
+    }));
+}
+
 } // namespace
 
 int main() {
@@ -153,7 +165,7 @@ int main() {
         check(onsFor(later, 60).empty(), "the note sounding at edit time must not be re-fired (no flam)");
     }
 
-    // --- Scenario B: placement behind the playhead waits for the next pass;
+    // --- Scenario B: a note added under the playhead resumes now and next pass;
     //     placement ahead enters at its exact frame.
     {
         Harness fx;
@@ -179,14 +191,18 @@ int main() {
         });
         fx.contentEdited();
 
-        auto restOfPass1 = fx.run(20000, 96000);
-        check(onsFor(restOfPass1, 64).empty(), "step placed behind the playhead must stay silent this pass");
+        std::vector<MidiEventRecord> events;
+        auto restOfPass1 = fx.run(20000, 96000, &events);
+        check(onsFor(restOfPass1, 64).size() == 1 && firesNear(restOfPass1, 64, 20000),
+              "step placed under the playhead resumes once near the edit frame");
         check(onsFor(restOfPass1, 65).size() == 1 && firesNear(restOfPass1, 65, 36000),
               "step placed ahead of the playhead fires once at its exact frame");
 
-        auto pass2 = fx.run(96000, 168000);
+        auto pass2 = fx.run(96000, 168000, &events);
         check(onsFor(pass2, 64).size() == 1 && firesNear(pass2, 64, 96000 + 12000),
               "behind-playhead placement fires exactly once on the next pass");
+        check(countNoteOns(events, 64) == 2 && countNoteOffs(events, 64) == 2,
+              "each resumed or repeated note gets exactly one note-off");
     }
 
     // --- Scenario C: transport-entry catch-up still resumes an in-progress note once.
@@ -268,6 +284,100 @@ int main() {
               "the edited note's note-off carries the id its note-on had (the voice that is playing)");
         check(!offs.empty() && std::llabs(static_cast<long long>(offs[0].frame) - 60000) < kBlockSize,
               "the note-off lands at the edited end (beat 2.5)");
+    }
+
+    // --- Scenario E: duplicating a different pitch under a sounding note resumes
+    //     the new occurrence but does not re-fire the original voice.
+    {
+        Harness fx;
+        fx.schedule();
+        (void)fx.run(0, 20000); // pitch 60 still sounds through frame 24000
+
+        fx.patterns().applyPatch(fx.patternId(), [](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            auto& notes = std::get<MidiPayload>(p.payload).notes;
+            MidiNote duplicate;
+            bool found = false;
+            for (const auto& note : notes) {
+                if (note.pitch == 60) {
+                    duplicate = note;
+                    found = true;
+                    break;
+                }
+            }
+            if (found) {
+                duplicate.pitch = 63;
+                duplicate.startBeat = 0.25;
+                notes.push_back(duplicate);
+            }
+        });
+        fx.contentEdited();
+
+        std::vector<MidiEventRecord> events;
+        const auto resumed = fx.run(20000, 48000, &events);
+        check(countNoteOns(events, 63) == 1 && firesNear(resumed, 63, 20000),
+              "a duplicate under the playhead resumes exactly once near the edit frame");
+        check(countNoteOns(events, 60) == 0,
+              "duplicating under the playhead does not re-fire the already-sounding note");
+        check(countNoteOffs(events, 63) == 1,
+              "the resumed duplicate receives exactly one note-off");
+    }
+
+    // --- Scenario F: moving a sounding note to another pitch releases the old
+    //     pitch and resumes the edited note at the playhead.
+    {
+        Harness fx;
+        fx.schedule();
+        (void)fx.run(0, 20000); // pitch 60 is sounding
+
+        fx.patterns().applyPatch(fx.patternId(), [](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            for (auto& note : std::get<MidiPayload>(p.payload).notes) {
+                if (note.pitch == 60)
+                    note.pitch = 62;
+            }
+        });
+        fx.contentEdited();
+
+        std::vector<MidiEventRecord> events;
+        const auto resumed = fx.run(20000, 48000, &events);
+        check(countNoteOffs(events, 60) == 1,
+              "moving a sounding note sends exactly one note-off for its old pitch");
+        check(countNoteOns(events, 62) == 1,
+              "the moved note resumes exactly once");
+        check(firesNear(resumed, 62, 20000),
+              "the moved note resumes near the edit frame");
+        check(countNoteOffs(events, 62) == 1,
+              "the moved note receives exactly one note-off");
+    }
+
+    // --- Scenario G: a spanning note with less than 1/16 beat remaining does not
+    //     resume as a short blip.
+    {
+        Harness fx;
+        fx.schedule();
+        (void)fx.run(0, 20000);
+
+        const uint64_t unit = fx.unitValue();
+        fx.patterns().applyPatch(fx.patternId(), [unit](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            MidiNote tiny;
+            tiny.pitch = 64;
+            tiny.startBeat = 0.5;
+            tiny.durationBeats = 8500.0 / static_cast<double>(kBeat); // ends at frame 20500
+            tiny.velocity = 100.0f / 127.0f;
+            tiny.unitId = unit;
+            std::get<MidiPayload>(p.payload).notes.push_back(tiny);
+        });
+        fx.contentEdited();
+
+        std::vector<MidiEventRecord> events;
+        (void)fx.run(20000, 30000, &events);
+        check(countNoteOns(events, 64) == 0,
+              "a spanning note with less than 1/16 beat remaining stays silent");
     }
 
     if (g_failures == 0) {

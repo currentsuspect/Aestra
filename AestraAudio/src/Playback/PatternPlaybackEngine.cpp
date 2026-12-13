@@ -325,6 +325,13 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
         }
         inst.contentFingerprint = print;
     }
+    struct MatchedOccurrence {
+        uint32_t instanceId;
+        uint64_t unitId;
+        uint8_t noteNumber;
+        uint32_t occurrenceId;
+    };
+    std::vector<MatchedOccurrence> editMatchedOccurrences;
     if (contentEdited) {
         // A note deleted while still inside its gate leaves a hung voice: its
         // ON already fired but its queued OFF dies with the drain below, and
@@ -342,10 +349,6 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
         std::vector<ScheduledEvent> deletedOffs;
         const uint64_t playheadPass = loop.passOf(currentFrame);
         const uint64_t loopBase = loop.baseOf(playheadPass);
-        for (const auto& gated : m_gatedNotes)
-        {
-            continue;
-        }
         // Gate records released here, or already past, are dropped after the pass. A surviving
         // record takes its note's CURRENT off frame: an edit that lengthened a sounding note left
         // the old one, the record was purged once that passed while the note still sounded, and a
@@ -363,7 +366,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
         };
         std::vector<GateMatch> matches(m_gatedNotes.size());
         std::vector<uint32_t> claimedIds;
-        const auto forEachSpanningNote = [&](const GatedNote& gated, auto&& visit) {
+        const auto forEachOccurrence = [&](const GatedNote& gated, auto&& visit, bool includeFuture = false) {
             PatternInstance* instPtr = findInstance(gated.instanceId);
             // A removed slot (a clip deleted, muted or moved out of the timeline while its
             // note sounds) can re-emit nothing, so its held note is released below or it hangs.
@@ -375,9 +378,13 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
             const double repeatLength = instPtr->repeatPattern ? pattern->lengthBeats : 0.0;
             const double playheadBeat =
                 m_clock->beatAtSampleFrame(currentFrame > loopBase ? currentFrame - loopBase : 0, sampleRate);
+            const double occurrenceWindowEndBeat =
+                includeFuture
+                    ? m_clock->beatAtSampleFrame(windowEnd > loopBase ? windowEnd - loopBase : 0, sampleRate)
+                    : playheadBeat;
             const PatternRepeat::Range repeatsHere = PatternRepeat::inWindow(
                 repeatLength, instPtr->sourceStartBeat, instPtr->sourceEndBeat, instPtr->startBeat, playheadBeat,
-                playheadBeat, instPtr->repeatPattern ? repeatReachBeats(patternNotes, repeatLength) : 0.0);
+                occurrenceWindowEndBeat, instPtr->repeatPattern ? repeatReachBeats(patternNotes, repeatLength) : 0.0);
             for (int64_t repeat = repeatsHere.first; repeat <= repeatsHere.last; ++repeat) {
             const double repeatStartBeat = instPtr->startBeat + static_cast<double>(repeat) * repeatLength;
             const std::vector<MidiNote> expandedNotes =
@@ -410,10 +417,13 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
                 uint64_t offFrame = loopBase + m_clock->sampleFrameAtBeat(offTiming.offBeat, sampleRate);
                 if (!loop.placeInPass(playheadPass, onFrame, offFrame))
                     continue;
-                if (onFrame < currentFrame && (offTiming.suppressNoteOff || offFrame > currentFrame)) {
+                const bool spansPlayhead =
+                    onFrame < currentFrame && (offTiming.suppressNoteOff || offFrame > currentFrame);
+                const bool isFuture = includeFuture && onFrame >= currentFrame;
+                if (spansPlayhead || isFuture) {
                     const uint32_t id =
                         noteOccurrenceId(gated.instanceId, onFrame, offFrame, static_cast<uint8_t>(resolved));
-                    if (visit(id, offFrame)) return;
+                    if (visit(id, offFrame, isFuture)) return;
                 }
             }
             } // repeat
@@ -421,28 +431,52 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
         const auto claimed = [&](uint32_t id) {
             return std::find(claimedIds.begin(), claimedIds.end(), id) != claimedIds.end();
         };
+        std::vector<bool> queuedFutureGates(m_gatedNotes.size(), false);
         for (size_t i = 0; i < m_gatedNotes.size(); ++i) { // exact: the unedited note
             const auto& gated = m_gatedNotes[i];
             if (gated.offFrame <= currentFrame) continue;
-            forEachSpanningNote(gated, [&](uint32_t id, uint64_t offFrame) {
+            forEachOccurrence(gated, [&](uint32_t id, uint64_t offFrame, bool) {
                 if (id != gated.currentId || claimed(id)) return false;
                 matches[i] = {true, offFrame, id};
                 claimedIds.push_back(id);
                 return true;
             });
         }
-        for (size_t i = 0; i < m_gatedNotes.size(); ++i) { // fallback: the note was edited
+        // Gate records are created when note-ons are queued, so an edit can leave
+        // unplayed future occurrences here too. Drop those stale records and let
+        // the refill below enqueue them again; otherwise fallback could mistake
+        // a future same-pitch note for the sounding note that was just moved.
+        for (size_t i = 0; i < m_gatedNotes.size(); ++i) {
             const auto& gated = m_gatedNotes[i];
             if (gated.offFrame <= currentFrame || matches[i].found) continue;
-            forEachSpanningNote(gated, [&](uint32_t id, uint64_t offFrame) {
+            forEachOccurrence(gated, [&](uint32_t id, uint64_t, bool isFuture) {
+                if (!isFuture || id != gated.currentId) return false;
+                queuedFutureGates[i] = true;
+                return true;
+            }, true);
+        }
+        for (size_t i = 0; i < m_gatedNotes.size(); ++i) { // fallback: the note was edited
+            const auto& gated = m_gatedNotes[i];
+            if (gated.offFrame <= currentFrame || matches[i].found || queuedFutureGates[i]) continue;
+            forEachOccurrence(gated, [&](uint32_t id, uint64_t offFrame, bool) {
                 if (claimed(id)) return false;
                 matches[i] = {true, offFrame, id};
                 claimedIds.push_back(id);
                 return true;
             });
         }
+        for (size_t i = 0; i < matches.size(); ++i) {
+            if (!matches[i].found) continue;
+            const auto& gated = m_gatedNotes[i];
+            editMatchedOccurrences.push_back(
+                {gated.instanceId, gated.unitId, gated.noteNumber, matches[i].currentId});
+        }
         for (size_t gateIndex = 0; gateIndex < m_gatedNotes.size(); ++gateIndex) {
             auto& gated = m_gatedNotes[gateIndex];
+            if (queuedFutureGates[gateIndex]) {
+                consumedGates.push_back(gateIndex);
+                continue;
+            }
             if (gated.offFrame <= currentFrame) {
                 consumedGates.push_back(gateIndex);
                 continue;
@@ -534,6 +568,17 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
         const double repeatReach = inst.repeatPattern ? repeatReachBeats(midi.notes, repeatLength) : 0.0;
         for (uint64_t loopIter = iterBegin; loopIter <= iterEnd; ++loopIter) {
         const uint64_t loopBase = loop.baseOf(loopIter);
+        uint64_t minimumResumeTailFrames = 0;
+        if (contentEdited) {
+            const uint64_t localPlayheadFrame = currentFrame > loopBase ? currentFrame - loopBase : 0;
+            const double playheadBeat = m_clock->beatAtSampleFrame(localPlayheadFrame, sampleRate);
+            const uint64_t playheadBeatFrame =
+                loopBase + m_clock->sampleFrameAtBeat(playheadBeat, sampleRate);
+            const uint64_t thresholdFrame =
+                loopBase + m_clock->sampleFrameAtBeat(playheadBeat + (1.0 / 16.0), sampleRate);
+            minimumResumeTailFrames =
+                std::max<uint64_t>(1, thresholdFrame > playheadBeatFrame ? thresholdFrame - playheadBeatFrame : 0);
+        }
         const PatternRepeat::Range repeatsHere = PatternRepeat::inWindow(
             repeatLength, inst.sourceStartBeat, inst.sourceEndBeat, inst.startBeat,
             m_clock->beatAtSampleFrame(scheduleFromFrame > loopBase ? scheduleFromFrame - loopBase : 0, sampleRate),
@@ -583,6 +628,20 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
             }
             const uint32_t noteId =
                 noteOccurrenceId(inst.instanceId, noteFrame, offFrame, static_cast<uint8_t>(resolvedMidiNote));
+            const bool alreadySoundingMatchedOccurrence =
+                contentEdited &&
+                std::any_of(editMatchedOccurrences.begin(), editMatchedOccurrences.end(),
+                            [&](const MatchedOccurrence& match) {
+                                return match.instanceId == inst.instanceId && match.unitId == note.unitId &&
+                                       match.noteNumber == static_cast<uint8_t>(resolvedMidiNote) &&
+                                       match.occurrenceId == noteId;
+                            });
+            const bool editedNoteSpansPlayhead = contentEdited && noteFrame < currentFrame &&
+                                                 (offFrame > currentFrame || suppressNoteOff);
+            const bool editedNoteHasEnoughTail =
+                offFrame > currentFrame ? offFrame - currentFrame >= minimumResumeTailFrames : suppressNoteOff;
+            const bool resumeAfterContentEdit = editedNoteSpansPlayhead && editedNoteHasEnoughTail &&
+                                                !alreadySoundingMatchedOccurrence;
 
             uint16_t channelIdx = getChannelForUnit(note.unitId);
 
@@ -630,8 +689,9 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
             } else if (lateRefill && noteFrame >= previousScheduledThroughFrame && noteFrame < scheduleFromFrame &&
                        offFrame <= scheduleFromFrame) {
                 ++missed; // fell in the gap and already over (the branch below restarts the rest): never sounded
-            } else if (noteFrame < scheduleFromFrame && offFrame > scheduleFromFrame &&
-                       noteFrame >= previousScheduledThroughFrame) {
+            } else if ((noteFrame < scheduleFromFrame && offFrame > scheduleFromFrame &&
+                        noteFrame >= previousScheduledThroughFrame) ||
+                       resumeAfterContentEdit) {
                 // Playback entered while this note was already active; start it immediately at the buffer edge once.
                 if (hasPan) {
                     ScheduledEvent panEvent{};
