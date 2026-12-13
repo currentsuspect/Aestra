@@ -553,7 +553,6 @@ jobs:
           # MSBuild semantics.
           cmake -B build -S . `
             -G Ninja `
-            -G Ninja `
             -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} `
             -DAestra_CORE_MODE=ON `
             -DAESTRA_CI=ON `
@@ -562,9 +561,45 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=sccache `
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
 
+      # The sccache server is started here, on purpose, before the build (2026-12-13). Every Windows run from
+      # 14 Nov to 12 Dec reported "Compile requests 0" in the post-job stats, including "Non-compilation calls 0":
+      # the server that answered at the end never saw the build. Left to itself, the server starts lazily on the
+      # first compile, under ninja's full parallel load while the GHA backend initialises; when that start fails,
+      # SCCACHE_IGNORE_SERVER_IO_ERROR (setup-sccache) quietly sends every compile straight to cl.exe, and the
+      # post-job step starts a fresh, empty server. So every Windows build was cold (81-105 min) without a sign.
+      # Starting it on an idle runner, with an error log and no idle timeout across the long build, removes the
+      # race, and the stats step after the build shows the truth either way. A failed start still never turns
+      # the build red (same rule as setup-sccache): it warns, prints the log, and the build compiles directly.
+      - name: Start sccache server
+        if: steps.scope.outputs.run == 'true'
+        shell: bash
+        run: |
+          echo "SCCACHE_ERROR_LOG=$RUNNER_TEMP/sccache-server.log" >> "$GITHUB_ENV"
+          echo "SCCACHE_IDLE_TIMEOUT=0" >> "$GITHUB_ENV"
+          sccache --stop-server > /dev/null 2>&1 || true
+          if SCCACHE_ERROR_LOG="$RUNNER_TEMP/sccache-server.log" SCCACHE_IDLE_TIMEOUT=0 SCCACHE_LOG=info \
+             SCCACHE_STARTUP_TIMEOUT_MS=60000 sccache --start-server; then
+            sccache --show-stats | head -3
+          else
+            echo "::warning title=sccache::server failed to start; this build compiles without the cache"
+            cat "$RUNNER_TEMP/sccache-server.log" 2>/dev/null || true
+          fi
+
       - name: Build
         if: steps.scope.outputs.run == 'true'
         run: cmake --build build --config ${{env.BUILD_TYPE}}
+
+      # Straight after the build, from the server that served it (the post-job stats can come from a new one).
+      # "Compile requests" near the build's step count is the healthy reading; 0 means the cache was bypassed.
+      - name: sccache stats after build
+        if: always() && steps.scope.outputs.run == 'true'
+        shell: bash
+        run: |
+          sccache --show-stats || true
+          if [ -s "$RUNNER_TEMP/sccache-server.log" ]; then
+            echo "--- sccache server log (last 80 lines) ---"
+            tail -n 80 "$RUNNER_TEMP/sccache-server.log"
+          fi
 
       - name: Test
         if: steps.scope.outputs.run == 'true'
