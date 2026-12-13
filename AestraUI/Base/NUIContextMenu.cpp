@@ -1,5 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "NUIContextMenu.h"
+
+#include <optional>
 #include "../Graphics/NUIDepth.h"
 #include "NUIScrollbar.h"
 #include "NUIButton.h"
@@ -1249,8 +1251,14 @@ void NUIContextMenu::showSubmenu(int itemIndex)
 
     activeSubmenu_->exactPlacement_ = true;
     activeSubmenu_->isSubmenu_ = true;
-    if (auto* viewportOwner = getParent()) {
-        activeSubmenu_->viewport_ = viewportOwner->getBounds();
+    // The window this menu lives in: its parent's bounds for a top-level menu; a submenu has no parent (its owner
+    // paints it), so it uses the window it was handed, and hands it on. Without that, a third-level menu was never
+    // clamped and opened past the bottom of the window.
+    std::optional<NUIRect> window;
+    if (auto* viewportOwner = getParent()) window = viewportOwner->getBounds();
+    else if (viewport_) window = viewport_;
+    if (window) {
+        activeSubmenu_->viewport_ = window;
         activeSubmenu_->flipsLeft_ = true;
         activeSubmenu_->flipLeftOf_ = myBounds.x;
     }
@@ -1259,8 +1267,8 @@ void NUIContextMenu::showSubmenu(int itemIndex)
     // Submenus are rendered by their owning menu rather than attached as root
     // children, so constrain them explicitly to the root viewport. Prefer
     // opening left when the right edge has no room.
-    if (auto* viewportOwner = getParent()) {
-        const NUIRect viewport = viewportOwner->getBounds();
+    if (window) {
+        const NUIRect viewport = *window;
         NUIRect submenuBounds = activeSubmenu_->getBounds();
         const float availableHeight = std::max(1.0f, viewport.height - 20.0f);
         if (submenuBounds.height > availableHeight) {
