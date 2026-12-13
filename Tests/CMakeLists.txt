@@ -3669,6 +3669,20 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(PanelResizeLayoutTest PROPERTIES LABELS "ui;layout;regression;contract:application")
 endif()
 
+# The clip editor's pure arithmetic: zoom window, hero click -> source frame, the song's playhead, trim limits.
+if(AESTRA_ENABLE_UI)
+    add_executable(ClipEditorMathTest AestraUI/ClipEditorMathTest.cpp)
+    target_include_directories(ClipEditorMathTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ClipEditorMathTest COMMAND ClipEditorMathTest)
+    set_tests_properties(ClipEditorMathTest PROPERTIES LABELS "ui;clip-editor;regression;contract:application")
+endif()
+
 # A drop goes to the target on top on screen, not the last one registered (#1328)
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(DropTargetZOrderTest AestraUI_Core)
