@@ -305,7 +305,8 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
     // lookahead (performNonRealtimeMaintenance) an unannounced edit would wait up to a quarter
     // second to be heard, so every active pattern is fingerprinted on each pass and any change is
     // treated exactly like an announced edit. First sight of an instance only records its print.
-    bool contentEdited = m_contentEditRequested.exchange(false, std::memory_order_acq_rel);
+    bool patternContentEdited = m_contentEditRequested.exchange(false, std::memory_order_acq_rel);
+    bool contentEdited = patternContentEdited;
     // The global transpose (FD-76) moves the note numbers of every key-following unit, so a change to it, or to
     // who follows while it is not zero, is handled as a content edit: notes queued ahead are re-queued at their
     // new pitch, and a note sounding at its old pitch no longer matches its gate and is released below.
@@ -322,6 +323,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
         const uint64_t print = pattern ? contentFingerprint(*pattern) : 0;
         if (inst.contentFingerprint != 0 && print != inst.contentFingerprint) {
             contentEdited = true;
+            patternContentEdited = true;
         }
         inst.contentFingerprint = print;
     }
@@ -569,7 +571,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
         for (uint64_t loopIter = iterBegin; loopIter <= iterEnd; ++loopIter) {
         const uint64_t loopBase = loop.baseOf(loopIter);
         uint64_t minimumResumeTailFrames = 0;
-        if (contentEdited) {
+        if (patternContentEdited) {
             const uint64_t localPlayheadFrame = currentFrame > loopBase ? currentFrame - loopBase : 0;
             const double playheadBeat = m_clock->beatAtSampleFrame(localPlayheadFrame, sampleRate);
             const uint64_t playheadBeatFrame =
@@ -629,14 +631,14 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
             const uint32_t noteId =
                 noteOccurrenceId(inst.instanceId, noteFrame, offFrame, static_cast<uint8_t>(resolvedMidiNote));
             const bool alreadySoundingMatchedOccurrence =
-                contentEdited &&
+                patternContentEdited &&
                 std::any_of(editMatchedOccurrences.begin(), editMatchedOccurrences.end(),
                             [&](const MatchedOccurrence& match) {
                                 return match.instanceId == inst.instanceId && match.unitId == note.unitId &&
                                        match.noteNumber == static_cast<uint8_t>(resolvedMidiNote) &&
                                        match.occurrenceId == noteId;
                             });
-            const bool editedNoteSpansPlayhead = contentEdited && noteFrame < currentFrame &&
+            const bool editedNoteSpansPlayhead = patternContentEdited && noteFrame < currentFrame &&
                                                  (offFrame > currentFrame || suppressNoteOff);
             const bool editedNoteHasEnoughTail =
                 offFrame > currentFrame ? offFrame - currentFrame >= minimumResumeTailFrames : suppressNoteOff;
