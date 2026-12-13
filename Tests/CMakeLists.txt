@@ -1344,6 +1344,17 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/MuteSoloCommandRebuildTest.cp
     set_tests_properties(MuteSoloCommandRebuildTest PROPERTIES LABELS "audio;mixer;regression;contract:audio")
 endif()
 
+# Timeline track-header mute/solo is undoable (owner, 21 Nov 2026)
+add_executable(LaneMuteSoloUndoTest Commands/LaneMuteSoloUndoTest.cpp)
+target_link_libraries(LaneMuteSoloUndoTest PRIVATE AestraAudio)
+target_include_directories(LaneMuteSoloUndoTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands)
+add_test(NAME LaneMuteSoloUndoTest COMMAND LaneMuteSoloUndoTest)
+set_tests_properties(LaneMuteSoloUndoTest PROPERTIES LABELS "audio;mixer;regression")
+
 # Sinc Interpolator Benchmark
 add_executable(AestraSincBenchmark AestraAudio/SincBenchmark.cpp)
 target_link_libraries(AestraSincBenchmark PRIVATE AestraAudioCore)
