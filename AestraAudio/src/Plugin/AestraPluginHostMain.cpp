@@ -877,7 +877,9 @@ int main(int argc, char** argv) {
                 reply("ERR invalid-editor-request");
             }
 #else
-            reply(sub == "OPEN" ? "ERR no-editor" : "OK EDITOR CLOSED"); // no X11: nothing to open, so nothing is ever open
+            reply((sub == "OPEN" || sub == "EMBED" || sub == "RAISE")
+                      ? "ERR no-editor"
+                      : "OK EDITOR CLOSED"); // no X11: nothing to open, so nothing is ever open
 #endif
         // One branch per command for both formats. A VST3-only copy above this used
         // to answer first whenever VST3 was built in, so every CLAP plugin reported
