@@ -243,14 +243,14 @@ void WindowPanel::renderWithMotion(AestraUI::NUIRenderer& renderer) {
     const float base = renderer.opacityBase();
     renderer.pushTransform(cx * (1.0f - s), cy * (1.0f - s), s); // scale about the panel's centre
     renderer.setOpacityBase(base * m_motion.amount());
-    renderPanel(renderer);
+    renderContent(renderer);
     renderer.setOpacityBase(base);
     renderer.popTransform();
 }
 
 void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     if (!m_motion.moving()) {
-        renderPanel(renderer);
+        renderContent(renderer);
         return;
     }
     motionStep();

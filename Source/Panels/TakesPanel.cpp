@@ -480,9 +480,9 @@ bool TakesPanel::runDockAction(const std::string& id) {
     return false;
 }
 
-void TakesPanel::onRender(NUIRenderer& renderer) {
+void TakesPanel::renderContent(NUIRenderer& renderer) {
     auto& theme = NUIThemeManager::getInstance();
-    WindowPanel::onRender(renderer);
+    WindowPanel::renderContent(renderer);
 
     const auto bounds = getBounds();
     if (bounds.width <= 0 || bounds.height <= 0 || isMinimized()) return;

@@ -318,9 +318,9 @@ void AudioClipEditorPanel::makeUnique() {
     openClip(m_clipId);
 }
 
-void AudioClipEditorPanel::onRender(NUIRenderer& renderer) {
+void AudioClipEditorPanel::renderContent(NUIRenderer& renderer) {
     renderer.drawShadow(getBounds(), 0.0f, 8.0f, 20.0f, NUIColor::black().withAlpha(0.65f));
-    WindowPanel::onRender(renderer);
+    WindowPanel::renderContent(renderer);
 }
 
 bool AudioClipEditorPanel::resolveClip(ClipInstance*& clip, PatternSource*& pattern) const {

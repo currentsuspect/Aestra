@@ -84,7 +84,10 @@ public:
     void setUserPositioned(bool positioned) { m_userPositioned = positioned; }
 
     // Component overrides
-    void onRender(AestraUI::NUIRenderer& renderer) override;
+    /// Final: draws renderContent() inside the open/close motion, so everything a panel draws scales and fades together.
+    void onRender(AestraUI::NUIRenderer& renderer) final;
+    /// Visible, or still fading out after a close (draw your extras while this is true, not only while isVisible()).
+    bool isOnScreen() const { return isVisible() || m_motion.closing(); }
     /// Opens or closes with motion (fade + scale, theme durations). Hides NUIComponent::setVisible for calls made
     /// through a panel type; a close is logically immediate and its fading copy is drawn by renderClosing().
     void setVisible(bool visible);
@@ -134,6 +137,11 @@ public:
     void setOnResizeEnd(std::function<void()> callback) { m_onResizeEnd = callback; }
     void setMinimumPanelSize(float width, float height);
     AestraUI::NUICursorStyle getResizeCursorStyleForPoint(const AestraUI::NUIPoint& point) const;
+
+protected:
+    /// What the panel draws: the frame and children by default. Panels that draw more override this (not onRender)
+    /// and call WindowPanel::renderContent first.
+    virtual void renderContent(AestraUI::NUIRenderer& renderer) { renderPanel(renderer); }
 
 private:
     void renderPanel(AestraUI::NUIRenderer& renderer); // the panel itself, no motion
