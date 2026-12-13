@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved.
 
+#include "NUIButton.h"
 #include "NUIContextMenu.h"
 #include "../Support/NullRenderer.h"
 
@@ -326,6 +327,90 @@ void testDeleteVerbsAreDestructiveAndChecksShareOneLeadingSlot() {
 
 } // namespace
 
+
+NUIMouseEvent mouse(NUIPoint at, bool down) {
+    NUIMouseEvent e;
+    e.type = down ? NUIMouseEventType::Down : NUIMouseEventType::Up;
+    e.position = at;
+    e.button = NUIMouseButton::Left;
+    e.pressed = down;
+    e.released = !down;
+    return e;
+}
+
+// The menu system (owner-approved 12 Dec): a choice row picks the step under the pointer and closes; a group's name is
+// never a thing to choose.
+void testChoiceRowsAndHeaders() {
+    auto root = std::make_shared<NUIComponent>();
+    root->setBounds({0.0f, 0.0f, 800.0f, 600.0f});
+    auto menu = std::make_shared<NUIContextMenu>();
+    menu->addHeader("Even pieces");
+    int picked = -1;
+    auto row = menu->addChoiceRow("Even pieces", {"4", "8", "16", "32"}, -1, [&](int i) { picked = i; });
+    root->addChild(menu);
+    menu->showAt(20, 20);
+    Aestra::Testing::NullRenderer renderer;
+    menu->onRender(renderer);
+
+    const NUIRect card = menu->getBounds();
+    check(menu->getItems().size() == 2, "a header and a choice row are two rows");
+    // The header row: pressing it chooses nothing and keeps the menu open.
+    const NUIPoint onHeader{card.x + 40.0f, card.y + 9.0f};
+    menu->onMouseEvent(mouse(onHeader, true));
+    menu->onMouseEvent(mouse(onHeader, false));
+    check(menu->isVisible() && picked == -1, "a group's name is not a choice");
+    // The chips sit at the row's right: the track ends 6 px in from the row (the row is the card less its 5 px pad).
+    const float trackRight = card.right() - 5.0f - 6.0f;
+    const float rowY = card.y + 5.0f + 18.0f + 17.0f; // card pad, first header, half a choice row
+    menu->onMouseEvent(mouse({trackRight - 6.0f, rowY}, true));
+    menu->onMouseEvent(mouse({trackRight - 6.0f, rowY}, false));
+    check(picked == 3, "a press and release on the last chip picks its step");
+    check(row->getChosen() == 3, "the picked step is lit next time the menu opens");
+    check(!menu->isVisible(), "picking a step closes the menu");
+}
+
+// Rule 8: a second click on a menu's button closes it, and a click on another menu's button switches to that menu,
+// while a click anywhere else only closes.
+void testSecondClickClosesAndOtherMenuButtonsSwitch() {
+    auto root = std::make_shared<NUIComponent>();
+    root->setBounds({0.0f, 0.0f, 800.0f, 600.0f});
+    auto opener = std::make_shared<NUIButton>("Slice by");
+    opener->setTrailingChevron(true);
+    opener->setBounds({20.0f, 20.0f, 100.0f, 28.0f});
+    auto other = std::make_shared<NUIButton>("Snap");
+    other->setOpensMenu(true);
+    other->setBounds({130.0f, 20.0f, 80.0f, 28.0f});
+    auto plain = std::make_shared<NUIButton>("Bounce");
+    plain->setBounds({230.0f, 20.0f, 80.0f, 28.0f});
+    for (const auto& b : {opener, other, plain}) root->addChild(b);
+
+    const auto open = [&]() {
+        auto menu = std::make_shared<NUIContextMenu>();
+        menu->addItem("Even", [] {});
+        const bool shown = NUIContextMenu::attachAndShow(root.get(), menu, {20.0f, 52.0f}, opener->getBounds());
+        return std::make_pair(menu, shown);
+    };
+    auto [menu, shown] = open();
+    check(shown && menu->isVisible(), "the first click opens the menu under its button");
+
+    // Second click: the press lands on the button, outside the menu, so the menu closes; the button's release asks
+    // to open again, and that must open nothing.
+    const NUIPoint onOpener{70.0f, 34.0f};
+    menu->onMouseEvent(mouse(onOpener, true));
+    check(!menu->isVisible(), "a press on the menu's own button closes it");
+    auto [again, reopened] = open();
+    check(!reopened && !again->isVisible(), "that click's release does not open the menu again");
+    auto [third, thirdShown] = open();
+    check(thirdShown, "the click after that opens it again");
+
+    check(!third->onMouseEvent(mouse({170.0f, 34.0f}, true)), "a press on another menu's button goes on through");
+    check(!third->isVisible(), "and closes this menu as it goes");
+    auto [fourth, fourthShown] = open();
+    check(fourthShown, "a button that never closed a menu opens one");
+    check(fourth->onMouseEvent(mouse({270.0f, 34.0f}, true)), "a press anywhere else only closes the menu");
+    NUIContextMenu::detach(fourth);
+}
+
 int main() {
     testDeleteVerbsAreDestructiveAndChecksShareOneLeadingSlot();
     testKeyboardNavigationAndFocusRestoration();
@@ -335,6 +420,8 @@ int main() {
     testOwnerLifetimeGatesCallbacks();
     testSubmenuOwnerPropagation();
     testMenuTreeContainsItsOpenSubmenu();
+    testChoiceRowsAndHeaders();
+    testSecondClickClosesAndOtherMenuButtonsSwitch();
     NUIComponent::clearFocusedComponent();
 
     if (failures == 0) {
