@@ -88,6 +88,7 @@ void AestraContent::wireEditorActions() {
         auto* preview = getPreviewEngine();
         return preview ? preview->getBufferPosition() : 0.0;
     };
+    play.songSeconds = [this]() { return m_trackManager ? m_trackManager->getPosition() : 0.0; };
     play.songPlaying = [this]() { return isTransportRolling(); };
     play.toggleSong = [this]() {
         if (!m_transportBar)

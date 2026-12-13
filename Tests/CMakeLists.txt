@@ -3642,6 +3642,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/WindowPanel.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanel.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanelPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanelLayout.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ClipPiecesView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ClipKnob.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/SampleEditorPanel.cpp
@@ -3683,6 +3684,43 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(ClipEditorMathTest PROPERTIES LABELS "ui;clip-editor;regression;contract:application")
 endif()
 
+# The clip editor's hierarchy, headless: Space plays, the song's playhead, trim, zoom, slicing on the hero, text fit.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(ClipEditorPanelTest AestraUI_Core AestraUI_Platform)
+    add_executable(ClipEditorPanelTest
+        AestraUI/ClipEditorPanelTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/WindowPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanelPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanelLayout.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ClipPiecesView.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ClipKnob.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/SampleEditorPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/UISurfaceStore.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+    )
+    target_link_libraries(ClipEditorPanelTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(ClipEditorPanelTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Tests
+        ${CMAKE_SOURCE_DIR}/Tests/AestraAudio
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ClipEditorPanelTest COMMAND ClipEditorPanelTest)
+    set_tests_properties(ClipEditorPanelTest PROPERTIES LABELS "ui;clip-editor;regression;contract:application")
+endif()
+
 # A drop goes to the target on top on screen, not the last one registered (#1328)
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(DropTargetZOrderTest AestraUI_Core)
@@ -3704,6 +3742,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/WindowPanel.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanel.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanelPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanelLayout.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ClipPiecesView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ClipKnob.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/SampleEditorPanel.cpp
@@ -3739,6 +3778,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/WindowPanel.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanel.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanelPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanelLayout.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ClipPiecesView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ClipKnob.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/SampleEditorPanel.cpp

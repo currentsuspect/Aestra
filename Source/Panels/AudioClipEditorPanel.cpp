@@ -2,7 +2,9 @@
 #include "AudioClipEditorPanel.h"
 
 #include "ChannelDisplayName.h"
+#include "ClipEditorMath.h"
 #include "ClipPiecesView.h"
+#include "ClipSwitch.h"
 #include "Commands/AddChannelAndRouteCommand.h"
 #include "Commands/MakeAudioClipUniqueCommand.h"
 #include "Commands/RenderAudioClipCommand.h"
@@ -18,10 +20,10 @@
 #include "NUIRenderer.h"
 #include "NUIContextMenu.h"
 #include "NUIIcon.h"
-#include "NUISegmentedControl.h"
 #include "ClipKnob.h"
 #include "NUIThemeSystem.h"
 #include "SampleEditorPanel.h"
+#include "TextFit.h"
 #include "TrackColorPalette.h"
 #include "TrackManager.h"
 #include "UIInsertRoutePicker.h"
@@ -37,18 +39,13 @@ namespace Aestra {
 namespace Audio {
 
 namespace {
-constexpr float kMinPanelWidth = 660.0f;
-// CE-5: the strips need >= 150 px at the minimum; above them the header and the tool row, below them the picked
-// piece's row, the whole clip's knobs and the results row (the layout in onResize).
+// The knob groups and the piece's controls beside them need ~690 px (the layout is in AudioClipEditorPanelLayout.cpp).
+constexpr float kMinPanelWidth = 720.0f;
+// The header, the tools, the overview, a hero of at least 180 px, its help line, the settings and the results row.
 constexpr float kMinPanelHeight = 600.0f;
 constexpr size_t kWaveformBuckets = 768;
 constexpr float kNormalizeTargetLinear = 0.89125094f; // -1 dBFS peak
 constexpr float kPad = 16.0f;
-constexpr float kHeaderHeight = 58.0f;    // name over the facts line; Link and Play at the right
-constexpr float kToolRowHeight = 38.0f;   // Select | Slice, Slice by, Snap
-constexpr float kPieceRowHeight = 72.0f;  // the picked piece: its knobs and its actions
-constexpr float kClipRowHeight = 104.0f;  // WHOLE CLIP and its knobs
-constexpr float kResultRowHeight = 44.0f; // Clip, Bounce, Send to Arsenal
 constexpr float kMaxGainDb = 6.0206f;     // the clip's gain tops out at 2x
 constexpr float kMinGainDb = -36.0f;
 
@@ -60,17 +57,20 @@ NUIColor themeColor(const char* name) {
     return NUIThemeManager::getInstance().getColor(name);
 }
 
-// One panel colour, and one hairline between the work (strips, the picked piece) and the whole clip.
+// One panel colour, and the hairlines: one above the settings, one between the tool toggles and the menus.
 class AudioClipEditorSurface final : public NUIComponent {
 public:
-    float ruleY{-1.0f};
+    const float* settingsY{nullptr};
+    const NUIRect* toolDivider{nullptr};
     void onRender(NUIRenderer& renderer) override {
         if (!isVisible())
             return;
         const auto bounds = getBounds();
         renderer.fillRect(bounds, canvasColor());
-        if (ruleY > bounds.y)
-            renderer.fillRect({bounds.x + kPad, ruleY, bounds.width - kPad * 2.0f, 1.0f}, themeColor("borderSubtle"));
+        if (settingsY && *settingsY > bounds.y)
+            renderer.fillRect({bounds.x + kPad, *settingsY, bounds.width - kPad * 2.0f, 1.0f}, themeColor("borderSubtle"));
+        if (toolDivider && !toolDivider->isEmpty())
+            renderer.fillRect(*toolDivider, themeColor("borderSubtle"));
         renderChildren(renderer);
         setDirty(false);
     }
@@ -97,7 +97,10 @@ AudioClipEditorPanel::AudioClipEditorPanel(std::shared_ptr<TrackManager> trackMa
 }
 
 void AudioClipEditorPanel::buildUI() {
-    m_surface = std::make_shared<AudioClipEditorSurface>();
+    auto surface = std::make_shared<AudioClipEditorSurface>();
+    surface->settingsY = &m_rules.settingsY;
+    surface->toolDivider = &m_rules.toolDivider;
+    m_surface = surface;
     m_sourceNameLabel = std::make_shared<NUILabel>("No audio clip selected");
     m_sourceNameLabel->setFontSize(16.0f);
     m_sourceNameLabel->setTextColor(themeColor("textPrimary"));
@@ -106,11 +109,12 @@ void AudioClipEditorPanel::buildUI() {
     m_sourceMetaLabel->setFontSize(11.0f);
     m_sourceMetaLabel->setTextColor(themeColor("textMuted"));
     m_sourceMetaLabel->setEllipsize(true);
-    m_routeLabel = std::make_shared<NUILabel>("plays on");
-    m_routeLabel->setFontSize(11.0f);
-    m_routeLabel->setTextColor(themeColor("textMuted"));
+    m_copiesLabel = std::make_shared<NUILabel>("");
+    m_copiesLabel->setFontSize(11.0f);
+    m_copiesLabel->setTextColor(themeColor("textMuted"));
+    m_copiesLabel->setEllipsize(true);
     m_routePicker = std::make_shared<UIInsertRoutePicker>();
-    m_routePicker->setCompactChipStyle(true);
+    m_routePicker->setQuietTextStyle(true);
     m_routePicker->setOnRouteSelected([this](uint32_t routeId) { selectRoute(routeId); });
     m_routePicker->setOnAddChannelRequested([this]() { addChannelAndRoute(); });
     m_piecesView = std::make_shared<ClipPiecesView>();
@@ -140,10 +144,8 @@ void AudioClipEditorPanel::buildUI() {
     m_clipKnobs[kFadeOutKnob] = std::make_shared<ClipKnob>("Fade out", 0.0f, 4.0f, 0.0f, false, beats);
     m_clipKnobs[kStartKnob] = std::make_shared<ClipKnob>("Start", 0.0f, 1.0f, 0.0f, false,
                                                          [fixed](float v) { return fixed(v, 2, " s"); });
-    m_clipKnobs[kSliceFadesKnob] =
-        std::make_shared<ClipKnob>("Slice fades", 0.0f, 20.0f, 2.0f, false, [fixed](float v) {
-            return v < 0.05f ? std::string("Off") : fixed(v, v < 10.0f ? 1 : 0, " ms");
-        });
+    m_clipKnobs[kEndKnob] = std::make_shared<ClipKnob>("End", 0.0f, 1.0f, 1.0f, false,
+                                                       [fixed](float v) { return fixed(v, 2, " s"); });
     wireEditKnob(m_clipKnobs[kGainKnob], [](ClipEdits& e, float db) {
         e.gainLinear = db <= kMinGainDb + 0.01f ? 0.0f : std::min(2.0f, std::pow(10.0f, db / 20.0f));
     }, false);
@@ -156,11 +158,38 @@ void AudioClipEditorPanel::buildUI() {
         const double projectRate =
             m_trackManager ? std::max(1.0, m_trackManager->getPlaylistModel().getProjectSampleRate()) : 48000.0;
         e.sourceStart = static_cast<double>(seconds) * projectRate;
+        m_piecesView->setStart(startFramesFor(e.sourceStart)); // the hero's start handle follows the turn
     }, true);
-    m_clipKnobs[kSliceFadesKnob]->setTooltip("A short fade at both ends of every piece, so cuts never click");
-    m_wholeClipLabel = std::make_shared<NUILabel>("WHOLE CLIP");
-    m_wholeClipLabel->setFontSize(9.5f);
-    m_wholeClipLabel->setTextColor(themeColor("textMuted"));
+    m_clipKnobs[kStartKnob]->setTooltip("Where the clip starts in the recording");
+    // End is the clip's length on the timeline (the same trim as dragging its right edge there): the turn is previewed
+    // on the hero and lands as one undo step when let go.
+    m_clipKnobs[kEndKnob]->setTooltip("Where the clip ends in the recording (the same as dragging its right edge)");
+    m_clipKnobs[kEndKnob]->onBegin = [this]() { m_endKnobTurning = true; };
+    m_clipKnobs[kEndKnob]->onChange = [this](float seconds) {
+        if (m_dragOrphaned || m_sourceRate <= 0.0)
+            return;
+        m_piecesView->setTrimPreview(m_piecesView->startFrame(), static_cast<uint64_t>(std::llround(seconds * m_sourceRate)));
+    };
+    m_clipKnobs[kEndKnob]->onEnd = [this]() {
+        m_endKnobTurning = false;
+        if (m_dragOrphaned) {
+            m_dragOrphaned = false;
+            return;
+        }
+        const uint64_t end = m_piecesView->endFrame();
+        m_piecesView->clearTrimPreview();
+        commitTrim(1, m_piecesView->startFrame(), end);
+    };
+    const char* groupNames[4] = {"LEVEL", "TUNE", "EDGES", "TRIM"};
+    for (size_t g = 0; g < m_groupLabels.size(); ++g) {
+        m_groupLabels[g] = std::make_shared<NUILabel>(groupNames[g]);
+        m_groupLabels[g]->setFontSize(10.0f);
+        m_groupLabels[g]->setTextColor(themeColor("textMuted"));
+    }
+    m_helpLabel = std::make_shared<NUILabel>("Drag the violet handles to trim. Ctrl + wheel zooms; drag the box above to move.");
+    m_helpLabel->setFontSize(11.0f);
+    m_helpLabel->setTextColor(themeColor("textMuted"));
+    m_helpLabel->setEllipsize(true);
 
     // What leaves the editor: Bounce and Send to Arsenal; everything rarer is under Clip.
     const auto pill = [](const std::string& text, const std::string& tip) {
@@ -184,8 +213,8 @@ void AudioClipEditorPanel::buildUI() {
     });
 
     for (const auto& child : std::initializer_list<std::shared_ptr<NUIComponent>>{
-             m_sourceNameLabel, m_sourceMetaLabel, m_routeLabel, m_routePicker, m_piecesView, m_wholeClipLabel,
-             m_clipMenuButton, m_bounceButton})
+             m_sourceNameLabel, m_sourceMetaLabel, m_copiesLabel, m_routePicker, m_piecesView, m_helpLabel,
+             m_groupLabels[0], m_groupLabels[1], m_groupLabels[2], m_groupLabels[3], m_clipMenuButton, m_bounceButton})
         m_surface->addChild(child);
     for (const auto& knob : m_clipKnobs)
         m_surface->addChild(knob);
@@ -246,6 +275,20 @@ std::shared_ptr<NUIContextMenu> AudioClipEditorPanel::buildClipMenu() {
             } // the work, the download question and the result belong to the app's service
         });
         menu->addItem(item);
+    }
+    {
+        // The short fade at both ends of every piece, so cuts never click (it was a knob; it is rarely touched).
+        static constexpr float kFadeMs[] = {0.0f, 1.0f, 2.0f, 5.0f, 10.0f};
+        const float now = currentPieces().sliceFadeMs;
+        int lit = -1;
+        for (int i = 0; i < 5; ++i)
+            if (std::fabs(now - kFadeMs[i]) < 0.05f)
+                lit = i;
+        menu->addChoiceRow("Slice fades", {"Off", "1 ms", "2 ms", "5 ms", "10 ms"}, lit, [this](int i) {
+            AudioPieceList after = currentPieces();
+            after.sliceFadeMs = kFadeMs[std::clamp(i, 0, 4)];
+            applyPieces(after, "Slice fades");
+        });
     }
     menu->addHeader("Clip");
     auto fit = std::make_shared<NUIContextMenu>();
@@ -320,6 +363,7 @@ void AudioClipEditorPanel::makeUnique() {
 
 void AudioClipEditorPanel::onRender(NUIRenderer& renderer) {
     renderer.drawShadow(getBounds(), 0.0f, 8.0f, 20.0f, NUIColor::black().withAlpha(0.65f));
+    layoutHeaderLine(renderer); // the line's pieces sit end to end by what they measure
     WindowPanel::onRender(renderer);
 }
 
@@ -376,6 +420,7 @@ void AudioClipEditorPanel::rebuildWaveform() {
         m_sourcePeak = 0.0f;
         m_sourceNameLabel->setText(clip->name.empty() ? "Audio clip" : clip->name);
         m_sourceMetaLabel->setText("The recording is missing");
+        m_copiesLabel->setText("");
         m_sourceFrames = 0;
         m_piecesView->setSource({}, 0, 0.0);
         return;
@@ -399,12 +444,12 @@ void AudioClipEditorPanel::rebuildWaveform() {
     m_sourceNameLabel->setText(source->getName().empty() ? clip->name : source->getName());
     // The facts a producer reads: how long it is in the song, and whether editing it changes other copies.
     const double clipBars = clip->durationBeats / 4.0; // bars are 4 beats, as everywhere in Aestra today
-    std::string meta = formatFixed(clipBars, std::fabs(clipBars - std::round(clipBars)) < 0.01 ? 0 : 2) +
-                       (std::fabs(clipBars - 1.0) < 0.01 ? " bar" : " bars") + "  \xC2\xB7  " +
-                       formatFixed(buffer->durationSeconds(), 2) + " s";
-    if (linkedInstances > 1)
-        meta += "  \xC2\xB7  " + std::to_string(linkedInstances) + " copies share these edits";
-    m_sourceMetaLabel->setText(meta);
+    const std::string meta = formatFixed(clipBars, std::fabs(clipBars - std::round(clipBars)) < 0.01 ? 0 : 2) +
+                             (std::fabs(clipBars - 1.0) < 0.01 ? " bar" : " bars") + " \xC2\xB7 " +
+                             formatFixed(buffer->durationSeconds(), 2) + " s \xC2\xB7 plays on";
+    m_sourceMetaLabel->setText(meta); // the output picker follows it (layoutHeaderLine), then the copies note
+    m_copiesLabel->setText(linkedInstances > 1 ? "\xC2\xB7 " + std::to_string(linkedInstances) + " copies share these edits"
+                                               : std::string());
 
     // The Source strip: the whole recording, unpitched (CE-2). Pitch and speed show in Plays as, on the clip's time.
     // Sampled at most 256 frames a bucket, so opening a long recording stays quick.
@@ -502,17 +547,17 @@ void AudioClipEditorPanel::syncControlsFromModel() {
     m_clipKnobs[kFadeOutKnob]->setRange(0.0f, fadeMaximum);
     m_clipKnobs[kStartKnob]->setRange(0.0f, static_cast<float>(std::max(0.001, m_sourceDurationSeconds)));
     const float gainDb = e.gainLinear > 0.0f ? 20.0f * std::log10(e.gainLinear) : kMinGainDb;
-    const float values[kClipKnobCount] = {gainDb,
+    const float values[kEditKnobCount] = {gainDb,
                                           e.pan,
                                           e.pitchSemitones,
                                           e.playbackRate,
                                           e.fadeInBeats,
                                           e.fadeOutBeats,
-                                          static_cast<float>(std::max(0.0, e.sourceStart) / projectRate),
-                                          m_clipKnobs[kSliceFadesKnob]->value()};
-    for (int k = 0; k < kSliceFadesKnob; ++k)
+                                          static_cast<float>(std::max(0.0, e.sourceStart) / projectRate)};
+    for (int k = 0; k < kEditKnobCount; ++k)
         if (!m_clipKnobs[k]->isTurning())
             m_clipKnobs[k]->setValue(values[k]);
+    syncTrimKnobs();
     refreshFitTargets();
 }
 
@@ -668,50 +713,10 @@ void AudioClipEditorPanel::selectRoute(uint32_t routeId) {
     rebuildRoutes(true);
 }
 
-void AudioClipEditorPanel::onResize(int width, int height) {
-    WindowPanel::onResize(width, height);
-    if (!m_surface)
-        return;
-    const auto bounds = m_surface->getBounds();
-    const float x = bounds.x + kPad, w = std::max(0.0f, bounds.width - kPad * 2.0f);
-
-    // 1 · Header: the name over its facts and its output at the left; Linked and Play at the right.
-    const float playW = 104.0f, linkW = 84.0f, keyY = bounds.y + 14.0f;
-    m_playButton->setBounds({x + w - playW, keyY, playW, 30.0f});
-    m_linkButton->setBounds({x + w - playW - 8.0f - linkW, keyY + 1.0f, linkW, 28.0f});
-    const float textW = std::max(0.0f, w - playW - linkW - 24.0f);
-    m_sourceNameLabel->setBounds({x + 4.0f, bounds.y + 10.0f, textW, 22.0f});
-    const float chipW = std::min(140.0f, textW * 0.4f), onW = 50.0f;
-    const float metaW = std::max(0.0f, textW - chipW - onW - 8.0f);
-    m_sourceMetaLabel->setBounds({x + 4.0f, bounds.y + 34.0f, std::min(metaW, 230.0f), 16.0f});
-    const float onX = x + 4.0f + std::min(metaW, 230.0f) + 8.0f;
-    m_routeLabel->setBounds({onX, bounds.y + 34.0f, onW, 16.0f});
-    m_routePicker->setTriggerBounds({onX + onW, bounds.y + 30.0f, chipW, 24.0f});
-
-    // 6 · Results, at the foot; 5 · the whole clip above it; 4 · the picked piece above that; the strips take the rest.
-    const float resultY = bounds.bottom() - kResultRowHeight + 4.0f;
-    const float clipY = resultY - kClipRowHeight;
-    const float pieceY = clipY - kPieceRowHeight;
-    const float toolY = bounds.y + kHeaderHeight;
-    layoutPiecesUI(x, toolY, w, toolY + kToolRowHeight, pieceY - 4.0f, pieceY);
-
-    static_cast<AudioClipEditorSurface*>(m_surface.get())->ruleY = clipY;
-    m_wholeClipLabel->setBounds({x + 4.0f, clipY + 12.0f, 120.0f, 12.0f});
-    // Eight knobs spread across the row; at the minimum width they still fit (8 x 56 + gaps < 628).
-    const float knobW = 56.0f, knobH = 66.0f;
-    const float step = std::max(knobW, (w - knobW) / static_cast<float>(kClipKnobCount - 1));
-    for (int k = 0; k < kClipKnobCount; ++k)
-        m_clipKnobs[k]->setBounds({x + std::min(step * static_cast<float>(k), w - knobW), clipY + 30.0f, knobW, knobH});
-
-    m_clipMenuButton->setBounds({x, resultY, 78.0f, 28.0f});
-    const float sendW = 128.0f, bounceW = 146.0f;
-    m_sendButton->setBounds({x + w - sendW, resultY, sendW, 28.0f});
-    m_bounceButton->setBounds({x + w - sendW - 8.0f - bounceW, resultY, bounceW, 28.0f});
-}
-
 void AudioClipEditorPanel::onThemeChanged(const AestraUI::NUIThemeProperties& themeProps) {
     m_sourceNameLabel->setTextColor(themeColor("textPrimary"));
-    for (const auto& label : {m_sourceMetaLabel, m_routeLabel, m_wholeClipLabel})
+    for (const auto& label : {m_sourceMetaLabel, m_copiesLabel, m_helpLabel, m_groupLabels[0], m_groupLabels[1],
+                              m_groupLabels[2], m_groupLabels[3]})
         label->setTextColor(themeColor("textMuted"));
     WindowPanel::onThemeChanged(themeProps);
 }
@@ -762,6 +767,10 @@ void AudioClipEditorPanel::onUpdate(double deltaTime) {
     // The fit targets depend on the tempo: a BPM change re-ranks them without touching the clip.
     if (m_trackManager && std::abs(m_trackManager->getPlaylistModel().getBPM() - m_fitCachedBpm) > 1.0e-6)
         refreshFitTargets();
+    // A trim from the timeline (or an undo of one) moves the clip's ends under the open editor: the hero follows.
+    if (m_piecesView && m_sourceRate > 0.0 && !m_endKnobTurning &&
+        (clipStartFrames() != m_shownStartFrames || clipFramesNow() != m_shownClipFrames))
+        refreshPieces();
     if (pattern->id != m_patternId) {
         m_patternId = pattern->id;
         rebuildWaveform();
