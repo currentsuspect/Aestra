@@ -319,7 +319,9 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
     m_insertsHeadRect = NUIRect{x, y, w, kHeadH};
     y += kHeadH;
     if (m_effectRack) {
-        const int rows = std::clamp(m_effectRack->visibleRowCount(), 1, 8);
+        // Every insert gets its row and the column scrolls to reach them: one scroll, not a rack scroll inside the
+        // column's (the column takes the wheel, so a capped rack could never show its 9th insert; owner, 13 Dec 2026).
+        const int rows = std::max(1, m_effectRack->visibleRowCount());
         m_rackRect = NUIRect{x, y, w, EffectChainRack::heightForRows(rows)};
         m_effectRack->setBounds(m_rackRect);
         y += m_rackRect.height;
