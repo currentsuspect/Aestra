@@ -38,36 +38,13 @@ NUIColor colorFromUnitValue(uint32_t value) {
                     static_cast<float>(value & 0xff) * scale, 1.0f);
 }
 
-AestraUI::NUIComponent* getRootComponent(AestraUI::NUIComponent* component) {
-    AestraUI::NUIComponent* root = component;
-    while (root && root->getParent()) {
-        root = root->getParent();
-    }
-    return root;
-}
-
 void detachContextMenu(const std::shared_ptr<AestraUI::NUIContextMenu>& menu) {
-    if (!menu)
-        return;
-    if (auto* parent = menu->getParent()) {
-        parent->removeChild(menu);
-    }
+    AestraUI::NUIContextMenu::detach(menu);
 }
 
 void attachAndShowContextMenu(AestraUI::NUIComponent* owner, const std::shared_ptr<AestraUI::NUIContextMenu>& menu,
                               const AestraUI::NUIPoint& position) {
-    if (!owner || !menu)
-        return;
-    AestraUI::NUIComponent* root = getRootComponent(owner);
-    if (!root)
-        root = owner;
-    root->addChild(menu);
-    // The menu lives on the root, so it outlives `owner`; bind the owner so the
-    // menu drops its (owner-capturing) callbacks if the owner is destroyed
-    // while the menu is still up.
-    menu->setOwner(owner->weak_from_this());
-    menu->showAt(position);
-    root->repaint();
+    AestraUI::NUIContextMenu::attachAndShow(owner, menu, position); // the kit's one way to pop a menu
 }
 } // namespace
 
