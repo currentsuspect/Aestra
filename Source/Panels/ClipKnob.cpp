@@ -28,6 +28,16 @@ void ClipKnob::setValue(float value) {
     repaint();
 }
 
+void ClipKnob::setRange(float minimum, float maximum) {
+    if (!(maximum > minimum) || (minimum == m_min && maximum == m_max))
+        return;
+    m_min = minimum;
+    m_max = maximum;
+    m_default = std::clamp(m_default, m_min, m_max);
+    m_value = std::clamp(m_value, m_min, m_max);
+    repaint();
+}
+
 void ClipKnob::turnTo(float value) {
     value = std::clamp(value, m_min, m_max);
     if (value == m_value)

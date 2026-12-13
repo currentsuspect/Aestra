@@ -279,18 +279,21 @@ void PianoRollToolbar::setupUI() {
     // FD-63 header: the breadcrumb and Snap open menus. The dropdowns stay as the choice lists' state but are no
     // longer shown; Length and Follow moved under More.
     m_patternCrumbBtn = std::make_shared<NUIButton>("");
+    m_patternCrumbBtn->setOpensMenu(true); // menu rule 8: switching between these menus takes one click
     m_patternCrumbBtn->setTooltip("Pattern");
     m_patternCrumbBtn->setOnClick([this]() {
         openChoiceMenu(m_patternCrumbBtn->getBounds(), m_appliedPatternChoices, m_appliedPatternSelection,
                        "piano-roll-pattern", [this](int v) { if (onPatternChoiceSelected_) onPatternChoiceSelected_(v); });
     });
     m_unitCrumbBtn = std::make_shared<NUIButton>("");
+    m_unitCrumbBtn->setOpensMenu(true); // menu rule 8: switching between these menus takes one click
     m_unitCrumbBtn->setTooltip("Unit");
     m_unitCrumbBtn->setOnClick([this]() {
         openChoiceMenu(m_unitCrumbBtn->getBounds(), m_appliedUnitChoices, m_appliedUnitSelection, "piano-roll-unit",
                        [this](int v) { if (onUnitChoiceSelected_) onUnitChoiceSelected_(v); });
     });
     m_snapBtn = std::make_shared<NUIButton>("");
+    m_snapBtn->setOpensMenu(true); // menu rule 8: switching between these menus takes one click
     m_snapBtn->setTooltip("Snap");
     m_snapBtn->setOnClick([this]() { openSnapMenu(); });
 

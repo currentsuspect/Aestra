@@ -23,6 +23,7 @@ public:
     ClipKnob(std::string label, float minimum, float maximum, float defaultValue, bool bipolar, Format format);
 
     void setValue(float value); ///< from the model: no callbacks
+    void setRange(float minimum, float maximum); ///< e.g. a fade that may run the clip's length
     float value() const { return m_value; }
     bool isTurning() const { return m_dragging; }
 
