@@ -54,8 +54,8 @@ struct MidiEventRecord {
 
 class Harness {
 public:
-    Harness() : m_engine(&m_clock, &m_patternMgr, &m_unitMgr) {
-        m_unitId = m_unitMgr.createUnit("kick", UnitType::Sampler);
+    explicit Harness(UnitType unitType = UnitType::Sampler) : m_engine(&m_clock, &m_patternMgr, &m_unitMgr) {
+        m_unitId = m_unitMgr.createUnit("kick", unitType);
         MidiPayload payload;
         // One long gate per beat so a mid-edit "currently sounding" state exists.
         for (double beat : {0.0, 1.0, 2.0, 3.0}) {
@@ -378,6 +378,100 @@ int main() {
         (void)fx.run(20000, 30000, &events);
         check(countNoteOns(events, 64) == 0,
               "a spanning note with less than 1/16 beat remaining stays silent");
+    }
+
+    // --- Scenario H: a slide is live only until its successor starts. An edit
+    //     after that handoff must not restart the old held voice.
+    {
+        Harness fx(UnitType::PitchedSampler);
+        const uint64_t unit = fx.unitValue();
+        fx.patterns().applyPatch(fx.patternId(), [unit](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            MidiNote slide;
+            slide.pitch = 60;
+            slide.startBeat = 0.0;
+            slide.durationBeats = 0.25;
+            slide.velocity = 100.0f / 127.0f;
+            slide.unitId = unit;
+            slide.slide = true;
+
+            MidiNote successor = slide;
+            successor.pitch = 61;
+            successor.startBeat = 0.25;
+            successor.slide = false;
+
+            MidiNote later = successor;
+            later.pitch = 62;
+            later.startBeat = 1.0;
+            std::get<MidiPayload>(p.payload).notes = {slide, successor, later};
+        });
+        fx.schedule();
+
+        std::vector<MidiEventRecord> events;
+        (void)fx.run(0, 8400, &events); // beat 0.35, after the successor's beat-0.25 handoff
+        check(countNoteOns(events, 60) == 1 && countNoteOns(events, 61) == 1,
+              "slide and successor have each started before the later edit");
+
+        fx.patterns().applyPatch(fx.patternId(), [](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            for (auto& note : std::get<MidiPayload>(p.payload).notes) {
+                if (std::fabs(note.startBeat - 1.0) < 0.001)
+                    note.pitch = 63;
+            }
+        });
+        fx.contentEdited();
+        (void)fx.run(8400, 12000, &events);
+        check(countNoteOns(events, 60) == 1,
+              "an edit after the slide successor starts does not restart the held slide note");
+    }
+
+    // --- Scenario I: an edit during a still-active slide keeps the held voice
+    //     matched without emitting a second ON or an intermediate OFF.
+    {
+        Harness fx(UnitType::PitchedSampler);
+        const uint64_t unit = fx.unitValue();
+        fx.patterns().applyPatch(fx.patternId(), [unit](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            MidiNote slide;
+            slide.pitch = 60;
+            slide.startBeat = 0.0;
+            slide.durationBeats = 0.25;
+            slide.velocity = 100.0f / 127.0f;
+            slide.unitId = unit;
+            slide.slide = true;
+
+            MidiNote successor = slide;
+            successor.pitch = 61;
+            successor.startBeat = 0.25;
+            successor.slide = false;
+
+            MidiNote later = successor;
+            later.pitch = 62;
+            later.startBeat = 1.0;
+            std::get<MidiPayload>(p.payload).notes = {slide, successor, later};
+        });
+        fx.schedule();
+
+        std::vector<MidiEventRecord> events;
+        (void)fx.run(0, 2400, &events); // beat 0.1, while the slide still owns the voice
+        check(countNoteOns(events, 60) == 1, "the slide note starts before the edit");
+        fx.patterns().applyPatch(fx.patternId(), [](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            for (auto& note : std::get<MidiPayload>(p.payload).notes) {
+                if (std::fabs(note.startBeat - 1.0) < 0.001)
+                    note.pitch = 63;
+            }
+        });
+        fx.contentEdited();
+        (void)fx.run(2400, 5000, &events);
+        check(countNoteOns(events, 60) == 1,
+              "an edit during a held slide does not re-fire the active occurrence");
+        check(countNoteOffs(events, 60) == 0,
+              "matching a held slide does not emit an intermediate note-off");
     }
 
     if (g_failures == 0) {

@@ -417,15 +417,22 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
                     calculateNoteOffTiming(std::get<MidiPayload>(pattern->payload), note, repeatStartBeat,
                                            instPtr->startBeat + instPtr->sourceEndBeat, isPitchedSampler);
                 uint64_t offFrame = loopBase + m_clock->sampleFrameAtBeat(offTiming.offBeat, sampleRate);
+                uint64_t gateThroughFrame = offFrame;
+                if (offTiming.suppressNoteOff) {
+                    if (const auto* nextStep = findNextActiveStepForUnit(
+                            std::get<MidiPayload>(pattern->payload), note)) {
+                        gateThroughFrame = loopBase + m_clock->sampleFrameAtBeat(
+                                                          repeatStartBeat + nextStep->startBeat, sampleRate);
+                    }
+                }
                 if (!loop.placeInPass(playheadPass, onFrame, offFrame))
                     continue;
-                const bool spansPlayhead =
-                    onFrame < currentFrame && (offTiming.suppressNoteOff || offFrame > currentFrame);
+                const bool spansPlayhead = onFrame < currentFrame && gateThroughFrame > currentFrame;
                 const bool isFuture = includeFuture && onFrame >= currentFrame;
                 if (spansPlayhead || isFuture) {
                     const uint32_t id =
                         noteOccurrenceId(gated.instanceId, onFrame, offFrame, static_cast<uint8_t>(resolved));
-                    if (visit(id, offFrame, isFuture)) return;
+                    if (visit(id, gateThroughFrame, isFuture)) return;
                 }
             }
             } // repeat
@@ -625,6 +632,13 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
             const bool suppressNoteOff = offTiming.suppressNoteOff;
 
             uint64_t offFrame = loopBase + m_clock->sampleFrameAtBeat(offBeat, sampleRate);
+            uint64_t gateThroughFrame = offFrame;
+            if (suppressNoteOff) {
+                if (const auto* nextStep = findNextActiveStepForUnit(midi, note)) {
+                    gateThroughFrame = loopBase + m_clock->sampleFrameAtBeat(
+                                                          repeatStartBeat + nextStep->startBeat, sampleRate);
+                }
+            }
             if (!loop.placeInPass(loopIter, noteFrame, offFrame)) {
                 continue; // a timeline loop pass this note does not sound in
             }
@@ -639,9 +653,9 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
                                        match.occurrenceId == noteId;
                             });
             const bool editedNoteSpansPlayhead = patternContentEdited && noteFrame < currentFrame &&
-                                                 (offFrame > currentFrame || suppressNoteOff);
-            const bool editedNoteHasEnoughTail =
-                offFrame > currentFrame ? offFrame - currentFrame >= minimumResumeTailFrames : suppressNoteOff;
+                                                 gateThroughFrame > currentFrame;
+            const bool editedNoteHasEnoughTail = gateThroughFrame > currentFrame &&
+                                                 gateThroughFrame - currentFrame >= minimumResumeTailFrames;
             const bool resumeAfterContentEdit = editedNoteSpansPlayhead && editedNoteHasEnoughTail &&
                                                 !alreadySoundingMatchedOccurrence;
 
@@ -684,10 +698,8 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
                 onEvent.priority = static_cast<uint8_t>(2 | replanned);
                 onEvent.noteId = noteId;
                 m_scratchEvents.push_back(onEvent);
-                if (!suppressNoteOff) {
-                    m_gatedNotes.push_back({inst.instanceId, note.unitId,
-                                            static_cast<uint8_t>(resolvedMidiNote), channelIdx, offFrame, noteId, noteId});
-                }
+                m_gatedNotes.push_back({inst.instanceId, note.unitId,
+                                        static_cast<uint8_t>(resolvedMidiNote), channelIdx, gateThroughFrame, noteId, noteId});
             } else if (lateRefill && noteFrame >= previousScheduledThroughFrame && noteFrame < scheduleFromFrame &&
                        offFrame <= scheduleFromFrame) {
                 ++missed; // fell in the gap and already over (the branch below restarts the rest): never sounded
@@ -718,10 +730,8 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
                 resumeOnEvent.priority = 2;
                 resumeOnEvent.noteId = noteId;
                 m_scratchEvents.push_back(resumeOnEvent);
-                if (!suppressNoteOff) {
-                    m_gatedNotes.push_back({inst.instanceId, note.unitId,
-                                            static_cast<uint8_t>(resolvedMidiNote), channelIdx, offFrame, noteId, noteId});
-                }
+                m_gatedNotes.push_back({inst.instanceId, note.unitId,
+                                        static_cast<uint8_t>(resolvedMidiNote), channelIdx, gateThroughFrame, noteId, noteId});
             }
 
             if (!suppressNoteOff && offFrame >= scheduleFromFrame && offFrame < windowEnd) {
