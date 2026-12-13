@@ -7,12 +7,15 @@
 #include "Models/ClipSource.h"
 #include "Models/PatternSource.h"
 #include "Models/TrackManager.h"
+#include "Plugin/PluginHost.h"
 
+#include <atomic>
 #include <cassert>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <string>
 
 namespace {
@@ -70,6 +73,77 @@ void require(bool cond, const char* msg) {
         std::exit(1);
     }
 }
+
+using Aestra::Audio::IPluginInstance;
+using Aestra::Audio::MidiBuffer;
+using Aestra::Audio::PluginFormat;
+using Aestra::Audio::PluginInfo;
+using Aestra::Audio::PluginParameter;
+using Aestra::Audio::PluginType;
+
+class RoundTripOopPlugin final : public IPluginInstance {
+public:
+    RoundTripOopPlugin() {
+        m_info.id = "test.roundtrip-oop";
+        m_info.name = "test.roundtrip-oop";
+        m_info.vendor = "Aestra Tests";
+        m_info.version = "1.0";
+        m_info.category = "Test";
+        m_info.format = PluginFormat::Internal;
+        m_info.type = PluginType::Effect;
+        m_info.numAudioInputs = 2;
+        m_info.numAudioOutputs = 2;
+    }
+
+    bool initialize(double, uint32_t) override { return true; }
+    void shutdown() override {}
+    void activate() override {}
+    void deactivate() override {}
+    bool isActive() const override { return true; }
+
+    std::vector<PluginParameter> getParameters() const override { return {}; }
+    uint32_t getParameterCount() const override { return 0; }
+    float getParameter(uint32_t) const override { return 0.0f; }
+    void setParameter(uint32_t, float) override {}
+    std::string getParameterDisplay(uint32_t) const override { return {}; }
+
+    bool isOutOfProcess() const noexcept override { return true; }
+    void process(const float* const* inputs, float** outputs, uint32_t, uint32_t numOutputChannels, uint32_t numFrames,
+                 const MidiBuffer*, MidiBuffer*) override {
+        for (uint32_t ch = 0; ch < numOutputChannels; ++ch) {
+            for (uint32_t i = 0; i < numFrames; ++i)
+                outputs[ch][i] = inputs ? inputs[ch][i] : 0.0f;
+        }
+    }
+    bool saveStateWithResult(std::vector<uint8_t>& out) const override {
+        saveCalls.fetch_add(1, std::memory_order_relaxed);
+        out = blob;
+        return true;
+    }
+    std::vector<uint8_t> saveState() const override { return blob; }
+    bool loadState(const std::vector<uint8_t>&) override { return true; }
+
+    bool hasEditor() const override { return false; }
+    bool openEditor(void*) override { return false; }
+    void closeEditor() override {}
+    bool isEditorOpen() const override { return false; }
+    std::pair<int, int> getEditorSize() const override { return {0, 0}; }
+    bool resizeEditor(int, int) override { return false; }
+
+    const PluginInfo& getInfo() const override { return m_info; }
+    uint32_t getLatencySamples() const override { return 0; }
+    uint32_t getTailSamples() const override { return 0; }
+    WatchdogStats getWatchdogStats() const override { return {}; }
+    void resetWatchdog() override {}
+    bool isBypassedByWatchdog() const override { return false; }
+    bool isCrashed() const override { return false; }
+
+    const std::vector<uint8_t> blob{0x01, 0x02, 0x03};
+    mutable std::atomic<int> saveCalls{0};
+
+private:
+    PluginInfo m_info;
+};
 
 } // namespace
 
@@ -386,6 +460,33 @@ int main() {
         }
     }
     require(sawClipTimingWarning, "Legacy negative source offset correction was not reported structurally");
+
+    {
+        auto tmCapture = std::make_shared<TrackManager>();
+        tmCapture->getPlaylistModel().setPatternManager(&tmCapture->getPatternManager());
+        auto* captureChannel = tmCapture->addChannel("Capture");
+        require(captureChannel != nullptr, "Capturer test channel missing");
+        auto plugin = std::make_shared<RoundTripOopPlugin>();
+        require(captureChannel->getEffectChain().insertPlugin(0, plugin), "Capturer test plugin insert failed");
+
+        PluginStatePreCapture pre;
+        pre.targets = {plugin};
+        pre.captureAll();
+        auto capturer = pre.capturer();
+        const auto captured = ProjectSerializer::serialize(tmCapture, 120.0, 0.0, 0, nullptr, &capturer);
+        require(captured.ok, "Serialize with pre-captured plugin state failed");
+        require(!captured.pluginStateCaptureFailed, "Pre-captured plugin state must not report capture failure");
+        require(captured.contents.find("010203") != std::string::npos,
+                "Pre-captured plugin state missing from the serialized project");
+
+        PluginStatePreCapture empty;
+        auto missing = empty.capturer();
+        const int callsBeforeMiss = plugin->saveCalls.load(std::memory_order_relaxed);
+        const auto missed = ProjectSerializer::serialize(tmCapture, 120.0, 0.0, 0, nullptr, &missing);
+        require(missed.pluginStateCaptureFailed, "A capture miss must report plugin state capture failure");
+        require(plugin->saveCalls.load(std::memory_order_relaxed) == callsBeforeMiss,
+                "A capture miss must not call the out-of-process plugin inline");
+    }
 
     std::cout << "[PASS] ProjectRoundTripTest\n";
     return 0;

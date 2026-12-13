@@ -52,7 +52,7 @@ bool TrackManager::moveClipWithComp(ClipInstanceID clipId, double newStartBeat, 
 
     if (!followCompForClipLaneChange(m_playlistModel, *track, from, newLaneId, oldStart, oldEnd)) return false;
 
-    m_modified.store(true, std::memory_order_relaxed);
+    markModified();
     requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
     return true;
 }
@@ -411,6 +411,7 @@ bool TrackManager::recoverUnfinishedRecording(const std::string& partialPath) {
     std::vector<float> samples(static_cast<size_t>(rec.frames));
     if (!in.read(reinterpret_cast<char*>(samples.data()), dataBytes))
         return false;
+    in.close();
 
     Track* track = nullptr;
     if (rec.hasChannelId) {

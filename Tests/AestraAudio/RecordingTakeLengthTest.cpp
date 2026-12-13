@@ -407,12 +407,15 @@ void testZeroFramePartialIsNotListedAndDiscardIsGuarded(const std::filesystem::p
     check(!tm->discardUnfinishedRecording(emptyPartial), "an unlisted partial cannot be discarded through the guard");
     check(std::filesystem::exists(emptyPartial), "the guarded discard left the file alone");
 
-    const uint64_t trackId = armTrack(*tm, "Vocal", 0);
-    check(trackId != 0, "track created and armed");
-    if (trackId == 0) {
-        return;
+    {
+        auto abandoning = makeRecorder();
+        const uint64_t trackId = armTrack(*abandoning, "Vocal", 0);
+        check(trackId != 0, "track created and armed");
+        if (trackId == 0) {
+            return;
+        }
+        abandonTake(*abandoning, 1.0);
     }
-    abandonTake(*tm, 1.0);
     const auto listed = tm->listUnfinishedRecordings();
     check(listed.size() == 1, "the real unfinished take is listed");
     if (listed.size() != 1) {

@@ -44,6 +44,7 @@ public:
     std::vector<PluginParameter> getParameters() const override;
     uint32_t getParameterCount() const override { return static_cast<uint32_t>(getParameters().size()); }
     float getParameter(uint32_t id) const override;
+    float getParameterApproximate(uint32_t id) const override;
     void setParameter(uint32_t id, float value) override;
     std::string getParameterDisplay(uint32_t id) const override;
     bool supportsRealtimeAutomation() const noexcept override;
@@ -87,6 +88,7 @@ public:
     void resetWatchdog() override;
     bool isBypassedByWatchdog() const override;
     bool isCrashed() const override { return m_crashed.load(std::memory_order_acquire); }
+    bool isOutOfProcess() const noexcept override { return true; }
 
     // Number of parameter changes dropped because the queue was full. Non-zero
     // means setParameter outran the worker's drain — surfaced for diagnostics and
@@ -294,6 +296,8 @@ private:
     mutable std::mutex m_paramListMutex;
     mutable std::vector<PluginParameter> m_paramList;
     mutable bool m_paramListValid = false;
+    mutable std::mutex m_paramCacheMutex;
+    mutable std::unordered_map<uint32_t, float> m_paramCache;
     std::atomic<uint64_t> m_paramDrops{0};
     // Currency counters for state capture, per queue: the worker drains automation first, so a
     // shared drained count could let capture proceed while a manual edit is still queued.

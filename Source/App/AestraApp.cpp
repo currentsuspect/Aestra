@@ -740,7 +740,7 @@ void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEnt
                 sourceManager.attachBuffer(sourceManager.getSource(sourceId), buffer);
 
                 // The new path must survive save/autosave, not just this session.
-                tm->setModified(true);
+                tm->markModified();
                 Log::info("[MissingAssets] Relinked '" + storedPath + "' -> " + pickedPath + " (" +
                           std::to_string(numFrames) + " frames)");
                 dialog->markRelinked(storedPath);
@@ -2263,8 +2263,9 @@ bool AestraApp::saveProject() {
     return saveProjectToPath(m_documentState.canonicalPath());
 }
 
-ProjectSerializer::SerializeResult AestraApp::serializeCurrentProject(int indentSpaces,
-                                                                      const ProjectSerializer::UIState* uiState) const {
+ProjectSerializer::SerializeResult
+AestraApp::serializeCurrentProject(int indentSpaces, const ProjectSerializer::UIState* uiState,
+                                   const Audio::PluginStateCaptureFn* capturer) const {
     ProjectSerializer::SerializeResult result;
     if (!m_content || !m_content->getTrackManager()) {
         return result;
@@ -2275,7 +2276,7 @@ ProjectSerializer::SerializeResult AestraApp::serializeCurrentProject(int indent
         : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo()) : 120.0);
     const double playhead = m_content->getTrackManager()->getPosition();
 
-    return ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, indentSpaces, uiState);
+    return ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, indentSpaces, uiState, capturer);
 }
 
 bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonical) {
@@ -2535,7 +2536,8 @@ void AestraApp::restoreWorkingState(const std::string& stagedPath) {
         std::filesystem::remove(stagedPath, ec);
         if (restored.ok) {
             m_documentState.openCanonical(m_documentState.canonicalPath());
-            if (m_content && m_content->getTrackManager()) m_content->getTrackManager()->setModified(true);
+            if (m_content && m_content->getTrackManager())
+                m_content->getTrackManager()->markModified();
             updateWindowTitle();
             return;
         }
