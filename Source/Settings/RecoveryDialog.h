@@ -4,9 +4,11 @@
 #include "../AestraUI/Core/NUIComponent.h"
 #include "../AestraUI/Widgets/NUICoreWidgets.h"
 #include "../Core/RecoveryInfo.h"
+
+#include <filesystem>
 #include <functional>
 #include <string>
-#include <filesystem>
+#include <vector>
 
 namespace Aestra {
 
@@ -47,7 +49,20 @@ public:
      * @param callback Function called with user's response
      */
     void show(const std::string& autosavePath, ResponseCallback callback, const RecoveryInfo::Info& info = {});
-    
+
+    struct UnfinishedRecordingRow {
+        std::string partialPath;
+        std::string label;
+        AestraUI::NUIRect recoverRect;
+        AestraUI::NUIRect deleteRect;
+        bool recoverHovered{false};
+        bool deleteHovered{false};
+    };
+
+    void setUnfinishedRecordings(std::vector<UnfinishedRecordingRow> rows,
+                                 std::function<void(const std::string& partialPath)> onRecover,
+                                 std::function<void(const std::string& partialPath)> onDelete);
+
     /**
      * @brief Hide the dialog
      */
@@ -93,7 +108,21 @@ private:
     AestraUI::NUIRect m_discardButtonRect;  // "Open last saved version"
     AestraUI::NUIRect m_altButtonRect;
     AestraUI::NUIRect m_dialogRect;
-    
+
+    enum class RecordingAction { None, Recover, Delete };
+
+    std::vector<UnfinishedRecordingRow> m_unfinishedRows;
+    size_t m_visibleUnfinishedRows{0};
+    float m_recordingsTop{0.0f};
+    std::function<void(const std::string& partialPath)> m_onRecoverRecording;
+    std::function<void(const std::string& partialPath)> m_onDeleteRecording;
+    std::string m_pressedRecordingPath;
+    RecordingAction m_pressedRecordingAction{RecordingAction::None};
+    AestraUI::NUIRect m_doneButtonRect;
+    bool m_doneHovered{false};
+
+    bool recordingsOnly() const { return m_autosavePath.empty() && !m_unfinishedRows.empty(); }
+
     void handleResponse(RecoveryResponse response);
     void calculateLayout();
 };
