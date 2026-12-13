@@ -551,11 +551,18 @@ jobs:
           # (proven by a 30-minute zero-request Windows run). No VS-specific
           # properties exist anywhere in the CMake tree, so nothing depends on
           # MSBuild semantics.
+          #
+          # Link-time optimisation OFF here (2026-12-13). With the cache working, PR #1567 measured all 778
+          # compiles in 92 s, then 81 min of links: the core libraries carry /GL, so each of the ~540 test
+          # executables re-ran whole-program code generation over them at link time (single links up to 139 s).
+          # This lane checks that the code builds and the tests pass; it does not ship. The build that ships,
+          # private-release.yml, does not pass this flag and keeps LTO, so the release keeps its inlining.
           cmake -B build -S . `
             -G Ninja `
             -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} `
             -DAestra_CORE_MODE=ON `
             -DAESTRA_CI=ON `
+            -DAESTRA_ENABLE_IPO=OFF `
             -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=x64-windows `
             -DCMAKE_C_COMPILER_LAUNCHER=sccache `
