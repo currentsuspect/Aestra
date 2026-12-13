@@ -57,7 +57,27 @@ public:
         AestraUI::NUIRect deleteRect;
         bool recoverHovered{false};
         bool deleteHovered{false};
+        // Listen before you decide (owner, 13 Dec 2026): play the recording right here, see its shape, jump in it.
+        std::vector<float> peaks;      ///< 0..1, filled by setRecordingShape (read on a worker)
+        double seconds{0.0};
+        AestraUI::NUIRect playRect;
+        AestraUI::NUIRect waveRect;
+        bool playHovered{false};
     };
+    /// How the card plays a recording: the app's preview engine, one at a time. All optional.
+    struct RecordingPreview {
+        std::function<bool(const std::string& partialPath)> toggle;    ///< play, or stop if it is playing; true when playing after
+        std::function<bool(const std::string& partialPath)> isPlaying;
+        std::function<double()> position;                              ///< seconds into the one playing
+        std::function<void(const std::string& partialPath, double seconds)> playFrom;
+        std::function<void()> stop;
+    };
+    void setRecordingPreview(RecordingPreview preview) { m_preview = std::move(preview); }
+    /// The recording's waveform and length, once a worker has read them (UI thread).
+    void setRecordingShape(const std::string& partialPath, std::vector<float> peaks, double seconds);
+    /// Where recording @p index's play button and waveform are, laid out for the current bounds (for tests).
+    AestraUI::NUIRect recordingPlayRect(size_t index) { calculateLayout(); return index < m_unfinishedRows.size() ? m_unfinishedRows[index].playRect : AestraUI::NUIRect{}; }
+    AestraUI::NUIRect recordingWaveRect(size_t index) { calculateLayout(); return index < m_unfinishedRows.size() ? m_unfinishedRows[index].waveRect : AestraUI::NUIRect{}; }
 
     void setUnfinishedRecordings(std::vector<UnfinishedRecordingRow> rows,
                                  std::function<void(const std::string& partialPath)> onRecover,
@@ -124,6 +144,8 @@ private:
     RecordingAction m_pressedRecordingAction{RecordingAction::None};
     AestraUI::NUIRect m_doneButtonRect;
     bool m_doneHovered{false};
+    RecordingPreview m_preview;
+    void stopPreview();
     // The shared history sheet (HistorySheet.h): close cross, the line, copy wrapped at the last paint (no bleed).
     AestraUI::NUIRect m_closeRect;
     bool m_closeHovered{false};

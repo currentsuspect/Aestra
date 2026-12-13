@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <array>
+#include <vector>
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 
@@ -199,6 +201,31 @@ uint32_t RecordingTakeStream::readPartialSampleRate(const std::string& path) {
     uint32_t sampleRate = 0;
     std::memcpy(&sampleRate, h.data() + 24, 4);
     return sampleRate;
+}
+
+std::vector<float> RecordingTakeStream::readPartialPeaks(const std::string& path, size_t bins) {
+    const int64_t frames = readPartialFrameCount(path);
+    if (frames <= 0 || bins == 0)
+        return {};
+    std::ifstream in(path, std::ios::binary);
+    if (!in.seekg(static_cast<std::streamoff>(kHeaderBytes)))
+        return {};
+    std::vector<float> peaks(bins, 0.0f);
+    std::vector<float> chunk(16384);
+    int64_t done = 0;
+    while (done < frames && in) {
+        const size_t want = static_cast<size_t>(std::min<int64_t>(static_cast<int64_t>(chunk.size()), frames - done));
+        in.read(reinterpret_cast<char*>(chunk.data()), static_cast<std::streamsize>(want * sizeof(float)));
+        const size_t got = static_cast<size_t>(in.gcount()) / sizeof(float);
+        for (size_t i = 0; i < got; ++i) {
+            const size_t bin = static_cast<size_t>((done + static_cast<int64_t>(i)) * static_cast<int64_t>(bins) / frames);
+            const float v = std::fabs(chunk[i]);
+            if (bin < bins && std::isfinite(v) && v > peaks[bin]) peaks[bin] = std::min(1.0f, v);
+        }
+        if (got == 0) break;  // the header claimed more than was written (a crash mid-block): keep what is there
+        done += static_cast<int64_t>(got);
+    }
+    return peaks;
 }
 
 } // namespace Aestra::Audio

@@ -11,9 +11,13 @@
 #include "../Core/AestraWindowManager.h"
 #include "../Core/RecoveryInfo.h"
 #include "../../AestraCore/include/AestraLog.h"
+#include "Models/RecordingTakeStream.h"
+#include "Playback/PreviewEngine.h"
 
 #include <chrono>
 #include <filesystem>
+#include <memory>
+#include <thread>
 
 using namespace Aestra;
 
@@ -109,5 +113,55 @@ void AestraApp::onRecoveryResponse(Aestra::RecoveryResponse response, const std:
             syncRecordingProjectPath(m_content, m_documentState.canonicalPath());
             updateWindowTitle();
         }
+    }
+}
+
+// Listen before you decide (owner, 13 Dec 2026): each unfinished recording on the recovery card plays here through the
+// preview engine, one at a time, and shows its shape. The shapes are read on a worker (a long take is never loaded
+// whole, and never on the UI thread); results come back through the main-thread queue.
+void AestraApp::wireRecordingPreview(RecoveryDialog& dialog) {
+    auto playing = std::make_shared<std::string>();
+    const auto engine = [this]() { return m_content ? m_content->getPreviewEngine() : nullptr; };
+    RecoveryDialog::RecordingPreview preview;
+    preview.isPlaying = [engine, playing](const std::string& path) {
+        auto* e = engine();
+        return e && e->isPlaying() && *playing == path;
+    };
+    preview.toggle = [engine, playing](const std::string& path) {
+        auto* e = engine();
+        if (!e) return false;
+        if (e->isPlaying() && *playing == path) { e->stop(); playing->clear(); return false; }
+        *playing = path;
+        e->play(path, 0.0f, 6.0 * 3600.0);  // the whole take, at its own level
+        return true;
+    };
+    preview.playFrom = [engine, playing](const std::string& path, double seconds) {
+        auto* e = engine();
+        if (!e) return;
+        if (!(e->isPlaying() && *playing == path)) { *playing = path; e->play(path, 0.0f, 6.0 * 3600.0); }
+        e->seek(seconds);
+    };
+    preview.position = [engine]() { auto* e = engine(); return e ? e->getPlaybackPosition() : 0.0; };
+    preview.stop = [engine, playing]() { if (auto* e = engine()) e->stop(); playing->clear(); };
+    dialog.setRecordingPreview(std::move(preview));
+
+    auto queue = m_mainThreadQueue;
+    auto alive = m_aliveToken;
+    RecoveryDialog* target = &dialog;  // owned by the window manager for the app's lifetime; `alive` guards shutdown
+    std::vector<std::string> paths;
+    for (const auto& rec : m_content && m_content->getTrackManager() ? m_content->getTrackManager()->listUnfinishedRecordings()
+                                                                         : std::vector<Audio::TrackManager::UnfinishedRecording>{})
+        paths.push_back(rec.partialPath);
+    for (const auto& path : paths) {
+        std::thread([queue, alive, target, path]() {
+            auto peaks = Audio::RecordingTakeStream::readPartialPeaks(path, 160);
+            const int64_t frames = Audio::RecordingTakeStream::readPartialFrameCount(path);
+            const uint32_t rate = Audio::RecordingTakeStream::readPartialSampleRate(path);
+            const double seconds = frames > 0 && rate > 0 ? static_cast<double>(frames) / rate : 0.0;
+            if (queue)
+                queue->enqueue([alive, target, path, peaks = std::move(peaks), seconds]() mutable {
+                    if (alive && *alive) target->setRecordingShape(path, std::move(peaks), seconds);
+                });
+        }).detach();
     }
 }
