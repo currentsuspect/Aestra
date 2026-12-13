@@ -1353,7 +1353,7 @@ target_include_directories(LaneMuteSoloUndoTest PRIVATE
     ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
     ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands)
 add_test(NAME LaneMuteSoloUndoTest COMMAND LaneMuteSoloUndoTest)
-set_tests_properties(LaneMuteSoloUndoTest PROPERTIES LABELS "audio;mixer;regression")
+set_tests_properties(LaneMuteSoloUndoTest PROPERTIES LABELS "audio;mixer;regression;contract:audio")
 
 # Sinc Interpolator Benchmark
 add_executable(AestraSincBenchmark AestraAudio/SincBenchmark.cpp)
