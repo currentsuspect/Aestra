@@ -11,12 +11,16 @@
 
 #include <atomic>
 #include <cassert>
+#include <chrono>
+#include <condition_variable>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <mutex>
 #include <string>
+#include <thread>
 
 namespace {
 
@@ -117,8 +121,23 @@ public:
     }
     bool saveStateWithResult(std::vector<uint8_t>& out) const override {
         saveCalls.fetch_add(1, std::memory_order_relaxed);
+        entered.store(true, std::memory_order_release);
+        if (gate != nullptr) {
+            std::unique_lock<std::mutex> lock(mutex);
+            wakeCv.wait(lock, [&] { return gate->load(std::memory_order_acquire); });
+        }
+        if (!succeeds)
+            return false;
         out = blob;
         return true;
+    }
+
+    void releaseGate() {
+        if (gate != nullptr) {
+            std::lock_guard<std::mutex> lock(mutex);
+            gate->store(true, std::memory_order_release);
+        }
+        wakeCv.notify_all();
     }
     std::vector<uint8_t> saveState() const override { return blob; }
     bool loadState(const std::vector<uint8_t>&) override { return true; }
@@ -140,6 +159,11 @@ public:
 
     const std::vector<uint8_t> blob{0x01, 0x02, 0x03};
     mutable std::atomic<int> saveCalls{0};
+    bool succeeds{true};
+    std::atomic<bool>* gate{nullptr};
+    mutable std::atomic<bool> entered{false};
+    mutable std::mutex mutex;
+    mutable std::condition_variable wakeCv;
 
 private:
     PluginInfo m_info;
@@ -486,6 +510,99 @@ int main() {
         require(missed.pluginStateCaptureFailed, "A capture miss must report plugin state capture failure");
         require(plugin->saveCalls.load(std::memory_order_relaxed) == callsBeforeMiss,
                 "A capture miss must not call the out-of-process plugin inline");
+    }
+
+    // Async capture (#1562): the out-of-process wait happens off the main
+    // thread; collect and serialize run on the poster (main) thread.
+    {
+        auto tmAsync = std::make_shared<TrackManager>();
+        tmAsync->getPlaylistModel().setPatternManager(&tmAsync->getPatternManager());
+        auto* asyncChannel = tmAsync->addChannel("AsyncCapture");
+        require(asyncChannel != nullptr, "Async capture channel missing");
+        auto plugin = std::make_shared<RoundTripOopPlugin>();
+        std::atomic<bool> gate{false};
+        plugin->gate = &gate;
+        require(asyncChannel->getEffectChain().insertPlugin(0, plugin), "Async capture plugin insert failed");
+
+        struct Poster {
+            std::mutex mutex;
+            std::vector<std::function<void()>> queue;
+            bool post(std::function<void()> t) {
+                std::lock_guard<std::mutex> lock(mutex);
+                queue.push_back(std::move(t));
+                return true;
+            }
+            int pump() {
+                std::vector<std::function<void()>> tasks;
+                {
+                    std::lock_guard<std::mutex> lock(mutex);
+                    tasks.swap(queue);
+                }
+                for (auto& t : tasks)
+                    t();
+                return static_cast<int>(tasks.size());
+            }
+            bool empty() {
+                std::lock_guard<std::mutex> lock(mutex);
+                return queue.empty();
+            }
+        } poster;
+
+        ProjectSerializer::SerializeResult result;
+        std::atomic<bool> workerDone{false};
+        std::thread worker([&]() {
+            result = ProjectSerializer::serializeWithAsyncPluginCapture(
+                tmAsync, 120.0, 0.0, 0, nullptr,
+                [&poster](std::function<void()> t) { return poster.post(std::move(t)); });
+            workerDone.store(true, std::memory_order_release);
+        });
+
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!plugin->entered.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < deadline) {
+            poster.pump();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        require(plugin->entered.load(std::memory_order_acquire),
+                "Async capture must reach the plugin on the worker thread");
+        poster.pump();
+        std::this_thread::sleep_for(std::chrono::milliseconds(150));
+        poster.pump();
+        require(poster.empty(), "Serialize must not be posted while capture waits on the plugin");
+
+        plugin->releaseGate();
+        const auto finishDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!workerDone.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < finishDeadline) {
+            poster.pump();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        worker.join();
+        require(workerDone.load(std::memory_order_acquire), "Async capture must finish after the gate opens");
+        require(result.ok, "Async capture serialize must succeed");
+        require(!result.pluginStateCaptureFailed, "Async capture must not report capture failure");
+        require(result.contents.find("010203") != std::string::npos, "Async capture must carry the pre-captured blob");
+
+        auto tmFail = std::make_shared<TrackManager>();
+        tmFail->getPlaylistModel().setPatternManager(&tmFail->getPatternManager());
+        auto* failChannel = tmFail->addChannel("AsyncCaptureFail");
+        require(failChannel != nullptr, "Async capture fail channel missing");
+        auto failing = std::make_shared<RoundTripOopPlugin>();
+        failing->succeeds = false;
+        require(failChannel->getEffectChain().insertPlugin(0, failing), "Async capture fail plugin insert failed");
+        Poster failPoster;
+        std::atomic<bool> failDone{false};
+        std::thread failWorker([&]() {
+            result = ProjectSerializer::serializeWithAsyncPluginCapture(
+                tmFail, 120.0, 0.0, 0, nullptr,
+                [&failPoster](std::function<void()> t) { return failPoster.post(std::move(t)); });
+            failDone.store(true, std::memory_order_release);
+        });
+        const auto failDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!failDone.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < failDeadline) {
+            failPoster.pump();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        failWorker.join();
+        require(result.pluginStateCaptureFailed, "A failed async capture must report pluginStateCaptureFailed");
     }
 
     std::cout << "[PASS] ProjectRoundTripTest\n";

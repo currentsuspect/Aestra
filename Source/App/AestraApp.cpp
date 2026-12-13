@@ -581,6 +581,55 @@ std::chrono::seconds AestraApp::resolveAutosaveInterval() {
     return std::chrono::seconds(seconds);
 }
 
+Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer() {
+    return [this](std::string& outData) -> bool {
+        if (!m_content || !m_content->getTrackManager())
+            return false;
+        // Tempo/playhead are sampled on the model thread inside the final
+        // hop (sampler below), not here on the autosave worker: edits that
+        // land during capture would otherwise serialize mixed-time.
+        auto sampler = [this]() -> std::pair<double, double> {
+            const double tempo = (m_audioController && m_audioController->getEngine())
+                                     ? static_cast<double>(m_audioController->getEngine()->getBPM())
+                                     : (m_content && m_content->getTransportBar()
+                                            ? static_cast<double>(m_content->getTransportBar()->getTempo())
+                                            : 120.0);
+            const double playhead =
+                (m_content && m_content->getTrackManager()) ? m_content->getTrackManager()->getPosition() : 0.0;
+            return {tempo, playhead};
+        };
+        auto ser = ProjectSerializer::serializeWithAsyncPluginCapture(
+            m_content->getTrackManager(), 120.0, 0.0, 0, nullptr,
+            [this](std::function<void()> task) { return enqueueMainThreadTask(std::move(task)); },
+            std::chrono::seconds(10), sampler);
+        if (!ser.ok || ser.pluginStateCaptureFailed)
+            return false;
+        outData = std::move(ser.contents);
+        return true;
+    };
+}
+
+Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeSyncAutosaveSerializer() {
+    // Emergency path (forceAutosave from the model thread, signal-exit
+    // recovery): serialize inline on the caller thread. The async hop would
+    // deadlock or time out empty in exactly these cases.
+    return [this](std::string& outData) -> bool {
+        if (!m_content || !m_content->getTrackManager())
+            return false;
+        const double tempo =
+            (m_audioController && m_audioController->getEngine())
+                ? static_cast<double>(m_audioController->getEngine()->getBPM())
+                : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo())
+                                                : 120.0);
+        const double playhead = m_content->getTrackManager()->getPosition();
+        auto ser = ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, 0, nullptr);
+        if (!ser.ok || ser.pluginStateCaptureFailed)
+            return false;
+        outData = std::move(ser.contents);
+        return true;
+    };
+}
+
 void AestraApp::initializeAutosave(bool enabled) {
     Aestra::Audio::AutosaveManager::Config config;
     config.enabled = enabled;
@@ -589,24 +638,14 @@ void AestraApp::initializeAutosave(bool enabled) {
     // 60 — which won, because the other two were never consulted. Preferences is
     // the persisted authority; clamped because it is user-editable JSON on disk.
     config.autosaveInterval = resolveAutosaveInterval();
-    config.captureSnapshotOnCallingThread = true;
     retargetAutosavePath();
     config.autosavePathOverride = m_documentState.autosavePath();
     const std::string canonicalProjectPath = m_documentState.canonicalPath();
     config.onAutosaveCommitted = [this, canonicalProjectPath](const std::string& autosavePath) {
         writeRecoveryMarkerForAutosave(autosavePath, canonicalProjectPath);
     };
-    config.serializer = [this](std::string& outData) -> bool {
-        if (!m_content || !m_content->getTrackManager()) return false;
-        const double tempo = (m_audioController && m_audioController->getEngine())
-            ? static_cast<double>(m_audioController->getEngine()->getBPM())
-            : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo()) : 120.0);
-        const double playhead = m_content->getTrackManager()->getPosition();
-        auto ser = ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, 0);
-        if (!ser.ok) return false;
-        outData = std::move(ser.contents);
-        return true;
-    };
+    config.serializer = makeAutosaveSerializer();
+    config.syncSerializer = makeSyncAutosaveSerializer();
     m_autoSaveManager.initialize(m_documentState.canonicalPath(), std::move(config));
 }
 
@@ -2733,24 +2772,14 @@ void AestraApp::reinitAutosaveManager() {
     Aestra::Audio::AutosaveManager::Config config;
     config.enabled = m_autoSaveManager.isEnabled();
     config.autosaveInterval = resolveAutosaveInterval();
-    config.captureSnapshotOnCallingThread = true;
     retargetAutosavePath();
     config.autosavePathOverride = m_documentState.autosavePath();
     const std::string canonicalProjectPath = m_documentState.canonicalPath();
     config.onAutosaveCommitted = [this, canonicalProjectPath](const std::string& autosavePath) {
         writeRecoveryMarkerForAutosave(autosavePath, canonicalProjectPath);
     };
-    config.serializer = [this](std::string& outData) -> bool {
-        if (!m_content || !m_content->getTrackManager()) return false;
-        const double tempo = (m_audioController && m_audioController->getEngine())
-            ? static_cast<double>(m_audioController->getEngine()->getBPM())
-            : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo()) : 120.0);
-        const double playhead = m_content->getTrackManager()->getPosition();
-        auto ser = ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, 0);
-        if (!ser.ok) return false;
-        outData = std::move(ser.contents);
-        return true;
-    };
+    config.serializer = makeAutosaveSerializer();
+    config.syncSerializer = makeSyncAutosaveSerializer();
     m_autoSaveManager.initialize(m_documentState.canonicalPath(), std::move(config));
 }
 

@@ -1,32 +1,35 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "ProjectSerializer.h"
-#include "ProjectMigrations.h"
-#include "ProjectUpgradeCopy.h"
-#include "WorkspaceFocus.h"
-#include "AutomationRegionJson.h"
-#include "AestraFile.h"
+
 #include "../AestraCore/include/AestraLog.h"
-#include "MiniAudioDecoder.h"
-#include "PluginManager.h"
-#include "Music/ScaleContext.h"
-#include "Models/LegacyTrackRepair.h"
+#include "AestraFile.h"
+#include "AutomationRegionJson.h"
 #include "CompJson.h"
 #include "MarkerJson.h"
+#include "MiniAudioDecoder.h"
+#include "Models/LegacyTrackRepair.h"
+#include "Music/ScaleContext.h"
+#include "PluginManager.h"
+#include "ProjectMigrations.h"
 #include "ProjectPresetsJson.h"
+#include "ProjectUpgradeCopy.h"
 #include "TrackHeightsJson.h"
+#include "WorkspaceFocus.h"
+
+#include <algorithm>
 #include <array>
 #include <atomic>
-#include <algorithm>
 #include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
-#include <limits>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <iomanip>
+#include <limits>
 #include <sstream>
 #include <unordered_map>
 #include <unordered_set>
@@ -1312,6 +1315,67 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     result.contents = root.toString(indentSpaces);
     result.ok = true;
     return result;
+}
+
+ProjectSerializer::SerializeResult
+ProjectSerializer::serializeWithAsyncPluginCapture(const std::shared_ptr<TrackManager>& trackManager, double tempo,
+                                                   double playheadSeconds, int indentSpaces, const UIState* uiState,
+                                                   const MainThreadPoster& postToMain, std::chrono::seconds hopTimeout,
+                                                   const TempoPlayheadSampler& tempoPlayheadSampler) {
+    SerializeResult result;
+    if (!trackManager)
+        return result;
+    if (!postToMain)
+        return serialize(trackManager, tempo, playheadSeconds, indentSpaces, uiState);
+
+    // Shared ownership: if the bounded wait below times out, this function
+    // returns while the queued collect task may still run later. The result
+    // must outlive the stack frame (the task captures it by value).
+    auto targets = std::make_shared<std::vector<PluginInstancePtr>>();
+    auto collectPromise = std::make_shared<std::promise<void>>();
+    auto collectFuture = collectPromise->get_future();
+    if (!postToMain([collectPromise, targets, trackManager]() {
+            try {
+                *targets = collectPluginStateTargets(trackManager);
+            } catch (...) {}
+            collectPromise->set_value();
+        }))
+        return result;
+    if (collectFuture.wait_for(hopTimeout) != std::future_status::ready) {
+        Log::warning("[ProjectLoad] Async capture collect timed out; skipping this serialize");
+        return result;
+    }
+
+    PluginStatePreCapture preCapture;
+    preCapture.targets = std::move(*targets);
+    preCapture.captureAll();
+
+    auto capturer = preCapture.capturer();
+    auto serializePromise = std::make_shared<std::promise<SerializeResult>>();
+    auto serializeFuture = serializePromise->get_future();
+    if (!postToMain([serializePromise, capturer, trackManager, tempo, playheadSeconds, indentSpaces, uiState,
+                     tempoPlayheadSampler]() mutable {
+            SerializeResult inner;
+            try {
+                // Sample tempo/playhead here, on the model thread, so the
+                // snapshot is not mixed-time (old tempo, new material).
+                double sampleTempo = tempo;
+                double samplePlayhead = playheadSeconds;
+                if (tempoPlayheadSampler) {
+                    const auto sampled = tempoPlayheadSampler();
+                    sampleTempo = sampled.first;
+                    samplePlayhead = sampled.second;
+                }
+                inner = serialize(trackManager, sampleTempo, samplePlayhead, indentSpaces, uiState, &capturer);
+            } catch (...) {}
+            serializePromise->set_value(std::move(inner));
+        }))
+        return result;
+    if (serializeFuture.wait_for(hopTimeout) != std::future_status::ready) {
+        Log::warning("[ProjectLoad] Async capture serialize timed out; skipping this serialize");
+        return result;
+    }
+    return serializeFuture.get();
 }
 
 bool ProjectSerializer::writeAtomically(const std::string& path, const std::string& contents) {
