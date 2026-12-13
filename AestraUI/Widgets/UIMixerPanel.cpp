@@ -626,10 +626,15 @@ NUIRect UIMixerPanel::getInspectorRailRect() const
 {
     const TrailingLayout trailing = trailingLayout();
 
-    // Collapsed: the thin strip that is left. Expanded: a 10px strip down the inspector's leading edge. Only the
-    // handle (InspectorHandle.h) on it is drawn and reacts; the rail is where the handle is centred.
-    const float railW = isInspectorCollapsed() ? INSPECTOR_COLLAPSED_WIDTH : 10.0f;
-    return NUIRect{trailing.inspectorRect.x, trailing.inspectorRect.y, railW, trailing.inspectorRect.height};
+    // Collapsed: the thin strip that is left. Expanded: a strip the tab's width that starts in the gap before the
+    // inspector and runs 4 px onto its card (which is inset 4 px), so the tab grows out of the card's edge as one
+    // shape (owner, 13 Dec 2026: "an extension of the bite", not a thing floating on the edge). Only the handle
+    // (InspectorHandle.h) on it is drawn and reacts; the rail is where the handle is centred.
+    if (isInspectorCollapsed())
+        return NUIRect{trailing.inspectorRect.x, trailing.inspectorRect.y, INSPECTOR_COLLAPSED_WIDTH,
+                       trailing.inspectorRect.height};
+    return NUIRect{trailing.inspectorRect.x - STRIP_SPACING, trailing.inspectorRect.y, InspectorHandle::kTabW,
+                   trailing.inspectorRect.height};
 }
 
 NUIRect UIMixerPanel::getInspectorTabRect() const
@@ -841,9 +846,11 @@ void UIMixerPanel::onRender(NUIRenderer& renderer)
         // records intent) but must not look like it will open the panel right now, or it feels broken.
         // Owner, 22 Nov: at rest only the chevron shows; near it a small round-cornered tab rises behind it, one
         // flat quiet step (no accent wash, no glow, no lift). Nothing else along the edge reacts.
-        const NUIColor lit = (forced ? theme.getColor("hover") : theme.getColor("surfaceRaised")).withAlpha(forced ? 0.6f : 0.95f);
-        if (m_inspectorToggleHovered)
-            renderer.fillRoundedRect(rail, 4.0f, lit);
+        // Owner, 13 Dec 2026: the tab is always there, in the inspector card's own colour, so it reads as part of
+        // the card; hover lays the hover overlay on it.
+        renderer.fillRoundedRect(rail, 4.0f, theme.getColor("mixerStripBg"));
+        if (m_inspectorToggleHovered && !forced)
+            renderer.fillRoundedRect(rail, 4.0f, theme.getColor("hover"));
 
         // Chevron points the way the panel will move: a 1.5px stroke, 4 wide by 8 tall.
         float glyphAlpha = m_inspectorToggleHovered ? 0.95f : 0.6f;
@@ -851,7 +858,8 @@ void UIMixerPanel::onRender(NUIRenderer& renderer)
             glyphAlpha *= 0.45f;
         }
         const NUIColor glyph = theme.getColor("textSecondary").withAlpha(glyphAlpha);
-        const float cx = rail.x + rail.width * 0.5f;
+        // Expanded, the chevron sits in the part of the tab outside the card (the card starts 4 px into the rail).
+        const float cx = collapsed ? rail.x + rail.width * 0.5f : rail.x + (rail.width - 4.0f) * 0.5f;
         const float cy = rail.y + rail.height * 0.5f;
         const float dir = collapsed ? -1.0f : 1.0f;
         const NUIPoint pts[3] = {{cx - dir * 2.0f, cy - 4.0f}, {cx + dir * 2.0f, cy}, {cx - dir * 2.0f, cy + 4.0f}};
