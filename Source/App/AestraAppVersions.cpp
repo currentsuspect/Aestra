@@ -220,8 +220,8 @@ void AestraApp::wireAudition() {
     if (!m_content) return;
     AuditionHooks hooks;
     hooks.project = [this]() { return std::make_pair(m_documentState.displayName(), m_documentState.canonicalPath()); };
-    const std::string autosave = autosavePathOrEmpty();
-    if (!autosave.empty()) hooks.libraryFile = (std::filesystem::path(autosave).parent_path() / "audition_references.txt").string();
+    if (const auto autosave = getAutosavePath())
+        hooks.libraryFile = (std::filesystem::path(*autosave).parent_path() / "audition_references.txt").string();
     hooks.importReference = [this]() {
         const std::string filter("Audio\0*.wav;*.flac;*.mp3;*.ogg;*.aiff;*.aif;*.m4a\0All Files\0*.*\0", sizeof("Audio\0*.wav;*.flac;*.mp3;*.ogg;*.aiff;*.aif;*.m4a\0All Files\0*.*\0") - 1);
         pickFileAsync([filter](Aestra::IPlatformUtils& utils) { return utils.openFileDialog("Import a reference", filter); },
