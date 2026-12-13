@@ -6080,6 +6080,11 @@ target_include_directories(JSONMalformedArrayTest PRIVATE ${CMAKE_SOURCE_DIR}/Ae
 add_test(NAME JSONMalformedArrayTest COMMAND JSONMalformedArrayTest)
 set_tests_properties(JSONMalformedArrayTest PROPERTIES TIMEOUT 20 LABELS "core;json;regression;contract:core")
 
+add_executable(JSONStrictParsingTest AestraCore/JSONStrictParsingTest.cpp)
+target_include_directories(JSONStrictParsingTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraCore/include)
+add_test(NAME JSONStrictParsingTest COMMAND JSONStrictParsingTest)
+set_tests_properties(JSONStrictParsingTest PROPERTIES LABELS "core;json;regression;contract:core")
+
 # #889: one log file per run in the per-user state folder, falling back to the working directory only when it
 # cannot be created; old runs pruned (header-only rule in Source/App/RunLog.h).
 add_executable(RunLogLocationTest AestraCore/RunLogLocationTest.cpp)
@@ -6408,6 +6413,24 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/ExportDialogPreferencesTest.c
     add_test(NAME ExportDialogPreferencesTest COMMAND ExportDialogPreferencesTest)
     set_tests_properties(ExportDialogPreferencesTest PROPERTIES
         LABELS "serialization;preferences;regression;contract:durability")
+endif()
+
+# Corrupt preference JSON is rejected as a whole, and integer fields are checked
+# for representability before conversion (issues #1488 and #1489).
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/PreferencesLoadTest.cpp")
+    add_executable(PreferencesLoadTest
+        Integration/PreferencesLoadTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/Preferences.cpp
+    )
+    target_link_libraries(PreferencesLoadTest PRIVATE AestraPlat)
+    target_include_directories(PreferencesLoadTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/AestraPlat/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Tests
+    )
+    add_test(NAME PreferencesLoadTest COMMAND PreferencesLoadTest)
+    set_tests_properties(PreferencesLoadTest PROPERTIES LABELS "serialization;preferences;regression;contract:durability")
 endif()
 
 # P5: the floating-panel registry guard. Deliberately NOT behind

@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cassert>
+#include <cctype>
 #include <clocale>
 #include <cmath>
 #include <cstdio>
@@ -215,12 +216,12 @@ public:
         return parseValue(jsonString, pos, 0);
     }
 
-    // Parse exactly one JSON value and reject any non-whitespace suffix. Keep
-    // parse() for compatibility with non-file call sites that historically
-    // accepted a prefix value.
+    // Parse one complete JSON document, rejecting malformed syntax and any
+    // non-whitespace suffix. Keep parse() for compatibility with non-file call
+    // sites that historically accepted a prefix value.
     static JSON parseStrict(const std::string& jsonString, bool& consumedAllInput) {
         consumedAllInput = false;
-        if (exceedsMaxDepth(jsonString)) {
+        if (exceedsMaxDepth(jsonString) || !isStrictJsonDocument(jsonString)) {
             return JSON();
         }
         size_t pos = 0;
@@ -382,7 +383,7 @@ private:
     }
 
     static void skipWhitespace(const std::string& str, size_t& pos) {
-        while (pos < str.size() && std::isspace(str[pos])) {
+        while (pos < str.size() && std::isspace(static_cast<unsigned char>(str[pos]))) {
             pos++;
         }
     }
@@ -417,6 +418,214 @@ private:
             }
         }
         return false;
+    }
+
+    static bool isJsonWhitespace(char ch) { return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r'; }
+
+    static void skipJsonWhitespace(const std::string& str, size_t& pos) {
+        while (pos < str.size() && isJsonWhitespace(str[pos])) {
+            ++pos;
+        }
+    }
+
+    static bool isJsonDigit(char ch) { return ch >= '0' && ch <= '9'; }
+
+    static bool isJsonHexDigit(char ch) {
+        return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
+    }
+
+    static bool parseStrictString(const std::string& str, size_t& pos) {
+        if (pos >= str.size() || str[pos] != '"') {
+            return false;
+        }
+        ++pos;
+
+        while (pos < str.size()) {
+            const unsigned char ch = static_cast<unsigned char>(str[pos++]);
+            if (ch == '"') {
+                return true;
+            }
+            if (ch < 0x20) {
+                return false;
+            }
+            if (ch != '\\') {
+                continue;
+            }
+            if (pos >= str.size()) {
+                return false;
+            }
+
+            const char escape = str[pos++];
+            switch (escape) {
+            case '"':
+            case '\\':
+            case '/':
+            case 'b':
+            case 'f':
+            case 'n':
+            case 'r':
+            case 't':
+                break;
+            case 'u':
+                if (str.size() - pos < 4) {
+                    return false;
+                }
+                for (size_t digit = 0; digit < 4; ++digit) {
+                    if (!isJsonHexDigit(str[pos + digit])) {
+                        return false;
+                    }
+                }
+                pos += 4;
+                break;
+            default:
+                return false;
+            }
+        }
+        return false;
+    }
+
+    static bool parseStrictNumber(const std::string& str, size_t& pos) {
+        if (pos < str.size() && str[pos] == '-') {
+            ++pos;
+        }
+        if (pos >= str.size()) {
+            return false;
+        }
+
+        if (str[pos] == '0') {
+            ++pos;
+            if (pos < str.size() && isJsonDigit(str[pos])) {
+                return false;
+            }
+        } else if (str[pos] >= '1' && str[pos] <= '9') {
+            do {
+                ++pos;
+            } while (pos < str.size() && isJsonDigit(str[pos]));
+        } else {
+            return false;
+        }
+
+        if (pos < str.size() && str[pos] == '.') {
+            ++pos;
+            if (pos >= str.size() || !isJsonDigit(str[pos])) {
+                return false;
+            }
+            do {
+                ++pos;
+            } while (pos < str.size() && isJsonDigit(str[pos]));
+        }
+
+        if (pos < str.size() && (str[pos] == 'e' || str[pos] == 'E')) {
+            ++pos;
+            if (pos < str.size() && (str[pos] == '+' || str[pos] == '-')) {
+                ++pos;
+            }
+            if (pos >= str.size() || !isJsonDigit(str[pos])) {
+                return false;
+            }
+            do {
+                ++pos;
+            } while (pos < str.size() && isJsonDigit(str[pos]));
+        }
+        return true;
+    }
+
+    static bool parseStrictValue(const std::string& str, size_t& pos, size_t depth) {
+        if (depth > kMaxJsonDepth) {
+            return false;
+        }
+        skipJsonWhitespace(str, pos);
+        if (pos >= str.size()) {
+            return false;
+        }
+
+        const char ch = str[pos];
+        if (ch == '"') {
+            return parseStrictString(str, pos);
+        }
+        if (ch == '-' || isJsonDigit(ch)) {
+            return parseStrictNumber(str, pos);
+        }
+        if (str.compare(pos, 4, "true") == 0) {
+            pos += 4;
+            return true;
+        }
+        if (str.compare(pos, 5, "false") == 0) {
+            pos += 5;
+            return true;
+        }
+        if (str.compare(pos, 4, "null") == 0) {
+            pos += 4;
+            return true;
+        }
+
+        if (ch == '[') {
+            ++pos;
+            skipJsonWhitespace(str, pos);
+            if (pos < str.size() && str[pos] == ']') {
+                ++pos;
+                return true;
+            }
+            while (true) {
+                if (!parseStrictValue(str, pos, depth + 1)) {
+                    return false;
+                }
+                skipJsonWhitespace(str, pos);
+                if (pos >= str.size()) {
+                    return false;
+                }
+                const char delimiter = str[pos++];
+                if (delimiter == ']') {
+                    return true;
+                }
+                if (delimiter != ',') {
+                    return false;
+                }
+            }
+        }
+
+        if (ch == '{') {
+            ++pos;
+            skipJsonWhitespace(str, pos);
+            if (pos < str.size() && str[pos] == '}') {
+                ++pos;
+                return true;
+            }
+            while (true) {
+                if (!parseStrictString(str, pos)) {
+                    return false;
+                }
+                skipJsonWhitespace(str, pos);
+                if (pos >= str.size() || str[pos++] != ':') {
+                    return false;
+                }
+                if (!parseStrictValue(str, pos, depth + 1)) {
+                    return false;
+                }
+                skipJsonWhitespace(str, pos);
+                if (pos >= str.size()) {
+                    return false;
+                }
+                const char delimiter = str[pos++];
+                if (delimiter == '}') {
+                    return true;
+                }
+                if (delimiter != ',') {
+                    return false;
+                }
+                skipJsonWhitespace(str, pos);
+            }
+        }
+        return false;
+    }
+
+    static bool isStrictJsonDocument(const std::string& str) {
+        size_t pos = 0;
+        if (!parseStrictValue(str, pos, 0)) {
+            return false;
+        }
+        skipJsonWhitespace(str, pos);
+        return pos == str.size();
     }
 
     static JSON parseValue(const std::string& str, size_t& pos, size_t depth) {

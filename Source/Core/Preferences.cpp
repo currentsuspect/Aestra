@@ -5,12 +5,25 @@
 #include "AestraLog.h"
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <limits>
+#include <stdexcept>
 
 namespace Aestra {
 
 namespace {
+int checkedPreferenceInt(const JSON& value, const char* name) {
+    const double number = value.asNumber();
+    const double truncated = std::trunc(number);
+    if (!std::isfinite(number) || truncated < std::numeric_limits<int>::lowest() ||
+        truncated > std::numeric_limits<int>::max()) {
+        throw std::out_of_range(std::string("Preference ") + name + " is outside the supported integer range");
+    }
+    return static_cast<int>(number);
+}
+
 bool writeTextAtomically(const std::string& path, const std::string& contents, const std::string& label) {
     namespace fs = std::filesystem;
     std::error_code ec;
@@ -209,7 +222,11 @@ void Preferences::createDefaults() {
 
 bool Preferences::loadFromJson(const std::string& jsonStr) {
     try {
-        JSON json = JSON::parse(jsonStr);
+        bool consumedAllInput = false;
+        JSON json = JSON::parseStrict(jsonStr, consumedAllInput);
+        if (!consumedAllInput || !json.isObject()) {
+            return false;
+        }
         fromJson(json);
         return true;
     } catch (const std::exception&) {
@@ -253,10 +270,10 @@ void Preferences::fromJson(const JSON& json) {
             audioDeviceId = audio["deviceId"].asString();
         }
         if (audio.has("sampleRate") && audio["sampleRate"].isNumber()) {
-            sampleRate = static_cast<int>(audio["sampleRate"].asNumber());
+            sampleRate = checkedPreferenceInt(audio["sampleRate"], "audio.sampleRate");
         }
         if (audio.has("bufferSize") && audio["bufferSize"].isNumber()) {
-            bufferSize = static_cast<int>(audio["bufferSize"].asNumber());
+            bufferSize = checkedPreferenceInt(audio["bufferSize"], "audio.bufferSize");
         }
         if (audio.has("exclusiveMode") && audio["exclusiveMode"].isBool()) {
             exclusiveMode = audio["exclusiveMode"].asBool();
@@ -287,7 +304,7 @@ void Preferences::fromJson(const JSON& json) {
             autoSaveEnabled = autoSave["enabled"].asBool();
         }
         if (autoSave.has("intervalSeconds") && autoSave["intervalSeconds"].isNumber()) {
-            autoSaveIntervalSeconds = static_cast<int>(autoSave["intervalSeconds"].asNumber());
+            autoSaveIntervalSeconds = checkedPreferenceInt(autoSave["intervalSeconds"], "autoSave.intervalSeconds");
         }
     }
 }
