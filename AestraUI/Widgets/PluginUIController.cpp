@@ -1247,7 +1247,7 @@ void PluginUIController::attachPresetBar(const std::shared_ptr<AestraPanelWindow
         actions.isBypassed = [weakPlugin, bypassId]() {
             auto p = weakPlugin.lock();
             auto id = bypassId();
-            return p && id && p->getParameter(*id) > 0.5f;
+            return p && id && p->getParameterApproximate(*id) > 0.5f;
         };
         actions.setBypassed = [weak, weakPlugin, bypassId](bool on) {
             auto p = weakPlugin.lock();

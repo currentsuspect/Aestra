@@ -47,7 +47,7 @@ bool TrackManager::moveClipWithComp(ClipInstanceID clipId, double newStartBeat, 
 
     if (!followCompForClipLaneChange(m_playlistModel, *track, from, newLaneId, oldStart, oldEnd)) return false;
 
-    m_modified.store(true, std::memory_order_relaxed);
+    markModified();
     requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
     return true;
 }
@@ -180,7 +180,7 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
             return std::make_shared<CompStateCommand>(m_playlistModel, *this, track->trackId, beforeCompActive, after);
         };
         if (recordTakeInPlace(m_playlistModel, m_commandHistory, *track, clip, captureBeforeActive, finalizeCompActive)) { // the armed lane, if the span is free
-            requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged); m_modified.store(true, std::memory_order_relaxed);
+            requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
             Log::info("[TrackManager] Recorded take committed in the track's own lane: " + takePath);
             if (m_onTakeCommitted) m_onTakeCommitted(track->activeLaneId);
             return true;
@@ -203,7 +203,7 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
                 return recordTakeOnLane(m_playlistModel, m_commandHistory, track->trackId, reusable, clip,
                                        captureBeforeReusable, finalizeCompReusable);
             }()) {
-            requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged); m_modified.store(true, std::memory_order_relaxed);
+            requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
             Log::info("[TrackManager] Recorded take committed on existing take lane: " + takePath);
             if (m_onTakeCommitted) m_onTakeCommitted(reusable);
             return true;
@@ -254,7 +254,7 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
             Log::error("[TrackManager] Failed to add recorded take to command history.");
             return true; // the take file is written; the partial is no longer needed
         }
-        requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged); m_modified.store(true, std::memory_order_relaxed);
+        requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
         Log::info("[TrackManager] Recorded take committed: " + takePath + " to mixer insert " + std::to_string(channelId) + " at beat " +
                   std::to_string(placeBeat) + " with peak " + std::to_string(peak) + ", clip gain 1.0");
 
