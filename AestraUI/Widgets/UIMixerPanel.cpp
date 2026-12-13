@@ -382,7 +382,7 @@ void UIMixerPanel::updateNavigator()
     std::vector<UIMixerNavigator::Tick> ticks;
     std::vector<UIMixerNavigator::Group> groups;
     ticks.reserve(m_stripOrder.size());
-    const float step = stripWidth() + STRIP_SPACING;
+    const float step = stripWidth() + CHANNEL_SPACING;
     size_t groupIndex = 0;
     for (size_t slot = 0; slot < m_stripOrder.size(); ++slot) {
         while (m_grouping.grouped() && groupIndex + 1 < m_grouping.groups.size() &&
@@ -563,7 +563,7 @@ void UIMixerPanel::layoutMeters()
         trace->scope("strips");
     }
     const auto items =
-        Layout::arrangeScrollingRow(viewport, stripWidth(), STRIP_SPACING, m_strips.size(), m_scrollX, trace);
+        Layout::arrangeScrollingRow(viewport, stripWidth(), CHANNEL_SPACING, m_strips.size(), m_scrollX, trace);
     Layout::finishLayoutPass(trace);
     m_groupBands.clear();
     size_t groupIndex = 0;
@@ -648,7 +648,7 @@ void UIMixerPanel::updateInspectorWidthConstraint()
     // The inspector only earns its width if the strips it sits beside are still
     // usable. Below that, collapse is imposed regardless of preference.
     const float needed = MASTER_STRIP_WIDTH + STRIP_SPACING + INSPECTOR_WIDTH + STRIP_SPACING
-                       + MIN_STRIPS_BESIDE_INSPECTOR * (stripWidth() + STRIP_SPACING);
+                       + MIN_STRIPS_BESIDE_INSPECTOR * (stripWidth() + CHANNEL_SPACING);
 
     const bool wasForced = m_inspectorCollapse.forcedCollapsed;
     m_inspectorCollapse.setForcedCollapsed(available < needed);
@@ -991,7 +991,7 @@ float UIMixerPanel::getChannelViewportWidth() const
 
 float UIMixerPanel::getChannelContentWidth() const
 {
-    return m_strips.empty() ? 0.0f : (m_strips.size() * (stripWidth() + STRIP_SPACING) - STRIP_SPACING) + groupGapsWidth();
+    return m_strips.empty() ? 0.0f : (m_strips.size() * (stripWidth() + CHANNEL_SPACING) - CHANNEL_SPACING) + groupGapsWidth();
 }
 
 float UIMixerPanel::getChannelMaxScroll() const

@@ -287,6 +287,8 @@ private:
     static constexpr float TOOLBAR_H = 26.0f;
     float stripWidth() const { return mixerStripWidth(m_density); }
     static constexpr float STRIP_SPACING = 6.0f;
+    /// Between two channel strips: none. Strips sit edge to edge and each draws its own hairline (owner, 13 Dec 2026).
+    static constexpr float CHANNEL_SPACING = 0.0f;
     static constexpr float GROUP_HEADER_H = 18.0f;
     static constexpr float GROUP_GAP = 10.0f;
     static constexpr float HEADER_HEIGHT = 28.0f;

@@ -55,8 +55,6 @@ namespace {
 
     constexpr float MASTER_LR_LABEL_H = 11.0f; // the master meter's L / R labels (UIMixerMeter LR_LABEL_HEIGHT)
 
-    constexpr float SELECT_TOP_H = 3.0f;
-    constexpr float kStripRadius = 8.0f; // board p-mixer2: strips are 8px round
     constexpr float MIXER_MIN_CHANNEL_HEIGHT = 220.0f;
 
     // Resolve a palette index to a renderer colour (matches UIMixerHeader::colorFromARGB).
@@ -339,7 +337,7 @@ void UIMixerStrip::cacheThemeColors()
     // inspector and a thin top marker carry it; the strip surface stays calm.
     m_selectedTint = theme.getColor("selectionTint");
     m_selectedOutline = theme.getColor("selectionEdge");
-    m_selectedTopHighlight = theme.getColor("selected");
+    m_hairline = theme.getColor("borderSubtle");
     
     // A muted strip fades toward the bed: darker on dark themes, paler on light ones, never a grey slab (polish pass).
     m_mutedOverlay = theme.getColor("backgroundPrimary").withAlpha(0.55f);
@@ -406,7 +404,9 @@ void UIMixerStrip::layoutChildren()
     const bool hasPan = (m_panBar && m_panBar->isVisible());
     const float keysH = hasButtons ? BUTTONS_H + 6.0f : 0.0f;
     const float panH = hasPan ? PAN_H + 6.0f : 0.0f;
-    const int wantedSends = (m_sendList && m_sendList->isVisible()) ? std::min(static_cast<int>(m_sendList->rows().size()), UIMixerSendList::kMaxRows) : 0;
+    // Every strip keeps the same send rows, used or not, so its keys and fader sit level with its neighbours'
+    // (owner, 13 Dec 2026: a strip with a send used to push everything under it ~30 px lower).
+    const int wantedSends = (m_sendList && m_sendList->isVisible()) ? UIMixerSendList::kReservedRows : 0;
     const bool hasInserts = (m_insertList && m_insertList->isVisible() && !narrow);
     const float masterGap = (isMaster && hasInserts) ? 10.0f : 0.0f;
     const float readoutH = isMaster ? MASTER_READOUT_H : 0.0f;
@@ -493,24 +493,13 @@ void UIMixerStrip::layoutChildren()
 
 void UIMixerStrip::renderWash(NUIRenderer& renderer, const NUIRect& bounds)
 {
-    // The top tint (StripWash.h): a flat solid tint of the track's colour (the master's textSecondary) over the
-    // channel name, a hard edge, nothing below. Buses, returns and the master the same. The first rows are laid one
-    // by one so they follow the strip's rounded top corners.
+    // The colour mark (StripWash.h): one 2px line of the track's colour across the top, nothing tinted below it
+    // (owner, 13 Dec 2026). The master's line is neutral: it names no track.
     auto& theme = NUIThemeManager::getInstance();
-    const NUIColor tc = m_channelId == 0 ? theme.getColor("textSecondary")
+    const NUIColor tc = m_channelId == 0 ? theme.getColor("borderStrong")
                         : m_trackColorIndex >= 0 ? trackColorFromIndex(m_trackColorIndex) : theme.getColor("accentPrimary");
-    const NUIColor tint = MixerMinimal::desaturate(tc, MixerMinimal::kTintDesaturate);
-    const float alpha = StripWash::kAlpha;
-    const float top = tintHeight();
-    const int cornerRows = std::min(static_cast<int>(kStripRadius), static_cast<int>(top));
-    for (int row = 0; row < cornerRows; ++row) {
-        const float inset = StripWash::cornerInset(row, kStripRadius);
-        renderer.fillRect({bounds.x + inset, bounds.y + static_cast<float>(row), bounds.width - inset * 2.0f, 1.0f},
-                          tint.withAlpha(alpha));
-    }
-    if (top > static_cast<float>(cornerRows))
-        renderer.fillRect({bounds.x, bounds.y + static_cast<float>(cornerRows), bounds.width, top - static_cast<float>(cornerRows)},
-                          tint.withAlpha(alpha));
+    const float h = StripWash::markHeight(bounds.height);
+    if (h > 0.0f) renderer.fillRect({bounds.x, bounds.y, bounds.width, h}, tc);
 }
 
 void UIMixerStrip::renderMasterReadout(NUIRenderer& renderer,
@@ -793,23 +782,12 @@ void UIMixerStrip::onRender(NUIRenderer& renderer)
 
     const bool selected = m_viewModel && (m_viewModel->getSelectedChannelId() == static_cast<int32_t>(m_channelId));
 
-    // Design Spec, Mixer (locked): each strip is a flat panel resting on the mixer's sunk bed, set apart by the
-    // gap and a soft shadow, not by lines. The master is the same panel, its place and its cap set it apart.
-    // A selected strip's body is the opaque selection tint, drawn as the panel itself (not as a wash over it).
-    Depth::restingPanel(renderer, bounds, kStripRadius, selected ? m_selectedTint : m_stripBg);
+    // Mixer redesign (owner, 13 Dec 2026): strips are flat and sit edge to edge, set apart by one hairline, not by a
+    // gap, a radius or a shadow. A selected strip's body is the selection tint and its name turns to the accent; the
+    // colour line on top stays the track's, so selection never hides which track it is.
+    renderer.fillRect(bounds, selected ? m_selectedTint : m_stripBg);
+    renderer.fillRect({bounds.right() - 1.0f, bounds.y, 1.0f, bounds.height}, m_hairline);
     renderWash(renderer, bounds);
-
-    if (selected) {
-        // Selection = a slight tinted body + a strong top edge. No outline.
-        //
-        // This started at five layers (tint, top bar, inner highlight, outer
-        // glow ring, outline). The outline was the last redundant one: with a
-        // tinted body and a bright edge the strip is already unmistakable, and
-        // the border was what made a selected strip read as a different kind of
-        // component rather than the same strip, selected.
-        renderer.fillRoundedRect(NUIRect{bounds.x + kStripRadius, bounds.y, bounds.width - kStripRadius * 2.0f, SELECT_TOP_H},
-                                 SELECT_TOP_H * 0.5f, m_selectedTopHighlight);
-    }
 
     // While dragging, render live (no caching) so interactive controls update every frame.
     const bool dragging =
@@ -823,7 +801,7 @@ void UIMixerStrip::onRender(NUIRenderer& renderer)
         } else if (channel) {
         }
         if (channel && channel->muted) {
-            renderer.fillRoundedRect(getBounds(), kStripRadius, m_mutedOverlay);
+            renderer.fillRect(getBounds(), m_mutedOverlay);
         }
         return;
     }
@@ -874,7 +852,7 @@ void UIMixerStrip::onRender(NUIRenderer& renderer)
         renderer.drawTextCentered(label, badge, 8.4f, text.withAlpha(0.964f));
     }
     if (channel && channel->muted) {
-        renderer.fillRoundedRect(getBounds(), kStripRadius, m_mutedOverlay);
+        renderer.fillRect(getBounds(), m_mutedOverlay);
     }
 }
 
@@ -969,12 +947,9 @@ NUIRect UIMixerStrip::meterBarsRect() const
     return NUIRect{b.x, b.y + top, b.width, std::max(0.0f, b.height - top)};
 }
 
-float UIMixerStrip::tintHeight() const
+float UIMixerStrip::markHeight() const
 {
-    const auto b = getBounds();
-    const auto name = nameRect();
-    if (name.isEmpty()) return 0.0f;
-    return StripWash::tintHeight(name.bottom() - b.y, b.height);
+    return StripWash::markHeight(getBounds().height);
 }
 
 NUIRect UIMixerStrip::nameRect() const

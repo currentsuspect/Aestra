@@ -152,9 +152,9 @@ void UIMixerButtonRow::onRender(NUIRenderer& renderer)
             std::max(1.0f, std::floor(rect.height) - 1.0f)
         };
 
-        // Design Spec, KeyToggle (locked): off is a flat surfaceTertiary tile with no edge and a textSecondary
-        // letter; hover is one step lighter; a key held down sinks; on fills with its state colour.
-        NUIColor textColor = theme.getColor("textSecondary");
+        // Mixer redesign (owner, 13 Dec 2026): off is the letter alone in textMuted, no tile; hover lays the hover
+        // overlay under it and lifts the letter; a key held down sinks; on fills with its state colour.
+        NUIColor textColor = theme.getColor("textMuted");
         if (active) {
             renderer.fillRoundedRect(visualRect, BTN_RADIUS, pressed ? activeBg.withAlpha(0.8f) : activeBg);
             textColor = inkOnActive;
@@ -162,9 +162,10 @@ void UIMixerButtonRow::onRender(NUIRenderer& renderer)
             Depth::bed(renderer, visualRect, BTN_RADIUS, Depth::Cut::Shallow);
             textColor = theme.getColor("textPrimary");
         } else {
-            renderer.fillRoundedRect(visualRect, BTN_RADIUS,
-                                     theme.getColor(hovered ? "surfaceRaised" : "surfaceTertiary"));
-            if (hovered) textColor = theme.getColor("textPrimary");
+            if (hovered) {
+                renderer.fillRoundedRect(visualRect, BTN_RADIUS, theme.getColor("hover"));
+                textColor = theme.getColor("textPrimary");
+            }
         }
         renderer.drawTextCentered(letters[i], rect, 9.5f, textColor);
     }
