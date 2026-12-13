@@ -501,11 +501,14 @@ void PluginUIController::openPluginPicker(EffectChainRack* rack, int slot, bool 
 
     NUIRect triggerRect{dropX, slotBounds.y, DROP_W, slotBounds.height};
 
-    // Flip boundary = popup layer bottom (full window) so the dropdown always
-    // opens upward when it would otherwise run off-screen.
-    float flipBoundary = m_popupLayer ? m_popupLayer->getBounds().bottom()
-                                       : rack->getBounds().bottom();
-    m_activeMenu->showAt(triggerRect, flipBoundary);
+    // The finder opens beside the rack (left of the inspector), so it lines up with the slot and slides up only as
+    // far as the window's bottom needs. Hung under the slot and flipped, it went up into the title bar with room
+    // to spare below (owner, 13 Dec 2026).
+    const NUIRect view = m_popupLayer ? m_popupLayer->getBounds() : rack->getBounds();
+    if (dropX != slotBounds.x)
+        m_activeMenu->showBeside(triggerRect, view.y, view.bottom());
+    else
+        m_activeMenu->showAt(triggerRect, view.bottom(), view.y);
 
     // Handle selection
     m_activeMenu->onPluginSelected = [this, rack, slot, replacing](const std::string& pluginId, const std::string&) {
