@@ -70,7 +70,11 @@ void AestraApp::onRecoveryResponse(Aestra::RecoveryResponse response, const std:
         auto result = std::move(selected.result);
         recordProjectLoadAttempt(result, ProjectLoadSource::Recovery);
         if (result.ok) {
-            result = applyLoadedProject(selected.loadedPath, ProjectLoadSource::Recovery, originalProjectPath, std::move(result));
+            const std::string selectedOriginal = readRecoveryOriginalProjectPath(
+                getRecoveryMarkerPath(selected.loadedPath), m_previousRecoverySessionToken);
+            const std::string& effectiveOriginal = selectedOriginal.empty() ? originalProjectPath : selectedOriginal;
+            result = applyLoadedProject(selected.loadedPath, ProjectLoadSource::Recovery, effectiveOriginal,
+                                        std::move(result));
             if (m_content && m_content->getTrackManager()) m_content->getTrackManager()->markModified();
             m_autoSaveManager.markDirty();
             updateWindowTitle();

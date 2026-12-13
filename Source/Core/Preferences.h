@@ -62,7 +62,7 @@ public:
     // and reinitialisation, and which writes the corrected value back. So an
     // out-of-range value can exist in memory between load() and that call.
     bool autoSaveEnabled = true;
-    int autoSaveIntervalSeconds = 300;
+    int autoSaveIntervalSeconds = 30;
 
     // --- Recent files ----------------------------------------------------------
     // Filled by AestraApp::rememberRecentProject (a project opened, or saved as the
