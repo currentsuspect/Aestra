@@ -138,6 +138,10 @@ namespace {
         return std::string(buf);
     }
 
+    bool hasJsonObjectEnvelope(const std::string& contents);
+    bool hasUnsafeNumericToken(const std::string& contents);
+    bool validateProjectStructure(const JSON& root, std::string& error);
+
     bool verifyProjectFileContents(const std::string& path) {
         std::ifstream in(path, std::ios::binary);
         if (!in)
@@ -145,13 +149,21 @@ namespace {
         std::string contents((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         if (contents.empty() || contents.size() > PROJECT_MAX_FILE_BYTES)
             return false;
+        if (!hasJsonObjectEnvelope(contents) || hasUnsafeNumericToken(contents))
+            return false;
+        bool consumedAllInput = false;
         JSON root;
         try {
-            root = JSON::parse(contents);
+            root = JSON::parseStrict(contents, consumedAllInput);
         } catch (...) {
             return false;
         }
-        if (!root.isObject() || !root.has("integrity") || !root["integrity"].isObject())
+        if (!root.isObject() || !consumedAllInput)
+            return false;
+        std::string structureError;
+        if (!validateProjectStructure(root, structureError))
+            return false;
+        if (!root.has("integrity") || !root["integrity"].isObject())
             return false;
         const JSON& integrityField = root["integrity"];
         const std::string storedAlgo =
@@ -301,14 +313,14 @@ namespace {
         return projectPath.parent_path() / (projectPath.stem().string() + ".history");
     }
 
-    std::filesystem::path makePrivateRollbackPath(const std::string& projectPath) {
+    std::filesystem::path makePrivateRollbackPath(const std::string& capturedProjectPath) {
         namespace fs = std::filesystem;
 
         std::error_code ec;
         fs::path base;
-        const bool besideProject = !projectPath.empty();
+        const bool besideProject = !capturedProjectPath.empty();
         if (besideProject) {
-            base = getHistoryDirImpl(fs::path(projectPath));
+            base = getHistoryDirImpl(fs::path(capturedProjectPath));
             if (base.empty()) {
                 return {};
             }
@@ -1733,7 +1745,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         }
         if (preloadSnapshot.ok && !preloadSnapshot.contents.empty()) {
             namespace fs = std::filesystem;
-            fs::path tmpPath = makePrivateRollbackPath(path);
+            fs::path tmpPath = makePrivateRollbackPath(trackManager->recordingProjectPath());
             if (!tmpPath.empty() && writeAtomicallyImpl(tmpPath.string(), preloadSnapshot.contents)) {
                 rollbackPath = tmpPath.string();
             } else {

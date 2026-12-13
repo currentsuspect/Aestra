@@ -738,6 +738,7 @@ public:
         publishInputMonitoringSnapshot();
     }
     void setRecordingProjectPath(const std::string& projectPath) { m_recordingProjectPath = projectPath; }
+    const std::string& recordingProjectPath() const { return m_recordingProjectPath; }
 
     /**
      * @brief Directory for audio committed by destructive clip operations.

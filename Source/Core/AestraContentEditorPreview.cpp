@@ -130,7 +130,10 @@ void AestraContent::finalizeClipEditorGesture(Aestra::Audio::ClipInstanceID clip
 
 void AestraContent::clipJobApplied(Aestra::Audio::ClipInstanceID clip) {
     // The clip points at new audio (Denoise) or was replaced (Bounce): re-read the editor and redraw the timeline.
-    if (m_audioClipEditorPanel && m_audioClipEditorPanel->isVisible() && m_audioClipEditorPanel->getClipId() == clip)
+    // Bounce replaces the clip with a new one (CE-4's Bounce key): the open editor follows it instead of closing.
+    if (m_audioClipEditorPanel && m_audioClipEditorPanel->isVisible() &&
+        (m_audioClipEditorPanel->getClipId() == clip ||
+         (m_trackManager && !m_trackManager->getPlaylistModel().getClip(m_audioClipEditorPanel->getClipId()))))
         m_audioClipEditorPanel->openClip(clip);
     if (m_trackManagerUI)
         m_trackManagerUI->afterClipJobApplied();

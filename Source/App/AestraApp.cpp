@@ -843,31 +843,31 @@ void AestraApp::buildMenuBar() {
     menuBar->addItem("File", [this]() {
         auto menu = std::make_shared<AestraUI::NUIContextMenu>();
 
-        menu->addItem("New Project", [this]() { confirmLeaveProject("starting a new project", [this]() { createNewProject(); }); });
-        menu->addItem("Open Project...", [this]() {
+        // The menu system (owner-approved 12 Dec): named groups, keys as caps, the way out last.
+        menu->addHeader("Project");
+        menu->addItem("New project", [this]() { confirmLeaveProject("starting a new project", [this]() { createNewProject(); }); });
+        menu->addItem("Open\xE2\x80\xA6", [this]() {
             confirmLeaveProject("opening another project", [this]() {
                 m_windowManager->showProjectBrowserDialog();
             });
         });
         addOpenRecentMenu(*menu); // ProjectLifecycle.cpp
-        menu->addSeparator();
 
+        menu->addHeader("Save");
         auto saveItem = std::make_shared<AestraUI::NUIContextMenuItem>("Save");
         saveItem->setShortcut("Ctrl+S"); saveItem->setOnClick([this]() { saveCurrentProject(); }); menu->addItem(saveItem);
 
-        menu->addItem("Save As...", [this]() { saveProjectAs(); });
-        menu->addItem("Save a Copy...", [this]() { saveProjectCopy(); }); // ProjectLifecycle.cpp
-        menu->addSeparator();
+        menu->addItem("Save as\xE2\x80\xA6", [this]() { saveProjectAs(); });
+        menu->addItem("Save a copy\xE2\x80\xA6", [this]() { saveProjectCopy(); }); // ProjectLifecycle.cpp
 
         // Versions = every saved state of the song and the steps inside it (Takes and History, merged: V81-V1).
         auto versionsItem = std::make_shared<AestraUI::NUIContextMenuItem>("Versions");
         versionsItem->setShortcut("Ctrl+H"); versionsItem->setOnClick([this]() { if (m_content) m_content->toggleTakesPanel(); }); menu->addItem(versionsItem);
 
+        menu->addHeader("Share");
+        addImportExportMenu(*menu); // MidiFileMenu.cpp: Import and Export, each a submenu
         menu->addSeparator();
-        addImportExportMenu(*menu); // MidiFileMenu.cpp
-        menu->addSeparator();
-        menu->addItem("Settings...", [this]() { openSettings(); });
-        menu->addSeparator();
+        menu->addItem("Settings\xE2\x80\xA6", [this]() { openSettings(); });
         menu->addItem("Exit", [this]() { requestClose(); });
 
         m_windowManager->showDropdownMenu(menu, 10.0f);
@@ -881,6 +881,7 @@ void AestraApp::buildMenuBar() {
         bool canUndo = trackMgr && trackMgr->getCommandHistory().canUndo();
         bool canRedo = trackMgr && trackMgr->getCommandHistory().canRedo();
 
+        menu->addHeader("History");
         auto undoItem = std::make_shared<AestraUI::NUIContextMenuItem>();
         undoItem->setShortcut("Ctrl+Z");
         undoItem->setEnabled(canUndo);
@@ -907,29 +908,27 @@ void AestraApp::buildMenuBar() {
         });
         menu->addItem(redoItem);
 
+        menu->addHeader("Clipboard");
+        const auto keyed = [&menu](const char* text, const char* keys, std::function<void()> action) {
+            auto item = std::make_shared<AestraUI::NUIContextMenuItem>(text);
+            item->setShortcut(keys);
+            item->setOnClick(std::move(action));
+            menu->addItem(item);
+            return item;
+        };
+        keyed("Cut", "Ctrl+X", [this]() {
+            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->cutSelectedClip();
+        });
+        keyed("Copy", "Ctrl+C", [this]() {
+            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->copySelectedClip();
+        });
+        keyed("Paste", "Ctrl+V", [this]() {
+            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->pasteClipboardAtCursor();
+        });
         menu->addSeparator();
-
-        menu->addItem("Cut", [this]() {
-            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) {
-                tmUI->cutSelectedClip();
-            }
-        });
-        menu->addItem("Copy", [this]() {
-            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) {
-                tmUI->copySelectedClip();
-            }
-        });
-        menu->addItem("Paste", [this]() {
-            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) {
-                tmUI->pasteClipboardAtCursor();
-            }
-        });
-        menu->addSeparator();
-        menu->addItem("Delete", [this]() {
-            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) {
-                tmUI->deleteSelectedClip();
-            }
-        });
+        keyed("Delete", "Del", [this]() {
+            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->deleteSelectedClip();
+        })->setDestructive(true); // rule 7: last, alone, red
 
         m_windowManager->showDropdownMenu(menu, 55.0f);
     });
@@ -938,24 +937,22 @@ void AestraApp::buildMenuBar() {
     menuBar->addItem("View", [this]() {
         auto menu = std::make_shared<AestraUI::NUIContextMenu>();
 
-        menu->addItem("Performance Stats", [this]() {
+        // Show Timeline and Show Arsenal only logged "not yet implemented": gone (the view switcher does both).
+        menu->addHeader("Panels");
+        auto showVersions = std::make_shared<AestraUI::NUIContextMenuItem>("Versions");
+        showVersions->setShortcut("Ctrl+H"); showVersions->setOnClick([this]() { if (m_content) m_content->toggleTakesPanel(); }); menu->addItem(showVersions);
+        menu->addItem("Routing graph", [this]() { if (m_content) m_content->showRoutingGraph(0); });
+        menu->addItem("Gather panels", [this]() { if (m_content) m_content->gatherPanels(); });
+        menu->addItem("Reset panel positions", [this]() { if (m_content) m_content->resetPanelPositions(); });
+        menu->addHeader("Window");
+        menu->addItem("Full screen", [this]() {
+            if (m_windowManager) m_windowManager->toggleFullScreen();
+        });
+        menu->addItem("Performance stats", [this]() {
             if (auto hud = m_windowManager->getUnifiedHUD()) {
                 hud->setVisible(!hud->isVisible());
             }
         });
-        menu->addSeparator();
-        menu->addItem("Toggle Fullscreen", [this]() {
-            if (m_windowManager) m_windowManager->toggleFullScreen();
-        });
-        menu->addSeparator();
-        menu->addItem("Show Timeline", [this]() { Log::info("Show Timeline - Not yet fully implemented"); });
-        menu->addItem("Show Arsenal", [this]() { Log::info("Show Arsenal - Not yet fully implemented"); });
-        auto showVersions = std::make_shared<AestraUI::NUIContextMenuItem>("Show Versions");
-        showVersions->setShortcut("Ctrl+H"); showVersions->setOnClick([this]() { if (m_content) m_content->toggleTakesPanel(); }); menu->addItem(showVersions);
-        menu->addItem("Show Routing Graph", [this]() { if (m_content) m_content->showRoutingGraph(0); });
-        menu->addSeparator();
-        menu->addItem("Gather Panels", [this]() { if (m_content) m_content->gatherPanels(); });
-        menu->addItem("Reset Panel Positions", [this]() { if (m_content) m_content->resetPanelPositions(); });
 
         m_windowManager->showDropdownMenu(menu, 100.0f);
     });
@@ -1105,10 +1102,13 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
         }
     }
 
+    std::vector<std::string> offeredRollbacks;
     if (hasRequestedProject) {
         const auto rollbacks = ProjectSerializer::listOrphanedRollbacks(projectPath);
-        for (size_t i = 0; i < rollbacks.size() && i < 2; ++i)
+        for (size_t i = 0; i < rollbacks.size() && i < 2; ++i) {
+            offeredRollbacks.push_back(rollbacks[i]);
             recoveryCandidates.push_back(rollbacks[i]);
+        }
     }
 
     if (!recoveryCandidates.empty()) {
@@ -1119,13 +1119,27 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
 
         if (auto recoveryDialog = m_windowManager->getRecoveryDialog()) {
             auto alive = m_aliveToken;
-            const std::string originalProjectPath =
+            std::string originalProjectPath =
                 readRecoveryOriginalProjectPath(recoveryMarkerPath, m_previousRecoverySessionToken);
-            recoveryDialog->show(recoveryDisplayPath,
-                                 [this, alive, autosavePath, projectPath, hasRequestedProject, originalProjectPath,
-                                  recoveryCandidates](Aestra::RecoveryResponse response) {
-                if (*alive) onRecoveryResponse(response, autosavePath, projectPath, hasRequestedProject, originalProjectPath, recoveryCandidates);
-            }, recoveryInfoFor(originalProjectPath, recoveryCandidates));
+            if (originalProjectPath.empty()) {
+                const std::filesystem::path displayPath(recoveryDisplayPath);
+                if (displayPath.parent_path().filename() == ".history")
+                    originalProjectPath = displayPath.parent_path().parent_path().string();
+            }
+            recoveryDialog->show(
+                recoveryDisplayPath,
+                [this, alive, autosavePath, projectPath, hasRequestedProject, originalProjectPath, recoveryCandidates,
+                 offeredRollbacks](Aestra::RecoveryResponse response) {
+                    if (!*alive)
+                        return;
+                    onRecoveryResponse(response, autosavePath, projectPath, hasRequestedProject, originalProjectPath,
+                                       recoveryCandidates);
+                    for (const auto& rollback : offeredRollbacks) {
+                        std::error_code ec;
+                        std::filesystem::remove(rollback, ec);
+                    }
+                },
+                recoveryInfoFor(originalProjectPath, recoveryCandidates));
             Log::info("[Recovery] Showing recovery dialog for autosave");
         } else {
             Log::warning("[Recovery] RecoveryDialog not available — discarding autosave");

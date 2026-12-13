@@ -1040,6 +1040,7 @@ void testWrittenProjectVerifiesAndCorruptionIsRejected() {
     std::ifstream in(project, std::ios::binary);
     std::string contents((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     in.close();
+    const std::string goodContents = contents;
     const size_t hashAt = contents.find("\"hash\": \"");
     assert(hashAt != std::string::npos);
     char& hashChar = contents[hashAt + 9];
@@ -1059,7 +1060,31 @@ void testWrittenProjectVerifiesAndCorruptionIsRejected() {
     }
     assert(!ProjectSerializer::verifyWrittenProject(truncated.string()));
     assert(!ProjectSerializer::verifyWrittenProject((dir.path() / "missing.aes").string()));
+
+    const std::filesystem::path trailing = dir.path() / "trailing.aes";
+    {
+        std::ofstream out(trailing, std::ios::binary);
+        out << goodContents << "\n{}";
+    }
+    assert(!ProjectSerializer::verifyWrittenProject(trailing.string()));
+
+    const std::filesystem::path padded = dir.path() / "padded.aes";
+    {
+        std::ofstream out(padded, std::ios::binary);
+        out << goodContents << "\n  ";
+    }
+    assert(ProjectSerializer::verifyWrittenProject(padded.string()));
     std::cout << "[PASS] written project verifies and corruption is rejected (#1350)" << std::endl;
+}
+
+void testSaveRejectsStructurallyInvalidProject() {
+    const Aestra::Tests::ScopedTempDirectory dir{"SaveVerifyStructure"};
+    auto tm = std::make_shared<Aestra::Audio::TrackManager>();
+    tm->getPlaylistModel().createLane(std::string(4097, 'x'));
+    const std::filesystem::path project = dir.path() / "toolong.aes";
+    assert(!ProjectSerializer::save(project.string(), tm, 120.0, 0.0));
+    assert(!std::filesystem::exists(project));
+    std::cout << "[PASS] save rejects a structurally invalid project before replacing the file (#1350)" << std::endl;
 }
 
 void testOrphanedRollbacksAreListedNewestFirst() {
@@ -1115,6 +1140,7 @@ int main() {
     testAudioClipDurationSecondsMigrationAndTempoRecompute();
     testAudioClipPlacementHelperPersistsClipAndDurationSeconds();
     testWrittenProjectVerifiesAndCorruptionIsRejected();
+    testSaveRejectsStructurallyInvalidProject();
     testOrphanedRollbacksAreListedNewestFirst();
 
     std::cout << "=== All tests passed ===" << std::endl;
