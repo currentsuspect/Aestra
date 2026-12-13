@@ -93,6 +93,8 @@ public:
     std::function<void()> onViewPreferencesChanged;
     /// "+ Channel" in the toolbar. The owner adds the channel (undoably) and refreshes the strips.
     std::function<void()> onAddChannelRequested;
+    /// A strip asked to open insert @p slot of channel @p channelId; the app opens the plugin's editor.
+    std::function<void(uint32_t channelId, int slot)> onOpenInsertEditor;
     const UIMixerToolbar* toolbar() const { return m_toolbar.get(); }
     const UIMixerNavigator* navigator() const { return m_navigator.get(); }
 

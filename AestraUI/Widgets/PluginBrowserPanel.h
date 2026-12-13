@@ -358,6 +358,10 @@ public:
     EffectChainRack();
     ~EffectChainRack() override; // cancels an active knob capture (see .cpp)
 
+    /// The clip the rack is drawn inside (the inspector's scrolling viewport). The renderer keeps one clip, not a
+    /// stack, so the rack clips to the overlap of this and its own bounds and puts this back when it is done.
+    void setOuterClip(std::optional<NUIRect> clip) { m_outerClip = clip; }
+
     /** Platform bridge for dry/wet knob cursor capture (may be null in tests). */
     void setPlatformBridge(NUIPlatformBridge* bridge) { m_platformBridge = bridge; }
 
@@ -400,6 +404,7 @@ public:
     }
 
 private:
+    std::optional<NUIRect> m_outerClip;
     void renderSlot(NUIRenderer& renderer, int index, float slotY);
     int hitTestSlot(float y) const;
     NUIRect slotRectForTop(float slotY) const;

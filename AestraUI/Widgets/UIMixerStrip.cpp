@@ -161,6 +161,9 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
     m_insertList->onClicked = [this]() {
         if (onFXClicked) onFXClicked(m_channelId);
     };
+    m_insertList->onRowClicked = [this](int slot) {
+        if (onInsertOpened) onInsertOpened(m_channelId, slot);
+    };
     addChild(m_insertList);
 
     // Where this channel goes, by name and colour (FD-28). The master has no output to name.
@@ -698,10 +701,11 @@ void UIMixerStrip::onUpdate(double deltaTime)
     if (m_insertList && m_insertList->isVisible()) {
         std::vector<UIMixerInsertList::Row> rows;
         std::string sig;
-        for (const auto& insert : channel->inserts) {
+        for (size_t slot = 0; slot < channel->inserts.size(); ++slot) {
+            const auto& insert = channel->inserts[slot];
             if (insert.isEmpty || insert.pendingRemoval)
                 continue;
-            rows.push_back({insert.name, insert.bypassed});
+            rows.push_back({insert.name, insert.bypassed, static_cast<int>(slot)});
             sig += insert.name + (insert.bypassed ? "~|" : "|");
         }
         if (m_cachedInsertSig != sig) {

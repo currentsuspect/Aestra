@@ -138,7 +138,7 @@ int main() {
         list.onClicked = [&] { clicked = true; };
         AestraUI::NUIMouseEvent down;
         down.type = AestraUI::NUIMouseEventType::Down;
-        down.position = {10, 10};
+        down.position = {50, 10}; // on "+ insert" (centred): only the words answer, not the whole row (owner, 13 Dec)
         down.button = AestraUI::NUIMouseButton::Left;
         down.pressed = true;
         AestraUI::NUIMouseEvent up = down;

@@ -94,6 +94,10 @@ void AestraContent::wireMixerFinder(AestraUI::UIMixerPanel& mixerUI) {
     // Republish the catalog so the finder has data even when the setup-time refresh ran before the async plugin
     // scan completed; the mixer asks when it opens the finder and finds the catalog empty.
     mixerUI.onCatalogRefresh = [this]() { refreshPluginList(); };
+    // An insert's name on a strip opens that plugin (owner, 13 Dec 2026), through the same path as the inspector.
+    mixerUI.onOpenInsertEditor = [this](uint32_t channelId, int slot) {
+        if (m_pluginController) m_pluginController->openInsertEditor(m_trackManager.get(), channelId, slot);
+    };
     mixerUI.onScanPlugins = [this]() { scanPlugins(); };
     mixerUI.setFinderPicks({[this]() { return picksFrom(m_pluginBrowser.get()); },
                             [this](const std::string& id) {

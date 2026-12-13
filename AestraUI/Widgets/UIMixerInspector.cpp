@@ -788,7 +788,10 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
     // Children inside the clip: the bars, the rack and the send cards.
     if (m_trimBar && m_trimBar->isVisible()) m_trimBar->onRender(renderer);
     if (m_widthBar && m_widthBar->isVisible()) m_widthBar->onRender(renderer);
-    if (m_effectRack && m_effectRack->isVisible()) m_effectRack->onRender(renderer);
+    if (m_effectRack && m_effectRack->isVisible()) {
+        m_effectRack->setOuterClip(m_viewportRect); // the rack nests its clip inside the column's
+        m_effectRack->onRender(renderer);
+    }
     for (auto& wdg : m_sendWidgets) {
         if (wdg->isVisible()) wdg->onRender(renderer);
     }

@@ -76,6 +76,8 @@ public:
 
     // Request opening the inspector on the Inserts tab for this channel.
     std::function<void(uint32_t channelId)> onFXClicked;
+    /// An insert's name on the strip was clicked: open that insert's editor (owner, 13 Dec 2026).
+    std::function<void(uint32_t channelId, int slot)> onInsertOpened;
     /// The output chip was clicked: the owner opens the output picker for this channel.
     std::function<void(uint32_t channelId)> onOutputClicked;
 

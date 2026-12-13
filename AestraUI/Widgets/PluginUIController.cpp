@@ -321,6 +321,19 @@ Aestra::Audio::EffectChain* PluginUIController::resolveBoundChain(EffectChainRac
     return nullptr;
 }
 
+void PluginUIController::openInsertEditor(Aestra::Audio::TrackManager* trackManager, uint32_t channelId, int slot) {
+    if (!trackManager) return;
+    Aestra::Audio::MixerChannel* channel =
+        (channelId == 0) ? trackManager->getMasterChannel() : trackManager->getChannelById(channelId);
+    if (!channel) return;
+    auto instance = channel->getEffectChain().getPlugin(slot);
+    if (!instance || !(instance->hasEditor() || instance->getParameterCount() > 0)) return;
+    // Stable per-instance surface identity: the channel owns the chain, the slot indexes it. Inserting a plugin
+    // shifts later slots (their positions follow); deleting the channel prunes the key via the editor.* pass.
+    openPluginEditor(instance, nullptr,
+                     std::to_string(channelId) + "." + std::to_string(slot) + "." + instance->getInfo().id);
+}
+
 void PluginUIController::bindEffectRack(EffectChainRack* rack, 
                                          Aestra::Audio::TrackManager* trackManager,
                                          uint32_t channelId) {
@@ -342,24 +355,11 @@ void PluginUIController::bindEffectRack(EffectChainRack* rack,
     
     // Wire slot clicks
     rack->setOnSlotClicked([this, rack](int slot) {
-        auto* chain = resolveBoundChain(rack);
-        if (!chain) return;
-        auto instance = chain->getPlugin(slot);
-        if (instance && (instance->hasEditor() || instance->getParameterCount() > 0)) {
-            // Stable per-instance surface identity: the channel owns the
-            // chain, the slot indexes it. Inserting a plugin shifts later
-            // slots (their positions follow); deleting the channel prunes
-            // the key via the editor.* pruning pass.
-            uint32_t channelId = 0;
-            for (const auto& binding : m_rackBindings) {
-                if (binding.rack == rack) {
-                    channelId = binding.channelId;
-                    break;
-                }
+        for (const auto& binding : m_rackBindings) {
+            if (binding.rack == rack) {
+                openInsertEditor(binding.trackManager, binding.channelId, slot);
+                return;
             }
-            openPluginEditor(instance, nullptr,
-                             std::to_string(channelId) + "." + std::to_string(slot) + "." +
-                                 instance->getInfo().id);
         }
     });
     

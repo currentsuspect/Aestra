@@ -845,15 +845,17 @@ void EffectChainRack::onRender(NUIRenderer& renderer) {
     // Design Spec, "Panels: inspector": the chain sits in a sunk well.
     Depth::bed(renderer, bounds, 8.0f);
 
-    // Enable clipping
-    renderer.setClipRect(bounds);
+    // Clip to the rack, inside whatever clip it is drawn in: the renderer holds one clip, not a stack, so setting
+    // our own and clearing it afterwards let the rack paint above a scrolled inspector (owner, 13 Dec 2026).
+    renderer.setClipRect(m_outerClip ? intersectRects(bounds, *m_outerClip) : bounds);
 
     const int visible = visibleSlotCount();
     for (int i = 0; i < visible; ++i) {
         renderSlot(renderer, i, bounds.y + kWellInset + i * SLOT_HEIGHT - m_scrollOffset);
     }
 
-    renderer.clearClipRect();
+    if (m_outerClip) renderer.setClipRect(*m_outerClip);
+    else renderer.clearClipRect();
 
     // Render Drag Ghost
     if (m_isDraggingReorder && m_draggingSlotIndex >= 0) {

@@ -206,6 +206,10 @@ public:
      *        leave the rack pointing at freed memory.
      */
     void bindEffectRack(EffectChainRack* rack, Aestra::Audio::TrackManager* trackManager, uint32_t channelId);
+
+    /// Open the editor of insert @p slot on channel @p channelId (0 = master), the same window a click on the
+    /// inspector's rack opens. A mixer strip's insert names call this (owner, 13 Dec 2026).
+    void openInsertEditor(Aestra::Audio::TrackManager* trackManager, uint32_t channelId, int slot);
     
     /**
      * @brief Unbind effect rack

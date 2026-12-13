@@ -4123,6 +4123,21 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(UIMixerKitTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
 endif()
 
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(UIMixerInsertHitAreaTest AestraUI_Core AestraUI_Platform)
+    add_executable(UIMixerInsertHitAreaTest AestraUI/UIMixerInsertHitAreaTest.cpp)
+    target_link_libraries(UIMixerInsertHitAreaTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(UIMixerInsertHitAreaTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME UIMixerInsertHitAreaTest COMMAND UIMixerInsertHitAreaTest)
+    set_tests_properties(UIMixerInsertHitAreaTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
+endif()
+
 # SPEC-028 R1: the invalidation region (pure) and how widgets feed it.
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(NUIDirtyRegionTest AestraUI_Core AestraUI_Platform)
@@ -4714,6 +4729,19 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME InsertRackReplaceAndResetTest COMMAND InsertRackReplaceAndResetTest)
     set_tests_properties(InsertRackReplaceAndResetTest PROPERTIES LABELS "ui;mixer;inserts;regression;contract:application")
+endif()
+
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(InsertRackClipTest AestraUI_Core AestraUI_Platform)
+    add_executable(InsertRackClipTest AestraUI/InsertRackClipTest.cpp)
+    target_link_libraries(InsertRackClipTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(InsertRackClipTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+    )
+    add_test(NAME InsertRackClipTest COMMAND InsertRackClipTest)
+    set_tests_properties(InsertRackClipTest PROPERTIES LABELS "ui;mixer;inserts;regression;contract:application")
 endif()
 
 if(AESTRA_ENABLE_UI)

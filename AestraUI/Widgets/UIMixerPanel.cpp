@@ -115,6 +115,10 @@ UIMixerPanel::UIMixerPanel(std::shared_ptr<Aestra::MixerViewModel> viewModel,
     m_masterStrip->onFXClicked = [this](uint32_t channelId) {
         showPluginDropdown(channelId);
     };
+    m_masterStrip->onInsertOpened = [this](uint32_t channelId, int slot) {
+        if (m_viewModel) m_viewModel->setSelectedChannelId(static_cast<int32_t>(channelId));
+        if (onOpenInsertEditor) onOpenInsertEditor(channelId, slot);
+    };
     addChild(m_masterStrip);
 
     // Plugin finder dropdown (created hidden, shown on Add Insert click)
@@ -216,6 +220,10 @@ void UIMixerPanel::refreshChannels()
                                                     m_trackManager->getContinuousParams());
         strip->onFXClicked = [this](uint32_t channelId) {
             showPluginDropdown(channelId);
+        };
+        strip->onInsertOpened = [this](uint32_t channelId, int slot) {
+            if (m_viewModel) m_viewModel->setSelectedChannelId(static_cast<int32_t>(channelId));
+            if (onOpenInsertEditor) onOpenInsertEditor(channelId, slot);
         };
         // The output chip opens the channel's I/O tab, where the destination is chosen.
         strip->onOutputClicked = [this](uint32_t channelId) {
