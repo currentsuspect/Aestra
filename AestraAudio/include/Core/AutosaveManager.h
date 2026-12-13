@@ -180,6 +180,7 @@ public:
     static RecoveryInfo checkForRecovery(const std::string& projectPath);
     static std::vector<std::string> listBackups(const std::string& projectPath);
     static std::vector<std::string> listBackupsForAutosavePath(const std::string& autosavePath);
+    static std::vector<std::string> listAutosaveFiles(const std::string& rootPath);
     static void cleanupAutosaves(const std::string& projectPath);
     static bool recoverTo(const RecoveryInfo& recoveryInfo, const std::string& targetPath);
     

@@ -188,4 +188,17 @@ int64_t RecordingTakeStream::readPartialFrameCount(const std::string& path) {
     return static_cast<int64_t>(dataBytes / kBlockAlign);
 }
 
+uint32_t RecordingTakeStream::readPartialSampleRate(const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
+    std::array<char, kHeaderBytes> h{};
+    if (!in.read(h.data(), static_cast<std::streamsize>(h.size())))
+        return 0;
+    if (std::memcmp(h.data(), "RIFF", 4) != 0 || std::memcmp(h.data() + 8, "WAVEfmt ", 8) != 0 ||
+        std::memcmp(h.data() + 36, "data", 4) != 0)
+        return 0;
+    uint32_t sampleRate = 0;
+    std::memcpy(&sampleRate, h.data() + 24, 4);
+    return sampleRate;
+}
+
 } // namespace Aestra::Audio
