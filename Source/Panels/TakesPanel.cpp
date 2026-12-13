@@ -543,7 +543,7 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
 
     // One world with the close prompt and the recovery card (canvas 9DiuPEuniZKskvFKSMqJQJ, 13 Dec 2026): the bar and
     // the dock sit on the panel colour, the map on one flat bed that runs edge to edge (no sunk inner box), hairlines between.
-    renderer.fillRect(NUIRect(bounds.x, layout.bar.y, bounds.width, bounds.bottom() - layout.bar.y), theme.getColor("backgroundSecondary"));
+    renderer.fillRect(NUIRect(bounds.x, layout.bar.y, bounds.width, bounds.bottom() - layout.bar.y), theme.getColor("backgroundPrimary"));
     renderer.fillRect(NUIRect(layout.timeline.x, layout.timeline.y, layout.timeline.width, layout.legend.bottom() - layout.timeline.y), theme.getColor("timelineBed"));
     renderer.fillRect(NUIRect(bounds.x, layout.timeline.y - 1.0f, bounds.width, 1.0f), theme.getColor("divider"));
     renderer.fillRect(NUIRect(layout.dock.x - 1.0f, layout.dock.y, 1.0f, layout.dock.height), theme.getColor("divider"));
