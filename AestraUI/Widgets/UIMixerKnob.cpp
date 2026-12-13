@@ -298,11 +298,11 @@ bool UIMixerKnob::onMouseEvent(const NUIMouseEvent& event)
         m_dragAxis = DragAxis::Undecided;
 
         // Cursor capture for infinite drag: service hides + confines and will
-        // restore at the knob center on release.
+        // restore the pointer where it was pressed on release.
         if (m_platformBridge) {
             m_lastDragY = event.position.y;
             m_platformBridge->beginCursorCapture(
-                this, NUICursorRestorePolicy::KnobCenter,
+                this, NUICursorRestorePolicy::GrabOrigin, // the pointer comes back exactly where it was pressed (owner, 13 Dec 2026)
                 static_cast<int>(event.position.x), static_cast<int>(event.position.y));
         }
 
@@ -316,9 +316,8 @@ bool UIMixerKnob::onMouseEvent(const NUIMouseEvent& event)
         m_dragAxis = DragAxis::Undecided;
 
         if (m_platformBridge) {
-            // End capture: service warps to the VISUAL knob-cap center (the
-            // cap is centered in height - LABEL_H, shifted up to leave room for
-            // the micro-label), unhides, releases confinement — in that order.
+            // End capture: the service warps back to where the knob was grabbed (GrabOrigin; the point passed here
+            // is ignored), unhides, releases confinement, in that order.
             auto bounds = getBounds();
             const float knobAreaH = std::max(1.0f, bounds.height - LABEL_H);
             m_platformBridge->endCursorCapture(
