@@ -123,7 +123,8 @@ bool AestraContent::isPreviewFilePlaying(const std::string& path) const {
 bool AestraContent::togglePreviewFile(const std::string& path) {
     if (path.empty()) return false;
     if (isPreviewFilePlaying(path)) {
-        m_auditionEngine->stop();
+        m_auditionEngine->stop(); // Audition's own stop: give the preview voice up
+        m_previewOwnership.release(PreviewOwner::Audition);
         return false;
     }
     if (!m_auditionEngine) {
@@ -135,6 +136,7 @@ bool AestraContent::togglePreviewFile(const std::string& path) {
     }
     m_auditionEngine->addToQueue(path);
     m_auditionEngine->jumpToTrack(m_auditionEngine->getQueue().size() - 1);
+    claimAuditionPreview();
     m_auditionEngine->play();
     return true;
 }
