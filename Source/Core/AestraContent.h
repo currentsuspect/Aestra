@@ -33,6 +33,7 @@
 #include "../AestraUI/Widgets/UnitRow.h" // AestraUI::PluginLoadResult, named by the load functions below
 #include "Events/Connection.h"
 #include "KeyboardNoteInput.h"
+#include "PreviewOwnership.h"
 #include "MusicalTypingController.h"
 #include "NUILabel.h"
 #include "NUISegmentedControl.h"
@@ -621,6 +622,12 @@ private:
     bool m_browserWasVisible{true};
 
     std::unique_ptr<Aestra::Audio::PreviewEngine> m_previewEngine;
+    /// The one preview owner at a time (browser / clip editor / Audition / Sample Editor); UI thread only.
+    PreviewOwnership m_previewOwnership;
+    /// Register each preview owner's takeover callback (resets ITS UI only) — called once both editors exist.
+    void wirePreviewOwnership();
+    /// Claim the preview voice for Audition and stop the PreviewEngine voice it replaces, if browser/clip had it.
+    PreviewOwner claimAuditionPreview();
     Aestra::MusicalTypingController m_musicalTyping;
     bool m_spaceShortcutLatched{false};
     bool m_audioActive = false;

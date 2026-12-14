@@ -707,6 +707,18 @@ void AudioClipEditorPanel::startClipPlay(double fromSeconds) {
     });
 }
 
+void AudioClipEditorPanel::onClipPlaybackTakenOver() {
+    // Same UI reset as stopClipPlay, minus the engine stop: the new owner has just started its voice on the
+    // shared preview player, and stopping it here would kill that instead of the clip's (already replaced) one.
+    if (!m_clipPlaying)
+        return;
+    m_clipPlaying = false;
+    m_renderWanted = false;
+    if (m_piecesView)
+        m_piecesView->setPlayhead(-1);
+    syncPlayButton();
+}
+
 void AudioClipEditorPanel::stopClipPlay() {
     if (!m_clipPlaying)
         return;

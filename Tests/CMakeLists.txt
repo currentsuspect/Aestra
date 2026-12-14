@@ -6506,3 +6506,10 @@ add_executable(CursorOwnershipTest AestraUI/CursorOwnershipTest.cpp)
 target_include_directories(CursorOwnershipTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Core)
 add_test(NAME CursorOwnershipTest COMMAND CursorOwnershipTest)
 set_tests_properties(CursorOwnershipTest PROPERTIES LABELS "unit;cursor;contract:core")
+
+# One preview owner at a time: browser preview, clip editor, Audition and the Sample Editor share one engine
+# voice between them; claiming stops only the previous owner's UI state. Pure header, no UI libraries.
+add_executable(PreviewOwnershipTest AestraUI/PreviewOwnershipTest.cpp)
+target_include_directories(PreviewOwnershipTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Core)
+add_test(NAME PreviewOwnershipTest COMMAND PreviewOwnershipTest)
+set_tests_properties(PreviewOwnershipTest PROPERTIES LABELS "unit;preview;contract:core")
