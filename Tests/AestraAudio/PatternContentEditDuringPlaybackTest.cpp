@@ -474,6 +474,41 @@ int main() {
               "matching a held slide does not emit an intermediate note-off");
     }
 
+    // --- Scenario J: a same-pitch gate that was queued for the future has not
+    //     started yet. Moving it under the playhead must resume it now.
+    {
+        Harness fx;
+        const uint64_t unit = fx.unitValue();
+        fx.patterns().applyPatch(fx.patternId(), [unit](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            MidiNote future;
+            future.pitch = 60;
+            future.startBeat = 1.0; // frame 24000, still ahead at the edit
+            future.durationBeats = 1.0;
+            future.velocity = 100.0f / 127.0f;
+            future.unitId = unit;
+            std::get<MidiPayload>(p.payload).notes = {future};
+        });
+        fx.schedule();
+
+        std::vector<MidiEventRecord> events;
+        (void)fx.run(0, 20000, &events);
+        check(countNoteOns(events, 60) == 0, "the future same-pitch note has not started before the edit");
+        fx.patterns().applyPatch(fx.patternId(), [](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            std::get<MidiPayload>(p.payload).notes.front().startBeat = 0.5; // frame 12000
+        });
+        fx.contentEdited();
+
+        const auto resumed = fx.run(20000, 48000, &events);
+        check(countNoteOns(events, 60) == 1 && firesNear(resumed, 60, 20000),
+              "moving an unplayed same-pitch note under the playhead resumes it once");
+        check(countNoteOffs(events, 60) == 1,
+              "the moved unplayed note gets exactly one note-off");
+    }
+
     if (g_failures == 0) {
         std::cout << "PatternContentEditDuringPlaybackTest: all checks passed\n";
         return 0;
