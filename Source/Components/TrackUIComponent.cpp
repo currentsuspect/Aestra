@@ -297,10 +297,10 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
     };
 
     if (pattern && pattern->isMidi() && m_onPatternClipOpenRequested) {
-        const double clipStartBeat = clip ? clip->startBeat : -1.0;
-        addAction("Open in Piano Roll", "Enter", [this, patternId = pattern->id, clipStartBeat]() {
-            m_onPatternClipOpenRequested(patternId, clipStartBeat);
-        });
+        addAction("Open in Piano Roll", "Enter",
+                  [this, patternId = pattern->id, clipStartBeat = clip ? clip->startBeat : -1.0]() {
+                      m_onPatternClipOpenRequested(patternId, clipStartBeat);
+                  });
     } else if (pattern && pattern->isAudio() && m_onAudioClipOpenRequested) {
         addAction("Open in Audio Editor", "Enter", [this, clipId]() { m_onAudioClipOpenRequested(clipId); });
     }
