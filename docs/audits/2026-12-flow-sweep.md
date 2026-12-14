@@ -1,8 +1,8 @@
 # Flow sweep audit — selection and editing gestures by surface (2026-12)
 
-Read from the code on `develop` at `249674f` (the clip-editor row's Ctrl+A cell reflects the
-coherence PR that ships this audit; everything else is develop as-is). One word per cell, with
-the file:line that proves it:
+Read from the code on `develop` at `249674f`, except the Audio clip editor pieces row, whose
+citations are to this PR's head tree (its Ctrl+A cells describe the change itself, so baseline
+line numbers would point at the wrong code). One word per cell, with the file:line that proves it:
 
 - **yes** — the gesture works on this surface.
 - **no** — the gesture is absent on this surface.
@@ -19,7 +19,7 @@ deletes) land in the command history as one undoable step.
 | Automation clips | yes — AutomationClipLayer.cpp:191 | no — AutomationClipLayer.cpp:205 | no — AutomationClipLayer.cpp:164 | no — TrackManagerUIEvents.cpp:1167 | no — AutomationClipLayer.cpp:307 | menu — AutomationClipLayer.cpp:195 | yes — AutomationClipLayer.cpp:128 |
 | Piano roll notes | yes — PianoRollNoteLayer.cpp:1307 | yes — PianoRollNoteLayer.cpp:1259 | yes — PianoRollNoteLayer.cpp:1406 | yes — PianoRollNoteLayer.cpp:1729 | yes — PianoRollNoteLayer.cpp:1672 | erase — PianoRollNoteLayer.cpp:1014 | yes — PianoRollPanel.cpp:626 |
 | Arsenal rows/steps | yes — ArsenalPanel.cpp:751 | yes — ArsenalPanel.cpp:742 | no — UnitRow.cpp:1111 | yes — ArsenalPanel.cpp:2031 | yes — ArsenalPanel.cpp:2106 | menu — UnitRow.cpp:984 | yes — UnitRow.cpp:811 |
-| Audio clip editor pieces | yes — ClipPiecesView.cpp:286 | no — ClipPiecesView.cpp:286 | no — ClipPiecesView.cpp:248 | yes — AudioClipEditorPanelPieces.cpp:629 | yes — AudioClipEditorPanelPieces.cpp:666 | no — ClipPiecesView.cpp:263 | yes — AudioClipEditorPanelPieces.cpp:287 |
+| Audio clip editor pieces | yes — ClipPiecesView.cpp:286 | no — ClipPiecesView.cpp:286 | no — ClipPiecesView.cpp:248 | yes — AudioClipEditorPanelPieces.cpp:635 | yes — AudioClipEditorPanelPieces.cpp:672 | no — ClipPiecesView.cpp:263 | yes — AudioClipEditorPanelPieces.cpp:287 |
 | Markers | yes — TrackManagerUIMarkers.cpp:244 | no — TrackManagerUIMarkers.cpp:354 | no — TrackManagerUIMarkers.cpp:354 | no — TrackManagerUI.cpp:773 | yes — TrackManagerUIEvents.cpp:1083 | menu — TrackManagerUIMarkers.cpp:234 | yes — TrackManagerUIMarkers.cpp:378 |
 | Takes | yes — TakesPanel.cpp:846 | no — TakesPanel.h:294 | no — TakesPanel.h:294 | no — TakesPanel.cpp:451 | no — TakesPanel.cpp:451 | no — TakesPanel.cpp:829 | no — TakeManager.cpp:747 |
 | Audition queue | yes — AuditionQueuePage.cpp:212 | no — AuditionQueuePage.cpp:200 | no — AuditionQueuePage.cpp:165 | no — AuditionQueuePage.h:27 | no — AuditionQueuePage.cpp:205 | menu — AuditionQueuePage.cpp:197 | no — AuditionQueuePage.cpp:151 |
@@ -46,10 +46,13 @@ deletes) land in the command history as one undoable step.
 - **Arsenal rows/steps:** rows and steps share the row. Steps: click on a placed note selects,
   Shift+click adds (UnitRow.cpp:793), drag paints/erases rather than marquee-selecting
   (applyRangeSelection at UnitRow.cpp:1111 has no caller), right-drag erases crossed pads while
-  right-click on the row body opens the row menu (UnitRow.cpp:960, :984).
+  right-click on the row body opens the row menu (UnitRow.cpp:960, :984). Ctrl+A is split, too:
+  when Arsenal owns the selection keys it selects all units (or all patterns in pattern mode,
+  ArsenalPanel.cpp:2031); steps have their own row-level Ctrl+A (UnitRow.cpp:1523) that the
+  panel handler pre-empts, so selecting all steps from the panel is a gap.
 - **Audio clip editor pieces:** a press picks one piece (ClipPiecesView.cpp:286; the handler
   never reads modifiers) and a drag moves the piece (ClipPiecesView.cpp:248). Ctrl+A picking
-  every piece is this PR's change (AudioClipEditorPanelPieces.cpp:629); Delete/Reverse/Duplicate
+  every piece is this PR's change (AudioClipEditorPanelPieces.cpp:635); Delete/Reverse/Duplicate
   and the piece knobs then act on the whole pick. The strips take the left button only
   (ClipPiecesView.cpp:263) — no right-click menu.
 - **Markers:** selection is a single marker id (TrackManagerUIMarkers.cpp:354), so there is no
@@ -79,7 +82,7 @@ deletes) land in the command history as one undoable step.
 
 - **Automation points:** marquee, Ctrl+A, Delete key.
 - **Automation clips:** Ctrl/Shift+click, marquee, Ctrl+A, Delete key.
-- **Arsenal rows/steps:** marquee.
+- **Arsenal rows/steps:** marquee; steps' panel-level Ctrl+A (selects units/patterns instead).
 - **Audio clip editor pieces:** Ctrl/Shift+click, marquee, right-click.
 - **Markers:** Ctrl/Shift+click, marquee, Ctrl+A.
 - **Takes:** Ctrl/Shift+click, marquee, Ctrl+A, Delete key, right-click, undo.

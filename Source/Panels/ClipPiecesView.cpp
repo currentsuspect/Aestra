@@ -71,9 +71,9 @@ void ClipPiecesView::selectAllPieces() {
     repaint();
 }
 
-bool ClipPiecesView::isSelectedPiece(int piece) const {
+bool ClipPiecesView::isSelectedPiece(int piece) const { // the pick is kept ascending by every writer
     return piece == m_selected ||
-           std::find(m_selectedPieces.begin(), m_selectedPieces.end(), piece) != m_selectedPieces.end();
+           std::binary_search(m_selectedPieces.begin(), m_selectedPieces.end(), piece);
 }
 
 void ClipPiecesView::setTool(Tool tool) {

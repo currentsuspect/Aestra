@@ -367,11 +367,17 @@ void AudioClipEditorPanel::pieceAction(int which) {
         for (const int i : sel)
             changed = AudioPieces::reversePiece(after, static_cast<size_t>(i)) || changed;
         break;
-    case kDuplicate:
-        for (auto it = sel.rbegin(); it != sel.rend(); ++it) // back to front: earlier picks keep their index
-            changed = AudioPieces::duplicatePiece(after, static_cast<size_t>(*it)) || changed;
-        select = sel.empty() ? picked : sel.front() + 1; // the first copy, so D D D lays a run
+    case kDuplicate: {
+        int firstCopied = -1; // the smallest pick whose copy was actually made (the piece limit can refuse the rest)
+        for (auto it = sel.rbegin(); it != sel.rend(); ++it) { // back to front: earlier picks keep their index
+            if (AudioPieces::duplicatePiece(after, static_cast<size_t>(*it))) {
+                changed = true;
+                firstCopied = *it;
+            }
+        }
+        select = firstCopied >= 0 ? firstCopied + 1 : picked; // its copy, so D D D lays a run
         break;
+    }
     case kRemove:
         for (auto it = sel.rbegin(); it != sel.rend(); ++it)
             changed = AudioPieces::removePiece(after, static_cast<size_t>(*it)) || changed;
