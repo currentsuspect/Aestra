@@ -588,7 +588,8 @@ void AestraContent::setupTrackManagerUI() {
     // Wire up TrackManagerUI internal toggles to centralized authority (v3.1)
     m_trackManagerUI->setOnToggleMixer([this]() { toggleView(Audio::ViewType::Mixer); });
     m_trackManagerUI->setOnTogglePianoRoll([this]() { toggleView(Audio::ViewType::PianoRoll); });
-    m_trackManagerUI->setOnOpenPatternInPianoRoll([this](PatternID patternId) { openPatternInPianoRoll(patternId); });
+    m_trackManagerUI->setOnOpenPatternInPianoRoll(
+        [this](PatternID patternId, double openedFromBeat) { openPatternInPianoRoll(patternId, 0, openedFromBeat); });
     m_trackManagerUI->setOnOpenAudioClipEditor([this](ClipInstanceID clipId) { openAudioClipEditor(clipId); });
     m_trackManagerUI->setOnBounceInPlace([this](const std::vector<ClipInstanceID>& ids) { bounceClipsInPlace(ids); });
     m_trackManagerUI->setOnToggleSequencer([this]() { toggleView(Audio::ViewType::Sequencer); });
@@ -603,24 +604,16 @@ void AestraContent::setupTrackManagerUI() {
             }
         }
     });
+    // The timeline loop goes through the playback context authority (its one writer), the
+    // same path the piano roll's ruler zone uses in song mode.
     m_trackManagerUI->setOnLoopRegionUpdate([this](double startBeat, double endBeat) {
-        if (!m_audioEngine) {
-            return;
-        }
-        m_audioEngine->setLoopRegion(startBeat, endBeat);
-        m_audioEngine->setLoopEnabled(endBeat > startBeat);
-        if (m_trackManager) {
-            m_trackManager->setTransportLoopRegion(startBeat, endBeat, endBeat > startBeat);
+        if (m_playbackContext) {
+            m_playbackContext->setTimelineLoopZone(startBeat, endBeat);
         }
     });
     m_trackManagerUI->setOnSelectionMade([this](double startBeat, double endBeat) {
-        if (!m_audioEngine) {
-            return;
-        }
-        m_audioEngine->setLoopRegion(startBeat, endBeat);
-        m_audioEngine->setLoopEnabled(endBeat > startBeat);
-        if (m_trackManager) {
-            m_trackManager->setTransportLoopRegion(startBeat, endBeat, endBeat > startBeat);
+        if (m_playbackContext) {
+            m_playbackContext->setTimelineLoopZone(startBeat, endBeat);
         }
     });
 
@@ -1105,6 +1098,7 @@ void AestraContent::setupMixerPanels() {
 void AestraContent::setupPianoRollPanel() {
     m_pianoRollPanel = std::make_shared<PianoRollPanel>(m_trackManager);
     m_pianoRollPanel->setPlaybackContext(m_playbackContext.get());
+    m_pianoRollPanel->setOnShowToast([this](const std::string& message) { showToast(message); });
     if (m_audioEngine) {
         m_pianoRollPanel->setAudioEngine(m_audioEngine);
     }
@@ -3618,7 +3612,7 @@ void AestraContent::pauseFromCurrentFocus() {
     }
 }
 
-void AestraContent::openPatternInPianoRoll(PatternID patternId, Aestra::Audio::UnitID unitId) {
+void AestraContent::openPatternInPianoRoll(PatternID patternId, Aestra::Audio::UnitID unitId, double openedFromBeat) {
     if (!m_pianoRollPanel || !m_trackManager || !patternId.isValid()) {
         return;
     }
@@ -3640,6 +3634,9 @@ void AestraContent::openPatternInPianoRoll(PatternID patternId, Aestra::Audio::U
     // resolution path in setViewOpen. Forcing a centred rect here used to
     // discard the user's placement on every open.
     m_pianoRollPanel->loadPattern(patternId);
+    // After the load (a pattern switch resets it): the clip this open came from, so a
+    // song-mode scrub lands in it while the playhead sits elsewhere.
+    m_pianoRollPanel->setOpenedFromArrangementBeat(openedFromBeat);
     setViewOpen(Audio::ViewType::PianoRoll, true);
     // The piano roll is a contextual editor, not a workspace: it opens inside
     // the owning focus (Arsenal for pattern construction, Timeline for
@@ -4650,6 +4647,19 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
                 if (current == ancestor) return true;
             return false;
         };
+        // Text fields first: a focused text input keeps its own Ctrl+A (select its text).
+        if (focused && dynamic_cast<AestraUI::NUITextInput*>(focused) && focused->isVisible()) {
+            return false;
+        }
+        // The key-owner state decides, not widget focus: the piano roll never takes focus,
+        // so after a timeline double-click opened it the timeline widget was still focused
+        // and Ctrl+A selected every clip instead of every note. When the piano roll owns
+        // the keys (syncKeyOwner ran above), it gets Ctrl+A wherever focus sits.
+        if (WorkspaceFocusModel::pianoRollOwnsSelectionKeys(m_pianoRollPanel && m_pianoRollPanel->isVisible(),
+                                                            m_keySurface) &&
+            m_pianoRollPanel && m_pianoRollPanel->handleKeyEvent(event)) {
+            return true;
+        }
         if (focused && !isWithin(focused, m_sequencerPanel.get())) {
             if (m_pianoRollPanel && m_pianoRollPanel->isVisible() &&
                 isWithin(focused, m_pianoRollPanel.get()) && m_pianoRollPanel->handleKeyEvent(event)) {

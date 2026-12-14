@@ -132,6 +132,106 @@ inline std::optional<double> patternLocalBeatAt(const std::vector<MidiClipPlayba
 }
 
 /**
+ * @brief The instance of @p pattern a pattern-local beat should land in.
+ *
+ * The instance containing @p hintArrangementBeat (the playhead now); failing that, the one
+ * containing @p secondHintArrangementBeat (where the playhead was last in this pattern — it
+ * can go stale when that clip is deleted, so it is only a fallback); failing that, the one
+ * containing @p thirdHintArrangementBeat (the clip the editor was opened from). Nothing when
+ * no hint is inside a clip of this pattern — callers must not guess a different clip than
+ * the one being edited.
+ */
+inline const MidiClipPlaybackInstance*
+patternInstanceForHint(const std::vector<MidiClipPlaybackInstance>& instances, PatternID pattern,
+                       double hintArrangementBeat, std::optional<double> secondHintArrangementBeat = std::nullopt,
+                       std::optional<double> thirdHintArrangementBeat = std::nullopt) {
+    const auto containing = [&instances, pattern](double beat) {
+        for (const auto& instance : instances) {
+            if (instance.patternId == pattern && instance.isValid() && beat >= instance.startBeat &&
+                beat < instance.endBeat()) {
+                return &instance;
+            }
+        }
+        return static_cast<const MidiClipPlaybackInstance*>(nullptr);
+    };
+    if (const auto* found = containing(hintArrangementBeat)) {
+        return found;
+    }
+    if (secondHintArrangementBeat) {
+        if (const auto* found = containing(*secondHintArrangementBeat)) {
+            return found;
+        }
+    }
+    return thirdHintArrangementBeat ? containing(*thirdHintArrangementBeat) : nullptr;
+}
+
+/**
+ * @brief Inverse of patternLocalBeatAt: the song beat of a pattern-local beat, inside the
+ *        instance picked by patternInstanceForHint.
+ *
+ * The forward mapping measures from the clip's pattern start and wraps every pattern
+ * length, so the inverse jumps by whole pattern lengths to the first repetition that can
+ * enter the clip (a source-offset clip starts mid-pattern, so local beat 0 can sit several
+ * passes later — a loader offset can exceed any fixed try count, so the pass count is
+ * calculated, not searched). Nothing when that candidate still misses the clip (a short
+ * clip that cannot hold the beat) or when no hint picks an instance.
+ */
+inline std::optional<double>
+arrangementBeatForPatternBeat(const std::vector<MidiClipPlaybackInstance>& instances, PatternID pattern,
+                              double localBeat, double hintArrangementBeat,
+                              std::optional<double> secondHintArrangementBeat = std::nullopt,
+                              std::optional<double> thirdHintArrangementBeat = std::nullopt) {
+    const auto* instance = patternInstanceForHint(instances, pattern, hintArrangementBeat, secondHintArrangementBeat,
+                                                  thirdHintArrangementBeat);
+    if (!instance) {
+        return std::nullopt;
+    }
+    const double base = instance->patternStartBeat() + localBeat;
+    const double len = instance->patternLengthBeats;
+    if (!(len > 0.0)) {
+        return (base >= instance->startBeat && base < instance->endBeat()) ? std::optional<double>(base) : std::nullopt;
+    }
+    // The calculated candidate can land a rounding hair below the clip start (0.1 - 8 + 8
+    // is 0.09999999999999964 in doubles); validate the next repetition too before refusing.
+    const double first = base + std::ceil((instance->startBeat - base) / len) * len;
+    for (const double candidate : {first, first + len}) {
+        if (candidate >= instance->startBeat && candidate < instance->endBeat()) {
+            return candidate;
+        }
+    }
+    return std::nullopt;
+}
+
+/**
+ * @brief A pattern-local loop zone [start, end) as song beats, in the hinted instance.
+ *
+ * The start goes through arrangementBeatForPatternBeat; the end keeps the zone's length
+ * from there, clamped to the clip's end (a zone ending at the pattern's end can map past a
+ * shorter clip). Nothing when the zone's start has no landing spot, or clamping empties it.
+ */
+inline std::optional<std::pair<double, double>>
+arrangementLoopZoneBeatAt(const std::vector<MidiClipPlaybackInstance>& instances, PatternID pattern, double localStart,
+                          double localEnd, double hintArrangementBeat,
+                          std::optional<double> secondHintArrangementBeat = std::nullopt,
+                          std::optional<double> thirdHintArrangementBeat = std::nullopt) {
+    const auto* instance = patternInstanceForHint(instances, pattern, hintArrangementBeat, secondHintArrangementBeat,
+                                                  thirdHintArrangementBeat);
+    if (!instance) {
+        return std::nullopt;
+    }
+    const auto start = arrangementBeatForPatternBeat(instances, pattern, localStart, hintArrangementBeat,
+                                                     secondHintArrangementBeat, thirdHintArrangementBeat);
+    if (!start) {
+        return std::nullopt;
+    }
+    const double end = std::min(instance->endBeat(), *start + std::max(0.0, localEnd - localStart));
+    if (!(end > *start)) {
+        return std::nullopt;
+    }
+    return std::make_pair(*start, end);
+}
+
+/**
  * @brief Prune a MIDI pattern to a temporal region, making it a truthful
  *        self-contained pattern (#786).
  *

@@ -250,6 +250,41 @@ public:
         }
     }
 
+    /** @brief The timeline loop region (song beats), as the timeline ruler sets it. */
+    struct TimelineLoopZone {
+        double startBeat{0.0};
+        double endBeat{0.0};
+        bool enabled{false};
+    };
+
+    /** @brief The timeline loop as it currently stands (engine region, mirrored on the model). */
+    TimelineLoopZone timelineLoopZone() const {
+        return {m_trackManager.getTimelineLoopStartBeat(), m_trackManager.getTimelineLoopEndBeat(),
+                m_trackManager.isTimelineLoopEnabled()};
+    }
+
+    /**
+     * @brief Set the TIMELINE loop range — the one writer the timeline ruler's loop zone uses.
+     *
+     * The engine region and the model's transport mirror move together (enabled iff the range
+     * is non-empty), exactly as the ruler callbacks in AestraContent did inline. The piano
+     * roll's ruler zone in song mode maps its pattern-local range into song beats and calls
+     * this; clearing the zone restores the saved TimelineLoopZone, so a ruler zone in the
+     * editor never destroys the timeline loop the producer had set.
+     */
+    void setTimelineLoopZone(double startBeat, double endBeat) {
+        setTimelineLoopZone(TimelineLoopZone{startBeat, endBeat, endBeat > startBeat});
+    }
+
+    /** @brief Restore a saved timeline loop exactly, including a disabled one. */
+    void setTimelineLoopZone(const TimelineLoopZone& zone) {
+        if (m_engine) {
+            m_engine->setLoopRegion(zone.startBeat, zone.endBeat);
+            m_engine->setLoopEnabled(zone.enabled);
+        }
+        m_trackManager.setTransportLoopRegion(zone.startBeat, zone.endBeat, zone.enabled);
+    }
+
     /**
      * @brief Arm or disarm recording (TrackManager::record) and keep the Arsenal loop consistent.
      *

@@ -272,7 +272,7 @@ int main() {
 
         raise();
         press(NUIMouseButton::Left, gx(6.0), gy);
-        check(view.getLoopZone().has_value(), "a left press INSIDE the highlight (empty grid) leaves it");
+        check(!view.getLoopZone(), "a left press INSIDE the highlight on empty grid clears it (SPEC 3 §5.2)");
         press(NUIMouseButton::Left, gx(2.0), gy);
         check(!view.getLoopZone() && clears == 1, "a left press on the grid outside it, before it, clears it");
         raise();
@@ -290,7 +290,7 @@ int main() {
 
         raise();
         press(NUIMouseButton::Left, gx(4.75), grid.y + 6.0f);
-        check(view.getLoopZone().has_value(), "a left press inside it that selects or adds does not clear it");
+        check(!view.getLoopZone(), "a left press inside it on empty grid clears it (the selection exit)");
 
         raise();
         press(NUIMouseButton::Right, ruler.x + static_cast<float>(10.0 * ppb), ruler.y + ruler.height * 0.5f);
