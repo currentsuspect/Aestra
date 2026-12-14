@@ -62,6 +62,9 @@ public:
 
     /// Linked, Play and Space play the clip; unlinked they play the song, so opening a clip never takes over.
     bool isLinked() const { return m_linked; }
+    /// Another preview owner (browser, Audition, Sample Editor) took the preview voice: reset this panel's
+    /// playing state and Play button, WITHOUT stopping the preview engine — the new owner's voice is on it now.
+    void onClipPlaybackTakenOver();
     void togglePlay(); ///< the header's Play: the clip when linked, the song when not
     /// The editor's keys (V C, arrows, R D Delete, Space when linked). True when the key was used.
     bool handleKey(const AestraUI::NUIKeyEvent& event);

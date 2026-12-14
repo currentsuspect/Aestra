@@ -1843,6 +1843,12 @@ target_link_libraries(AestraAuditionEngineLifecycleTest PRIVATE AestraAudio)
 add_test(NAME AestraAuditionEngineLifecycleTest COMMAND AestraAuditionEngineLifecycleTest)
 set_tests_properties(AestraAuditionEngineLifecycleTest PROPERTIES LABELS "contract:application")
 
+# A pause during a pending Audition decode must survive the decode landing (preview takeover pauses Audition).
+add_executable(AuditionPendingDecodePauseTest AestraAudio/AuditionPendingDecodePauseTest.cpp)
+target_link_libraries(AuditionPendingDecodePauseTest PRIVATE AestraAudio)
+add_test(NAME AuditionPendingDecodePauseTest COMMAND AuditionPendingDecodePauseTest)
+set_tests_properties(AuditionPendingDecodePauseTest PROPERTIES LABELS "audio;audition;preview;contract:audio")
+
 # Synchronised dual playback in the Audition engine (V81-E2, FD-26).
 add_executable(AuditionDualPlaybackTest AestraAudio/AuditionDualPlaybackTest.cpp)
 target_link_libraries(AuditionDualPlaybackTest PRIVATE AestraAudio)
@@ -6530,3 +6536,10 @@ add_executable(CursorOwnershipTest AestraUI/CursorOwnershipTest.cpp)
 target_include_directories(CursorOwnershipTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Core)
 add_test(NAME CursorOwnershipTest COMMAND CursorOwnershipTest)
 set_tests_properties(CursorOwnershipTest PROPERTIES LABELS "unit;cursor;contract:core")
+
+# One preview owner at a time: browser preview, clip editor, Audition and the Sample Editor share one engine
+# voice between them; claiming stops only the previous owner's UI state. Pure header, no UI libraries.
+add_executable(PreviewOwnershipTest AestraUI/PreviewOwnershipTest.cpp)
+target_include_directories(PreviewOwnershipTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Core)
+add_test(NAME PreviewOwnershipTest COMMAND PreviewOwnershipTest)
+set_tests_properties(PreviewOwnershipTest PROPERTIES LABELS "unit;preview;contract:core")

@@ -342,6 +342,7 @@ void AuditionEngine::play() {
 }
 
 void AuditionEngine::pause() {
+    m_playIntentGeneration.fetch_add(1, std::memory_order_acq_rel); // a pending decode must not restart us
     bool wasPlaying = m_isPlaying.exchange(false);
     std::function<void(bool)> onPlaybackStateChanged;
     {
@@ -356,6 +357,7 @@ void AuditionEngine::pause() {
 }
 
 void AuditionEngine::stop() {
+    m_playIntentGeneration.fetch_add(1, std::memory_order_acq_rel); // same pending-start cancellation as pause()
     m_isPlaying.store(false);
     m_positionSeconds.store(0.0);
 
@@ -659,7 +661,8 @@ void AuditionEngine::loadCurrentTrackImpl(const std::string& filePath, double la
 
     {
         std::lock_guard<std::mutex> lock(m_decodeWorkerMutex);
-        m_pendingDecodeJob = DecodeJob{filePath, lastPosition, false, title, startPlayback, gen};
+        m_pendingDecodeJob = DecodeJob{filePath, lastPosition, false, title, startPlayback, gen,
+                                       m_playIntentGeneration.load(std::memory_order_acquire)};
     }
     m_decodeWorkerCV.notify_one();
 }
@@ -763,7 +766,9 @@ void AuditionEngine::decodeWorkerLoop() {
             onTrackChanged(item);
         }
 
-        if (job.startPlayback && !m_isPlaying.load(std::memory_order_relaxed)) {
+        if (job.startPlayback &&
+            job.intentGeneration == m_playIntentGeneration.load(std::memory_order_acquire) &&
+            !m_isPlaying.load(std::memory_order_relaxed)) {
             m_isPlaying.store(true, std::memory_order_release);
             if (onPlaybackStateChanged) {
                 onPlaybackStateChanged(true);
