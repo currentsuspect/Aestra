@@ -19,6 +19,7 @@ namespace RecoveryInfo {
 
 struct Info {
     bool hasVersion = false;        ///< the project has a saved version to compare against
+    bool savedToDisk = false;       ///< a project file exists but has no version yet (#1309): it is not unsaved
     std::string lastSavedName;
     uint64_t lastSavedMs = 0;
     std::string branch;             ///< the open branch as shown ("Main mix")
@@ -57,6 +58,7 @@ inline Info build(const TakeManager::Manifest& manifest, std::vector<uint64_t> a
         if (!info.hasVersion || t > info.lastSavedMs) info.autosaveMs.push_back(t);
     if (info.autosaveMs.size() > kMaxDots) info.autosaveMs.erase(info.autosaveMs.begin(), info.autosaveMs.end() - kMaxDots);
 
+    info.savedToDisk = projectSavedMs > 0;
     const uint64_t newest = autosaveTimesMs.empty() ? 0 : autosaveTimesMs.back();
     if (!info.hasVersion) {
         // A project saved to disk but never versioned is not an unsaved project (#1309); say what is known.

@@ -9,6 +9,7 @@
 #include "../Panels/TakesPanel.h"
 #include "../Panels/VersionsTimeline.h"
 #include "../Core/AestraWindowManager.h"
+#include "../Core/UnsavedPromptCopy.h"
 #include "../Settings/ConfirmationDialog.h"
 #include "../AestraUI/Base/NUIContextMenu.h"
 #include "../Core/AuditionHooks.h"
@@ -41,8 +42,12 @@ void AestraApp::showUnsavedPrompt(ConfirmationDialog& dialog, const std::string&
         for (auto& step : versionStepEntries(m_content->getTrackManager()->getCommandHistory()))
             if (!step.undone) done.push_back(std::move(step));  // newest first
     const auto edits = currentVersionEdits();
-    const size_t unsaved = edits.counted ? std::min(done.size(), static_cast<size_t>(std::max(0, edits.steps))) : done.size();
-    done.resize(unsaved);
+    // An uncounted stack (steps taken back) cannot say WHICH steps are unsaved: the applied ones sit under steps
+    // that are already in a saved version, so listing them would report saved work as unsaved. UnsavedPromptCopy
+    // owns that rule; the prompt only ever shows the steps it authorises.
+    const auto copy = UnsavedPrompt::forHistory(edits.counted, edits.steps, done.size());
+    done.resize(copy.steps);
+    const size_t unsaved = copy.steps;
 
     AestraUI::HistorySheet::Line line;
     const bool neverSaved = m_documentState.canonicalPath().empty();
@@ -54,10 +59,7 @@ void AestraApp::showUnsavedPrompt(ConfirmationDialog& dialog, const std::string&
     for (const auto& step : done) recent.push_back({step.label, VersionsTimeline::clockLabel(step.atMs)});
     dialog.setHistory(std::move(line), std::move(recent));
 
-    const std::string message = !edits.counted && unsaved == 0 ? std::string("Some changes aren't in a saved version yet.")
-                                : unsaved == 1 ? std::string("1 change isn't in a saved version yet.")
-                                               : std::to_string(unsaved) + " changes aren't in a saved version yet.";
-    dialog.show("Save \"" + m_documentState.displayName() + "\" before " + what + "?", message, std::move(answer));
+    dialog.show("Save \"" + m_documentState.displayName() + "\" before " + what + "?", copy.message, std::move(answer));
     dialog.setLabels(what == "closing" ? "Close without saving" : "Don't save", "Keep working", "Save");
 }
 

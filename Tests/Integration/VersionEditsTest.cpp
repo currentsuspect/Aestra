@@ -3,6 +3,7 @@
 
 #include "../../Source/Core/TakeManager.h"
 #include "../../Source/Core/VersionEdits.h"
+#include "../../Source/Core/UnsavedPromptCopy.h"
 #include "../../Source/Core/VersionSteps.h"
 #include "Commands/CommandHistory.h"
 
@@ -300,6 +301,26 @@ int main() {
 
         for (const auto choice : {Choice::Cancel, Choice::Save, Choice::SaveAsNewBranch})
             require(!plan(choice).discard, "only Discard discards");
+    }
+
+
+    {   // The prompt's words (CR review, 14 Dec 2026): saved A, B, C then undo C leaves an uncounted stack whose
+        // applied commands are all IN the saved version. Naming them reported saved work as unsaved, so an
+        // uncounted stack gets generic wording and attributes nothing.
+        using Aestra::UnsavedPrompt::forHistory;
+        const auto uncounted = forHistory(false, 0, 2);
+        require(uncounted.steps == 0, "an uncounted stack attributes no steps");
+        require(uncounted.message.find("Some changes") == 0, "an uncounted stack gets the generic wording");
+        require(uncounted.message.find("2 ") == std::string::npos, "and never a number it cannot back");
+
+        const auto one = forHistory(true, 1, 3);
+        require(one.steps == 1 && one.message == "1 change isn't in a saved version yet.", "one step says one change");
+        const auto three = forHistory(true, 3, 5);
+        require(three.steps == 3 && three.message == "3 changes aren't in a saved version yet.", "three steps say three changes");
+        const auto none = forHistory(true, 0, 4);
+        require(none.steps == 0 && none.message == "This project is the saved version.", "a counted zero is the version itself");
+        const auto clamped = forHistory(true, 9, 2);
+        require(clamped.steps == 2, "the prompt never names more steps than the history has applied");
     }
 
     std::cout << "VersionEditsTest passed\n";

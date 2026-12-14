@@ -622,9 +622,6 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
         renderer.drawText(when, {n.x - ww * 0.5f, labelY + 16.0f}, 10.0f, n.open ? theme.getColor("accentText") : quiet);
         if (n.open) {
             if (unsaved.steps > 0 || !unsaved.counted) { // the dashed tail: what has been done since the version was saved
-                const NUIPoint tailEnd{std::min(layout.timeline.right() - 24.0f, n.x + 150.0f), n.y};
-                historyDash(renderer, {n.x + 14.0f, n.y}, tailEnd, theme.getColor("warning"));
-                renderer.fillCircle(tailEnd, 6.0f, theme.getColor("primary")); // you are here
                 // A number only when it is exact: steps taken back leave no honest count, and the title bar
                 // says "Edited" too. A clean, counted zero draws no tail.
                 const std::string label = !unsaved.counted
@@ -632,7 +629,12 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
                                               : std::to_string(unsaved.steps) +
                                                     (unsaved.steps == 1 ? " unsaved change" : " unsaved changes");
                 const float lw = renderer.measureText(label, 11.0f).width;
-                const NUIRect chip{std::min(tailEnd.x + 14.0f, layout.timeline.right() - lw - 40.0f), n.y - 14.0f, lw + 34.0f, 28.0f};
+                const float chipW = lw + 34.0f;
+                const auto place = VersionsTimeline::placeTailAndChip(n.x, layout.timeline.x, layout.timeline.right(), chipW, n.y);
+                const NUIPoint tailEnd{place.tailEndX, n.y};
+                historyDash(renderer, {n.x + 14.0f, n.y}, tailEnd, theme.getColor("warning"));
+                renderer.fillCircle(tailEnd, 6.0f, theme.getColor("primary")); // you are here
+                const NUIRect chip{std::round(place.chipX), place.chipY, chipW, 28.0f};
                 renderer.fillRoundedRect(chip, Depth::Radius::pill(chip.height), theme.getColor("surfaceTertiary"));
                 renderer.fillCircle({chip.x + 14.0f, chip.y + 14.0f}, 3.5f, theme.getColor("warning"));
                 renderer.drawText(label, {chip.x + 24.0f, chip.y + 8.0f}, 11.0f, text);

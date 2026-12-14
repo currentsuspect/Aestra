@@ -97,6 +97,9 @@ public:
     void setLabels(const std::string& dontSave, const std::string& cancel, const std::string& save);
     /// Where an answer's button is, laid out for the current bounds (tests click these, not copied geometry).
     AestraUI::NUIRect buttonRect(DialogResponse response);
+    /// Where the i-th listed history row is drawn, or an empty rect when it does not fit (tests check the list
+    /// never runs under the answers).
+    AestraUI::NUIRect historyRowRect(size_t i);
     
 private:
     std::string m_title;
@@ -122,6 +125,9 @@ private:
     float m_messageY{0.0f};
     float m_listY{0.0f};
     float m_dividerY{0.0f};
+    /// History rows that fit between the line and the footer. A short window clamps the sheet, so the
+    /// prose list must not run under the answers; the count itself is already in the message.
+    size_t m_visibleRecent{0};
     bool m_closeHovered{false};
     bool m_keyboardFocus{false};  ///< the focus ring shows only after Left/Right, never as a resting outline
 

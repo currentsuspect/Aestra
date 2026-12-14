@@ -25,6 +25,9 @@ namespace AestraUI::HistorySheet {
 inline constexpr float kDash = 6.0f;
 inline constexpr float kGap = 6.0f;
 
+/// A UTF-8 continuation byte (10xxxxxx): never the first byte of a character, so never a place to cut.
+inline bool isContinuationByte(char c) { return (static_cast<unsigned char>(c) & 0xC0) == 0x80; }
+
 /// Dashes from @p start to @p end (same y), counted back from @p end: the end sits half a gap past the last dash.
 inline void dash(NUIRenderer& r, NUIPoint start, NUIPoint end, const NUIColor& color, float thickness = 2.0f) {
     const float len = end.x - start.x;
@@ -50,10 +53,17 @@ inline std::vector<std::string> wrap(NUIRenderer& r, const std::string& text, fl
         } else {
             line = tryLine;
         }
-        // A single word wider than the box (a long name): cut it at the box, never past it.
+        // A single word wider than the box (a long name): cut it at the box, never past it — and never
+        // inside a character. The renderer stops decoding at a cut character, so a prefix ending
+        // mid-sequence measures short, gets accepted, and the rest draws past the box.
         while (!line.empty() && r.measureText(line, size).width > width && line.size() > 1) {
             size_t cut = line.size() - 1;
             while (cut > 1 && r.measureText(line.substr(0, cut), size).width > width) --cut;
+            while (cut > 1 && isContinuationByte(line[cut])) --cut; // back off to a character boundary
+            if (cut <= 1) {                                        // one character wider than the box: take it whole
+                cut = 1;
+                while (cut < line.size() && isContinuationByte(line[cut])) ++cut;
+            }
             lines.push_back(line.substr(0, cut));
             line = line.substr(cut);
         }

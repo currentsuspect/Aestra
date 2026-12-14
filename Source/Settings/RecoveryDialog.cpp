@@ -163,19 +163,40 @@ std::string RecoveryDialog::captionText() const {
 }
 std::string RecoveryDialog::noteText() const {
     if (recordingsOnly()) return "Recover puts the recording on the timeline at the playhead. Delete removes the partial file for good.";
-    // A never-saved project has nowhere to keep a rescued copy: starting over deletes the autosaves (owner, 13 Dec 2026:
-    // "a destructive action"), so the card says so and the answer is drawn as destructive.
-    return m_info.hasVersion ? "Opening the last saved version keeps the autosave as a rescued session, so nothing is thrown away."
-                             : "Closing this card recovers the newest autosave. Deleting it starts a new project and can't be undone.";
+    // A saved project — versioned or merely saved to disk — has somewhere to keep a rescued copy, so the answer is not
+    // destructive and says so. Only a genuinely untitled project deletes its autosaves (owner, 13 Dec 2026).
+    if (m_info.hasVersion || m_info.savedToDisk)
+        return "Opening the last saved project keeps the autosave as a rescued session, so nothing is thrown away.";
+    return "Closing this card recovers the newest autosave. Deleting it starts a new project and can't be undone.";
 }
 std::string RecoveryDialog::primaryLabel() const {
     if (recordingsOnly()) return "Done";
     return m_info.autosaveMs.empty() ? std::string("Recover newest autosave") : "Recover " + VersionsTimeline::clockLabel(m_info.autosaveMs.back());
 }
-std::string RecoveryDialog::quietLabel() const { return m_info.hasVersion ? "Open last saved version" : "Delete and start new"; }
-/// Starting over without a saved version deletes the autosaves: destructive, so it is drawn red.
-static AestraUI::HistorySheet::ButtonKind quietKind(bool hasVersion) {
-    return hasVersion ? AestraUI::HistorySheet::ButtonKind::Quiet : AestraUI::HistorySheet::ButtonKind::Danger;
+std::string RecoveryDialog::quietLabel() const {
+    if (m_info.hasVersion) return "Open last saved version";
+    // Saved to disk, never versioned: there is a project to go back to, so this is not "start new" (#1309).
+    return m_info.savedToDisk ? "Open the saved project" : "Delete and start new";
+}
+/// Starting over with nothing saved deletes the autosaves: destructive, so it is drawn red.
+static AestraUI::HistorySheet::ButtonKind quietKind(bool saved) {
+    return saved ? AestraUI::HistorySheet::ButtonKind::Quiet : AestraUI::HistorySheet::ButtonKind::Danger;
+}
+/// Whether a saved project exists to fall back to, versioned or not.
+static bool hasSavedProject(const RecoveryInfo::Info& info) { return info.hasVersion || info.savedToDisk; }
+
+std::string RecoveryDialog::answerLabel(RecoveryResponse response) const {
+    switch (response) {
+        case RecoveryResponse::Recover: return recordingsOnly() ? "Done" : primaryLabel();
+        case RecoveryResponse::RecoverAsAlt: return "Recover as an alt";
+        case RecoveryResponse::OpenLastSaved: return quietLabel();
+        default: return {};
+    }
+}
+
+bool RecoveryDialog::answerIsDestructive(RecoveryResponse response) const {
+    return response == RecoveryResponse::OpenLastSaved &&
+           quietKind(hasSavedProject(m_info)) == AestraUI::HistorySheet::ButtonKind::Danger;
 }
 
 AestraUI::NUIRect RecoveryDialog::buttonRect(RecoveryResponse response) {
@@ -209,7 +230,7 @@ void RecoveryDialog::calculateLayout() {
     const std::vector<HS::Answer> answers = recordingsOnly()
         ? std::vector<HS::Answer>{{"Done", HS::ButtonKind::Primary}}
         : std::vector<HS::Answer>{{primaryLabel(), HS::ButtonKind::Primary}, {"Recover as an alt", HS::ButtonKind::Secondary},
-                                  {quietLabel(), quietKind(m_info.hasVersion)}};
+                                  {quietLabel(), quietKind(hasSavedProject(m_info))}};
     const float footerH = 24.0f + 16.0f + HS::answersHeight(width, answers) + 20.0f;
     const float fixedH = 24.0f + titleH + messageH + lineH + noteH + recordingsOverhead + footerH;
     // Recording rows take what the window can spare; the rest are counted in a line under them.
@@ -367,7 +388,7 @@ void RecoveryDialog::onRender(AestraUI::NUIRenderer& renderer) {
         HS::drawButton(renderer, m_doneButtonRect, "Done", HS::ButtonKind::Primary, m_doneHovered, m_pressedResponse == RecoveryResponse::Cancel);
         return;
     }
-    HS::drawButton(renderer, m_discardButtonRect, quietLabel(), quietKind(m_info.hasVersion), m_discardHovered, m_pressedResponse == RecoveryResponse::OpenLastSaved);
+    HS::drawButton(renderer, m_discardButtonRect, quietLabel(), quietKind(hasSavedProject(m_info)), m_discardHovered, m_pressedResponse == RecoveryResponse::OpenLastSaved);
     HS::drawButton(renderer, m_altButtonRect, "Recover as an alt", HS::ButtonKind::Secondary, m_altHovered, m_pressedResponse == RecoveryResponse::RecoverAsAlt);
     HS::drawButton(renderer, m_recoverButtonRect, primaryLabel(), HS::ButtonKind::Primary, m_recoverHovered, m_pressedResponse == RecoveryResponse::Recover);
 }

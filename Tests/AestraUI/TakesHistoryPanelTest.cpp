@@ -10,8 +10,10 @@
 #include "../../Source/Panels/TakesPanel.h"
 
 #include "../../Source/Core/TakeManager.h"
+#include "../../Source/Panels/VersionsTimeline.h"
 #include "../Support/TestTempDirectory.h"
 
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -321,11 +323,36 @@ void testUnsavedTimelineShowsSteps() {
     std::cout << "[PASS] Unsaved timeline shows the steps\n";
 }
 
+
+// The count chip and "you are here" (CR review, 14 Dec 2026): the chip was clamped to the panel's right edge
+// without looking at the marker, so at 1100 px it covered the marker it was counting from.
+void testTailChipNeverCoversTheMarker() {
+    for (const float panelW : {660.0f, 900.0f, 1100.0f, 1600.0f}) {
+        const float left = 0.0f, right = panelW - 24.0f;
+        for (const float nodeX : {left + 300.0f, right - 320.0f, right - 120.0f}) {
+            for (const float chipW : {120.0f, 190.0f}) {
+                const auto place = Aestra::VersionsTimeline::placeTailAndChip(nodeX, left, right, chipW, 300.0f);
+                const float markerR = 6.0f;
+                const bool chipBesideMarker = place.chipX >= place.tailEndX + markerR &&
+                                              place.chipX >= place.tailEndX - markerR &&
+                                              std::fabs(place.chipY - (300.0f - 14.0f)) < 0.5f;
+                const bool chipAboveMarker = place.chipY < 300.0f - 40.0f;
+                require(chipBesideMarker || chipAboveMarker, "the count chip never covers the you-are-here marker");
+                require(place.tailEndX >= nodeX + 14.0f, "the tail still starts at the open version");
+                require(place.chipX >= left + 6.0f && place.chipX + chipW <= right - 6.0f + 0.5f,
+                        "the count chip stays inside the panel");
+            }
+        }
+    }
+    std::cout << "[PASS] The count chip never covers the marker\n";
+}
+
 } // namespace
 
 int main() {
     testTakesPanel();
     testUnsavedTimelineShowsSteps();
+    testTailChipNeverCoversTheMarker();
     std::cout << "[PASS] TakesHistoryPanelTest\n";
     return 0;
 }

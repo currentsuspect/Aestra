@@ -101,6 +101,9 @@ public:
     /// Where an answer's button is, laid out for the current bounds (tests click these, not copied geometry).
     /// RecoveryResponse::Cancel is the close cross.
     AestraUI::NUIRect buttonRect(RecoveryResponse response);
+    /// How an answer reads, and whether it is drawn as destructive (tests check the words, not copied strings).
+    std::string answerLabel(RecoveryResponse response) const;
+    bool answerIsDestructive(RecoveryResponse response) const;
     
     /**
      * @brief Check if an autosave file exists and return info
