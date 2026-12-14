@@ -41,12 +41,16 @@ void AestraContent::wirePreviewOwnership() {
             m_auditionEngine->pause(); // the hub's own pause; the position stays where it stopped
     });
     m_previewOwnership.setStopCallback(PreviewOwner::SampleEditor, [this]() {
-        if (m_audioEngine && m_sampleEditorUnitId) {
+        // Stop the unit whose Preview STARTED (retained), not the current selection — opening the clip editor
+        // clears the selection without stopping the sounding unit. pushReliable so a full queue cannot drop
+        // this stop; the retained ID is cleared only once the stop is accepted.
+        if (m_audioEngine && m_samplePreviewUnitId) {
             Aestra::Audio::AudioQueueCommand cmd;
             cmd.type = Aestra::Audio::AudioQueueCommandType::AuditionUnit;
-            cmd.trackIndex = static_cast<uint32_t>(m_sampleEditorUnitId);
+            cmd.trackIndex = static_cast<uint32_t>(m_samplePreviewUnitId);
             cmd.value1 = -1.0f; // stop this unit's preview, as the panel's own Stop does
-            m_audioEngine->commandQueue().push(cmd);
+            if (m_audioEngine->commandQueue().pushReliable(cmd))
+                m_samplePreviewUnitId = 0;
         }
         if (m_sampleEditorPanel)
             m_sampleEditorPanel->onPreviewTakenOver();
@@ -107,32 +111,43 @@ void AestraContent::wireEditorActions() {
     };
     // Preview sounds the unit itself (AuditionUnit at its root note), so trim, envelope and pitch are all heard.
     m_sampleEditorPanel->onPreviewRequested = [this](bool start, double seconds) {
-        if (!m_audioEngine || !m_sampleEditorUnitId)
+        if (!m_audioEngine)
             return;
         Aestra::Audio::AudioQueueCommand cmd;
         cmd.type = Aestra::Audio::AudioQueueCommandType::AuditionUnit;
-        cmd.trackIndex = static_cast<uint32_t>(m_sampleEditorUnitId);
         if (!start) {
+            // Stop the unit that started, which may no longer be the selected one (see the takeover callback).
+            const Aestra::Audio::UnitID stopUnit = m_samplePreviewUnitId ? m_samplePreviewUnitId : m_sampleEditorUnitId;
+            if (!stopUnit)
+                return;
             m_previewOwnership.release(PreviewOwner::SampleEditor);
+            cmd.trackIndex = static_cast<uint32_t>(stopUnit);
             cmd.value1 = -1.0f; // stop this unit's preview
-        } else {
-            // Take the preview voice (browser/clip reset their UI; Audition pauses). The Sample Editor sounds
-            // through the main graph, so a PreviewEngine voice it replaces must be stopped explicitly here.
-            const PreviewOwner previous = m_previewOwnership.claim(PreviewOwner::SampleEditor);
-            if ((previous == PreviewOwner::BrowserPreview || previous == PreviewOwner::ClipEditor) &&
-                getPreviewEngine())
-                getPreviewEngine()->stop();
-            cmd.value1 = static_cast<float>(m_sampleEditorPanel->getPitchTune().rootMidiNote);
-            cmd.value2 = 100.0f / 127.0f;
-            cmd.samplePos = static_cast<uint64_t>(seconds * static_cast<double>(m_audioEngine->getSampleRate()));
+            if (m_audioEngine->commandQueue().pushReliable(cmd))
+                m_samplePreviewUnitId = 0;
+            return;
         }
-        m_audioEngine->commandQueue().push(cmd);
+        if (!m_sampleEditorUnitId)
+            return;
+        // Take the preview voice (browser/clip reset their UI; Audition pauses). The Sample Editor sounds
+        // through the main graph, so a PreviewEngine voice it replaces must be stopped explicitly here.
+        const PreviewOwner previous = m_previewOwnership.claim(PreviewOwner::SampleEditor);
+        if ((previous == PreviewOwner::BrowserPreview || previous == PreviewOwner::ClipEditor) && getPreviewEngine())
+            getPreviewEngine()->stop();
+        m_samplePreviewUnitId = m_sampleEditorUnitId; // retained for the stop, whatever selection does next
+        cmd.trackIndex = static_cast<uint32_t>(m_sampleEditorUnitId);
+        cmd.value1 = static_cast<float>(m_sampleEditorPanel->getPitchTune().rootMidiNote);
+        cmd.value2 = 100.0f / 127.0f;
+        cmd.samplePos = static_cast<uint64_t>(seconds * static_cast<double>(m_audioEngine->getSampleRate()));
+        m_audioEngine->commandQueue().pushReliable(cmd);
     };
     // Play clip loops the clip's rendered pieces in the preview player; Play song is the transport, as Space is (CE-2).
     Aestra::Audio::AudioClipEditorPanel::PlayHooks play;
     play.playLoop = [this](std::shared_ptr<Aestra::Audio::AudioBuffer> buffer, double startSeconds) {
         auto* preview = getPreviewEngine();
-        if (!preview)
+        // Reject exactly what playBuffer() rejects BEFORE claiming: a failed claim-then-start would reset the
+        // previous owner's UI while its voice keeps sounding, orphaned (releasing leaves nothing owning it).
+        if (!preview || !buffer || buffer->numFrames < 2 || buffer->channels == 0)
             return false;
         // Take the one preview voice: the browser (or Audition, or the Sample Editor) resets its UI and pauses
         // before this buffer replaces its voice on the shared player.

@@ -1842,6 +1842,12 @@ target_link_libraries(AestraAuditionEngineLifecycleTest PRIVATE AestraAudio)
 add_test(NAME AestraAuditionEngineLifecycleTest COMMAND AestraAuditionEngineLifecycleTest)
 set_tests_properties(AestraAuditionEngineLifecycleTest PROPERTIES LABELS "contract:application")
 
+# A pause during a pending Audition decode must survive the decode landing (preview takeover pauses Audition).
+add_executable(AuditionPendingDecodePauseTest AestraAudio/AuditionPendingDecodePauseTest.cpp)
+target_link_libraries(AuditionPendingDecodePauseTest PRIVATE AestraAudio)
+add_test(NAME AuditionPendingDecodePauseTest COMMAND AuditionPendingDecodePauseTest)
+set_tests_properties(AuditionPendingDecodePauseTest PROPERTIES LABELS "audio;audition;preview;contract:audio")
+
 # Synchronised dual playback in the Audition engine (V81-E2, FD-26).
 add_executable(AuditionDualPlaybackTest AestraAudio/AuditionDualPlaybackTest.cpp)
 target_link_libraries(AuditionDualPlaybackTest PRIVATE AestraAudio)

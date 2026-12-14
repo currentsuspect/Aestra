@@ -729,7 +729,16 @@ void AestraContent::setupTransportBar() {
     m_transportBar->setOnStop([this](bool hardStop) {
         clearPendingCountIn();
         stopFromCurrentFocus(hardStop);
-        stopSoundPreview();
+        stopSoundPreview(); // the browser-owned voice, if any
+        // Transport Stop also silences a clip loop owning the preview player (its panel poll only stops clip
+        // playback when the SONG starts, so nothing else would silence it here).
+        if (m_previewOwnership.current() == PreviewOwner::ClipEditor) {
+            m_previewOwnership.release(PreviewOwner::ClipEditor);
+            if (m_audioClipEditorPanel)
+                m_audioClipEditorPanel->onClipPlaybackTakenOver();
+            if (m_previewEngine)
+                m_previewEngine->stop();
+        }
     });
     m_transportBar->setOnRecord([this](bool recording) {
         if (!m_trackManager) {
@@ -4263,9 +4272,12 @@ void AestraContent::seekSoundPreview(double seconds) {
 
         m_previewDuration = 300.0;
 
-        if ((!m_previewIsPlaying || !engineIsPlaying) && !m_currentPreviewFile.empty()) {
-            // Restarting our file claims the voice (a takeover clears m_currentPreviewFile, so a seek after
-            // the clip editor took over cannot resurrect the browser file over the clip).
+        // A remembered file (stopSoundPreview keeps it for scrub-restart) must not let a seek retake the voice
+        // from another owner: after a stop the owner is None, so a clip claim does not clear it either.
+        const bool anotherOwner = m_previewOwnership.current() != PreviewOwner::None &&
+                                  m_previewOwnership.current() != PreviewOwner::BrowserPreview;
+        if (!anotherOwner && (!m_previewIsPlaying || !engineIsPlaying) && !m_currentPreviewFile.empty()) {
+            // Restarting our file claims the voice (a direct takeover also clears m_currentPreviewFile).
             m_previewOwnership.claim(PreviewOwner::BrowserPreview);
             m_previewEngine->play(m_currentPreviewFile, 0.0f, m_previewDuration);
             m_previewIsPlaying = true;

@@ -679,6 +679,9 @@ private:
     // Scoped connections for playback-critical callback lifecycle safety
     Aestra::Events::ScopedConnections m_connections;
     Aestra::Audio::UnitID m_sampleEditorUnitId{0};
+    /// The unit whose Sample Editor Preview actually started: selection (above) can be cleared or changed while
+    /// it sounds (opening the clip editor clears it), so stops must address this retained ID, not the selection.
+    Aestra::Audio::UnitID m_samplePreviewUnitId{0};
     bool m_sampleEditorDragging{false};
     AestraUI::NUIPoint m_sampleEditorDragStartMouse{0.0f, 0.0f}; // window-absolute
     AestraUI::NUIRect m_sampleEditorDragStartRect{0.0f, 0.0f, 0.0f, 0.0f};
