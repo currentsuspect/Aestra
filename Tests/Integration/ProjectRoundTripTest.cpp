@@ -605,6 +605,7 @@ int main() {
         require(result.pluginStateCaptureFailed, "A failed async capture must report pluginStateCaptureFailed");
     }
 
+#ifndef _WIN32  // Windows forbids control bytes in file names; the JSON-level round trip covers the writer there.
     {   // A source path may hold any byte POSIX allows — a form feed, a vertical tab, 0x01 — and the app
         // has to read back what it saved (CR review, 14 Dec 2026). escapeString used to write those bytes
         // raw, and the strict reader rejects a raw byte below 0x20, so such a project failed to load whole.
@@ -654,6 +655,7 @@ int main() {
         require(pathSurvived, "The source path did not survive save -> load byte for byte");
         std::cout << "[PASS] A control character in a source path round-trips\n";
     }
+#endif
 
     std::cout << "[PASS] ProjectRoundTripTest\n";
     return 0;
