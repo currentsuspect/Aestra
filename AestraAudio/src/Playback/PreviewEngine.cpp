@@ -117,6 +117,8 @@ PreviewResult PreviewEngine::startVoiceWithBuffer(std::shared_ptr<AudioBuffer> b
     voice->stopRequested.store(false, std::memory_order_release);
     voice->seekRequestSeconds.store(-1.0, std::memory_order_release);
     voice->fadeOutActive = false;
+    voice->publishedSeconds.store(0.0, std::memory_order_relaxed);
+    voice->publishedPhaseFrames.store(voice->phaseFrames, std::memory_order_relaxed);
     voice->bufferReady.store(true, std::memory_order_release);
     voice->playing.store(true, std::memory_order_release);
 
@@ -245,9 +247,16 @@ void PreviewEngine::stop() {
     m_audibleLastBlock.store(false, std::memory_order_release);
     auto voice = m_activeVoice.owner();
     if (voice) {
+        // One attempt, not a loop: if a NEWER seek landed after we read the slot, it is a play request the user
+        // made after stopping, and it must survive. Only the seek that was already queued is cancelled, so a
+        // waveform click followed by closing the card cannot start the take after the card is gone.
+        double queued = voice->seekRequestSeconds.load(std::memory_order_acquire);
+        if (queued >= 0.0)
+            (void)voice->seekRequestSeconds.compare_exchange_strong(queued, -1.0, std::memory_order_acq_rel,
+                                                                    std::memory_order_relaxed);
+        // The fade is the audio thread's to run (it owns fadeOutActive/fadeOutPos). Writing them from here raced
+        // with the callback reading and advancing them.
         voice->stopRequested.store(true, std::memory_order_release);
-        voice->fadeOutActive = true;
-        voice->fadeOutPos = 0.0;
     }
 }
 
@@ -300,6 +309,13 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
     const double fadeInSamples = streamRate * 0.02;  // 20ms fade-in
     const double fadeOutSamples = streamRate * 0.05; // 50ms fade-out
 
+    // A stop asked for from another thread starts its fade HERE: the callback owns fadeOutActive/fadeOutPos, and
+    // the request is a plain atomic flag (the same shape the seek slot already uses).
+    if (voice->stopRequested.load(std::memory_order_acquire) && !voice->fadeOutActive.load(std::memory_order_relaxed)) {
+        voice->fadeOutActive.store(true, std::memory_order_relaxed);
+        voice->fadeOutPos = 0.0;
+    }
+
     // Check Seek Request
     double seekReq = voice->seekRequestSeconds.exchange(-1.0, std::memory_order_acq_rel);
     if (seekReq >= 0.0) {
@@ -308,6 +324,8 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
             seekReq = voice->durationSeconds;
         voice->phaseFrames = seekReq * voice->sampleRate;
         voice->elapsedSeconds = seekReq;
+        voice->publishedSeconds.store(seekReq, std::memory_order_relaxed);
+        voice->publishedPhaseFrames.store(voice->phaseFrames, std::memory_order_relaxed);
 
         // Reset stop/fade state so seeking back from the end works
         voice->stopRequested.store(false, std::memory_order_release);
@@ -516,8 +534,13 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
             !voice->fadeOutActive)
             phase = std::fmod(phase, static_cast<double>(totalFrames - 1)); // the clip editor's loop: round again
         if (static_cast<uint64_t>(phase) >= totalFrames - 1) {
+            // The take ran out. There is nothing left to fade FROM, so the fade is already complete: setting the
+            // flag and leaving the position at zero used to hang here forever — the loop had broken out, so the
+            // position never advanced, `finished` never became true, and `playing` stayed set (the row kept
+            // showing Stop and the take would not restart).
             voice->stopRequested.store(true, std::memory_order_release);
-            voice->fadeOutActive = true;
+            voice->fadeOutActive.store(true, std::memory_order_relaxed);
+            voice->fadeOutPos = fadeOutSamples;
             break;
         }
 
@@ -606,6 +629,8 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
 
     voice->phaseFrames = phase;
     voice->elapsedSeconds += static_cast<double>(numFrames) / streamRate;
+    voice->publishedSeconds.store(voice->elapsedSeconds, std::memory_order_relaxed);
+    voice->publishedPhaseFrames.store(voice->phaseFrames, std::memory_order_relaxed);
     if (voice->maxPlaySeconds > 0.0 && voice->elapsedSeconds >= voice->maxPlaySeconds) {
         voice->stopRequested.store(true, std::memory_order_release);
         voice->fadeOutActive = true;
@@ -669,12 +694,13 @@ void PreviewEngine::seek(double seconds) {
 
 double PreviewEngine::getPlaybackPosition() const {
     auto voice = m_activeVoice.owner();
-    return voice ? voice->elapsedSeconds : 0.0;
+    return voice ? voice->publishedSeconds.load(std::memory_order_relaxed) : 0.0;
 }
 
 double PreviewEngine::getBufferPosition() const {
     auto voice = m_activeVoice.owner();
-    return voice && voice->sampleRate > 0.0 ? voice->phaseFrames / voice->sampleRate : 0.0;
+    return voice && voice->sampleRate > 0.0 ? voice->publishedPhaseFrames.load(std::memory_order_relaxed) / voice->sampleRate
+                                            : 0.0;
 }
 
 double PreviewEngine::getDuration() const {

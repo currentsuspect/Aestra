@@ -115,13 +115,14 @@ void testUnfinishedRecordingPlaysOnTheCard() {
     std::vector<RecoveryDialog::UnfinishedRecordingRow> rows(1);
     rows[0].partialPath = "/takes/Vocal.wav.partial";
     rows[0].label = "Vocal, 21:30";
-    card.setUnfinishedRecordings(rows, [](const std::string&) {}, [](const std::string&) {});
+    card.setUnfinishedRecordings(rows, [](const std::string&) {}, [](const std::string&) { return true; });
     std::string toggled, from;
     double fromSeconds = -1.0;
     RecoveryDialog::RecordingPreview preview;
     preview.toggle = [&](const std::string& p) { toggled = p; return true; };
     preview.isPlaying = [](const std::string&) { return false; };
     preview.playFrom = [&](const std::string& p, double s) { from = p; fromSeconds = s; };
+    preview.playableSeconds = [](const std::string&) { return 10.0; };  // the decoder holds the first 10s only
     card.setRecordingPreview(preview);
     RecoveryInfo::Info info;
     card.show("", [](RecoveryResponse) {}, info);
@@ -133,8 +134,10 @@ void testUnfinishedRecordingPlaysOnTheCard() {
     check(toggled == "/takes/Vocal.wav.partial", "its play button plays that recording");
     check(card.isDialogVisible(), "listening does not answer the card");
     check(wave.width > 0.0f, "the recording shows its waveform");
-    card.onMouseEvent(leftButton(wave.x + wave.width * 0.5f, wave.y + 5.0f, true));
-    check(from == "/takes/Vocal.wav.partial" && std::abs(fromSeconds - 20.0) < 0.6, "a click halfway plays from halfway");
+    card.onMouseEvent(leftButton(wave.x + wave.width * 0.1f, wave.y + 5.0f, true));
+    check(from == "/takes/Vocal.wav.partial" && std::abs(fromSeconds - 4.0) < 0.6, "a click a tenth in plays from a tenth in");
+    card.onMouseEvent(leftButton(wave.x + wave.width * 0.75f, wave.y + 5.0f, true));
+    check(fromSeconds > 9.9 && fromSeconds <= 10.0, "a click in the shaded tail plays from the preview's end, not the tail");
 }
 
 
@@ -195,6 +198,8 @@ void testRecoveryWordsMatchWhatTheAnswerDoes() {
     versioned.lastSavedName = "Main";
     card.show("", [](RecoveryResponse) {}, versioned);
     check(card.answerLabel(RecoveryResponse::OpenLastSaved) == "Open last saved version", "a versioned project says version");
+    check(card.answerLabel(RecoveryResponse::Recover) == "Recover autosave",
+          "the recover answer promises no specific file (the loader may fall back)");
 }
 
 
@@ -221,6 +226,141 @@ void testWrappedNameNeverSplitsACharacter() {
     check(withinBox, "no wrapped line runs past the box");
 }
 
+
+// Explicit breaks survive wrapping (paragraphs are layout, not just words with spaces between them).
+void testWrapPreservesParagraphBreaks() {
+    Aestra::Testing::NullRenderer renderer;
+    const auto lines = AestraUI::HistorySheet::wrap(renderer, "Plugin Name\n/path/plugin.vst3\n\nTrust this plugin?", 600.0f, 10.0f);
+    check(lines.size() == 4, "three paragraphs plus the blank one make four lines");
+    if (lines.size() == 4) {
+        check(lines[0] == "Plugin Name" && lines[1] == "/path/plugin.vst3", "name and path stay on their own lines");
+        check(lines[2].empty(), "a blank paragraph keeps its empty line");
+        check(lines[3] == "Trust this plugin?", "the warning starts its own paragraph");
+    }
+}
+
+struct TextRecordingRenderer : Aestra::Testing::NullRenderer {
+    std::vector<std::string> texts;
+    void drawText(const std::string& text, const AestraUI::NUIPoint&, float, const AestraUI::NUIColor&) override {
+        texts.push_back(text);
+    }
+};
+
+// A label wider than the band is omitted before any clamp: std::clamp with lo > hi is undefined, and the
+// marker it belonged to is still drawn.
+void testOverwideHistoryLabelIsOmitted() {
+    TextRecordingRenderer renderer;  // 6 px per byte: 256 chars is 1536 px on a 400 px band
+    AestraUI::HistorySheet::Line line;
+    line.startLabel = std::string(256, 'x');
+    line.endLabel = "Closed";
+    line.endIsCrash = true;
+    AestraUI::HistorySheet::drawLine(renderer, {0.0f, 0.0f, 400.0f, AestraUI::HistorySheet::kLineBandH}, line);
+    bool sawLong = false, sawClosed = false;
+    for (const auto& t : renderer.texts) {
+        sawLong = sawLong || t.size() > 200;
+        sawClosed = sawClosed || t == "Closed";
+    }
+    check(!sawLong, "an overwide label is left out instead of clamped off the band");
+    check(sawClosed, "the end label still draws");
+}
+
+// A short window reserves the answers first on the recovery card too: at 400x300 with a timed autosave and
+// a recording row, no button may sit on another or outside the window.
+void testRecoveryCardFitsShortWindow() {
+  for (const float h : {300.0f, 400.0f}) {
+    RecoveryDialog card;
+    card.setBounds({0.0f, 0.0f, 400.0f, h});
+    RecoveryInfo::Info info;
+    info.savedToDisk = true;
+    info.autosaveMs = {1797200000000ull, 1797200060000ull};
+    info.detail = "Last saved to disk 2 minutes ago; no version of this project yet.";
+    std::vector<RecoveryDialog::UnfinishedRecordingRow> rows(1);
+    rows[0].partialPath = "/takes/Vocal.wav.partial";
+    rows[0].label = "Vocal";
+    card.setUnfinishedRecordings(rows, [](const std::string&) {}, [](const std::string&) { return true; });
+    card.show("/autosave.aes", [](RecoveryResponse) {}, info);
+
+    const NUIRect rec = card.buttonRect(RecoveryResponse::Recover), alt = card.buttonRect(RecoveryResponse::RecoverAsAlt),
+                  quiet = card.buttonRect(RecoveryResponse::OpenLastSaved);
+    check(rec.height > 0.0f && alt.height > 0.0f && quiet.height > 0.0f, "the answers are laid out at 400x300");
+    check(!overlaps(rec, alt) && !overlaps(rec, quiet) && !overlaps(alt, quiet), "recovery answers never overlap at 400x300");
+    const auto inside = [&h](const NUIRect& r) { return r.x >= 0.0f && r.y >= 0.0f && r.right() <= 400.0f && r.bottom() <= h; };
+    check(inside(rec) && inside(alt) && inside(quiet), "recovery answers stay inside a short window");
+    const NUIRect play = card.recordingPlayRect(0);
+    if (play.height > 0.0f)
+        check(inside(play) && !overlaps(play, rec) && !overlaps(play, alt) && !overlaps(play, quiet),
+              "a visible recording row stays clear of the answers in a short window");
+  }
+}
+
+// Release must land on the control that took the press, even when two controls share one response.
+void testPressReleaseMustMatchThePressedControl() {
+    {   // Close cross → drag → Recover: no dispatch. Close → release on the cross: recover.
+        RecoveryDialog card;
+        card.setBounds({0.0f, 0.0f, 800.0f, 600.0f});
+        RecoveryInfo::Info info;
+        info.autosaveMs = {1797200000000ull};
+        int calls = 0;
+        RecoveryResponse seen = RecoveryResponse::None;
+        card.show("/autosave.aes", [&](RecoveryResponse r) { ++calls; seen = r; }, info);
+        const NUIRect close = card.buttonRect(RecoveryResponse::Cancel), rec = card.buttonRect(RecoveryResponse::Recover);
+        card.onMouseEvent(leftButton(close.x + close.width * 0.5f, close.y + close.height * 0.5f, true));
+        card.onMouseEvent(leftButton(rec.x + rec.width * 0.5f, rec.y + rec.height * 0.5f, false));
+        check(calls == 0 && card.isDialogVisible(), "dragging from the cross to Recover fires nothing");
+        card.onMouseEvent(leftButton(close.x + close.width * 0.5f, close.y + close.height * 0.5f, true));
+        card.onMouseEvent(leftButton(close.x + close.width * 0.5f, close.y + close.height * 0.5f, false));
+        check(calls == 1 && seen == RecoveryResponse::Recover && !card.isDialogVisible(), "releasing on the cross recovers");
+    }
+    {   // Done → drag → cross on the recordings-only card: no dispatch; Done → Done: dismiss.
+        RecoveryDialog card;
+        card.setBounds({0.0f, 0.0f, 800.0f, 600.0f});
+        std::vector<RecoveryDialog::UnfinishedRecordingRow> rows(1);
+        rows[0].partialPath = "/takes/Vocal.wav.partial";
+        rows[0].label = "Vocal";
+        card.setUnfinishedRecordings(rows, [](const std::string&) {}, [](const std::string&) { return true; });
+        int calls = 0;
+        card.show("", [&](RecoveryResponse) { ++calls; }, {});
+        const NUIRect done = card.buttonRect(RecoveryResponse::Recover), close = card.buttonRect(RecoveryResponse::Cancel);
+        card.onMouseEvent(leftButton(done.x + done.width * 0.5f, done.y + done.height * 0.5f, true));
+        card.onMouseEvent(leftButton(close.x + close.width * 0.5f, close.y + close.height * 0.5f, false));
+        check(calls == 0 && card.isDialogVisible(), "dragging from Done to the cross fires nothing");
+        card.onMouseEvent(leftButton(done.x + done.width * 0.5f, done.y + done.height * 0.5f, true));
+        card.onMouseEvent(leftButton(done.x + done.width * 0.5f, done.y + done.height * 0.5f, false));
+        check(calls == 1 && !card.isDialogVisible(), "releasing on Done dismisses the recordings card");
+    }
+}
+
+// A delete that does not remove the file keeps its row (Windows: a decode can hold the WAV open); a delete
+// that does removes it.
+void testFailedDeleteKeepsItsRow() {
+    const auto setup = [](RecoveryDialog& card, bool deleted) {
+        card.setBounds({0.0f, 0.0f, 1000.0f, 700.0f});
+        std::vector<RecoveryDialog::UnfinishedRecordingRow> rows(1);
+        rows[0].partialPath = "/takes/Vocal.wav.partial";
+        rows[0].label = "Vocal";
+        card.setUnfinishedRecordings(rows, [](const std::string&) {}, [deleted](const std::string&) { return deleted; });
+        card.show("", [](RecoveryResponse) {}, {});
+    };
+    {
+        RecoveryDialog card;
+        setup(card, false);
+        const NUIRect del = card.recordingDeleteRect(0);
+        check(del.width > 0.0f, "the recording has a delete button");
+        card.onMouseEvent(leftButton(del.x + del.width * 0.5f, del.y + del.height * 0.5f, true));
+        card.onMouseEvent(leftButton(del.x + del.width * 0.5f, del.y + del.height * 0.5f, false));
+        check(card.unfinishedRecordingCount() == 1 && card.recordingDeleteRect(0).width > 0.0f,
+              "a failed delete keeps the row on the card");
+    }
+    {
+        RecoveryDialog card;
+        setup(card, true);
+        const NUIRect del = card.recordingDeleteRect(0);
+        card.onMouseEvent(leftButton(del.x + del.width * 0.5f, del.y + del.height * 0.5f, true));
+        card.onMouseEvent(leftButton(del.x + del.width * 0.5f, del.y + del.height * 0.5f, false));
+        check(card.unfinishedRecordingCount() == 0, "a successful delete removes the row");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -231,6 +371,11 @@ int main() {
     testShortWindowHistoryNeverReachesTheAnswers();
     testRecoveryWordsMatchWhatTheAnswerDoes();
     testWrappedNameNeverSplitsACharacter();
+    testWrapPreservesParagraphBreaks();
+    testOverwideHistoryLabelIsOmitted();
+    testRecoveryCardFitsShortWindow();
+    testPressReleaseMustMatchThePressedControl();
+    testFailedDeleteKeepsItsRow();
 
     if (failures == 0) {
         std::cout << "Modal dialog interaction tests passed\n";

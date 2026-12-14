@@ -103,6 +103,7 @@ void RecoveryDialog::show(const std::string& autosavePath, ResponseCallback call
     m_callback = callback;
     m_response = RecoveryResponse::None;
     m_pressedResponse = RecoveryResponse::None;
+    m_pressedControl = PressedControl::None;
     m_isVisible = true;
     
     // Get timestamp
@@ -130,7 +131,7 @@ void RecoveryDialog::hide() {
 
 void RecoveryDialog::setUnfinishedRecordings(std::vector<UnfinishedRecordingRow> rows,
                                              std::function<void(const std::string& partialPath)> onRecover,
-                                             std::function<void(const std::string& partialPath)> onDelete) {
+                                             std::function<bool(const std::string& partialPath)> onDelete) {
     m_unfinishedRows = std::move(rows);
     // The length shows under the name (and the section already says "Unfinished recordings"), so the name says which
     // track and when: "track_1_take_20261214_003516_491_0.wav.partial" reads "Track 1 · recorded 00:35".
@@ -155,11 +156,13 @@ std::string RecoveryDialog::titleText() const {
 }
 std::string RecoveryDialog::messageText() const {
     if (recordingsOnly()) return "A recording was interrupted before it could be saved.";
-    return "Your work is still here. " + (m_info.detail.empty() ? "An autosave was found from " + m_autosaveTimestamp + "." : m_info.detail);
+    return "Your work is still here. " + (m_info.detail.empty() ? "An autosave was found." : m_info.detail);
 }
 std::string RecoveryDialog::captionText() const {
     if (recordingsOnly() || m_info.autosaveMs.empty()) return {};
-    return "Autosave " + VersionsTimeline::clockLabel(m_info.autosaveMs.back()) + ", the newest, is the one recovered.";
+    // The loader takes the newest autosave that opens cleanly, so the words must not promise one file by time.
+    return "Recovering opens the newest autosave that loads cleanly (the newest is " +
+           VersionsTimeline::clockLabel(m_info.autosaveMs.back()) + ").";
 }
 std::string RecoveryDialog::noteText() const {
     if (recordingsOnly()) return "Recover puts the recording on the timeline at the playhead. Delete removes the partial file for good.";
@@ -167,11 +170,13 @@ std::string RecoveryDialog::noteText() const {
     // destructive and says so. Only a genuinely untitled project deletes its autosaves (owner, 13 Dec 2026).
     if (m_info.hasVersion || m_info.savedToDisk)
         return "Opening the last saved project keeps the autosave as a rescued session, so nothing is thrown away.";
-    return "Closing this card recovers the newest autosave. Deleting it starts a new project and can't be undone.";
+    return "Closing this card recovers the newest autosave that loads cleanly. Deleting it starts a new project and can't be undone.";
 }
 std::string RecoveryDialog::primaryLabel() const {
     if (recordingsOnly()) return "Done";
-    return m_info.autosaveMs.empty() ? std::string("Recover newest autosave") : "Recover " + VersionsTimeline::clockLabel(m_info.autosaveMs.back());
+    // No timestamp on the answer: if the newest file is corrupt the loader falls back, and the button must
+    // not have promised that file. Which file actually loaded is the loader's to report.
+    return "Recover autosave";
 }
 std::string RecoveryDialog::quietLabel() const {
     if (m_info.hasVersion) return "Open last saved version";
@@ -224,7 +229,6 @@ void RecoveryDialog::calculateLayout() {
     const float messageH = 6.0f + HS::lineHeight(kBodySize) * static_cast<float>(lines(m_messageLines, messageText(), textW, kBodySize));
     const bool showLine = !recordingsOnly();
     const size_t captionN = lines(m_captionLines, captionText(), textW, kCaptionSize);
-    const float lineH = showLine ? 20.0f + HS::kLineBandH + (captionN ? 10.0f + HS::lineHeight(kCaptionSize) * static_cast<float>(captionN) : 0.0f) : 0.0f;
     const float noteH = 16.0f + HS::lineHeight(kBodySize) * static_cast<float>(lines(m_noteLines, noteText(), textW, kBodySize));
     const float recordingsOverhead = m_unfinishedRows.empty() ? 0.0f : 20.0f + 26.0f;
     const std::vector<HS::Answer> answers = recordingsOnly()
@@ -232,23 +236,42 @@ void RecoveryDialog::calculateLayout() {
         : std::vector<HS::Answer>{{primaryLabel(), HS::ButtonKind::Primary}, {"Recover as an alt", HS::ButtonKind::Secondary},
                                   {quietLabel(), quietKind(hasSavedProject(m_info))}};
     const float footerH = 24.0f + 16.0f + HS::answersHeight(width, answers) + 20.0f;
-    const float fixedH = 24.0f + titleH + messageH + lineH + noteH + recordingsOverhead + footerH;
+    // The footer is reserved first, then the body spends what is left in priority order: the note (what the
+    // answers do), the history line, the recordings heading, the caption, and only then recording rows. At
+    // 400x300 every section used to be placed anyway and the caption landed on top of the stacked answers.
+    const float captionH = captionN ? 10.0f + HS::lineHeight(kCaptionSize) * static_cast<float>(captionN) : 0.0f;
+    const float lineOnlyH = showLine ? 20.0f + HS::kLineBandH : 0.0f;
+    const float availH = std::max(220.0f, bounds.height - 32.0f);
+    float remaining = availH - footerH - 24.0f - titleH - messageH;
+    const auto take = [&remaining](float h) {
+        if (h > remaining) return false;
+        remaining -= h;
+        return true;
+    };
+    m_showNote = take(noteH);
+    m_showLine = showLine && take(lineOnlyH);
+    m_showRecordingsHeading = !m_unfinishedRows.empty() && take(recordingsOverhead);
+    m_showCaption = m_showLine && captionH > 0.0f && take(captionH);
     // Recording rows take what the window can spare; the rest are counted in a line under them.
-    const float budget = std::max(0.0f, bounds.height - 32.0f - fixedH);
-    m_visibleUnfinishedRows = std::min(m_unfinishedRows.size(), static_cast<size_t>(budget / kRowH));
-    const float rowsH = static_cast<float>(m_visibleUnfinishedRows) * kRowH + (m_unfinishedRows.size() > m_visibleUnfinishedRows ? 20.0f : 0.0f);
-    const float height = std::min(fixedH + rowsH, std::max(220.0f, bounds.height - 32.0f));
+    m_visibleUnfinishedRows =
+        m_showRecordingsHeading ? std::min(m_unfinishedRows.size(), static_cast<size_t>(std::max(0.0f, remaining) / kRowH)) : 0;
+    const float rowsUsedH = static_cast<float>(m_visibleUnfinishedRows) * kRowH;
+    const float rowsH = rowsUsedH +
+                        (m_showRecordingsHeading && m_unfinishedRows.size() > m_visibleUnfinishedRows && remaining - rowsUsedH >= 20.0f ? 20.0f : 0.0f);
+    const float contentH = 24.0f + titleH + messageH + (m_showNote ? noteH : 0.0f) + (m_showLine ? lineOnlyH : 0.0f) +
+                           (m_showCaption ? captionH : 0.0f) + (m_showRecordingsHeading ? recordingsOverhead : 0.0f) + rowsH + footerH;
+    const float height = std::min(contentH, availH);
     m_dialogRect = AestraUI::NUIRect(std::round(bounds.x + (bounds.width - width) * 0.5f), std::round(bounds.y + (bounds.height - height) * 0.5f), width, height);
     m_closeRect = HS::closeRect(m_dialogRect);
 
     m_titleY = m_dialogRect.y + 24.0f;
     m_messageY = m_titleY + titleH + 6.0f;
     float y = m_titleY + titleH + messageH;
-    m_lineBand = showLine ? AestraUI::NUIRect{m_dialogRect.x + kPadX, y + 20.0f, textW, HS::kLineBandH} : AestraUI::NUIRect{};
+    m_lineBand = m_showLine ? AestraUI::NUIRect{m_dialogRect.x + kPadX, y + 20.0f, textW, HS::kLineBandH} : AestraUI::NUIRect{};
     m_captionY = m_lineBand.bottom() + 10.0f;
-    if (showLine) y += lineH;
+    if (m_showLine) y += lineOnlyH + (m_showCaption ? captionH : 0.0f);
     m_noteY = y + 16.0f;
-    y += noteH;
+    if (m_showNote) y += noteH;
     m_recordingsTop = y + 20.0f;
     for (size_t i = 0; i < m_unfinishedRows.size(); ++i) {
         auto& row = m_unfinishedRows[i];
@@ -301,9 +324,9 @@ void RecoveryDialog::onRender(AestraUI::NUIRenderer& renderer) {
     block(m_titleLines, m_titleY, kTitleSize, theme.textPrimary);
     block(m_messageLines, m_messageY, kBodySize, theme.textSecondary);
 
-    if (!recordingsOnly()) {
+    if (!recordingsOnly() && m_showLine) {
         // The same line the Versions panel draws: from the last saved version (or the start), through the autosaves,
-        // to where Aestra closed. The newest autosave is the one a recover brings back.
+        // to where Aestra closed. A recover brings back the newest autosave that loads cleanly.
         HS::Line line;
         line.startLabel = m_info.hasVersion ? m_info.lastSavedName + " \xc2\xb7 " + VersionsTimeline::clockLabel(m_info.lastSavedMs)
                                             : std::string("Started");
@@ -314,11 +337,11 @@ void RecoveryDialog::onRender(AestraUI::NUIRenderer& renderer) {
             line.points.push_back({0.3f + 0.55f * (dots == 1 ? 1.0f : static_cast<float>(i) / static_cast<float>(dots - 1)),
                                    VersionsTimeline::clockLabel(m_info.autosaveMs[i]), i + 1 == dots});
         HS::drawLine(renderer, m_lineBand, line);
-        block(m_captionLines, m_captionY, kCaptionSize, theme.textSecondary);
+        if (m_showCaption) block(m_captionLines, m_captionY, kCaptionSize, theme.textSecondary);
     }
-    block(m_noteLines, m_noteY, kBodySize, theme.textMuted);
+    if (m_showNote) block(m_noteLines, m_noteY, kBodySize, theme.textMuted);
 
-    if (!m_unfinishedRows.empty()) {
+    if (!m_unfinishedRows.empty() && m_showRecordingsHeading) {
         renderer.fillCircle({m_dialogRect.x + kPadX + 4.0f, m_recordingsTop + 8.0f}, 4.0f, theme.warning);
         renderer.drawText("Unfinished recordings", {m_dialogRect.x + kPadX + 16.0f, m_recordingsTop}, 13.0f, theme.textPrimary);
         bool anyPlaying = false;
@@ -344,8 +367,8 @@ void RecoveryDialog::onRender(AestraUI::NUIRenderer& renderer) {
             // The name shortens with an ellipsis, never mid-word without one (no bleed).
             std::string label = row.label;
             if (renderer.measureText(label, kBodySize).width > textRight - textX) {
-                while (label.size() > 1 && renderer.measureText(label + "\xE2\x80\xA6", kBodySize).width > textRight - textX) label.pop_back();
-                while (!label.empty() && (static_cast<unsigned char>(label.back()) & 0xC0) == 0x80) label.pop_back(); // whole characters
+                while (label.size() > 1 && renderer.measureText(label + "\xE2\x80\xA6", kBodySize).width > textRight - textX)
+                    HS::dropLastCharacter(label);  // whole characters, never a split sequence
                 label += "\xE2\x80\xA6";
             }
             renderer.drawText(label, {textX, row.playRect.y - 1.0f}, kBodySize, theme.textPrimary);
@@ -370,6 +393,14 @@ void RecoveryDialog::onRender(AestraUI::NUIRenderer& renderer) {
                                           playing && x < headX ? theme.primary : theme.textMuted);
                     }
                 }
+                // The preview decoder holds only part of a long take: shade what it cannot play, so the
+                // waveform never promises audio a click cannot reach.
+                const double playable = m_preview.playableSeconds ? m_preview.playableSeconds(row.partialPath) : 0.0;
+                if (playable > 0.0 && row.seconds > 0.0 && playable < row.seconds) {
+                    const float boundaryX = w.x + w.width * static_cast<float>(playable / row.seconds);
+                    renderer.fillRect({boundaryX, w.y, w.right() - boundaryX, w.height}, theme.timelineBed.withAlpha(0.62f));
+                    renderer.fillRect({boundaryX - 0.5f, w.y, 1.0f, w.height}, theme.textMuted.withAlpha(0.7f));
+                }
                 if (playing) renderer.fillRect({std::round(headX) - 1.0f, w.y, 2.0f, w.height}, theme.textPrimary);
             }
             HS::drawButton(renderer, row.recoverRect, "Recover", HS::ButtonKind::Secondary, row.recoverHovered,
@@ -378,19 +409,19 @@ void RecoveryDialog::onRender(AestraUI::NUIRenderer& renderer) {
                            m_pressedRecordingAction == RecordingAction::Delete && m_pressedRecordingPath == row.partialPath);
         }
         if (anyPlaying) setDirty(true);  // the playhead moves
-        if (m_unfinishedRows.size() > m_visibleUnfinishedRows)
+        if (m_showRecordingsHeading && m_unfinishedRows.size() > m_visibleUnfinishedRows)
             renderer.drawText("+" + std::to_string(m_unfinishedRows.size() - m_visibleUnfinishedRows) + " more in the Recordings folder",
                               {m_dialogRect.x + kPadX, m_recordingsTop + 30.0f + static_cast<float>(m_visibleUnfinishedRows) * 44.0f}, 11.0f, theme.textMuted);
     }
 
     renderer.fillRect({m_dialogRect.x, m_dividerY, m_dialogRect.width, 1.0f}, theme.divider);
     if (recordingsOnly()) {
-        HS::drawButton(renderer, m_doneButtonRect, "Done", HS::ButtonKind::Primary, m_doneHovered, m_pressedResponse == RecoveryResponse::Cancel);
+        HS::drawButton(renderer, m_doneButtonRect, "Done", HS::ButtonKind::Primary, m_doneHovered, m_pressedControl == PressedControl::Done);
         return;
     }
-    HS::drawButton(renderer, m_discardButtonRect, quietLabel(), quietKind(hasSavedProject(m_info)), m_discardHovered, m_pressedResponse == RecoveryResponse::OpenLastSaved);
-    HS::drawButton(renderer, m_altButtonRect, "Recover as an alt", HS::ButtonKind::Secondary, m_altHovered, m_pressedResponse == RecoveryResponse::RecoverAsAlt);
-    HS::drawButton(renderer, m_recoverButtonRect, primaryLabel(), HS::ButtonKind::Primary, m_recoverHovered, m_pressedResponse == RecoveryResponse::Recover);
+    HS::drawButton(renderer, m_discardButtonRect, quietLabel(), quietKind(hasSavedProject(m_info)), m_discardHovered, m_pressedControl == PressedControl::OpenLastSaved);
+    HS::drawButton(renderer, m_altButtonRect, "Recover as an alt", HS::ButtonKind::Secondary, m_altHovered, m_pressedControl == PressedControl::RecoverAsAlt);
+    HS::drawButton(renderer, m_recoverButtonRect, primaryLabel(), HS::ButtonKind::Primary, m_recoverHovered, m_pressedControl == PressedControl::Recover);
 }
 
 bool RecoveryDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
@@ -441,7 +472,11 @@ bool RecoveryDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                     return true;
                 }
                 if (row.waveRect.width > 0.0f && row.waveRect.contains(mx, my) && m_preview.playFrom && row.seconds > 0.0) {
-                    m_preview.playFrom(row.partialPath, row.seconds * std::clamp((mx - row.waveRect.x) / row.waveRect.width, 0.0f, 1.0f));
+                    double clicked = row.seconds * std::clamp((mx - row.waveRect.x) / row.waveRect.width, 0.0f, 1.0f);
+                    // Never seek past what the preview holds: the shaded tail is not playable audio.
+                    const double playable = m_preview.playableSeconds ? m_preview.playableSeconds(row.partialPath) : 0.0;
+                    if (playable > 0.0) clicked = std::min(clicked, playable);
+                    m_preview.playFrom(row.partialPath, clicked);
                     setDirty(true);
                     return true;
                 }
@@ -455,16 +490,26 @@ bool RecoveryDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                     return true;
                 }
             }
-            if (recordingsOnly() && (m_doneHovered || m_closeHovered)) {
-                m_pressedResponse = RecoveryResponse::Cancel;
+            if (recordingsOnly()) {
+                m_pressedControl = m_doneHovered ? PressedControl::Done
+                                 : m_closeHovered ? PressedControl::Close
+                                                  : PressedControl::None;
+                m_pressedResponse = m_pressedControl == PressedControl::None ? RecoveryResponse::None : RecoveryResponse::Cancel;
                 setDirty(true);
                 return true;
             }
-            // The close cross recovers, like Escape: closing the card never risks the work it found.
-            m_pressedResponse = (m_recoverHovered || m_closeHovered) ? RecoveryResponse::Recover
-                              : m_altHovered ? RecoveryResponse::RecoverAsAlt
-                              : m_discardHovered ? RecoveryResponse::OpenLastSaved
-                                                 : RecoveryResponse::None;
+            // The close cross recovers, like Escape: closing the card never risks the work it found. Which
+            // control took the press is remembered separately, so dragging onto Recover cannot fire it.
+            m_pressedControl = m_recoverHovered ? PressedControl::Recover
+                               : m_closeHovered ? PressedControl::Close
+                               : m_altHovered ? PressedControl::RecoverAsAlt
+                               : m_discardHovered ? PressedControl::OpenLastSaved
+                                                  : PressedControl::None;
+            m_pressedResponse = (m_pressedControl == PressedControl::Recover || m_pressedControl == PressedControl::Close)
+                                    ? RecoveryResponse::Recover
+                                : m_pressedControl == PressedControl::RecoverAsAlt ? RecoveryResponse::RecoverAsAlt
+                                : m_pressedControl == PressedControl::OpenLastSaved ? RecoveryResponse::OpenLastSaved
+                                                                                    : RecoveryResponse::None;
             setDirty(true);
             return true;
         }
@@ -480,32 +525,46 @@ bool RecoveryDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                     const bool confirmed = action == RecordingAction::Recover ? it->recoverHovered : it->deleteHovered;
                     if (confirmed) {
                         if (m_preview.isPlaying && m_preview.isPlaying(path) && m_preview.stop) m_preview.stop();
+                        bool gone = true;
                         if (action == RecordingAction::Recover && m_onRecoverRecording)
                             m_onRecoverRecording(path);
-                        else if (action == RecordingAction::Delete && m_onDeleteRecording)
-                            m_onDeleteRecording(path);
-                        m_unfinishedRows.erase(it);
+                        else if (action == RecordingAction::Delete) {
+                            // The row goes only when the file does: a decode still holding the WAV open can
+                            // make the removal fail (Windows), and erasing anyway would hide a recording
+                            // that is still on disk.
+                            gone = m_onDeleteRecording && m_onDeleteRecording(path);
+                            if (!gone)
+                                Log::warning("[Recovery] Could not delete recording; keeping its row: " + path);
+                        }
+                        if (gone) m_unfinishedRows.erase(it);
                     }
                     break;
                 }
                 setDirty(true);
                 return true;
             }
-            if (recordingsOnly() && m_pressedResponse == RecoveryResponse::Cancel) {
+            if (recordingsOnly()) {
+                const PressedControl control = m_pressedControl;
+                m_pressedControl = PressedControl::None;
                 m_pressedResponse = RecoveryResponse::None;
                 setDirty(true);
-                if (m_doneHovered || m_closeHovered)
+                if ((control == PressedControl::Done && m_doneHovered) ||
+                    (control == PressedControl::Close && m_closeHovered))
                     handleResponse(RecoveryResponse::Cancel);
                 return true;
             }
-            const RecoveryResponse armed = m_pressedResponse;
+            // Release must land on the control that took the press: the close cross and Recover share a
+            // response, so cross-press → drag → Recover-release (or the Done mirror above) cancels, not fires.
+            const PressedControl control = m_pressedControl;
+            m_pressedControl = PressedControl::None;
             m_pressedResponse = RecoveryResponse::None;
             setDirty(true);
-            if ((armed == RecoveryResponse::Recover && (m_recoverHovered || m_closeHovered)) ||
-                (armed == RecoveryResponse::RecoverAsAlt && m_altHovered) ||
-                (armed == RecoveryResponse::OpenLastSaved && m_discardHovered)) {
-                handleResponse(armed);
-            }
+            RecoveryResponse fire = RecoveryResponse::None;
+            if (control == PressedControl::Recover && m_recoverHovered) fire = RecoveryResponse::Recover;
+            else if (control == PressedControl::Close && m_closeHovered) fire = RecoveryResponse::Recover;
+            else if (control == PressedControl::RecoverAsAlt && m_altHovered) fire = RecoveryResponse::RecoverAsAlt;
+            else if (control == PressedControl::OpenLastSaved && m_discardHovered) fire = RecoveryResponse::OpenLastSaved;
+            if (fire != RecoveryResponse::None) handleResponse(fire);
             return true;
         }
     }

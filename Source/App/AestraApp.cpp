@@ -1214,8 +1214,8 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
             recordingRows,
             [pendingRecordingRecoveries](const std::string& path) { pendingRecordingRecoveries->push_back(path); },
             [this, alive](const std::string& path) {
-                if (*alive && m_content && m_content->getTrackManager())
-                    m_content->getTrackManager()->discardUnfinishedRecording(path);
+                return *alive && m_content && m_content->getTrackManager() &&
+                       m_content->getTrackManager()->discardUnfinishedRecording(path);
             });
     };
 

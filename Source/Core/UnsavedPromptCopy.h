@@ -21,9 +21,12 @@ struct Copy {
 
 /// @p counted and @p countedSteps are what VersionEdits::measure said; @p appliedSteps is how many commands the
 /// history still has applied (the most the prompt could name).
-inline Copy forHistory(bool counted, int countedSteps, size_t appliedSteps) {
+/// @p loadedStateDiffersFromSaved is true when the loaded state itself is already unsaved work the undo stack
+/// cannot see (a recovered autosave): discarding loses that too, so an exact count of this session's commands
+/// would still understate the total and must stay generic.
+inline Copy forHistory(bool counted, int countedSteps, size_t appliedSteps, bool loadedStateDiffersFromSaved = false) {
     Copy copy;
-    if (!counted) {
+    if (!counted || loadedStateDiffersFromSaved) {
         copy.message = "Some changes aren't in a saved version yet.";
         return copy;
     }

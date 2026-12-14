@@ -321,6 +321,12 @@ int main() {
         require(none.steps == 0 && none.message == "This project is the saved version.", "a counted zero is the version itself");
         const auto clamped = forHistory(true, 9, 2);
         require(clamped.steps == 2, "the prompt never names more steps than the history has applied");
+
+        // Recovered work sits outside the undo stack: one edit after recovering an autosave is not
+        // "1 change", because discarding loses the recovered changes too.
+        const auto recovered = forHistory(true, 1, 1, true);
+        require(recovered.steps == 0, "recovered work attributes no steps");
+        require(recovered.message == "Some changes aren't in a saved version yet.", "the total stays generic after a recovery");
     }
 
     std::cout << "VersionEditsTest passed\n";

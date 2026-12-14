@@ -45,7 +45,9 @@ void AestraApp::showUnsavedPrompt(ConfirmationDialog& dialog, const std::string&
     // An uncounted stack (steps taken back) cannot say WHICH steps are unsaved: the applied ones sit under steps
     // that are already in a saved version, so listing them would report saved work as unsaved. UnsavedPromptCopy
     // owns that rule; the prompt only ever shows the steps it authorises.
-    const auto copy = UnsavedPrompt::forHistory(edits.counted, edits.steps, done.size());
+    // A recovered autosave is loaded state the undo stack cannot count: one new edit on top of it is not
+    // "1 change", because discarding would lose the recovered work as well.
+    const auto copy = UnsavedPrompt::forHistory(edits.counted, edits.steps, done.size(), m_documentState.isRecovered());
     done.resize(copy.steps);
     const size_t unsaved = copy.steps;
 
@@ -70,8 +72,10 @@ void AestraApp::wireVersionsPanel(Aestra::Audio::TakesPanel& panel) {
     panel.setUnsavedProvider([this]() {
         const auto edits = currentVersionEdits();
         // A number only when it is exact; "Edited" when steps were taken back and no count is honest. A project
-        // still on its version reports a clean, counted zero, and the dock draws no tail for it.
-        return Audio::TakesPanel::UnsavedInfo{edits.steps, edits.counted || (!edits.diverged && edits.steps == 0)};
+        // still on its version reports a clean, counted zero, and the dock draws no tail for it. Recovered work
+        // is outside the stack too, so it never earns a number here either.
+        const bool exact = (edits.counted || (!edits.diverged && edits.steps == 0)) && !m_documentState.isRecovered();
+        return Audio::TakesPanel::UnsavedInfo{edits.steps, exact};
     });
     wireVersionBounces(panel, path, [this](const std::string& p) { return m_content->togglePreviewFile(p); },
                        [this](const std::string& p) { return m_content->isPreviewFilePlaying(p); },

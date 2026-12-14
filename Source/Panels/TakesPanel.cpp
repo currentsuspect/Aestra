@@ -746,7 +746,8 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
             std::string label = m_steps[static_cast<size_t>(i)].label;
             const float room = right - (row.x + 24.0f);
             if (renderer.measureText(label, 12.0f).width > room) {
-                while (label.size() > 1 && renderer.measureText(label + "\xE2\x80\xA6", 12.0f).width > room) label.pop_back();
+                while (label.size() > 1 && renderer.measureText(label + "\xE2\x80\xA6", 12.0f).width > room)
+                    AestraUI::HistorySheet::dropLastCharacter(label);  // one whole character, never a split byte
                 label += "\xE2\x80\xA6";
             }
             renderer.drawText(label, {row.x + 24.0f, std::round(renderer.calculateTextY(row, 12.0f))}, 12.0f,

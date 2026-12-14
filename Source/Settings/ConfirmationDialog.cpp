@@ -270,7 +270,8 @@ void ConfirmationDialog::onRender(AestraUI::NUIRenderer& renderer) {
             std::string label = m_recent[i].label;
             const float room = right - (row.x + 16.0f);
             if (renderer.measureText(label, kBodySize).width > room) {
-                while (label.size() > 1 && renderer.measureText(label + "\xE2\x80\xA6", kBodySize).width > room) label.pop_back();
+                while (label.size() > 1 && renderer.measureText(label + "\xE2\x80\xA6", kBodySize).width > room)
+                    HS::dropLastCharacter(label);  // one whole character, never a split byte
                 label += "\xE2\x80\xA6";
             }
             renderer.drawText(label, {row.x + 16.0f, std::round(renderer.calculateTextY(row, kBodySize))}, kBodySize, theme.textPrimary);
