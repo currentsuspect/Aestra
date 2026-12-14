@@ -64,8 +64,8 @@ void PreviewEngine::publishActiveVoice(std::shared_ptr<PreviewVoice> voice) {
     m_audibleLastBlock.store(false, std::memory_order_release);
     // A completion queued for the voice being replaced belongs to that voice alone: clearing it here means a
     // stale raw pointer can never be matched against a later voice that happens to reuse the address.
-    m_completedVoice.store(nullptr, std::memory_order_acq_rel);
-    m_completionPending.store(false, std::memory_order_acq_rel);
+    m_completedVoice.exchange(nullptr, std::memory_order_acq_rel);
+    m_completionPending.exchange(false, std::memory_order_acq_rel);
     m_activeVoice.publish(std::move(voice));
 }
 
