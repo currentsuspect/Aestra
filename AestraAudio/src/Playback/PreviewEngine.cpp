@@ -62,6 +62,10 @@ PreviewEngine::~PreviewEngine() {
 
 void PreviewEngine::publishActiveVoice(std::shared_ptr<PreviewVoice> voice) {
     m_audibleLastBlock.store(false, std::memory_order_release);
+    // A completion queued for the voice being replaced belongs to that voice alone: clearing it here means a
+    // stale raw pointer can never be matched against a later voice that happens to reuse the address.
+    m_completedVoice.store(nullptr, std::memory_order_acq_rel);
+    m_completionPending.store(false, std::memory_order_acq_rel);
     m_activeVoice.publish(std::move(voice));
 }
 
@@ -255,7 +259,9 @@ void PreviewEngine::stop() {
             (void)voice->seekRequestSeconds.compare_exchange_strong(queued, -1.0, std::memory_order_acq_rel,
                                                                     std::memory_order_relaxed);
         // The fade is the audio thread's to run (it owns fadeOutActive/fadeOutPos). Writing them from here raced
-        // with the callback reading and advancing them.
+        // with the callback reading and advancing them. The generation bump comes first: a seek the callback
+        // is applying right now must be able to tell this stop from one that predates it.
+        voice->stopGeneration.fetch_add(1, std::memory_order_acq_rel);
         voice->stopRequested.store(true, std::memory_order_release);
     }
 }
@@ -317,6 +323,7 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
     }
 
     // Check Seek Request
+    const uint64_t stopGenerationBeforeSeek = voice->stopGeneration.load(std::memory_order_acquire);
     double seekReq = voice->seekRequestSeconds.exchange(-1.0, std::memory_order_acq_rel);
     if (seekReq >= 0.0) {
         // Clamp to duration
@@ -327,8 +334,11 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
         voice->publishedSeconds.store(seekReq, std::memory_order_relaxed);
         voice->publishedPhaseFrames.store(voice->phaseFrames, std::memory_order_relaxed);
 
-        // Reset stop/fade state so seeking back from the end works
+        // Reset stop/fade state so seeking back from the end works — unless a stop landed while this seek
+        // was being consumed (closing the card mid-block): that stop is newer than the seek and must survive.
         voice->stopRequested.store(false, std::memory_order_release);
+        if (voice->stopGeneration.load(std::memory_order_acquire) != stopGenerationBeforeSeek)
+            voice->stopRequested.store(true, std::memory_order_release);
         voice->fadeOutActive = false;
         voice->fadeOutPos = 0.0;
         voice->fadeInPos = 0.0; // Smooth transition
@@ -716,6 +726,10 @@ void PreviewEngine::handleDeferredCompletion() {
         if (!completed || !voice || voice.get() != completed) {
             return;
         }
+
+        // Belt and braces with the clear-on-publish above: a voice still playing is not the completed one,
+        // whatever address it happens to sit at.
+        if (voice->playing.load(std::memory_order_acquire)) return;
 
         std::string path;
         {

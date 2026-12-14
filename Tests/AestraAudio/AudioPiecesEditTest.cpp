@@ -255,6 +255,43 @@ void testPreviewStopCancelsQueuedSeek() {
     }
     check(!engine.isPlaying(), "a queued seek does not resurrect a stopped take");
 }
+/// A completion queued by a finished take must never fire against the preview that replaced it, and a
+/// take that ends normally completes exactly once.
+void testPreviewCompletionFiresOnceForTheFinishedTake() {
+    PreviewEngine engine;
+    engine.setOutputSampleRate(48000.0);
+    std::vector<std::string> completed;
+    engine.setOnComplete([&completed](const std::string& path) { completed.push_back(path); });
+    const auto makeBuffer = [](uint32_t frames) {
+        auto buffer = std::make_shared<AudioBuffer>();
+        buffer->channels = 2;
+        buffer->sampleRate = 48000;
+        buffer->numFrames = frames;
+        buffer->data.assign(static_cast<size_t>(frames) * 2, 0.25f);
+        return buffer;
+    };
+    const auto runUntilStopped = [&engine](int maxBlocks) {
+        std::vector<float> out(256 * 2, 0.0f);
+        for (int block = 0; block < maxBlocks && engine.isPlaying(); ++block) {
+            std::fill(out.begin(), out.end(), 0.0f);
+            engine.processRealtime(out.data(), 256, 2);
+        }
+    };
+
+    check(engine.playBuffer(makeBuffer(480), "take-a", 0.0f, 0.0, false) == PreviewResult::Success, "take A plays at once");
+    runUntilStopped(40);
+    check(!engine.isPlaying(), "take A has ended");
+
+    // B replaces A before A's queued completion is handled: the stale completion must not stop B or fire.
+    check(engine.playBuffer(makeBuffer(48000), "take-b", 0.0f, 0.0, false) == PreviewResult::Success, "take B plays at once");
+    engine.handleDeferredCompletion();
+    check(completed.empty() && engine.isPlaying(), "a stale completion does not fire against the replacement preview");
+
+    runUntilStopped(400);
+    check(!engine.isPlaying(), "take B has ended");
+    engine.handleDeferredCompletion();
+    check(completed.size() == 1 && completed[0] == "take-b", "take B completes exactly once, under its own name");
+}
 } // namespace
 
 int main() {
@@ -264,6 +301,7 @@ int main() {
     testGeometry();
     testPreviewLoop();
     testPreviewStopCancelsQueuedSeek();
+    testPreviewCompletionFiresOnceForTheFinishedTake();
     testHits();
     if (g_failures == 0)
         std::cout << "AudioPiecesEditTest: all checks passed\n";

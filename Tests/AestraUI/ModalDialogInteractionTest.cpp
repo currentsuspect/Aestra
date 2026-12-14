@@ -224,6 +224,17 @@ void testWrappedNameNeverSplitsACharacter() {
     bool withinBox = true;
     for (const auto& line : lines) withinBox = withinBox && renderer.measureText(line, size).width <= width;
     check(withinBox, "no wrapped line runs past the box");
+
+    // The truncation helper drops the whole final code point, lead byte included: dropping only the
+    // continuation byte of "·" (C2 B7) would leave a lone lead byte that ends measurement early.
+    std::string dotted = "Track 1 \xC2\xB7 recorded";
+    AestraUI::HistorySheet::dropLastCharacter(dotted);
+    check(dotted == "Track 1 \xC2\xB7 recorde", "dropping a character drops its lead byte too");
+    std::string accented = "caf\xC3\xA9";
+    AestraUI::HistorySheet::dropLastCharacter(accented);
+    check(accented == "caf", "a two-byte final character goes whole");
+    AestraUI::HistorySheet::dropLastCharacter(accented);
+    check(accented == "ca", "an ASCII final character goes whole");
 }
 
 

@@ -523,7 +523,13 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
 
     if (m_stepsProvider && ++m_stepTick % 15 == 0) {  // the history changes while the panel is open; reading it is cheap
         auto fresh = m_stepsProvider();
-        if (fresh.size() != m_steps.size() || (!fresh.empty() && !m_steps.empty() && fresh[0].label != m_steps[0].label)) { m_steps = std::move(fresh); updateUnsaved(); }
+        // Any field counts: menu Undo/Redo keeps the size and the newest step's label while flipping which
+        // steps are applied, and a size/first-label guard kept the panel showing the pre-undo current step.
+        bool changed = fresh.size() != m_steps.size();
+        for (size_t i = 0; !changed && i < fresh.size(); ++i)
+            changed = fresh[i].label != m_steps[i].label || fresh[i].undone != m_steps[i].undone ||
+                      fresh[i].stackIndex != m_steps[i].stackIndex || fresh[i].atMs != m_steps[i].atMs;
+        if (changed) { m_steps = std::move(fresh); updateUnsaved(); }
     }
     if (m_bouncePending > 0) {  // let the status reach the screen, then run the render that blocks the UI
         setDirty(true);

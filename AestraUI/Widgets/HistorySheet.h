@@ -30,10 +30,10 @@ inline bool isContinuationByte(char c) { return (static_cast<unsigned char>(c) &
 
 /// Drops one whole character from the end of @p text. Byte-at-a-time truncation splits a multi-byte sequence,
 /// and a renderer stops decoding at the split, so the shrunken label measures short and loses its ellipsis.
+/// Trailing continuation bytes go first, then the lead byte they belonged to (or the ASCII character).
 inline void dropLastCharacter(std::string& text) {
-    if (text.empty()) return;
-    text.pop_back();
     while (!text.empty() && isContinuationByte(text.back())) text.pop_back();
+    if (!text.empty()) text.pop_back();
 }
 
 /// Dashes from @p start to @p end (same y), counted back from @p end: the end sits half a gap past the last dash.

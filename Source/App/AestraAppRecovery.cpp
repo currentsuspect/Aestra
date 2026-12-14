@@ -116,6 +116,10 @@ void AestraApp::onRecoveryResponse(Aestra::RecoveryResponse response, const std:
             Log::error("[Recovery] Autosave kept because its rescued copy could not be written: " + autosavePath);
             m_pendingAutosavePath = autosavePath;
             m_recoveryHandled = false;
+            // Persist the retry, not just the file: keeping the crash flag means the next launch re-runs the
+            // crash-only candidate scan with this session's token and offers the retained autosave again
+            // (a normal exit would clear the flag and the file would sit there un-offered forever).
+            m_keepSessionForRecovery = true;
             return;
         }
         std::error_code ec;
