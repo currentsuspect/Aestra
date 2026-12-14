@@ -144,6 +144,18 @@ JSON UIState::toJson() const {
 }
 
 void UIState::fromJson(const JSON& json) {
+    // A saved float applies only when finite and inside float range; anything else (a 1e1000 in a
+    // hand-edited or damaged file) keeps the field's existing default instead of an infinite zoom/width.
+    const auto checkedFloat = [](const JSON& obj, const char* key, float fallback) {
+        if (!obj.has(key) || !obj[key].isNumber()) return fallback;
+        const double v = obj[key].asNumber();
+        if (!std::isfinite(v) || v > static_cast<double>(std::numeric_limits<float>::max()) ||
+            v < static_cast<double>(std::numeric_limits<float>::lowest())) {
+            return fallback;
+        }
+        return static_cast<float>(v);
+    };
+
     // Window
     if (json.has("window") && json["window"].isObject()) {
         const JSON& window = json["window"];
@@ -170,12 +182,8 @@ void UIState::fromJson(const JSON& json) {
     // Panels
     if (json.has("panels") && json["panels"].isObject()) {
         const JSON& panels = json["panels"];
-        if (panels.has("browserWidth") && panels["browserWidth"].isNumber()) {
-            browserWidth = static_cast<float>(panels["browserWidth"].asNumber());
-        }
-        if (panels.has("mixerHeight") && panels["mixerHeight"].isNumber()) {
-            mixerHeight = static_cast<float>(panels["mixerHeight"].asNumber());
-        }
+        browserWidth = checkedFloat(panels, "browserWidth", browserWidth);
+        mixerHeight = checkedFloat(panels, "mixerHeight", mixerHeight);
         if (panels.has("browserVisible") && panels["browserVisible"].isBool()) {
             browserVisible = panels["browserVisible"].asBool();
         }
@@ -204,18 +212,10 @@ void UIState::fromJson(const JSON& json) {
     // Track view
     if (json.has("trackView") && json["trackView"].isObject()) {
         const JSON& trackView = json["trackView"];
-        if (trackView.has("horizontalZoom") && trackView["horizontalZoom"].isNumber()) {
-            horizontalZoom = static_cast<float>(trackView["horizontalZoom"].asNumber());
-        }
-        if (trackView.has("verticalZoom") && trackView["verticalZoom"].isNumber()) {
-            verticalZoom = static_cast<float>(trackView["verticalZoom"].asNumber());
-        }
-        if (trackView.has("scrollX") && trackView["scrollX"].isNumber()) {
-            scrollPositionX = static_cast<float>(trackView["scrollX"].asNumber());
-        }
-        if (trackView.has("scrollY") && trackView["scrollY"].isNumber()) {
-            scrollPositionY = static_cast<float>(trackView["scrollY"].asNumber());
-        }
+        horizontalZoom = checkedFloat(trackView, "horizontalZoom", horizontalZoom);
+        verticalZoom = checkedFloat(trackView, "verticalZoom", verticalZoom);
+        scrollPositionX = checkedFloat(trackView, "scrollX", scrollPositionX);
+        scrollPositionY = checkedFloat(trackView, "scrollY", scrollPositionY);
     }
 }
 

@@ -8,6 +8,7 @@
 #include "../../Source/Core/ProjectSerializer.h"
 #include "../../Source/Core/UIState.h"
 #include "../Support/TestTempDirectory.h"
+#include "AestraPlatform.h"
 #include "Models/TrackManager.h"
 
 #include <cstdlib>
@@ -25,6 +26,24 @@ void require(bool cond, const std::string& msg) {
         std::exit(1);
     }
 }
+
+// Runs the block with @p path as the current directory, restoring the old one on scope exit: the
+// UIState loader resolves its file through the current directory when no platform utils are installed.
+class CurrentPathScope {
+public:
+    explicit CurrentPathScope(const std::filesystem::path& path) : m_previous(std::filesystem::current_path()) {
+        std::filesystem::current_path(path);
+    }
+    ~CurrentPathScope() {
+        std::error_code ec;
+        std::filesystem::current_path(m_previous, ec);
+    }
+    CurrentPathScope(const CurrentPathScope&) = delete;
+    CurrentPathScope& operator=(const CurrentPathScope&) = delete;
+
+private:
+    std::filesystem::path m_previous;
+};
 
 std::string serializeWithUI(const std::shared_ptr<Aestra::Audio::TrackManager>& tm,
                             const ProjectSerializer::UIState& ui) {
@@ -149,8 +168,14 @@ int main() {
 
 
     {   // The app window geometry: an out-of-range saved size must keep the 1280x720 default, not become
-        // a zero-sized window (the checked integer read's 0 fallback must not overwrite the default).
+        // a zero-sized window (the checked integer read's 0 fallback must not overwrite the default). The
+        // loader resolves ui_state.json through the current directory (no platform utils in this harness),
+        // so run inside the temp dir and never touch the real one.
+        const Tests::ScopedTempDirectory geometryDir{"UIStateGeometry"};
+        const CurrentPathScope currentPathScope{geometryDir.path()};
+        require(Platform::getUtils() == nullptr, "test uses the current-directory ui_state path");
         const std::string statePath = Aestra::UIState::getUIStatePath();
+        require(statePath.find(geometryDir.path().string()) == 0, "the ui_state fixture stays inside the temp dir");
         const auto writeState = [&statePath](const char* contents) {
             std::ofstream out(statePath, std::ios::binary | std::ios::trunc);
             require(static_cast<bool>(out), "ui_state fixture opened");
@@ -172,6 +197,16 @@ int main() {
         valid.load();
         require(valid.windowX == 10 && valid.windowY == 20 && valid.windowWidth == 800 && valid.windowHeight == 600,
                 "valid saved geometry applies unchanged");
+
+        // The float fields follow the same rule: non-finite or past float range keeps the default.
+        writeState(R"({"panels":{"browserWidth":1e1000,"mixerHeight":300},"trackView":{"horizontalZoom":1e1000,"verticalZoom":2.5,"scrollX":1e300,"scrollY":-40}})");
+        Aestra::UIState floats;
+        floats.load();
+        require(floats.browserWidth == 250.0f && floats.mixerHeight == 300.0f,
+                "an out-of-range saved panel size keeps its default, a valid one applies");
+        require(floats.horizontalZoom == 1.0f && floats.verticalZoom == 2.5f && floats.scrollPositionX == 0.0f &&
+                    floats.scrollPositionY == -40.0f,
+                "out-of-range zooms/scrolls keep defaults, valid ones apply");
         std::filesystem::remove(statePath);
     }
 
