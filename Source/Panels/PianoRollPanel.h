@@ -172,8 +172,11 @@ private:
     double m_lastArrangementBeatInPattern{
         -1.0}; // Last song beat inside this pattern's clips (<0 = never); scrub fallback hint
     std::optional<double> m_openedFromArrangementBeat; // Clip the editor was opened from (song-mode mapping fallback)
-    // The timeline loop held while a song-mode ruler zone owns it (restored when the zone clears).
+    // The timeline loop held while a song-mode ruler zone owns it (restored when the zone clears,
+    // unless another writer replaced the loop meanwhile — the installed range is how we tell).
     bool m_hasSavedTimelineLoop{false};
+    double m_installedSongLoopStart{0.0};
+    double m_installedSongLoopEnd{0.0};
     double m_savedTimelineLoopStart{0.0};
     double m_savedTimelineLoopEnd{0.0};
     bool m_savedTimelineLoopEnabled{false};

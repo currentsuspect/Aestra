@@ -1428,16 +1428,18 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
             double beatDelta = dx / pixelsPerBeat_;
             int pitchDelta = -static_cast<int>(dy / keyHeight_);
 
-            // Clamp beatDelta so the leftmost selected note doesn't go below 0
+            // Clamp beatDelta so the leftmost selected note doesn't go below 0. The snapshot
+            // bound guards every structural surprise mid-gesture (see onKeyEvent).
+            const size_t dragCount = std::min(notes_.size(), dragStartNotes_.size());
             double minStart = std::numeric_limits<double>::max();
-            for (size_t i = 0; i < notes_.size(); ++i) {
+            for (size_t i = 0; i < dragCount; ++i) {
                 if (dragStartNotes_[i].selected)
                     minStart = std::min(minStart, dragStartNotes_[i].startBeat);
             }
             if (minStart + beatDelta < 0.0)
                 beatDelta = -minStart;
 
-            for (size_t i = 0; i < notes_.size(); ++i) {
+            for (size_t i = 0; i < dragCount; ++i) {
                 if (dragStartNotes_[i].selected) {
                     notes_[i].startBeat = snapToGrid(dragStartNotes_[i].startBeat + beatDelta);
                     int newPitch = dragStartNotes_[i].pitch + pitchDelta;
@@ -1453,7 +1455,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
             float dx = (event.position.x - dragStartPos_.x) + (scrollX_ - dragStartScrollX_);
             double beatDelta = dx / pixelsPerBeat_;
 
-            for (size_t i = 0; i < notes_.size(); ++i) {
+            for (size_t i = 0; i < std::min(notes_.size(), dragStartNotes_.size()); ++i) {
                 if (dragStartNotes_[i].selected) {
                     double newDur = dragStartNotes_[i].durationBeats + beatDelta;
                     notes_[i].durationBeats = std::max(0.125, snapToGrid(newDur));
@@ -1466,7 +1468,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
             float dx = (event.position.x - dragStartPos_.x) + (scrollX_ - dragStartScrollX_);
             double beatDelta = dx / pixelsPerBeat_;
 
-            for (size_t i = 0; i < notes_.size(); ++i) {
+            for (size_t i = 0; i < std::min(notes_.size(), dragStartNotes_.size()); ++i) {
                 if (dragStartNotes_[i].selected) {
                     double origStart = dragStartNotes_[i].startBeat;
                     double origEnd = origStart + dragStartNotes_[i].durationBeats;
@@ -1626,6 +1628,20 @@ bool PianoRollNoteLayer::onKeyEvent(const NUIKeyEvent& event) {
     }
 
     if (event.pressed) {
+        // A mouse gesture in flight indexes dragStartNotes_ by notes_ index, so a
+        // structural edit mid-drag (paste/duplicate/glue/subdivide/delete change
+        // notes_.size()) would strand it. Those keys wait for the release: swallowed
+        // here, they work normally once the gesture commits. (An FL-style placement
+        // drag is a Moving gesture, so this covers it too.)
+        const bool gestureActive =
+            state_ == State::Moving || state_ == State::Resizing || state_ == State::ResizingLeft;
+        const bool structuralKey = event.keyCode == NUIKeyCode::Delete || event.keyCode == NUIKeyCode::Backspace ||
+                                   (ctrl && (event.keyCode == NUIKeyCode::V || event.keyCode == NUIKeyCode::D ||
+                                             event.keyCode == NUIKeyCode::G));
+        if (gestureActive && structuralKey) {
+            return true;
+        }
+
         // Undo / Redo are NOT handled here: there is exactly one undo history
         // (CommandHistory). Leaving Ctrl+Z/Y unconsumed lets the app route them
         // to it (ownership contract F1/F2).

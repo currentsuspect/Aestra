@@ -134,14 +134,17 @@ inline std::optional<double> patternLocalBeatAt(const std::vector<MidiClipPlayba
 /**
  * @brief The instance of @p pattern a pattern-local beat should land in.
  *
- * The instance containing @p hintArrangementBeat (the playhead now, or last in this
- * pattern); failing that, the one containing @p openedFromArrangementBeat (the clip the
- * editor was opened from). Nothing when neither beat is inside a clip of this pattern —
- * callers must not guess a different clip than the one being edited.
+ * The instance containing @p hintArrangementBeat (the playhead now); failing that, the one
+ * containing @p secondHintArrangementBeat (where the playhead was last in this pattern — it
+ * can go stale when that clip is deleted, so it is only a fallback); failing that, the one
+ * containing @p thirdHintArrangementBeat (the clip the editor was opened from). Nothing when
+ * no hint is inside a clip of this pattern — callers must not guess a different clip than
+ * the one being edited.
  */
-inline const MidiClipPlaybackInstance* patternInstanceForHint(const std::vector<MidiClipPlaybackInstance>& instances,
-                                                              PatternID pattern, double hintArrangementBeat,
-                                                              std::optional<double> openedFromArrangementBeat) {
+inline const MidiClipPlaybackInstance*
+patternInstanceForHint(const std::vector<MidiClipPlaybackInstance>& instances, PatternID pattern,
+                       double hintArrangementBeat, std::optional<double> secondHintArrangementBeat = std::nullopt,
+                       std::optional<double> thirdHintArrangementBeat = std::nullopt) {
     const auto containing = [&instances, pattern](double beat) {
         for (const auto& instance : instances) {
             if (instance.patternId == pattern && instance.isValid() && beat >= instance.startBeat &&
@@ -154,7 +157,12 @@ inline const MidiClipPlaybackInstance* patternInstanceForHint(const std::vector<
     if (const auto* found = containing(hintArrangementBeat)) {
         return found;
     }
-    return openedFromArrangementBeat ? containing(*openedFromArrangementBeat) : nullptr;
+    if (secondHintArrangementBeat) {
+        if (const auto* found = containing(*secondHintArrangementBeat)) {
+            return found;
+        }
+    }
+    return thirdHintArrangementBeat ? containing(*thirdHintArrangementBeat) : nullptr;
 }
 
 /**
@@ -162,18 +170,19 @@ inline const MidiClipPlaybackInstance* patternInstanceForHint(const std::vector<
  *        instance picked by patternInstanceForHint.
  *
  * The forward mapping measures from the clip's pattern start and wraps every pattern
- * length, so the inverse tries that beat first and then whole pattern lengths either way
- * until it lands inside the clip (a source-offset clip starts mid-pattern, so local beat 0
- * can sit one pass later). Bounded tries: a ruler beat is clamped to the pattern, so a few
- * passes always suffice, and a short clip that cannot hold the beat answers nothing rather
- * than looping forever between passes. Nothing when the hint picks no instance (the pattern
- * is not on the timeline, or neither hint is inside one of its clips).
+ * length, so the inverse jumps by whole pattern lengths to the first repetition that can
+ * enter the clip (a source-offset clip starts mid-pattern, so local beat 0 can sit several
+ * passes later — a loader offset can exceed any fixed try count, so the pass count is
+ * calculated, not searched). Nothing when that candidate still misses the clip (a short
+ * clip that cannot hold the beat) or when no hint picks an instance.
  */
 inline std::optional<double>
 arrangementBeatForPatternBeat(const std::vector<MidiClipPlaybackInstance>& instances, PatternID pattern,
                               double localBeat, double hintArrangementBeat,
-                              std::optional<double> openedFromArrangementBeat = std::nullopt) {
-    const auto* instance = patternInstanceForHint(instances, pattern, hintArrangementBeat, openedFromArrangementBeat);
+                              std::optional<double> secondHintArrangementBeat = std::nullopt,
+                              std::optional<double> thirdHintArrangementBeat = std::nullopt) {
+    const auto* instance = patternInstanceForHint(instances, pattern, hintArrangementBeat, secondHintArrangementBeat,
+                                                  thirdHintArrangementBeat);
     if (!instance) {
         return std::nullopt;
     }
@@ -182,13 +191,9 @@ arrangementBeatForPatternBeat(const std::vector<MidiClipPlaybackInstance>& insta
     if (!(len > 0.0)) {
         return (base >= instance->startBeat && base < instance->endBeat()) ? std::optional<double>(base) : std::nullopt;
     }
-    for (const double passes : {0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0}) {
-        const double candidate = base + passes * len;
-        if (candidate >= instance->startBeat && candidate < instance->endBeat()) {
-            return candidate;
-        }
-    }
-    return std::nullopt;
+    const double candidate = base + std::ceil((instance->startBeat - base) / len) * len;
+    return (candidate >= instance->startBeat && candidate < instance->endBeat()) ? std::optional<double>(candidate)
+                                                                                 : std::nullopt;
 }
 
 /**
@@ -201,13 +206,15 @@ arrangementBeatForPatternBeat(const std::vector<MidiClipPlaybackInstance>& insta
 inline std::optional<std::pair<double, double>>
 arrangementLoopZoneBeatAt(const std::vector<MidiClipPlaybackInstance>& instances, PatternID pattern, double localStart,
                           double localEnd, double hintArrangementBeat,
-                          std::optional<double> openedFromArrangementBeat = std::nullopt) {
-    const auto* instance = patternInstanceForHint(instances, pattern, hintArrangementBeat, openedFromArrangementBeat);
+                          std::optional<double> secondHintArrangementBeat = std::nullopt,
+                          std::optional<double> thirdHintArrangementBeat = std::nullopt) {
+    const auto* instance = patternInstanceForHint(instances, pattern, hintArrangementBeat, secondHintArrangementBeat,
+                                                  thirdHintArrangementBeat);
     if (!instance) {
         return std::nullopt;
     }
-    const auto start =
-        arrangementBeatForPatternBeat(instances, pattern, localStart, hintArrangementBeat, openedFromArrangementBeat);
+    const auto start = arrangementBeatForPatternBeat(instances, pattern, localStart, hintArrangementBeat,
+                                                     secondHintArrangementBeat, thirdHintArrangementBeat);
     if (!start) {
         return std::nullopt;
     }

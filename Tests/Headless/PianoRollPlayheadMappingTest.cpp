@@ -165,6 +165,39 @@ void testSongModeScrubLandsInsideTheEditedClip() {
     }
 }
 
+// A stale last-in-pattern hint (its clip was deleted) must fall through to the opened-from
+// clip instead of answering nothing.
+void testStaleLastHintFallsThroughToOpenedFrom() {
+    const PatternID lead{42};
+    MidiClipPlaybackInstance clip;
+    clip.patternId = lead;
+    clip.startBeat = 32.0;
+    clip.durationBeats = 8.0;
+    clip.patternLengthBeats = 8.0;
+    const std::vector<MidiClipPlaybackInstance> instances{clip};
+
+    check(approxEqual(arrangementBeatForPatternBeat(instances, lead, 2.0, 0.0, 10.0, 32.0), 34.0),
+          "current outside, last-in-pattern stale (clip deleted), opened-from inside: lands in the opened-from clip");
+}
+
+// The repetition count is calculated, not searched with a fixed bound: a loader offset can
+// exceed any small try count (clip at 64 with offset 40 needs five whole pattern lengths).
+void testInverseHandlesALargeSourceOffset() {
+    const PatternID lead{42};
+    MidiClipPlaybackInstance clip;
+    clip.patternId = lead;
+    clip.startBeat = 64.0;
+    clip.durationBeats = 8.0;
+    clip.sourceOffsetBeats = 40.0;
+    clip.patternLengthBeats = 8.0;
+    const std::vector<MidiClipPlaybackInstance> instances{clip};
+
+    const auto song = arrangementBeatForPatternBeat(instances, lead, 0.0, 65.0);
+    check(song.has_value() && std::abs(*song - 64.0) < 1e-9, "local beat 0 lands at the offset clip's start (64)");
+    check(song.has_value() && approxEqual(patternLocalBeatAt(instances, lead, *song), 0.0),
+          "and reads back as local beat 0");
+}
+
 // A clip with a source offset starts mid-pattern: local beat 0 sounds sourceOffset beats
 // into the clip, so the inverse must wrap by one pattern length to land inside the clip.
 void testInverseWrapsInsideASourceOffsetClip() {
@@ -212,6 +245,8 @@ void testPlayheadIgnoresAnUnscheduledLiveMove() {
 
 int main() {
     testSongModeScrubLandsInsideTheEditedClip();
+    testStaleLastHintFallsThroughToOpenedFrom();
+    testInverseHandlesALargeSourceOffset();
     testInverseWrapsInsideASourceOffsetClip();
     testPlayheadIgnoresAnUnscheduledLiveMove();
     testPlayheadTracksTheSchedulerAcrossALiveRefresh();

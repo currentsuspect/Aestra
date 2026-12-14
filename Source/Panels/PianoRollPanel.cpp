@@ -178,25 +178,29 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
     m_pianoRoll->setOnLoopZoneChanged([this](std::optional<std::pair<double, double>> zone) {
         if (!m_trackManager || !m_currentPatternId.isValid())
             return;
-        if (!m_trackManager->isPatternMode() && m_playbackContext) {
-            if (zone) {
-                const double hint = m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getPosition());
-                const std::optional<double> fallback = m_lastArrangementBeatInPattern >= 0.0
-                                                           ? std::optional<double>(m_lastArrangementBeatInPattern)
-                                                           : m_openedFromArrangementBeat;
-                if (const auto song = Aestra::Audio::arrangementLoopZoneBeatAt(
-                        mappingInstances(), m_currentPatternId, zone->first, zone->second, hint, fallback)) {
-                    if (!m_hasSavedTimelineLoop) {
-                        const auto saved = m_playbackContext->timelineLoopZone();
-                        m_savedTimelineLoopStart = saved.startBeat;
-                        m_savedTimelineLoopEnd = saved.endBeat;
-                        m_savedTimelineLoopEnabled = saved.enabled;
-                        m_hasSavedTimelineLoop = true;
-                    }
-                    m_playbackContext->setTimelineLoopZone(song->first, song->second);
+        if (!zone) {
+            // Clearing the zone hands the timeline its loop back in ANY mode (a zone drawn in
+            // song mode, cleared from the Arsenal, must not strand the saved state). Restoring
+            // writes only the timeline region; an active pattern override stays effective.
+            restoreSavedTimelineLoop();
+        } else if (!m_trackManager->isPatternMode() && m_playbackContext) {
+            const double hint = m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getPosition());
+            const std::optional<double> lastHint = m_lastArrangementBeatInPattern >= 0.0
+                                                       ? std::optional<double>(m_lastArrangementBeatInPattern)
+                                                       : std::nullopt;
+            if (const auto song = Aestra::Audio::arrangementLoopZoneBeatAt(mappingInstances(), m_currentPatternId,
+                                                                           zone->first, zone->second, hint, lastHint,
+                                                                           m_openedFromArrangementBeat)) {
+                if (!m_hasSavedTimelineLoop) {
+                    const auto saved = m_playbackContext->timelineLoopZone();
+                    m_savedTimelineLoopStart = saved.startBeat;
+                    m_savedTimelineLoopEnd = saved.endBeat;
+                    m_savedTimelineLoopEnabled = saved.enabled;
+                    m_hasSavedTimelineLoop = true;
                 }
-            } else {
-                restoreSavedTimelineLoop();
+                m_installedSongLoopStart = song->first;
+                m_installedSongLoopEnd = song->second;
+                m_playbackContext->setTimelineLoopZone(song->first, song->second);
             }
         }
         if (!m_playbackContext)
@@ -314,18 +318,24 @@ std::optional<double> PianoRollPanel::arrangementBeatForLocal(double localBeat) 
     if (!m_trackManager || !m_currentPatternId.isValid())
         return std::nullopt;
     const double hint = m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getPosition());
-    const std::optional<double> fallback = m_lastArrangementBeatInPattern >= 0.0
-                                               ? std::optional<double>(m_lastArrangementBeatInPattern)
-                                               : m_openedFromArrangementBeat;
+    const std::optional<double> lastHint =
+        m_lastArrangementBeatInPattern >= 0.0 ? std::optional<double>(m_lastArrangementBeatInPattern) : std::nullopt;
     return Aestra::Audio::arrangementBeatForPatternBeat(mappingInstances(), m_currentPatternId, localBeat, hint,
-                                                        fallback);
+                                                        lastHint, m_openedFromArrangementBeat);
 }
 
 void PianoRollPanel::restoreSavedTimelineLoop() {
     if (!m_hasSavedTimelineLoop || !m_playbackContext)
         return;
-    m_playbackContext->setTimelineLoopZone(PlaybackContextController::TimelineLoopZone{
-        m_savedTimelineLoopStart, m_savedTimelineLoopEnd, m_savedTimelineLoopEnabled});
+    // Restore only if the loop still is the one this zone installed: a newer timeline edit
+    // (the timeline ruler writing its own range) since then wins over our snapshot.
+    const auto now = m_playbackContext->timelineLoopZone();
+    const bool stillOurs = now.enabled && std::abs(now.startBeat - m_installedSongLoopStart) < 1e-9 &&
+                           std::abs(now.endBeat - m_installedSongLoopEnd) < 1e-9;
+    if (stillOurs) {
+        m_playbackContext->setTimelineLoopZone(PlaybackContextController::TimelineLoopZone{
+            m_savedTimelineLoopStart, m_savedTimelineLoopEnd, m_savedTimelineLoopEnabled});
+    }
     m_hasSavedTimelineLoop = false;
 }
 
