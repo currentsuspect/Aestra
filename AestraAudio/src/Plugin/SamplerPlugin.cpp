@@ -1089,7 +1089,7 @@ bool SamplerPlugin::loadState(const std::vector<uint8_t>& state) {
     // New state carries the complete mode. Historical state only had the
     // enabled flag, which maps losslessly to one-shot or forward playback.
     if (json.has("loopMode")) {
-        const int storedMode = static_cast<int>(json["loopMode"].asNumber());
+        const int storedMode = json["loopMode"].asInt();
         setLoopMode(storedMode == static_cast<int>(LoopMode::PingPong)
                         ? LoopMode::PingPong
                         : (storedMode == static_cast<int>(LoopMode::Forward) ? LoopMode::Forward : LoopMode::OneShot));
@@ -1099,16 +1099,16 @@ bool SamplerPlugin::loadState(const std::vector<uint8_t>& state) {
     // Absent in older projects, and unknown values from newer ones, mean Resample:
     // the only behaviour those projects were made with.
     if (json.has("pitchMode") && json["pitchMode"].isNumber() &&
-        static_cast<int>(json["pitchMode"].asNumber()) == static_cast<int>(PitchMode::KeepLength)) {
+        json["pitchMode"].asInt() == static_cast<int>(PitchMode::KeepLength)) {
         setPitchMode(PitchMode::KeepLength);
     } else {
         setPitchMode(PitchMode::Resample);
     }
     if (json.has("maxVoices")) {
-        setMaxVoices(static_cast<int>(json["maxVoices"].asNumber()));
+        setMaxVoices(json["maxVoices"].asInt());
     }
     if (json.has("rootMidiNote")) {
-        setRootMidiNote(static_cast<int>(json["rootMidiNote"].asNumber()));
+        setRootMidiNote(json["rootMidiNote"].asInt());
     }
     if (json.has("monoMode")) {
         setMonoMode(json["monoMode"].asBool());

@@ -146,16 +146,16 @@ void UIState::fromJson(const JSON& json) {
     if (json.has("window") && json["window"].isObject()) {
         const JSON& window = json["window"];
         if (window.has("x") && window["x"].isNumber()) {
-            windowX = static_cast<int>(window["x"].asNumber());
+            windowX = window["x"].asInt();
         }
         if (window.has("y") && window["y"].isNumber()) {
-            windowY = static_cast<int>(window["y"].asNumber());
+            windowY = window["y"].asInt();
         }
         if (window.has("width") && window["width"].isNumber()) {
-            windowWidth = static_cast<int>(window["width"].asNumber());
+            windowWidth = window["width"].asInt();
         }
         if (window.has("height") && window["height"].isNumber()) {
-            windowHeight = static_cast<int>(window["height"].asNumber());
+            windowHeight = window["height"].asInt();
         }
         if (window.has("maximized") && window["maximized"].isBool()) {
             maximized = window["maximized"].asBool();

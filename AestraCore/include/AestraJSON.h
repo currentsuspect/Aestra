@@ -5,6 +5,7 @@
 #include <cctype>
 #include <clocale>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -90,7 +91,29 @@ public:
     // Value getters
     bool asBool() const { return boolValue_; }
     double asNumber() const { return numberValue_; }
-    int asInt() const { return static_cast<int>(numberValue_); }
+    // Checked integer reads: converting a non-finite or out-of-range double to an integer is undefined
+    // behaviour, and parseNumber hands back infinity for a literal the document cannot represent. These
+    // return 0 for anything that is not a finite, in-range integer value, so a hostile or damaged file
+    // defaults instead of invoking UB at every cast site.
+    int asInt() const {
+        if (!std::isfinite(numberValue_) || numberValue_ > static_cast<double>(std::numeric_limits<int>::max()) ||
+            numberValue_ < static_cast<double>(std::numeric_limits<int>::lowest())) {
+            return 0;
+        }
+        return static_cast<int>(numberValue_);
+    }
+    uint64_t asUint64() const {
+        if (!std::isfinite(numberValue_) || numberValue_ < 0.0 || numberValue_ >= 18446744073709551616.0) {
+            return 0;
+        }
+        return static_cast<uint64_t>(numberValue_);
+    }
+    uint32_t asUint32() const {
+        if (!std::isfinite(numberValue_) || numberValue_ < 0.0 || numberValue_ > 4294967295.0) {
+            return 0;
+        }
+        return static_cast<uint32_t>(numberValue_);
+    }
     const std::string& asString() const { return stringValue_; }
 
     // [SEC-RTM-014] Return by value to avoid exposing a mutable global static.

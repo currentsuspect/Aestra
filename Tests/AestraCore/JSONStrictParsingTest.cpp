@@ -121,6 +121,26 @@ int main() {
             std::cerr << "[FAIL] an in-range literal was reported out of range\n";
             ++failures;
         }
+
+        // The checked integer reads must never convert infinity (or a finite value past the target
+        // range) to an integer: that conversion is undefined behaviour, and loaders cast these
+        // values straight into ids and counts. Out of range reads as 0, the value every loader's
+        // invalid path already defaults from.
+        const auto checkedReads = [](const char* text, int wantInt, uint64_t wantU64, uint32_t wantU32, const char* what) {
+            bool all = false;
+            const JSON parsed = JSON::parseStrict(text, all);
+            const JSON& v = parsed["v"];
+            if (!all || v.asInt() != wantInt || v.asUint64() != wantU64 || v.asUint32() != wantU32) {
+                std::cerr << "[FAIL] checked integer read: " << what << "\n";
+                return 1;
+            }
+            return 0;
+        };
+        failures += checkedReads("{\"v\": 1e1000}", 0, 0, 0, "positive overflow reads 0");
+        failures += checkedReads("{\"v\": -1e1000}", 0, 0, 0, "negative overflow reads 0");
+        failures += checkedReads("{\"v\": 1e300}", 0, 0, 0, "finite but past every integer range reads 0");
+        failures += checkedReads("{\"v\": 42}", 42, 42, 42, "an ordinary integer reads as itself");
+        failures += checkedReads("{\"v\": -3}", -3, 0, 0, "a negative reads signed-only");
     }
 
     if (failures == 0) {
