@@ -6,11 +6,13 @@
 // viewFocus = Timeline, overlays closed) without failing.
 
 #include "../../Source/Core/ProjectSerializer.h"
+#include "../../Source/Core/UIState.h"
 #include "../Support/TestTempDirectory.h"
 #include "Models/TrackManager.h"
 
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -143,6 +145,34 @@ int main() {
         // malformed focus, so the caller can apply it with the Timeline fallback.
         require(result.ui.has_value() && result.ui->pianoRollOpen,
                 "pianoRollOpen must survive alongside a malformed focus");
+    }
+
+
+    {   // The app window geometry: an out-of-range saved size must keep the 1280x720 default, not become
+        // a zero-sized window (the checked integer read's 0 fallback must not overwrite the default).
+        const std::string statePath = Aestra::UIState::getUIStatePath();
+        const auto writeState = [&statePath](const char* contents) {
+            std::ofstream out(statePath, std::ios::binary | std::ios::trunc);
+            require(static_cast<bool>(out), "ui_state fixture opened");
+            out << contents;
+            out.close();
+            require(static_cast<bool>(out), "ui_state fixture written");
+        };
+
+        writeState(R"({"window":{"x":1e1000,"y":50,"width":1e1000,"height":1e1000}})");
+        Aestra::UIState geometry;
+        geometry.load();
+        require(geometry.windowWidth == 1280 && geometry.windowHeight == 720,
+                "an out-of-range saved window size keeps the default size");
+        require(geometry.windowX == 100, "an out-of-range saved x keeps the default position");
+        require(geometry.windowY == 50, "in-range saved values still apply");
+
+        writeState(R"({"window":{"x":10,"y":20,"width":800,"height":600}})");
+        Aestra::UIState valid;
+        valid.load();
+        require(valid.windowX == 10 && valid.windowY == 20 && valid.windowWidth == 800 && valid.windowHeight == 600,
+                "valid saved geometry applies unchanged");
+        std::filesystem::remove(statePath);
     }
 
     std::cout << "[PASS] WorkspaceStateRoundTripTest\n";

@@ -195,6 +195,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/WorkspaceStateRoundTripTest.c
     add_executable(WorkspaceStateRoundTripTest
         Integration/WorkspaceStateRoundTripTest.cpp
         ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/UIState.cpp
     )
     target_link_libraries(WorkspaceStateRoundTripTest PRIVATE AestraAudio)
     target_include_directories(WorkspaceStateRoundTripTest PRIVATE

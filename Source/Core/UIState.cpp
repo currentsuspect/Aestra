@@ -3,8 +3,10 @@
 #include "AestraFile.h"
 #include "AestraLog.h"
 #include "AestraPlatform.h"
+#include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 
 namespace Aestra {
 
@@ -145,18 +147,21 @@ void UIState::fromJson(const JSON& json) {
     // Window
     if (json.has("window") && json["window"].isObject()) {
         const JSON& window = json["window"];
-        if (window.has("x") && window["x"].isNumber()) {
-            windowX = window["x"].asInt();
-        }
-        if (window.has("y") && window["y"].isNumber()) {
-            windowY = window["y"].asInt();
-        }
-        if (window.has("width") && window["width"].isNumber()) {
-            windowWidth = window["width"].asInt();
-        }
-        if (window.has("height") && window["height"].isNumber()) {
-            windowHeight = window["height"].asInt();
-        }
+        // Keep the default unless the saved value is a finite, in-range integer: asInt()'s 0 fallback is
+        // right for a coordinate but would replace the 1280x720 window size with a zero-sized window.
+        const auto checkedInt = [&window](const char* key, int fallback) {
+            if (!window.has(key) || !window[key].isNumber()) return fallback;
+            const double v = window[key].asNumber();
+            if (!std::isfinite(v) || v > static_cast<double>(std::numeric_limits<int>::max()) ||
+                v < static_cast<double>(std::numeric_limits<int>::lowest())) {
+                return fallback;
+            }
+            return static_cast<int>(v);
+        };
+        windowX = checkedInt("x", windowX);
+        windowY = checkedInt("y", windowY);
+        windowWidth = checkedInt("width", windowWidth);
+        windowHeight = checkedInt("height", windowHeight);
         if (window.has("maximized") && window["maximized"].isBool()) {
             maximized = window["maximized"].asBool();
         }
