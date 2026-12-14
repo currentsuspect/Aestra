@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <locale>
 #include <map>
 #include <memory>
@@ -259,8 +260,25 @@ private:
             case '\t':
                 out += "\\t";
                 break;
+            case '\b':
+                out += "\\b";
+                break;
+            case '\f':
+                out += "\\f";
+                break;
             default:
-                out += ch;
+                // Every other C0 control character is unrepresentable raw: RFC 8259 allows no unescaped
+                // byte below 0x20, and parseStrictString rejects one. Writing it raw produced a project
+                // that this reader refuses to load — saved by the app, unreadable by the app.
+                if (static_cast<unsigned char>(ch) < 0x20) {
+                    static const char* kHex = "0123456789abcdef";
+                    const unsigned char byte = static_cast<unsigned char>(ch);
+                    out += "\\u00";
+                    out += kHex[(byte >> 4) & 0x0F];
+                    out += kHex[byte & 0x0F];
+                } else {
+                    out += ch;
+                }
                 break;
             }
         }
@@ -744,6 +762,28 @@ private:
                 case '\\':
                     value += '\\';
                     break;
+                case 'b':
+                    value += '\b';
+                    break;
+                case 'f':
+                    value += '\f';
+                    break;
+                case 'u': {
+                    // The writer only emits \u00XX, for control characters that have no short escape.
+                    if (pos + 4 < str.size() && str[pos + 1] == '0' && str[pos + 2] == '0' &&
+                        isJsonHexDigit(str[pos + 3]) && isJsonHexDigit(str[pos + 4])) {
+                        const auto hex = [](char c) { return c <= '9' ? c - '0' : (c | 0x20) - 'a' + 10; };
+                        const int byte = hex(str[pos + 3]) * 16 + hex(str[pos + 4]);
+                        if (byte < 0x20) {
+                            value += static_cast<char>(byte);
+                            pos += 4;
+                            break;
+                        }
+                    }
+                    value += '\\';
+                    value += 'u';
+                    break;
+                }
                 default:
                     value += '\\';
                     value += str[pos];
@@ -799,7 +839,12 @@ private:
         double value = 0.0;
         stream >> value;
         if (stream.fail()) {
-            return JSON(0.0);
+            // "1e1000" is syntactically a number and numerically out of range. Substituting 0.0 made an
+            // unrepresentable literal indistinguishable from a real zero, so a reader that validates
+            // (Preferences) accepted it and clamped. Infinity is what "not a finite number" catches; the
+            // sign still says which way it went out of range.
+            return JSON(numStr.front() == '-' ? -std::numeric_limits<double>::infinity()
+                                              : std::numeric_limits<double>::infinity());
         }
         return JSON(value);
     }
