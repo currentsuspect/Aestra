@@ -10,6 +10,12 @@ namespace AestraUI {
 
 std::optional<std::pair<double, double>>
 PianoRollNoteLayer::duplicateLikeFl(const std::optional<std::pair<double, double>>& ruler) {
+    // Match the layer's structural-key guard (onKeyEvent): duplicating appends and commits
+    // (which sorts), stranding an in-flight drag's snapshot indices. The view's Ctrl+D
+    // branch calls this ahead of the layer key handler, so the guard lives here too.
+    if (state_ == State::Moving || state_ == State::Resizing || state_ == State::ResizingLeft) {
+        return std::nullopt;
+    }
     namespace Dup = PianoRollDuplicate;
     // The step follows the snap grid; with snap off it is the selection's own length.
     const double snapStep = snap_ == SnapGrid::None ? 0.0 : MusicTheory::getSnapDuration(snap_);

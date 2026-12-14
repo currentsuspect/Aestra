@@ -141,6 +141,10 @@ private:
     std::optional<double> arrangementBeatForLocal(double localBeat) const;
     /** @brief The previous timeline loop, restored when a song-mode ruler zone clears (only while a zone holds it). */
     void restoreSavedTimelineLoop();
+    /** @brief True while the current timeline loop still is the range the editor zone installed. */
+    bool timelineLoopIsInstalledZone() const;
+    /** @brief Snapshot the current timeline loop as the one to hand back when the zone clears. */
+    void saveCurrentTimelineLoop();
 
     std::shared_ptr<TrackManager> m_trackManager;
     AudioEngine* m_audioEngine{nullptr};

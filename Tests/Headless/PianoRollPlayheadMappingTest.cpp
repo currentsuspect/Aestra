@@ -165,6 +165,26 @@ void testSongModeScrubLandsInsideTheEditedClip() {
     }
 }
 
+// Rounding at the clip-start boundary: start 0.1, offset 8, pattern 8 — the calculated
+// repetition lands at 0.09999999999999964, a hair below the clip start, but the next
+// repetition (8.1) is a valid landing the scrub must find instead of refusing.
+void testInverseSurvivesRoundingAtClipStart() {
+    const PatternID lead{42};
+    MidiClipPlaybackInstance clip;
+    clip.patternId = lead;
+    clip.startBeat = 0.1;
+    clip.durationBeats = 16.0;
+    clip.sourceOffsetBeats = 8.0;
+    clip.patternLengthBeats = 8.0;
+    const std::vector<MidiClipPlaybackInstance> instances{clip};
+
+    const auto song = arrangementBeatForPatternBeat(instances, lead, 0.0, 1.0);
+    check(song.has_value() && std::abs(*song - 8.1) < 1e-9,
+          "local beat 0 lands at the next repetition (8.1), not refused for rounding below the clip start");
+    check(song.has_value() && approxEqual(patternLocalBeatAt(instances, lead, *song), 0.0),
+          "and reads back as local beat 0");
+}
+
 // A stale last-in-pattern hint (its clip was deleted) must fall through to the opened-from
 // clip instead of answering nothing.
 void testStaleLastHintFallsThroughToOpenedFrom() {
@@ -245,6 +265,7 @@ void testPlayheadIgnoresAnUnscheduledLiveMove() {
 
 int main() {
     testSongModeScrubLandsInsideTheEditedClip();
+    testInverseSurvivesRoundingAtClipStart();
     testStaleLastHintFallsThroughToOpenedFrom();
     testInverseHandlesALargeSourceOffset();
     testInverseWrapsInsideASourceOffsetClip();

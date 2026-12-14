@@ -191,12 +191,12 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
             if (const auto song = Aestra::Audio::arrangementLoopZoneBeatAt(mappingInstances(), m_currentPatternId,
                                                                            zone->first, zone->second, hint, lastHint,
                                                                            m_openedFromArrangementBeat)) {
-                if (!m_hasSavedTimelineLoop) {
-                    const auto saved = m_playbackContext->timelineLoopZone();
-                    m_savedTimelineLoopStart = saved.startBeat;
-                    m_savedTimelineLoopEnd = saved.endBeat;
-                    m_savedTimelineLoopEnabled = saved.enabled;
-                    m_hasSavedTimelineLoop = true;
+                // Snapshot the loop this zone replaces — unless a snapshot is already held
+                // AND the loop still is ours, in which case a redraw of the zone keeps the
+                // original. If the timeline loop changed under us (its own ruler wrote a
+                // new range), that newer loop is what clearing must restore.
+                if (!m_hasSavedTimelineLoop || !timelineLoopIsInstalledZone()) {
+                    saveCurrentTimelineLoop();
                 }
                 m_installedSongLoopStart = song->first;
                 m_installedSongLoopEnd = song->second;
@@ -324,15 +324,30 @@ std::optional<double> PianoRollPanel::arrangementBeatForLocal(double localBeat) 
                                                         lastHint, m_openedFromArrangementBeat);
 }
 
+bool PianoRollPanel::timelineLoopIsInstalledZone() const {
+    if (!m_playbackContext)
+        return false;
+    const auto now = m_playbackContext->timelineLoopZone();
+    return now.enabled && std::abs(now.startBeat - m_installedSongLoopStart) < 1e-9 &&
+           std::abs(now.endBeat - m_installedSongLoopEnd) < 1e-9;
+}
+
+void PianoRollPanel::saveCurrentTimelineLoop() {
+    if (!m_playbackContext)
+        return;
+    const auto saved = m_playbackContext->timelineLoopZone();
+    m_savedTimelineLoopStart = saved.startBeat;
+    m_savedTimelineLoopEnd = saved.endBeat;
+    m_savedTimelineLoopEnabled = saved.enabled;
+    m_hasSavedTimelineLoop = true;
+}
+
 void PianoRollPanel::restoreSavedTimelineLoop() {
     if (!m_hasSavedTimelineLoop || !m_playbackContext)
         return;
     // Restore only if the loop still is the one this zone installed: a newer timeline edit
     // (the timeline ruler writing its own range) since then wins over our snapshot.
-    const auto now = m_playbackContext->timelineLoopZone();
-    const bool stillOurs = now.enabled && std::abs(now.startBeat - m_installedSongLoopStart) < 1e-9 &&
-                           std::abs(now.endBeat - m_installedSongLoopEnd) < 1e-9;
-    if (stillOurs) {
+    if (timelineLoopIsInstalledZone()) {
         m_playbackContext->setTimelineLoopZone(PlaybackContextController::TimelineLoopZone{
             m_savedTimelineLoopStart, m_savedTimelineLoopEnd, m_savedTimelineLoopEnabled});
     }

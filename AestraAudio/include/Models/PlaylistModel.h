@@ -191,9 +191,15 @@ arrangementBeatForPatternBeat(const std::vector<MidiClipPlaybackInstance>& insta
     if (!(len > 0.0)) {
         return (base >= instance->startBeat && base < instance->endBeat()) ? std::optional<double>(base) : std::nullopt;
     }
-    const double candidate = base + std::ceil((instance->startBeat - base) / len) * len;
-    return (candidate >= instance->startBeat && candidate < instance->endBeat()) ? std::optional<double>(candidate)
-                                                                                 : std::nullopt;
+    // The calculated candidate can land a rounding hair below the clip start (0.1 - 8 + 8
+    // is 0.09999999999999964 in doubles); validate the next repetition too before refusing.
+    const double first = base + std::ceil((instance->startBeat - base) / len) * len;
+    for (const double candidate : {first, first + len}) {
+        if (candidate >= instance->startBeat && candidate < instance->endBeat()) {
+            return candidate;
+        }
+    }
+    return std::nullopt;
 }
 
 /**

@@ -365,6 +365,41 @@ void testStructuralKeysWaitForTheDragToRelease() {
     check(layer.getNotes().size() == duringDrag + 1, "paste lands once the gesture has ended");
 }
 
+// duplicateLikeFl is also reached from PianoRollView's Ctrl+D branch, ahead of the layer's
+// key guard. It must refuse while a drag is in flight itself (appending copies would sort
+// notes_ under the drag snapshot), and work again after the release.
+void testDuplicateLikeFlWaitsForTheDragToRelease() {
+    PianoRollNoteLayer layer;
+    layer.setBounds({0.0f, 0.0f, 1600.0f, 3072.0f});
+    layer.setTool(GlobalTool::Pointer);
+    layer.setSnap(SnapGrid::Beat);
+
+    MidiNote note;
+    note.pitch = 60;
+    note.startBeat = 0.0;
+    note.durationBeats = 1.0;
+    note.selected = true;
+    layer.setNotes({note});
+
+    int commits = 0;
+    layer.setOnNotesChanged([&commits](const std::vector<MidiNote>&) { ++commits; });
+
+    // Grab the note (Moving), then ask for a duplicate the way the view's Ctrl+D does.
+    check(layer.onMouseEvent(mouseDown(40.0f, pitchRowCenter(60), NUIMouseButton::Left)),
+          "grab press should be handled");
+    check(layer.onMouseEvent(mouseDrag(120.0f, pitchRowCenter(60), NUIMouseButton::Left)),
+          "grab drag should be handled");
+    const auto refused = layer.duplicateLikeFl(std::make_pair(0.0, 4.0));
+    check(!refused.has_value(), "duplicateLikeFl during a drag returns no new range");
+    check(layer.getNotes().size() == 1 && commits == 0, "nothing is duplicated or committed mid-drag");
+
+    check(layer.onMouseEvent(mouseUp(120.0f, pitchRowCenter(60), NUIMouseButton::Left)), "release should be handled");
+    check(commits == 1, "the drag itself commits once on release");
+
+    const auto made = layer.duplicateLikeFl(std::make_pair(0.0, 4.0));
+    check(made.has_value() && layer.getNotes().size() == 2, "duplicate works again after the release");
+}
+
 } // namespace
 
 // The pencil belongs to the grid: moving the pointer out of it (to the keys, the ruler, the toolbar) hands the
@@ -428,6 +463,7 @@ int main() {
     testSubdividePreservesPartialTailAndHonorsNoSnap();
     testAltWheelVelocityScrubIsOneContinuingEdit();
     testStructuralKeysWaitForTheDragToRelease();
+    testDuplicateLikeFlWaitsForTheDragToRelease();
 
     if (g_failures == 0) {
         std::cout << "Piano Roll stroke interaction tests passed\n";
