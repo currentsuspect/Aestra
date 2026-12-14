@@ -158,21 +158,30 @@ void AudioClipEditorPanel::buildPiecesUI() {
                 out.push_back(&list.pieces[i]);
         return out;
     };
+    // A setter reports a change only if a value actually moved: a reset where every picked piece
+    // already holds the default (or a drag pinned at the knob's end) is not an edit — no write,
+    // no dirty flag, no undo step. A mixed pick still resets together.
     wirePiecesKnob(m_pieceGainKnob, "Piece gain", [picked](AudioPieceList& list, float v) {
-        const auto pieces = picked(list);
-        for (auto* piece : pieces)
+        bool changed = false;
+        for (auto* piece : picked(list)) {
+            changed = changed || piece->gainDb != v;
             piece->gainDb = v;
-        return !pieces.empty();
+        }
+        return changed;
     });
     wirePiecesKnob(m_piecePitchKnob, "Piece pitch", [picked](AudioPieceList& list, float v) {
-        const auto pieces = picked(list);
-        for (auto* piece : pieces)
+        bool changed = false;
+        for (auto* piece : picked(list)) {
+            changed = changed || piece->pitchSemitones != v;
             piece->pitchSemitones = v;
-        return !pieces.empty();
+        }
+        return changed;
     });
     wirePiecesKnob(m_clipKnobs[kSliceFadesKnob], "Slice fades", [](AudioPieceList& list, float v) {
-        list.sliceFadeMs = v < 0.05f ? 0.0f : v;
-        return true;
+        const float next = v < 0.05f ? 0.0f : v;
+        const bool changed = list.sliceFadeMs != next;
+        list.sliceFadeMs = next;
+        return changed;
     });
     m_sendButton = makePill("Send to Arsenal", "Every piece becomes a sampler pad in the Arsenal (one undo step)");
     m_sendButton->setOnClick([this]() { sendToArsenal(); });

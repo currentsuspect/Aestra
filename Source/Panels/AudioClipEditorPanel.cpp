@@ -199,7 +199,10 @@ void AudioClipEditorPanel::wireEditKnob(const std::shared_ptr<ClipKnob>& knob,
     knob->onChange = [this, update](float value) {
         if (m_suppressCallbacks || m_dragOrphaned)
             return;
+        const ClipEdits before = m_workingEdits;
         update(m_workingEdits, value);
+        if (editsEqual(before, m_workingEdits))
+            return; // a reset to the value already there is not an edit: the project stays clean
         applyWorkingEdits();
     };
     knob->onEnd = [this, updatesWaveform]() {
