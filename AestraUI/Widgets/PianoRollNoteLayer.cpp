@@ -679,10 +679,9 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
     }
 
     // Floating edit HUD while placing/moving/resizing a note: read what you're
-    // doing — pitch + bar:beat when moving, length while resizing, pitch + length
-    // while drawing. Tracks the grabbed note and flips below if it clips the top.
-    const bool isEditingNote = (state_ == State::Painting || state_ == State::Moving ||
-                                state_ == State::Resizing || state_ == State::ResizingLeft);
+    // doing — pitch + bar:beat when moving, length while resizing. Tracks the
+    // grabbed note and flips below if it clips the top.
+    const bool isEditingNote = (state_ == State::Moving || state_ == State::Resizing || state_ == State::ResizingLeft);
     if (isEditingNote && dragAnchorIndex_ >= 0 && dragAnchorIndex_ < static_cast<int>(notes_.size()) &&
         !notes_[dragAnchorIndex_].isDeleted) {
         const auto& an = notes_[dragAnchorIndex_];
@@ -708,10 +707,8 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
         std::string label;
         if (state_ == State::Resizing || state_ == State::ResizingLeft)
             label = formatLength(an.durationBeats);
-        else if (state_ == State::Moving)
+        else // Moving (including a note being placed by the drag that carries it)
             label = MusicTheory::getPitchName(an.pitch) + "  " + formatBarBeat(an.startBeat);
-        else // Painting: pitch + the length being dragged out
-            label = MusicTheory::getPitchName(an.pitch) + "  " + formatLength(an.durationBeats);
 
         const float ax = snapRectX(beatToScreenX(an.startBeat, pixelsPerBeat_, scrollX_, b.x));
         const float ay = b.y + (127 - an.pitch) * keyHeight_ - scrollY_;
@@ -891,8 +888,8 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
     // double as the fine toggle there. Recomputed every event so it can never
     // go stale between gestures.
     fineDrag_ = (event.modifiers & NUIModifiers::Alt) &&
-                (state_ == State::Painting || state_ == State::Moving || state_ == State::Resizing ||
-                 state_ == State::ResizingLeft || state_ == State::StretchingSelection);
+                (state_ == State::Moving || state_ == State::Resizing || state_ == State::ResizingLeft ||
+                 state_ == State::StretchingSelection);
 
     // The Note Properties popup is modal within the layer while open.
     if (propNoteIndex_ >= 0) {
@@ -1211,35 +1208,42 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
         }
 
         if (intentToPaint) {
-            // --- PAINT NEW NOTE ---
-            if (!(event.modifiers & NUIModifiers::Shift)) {
-                for (auto& note : notes_) note.selected = false;
-            }
+            // --- PLACE NEW NOTE (FL-style, owner decision 14 Dec) ---
+            // The press places the note at the remembered length, and the drag then MOVES
+            // it (time and pitch) through the same State::Moving path as dragging an
+            // existing note, so snap, Alt fine-drag, edge scroll and the drag readout all
+            // behave identically. (Shift never reaches here: the brush owns Shift+press.)
+            for (auto& note : notes_)
+                note.selected = false;
 
-            state_ = State::Painting;
-            dragStartNotes_ = notes_; 
-            
+            // Snapshot before the note is added: place+drag is one gesture and commits
+            // once on release, so one undo removes the placed note wherever it lands.
+            dragStartNotes_ = notes_;
+
             double beat = std::max(0.0, static_cast<double>(localX / pixelsPerBeat_));
-            paintStartBeat_ = snapPlacementToGrid(beat);
-            
+            const double startBeat = snapPlacementToGrid(beat);
+
             int pitch = 127 - static_cast<int>(localY / keyHeight_);
             pitch = std::clamp(pitch, 0, 127);
-            paintPitch_ = snapPitchToScale(pitch);
-            
+            const int placedPitch = snapPitchToScale(pitch);
+
             MidiNote newNote;
-            newNote.pitch = paintPitch_;
-            newNote.startBeat = paintStartBeat_;
-            newNote.durationBeats = lastNoteDuration_; 
+            newNote.pitch = placedPitch;
+            newNote.startBeat = startBeat;
+            newNote.durationBeats = lastNoteDuration_;
             newNote.velocity = lastNoteVelocity_;
             newNote.unitId = defaultUnitId_;
             newNote.selected = true;
             newNote.animationScale = 1.0f; // Instant appearance
-            
-            notes_.push_back(newNote);
-            paintingNoteIndex_ = static_cast<int>(notes_.size()) - 1;
-            dragAnchorIndex_ = paintingNoteIndex_;
 
-            auditionPitch(paintPitch_); // sound the note as it's laid down
+            notes_.push_back(newNote);
+            dragStartNotes_.push_back(newNote); // the move math reads the placed note as its start
+
+            state_ = State::Moving;
+            dragAnchorIndex_ = static_cast<int>(notes_.size()) - 1;
+            moveAnchorPitch_ = placedPitch;
+
+            auditionPitch(placedPitch); // sound the note as it's laid down
 
             dragStartPos_ = event.position;
             dragStartScrollX_ = scrollX_;
@@ -1417,30 +1421,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
             return true;
         }
 
-        if (state_ == State::Painting && paintingNoteIndex_ != -1) {
-            // A click keeps the remembered length; a drag sets the length from the
-            // note's start to the pointer. (It used to ADD the drag to the remembered
-            // length, and release remembered the sum, so every drag-painted note
-            // came out longer than the one before it.)
-            const float dx = (event.position.x - dragStartPos_.x) + (scrollX_ - dragStartScrollX_);
-            double newDur = lastNoteDuration_; // back within the click zone: the click length again
-            if (std::abs(dx) >= 3.0f) {
-                double cell = MusicTheory::getSnapDuration(snap_);
-                // Alt fine-drag places freely (snapToGrid passes through), so its floor is the
-                // fine minimum, not a whole grid cell.
-                if (snap_ == SnapGrid::None || cell <= 0.0001 || fineDrag_) cell = 0.125;
-                // Pointer in content space from the CURRENT scroll: edge-scrolling above may
-                // have moved scrollX_ since localX was computed.
-                const float pointerX = event.position.x - b.x + scrollX_;
-                const double pointerBeat = std::max(0.0, static_cast<double>(pointerX / pixelsPerBeat_));
-                newDur = std::max(cell, snapToGrid(pointerBeat - paintStartBeat_));
-            }
-
-            notes_[paintingNoteIndex_].durationBeats = newDur;
-            repaint();
-            return true;
-        }
-        else if (state_ == State::Moving) {
+        if (state_ == State::Moving) {
             float dx = (event.position.x - dragStartPos_.x) + (scrollX_ - dragStartScrollX_);
             float dy = (event.position.y - dragStartPos_.y) + (scrollY_ - dragStartScrollY_);
 
@@ -1468,8 +1449,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
             auditionPitch(snapPitchToScale(std::clamp(moveAnchorPitch_ + pitchDelta, 0, 127)));
             repaint();
             return true;
-        }
-        else if (state_ == State::Resizing) {
+        } else if (state_ == State::Resizing) {
             float dx = (event.position.x - dragStartPos_.x) + (scrollX_ - dragStartScrollX_);
             double beatDelta = dx / pixelsPerBeat_;
 
@@ -1481,8 +1461,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
             }
             repaint();
             return true;
-        }
-        else if (state_ == State::ResizingLeft) {
+        } else if (state_ == State::ResizingLeft) {
             // Left-edge resize: move start, adjust duration to keep end fixed
             float dx = (event.position.x - dragStartPos_.x) + (scrollX_ - dragStartScrollX_);
             double beatDelta = dx / pixelsPerBeat_;
@@ -1598,11 +1577,9 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
         }
 
         if (state_ != State::None) {
-            // Update Memory
-            if (state_ == State::Painting && paintingNoteIndex_ != -1) {
-                lastNoteDuration_ = notes_[paintingNoteIndex_].durationBeats;
-            } else if (state_ == State::Resizing || state_ == State::ResizingLeft ||
-                       state_ == State::StretchingSelection) {
+            // Update Memory: a resized note's length becomes the remembered placement length.
+            // (A placed note keeps the remembered length it was placed with — the drag only moves it.)
+            if (state_ == State::Resizing || state_ == State::ResizingLeft || state_ == State::StretchingSelection) {
                 for (const auto& n : notes_) { if (n.selected) { lastNoteDuration_ = n.durationBeats; break; } }
             }
 
@@ -1610,7 +1587,6 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
             const bool continuesCopyDrag = state_ == State::CopyDragging && copyDragCommitted_;
             copyDragCommitted_ = false;
             state_ = State::None;
-            paintingNoteIndex_ = -1;
             copyDragIndices_.clear();
             m_hoverOnSelectionStretch = false;
             m_selectionStretchChanged = false;

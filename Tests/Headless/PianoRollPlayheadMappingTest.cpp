@@ -128,6 +128,62 @@ void testPlayheadTracksTheSchedulerAcrossALiveRefresh() {
     tm.stop();
 }
 
+// Song-mode scrub (owner report: "the playhead won't move"): the ruler hands the panel a
+// PATTERN-LOCAL beat, so the scrub must land inside the clip being edited — the inverse of
+// patternLocalBeatAt. The pattern sits at bars 1 and 9 (song beats 0 and 32, 4/4) and the
+// playhead is in the bar-9 clip: local beat 2 must scrub to song beat 34. (Before the fix
+// the panel fed the local beat straight to the playlist clock and landed at song beat 2.)
+void testSongModeScrubLandsInsideTheEditedClip() {
+    TrackManager tm;
+    const PatternID lead = makeMidiPattern(tm, "Lead");
+    const PatternID other = makeMidiPattern(tm, "Other");
+    const PlaylistLaneID lane = tm.getPlaylistModel().createLane("A");
+    place(tm, lane, lead, 0.0, 8.0);
+    place(tm, lane, lead, 32.0, 8.0);
+    const auto instances = tm.getPlaylistModel().collectMidiClipInstances(tm.getPatternManager());
+
+    check(approxEqual(arrangementBeatForPatternBeat(instances, lead, 2.0, 36.0), 34.0),
+          "with the playhead in the bar-9 clip, local beat 2 maps to song beat 34");
+    check(approxEqual(arrangementBeatForPatternBeat(instances, lead, 2.0, 3.0), 2.0),
+          "with the playhead in the bar-1 clip, local beat 2 maps to song beat 2");
+    check(approxEqual(arrangementBeatForPatternBeat(instances, lead, 0.0, 36.0), 32.0),
+          "local beat 0 is the edited clip's own start (32), not the pattern's first clip");
+    check(!arrangementBeatForPatternBeat(instances, lead, 2.0, 100.0).has_value(),
+          "playhead in neither clip and no opened-from clip: no landing spot (the panel leaves the song put)");
+    check(approxEqual(arrangementBeatForPatternBeat(instances, lead, 2.0, 100.0, 33.0), 34.0),
+          "opened from the bar-9 clip, a scrub with the playhead elsewhere still lands in that clip");
+    check(!arrangementBeatForPatternBeat({}, lead, 2.0, 36.0).has_value(),
+          "with no instances at all it returns nullopt (pattern not on the timeline)");
+    check(!arrangementBeatForPatternBeat(instances, other, 2.0, 36.0).has_value(),
+          "another pattern's clips never answer");
+
+    // Round-trip: the forward display mapping reads the inverse back as the local beat.
+    for (const double hint : {1.0, 36.0}) {
+        const auto song = arrangementBeatForPatternBeat(instances, lead, 2.0, hint);
+        check(song.has_value() && approxEqual(patternLocalBeatAt(instances, lead, *song), 2.0),
+              "patternLocalBeatAt(inverse(local)) == local for hint " + std::to_string(hint));
+    }
+}
+
+// A clip with a source offset starts mid-pattern: local beat 0 sounds sourceOffset beats
+// into the clip, so the inverse must wrap by one pattern length to land inside the clip.
+void testInverseWrapsInsideASourceOffsetClip() {
+    const PatternID lead{42};
+    MidiClipPlaybackInstance clip;
+    clip.patternId = lead;
+    clip.startBeat = 32.0;
+    clip.durationBeats = 8.0;
+    clip.sourceOffsetBeats = 2.0;
+    clip.patternLengthBeats = 8.0;
+    const std::vector<MidiClipPlaybackInstance> instances{clip};
+
+    const auto song = arrangementBeatForPatternBeat(instances, lead, 0.0, 33.0);
+    check(song.has_value() && *song >= 32.0 && *song < 40.0,
+          "local beat 0 lands inside the offset clip, not before its start");
+    check(song.has_value() && approxEqual(patternLocalBeatAt(instances, lead, *song), 0.0),
+          "and reads back as local beat 0");
+}
+
 // Review, #961: a live clip drag moves the model on every motion but reschedules only on
 // release. Until then the scheduler plays the clip at its old position, so the playhead must too.
 void testPlayheadIgnoresAnUnscheduledLiveMove() {
@@ -155,6 +211,8 @@ void testPlayheadIgnoresAnUnscheduledLiveMove() {
 } // namespace
 
 int main() {
+    testSongModeScrubLandsInsideTheEditedClip();
+    testInverseWrapsInsideASourceOffsetClip();
     testPlayheadIgnoresAnUnscheduledLiveMove();
     testPlayheadTracksTheSchedulerAcrossALiveRefresh();
     testPlayheadIgnoresClipsPastTheSchedulerCap();

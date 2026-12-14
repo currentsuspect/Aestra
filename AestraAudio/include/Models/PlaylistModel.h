@@ -132,6 +132,93 @@ inline std::optional<double> patternLocalBeatAt(const std::vector<MidiClipPlayba
 }
 
 /**
+ * @brief The instance of @p pattern a pattern-local beat should land in.
+ *
+ * The instance containing @p hintArrangementBeat (the playhead now, or last in this
+ * pattern); failing that, the one containing @p openedFromArrangementBeat (the clip the
+ * editor was opened from). Nothing when neither beat is inside a clip of this pattern —
+ * callers must not guess a different clip than the one being edited.
+ */
+inline const MidiClipPlaybackInstance* patternInstanceForHint(const std::vector<MidiClipPlaybackInstance>& instances,
+                                                              PatternID pattern, double hintArrangementBeat,
+                                                              std::optional<double> openedFromArrangementBeat) {
+    const auto containing = [&instances, pattern](double beat) {
+        for (const auto& instance : instances) {
+            if (instance.patternId == pattern && instance.isValid() && beat >= instance.startBeat &&
+                beat < instance.endBeat()) {
+                return &instance;
+            }
+        }
+        return static_cast<const MidiClipPlaybackInstance*>(nullptr);
+    };
+    if (const auto* found = containing(hintArrangementBeat)) {
+        return found;
+    }
+    return openedFromArrangementBeat ? containing(*openedFromArrangementBeat) : nullptr;
+}
+
+/**
+ * @brief Inverse of patternLocalBeatAt: the song beat of a pattern-local beat, inside the
+ *        instance picked by patternInstanceForHint.
+ *
+ * The forward mapping measures from the clip's pattern start and wraps every pattern
+ * length, so the inverse tries that beat first and then whole pattern lengths either way
+ * until it lands inside the clip (a source-offset clip starts mid-pattern, so local beat 0
+ * can sit one pass later). Bounded tries: a ruler beat is clamped to the pattern, so a few
+ * passes always suffice, and a short clip that cannot hold the beat answers nothing rather
+ * than looping forever between passes. Nothing when the hint picks no instance (the pattern
+ * is not on the timeline, or neither hint is inside one of its clips).
+ */
+inline std::optional<double>
+arrangementBeatForPatternBeat(const std::vector<MidiClipPlaybackInstance>& instances, PatternID pattern,
+                              double localBeat, double hintArrangementBeat,
+                              std::optional<double> openedFromArrangementBeat = std::nullopt) {
+    const auto* instance = patternInstanceForHint(instances, pattern, hintArrangementBeat, openedFromArrangementBeat);
+    if (!instance) {
+        return std::nullopt;
+    }
+    const double base = instance->patternStartBeat() + localBeat;
+    const double len = instance->patternLengthBeats;
+    if (!(len > 0.0)) {
+        return (base >= instance->startBeat && base < instance->endBeat()) ? std::optional<double>(base) : std::nullopt;
+    }
+    for (const double passes : {0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0}) {
+        const double candidate = base + passes * len;
+        if (candidate >= instance->startBeat && candidate < instance->endBeat()) {
+            return candidate;
+        }
+    }
+    return std::nullopt;
+}
+
+/**
+ * @brief A pattern-local loop zone [start, end) as song beats, in the hinted instance.
+ *
+ * The start goes through arrangementBeatForPatternBeat; the end keeps the zone's length
+ * from there, clamped to the clip's end (a zone ending at the pattern's end can map past a
+ * shorter clip). Nothing when the zone's start has no landing spot, or clamping empties it.
+ */
+inline std::optional<std::pair<double, double>>
+arrangementLoopZoneBeatAt(const std::vector<MidiClipPlaybackInstance>& instances, PatternID pattern, double localStart,
+                          double localEnd, double hintArrangementBeat,
+                          std::optional<double> openedFromArrangementBeat = std::nullopt) {
+    const auto* instance = patternInstanceForHint(instances, pattern, hintArrangementBeat, openedFromArrangementBeat);
+    if (!instance) {
+        return std::nullopt;
+    }
+    const auto start =
+        arrangementBeatForPatternBeat(instances, pattern, localStart, hintArrangementBeat, openedFromArrangementBeat);
+    if (!start) {
+        return std::nullopt;
+    }
+    const double end = std::min(instance->endBeat(), *start + std::max(0.0, localEnd - localStart));
+    if (!(end > *start)) {
+        return std::nullopt;
+    }
+    return std::make_pair(*start, end);
+}
+
+/**
  * @brief Prune a MIDI pattern to a temporal region, making it a truthful
  *        self-contained pattern (#786).
  *

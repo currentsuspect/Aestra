@@ -297,8 +297,9 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
     };
 
     if (pattern && pattern->isMidi() && m_onPatternClipOpenRequested) {
-        addAction("Open in Piano Roll", "Enter", [this, patternId = pattern->id]() {
-            m_onPatternClipOpenRequested(patternId);
+        const double clipStartBeat = clip ? clip->startBeat : -1.0;
+        addAction("Open in Piano Roll", "Enter", [this, patternId = pattern->id, clipStartBeat]() {
+            m_onPatternClipOpenRequested(patternId, clipStartBeat);
         });
     } else if (pattern && pattern->isAudio() && m_onAudioClipOpenRequested) {
         addAction("Open in Audio Editor", "Enter", [this, clipId]() { m_onAudioClipOpenRequested(clipId); });
@@ -2830,7 +2831,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                             if (clip.id == clickedClipId && clip.patternId.isValid()) {
                                 auto* pattern = m_trackManager->getPatternManager().getPattern(clip.patternId);
                                 if (pattern && pattern->isMidi() && m_onPatternClipOpenRequested) {
-                                    m_onPatternClipOpenRequested(clip.patternId);
+                                    m_onPatternClipOpenRequested(clip.patternId, clip.startBeat);
                                     return true;
                                 }
                                 if (pattern && pattern->isAudio() && m_onAudioClipOpenRequested) {

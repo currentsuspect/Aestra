@@ -118,7 +118,11 @@ public:
     
     // Callback for clip selection
     void setOnClipSelected(std::function<void(TrackUIComponent*, ClipInstanceID)> callback) { m_onClipSelectedCallback = callback; }
-    void setOnPatternClipOpenRequested(std::function<void(PatternID)> callback) { m_onPatternClipOpenRequested = std::move(callback); }
+    // The second argument is this clip's song start beat: the editor's song-mode mapping
+    // lands a scrub in the clip it was opened from when the playhead is elsewhere.
+    void setOnPatternClipOpenRequested(std::function<void(PatternID, double)> callback) {
+        m_onPatternClipOpenRequested = std::move(callback);
+    }
     void setOnAudioClipOpenRequested(std::function<void(ClipInstanceID)> callback) {
         m_onAudioClipOpenRequested = std::move(callback);
     }
@@ -301,7 +305,7 @@ private:
     std::function<void(TrackUIComponent*, double)> m_onSplitRequestedCallback;
     std::function<void(TrackUIComponent*, ClipInstanceID)> m_onClipSelectedCallback;
     std::function<void(TrackUIComponent*, ClipInstanceID)> m_onClipSelectionAddCallback;
-    std::function<void(PatternID)> m_onPatternClipOpenRequested;
+    std::function<void(PatternID, double)> m_onPatternClipOpenRequested;
     std::function<void(ClipInstanceID)> m_onAudioClipOpenRequested;
     std::function<ClipJobStatus(ClipInstanceID)> m_clipJobStatus;
     std::function<void(TrackUIComponent*, TrackSelectionIntent)> m_onTrackSelectedCallback;
