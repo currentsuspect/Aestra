@@ -5750,6 +5750,8 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         ArsenalKitOfferRefreshTest
         HoverShapeGuardTest
         HoverFillShapeTest
+        ClipEditorMathTest
+        ClipEditorPanelTest
     )
     foreach(_t IN LISTS AESTRA_REQUIRED_UI_TESTS)
         if(NOT TARGET ${_t})
