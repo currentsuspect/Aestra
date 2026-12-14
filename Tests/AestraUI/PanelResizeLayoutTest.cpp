@@ -23,6 +23,8 @@
 #include "NUIComponent.h"
 #include "NUIContextMenu.h"
 #include "ClipKnob.h"
+#include "Commands/SetAudioPiecesCommand.h"
+#include "Models/AudioPiecesEdit.h"
 #include "SampleEditorPanel.h"
 #include "UnitRow.h"
 #include "UnitNameLabel.h"
@@ -304,6 +306,80 @@ void testSendToArsenalAfterReload() {
     std::error_code ignored;
     std::filesystem::remove_all(dir, ignored);
 }
+
+// Ctrl+A in the clip editor selects every piece (coherence sweep): the panel gets the key before
+// the timeline does, but only while it owns the keys — a pointer press inside it, like Delete.
+void testClipEditorSelectAllPieces() {
+    std::cout << "[PanelResizeLayoutTest] clip editor Ctrl+A selects all pieces...\n";
+    using namespace GoldenAudio;
+    SessionConfig cfg;
+    auto tm = std::make_shared<Aestra::Audio::TrackManager>();
+    tm->setOutputSampleRate(static_cast<double>(cfg.sampleRate));
+    tm->getPlaylistModel().setBPM(120.0);
+    const uint32_t frames = static_cast<uint32_t>(cfg.sampleRate);
+    std::vector<float> pcm(static_cast<size_t>(frames) * cfg.channels, 0.1f);
+    addAudioTrack(*tm, "SelectAll", pcm, frames, cfg);
+
+    auto& model = tm->getPlaylistModel();
+    const auto* lane = model.getLane(model.getLaneId(0));
+    expect(lane && !lane->clips.empty(), "select-all test: no clip on lane 0");
+    if (!lane || lane->clips.empty())
+        return;
+    const ClipInstanceID clipId = lane->clips.front().id;
+    const PatternID patternId = lane->clips.front().patternId;
+
+    const auto pieceCount = [&]() {
+        const auto* pattern = tm->getPatternManager().getPattern(patternId);
+        const auto* payload = pattern ? std::get_if<AudioSlicePayload>(&pattern->payload) : nullptr;
+        return payload ? payload->pieces.pieces.size() : size_t{0};
+    };
+
+    // Slice the clip into three pieces the way the panel's own tools do (one undoable step).
+    const auto* pattern = tm->getPatternManager().getPattern(patternId);
+    const auto* payload = pattern ? std::get_if<AudioSlicePayload>(&pattern->payload) : nullptr;
+    expect(payload != nullptr, "select-all test: pattern has no audio payload");
+    if (!payload)
+        return;
+    tm->getCommandHistory().pushAndExecute(std::make_shared<SetAudioPiecesCommand>(
+        *tm, patternId, payload->pieces, AudioPieces::sliceAt(AudioPieces::evenCuts(frames, 3), frames),
+        "test slice"));
+    expect(pieceCount() == 3, "select-all test: the slice made three pieces");
+
+    AudioClipEditorPanel panel(tm);
+    panel.setBounds({0.0f, 0.0f, 700.0f, 600.0f});
+    expect(panel.openClip(clipId), "select-all test: openClip failed");
+
+    const auto key = [](NUIKeyCode code, NUIModifiers mods) {
+        NUIKeyEvent event;
+        event.keyCode = code;
+        event.modifiers = mods;
+        event.pressed = true;
+        return event;
+    };
+
+    // Without a pointer press inside the editor it does not own the keys: Ctrl+A stays the timeline's.
+    expect(!panel.handleKey(key(NUIKeyCode::A, NUIModifiers::Ctrl)),
+           "Ctrl+A before any press in the editor must not take the key");
+
+    panel.notePointerPress({10.0f, 10.0f}); // inside the panel: the editor owns the keys now
+    expect(panel.handleKey(key(NUIKeyCode::A, NUIModifiers::Ctrl)), "Ctrl+A in the clip editor takes the key");
+
+    ClipPiecesView* view = nullptr;
+    for (const auto& child : panel.getChildren())
+        for (const auto& grand : child->getChildren())
+            if (auto* pieces = dynamic_cast<ClipPiecesView*>(grand.get()))
+                view = pieces;
+    expect(view && view->selectedPieces() == std::vector<int>{0, 1, 2},
+           "Ctrl+A picks every piece in the view");
+    expect(view && view->isSelectedPiece(0) && view->isSelectedPiece(1) && view->isSelectedPiece(2),
+           "every piece reads as picked after Ctrl+A");
+
+    // Delete then removes the whole selection as one step (the model keeps the last piece).
+    expect(panel.handleKey(key(NUIKeyCode::Delete, NUIModifiers::None)), "Delete after Ctrl+A takes the key");
+    expect(pieceCount() == 1, "Delete after Ctrl+A leaves only the last piece");
+    tm->getCommandHistory().undo();
+    expect(pieceCount() == 3, "one undo restores every piece the Ctrl+A Delete removed");
+}
 } // namespace
 
 // A sound added to a full rack is scrolled into view, not scrolled to the bottom of the rack: a
@@ -395,6 +471,7 @@ int main() {
     testAddChannelAndRouteOutput();
     testAddedSoundIsRevealed();
     testSendToArsenalAfterReload();
+    testClipEditorSelectAllPieces();
 
     if (g_failures == 0) {
         std::cout << "=== PanelResizeLayoutTest: all checks passed ===\n";

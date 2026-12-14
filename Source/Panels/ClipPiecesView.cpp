@@ -43,12 +43,37 @@ void ClipPiecesView::setPieces(const AudioPieceList& list, double clipRate, doub
     m_clipFrames = clipFrames;
     if (m_selected >= static_cast<int>(m_list.pieces.size()))
         m_selected = m_list.pieces.empty() ? -1 : static_cast<int>(m_list.pieces.size()) - 1;
+    // The pick follows the list: pieces that are gone drop out, and the anchor stays picked.
+    m_selectedPieces.erase(std::remove_if(m_selectedPieces.begin(), m_selectedPieces.end(),
+                                          [&](int p) {
+                                              return p < 0 || p >= static_cast<int>(m_list.pieces.size());
+                                          }),
+                           m_selectedPieces.end());
+    if (m_selected >= 0 && std::find(m_selectedPieces.begin(), m_selectedPieces.end(), m_selected) ==
+                                m_selectedPieces.end()) {
+        m_selectedPieces.push_back(m_selected);
+        std::sort(m_selectedPieces.begin(), m_selectedPieces.end());
+    }
     repaint();
 }
 
 void ClipPiecesView::setSelected(int piece) {
     m_selected = (piece >= 0 && piece < static_cast<int>(m_list.pieces.size())) ? piece : -1;
+    m_selectedPieces = m_selected >= 0 ? std::vector<int>{m_selected} : std::vector<int>{};
     repaint();
+}
+
+void ClipPiecesView::selectAllPieces() {
+    m_selectedPieces.clear();
+    for (size_t i = 0; i < m_list.pieces.size(); ++i)
+        m_selectedPieces.push_back(static_cast<int>(i));
+    m_selected = m_selectedPieces.empty() ? -1 : m_selectedPieces.front();
+    repaint();
+}
+
+bool ClipPiecesView::isSelectedPiece(int piece) const {
+    return piece == m_selected ||
+           std::find(m_selectedPieces.begin(), m_selectedPieces.end(), piece) != m_selectedPieces.end();
 }
 
 void ClipPiecesView::setTool(Tool tool) {
@@ -136,18 +161,20 @@ void ClipPiecesView::onRender(NUIRenderer& renderer) {
     // Source: the recording, slice lines across it, the picked piece lit where it came from.
     renderer.drawText("SOURCE", {src.x, src.y - kLabelH + 2.0f}, 10.0f, muted);
     renderer.fillRect(src, bed);
-    const AudioPiece* picked =
-        (m_selected >= 0 && m_selected < static_cast<int>(m_list.pieces.size())) ? &m_list.pieces[m_selected] : nullptr;
     const auto xOfFrame = [&](double frame) {
         return src.x +
                static_cast<float>(frame / std::max<double>(1.0, static_cast<double>(m_sourceFrames))) * src.width;
     };
-    if (picked)
-        renderer.fillRect({xOfFrame(static_cast<double>(picked->start)), src.y,
-                           std::max(1.0f, xOfFrame(static_cast<double>(picked->end())) -
-                                              xOfFrame(static_cast<double>(picked->start))),
+    for (size_t i = 0; i < m_list.pieces.size(); ++i) { // every picked piece lights where it came from
+        if (!isSelectedPiece(static_cast<int>(i)))
+            continue;
+        const AudioPiece& pickedPiece = m_list.pieces[i];
+        renderer.fillRect({xOfFrame(static_cast<double>(pickedPiece.start)), src.y,
+                           std::max(1.0f, xOfFrame(static_cast<double>(pickedPiece.end())) -
+                                              xOfFrame(static_cast<double>(pickedPiece.start))),
                            src.height},
                           accent.withAlpha(0.16f));
+    }
     if (m_tool == Tool::Slice && m_snapFrames >= 1.0 && m_sourceFrames > 0 &&
         src.width / (static_cast<double>(m_sourceFrames) / m_snapFrames) >= 4.0) { // a grid denser than 4 px is noise
         for (double f = m_snapFrames; f < static_cast<double>(m_sourceFrames); f += m_snapFrames)
@@ -172,7 +199,7 @@ void ClipPiecesView::onRender(NUIRenderer& renderer) {
             const float x0 = xOfOut(s.start);
             const float x1 = xOfOut(s.start + s.length);
             const NUIRect r{x0, plays.y, std::max(1.0f, x1 - x0 - 1.0f), plays.height}; // 1 px gap between pieces
-            const bool isPicked = static_cast<int>(s.piece) == m_selected;
+            const bool isPicked = isSelectedPiece(static_cast<int>(s.piece));
             const bool pastEnd = s.start >= m_clipFrames;
             if (isPicked)
                 renderer.fillRect(r, accent.withAlpha(0.16f));
