@@ -42,6 +42,7 @@ int g_failures = 0;
 
 // This test binary's own path, for re-execing the crash stand-in child. /proc/self/exe does not exist
 // on macOS (the nightly lane failed every run on it); dyld has the real API there.
+#ifndef _WIN32  // only the crash stand-in sub-tests (themselves non-Windows) call this
 std::string selfExePath() {
     char buf[4096];
 #ifdef __APPLE__
@@ -54,6 +55,7 @@ std::string selfExePath() {
     return std::string(buf);
 #endif
 }
+#endif  // _WIN32
 
 void check(bool condition, const std::string& label) {
     if (!condition) {
