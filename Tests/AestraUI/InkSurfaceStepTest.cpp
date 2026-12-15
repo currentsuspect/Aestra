@@ -62,8 +62,8 @@ int main() {
         const std::string at = key + ": ";
         check(ratio(t.backgroundSecondary, t.backgroundPrimary) >= (key == "ink-dark" ? 1.065f : kCardStep), at + "the card rises from the bed by the design step");
         check(luma(t.backgroundSecondary) > luma(t.backgroundPrimary), at + "the card is lighter than the bed");
-        if (key == "ink-dark") { // clay charcoal (23 Nov): a warm charcoal ladder; the panel is the old "bed", the outer bed is darker
-            check(ratio(t.backgroundPrimary, t.timelineBed) >= 1.15f, at + "the panel body is one step above the outer bed");
+        if (key == "ink-dark") { // FD-112 (15 Dec): the outer bed returns to the panel ground, so transport and title bar (both on the bed) go grey with it
+            check(ratio(t.backgroundPrimary, t.timelineBed) >= 0.99f && ratio(t.backgroundPrimary, t.timelineBed) <= 1.01f, at + "the outer bed is the panel ground");
             check(ratio(t.backgroundSecondary, t.backgroundPrimary) >= 1.065f && ratio(t.backgroundSecondary, t.backgroundPrimary) <= 1.08f, at + "card over panel is 1.07:1");
         }
         for (const NUIColor* control : {&t.surfaceTertiary, &t.surfaceRaised}) {
