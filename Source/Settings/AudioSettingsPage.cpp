@@ -666,16 +666,8 @@ void AudioSettingsPage::onRender(AestraUI::NUIRenderer& renderer) {
     renderChildren(renderer);
     renderer.clearClipRect();
 
-    // An open dropdown list draws over everything, outside the clip.
-    for (const auto& child : getChildren()) {
-        if (!child->isVisible())
-            continue;
-        if (auto dd = std::dynamic_pointer_cast<AestraUI::NUIDropdown>(child)) {
-            if (dd->isOpen()) {
-                dd->renderDropdownList(renderer);
-            }
-        }
-    }
+    // Open dropdown lists draw in the root popup overlay pass, above
+    // everything and outside the form clip — no local re-draw needed.
 }
 
 void AudioSettingsPage::onResize(int width, int height) {
