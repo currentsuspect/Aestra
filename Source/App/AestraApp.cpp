@@ -1468,17 +1468,9 @@ void AestraApp::restoreUIState(const UIState& uiState) {
 
     if (m_content && m_content->getTrackManagerUI()) {
         auto trackManagerUI = m_content->getTrackManagerUI();
-        if (uiState.horizontalZoom != 1.0f || uiState.scrollPositionX != 0.0f) {
-            trackManagerUI->setHorizontalZoom(uiState.horizontalZoom);
-            trackManagerUI->setHorizontalScroll(uiState.scrollPositionX);
-            // Deliberately NOT restoring scrollPositionY: launching into a
-            // dead session's mid-list viewport reads as "the app starts me at
-            // track N" — the track list must open at the top of a fresh
-            // default project. Vertical viewport position is transient; zoom
-            // and horizontal fit are the durable parts.
-            Log::info("[UIState] Applied track view state: zoom=" + std::to_string(uiState.horizontalZoom) +
-                      ", hScroll=" + std::to_string(uiState.scrollPositionX));
-        }
+        // Launch opens a fresh project, so it opens like one: 16 bars from bar 1 at the first track, not the last
+        // session's zoom and scroll (owner, 13 Dec 2026). A project opened later brings its own view.
+        trackManagerUI->showStartOfNewProject();
     }
 }
 

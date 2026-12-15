@@ -282,11 +282,16 @@ inline constexpr KeySurface nextKeySurface(KeySurface current, KeySurfaceEvent e
 }
 
 /// The panel that owns the keys, for the key-owner tick. At most one: the tick is drawn on that panel's title only.
-enum class KeyOwner { None, Arsenal, PianoRoll };
+enum class KeyOwner { None, Arsenal, PianoRoll, Browser };
 
-inline constexpr KeyOwner keyOwner(ViewFocus focus, bool pianoRollVisible, KeySurface lastPressed) {
+inline constexpr KeyOwner keyOwner(ViewFocus focus, bool pianoRollVisible, KeySurface lastPressed,
+                                   bool browserFocused = false) {
     if (pianoRollOwnsSelectionKeys(pianoRollVisible, lastPressed))
         return KeyOwner::PianoRoll;
+    // A focused browser owns the navigation keys (Down/Enter reach its handlers); the piano roll still wins
+    // above because it takes selection keys wherever focus sits.
+    if (browserFocused)
+        return KeyOwner::Browser;
     return arsenalOwnsSelectionKeys(focus, pianoRollVisible, lastPressed) ? KeyOwner::Arsenal : KeyOwner::None;
 }
 

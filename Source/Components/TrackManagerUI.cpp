@@ -1017,7 +1017,10 @@ void TrackManagerUI::beginTrackRename(TrackUIComponent* row) {
     const auto* head = track && !track->laneIds.empty() ? m_trackManager->getPlaylistModel().getLane(track->laneIds.front()) : lane;
     if (!head) return;
     AestraUI::NUIRect field = row->getNameBounds();
-    field.width = std::max(field.width, 120.0f);
+    // Room to type, but bounded by the row: it stops 6 px before the M/S/R keys instead of covering them (owner,
+    // 13 Dec 2026). The old minimum of 120 px ran over M on a normal-width header.
+    const float limit = row->getControlsLeftEdge() - 6.0f - field.x;
+    field.width = std::max(field.width, std::min(120.0f, limit));
     field.height = std::max(field.height, 22.0f);
     m_trackRename.begin(field, head->name, [this, laneId](const std::string& name) {
         auto cmd = RenameCommand::forTrack(*m_trackManager, laneId, name);

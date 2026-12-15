@@ -373,6 +373,7 @@ public:
     /// Places (FD-47): favourites, the project, the library, this computer and
     /// collections, in one list that drops over the rows from the place chip.
     void setPlacesOpen(bool open);
+    void updateNavScrollbarFade(double deltaTime); // the Places scrollbar's idle fade
     bool isPlacesOpen() const { return placesOpen_; }
     /// The kind a nav action belongs to: 0 Sounds, 1 Patterns, 2 Plugins.
     static int kindOf(BrowserNavAction action);
@@ -669,6 +670,8 @@ public:
         void updateContentViews();
         // Nav pane vertical scroll for short browser viewports.
         float navScrollOffset_ = 0.0f;   // current offset, clamped in render
+        float navScrollbarOpacity_ = 1.0f;   // Places scrollbar: shown on open/scroll/hover, then fades
+        float navScrollbarFadeTimer_ = 0.0f;
         float navContentHeight_ = 0.0f;  // measured content height below the header
         float navViewportHeight_ = 0.0f; // visible content height below the header
 	    std::shared_ptr<NUIContextMenu> popupMenu_;

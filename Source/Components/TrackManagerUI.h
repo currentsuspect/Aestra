@@ -452,6 +452,10 @@ public:
     static constexpr float kMaxTimelinePixelsPerBeat = 32000.0f;
 
     // Issue #120: Track View Zoom/Scroll State Persistence
+    /// A new project's view: 16 bars across the grid from bar 1, the first track at the top (owner, 13 Dec 2026).
+    void showStartOfNewProject();
+    void applyPendingStartView(); // the start view, once the timeline is visible at its real width
+    float getTimelineGridWidthPixels() const; // the grid's drawable width (read-only; tests and view resets use it)
     float getHorizontalZoom() const { return m_pixelsPerBeat; }
     void setHorizontalZoom(float zoom) {
         m_pixelsPerBeat = std::clamp(zoom, 1.0f, kMaxTimelinePixelsPerBeat);
@@ -740,6 +744,8 @@ private:
     ::Aestra::Components::MarqueeOrigin m_marqueeOrigin = ::Aestra::Components::MarqueeOrigin::Tool;
 
     // === SMOOTH ZOOM ANIMATION ===
+    bool m_pendingStartView = false; // showStartOfNewProject() asked, not yet applied
+    float m_snapValueMaxW = 0.0f;    // the widest snap name, measured at first paint; sizes the snap button
     float m_targetPixelsPerBeat = 50.0f; // Target zoom level for animation (match initial m_pixelsPerBeat)
     float m_zoomVelocity = 0.0f;         // Current zoom velocity for momentum
     float m_lastMouseZoomX = 0.0f;       // Mouse X position during zoom for pivot
@@ -882,7 +888,6 @@ private:
                                            double edgeBeat, bool isFinal);
     void centerTimelineViewAtBeat(double centerBeat);
     void zoomTimelineAroundBeat(double anchorBeat, float zoomMultiplier);
-    float getTimelineGridWidthPixels() const;
     double secondsToBeats(double seconds) const;
     void renderTimeRuler(::AestraUI::NUIRenderer& renderer, const ::AestraUI::NUIRect& rulerBounds);
     void renderPlayhead(::AestraUI::NUIRenderer& renderer);

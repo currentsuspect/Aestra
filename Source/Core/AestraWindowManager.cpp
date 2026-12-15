@@ -393,6 +393,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         if (!m_window) {
             return;
         }
+        if (m_content) m_content->notePointerLeftWindow();  // a held toast must not freeze when the pointer leaves
         if (m_window->isCursorCaptured()) {
             m_window->cancelCursorCapture();
         }

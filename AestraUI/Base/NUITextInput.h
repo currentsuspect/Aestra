@@ -291,6 +291,7 @@ private:
     // Scrolling
     bool scrollBarVisible_ = true;
     float scrollPosition_ = 0.0f;
+    float hScrollX_ = 0.0f;  ///< single-line horizontal scroll (px): keeps the caret in view in a narrow field
 
     // Interaction state
     bool isHovered_ = false;

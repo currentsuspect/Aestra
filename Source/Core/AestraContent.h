@@ -159,6 +159,8 @@ public:
     void onResize(int width, int height) override;
     /** @brief Handle workspace mouse interactions (including dock resize drags). */
     bool onMouseEvent(const AestraUI::NUIMouseEvent& event) override;
+    /// The pointer left the window: releases any toast hold (no pill is under it any more).
+    void notePointerLeftWindow();
     /** @brief Handle global keyboard shortcuts for the workspace. */
     bool onKeyEvent(const AestraUI::NUIKeyEvent& event) override; // [NEW] Global shortcuts
     /** @brief Release notes held by computer-keyboard musical typing. */

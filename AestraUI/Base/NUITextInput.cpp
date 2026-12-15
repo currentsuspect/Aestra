@@ -101,6 +101,30 @@ void NUITextInput::onRender(NUIRenderer& renderer)
         drawEnhancedBackground(renderer);
     }
     
+    // Single-line fields clip their text to the field and scroll horizontally to keep the caret in
+    // view: rename fields sit in narrow headers where unclipped text drew over neighbouring controls
+    // (CodeRabbit, #1571). The scroll follows the caret and yields when the text fits again.
+    const bool singleLine = !multiline_ || layoutLines_.size() <= 1;
+    if (singleLine && justification_ == Justification::Left && !layoutLines_.empty()) {
+        const float availW = std::max(0.0f, getBounds().width - padding_ * 2.0f);
+        const auto& line0 = layoutLines_[0];
+        const float totalW = line0.charX.empty() ? 0.0f : line0.charX.back();
+        float caretRelX = 0.0f;
+        const int col = std::clamp(caretPosition_ - line0.startIndex, 0,
+                                   static_cast<int>(line0.charX.size()) - 1);
+        if (!line0.charX.empty()) caretRelX = line0.charX[static_cast<size_t>(std::max(0, col))];
+        if (totalW <= availW) {
+            hScrollX_ = 0.0f;
+        } else {
+            if (caretRelX < hScrollX_) hScrollX_ = caretRelX;
+            else if (caretRelX > hScrollX_ + availW) hScrollX_ = caretRelX - availW;
+            hScrollX_ = std::max(0.0f, std::min(hScrollX_, totalW - availW));
+        }
+    } else {
+        hScrollX_ = 0.0f;
+    }
+    renderer.setClipRect(getBounds());
+
     if (hasSelection_)
     {
         drawSelection(renderer);
@@ -123,6 +147,7 @@ void NUITextInput::onRender(NUIRenderer& renderer)
     {
         drawAnimatedCaret(renderer);
     }
+    renderer.clearClipRect();
 }
 
 void NUITextInput::onThemeChanged(const NUIThemeProperties& theme)
@@ -661,6 +686,7 @@ void NUITextInput::drawText(NUIRenderer& renderer)
 
         // Calculate text X position based on justification
         float textX = std::round(textRect.x);
+        if (justification_ == Justification::Left) textX -= std::round(hScrollX_);
         if (justification_ == Justification::Center)
         {
             auto textSize = renderer.measureText(displayText, fontSize);
@@ -745,7 +771,8 @@ void NUITextInput::drawSelection(NUIRenderer& renderer)
                     ? line.charX[endCol] : line.charX.back();
         
         NUIRect selectionRect;
-        selectionRect.x = textRect.x + justificationOffsetForLine(line, textRect.width) + startX;
+        selectionRect.x = textRect.x + justificationOffsetForLine(line, textRect.width) + startX -
+                          (singleLine && justification_ == Justification::Left ? hScrollX_ : 0.0f);
         selectionRect.y = singleLine ? singleLineTop : std::round(getLineRenderY(line));
         selectionRect.width = endX - startX;
         selectionRect.height = singleLine ? singleLineHeight : line.height;
@@ -873,6 +900,8 @@ NUIPoint NUITextInput::getTextPosition(int characterIndex) const
 
             // Apply justification offset for single-line
             float baseX = bounds.x + padding_;
+            if ((!multiline_ || layoutLines_.size() <= 1) && justification_ == Justification::Left)
+                baseX -= hScrollX_;  // keep in step with drawText's scrolled glyphs
             if (!multiline_ || layoutLines_.size() <= 1)
             {
                 if (justification_ == Justification::Center)
@@ -946,6 +975,7 @@ int NUITextInput::getCharacterIndexAtPosition(const NUIPoint& position) const
     // Adjust relativeX for justification (single-line only)
     if (!multiline_ || layoutLines_.size() <= 1)
     {
+        if (justification_ == Justification::Left) relativeX += hScrollX_;
         if (justification_ == Justification::Center)
         {
             // Calculate text offset
@@ -1500,7 +1530,10 @@ void NUITextInput::drawAnimatedCaret(NUIRenderer& renderer)
 
     // Get caret X position for this line
     int column = getColumnInLine(caretPosition_, currentLine);
-    const float justifyX = justificationOffsetForLine(line, textRect.width);
+    const float justifyX = justificationOffsetForLine(line, textRect.width) -
+                           ((!multiline_ || layoutLines_.size() <= 1) && justification_ == Justification::Left
+                                ? hScrollX_
+                                : 0.0f);
     float caretX = std::round(textRect.x + justifyX);
 
     if (column >= 0 && column < static_cast<int>(line.charX.size()))

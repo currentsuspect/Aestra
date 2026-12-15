@@ -2242,11 +2242,13 @@ void AestraContent::applyKeySurfaceEvent(WorkspaceFocusModel::KeySurfaceEvent ev
 
 void AestraContent::publishKeyOwner() {
     const bool pianoRollShown = m_pianoRollPanel && m_pianoRollPanel->isVisible();
-    const auto owner = WorkspaceFocusModel::keyOwner(m_viewFocus, pianoRollShown, m_keySurface);
+    const bool browserFocused = m_fileBrowser && m_fileBrowser->isVisible() && m_fileBrowser->isFocused();
+    const auto owner = WorkspaceFocusModel::keyOwner(m_viewFocus, pianoRollShown, m_keySurface, browserFocused);
     if (owner == WorkspaceFocusModel::currentKeyOwner()) return;
     WorkspaceFocusModel::setCurrentKeyOwner(owner);
     if (m_sequencerPanel) m_sequencerPanel->repaint();
     if (m_pianoRollPanel) m_pianoRollPanel->repaint();
+    if (m_fileBrowser) m_fileBrowser->repaint();  // its key-owner tick appears/disappears with the owner
 }
 
 // The piano roll becoming visible, by any path (button, F7, a double-click on a pattern, a workspace switch that restores
@@ -2262,11 +2264,16 @@ void AestraContent::syncKeyOwner() {
     publishKeyOwner(); // the view focus may have changed
 }
 
+void AestraContent::notePointerLeftWindow() {
+    if (m_notificationToast) m_notificationToast->notePointerLeft();
+}
+
 bool AestraContent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     if (!isVisible() || !isEnabled()) {
         return false;
     }
     if (m_notificationToast) m_notificationToast->trackPointer(event.position); // a toast with buttons holds its time under the pointer
+    // (the window-leave counterpart is notePointerLeftWindow(), wired from the window leave callback)
 
     // The surface last pressed in owns the selection-level keys. A press inside the visible piano roll makes it
     // the key surface; a press anywhere else hands the keys back to the workspace.
@@ -3801,7 +3808,7 @@ void AestraContent::resetToDefaultProject() {
     // Pattern 1 and empty Sampler 1. More are added when the user asks (+ Track, + Channel).
     addDemoTracks();
     if (m_sequencerPanel) m_sequencerPanel->resetToDefault();
-
+    if (m_trackManagerUI) m_trackManagerUI->showStartOfNewProject(); // 16 bars from bar 1, not the last project's view
     // Reset modified flag
     m_trackManager->setModified(false);
 

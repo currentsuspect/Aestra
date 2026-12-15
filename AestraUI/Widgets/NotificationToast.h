@@ -43,7 +43,7 @@ public:
         top-most z-order. */
     bool onMouseEvent(const NUIMouseEvent& event) override;
 
-    /** Shows @p text as the newest toast. Every toast stays kToastSeconds. */
+    /** Shows @p text as the newest toast. It stays as long as its text takes to read (toastSecondsFor). */
     void show(const std::string& text);
 
     const ToastStack& stack() const { return stack_; }
@@ -55,6 +55,8 @@ public:
     bool actionShowing() const { return action_.has_value(); }
     /** Tells the toast where the pointer is, for every mouse event the app sees (a move may never reach the overlay itself). */
     void trackPointer(const NUIPoint& position);
+    /** The pointer left the window: release every hold (no pill is under it any more). */
+    void notePointerLeft();
     /** The pill's top edge, fixed by the strip: the top the owner keeps the list clear of. */
     float actionTop() const;
     /** The pill's rectangle, as last drawn (a centred estimate before the first draw). */
@@ -63,11 +65,15 @@ public:
 private:
     void drawAction(NUIRenderer& renderer);
     void finishAction(const std::function<void()>& callback);
+    void applyPointerHold(const NUIPoint& position);
 
     ToastStack stack_;
     std::optional<ActionToastSpec> action_;
     ActionToastTimer actionTimer_;
     NUIRect pill_{}, primaryRect_{}, secondaryRect_{}, closeRect_{};
+    std::vector<NUIRect> passivePills_; // where each plain toast was drawn, for the hover hold
+    NUIPoint m_lastPointer{};           // last tracked pointer position (hold re-evaluated after a rebuild)
+    bool m_hasPointer{false};
 };
 
 } // namespace AestraUI

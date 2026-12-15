@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "FileBrowserInternal.h"
 #include "FileBrowserLayout.h"
+#include "../Core/WorkspaceFocus.h"
 #include "../AestraUI/Graphics/NUIDepth.h"
 
 
@@ -467,10 +468,8 @@ void FileBrowser::renderStaticContent(NUIRenderer& renderer, const NUIRect& boun
         renderScrollbar(renderer);
     }
     renderNavigationPane(renderer, browserLayout);
-    if (isFocused() && (!searchInput_ || !searchInput_->isFocused())) {
-        renderer.strokeRoundedRect(browserLayout.list, 2.0f, 1.0f,
-                                   themeManager.getColor("focusRing"));
-    }
+    // No focus box around the list (owner, 13 Dec 2026: "it doesn't have a purpose now"). Which surface has the
+    // keys is shown once, app-wide, by the key-owner cue, not by a ring on each panel.
 }
 
 void FileBrowser::renderHoverOverlays(NUIRenderer& renderer) {
@@ -480,7 +479,7 @@ void FileBrowser::renderHoverOverlays(NUIRenderer& renderer) {
     // File-list hover wash (parity with the old in-cache visual: skipped when
     // the row is selected; translucent, so drawing it over the cached text is
     // visually equivalent to the old under-text fill at this alpha).
-    if (hoveredIndex_ >= 0 && hoveredIndex_ != selectedIndex_) {
+    if (hoveredIndex_ >= 0 && hoveredIndex_ != selectedIndex_ && !placesOpen_) { // rows under open Places stay dark
         const auto& view = getActiveView();
         if (hoveredIndex_ < static_cast<int>(view.size())) {
             const BrowserLayout browserLayout = computeBrowserLayout();
@@ -637,6 +636,14 @@ void FileBrowser::onRender(NUIRenderer& renderer) {
     }
 
     // Loading spinner removed - now handled by FilePreviewPanel
+
+    // The key-owner tick (same mark WindowPanel draws in its title bar): navigation keys act here while
+    // the browser is focused, and the cue says so. Drawn live (not in the cache) like the search icon.
+    if (WorkspaceFocusModel::currentKeyOwner() == WorkspaceFocusModel::KeyOwner::Browser) {
+        auto& themeManager = NUIThemeManager::getInstance();
+        renderer.fillRoundedRect({bounds.x + 5.0f, bounds.y + 5.0f, 3.0f, 10.0f}, 1.5f,
+                                 themeManager.getColor("selected"));
+    }
 }
 
 void FileBrowser::onUpdate(double deltaTime) {
@@ -724,6 +731,7 @@ void FileBrowser::onUpdate(double deltaTime) {
 	        }
 	    }
 
+    updateNavScrollbarFade(deltaTime); // the Places list's scrollbar fades like the list's (FileBrowserNavigation.cpp)
     // Search caret blink handled by NUITextInput now
 }
 }

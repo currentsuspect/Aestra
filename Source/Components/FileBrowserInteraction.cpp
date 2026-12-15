@@ -90,7 +90,19 @@ bool FileBrowser::onMouseEvent(const NUIMouseEvent& event) {
         return true;
     }
     if (placesOpen_ && browserLayout.navPane.contains(event.position)) {
-        return true; // Places covers the rows: nothing under it takes the event
+        // Places covers the rows: nothing under it takes the event, and a row lit before the pointer came over Places
+        // goes dark (owner, 13 Dec 2026: rows under the open Library list still showed hover). Moving over Places also
+        // shows its scrollbar, which then fades like the file list's.
+        if (hoveredIndex_ != -1) {
+            hoveredIndex_ = -1;
+            setDirty(true);
+        }
+        navScrollbarFadeTimer_ = 0.0f;
+        if (navScrollbarOpacity_ < 1.0f) {
+            navScrollbarOpacity_ = 1.0f;
+            invalidateCache();  // resting opacity was baked into the cache; a repaint alone keeps it invisible
+        }
+        return true;
     }
 
     // Clear hover if mouse leaves the file browser entirely (but allow scrollbar dragging)
@@ -258,6 +270,8 @@ bool FileBrowser::handleWheelScroll(const NUIMouseEvent& event, const BrowserLay
         if (navOverflow > 0.0f) {
             navScrollOffset_ = std::clamp(navScrollOffset_ - event.wheelDelta * 3.0f * BROWSER_NAV_ROW_H,
                                           0.0f, navOverflow);
+            navScrollbarFadeTimer_ = 0.0f;
+            navScrollbarOpacity_ = 1.0f;
             invalidateCache();
             return true;
         }

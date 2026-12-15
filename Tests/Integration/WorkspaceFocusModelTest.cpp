@@ -231,6 +231,12 @@ void testKeyOwnerForTheTick() {
     require(keyOwner(ViewFocus::Timeline, true, KeySurface::PianoRoll) == KeyOwner::PianoRoll, "the piano roll can own them over the Timeline");
     require(keyOwner(ViewFocus::Timeline, false, KeySurface::Workspace) == KeyOwner::None, "the Timeline alone shows no tick");
     require(keyOwner(ViewFocus::Audition, false, KeySurface::Workspace) == KeyOwner::None, "Audition shows no tick");
+    require(keyOwner(ViewFocus::Timeline, false, KeySurface::Workspace, true) == KeyOwner::Browser,
+            "a focused browser owns the keys (its tick shows)");
+    require(keyOwner(ViewFocus::Timeline, true, KeySurface::PianoRoll, true) == KeyOwner::PianoRoll,
+            "the piano roll still wins over a focused browser (it takes Ctrl+A wherever focus sits)");
+    require(keyOwner(ViewFocus::Timeline, false, KeySurface::Workspace, false) == KeyOwner::None,
+            "no browser focus, no browser tick");
     require(keyOwner(ViewFocus::RoutingMap, false, KeySurface::Workspace) == KeyOwner::None, "the routing map shows no tick");
     // It agrees with the routing rule: the Arsenal tick shows exactly when the Arsenal interprets the keys.
     const ViewFocus foci[] = {ViewFocus::Arsenal, ViewFocus::Timeline, ViewFocus::Audition, ViewFocus::RoutingMap};

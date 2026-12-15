@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include <algorithm>
 #include "ClipJobUi.h"
 
 #include "MixerChannel.h"
@@ -55,6 +56,13 @@ public:
     PlaylistLaneID getLaneId() const { return m_laneId; }
     /// Where the header draws the track's name (the timeline lays its rename field there).
     AestraUI::NUIRect getNameBounds() const { return m_nameLabel ? m_nameLabel->getBounds() : AestraUI::NUIRect{}; }
+    /// Where the row's first header button (M, S or R) starts: a rename field stops before it (owner, 13 Dec 2026).
+    float getControlsLeftEdge() const {
+        float edge = getBounds().right();
+        for (const auto* b : {m_muteButton.get(), m_soloButton.get(), m_recordButton.get()})
+            if (b && b->isVisible() && b->getBounds().width > 0.0f) edge = std::min(edge, b->getBounds().x);
+        return edge;
+    }
     /// Show @p name (a rename, or its undo). Empty shows "Track", as a new row does.
     void syncName(const std::string& name) {
         const std::string shown = name.empty() ? "Track" : name;

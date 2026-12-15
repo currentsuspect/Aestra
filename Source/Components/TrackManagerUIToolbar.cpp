@@ -378,8 +378,19 @@ void TrackManagerUI::updateToolbarBounds() {
     m_multiSelectToolBounds = AestraUI::NUIRect(); // not on the board; empty-grid drag marquees (ruling 2026-09-23)
 
     x += 10.0f;
-    m_snapBounds = AestraUI::NUIRect(x, y, 78.0f, h);
-    x += 78.0f + 10.0f;
+    // Wide enough for the widest snap name (measured at first paint, m_snapValueMaxW), so a long value like
+    // "1/16 Beat" never runs into the follow arrow and the button never changes width as the value changes.
+    float snapW = m_snapValueMaxW > 0.0f ? 40.0f + m_snapValueMaxW + 7.0f + 5.0f + 8.0f : 78.0f;
+    {   // At narrow widths the measured snap width (fat in the fontless fallback) would push the follow
+        // control over the menu: cap it so follow + menu keep their clearance (CodeRabbit, #1571).
+        const float rightEdge = bounds.right() - kTimelineScrollbarWidth - 10.0f;
+        const float menuLeft = rightEdge - (64.0f + 8.0f + 66.0f + 8.0f + h);
+        const float snapRoom = menuLeft - 8.0f - h - 10.0f - x;  // follow (h wide) + its gaps after the snap
+        if (snapRoom > 0.0f) snapW = std::min(snapW, snapRoom);
+        snapW = std::max(snapW, 32.0f);
+    }
+    m_snapBounds = AestraUI::NUIRect(x, y, snapW, h);
+    x += snapW + 10.0f;
     m_followPlayheadBounds = AestraUI::NUIRect(x, y, h, h);
 
     float right = bounds.right() - kTimelineScrollbarWidth - 10.0f;
@@ -404,6 +415,25 @@ void TrackManagerUI::fitSong() {
     if (!(endBeat > 0.001)) endBeat = 4.0 * m_beatsPerBar; // an empty song fits four bars
     setHorizontalZoom(static_cast<float>(gridWidth / (endBeat * 1.04))); // a little air after the last clip
     setHorizontalScroll(0.0f);
+    setDirty(true);
+}
+
+void TrackManagerUI::showStartOfNewProject() {
+    // Not the last project's zoom and scroll: a new song starts at bar 1 with the empty project's 16 bars in view.
+    // A request, applied when the timeline is visible at its real width: at launch the layout is not done yet, and
+    // from Audition the hidden timeline is laid out wider than it will be (CodeRabbit, #1571).
+    m_pendingStartView = true;
+    applyPendingStartView();
+}
+
+void TrackManagerUI::applyPendingStartView() {
+    if (!m_pendingStartView || !isVisible()) return;
+    const float gridWidth = getTimelineGridWidthPixels();
+    if (gridWidth <= 0.0f) return;
+    m_pendingStartView = false;
+    setHorizontalZoom(static_cast<float>(gridWidth / (16.0 * std::max(1, m_beatsPerBar))));
+    setHorizontalScroll(0.0f);
+    setVerticalScroll(0.0f);
     setDirty(true);
 }
 
@@ -483,6 +513,14 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     }
 
     // SNAP value: small caps label, then the current value and a caret.
+    if (m_snapValueMaxW <= 0.0f) {
+        // Measure every name once; the button is laid out for the widest (owner, 13 Dec 2026: "1/16 Beat" overran).
+        float widest = renderer.measureText("Off", fontSize).width;
+        for (const auto snap : AestraUI::MusicTheory::getSnapOptions())
+            widest = std::max(widest, renderer.measureText(AestraUI::MusicTheory::getSnapName(snap), fontSize).width);
+        m_snapValueMaxW = std::ceil(widest);
+        updateToolbarBounds();
+    }
     {
         const AestraUI::NUIRect& r = m_snapBounds;
         if (m_snapHovered) renderer.fillRoundedRect(r, 8.0f, theme.getColor("surfaceTertiary"));
