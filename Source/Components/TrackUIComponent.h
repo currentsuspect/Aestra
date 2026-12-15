@@ -618,6 +618,9 @@ private:
     bool handleAutomationMarqueeMouse(const AestraUI::NUIMouseEvent& event, PlaylistLane& lane,
                                       const AestraUI::NUIRect& bounds, float gridStartX, bool pointHit);
     bool dragAutomationPoint(AutomationCurve& curve, double snappedBeat, float value);
+    /// Ends any in-flight point drag/marquee without committing it (CR round
+    /// 1: a Delete mid-drag must not let the next move edit a shifted index).
+    void cancelAutomationPointDrag();
     std::shared_ptr<AestraUI::NUIContextMenu> m_automationPointMenu;
     // Automation clips (V8-A7): glue to AutomationClipLayer, in TrackUIComponentAutomationClips.cpp.
     void renderAutomationClips(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds, float gridStartX,

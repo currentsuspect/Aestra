@@ -295,11 +295,16 @@ struct AutomationFixture {
     std::shared_ptr<TrackManagerUI> manager;
     std::shared_ptr<TrackUIComponent> row;
     PlaylistLaneID laneId{};
+    ClipInstanceID clipId{};
 
     bool build() {
         trackManager = std::make_shared<TrackManager>();
         auto& playlist = trackManager->getPlaylistModel();
         laneId = playlist.createLane("Automation Lane");
+        {
+            const PatternID patternId = trackManager->getPatternManager().createMidiPattern("Auto Lane", 4.0, MidiPayload{});
+            clipId = playlist.addClipFromPattern(laneId, patternId, 0.0, 4.0);
+        }
         AutomationCurve curve("Volume", AutomationTarget::Volume);
         curve.addPoint(0.0, 0.25f, 24000.0);
         curve.addPoint(2.0, 0.5f, 24000.0);
@@ -425,6 +430,35 @@ void testAutomationDeleteKeyRemovesSelectedPoints() {
     check(!fixture.trackManager->getCommandHistory().canUndo(), "the key deletion was a single history step");
 }
 
+// CR round 1: a timeline clip selected first, then automation points
+// selected by clicking them — Delete must take the points, because the
+// automation gesture cleared the competing clip selection when it took
+// ownership. Before the fix the clip branch of onKeyEvent fired instead.
+void testAutomationGestureClearsTimelineClipSelection() {
+    AutomationFixture fixture;
+    if (!fixture.build())
+        return;
+    check(fixture.clipId.isValid(), "automation fixture placed a timeline clip on the lane");
+    // Select the timeline clip through the public key path (Ctrl+A selects all clips).
+    {
+        AestraUI::NUIKeyEvent ctrlA;
+        ctrlA.keyCode = AestraUI::NUIKeyCode::A;
+        ctrlA.pressed = true;
+        ctrlA.modifiers = AestraUI::NUIModifiers::Ctrl;
+        fixture.manager->onKeyEvent(ctrlA);
+    }
+    fixture.leftClickAt(fixture.pointAt(0.0, 0.25), /*shift=*/false);
+    fixture.leftClickAt(fixture.pointAt(2.0, 0.5), /*shift=*/true);
+    check(selectedAutomationPointCount(fixture.curves()) == 2, "two automation points selected after the clip");
+
+    fixture.manager->onKeyEvent(keyEvent(AestraUI::NUIKeyCode::Delete));
+    check(fixture.curves()[0].getPoints().size() == 1, "Delete removed the automation points, not the clip");
+    check(fixture.trackManager->getPlaylistModel().getClip(fixture.clipId) != nullptr,
+          "the timeline clip survives a Delete owned by automation");
+    fixture.trackManager->getCommandHistory().undo();
+    check(fixture.curves()[0].getPoints().size() == 3, "ONE undo restores the deleted points");
+}
+
 } // namespace
 
 int main() {
@@ -433,6 +467,7 @@ int main() {
     testAutomationPointRightClickOpensMenu();
     testAutomationEscapeClearsPointSelection();
     testAutomationDeleteKeyRemovesSelectedPoints();
+    testAutomationGestureClearsTimelineClipSelection();
     AestraUI::NUIComponent::clearFocusedComponent();
 
     if (g_failures == 0) {

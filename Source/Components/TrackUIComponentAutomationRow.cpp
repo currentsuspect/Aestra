@@ -377,6 +377,10 @@ bool TrackUIComponent::handleAutomationMarqueeMouse(const AestraUI::NUIMouseEven
         m_marqueeStart = event.position;
         m_marqueeRect = {event.position.x, event.position.y, 0.0f, 0.0f};
         applyMarquee();
+        // The marquee takes ownership of the selection keys: clear the
+        // competing timeline clip/marker selections (CR round 1).
+        if (m_onClipSelectedCallback)
+            m_onClipSelectedCallback(this, ClipInstanceID{});
         setCapture(true);
         setDirty(true);
         repaint();
@@ -433,6 +437,22 @@ bool TrackUIComponent::dragAutomationPoint(AutomationCurve& curve, double snappe
     return true;
 }
 
+void TrackUIComponent::cancelAutomationPointDrag() {
+    if (!m_isDraggingPoint && !m_isMarqueeSelecting)
+        return;
+    m_isDraggingPoint = false;
+    m_draggedPointIndex = -1;
+    m_draggedCurveIndex = -1;
+    m_dragStartBeat = -1.0;
+    m_dragStartValue = -1.0f;
+    m_dragLastBeat = -1.0;
+    m_dragLastValue = -1.0f;
+    m_isMarqueeSelecting = false;
+    if (auto* parentMgr = dynamic_cast<TrackManagerUI*>(getParent()))
+        if (auto* window = parentMgr->getPlatformWindow())
+            window->setMouseCapture(false);
+}
+
 // Prompt 1 B/H: Delete / Escape for this lane, routed from TrackManagerUI.
 bool TrackUIComponent::hasSelectedAutomationPoints() const {
     const PlaylistLane* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
@@ -443,6 +463,9 @@ bool TrackUIComponent::deleteSelectedAutomation() {
     auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
     if (!lane)
         return false;
+    // A Delete while the button is still held: end the drag first, or its
+    // captured index would edit whichever point shifts into it (CR round 1).
+    cancelAutomationPointDrag();
     // One snapshot for the whole deletion: whichever branch fires, the push
     // below is a single undo step for this lane, retightening its clips.
     auto before = lane->automationCurves;
@@ -453,6 +476,13 @@ bool TrackUIComponent::deleteSelectedAutomation() {
     } else if (m_clipLayer.deleteSelectedClip(*lane)) {
         deleted = true;
         pushAutomationEditCommand(std::move(before), "Delete Automation Clip");
+    }
+    if (deleted) {
+        // The pushed command is constructed already-executed, so nothing
+        // rebuilds the graph for the initial edit (CR round 1): without this
+        // the deletion is inaudible until some other edit forces a rebuild.
+        m_trackManager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
+        m_trackManager->markModified();
     }
     if (!deleted)
         return false;
@@ -500,7 +530,14 @@ void TrackUIComponent::showAutomationPointMenu(const AestraUI::NUIPoint& at, int
             return;
         auto before = targetLane->automationCurves;
         op(targetLane->automationCurves);
+        const bool changed = !automationCurvesEqual(before, targetLane->automationCurves);
         self->pushAutomationEditCommand(std::move(before), name);
+        if (changed) {
+            // As in deleteSelectedAutomation: the already-executed command
+            // does not rebuild on push, so publish the edit here (CR round 1).
+            manager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
+            manager->markModified();
+        }
         self->setDirty(true);
         self->repaint();
         if (auto changed = self->m_onCacheInvalidationCallback)

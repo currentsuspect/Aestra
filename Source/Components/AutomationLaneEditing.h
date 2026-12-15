@@ -307,8 +307,10 @@ inline std::pair<double, float> moveSelectedAutomationPointsBy(AutomationCurve& 
     double nextBeat = std::numeric_limits<double>::infinity();
     for (const auto& p : points) {
         if (p.selected) continue;
-        if (p.beat < firstBeat) previousBeat = std::max(previousBeat, p.beat);
-        if (p.beat > lastBeat) nextBeat = std::min(nextBeat, p.beat);
+        // Equality included: a group already touching its neighbour must stay
+        // clamped there on the next move, not slip past it (CR round 1).
+        if (p.beat <= firstBeat) previousBeat = std::max(previousBeat, p.beat);
+        if (p.beat >= lastBeat) nextBeat = std::min(nextBeat, p.beat);
     }
 
     double beatLo = -firstBeat; // never before beat 0

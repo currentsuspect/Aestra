@@ -213,6 +213,11 @@ void testGroupMove() {
     moveSelectedAutomationPointsBy(curve, 10.0, 0.0f); // would cross the beat-6 neighbour
     check(near(curve.getPoints()[2].beat, 6.0) && near(curve.getPoints()[1].beat, 4.0),
           "group move clamps at the next outside neighbour instead of crossing it");
+    moveSelectedAutomationPointsBy(curve, 1.0, 0.0f); // already touching it: must stay clamped
+    check(near(curve.getPoints()[2].beat, 6.0) && near(curve.getPoints()[1].beat, 4.0),
+          "a group touching its neighbour stays clamped on the next move");
+    moveSelectedAutomationPointsBy(curve, -1.0, 0.0f);
+    check(near(curve.getPoints()[2].beat, 5.0), "and moves away freely again");
 
     curve = fresh();
     moveSelectedAutomationPointsBy(curve, -10.0, -10.0f); // would cross beat 0 and silence

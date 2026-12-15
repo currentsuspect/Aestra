@@ -2022,7 +2022,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     // Early exit: If event is outside our bounds and we're not in an active operation, don't handle it
     bool isInsideBounds = bounds.contains(event.position);
     bool isActiveOperation = m_isTrimming || m_isDraggingClip || m_clipDragPotential || m_isDraggingPoint || m_clipLayer.isDragging() ||
-                             m_fadeDragHandle != FadeHandle::None;
+                             m_isMarqueeSelecting || m_fadeDragHandle != FadeHandle::None;
     bool isControlCapture = (m_muteButton && m_muteButton->isPressed()) ||
                             (m_soloButton && m_soloButton->isPressed()) ||
                             (m_recordButton && m_recordButton->isPressed());
@@ -2331,6 +2331,10 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                     m_editedAutomationTarget = lane->automationCurves.front().getAutomationTarget();
                 }
 
+                // Prompt 1 C: Ctrl+drag marquee (handler in the AutomationRow file).
+                if (handleAutomationMarqueeMouse(event, *lane, bounds, gridStartX, hit.found()))
+                    return true;
+
                 if (isLeftPress && !hit.found() &&
                     automationCurveIndexFor(lane->automationCurves, m_editedAutomationTarget) < 0) {
                     // First point for the edited target: create its curve, bound to this
@@ -2358,10 +2362,6 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 const double value = automationValueAtHeight(curve.getAutomationTarget(), heightFraction);
                 // V8-A4: new and dragged points land on the timeline's snap grid.
                 const double snappedBeat = snapBeatToGrid(std::max(0.0, beat));
-
-                // Prompt 1 C: Ctrl+drag marquee (handler in the AutomationRow file).
-                if (handleAutomationMarqueeMouse(event, *lane, bounds, gridStartX, hit.found()))
-                    return true;
 
                 // Prompt 1 A: right-click on a point opens its menu; it never
                 // deletes at once. An unselected point becomes the selection
@@ -2393,6 +2393,17 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                             selectAutomationPoint(lane->automationCurves, editedIndex, hitIndex, true);
                         } else if (!clickedSelected) {
                             selectAutomationPoint(lane->automationCurves, editedIndex, hitIndex, false);
+                        }
+                        // The point gesture takes ownership of the selection
+                        // keys: clear competing timeline selections so Delete
+                        // targets the point, not a stale clip/marker (CR round 1).
+                        if (m_onClipSelectedCallback) m_onClipSelectedCallback(this, ClipInstanceID{});
+                        if (!curve.getPoints()[static_cast<size_t>(hitIndex)].selected) {
+                            // A toggle that deselected the point arms no drag;
+                            // moving now must not drag an unselected point.
+                            repaint();
+                            if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
+                            return true;
                         }
                         m_isDraggingPoint = true;
                         m_draggedPointIndex = hitIndex;
@@ -2454,6 +2465,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                         if (!m_isDraggingPoint) {
                             pushAutomationEditCommand(std::move(m_automationCurvesBefore), nullptr);
                         }
+                        if (m_onClipSelectedCallback) m_onClipSelectedCallback(this, ClipInstanceID{});
                         return true;
                     }
                 }
