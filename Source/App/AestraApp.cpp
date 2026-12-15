@@ -2134,7 +2134,7 @@ void AestraApp::saveProjectAs(std::function<void(bool)> onDone) {
         [this, onDone](const std::string& pickedPath) {
             bool ok = false;
             if (!pickedPath.empty()) {
-                ok = saveProjectToPath(pickedPath, true);
+                ok = saveProjectToPath(withProjectExtension(pickedPath), true);
                 if (ok) Log::info("Project saved as: " + pickedPath);
             }
             if (onDone) onDone(ok);
