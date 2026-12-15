@@ -2,13 +2,20 @@
 #include "ConfirmationDialog.h"
 #include "ConfirmationDialogWrap.h"
 #include "../AestraUI/Widgets/AestraPanelWindow.h"
+#include "../AestraUI/Widgets/HistorySheet.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "../AestraCore/include/AestraLog.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace Aestra {
+
+namespace {
+/// One listed history step's row height. Shared by the layout, the paint and the test accessor.
+constexpr float kHistoryRowH = 28.0f;
+} // namespace
 
 ConfirmationDialog::ConfirmationDialog()
     : m_response(DialogResponse::None)
@@ -30,6 +37,10 @@ void ConfirmationDialog::show(const std::string& title, const std::string& messa
     m_response = DialogResponse::None;
     m_isConfirmMode = false;
     m_isVersionMode = false;
+    m_dontSaveLabel = "Don't save";
+    m_cancelLabel = "Keep working";
+    m_saveLabel = "Save";
+    m_keyboardFocus = false;
     m_focusIndex = 2; // default focus on the primary action (Save)
     m_pressedButton = DialogResponse::None;
     m_isVisible = true;
@@ -47,6 +58,9 @@ void ConfirmationDialog::showConfirm(const std::string& title, const std::string
     m_isConfirmMode = true;
     m_isVersionMode = false;
     m_confirmLabel = confirmLabel.empty() ? "Confirm" : confirmLabel;
+    m_cancelLabel = "Cancel";
+    m_keyboardFocus = false;
+    m_hasHistory = false;
     m_focusIndex = 1; // default focus on the primary action (Confirm)
     m_pressedButton = DialogResponse::None;
     m_isVisible = true;
@@ -62,6 +76,10 @@ void ConfirmationDialog::showVersionSwitch(const std::string& title, const std::
     m_response = DialogResponse::None;
     m_isConfirmMode = false;
     m_isVersionMode = true;
+    m_dontSaveLabel = "Discard";
+    m_cancelLabel = "Keep working";
+    m_saveLabel = "Save";
+    m_keyboardFocus = false;
     m_focusIndex = 3; // default focus on the primary action (Save)
     m_pressedButton = DialogResponse::None;
     m_isVisible = true;
@@ -70,7 +88,42 @@ void ConfirmationDialog::showVersionSwitch(const std::string& title, const std::
     Log::info("[ConfirmationDialog] Showing (version switch): " + title);
 }
 
+void ConfirmationDialog::setHistory(AestraUI::HistorySheet::Line line, std::vector<HistoryStep> recentNewestFirst) {
+    m_line = std::move(line);
+    m_recent = std::move(recentNewestFirst);
+    if (m_recent.size() > 3) m_recent.resize(3);
+    m_hasHistory = true;
+}
+
+void ConfirmationDialog::setLabels(const std::string& dontSave, const std::string& cancel, const std::string& save) {
+    if (!dontSave.empty()) m_dontSaveLabel = dontSave;
+    if (!cancel.empty()) m_cancelLabel = cancel;
+    if (!save.empty()) m_saveLabel = save;
+}
+
+AestraUI::NUIRect ConfirmationDialog::buttonRect(DialogResponse response) {
+    calculateLayout();
+    switch (response) {
+        case DialogResponse::Save:
+        case DialogResponse::Confirm: return m_saveButtonRect;
+        case DialogResponse::DontSave: return m_dontSaveButtonRect;
+        case DialogResponse::SaveAsBranch: return m_saveAsBranchButtonRect;
+        case DialogResponse::Cancel: return m_cancelButtonRect;
+        default: return {};
+    }
+}
+
+AestraUI::NUIRect ConfirmationDialog::historyRowRect(size_t i) {
+    calculateLayout();
+    if (i >= m_visibleRecent) return {};
+    return {m_lineBand.x, m_listY + kHistoryRowH * static_cast<float>(i), m_lineBand.width, kHistoryRowH};
+}
+
 void ConfirmationDialog::hide() {
+    m_hasHistory = false;
+    m_recent.clear();
+    m_titleLines.clear();
+    m_messageLines.clear();
     m_isVisible = false;
     setVisible(false);
     
@@ -108,260 +161,190 @@ DialogResponse ConfirmationDialog::responseForFocus(int index) const {
     }
     if (m_isVersionMode) {
         switch (index) {
-            case 0: return DialogResponse::Cancel;
-            case 1: return DialogResponse::DontSave;
+            case 0: return DialogResponse::DontSave;
+            case 1: return DialogResponse::Cancel;
             case 2: return DialogResponse::SaveAsBranch;
             case 3: return DialogResponse::Save;
             default: return DialogResponse::Save;
         }
     }
     switch (index) {
-        case 0: return DialogResponse::Cancel;
-        case 1: return DialogResponse::DontSave;
+        case 0: return DialogResponse::DontSave;
+        case 1: return DialogResponse::Cancel;
         case 2: return DialogResponse::Save;
         default: return DialogResponse::Save;
     }
 }
 
 void ConfirmationDialog::calculateLayout() {
-    AestraUI::NUIRect parentBounds = getBounds();
-    const auto& theme = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
+    namespace HS = AestraUI::HistorySheet;
+    const AestraUI::NUIRect parent = getBounds();
+    constexpr float kPadX = 24.0f, kTitleSize = 16.0f, kBodySize = 12.0f, kRowH = 28.0f;
+    const float width = std::min(m_isVersionMode ? 580.0f : m_isConfirmMode ? 440.0f : 520.0f, std::max(280.0f, parent.width - 32.0f));
+    // The words wrap inside the sheet (no bleed). The renderer's wrap from the last paint is exact; before the first
+    // paint the estimate stands in (it only sizes the sheet; nothing is drawn from it).
+    const float textW = width - kPadX - 56.0f; // the close cross keeps its column
+    const size_t titleLines = m_titleLines.empty() ? wrapMessageLines(m_title, textW, kTitleSize).size() : m_titleLines.size();
+    if (m_messageLines.empty()) m_messageLines = wrapMessageLines(m_message, width - kPadX * 2.0f, kBodySize);
+    const float titleH = HS::lineHeight(kTitleSize) * static_cast<float>(std::max<size_t>(1, titleLines));
+    const float messageH = m_message.empty() ? 0.0f : 6.0f + HS::lineHeight(kBodySize) * static_cast<float>(m_messageLines.size());
+    const float historyH = m_hasHistory ? 20.0f + HS::kLineBandH + (m_recent.empty() ? 0.0f : 12.0f + kRowH * static_cast<float>(m_recent.size())) : 0.0f;
+    std::vector<HS::Answer> answers;
+    if (m_isConfirmMode) answers = {{m_confirmLabel, HS::ButtonKind::Primary}, {m_cancelLabel, HS::ButtonKind::Secondary}};
+    else if (m_isVersionMode) answers = {{m_saveLabel, HS::ButtonKind::Primary}, {"Save as an alt", HS::ButtonKind::Secondary},
+                                         {m_cancelLabel, HS::ButtonKind::Secondary}, {m_dontSaveLabel, HS::ButtonKind::Danger}};
+    else answers = {{m_saveLabel, HS::ButtonKind::Primary}, {m_cancelLabel, HS::ButtonKind::Secondary}, {m_dontSaveLabel, HS::ButtonKind::Danger}};
+    const float footerH = 24.0f + 16.0f + HS::answersHeight(width, answers) + 20.0f;
+    const float height = std::min(24.0f + titleH + messageH + historyH + footerH, std::max(160.0f, parent.height - 32.0f));
 
-    // Dialog dimensions
-    const float dialogWidth = m_isVersionMode ? 500.0f : 400.0f;
-    const float buttonHeight = theme.layout.dialogActionHeight;
-    const float buttonSpacing = theme.spacingS;
-    const float margin = theme.spacingL;
-    // Sized to its content (SPEC 3 §3.2): title bar, the (wrapped, possibly multi-line)
-    // message band, the divider and the buttons. Buttons sit below the message so they
-    // never overlap text; the background grows to account for extra lines.
-    constexpr float kMessageBandH = 24.0f;
-    constexpr float kDividerGap = 16.0f; // divider sits this far above the buttons
-    const float lineHeight = theme.fontSizeM * 1.25f;
-    const float messageMaxWidth = dialogWidth - margin * 2.0f;
-    m_messageLines = wrapMessageLines(m_message, messageMaxWidth, theme.fontSizeM);
-    // Never taller than the window: the message gives up lines (keeping its start and end) so the buttons stay visible.
-    const float chromeH =
-        AestraUI::AestraPanelWindow::TITLE_BAR_H + margin + margin + kDividerGap + buttonHeight + margin;
-    const float roomForMessage = std::max(lineHeight, parentBounds.height - margin * 2.0f - chromeH);
-    m_messageLines = fitMessageLines(std::move(m_messageLines),
-                                     static_cast<size_t>(std::max(1.0f, std::floor(roomForMessage / lineHeight))));
-    const float messageBandH = std::max(kMessageBandH, lineHeight * static_cast<float>(m_messageLines.size()));
-    const float dialogHeight =
-        AestraUI::AestraPanelWindow::TITLE_BAR_H + margin + messageBandH + margin + kDividerGap + buttonHeight + margin;
+    m_dialogRect = {std::round(parent.x + (parent.width - width) * 0.5f), std::round(parent.y + (parent.height - height) * 0.5f), width, height};
+    m_closeRect = HS::closeRect(m_dialogRect);
+    m_titleY = m_dialogRect.y + 24.0f;
+    m_messageY = m_titleY + titleH + 6.0f;
+    const float afterMessage = m_titleY + titleH + messageH;
+    m_lineBand = m_hasHistory ? AestraUI::NUIRect{m_dialogRect.x + kPadX, afterMessage + 20.0f, width - kPadX * 2.0f, HS::kLineBandH} : AestraUI::NUIRect{};
+    m_listY = m_lineBand.bottom() + 12.0f;
 
-    // Center dialog in parent (rounded so 1px strokes/text stay crisp).
-    m_dialogRect.x = std::round(parentBounds.x + (parentBounds.width - dialogWidth) / 2.0f);
-    m_dialogRect.y = std::round(parentBounds.y + (parentBounds.height - dialogHeight) / 2.0f);
-    m_dialogRect.width = dialogWidth;
-    m_dialogRect.height = dialogHeight;
-    m_messageCentreY = m_dialogRect.y + AestraUI::AestraPanelWindow::TITLE_BAR_H + margin + messageBandH * 0.5f;
-
-    // Right-aligned button row, primary rightmost — modern convention:
-    // Save flow: [ Cancel ] [ Don't Save ] [ Save ].
-    // Confirm flow: [ Cancel ] [ Confirm ].
-    // Version switch: [ Cancel ] [ Discard ] [ Save as an alt ] [ Save ].
-    const float cancelWidth = 84.0f;
-    const float confirmWidth = 110.0f;
-    const float saveWidth = 96.0f;
-    const float dontSaveWidth = 104.0f;
-    const float saveAsBranchWidth = 132.0f;
-    const float totalWidth = m_isConfirmMode ? cancelWidth + confirmWidth + buttonSpacing
-                             : m_isVersionMode
-                                 ? cancelWidth + dontSaveWidth + saveAsBranchWidth + saveWidth + buttonSpacing * 3.0f
-                                 : cancelWidth + dontSaveWidth + saveWidth + buttonSpacing * 2.0f;
-
-    const float buttonY = m_dialogRect.y + dialogHeight - margin - buttonHeight;
-    const float startX = m_dialogRect.right() - margin - totalWidth;
-
-    m_cancelButtonRect = {startX, buttonY, cancelWidth, buttonHeight};
+    // The answers (HistorySheet::layoutAnswers): the destructive one alone on the left, Keep working and the primary on
+    // the right; stacked full width when the window is too narrow for the row.
+    float answersH = 0.0f;
+    const auto rects = HS::layoutAnswers(m_dialogRect, m_dialogRect.bottom() - 20.0f, answers, answersH);
+    m_dividerY = m_dialogRect.bottom() - 20.0f - answersH - 16.0f;
+    // The sheet is clamped to the window, so budget the history AFTER the footer is placed: whatever
+    // rows do not fit are not drawn (they used to run under the answers and be painted over).
+    const float listRoom = m_dividerY - 12.0f - m_listY;
+    const size_t roomsRows = listRoom > 0.0f ? static_cast<size_t>(listRoom / kHistoryRowH) : 0;
+    m_visibleRecent = m_hasHistory ? std::min(m_recent.size(), roomsRows) : 0;
+    m_saveButtonRect = rects[0];
     if (m_isConfirmMode) {
-        // The Don't Save slot does not exist in confirm mode; keep it empty so
-        // no stale rect aliases a live button.
-        m_dontSaveButtonRect = AestraUI::NUIRect{};
-        m_saveAsBranchButtonRect = AestraUI::NUIRect{};
-        m_saveButtonRect = {m_cancelButtonRect.right() + buttonSpacing, buttonY, confirmWidth, buttonHeight};
+        m_cancelButtonRect = rects[1];
+        m_dontSaveButtonRect = {};
+        m_saveAsBranchButtonRect = {};
+    } else if (m_isVersionMode) {
+        m_saveAsBranchButtonRect = rects[1];
+        m_cancelButtonRect = rects[2];
+        m_dontSaveButtonRect = rects[3];
     } else {
-        m_dontSaveButtonRect = {m_cancelButtonRect.right() + buttonSpacing, buttonY, dontSaveWidth, buttonHeight};
-        if (m_isVersionMode) {
-            m_saveAsBranchButtonRect = {m_dontSaveButtonRect.right() + buttonSpacing, buttonY, saveAsBranchWidth, buttonHeight};
-            m_saveButtonRect = {m_saveAsBranchButtonRect.right() + buttonSpacing, buttonY, saveWidth, buttonHeight};
-        } else {
-            m_saveAsBranchButtonRect = AestraUI::NUIRect{};
-            m_saveButtonRect = {m_dontSaveButtonRect.right() + buttonSpacing, buttonY, saveWidth, buttonHeight};
-        }
+        m_saveAsBranchButtonRect = {};
+        m_cancelButtonRect = rects[1];
+        m_dontSaveButtonRect = rects[2];
     }
 }
 
 void ConfirmationDialog::onRender(AestraUI::NUIRenderer& renderer) {
-    if (!m_isVisible) {
+    namespace HS = AestraUI::HistorySheet;
+    if (!m_isVisible) return;
+    const auto& theme = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
+    constexpr float kPadX = 24.0f, kTitleSize = 16.0f, kBodySize = 12.0f, kRowH = 28.0f;
+
+    // Wrap with the renderer first (exact), then lay out from those lines.
+    const float provisionalW = std::min(m_isVersionMode ? 580.0f : m_isConfirmMode ? 440.0f : 520.0f, std::max(280.0f, getBounds().width - 32.0f));
+    m_titleLines = HS::wrap(renderer, m_title, provisionalW - kPadX - 56.0f, kTitleSize);
+    m_messageLines = HS::wrap(renderer, m_message, provisionalW - kPadX * 2.0f, kBodySize);
+    calculateLayout();
+
+    HS::drawSheet(renderer, getBounds(), m_dialogRect);
+    HS::drawClose(renderer, m_closeRect, m_closeHovered);
+    float y = m_titleY;
+    for (const auto& line : m_titleLines) {
+        renderer.drawText(line, {m_dialogRect.x + kPadX, std::round(y)}, kTitleSize, theme.textPrimary);
+        y += HS::lineHeight(kTitleSize);
+    }
+    y = m_messageY;
+    for (const auto& line : m_messageLines) {
+        renderer.drawText(line, {m_dialogRect.x + kPadX, std::round(y)}, kBodySize, theme.textSecondary);
+        y += HS::lineHeight(kBodySize);
+    }
+    if (m_hasHistory) {
+        HS::drawLine(renderer, m_lineBand, m_line);
+        float ry = m_listY;
+        for (size_t i = 0; i < m_visibleRecent; ++i) {
+            const AestraUI::NUIRect row{m_lineBand.x, ry, m_lineBand.width, kRowH};
+            renderer.fillCircle({row.x + 3.0f, row.y + row.height * 0.5f}, 3.0f, theme.warning);
+            float right = row.right();
+            if (!m_recent[i].clock.empty()) {
+                const float cw = renderer.measureText(m_recent[i].clock, 11.0f).width;
+                renderer.drawText(m_recent[i].clock, {right - cw, std::round(renderer.calculateTextY(row, 11.0f))}, 11.0f, theme.textMuted);
+                right -= cw + 12.0f;
+            }
+            std::string label = m_recent[i].label;
+            const float room = right - (row.x + 16.0f);
+            if (renderer.measureText(label, kBodySize).width > room) {
+                while (label.size() > 1 && renderer.measureText(label + "\xE2\x80\xA6", kBodySize).width > room)
+                    HS::dropLastCharacter(label);  // one whole character, never a split byte
+                label += "\xE2\x80\xA6";
+            }
+            renderer.drawText(label, {row.x + 16.0f, std::round(renderer.calculateTextY(row, kBodySize))}, kBodySize, theme.textPrimary);
+            if (i + 1 < m_recent.size()) renderer.fillRect({row.x, row.bottom() - 1.0f, row.width, 1.0f}, theme.borderSubtle);
+            ry += kRowH;
+        }
+    }
+    renderer.fillRect({m_dialogRect.x, m_dividerY, m_dialogRect.width, 1.0f}, theme.divider);
+
+    const auto focused = [&](DialogResponse r) { return m_keyboardFocus && responseForFocus(m_focusIndex) == r; };
+    if (m_isConfirmMode) {
+        HS::drawButton(renderer, m_cancelButtonRect, m_cancelLabel, HS::ButtonKind::Secondary, m_cancelHovered,
+                       m_pressedButton == DialogResponse::Cancel, focused(DialogResponse::Cancel));
+        HS::drawButton(renderer, m_saveButtonRect, m_confirmLabel, HS::ButtonKind::Primary, m_saveHovered,
+                       m_pressedButton == DialogResponse::Confirm, focused(DialogResponse::Confirm));
         return;
     }
-    
-    calculateLayout();
-    const auto& theme = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
-
-    // Dim the app behind the modal.
-    const AestraUI::NUIRect parentBounds = getBounds();
-    renderer.fillRect(parentBounds, theme.overlay);
-
-    // Surface and title bar come from the shared dialog chrome (spec 2 §5), so
-    // this reads as an Aestra panel rather than as a generic alert box. The
-    // title moves into the title bar; the "unsaved" dot stays with the message,
-    // which is where the state it marks actually is.
-    AestraUI::DialogChrome chrome;
-    chrome.panel = m_dialogRect;
-    chrome.title = m_title;
-    chrome.showClose = false; // Cancel is the dismissal; two would be ambiguous.
-    const AestraUI::NUIRect content = AestraUI::drawDialogChrome(renderer, chrome);
-
-    const float padX = content.x + theme.spacingL;
-    // Message and its dot share one centre line: the dot centres on m_messageCentreY;
-    // wrapped text stacks within the message band.
-    const float dotR = 4.0f;
-    if (!m_isConfirmMode) {
-        renderer.fillCircle({padX + dotR, m_messageCentreY}, dotR, theme.warning);
-    }
-    {
-        const float textX = m_isConfirmMode ? padX : padX + dotR * 2.0f + 10.0f;
-        const float lineHeight = renderer.measureText("Mg", theme.fontSizeM).height * 1.25f;
-        const float blockH = lineHeight * static_cast<float>(m_messageLines.size());
-        // top of first line optically aligned; stack; every line stays inside the dialog width
-        float lineY = std::round(renderer.calculateOpticalTextY(m_messageCentreY - blockH * 0.5f + lineHeight * 0.5f, theme.fontSizeM));
-        for (const auto& line : m_messageLines) {
-            renderer.drawText(line, AestraUI::NUIPoint(textX, lineY), theme.fontSizeM, theme.textSecondary);
-            lineY += lineHeight;
-        }
-    }
-
-    // Divider above the button row.
-    const float dividerY = std::round(m_saveButtonRect.y - 16.0f); // kDividerGap in calculateLayout
-    renderer.drawLine({m_dialogRect.x + theme.spacingM, dividerY},
-                      {m_dialogRect.right() - theme.spacingM, dividerY},
-                      theme.layout.dividerWidth, theme.borderSubtle);
-
-    // --- Buttons ---
-    // Cancel: ghost (border only).
-    const bool cancelPressed = m_pressedButton == DialogResponse::Cancel;
-    renderer.fillRoundedRect(m_cancelButtonRect, theme.radiusM,
-                             cancelPressed ? theme.pressed : (m_cancelHovered ? theme.hover : theme.buttonBgDefault));
-    renderer.strokeRoundedRect(m_cancelButtonRect, theme.radiusM, theme.layout.dividerWidth,
-                               theme.borderStrong);
-    renderer.drawTextCentered("Cancel", m_cancelButtonRect, theme.fontSizeM,
-                              m_cancelHovered ? theme.textPrimary : theme.textSecondary);
-
-    if (m_isConfirmMode) {
-        // Confirm: primary fill, mirrors the Save slot.
-        const bool confirmPressed = m_pressedButton == DialogResponse::Confirm;
-        renderer.fillRoundedRect(m_saveButtonRect, theme.radiusM,
-                                 confirmPressed ? theme.primaryPressed
-                                                : (m_saveHovered ? theme.primaryHover : theme.primary));
-        renderer.drawTextCentered(m_confirmLabel, m_saveButtonRect, theme.fontSizeM, theme.textOnPrimary);
-    } else {
-        // Don't Save / Discard: subtle filled + border. In the version switch the same slot is Discard.
-        const bool dontSavePressed = m_pressedButton == DialogResponse::DontSave;
-        renderer.fillRoundedRect(m_dontSaveButtonRect, theme.radiusM,
-                                 dontSavePressed ? theme.pressed
-                                                 : (m_dontSaveHovered ? theme.hover : theme.buttonBgDefault));
-        renderer.strokeRoundedRect(m_dontSaveButtonRect, theme.radiusM, theme.layout.dividerWidth,
-                                   theme.borderStrong);
-        renderer.drawTextCentered(m_isVersionMode ? "Discard" : "Don't Save", m_dontSaveButtonRect, theme.fontSizeM,
-                                  theme.error);
-
-        if (m_isVersionMode) {
-            // Save as an alt: the third answer, between discarding and saving into the open version.
-            const bool branchPressed = m_pressedButton == DialogResponse::SaveAsBranch;
-            renderer.fillRoundedRect(m_saveAsBranchButtonRect, theme.radiusM,
-                                     branchPressed ? theme.pressed
-                                                   : (m_saveAsBranchHovered ? theme.hover : theme.buttonBgDefault));
-            renderer.strokeRoundedRect(m_saveAsBranchButtonRect, theme.radiusM, theme.layout.dividerWidth,
-                                       theme.borderStrong);
-            renderer.drawTextCentered("Save as an alt", m_saveAsBranchButtonRect, theme.fontSizeM, theme.textSecondary);
-        }
-
-        const bool savePressed = m_pressedButton == DialogResponse::Save;
-        renderer.fillRoundedRect(m_saveButtonRect, theme.radiusM,
-                                 savePressed ? theme.primaryPressed : (m_saveHovered ? theme.primaryHover : theme.primary));
-        renderer.drawTextCentered("Save", m_saveButtonRect, theme.fontSizeM, theme.textOnPrimary);
-    }
-
-    // Keyboard focus highlight: a faint accent ring around the focused button
-    // (Left/Right move it, Enter activates it).
-    const AestraUI::NUIRect focusRect = m_isConfirmMode
-        ? (m_focusIndex == 0 ? m_cancelButtonRect : m_saveButtonRect)
-        : m_isVersionMode
-            ? (m_focusIndex == 0 ? m_cancelButtonRect
-               : m_focusIndex == 1 ? m_dontSaveButtonRect
-               : m_focusIndex == 2 ? m_saveAsBranchButtonRect
-                                   : m_saveButtonRect)
-            : (m_focusIndex == 0) ? m_cancelButtonRect : (m_focusIndex == 1) ? m_dontSaveButtonRect : m_saveButtonRect;
-    AestraUI::NUIRect ring = focusRect;
-    ring.x -= 2.0f;
-    ring.y -= 2.0f;
-    ring.width += 4.0f;
-    ring.height += 4.0f;
-    renderer.strokeRoundedRect(ring, theme.radiusL, 1.5f, theme.focusRing);
+    HS::drawButton(renderer, m_dontSaveButtonRect, m_dontSaveLabel, HS::ButtonKind::Danger, m_dontSaveHovered,
+                   m_pressedButton == DialogResponse::DontSave, focused(DialogResponse::DontSave));
+    HS::drawButton(renderer, m_cancelButtonRect, m_cancelLabel, HS::ButtonKind::Secondary, m_cancelHovered,
+                   m_pressedButton == DialogResponse::Cancel, focused(DialogResponse::Cancel));
+    if (m_isVersionMode)
+        HS::drawButton(renderer, m_saveAsBranchButtonRect, "Save as an alt", HS::ButtonKind::Secondary, m_saveAsBranchHovered,
+                       m_pressedButton == DialogResponse::SaveAsBranch, focused(DialogResponse::SaveAsBranch));
+    HS::drawButton(renderer, m_saveButtonRect, m_saveLabel, HS::ButtonKind::Primary, m_saveHovered,
+                   m_pressedButton == DialogResponse::Save, focused(DialogResponse::Save));
 }
 
 bool ConfirmationDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
-    if (!m_isVisible) {
-        return false;
-    }
-    
+    if (!m_isVisible) return false;
     calculateLayout();
-    
-    float mouseX = event.position.x;
-    float mouseY = event.position.y;
-    
-    // Update hover states; hovering also moves keyboard focus so the two stay in sync.
+    const float mouseX = event.position.x, mouseY = event.position.y;
+
+    m_closeHovered = m_closeRect.contains(mouseX, mouseY);
     m_cancelHovered = m_cancelButtonRect.contains(mouseX, mouseY);
     m_dontSaveHovered = !m_isConfirmMode && m_dontSaveButtonRect.contains(mouseX, mouseY);
     m_saveAsBranchHovered = m_isVersionMode && m_saveAsBranchButtonRect.contains(mouseX, mouseY);
     m_saveHovered = m_saveButtonRect.contains(mouseX, mouseY);
+    // Hovering moves keyboard focus too (in the row's drawn order), so the two never disagree.
     if (m_isConfirmMode) {
         if (m_cancelHovered) m_focusIndex = 0;
         else if (m_saveHovered) m_focusIndex = 1;
-    } else if (m_cancelHovered) m_focusIndex = 0;
-    else if (m_dontSaveHovered) m_focusIndex = 1;
+    } else if (m_dontSaveHovered) m_focusIndex = 0;
+    else if (m_cancelHovered) m_focusIndex = 1;
     else if (m_saveAsBranchHovered) m_focusIndex = 2;
     else if (m_saveHovered) m_focusIndex = m_isVersionMode ? 3 : 2;
 
-    // Arm on press, fire on release. Consuming BOTH the press and the release while
-    // the dialog is visible prevents the release from clicking through to the app
-    // behind once the dialog hides (the old code responded on press, so the release
-    // reached whatever was underneath).
+    // Arm on press, fire on release on the same button. Both halves are consumed while the dialog is up, so the
+    // release can never click through to the app behind once it hides. The close cross and a click outside the
+    // sheet both answer Cancel (keep working).
+    const bool outside = !m_dialogRect.contains(mouseX, mouseY);
     if (event.button == AestraUI::NUIMouseButton::Left) {
         if (event.pressed) {
             if (m_saveHovered) m_pressedButton = m_isConfirmMode ? DialogResponse::Confirm : DialogResponse::Save;
             else if (m_saveAsBranchHovered) m_pressedButton = DialogResponse::SaveAsBranch;
             else if (m_dontSaveHovered) m_pressedButton = DialogResponse::DontSave;
-            else if (m_cancelHovered) m_pressedButton = DialogResponse::Cancel;
-            else if (!m_dialogRect.contains(mouseX, mouseY)) m_pressedButton = DialogResponse::Cancel; // click-outside
+            else if (m_cancelHovered || m_closeHovered || outside) m_pressedButton = DialogResponse::Cancel;
             else m_pressedButton = DialogResponse::None;
             return true;
         }
         if (event.released) {
             const DialogResponse armed = m_pressedButton;
             m_pressedButton = DialogResponse::None;
-            // Only fire if the release lands on the same button that was pressed.
-            const bool overArmed = m_isConfirmMode
-                ? (armed == DialogResponse::Confirm && m_saveHovered) ||
-                      (armed == DialogResponse::Cancel &&
-                       (m_cancelHovered || !m_dialogRect.contains(mouseX, mouseY)))
-                : (armed == DialogResponse::Save && m_saveHovered) ||
-                      (armed == DialogResponse::SaveAsBranch && m_saveAsBranchHovered) ||
-                      (armed == DialogResponse::DontSave && m_dontSaveHovered) ||
-                      (armed == DialogResponse::Cancel &&
-                       (m_cancelHovered || !m_dialogRect.contains(mouseX, mouseY)));
-            if (armed != DialogResponse::None && overArmed) {
-                handleResponse(armed);
-            }
+            const bool overArmed =
+                ((armed == DialogResponse::Save || armed == DialogResponse::Confirm) && m_saveHovered) ||
+                (armed == DialogResponse::SaveAsBranch && m_saveAsBranchHovered) ||
+                (armed == DialogResponse::DontSave && m_dontSaveHovered) ||
+                (armed == DialogResponse::Cancel && (m_cancelHovered || m_closeHovered || outside));
+            if (armed != DialogResponse::None && overArmed) handleResponse(armed);
             return true;
         }
     }
-
-    // Consume all mouse events while dialog is visible
-    return true;
+    return true; // modal: everything stops here
 }
 
 bool ConfirmationDialog::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
@@ -378,11 +361,13 @@ bool ConfirmationDialog::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
 
         // Left/Right move the focus highlight across the button row.
         if (event.keyCode == AestraUI::NUIKeyCode::Left) {
+            m_keyboardFocus = true;
             const int buttonCount = m_isConfirmMode ? 2 : (m_isVersionMode ? 4 : 3);
             m_focusIndex = (m_focusIndex - 1 + buttonCount) % buttonCount; // wrap left
             return true;
         }
         if (event.keyCode == AestraUI::NUIKeyCode::Right) {
+            m_keyboardFocus = true;
             const int buttonCount = m_isConfirmMode ? 2 : (m_isVersionMode ? 4 : 3);
             m_focusIndex = (m_focusIndex + 1) % buttonCount; // wrap right
             return true;
