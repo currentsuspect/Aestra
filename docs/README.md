@@ -1,7 +1,7 @@
 # 📘 Aestra — Documentation Portal
 
 ![Aestra Version](https://img.shields.io/badge/Aestra-0.x%20pre--beta-blue)
-![License](https://img.shields.io/badge/License-ASSAL%20v1.1-blue)
+![License](https://img.shields.io/badge/License-ASSAL%20v1.2-blue)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-orange)
 
