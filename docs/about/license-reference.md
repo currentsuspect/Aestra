@@ -76,8 +76,8 @@ Aestra Core is source-available software developed by Dylan Makori in Kenya, lic
 ### Restrictions (What You Cannot Do)
 
 **You may NOT:**
-- ❌ **Redistribute** the source code, or share modified copies publicly
-- ❌ **Create derivative works** or competing products
+- ❌ **Redistribute** the source code, or share modified copies publicly without written permission
+- ❌ **Create or distribute competing products** — derivative works that compete with Aestra DAW
 - ❌ **Use code in other projects** without written consent
 - ❌ **Publish a fork** except to prepare contributions back
 - ❌ **Remove or modify** copyright notices
@@ -98,7 +98,7 @@ Unauthorized use, copying, or distribution of Aestra will be prosecuted to the f
 ### Full License Details
 
 **License Name:** Aestra Studios Source-Available License (ASSAL)  
-**Version:** 1.1  
+**Version:** 1.2  
 **Date:** March 2026  
 **Copyright:** © 2026 Dylan Makori
 
@@ -112,7 +112,7 @@ Unauthorized use, copying, or distribution of Aestra will be prosecuted to the f
 
 **Restrictions:**
 - ❌ Remove or alter any proprietary notices, labels, or marks
-- ❌ Create derivative works or competing products based on this code
+- ❌ Create derivative works that compete with Aestra DAW, or competing products based on this code
 - ❌ Use any part of this codebase in your own projects without written consent
 - ❌ Distribute or sublicense the software
 
