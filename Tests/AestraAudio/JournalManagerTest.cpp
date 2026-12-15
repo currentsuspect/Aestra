@@ -24,8 +24,26 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
 
 namespace {
+
+// This test binary's own path, for re-execing the crash stand-in child. /proc/self/exe does not exist
+// on macOS; dyld has the real API there.
+std::string selfExePath() {
+    char buf[4096];
+#ifdef __APPLE__
+    uint32_t size = sizeof(buf);
+    return _NSGetExecutablePath(buf, &size) == 0 ? std::string(buf) : std::string();
+#else
+    const ssize_t n = ::readlink("/proc/self/exe", buf, sizeof(buf) - 1);
+    if (n <= 0) return {};
+    buf[n] = '\0';
+    return std::string(buf);
+#endif
+}
 
 void require(bool cond, const char* msg) {
     if (!cond) {
@@ -272,11 +290,9 @@ void testJournalManagerOversizeSkips(const std::filesystem::path& dir) {
 void testKillNineJournalReplays(const std::filesystem::path& dir) {
     std::cout << "[manager] kill -9 mid-journal replays to the last tick\n";
     const std::string journal = (dir / "journal-crash.aesj").string();
-    char exeBuf[4096];
-    const ssize_t n = ::readlink("/proc/self/exe", exeBuf, sizeof(exeBuf) - 1);
-    require(n > 0, "self executable resolved");
-    exeBuf[n] = '\0';
-    const std::string cmd = "\"" + std::string(exeBuf) + "\" --crash-after-journal \"" + journal + "\"";
+    const std::string exe = selfExePath();
+    require(!exe.empty(), "self executable resolved");
+    const std::string cmd = "\"" + exe + "\" --crash-after-journal \"" + journal + "\"";
     const int rc = std::system(cmd.c_str());
     require(WIFEXITED(rc) && WEXITSTATUS(rc) == 7, "child died without destructors (kill -9 stand-in)");
 

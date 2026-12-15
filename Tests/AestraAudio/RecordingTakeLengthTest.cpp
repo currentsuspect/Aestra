@@ -27,6 +27,9 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
 
 using namespace Aestra::Audio;
 
@@ -36,6 +39,21 @@ constexpr uint32_t kSampleRate = 48000;
 constexpr double kBpm = 120.0;
 
 int g_failures = 0;
+
+// This test binary's own path, for re-execing the crash stand-in child. /proc/self/exe does not exist
+// on macOS (the nightly lane failed every run on it); dyld has the real API there.
+std::string selfExePath() {
+    char buf[4096];
+#ifdef __APPLE__
+    uint32_t size = sizeof(buf);
+    return _NSGetExecutablePath(buf, &size) == 0 ? std::string(buf) : std::string();
+#else
+    const ssize_t n = ::readlink("/proc/self/exe", buf, sizeof(buf) - 1);
+    if (n <= 0) return {};
+    buf[n] = '\0';
+    return std::string(buf);
+#endif
+}
 
 void check(bool condition, const std::string& label) {
     if (!condition) {
@@ -485,14 +503,12 @@ void testTwoUnfinishedTakesRecoverIndependently(const std::filesystem::path& hom
 void testKillNineTakeIsRecoverable(const std::filesystem::path& home) {
     std::cout << "[9] a kill -9 mid-take is listed and recovered sample-exact\n";
     clearPartials(home);
-    char exeBuf[4096];
-    const ssize_t n = ::readlink("/proc/self/exe", exeBuf, sizeof(exeBuf) - 1);
-    check(n > 0, "self executable resolved");
-    if (n <= 0) {
+    const std::string exe = selfExePath();
+    check(!exe.empty(), "self executable resolved");
+    if (exe.empty()) {
         return;
     }
-    exeBuf[n] = '\0';
-    const std::string cmd = "\"" + std::string(exeBuf) + "\" --crash-after-record \"" + home.string() + "\" 2";
+    const std::string cmd = "\"" + exe + "\" --crash-after-record \"" + home.string() + "\" 2";
     const int rc = std::system(cmd.c_str());
     check(WIFEXITED(rc) && WEXITSTATUS(rc) == 7, "child died without destructors (kill -9 stand-in)");
 
