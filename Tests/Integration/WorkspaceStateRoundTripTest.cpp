@@ -175,7 +175,11 @@ int main() {
         const CurrentPathScope currentPathScope{geometryDir.path()};
         require(Platform::getUtils() == nullptr, "test uses the current-directory ui_state path");
         const std::string statePath = Aestra::UIState::getUIStatePath();
-        require(statePath.find(geometryDir.path().string()) == 0, "the ui_state fixture stays inside the temp dir");
+        // Compare canonicalized paths: on macOS the temp root is a symlink (/var -> /private/var), so a
+        // string-prefix check against the unresolved temp path fails spuriously (nightly, 15 Dec 2026).
+        const std::string canonDir = std::filesystem::canonical(geometryDir.path()).string();
+        const std::string canonState = std::filesystem::canonical(std::filesystem::path(statePath).parent_path()).string();
+        require(canonState == canonDir, "the ui_state fixture stays inside the temp dir");
         const auto writeState = [&statePath](const char* contents) {
             std::ofstream out(statePath, std::ios::binary | std::ios::trunc);
             require(static_cast<bool>(out), "ui_state fixture opened");
