@@ -36,7 +36,7 @@ public:
     ~ArsenalPanel() override;
 
     /** @brief Render the Arsenal panel and unit rows. */
-    void onRender(AestraUI::NUIRenderer& renderer) override;
+    void renderContent(AestraUI::NUIRenderer& renderer) override; // inside the panel motion (WindowPanel::onRender)
     /** @brief Drag-hover ghost: dashed "new unit" outline while dragging a
      *  sample over empty Arsenal space. */
     void renderDragPreview(AestraUI::NUIRenderer& renderer);
