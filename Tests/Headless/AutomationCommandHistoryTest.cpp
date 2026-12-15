@@ -200,7 +200,8 @@ void testUndoRequestsGraphRebuild() {
     check(fx.manager.hasPendingGraphRebuild(), "redo requests an audio graph rebuild too");
 }
 
-bool near(double a, double b) { return std::fabs(a - b) < 1e-9; }
+// Not `near`: that is a macro in the Windows headers this TU pulls in.
+bool nearValue(double a, double b) { return std::fabs(a - b) < 1e-9; }
 
 // Prompt 1 B: Delete removes exactly the selected points, as ONE undo step
 // through the same EditAutomationCurvesCommand every automation edit uses.
@@ -216,7 +217,7 @@ void testDeleteSelectedPointsOneUndo() {
     const std::vector<AutomationCurve> before = fx.curves();
     check(deleteSelectedAutomationPoints(fx.curves(), -1) == 2, "Delete removes exactly the two selected points");
     check(fx.curves().size() == 1 && fx.curves()[0].getPoints().size() == 2 &&
-              near(fx.curves()[0].getPoints()[0].beat, 0.0) && near(fx.curves()[0].getPoints()[1].beat, 6.0),
+              nearValue(fx.curves()[0].getPoints()[0].beat, 0.0) && nearValue(fx.curves()[0].getPoints()[1].beat, 6.0),
           "the unselected points at beats 0 and 6 remain");
 
     fx.manager.getCommandHistory().pushAndExecute(std::make_shared<EditAutomationCurvesCommand>(
