@@ -142,6 +142,11 @@ inline float clipRelativeLuminance(const NUIColor& color) {
  */
 inline constexpr float kClipBodyLuminanceCeiling = 0.03f;
 
+/** @brief Light-mode body ceiling (owner, FD-112 extension, 15 Dec 2026): at 0.03 the bodies read as black slabs
+ *  on the light canvas. 0.09 keeps them deep tints while the light ink contract (ink lighter than body, >= 3:1)
+ *  still holds for every identity — TimelineClipContrastTest checks both modes at the same floors. */
+inline constexpr float kClipBodyLuminanceCeilingLight = 0.09f;
+
 /** @brief How much brighter a selected body is than an unselected one. */
 inline constexpr float kClipSelectionLift = 1.06f;
 
@@ -174,9 +179,9 @@ inline NUIColor capClipLuminance(const NUIColor& color, float ceiling) {
 }
 
 /** @brief The clip body: the identity hue, capped for legibility. Selection lifts it. */
-inline NUIColor clipBodyTone(const NUIColor& identity, bool selected) {
-    const NUIColor capped =
-        capClipLuminance(NUIColor(identity.r, identity.g, identity.b, 1.0f), kClipBodyLuminanceCeiling);
+inline NUIColor clipBodyTone(const NUIColor& identity, bool selected, bool lightMode = false) {
+    const NUIColor capped = capClipLuminance(NUIColor(identity.r, identity.g, identity.b, 1.0f),
+                                             lightMode ? kClipBodyLuminanceCeilingLight : kClipBodyLuminanceCeiling);
     return selected ? restrainDawColor(capped, kClipSelectionLift, 1.0f, 1.0f) : capped;
 }
 

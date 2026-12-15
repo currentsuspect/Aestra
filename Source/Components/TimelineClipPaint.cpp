@@ -41,7 +41,8 @@ AestraUI::NUIColor headerLabelInk(float alpha) {
 
 void paintBody(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible, const AestraUI::NUIColor& identity,
                bool selected) {
-    renderer.fillRect(visible, AestraUI::clipBodyTone(identity, selected));
+    renderer.fillRect(visible, AestraUI::clipBodyTone(identity, selected,
+                                               AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 1));
     // Split clips meet at a 1px seam of the bed, so butted clips never merge into one slab.
     renderer.fillRect({visible.x, visible.y, 1.0f, visible.height}, timelineBed());
 }
