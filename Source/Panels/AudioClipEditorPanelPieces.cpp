@@ -2,10 +2,15 @@
 // The clip editor's pieces (CE-2, FD-107): the tool row, the piece actions, Link and Play clip, and the editor's keys.
 // The model, sound and undo are CE-1 (AudioPieces.h, SetAudioPiecesCommand); this file only edits through them.
 #include "AudioClipEditorPanel.h"
+#include "ClipEditorMath.h"
 #include "ClipKnob.h"
 #include "ClipPiecesView.h"
+#include "ClipSwitch.h"
 #include "Commands/SendPiecesToArsenalCommand.h"
+#include "Commands/CommandTransaction.h"
 #include "Commands/SetAudioPiecesCommand.h"
+#include "Commands/SetClipEditsCommand.h"
+#include "Commands/TrimClipCommand.h"
 #include "IO/SamplePool.h"
 #include "Models/AudioPiecesEdit.h"
 #include "Models/AudioPiecesHits.h"
@@ -15,7 +20,6 @@
 #include "NUIContextMenu.h"
 #include "NUIIcon.h"
 #include "NUILabel.h"
-#include "NUISegmentedControl.h"
 #include "NUIThemeSystem.h"
 #include "TrackManager.h"
 
@@ -79,30 +83,52 @@ std::shared_ptr<NUIButton> makeIconKey(std::shared_ptr<NUIIcon> icon, const std:
 } // namespace
 
 void AudioClipEditorPanel::buildPiecesUI() {
-    // Linked is a latch: pushed in while on (Design Spec rule 1), so the key's state needs no words of its own.
-    m_linkButton = makePill("Link", "Linked: Play and Space play this clip. Unlinked: they play the song.");
-    m_linkButton->setToggleable(true);
-    m_linkButton->setOnClick([this]() {
-        m_linked = !m_linked;
-        if (!m_linked)
-            stopClipPlay();
-        syncPlayButton();
-    });
-    m_playButton = makePill("Play song");
-    m_playButton->setFontSize(12.0f);
+    // Space plays: This clip (linked) or Song. It changes only when it is clicked; Play does what it says.
+    m_spaceLabel = std::make_shared<NUILabel>("Space plays");
+    m_spaceLabel->setFontSize(11.0f);
+    m_spaceLabel->setTextColor(themed("textMuted"));
+    m_spaceLabel->setAlignment(NUILabel::Alignment::Right);
+    m_spaceSwitch = std::make_shared<ClipSwitch>(std::vector<std::string>{"This clip", "Song"});
+    m_spaceSwitch->setSelected(1);
+    m_spaceSwitch->setTooltip("What Play and Space play: just this clip on a loop, or the whole song");
+    m_spaceSwitch->onChange = [this](size_t index) { setSpacePlaysClip(index == 0); };
+    // The round violet Play: the panel's one accent action. Quiet hover: nothing grows, lifts or glows.
+    m_playButton = std::make_shared<NUIButton>("");
+    m_playButton->setLook(NUIButton::Look::Solid, NUIButton::Tone::Accent, NUIButton::HoverStrength::Quiet);
     m_playButton->setOnClick([this]() { togglePlay(); });
 
-    m_toolSwitch = std::make_shared<NUISegmentedControl>(std::vector<std::string>{"Select", "Slice"});
-    m_toolSwitch->setTooltip("Select (V) picks pieces. Slice (C) cuts the source where you click; click a line to "
-                             "remove it.");
-    m_toolSwitch->setOnSelectionChanged([this](size_t index) {
-        m_sliceTool = index == 1;
-        syncToolButtons();
-    });
-    m_sliceByButton = makePill(m_sliceByText, "Cut the whole clip: into even pieces, on the grid, or at drum hits");
+    // The tools: two plain text toggles (the chosen one on a fill), then the menus as plain text.
+    const auto quiet = [](const std::string& text, const std::string& tip) {
+        auto b = std::make_shared<NUIButton>(text);
+        b->setLook(NUIButton::Look::Quiet, NUIButton::Tone::Neutral, NUIButton::HoverStrength::Quiet);
+        b->setFontSize(12.0f);
+        if (!tip.empty())
+            b->setTooltip(tip);
+        return b;
+    };
+    m_selectToolButton = quiet("Select", "Select (V) picks pieces and drags them into a new order");
+    m_selectToolButton->setOnClick([this]() { setToolSlice(false); });
+    m_sliceToolButton = quiet("Slice", "Slice (C) cuts the clip where you click; click a boundary to remove its cut");
+    m_sliceToolButton->setOnClick([this]() { setToolSlice(true); });
+    m_zoomOutButton = quiet("\xE2\x88\x92", "Zoom out");
+    m_zoomOutButton->setOnClick([this]() { m_piecesView->zoomStep(-1); });
+    m_zoomInButton = quiet("+", "Zoom in");
+    m_zoomInButton->setOnClick([this]() { m_piecesView->zoomStep(+1); });
+    m_fitButton = quiet("Fit", "Show the whole clip");
+    m_fitButton->setOnClick([this]() { m_piecesView->fit(); });
+    m_zoomLabel = std::make_shared<NUILabel>("100%");
+    m_zoomLabel->setFontSize(11.0f);
+    m_zoomLabel->setTextColor(themed("textSecondary"));
+    m_zoomLabel->setAlignment(NUILabel::Alignment::Center);
+    m_piecesView->onZoomChanged = [this]() { syncZoomUI(); };
+    m_piecesView->onTrimPreview = [this](uint64_t start, uint64_t end) { previewTrim(start, end); };
+    m_piecesView->onTrimCommit = [this](ClipPiecesView::Handle handle, uint64_t start, uint64_t end) {
+        commitTrim(handle == ClipPiecesView::Handle::End ? 1 : 0, start, end);
+    };
+    m_sliceByButton = quiet(m_sliceByText, "Cut the whole clip: into even pieces, on the grid, or at drum hits");
     m_sliceByButton->setTrailingChevron(true);
     m_sliceByButton->setOnClick([this]() { showMenu(buildSliceByMenu(), m_sliceByButton); });
-    m_snapButton = makePill("Snap", "Where a click cuts: on this grid, then at the nearest silent point");
+    m_snapButton = quiet("Snap", "Where a click cuts: on this grid, then at the nearest silent point");
     m_snapButton->setTrailingChevron(true);
     m_snapButton->setOnClick([this]() { showMenu(buildSnapMenu(), m_snapButton); });
 
@@ -136,7 +162,7 @@ void AudioClipEditorPanel::buildPiecesUI() {
 
     // CE-3: the picked piece's own Gain and Pitch, on top of the clip's.
     m_pieceLabel = std::make_shared<NUILabel>("");
-    m_pieceLabel->setFontSize(12.0f);
+    m_pieceLabel->setFontSize(10.0f);
     const auto fmt = [](float v, const char* unit) {
         char text[24];
         std::snprintf(text, sizeof(text), "%+.1f %s", static_cast<double>(v), unit);
@@ -177,23 +203,20 @@ void AudioClipEditorPanel::buildPiecesUI() {
         }
         return changed;
     });
-    wirePiecesKnob(m_clipKnobs[kSliceFadesKnob], "Slice fades", [](AudioPieceList& list, float v) {
-        const float next = v < 0.05f ? 0.0f : v;
-        const bool changed = list.sliceFadeMs != next;
-        list.sliceFadeMs = next;
-        return changed;
-    });
+    // Slice fades live on the menu's choice row (AudioClipEditorPanel.cpp); there is no knob for them.
     m_sendButton = makePill("Send to Arsenal", "Every piece becomes a sampler pad in the Arsenal (one undo step)");
     m_sendButton->setOnClick([this]() { sendToArsenal(); });
 
     for (const auto& c : std::initializer_list<std::shared_ptr<NUIComponent>>{
-             m_linkButton, m_playButton, m_toolSwitch, m_sliceByButton, m_snapButton, m_pieceLabel, m_pieceGainKnob,
+             m_spaceLabel, m_spaceSwitch, m_playButton, m_selectToolButton, m_sliceToolButton, m_sliceByButton,
+             m_snapButton, m_zoomOutButton, m_zoomLabel, m_zoomInButton, m_fitButton, m_pieceLabel, m_pieceGainKnob,
              m_piecePitchKnob, m_sendButton})
         m_surface->addChild(c);
     for (const auto& b : m_pieceButtons)
         m_surface->addChild(b);
     syncToolButtons();
     syncPlayButton();
+    syncZoomUI();
 }
 
 // The menu system (rule 2): each way to slice is one row of its steps, and the last step used shows lit.
@@ -233,30 +256,6 @@ std::shared_ptr<NUIContextMenu> AudioClipEditorPanel::buildSnapMenu() {
     return menu;
 }
 
-void AudioClipEditorPanel::layoutPiecesUI(float x, float toolY, float width, float stripTop, float stripBottom,
-                                          float pieceY) {
-    // 2 · Tools: Select | Slice, Slice by, Snap.
-    m_toolSwitch->setBounds({x, toolY, 132.0f, 28.0f});
-    m_sliceByButton->setBounds({x + 140.0f, toolY, 140.0f, 28.0f});
-    m_snapButton->setBounds({x + 288.0f, toolY, 104.0f, 28.0f});
-
-    // 3 · The strips: too short to read (the panel squeezed under its minimum), none rather than strips over rows.
-    const bool roomy = stripBottom - stripTop >= 60.0f;
-    m_piecesView->setVisible(roomy);
-    m_piecesView->setBounds(roomy ? NUIRect{x, stripTop, width, stripBottom - stripTop} : NUIRect{});
-
-    // 4 · The picked piece: its name, its two knobs, then its actions at the right.
-    const float knobY = pieceY + 3.0f;
-    m_pieceLabel->setBounds({x + 4.0f, pieceY + 26.0f, 96.0f, 16.0f});
-    m_pieceGainKnob->setBounds({x + 104.0f, knobY, 56.0f, 66.0f});
-    m_piecePitchKnob->setBounds({x + 164.0f, knobY, 56.0f, 66.0f});
-    float at = x + width - 28.0f;
-    for (auto it = m_pieceButtons.rbegin(); it != m_pieceButtons.rend(); ++it) {
-        (*it)->setBounds({at, pieceY + 20.0f, 28.0f, 28.0f});
-        at -= 32.0f;
-    }
-}
-
 // --- the model ----------------------------------------------------------------------------------------------------
 
 AudioPieceList AudioClipEditorPanel::currentPieces() const {
@@ -275,9 +274,12 @@ void AudioClipEditorPanel::refreshPieces() {
         return;
     if (const auto* payload = std::get_if<AudioSlicePayload>(&pattern->payload))
         m_shownPieces = payload->pieces;
-    const double bpm = std::max(1.0, m_trackManager->getPlaylistModel().getBPM());
-    const auto clipFrames = static_cast<uint64_t>(std::max(0.0, clip->durationBeats * 60.0 / bpm * m_sourceRate));
+    const uint64_t clipFrames = clipFramesNow();
+    m_shownClipFrames = clipFrames;
+    m_shownStartFrames = clipStartFrames();
+    m_piecesView->setStart(m_shownStartFrames);
     m_piecesView->setPieces(m_shownPieces, m_workingEdits.playbackRate, m_workingEdits.pitchSemitones, clipFrames);
+    syncTrimKnobs();
     m_piecesView->setSnapFrames(snapFrames());
     if (m_clipPlaying)
         m_renderWanted = true; // hear the edit: pollClipPlay re-renders and carries on from the same place
@@ -417,21 +419,24 @@ void AudioClipEditorPanel::selectPiece(int piece) {
 }
 
 void AudioClipEditorPanel::syncToolButtons() {
-    if (!m_toolSwitch)
+    if (!m_selectToolButton)
         return;
-    m_toolSwitch->syncSelectedIndex(m_sliceTool ? 1 : 0);
+    // The chosen tool sits on a fill; the other is plain text (the buttons' own looks, no outlines).
+    m_selectToolButton->setLook(m_sliceTool ? NUIButton::Look::Quiet : NUIButton::Look::Soft, NUIButton::Tone::Neutral,
+                                NUIButton::HoverStrength::Quiet);
+    m_sliceToolButton->setLook(m_sliceTool ? NUIButton::Look::Soft : NUIButton::Look::Quiet, NUIButton::Tone::Neutral,
+                               NUIButton::HoverStrength::Quiet);
     m_piecesView->setTool(m_sliceTool ? ClipPiecesView::Tool::Slice : ClipPiecesView::Tool::Select);
     m_snapButton->setText(m_snapIndex == 0 ? std::string("Snap off") : std::string("Snap ") + kSnapSteps[m_snapIndex].label);
     m_sliceByButton->setText(m_sliceByText);
     m_piecesView->setSnapFrames(snapFrames());
     const AudioPieceList list = currentPieces();
-    if (!m_clipKnobs[kSliceFadesKnob]->isTurning())
-        m_clipKnobs[kSliceFadesKnob]->setValue(list.sliceFadeMs);
     const int pickedIndex = m_piecesView->selected();
     const bool picked = pickedIndex >= 0 && pickedIndex < static_cast<int>(list.pieces.size());
     const size_t pickedCount = m_piecesView->selectedPieces().size();
     // With none picked the row says how to pick one, instead of showing dead keys' names. A pick of
-    // several (Ctrl+A) names itself; the knobs still read from the anchor piece.
+    // several (Ctrl+A) names itself; the knobs still read from the anchor piece. The label stays visible
+    // (it carries the instruction); the dead knobs/buttons beside it do not.
     std::string pieceName = "Pick a piece";
     if (picked && pickedCount > 1)
         pieceName = pickedCount == list.pieces.size() ? "All pieces" : std::to_string(pickedCount) + " pieces";
@@ -439,6 +444,10 @@ void AudioClipEditorPanel::syncToolButtons() {
         pieceName = "Piece " + std::to_string(pickedIndex + 1);
     m_pieceLabel->setText(pieceName);
     m_pieceLabel->setTextColor(themed(picked ? "textPrimary" : "textMuted"));
+    for (const auto& c : std::initializer_list<std::shared_ptr<NUIComponent>>{m_pieceGainKnob, m_piecePitchKnob})
+        c->setVisible(picked);
+    for (const auto& b : m_pieceButtons)
+        b->setVisible(picked);
     m_pieceGainKnob->setEnabled(picked);
     m_piecePitchKnob->setEnabled(picked);
     if (!m_pieceGainKnob->isTurning())
@@ -692,18 +701,29 @@ bool AudioClipEditorPanel::handleKey(const NUIKeyEvent& event) {
 void AudioClipEditorPanel::syncPlayButton() {
     if (!m_playButton)
         return;
-    const bool stopping = m_linked ? m_clipPlaying : (m_play.songPlaying && m_play.songPlaying());
+    // Play does what "Space plays" says, so the glyph is the state of that: the clip's loop, or the song.
+    const bool songPlaying = m_play.songPlaying && m_play.songPlaying();
+    const bool stopping = m_linked ? m_clipPlaying : songPlaying;
     static const auto playIcon = std::make_shared<NUIIcon>(kPlayGlyph); // parsed once
     static const auto stopIcon = std::make_shared<NUIIcon>(kStopGlyph);
     m_playButton->setIcon(stopping ? stopIcon : playIcon);
-    m_linkButton->setToggled(m_linked);
-    m_linkButton->setText(m_linked ? "Linked" : "Link");
-    const bool songPlaying = m_play.songPlaying && m_play.songPlaying();
-    if (m_linked)
-        m_playButton->setText(m_clipPlaying ? "Stop clip" : "Play clip");
-    else
-        m_playButton->setText(songPlaying ? "Stop song" : "Play song");
+    m_playButton->setTooltip(m_linked ? (m_clipPlaying ? "Stop the clip" : "Play this clip on a loop")
+                                      : (songPlaying ? "Stop the song" : "Play the song"));
+    m_spaceSwitch->setSelected(m_linked ? 0 : 1); // mirrors m_linked; nothing else moves the switch
+    m_lastSongPlaying = songPlaying;
     repaint();
+}
+
+void AudioClipEditorPanel::setSpacePlaysClip(bool thisClip) {
+    m_linked = thisClip;
+    if (!m_linked)
+        stopClipPlay();
+    syncPlayButton();
+}
+
+void AudioClipEditorPanel::setToolSlice(bool slice) {
+    m_sliceTool = slice;
+    syncToolButtons();
 }
 
 void AudioClipEditorPanel::togglePlay() {
@@ -785,16 +805,17 @@ void AudioClipEditorPanel::stopClipPlay() {
 void AudioClipEditorPanel::pollClipPlay() {
     pollSendToArsenal();
     pollHits();
+    if (m_playButton && !m_clipPlaying) {
+        const bool songPlaying = m_play.songPlaying && m_play.songPlaying();
+        if (songPlaying != m_lastSongPlaying)
+            syncPlayButton(); // the song started or stopped from elsewhere
+    }
     if (!m_clipPlaying) {
-        if (m_playButton && !m_linked) {
-            const bool songPlaying = m_play.songPlaying && m_play.songPlaying();
-            if ((m_playButton->getText() == "Stop song") != songPlaying)
-                syncPlayButton(); // the song started or stopped from elsewhere
-        }
+        feedSongPlayhead();
         return;
     }
     if (!isVisible() || !m_linked || (m_play.songPlaying && m_play.songPlaying())) {
-        stopClipPlay(); // the panel closed, Link went off, or the song took over
+        stopClipPlay(); // the panel closed, "Space plays" went to Song, or the song took over
         return;
     }
     if (m_render.valid()) {
@@ -815,7 +836,133 @@ void AudioClipEditorPanel::pollClipPlay() {
         startClipPlay(at); // an edit: render it and carry on from here
         return;
     }
-    m_piecesView->setPlayhead(m_sourceRate > 0.0 ? static_cast<int64_t>(at * m_sourceRate) : -1);
+    // The loop begins at the clip's start on the pieces' time.
+    m_piecesView->setPlayhead(m_sourceRate > 0.0 ? static_cast<int64_t>(m_shownStartFrames) + static_cast<int64_t>(at * m_sourceRate) : -1);
+}
+
+// While the song plays the playhead is where the transport is, on the clip: the same line the clip loop draws.
+void AudioClipEditorPanel::feedSongPlayhead() {
+    int64_t head = -1;
+    ClipInstance* clip = nullptr;
+    PatternSource* pattern = nullptr;
+    if (m_piecesView && m_play.songPlaying && m_play.songPlaying() && m_sourceRate > 0.0 && isVisible() &&
+        resolveClip(clip, pattern)) {
+        const double bpm = std::max(1.0, m_trackManager->getPlaylistModel().getBPM());
+        const double song = m_play.songSeconds ? m_play.songSeconds() : m_trackManager->getPosition();
+        head = ClipEditorMath::songToClipFrame(song, clip->startBeat * 60.0 / bpm, clip->durationBeats * 60.0 / bpm,
+                                               clipStartFrames(), m_sourceRate);
+    }
+    if (m_piecesView)
+        m_piecesView->setPlayhead(head);
+}
+
+// --- the clip's two ends on the pieces' time ---------------------------------------------------------------------
+
+uint64_t AudioClipEditorPanel::canonicalStartSamples() const {
+    if (!m_trackManager || !m_clipId.isValid())
+        return 0;
+    auto& playlist = m_trackManager->getPlaylistModel();
+    const ClipInstance* clip = playlist.getClip(m_clipId);
+    if (!clip)
+        return 0;
+    const uint64_t total = playlist.getClipSourceStartSamples(*clip);
+    const auto mine = static_cast<uint64_t>(std::max(0.0, clip->edits.sourceStart));
+    return total > mine ? total - mine : 0; // what the timeline's own left trim owns
+}
+
+uint64_t AudioClipEditorPanel::startFramesFor(double editsSourceStart) const {
+    if (!m_trackManager || m_sourceRate <= 0.0)
+        return 0;
+    const double projectRate = std::max(1.0, m_trackManager->getPlaylistModel().getProjectSampleRate());
+    const double project = static_cast<double>(canonicalStartSamples()) + std::floor(std::max(0.0, editsSourceStart));
+    return static_cast<uint64_t>(std::llround(project * m_sourceRate / projectRate));
+}
+
+uint64_t AudioClipEditorPanel::clipStartFrames() const {
+    const ClipInstance* clip = m_trackManager && m_clipId.isValid() ? m_trackManager->getPlaylistModel().getClip(m_clipId) : nullptr;
+    return clip ? startFramesFor(clip->edits.sourceStart) : 0;
+}
+
+uint64_t AudioClipEditorPanel::clipFramesNow() const {
+    const ClipInstance* clip = m_trackManager && m_clipId.isValid() ? m_trackManager->getPlaylistModel().getClip(m_clipId) : nullptr;
+    if (!clip || m_sourceRate <= 0.0)
+        return 0;
+    const double bpm = std::max(1.0, m_trackManager->getPlaylistModel().getBPM());
+    return static_cast<uint64_t>(std::max(0.0, clip->durationBeats * 60.0 / bpm * m_sourceRate));
+}
+
+void AudioClipEditorPanel::syncTrimKnobs() {
+    if (!m_piecesView || m_sourceRate <= 0.0 || m_endKnobTurning)
+        return;
+    const double limit = static_cast<double>(std::max<uint64_t>(m_piecesView->sourceEndFrame(), 1)) / m_sourceRate;
+    m_clipKnobs[kEndKnob]->setRange(0.0f, static_cast<float>(limit));
+    m_clipKnobs[kEndKnob]->setValue(static_cast<float>(static_cast<double>(m_piecesView->endFrame()) / m_sourceRate));
+}
+
+void AudioClipEditorPanel::syncZoomUI() {
+    if (!m_zoomLabel)
+        return;
+    m_zoomLabel->setText(m_piecesView->zoomLabel());
+    m_zoomOutButton->setEnabled(m_piecesView->zoom() > 1);
+    m_zoomInButton->setEnabled(m_piecesView->zoom() < ClipEditorMath::kZoomSteps[ClipEditorMath::kZoomStepCount - 1]);
+    m_fitButton->setEnabled(m_piecesView->zoom() > 1);
+}
+
+// A handle held: the knobs follow it; nothing is committed until it lets go.
+void AudioClipEditorPanel::previewTrim(uint64_t startFrame, uint64_t endFrame) {
+    if (m_sourceRate <= 0.0 || !m_trackManager)
+        return;
+    const double projectRate = std::max(1.0, m_trackManager->getPlaylistModel().getProjectSampleRate());
+    const double startProject = static_cast<double>(startFrame) * projectRate / m_sourceRate;
+    const double mine = std::max(0.0, startProject - static_cast<double>(canonicalStartSamples()));
+    if (!m_clipKnobs[kStartKnob]->isTurning())
+        m_clipKnobs[kStartKnob]->setValue(static_cast<float>(mine / projectRate));
+    if (!m_clipKnobs[kEndKnob]->isTurning())
+        m_clipKnobs[kEndKnob]->setValue(static_cast<float>(static_cast<double>(endFrame) / m_sourceRate));
+}
+
+// The start handle is the Start knob's edit (the clip reads from further in) with the end held where it is, so the
+// clip gets shorter by what the start gained; the end handle is the timeline's own right-edge trim. Either lands as
+// ONE undo step.
+void AudioClipEditorPanel::commitTrim(int handle, uint64_t startFrame, uint64_t endFrame) {
+    ClipInstance* clip = nullptr;
+    PatternSource* pattern = nullptr;
+    if (!resolveClip(clip, pattern) || m_sourceRate <= 0.0 || endFrame <= startFrame) {
+        refreshPieces();
+        return;
+    }
+    auto& playlist = m_trackManager->getPlaylistModel();
+    auto& history = m_trackManager->getCommandHistory();
+    const double bpm = std::max(1.0, playlist.getBPM());
+    const double projectRate = std::max(1.0, playlist.getProjectSampleRate());
+    const double newEndBeat = clip->startBeat + ClipEditorMath::framesToBeats(static_cast<double>(endFrame - startFrame), m_sourceRate, bpm);
+    const bool endMoved = std::fabs(newEndBeat - (clip->startBeat + clip->durationBeats)) > 1.0e-9;
+    bool changed = false;
+    if (handle == 0) {
+        ClipEdits edits = clip->edits;
+        const double startProject = static_cast<double>(startFrame) * projectRate / m_sourceRate;
+        edits.sourceStart = std::max(0.0, std::floor(startProject - static_cast<double>(canonicalStartSamples()) + 0.5));
+        if (edits.sourceStart != clip->edits.sourceStart || endMoved) {
+            history.beginTransaction(std::make_shared<CommandTransaction>("Trim clip start"));
+            history.pushAndExecute(std::make_shared<SetClipEditsCommand>(playlist, m_clipId, edits));
+            if (endMoved)
+                history.pushAndExecute(std::make_shared<TrimClipCommand>(playlist, m_clipId, -1.0, newEndBeat));
+            history.commitTransaction();
+            changed = true;
+        }
+    } else if (endMoved) {
+        history.pushAndExecute(std::make_shared<TrimClipCommand>(playlist, m_clipId, -1.0, newEndBeat));
+        changed = true;
+    }
+    m_piecesView->clearTrimPreview();
+    if (changed) {
+        m_trackManager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
+        m_trackManager->markModified();
+        syncControlsFromModel();
+        if (m_onClipEditsCommitted)
+            m_onClipEditsCommitted();
+    }
+    refreshPieces();
 }
 
 } // namespace Audio

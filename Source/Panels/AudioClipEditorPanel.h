@@ -17,7 +17,6 @@
 namespace AestraUI {
 class NUIButton;
 class NUIContextMenu;
-class NUISegmentedControl;
 class UIInsertRoutePicker;
 class NUILabel;
 } // namespace AestraUI
@@ -28,6 +27,7 @@ namespace Audio {
 class TrackManager;
 class ClipPiecesView;
 class ClipKnob;
+class ClipSwitch;
 struct AudioBuffer;
 
 /**
@@ -54,19 +54,22 @@ public:
         std::function<bool(std::shared_ptr<AudioBuffer>, double startSeconds)> playLoop; ///< loop this from there
         std::function<void()> stop;
         std::function<double()> position; ///< seconds into what playLoop started
+        std::function<double()> songSeconds; ///< the song's position; unset, the project's own transport position
         std::function<bool()> songPlaying;
         std::function<void()> toggleSong;
         std::function<void()> stopSong;
     };
     void setPlayHooks(PlayHooks hooks) { m_play = std::move(hooks); }
 
-    /// Linked, Play and Space play the clip; unlinked they play the song, so opening a clip never takes over.
+    /// "Space plays": This clip (linked) or Song. Play and Space do what it says; it only changes when it is clicked
+    /// (or set here), never because something started, stopped or opened.
     bool isLinked() const { return m_linked; }
+    void setSpacePlaysClip(bool thisClip); ///< what a click on the switch does
     /// Another preview owner (browser, Audition, Sample Editor) took the preview voice: reset this panel's
     /// playing state and Play button, WITHOUT stopping the preview engine — the new owner's voice is on it now.
     void onClipPlaybackTakenOver();
-    void togglePlay(); ///< the header's Play: the clip when linked, the song when not
-    /// The editor's keys (V C, arrows, R D Delete, Ctrl+A, Space when linked). True when used.
+    void togglePlay(); ///< the header's Play: the clip when "This clip", the song when "Song"
+    /// The editor's keys (V C, arrows, R D Delete, Ctrl+A, Space when linked). True when the key was used.
     bool handleKey(const AestraUI::NUIKeyEvent& event);
     /// Every left press in the app: one inside the editor gives it the keys, one elsewhere takes them away.
     void notePointerPress(const AestraUI::NUIPoint& position);
@@ -80,6 +83,9 @@ public:
     void onResize(int width, int height) override;
     void onUpdate(double deltaTime) override;
     void onThemeChanged(const AestraUI::NUIThemeProperties& theme) override; ///< re-reads the Reset button's fills
+
+    /// The view of the pieces and the trim handles, for the app's tests.
+    std::shared_ptr<ClipPiecesView> piecesView() const { return m_piecesView; }
 
     /// The Clip menu as it opens now (Reverse, Denoise, Normalize, Commit, Fit to bars, Mute, Make unique, Reset).
     /// Built fresh each time so it reads the clip as it is; tests read it too.
@@ -111,21 +117,30 @@ private:
     std::shared_ptr<AestraUI::NUIComponent> m_surface;
     std::shared_ptr<AestraUI::NUILabel> m_sourceNameLabel;
     std::shared_ptr<AestraUI::NUILabel> m_sourceMetaLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_routeLabel; ///< "plays on", before the output chip
-    std::shared_ptr<AestraUI::UIInsertRoutePicker> m_routePicker;
-    std::shared_ptr<AestraUI::NUIButton> m_linkButton;
-    std::shared_ptr<AestraUI::NUIButton> m_playButton;
-    std::shared_ptr<AestraUI::NUISegmentedControl> m_toolSwitch; ///< Select | Slice
+    std::shared_ptr<AestraUI::NUILabel> m_copiesLabel; ///< "3 copies share these edits", after the output
+    std::shared_ptr<AestraUI::UIInsertRoutePicker> m_routePicker; ///< quiet text with a chevron, after "plays on"
+    std::shared_ptr<AestraUI::NUILabel> m_spaceLabel;  ///< "Space plays"
+    std::shared_ptr<ClipSwitch> m_spaceSwitch;         ///< This clip | Song (m_linked)
+    std::shared_ptr<AestraUI::NUIButton> m_playButton; ///< round, violet: the panel's one accent action
+    std::shared_ptr<AestraUI::NUIButton> m_selectToolButton;
+    std::shared_ptr<AestraUI::NUIButton> m_sliceToolButton;
     std::shared_ptr<AestraUI::NUIButton> m_sliceByButton;        ///< opens Even / Grid / Drum hits
     std::shared_ptr<AestraUI::NUIButton> m_snapButton;           ///< opens the grid and Zero-cross
+    std::shared_ptr<AestraUI::NUIButton> m_zoomOutButton;
+    std::shared_ptr<AestraUI::NUIButton> m_zoomInButton;
+    std::shared_ptr<AestraUI::NUIButton> m_fitButton;
+    std::shared_ptr<AestraUI::NUILabel> m_zoomLabel;
+    std::shared_ptr<AestraUI::NUILabel> m_helpLabel; ///< under the hero
+    std::array<std::shared_ptr<AestraUI::NUILabel>, 4> m_groupLabels; ///< LEVEL, TUNE, EDGES, TRIM
     std::string m_sliceByText{"Slice by"};
-    std::shared_ptr<AestraUI::NUILabel> m_pieceLabel;            ///< "Piece 3", or what to do with none picked
+    std::shared_ptr<AestraUI::NUILabel> m_pieceLabel;            ///< "PIECE 3"; the piece's controls show only then
     std::shared_ptr<ClipKnob> m_pieceGainKnob;
     std::shared_ptr<ClipKnob> m_piecePitchKnob;
     std::vector<std::shared_ptr<AestraUI::NUIButton>> m_pieceButtons; ///< Reverse, Duplicate, Remove, More
-    std::shared_ptr<AestraUI::NUILabel> m_wholeClipLabel;
-    enum ClipKnobId { kGainKnob, kPanKnob, kPitchKnob, kSpeedKnob, kFadeInKnob, kFadeOutKnob, kStartKnob,
-                      kSliceFadesKnob, kClipKnobCount };
+    /// The knobs in the order they sit: the first seven (to Start) edit the clip's ClipEdits; End is the clip's length.
+    enum ClipKnobId { kGainKnob, kPanKnob, kPitchKnob, kSpeedKnob, kFadeInKnob, kFadeOutKnob, kStartKnob, kEndKnob,
+                      kClipKnobCount };
+    static constexpr int kEditKnobCount = kEndKnob; ///< the knobs that edit ClipEdits
     std::array<std::shared_ptr<ClipKnob>, kClipKnobCount> m_clipKnobs;
     std::shared_ptr<AestraUI::NUIButton> m_clipMenuButton; ///< Clip: the rarer actions; carries Denoise's progress
     std::shared_ptr<AestraUI::NUIButton> m_bounceButton;   ///< CE-4: FD-106's Bounce in Place on this clip
@@ -135,6 +150,12 @@ private:
     /// closes it rather than opening it again.
     void showMenu(const std::shared_ptr<AestraUI::NUIContextMenu>& menu,
                   const std::shared_ptr<AestraUI::NUIButton>& under);
+    /// The rules the surface draws: the settings divider, and the one between the tool toggles and the menus.
+    struct Rules {
+        float settingsY{-1.0f};
+        AestraUI::NUIRect toolDivider;
+        AestraUI::NUIRect headerLine; ///< where the facts line runs: its left, its row, its width
+    } m_rules;
     int m_slicePickRow{-1};  ///< which Slice by row was used last (Even, Grid, Hits), so its step shows lit
     int m_slicePickChip{-1};
     std::shared_ptr<AestraUI::NUIContextMenu> buildSliceByMenu();
@@ -154,7 +175,23 @@ private:
     void sendToArsenal();
     void pollSendToArsenal();
     void buildPiecesUI();
-    void layoutPiecesUI(float x, float toolY, float width, float stripTop, float stripBottom, float pieceY);
+    void layoutHeaderLine(AestraUI::NUIRenderer& renderer); ///< the facts, "plays on", the output and the copies note, end to end
+    void layoutPiecesUI(float x, float toolY, float width, float viewTop, float viewBottom, float knobY, float groupsRight);
+    void commitTrim(int handle, uint64_t startFrame, uint64_t endFrame); ///< one undo step
+    void previewTrim(uint64_t startFrame, uint64_t endFrame);
+    void syncTrimKnobs();
+    void syncZoomUI();
+    /// The clip's start on the pieces' time (output frames at the source's rate) with Start at @p editsSourceStart
+    /// (project samples): the timeline's own trim plus that.
+    uint64_t startFramesFor(double editsSourceStart) const;
+    uint64_t clipStartFrames() const;      ///< startFramesFor the clip as it is now
+    uint64_t canonicalStartSamples() const; ///< the part of the start Start does not own: the timeline's trim, in project samples
+    bool m_endKnobTurning{false};
+    uint64_t clipFramesNow() const;        ///< the clip's length on the pieces' time
+    uint64_t m_shownClipFrames{0};  ///< what the view shows of the clip's length and start: a change elsewhere re-reads it
+    uint64_t m_shownStartFrames{0};
+    void feedSongPlayhead();
+    bool m_lastSongPlaying{false};
     void refreshPieces();                    ///< re-read the pattern's pieces into the view
     AudioPieceList currentPieces() const;    ///< the pattern's list, made whole (an unsliced clip as one piece)
     bool applyPieces(const AudioPieceList& after, const std::string& name); ///< one undo step, or none
@@ -169,6 +206,7 @@ private:
     void stopClipPlay();
     void pollClipPlay();
     void syncPlayButton();
+    void setToolSlice(bool slice);
     ClipEdits m_workingEdits;
     ClipEdits m_gestureStartEdits;
     bool m_editGestureActive{false};
