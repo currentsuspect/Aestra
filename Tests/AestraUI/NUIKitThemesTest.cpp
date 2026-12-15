@@ -91,7 +91,7 @@ void testAllKitThemes() {
         check(t.neuLo.a > 0.0f && t.neuHi.a > 0.0f, key + " has depth light and shade");
         check(t.glassEdge.a > 0.0f, key + " has a glass edge");
         if (k.mode != 1)
-            check(same(t.timelineBed, t.backgroundPrimary), key + " keeps its outer bed at the panel ground (FD-112)");
+            check(same(t.timelineBed, key == "ember-dark" ? NUIColor::fromHex(0x171412) : key == "obsidian-moss-dark" ? NUIColor::fromHex(0x141816) : key == "solace-dark" ? NUIColor::fromHex(0x1d1712) : key == "monolith-dark" ? NUIColor::fromHex(0x161616) : t.backgroundPrimary), key + " keeps its outer bed at the panel gray (FD-112)");
         if (k.mode == 2)
             check(t.neuEdge.a > 0.0f, key + " keeps an inner edge on controls");
         else
@@ -200,10 +200,10 @@ void testInk() {
     check(hc.mode == 2 && same(hc.timelineBed, NUIColor::black()), "Ink high contrast is a high-contrast theme");
     check(same(hc.primary, NUIThemePresets::createKitTheme("ember-hc").primary), "Ink high contrast copies Ember's");
 
-    // Ember stays exactly as it was: the warm black and the thin selection wash.
+    // Ember: the primary ground lifted to gray with the bed (FD-112); the thin selection wash stays.
     const auto ember = NUIThemePresets::createKitTheme("ember-dark");
-    check(same(ember.primary, hex(0x8a3ff0)) && same(ember.backgroundPrimary, hex(0x0a0908)),
-          "Ember dark is unchanged");
+    check(same(ember.primary, hex(0x8a3ff0)) && same(ember.backgroundPrimary, hex(0x171412)),
+          "Ember dark primary ground is the panel gray (FD-112)");
     check(ember.selected.a < 0.5f, "Ember dark keeps its alpha selection");
 }
 
