@@ -231,6 +231,10 @@ public:
         return ss.str();
     }
 
+    /// @p s as a quoted, escaped JSON string literal. For hand-built JSON text (logs) that must not let
+    /// a caller-controlled string break out of its string context.
+    static std::string quoted(const std::string& s) { return "\"" + escapeString(s) + "\""; }
+
     // Parsing
     static JSON parse(const std::string& jsonString) {
         if (exceedsMaxDepth(jsonString)) {
@@ -792,16 +796,65 @@ private:
                     value += '\f';
                     break;
                 case 'u': {
-                    // The writer only emits \u00XX, for control characters that have no short escape.
-                    if (pos + 4 < str.size() && str[pos + 1] == '0' && str[pos + 2] == '0' &&
-                        isJsonHexDigit(str[pos + 3]) && isJsonHexDigit(str[pos + 4])) {
-                        const auto hex = [](char c) { return c <= '9' ? c - '0' : (c | 0x20) - 'a' + 10; };
-                        const int byte = hex(str[pos + 3]) * 16 + hex(str[pos + 4]);
-                        if (byte < 0x20) {
-                            value += static_cast<char>(byte);
-                            pos += 4;
-                            break;
+                    // Decode \uXXXX to UTF-8 (#1424): our writer emits raw UTF-8 (and \u00XX for C0
+                    // controls), but foreign writers (Python json.dump by default) escape every non-ASCII
+                    // character, surrogate pairs included. A lone surrogate becomes U+FFFD; a malformed
+                    // escape keeps the historical literal passthrough.
+                    const auto hexVal = [](char c) -> int {
+                        if (c >= '0' && c <= '9') return c - '0';
+                        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+                        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+                        return -1;
+                    };
+                    const auto parse4 = [&](size_t at, int& out) {
+                        if (at + 3 >= str.size()) return false;
+                        out = 0;
+                        for (size_t d = 0; d < 4; ++d) {
+                            const int h = hexVal(str[at + d]);
+                            if (h < 0) return false;
+                            out = out * 16 + h;
                         }
+                        return true;
+                    };
+                    const auto appendUtf8 = [&value](uint32_t cp) {
+                        if (cp < 0x80) {
+                            value += static_cast<char>(cp);
+                        } else if (cp < 0x800) {
+                            value += static_cast<char>(0xC0 | (cp >> 6));
+                            value += static_cast<char>(0x80 | (cp & 0x3F));
+                        } else if (cp < 0x10000) {
+                            value += static_cast<char>(0xE0 | (cp >> 12));
+                            value += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+                            value += static_cast<char>(0x80 | (cp & 0x3F));
+                        } else {
+                            value += static_cast<char>(0xF0 | (cp >> 18));
+                            value += static_cast<char>(0x80 | ((cp >> 12) & 0x3F));
+                            value += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+                            value += static_cast<char>(0x80 | (cp & 0x3F));
+                        }
+                    };
+                    int cp = 0;
+                    if (parse4(pos + 1, cp)) {
+                        uint32_t codePoint = 0;
+                        size_t consumed = 4;
+                        if (cp >= 0xD800 && cp <= 0xDBFF) {
+                            int low = 0;
+                            if (pos + 10 < str.size() && str[pos + 5] == '\\' && str[pos + 6] == 'u' &&
+                                parse4(pos + 7, low) && low >= 0xDC00 && low <= 0xDFFF) {
+                                codePoint = 0x10000 + ((static_cast<uint32_t>(cp) - 0xD800) << 10) +
+                                            (static_cast<uint32_t>(low) - 0xDC00);
+                                consumed = 10;
+                            } else {
+                                codePoint = 0xFFFD;  // lone high surrogate
+                            }
+                        } else if (cp >= 0xDC00 && cp <= 0xDFFF) {
+                            codePoint = 0xFFFD;  // lone low surrogate
+                        } else {
+                            codePoint = static_cast<uint32_t>(cp);
+                        }
+                        appendUtf8(codePoint);
+                        pos += consumed;
+                        break;
                     }
                     value += '\\';
                     value += 'u';

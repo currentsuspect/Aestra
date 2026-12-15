@@ -138,7 +138,7 @@ int main() {
         list.onClicked = [&] { clicked = true; };
         AestraUI::NUIMouseEvent down;
         down.type = AestraUI::NUIMouseEventType::Down;
-        down.position = {10, 10};
+        down.position = {50, 10}; // on "+ insert" (centred): only the words answer, not the whole row (owner, 13 Dec)
         down.button = AestraUI::NUIMouseButton::Left;
         down.pressed = true;
         AestraUI::NUIMouseEvent up = down;
@@ -213,7 +213,7 @@ int main() {
         check(strip.meterBarsRect().width >= 18.0f && strip.meterBarsRect().height > 100.0f, "the meters have room (18 px wide, tall)");
     }
 
-    std::cout << "[9] the top tint covers only the channel name: 4px under the name, every density, channels, buses and the master (owner, 29 Nov)\n";
+    std::cout << "[9] the colour mark is a 2px line at the top and the name sits under it, every density, channels, buses and the master (owner, 13 Dec)\n";
     {
         auto strip = makeStrip(drums->getChannelId());
         for (const auto density : {AestraUI::MixerDensity::Wide, AestraUI::MixerDensity::Normal, AestraUI::MixerDensity::Narrow}) {
@@ -221,21 +221,17 @@ int main() {
                 strip->setBounds({0, 0, 96, h});
                 strip->setDensity(density);
                 const auto name = strip->nameRect();
-                const auto chip = strip->outputChip() ? strip->outputChip()->getBounds() : AestraUI::NUIRect{};
                 const std::string at = "density " + std::to_string(static_cast<int>(density)) + ", " + std::to_string(static_cast<int>(h)) + "px";
-                check(name.height > 0.0f && std::fabs(strip->tintHeight() - (name.bottom() + 4.0f)) < 0.51f,
-                      at + ": tint " + std::to_string(strip->tintHeight()) + " = name bottom + 4 (" + std::to_string(name.bottom()) + ")");
-                check(chip.height <= 0.0f || strip->tintHeight() <= chip.y + 2.0f, at + ": the output chip under the name is not tinted");
-                check(strip->tintHeight() < strip->meterBarsRect().y - 40.0f, at + ": it stops well above the meters");
+                check(std::fabs(strip->markHeight() - 2.0f) < 0.01f, at + ": the mark is 2px");
+                check(name.height > 0.0f && name.y >= strip->markHeight(), at + ": the name sits under the line, not on it");
             }
         }
         auto busStrip = makeStrip(bus->getChannelId());
         busStrip->setBounds({0, 0, 96, 452});
-        check(std::fabs(busStrip->tintHeight() - (busStrip->nameRect().bottom() + 4.0f)) < 0.51f, "a bus follows the same rule as a channel");
+        check(std::fabs(busStrip->markHeight() - 2.0f) < 0.01f, "a bus follows the same rule as a channel");
         auto master = makeStrip(0);
         master->setBounds({0, 0, 120, 600});
-        check(master->nameRect().height > 0.0f && std::fabs(master->tintHeight() - (master->nameRect().bottom() + 4.0f)) < 0.51f,
-              "the master's tint ends 4px under its name too");
+        check(std::fabs(master->markHeight() - 2.0f) < 0.01f && master->nameRect().y >= 2.0f, "the master too");
     }
 
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");

@@ -62,6 +62,7 @@ constexpr int kCountInStartupFrameLimit = 60;
 #include "TransportBar.h"
 #include "UISurfaceResolution.h"
 #include "DockedRailWidths.h"
+#include "DividerCoverage.h"
 
 // App includes
 #include "../App/ServiceLocator.h"
@@ -541,7 +542,7 @@ AestraContent::AestraContent()
     // steals clicks from the panels beneath it.
     m_notificationToast = std::make_shared<AestraUI::NotificationToast>();
     m_notificationToast->setVisible(false);
-    m_overlayLayer->addChild(m_notificationToast);
+    m_notificationToast->setAlwaysOnTop(true); m_overlayLayer->addChild(m_notificationToast); // above plugin windows
 
     // Initialize preview engine
     m_previewEngine = std::make_unique<PreviewEngine>();
@@ -1938,12 +1939,7 @@ void AestraContent::onRender(AestraUI::NUIRenderer& renderer) {
     const bool embeddedPatternVisible =
         m_fileBrowser && m_fileBrowser->isVisible() &&
         m_fileBrowser->getActiveNavAction() == AestraUI::FileBrowser::BrowserNavAction::Patterns;
-    if (m_overlayLayer && m_overlayLayer->isVisible()) {
-        m_overlayLayer->onRender(renderer);
-        if (WindowPanel::renderClosing(*m_overlayLayer, renderer)) setDirty(true); // closing panels fade out on top
-    }
-    // Keep the dock divider visible over floating panels such as Arsenal (not over the modal full plugin list).
-    if (pluginPaletteOpen()) return;
+    // The divider is workspace: over the browser and timeline, under floating windows (owner, 13 Dec 2026).
     if (m_fileBrowser && m_fileBrowser->isVisible()) {
         drawDividerRail(m_fileBrowser);
     } else if (m_pluginBrowser && m_pluginBrowser->isVisible()) {
@@ -1951,6 +1947,10 @@ void AestraContent::onRender(AestraUI::NUIRenderer& renderer) {
     }
     if (m_patternBrowser && m_patternBrowser->isVisible() && !embeddedPatternVisible) {
         drawDividerRail(m_patternBrowser);
+    }
+    if (m_overlayLayer && m_overlayLayer->isVisible()) {
+        m_overlayLayer->onRender(renderer);
+        if (WindowPanel::renderClosing(*m_overlayLayer, renderer)) setDirty(true); // closing panels fade out on top
     }
 }
 
@@ -2354,8 +2354,7 @@ bool AestraContent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         }
     }
 
-    // Docked browser dividers sit behind floating Arsenal/editor overlays. Let
-    // their edge hit target win before the overlay consumes the press.
+    // The divider's hit test already gives way to floating windows (DividerLayering.h).
     if (!m_browserResizing && event.pressed && m_overlayLayer && m_overlayLayer->onMouseEvent(event)) {
         return true;
     }
@@ -3052,6 +3051,7 @@ AestraUI::NUIRect AestraContent::clampRectToAllowed(AestraUI::NUIRect panel, con
 
 AestraContent::BrowserResizeTarget
 AestraContent::hitTestBrowserResizeTarget(const AestraUI::NUIPoint& mouseScreen) const {
+    if (DividerLayering::coveredByFloating(m_overlayLayer.get(), mouseScreen, DividerLayering::windowCoverage)) return BrowserResizeTarget::None;
     const auto isNearRightEdge = [&mouseScreen](const auto& component) {
         if (!component || !component->isVisible()) {
             return false;

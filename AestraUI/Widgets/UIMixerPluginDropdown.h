@@ -46,6 +46,9 @@ public:
     // that upward flip so the box is clamped inside the host panel instead of
     // landing above it (panels clip their children).
     void showAt(const NUIRect& triggerRect, float panelBottomY, float panelTopY = 0.0f);
+    /// Open beside the trigger (the inspector's "Add an effect"): x as given, the top lined up with the trigger and
+    /// slid up only as far as the view's bottom needs (PopupPlacement::besideY).
+    void showBeside(const NUIRect& triggerRect, float viewTopY, float viewBottomY);
     void hide();
 
     /// Move the selection through the plugin rows (section headers and the hint are skipped); clamped at the ends.
@@ -97,6 +100,7 @@ public:
     NUIRect scanLinkRect() const { return m_scanLink; }
 
 private:
+    void openAt(float x, float y, float totalH); // the shared tail of showAt / showBeside
     static constexpr float SEARCH_H = 40.0f;
     static constexpr float HEADER_H = 26.0f;
     static constexpr float ROW_H = 30.0f;

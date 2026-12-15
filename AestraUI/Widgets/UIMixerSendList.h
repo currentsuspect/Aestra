@@ -37,6 +37,9 @@ public:
     static float heightForRows(int rowCount);
     static constexpr float kRowH = 16.0f;
     static constexpr int kMaxRows = 3;
+    /// Rows every channel strip keeps for sends, used or not, so faders and keys line up across the mixer
+    /// (owner, 13 Dec 2026). A third send folds into the overflow row.
+    static constexpr int kReservedRows = 2;
     /// "−18", "−6.5", "0": the level the way a strip prints it.
     static std::string formatLevel(float db);
 

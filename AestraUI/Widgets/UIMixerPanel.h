@@ -93,6 +93,8 @@ public:
     std::function<void()> onViewPreferencesChanged;
     /// "+ Channel" in the toolbar. The owner adds the channel (undoably) and refreshes the strips.
     std::function<void()> onAddChannelRequested;
+    /// A strip asked to open insert @p slot of channel @p channelId; the app opens the plugin's editor.
+    std::function<void(uint32_t channelId, int slot)> onOpenInsertEditor;
     const UIMixerToolbar* toolbar() const { return m_toolbar.get(); }
     const UIMixerNavigator* navigator() const { return m_navigator.get(); }
 
@@ -287,6 +289,8 @@ private:
     static constexpr float TOOLBAR_H = 26.0f;
     float stripWidth() const { return mixerStripWidth(m_density); }
     static constexpr float STRIP_SPACING = 6.0f;
+    /// Between two channel strips: none. Strips sit edge to edge and each draws its own hairline (owner, 13 Dec 2026).
+    static constexpr float CHANNEL_SPACING = 0.0f;
     static constexpr float GROUP_HEADER_H = 18.0f;
     static constexpr float GROUP_GAP = 10.0f;
     static constexpr float HEADER_HEIGHT = 28.0f;

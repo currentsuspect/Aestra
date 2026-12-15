@@ -72,6 +72,7 @@ public:
     // Cursor Clip
     void setCursorClip(bool clipped) override;
     void setCursorClipRect(int x, int y, int w, int h) override;
+    bool isRelativePointerLocked() const override { return m_pointerLocked; }
 
     // Modifier key state query
     KeyModifiers getCurrentModifiers() const override;
@@ -102,6 +103,10 @@ public:
     void setDPIChangeCallback(std::function<void(float dpiScale)> callback) override { m_dpiChangeCallback = callback; }
 
 private:
+    bool m_pointerLocked = false; // relative mode for a knob drag (setCursorClipRect .. setCursorClip(false))
+    int m_lockedX = 0, m_lockedY = 0; // the virtual position reported while locked
+    /// Ends a drag's pointer lock (relative mode, grab, clip). Also on focus loss and on a press while "locked".
+    void releasePointerLock();
     SDL_Window* m_window = nullptr;
     SDL_GLContext m_glContext = nullptr;
     bool m_isFullscreen = false;

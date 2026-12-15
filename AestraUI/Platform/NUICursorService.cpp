@@ -1,7 +1,26 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "NUICursorService.h"
 
+#include "../../AestraCore/include/AestraLog.h"
+
+#include <cstdlib>
+#include <string>
+
 namespace AestraUI {
+
+namespace {
+// AESTRA_CURSOR_TRACE=1 logs every capture step: what the pointer reported, whether the recenter warp landed, and
+// where the release warp went. Off by default; for chasing knob-drag cursor behaviour on a given platform.
+bool cursorTrace() {
+    static const bool on = [] { const char* v = std::getenv("AESTRA_CURSOR_TRACE"); return v && v[0] == '1'; }();
+    return on;
+}
+void trace(const std::string& line) {
+    if (cursorTrace()) AESTRA_LOG_INFO("[CursorTrace] " + line);
+}
+} // namespace
+
+bool cursorTraceEnabled() { return cursorTrace(); }
 
 bool NUICursorService::beginDragCapture(NUICursorRestorePolicy policy, int grabOriginX, int grabOriginY) {
     if (m_inTransition) {
@@ -19,6 +38,8 @@ bool NUICursorService::beginDragCapture(NUICursorRestorePolicy policy, int grabO
     m_policy = policy;
     m_grabOriginX = grabOriginX;
     m_grabOriginY = grabOriginY;
+    trace("begin anchor=" + std::to_string(grabOriginX) + "," + std::to_string(grabOriginY) +
+          " policy=" + std::to_string(static_cast<int>(policy)));
     m_captured = true;
 
     m_lastPhysX = grabOriginX;
@@ -46,6 +67,8 @@ void NUICursorService::endDragCapture(int restoreX, int restoreY) {
     // Order matters: warp while still hidden so the cursor never renders a
     // frame at the drifted pre-warp position, then unhide, then release the
     // grab (releasing first would let the warp race the un-confinement).
+    trace("end warp-to=" + std::to_string(x) + "," + std::to_string(y) + " last-phys=" + std::to_string(m_lastPhysX) +
+          "," + std::to_string(m_lastPhysY));
     m_host.hostWarpCursor(x, y);
     m_host.hostShowCursor();
     m_host.hostSetPointerGrab(false);
@@ -65,6 +88,14 @@ void NUICursorService::cancelDragCapture() {
     m_inTransition = false;
 }
 
+NUICursorService::Delta NUICursorService::feedRelativeMotion(int dx, int dy) {
+    if (!m_captured) {
+        return {};
+    }
+    m_expectRecenterEvent = false;  // a relative platform never warps: no echo is coming
+    return {dx, dy};
+}
+
 NUICursorService::Delta NUICursorService::feedPhysicalMotion(int physX, int physY) {
     if (!m_captured) {
         return {};
@@ -72,6 +103,7 @@ NUICursorService::Delta NUICursorService::feedPhysicalMotion(int physX, int phys
     // Suppress the synthetic motion produced by our own recenter warp: it lands
     // on the anchor and must not be reported as drag motion.
     if (m_expectRecenterEvent && physX == m_grabOriginX && physY == m_grabOriginY) {
+        trace("echo of recenter at anchor (suppressed)");
         m_expectRecenterEvent = false;
         m_lastPhysX = m_grabOriginX;
         m_lastPhysY = m_grabOriginY;
@@ -90,6 +122,8 @@ NUICursorService::Delta NUICursorService::feedPhysicalMotion(int physX, int phys
     // - Not known (SDL): THIS reading is the reference until the echo arrives on the anchor (above). A platform that
     //   ignores the warp (native Wayland without a pointer lock) keeps the pointer moving, and measuring from the
     //   anchor made every reading report the whole distance from it, so the value ran away from the hand.
+    trace("motion phys=" + std::to_string(physX) + "," + std::to_string(physY) + " delta=" + std::to_string(d.dx) +
+          "," + std::to_string(d.dy) + (m_expectRecenterEvent ? " (echo still pending)" : ""));
     if (m_host.hostWarpCursor(m_grabOriginX, m_grabOriginY)) {
         m_lastPhysX = m_grabOriginX;
         m_lastPhysY = m_grabOriginY;
