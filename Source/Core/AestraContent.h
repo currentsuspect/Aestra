@@ -532,7 +532,10 @@ public:
     AestraUI::PluginLoadResult reportPluginLoadFailure(const std::string& pluginName, const std::string& fallbackReason);
     /** @brief Open a pattern in the piano-roll editor. */
     // unitId: the unit to edit (a row's "Open in Piano Roll"); 0 resolves the pattern's own unit.
-    void openPatternInPianoRoll(Aestra::Audio::PatternID patternId, Aestra::Audio::UnitID unitId = 0);
+    // openedFromBeat: song beat of the timeline clip this open came from (<0 = not from a clip);
+    // the editor's song-mode scrub/loop mapping lands in that clip when the playhead is elsewhere.
+    void openPatternInPianoRoll(Aestra::Audio::PatternID patternId, Aestra::Audio::UnitID unitId = 0,
+                                double openedFromBeat = -1.0);
 
     /** @brief Execute a Muse CLI command string through the grammar/parser pipeline. */
     Aestra::Audio::CommandResult executeMuseCommand(const std::string& input);

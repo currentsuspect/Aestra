@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -540,6 +541,58 @@ void testKillNineTakeIsRecoverable(const std::filesystem::path& home) {
 
 } // namespace
 
+/** The recovery card's waveform (13 Dec 2026): a partial take's shape is read in chunks, the loud part lands in its bin,
+ *  and a header that claims more than was written (a crash mid-block) gives the shape of what is there. */
+void testPartialTakeShapeForTheRecoveryCard(const std::filesystem::path& home) {
+    std::cout << "[shape] a partial take's waveform for the recovery card\n";
+    const auto path = (home / "shape-test.wav.partial").string();
+    constexpr uint32_t rate = 48000;
+    constexpr uint32_t frames = 48000;  // one second: quiet, then a loud last quarter
+    std::vector<float> samples(frames, 0.01f);
+    for (uint32_t i = frames * 3 / 4; i < frames; ++i) samples[i] = (i % 2) ? 0.8f : -0.8f;
+    {
+        std::ofstream out(path, std::ios::binary);
+        const uint32_t dataBytes = frames * sizeof(float);
+        const auto u32 = [&out](uint32_t v) { out.write(reinterpret_cast<const char*>(&v), 4); };
+        const auto u16 = [&out](uint16_t v) { out.write(reinterpret_cast<const char*>(&v), 2); };
+        out.write("RIFF", 4); u32(36 + dataBytes); out.write("WAVEfmt ", 8); u32(16); u16(3); u16(1); u32(rate);
+        u32(rate * 4); u16(4); u16(32); out.write("data", 4); u32(dataBytes);
+        out.write(reinterpret_cast<const char*>(samples.data()), static_cast<std::streamsize>(dataBytes));
+    }
+    const auto peaks = RecordingTakeStream::readPartialPeaks(path, 8);
+    check(peaks.size() == 8, "eight peaks for eight bins");
+    if (peaks.size() == 8) {
+        check(peaks[0] < 0.05f && peaks[5] < 0.05f, "the quiet part is quiet in the shape");
+        check(peaks[6] > 0.7f && peaks[7] > 0.7f, "the loud last quarter is loud in the shape");
+    }
+    // A crash mid-block: the header claims a second, only half was written. The shape is what is there, no garbage.
+    std::filesystem::resize_file(path, 44 + frames / 2 * sizeof(float));
+    const auto cut = RecordingTakeStream::readPartialPeaks(path, 8);
+    check(cut.size() == 8 && cut[7] == 0.0f && cut[0] < 0.05f, "a short file gives the shape of what was written");
+    // Bin 3's samples all come from the final short read (the first read stops at frame 16384), so this
+    // fails if the tail of a cut file is dropped while the first full read still fills bin 0.
+    check(cut.size() == 8 && std::abs(cut[3] - 0.01f) < 1e-6f, "the final short read keeps its samples");
+    // A mono PCM16 WAV can carry the same chunk tags by name, but it is not a take this recorder wrote:
+    // reading it four bytes at a time as float would draw noise and call it a waveform.
+    const auto pcmPath = (home / "pcm.wav.partial").string();
+    {
+        std::ofstream out(pcmPath, std::ios::binary);
+        const uint32_t dataBytes = frames * 2;
+        const auto u32 = [&out](uint32_t v) { out.write(reinterpret_cast<const char*>(&v), 4); };
+        const auto u16 = [&out](uint16_t v) { out.write(reinterpret_cast<const char*>(&v), 2); };
+        const std::vector<int16_t> samples(frames, 12000);
+        out.write("RIFF", 4); u32(36 + dataBytes); out.write("WAVEfmt ", 8); u32(16); u16(1); u16(1); u32(rate);
+        u32(rate * 2); u16(2); u16(16); out.write("data", 4); u32(dataBytes);
+        out.write(reinterpret_cast<const char*>(samples.data()), static_cast<std::streamsize>(dataBytes));
+    }
+    check(RecordingTakeStream::readPartialFrameCount(pcmPath) == -1, "a PCM16 file is not a partial take");
+    check(RecordingTakeStream::readPartialSampleRate(pcmPath) == 0, "a PCM16 file has no take sample rate");
+    check(RecordingTakeStream::readPartialPeaks(pcmPath, 8).empty(), "a PCM16 file gets no waveform");
+    std::filesystem::remove(pcmPath);
+    check(RecordingTakeStream::readPartialPeaks((home / "not-a-take.txt").string(), 8).empty(), "not a take: no shape");
+    std::filesystem::remove(path);
+}
+
 int main(int argc, char** argv) {
 #ifndef _WIN32
     if (argc == 4 && std::strcmp(argv[1], "--crash-after-record") == 0) {
@@ -561,6 +614,7 @@ int main(int argc, char** argv) {
     testZeroFramePartialIsNotListedAndDiscardIsGuarded(home.path());
     testRecoveryWithoutMatchingTrackCreatesOne(home.path());
     testTwoUnfinishedTakesRecoverIndependently(home.path());
+    testPartialTakeShapeForTheRecoveryCard(home.path());
 #ifndef _WIN32
     testKillNineTakeIsRecoverable(home.path());
 #endif

@@ -244,6 +244,18 @@ inline constexpr bool arsenalOwnsSelectionKeys(ViewFocus focus, bool pianoRollVi
 }
 
 /**
+ * @brief True when the piano roll should interpret Ctrl+A (and Delete).
+ *
+ * The key-owner state decides, not widget focus: the piano roll never takes widget focus, so
+ * after a timeline double-click opened it the timeline widget was still "focused" and the old
+ * Ctrl+A branch yielded to it, selecting every clip. Opening (or pressing in) the piano roll
+ * makes it the key surface at once; a press elsewhere hands the keys back to the workspace.
+ */
+inline constexpr bool pianoRollOwnsSelectionKeys(bool pianoRollVisible, KeySurface lastPressed) {
+    return pianoRollVisible && lastPressed == KeySurface::PianoRoll;
+}
+
+/**
  * @brief What can change which surface owns the keys. One reducer, so every path through the app obeys the same rules.
  *
  *  - the piano roll becoming visible (button, F7, a double-click on a pattern, a workspace switch that restores it) makes it
@@ -273,7 +285,8 @@ inline constexpr KeySurface nextKeySurface(KeySurface current, KeySurfaceEvent e
 enum class KeyOwner { None, Arsenal, PianoRoll };
 
 inline constexpr KeyOwner keyOwner(ViewFocus focus, bool pianoRollVisible, KeySurface lastPressed) {
-    if (pianoRollVisible && lastPressed == KeySurface::PianoRoll) return KeyOwner::PianoRoll;
+    if (pianoRollOwnsSelectionKeys(pianoRollVisible, lastPressed))
+        return KeyOwner::PianoRoll;
     return arsenalOwnsSelectionKeys(focus, pianoRollVisible, lastPressed) ? KeyOwner::Arsenal : KeyOwner::None;
 }
 
