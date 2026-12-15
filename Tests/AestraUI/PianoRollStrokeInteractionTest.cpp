@@ -320,6 +320,86 @@ void testAltWheelVelocityScrubIsOneContinuingEdit() {
     check(continuing.size() == 6 && !continuing[5], "a scrub after a reload must start a new history entry");
 }
 
+// A structural key pressed while a drag is in flight must wait for the release: paste,
+// duplicate, glue/subdivide and delete change notes_.size(), and the move loops index the
+// drag-start snapshot by live index. The keys are swallowed (consumed, no edit) mid-gesture
+// and work normally after it — without ever reading past the snapshot.
+void testStructuralKeysWaitForTheDragToRelease() {
+    PianoRollNoteLayer layer;
+    layer.setBounds({0.0f, 0.0f, 1600.0f, 3072.0f});
+    layer.setTool(GlobalTool::Pencil);
+    layer.setSnap(SnapGrid::Beat);
+
+    MidiNote existing;
+    existing.pitch = 60;
+    existing.startBeat = 0.0;
+    existing.durationBeats = 1.0;
+    existing.selected = true;
+    layer.setNotes({existing});
+
+    int commits = 0;
+    layer.setOnNotesChanged([&commits](const std::vector<MidiNote>&) { ++commits; });
+
+    // Fill the clipboard so a paste would have something to insert.
+    check(layer.onKeyEvent(keyPress(NUIKeyCode::C, NUIModifiers::Ctrl)), "copy should be handled");
+
+    // FL placement drag: press empty grid (the note is placed, state Moving), then hammer
+    // the structural keys before releasing.
+    check(layer.onMouseEvent(mouseDown(320.0f, pitchRowCenter(62), NUIMouseButton::Left)),
+          "placement press should be handled");
+    check(layer.onMouseEvent(mouseDrag(400.0f, pitchRowCenter(62), NUIMouseButton::Left)),
+          "placement drag should be handled");
+    const size_t duringDrag = layer.getNotes().size();
+    check(layer.onKeyEvent(keyPress(NUIKeyCode::V, NUIModifiers::Ctrl)), "paste mid-drag is consumed");
+    check(layer.onKeyEvent(keyPress(NUIKeyCode::Delete)), "delete mid-drag is consumed");
+    check(layer.onKeyEvent(keyPress(NUIKeyCode::D, NUIModifiers::Ctrl)), "duplicate mid-drag is consumed");
+    check(layer.getNotes().size() == duringDrag, "no structural edit lands while the gesture is in flight");
+    check(commits == 0, "nothing commits mid-gesture");
+
+    check(layer.onMouseEvent(mouseUp(480.0f, pitchRowCenter(62), NUIMouseButton::Left)), "release should be handled");
+    check(commits == 1, "the uninterrupted gesture still commits exactly once");
+    check(layer.getNotes().size() == duringDrag, "release adds nothing beyond the placed note");
+
+    // After the release the same keys work again.
+    check(layer.onKeyEvent(keyPress(NUIKeyCode::V, NUIModifiers::Ctrl)), "paste after release is handled");
+    check(layer.getNotes().size() == duringDrag + 1, "paste lands once the gesture has ended");
+}
+
+// duplicateLikeFl is also reached from PianoRollView's Ctrl+D branch, ahead of the layer's
+// key guard. It must refuse while a drag is in flight itself (appending copies would sort
+// notes_ under the drag snapshot), and work again after the release.
+void testDuplicateLikeFlWaitsForTheDragToRelease() {
+    PianoRollNoteLayer layer;
+    layer.setBounds({0.0f, 0.0f, 1600.0f, 3072.0f});
+    layer.setTool(GlobalTool::Pointer);
+    layer.setSnap(SnapGrid::Beat);
+
+    MidiNote note;
+    note.pitch = 60;
+    note.startBeat = 0.0;
+    note.durationBeats = 1.0;
+    note.selected = true;
+    layer.setNotes({note});
+
+    int commits = 0;
+    layer.setOnNotesChanged([&commits](const std::vector<MidiNote>&) { ++commits; });
+
+    // Grab the note (Moving), then ask for a duplicate the way the view's Ctrl+D does.
+    check(layer.onMouseEvent(mouseDown(40.0f, pitchRowCenter(60), NUIMouseButton::Left)),
+          "grab press should be handled");
+    check(layer.onMouseEvent(mouseDrag(120.0f, pitchRowCenter(60), NUIMouseButton::Left)),
+          "grab drag should be handled");
+    const auto refused = layer.duplicateLikeFl(std::make_pair(0.0, 4.0));
+    check(!refused.has_value(), "duplicateLikeFl during a drag returns no new range");
+    check(layer.getNotes().size() == 1 && commits == 0, "nothing is duplicated or committed mid-drag");
+
+    check(layer.onMouseEvent(mouseUp(120.0f, pitchRowCenter(60), NUIMouseButton::Left)), "release should be handled");
+    check(commits == 1, "the drag itself commits once on release");
+
+    const auto made = layer.duplicateLikeFl(std::make_pair(0.0, 4.0));
+    check(made.has_value() && layer.getNotes().size() == 2, "duplicate works again after the release");
+}
+
 } // namespace
 
 // The pencil belongs to the grid: moving the pointer out of it (to the keys, the ruler, the toolbar) hands the
@@ -382,6 +462,8 @@ int main() {
     testSubdivideSelectionUsesSnapAndPreservesNoteData();
     testSubdividePreservesPartialTailAndHonorsNoSnap();
     testAltWheelVelocityScrubIsOneContinuingEdit();
+    testStructuralKeysWaitForTheDragToRelease();
+    testDuplicateLikeFlWaitsForTheDragToRelease();
 
     if (g_failures == 0) {
         std::cout << "Piano Roll stroke interaction tests passed\n";

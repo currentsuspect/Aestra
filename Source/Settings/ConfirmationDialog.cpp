@@ -12,6 +12,11 @@
 
 namespace Aestra {
 
+namespace {
+/// One listed history step's row height. Shared by the layout, the paint and the test accessor.
+constexpr float kHistoryRowH = 28.0f;
+} // namespace
+
 ConfirmationDialog::ConfirmationDialog()
     : m_response(DialogResponse::None)
     , m_isVisible(false)
@@ -108,6 +113,12 @@ AestraUI::NUIRect ConfirmationDialog::buttonRect(DialogResponse response) {
     }
 }
 
+AestraUI::NUIRect ConfirmationDialog::historyRowRect(size_t i) {
+    calculateLayout();
+    if (i >= m_visibleRecent) return {};
+    return {m_lineBand.x, m_listY + kHistoryRowH * static_cast<float>(i), m_lineBand.width, kHistoryRowH};
+}
+
 void ConfirmationDialog::hide() {
     m_hasHistory = false;
     m_recent.clear();
@@ -199,6 +210,11 @@ void ConfirmationDialog::calculateLayout() {
     float answersH = 0.0f;
     const auto rects = HS::layoutAnswers(m_dialogRect, m_dialogRect.bottom() - 20.0f, answers, answersH);
     m_dividerY = m_dialogRect.bottom() - 20.0f - answersH - 16.0f;
+    // The sheet is clamped to the window, so budget the history AFTER the footer is placed: whatever
+    // rows do not fit are not drawn (they used to run under the answers and be painted over).
+    const float listRoom = m_dividerY - 12.0f - m_listY;
+    const size_t roomsRows = listRoom > 0.0f ? static_cast<size_t>(listRoom / kHistoryRowH) : 0;
+    m_visibleRecent = m_hasHistory ? std::min(m_recent.size(), roomsRows) : 0;
     m_saveButtonRect = rects[0];
     if (m_isConfirmMode) {
         m_cancelButtonRect = rects[1];
@@ -242,7 +258,7 @@ void ConfirmationDialog::onRender(AestraUI::NUIRenderer& renderer) {
     if (m_hasHistory) {
         HS::drawLine(renderer, m_lineBand, m_line);
         float ry = m_listY;
-        for (size_t i = 0; i < m_recent.size(); ++i) {
+        for (size_t i = 0; i < m_visibleRecent; ++i) {
             const AestraUI::NUIRect row{m_lineBand.x, ry, m_lineBand.width, kRowH};
             renderer.fillCircle({row.x + 3.0f, row.y + row.height * 0.5f}, 3.0f, theme.warning);
             float right = row.right();
@@ -254,7 +270,8 @@ void ConfirmationDialog::onRender(AestraUI::NUIRenderer& renderer) {
             std::string label = m_recent[i].label;
             const float room = right - (row.x + 16.0f);
             if (renderer.measureText(label, kBodySize).width > room) {
-                while (label.size() > 1 && renderer.measureText(label + "\xE2\x80\xA6", kBodySize).width > room) label.pop_back();
+                while (label.size() > 1 && renderer.measureText(label + "\xE2\x80\xA6", kBodySize).width > room)
+                    HS::dropLastCharacter(label);  // one whole character, never a split byte
                 label += "\xE2\x80\xA6";
             }
             renderer.drawText(label, {row.x + 16.0f, std::round(renderer.calculateTextY(row, kBodySize))}, kBodySize, theme.textPrimary);

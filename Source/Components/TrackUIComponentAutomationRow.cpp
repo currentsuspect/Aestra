@@ -11,6 +11,9 @@
 #include "NUIContextMenu.h"
 #include "TimelineClipPaint.h"
 #include "TrackManager.h"
+#include "TrackManagerUI.h"
+#include "TrackManagerUIMath.h"
+#include "../AestraUI/Platform/NUIPlatformBridge.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 
@@ -275,10 +278,313 @@ void TrackUIComponent::renderAutomationLayer(AestraUI::NUIRenderer& renderer, co
 
             if (x < gridArea.x || x > gridArea.right()) continue;
             
-            const AestraUI::NUIColor ptColor = p.selected ? AestraUI::NUIColor::white() : curveColor;
-            renderer.fillRect(AestraUI::NUIRect(std::round(x) - 2.5f, std::round(y) - 2.5f, 5.0f, 5.0f), ptColor);
+            if (p.selected) {
+                // Prompt 1 G: 1.5 px larger in radius, white fill kept, with a
+                // primary outline ring so the selection reads at a glance.
+                const AestraUI::NUIRect selectedBox(std::round(x) - kAutomationSelectedPointSize * 0.5f,
+                                                    std::round(y) - kAutomationSelectedPointSize * 0.5f,
+                                                    kAutomationSelectedPointSize, kAutomationSelectedPointSize);
+                renderer.fillRect(selectedBox, AestraUI::NUIColor::white());
+                renderer.strokeRect(selectedBox, 1.0f, theme.getColor("primary"));
+            } else {
+                renderer.fillRect(AestraUI::NUIRect(std::round(x) - kAutomationPointSize * 0.5f,
+                                                    std::round(y) - kAutomationPointSize * 0.5f, kAutomationPointSize,
+                                                    kAutomationPointSize),
+                                  curveColor);
+            }
         }
     }
+
+    // Prompt 1 C/G: the Ctrl+drag marquee, drawn with the piano roll's
+    // rubber-band look (PianoRollNoteLayer.cpp: an outline only, so the
+    // points it selects stay visible inside it).
+    if (m_isMarqueeSelecting && m_marqueeRect.width > 0.0f && m_marqueeRect.height > 0.0f) {
+        renderer.strokeRoundedRect(m_marqueeRect, 2.0f, 1.0f, theme.getColor("selectionEdge"));
+    }
+}
+
+// Prompt 1 C: Ctrl+drag on empty lane space draws a marquee (the piano
+// roll's rule); Ctrl+Shift adds to the selection it found at press. A plain
+// press still adds a point. The selection is recomputed from the press-time
+// flags on every move, so shrinking the box deselects again.
+bool TrackUIComponent::handleAutomationMarqueeMouse(const AestraUI::NUIMouseEvent& event, PlaylistLane& lane,
+                                                     const AestraUI::NUIRect& bounds, float gridStartX, bool pointHit) {
+    auto applyMarquee = [&]() {
+        if (m_automationCurvesBefore.size() == lane.automationCurves.size()) {
+            for (size_t c = 0; c < lane.automationCurves.size(); ++c) {
+                auto& now = lane.automationCurves[c].getPoints();
+                const auto& before = m_automationCurvesBefore[c].getPoints();
+                if (now.size() == before.size()) {
+                    for (size_t i = 0; i < now.size(); ++i) now[i].selected = before[i].selected;
+                }
+            }
+        }
+        if (!m_marqueeExtend)
+            clearAutomationPointSelection(lane.automationCurves);
+        const double beatA =
+            timelineGridOffsetToBeat(m_marqueeRect.x - gridStartX, m_timelineScrollOffset, m_pixelsPerBeat);
+        const double beatB =
+            timelineGridOffsetToBeat(m_marqueeRect.right() - gridStartX, m_timelineScrollOffset, m_pixelsPerBeat);
+        const double fracBottom = 1.0 - std::clamp(
+                                          (static_cast<double>(m_marqueeRect.bottom()) - bounds.y) / bounds.height,
+                                          0.0, 1.0);
+        const double fracTop =
+            1.0 - std::clamp((static_cast<double>(m_marqueeRect.y) - bounds.y) / bounds.height, 0.0, 1.0);
+        for (auto& targetCurve : lane.automationCurves) {
+            const auto target = targetCurve.getAutomationTarget();
+            const auto rect = makeAutomationMarqueeRect(beatA, automationValueAtHeight(target, fracBottom), beatB,
+                                                        automationValueAtHeight(target, fracTop));
+            selectAutomationPointsInMarquee(targetCurve, rect, true);
+        }
+    };
+    const auto normalizedMarquee = [&]() {
+        return AestraUI::NUIRect(std::min(m_marqueeStart.x, event.position.x),
+                                 std::min(m_marqueeStart.y, event.position.y),
+                                 std::abs(event.position.x - m_marqueeStart.x),
+                                 std::abs(event.position.y - m_marqueeStart.y));
+    };
+    const auto setCapture = [this](bool on) {
+        if (auto* parentMgr = dynamic_cast<TrackManagerUI*>(getParent()))
+            if (auto* window = parentMgr->getPlatformWindow())
+                window->setMouseCapture(on);
+    };
+    if (m_isMarqueeSelecting) {
+        if (event.released && event.button == AestraUI::NUIMouseButton::Left) {
+            m_marqueeRect = normalizedMarquee();
+            applyMarquee();
+            m_isMarqueeSelecting = false;
+            setCapture(false);
+            setDirty(true);
+            repaint();
+            if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
+            return true;
+        }
+        if (!event.pressed && !event.released) {
+            m_marqueeRect = normalizedMarquee();
+            applyMarquee();
+            setDirty(true);
+            repaint();
+            if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
+            return true;
+        }
+        if (event.pressed && event.button == AestraUI::NUIMouseButton::Left)
+            m_isMarqueeSelecting = false; // a fresh press supersedes a stale marquee
+    }
+    if (event.pressed && event.button == AestraUI::NUIMouseButton::Left && bounds.contains(event.position) &&
+        !pointHit && (event.modifiers & AestraUI::NUIModifiers::Ctrl)) {
+        m_isMarqueeSelecting = true;
+        m_marqueeExtend = (event.modifiers & AestraUI::NUIModifiers::Shift) != 0;
+        m_marqueeStart = event.position;
+        m_marqueeRect = {event.position.x, event.position.y, 0.0f, 0.0f};
+        applyMarquee();
+        // The marquee takes ownership of the selection keys: clear the
+        // competing timeline clip/marker selections (CR round 1).
+        if (m_onClipSelectedCallback)
+            m_onClipSelectedCallback(this, ClipInstanceID{});
+        setCapture(true);
+        setDirty(true);
+        repaint();
+        if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
+        return true;
+    }
+    return false;
+}
+
+// Prompt 1 D: dragging a point. With one selected point this is the original
+// absolute move; with several, every selected point on the curve travels
+// together by the pointer's delta from its last position, clamped by
+// moveSelectedAutomationPointsBy. One undo step is pushed at release either way.
+bool TrackUIComponent::dragAutomationPoint(AutomationCurve& curve, double snappedBeat, float value) {
+    auto& pts = curve.getPoints();
+    if (m_draggedPointIndex < 0 || m_draggedPointIndex >= static_cast<int>(pts.size()))
+        return false;
+    const double newBeat = snappedBeat;
+    const double newValue = static_cast<double>(value);
+
+    int selectedOnCurve = 0;
+    for (const auto& p : pts) selectedOnCurve += p.selected ? 1 : 0;
+    if (selectedOnCurve > 1 && pts[static_cast<size_t>(m_draggedPointIndex)].selected && m_dragLastBeat >= 0.0) {
+        const double grabbedBeatBefore = pts[static_cast<size_t>(m_draggedPointIndex)].beat;
+        const float grabbedValueBefore = pts[static_cast<size_t>(m_draggedPointIndex)].value;
+        const auto [appliedBeat, appliedValue] = moveSelectedAutomationPointsBy(
+            curve, newBeat - m_dragLastBeat, static_cast<float>(newValue - m_dragLastValue));
+        const double grabbedBeat = grabbedBeatBefore + appliedBeat;
+        const float grabbedValue = grabbedValueBefore + appliedValue;
+        for (int i = 0; i < static_cast<int>(pts.size()); ++i) {
+            if (pts[static_cast<size_t>(i)].beat == grabbedBeat && pts[static_cast<size_t>(i)].value == grabbedValue) {
+                m_draggedPointIndex = i;
+                break;
+            }
+        }
+    } else {
+        pts[static_cast<size_t>(m_draggedPointIndex)].beat = newBeat;
+        pts[static_cast<size_t>(m_draggedPointIndex)].value = value;
+        curve.sortPoints();
+        // Re-find index after sort
+        for (int i = 0; i < static_cast<int>(pts.size()); ++i) {
+            if (pts[static_cast<size_t>(i)].beat == newBeat && pts[static_cast<size_t>(i)].value == value) {
+                m_draggedPointIndex = i;
+                break;
+            }
+        }
+    }
+    m_dragLastBeat = newBeat;
+    m_dragLastValue = value;
+
+    setDirty(true);
+    repaint();
+    if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
+    return true;
+}
+
+void TrackUIComponent::cancelAutomationPointDrag() {
+    if (!m_isDraggingPoint && !m_isMarqueeSelecting)
+        return;
+    m_isDraggingPoint = false;
+    m_draggedPointIndex = -1;
+    m_draggedCurveIndex = -1;
+    m_dragStartBeat = -1.0;
+    m_dragStartValue = -1.0f;
+    m_dragLastBeat = -1.0;
+    m_dragLastValue = -1.0f;
+    m_isMarqueeSelecting = false;
+    if (auto* parentMgr = dynamic_cast<TrackManagerUI*>(getParent()))
+        if (auto* window = parentMgr->getPlatformWindow())
+            window->setMouseCapture(false);
+}
+
+// Prompt 1 B/H: Delete / Escape for this lane, routed from TrackManagerUI.
+bool TrackUIComponent::hasSelectedAutomationPoints() const {
+    const PlaylistLane* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
+    return lane && selectedAutomationPointCount(lane->automationCurves) > 0;
+}
+
+bool TrackUIComponent::deleteSelectedAutomation() {
+    auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
+    if (!lane)
+        return false;
+    // A Delete while the button is still held: end the drag first, or its
+    // captured index would edit whichever point shifts into it (CR round 1).
+    cancelAutomationPointDrag();
+    // One snapshot for the whole deletion: whichever branch fires, the push
+    // below is a single undo step for this lane, retightening its clips.
+    auto before = lane->automationCurves;
+    bool deleted = false;
+    if (deleteSelectedAutomationPoints(lane->automationCurves, -1) > 0) {
+        deleted = true; // selected points win over a selected clip
+        pushAutomationEditCommand(std::move(before), "Delete Automation Points");
+    } else if (m_clipLayer.deleteSelectedClip(*lane)) {
+        deleted = true;
+        pushAutomationEditCommand(std::move(before), "Delete Automation Clip");
+    }
+    if (deleted) {
+        // The pushed command is constructed already-executed, so nothing
+        // rebuilds the graph for the initial edit (CR round 1): without this
+        // the deletion is inaudible until some other edit forces a rebuild.
+        m_trackManager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
+        m_trackManager->markModified();
+    }
+    if (!deleted)
+        return false;
+    setDirty(true);
+    repaint();
+    if (m_onCacheInvalidationCallback)
+        m_onCacheInvalidationCallback();
+    return true;
+}
+
+bool TrackUIComponent::clearSelectedAutomationPoints() {
+    auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
+    if (!lane || selectedAutomationPointCount(lane->automationCurves) == 0)
+        return false;
+    clearAutomationPointSelection(lane->automationCurves);
+    setDirty(true);
+    repaint();
+    if (m_onCacheInvalidationCallback)
+        m_onCacheInvalidationCallback();
+    return true;
+}
+
+// Prompt 1 A: right-click on a point opens this menu; it never deletes at
+// once. Each edit snapshots at click time and pushes through the same
+// pushAutomationEditCommand path as a drag, so it is one undo step.
+void TrackUIComponent::showAutomationPointMenu(const AestraUI::NUIPoint& at, int curveIndex) {
+    if (!m_trackManager)
+        return;
+    auto* lane = m_trackManager->getPlaylistModel().getLane(m_laneId);
+    if (!lane || curveIndex < 0 || curveIndex >= static_cast<int>(lane->automationCurves.size()))
+        return;
+    if (m_automationPointMenu) {
+        if (auto* parent = m_automationPointMenu->getParent())
+            parent->removeChild(m_automationPointMenu);
+    }
+    m_automationPointMenu = std::make_shared<AestraUI::NUIContextMenu>();
+    TrackManager* manager = m_trackManager;
+    const PlaylistLaneID laneId = m_laneId;
+    const auto edit = [manager, laneId, weakSelf = weak_from_this()](const char* name, auto&& op) {
+        auto self = std::static_pointer_cast<TrackUIComponent>(weakSelf.lock());
+        if (!self)
+            return;
+        auto* targetLane = manager->getPlaylistModel().getLane(laneId);
+        if (!targetLane)
+            return;
+        auto before = targetLane->automationCurves;
+        op(targetLane->automationCurves);
+        const bool changed = !automationCurvesEqual(before, targetLane->automationCurves);
+        self->pushAutomationEditCommand(std::move(before), name);
+        if (changed) {
+            // As in deleteSelectedAutomation: the already-executed command
+            // does not rebuild on push, so publish the edit here (CR round 1).
+            manager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
+            manager->markModified();
+        }
+        self->setDirty(true);
+        self->repaint();
+        if (auto changed = self->m_onCacheInvalidationCallback)
+            changed();
+    };
+
+    const int selected = selectedAutomationPointCount(lane->automationCurves);
+    const std::string deleteLabel =
+        selected > 1 ? "Delete " + std::to_string(selected) + " Points" : "Delete Point";
+    m_automationPointMenu->addItem(deleteLabel, [edit]() {
+        edit("Delete Automation Points", [](std::vector<AutomationCurve>& curves) {
+            deleteSelectedAutomationPoints(curves, -1);
+        });
+    });
+    m_automationPointMenu->addItem("Select All Points", [manager, laneId, curveIndex, weakSelf = weak_from_this()]() {
+        auto self = std::static_pointer_cast<TrackUIComponent>(weakSelf.lock());
+        if (!self)
+            return;
+        auto* targetLane = manager->getPlaylistModel().getLane(laneId);
+        if (!targetLane || curveIndex < 0 || curveIndex >= static_cast<int>(targetLane->automationCurves.size()))
+            return;
+        selectAllAutomationPoints(targetLane->automationCurves[static_cast<size_t>(curveIndex)]);
+        self->setDirty(true);
+        self->repaint();
+        if (auto changed = self->m_onCacheInvalidationCallback)
+            changed();
+    });
+    m_automationPointMenu->addSeparator();
+    // Tension is a point field (AutomationPoint::curve), so these always apply.
+    m_automationPointMenu->addItem("Straight", [edit]() {
+        edit("Set Automation Point Tension", [](std::vector<AutomationCurve>& curves) {
+            for (auto& curve : curves) setSelectedAutomationTension(curve, kAutomationStraightTension);
+        });
+    });
+    m_automationPointMenu->addItem("Smooth", [edit]() {
+        edit("Set Automation Point Tension", [](std::vector<AutomationCurve>& curves) {
+            for (auto& curve : curves) setSelectedAutomationTension(curve, kAutomationSmoothTension);
+        });
+    });
+
+    AestraUI::NUIComponent* root = rootOf(this);
+    if (!root)
+        return;
+    root->addChild(m_automationPointMenu);
+    m_automationPointMenu->setOwner(weak_from_this());
+    m_automationPointMenu->showAt(at);
+    root->repaint();
 }
 
 } // namespace Audio

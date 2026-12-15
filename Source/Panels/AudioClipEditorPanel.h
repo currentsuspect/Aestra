@@ -62,8 +62,11 @@ public:
 
     /// Linked, Play and Space play the clip; unlinked they play the song, so opening a clip never takes over.
     bool isLinked() const { return m_linked; }
+    /// Another preview owner (browser, Audition, Sample Editor) took the preview voice: reset this panel's
+    /// playing state and Play button, WITHOUT stopping the preview engine — the new owner's voice is on it now.
+    void onClipPlaybackTakenOver();
     void togglePlay(); ///< the header's Play: the clip when linked, the song when not
-    /// The editor's keys (V C, arrows, R D Delete, Space when linked). True when the key was used.
+    /// The editor's keys (V C, arrows, R D Delete, Ctrl+A, Space when linked). True when used.
     bool handleKey(const AestraUI::NUIKeyEvent& event);
     /// Every left press in the app: one inside the editor gives it the keys, one elsewhere takes them away.
     void notePointerPress(const AestraUI::NUIPoint& position);
@@ -138,7 +141,7 @@ private:
     std::shared_ptr<AestraUI::NUIContextMenu> buildSnapMenu();
 
     AudioPieceList m_knobBefore;    ///< the pattern's pieces when a knob turn began: the turn is one undo step
-    int m_knobPiece{-1};            ///< the piece a turn began on: the whole turn edits that piece only
+    int m_knobPiece{-1};            ///< the piece a turn began on (the anchor if the pick was cleared)
     bool m_knobTurning{false};      ///< a piece knob is held: the editor's keys wait until it lets go
     ClipInstanceID m_sendClip;      ///< the clip a send began on: its pads land only if that clip is still here
     uint64_t m_sendGeneration{0};   ///< the playlist's generation then: a New or a load since voids the send
@@ -155,7 +158,7 @@ private:
     void refreshPieces();                    ///< re-read the pattern's pieces into the view
     AudioPieceList currentPieces() const;    ///< the pattern's list, made whole (an unsliced clip as one piece)
     bool applyPieces(const AudioPieceList& after, const std::string& name); ///< one undo step, or none
-    void pieceAction(int which);             ///< the piece buttons and keys, on the picked piece
+    void pieceAction(int which);             ///< the piece buttons and keys, on every picked piece
     void sliceBy(int which);
     void cutAt(uint64_t frame);
     double snapFrames() const;

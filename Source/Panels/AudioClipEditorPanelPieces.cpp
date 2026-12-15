@@ -146,21 +146,42 @@ void AudioClipEditorPanel::buildPiecesUI() {
         std::make_shared<ClipKnob>("Gain", -24.0f, 12.0f, 0.0f, true, [fmt](float v) { return fmt(v, "dB"); });
     m_piecePitchKnob =
         std::make_shared<ClipKnob>("Pitch", -24.0f, 24.0f, 0.0f, true, [fmt](float v) { return fmt(v, "st"); });
-    const auto picked = [this](AudioPieceList& list) -> AudioPiece* {
-        const int at = m_knobPiece; // the piece the turn began on, not the selection now: one turn, one piece
-        return at >= 0 && at < static_cast<int>(list.pieces.size()) ? &list.pieces[at] : nullptr;
+    // A turn edits every picked piece (Ctrl+A picks them all; a plain pick is a set of one), taken
+    // from the selection when the turn began — keys wait while a knob is held, so it cannot drift.
+    const auto picked = [this](AudioPieceList& list) {
+        std::vector<int> at = m_piecesView->selectedPieces();
+        if (at.empty() && m_knobPiece >= 0)
+            at = {m_knobPiece}; // the piece the turn began on, if the pick was cleared since
+        std::vector<AudioPiece*> out;
+        for (const int i : at)
+            if (i >= 0 && i < static_cast<int>(list.pieces.size()))
+                out.push_back(&list.pieces[i]);
+        return out;
     };
+    // A setter reports a change only if a value actually moved: a reset where every picked piece
+    // already holds the default (or a drag pinned at the knob's end) is not an edit — no write,
+    // no dirty flag, no undo step. A mixed pick still resets together.
     wirePiecesKnob(m_pieceGainKnob, "Piece gain", [picked](AudioPieceList& list, float v) {
-        auto* piece = picked(list);
-        return piece ? (piece->gainDb = v, true) : false;
+        bool changed = false;
+        for (auto* piece : picked(list)) {
+            changed = changed || piece->gainDb != v;
+            piece->gainDb = v;
+        }
+        return changed;
     });
     wirePiecesKnob(m_piecePitchKnob, "Piece pitch", [picked](AudioPieceList& list, float v) {
-        auto* piece = picked(list);
-        return piece ? (piece->pitchSemitones = v, true) : false;
+        bool changed = false;
+        for (auto* piece : picked(list)) {
+            changed = changed || piece->pitchSemitones != v;
+            piece->pitchSemitones = v;
+        }
+        return changed;
     });
     wirePiecesKnob(m_clipKnobs[kSliceFadesKnob], "Slice fades", [](AudioPieceList& list, float v) {
-        list.sliceFadeMs = v < 0.05f ? 0.0f : v;
-        return true;
+        const float next = v < 0.05f ? 0.0f : v;
+        const bool changed = list.sliceFadeMs != next;
+        list.sliceFadeMs = next;
+        return changed;
     });
     m_sendButton = makePill("Send to Arsenal", "Every piece becomes a sampler pad in the Arsenal (one undo step)");
     m_sendButton->setOnClick([this]() { sendToArsenal(); });
@@ -343,20 +364,33 @@ void AudioClipEditorPanel::sliceBy(int which) {
 
 void AudioClipEditorPanel::pieceAction(int which) {
     const int picked = m_piecesView->selected();
+    // Every picked piece (Ctrl+A picks them all); a plain pick is a set of one, as before.
+    std::vector<int> sel = m_piecesView->selectedPieces();
+    if (sel.empty() && picked >= 0)
+        sel = {picked};
     AudioPieceList after = currentPieces();
     bool changed = false;
     int select = picked;
     switch (which) {
     case kReverse:
-        changed = picked >= 0 && AudioPieces::reversePiece(after, static_cast<size_t>(picked));
+        for (const int i : sel)
+            changed = AudioPieces::reversePiece(after, static_cast<size_t>(i)) || changed;
         break;
-    case kDuplicate:
-        changed = picked >= 0 && AudioPieces::duplicatePiece(after, static_cast<size_t>(picked));
-        select = picked + 1; // the copy, so D D D lays a run
+    case kDuplicate: {
+        int firstCopied = -1; // the smallest pick whose copy was actually made (the piece limit can refuse the rest)
+        for (auto it = sel.rbegin(); it != sel.rend(); ++it) { // back to front: earlier picks keep their index
+            if (AudioPieces::duplicatePiece(after, static_cast<size_t>(*it))) {
+                changed = true;
+                firstCopied = *it;
+            }
+        }
+        select = firstCopied >= 0 ? firstCopied + 1 : picked; // its copy, so D D D lays a run
         break;
+    }
     case kRemove:
-        changed = picked >= 0 && AudioPieces::removePiece(after, static_cast<size_t>(picked));
-        select = std::min(picked, static_cast<int>(after.pieces.size()) - 1);
+        for (auto it = sel.rbegin(); it != sel.rend(); ++it)
+            changed = AudioPieces::removePiece(after, static_cast<size_t>(*it)) || changed;
+        select = std::min(picked < 0 ? 0 : picked, static_cast<int>(after.pieces.size()) - 1);
         break;
     case kShuffle:
         changed = AudioPieces::shufflePieces(
@@ -369,8 +403,12 @@ void AudioClipEditorPanel::pieceAction(int which) {
     default:
         break;
     }
-    if (changed && applyPieces(after, kPieceActionNames[which]))
-        selectPiece(select);
+    if (changed && applyPieces(after, kPieceActionNames[which])) {
+        if (which == kReverse && sel.size() > 1)
+            syncToolButtons(); // reversing moves no indices: the whole pick stays picked
+        else
+            selectPiece(select);
+    }
 }
 
 void AudioClipEditorPanel::selectPiece(int piece) {
@@ -391,8 +429,15 @@ void AudioClipEditorPanel::syncToolButtons() {
         m_clipKnobs[kSliceFadesKnob]->setValue(list.sliceFadeMs);
     const int pickedIndex = m_piecesView->selected();
     const bool picked = pickedIndex >= 0 && pickedIndex < static_cast<int>(list.pieces.size());
-    // With none picked the row says how to pick one, instead of showing dead keys' names.
-    m_pieceLabel->setText(picked ? "Piece " + std::to_string(pickedIndex + 1) : std::string("Pick a piece"));
+    const size_t pickedCount = m_piecesView->selectedPieces().size();
+    // With none picked the row says how to pick one, instead of showing dead keys' names. A pick of
+    // several (Ctrl+A) names itself; the knobs still read from the anchor piece.
+    std::string pieceName = "Pick a piece";
+    if (picked && pickedCount > 1)
+        pieceName = pickedCount == list.pieces.size() ? "All pieces" : std::to_string(pickedCount) + " pieces";
+    else if (picked)
+        pieceName = "Piece " + std::to_string(pickedIndex + 1);
+    m_pieceLabel->setText(pieceName);
     m_pieceLabel->setTextColor(themed(picked ? "textPrimary" : "textMuted"));
     m_pieceGainKnob->setEnabled(picked);
     m_piecePitchKnob->setEnabled(picked);
@@ -593,6 +638,13 @@ bool AudioClipEditorPanel::handleKey(const NUIKeyEvent& event) {
     }
     if (m_hasKeys && m_knobTurning)
         return true; // a piece knob is held: its turn lands as one step before any key edits the pieces
+    // Ctrl+A selects every piece, ahead of the timeline's own Ctrl+A (AestraContent asks this panel
+    // first): it takes the key only while the editor owns the keys, like Delete below.
+    if (m_hasKeys && (event.modifiers & NUIModifiers::Ctrl) && event.keyCode == NUIKeyCode::A) {
+        m_piecesView->selectAllPieces();
+        syncToolButtons();
+        return true;
+    }
     if (!m_hasKeys || ctrl)
         return false;
     const bool shift = static_cast<bool>(event.modifiers & NUIModifiers::Shift);
@@ -705,6 +757,18 @@ void AudioClipEditorPanel::startClipPlay(double fromSeconds) {
         out->data = std::move(rendered.stereo);
         return out;
     });
+}
+
+void AudioClipEditorPanel::onClipPlaybackTakenOver() {
+    // Same UI reset as stopClipPlay, minus the engine stop: the new owner has just started its voice on the
+    // shared preview player, and stopping it here would kill that instead of the clip's (already replaced) one.
+    if (!m_clipPlaying)
+        return;
+    m_clipPlaying = false;
+    m_renderWanted = false;
+    if (m_piecesView)
+        m_piecesView->setPlayhead(-1);
+    syncPlayButton();
 }
 
 void AudioClipEditorPanel::stopClipPlay() {

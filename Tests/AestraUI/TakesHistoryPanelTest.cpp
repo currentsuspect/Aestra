@@ -10,8 +10,11 @@
 #include "../../Source/Panels/TakesPanel.h"
 
 #include "../../Source/Core/TakeManager.h"
+#include "../../Source/Panels/VersionsTimeline.h"
 #include "../Support/TestTempDirectory.h"
+#include "../Support/NullRenderer.h"
 
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -321,11 +324,63 @@ void testUnsavedTimelineShowsSteps() {
     std::cout << "[PASS] Unsaved timeline shows the steps\n";
 }
 
+
+// The count chip and "you are here" (CR review, 14 Dec 2026): the chip was clamped to the panel's right edge
+// without looking at the marker, so at 1100 px it covered the marker it was counting from.
+void testTailChipNeverCoversTheMarker() {
+    for (const float panelW : {660.0f, 900.0f, 1100.0f, 1600.0f}) {
+        const float left = 0.0f, right = panelW - 24.0f;
+        for (const float nodeX : {left + 300.0f, right - 320.0f, right - 120.0f}) {
+            for (const float chipW : {120.0f, 190.0f}) {
+                const auto place = Aestra::VersionsTimeline::placeTailAndChip(nodeX, left, right, chipW, 300.0f);
+                const float markerR = 6.0f;
+                const bool chipBesideMarker = place.chipX >= place.tailEndX + markerR &&
+                                              place.chipX >= place.tailEndX - markerR &&
+                                              std::fabs(place.chipY - (300.0f - 14.0f)) < 0.5f;
+                const bool chipAboveMarker = place.chipY < 300.0f - 40.0f;
+                require(chipBesideMarker || chipAboveMarker, "the count chip never covers the you-are-here marker");
+                require(place.tailEndX >= nodeX + 14.0f, "the tail still starts at the open version");
+                require(place.chipX >= left + 6.0f && place.chipX + chipW <= right - 6.0f + 0.5f,
+                        "the count chip stays inside the panel");
+            }
+        }
+    }
+    std::cout << "[PASS] The count chip never covers the marker\n";
+}
+
+
+// Menu Undo changes which steps are applied without changing the snapshot's size or newest label; the
+// panel's poll must still pick it up, or it keeps marking the undone step as current (CR review, 14 Dec 2026).
+void testUndoRefreshesTheStepsSnapshot() {
+    TakesPanel panel;
+    panel.setBounds(AestraUI::NUIRect(0.0f, 0.0f, 1100.0f, 560.0f));
+    panel.setVisible(true);
+    panel.setTakesProvider([]() { TakeManager::Manifest m; m.errorMessage = "No Takes manifest"; return m; });
+    std::vector<TakesPanel::StepEntry> steps{{"C", false, 2, 0}, {"B", false, 1, 0}, {"A", false, 0, 0}};
+    panel.setStepsProvider([&]() { return steps; });
+    TakesPanel::StepEntry activated;
+    bool clicked = false;
+    panel.setOnStepActivated([&](const TakesPanel::StepEntry& e) { activated = e; clicked = true; });
+    panel.refreshTakes();
+
+    steps[0].undone = true;  // the menu's Undo: same rows, newest one now on the redo side
+    Aestra::Testing::NullRenderer renderer;
+    for (int i = 0; i < 15; ++i) panel.onRender(renderer);  // one poll tick
+
+    AestraUI::NUIPoint row;
+    require(panel.getStepRowCenter(0, row), "The newest step row is listed");
+    require(panel.onMouseEvent(leftPress(row.x, row.y)), "A click on the step is taken");
+    require(clicked && activated.undone, "After Undo the panel's snapshot shows the step as redo, without a refresh");
+    std::cout << "[PASS] Undo refreshes the steps snapshot\n";
+}
+
 } // namespace
 
 int main() {
     testTakesPanel();
     testUnsavedTimelineShowsSteps();
+    testTailChipNeverCoversTheMarker();
+    testUndoRefreshesTheStepsSnapshot();
     std::cout << "[PASS] TakesHistoryPanelTest\n";
     return 0;
 }

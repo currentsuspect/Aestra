@@ -523,7 +523,13 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
 
     if (m_stepsProvider && ++m_stepTick % 15 == 0) {  // the history changes while the panel is open; reading it is cheap
         auto fresh = m_stepsProvider();
-        if (fresh.size() != m_steps.size() || (!fresh.empty() && !m_steps.empty() && fresh[0].label != m_steps[0].label)) { m_steps = std::move(fresh); updateUnsaved(); }
+        // Any field counts: menu Undo/Redo keeps the size and the newest step's label while flipping which
+        // steps are applied, and a size/first-label guard kept the panel showing the pre-undo current step.
+        bool changed = fresh.size() != m_steps.size();
+        for (size_t i = 0; !changed && i < fresh.size(); ++i)
+            changed = fresh[i].label != m_steps[i].label || fresh[i].undone != m_steps[i].undone ||
+                      fresh[i].stackIndex != m_steps[i].stackIndex || fresh[i].atMs != m_steps[i].atMs;
+        if (changed) { m_steps = std::move(fresh); updateUnsaved(); }
     }
     if (m_bouncePending > 0) {  // let the status reach the screen, then run the render that blocks the UI
         setDirty(true);
@@ -622,9 +628,6 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
         renderer.drawText(when, {n.x - ww * 0.5f, labelY + 16.0f}, 10.0f, n.open ? theme.getColor("accentText") : quiet);
         if (n.open) {
             if (unsaved.steps > 0 || !unsaved.counted) { // the dashed tail: what has been done since the version was saved
-                const NUIPoint tailEnd{std::min(layout.timeline.right() - 24.0f, n.x + 150.0f), n.y};
-                historyDash(renderer, {n.x + 14.0f, n.y}, tailEnd, theme.getColor("warning"));
-                renderer.fillCircle(tailEnd, 6.0f, theme.getColor("primary")); // you are here
                 // A number only when it is exact: steps taken back leave no honest count, and the title bar
                 // says "Edited" too. A clean, counted zero draws no tail.
                 const std::string label = !unsaved.counted
@@ -632,7 +635,12 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
                                               : std::to_string(unsaved.steps) +
                                                     (unsaved.steps == 1 ? " unsaved change" : " unsaved changes");
                 const float lw = renderer.measureText(label, 11.0f).width;
-                const NUIRect chip{std::min(tailEnd.x + 14.0f, layout.timeline.right() - lw - 40.0f), n.y - 14.0f, lw + 34.0f, 28.0f};
+                const float chipW = lw + 34.0f;
+                const auto place = VersionsTimeline::placeTailAndChip(n.x, layout.timeline.x, layout.timeline.right(), chipW, n.y);
+                const NUIPoint tailEnd{place.tailEndX, n.y};
+                historyDash(renderer, {n.x + 14.0f, n.y}, tailEnd, theme.getColor("warning"));
+                renderer.fillCircle(tailEnd, 6.0f, theme.getColor("primary")); // you are here
+                const NUIRect chip{std::round(place.chipX), place.chipY, chipW, 28.0f};
                 renderer.fillRoundedRect(chip, Depth::Radius::pill(chip.height), theme.getColor("surfaceTertiary"));
                 renderer.fillCircle({chip.x + 14.0f, chip.y + 14.0f}, 3.5f, theme.getColor("warning"));
                 renderer.drawText(label, {chip.x + 24.0f, chip.y + 8.0f}, 11.0f, text);
@@ -744,7 +752,8 @@ void TakesPanel::onRender(NUIRenderer& renderer) {
             std::string label = m_steps[static_cast<size_t>(i)].label;
             const float room = right - (row.x + 24.0f);
             if (renderer.measureText(label, 12.0f).width > room) {
-                while (label.size() > 1 && renderer.measureText(label + "\xE2\x80\xA6", 12.0f).width > room) label.pop_back();
+                while (label.size() > 1 && renderer.measureText(label + "\xE2\x80\xA6", 12.0f).width > room)
+                    AestraUI::HistorySheet::dropLastCharacter(label);  // one whole character, never a split byte
                 label += "\xE2\x80\xA6";
             }
             renderer.drawText(label, {row.x + 24.0f, std::round(renderer.calculateTextY(row, 12.0f))}, 12.0f,

@@ -156,11 +156,14 @@ int main() {
         tm2.getCommandHistory().redo();
         check(curves2().size() == 1 && curves2()[0].regions.size() == 1, "redo brings it back");
 
-        // On top of an existing clip the item is offered disabled, not silently dead.
+        // Prompt 1 E supersedes the old expectation here: a right-click inside
+        // an existing clip's span used to offer Create disabled; it now opens
+        // the clip's own menu (the body gesture in [6]). Create-disabled is
+        // therefore gone from this spot by design, not by regression.
         layer2.onMouse(mouse(NUIMouseEventType::Down, 240, 40, NUIMouseButton::Right), tm2, lane2, g, hooks, edited2);
         auto menu2 = findMenu();
-        auto create2 = itemNamed(menu2, "Create Automation Clip");
-        check(create2 && !create2->isEnabled(), "inside an existing clip's span it is disabled");
+        check(menu2 && itemNamed(menu2, "Duplicate Clip") && itemNamed(menu2, "Delete Clip"),
+              "inside an existing clip's span the clip menu opens (Prompt 1 E)");
 
         // A point under the pointer is point editing's (right-click deletes it), never the layer's.
         const float px = 100.0f + 3.0f * 40.0f; // the clip's first point, at beat 3
@@ -176,6 +179,57 @@ int main() {
         int edited3 = -1;
         const bool onPoint = layer3.onMouse(mouse(NUIMouseEventType::Down, px, pointY, NUIMouseButton::Right), tm3, lane3, g, hooks, edited3);
         check(!onPoint, "a right-click on a point is left to point editing");
+    }
+
+    std::cout << "[6] a right-click on the clip BODY opens the clip menu (Prompt 1 E)\n";
+    {
+        TrackManager tm4;
+        auto& pm4 = tm4.getPlaylistModel();
+        const auto lane4 = pm4.createLane("D");
+        AutomationCurve curve4("vol", AutomationTarget::Volume);
+        for (auto [b, v] : {std::pair{0.0, 0.4f}, {2.0, 0.6f}, {4.0, 0.5f}})
+            curve4.addPoint(b, v, 24000.0);
+        pm4.getLane(lane4)->automationCurves = {curve4};
+        const auto curves4Before = pm4.getLane(lane4)->automationCurves;
+        NUIComponent owner4;
+        AutomationClipLayer layer4(owner4);
+        int edited4 = -1;
+        const auto curves4 = [&]() -> const std::vector<AutomationCurve>& { return pm4.getLane(lane4)->automationCurves; };
+        const auto findMenu4 = [&]() -> std::shared_ptr<NUIContextMenu> {
+            for (const auto& c : owner4.getChildren())
+                if (auto m = std::dynamic_pointer_cast<NUIContextMenu>(c))
+                    if (m->isVisible())
+                        return m;
+            return nullptr;
+        };
+        const auto itemNamed4 = [](const std::shared_ptr<NUIContextMenu>& m, const std::string& text) {
+            for (int i = 0; m && i < m->getItemCount(); ++i)
+                if (auto it = m->getItem(i); it && it->getText() == text)
+                    return it;
+            return std::shared_ptr<NUIContextMenuItem>();
+        };
+
+        // Body, away from every point: beat 2 is x=180 but its point sits at y=32, so y=64 is body only.
+        // The clip spans beats 0..4 (x 100..260); the header strip is y 0..12.
+        const bool tookBody = layer4.onMouse(mouse(NUIMouseEventType::Down, 180, 64, NUIMouseButton::Right), tm4, lane4, g, hooks, edited4);
+        auto bodyMenu = findMenu4();
+        check(tookBody && bodyMenu && itemNamed4(bodyMenu, "Duplicate Clip") && itemNamed4(bodyMenu, "Split Here") &&
+                  itemNamed4(bodyMenu, "Delete Clip"),
+              "right-click on the clip body opens Duplicate/Split/Delete");
+        check(automationCurvesEqual(curves4(), curves4Before), "opening the body menu changes nothing");
+
+        auto del = itemNamed4(bodyMenu, "Delete Clip");
+        if (del && del->getOnClick())
+            del->getOnClick()();
+        check(curves4().size() == 1 && curves4()[0].points.empty(), "Delete Clip from the body menu removes the clip's points");
+        check(tm4.getCommandHistory().undo() && automationCurvesEqual(curves4(), curves4Before),
+              "ONE undo restores the clip deleted from the body menu");
+
+        // Empty space outside any clip still offers Create (the pre-existing branch).
+        const bool tookEmpty = layer4.onMouse(mouse(NUIMouseEventType::Down, 500, 64, NUIMouseButton::Right), tm4, lane4, g, hooks, edited4);
+        auto emptyMenu = findMenu4();
+        check(tookEmpty && emptyMenu && itemNamed4(emptyMenu, "Create Automation Clip"),
+              "right-click on empty space still offers Create Automation Clip");
     }
 
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");

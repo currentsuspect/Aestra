@@ -1214,8 +1214,8 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
             recordingRows,
             [pendingRecordingRecoveries](const std::string& path) { pendingRecordingRecoveries->push_back(path); },
             [this, alive](const std::string& path) {
-                if (*alive && m_content && m_content->getTrackManager())
-                    m_content->getTrackManager()->discardUnfinishedRecording(path);
+                return *alive && m_content && m_content->getTrackManager() &&
+                       m_content->getTrackManager()->discardUnfinishedRecording(path);
             });
     };
 
@@ -1246,12 +1246,14 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
             wireRecordingCallbacks(*recoveryDialog);
             recoveryDialog->show(
                 recoveryDisplayPath,
-                [this, alive, autosavePath, projectPath, hasRequestedProject, originalProjectPath, recoveryCandidates,
+                [this, alive, recoveryDisplayPath, projectPath, hasRequestedProject, originalProjectPath, recoveryCandidates,
                  offeredRollbacks, runPendingRecordingRecoveries](Aestra::RecoveryResponse response) {
                     if (!*alive)
                         return;
-                    onRecoveryResponse(response, autosavePath, projectPath, hasRequestedProject, originalProjectPath,
+                    // Archive/remove the DISPLAYED file, not this session's own autosave path.
+                    onRecoveryResponse(response, recoveryDisplayPath, projectPath, hasRequestedProject, originalProjectPath,
                                        recoveryCandidates);
+                    if (!m_recoveryHandled) return;  // retained autosave: follow-ups wait for a later launch
                     runPendingRecordingRecoveries();
                     for (const auto& rollback : offeredRollbacks) {
                         std::error_code ec;
@@ -1899,8 +1901,8 @@ void AestraApp::shutdown() {
     // the autosave is still available for recovery on next launch.
     if (m_content && m_content->getTrackManager() && m_content->getTrackManager()->isModified()) {
         Log::info("[SHUTDOWN] Emergency autosave before shutdown...");
-        // A signal exit never asked, so this autosave is the only copy: keep the crash flag (below).
-        m_keepSessionForRecovery = m_autoSaveManager.forceAutosave() && m_exitSignal != 0;
+        // A signal exit never asked, so this autosave is the only copy: keep the crash flag (below). A retained recovery file keeps it too.
+        m_keepSessionForRecovery = m_keepSessionForRecovery || (m_autoSaveManager.forceAutosave() && m_exitSignal != 0);
     }
     m_autoSaveManager.shutdown();
 

@@ -25,6 +25,17 @@ namespace AestraUI::HistorySheet {
 inline constexpr float kDash = 6.0f;
 inline constexpr float kGap = 6.0f;
 
+/// A UTF-8 continuation byte (10xxxxxx): never the first byte of a character, so never a place to cut.
+inline bool isContinuationByte(char c) { return (static_cast<unsigned char>(c) & 0xC0) == 0x80; }
+
+/// Drops one whole character from the end of @p text. Byte-at-a-time truncation splits a multi-byte sequence,
+/// and a renderer stops decoding at the split, so the shrunken label measures short and loses its ellipsis.
+/// Trailing continuation bytes go first, then the lead byte they belonged to (or the ASCII character).
+inline void dropLastCharacter(std::string& text) {
+    while (!text.empty() && isContinuationByte(text.back())) text.pop_back();
+    if (!text.empty()) text.pop_back();
+}
+
 /// Dashes from @p start to @p end (same y), counted back from @p end: the end sits half a gap past the last dash.
 inline void dash(NUIRenderer& r, NUIPoint start, NUIPoint end, const NUIColor& color, float thickness = 2.0f) {
     const float len = end.x - start.x;
@@ -34,9 +45,10 @@ inline void dash(NUIRenderer& r, NUIPoint start, NUIPoint end, const NUIColor& c
     }
 }
 
-/// Splits @p text into lines no wider than @p width at @p size, measured by the renderer (no bleed).
-inline std::vector<std::string> wrap(NUIRenderer& r, const std::string& text, float width, float size) {
+/// Splits one paragraph (@p text, no line breaks) into lines no wider than @p width at @p size.
+inline std::vector<std::string> wrapParagraph(NUIRenderer& r, const std::string& text, float width, float size) {
     std::vector<std::string> lines;
+    if (text.empty()) return lines;
     std::string line;
     size_t pos = 0;
     while (pos <= text.size()) {
@@ -50,16 +62,44 @@ inline std::vector<std::string> wrap(NUIRenderer& r, const std::string& text, fl
         } else {
             line = tryLine;
         }
-        // A single word wider than the box (a long name): cut it at the box, never past it.
+        // A single word wider than the box (a long name): cut it at the box, never past it — and never
+        // inside a character. The renderer stops decoding at a cut character, so a prefix ending
+        // mid-sequence measures short, gets accepted, and the rest draws past the box.
         while (!line.empty() && r.measureText(line, size).width > width && line.size() > 1) {
             size_t cut = line.size() - 1;
             while (cut > 1 && r.measureText(line.substr(0, cut), size).width > width) --cut;
+            while (cut > 1 && isContinuationByte(line[cut])) --cut; // back off to a character boundary
+            if (cut <= 1) {                                        // one character wider than the box: take it whole
+                cut = 1;
+                while (cut < line.size() && isContinuationByte(line[cut])) ++cut;
+            }
             lines.push_back(line.substr(0, cut));
             line = line.substr(cut);
         }
         pos = end + 1;
     }
     if (!line.empty()) lines.push_back(line);
+    return lines;
+}
+
+/// Splits @p text into lines no wider than @p width at @p size, measured by the renderer (no bleed). Explicit
+/// line breaks are honoured and a blank paragraph keeps its empty line: the plugin approval prompt puts the
+/// name, the path and the trust warning in separate paragraphs, and wrapping them as one run of words ran the
+/// warning into the path.
+inline std::vector<std::string> wrap(NUIRenderer& r, const std::string& text, float width, float size) {
+    std::vector<std::string> lines;
+    size_t start = 0;
+    while (true) {
+        const size_t nl = text.find('\n', start);
+        const std::string paragraph = text.substr(start, nl == std::string::npos ? std::string::npos : nl - start);
+        if (paragraph.empty()) {
+            lines.emplace_back();
+        } else {
+            for (auto& l : wrapParagraph(r, paragraph, width, size)) lines.push_back(std::move(l));
+        }
+        if (nl == std::string::npos) break;
+        start = nl + 1;
+    }
     return lines;
 }
 
@@ -220,6 +260,9 @@ inline void drawLine(NUIRenderer& r, const NUIRect& band, const Line& line) {
     const auto place = [&](const std::string& text, float left, const NUIColor& color) {
         if (text.empty()) return;
         const float w = r.measureText(text, 10.0f).width;
+        // A label wider than the band cannot be placed without running off it, and clamping it would hand
+        // std::clamp an upper bound below its lower bound. Leave it out; the marker for it is already drawn.
+        if (w > band.width - 12.0f) return;
         left = std::clamp(left, band.x + 6.0f, band.right() - 6.0f - w);
         for (const auto& [a, b] : taken)
             if (left < b + 8.0f && left + w + 8.0f > a) return;

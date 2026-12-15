@@ -70,6 +70,9 @@ public:
         std::function<bool(const std::string& partialPath)> isPlaying;
         std::function<double()> position;                              ///< seconds into the one playing
         std::function<void(const std::string& partialPath, double seconds)> playFrom;
+        /// Seconds of @p partialPath the preview actually holds (0 when unknown/not decoded): the card marks
+        /// the rest of the waveform unplayable and never seeks into it.
+        std::function<double(const std::string& partialPath)> playableSeconds;
         std::function<void()> stop;
     };
     void setRecordingPreview(RecordingPreview preview) { m_preview = std::move(preview); }
@@ -78,10 +81,14 @@ public:
     /// Where recording @p index's play button and waveform are, laid out for the current bounds (for tests).
     AestraUI::NUIRect recordingPlayRect(size_t index) { calculateLayout(); return index < m_unfinishedRows.size() ? m_unfinishedRows[index].playRect : AestraUI::NUIRect{}; }
     AestraUI::NUIRect recordingWaveRect(size_t index) { calculateLayout(); return index < m_unfinishedRows.size() ? m_unfinishedRows[index].waveRect : AestraUI::NUIRect{}; }
+    AestraUI::NUIRect recordingDeleteRect(size_t index) { calculateLayout(); return index < m_unfinishedRows.size() ? m_unfinishedRows[index].deleteRect : AestraUI::NUIRect{}; }
+    /// How many unfinished recordings the card lists (tests: a failed delete keeps its row).
+    size_t unfinishedRecordingCount() const { return m_unfinishedRows.size(); }
 
     void setUnfinishedRecordings(std::vector<UnfinishedRecordingRow> rows,
                                  std::function<void(const std::string& partialPath)> onRecover,
-                                 std::function<void(const std::string& partialPath)> onDelete);
+                                 /// Reports whether the file is actually gone: the row is erased only then.
+                                 std::function<bool(const std::string& partialPath)> onDelete);
 
     /**
      * @brief Hide the dialog
@@ -101,6 +108,9 @@ public:
     /// Where an answer's button is, laid out for the current bounds (tests click these, not copied geometry).
     /// RecoveryResponse::Cancel is the close cross.
     AestraUI::NUIRect buttonRect(RecoveryResponse response);
+    /// How an answer reads, and whether it is drawn as destructive (tests check the words, not copied strings).
+    std::string answerLabel(RecoveryResponse response) const;
+    bool answerIsDestructive(RecoveryResponse response) const;
     
     /**
      * @brief Check if an autosave file exists and return info
@@ -126,6 +136,10 @@ private:
     bool m_altHovered{false};
     RecoveryInfo::Info m_info;
     RecoveryResponse m_pressedResponse{RecoveryResponse::None};
+    /// The control that took the press, kept apart from the response it would trigger: the close cross and
+    /// Recover share a response, so releasing over the other one must not fire it.
+    enum class PressedControl { None, Recover, RecoverAsAlt, OpenLastSaved, Close, Done };
+    PressedControl m_pressedControl{PressedControl::None};
     
     // Button rectangles (calculated during render)
     AestraUI::NUIRect m_recoverButtonRect;
@@ -139,7 +153,7 @@ private:
     size_t m_visibleUnfinishedRows{0};
     float m_recordingsTop{0.0f};
     std::function<void(const std::string& partialPath)> m_onRecoverRecording;
-    std::function<void(const std::string& partialPath)> m_onDeleteRecording;
+    std::function<bool(const std::string& partialPath)> m_onDeleteRecording;
     std::string m_pressedRecordingPath;
     RecordingAction m_pressedRecordingAction{RecordingAction::None};
     AestraUI::NUIRect m_doneButtonRect;
@@ -152,6 +166,12 @@ private:
     AestraUI::NUIRect m_lineBand;
     std::vector<std::string> m_titleLines, m_messageLines, m_captionLines, m_noteLines;
     float m_titleY{0.0f}, m_messageY{0.0f}, m_captionY{0.0f}, m_noteY{0.0f}, m_dividerY{0.0f};
+    /// Which body sections the height budget kept (a short window drops the caption, then the line, before
+    /// it ever lets copy reach the answers).
+    bool m_showLine{true};
+    bool m_showCaption{true};
+    bool m_showNote{true};
+    bool m_showRecordingsHeading{true};
     std::string titleText() const;
     std::string messageText() const;
     std::string captionText() const;
