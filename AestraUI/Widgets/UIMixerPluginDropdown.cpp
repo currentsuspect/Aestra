@@ -138,7 +138,7 @@ void UIMixerPluginDropdown::openAt(float x, float y, float totalH) {
     m_searchQuery.clear();
     m_searchInput->setText("");
     m_open = true;
-    setPopupOpen(this, true);
+    setPopupOverlayOpen(this, true);
     setVisible(true);
     m_hoveredFooter = false;
     rebuildRows(); // picks may have changed since the last open
@@ -150,7 +150,7 @@ void UIMixerPluginDropdown::hide() {
     if (!m_open)
         return;
     m_open = false;
-    setPopupOpen(this, false);
+    setPopupOverlayOpen(this, false);
     setVisible(false);
     setFocused(false);
     m_hoveredRow = -1;
@@ -352,6 +352,14 @@ void UIMixerPluginDropdown::renderItem(NUIRenderer& renderer, const PaletteRow& 
 }
 
 void UIMixerPluginDropdown::onRender(NUIRenderer& renderer) {
+    // The open finder draws in the root overlay pass, above every panel.
+    // Renders that never start at a root keep the inline draw (the mixer's
+    // own manual paint call still works off-root).
+    if (!popupOverlayPassActive())
+        renderPopupOverlay(renderer);
+}
+
+void UIMixerPluginDropdown::renderPopupOverlay(NUIRenderer& renderer) {
     if (!m_open)
         return;
     const auto b = getBounds();
@@ -437,6 +445,10 @@ void UIMixerPluginDropdown::onRender(NUIRenderer& renderer) {
 
     renderer.clearClipRect();
     renderer.strokeRoundedRect(b, RADIUS, 1.0f, m_border);
+}
+
+NUIRect UIMixerPluginDropdown::popupOverlayBounds() const {
+    return m_open ? getBounds() : NUIRect{};
 }
 
 bool UIMixerPluginDropdown::onMouseEvent(const NUIMouseEvent& event) {

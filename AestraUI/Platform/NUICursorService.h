@@ -113,6 +113,14 @@ public:
      */
     Delta feedPhysicalMotion(int physX, int physY);
 
+    /**
+     * Feed one native relative delta while captured on a relative-mode platform (SDL relative lock):
+     * the delta IS the semantic drag delta — there is no absolute position to recenter and no warp
+     * echo to suppress (the platform suppresses relative-mode warps entirely). Routing these through
+     * feedPhysicalMotion instead let a real return-to-anchor motion be eaten as a warp echo.
+     */
+    Delta feedRelativeMotion(int dx, int dy);
+
 private:
     NUICursorHost& m_host;
     bool m_captured = false;

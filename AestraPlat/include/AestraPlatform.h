@@ -307,6 +307,10 @@ public:
      */
     virtual void setCursorClipRect(int x, int y, int w, int h) {}
 
+    /** @brief True while this window is in native relative pointer mode (SDL relative lock on Linux):
+        motion arrives as deltas, there is no absolute position and no warp echo to filter. */
+    virtual bool isRelativePointerLocked() const { return false; }
+
     /** @brief Query current modifier-key state for wheel and gesture events. */
     virtual KeyModifiers getCurrentModifiers() const = 0;
 

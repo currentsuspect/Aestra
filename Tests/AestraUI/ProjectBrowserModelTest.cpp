@@ -2,6 +2,7 @@
 // ProjectBrowserModelTest: pure listing/filtering/recent logic for the Open Project browser (#19).
 
 #include "ProjectBrowserModel.h"
+#include "../../Source/Core/ProjectDocumentState.h"
 
 #include <algorithm>
 #include <cctype>
@@ -75,13 +76,18 @@ int main() {
         std::filesystem::create_directories(tmp / "apple", ec);
         std::filesystem::create_directories(tmp / "Chorus", ec);
         std::filesystem::create_directories(tmp / ".hidden", ec);
+        // Folders are listed only when they hold projects (13 Dec 2026), so each of these holds one.
+        touch(tmp / "Beats" / "loop.aes");
+        touch(tmp / "apple" / "a.aes");
+        touch(tmp / "Chorus" / "c.aes");
+        std::filesystem::create_directories(tmp / "Empty", ec);
         touch(tmp / "my beat.aes");
         touch(tmp / "Other.AES");
         touch(tmp / "song.aestra");
         touch(tmp / "old.madproj");
         touch(tmp / "notes.txt");
         touch(tmp / "kick.wav");
-        touch(tmp / ".secret.aes"); // hidden FILE with project extension: only dot-folders are skipped
+        touch(tmp / ".secret.aes"); // hidden dot-entries are skipped, files and folders alike
     }
     std::string error;
     auto rows = listProjectFolder(tmp, error);
@@ -103,6 +109,7 @@ int main() {
     };
     check(namePresent("Beats", true) && namePresent("apple", true) && namePresent("Chorus", true), "folders listed");
     check(!namePresent(".hidden", true), "hidden dot-folders skipped");
+    check(!namePresent("Empty", true), "a folder with no projects is not listed");
     check(namePresent("my beat", false), "includes .aes");
     check(namePresent("Other", false), "includes .AES (upper-case extension)");
     check(namePresent("song", false), "includes .aestra");
@@ -159,6 +166,59 @@ int main() {
         check(foundProject, "ineligible files do not consume the project-listing cap");
         check(crowdedRows.size() == 1, "only eligible rows returned");
     }
+
+    std::cout << "[5] a project and what it keeps beside it: one row (owner, 13 Dec 2026)\n";
+    {
+        // The real layout: saved without an extension, with versions, history and backups beside it.
+        const auto dir = tmp / "Real";
+        std::filesystem::create_directories(dir / "Song.takes", ec);
+        std::filesystem::create_directories(dir / "Song.history", ec);
+        std::filesystem::create_directories(dir / "Empty", ec);
+        std::filesystem::create_directories(dir / "Packs", ec);
+        touch(dir / "Packs" / "kick.wav");
+        const auto write = [](const std::filesystem::path& p, const std::string& text) { std::ofstream(p, std::ios::binary) << text; };
+        const std::string project = "{\n  \"arsenal\": {\n    \"nextId\": 2\n  },\n  \"version\": 4\n}\n";
+        write(dir / "Song", project);
+        write(dir / "Song.bak", project);
+        write(dir / "Song.before-866-repair.bak", project);
+        write(dir / "Song.takes" / "manifest.json",
+              "{\"takes\":[{\"id\":\"a\",\"snapshotPath\":\"a.aes\"},{\"id\":\"b\",\"snapshotPath\":\"b.aes\"},{\"id\":\"c\",\"snapshotPath\":\"c.aes\"}]}");
+        write(dir / "settings.json", "{\"version\": 1, \"tempo\": 120}");   // JSON with an extension: never a project
+        write(dir / "Readme", "Notes about the album.\n");                     // no extension, not a project
+        write(dir / "Old song", "{\n  \"version\": 1,\n  \"tempo\": 133.5\n}"); // the v1 format, saved without one
+
+        std::string err;
+        const auto real = listProjectFolder(dir, err);
+        std::vector<std::string> got;
+        for (const auto& r : real) got.push_back(r.name);
+        check(real.size() == 2, "only the two projects are rows (no .takes, .history, .bak, json, notes, empty or sample folders)");
+        bool song = false, old = false;
+        for (const auto& r : real) {
+            if (r.name == "Song" && !r.isFolder) { song = true; check(r.versions == 3, "the project row counts its 3 versions"); }
+            if (r.name == "Old song" && !r.isFolder) old = true;
+        }
+        check(song, "a project saved without an extension is recognised by its content");
+        check(old, "the older project format is recognised too");
+        check(isProjectSidecar("Song.takes", true) && isProjectSidecar("Song.history", true) &&
+                  isProjectSidecar("Song.before-866-repair.bak", false) && !isProjectSidecar("Song", false),
+              "sidecars are told apart from the project");
+
+        const auto places = discoverPlaces(tmp, {}, {});
+        bool foundReal = false;
+        for (const auto& pl : places) if (pl.folder.filename() == "Real") { foundReal = true; check(pl.count == 2, "a place counts its projects"); }
+        check(!places.empty() && places.front().recent, "Recent comes first");
+        check(foundReal, "a folder that holds projects is found as a place");
+        bool emptyPlace = false;
+        for (const auto& pl : places) if (pl.folder.filename() == "Empty") emptyPlace = true;
+        check(!emptyPlace, "a folder with no projects is not a place");
+    }
+
+    std::cout << "[6] a saved project always ends in a project extension\n";
+    check(withProjectExtension("/x/Song") == "/x/Song.aes", "a name without one gets .aes");
+    check(withProjectExtension("/x/Song.v2") == "/x/Song.v2.aes", "a dotted name still gets .aes");
+    check(withProjectExtension("/x/Song.aes") == "/x/Song.aes" && withProjectExtension("/x/Song.AESTRA") == "/x/Song.AESTRA",
+          "a project extension is kept");
+    check(withProjectExtension("/x.dir/Song") == "/x.dir/Song.aes", "a dot in a folder name is not an extension");
 
     std::cout << "[4] unreadable or missing folder: empty + error, no throw\n";
     try {

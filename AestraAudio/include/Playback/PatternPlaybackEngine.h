@@ -415,18 +415,20 @@ private:
     uint16_t getChannelForUnit(UnitID unitId) const;
 
     /**
-     * @brief A note currently within its gate, as recorded when its ON was scheduled.
+     * @brief A queued note-on and its effective gate, tracked until it expires.
      *
      * Control-thread-only bookkeeping: lets patternContentEdited() dispatch
      * note-offs for notes that were deleted while still sounding (#823 review
      * round 1) — deleted notes vanish from PatternSource, so the refill loop
-     * can no longer see them.
+     * can no longer see them. The ON frame distinguishes a queued future gate
+     * from a voice that has actually begun.
      */
     struct GatedNote {
         uint32_t instanceId;
         UnitID unitId;
         uint8_t noteNumber;
         uint16_t channelIdx;
+        uint64_t onFrame;  // frame at which this voice's ON is scheduled
         uint64_t offFrame;
         uint32_t noteId;    // the id its voice was started with; every note-off for it carries this
         uint32_t currentId; // the id the scheduler computes for the note now (changes when edited)

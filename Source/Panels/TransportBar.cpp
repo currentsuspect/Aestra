@@ -44,7 +44,7 @@ constexpr float TRANSPORT_PRIMARY_ICON = 18.0f;
 // vocabulary is deliberately terse. "Loop record" is never shortened to
 // "Loop": that would collide with playback looping.
 constexpr const char* TRANSPORT_LABEL_COUNT_IN = "Count-in";
-constexpr const char* TRANSPORT_LABEL_WAIT = "Wait";
+// Wait for Input: hidden until recording can wait for the first MIDI note (owner decision).
 constexpr const char* TRANSPORT_LABEL_LOOP_REC = "Loop record";
 constexpr float CHIP_H = TransportPill::kHeight; // one height for every pill
 constexpr float CHIP_FONT = 11.0f;
@@ -91,8 +91,8 @@ inline float transportModuleWidth() {
 }
 
 inline float recordModuleWidth() {
-    return TM::kPadX * 2.0f + chipWidth(TRANSPORT_LABEL_COUNT_IN) + chipWidth(TRANSPORT_LABEL_WAIT)
-         + chipWidth(TRANSPORT_LABEL_LOOP_REC) + CHIP_METRONOME_W + CHIP_GAP * 3.0f;
+    return TM::kPadX * 2.0f + chipWidth(TRANSPORT_LABEL_COUNT_IN) + chipWidth(TRANSPORT_LABEL_LOOP_REC) +
+           CHIP_METRONOME_W + CHIP_GAP * 2.0f;
 }
 
 inline float panelsModuleWidth() {
@@ -362,25 +362,6 @@ void TransportBar::createIcons() {
     m_countInIcon->setIconSize(AestraUI::NUIIconSize::Medium);
     m_countInIcon->setColorFromTheme("textSecondary");
 
-    // Wait for Input icon (Pause bars + Play Triangle combo or Hourglass)
-    // Let's use a "Signal" style (Keyboard key + Wave) or just a simple "Wait" hand?
-    // User requested "Wait". Let's use a nice Clock/Hourglass or Key input style.
-    // Going with "Keyboard Key with Input Arrow" style for interaction wait.
-    const char* waitSvg = R"(
-        <svg viewBox="0 0 24 24" fill="currentColor">
-             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
-        </svg>
-    )";
-    // Use an actual Hourglass/Clock might be better for "Wait".
-    const char* waitRealSvg = R"(
-        <svg viewBox="0 0 24 24" fill="currentColor">
-             <path d="M6 2v6h.01L6 8.01 10 12l-4 4 .01.01H6V22h12v-5.99h-.01L18 16l-4-4 4-3.99-.01-.01H18V2H6zm10 14.5V20H8v-3.5l4-4 4 4z"/>
-        </svg>
-    )";
-    m_waitIcon = std::make_shared<AestraUI::NUIIcon>(waitRealSvg);
-    m_waitIcon->setIconSize(AestraUI::NUIIconSize::Medium);
-    m_waitIcon->setColorFromTheme("textSecondary");
-
     // Loop Record icon (Ouroboros / Cycle arrow with Dot)
     const char* loopRecordSvg = R"(
         <svg viewBox="0 0 24 24" fill="currentColor">
@@ -446,13 +427,6 @@ void TransportBar::createButtons() {
         setDirty(true);
     });
     m_countInButton->setTooltip("Count in");
-    
-    createBtn(m_waitButton, [this]() {
-        m_waitActive = !m_waitActive;
-        if (m_onWaitToggle) m_onWaitToggle(m_waitActive);
-        setDirty(true);
-    });
-    m_waitButton->setTooltip("Wait for Input");
     
     createBtn(m_loopRecordButton, [this]() {
         m_loopRecordActive = !m_loopRecordActive;
@@ -801,7 +775,6 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
         }
     };
     lampChip(m_countInButton, m_countInActive, TRANSPORT_LABEL_COUNT_IN, nullptr);
-    lampChip(m_waitButton, m_waitActive, TRANSPORT_LABEL_WAIT, nullptr);
     lampChip(m_loopRecordButton, m_loopRecordActive, TRANSPORT_LABEL_LOOP_REC, nullptr);
     lampChip(m_metronomeButton, m_metronomeActive, nullptr, m_metronomeIcon);
 
@@ -929,7 +902,6 @@ void TransportBar::layoutComponents() {
     // ── Record aids ── (a missing chip takes no slot, as before)
     const std::pair<std::shared_ptr<AestraUI::NUIButton>, float> chipSpecs[] = {
         {m_countInButton, chipWidth(TRANSPORT_LABEL_COUNT_IN)},
-        {m_waitButton, chipWidth(TRANSPORT_LABEL_WAIT)},
         {m_loopRecordButton, chipWidth(TRANSPORT_LABEL_LOOP_REC)},
         {m_metronomeButton, CHIP_METRONOME_W}};
     std::vector<std::shared_ptr<AestraUI::NUIButton>> chips;
@@ -1219,7 +1191,6 @@ bool TransportBar::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         // Labelled controls: the word on the button already says what it is, so
         // the tooltip confirms and adds the shortcut instead of translating.
         {m_countInButton, "Count in"},
-        {m_waitButton, "Wait for Input"},
         {m_loopRecordButton, "Loop Record"},
         {m_mixerButton, "Mixer (F3)"},
         {m_sequencerButton, "Arsenal (F6)"},

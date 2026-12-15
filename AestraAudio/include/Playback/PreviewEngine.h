@@ -85,11 +85,19 @@ private:
         float gain{0.5f};
         double durationSeconds{0.0};
         double maxPlaySeconds{0.0};
-        double elapsedSeconds{0.0};
+        double elapsedSeconds{0.0};  ///< audio thread only; the UI reads publishedSeconds
         double fadeInPos{0.0};
-        double fadeOutPos{0.0};
+        double fadeOutPos{0.0};       ///< audio thread only; a stop requests the fade, it does not set it
+        /// What the UI may read: the callback's own position, published once per block (a plain double read
+        /// across threads is a data race, and no lock may be taken in the callback).
+        std::atomic<double> publishedSeconds{0.0};
+        std::atomic<double> publishedPhaseFrames{0.0};
         bool loop{false}; ///< wraps at the end instead of stopping (set before publish, read on the audio thread)
         std::atomic<bool> stopRequested{false};
+        /// Bumped by every stop() before it sets stopRequested: lets a seek being applied on the audio thread
+        /// tell "stop that predates this seek" (clear it, the seek wins) from "stop that landed while the seek
+        /// was being consumed" (keep it, the stop wins). Ordered seek-vs-stop without a lock.
+        std::atomic<uint64_t> stopGeneration{0};
         std::atomic<double> seekRequestSeconds{-1.0}; // -1.0 = no seek
         std::atomic<bool> fadeOutActive{false};
         std::atomic<bool> playing{false};

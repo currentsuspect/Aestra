@@ -1079,6 +1079,11 @@ void AestraWindowManager::render() {
     } else {
         m_confirmationDialogRaised = false;
     }
+    // While the confirmation is up, open popup lists stay painted underneath
+    // it: the root overlay pass runs after the whole tree, confirmation
+    // included. (Input needs no suspension: presses route to the dialog.)
+    AestraUI::NUIComponent::setPopupOverlayPaintSuspended(m_confirmationDialog &&
+                                                           m_confirmationDialog->isDialogVisible());
     // AESTRA_FRAME_STATS=2: widget tree / submit / swap per frame ([Phase]).
     const bool probe = AestraUI::PerfProbe::enabled();
     const auto treeStart = std::chrono::steady_clock::now();

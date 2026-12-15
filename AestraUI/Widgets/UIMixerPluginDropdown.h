@@ -32,6 +32,8 @@ public:
     UIMixerPluginDropdown();
 
     void onRender(NUIRenderer& renderer) override;
+    void renderPopupOverlay(NUIRenderer& renderer) override;
+    NUIRect popupOverlayBounds() const override;
     void onThemeChanged(const NUIThemeProperties& theme) override {
         cacheThemeColors();
         NUIComponent::onThemeChanged(theme);

@@ -1,6 +1,8 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <string>
@@ -160,5 +162,20 @@ private:
     bool m_overwriteProtected{false};
     SourceKind m_sourceKind{SourceKind::Untitled};
 };
+
+/// The path a project is saved to always ends in a project extension. Linux file pickers often ignore the dialog's
+/// default extension, so "Song" was saved as an extensionless file the Open dialog could not see (13 Dec 2026).
+/// "Song" -> "Song.aes"; "Song.v2" -> "Song.v2.aes"; "Song.aes" / "Song.AESTRA" stay as they are.
+inline std::string withProjectExtension(const std::string& path) {
+    if (path.empty()) return path;
+    const size_t slash = path.find_last_of("/\\");
+    const size_t dot = path.find_last_of('.');
+    if (dot != std::string::npos && (slash == std::string::npos || dot > slash)) {
+        std::string ext = path.substr(dot);
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (ext == ".aes" || ext == ".aestra" || ext == ".madproj") return path;
+    }
+    return path + ".aes";
+}
 
 } // namespace Aestra

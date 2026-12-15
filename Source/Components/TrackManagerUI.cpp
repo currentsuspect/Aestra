@@ -296,9 +296,9 @@ void TrackManagerUI::refreshTracks() {
             }
         });
 
-        trackUI->setOnPatternClipOpenRequested([this](PatternID patternId) {
+        trackUI->setOnPatternClipOpenRequested([this](PatternID patternId, double openedFromBeat) {
             if (m_onOpenPatternInPianoRoll) {
-                m_onOpenPatternInPianoRoll(patternId);
+                m_onOpenPatternInPianoRoll(patternId, openedFromBeat);
             }
         });
         if (m_clipJobs.status) trackUI->setClipJobStatus(m_clipJobs.status);

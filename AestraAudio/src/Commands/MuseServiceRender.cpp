@@ -592,7 +592,7 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
             }
         }
 
-        const PatternID patternId{static_cast<uint64_t>(args["pattern"].asNumber())};
+        const PatternID patternId{patternValue};  // already validated by numberToId above
         const PatternSource* pattern =
             m_trackManager->getPatternManager().getPattern(patternId);
         if (!pattern) {

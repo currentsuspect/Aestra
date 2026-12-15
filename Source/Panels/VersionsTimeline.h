@@ -105,6 +105,34 @@ struct VersionsTimeline {
 
     static std::string clockLabel(uint64_t epochMs) { return VersionTime::clock(epochMs); }
     static std::string timeLabel(uint64_t epochMs, uint64_t nowMs) { return VersionTime::label(epochMs, nowMs); }
+
+    /// The dashed tail's end (where "you are here" sits) and the count chip beside it.
+    struct TailPlacement {
+        float tailEndX = 0.0f;
+        float chipX = 0.0f;
+        float chipY = 0.0f;  ///< the lane's row, or the row above when there is no room beside the marker
+        float chipW = 0.0f;
+    };
+
+    /// Place the tail and its chip for the open version at @p openNodeX. The chip's column is reserved first,
+    /// so the tail stops before it and the marker and the count never share a pixel; when the panel is too
+    /// narrow for both, the chip moves above the lane instead of covering the marker.
+    static TailPlacement placeTailAndChip(float openNodeX, float timelineLeft, float timelineRight, float chipW, float laneY) {
+        TailPlacement p;
+        p.chipW = chipW;
+        const float rightLimit = timelineRight - 6.0f;
+        const float tailStart = openNodeX + 14.0f;
+        const float tailCap = std::min(timelineRight - 24.0f, openNodeX + 150.0f);
+        const float beside = rightLimit - chipW - 14.0f;  // furthest right the marker may sit with the chip after it
+        p.tailEndX = std::max(tailStart, std::min(tailCap, beside));
+        p.chipX = p.tailEndX + 14.0f;
+        p.chipY = laneY - 14.0f;
+        if (p.chipX + chipW > rightLimit) {
+            p.chipX = std::max(timelineLeft + 6.0f, rightLimit - chipW);  // never off the left of the timeline
+            p.chipY = laneY - 48.0f;
+        }
+        return p;
+    }
 };
 
 } // namespace Aestra

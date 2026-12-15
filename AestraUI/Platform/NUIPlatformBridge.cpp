@@ -151,7 +151,10 @@ void NUIPlatformBridge::setupEventBridges() {
                 // to the anchor (so it can never reach the window edge). The
                 // OS pointer is a pure implementation detail here — the owner
                 // sees an anchored position and a service-computed delta only.
-                const auto d = m_cursorService.feedPhysicalMotion(x, y);
+                const auto d = (m_window && m_window->isRelativePointerLocked())
+                                   ? m_cursorService.feedRelativeMotion(static_cast<int>(deltaX),
+                                                                       static_cast<int>(deltaY))
+                                   : m_cursorService.feedPhysicalMotion(x, y);
                 event.position = {static_cast<float>(m_cursorService.anchorX()),
                                   static_cast<float>(m_cursorService.anchorY())};
                 event.delta = {static_cast<float>(d.dx), static_cast<float>(d.dy)};
@@ -730,10 +733,16 @@ void NUIPlatformBridge::beginCursorCapture(NUIComponent* owner, NUICursorRestore
 }
 
 void NUIPlatformBridge::endCursorCapture(int x, int y) {
+    // Where the cursor actually lands: the grab origin for GrabOrigin captures, else the restore point the
+    // caller supplied. Recording the supplied point unconditionally paired a second press at the knob centre
+    // with a first press made >6px away, eating the press that should have started a drag (CodeRabbit, #1570).
+    const bool grabOrigin = m_cursorService.activePolicy() == NUICursorRestorePolicy::GrabOrigin;
+    const int landedX = grabOrigin ? m_cursorService.anchorX() : x;
+    const int landedY = grabOrigin ? m_cursorService.anchorY() : y;
     m_cursorService.endDragCapture(x, y);
     if (cursorTraceEnabled()) m_traceAfterRelease = 20;
     // The cursor was warped here: the second press of a knob's double-click lands here, not where the first did.
-    m_pressPairer.noteCursorWarp(static_cast<float>(x), static_cast<float>(y));
+    m_pressPairer.noteCursorWarp(static_cast<float>(landedX), static_cast<float>(landedY));
     m_cursorCaptureOwner = nullptr;
     m_pendingStyleResolve = true;
 }

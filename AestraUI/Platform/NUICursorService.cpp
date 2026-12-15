@@ -88,6 +88,14 @@ void NUICursorService::cancelDragCapture() {
     m_inTransition = false;
 }
 
+NUICursorService::Delta NUICursorService::feedRelativeMotion(int dx, int dy) {
+    if (!m_captured) {
+        return {};
+    }
+    m_expectRecenterEvent = false;  // a relative platform never warps: no echo is coming
+    return {dx, dy};
+}
+
 NUICursorService::Delta NUICursorService::feedPhysicalMotion(int physX, int physY) {
     if (!m_captured) {
         return {};

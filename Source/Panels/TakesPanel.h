@@ -104,6 +104,10 @@ public:
     void setStepsProvider(StepsProvider provider) { m_stepsProvider = std::move(provider); }
     /// A step in the dock was clicked: go back (or forward) to it.
     void setOnStepActivated(std::function<void(const StepEntry&)> cb) { m_onStepActivated = std::move(cb); }
+    /// A project never saved has no versions but still has a history: it shows as the unsaved timeline (lane + steps).
+    bool showsUnsavedTimeline() const { return computeLayout().unsavedTimeline; }
+    /// Centre of step row @p index (newest first) when the steps list is on screen; false otherwise.
+    bool getStepRowCenter(int index, AestraUI::NUIPoint& out) const;
     /// How many steps have been made since the open version was saved (the timeline's dashed tail).
     void setUnsavedProvider(std::function<UnsavedInfo()> provider) { m_unsavedProvider = std::move(provider); }
     /// A version's bounce, when it has one: its file and what the card shows. Read once per refresh, not per frame.
@@ -235,6 +239,8 @@ private:
         AestraUI::NUIRect bounceCard;     ///< the version's bounce, at the top of the dock (empty when it has none)
         AestraUI::NUIRect bouncePlay;
         AestraUI::NUIRect stepsList;      ///< the open version's steps, inside the dock
+        bool showSteps{false};            ///< the steps list is on screen (clicks only land on rows you can see)
+        bool unsavedTimeline{false};      ///< never saved: the history is the unsaved timeline, not an empty panel
         AestraUI::NUIRect snapshotHeader;
         AestraUI::NUIRect snapshotList;
         AestraUI::NUIRect statusLine;

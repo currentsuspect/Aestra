@@ -36,6 +36,10 @@ public:
     uint32_t getSelectedRoute() const { return m_selectedRouteId; }
     void setTriggerBounds(const NUIRect& bounds);
     void setCompactChipStyle(bool compact) { m_compactChipStyle = compact; repaint(); }
+    /// Plain muted text, the route's name and a chevron, no fill: for a line of facts (the clip editor's header).
+    void setQuietTextStyle(bool quiet) { m_quietTextStyle = quiet; repaint(); }
+    float quietTextWidth(NUIRenderer& renderer) const; ///< what the quiet style needs: the name, a gap, the chevron
+    std::string selectedName() const;
     void setOnRouteSelected(std::function<void(uint32_t)> callback) { m_onRouteSelected = std::move(callback); }
 
     /**
@@ -58,6 +62,8 @@ public:
     void close();
 
     void onRender(NUIRenderer& renderer) override;
+    void renderPopupOverlay(NUIRenderer& renderer) override;
+    NUIRect popupOverlayBounds() const override;
     bool onMouseEvent(const NUIMouseEvent& event) override;
     bool onKeyEvent(const NUIKeyEvent& event) override;
 
@@ -79,6 +85,7 @@ private:
     int m_hoveredVisibleRow{-1};
     bool m_open{false};
     bool m_compactChipStyle{false};
+    bool m_quietTextStyle{false};
 
     std::shared_ptr<NUITextInput> m_searchInput;
     std::function<void(uint32_t)> m_onRouteSelected;

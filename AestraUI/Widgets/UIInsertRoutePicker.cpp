@@ -141,7 +141,7 @@ void UIMixerRoutePicker::open() {
     if (m_open)
         return;
     m_open = true;
-    setPopupOpen(this, true);
+    setPopupOverlayOpen(this, true);
     m_firstVisible = 0;
     m_hoveredVisibleRow = -1;
     m_searchQuery.clear();
@@ -158,7 +158,7 @@ void UIMixerRoutePicker::close() {
     if (!m_open)
         return;
     m_open = false;
-    setPopupOpen(this, false);
+    setPopupOverlayOpen(this, false);
     m_hoveredVisibleRow = -1;
     m_searchInput->setVisible(false);
     m_searchInput->setFocused(false);
@@ -212,6 +212,15 @@ void UIMixerRoutePicker::selectRoute(uint32_t routeId) {
         m_onRouteSelected(m_selectedRouteId);
 }
 
+std::string UIMixerRoutePicker::selectedName() const {
+    const Route* selected = selectedRoute();
+    return selected ? selected->name : "Master";
+}
+
+float UIMixerRoutePicker::quietTextWidth(NUIRenderer& renderer) const {
+    return renderer.measureText(selectedName(), 11.0f).width + 14.0f;
+}
+
 const UIMixerRoutePicker::Route* UIMixerRoutePicker::selectedRoute() const {
     const auto found = std::find_if(m_routes.begin(), m_routes.end(),
                                     [this](const Route& route) { return route.id == m_selectedRouteId; });
@@ -242,13 +251,31 @@ void UIMixerRoutePicker::onRender(NUIRenderer& renderer) {
     const auto accentEdge = theme.getColor("selectionEdge");
     const auto accentText = theme.getColor("accentText");
 
+    const Route* selected = selectedRoute();
+    const std::string number = selected ? routeNumberLabel(*selected) : "M";
+    const std::string name = selected ? selected->name : "Master";
+    if (m_quietTextStyle) {
+        // Quiet text: no fill, no outline. The name in muted text (a step up under the pointer or while open), then a chevron.
+        const NUIColor ink = (m_open ? textPrimary : (isHovered() ? textSecondary : theme.getColor("textMuted")));
+        const float chevron = 14.0f;
+        const float maxName = std::max(0.0f, m_triggerBounds.width - chevron);
+        std::string shown = name;
+        if (renderer.measureText(shown, 11.0f).width > maxName) {
+            constexpr const char* kEllipsis = "...";
+            while (!shown.empty() && renderer.measureText(shown + kEllipsis, 11.0f).width > maxName)
+                shown.pop_back();
+            shown += kEllipsis;
+        }
+        renderer.drawText(shown, {m_triggerBounds.x, std::round(renderer.calculateTextY(m_triggerBounds, 11.0f))}, 11.0f, ink);
+        const float ax = m_triggerBounds.x + renderer.measureText(shown, 11.0f).width + 8.0f;
+        const float cy = m_triggerBounds.y + m_triggerBounds.height * 0.5f;
+        renderer.drawLine({ax - 3.0f, cy - 1.5f}, {ax, cy + 1.5f}, 1.3f, ink);
+        renderer.drawLine({ax, cy + 1.5f}, {ax + 3.0f, cy - 1.5f}, 1.3f, ink);
+    } else {
     // Sharp: a flat fill, no outline until it is open (then an accent edge says so).
     renderer.fillRect(m_triggerBounds, isHovered() ? triggerBackground.lightened(0.05f) : triggerBackground);
     if (m_open) renderer.strokeRect(m_triggerBounds, 1.0f, accentEdge);
 
-    const Route* selected = selectedRoute();
-    const std::string number = selected ? routeNumberLabel(*selected) : "M";
-    const std::string name = selected ? selected->name : "Master";
     if (m_compactChipStyle) {
         // A small chip: the route's colour swatch, its name, a chevron. The same idea as the route chips in the
         // Arsenal rows. The caption ("OUT") belongs to whoever places the chip.
@@ -275,11 +302,30 @@ void UIMixerRoutePicker::onRender(NUIRenderer& renderer) {
         renderer.drawText(name, {m_triggerBounds.x + 44.0f, m_triggerBounds.y + 8.0f}, 12.0f, textPrimary);
         renderer.drawText("FIND", {m_triggerBounds.right() - 39.0f, m_triggerBounds.y + 9.0f}, 9.0f, textSecondary);
     }
+    }
 
     if (!m_open) {
         setDirty(false);
         return;
     }
+
+    // The open popup draws in the root overlay pass (renderPopupOverlay),
+    // above the panel's own later content and outside its clip. Renders that
+    // never start at a root keep the inline popup draw.
+    if (!popupOverlayPassActive())
+        renderPopupOverlay(renderer);
+    setDirty(false);
+}
+
+void UIMixerRoutePicker::renderPopupOverlay(NUIRenderer& renderer) {
+    if (!m_open)
+        return;
+
+    auto& theme = NUIThemeManager::getInstance();
+    const auto textPrimary = theme.getColor("textPrimary");
+    const auto textSecondary = theme.getColor("textSecondary");
+    const auto border = theme.getColor("borderSubtle");
+    const auto accentText = theme.getColor("accentText");
 
     const auto popupBackground = theme.getColor("backgroundPrimary");
     const auto rowHover = theme.getColor("buttonBgHover").withAlpha(0.86f);
@@ -329,7 +375,10 @@ void UIMixerRoutePicker::onRender(NUIRenderer& renderer) {
     if (m_onAddChannelRequested && !m_addChannelBounds.isEmpty()) {
         renderer.drawTextCentered("+ Add Channel", m_addChannelBounds, 10.0f, accentText);
     }
-    setDirty(false);
+}
+
+NUIRect UIMixerRoutePicker::popupOverlayBounds() const {
+    return m_open ? m_popupBounds : NUIRect{};
 }
 
 bool UIMixerRoutePicker::onMouseEvent(const NUIMouseEvent& event) {

@@ -239,10 +239,14 @@ bool PlatformWindowLinux::pollEvents() {
                 e.button.windowID == SDL_GetWindowID(m_window))
                 reclaimFocusForPress(e.button.x, e.button.y);
             m_lastButtonTimeMs = e.button.timestamp; // when it happened (SDL ticks), for double-click pairing
-            // A lock lives only while the drag's button is held, so a new press means the drag ended unseen: drop the
-            // stale lock before the press is handled. While a real lock is on (its release), the button reports the
-            // same virtual position as the motion did, so hover and press can never point at different places.
-            if (e.type == SDL_MOUSEBUTTONDOWN && m_pointerLocked) releasePointerLock();
+            // A lock lives only while the drag's button is held, so a new press of THAT button means the drag
+            // ended unseen: drop the stale lock before the press is handled. An unrelated button (Right/Middle
+            // during a Left drag) must not drop it — the dispatcher keeps the original drag owner for those,
+            // and dropping relative mode mid-drag would mix virtual and absolute readings (CodeRabbit, #1570).
+            // While a real lock is on (its release), the button reports the same virtual position as the
+            // motion did, so hover and press can never point at different places.
+            if (e.type == SDL_MOUSEBUTTONDOWN && m_pointerLocked && e.button.button == SDL_BUTTON_LEFT)
+                releasePointerLock();
             if (m_mouseButtonCallback && m_pointerLocked) {
                 MouseButton btn = e.button.button == SDL_BUTTON_RIGHT ? MouseButton::Right
                                   : e.button.button == SDL_BUTTON_MIDDLE ? MouseButton::Middle : MouseButton::Left;

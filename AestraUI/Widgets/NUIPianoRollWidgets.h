@@ -564,7 +564,7 @@ enum class NoteLaneField : uint8_t { Velocity, Chance, Ratchet, Pan };
 
 // -----------------------------------------------------------------------------
 // PianoRollNoteLayer: Handles Rendering and Editing of Notes
-// Contains Logic for: Painting, Selecting, Moving, Resizing
+// Contains Logic for: Placing, Selecting, Moving, Resizing
 // -----------------------------------------------------------------------------
 class PianoRollNoteLayer : public NUIComponent {
 public:
@@ -633,8 +633,8 @@ public:
     bool showOtherPatterns() const { return showOtherPatterns_; }
     /// The pitch of the note being placed, moved or resized, or -1: the grid lights that row, and only then.
     int guideRow() const {
-        const bool editing = state_ == State::Painting || state_ == State::Moving || state_ == State::CopyDragging ||
-                             state_ == State::Resizing || state_ == State::ResizingLeft;
+        const bool editing = state_ == State::Moving || state_ == State::CopyDragging || state_ == State::Resizing ||
+                             state_ == State::ResizingLeft;
         if (!editing || dragAnchorIndex_ < 0 || dragAnchorIndex_ >= static_cast<int>(notes_.size())) return -1;
         return notes_[static_cast<size_t>(dragAnchorIndex_)].pitch;
     }
@@ -831,8 +831,7 @@ private:
     // Interaction State
     enum class State : uint8_t {
         None,
-        Painting,            // Creating a new note (Drag extends duration)
-        BrushPainting,       // Ctrl+pencil drag: lay one note per snap cell crossed
+        BrushPainting,       // Shift+pencil drag: lay one note per snap cell crossed
         Moving,              // Moving existing note(s)
         Resizing,            // Resizing existing note(s) (Right edge)
         ResizingLeft,        // Resizing from left edge (moves start, keeps end)
@@ -870,11 +869,6 @@ private:
     float dragStartScrollY_ = 0.0f;
     std::vector<MidiNote> dragStartNotes_; // Snapshot for move/resize logic
     
-    // For Painting
-    int paintingNoteIndex_ = -1; // Index in notes_ of the note being painted
-    double paintStartBeat_ = 0.0;
-    int paintPitch_ = 0;
-
     // For Moving: pitch of the grabbed note at drag start, so audition can
     // follow the note under the cursor as it's dragged up and down.
     int moveAnchorPitch_ = 0;

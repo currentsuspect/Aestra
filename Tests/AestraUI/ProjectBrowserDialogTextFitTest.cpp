@@ -7,6 +7,7 @@
 #include "ProjectBrowserModel.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cctype>
 #include <chrono>
 #include <filesystem>
@@ -59,6 +60,8 @@ bool endsWithEllipsis(const std::string& s) {
 }
 
 bool isDateRow(const std::string& s) {
+    // The new format (13 Dec 2026): "Today 19:40", "Yesterday", "9 Dec", "2 Dec 2025".
+    if (s.rfind("Today ", 0) == 0 || s == "Yesterday") return true;
     static const char* kMonths[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
     const auto space1 = s.find(' ');
     if (space1 == std::string::npos)
@@ -113,7 +116,6 @@ int main() {
 
     // Folder view containing a 120-character project name in a deep folder.
     dialog.m_view = ProjectBrowserDialog::View::Folder;
-    dialog.m_place = ProjectBrowserDialog::Place::AestraProjects;
     dialog.m_currentFolder = deep;
     dialog.m_lastFolder = deep;
     dialog.m_query.clear();
@@ -124,8 +126,9 @@ int main() {
     RecordingRenderer renderer;
     dialog.onRender(renderer);
 
-    const float dialogLeft = (kBoundsW - kDialogW) * 0.5f;
-    const float dialogRight = dialogLeft + kDialogW;
+    // The dialog's own rect: copying its width here broke on the 13 Dec redesign.
+    const float dialogLeft = dialog.m_dialogRect.x;
+    const float dialogRight = dialog.m_dialogRect.right();
 
     check(!renderer.texts.empty(), "render produced text");
 
@@ -142,7 +145,7 @@ int main() {
     for (const auto& rec : renderer.texts) {
         if (rec.text == longName)
             sawFullName = true;
-        if (endsWithEllipsis(rec.text)) {
+        if (endsWithEllipsis(rec.text) && rec.text.rfind("NNN", 0) == 0) { // the project name, not the line under it
             // Project name (ends with "..."); paths shortened in middle contain "..." but not at end.
             nameRec = &rec;
             if (rec.text != longName)
@@ -176,11 +179,8 @@ int main() {
 
         // The name begins at r.x + 8; verify nameEnd <= r.right() - reservedRight - 8 when a right value exists.
         for (const auto& r : candidates) {
-            if (std::abs(r.x + 8.0f - nameX) > 0.5f)
+            if (std::abs(r.x + 12.0f - nameX) > 0.5f)
                 continue;
-            const float reservedRight = 110.0f + 12.0f;
-            check(nameEnd <= r.right() - reservedRight + 0.5f, "name max width leaves reserved right column");
-
             // Find the rendered date for this row.
             for (const auto& rec : renderer.texts) {
                 if (!isDateRow(rec.text))
@@ -191,7 +191,7 @@ int main() {
                 if (recEnd <= nameEnd + 0.5f)
                     continue;
                 nameEndsBeforeRight = nameEnd <= rec.position.x + 0.5f;
-                rightAlignedDate = std::abs(recEnd - (r.right() - 8.0f)) <= 0.5f;
+                rightAlignedDate = std::abs(recEnd - (r.right() - 12.0f)) <= 0.5f;
                 dateRightAlignedToRow = rightAlignedDate;
                 if (nameEndsBeforeRight && rightAlignedDate)
                     break;
@@ -278,6 +278,25 @@ int main() {
         scrollDialog.onMouseEvent(wheel);
         check(scrollDialog.m_scroll == before, "wheel outside list does not scroll list");
         scrollDialog.hide();
+    }
+
+    // Search finds a project wherever it lives, not only in the place on screen (13 Dec 2026).
+    {
+        ProjectBrowserDialog searchDialog;
+        searchDialog.setBounds({0.0f, 0.0f, kBoundsW, kBoundsH});
+        searchDialog.show();
+        ProjectPlace elsewhere;
+        elsewhere.name = "Elsewhere";
+        elsewhere.folder = deep;
+        elsewhere.count = 1;
+        searchDialog.m_places = {ProjectPlace{"Recent", {}, 0, true}, elsewhere};
+        searchDialog.m_view = ProjectBrowserDialog::View::Folder;
+        searchDialog.m_currentFolder = tmp; // looking at a folder that does not hold it
+        searchDialog.m_search->setText("NNNN");
+        bool found = false;
+        for (const auto& r : searchDialog.m_rows) if (!r.isFolder && r.path == projectPath.string()) found = true;
+        check(found, "search finds a project in another place");
+        searchDialog.hide();
     }
 
     // Printable search + editing route.

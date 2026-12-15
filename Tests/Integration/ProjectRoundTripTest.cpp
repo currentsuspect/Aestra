@@ -4,6 +4,7 @@
 #include "../AestraCore/include/AestraLog.h"
 #include "../Support/TestTempDirectory.h"
 #include "Commands/TrimClipCommand.h"
+#include "Core/JournalCodec.h"
 #include "Models/ClipSource.h"
 #include "Models/PatternSource.h"
 #include "Models/TrackManager.h"
@@ -11,12 +12,16 @@
 
 #include <atomic>
 #include <cassert>
+#include <chrono>
+#include <condition_variable>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <mutex>
 #include <string>
+#include <thread>
 
 namespace {
 
@@ -117,8 +122,23 @@ public:
     }
     bool saveStateWithResult(std::vector<uint8_t>& out) const override {
         saveCalls.fetch_add(1, std::memory_order_relaxed);
+        entered.store(true, std::memory_order_release);
+        if (gate != nullptr) {
+            std::unique_lock<std::mutex> lock(mutex);
+            wakeCv.wait(lock, [&] { return gate->load(std::memory_order_acquire); });
+        }
+        if (!succeeds)
+            return false;
         out = blob;
         return true;
+    }
+
+    void releaseGate() {
+        if (gate != nullptr) {
+            std::lock_guard<std::mutex> lock(mutex);
+            gate->store(true, std::memory_order_release);
+        }
+        wakeCv.notify_all();
     }
     std::vector<uint8_t> saveState() const override { return blob; }
     bool loadState(const std::vector<uint8_t>&) override { return true; }
@@ -140,6 +160,11 @@ public:
 
     const std::vector<uint8_t> blob{0x01, 0x02, 0x03};
     mutable std::atomic<int> saveCalls{0};
+    bool succeeds{true};
+    std::atomic<bool>* gate{nullptr};
+    mutable std::atomic<bool> entered{false};
+    mutable std::mutex mutex;
+    mutable std::condition_variable wakeCv;
 
 private:
     PluginInfo m_info;
@@ -269,6 +294,19 @@ int main() {
         require(ProjectSerializer::writeAtomically(autosavePath.string(), ser.contents),
                 "ProjectSerializer::writeAtomically failed");
         std::cout << "[INFO] Autosave written: " << autosavePath.string() << " (" << ser.contents.size() << " bytes)\n";
+
+        // SPEC-033 pin: the journal codec's canonical hash must equal the
+        // serializer's integrity hash for the same tree, or replay chains
+        // would never verify against serializer-stamped snapshots.
+        {
+            Aestra::JSON root = Aestra::JSON::parse(ser.contents);
+            require(root.isObject() && root.has("integrity"), "serialized output carries an integrity slot");
+            const std::string stamped = root["integrity"]["hash"].asString();
+            require(!stamped.empty(), "serializer stamped a non-empty integrity hash");
+            require(Aestra::Audio::JournalCodec::canonicalHashHex(root) == stamped,
+                    "JournalCodec canonical hash must match the serializer integrity hash");
+            std::cout << "[INFO] JournalCodec hash parity with serializer integrity verified\n";
+        }
     }
 
     // --- Canonical save path: pretty-printed save (indent=2) + atomic write internally
@@ -487,6 +525,151 @@ int main() {
         require(plugin->saveCalls.load(std::memory_order_relaxed) == callsBeforeMiss,
                 "A capture miss must not call the out-of-process plugin inline");
     }
+
+    // Async capture (#1562): the out-of-process wait happens off the main
+    // thread; collect and serialize run on the poster (main) thread.
+    {
+        auto tmAsync = std::make_shared<TrackManager>();
+        tmAsync->getPlaylistModel().setPatternManager(&tmAsync->getPatternManager());
+        auto* asyncChannel = tmAsync->addChannel("AsyncCapture");
+        require(asyncChannel != nullptr, "Async capture channel missing");
+        auto plugin = std::make_shared<RoundTripOopPlugin>();
+        std::atomic<bool> gate{false};
+        plugin->gate = &gate;
+        require(asyncChannel->getEffectChain().insertPlugin(0, plugin), "Async capture plugin insert failed");
+
+        struct Poster {
+            std::mutex mutex;
+            std::vector<std::function<void()>> queue;
+            bool post(std::function<void()> t) {
+                std::lock_guard<std::mutex> lock(mutex);
+                queue.push_back(std::move(t));
+                return true;
+            }
+            int pump() {
+                std::vector<std::function<void()>> tasks;
+                {
+                    std::lock_guard<std::mutex> lock(mutex);
+                    tasks.swap(queue);
+                }
+                for (auto& t : tasks)
+                    t();
+                return static_cast<int>(tasks.size());
+            }
+            bool empty() {
+                std::lock_guard<std::mutex> lock(mutex);
+                return queue.empty();
+            }
+        } poster;
+
+        ProjectSerializer::SerializeResult result;
+        std::atomic<bool> workerDone{false};
+        std::thread worker([&]() {
+            result = ProjectSerializer::serializeWithAsyncPluginCapture(
+                tmAsync, 120.0, 0.0, 0, nullptr,
+                [&poster](std::function<void()> t) { return poster.post(std::move(t)); });
+            workerDone.store(true, std::memory_order_release);
+        });
+
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!plugin->entered.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < deadline) {
+            poster.pump();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        require(plugin->entered.load(std::memory_order_acquire),
+                "Async capture must reach the plugin on the worker thread");
+        poster.pump();
+        std::this_thread::sleep_for(std::chrono::milliseconds(150));
+        poster.pump();
+        require(poster.empty(), "Serialize must not be posted while capture waits on the plugin");
+
+        plugin->releaseGate();
+        const auto finishDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!workerDone.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < finishDeadline) {
+            poster.pump();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        worker.join();
+        require(workerDone.load(std::memory_order_acquire), "Async capture must finish after the gate opens");
+        require(result.ok, "Async capture serialize must succeed");
+        require(!result.pluginStateCaptureFailed, "Async capture must not report capture failure");
+        require(result.contents.find("010203") != std::string::npos, "Async capture must carry the pre-captured blob");
+
+        auto tmFail = std::make_shared<TrackManager>();
+        tmFail->getPlaylistModel().setPatternManager(&tmFail->getPatternManager());
+        auto* failChannel = tmFail->addChannel("AsyncCaptureFail");
+        require(failChannel != nullptr, "Async capture fail channel missing");
+        auto failing = std::make_shared<RoundTripOopPlugin>();
+        failing->succeeds = false;
+        require(failChannel->getEffectChain().insertPlugin(0, failing), "Async capture fail plugin insert failed");
+        Poster failPoster;
+        std::atomic<bool> failDone{false};
+        std::thread failWorker([&]() {
+            result = ProjectSerializer::serializeWithAsyncPluginCapture(
+                tmFail, 120.0, 0.0, 0, nullptr,
+                [&failPoster](std::function<void()> t) { return failPoster.post(std::move(t)); });
+            failDone.store(true, std::memory_order_release);
+        });
+        const auto failDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!failDone.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < failDeadline) {
+            failPoster.pump();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        failWorker.join();
+        require(result.pluginStateCaptureFailed, "A failed async capture must report pluginStateCaptureFailed");
+    }
+
+#ifndef _WIN32  // Windows forbids control bytes in file names; the JSON-level round trip covers the writer there.
+    {   // A source path may hold any byte POSIX allows — a form feed, a vertical tab, 0x01 — and the app
+        // has to read back what it saved (CR review, 14 Dec 2026). escapeString used to write those bytes
+        // raw, and the strict reader rejects a raw byte below 0x20, so such a project failed to load whole.
+        const std::filesystem::path harshPath = tempDir / std::string("harsh\v\x01 take.wav");
+        require(writeMinimalWavMono16(harshPath, 48000, 4800), "Failed to write a WAV with control characters in its name");
+        const auto harshProjectPath = tempDir / "harsh-path.aes";
+
+        auto tmHarsh = std::make_shared<TrackManager>();
+        tmHarsh->getPlaylistModel().setPatternManager(&tmHarsh->getPatternManager());
+        auto& harshSources = tmHarsh->getSourceManager();
+        const ClipSourceID harshId = harshSources.getOrCreateSource(harshPath.string());
+        require(harshId.value != 0, "SourceManager refused a path with control characters");
+
+        AudioSlicePayload harshPayload;
+        harshPayload.audioSourceId = harshId;
+        harshPayload.slices.push_back({0.0, 2400.0});
+        require(tmHarsh->getPatternManager().createAudioPattern("Harsh path", 4.0, harshPayload).value != 0,
+                "PatternManager refused a pattern on a control-character source");
+
+        require(ProjectSerializer::save(harshProjectPath.string(), tmHarsh, 120.0, 0.0),
+                "Saving a project with a control-character source path failed");
+
+        {   // The saved document must not contain a raw control byte: that is what the strict reader rejects.
+            std::ifstream in(harshProjectPath, std::ios::binary);
+            require(static_cast<bool>(in), "Saved project could not be reopened");
+            const std::string saved((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            for (const char c : saved) {
+                require(!(static_cast<unsigned char>(c) < 0x20 && c != '\n'),
+                        "The saved project wrote a raw control character instead of an escape");
+            }
+        }
+
+        auto tmHarshLoad = std::make_shared<TrackManager>();
+        tmHarshLoad->getPlaylistModel().setPatternManager(&tmHarshLoad->getPatternManager());
+        const auto harshLoad = ProjectSerializer::load(harshProjectPath.string(), tmHarshLoad);
+        require(harshLoad.ok, "A project the app saved with a control character in a source path failed to load");
+
+        bool pathSurvived = false;
+        auto& loadedSources = tmHarshLoad->getSourceManager();
+        for (const ClipSourceID id : loadedSources.getAllSourceIDs()) {
+            const auto* source = loadedSources.getSource(id);
+            if (source && std::filesystem::path(source->getFilePath()).generic_string() ==
+                              std::filesystem::path(harshPath.string()).generic_string()) {
+                pathSurvived = true;
+            }
+        }
+        require(pathSurvived, "The source path did not survive save -> load byte for byte");
+        std::cout << "[PASS] A control character in a source path round-trips\n";
+    }
+#endif
 
     std::cout << "[PASS] ProjectRoundTripTest\n";
     return 0;
