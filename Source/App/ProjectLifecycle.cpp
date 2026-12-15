@@ -82,8 +82,7 @@ void AestraApp::confirmLeaveProject(const std::string& what, std::function<void(
         root->removeChild(dialog);
         root->addChild(dialog);
     }
-    const std::string name = m_documentState.displayName();
-    dialog->show("Unsaved Changes", "Save \"" + name + "\" before " + what + "?",
+    showUnsavedPrompt(*dialog, what,
                  [this, proceed = std::move(proceed)](Aestra::DialogResponse response) {
                      if (response == Aestra::DialogResponse::Save) {
                          saveCurrentProject([proceed](bool saved) {

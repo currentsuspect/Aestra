@@ -70,6 +70,17 @@ void ClipPiecesView::setPieces(const AudioPieceList& list, double clipRate, doub
     m_externalPreview = false;
     if (m_selected >= static_cast<int>(m_list.pieces.size()))
         m_selected = m_list.pieces.empty() ? -1 : static_cast<int>(m_list.pieces.size()) - 1;
+    // The pick follows the list: pieces that are gone drop out, and the anchor stays picked.
+    m_selectedPieces.erase(std::remove_if(m_selectedPieces.begin(), m_selectedPieces.end(),
+                                          [&](int p) {
+                                              return p < 0 || p >= static_cast<int>(m_list.pieces.size());
+                                          }),
+                           m_selectedPieces.end());
+    if (m_selected >= 0 && std::find(m_selectedPieces.begin(), m_selectedPieces.end(), m_selected) ==
+                                m_selectedPieces.end()) {
+        m_selectedPieces.push_back(m_selected);
+        std::sort(m_selectedPieces.begin(), m_selectedPieces.end());
+    }
     repaint();
 }
 
@@ -96,7 +107,21 @@ void ClipPiecesView::clearTrimPreview() {
 
 void ClipPiecesView::setSelected(int piece) {
     m_selected = (piece >= 0 && piece < static_cast<int>(m_list.pieces.size())) ? piece : -1;
+    m_selectedPieces = m_selected >= 0 ? std::vector<int>{m_selected} : std::vector<int>{};
     repaint();
+}
+
+void ClipPiecesView::selectAllPieces() {
+    m_selectedPieces.clear();
+    for (size_t i = 0; i < m_list.pieces.size(); ++i)
+        m_selectedPieces.push_back(static_cast<int>(i));
+    m_selected = m_selectedPieces.empty() ? -1 : m_selectedPieces.front();
+    repaint();
+}
+
+bool ClipPiecesView::isSelectedPiece(int piece) const { // the pick is kept ascending by every writer
+    return piece == m_selected ||
+           std::binary_search(m_selectedPieces.begin(), m_selectedPieces.end(), piece);
 }
 
 void ClipPiecesView::setTool(Tool tool) {
@@ -208,6 +233,20 @@ void ClipPiecesView::drawOverview(NUIRenderer& renderer) {
     const NUIRect strip = overviewRect();
     renderer.fillRect(strip, themed("timelineBed"));
     drawPeaks(renderer, strip, 0, m_sourceFrames, false, themed("textMuted"));
+    if (m_sourceFrames > 0) {  // every picked piece lights where it came from in the source
+        const auto xOfSource = [&strip, this](uint64_t frame) {
+            return strip.x + static_cast<float>(frame) / static_cast<float>(m_sourceFrames) * strip.width;
+        };
+        for (const int piece : m_selectedPieces) {
+            if (piece < 0 || piece >= static_cast<int>(m_list.pieces.size()))
+                continue;
+            const AudioPiece& pickedPiece = m_list.pieces[piece];
+            const float x0 = xOfSource(pickedPiece.start);
+            renderer.fillRect(
+                {x0, strip.y, std::max(1.0f, xOfSource(pickedPiece.end()) - x0), strip.height},
+                themed("primary").withAlpha(0.16f));
+        }
+    }
     const uint64_t axis = axisFrames();
     if (axis == 0 || strip.width <= 0.0f)
         return;
@@ -265,7 +304,7 @@ void ClipPiecesView::drawHero(NUIRenderer& renderer) {
         const float x0 = std::max(hero.x, xOf(a));
         const float x1 = std::min(hero.right(), xOf(b));
         const NUIRect r{x0, hero.y, std::max(1.0f, x1 - x0 - (s1 <= winEnd ? 1.0f : 0.0f)), hero.height}; // 1 px gap between pieces
-        const bool isPicked = static_cast<int>(s.piece) == m_selected;
+        const bool isPicked = isSelectedPiece(static_cast<int>(s.piece));
         if (isPicked)
             renderer.fillRect(r, accent.withAlpha(0.16f));
         // The part of the piece in the window, as the stretch of source it plays (a reversed piece is mirrored).

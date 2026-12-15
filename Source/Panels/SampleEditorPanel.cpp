@@ -916,6 +916,13 @@ void SampleEditorPanel::togglePreview() {
     repaint();
 }
 
+void SampleEditorPanel::onPreviewTakenOver() {
+    m_previewSecondsLeft = 0.0;
+    if (m_previewBtn)
+        m_previewBtn->setText("Preview");
+    repaint();
+}
+
 void SampleEditorPanel::onUpdate(double deltaTime) {
     WindowPanel::onUpdate(deltaTime);
     if (m_previewSecondsLeft > 0.0) {

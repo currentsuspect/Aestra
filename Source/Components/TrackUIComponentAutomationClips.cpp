@@ -44,6 +44,12 @@ bool TrackUIComponent::handleAutomationClipMouse(const AestraUI::NUIMouseEvent& 
             if (edited < static_cast<int>(lane->automationCurves.size()))
                 setEditedAutomationTarget(lane->automationCurves[static_cast<size_t>(edited)].getAutomationTarget());
     }
+    // A clip header/body press takes ownership of the selection keys, like a
+    // point press: clear the competing timeline selections (CR round 1).
+    if (handled && event.pressed) {
+        if (m_onClipSelectedCallback)
+            m_onClipSelectedCallback(this, ClipInstanceID{});
+    }
     return handled;
 }
 

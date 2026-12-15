@@ -37,7 +37,13 @@ public:
     /// Where the clip begins on the pieces' time (its Start): the first output frame it plays.
     void setStart(uint64_t startFrame);
     void setSelected(int piece);
+    /// Pick every piece (Ctrl+A in the clip editor). The anchor stays the first piece, so the
+    /// panel's knobs keep reading a piece while the actions edit the whole pick.
+    void selectAllPieces();
     int selected() const { return m_selected; }
+    /// Every picked piece, ascending; a plain click picks one, Ctrl+A picks them all.
+    const std::vector<int>& selectedPieces() const { return m_selectedPieces; }
+    bool isSelectedPiece(int piece) const;
     void setTool(Tool tool);
     /// Kept for the panel's snap button; the hero shows no grid (a cut is placed on the source, not the hero).
     void setSnapFrames(double framesPerStep);
@@ -104,7 +110,8 @@ private:
     std::vector<AudioPieces::PlaySpan> m_spans;
     uint64_t m_clipFrames{0};
     uint64_t m_startFrames{0};
-    int m_selected{-1};
+    int m_selected{-1}; ///< the picked piece the knobs read (the anchor of a multi-pick)
+    std::vector<int> m_selectedPieces; ///< every picked piece, ascending
     Tool m_tool{Tool::Select};
     double m_snapFrames{0.0};
     int64_t m_playhead{-1};
