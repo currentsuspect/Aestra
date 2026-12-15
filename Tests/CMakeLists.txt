@@ -4437,6 +4437,33 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(TransportPillGeometryTest PROPERTIES LABELS "ui;layout;geometry;regression;contract:application")
 endif()
 
+# The transport's record aids: Count-in, Loop record, Metronome — and no Wait chip, whose toggle
+# had no listener (hidden until recording can wait for the first MIDI note, owner decision).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(TransportWaitChipTest AestraUI_Core AestraUI_Platform)
+    add_executable(TransportWaitChipTest
+        AestraUI/TransportWaitChipTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/TransportBar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TransportInfoContainer.cpp
+    )
+    target_link_libraries(TransportWaitChipTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(TransportWaitChipTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME TransportWaitChipTest COMMAND TransportWaitChipTest)
+    set_tests_properties(TransportWaitChipTest PROPERTIES LABELS "ui;layout;regression;contract:application")
+endif()
+
 # The playhead head is a whole marker at the ruler's edges (PlayheadMarker.h headRect / headClip, headless).
 if(AESTRA_ENABLE_UI)
     add_executable(PlayheadHeadClipTest AestraUI/PlayheadHeadClipTest.cpp)
@@ -5694,6 +5721,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         ThemeChangeCacheTest
         SelectionTokenGuardTest
         TransportPillGeometryTest
+        TransportWaitChipTest
         TimelineMinimapGhostTest
         SegmentedControlSyncTest
         PlayheadHeadClipTest

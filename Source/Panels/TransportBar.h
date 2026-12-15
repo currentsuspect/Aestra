@@ -92,7 +92,6 @@ public:
     // View Toggle Callbacks
     void setOnToggleView(std::function<void(Audio::ViewType)> callback) { m_onToggleView = callback; }
     void setOnCountInToggle(std::function<void(bool)> callback) { m_onCountInToggle = callback; }
-    void setOnWaitToggle(std::function<void(bool)> callback) { m_onWaitToggle = callback; }
     void setOnLoopRecordToggle(std::function<void(bool)> callback) { m_onLoopRecordToggle = callback; }
     
     // Access to info container for time signature callback wiring
@@ -153,7 +152,6 @@ private:
     
     // Transport Extras
     std::shared_ptr<AestraUI::NUIButton> m_countInButton;
-    std::shared_ptr<AestraUI::NUIButton> m_waitButton;
     std::shared_ptr<AestraUI::NUIButton> m_loopRecordButton;
     
 
@@ -179,7 +177,6 @@ private:
 
     // Transport Extras Icons
     std::shared_ptr<AestraUI::NUIIcon> m_countInIcon;
-    std::shared_ptr<AestraUI::NUIIcon> m_waitIcon;
     std::shared_ptr<AestraUI::NUIIcon> m_loopRecordIcon;
 
 
@@ -209,7 +206,6 @@ private:
     
     // Extra Transport Callbacks
     std::function<void(bool)> m_onCountInToggle;
-    std::function<void(bool)> m_onWaitToggle;
     std::function<void(bool)> m_onLoopRecordToggle;
     
     // Internal state
@@ -228,7 +224,6 @@ private:
     
     // Transport Extras
     bool m_countInActive{false};
-    bool m_waitActive{false};
     bool m_loopRecordActive{false};
 
     int m_beatsPerBar{4};  // Time signature numerator (4 for 4/4)
