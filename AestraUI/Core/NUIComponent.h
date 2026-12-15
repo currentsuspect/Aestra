@@ -269,6 +269,7 @@ private:
     static std::vector<const void*> s_openPopups; ///< Dropdowns, menus and pickers open now (setPopupOpen).
     static std::vector<NUIComponent*> s_popupOverlayOwners; ///< Typed subset of s_openPopups whose popups draw in the root overlay pass.
     static bool s_popupOverlayPassActive; ///< A root render is running its tree ahead of the overlay pass.
+    static bool s_popupOverlayPaintSuspended; ///< A modal above the tree is up: registered popups stay painted underneath it.
     static bool s_cursorCaptureActive;
     static unsigned s_pointerButtonsHeld; ///< One bit per NUIMouseButton currently down.
     // Press ownership (2026-11-08): who took the press hears its release, wherever it lands. See dispatchMouseEvent.
@@ -322,6 +323,12 @@ public:
      * the destructor unregisters.
      */
     static void setPopupOverlayOpen(NUIComponent* popup, bool open);
+    /// Suspend/resume overlay painting (registration and input routing are
+    /// unaffected). The window manager sets this each frame from the
+    /// confirmation dialog's visibility: the overlay pass runs after the
+    /// whole tree, so without suspension an open picker would paint over
+    /// the confirmation. Tooltips already behave this way around modals.
+    static void setPopupOverlayPaintSuspended(bool suspended);
     static bool isAnyPopupOpen();
     static void renderGlobalTooltip(NUIRenderer& renderer, const NUIRect& viewport = {});
     /// A tooltip's label and its trailing shortcut, split from "Name (F6)". The key is empty when there is none.

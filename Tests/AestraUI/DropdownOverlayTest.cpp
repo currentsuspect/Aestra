@@ -264,6 +264,52 @@ void testDropdownListDrawsAboveLaterSiblingPanel() {
     click(*root, 400.0f, 250.0f); // on the cover panel, outside list and field
     check(!dropdown->isOpen(), "outside press closes the dropdown");
     check(cover->presses == 1, "outside press still reaches the panel after closing the dropdown");
+
+    // Hidden host: the list must not ghost when its panel is hidden.
+    click(*root, 70.0f, 60.0f); // reopen
+    check(dropdown->isOpen(), "dropdown reopened for hidden-host check");
+    container->setVisible(false);
+    RecordingRenderer hiddenRenderer;
+    root->onRender(hiddenRenderer);
+    check(countText(hiddenRenderer.calls, "Alpha") == 0, "list does not draw while its host panel is hidden");
+    container->setVisible(true);
+    click(*root, 70.0f, 60.0f); // trigger toggles it closed again
+    check(!dropdown->isOpen(), "dropdown closed after hidden-host check");
+}
+
+void testModalDialogTargetKeepsItsPresses() {
+    std::cout << "[modal dialog dispatch target vs open popup]\n";
+    // A dialog dispatched as its own target (the unsaved-changes confirmation
+    // pattern) keeps its presses: an unrelated open popup behind it must not
+    // take them just because the press lands inside the popup's bounds.
+    auto root = std::make_shared<NUIComponent>();
+    root->setBounds(0.0f, 0.0f, 900.0f, 600.0f);
+
+    auto panel = std::make_shared<ClippingContainer>();
+    panel->setBounds(100.0f, 100.0f, 300.0f, 90.0f);
+
+    auto picker = std::make_shared<UIInsertRoutePicker>();
+    picker->setRoutes({{1, 1, "AlphaRoute", 0}, {2, 2, "BetaRoute", 0}}, 1);
+    picker->setTriggerBounds({200.0f, 120.0f, 340.0f, 28.0f});
+    panel->addChild(picker);
+    root->addChild(panel);
+
+    uint32_t routedId = 0;
+    picker->setOnRouteSelected([&routedId](uint32_t routeId) { routedId = routeId; });
+
+    click(*root, 300.0f, 134.0f); // trigger centre: popup opens (dialog not in tree yet)
+    check(picker->isOpen(), "route picker popup open");
+
+    auto dialog = std::make_shared<CoverPanel>();
+    dialog->setBounds(0.0f, 0.0f, 900.0f, 600.0f); // modal over the whole window
+    root->addChild(dialog);
+
+    // Press on the picker's second row, but dispatched to the dialog as target.
+    NUIComponent::dispatchMouseEvent(dialog.get(), downAt(300.0f, 250.0f));
+    NUIComponent::dispatchMouseEvent(dialog.get(), upAt(300.0f, 250.0f));
+    check(dialog->presses == 1, "dialog target receives the press inside the open popup's bounds");
+    check(routedId == 0, "popup behind the dialog does not take the press");
+    check(picker->isOpen(), "popup stays open behind the modal dialog");
 }
 
 void testRoutePickerPopupDrawsAboveLaterSiblingPanel() {
@@ -338,6 +384,7 @@ void testStandaloneDropdownKeepsInlineDraw() {
 int main() {
     testDropdownListDrawsAboveLaterSiblingPanel();
     testRoutePickerPopupDrawsAboveLaterSiblingPanel();
+    testModalDialogTargetKeepsItsPresses();
     testStandaloneDropdownKeepsInlineDraw();
 
     if (g_failures != 0) {

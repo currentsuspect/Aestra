@@ -27,6 +27,7 @@ TooltipState NUIComponent::s_tooltipState;
 std::vector<const void*> NUIComponent::s_openPopups;
 std::vector<NUIComponent*> NUIComponent::s_popupOverlayOwners;
 bool NUIComponent::s_popupOverlayPassActive = false;
+bool NUIComponent::s_popupOverlayPaintSuspended = false;
 bool NUIComponent::s_cursorCaptureActive = false;
 NUIComponent* NUIComponent::s_pressOwner = nullptr;
 NUIMouseButton NUIComponent::s_pressOwnerButton = NUIMouseButton::None;
@@ -344,6 +345,20 @@ bool NUIComponent::dispatchMouseEvent(NUIComponent* target, const NUIMouseEvent&
         for (auto it = owners.rbegin(); it != owners.rend() && !routedToPopup; ++it) {
             NUIComponent* owner = *it;
             if (!owner)
+                continue;
+            // Only owners inside the dispatch target's subtree take priority,
+            // so a modal dialog dispatched as its own target keeps its
+            // presses instead of an unrelated open popup taking them (root
+            // dispatch still includes every owner). A parentless owner is
+            // eligible only at a parentless root dispatch.
+            bool inTarget = false;
+            for (const NUIComponent* link = owner; link; link = link->getParent()) {
+                if (link == target) {
+                    inTarget = true;
+                    break;
+                }
+            }
+            if (!inTarget && !(owner->getParent() == nullptr && target->getParent() == nullptr))
                 continue;
             bool chainVisible = true;
             for (const NUIComponent* link = owner; link; link = link->getParent()) {
@@ -760,8 +775,8 @@ bool NUIComponent::popupOverlayPassActive() {
 
 void NUIComponent::renderOpenPopupOverlays(NUIRenderer& renderer, const NUIRect& viewport) {
     (void)viewport; // the overlay draws with the clip reset to the full window
-    if (s_popupOverlayOwners.empty())
-        return;
+    if (s_popupOverlayPaintSuspended || s_popupOverlayOwners.empty())
+        return; // a modal above the tree is up: stay painted underneath it
     // Copy the registry: drawing a popup may close another popup (or itself).
     const std::vector<NUIComponent*> owners = s_popupOverlayOwners;
     renderer.clearClipRect(); // no ancestor clip rect survives into the overlay pass
@@ -868,6 +883,10 @@ void NUIComponent::setPopupOverlayOpen(NUIComponent* popup, bool open) {
         s_popupOverlayOwners.erase(it);
     }
     setPopupOpen(popup, open); // tooltip suppression rides along, as before
+}
+
+void NUIComponent::setPopupOverlayPaintSuspended(bool suspended) {
+    s_popupOverlayPaintSuspended = suspended;
 }
 
 void NUIComponent::showRemoteTooltip(const std::string& text, const NUIRect& anchor, const void* owner, bool force) {

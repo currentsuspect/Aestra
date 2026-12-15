@@ -191,6 +191,11 @@ ArsenalPanel::ArsenalPanel(std::shared_ptr<TrackManager> trackManager)
     m_ruler->setLoopZoneEnabled(false); m_ruler->setShowBeatNumbers(true); // bars and every beat numbered; loop zones live in the piano roll
     m_ruler->onPlayheadScrubbed = [this](double beat, bool active) { if (m_onPositionScrubbed) m_onPositionScrubbed(std::min(beat, headerLengthBeats()), active); };
     m_colorPicker = std::make_shared<UnitColorPicker>();
+    // A tree child (painted by WindowPanel's child pass, like every other
+    // control): hiding this panel now hides the picker with it, for both
+    // the root overlay pass and input routing. It was parentless and painted
+    // by hand below, which left it ghosting over a hidden panel.
+    addChild(m_colorPicker);
     m_colorPicker->setOnColorSelected([this](uint32_t color) {
         if (m_colorPickerTargetUnit > 0) {
             m_trackManager->getUnitManager().setUnitColor(m_colorPickerTargetUnit, color);
@@ -1084,10 +1089,8 @@ void ArsenalPanel::onRender(NUIRenderer& renderer) {
         drawUnitTypePicker(renderer);
     }
 
-    // Only render the color picker if it's visible.
-    if (m_colorPicker && m_colorPicker->isShowing()) {
-        m_colorPicker->onRender(renderer);
-    }
+    // The color picker is a tree child now: WindowPanel's child pass draws
+    // it (inline off-root, via the root overlay pass on screen).
 }
 
 void ArsenalPanel::drawCommandHeader(NUIRenderer& renderer) {
