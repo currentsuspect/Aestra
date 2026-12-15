@@ -79,7 +79,7 @@ public:
     /// FD-105 / FD-106: Denoise starts through these hooks, and its button is its own progress bar.
     void setClipJobHooks(ClipJobUiHooks hooks);
 
-    void onRender(AestraUI::NUIRenderer& renderer) override;
+    void renderContent(AestraUI::NUIRenderer& renderer) override; // inside the panel motion (WindowPanel::onRender)
     void onResize(int width, int height) override;
     void onUpdate(double deltaTime) override;
     void onThemeChanged(const AestraUI::NUIThemeProperties& theme) override; ///< re-reads the Reset button's fills

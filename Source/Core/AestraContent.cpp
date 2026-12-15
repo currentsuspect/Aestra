@@ -1950,6 +1950,7 @@ void AestraContent::onRender(AestraUI::NUIRenderer& renderer) {
     }
     if (m_overlayLayer && m_overlayLayer->isVisible()) {
         m_overlayLayer->onRender(renderer);
+        if (WindowPanel::renderClosing(*m_overlayLayer, renderer)) setDirty(true); // closing panels fade out on top
     }
 }
 

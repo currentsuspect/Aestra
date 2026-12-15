@@ -159,6 +159,17 @@ public:
      * Set global opacity for subsequent draw calls.
      */
     virtual void setOpacity(float opacity) = 0;
+
+    /**
+     * A multiplier under every setOpacity (a fading panel, motion spec 13 Dec 2026). Widgets inside it reset opacity
+     * to 1 when they finish drawing (dropdowns, menus); with a base set, "1" means "the panel's fade", so nothing
+     * pops back to full strength mid-fade. Renderers that do not support it ignore it.
+     */
+    void setOpacityBase(float base) {
+        opacityBase_ = base < 0.0f ? 0.0f : (base > 1.0f ? 1.0f : base);
+        setOpacity(1.0f);
+    }
+    float opacityBase() const { return opacityBase_; }
     
     // ========================================================================
     // Primitive Drawing
@@ -481,6 +492,9 @@ public:
     virtual int getWidth() const = 0;
     virtual int getHeight() const = 0;
     virtual const char* getBackendName() const = 0;
+
+protected:
+    float opacityBase_ = 1.0f;
 };
 
 /**

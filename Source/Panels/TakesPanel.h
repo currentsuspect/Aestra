@@ -60,7 +60,7 @@ public:
     TakesPanel();
     ~TakesPanel() override = default;
 
-    void onRender(AestraUI::NUIRenderer& renderer) override;
+    void renderContent(AestraUI::NUIRenderer& renderer) override; // inside the panel motion (WindowPanel::onRender)
     bool onMouseEvent(const AestraUI::NUIMouseEvent& event) override;
     /** @brief Focused key delivery (text input arrives here while renaming). */
     bool onKeyEvent(const AestraUI::NUIKeyEvent& event) override;

@@ -5,6 +5,7 @@
 #include "NUIButton.h"
 #include "NUIIcon.h"
 #include "../Core/WorkspaceFocus.h"
+#include "PanelMotion.h"
 #include <chrono>
 #include <string>
 #include <memory>
@@ -83,7 +84,15 @@ public:
     void setUserPositioned(bool positioned) { m_userPositioned = positioned; }
 
     // Component overrides
-    void onRender(AestraUI::NUIRenderer& renderer) override;
+    /// Final: draws renderContent() inside the open/close motion, so everything a panel draws scales and fades together.
+    void onRender(AestraUI::NUIRenderer& renderer) final;
+    /// Visible, or still fading out after a close (draw your extras while this is true, not only while isVisible()).
+    bool isOnScreen() const { return isVisible() || m_motion.closing(); }
+    /// Opens or closes with motion (fade + scale, theme durations). Hides NUIComponent::setVisible for calls made
+    /// through a panel type; a close is logically immediate and its fading copy is drawn by renderClosing().
+    void setVisible(bool visible);
+    /// Draws the fading copies of panels in @p layer that are closing. True while any is still moving (repaint).
+    static bool renderClosing(AestraUI::NUIComponent& layer, AestraUI::NUIRenderer& renderer);
     void onResize(int width, int height) override;
     /// A theme change re-reads every colour the header keeps (the icons, and the buttons' hover and pressed fills): they were built once
     /// in the constructor, so after a switch to another theme they kept the old one's colours (near-black icons on a dark panel).
@@ -129,7 +138,17 @@ public:
     void setMinimumPanelSize(float width, float height);
     AestraUI::NUICursorStyle getResizeCursorStyleForPoint(const AestraUI::NUIPoint& point) const;
 
+protected:
+    /// What the panel draws: the frame and children by default. Panels that draw more override this (not onRender)
+    /// and call WindowPanel::renderContent first.
+    virtual void renderContent(AestraUI::NUIRenderer& renderer) { renderPanel(renderer); }
+
 private:
+    void renderPanel(AestraUI::NUIRenderer& renderer); // the panel itself, no motion
+    void renderWithMotion(AestraUI::NUIRenderer& renderer);
+    float motionStep(); // advances m_motion by the real time since the last step
+    AestraUI::PanelMotion m_motion;
+    std::chrono::steady_clock::time_point m_motionLast{};
     void applyThemeColors(); ///< the header icons and button fills, from the active theme
     enum ResizeEdge : int {
         ResizeNone   = 0,
