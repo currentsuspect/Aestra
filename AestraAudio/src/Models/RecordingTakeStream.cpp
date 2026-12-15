@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <array>
+#include <vector>
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 
@@ -173,32 +175,77 @@ void RecordingTakeStream::discardPartialFile() {
     }
 }
 
-int64_t RecordingTakeStream::readPartialFrameCount(const std::string& path) {
+namespace {
+
+/// The fields of a partial take's header that decide whether its payload can be read as we wrote it.
+struct PartialHeader {
+    uint32_t sampleRate = 0;
+    uint32_t dataBytes = 0;
+};
+
+uint16_t u16At(const std::array<char, kHeaderBytes>& h, size_t at) {
+    uint16_t v = 0;
+    std::memcpy(&v, h.data() + at, 2);
+    return v;
+}
+
+/// Reads and VALIDATES the header. A WAV with the same chunk tags but another sample format is not one of ours:
+/// reading a mono PCM16 payload four bytes at a time as float would turn a truncated recording into a waveform
+/// of noise, and a frame count that means nothing. The truncation case still passes — the field is declared
+/// size, not the bytes that made it to disk.
+bool parsePartialHeader(const std::string& path, PartialHeader& out) {
     std::ifstream in(path, std::ios::binary);
     std::array<char, kHeaderBytes> h{};
-    if (!in.read(h.data(), static_cast<std::streamsize>(h.size()))) {
-        return -1;
-    }
+    if (!in.read(h.data(), static_cast<std::streamsize>(h.size()))) return false;
     if (std::memcmp(h.data(), "RIFF", 4) != 0 || std::memcmp(h.data() + 8, "WAVEfmt ", 8) != 0 ||
         std::memcmp(h.data() + 36, "data", 4) != 0) {
-        return -1;
+        return false;
     }
-    uint32_t dataBytes = 0;
-    std::memcpy(&dataBytes, h.data() + 40, 4);
-    return static_cast<int64_t>(dataBytes / kBlockAlign);
+    if (u16At(h, 20) != kFormatIeeeFloat || u16At(h, 22) != kChannels || u16At(h, 34) != kBitsPerSample ||
+        u16At(h, 32) != kBlockAlign) {
+        return false;
+    }
+    std::memcpy(&out.sampleRate, h.data() + 24, 4);
+    std::memcpy(&out.dataBytes, h.data() + 40, 4);
+    return out.sampleRate > 0;
+}
+
+} // namespace
+
+int64_t RecordingTakeStream::readPartialFrameCount(const std::string& path) {
+    PartialHeader header;
+    if (!parsePartialHeader(path, header)) return -1;
+    return static_cast<int64_t>(header.dataBytes / kBlockAlign);
 }
 
 uint32_t RecordingTakeStream::readPartialSampleRate(const std::string& path) {
+    PartialHeader header;
+    return parsePartialHeader(path, header) ? header.sampleRate : 0;
+}
+
+std::vector<float> RecordingTakeStream::readPartialPeaks(const std::string& path, size_t bins) {
+    const int64_t frames = readPartialFrameCount(path);
+    if (frames <= 0 || bins == 0)
+        return {};
     std::ifstream in(path, std::ios::binary);
-    std::array<char, kHeaderBytes> h{};
-    if (!in.read(h.data(), static_cast<std::streamsize>(h.size())))
-        return 0;
-    if (std::memcmp(h.data(), "RIFF", 4) != 0 || std::memcmp(h.data() + 8, "WAVEfmt ", 8) != 0 ||
-        std::memcmp(h.data() + 36, "data", 4) != 0)
-        return 0;
-    uint32_t sampleRate = 0;
-    std::memcpy(&sampleRate, h.data() + 24, 4);
-    return sampleRate;
+    if (!in.seekg(static_cast<std::streamoff>(kHeaderBytes)))
+        return {};
+    std::vector<float> peaks(bins, 0.0f);
+    std::vector<float> chunk(16384);
+    int64_t done = 0;
+    while (done < frames && in) {
+        const size_t want = static_cast<size_t>(std::min<int64_t>(static_cast<int64_t>(chunk.size()), frames - done));
+        in.read(reinterpret_cast<char*>(chunk.data()), static_cast<std::streamsize>(want * sizeof(float)));
+        const size_t got = static_cast<size_t>(in.gcount()) / sizeof(float);
+        for (size_t i = 0; i < got; ++i) {
+            const size_t bin = static_cast<size_t>((done + static_cast<int64_t>(i)) * static_cast<int64_t>(bins) / frames);
+            const float v = std::fabs(chunk[i]);
+            if (bin < bins && std::isfinite(v) && v > peaks[bin]) peaks[bin] = std::min(1.0f, v);
+        }
+        if (got == 0) break;  // the header claimed more than was written (a crash mid-block): keep what is there
+        done += static_cast<int64_t>(got);
+    }
+    return peaks;
 }
 
 } // namespace Aestra::Audio

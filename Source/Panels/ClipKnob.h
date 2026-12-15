@@ -35,7 +35,9 @@ public:
     bool onMouseEvent(const AestraUI::NUIMouseEvent& event) override;
 
 private:
-    void turnTo(float value);
+    /// Move to @p value and report it. @p notifyEvenIfUnchanged is the double-click reset:
+    /// the value may already sit at the default while a multi-selection still holds others.
+    void turnTo(float value, bool notifyEvenIfUnchanged = false);
 
     std::string m_label;
     float m_min, m_max, m_default;

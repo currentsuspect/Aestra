@@ -128,6 +128,115 @@ void testPlayheadTracksTheSchedulerAcrossALiveRefresh() {
     tm.stop();
 }
 
+// Song-mode scrub (owner report: "the playhead won't move"): the ruler hands the panel a
+// PATTERN-LOCAL beat, so the scrub must land inside the clip being edited — the inverse of
+// patternLocalBeatAt. The pattern sits at bars 1 and 9 (song beats 0 and 32, 4/4) and the
+// playhead is in the bar-9 clip: local beat 2 must scrub to song beat 34. (Before the fix
+// the panel fed the local beat straight to the playlist clock and landed at song beat 2.)
+void testSongModeScrubLandsInsideTheEditedClip() {
+    TrackManager tm;
+    const PatternID lead = makeMidiPattern(tm, "Lead");
+    const PatternID other = makeMidiPattern(tm, "Other");
+    const PlaylistLaneID lane = tm.getPlaylistModel().createLane("A");
+    place(tm, lane, lead, 0.0, 8.0);
+    place(tm, lane, lead, 32.0, 8.0);
+    const auto instances = tm.getPlaylistModel().collectMidiClipInstances(tm.getPatternManager());
+
+    check(approxEqual(arrangementBeatForPatternBeat(instances, lead, 2.0, 36.0), 34.0),
+          "with the playhead in the bar-9 clip, local beat 2 maps to song beat 34");
+    check(approxEqual(arrangementBeatForPatternBeat(instances, lead, 2.0, 3.0), 2.0),
+          "with the playhead in the bar-1 clip, local beat 2 maps to song beat 2");
+    check(approxEqual(arrangementBeatForPatternBeat(instances, lead, 0.0, 36.0), 32.0),
+          "local beat 0 is the edited clip's own start (32), not the pattern's first clip");
+    check(!arrangementBeatForPatternBeat(instances, lead, 2.0, 100.0).has_value(),
+          "playhead in neither clip and no opened-from clip: no landing spot (the panel leaves the song put)");
+    check(approxEqual(arrangementBeatForPatternBeat(instances, lead, 2.0, 100.0, 33.0), 34.0),
+          "opened from the bar-9 clip, a scrub with the playhead elsewhere still lands in that clip");
+    check(!arrangementBeatForPatternBeat({}, lead, 2.0, 36.0).has_value(),
+          "with no instances at all it returns nullopt (pattern not on the timeline)");
+    check(!arrangementBeatForPatternBeat(instances, other, 2.0, 36.0).has_value(),
+          "another pattern's clips never answer");
+
+    // Round-trip: the forward display mapping reads the inverse back as the local beat.
+    for (const double hint : {1.0, 36.0}) {
+        const auto song = arrangementBeatForPatternBeat(instances, lead, 2.0, hint);
+        check(song.has_value() && approxEqual(patternLocalBeatAt(instances, lead, *song), 2.0),
+              "patternLocalBeatAt(inverse(local)) == local for hint " + std::to_string(hint));
+    }
+}
+
+// Rounding at the clip-start boundary: start 0.1, offset 8, pattern 8 — the calculated
+// repetition lands at 0.09999999999999964, a hair below the clip start, but the next
+// repetition (8.1) is a valid landing the scrub must find instead of refusing.
+void testInverseSurvivesRoundingAtClipStart() {
+    const PatternID lead{42};
+    MidiClipPlaybackInstance clip;
+    clip.patternId = lead;
+    clip.startBeat = 0.1;
+    clip.durationBeats = 16.0;
+    clip.sourceOffsetBeats = 8.0;
+    clip.patternLengthBeats = 8.0;
+    const std::vector<MidiClipPlaybackInstance> instances{clip};
+
+    const auto song = arrangementBeatForPatternBeat(instances, lead, 0.0, 1.0);
+    check(song.has_value() && std::abs(*song - 8.1) < 1e-9,
+          "local beat 0 lands at the next repetition (8.1), not refused for rounding below the clip start");
+    check(song.has_value() && approxEqual(patternLocalBeatAt(instances, lead, *song), 0.0),
+          "and reads back as local beat 0");
+}
+
+// A stale last-in-pattern hint (its clip was deleted) must fall through to the opened-from
+// clip instead of answering nothing.
+void testStaleLastHintFallsThroughToOpenedFrom() {
+    const PatternID lead{42};
+    MidiClipPlaybackInstance clip;
+    clip.patternId = lead;
+    clip.startBeat = 32.0;
+    clip.durationBeats = 8.0;
+    clip.patternLengthBeats = 8.0;
+    const std::vector<MidiClipPlaybackInstance> instances{clip};
+
+    check(approxEqual(arrangementBeatForPatternBeat(instances, lead, 2.0, 0.0, 10.0, 32.0), 34.0),
+          "current outside, last-in-pattern stale (clip deleted), opened-from inside: lands in the opened-from clip");
+}
+
+// The repetition count is calculated, not searched with a fixed bound: a loader offset can
+// exceed any small try count (clip at 64 with offset 40 needs five whole pattern lengths).
+void testInverseHandlesALargeSourceOffset() {
+    const PatternID lead{42};
+    MidiClipPlaybackInstance clip;
+    clip.patternId = lead;
+    clip.startBeat = 64.0;
+    clip.durationBeats = 8.0;
+    clip.sourceOffsetBeats = 40.0;
+    clip.patternLengthBeats = 8.0;
+    const std::vector<MidiClipPlaybackInstance> instances{clip};
+
+    const auto song = arrangementBeatForPatternBeat(instances, lead, 0.0, 65.0);
+    check(song.has_value() && std::abs(*song - 64.0) < 1e-9, "local beat 0 lands at the offset clip's start (64)");
+    check(song.has_value() && approxEqual(patternLocalBeatAt(instances, lead, *song), 0.0),
+          "and reads back as local beat 0");
+}
+
+// A clip with a source offset starts mid-pattern: local beat 0 sounds sourceOffset beats
+// into the clip, so the inverse must wrap by one pattern length to land inside the clip.
+void testInverseWrapsInsideASourceOffsetClip() {
+    const PatternID lead{42};
+    MidiClipPlaybackInstance clip;
+    clip.patternId = lead;
+    clip.startBeat = 32.0;
+    clip.durationBeats = 8.0;
+    clip.sourceOffsetBeats = 2.0;
+    clip.patternLengthBeats = 8.0;
+    const std::vector<MidiClipPlaybackInstance> instances{clip};
+
+    const auto song = arrangementBeatForPatternBeat(instances, lead, 0.0, 33.0);
+    check(song.has_value() && *song >= 32.0 && *song < 40.0,
+          "local beat 0 lands inside the offset clip, not before its start");
+    check(song.has_value() && approxEqual(patternLocalBeatAt(instances, lead, *song), 0.0),
+          "and reads back as local beat 0");
+}
+
 // Review, #961: a live clip drag moves the model on every motion but reschedules only on
 // release. Until then the scheduler plays the clip at its old position, so the playhead must too.
 void testPlayheadIgnoresAnUnscheduledLiveMove() {
@@ -155,6 +264,11 @@ void testPlayheadIgnoresAnUnscheduledLiveMove() {
 } // namespace
 
 int main() {
+    testSongModeScrubLandsInsideTheEditedClip();
+    testInverseSurvivesRoundingAtClipStart();
+    testStaleLastHintFallsThroughToOpenedFrom();
+    testInverseHandlesALargeSourceOffset();
+    testInverseWrapsInsideASourceOffsetClip();
     testPlayheadIgnoresAnUnscheduledLiveMove();
     testPlayheadTracksTheSchedulerAcrossALiveRefresh();
     testPlayheadIgnoresClipsPastTheSchedulerCap();

@@ -11,9 +11,13 @@
 #include "../Core/AestraWindowManager.h"
 #include "../Core/RecoveryInfo.h"
 #include "../../AestraCore/include/AestraLog.h"
+#include "Models/RecordingTakeStream.h"
+#include "Playback/PreviewEngine.h"
 
 #include <chrono>
 #include <filesystem>
+#include <memory>
+#include <thread>
 
 using namespace Aestra;
 
@@ -32,19 +36,28 @@ RecoveryInfo::Info AestraApp::recoveryInfoFor(const std::string& originalProject
         if (const uint64_t t = fileTimeMs(path)) times.push_back(t);
     }
     const auto manifest = originalProjectPath.empty() ? TakeManager::Manifest{} : TakeManager::loadManifest(originalProjectPath);
-    // A project saved to disk but never versioned still has a save to report (#1309).
+    // A project saved to disk but never versioned still has a save to report (#1309). Existence is passed
+    // separately from the timestamp: a readable file whose mtime converts to zero is still a saved project.
     const uint64_t projectSavedMs = originalProjectPath.empty() ? 0 : fileTimeMs(originalProjectPath);
+    const bool projectFileExists =
+        !originalProjectPath.empty() && std::filesystem::exists(originalProjectPath);
     const uint64_t nowMs =
         static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count());
-    return RecoveryInfo::build(manifest, std::move(times), projectSavedMs, nowMs);
+    return RecoveryInfo::build(manifest, std::move(times), projectSavedMs, nowMs, projectFileExists);
 }
 
 /// Keep the autosave as a rescued session beside the project instead of deleting it.
-static void archiveAutosave(const std::string& autosavePath, const std::string& projectPath) {
-    if (projectPath.empty() || !std::filesystem::exists(autosavePath)) return;
+/// @return false when no rescued copy was made: the caller must then KEEP the autosave. The card promises
+/// nothing is thrown away, and a failed copy must not turn that promise into a deletion.
+static bool archiveAutosave(const std::string& autosavePath, const std::string& projectPath) {
+    if (projectPath.empty() || !std::filesystem::exists(autosavePath)) return true;  // nothing to keep beside, or nothing to lose
     const std::filesystem::path dir = ProjectSerializer::getHistoryDirectory(projectPath);
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
+    if (ec) {
+        Log::warning("[Recovery] Could not create the rescued-session folder: " + ec.message());
+        return false;
+    }
     const auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
     std::tm tm{};
 #ifdef _WIN32
@@ -56,7 +69,11 @@ static void archiveAutosave(const std::string& autosavePath, const std::string& 
     std::strftime(stamp, sizeof stamp, "%Y%m%d_%H%M%S", &tm);
     std::filesystem::copy_file(autosavePath, dir / (std::filesystem::path(projectPath).stem().string() + "_rescued_" + stamp + ".aes"),
                                std::filesystem::copy_options::overwrite_existing, ec);
-    if (ec) Log::warning("[Recovery] Could not keep the autosave as a rescued session: " + ec.message());
+    if (ec) {
+        Log::warning("[Recovery] Could not keep the autosave as a rescued session: " + ec.message());
+        return false;
+    }
+    return true;
 }
 
 void AestraApp::onRecoveryResponse(Aestra::RecoveryResponse response, const std::string& autosavePath, const std::string& projectPath,
@@ -93,14 +110,32 @@ void AestraApp::onRecoveryResponse(Aestra::RecoveryResponse response, const std:
             syncRecordingProjectPath(m_content, m_documentState.canonicalPath());
         }
     } else if (response == Aestra::RecoveryResponse::Discard || response == Aestra::RecoveryResponse::OpenLastSaved) {
-        if (response == Aestra::RecoveryResponse::OpenLastSaved) archiveAutosave(autosavePath, originalProjectPath);
+        // The rescued copy comes first: if it could not be written, the autosave stays exactly where it is
+        // (and the marker with it), so the next launch offers recovery again instead of finding nothing.
+        if (response == Aestra::RecoveryResponse::OpenLastSaved && !archiveAutosave(autosavePath, originalProjectPath)) {
+            Log::error("[Recovery] Autosave kept because its rescued copy could not be written: " + autosavePath);
+            m_pendingAutosavePath = autosavePath;
+            m_recoveryHandled = false;
+            // Persist the retry, not just the file: keeping the crash flag means the next launch re-runs the
+            // crash-only candidate scan with this session's token and offers the retained autosave again
+            // (a normal exit would clear the flag and the file would sit there un-offered forever).
+            m_keepSessionForRecovery = true;
+            return;
+        }
         std::error_code ec;
         std::filesystem::remove(autosavePath, ec);
         std::filesystem::remove(getRecoveryMarkerPath(autosavePath), ec);
         if (ec) Log::warning("[Recovery] Failed to remove autosave: " + ec.message());
         else Log::info("[Recovery] Autosave discarded");
-        if (hasRequestedProject) {
-            if (!loadProjectFromPath(projectPath).ok) Log::error("Failed to load requested project after discarding recovery: " + projectPath);
+        // Open the project the crash marker names, not only a project handed to this launch: after a crash in
+        // a disk-saved project the marker is the only place that path survives, and starting untitled here
+        // would silently drop the project the card just offered to open.
+        const std::string savedProjectPath =
+            hasRequestedProject ? projectPath
+                                : (std::filesystem::is_regular_file(originalProjectPath) ? originalProjectPath : std::string{});
+        if (!savedProjectPath.empty()) {
+            if (!loadProjectFromPath(savedProjectPath).ok)
+                Log::error("Failed to load saved project after discarding recovery: " + savedProjectPath);
         } else {
             if (m_content) m_content->resetToDefaultProject();
             clearProjectLoadReport();
@@ -109,5 +144,69 @@ void AestraApp::onRecoveryResponse(Aestra::RecoveryResponse response, const std:
             syncRecordingProjectPath(m_content, m_documentState.canonicalPath());
             updateWindowTitle();
         }
+    }
+}
+
+// Listen before you decide (owner, 13 Dec 2026): each unfinished recording on the recovery card plays here through the
+// preview engine, one at a time, and shows its shape. The shapes are read on a worker (a long take is never loaded
+// whole, and never on the UI thread); results come back through the main-thread queue.
+void AestraApp::wireRecordingPreview(RecoveryDialog& dialog) {
+    auto playing = std::make_shared<std::string>();
+    const auto engine = [this]() { return m_content ? m_content->getPreviewEngine() : nullptr; };
+    RecoveryDialog::RecordingPreview preview;
+    preview.isPlaying = [engine, playing](const std::string& path) {
+        auto* e = engine();
+        return e && e->isPlaying() && *playing == path;
+    };
+    preview.toggle = [engine, playing](const std::string& path) {
+        auto* e = engine();
+        if (!e) return false;
+        if (e->isPlaying() && *playing == path) { e->stop(); playing->clear(); return false; }
+        *playing = path;
+        e->play(path, 0.0f, 6.0 * 3600.0);  // the whole take, at its own level
+        return true;
+    };
+    preview.playFrom = [engine, playing](const std::string& path, double seconds) {
+        auto* e = engine();
+        if (!e) return;
+        if (!(e->isPlaying() && *playing == path)) { *playing = path; e->play(path, 0.0f, 6.0 * 3600.0); }
+        e->seek(seconds);
+    };
+    preview.position = [engine]() { auto* e = engine(); return e ? e->getPlaybackPosition() : 0.0; };
+    // How much of the take the preview decoder actually holds (its decode is capped, so a two-minute take
+    // is not two playable minutes): the card marks the rest and never seeks into it.
+    preview.playableSeconds = [engine, playing](const std::string& path) {
+        auto* e = engine();
+        return e && *playing == path && e->isBufferReady() ? e->getDuration() : 0.0;
+    };
+    preview.stop = [engine, playing]() { if (auto* e = engine()) e->stop(); playing->clear(); };
+    dialog.setRecordingPreview(std::move(preview));
+
+    auto queue = m_mainThreadQueue;
+    auto alive = m_aliveToken;
+    RecoveryDialog* target = &dialog;  // owned by the window manager for the app's lifetime; `alive` guards shutdown
+    std::vector<std::string> paths;
+    for (const auto& rec : m_content && m_content->getTrackManager() ? m_content->getTrackManager()->listUnfinishedRecordings()
+                                                                         : std::vector<Audio::TrackManager::UnfinishedRecording>{})
+        paths.push_back(rec.partialPath);
+    if (paths.empty()) return;
+    // ONE bounded worker for every shape, never a thread per file: however many partials a crashed session
+    // left behind, startup spawns at most one thread, and if even that cannot start the card still shows
+    // (rows simply arrive without shapes instead of the setup throwing).
+    try {
+        std::thread([queue, alive, target, paths]() {
+            for (const auto& path : paths) {
+                auto peaks = Audio::RecordingTakeStream::readPartialPeaks(path, 160);
+                const int64_t frames = Audio::RecordingTakeStream::readPartialFrameCount(path);
+                const uint32_t rate = Audio::RecordingTakeStream::readPartialSampleRate(path);
+                const double seconds = frames > 0 && rate > 0 ? static_cast<double>(frames) / rate : 0.0;
+                if (queue)
+                    queue->enqueue([alive, target, path, peaks = std::move(peaks), seconds]() mutable {
+                        if (alive && *alive) target->setRecordingShape(path, std::move(peaks), seconds);
+                    });
+            }
+        }).detach();
+    } catch (const std::exception& e) {
+        Log::warning("[Recovery] Recording shapes could not be started: " + std::string(e.what()));
     }
 }

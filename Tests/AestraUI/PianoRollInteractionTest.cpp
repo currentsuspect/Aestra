@@ -1083,9 +1083,10 @@ static void test_alt_drag_clone_is_drawn_while_dragging() {
     PASS("the Alt+drag clone is drawn while dragging");
 }
 
-// Drag-painting sets a note's length from its start to the pointer. It used to add the drag to
-// the remembered length (and remember the sum), so equal ~2-beat drags painted 3, 5, 7 beats.
-static void test_drag_painted_notes_keep_the_dragged_length() {
+// FL-style placement (owner decision 14 Dec): a Draw press places the note at the remembered
+// length, and the drag MOVES that new note in time and pitch — it does not stretch its length.
+// Place+drag is one gesture, so it commits once: one undo removes the note.
+static void test_draw_press_places_and_drag_moves_the_new_note() {
     constexpr float kPpb = 80.0f;
     constexpr float kKey = 24.0f;
     PianoRollNoteLayer layer;
@@ -1096,96 +1097,154 @@ static void test_drag_painted_notes_keep_the_dragged_length() {
     layer.setTool(GlobalTool::Pencil);
     layer.setVisible(true);
 
-    auto paint = [&](int pitch, float fromBeat, float toBeat) {
-        const float y = (127.0f - pitch) * kKey + kKey * 0.5f;
+    int commits = 0;
+    std::vector<MidiNote> committed;
+    layer.setOnNotesChanged([&](const std::vector<MidiNote>& n) {
+        ++commits;
+        committed = n;
+    });
+
+    auto pressAt = [&](float beat, int pitch) {
         NUIMouseEvent press;
         press.type = NUIMouseEventType::Down;
-        press.position = NUIPoint(fromBeat * kPpb, y);
+        press.position = NUIPoint(beat * kPpb, (127.0f - pitch) * kKey + kKey * 0.5f);
         press.button = NUIMouseButton::Left;
         press.pressed = true;
         layer.onMouseEvent(press);
+    };
+    auto moveTo = [&](float beat, int pitch) {
         NUIMouseEvent move;
         move.type = NUIMouseEventType::Move;
-        for (int i = 1; i <= 8; ++i) {
-            move.position = NUIPoint((fromBeat + (toBeat - fromBeat) * i / 8.0f) * kPpb, y);
-            layer.onMouseEvent(move);
-        }
-        NUIMouseEvent release = move;
+        move.position = NUIPoint(beat * kPpb, (127.0f - pitch) * kKey + kKey * 0.5f);
+        layer.onMouseEvent(move);
+    };
+    auto releaseAt = [&](float beat, int pitch) {
+        NUIMouseEvent release;
         release.type = NUIMouseEventType::Up;
+        release.position = NUIPoint(beat * kPpb, (127.0f - pitch) * kKey + kKey * 0.5f);
         release.button = NUIMouseButton::Left;
         release.released = true;
         layer.onMouseEvent(release);
     };
-    auto lengthAt = [&](int pitch) {
-        for (const auto& n : layer.getNotes())
-            if (!n.isDeleted && n.pitch == pitch) return n.durationBeats;
-        return -1.0;
+
+    // Press at bar 1 (beat 0) on C4 (60), drag to bar 2 (beat 4) on E4 (64).
+    pressAt(0.1f, 60);
+    moveTo(4.1f, 64);
+    releaseAt(4.1f, 64);
+
+    const auto& notes = layer.getNotes();
+    ASSERT(notes.size() == 1, "one press+drag places exactly one note, got " + std::to_string(notes.size()));
+    ASSERT(std::abs(notes[0].startBeat - 4.0) < 1e-9 && notes[0].pitch == 64,
+           "the drag moves the new note to bar 2 / E4; got beat " + std::to_string(notes[0].startBeat) + " pitch " +
+               std::to_string(notes[0].pitch));
+    ASSERT(std::abs(notes[0].durationBeats - 1.0) < 1e-9,
+           "the placed note keeps the remembered length (1 beat), not the drag distance; got " +
+               std::to_string(notes[0].durationBeats));
+    ASSERT(commits == 1 && committed.size() == 1, "place+drag commits once, so one undo removes the note");
+
+    // A plain click afterwards still places at the remembered length.
+    pressAt(8.1f, 55);
+    releaseAt(8.1f, 55);
+    const auto& afterClick = layer.getNotes();
+    ASSERT(afterClick.size() == 2, "a click after the drag places a second note");
+    double clickDuration = -1.0;
+    for (const auto& n : afterClick)
+        if (n.pitch == 55)
+            clickDuration = n.durationBeats;
+    ASSERT(std::abs(clickDuration - 1.0) < 1e-9,
+           "a click places the remembered 1-beat length; got " + std::to_string(clickDuration));
+    ASSERT(commits == 2, "the click is its own commit");
+    PASS("Draw press places and the drag moves the new note");
+}
+
+// SPEC 3 §5.2: a plain Select-tool press on empty grid is the selection exit and clears the
+// ruler loop zone — including a press INSIDE the zone (the view-level rule only clears outside
+// presses). The note layer fires onEmptyGridPress; PianoRollView must wire it to the same
+// clear path as the ruler's onLoopZoneCleared.
+static void test_pointer_press_inside_the_zone_on_empty_grid_clears_it() {
+    PianoRollView view;
+    view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
+    view.onResize(900, 600);
+    view.setBeatsPerBar(4);
+    view.setTotalDurationBeats(16.0);
+    view.setViewWindow(0.0, 16.0);
+    view.setTool(PianoRollTool::Pointer);
+
+    int notifications = 0;
+    std::optional<std::pair<double, double>> last;
+    view.setOnLoopZoneChanged([&](std::optional<std::pair<double, double>> zone) {
+        ++notifications;
+        last = zone;
+    });
+    view.setLoopZone(std::make_pair(1.0, 3.0));
+
+    const NUIRect ruler = view.getRulerBounds();
+    const double ppb = static_cast<double>(view.getGridBounds().width) / view.getViewDurationBeats();
+    const auto xAt = [&](double beat) { return ruler.x + static_cast<float>(beat * ppb); };
+    const NUIRect grid = view.getGridBounds();
+    auto mouse = [](NUIMouseEventType type, NUIMouseButton button, NUIModifiers mods, float x, float y) {
+        NUIMouseEvent e;
+        e.type = type;
+        e.button = button;
+        e.position = {x, y};
+        e.pressed = type == NUIMouseEventType::Down;
+        e.released = type == NUIMouseEventType::Up;
+        e.modifiers = mods;
+        return e;
     };
 
-    paint(72, 0.1f, 2.0f); // each drag covers ~1.9 beats: snaps to 2
-    paint(69, 0.1f, 2.0f);
-    paint(65, 0.1f, 2.0f);
-    std::string got = std::to_string(lengthAt(72)) + ", " + std::to_string(lengthAt(69)) + ", " +
-                      std::to_string(lengthAt(65));
-    ASSERT(std::abs(lengthAt(72) - 2.0) < 1e-9 && std::abs(lengthAt(69) - 2.0) < 1e-9 &&
-               std::abs(lengthAt(65) - 2.0) < 1e-9,
-           "three equal drags paint three 2-beat notes; got " + got);
+    // Shift extends a selection instead of exiting it: a Shift press inside the zone keeps it.
+    view.onMouseEvent(
+        mouse(NUIMouseEventType::Down, NUIMouseButton::Left, NUIModifiers::Shift, xAt(1.5), grid.y + 40.0f));
+    view.onMouseEvent(
+        mouse(NUIMouseEventType::Up, NUIMouseButton::Left, NUIModifiers::Shift, xAt(1.5), grid.y + 40.0f));
+    ASSERT(view.getLoopZone().has_value(), "a Shift press inside the zone does not clear it");
 
-    paint(60, 4.1f, 4.1f); // a plain click reuses the last painted length
-    ASSERT(std::abs(lengthAt(60) - 2.0) < 1e-9,
-           "a click places the remembered 2-beat length; got " + std::to_string(lengthAt(60)));
+    // A plain press on empty grid inside the zone clears it. (A different spot than the
+    // Shift press: the same spot within 400 ms would read as a double-click, which places
+    // a note instead — the layer's own rule, not this one's.)
+    view.onMouseEvent(
+        mouse(NUIMouseEventType::Down, NUIMouseButton::Left, NUIModifiers::None, xAt(2.0), grid.y + 40.0f));
+    ASSERT(!view.getLoopZone() && notifications == 1 && !last.has_value(),
+           "a plain Select-tool press inside the zone on empty grid clears it");
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, NUIModifiers::None, xAt(2.0), grid.y + 40.0f));
+    PASS("a plain press on empty grid clears the loop zone");
+}
 
-    // Drag out to 4 beats, then back to the start: the note returns to the click length (2),
-    // not the last dragged length (review, #1001).
-    {
-        const int pitch = 55;
-        const float y = (127.0f - pitch) * kKey + kKey * 0.5f;
-        NUIMouseEvent press;
-        press.type = NUIMouseEventType::Down;
-        press.position = NUIPoint(8.1f * kPpb, y);
-        press.button = NUIMouseButton::Left;
-        press.pressed = true;
-        layer.onMouseEvent(press);
-        NUIMouseEvent move;
-        move.type = NUIMouseEventType::Move;
-        move.position = NUIPoint(12.0f * kPpb, y);
-        layer.onMouseEvent(move);
-        move.position = NUIPoint(8.1f * kPpb, y); // back to where it started
-        layer.onMouseEvent(move);
-        NUIMouseEvent release = move;
-        release.type = NUIMouseEventType::Up;
-        release.button = NUIMouseButton::Left;
-        release.released = true;
-        layer.onMouseEvent(release);
-        ASSERT(std::abs(lengthAt(pitch) - 2.0) < 1e-9,
-               "dragging back to the start restores the click length; got " + std::to_string(lengthAt(pitch)));
-    }
+// Drag-selection is findable (D): in the Pointer tool a plain drag on empty space marquees.
+static void test_pointer_plain_drag_on_empty_space_selects_inside() {
+    constexpr float kPpb = 80.0f;
+    constexpr float kKey = 24.0f;
+    PianoRollNoteLayer layer;
+    layer.setBounds(NUIRect(0.0f, 0.0f, 1600.0f, 128.0f * kKey));
+    layer.setPixelsPerBeat(kPpb);
+    layer.setKeyHeight(kKey);
+    layer.setSnap(SnapGrid::Beat);
+    layer.setTool(GlobalTool::Pointer);
+    layer.setVisible(true);
+    layer.setNotes(
+        {{60, 1.0, 1.0, 0.8f, 0.0f, 0, false, false, 1.0f}, {62, 6.0, 1.0, 0.8f, 0.0f, 0, false, false, 1.0f}});
 
-    // Alt fine-drag keeps a sub-cell length (review, #1001): 0.3 beats under Beat snap, not a
-    // whole 1-beat cell.
-    {
-        const int pitch = 50;
-        const float y = (127.0f - pitch) * kKey + kKey * 0.5f;
-        NUIMouseEvent press;
-        press.type = NUIMouseEventType::Down;
-        press.position = NUIPoint(12.0f * kPpb, y); // snapped start: beat 12
-        press.button = NUIMouseButton::Left;
-        press.pressed = true;
-        layer.onMouseEvent(press);
-        NUIMouseEvent move;
-        move.type = NUIMouseEventType::Move;
-        move.modifiers = NUIModifiers::Alt;
-        move.position = NUIPoint(12.3f * kPpb, y);
-        layer.onMouseEvent(move);
-        NUIMouseEvent release = move;
-        release.type = NUIMouseEventType::Up;
-        release.button = NUIMouseButton::Left;
-        release.released = true;
-        layer.onMouseEvent(release);
-        ASSERT(std::abs(lengthAt(pitch) - 0.3) < 0.01,
-               "an Alt fine-drag keeps its sub-cell length; got " + std::to_string(lengthAt(pitch)));
-    }
-    PASS("drag-painted notes keep the dragged length");
+    auto mouse = [](NUIMouseEventType type, float x, float y) {
+        NUIMouseEvent e;
+        e.type = type;
+        e.position = {x, y};
+        e.button = NUIMouseButton::Left;
+        e.pressed = type == NUIMouseEventType::Down;
+        e.released = type == NUIMouseEventType::Up;
+        return e;
+    };
+    const float y60 = (127.0f - 60.0f) * kKey + kKey * 0.5f;
+    const float y62 = (127.0f - 62.0f) * kKey + kKey * 0.5f;
+    // Plain drag from empty space above-left of the first note to below-right of it (not the second).
+    layer.onMouseEvent(mouse(NUIMouseEventType::Down, 0.5f * kPpb, y62 - kKey));
+    layer.onMouseEvent(mouse(NUIMouseEventType::Move, 3.0f * kPpb, y60 + kKey));
+    layer.onMouseEvent(mouse(NUIMouseEventType::Up, 3.0f * kPpb, y60 + kKey));
+
+    const auto& notes = layer.getNotes();
+    ASSERT(notes.size() == 2 && notes[0].selected && !notes[1].selected,
+           "a plain Pointer drag on empty space selects the notes inside the box only");
+    PASS("Pointer plain drag on empty space marquees");
 }
 
 // A lane drag edits one note in place. It used to copy the list and re-sort it on every mouse move; the sort is not stable,
@@ -1400,7 +1459,9 @@ int main() {
     test_inspector_summarizes_and_edits_the_selection();
 
     test_alt_drag_copy_is_one_gesture_and_moves_only_the_clone();
-    test_drag_painted_notes_keep_the_dragged_length();
+    test_draw_press_places_and_drag_moves_the_new_note();
+    test_pointer_press_inside_the_zone_on_empty_grid_clears_it();
+    test_pointer_plain_drag_on_empty_space_selects_inside();
 
     test_deleted_notes_ignored();
     test_pencil_places_in_the_cell_under_the_pointer();

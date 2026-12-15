@@ -29,7 +29,13 @@ public:
     /// What plays: the list, the clip's speed (rate, pitch) and its length in output frames at the source's rate.
     void setPieces(const AudioPieceList& list, double clipRate, double clipPitchSemitones, uint64_t clipFrames);
     void setSelected(int piece);
+    /// Pick every piece (Ctrl+A in the clip editor). The anchor stays the first piece, so the
+    /// panel's knobs keep reading a piece while the actions edit the whole pick.
+    void selectAllPieces();
     int selected() const { return m_selected; }
+    /// Every picked piece, ascending; a plain click picks one, Ctrl+A picks them all.
+    const std::vector<int>& selectedPieces() const { return m_selectedPieces; }
+    bool isSelectedPiece(int piece) const;
     void setTool(Tool tool);
     /// The snap grid on the source, in frames (0 = off): drawn under the Slice tool, where cuts will land.
     void setSnapFrames(double framesPerStep);
@@ -59,7 +65,8 @@ private:
     AudioPieceList m_list;
     std::vector<AudioPieces::PlaySpan> m_spans;
     uint64_t m_clipFrames{0};
-    int m_selected{-1};
+    int m_selected{-1}; ///< the picked piece the knobs read (the anchor of a multi-pick)
+    std::vector<int> m_selectedPieces; ///< every picked piece, ascending
     Tool m_tool{Tool::Select};
     double m_snapFrames{0.0};
     int64_t m_playhead{-1};

@@ -44,6 +44,8 @@
 #include "../Panels/AuditionBounceTile.h"
 namespace Aestra {
 enum class RecoveryResponse;
+enum class DialogResponse;
+class RecoveryDialog;
 class MuseRenderOffload;
 class UpdateNotifier;
 class SettingsDialog;
@@ -262,6 +264,8 @@ private:
     std::thread m_bounceThread;
     std::shared_ptr<Aestra::BounceJob> m_bounceJob;
     Aestra::RecoveryInfo::Info recoveryInfoFor(const std::string& originalProjectPath, const std::vector<std::string>& candidates);
+    /// The recovery card's player for unfinished recordings (AestraAppRecovery.cpp): preview engine, shapes read on a worker.
+    void wireRecordingPreview(Aestra::RecoveryDialog& dialog);
     void onRecoveryResponse(Aestra::RecoveryResponse response, const std::string& autosavePath, const std::string& projectPath,
                             bool hasRequestedProject, const std::string& originalProjectPath, const std::vector<std::string>& candidates);
     void showVersionPicker(float x);
@@ -269,6 +273,9 @@ private:
     void showVersionSwitchPrompt(const std::string& takeId, const Aestra::VersionEdits::State& edits);
     /** @brief Steps the open version recorded, and whether the project has moved on from it. Cheap between changes. */
     Aestra::VersionEdits::State currentVersionEdits();
+    /// The unsaved-work prompt (close, open, new): the shared history sheet with the unsaved steps (AestraAppVersions.cpp).
+    void showUnsavedPrompt(Aestra::ConfirmationDialog& dialog, const std::string& what,
+                           std::function<void(Aestra::DialogResponse)> answer);
     /** The open version's log, the commands it was saved with, and the history evictions seen then. */
     Aestra::VersionEdits::Baseline m_versionBaseline;
     Aestra::VersionEdits::State m_versionEdits;

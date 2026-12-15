@@ -1046,6 +1046,43 @@ bool TrackManagerUI::handleSplitToolClick(const AestraUI::NUIMouseEvent& event, 
     }
     return false;
 }
+// Prompt 1 B: Delete for automation points / a selected automation clip.
+// Every automation row (or a component in Automation playlist mode) whose
+// lane holds a selection deletes it; each lane's deletion is one undo step
+// (EditAutomationCurvesCommand is per-lane, as every automation edit is).
+// A lane appears once here even when its track row is also in the list.
+bool TrackManagerUI::deleteSelectedAutomation() {
+    std::vector<PlaylistLaneID> handled;
+    bool any = false;
+    for (const auto& component : m_trackUIComponents) {
+        if (!component || !(component->isAutomationRow() || component->getPlaylistMode() == PlaylistMode::Automation))
+            continue;
+        const PlaylistLaneID laneId = component->getLaneId();
+        if (std::find(handled.begin(), handled.end(), laneId) != handled.end())
+            continue;
+        handled.push_back(laneId);
+        any = component->deleteSelectedAutomation() || any;
+    }
+    return any;
+}
+
+// Prompt 1 H: Escape clears the automation point selection (nothing else;
+// the clip-selection Escape below still owns its own press afterwards).
+bool TrackManagerUI::clearSelectedAutomationPointSelection() {
+    std::vector<PlaylistLaneID> handled;
+    bool any = false;
+    for (const auto& component : m_trackUIComponents) {
+        if (!component || !(component->isAutomationRow() || component->getPlaylistMode() == PlaylistMode::Automation))
+            continue;
+        const PlaylistLaneID laneId = component->getLaneId();
+        if (std::find(handled.begin(), handled.end(), laneId) != handled.end())
+            continue;
+        handled.push_back(laneId);
+        any = component->clearSelectedAutomationPoints() || any;
+    }
+    return any;
+}
+
 bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
     if (event.pressed) {
         // Hotkey 'A' opens or closes the selected tracks' automation rows (V82-T1)
@@ -1117,12 +1154,28 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
             return true;
         }
 
+        // Prompt 1 B: automation points, else a selected automation clip.
+        // After the marker and timeline-clip branches above, whose behaviour
+        // outside Automation mode this leaves exactly as it was; reaching
+        // here means no clip or marker owns the key (a point click clears the
+        // clip selection, so the automation selection is the live one).
+        if ((event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace) &&
+            deleteSelectedAutomation()) {
+            return true;
+        }
+
         // Esc mid-drag cancels the marker's move: the chip goes back and nothing is committed.
         if (event.keyCode == AestraUI::NUIKeyCode::Escape && m_isDraggingMarker) {
             m_isDraggingMarker = false;
             m_draggingMarkerId = 0;
             m_markerDragMoved = false;
             invalidateCache();
+            return true;
+        }
+
+        // Prompt 1 H: Escape clears the automation point selection first;
+        // with no points selected, the selection exit below runs as before.
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && clearSelectedAutomationPointSelection()) {
             return true;
         }
 
