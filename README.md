@@ -1,6 +1,6 @@
 # Aestra
 
-![License](https://img.shields.io/badge/License-ASSAL%20v1.1-blue)
+![License](https://img.shields.io/badge/License-ASSAL%20v1.2-blue)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux-lightgrey)
 ![Engine CI](https://img.shields.io/badge/Engine%20CI-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-orange)
@@ -99,7 +99,7 @@ Before making changes, read [CONTRIBUTING.md](CONTRIBUTING.md) and the [contribu
 
 ## License
 
-Aestra is source-available under the Aestra Studios Source-Available License (ASSAL) v1.1.
+Aestra is source-available under the Aestra Studios Source-Available License (ASSAL) v1.2.
 
 The source code is publicly readable, but it is **not open-source software and is not freely usable**. Read the license before using, modifying, or distributing the code.
 

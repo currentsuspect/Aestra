@@ -59,7 +59,7 @@ Aestra is a source-available digital audio workstation under active development.
 - **[Testing & CI](technical/testing_ci.md)** — Current confidence suite and verification workflow
 - **[CI Workflows Map](technical/ci_workflows.md)** — What runs in GitHub Actions, what is blocking vs preview
 - **[Changelog](../CHANGELOG.md)** — Current milestone history, through v0.8.2-alpha
-- **[License Reference](about/license-reference.md)** — Licensing information and ASSAL v1.1 details
+- **[License Reference](about/license-reference.md)** — Licensing information and ASSAL v1.2 details
 
 ### 📝 Templates
 
@@ -89,7 +89,7 @@ Aestra is a source-available digital audio workstation under active development.
 ### For Maintainers
 1. Review [Roadmap](technical/roadmap.md) for project direction (March 2026 memo)
 2. Check the [Changelog](../CHANGELOG.md) for recent milestone history
-3. Check [License Reference](about/license-reference.md) for ASSAL v1.1 details
+3. Check [License Reference](about/license-reference.md) for ASSAL v1.2 details
 4. Use [Issue Template](TEMPLATE/ISSUE_TEMPLATE.md) for documentation issues
 
 ## 🌟 Key Features
@@ -143,7 +143,7 @@ We welcome contributions from the community! Before contributing:
 
 ## ⚖️ License
 
-**Aestra** is licensed under the **Aestra Studios Source-Available License (ASSAL) v1.1**. See [License Reference](about/license-reference.md) for full details.
+**Aestra** is licensed under the **Aestra Studios Source-Available License (ASSAL) v1.2**. See [License Reference](about/license-reference.md) for full details.
 
 **Key Points:**
 - ✅ Source code is publicly visible for educational purposes

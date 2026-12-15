@@ -1,6 +1,6 @@
 # Licensing
 
-Aestra is licensed under the **Aestra Studios Source-Available License (ASSAL) v1.1**.
+Aestra is licensed under the **Aestra Studios Source-Available License (ASSAL) v1.2**.
 
 !!! warning "This page is not the license"
     The agreement is [`LICENSE`](https://github.com/currentsuspect/Aestra/blob/main/LICENSE)

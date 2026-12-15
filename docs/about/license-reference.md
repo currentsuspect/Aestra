@@ -28,7 +28,7 @@ optional paid tier, and what it pays for.
 **Aestra uses a hybrid licensing model:**
 
 ### Aestra Core (Free Forever)
-- **Aestra Core** (this repository) uses the **Aestra Studios Source-Available License (ASSAL) v1.1**
+- **Aestra Core** (this repository) uses the **Aestra Studios Source-Available License (ASSAL) v1.2**
 - ✅ **Free to use forever** - No paid license required for the core DAW
 - 👁️ **Source-available** - Code is publicly visible for transparency and education
 - 🎵 **Full DAW functionality** - Complete digital audio workstation without restrictions
@@ -58,7 +58,7 @@ badge; that tier is retired and no longer offered.
 
 **Copyright © 2026 Dylan Makori. All rights reserved.**
 
-Aestra Core is source-available software developed by Dylan Makori in Kenya, licensed under ASSAL v1.1.
+Aestra Core is source-available software developed by Dylan Makori in Kenya, licensed under ASSAL v1.2.
 
 ### What You Can Do with Aestra Core (No License Required)
 
@@ -68,6 +68,7 @@ Aestra Core is source-available software developed by Dylan Makori in Kenya, lic
 - ✅ **Report bugs** and security vulnerabilities
 - ✅ **Suggest features** and improvements
 - ✅ **Submit pull requests** (subject to CLA)
+- ✅ **Modify your own private copy** for personal or educational use, including with mods
 - ✅ **Release music** created with Aestra Core
 - ✅ **Client work** and commercial projects
 - ✅ **Live performances** with Aestra Core
@@ -75,10 +76,10 @@ Aestra Core is source-available software developed by Dylan Makori in Kenya, lic
 ### Restrictions (What You Cannot Do)
 
 **You may NOT:**
-- ❌ **Copy, modify, or redistribute** the source code
+- ❌ **Redistribute** the source code, or share modified copies publicly
 - ❌ **Create derivative works** or competing products
 - ❌ **Use code in other projects** without written consent
-- ❌ **Fork or distribute** modified versions
+- ❌ **Publish a fork** except to prepare contributions back
 - ❌ **Remove or modify** copyright notices
 - ❌ **Reverse engineer** the software
 - ❌ **Sublicense** to others
@@ -213,7 +214,7 @@ run on our servers. Aestra explains what each of these costs to run.
 
 ### Q: Can I modify the source code?
 
-**A:** No. The source code is proprietary. You can view it for educational purposes and submit improvements via pull requests.
+**A:** Yes, your own private copy, for personal or educational use (including with mods), even if Aestra stops being supported. You can't share modified copies publicly or use them commercially without written permission. To get a change into Aestra itself, submit a pull request.
 
 ## Licensing Inquiries
 
