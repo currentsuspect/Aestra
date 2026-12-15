@@ -949,7 +949,7 @@ void UnitManager::loadFromJSON(const JSON& json) {
     }
 
     if (json.has("nextId")) {
-        nextId = static_cast<UnitID>(json["nextId"].asNumber());
+        nextId = json["nextId"].asUint64();  // checked: a damaged nextId defaults (then 0 becomes 1 below)
         if (nextId == 0) nextId = 1;
     }
 
@@ -982,7 +982,7 @@ void UnitManager::loadFromJSON(const JSON& json) {
         }
 
         UnitInfo unit;
-        unit.id = static_cast<UnitID>(ju["id"].asNumber());
+        unit.id = ju["id"].asUint64();
         unit.name = ju.has("name") ? ju["name"].asString() : std::string{};
         unit.enabled = ju.has("enabled") ? ju["enabled"].asBool() : false;
         unit.isEnabled = unit.enabled;
@@ -1044,7 +1044,7 @@ void UnitManager::loadFromJSON(const JSON& json) {
                     unit.color = 0xFFFFFFFF; // Default white on parse error
                 }
             } else {
-                unit.color = static_cast<uint32_t>(ju["color"].asNumber());
+                unit.color = ju["color"].asUint32();
             }
         }
         unit.isMuted = ju.has("muted") ? ju["muted"].asBool() : false;
@@ -1061,7 +1061,7 @@ void UnitManager::loadFromJSON(const JSON& json) {
         }
         unit.audioDurationSeconds = ju.has("audioDurationSeconds") ? ju["audioDurationSeconds"].asNumber() : 0.0;
         if (ju.has("defaultPatternId")) {
-            unit.defaultPatternId = PatternID(static_cast<uint64_t>(ju["defaultPatternId"].asNumber()));
+            unit.defaultPatternId = PatternID(ju["defaultPatternId"].asUint64());
         }
         if (ju.has("followsKey") && ju["followsKey"].isBool()) unit.followsKeyOverride = ju["followsKey"].asBool();
         unit.role = roleFromName(unit.name); // the name's reading, unless the user chose one below

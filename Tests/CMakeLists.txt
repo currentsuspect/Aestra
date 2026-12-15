@@ -195,6 +195,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/WorkspaceStateRoundTripTest.c
     add_executable(WorkspaceStateRoundTripTest
         Integration/WorkspaceStateRoundTripTest.cpp
         ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/UIState.cpp
     )
     target_link_libraries(WorkspaceStateRoundTripTest PRIVATE AestraAudio)
     target_include_directories(WorkspaceStateRoundTripTest PRIVATE
@@ -4846,6 +4847,21 @@ if(AESTRA_ENABLE_UI)
     add_test(NAME NUIDropdownInteractionTest COMMAND NUIDropdownInteractionTest)
     set_tests_properties(NUIDropdownInteractionTest PROPERTIES LABELS "ui;dropdown;regression;contract:application")
 
+    # Open popup lists draw in the root overlay pass, above every panel and
+    # outside ancestor clips, and take input inside their bounds first.
+    aestra_require_ui_targets(DropdownOverlayTest AestraUI_Core)
+    add_executable(DropdownOverlayTest AestraUI/DropdownOverlayTest.cpp)
+    target_link_libraries(DropdownOverlayTest PRIVATE AestraUI_Core AestraPlat)
+    target_include_directories(DropdownOverlayTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+    )
+    add_test(NAME DropdownOverlayTest COMMAND DropdownOverlayTest)
+    set_tests_properties(DropdownOverlayTest PROPERTIES LABELS "ui;dropdown;overlay;regression;contract:application")
+
     add_executable(NUIComponentTooltipTest AestraUI/NUIComponentTooltipTest.cpp)
     target_link_libraries(NUIComponentTooltipTest PRIVATE AestraUI_Core)
     target_include_directories(NUIComponentTooltipTest PRIVATE
@@ -5715,6 +5731,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         NUITextInputLayoutTest
         NUITextInputEditingTest
         NUIDropdownInteractionTest
+        DropdownOverlayTest
         NUIComponentTooltipTest
         NUIHiddenChildDispatchTest
         NUIWidgetHiddenInputTest
@@ -6128,6 +6145,11 @@ target_include_directories(JSONMalformedArrayTest PRIVATE ${CMAKE_SOURCE_DIR}/Ae
 add_test(NAME JSONMalformedArrayTest COMMAND JSONMalformedArrayTest)
 set_tests_properties(JSONMalformedArrayTest PROPERTIES TIMEOUT 20 LABELS "core;json;regression;contract:core")
 
+add_executable(JSONStrictParsingTest AestraCore/JSONStrictParsingTest.cpp)
+target_include_directories(JSONStrictParsingTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraCore/include)
+add_test(NAME JSONStrictParsingTest COMMAND JSONStrictParsingTest)
+set_tests_properties(JSONStrictParsingTest PROPERTIES LABELS "core;json;regression;contract:core")
+
 # #889: one log file per run in the per-user state folder, falling back to the working directory only when it
 # cannot be created; old runs pruned (header-only rule in Source/App/RunLog.h).
 add_executable(RunLogLocationTest AestraCore/RunLogLocationTest.cpp)
@@ -6456,6 +6478,24 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/ExportDialogPreferencesTest.c
     add_test(NAME ExportDialogPreferencesTest COMMAND ExportDialogPreferencesTest)
     set_tests_properties(ExportDialogPreferencesTest PROPERTIES
         LABELS "serialization;preferences;regression;contract:durability")
+endif()
+
+# Corrupt preference JSON is rejected as a whole, and integer fields are checked
+# for representability before conversion (issues #1488 and #1489).
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/PreferencesLoadTest.cpp")
+    add_executable(PreferencesLoadTest
+        Integration/PreferencesLoadTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/Preferences.cpp
+    )
+    target_link_libraries(PreferencesLoadTest PRIVATE AestraPlat)
+    target_include_directories(PreferencesLoadTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/AestraPlat/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Tests
+    )
+    add_test(NAME PreferencesLoadTest COMMAND PreferencesLoadTest)
+    set_tests_properties(PreferencesLoadTest PROPERTIES LABELS "serialization;preferences;regression;contract:durability")
 endif()
 
 # P5: the floating-panel registry guard. Deliberately NOT behind

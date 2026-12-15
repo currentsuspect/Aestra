@@ -304,9 +304,21 @@ void NUIDropdown::onRender(NUIRenderer& renderer) {
     renderer.drawLine(p1, p3, lineWidth, arrowColor_);
     renderer.drawLine(p2, p3, lineWidth, arrowColor_);
 
-    if (isOpen_) {
+    // The open list draws in the root overlay pass (renderPopupOverlay), above
+    // every panel. Renders that never start at a root (offscreen caches,
+    // standalone tests) keep the inline draw.
+    if (isOpen_ && !popupOverlayPassActive()) {
         renderDropdownList(renderer);
     }
+}
+
+void NUIDropdown::renderPopupOverlay(NUIRenderer& renderer) {
+    if (isOpen_)
+        renderDropdownList(renderer);
+}
+
+NUIRect NUIDropdown::popupOverlayBounds() const {
+    return isOpen_ ? getDropdownBounds() : NUIRect{};
 }
 
 bool NUIDropdown::onMouseEvent(const NUIMouseEvent& event) {
@@ -438,7 +450,7 @@ void NUIDropdown::openDropdown() {
     if (s_openDropdown && s_openDropdown != this) {
         s_openDropdown->closeDropdown();
     }
-    NUIComponent::setPopupOpen(this, true);
+    NUIComponent::setPopupOverlayOpen(this, true);
     isOpen_ = true;
     hoveredIndex_ =
         selectedIndex_ >= 0 && items_[selectedIndex_].enabled ? selectedIndex_ : getNextSelectableIndex(-1, 1);
@@ -454,7 +466,7 @@ void NUIDropdown::closeDropdown() {
     if (!isOpen_)
         return;
     isOpen_ = false;
-    NUIComponent::setPopupOpen(this, false);
+    NUIComponent::setPopupOverlayOpen(this, false);
     hoveredIndex_ = -1;
     scrollOffset_ = 0;
     if (onClose_)

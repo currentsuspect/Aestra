@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <fstream>
 #include <system_error>
 
 namespace Aestra {
@@ -48,7 +49,93 @@ bool nameLess(const ProjectBrowserRow& a, const ProjectBrowserRow& b) {
 
 } // namespace
 
-std::vector<ProjectBrowserRow> listProjectFolder(const std::filesystem::path& folder, std::string& error) {
+// --- What counts as a project, and what belongs to one.
+
+bool isProjectFile(const std::filesystem::path& path) {
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(path, ec) || ec) return false;
+    if (hasProjectExtension(path)) return true;
+    if (!path.extension().empty()) return false;  // .json, audio, notes: never a project by content
+    // Saved without an extension (it happened): a project is a JSON object that starts like one. Read the head only.
+    std::ifstream in(path, std::ios::binary);
+    if (!in) return false;
+    std::string head(4096, '\0');
+    in.read(head.data(), static_cast<std::streamsize>(head.size()));
+    head.resize(static_cast<size_t>(in.gcount()));
+    const size_t first = head.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos || head[first] != '{') return false;
+    return head.find("\"arsenal\"") != std::string::npos ||
+           (head.find("\"version\"") != std::string::npos && (head.find("\"tempo\"") != std::string::npos ||
+                                                              head.find("\"tracks\"") != std::string::npos));
+}
+
+bool isProjectSidecar(const std::string& fileName, bool isDirectory) {
+    const std::string lower = lowerCopy(fileName);
+    const auto endsWith = [&](std::string_view tail) {
+        return lower.size() > tail.size() && lower.compare(lower.size() - tail.size(), tail.size(), tail) == 0;
+    };
+    if (isDirectory) return endsWith(".takes") || endsWith(".history");
+    return endsWith(".bak") || endsWith(".autosave");
+}
+
+int countVersions(const std::filesystem::path& projectPath) {
+    // The versions live beside the project in <stem>.takes (TakeManager); each one has a snapshotPath.
+    const auto manifest = projectPath.parent_path() / (projectPath.stem().string() + ".takes") / "manifest.json";
+    std::ifstream in(manifest, std::ios::binary);
+    if (!in) return 0;
+    std::string text;
+    text.resize(1 << 20);  // a manifest is small; read at most 1 MB
+    in.read(text.data(), static_cast<std::streamsize>(text.size()));
+    text.resize(static_cast<size_t>(in.gcount()));
+    int n = 0;
+    for (size_t at = text.find("\"snapshotPath\""); at != std::string::npos; at = text.find("\"snapshotPath\"", at + 1)) ++n;
+    return n;
+}
+
+std::string projectDisplayName(const std::filesystem::path& projectPath) {
+    return hasProjectExtension(projectPath) ? projectPath.stem().string() : projectPath.filename().string();
+}
+
+std::string locationLabel(const std::filesystem::path& folder, const std::filesystem::path& home) {
+    std::error_code ec;
+    std::filesystem::path shown = folder;
+    if (!home.empty()) {
+        const auto rel = std::filesystem::relative(folder, home, ec);
+        if (!ec && !rel.empty() && rel.native().find("..") != 0) shown = rel;
+    }
+    std::string out;
+    for (const auto& part : shown) {
+        const std::string piece = part.string();
+        if (piece.empty() || piece == "/" || piece == ".") continue;
+        out += (out.empty() ? "" : " \xE2\x80\xBA ") + piece;
+    }
+    return out.empty() ? std::string("Home") : out;
+}
+
+namespace {
+ProjectBrowserRow projectRow(const std::filesystem::path& p, const std::filesystem::path& home) {
+    ProjectBrowserRow row{projectDisplayName(p), p.string(), false, modifiedTime(p)};
+    row.versions = countVersions(p);
+    row.where = locationLabel(p.parent_path(), home);
+    return row;
+}
+
+/// Projects directly inside @p folder (bounded), without listing anything else.
+int countProjectsIn(const std::filesystem::path& folder) {
+    std::error_code ec;
+    std::filesystem::directory_iterator it(folder, ec), end;
+    int n = 0, seen = 0;
+    for (; !ec && it != end && seen < 2000; it.increment(ec), ++seen) {
+        const std::string name = it->path().filename().string();
+        if (name.empty() || name.front() == '.' || isProjectSidecar(name, false)) continue;
+        if (isProjectFile(it->path())) ++n;
+    }
+    return n;
+}
+} // namespace
+
+std::vector<ProjectBrowserRow> listProjectFolder(const std::filesystem::path& folder, std::string& error,
+                                                 const std::filesystem::path& home) {
     error.clear();
     std::vector<ProjectBrowserRow> folders;
     std::vector<ProjectBrowserRow> projects;
@@ -80,24 +167,24 @@ std::vector<ProjectBrowserRow> listProjectFolder(const std::filesystem::path& fo
 
         const std::filesystem::path p = entry.path();
         const std::string fileName = p.filename().string();
+        if (fileName.empty() || fileName.front() == '.')
+            continue; // hidden dot-entries
 
         std::error_code typeEc;
         if (entry.is_directory(typeEc)) {
-            if (typeEc) {
-                typeEc.clear();
-                continue;
-            }
-            if (!fileName.empty() && fileName.front() == '.')
-                continue; // hidden dot-folders
-            folders.push_back(ProjectBrowserRow{fileName, p.string(), true, modifiedTime(p)});
+            if (typeEc || isProjectSidecar(fileName, true))
+                continue; // a project's versions and history are part of it, not a place to browse
+            const int count = countProjectsIn(p);
+            if (count == 0)
+                continue; // only folders that hold projects
+            ProjectBrowserRow row{fileName, p.string(), true, modifiedTime(p)};
+            row.projectCount = count;
+            folders.push_back(std::move(row));
             continue;
         }
-        typeEc.clear();
-        if (!entry.is_regular_file(typeEc) || typeEc)
+        if (isProjectSidecar(fileName, false) || !isProjectFile(p))
             continue;
-        if (!hasProjectExtension(p))
-            continue;
-        projects.push_back(ProjectBrowserRow{p.stem().string(), p.string(), false, modifiedTime(p)});
+        projects.push_back(projectRow(p, home));
     }
 
     std::sort(folders.begin(), folders.end(), nameLess);
@@ -120,7 +207,7 @@ std::vector<ProjectBrowserRow> filterRows(const std::vector<ProjectBrowserRow>& 
     return out;
 }
 
-std::vector<ProjectBrowserRow> recentRows(const std::vector<std::string>& recentPaths) {
+std::vector<ProjectBrowserRow> recentRows(const std::vector<std::string>& recentPaths, const std::filesystem::path& home) {
     std::vector<ProjectBrowserRow> out;
     for (const auto& path : recentPaths) {
         if (path.empty())
@@ -128,10 +215,53 @@ std::vector<ProjectBrowserRow> recentRows(const std::vector<std::string>& recent
         std::error_code ec;
         if (!std::filesystem::exists(path, ec) || ec)
             continue;
-        const std::filesystem::path p(path);
-        out.push_back(ProjectBrowserRow{p.stem().string(), p.string(), false, modifiedTime(p)});
+        out.push_back(projectRow(std::filesystem::path(path), home));
     }
     return out;
+}
+
+std::vector<ProjectPlace> discoverPlaces(const std::filesystem::path& aestraRoot, const std::filesystem::path& home,
+                                         const std::vector<std::string>& recentPaths) {
+    std::vector<ProjectPlace> places;
+    places.push_back({"Recent", {}, static_cast<int>(recentRows(recentPaths, home).size()), true});
+    std::vector<std::filesystem::path> seen;
+    const auto add = [&](const std::filesystem::path& folder, bool keepEmpty) {
+        std::error_code ec;
+        const auto canonical = std::filesystem::weakly_canonical(folder, ec);
+        const auto key = ec ? folder : canonical;
+        if (std::find(seen.begin(), seen.end(), key) != seen.end()) return;
+        const int count = countProjectsIn(key);
+        if (count == 0 && !keepEmpty) return;
+        seen.push_back(key);
+        places.push_back({locationLabel(key, home), key, count, false});
+    };
+    if (!aestraRoot.empty()) {
+        add(aestraRoot, true);
+        // Its subfolders that hold projects, two levels down; sidecars and dot-folders are not places.
+        std::error_code ec;
+        std::filesystem::directory_iterator it(aestraRoot, ec), end;
+        for (int seenDirs = 0; !ec && it != end && seenDirs < 400; it.increment(ec), ++seenDirs) {
+            std::error_code t;
+            const std::string name = it->path().filename().string();
+            if (!it->is_directory(t) || t || name.empty() || name.front() == '.' || isProjectSidecar(name, true)) continue;
+            add(it->path(), false);
+            std::error_code ec2;
+            std::filesystem::directory_iterator it2(it->path(), ec2);
+            for (int n2 = 0; !ec2 && it2 != end && n2 < 200; it2.increment(ec2), ++n2) {
+                std::error_code t2;
+                const std::string name2 = it2->path().filename().string();
+                if (!it2->is_directory(t2) || t2 || name2.empty() || name2.front() == '.' || isProjectSidecar(name2, true)) continue;
+                add(it2->path(), false);
+            }
+        }
+    }
+    for (const auto& path : recentPaths) {
+        if (path.empty()) continue;
+        std::error_code ec;
+        if (!std::filesystem::exists(path, ec) || ec) continue;
+        add(std::filesystem::path(path).parent_path(), false);
+    }
+    return places;
 }
 
 } // namespace Aestra

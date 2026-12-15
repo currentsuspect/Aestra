@@ -619,6 +619,58 @@ int main() {
         require(result.pluginStateCaptureFailed, "A failed async capture must report pluginStateCaptureFailed");
     }
 
+#ifndef _WIN32  // Windows forbids control bytes in file names; the JSON-level round trip covers the writer there.
+    {   // A source path may hold any byte POSIX allows — a form feed, a vertical tab, 0x01 — and the app
+        // has to read back what it saved (CR review, 14 Dec 2026). escapeString used to write those bytes
+        // raw, and the strict reader rejects a raw byte below 0x20, so such a project failed to load whole.
+        const std::filesystem::path harshPath = tempDir / std::string("harsh\v\x01 take.wav");
+        require(writeMinimalWavMono16(harshPath, 48000, 4800), "Failed to write a WAV with control characters in its name");
+        const auto harshProjectPath = tempDir / "harsh-path.aes";
+
+        auto tmHarsh = std::make_shared<TrackManager>();
+        tmHarsh->getPlaylistModel().setPatternManager(&tmHarsh->getPatternManager());
+        auto& harshSources = tmHarsh->getSourceManager();
+        const ClipSourceID harshId = harshSources.getOrCreateSource(harshPath.string());
+        require(harshId.value != 0, "SourceManager refused a path with control characters");
+
+        AudioSlicePayload harshPayload;
+        harshPayload.audioSourceId = harshId;
+        harshPayload.slices.push_back({0.0, 2400.0});
+        require(tmHarsh->getPatternManager().createAudioPattern("Harsh path", 4.0, harshPayload).value != 0,
+                "PatternManager refused a pattern on a control-character source");
+
+        require(ProjectSerializer::save(harshProjectPath.string(), tmHarsh, 120.0, 0.0),
+                "Saving a project with a control-character source path failed");
+
+        {   // The saved document must not contain a raw control byte: that is what the strict reader rejects.
+            std::ifstream in(harshProjectPath, std::ios::binary);
+            require(static_cast<bool>(in), "Saved project could not be reopened");
+            const std::string saved((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            for (const char c : saved) {
+                require(!(static_cast<unsigned char>(c) < 0x20 && c != '\n'),
+                        "The saved project wrote a raw control character instead of an escape");
+            }
+        }
+
+        auto tmHarshLoad = std::make_shared<TrackManager>();
+        tmHarshLoad->getPlaylistModel().setPatternManager(&tmHarshLoad->getPatternManager());
+        const auto harshLoad = ProjectSerializer::load(harshProjectPath.string(), tmHarshLoad);
+        require(harshLoad.ok, "A project the app saved with a control character in a source path failed to load");
+
+        bool pathSurvived = false;
+        auto& loadedSources = tmHarshLoad->getSourceManager();
+        for (const ClipSourceID id : loadedSources.getAllSourceIDs()) {
+            const auto* source = loadedSources.getSource(id);
+            if (source && std::filesystem::path(source->getFilePath()).generic_string() ==
+                              std::filesystem::path(harshPath.string()).generic_string()) {
+                pathSurvived = true;
+            }
+        }
+        require(pathSurvived, "The source path did not survive save -> load byte for byte");
+        std::cout << "[PASS] A control character in a source path round-trips\n";
+    }
+#endif
+
     std::cout << "[PASS] ProjectRoundTripTest\n";
     return 0;
 }

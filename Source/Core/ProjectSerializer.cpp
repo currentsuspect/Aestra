@@ -1544,7 +1544,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
     // Version check
     int fileVersion = 0;
     if (root.has("version") && root["version"].isNumber() && std::isfinite(root["version"].asNumber())) {
-        fileVersion = static_cast<int>(root["version"].asNumber());
+        fileVersion = root["version"].asInt();
     }
 
     result.sourceSchemaVersion = fileVersion;
@@ -1651,7 +1651,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             const JSON& units = aj["units"];
             for (size_t i = 0; i < units.size(); ++i) {
                 if (!units[i].isObject() || !units[i].has("id")) continue;
-                uint64_t id = static_cast<uint64_t>(units[i]["id"].asNumber());
+                uint64_t id = units[i]["id"].asUint64();
                 if (id != 0) allUnitIds.insert(id);
             }
         }
@@ -2378,7 +2378,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                             lane->colorRGBA = 0xFFFFFFFF;
                         }
                     } else if (lj[i].has("color") && lj[i]["color"].isNumber()) {
-                        lane->colorRGBA = static_cast<uint32_t>(std::llround(lj[i]["color"].asNumber()) & 0xFFFFFFFFu);
+                        lane->colorRGBA = static_cast<uint32_t>(std::llround(finiteNumberOr(lj[i], "color", 0.0, 0.0, 4294967295.0)) & 0xFFFFFFFFu);
                     } else {
                         lane->colorRGBA = 0xFFFFFFFF;
                     }
@@ -2425,9 +2425,8 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
 
                         if (lj[i].has("routing") && lj[i]["routing"].isObject()) {
                             const JSON& rj = lj[i]["routing"];
-                            const uint32_t mainOutputId = (rj.has("mainOutputId") && rj["mainOutputId"].isNumber())
-                                ? static_cast<uint32_t>(rj["mainOutputId"].asNumber())
-                                : 0u;
+                            const uint32_t mainOutputId = static_cast<uint32_t>(
+                                finiteNumberOr(rj, "mainOutputId", 0.0, 0.0, static_cast<double>(UINT32_MAX)));
                             channel->setMainOutputId(mainOutputId == 0 ? 0xFFFFFFFFu : mainOutputId);
     
                             if (rj.has("sends") && rj["sends"].isArray()) {
@@ -2436,7 +2435,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                                     if (!sj[s].isObject()) continue;
                                     if (!sj[s].has("targetId") || !sj[s]["targetId"].isNumber()) continue;
                                     AudioRoute route;
-                                    const uint32_t targetId = static_cast<uint32_t>(sj[s]["targetId"].asNumber());
+                                    const uint32_t targetId = sj[s]["targetId"].asUint32();
                                     route.targetChannelId = (targetId == 0) ? 0xFFFFFFFFu : targetId;
                                     if (sj[s].has("gain") && sj[s]["gain"].isNumber()) route.gain = static_cast<float>(sj[s]["gain"].asNumber());
                                     if (sj[s].has("pan") && sj[s]["pan"].isNumber()) route.pan = static_cast<float>(sj[s]["pan"].asNumber());
@@ -2755,7 +2754,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                                         clip.colorRGBA = 0xFFFFFFFF;
                                     }
                                 } else if (cj[c].has("color") && cj[c]["color"].isNumber()) {
-                                    clip.colorRGBA = static_cast<uint32_t>(std::llround(cj[c]["color"].asNumber()) & 0xFFFFFFFFu);
+                                    clip.colorRGBA = static_cast<uint32_t>(std::llround(finiteNumberOr(cj[c], "color", 0.0, 0.0, 4294967295.0)) & 0xFFFFFFFFu);
                                 } else {
                                     clip.colorRGBA = 0xFFFFFFFF;
                                 }
