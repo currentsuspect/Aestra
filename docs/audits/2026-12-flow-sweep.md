@@ -2,7 +2,10 @@
 
 Read from the code on `develop` at `249674f`, except the Audio clip editor pieces row, whose
 citations are to this PR's head tree (its Ctrl+A cells describe the change itself, so baseline
-line numbers would point at the wrong code). One word per cell, with the file:line that proves it:
+line numbers would point at the wrong code). The Automation points and Automation clips rows
+were likewise updated to the Prompt 1 automation-editing PR's head tree (marquee, Delete key
+and body right-click describe that change); all other rows remain the `249674f` snapshot.
+One word per cell, with the file:line that proves it:
 
 - **yes** — the gesture works on this surface.
 - **no** — the gesture is absent on this surface.
@@ -15,8 +18,8 @@ deletes) land in the command history as one undoable step.
 | Surface | Click select | Ctrl/Shift+click | Marquee | Ctrl+A | Delete | Right-click | Undo |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Timeline clips | yes — TrackUIComponent.cpp:2940 | yes — TrackUIComponent.cpp:2933 | yes — TrackManagerUIEvents.cpp:592 | yes — TrackManagerUIEvents.cpp:1167 | yes — TrackManagerUIEvents.cpp:1116 | erase — TrackUIComponent.cpp:3002 | yes — TrackManagerUIClipOps.cpp:1204 |
-| Automation points | yes — TrackUIComponent.cpp:2380 | yes — TrackUIComponent.cpp:2380 | no — TrackUIComponent.cpp:2402 | no — TrackManagerUIEvents.cpp:1167 | no — TrackManagerUIEvents.cpp:1116 | erase — TrackUIComponent.cpp:2360 | yes — TrackUIComponent.cpp:2372 |
-| Automation clips | yes — AutomationClipLayer.cpp:191 | no — AutomationClipLayer.cpp:205 | no — AutomationClipLayer.cpp:164 | no — TrackManagerUIEvents.cpp:1167 | no — AutomationClipLayer.cpp:307 | menu — AutomationClipLayer.cpp:195 | yes — AutomationClipLayer.cpp:128 |
+| Automation points | yes — TrackUIComponent.cpp:2395 | yes — TrackUIComponent.cpp:2388 | yes — TrackUIComponentAutomationRow.cpp:310 | menu — TrackUIComponentAutomationRow.cpp:481 | yes — TrackManagerUIEvents.cpp:1163 | menu — TrackUIComponent.cpp:2373 | yes — TrackUIComponentAutomationRow.cpp:452 |
+| Automation clips | yes — AutomationClipLayer.cpp:235 | no — AutomationClipLayer.cpp:249 | no — AutomationClipLayer.cpp:194 | no — TrackManagerUIEvents.cpp:1220 | yes — AutomationClipLayer.cpp:137 | menu — AutomationClipLayer.cpp:219 | yes — AutomationClipLayer.cpp:160 |
 | Piano roll notes | yes — PianoRollNoteLayer.cpp:1307 | yes — PianoRollNoteLayer.cpp:1259 | yes — PianoRollNoteLayer.cpp:1406 | yes — PianoRollNoteLayer.cpp:1729 | yes — PianoRollNoteLayer.cpp:1672 | erase — PianoRollNoteLayer.cpp:1014 | yes — PianoRollPanel.cpp:626 |
 | Arsenal rows/steps | yes — ArsenalPanel.cpp:751 | yes — ArsenalPanel.cpp:742 | no — UnitRow.cpp:1111 | rows yes · steps no — ArsenalPanel.cpp:2031, UnitRow.cpp:1523 | yes — ArsenalPanel.cpp:2106 | menu — UnitRow.cpp:984 | yes — UnitRow.cpp:811 |
 | Audio clip editor pieces | yes — ClipPiecesView.cpp:286 | no — ClipPiecesView.cpp:286 | no — ClipPiecesView.cpp:248 | yes — AudioClipEditorPanelPieces.cpp:635 | yes — AudioClipEditorPanelPieces.cpp:672 | no — ClipPiecesView.cpp:263 | yes — AudioClipEditorPanelPieces.cpp:287 |
@@ -32,14 +35,21 @@ deletes) land in the command history as one undoable step.
   Ctrl+click behaves like a plain click. Plain right-click on a clip deletes it at once
   (TrackUIComponent.cpp:3002, undoable); Shift+right-click opens the routing menu instead
   (TrackUIComponent.cpp:3000).
-- **Automation points:** Shift+click toggles a point via the same call that plain click selects
-  with (TrackUIComponent.cpp:2380 passes the Shift modifier as "extend"). A press on empty lane
-  space adds a point (TrackUIComponent.cpp:2402) — there is no marquee. The Delete key routes to
-  clips/markers only (TrackManagerUIEvents.cpp:1116); it never deletes points.
-- **Automation clips:** click selection and the menu live on the clip's header grip
-  (AutomationClipLayer.cpp:191, :195); Ctrl+drag copies the clip rather than extending a
-  selection (AutomationClipLayer.cpp:205). Deleting a clip is menu-only today
-  (AutomationClipLayer.cpp:307) — the Delete key does not reach it.
+- **Automation points:** Shift+click and Ctrl+click toggle a point (TrackUIComponent.cpp:2388);
+  a plain press on an already-selected point keeps the group so the drag moves it together
+  (TrackUIComponentAutomationRow.cpp:393). Ctrl+drag on empty lane space marquee-selects
+  (TrackUIComponentAutomationRow.cpp:310, `AutomationLaneEditing.h:224`); a plain press still adds
+  a point. There is no Ctrl+A key for points — "Select All Points" is a right-click menu item
+  (TrackUIComponentAutomationRow.cpp:481), deliberately menu-only: there is no single
+  focused-lane signal to route a key to without a new focus mechanism. The Delete key reaches
+  points only after the clip/marker branches (TrackManagerUIEvents.cpp:1163), so outside
+  automation it still deletes clips/markers; selected points win over a selected automation
+  clip. Right-click opens the menu (TrackUIComponent.cpp:2373) and never deletes at once.
+  Escape clears the point selection (TrackManagerUIEvents.cpp:1178).
+- **Automation clips:** click selection lives on the header grip and the menu on header or body
+  (AutomationClipLayer.cpp:235, :219); Ctrl+drag copies the clip rather than extending a
+  selection (AutomationClipLayer.cpp:249). The Delete key now deletes a selected clip when no
+  point selection wins (AutomationClipLayer.cpp:137, routed at TrackManagerUIEvents.cpp:1163).
 - **Piano roll notes:** Ctrl+click toggles one note (PianoRollNoteLayer.cpp:1259), Shift+click
   adds (PianoRollNoteLayer.cpp:1303). Right-click and right-drag erase notes
   (PianoRollNoteLayer.cpp:1014), committed as one undo step on release.
@@ -80,8 +90,8 @@ deletes) land in the command history as one undoable step.
 
 ## Follow-up list (the "no" cells)
 
-- **Automation points:** marquee, Ctrl+A, Delete key.
-- **Automation clips:** Ctrl/Shift+click, marquee, Ctrl+A, Delete key.
+- **Automation points:** Ctrl+A key (menu-only by design, see the note above).
+- **Automation clips:** Ctrl/Shift+click, marquee, Ctrl+A.
 - **Arsenal rows/steps:** marquee; steps' panel-level Ctrl+A (selects units/patterns instead).
 - **Audio clip editor pieces:** Ctrl/Shift+click, marquee, right-click.
 - **Markers:** Ctrl/Shift+click, marquee, Ctrl+A.

@@ -25,7 +25,7 @@ void check(bool condition, const std::string& message) {
     }
 }
 
-bool near(double a, double b) { return std::fabs(a - b) < 1e-9; }
+bool near(double a, double b) { return std::fabs(a - b) < 1e-6; } // float point values carry ~1e-7
 
 void testValueRanges() {
     check(near(automationValueAtHeight(AutomationTarget::Volume, 0.0), 0.0), "volume: bottom is silence");
@@ -114,6 +114,118 @@ void testHeaderLabels() {
     check(automationValueLabel(AutomationTarget::Pan, 0.0) == "C", "centre pan reads C");
     check(automationValueLabel(AutomationTarget::Pan, -0.4) == "L 40", "pan left in percent");
     check(automationValueLabel(AutomationTarget::Pan, 0.25) == "R 25", "pan right in percent");
+}
+
+// Prompt 1 (automation editing coherence): marquee select, Delete-key removal,
+// group drag with neighbour clamping, select-all/clear, tension presets, and
+// the selected-point size. Behavioural intent, expressed through the pure
+// helpers in AutomationLaneEditing.h that the lane gestures are built on.
+void testMarqueeSelect() {
+    AutomationCurve curve = makeAutomationCurve(AutomationTarget::Volume);
+    for (auto [b, v] : {std::pair{0.0, 0.2f}, {2.0, 0.4f}, {4.0, 0.6f}, {6.0, 0.8f}, {8.0, 1.0f}})
+        curve.addPoint(b, v, 24000.0);
+
+    const auto rect = makeAutomationMarqueeRect(1.0, 0.3, 5.0, 0.7);
+    check(selectAutomationPointsInMarquee(curve, rect, false) == 2, "marquee selects exactly the two points inside");
+    check(!curve.getPoints()[0].selected && curve.getPoints()[1].selected && curve.getPoints()[2].selected &&
+              !curve.getPoints()[3].selected && !curve.getPoints()[4].selected,
+          "marquee: beats 2 and 4 inside, 0/6/8 outside");
+
+    // Edges are inclusive: a rect cornered exactly on two points takes both.
+    const auto edges = makeAutomationMarqueeRect(4.0, 0.6, 2.0, 0.4); // reversed corners normalize
+    check(selectAutomationPointsInMarquee(curve, edges, false) == 2 && curve.getPoints()[1].selected &&
+              curve.getPoints()[2].selected,
+          "marquee edges are inclusive and corner order does not matter");
+
+    // Extend adds to a live selection; replace clears it first.
+    curve.getPoints()[0].selected = true;
+    check(selectAutomationPointsInMarquee(curve, rect, true) == 3, "Ctrl+Shift marquee adds to the selection");
+    check(selectAutomationPointsInMarquee(curve, rect, false) == 2 && !curve.getPoints()[0].selected,
+          "a plain marquee replaces the selection");
+}
+
+void testDeleteSelectedPoints() {
+    std::vector<AutomationCurve> curves{makeAutomationCurve(AutomationTarget::Volume),
+                                        makeAutomationCurve(AutomationTarget::Pan)};
+    for (double b : {0.0, 2.0, 4.0, 6.0})
+        curves[0].addPoint(b, 0.5f, 24000.0);
+    curves[1].addPoint(1.0, 0.0f, 24000.0);
+    curves[1].addPoint(3.0, 0.0f, 24000.0);
+    curves[0].getPoints()[1].selected = curves[0].getPoints()[2].selected = true;
+    curves[1].getPoints()[0].selected = true;
+
+    check(deleteSelectedAutomationPoints(curves, 0) == 2, "delete on one curve removes its two selected points");
+    check(curves[0].getPoints().size() == 2 && curves[0].getPoints()[0].beat == 0.0 &&
+              curves[0].getPoints()[1].beat == 6.0,
+          "only the unselected points remain, in order");
+    check(deleteSelectedAutomationPoints(curves, -1) == 1, "lane-wide delete then takes the other curve's point");
+    check(curves[1].getPoints().size() == 1 && curves[1].getPoints()[0].beat == 3.0, "the unselected pan point stays");
+    check(deleteSelectedAutomationPoints(curves, -1) == 0, "deleting with nothing selected removes nothing");
+}
+
+void testSelectAllClearAndTension() {
+    AutomationCurve curve = makeAutomationCurve(AutomationTarget::Volume);
+    curve.addPoint(0.0, 0.2f, 24000.0, 0.9f);
+    curve.addPoint(2.0, 0.4f, 24000.0, 0.9f);
+    curve.addPoint(4.0, 0.6f, 24000.0, 0.9f);
+
+    selectAllAutomationPoints(curve);
+    check(selectedAutomationPointCount({curve}) == 3, "select-all selects every point on the curve");
+
+    curve.getPoints()[1].selected = false;
+    setSelectedAutomationTension(curve, kAutomationStraightTension);
+    check(curve.getPoints()[0].curve == 0.0f && curve.getPoints()[2].curve == 0.0f &&
+              curve.getPoints()[1].curve == 0.9f,
+          "Straight zeroes the tension of selected points only");
+    setSelectedAutomationTension(curve, kAutomationSmoothTension);
+    check(curve.getPoints()[0].curve == kAutomationSmoothTension, "Smooth sets the smooth tension on selected points");
+    check(kAutomationSmoothTension > kAutomationStraightTension, "Smooth bends where Straight does not");
+    setSelectedAutomationTension(curve, 5.0f);
+    check(curve.getPoints()[0].curve == 1.0f, "tension presets clamp to the curve's [-1, 1]");
+
+    std::vector<AutomationCurve> curves{curve};
+    clearAutomationPointSelection(curves);
+    check(selectedAutomationPointCount(curves) == 0, "Escape's clear empties the point selection");
+
+    check(kAutomationSelectedPointSize == kAutomationPointSize + 3.0f,
+          "a selected point draws 1.5 px larger in radius than an unselected one");
+}
+
+void testGroupMove() {
+    const auto fresh = []() {
+        AutomationCurve curve = makeAutomationCurve(AutomationTarget::Volume);
+        for (auto [b, v] : {std::pair{0.0, 0.2f}, {2.0, 0.4f}, {4.0, 0.6f}, {6.0, 0.8f}, {8.0, 1.0f}})
+            curve.addPoint(b, v, 24000.0);
+        curve.getPoints()[1].selected = curve.getPoints()[2].selected = true; // beats 2 and 4
+        return curve;
+    };
+
+    AutomationCurve curve = fresh();
+    moveSelectedAutomationPointsBy(curve, 1.0, 0.1f);
+    check(near(curve.getPoints()[1].beat, 3.0) && near(curve.getPoints()[2].beat, 5.0),
+          "group move: both selected points travel together, offsets kept");
+    check(near(curve.getPoints()[1].value, 0.5) && near(curve.getPoints()[2].value, 0.7),
+          "group move: values travel by the same delta");
+    check(near(curve.getPoints()[0].beat, 0.0) && near(curve.getPoints()[3].beat, 6.0),
+          "group move: unselected neighbours stay put");
+
+    curve = fresh();
+    moveSelectedAutomationPointsBy(curve, 10.0, 0.0f); // would cross the beat-6 neighbour
+    check(near(curve.getPoints()[2].beat, 6.0) && near(curve.getPoints()[1].beat, 4.0),
+          "group move clamps at the next outside neighbour instead of crossing it");
+
+    curve = fresh();
+    moveSelectedAutomationPointsBy(curve, -10.0, -10.0f); // would cross beat 0 and silence
+    check(near(curve.getPoints()[1].beat, 0.0) && near(curve.getPoints()[2].beat, 2.0),
+          "group move clamps at the previous outside neighbour / beat 0");
+    check(near(curve.getPoints()[1].value, 0.0) && near(curve.getPoints()[2].value, 0.2),
+          "group move clamps values to the curve range, offsets kept");
+
+    curve = fresh();
+    curve.getPoints()[1].selected = curve.getPoints()[2].selected = false;
+    moveSelectedAutomationPointsBy(curve, 2.0, 0.2f);
+    check(near(curve.getPoints()[1].beat, 2.0) && near(curve.getPoints()[1].value, 0.4),
+          "group move with no selection is a no-op");
 }
 
 } // namespace
@@ -215,6 +327,10 @@ int main() {
     testHitReachesEveryCurve();
     testSelection();
     testHeaderLabels();
+    testMarqueeSelect();
+    testDeleteSelectedPoints();
+    testSelectAllClearAndTension();
+    testGroupMove();
     if (g_failures == 0) {
         std::cout << "AutomationLaneEditingTest: all passed\n";
         return 0;

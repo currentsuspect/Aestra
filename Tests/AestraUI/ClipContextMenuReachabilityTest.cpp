@@ -25,7 +25,10 @@
 // gesture.
 
 #include "../Support/NullRenderer.h"
+#include "AutomationLaneEditing.h"
 #include "MixerChannel.h"
+#include "NUIThemeSystem.h"
+#include "TrackManagerUIMath.h"
 #include "NUIComponent.h"
 #include "NUIContextMenu.h"
 #include "PatternManager.h"
@@ -258,11 +261,178 @@ void testGestureIsClipTargeted() {
     check(findVisibleMenu(*fixture.root) == nullptr, "Shift+right-click on empty lane space opens no clip menu");
 }
 
+// ---------------------------------------------------------------------------
+// Prompt 1: automation points. A right-click used to delete a point at once;
+// it must open a menu instead. Delete/Escape in the automation lane act on
+// the point selection. Driven through the real TrackManagerUI + automation
+// row, with point screen positions derived from the same grid formula the
+// row's own mouse handler uses (TrackManagerUIMath.h), not hard-coded pixels.
+
+std::shared_ptr<TrackUIComponent> findAutomationRow(const AestraUI::NUIComponent& node) {
+    for (const auto& child : node.getChildren()) {
+        if (auto lane = std::dynamic_pointer_cast<TrackUIComponent>(child)) {
+            if (lane->isAutomationRow())
+                return lane;
+        }
+        if (child) {
+            if (auto found = findAutomationRow(*child))
+                return found;
+        }
+    }
+    return nullptr;
+}
+
+AestraUI::NUIKeyEvent keyEvent(AestraUI::NUIKeyCode code) {
+    AestraUI::NUIKeyEvent event;
+    event.keyCode = code;
+    event.pressed = true;
+    return event;
+}
+
+struct AutomationFixture {
+    std::shared_ptr<TrackManager> trackManager;
+    std::shared_ptr<AestraUI::NUIComponent> root;
+    std::shared_ptr<TrackManagerUI> manager;
+    std::shared_ptr<TrackUIComponent> row;
+    PlaylistLaneID laneId{};
+
+    bool build() {
+        trackManager = std::make_shared<TrackManager>();
+        auto& playlist = trackManager->getPlaylistModel();
+        laneId = playlist.createLane("Automation Lane");
+        AutomationCurve curve("Volume", AutomationTarget::Volume);
+        curve.addPoint(0.0, 0.25f, 24000.0);
+        curve.addPoint(2.0, 0.5f, 24000.0);
+        curve.addPoint(4.0, 0.75f, 24000.0);
+        playlist.getLane(laneId)->automationCurves = {curve};
+
+        manager = std::make_shared<TrackManagerUI>(trackManager);
+        manager->setBounds(AestraUI::NUIRect(0.0f, 0.0f, 1400.0f, 600.0f));
+        root = std::make_shared<AestraUI::NUIComponent>();
+        root->setBounds(AestraUI::NUIRect(0.0f, 0.0f, 1400.0f, 600.0f));
+        root->addChild(manager);
+        manager->refreshTracks();
+        manager->showAutomationLane(laneId, AutomationTarget::Volume);
+
+        row = findAutomationRow(*manager);
+        if (!row) {
+            check(false, "automation fixture: no automation row was built");
+            return false;
+        }
+        const auto bounds = row->getBounds();
+        if (bounds.width <= 0.0f || bounds.height <= 0.0f) {
+            check(false, "automation fixture: automation row has degenerate bounds");
+            std::cout << "        row bounds: " << bounds.x << ',' << bounds.y << ' ' << bounds.width << 'x'
+                      << bounds.height << '\n';
+            return false;
+        }
+        return true;
+    }
+
+    const std::vector<AutomationCurve>& curves() {
+        return trackManager->getPlaylistModel().getLane(laneId)->automationCurves;
+    }
+
+    /// Volume points: value 0..1 over the row height, beat over the grid from gridStartX.
+    AestraUI::NUIPoint pointAt(double beat, double volume) const {
+        const auto bounds = row->getBounds();
+        const float controls =
+            std::min(AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth, bounds.width);
+        const float gridX = timelineGridStartX(bounds.x, controls);
+        return {gridX + static_cast<float>(beat) * manager->getHorizontalZoom(),
+                bounds.y + static_cast<float>(1.0 - volume) * bounds.height};
+    }
+
+    void leftClickAt(const AestraUI::NUIPoint& at, bool shift) {
+        AestraUI::NUIMouseEvent down;
+        down.type = AestraUI::NUIMouseEventType::Down;
+        down.position = at;
+        down.button = AestraUI::NUIMouseButton::Left;
+        down.pressed = true;
+        down.modifiers = shift ? AestraUI::NUIModifiers::Shift : AestraUI::NUIModifiers::None;
+        AestraUI::NUIComponent::dispatchMouseEvent(row.get(), down);
+        AestraUI::NUIMouseEvent up = down;
+        up.type = AestraUI::NUIMouseEventType::Up;
+        up.pressed = false;
+        up.released = true;
+        AestraUI::NUIComponent::dispatchMouseEvent(row.get(), up);
+    }
+};
+
+void testAutomationPointRightClickOpensMenu() {
+    AutomationFixture fixture;
+    if (!fixture.build())
+        return;
+    check(fixture.curves()[0].getPoints().size() == 3, "automation fixture starts with three points");
+
+    const bool handled = AestraUI::NUIComponent::dispatchMouseEvent(
+        fixture.row.get(), rightClickAt(fixture.pointAt(2.0, 0.5), /*withShift=*/false));
+    check(handled, "right-click on an automation point is consumed by the lane");
+    check(fixture.curves()[0].getPoints().size() == 3, "right-click on a point does NOT remove it");
+    check(selectedAutomationPointCount(fixture.curves()) == 1, "the right-clicked point becomes the selection");
+
+    auto menu = findVisibleMenu(*fixture.root);
+    check(menu != nullptr, "right-click on a point opens a context menu");
+    if (!menu)
+        return;
+    const auto labels = itemLabels(*menu);
+    const int before = g_failures;
+    check(hasLabel(labels, "Delete Point"), "point menu offers Delete Point");
+    check(hasLabel(labels, "Select All Points"), "point menu offers Select All Points");
+    check(hasLabel(labels, "Straight"), "point menu offers Straight (tension field exists)");
+    check(hasLabel(labels, "Smooth"), "point menu offers Smooth (tension field exists)");
+    if (g_failures != before)
+        reportLabels(labels);
+
+    for (const auto& item : menu->getItems()) {
+        if (item && item->getText() == "Delete Point" && item->getOnClick())
+            item->getOnClick()();
+    }
+    check(fixture.curves()[0].getPoints().size() == 2, "Delete Point from the menu removes the point");
+    fixture.trackManager->getCommandHistory().undo();
+    check(fixture.curves()[0].getPoints().size() == 3, "ONE undo restores the point deleted from the menu");
+}
+
+void testAutomationEscapeClearsPointSelection() {
+    AutomationFixture fixture;
+    if (!fixture.build())
+        return;
+    fixture.leftClickAt(fixture.pointAt(0.0, 0.25), /*shift=*/false);
+    fixture.leftClickAt(fixture.pointAt(2.0, 0.5), /*shift=*/true);
+    check(selectedAutomationPointCount(fixture.curves()) == 2, "click + Shift-click selects two automation points");
+
+    const bool handled = fixture.manager->onKeyEvent(keyEvent(AestraUI::NUIKeyCode::Escape));
+    check(handled, "Escape in automation mode is consumed");
+    check(selectedAutomationPointCount(fixture.curves()) == 0, "Escape clears the automation point selection");
+    check(fixture.curves()[0].getPoints().size() == 3, "Escape removes no points");
+}
+
+void testAutomationDeleteKeyRemovesSelectedPoints() {
+    AutomationFixture fixture;
+    if (!fixture.build())
+        return;
+    // Selection is model state; arrange it directly, then drive the real key path.
+    auto& points = fixture.trackManager->getPlaylistModel().getLane(fixture.laneId)->automationCurves[0].getPoints();
+    points[1].selected = true;
+    points[2].selected = true;
+
+    const bool handled = fixture.manager->onKeyEvent(keyEvent(AestraUI::NUIKeyCode::Delete));
+    check(handled, "Delete in automation mode is consumed");
+    check(fixture.curves()[0].getPoints().size() == 1 && fixture.curves()[0].getPoints()[0].beat == 0.0,
+          "Delete removes exactly the selected points");
+    fixture.trackManager->getCommandHistory().undo();
+    check(fixture.curves()[0].getPoints().size() == 3, "ONE undo restores both points deleted by the key");
+    check(!fixture.trackManager->getCommandHistory().canUndo(), "the key deletion was a single history step");
+}
+
 } // namespace
 
 int main() {
     testShiftRightClickOnClipOpensMenu();
     testGestureIsClipTargeted();
+    testAutomationPointRightClickOpensMenu();
+    testAutomationEscapeClearsPointSelection();
+    testAutomationDeleteKeyRemovesSelectedPoints();
     AestraUI::NUIComponent::clearFocusedComponent();
 
     if (g_failures == 0) {
