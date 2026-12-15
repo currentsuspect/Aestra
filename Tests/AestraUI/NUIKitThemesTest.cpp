@@ -91,7 +91,7 @@ void testAllKitThemes() {
         check(t.neuLo.a > 0.0f && t.neuHi.a > 0.0f, key + " has depth light and shade");
         check(t.glassEdge.a > 0.0f, key + " has a glass edge");
         if (k.mode != 1)
-            check(same(t.timelineBed, key == "ink-dark" ? NUIColor::fromHex(0x050504) : NUIColor::black()), key + " keeps its outer bed (pure black, or Ink dark's warm near-black)");
+            check(same(t.timelineBed, key == "ember-dark" ? NUIColor::fromHex(0x171412) : key == "obsidian-moss-dark" ? NUIColor::fromHex(0x141816) : key == "solace-dark" ? NUIColor::fromHex(0x1d1712) : key == "monolith-dark" ? NUIColor::fromHex(0x161616) : t.backgroundPrimary), key + " keeps its outer bed at the panel gray (FD-112)");
         if (k.mode == 2)
             check(t.neuEdge.a > 0.0f, key + " keeps an inner edge on controls");
         else
@@ -113,9 +113,9 @@ void testInk() {
             check(std::string(k.name) == "Ink", std::string(k.key) + " is named simply Ink");
         }
     check(inkRows == 3, "Ink has dark, light and high contrast");
-    check(same(dark.timelineBed, hex(0x050504)) && same(dark.editorWell, hex(0x050504)) &&
-              same(dark.meterBackground, hex(0x050504)),
-          "Ink dark: the outer bed, editor well and meter background are the warm near-black (clay charcoal, 23 Nov)");
+    check(same(dark.timelineBed, hex(0x1a1816)) && same(dark.editorWell, hex(0x1a1816)) &&
+              same(dark.meterBackground, hex(0x1a1816)),
+          "Ink dark: the outer bed, editor well and meter background are the panel ground (FD-112, 15 Dec)");
     check(same(dark.backgroundPrimary, hex(0x1a1816)) && same(dark.backgroundSecondary, hex(0x211e1c)) &&
               same(dark.surfaceTertiary, hex(0x2f2b29)) && same(dark.surfaceRaised, hex(0x3d3835)),
           "Ink dark surfaces are the warm charcoal ladder: panel, card, control, raised");
@@ -143,9 +143,9 @@ void testInk() {
             {"glassHi", dark.glassHi}, {"glassShade", dark.glassShade}};
         for (const auto& [name, col] : family) check(tinted(col), std::string("Ink dark ") + name + " is warm-tinted, not a neutral grey");
         check(!tinted(NUIColor::fromHex(0x1e1e1e)) && !tinted(NUIColor::fromHex(0x303030)), "(negative control) the old neutral greys fail the check");
-        // The steps: outer < panel < card < control < raised, each at least 1.07, panel to card the compromise that keeps
-        // the selected violet 3:1 on a card; outer to panel and control steps are 1.15 or more.
-        check(contrast(dark.backgroundPrimary, dark.timelineBed) >= 1.15f, "outer to panel is at least 1.15:1");
+        // The steps: outer bed = panel < card < control < raised. FD-112 (15 Dec) removed the outer-to-panel step:
+        // the bed returned to the panel ground, transport and title bar included. Panel to card stays 1.07:1.
+        check(same(dark.backgroundPrimary, dark.timelineBed), "outer bed is the panel ground (FD-112)");
         check(contrast(dark.backgroundSecondary, dark.backgroundPrimary) >= 1.065f, "panel to card is 1.07:1 (the 3:1 selected-on-card compromise)");
         check(contrast(dark.surfaceTertiary, dark.backgroundSecondary) >= 1.15f && contrast(dark.surfaceRaised, dark.surfaceTertiary) >= 1.15f,
               "card to control and control to raised are at least 1.15:1");
@@ -200,10 +200,10 @@ void testInk() {
     check(hc.mode == 2 && same(hc.timelineBed, NUIColor::black()), "Ink high contrast is a high-contrast theme");
     check(same(hc.primary, NUIThemePresets::createKitTheme("ember-hc").primary), "Ink high contrast copies Ember's");
 
-    // Ember stays exactly as it was: the warm black and the thin selection wash.
+    // Ember: the primary ground lifted to gray with the bed (FD-112); the thin selection wash stays.
     const auto ember = NUIThemePresets::createKitTheme("ember-dark");
-    check(same(ember.primary, hex(0x8a3ff0)) && same(ember.backgroundPrimary, hex(0x0a0908)),
-          "Ember dark is unchanged");
+    check(same(ember.primary, hex(0x8a3ff0)) && same(ember.backgroundPrimary, hex(0x171412)),
+          "Ember dark primary ground is the panel gray (FD-112)");
     check(ember.selected.a < 0.5f, "Ember dark keeps its alpha selection");
 }
 

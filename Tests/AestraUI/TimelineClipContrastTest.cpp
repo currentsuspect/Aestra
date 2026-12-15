@@ -272,6 +272,28 @@ void testUnsetChannelColourResolvesLikeTheMixer() {
     check(AestraUI::resolveTrackColorIndex(AestraUI::PALETTE_SIZE, 0, 4) == AestraUI::assignablePaletteIndex(4), "a stale out-of-range index is not used");
 }
 
+// Light mode (FD-112 extension): bodies lift to the light ceiling so they read as deep tints on the
+// light canvas instead of black slabs. The contract direction and floors are unchanged: ink stays
+// meaningfully LIGHTER than the body, at the same 3:1 / 4.5:1 floors as dark mode.
+void testLightBodiesStayLegible() {
+    for (int i = 0; i < identityCount(); ++i) {
+        const NUIColor identity = identityAt(i);
+        for (const bool selected : {false, true}) {
+            const NUIColor body = clipBodyTone(identity, selected, true);
+            const NUIColor ink = waveformInkTone(identity, selected);
+            const std::string where =
+                "lane " + std::to_string(i) + (selected ? " (selected, light)" : " (unselected, light)");
+            check(relativeLuminance(ink) > relativeLuminance(body), where + ": waveform ink must stay lighter than the light body");
+            check(contrastRatio(ink, body) >= kMinInkBodyContrast, where + ": ink-vs-body contrast fell below the floor");
+            const NUIColor label = clipForegroundInk(body, 1.0f);
+            check(contrastRatio(label, body) >= kMinLabelContrast, where + ": label contrast fell below the floor");
+        }
+        const NUIColor raw = identityAt(i);
+        check(saturation(clipBodyTone(raw, false, true)) >= saturation(raw) * 0.95f,
+              "lane " + std::to_string(i) + ": light body saturation drifted below the palette hue");
+    }
+}
+
 int main() {
     testInkStaysLighterThanBodyForEveryIdentity();
     testForegroundLegibilityDoesNotDependOnRouting();
@@ -282,6 +304,7 @@ int main() {
     testLuminanceCapDarkensWithoutShiftingHue();
     testLaneIdentityRestraintIsNotAnIdentityFunction();
     testUnsetChannelColourResolvesLikeTheMixer();
+    testLightBodiesStayLegible();
 
     if (failures > 0) {
         std::cerr << "[FAIL] TimelineClipContrastTest: " << failures << " check(s) failed\n";
