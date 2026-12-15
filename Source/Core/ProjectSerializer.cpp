@@ -5,6 +5,7 @@
 #include "AestraFile.h"
 #include "AutomationRegionJson.h"
 #include "CompJson.h"
+#include "Core/JournalCodec.h"
 #include "MarkerJson.h"
 #include "MiniAudioDecoder.h"
 #include "Models/LegacyTrackRepair.h"
@@ -718,6 +719,11 @@ static bool writeAtomicallyImpl(const std::string& path, const std::string& cont
 #endif
 
     return true;
+}
+
+bool ProjectSerializer::replayJournalFile(const std::string& journalPath, std::string& outSnapshotJson,
+                                          uint64_t& outRecoveredUpToMs) {
+    return Aestra::Audio::JournalCodec::replayToSnapshot(journalPath, outSnapshotJson, outRecoveredUpToMs);
 }
 
 bool ProjectSerializer::verifyWrittenProject(const std::string& path) {

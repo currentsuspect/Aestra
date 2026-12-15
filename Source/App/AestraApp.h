@@ -4,21 +4,22 @@
 #include "../AestraCore/include/AestraLog.h"
 #include "../Core/UIState.h"
 #include "../Core/UISurfaceStore.h"
+#include "../Settings/MissingAssetsDialog.h"
 #include "AestraAudioController.h"
-#include "AestraFileDialog.h"
 #include "AestraContent.h"
+#include "AestraFileDialog.h"
 #include "AestraWindowManager.h"
+#include "AudioDeviceNotice.h"
 #include "AutosaveManager.h"
+#include "BounceService.h"
+#include "ClipJobBoard.h"
 #include "Commands/MuseService.h"
 #include "Commands/MuseSocketServer.h"
-#include "MuseRenderOffload.h"
-#include "ClipJobBoard.h"
 #include "DenoiseService.h"
-#include "BounceService.h"
-#include "AudioDeviceNotice.h"
+#include "JournalManager.h"
+#include "MuseRenderOffload.h"
 #include "ProjectDocumentState.h"
 #include "ProjectSerializer.h"
-#include "../Settings/MissingAssetsDialog.h"
 
 #include <atomic>
 #include <chrono>
@@ -28,8 +29,8 @@
 #include <mutex>
 #include <optional>
 #include <string>
-#include <vector>
 #include <thread>
+#include <vector>
 
 /**
  * @brief Main application class
@@ -135,6 +136,8 @@ private:
     /// setup and reinitAutosaveManager() resolve through this.
     std::chrono::seconds resolveAutosaveInterval();
     void initializeAutosave(bool enabled);
+    void initializeJournal(bool enabled);
+    std::string journalPathForDocument() const;
     void buildRecoveryDialog(); // lightweight — needed during startup
     void buildMissingAssetsDialog(); // lightweight — needed before the first project load (T-7)
     void buildProjectBrowserDialog(); // File > Open Project: Aestra project browser (#19, slice 1)
@@ -346,6 +349,9 @@ private:
 
     // Auto-save
     Aestra::Audio::AutosaveManager m_autoSaveManager;
+
+    // State journal (SPEC-033): coalesced diff frames beside the autosave.
+    Aestra::Audio::JournalManager m_journalManager;
 
     // Window title state (to avoid updating every frame)
     std::string m_lastWindowTitle;

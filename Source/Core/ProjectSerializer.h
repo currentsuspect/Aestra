@@ -220,6 +220,12 @@ public:
     static bool verifyWrittenProject(const std::string& path);
     static std::vector<std::string> listOrphanedRollbacks(const std::string& projectPath);
 
+    // SPEC-033: replay an append-only state journal to a snapshot JSON string.
+    // Stops at the first invalid frame (torn tail / CRC / hash-chain break);
+    // on success outRecoveredUpToMs is the last applied frame's wall time.
+    static bool replayJournalFile(const std::string& journalPath, std::string& outSnapshotJson,
+                                  uint64_t& outRecoveredUpToMs);
+
     static LoadResult load(const std::string& path,
                            const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager);
 
