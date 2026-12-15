@@ -100,10 +100,9 @@ int AppearanceSettingsPage::indexForTheme(const std::string& themeName) const {
 
 void AppearanceSettingsPage::onRender(AestraUI::NUIRenderer& renderer) {
     m_form.paint(renderer);
+    // An open dropdown list draws in the root popup overlay pass, above
+    // everything and outside this page's clip — no local re-draw needed.
     renderChildren(renderer);
-    if (m_themeDropdown && m_themeDropdown->isOpen()) {
-        m_themeDropdown->renderDropdownList(renderer);
-    }
 }
 
 void AppearanceSettingsPage::onResize(int width, int height) {

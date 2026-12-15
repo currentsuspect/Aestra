@@ -141,7 +141,7 @@ void UIMixerRoutePicker::open() {
     if (m_open)
         return;
     m_open = true;
-    setPopupOpen(this, true);
+    setPopupOverlayOpen(this, true);
     m_firstVisible = 0;
     m_hoveredVisibleRow = -1;
     m_searchQuery.clear();
@@ -158,7 +158,7 @@ void UIMixerRoutePicker::close() {
     if (!m_open)
         return;
     m_open = false;
-    setPopupOpen(this, false);
+    setPopupOverlayOpen(this, false);
     m_hoveredVisibleRow = -1;
     m_searchInput->setVisible(false);
     m_searchInput->setFocused(false);
@@ -309,6 +309,24 @@ void UIMixerRoutePicker::onRender(NUIRenderer& renderer) {
         return;
     }
 
+    // The open popup draws in the root overlay pass (renderPopupOverlay),
+    // above the panel's own later content and outside its clip. Renders that
+    // never start at a root keep the inline popup draw.
+    if (!popupOverlayPassActive())
+        renderPopupOverlay(renderer);
+    setDirty(false);
+}
+
+void UIMixerRoutePicker::renderPopupOverlay(NUIRenderer& renderer) {
+    if (!m_open)
+        return;
+
+    auto& theme = NUIThemeManager::getInstance();
+    const auto textPrimary = theme.getColor("textPrimary");
+    const auto textSecondary = theme.getColor("textSecondary");
+    const auto border = theme.getColor("borderSubtle");
+    const auto accentText = theme.getColor("accentText");
+
     const auto popupBackground = theme.getColor("backgroundPrimary");
     const auto rowHover = theme.getColor("buttonBgHover").withAlpha(0.86f);
     renderer.fillRect(m_popupBounds, popupBackground);
@@ -357,7 +375,10 @@ void UIMixerRoutePicker::onRender(NUIRenderer& renderer) {
     if (m_onAddChannelRequested && !m_addChannelBounds.isEmpty()) {
         renderer.drawTextCentered("+ Add Channel", m_addChannelBounds, 10.0f, accentText);
     }
-    setDirty(false);
+}
+
+NUIRect UIMixerRoutePicker::popupOverlayBounds() const {
+    return m_open ? m_popupBounds : NUIRect{};
 }
 
 bool UIMixerRoutePicker::onMouseEvent(const NUIMouseEvent& event) {

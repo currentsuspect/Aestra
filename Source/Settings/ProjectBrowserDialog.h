@@ -20,12 +20,10 @@ namespace Aestra {
  * @brief Modal "Open Project" browser (issue 19, slice 1).
  *
  * Replaces the OS file picker for File > Open Project. Left column: Recent,
- * Aestra Projects, Home. Right side: a path bar with Up, a live search box,
- * and a list of folders then projects. Folders first, name + modified; in
- * Recent, name + parent folder. Double click / Enter on a folder enters it;
- * on a project opens it. Esc closes. Search filters the current list only.
- * Only project extensions (FileFilter::projectExtensions). No previews,
- * no rename/delete/copy; the files on disk stay ordinary.
+ * the folders that hold projects, found by looking (ProjectBrowserModel). Right side: one row per project (name,
+ * where it lives, its versions, a small history line, last edited); a project's versions, history and backups are
+ * part of its row, never rows of their own (owner, 13 Dec 2026). Search finds projects in every place. Double click
+ * or Enter opens; Esc and the close cross close; Browse… hands over to the system picker. No rename/delete/copy.
  */
 class ProjectBrowserDialog : public AestraUI::NUIComponent {
 public:
@@ -46,10 +44,11 @@ public:
 
     /// Called with the chosen project path after the dialog hides.
     void setOnOpen(std::function<void(const std::string& path)> callback) { m_onOpen = std::move(callback); }
+    /// "Browse…": the system file picker, for a project somewhere the dialog didn't find (the dialog hides first).
+    void setOnBrowse(std::function<void()> callback) { m_onBrowse = std::move(callback); }
 
 private:
     enum class View { Recent, Folder };
-    enum class Place { Recent, AestraProjects, Home };
 
     void rebuild();
     void setCurrentFolder(const std::filesystem::path& folder);
@@ -64,7 +63,8 @@ private:
 
     bool m_isVisible{false};
     View m_view{View::Recent};
-    Place m_place{Place::Recent};
+    std::vector<ProjectPlace> m_places;   ///< found at show(): Recent, then folders that hold projects
+    int m_placeIndex{0};
     std::filesystem::path m_currentFolder;
     std::filesystem::path m_lastFolder;
     std::filesystem::path m_aestraRoot;
@@ -79,6 +79,7 @@ private:
     int m_hoveredPlace{-1};
     int m_scroll{0};
     bool m_hoveredUp{false};
+    bool m_hoveredBrowse{false};
     bool m_hoveredCancel{false};
     bool m_hoveredOpen{false};
     bool m_hoveredClose{false};
@@ -96,6 +97,8 @@ private:
     AestraUI::NUIRect m_upRect;
     AestraUI::NUIRect m_searchRect;
     AestraUI::NUIRect m_cancelRect;
+    AestraUI::NUIRect m_browseRect;
+    AestraUI::NUIRect m_noteRect;   ///< the line under the list: versions and history live inside each project
     AestraUI::NUIRect m_openRect;
     std::vector<AestraUI::NUIRect> m_placeRects;
     std::vector<AestraUI::NUIRect> m_rowRects; ///< visible rows; index = row - m_scroll
@@ -103,6 +106,8 @@ private:
     float m_rowHeight{24.0f};
 
     std::function<void(const std::string& path)> m_onOpen;
+    std::function<void()> m_onBrowse;
+    void selectPlace(int index);
 };
 
 } // namespace Aestra

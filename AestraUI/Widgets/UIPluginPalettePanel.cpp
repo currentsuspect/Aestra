@@ -84,7 +84,7 @@ void UIPluginPalettePanel::open(std::vector<Aestra::Components::MixerPluginEntry
     m_searchInput->setText(query); // emits the change callback, which refilters
     refilter(false);
     setVisible(true);
-    setPopupOpen(this, true);
+    setPopupOverlayOpen(this, true);
     bringToFront();
     m_searchInput->setFocused(true);
     repaint();
@@ -95,7 +95,7 @@ void UIPluginPalettePanel::close() {
         return;
     m_open = false;
     m_searchInput->setFocused(false);
-    setPopupOpen(this, false);
+    setPopupOverlayOpen(this, false);
     setVisible(false);
     auto closed = onClosed;
     if (closed)
@@ -356,6 +356,13 @@ void UIPluginPalettePanel::scrollSelectedIntoView() {
 // ---------------------------------------------------------------- render
 
 void UIPluginPalettePanel::onRender(NUIRenderer& renderer) {
+    // The open panel draws in the root overlay pass, above every panel.
+    // Renders that never start at a root keep the inline draw.
+    if (!popupOverlayPassActive())
+        renderPopupOverlay(renderer);
+}
+
+void UIPluginPalettePanel::renderPopupOverlay(NUIRenderer& renderer) {
     if (!m_open)
         return;
     const NUIRect host = getParent() ? getParent()->getBounds() : getBounds();
@@ -395,6 +402,10 @@ void UIPluginPalettePanel::onRender(NUIRenderer& renderer) {
     renderDetail(renderer);
 
     renderer.strokeRoundedRect(m_box, RADIUS, 1.0f, m_border);
+}
+
+NUIRect UIPluginPalettePanel::popupOverlayBounds() const {
+    return m_open ? getBounds() : NUIRect{};
 }
 
 void UIPluginPalettePanel::renderChips(NUIRenderer& renderer) {

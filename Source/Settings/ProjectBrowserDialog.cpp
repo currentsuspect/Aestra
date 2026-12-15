@@ -4,23 +4,31 @@
 #include "../AestraUI/Base/NUITextInput.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
+#include "../AestraUI/Widgets/HistorySheet.h"
 #include "../Components/TextFit.h"
 #include "../Core/Preferences.h"
 
 #include <algorithm>
 #include <cstdlib>
+#include <cstdio>
 #include <ctime>
 #include <system_error>
 
 namespace Aestra {
 namespace {
 
-constexpr float DIALOG_W = 720.0f;
-constexpr float DIALOG_H = 480.0f;
-constexpr float TITLE_H = 34.0f;
-constexpr float LEFT_W = 170.0f;
-constexpr float BOTTOM_H = 48.0f;
-constexpr float BAR_H = 30.0f;
+// The approved sheet (canvas WzMvyWuPJyuo5mj9jfQNYF): the same sheet as the close prompt and the recovery card.
+constexpr float DIALOG_W = 840.0f;
+constexpr float DIALOG_H = 568.0f;
+constexpr float HEADER_H = 72.0f;   ///< title + search
+constexpr float FOOTER_H = 72.0f;   ///< path + Browse… + Open
+constexpr float RAIL_W = 220.0f;    ///< where the projects are
+constexpr float LIST_HEAD_H = 36.0f;
+constexpr float NOTE_H = 34.0f;
+constexpr float ROW_H = 56.0f;
+constexpr float PLACE_H = 34.0f;
+constexpr float WHEN_W = 92.0f;     ///< the right column: last edited
+constexpr float DOTS_W = 96.0f;     ///< the project's history at a glance
 
 std::filesystem::path homeDir() {
 #if defined(_WIN32)
@@ -49,19 +57,34 @@ std::filesystem::path aestraContentRoot() {
     return cwdEc ? docsPath : cwd; // fallback, matching FileBrowser
 }
 
-std::string formatModifiedDate(std::filesystem::file_time_type t) {
-    static const char* kMonths[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-    const auto sctp = std::chrono::time_point_cast<std::chrono::system_clock::duration>(
-        t - std::filesystem::file_time_type::clock::now() + std::chrono::system_clock::now());
-    const std::time_t time = std::chrono::system_clock::to_time_t(sctp);
+std::tm localTime(std::time_t time) {
     std::tm tm{};
 #if defined(_WIN32)
     localtime_s(&tm, &time);
 #else
     localtime_r(&time, &tm);
 #endif
+    return tm;
+}
+
+/// "Today 19:40", "Yesterday", "9 Dec", "2 Dec 2025": when it was last edited, as a person says it.
+std::string formatModifiedDate(std::filesystem::file_time_type t) {
+    static const char* kMonths[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    const auto sctp = std::chrono::time_point_cast<std::chrono::system_clock::duration>(
+        t - std::filesystem::file_time_type::clock::now() + std::chrono::system_clock::now());
+    const std::tm tm = localTime(std::chrono::system_clock::to_time_t(sctp));
+    const std::tm today = localTime(std::time(nullptr));
+    std::tm yesterdayTm = today;
+    yesterdayTm.tm_mday -= 1;
+    std::mktime(&yesterdayTm);
+    char clock[8];
+    std::snprintf(clock, sizeof clock, "%02d:%02d", tm.tm_hour, tm.tm_min);
+    if (tm.tm_year == today.tm_year && tm.tm_yday == today.tm_yday) return std::string("Today ") + clock;
+    if (tm.tm_year == yesterdayTm.tm_year && tm.tm_yday == yesterdayTm.tm_yday) return "Yesterday";
     const int month = std::clamp(tm.tm_mon, 0, 11);
-    return std::to_string(tm.tm_mday) + " " + kMonths[month] + " " + std::to_string(tm.tm_year + 1900);
+    std::string out = std::to_string(tm.tm_mday) + " " + kMonths[month];
+    if (tm.tm_year != today.tm_year) out += " " + std::to_string(tm.tm_year + 1900);
+    return out;
 }
 
 bool isProjectRow(const ProjectBrowserRow& row) {
@@ -81,7 +104,10 @@ ProjectBrowserDialog::ProjectBrowserDialog() {
 
     m_search = std::make_shared<AestraUI::NUITextInput>();
     m_search->setVisible(false);
-    m_search->setPlaceholderText("Search");
+    // The field is drawn by the sheet (a filled pill with its glass); the input inside is bare text.
+    m_search->setPlaceholderText("Search all your projects");
+    m_search->setBackgroundVisible(false);
+    m_search->setBorderWidth(0.0f);
     m_search->setJustification(AestraUI::NUITextInput::Justification::Left);
     m_search->setOnTextChange([this](const std::string& query) {
         m_query = query;
@@ -106,14 +132,16 @@ void ProjectBrowserDialog::show() {
     m_scroll = 0;
     m_lastClickedRow = -1;
 
+    // Where the projects are, found by looking (bounded: two levels under the Aestra folder, plus recent folders).
+    m_places = discoverPlaces(m_aestraRoot, m_home, Preferences::instance().recentFiles);
     if (!m_shownOnce) {
-        // Opens on Recent if there are any recent projects, otherwise on Aestra Projects.
-        if (!recentRows(Preferences::instance().recentFiles).empty()) {
+        // Opens on Recent if there are any recent projects, otherwise on the Aestra folder.
+        if (!m_places.empty() && m_places.front().count > 0) {
             m_view = View::Recent;
-            m_place = Place::Recent;
+            m_placeIndex = 0;
         } else {
             m_view = View::Folder;
-            m_place = Place::AestraProjects;
+            m_placeIndex = m_places.size() > 1 ? 1 : 0;
             m_currentFolder = m_aestraRoot;
             m_lastFolder = m_aestraRoot;
         }
@@ -139,16 +167,48 @@ void ProjectBrowserDialog::hide() {
 }
 
 void ProjectBrowserDialog::rebuild() {
-    if (m_view == View::Recent) {
-        m_rows = recentRows(Preferences::instance().recentFiles);
+    if (!m_query.empty()) {
+        // Search finds projects wherever they are: every place, once each.
+        m_error.clear();
+        std::vector<ProjectBrowserRow> all = recentRows(Preferences::instance().recentFiles, m_home);
+        for (const auto& place : m_places) {
+            if (place.recent) continue;
+            std::string err;
+            for (auto& row : listProjectFolder(place.folder, err, m_home))
+                if (!row.isFolder) all.push_back(std::move(row));
+        }
+        std::vector<ProjectBrowserRow> unique;
+        for (auto& row : all) {
+            bool dup = false;
+            for (const auto& u : unique) if (u.path == row.path) { dup = true; break; }
+            if (!dup) unique.push_back(std::move(row));
+        }
+        m_rows = filterRows(unique, m_query);
+    } else if (m_view == View::Recent) {
+        m_rows = recentRows(Preferences::instance().recentFiles, m_home);
         m_error.clear();
     } else {
-        m_rows = listProjectFolder(m_currentFolder, m_error);
+        m_rows = listProjectFolder(m_currentFolder, m_error, m_home);
     }
-    m_rows = filterRows(m_rows, m_query);
     clampSelection();
     ensureSelectionVisible();
     setDirty(true);
+}
+
+void ProjectBrowserDialog::selectPlace(int index) {
+    if (index < 0 || index >= static_cast<int>(m_places.size())) return;
+    m_placeIndex = index;
+    m_query.clear();
+    if (m_search) m_search->setText("");
+    m_lastClickedRow = -1;
+    if (m_places[static_cast<size_t>(index)].recent) {
+        m_view = View::Recent;
+        m_scroll = 0;
+        m_selected = -1;
+    } else {
+        setCurrentFolder(m_places[static_cast<size_t>(index)].folder);
+    }
+    rebuild();
 }
 
 void ProjectBrowserDialog::setCurrentFolder(const std::filesystem::path& folder) {
@@ -240,62 +300,58 @@ void ProjectBrowserDialog::clampSelection() {
 }
 
 void ProjectBrowserDialog::calculateLayout() {
+    namespace HS = AestraUI::HistorySheet;
     const auto bounds = getBounds();
-    const auto& theme = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
+    const float dialogW = std::min(DIALOG_W, std::max(360.0f, bounds.width - 32.0f));
+    const float dialogH = std::min(DIALOG_H, std::max(300.0f, bounds.height - 32.0f));
+    m_dialogRect = AestraUI::NUIRect(std::round(bounds.x + (bounds.width - dialogW) * 0.5f),
+                                     std::round(bounds.y + (bounds.height - dialogH) * 0.5f), dialogW, dialogH);
+    m_closeRect = HS::closeRect(m_dialogRect);
 
-    const float pad = theme.spacingM > 0.0f ? theme.spacingM : 8.0f;
-    const float dialogW = std::min(DIALOG_W, std::max(320.0f, bounds.width));
-    const float dialogH = std::min(DIALOG_H, std::max(240.0f, bounds.height));
-    const float dialogX = (bounds.width - dialogW) * 0.5f;
-    const float dialogY = (bounds.height - dialogH) * 0.5f;
-    m_dialogRect = AestraUI::NUIRect(dialogX, dialogY, dialogW, dialogH);
+    // Header: the title, then search filling the rest up to the close cross.
+    const float titleW = 150.0f;
+    m_searchRect = AestraUI::NUIRect(m_dialogRect.x + 24.0f + titleW, m_dialogRect.y + 20.0f,
+                                     std::max(80.0f, m_dialogRect.right() - 56.0f - (m_dialogRect.x + 24.0f + titleW)), 32.0f);
 
-    m_closeRect =
-        AestraUI::NUIRect(m_dialogRect.right() - pad - 24.0f, dialogY + (TITLE_H - 22.0f) * 0.5f, 22.0f, 22.0f);
-
-    const float leftX = dialogX + pad;
-    const float leftY = dialogY + TITLE_H + pad;
-    const float contentBottom = m_dialogRect.bottom() - BOTTOM_H - pad;
-    const float leftW = std::min(LEFT_W, dialogW * 0.3f);
-
+    // Body: the places rail on the left (it narrows with the sheet), the projects on the right.
+    const float bodyY = m_dialogRect.y + HEADER_H, bodyBottom = m_dialogRect.bottom() - FOOTER_H;
+    const float railW = std::min(RAIL_W, std::floor(dialogW * 0.3f));
     m_placeRects.clear();
-    const float placeH = 30.0f;
-    for (int i = 0; i < 3; ++i) {
-        m_placeRects.push_back(AestraUI::NUIRect(leftX, leftY + i * (placeH + 4.0f), leftW - pad, placeH));
+    for (size_t i = 0; i < m_places.size(); ++i) {
+        const float y = bodyY + 12.0f + 24.0f + static_cast<float>(i) * (PLACE_H + 2.0f);
+        if (y + PLACE_H > bodyBottom - 8.0f) break;
+        m_placeRects.push_back(AestraUI::NUIRect(m_dialogRect.x + 8.0f, y, railW - 16.0f, PLACE_H));
     }
+    const float listX = m_dialogRect.x + railW + 1.0f;
+    const float listW = m_dialogRect.right() - listX;
+    m_upRect = AestraUI::NUIRect(listX + 12.0f, bodyY + 4.0f, 28.0f, LIST_HEAD_H - 8.0f);
+    m_pathRect = AestraUI::NUIRect(listX + 20.0f, bodyY, std::max(0.0f, listW - 40.0f), LIST_HEAD_H);
+    m_noteRect = AestraUI::NUIRect(listX + 20.0f, bodyBottom - NOTE_H, std::max(0.0f, listW - 40.0f), NOTE_H);
+    m_listRect = AestraUI::NUIRect(listX + 8.0f, bodyY + LIST_HEAD_H, std::max(0.0f, listW - 16.0f),
+                                   std::max(0.0f, bodyBottom - NOTE_H - (bodyY + LIST_HEAD_H)));
 
-    const float rightX = leftX + leftW + pad;
-    const float rightW = std::max(0.0f, m_dialogRect.right() - pad - rightX);
-
-    m_upRect = AestraUI::NUIRect(rightX, leftY, 52.0f, BAR_H);
-    m_pathRect = AestraUI::NUIRect(rightX + 52.0f + 6.0f, leftY, std::max(0.0f, rightW - 52.0f - 6.0f), BAR_H);
-    m_searchRect = AestraUI::NUIRect(rightX, leftY + BAR_H + 8.0f, rightW, BAR_H);
-
-    const float listY = m_searchRect.bottom() + 8.0f;
-    const float listH = std::max(0.0f, contentBottom - listY);
-    m_listRect = AestraUI::NUIRect(rightX, listY, rightW, listH);
-
-    m_rowHeight = 24.0f;
+    m_rowHeight = ROW_H;
     m_visibleRows = std::max(1, static_cast<int>(m_listRect.height / m_rowHeight));
-
     m_rowRects.clear();
     const int rendered = std::max(0, std::min(static_cast<int>(m_rows.size()) - m_scroll, m_visibleRows));
-    for (int i = 0; i < rendered; ++i) {
-        m_rowRects.push_back(AestraUI::NUIRect(m_listRect.x + 2.0f, listY + i * m_rowHeight, m_listRect.width - 4.0f,
-                                               m_rowHeight - 2.0f));
-    }
+    for (int i = 0; i < rendered; ++i)
+        m_rowRects.push_back(AestraUI::NUIRect(m_listRect.x, m_listRect.y + static_cast<float>(i) * m_rowHeight,
+                                               m_listRect.width, m_rowHeight - 2.0f));
 
-    const float buttonW = 84.0f;
-    const float buttonH = theme.layout.dialogActionHeight > 0.0f ? theme.layout.dialogActionHeight : 28.0f;
-    m_openRect = AestraUI::NUIRect(m_dialogRect.right() - pad - buttonW, m_dialogRect.bottom() - pad - buttonH, buttonW,
-                                   buttonH);
-    m_cancelRect = AestraUI::NUIRect(m_openRect.x - 8.0f - buttonW, m_openRect.y, buttonW, buttonH);
+    // Footer: the chosen project's path on the left, Browse… and Open on the right (stacked when too narrow).
+    float answersH = 0.0f;
+    const auto rects = HS::layoutAnswers(m_dialogRect, m_dialogRect.bottom() - 20.0f,
+                                         {{"Open", HS::ButtonKind::Primary}, {"Browse\xE2\x80\xA6", HS::ButtonKind::Secondary}}, answersH);
+    m_openRect = rects[0];
+    m_browseRect = rects[1];
+    m_cancelRect = AestraUI::NUIRect{};  // the close cross is the way out (every sheet has one, top right)
 
     if (m_search)
-        m_search->setBounds(m_searchRect);
+        m_search->setBounds(AestraUI::NUIRect(m_searchRect.x + 26.0f, m_searchRect.y, m_searchRect.width - 32.0f, m_searchRect.height));
 }
 
 void ProjectBrowserDialog::onRender(AestraUI::NUIRenderer& renderer) {
+    namespace HS = AestraUI::HistorySheet;
     if (!m_isVisible)
         return;
 
@@ -303,122 +359,127 @@ void ProjectBrowserDialog::onRender(AestraUI::NUIRenderer& renderer) {
     ensureSelectionVisible();
     calculateLayout();
 
-    const auto bounds = getBounds();
     const auto& theme = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
-    const float pad = theme.spacingM > 0.0f ? theme.spacingM : 8.0f;
+    HS::drawSheet(renderer, getBounds(), m_dialogRect);
+    HS::drawClose(renderer, m_closeRect, m_hoveredClose);
+    renderer.drawText(ellipsizeEnd(renderer, "Open a project", 16.0f, 140.0f), {m_dialogRect.x + 24.0f, m_dialogRect.y + 27.0f}, 16.0f, theme.textPrimary);
 
-    renderer.fillRect(AestraUI::NUIRect(0, 0, bounds.width, bounds.height), theme.overlay);
-    renderer.fillRoundedRect(m_dialogRect, theme.radiusL, theme.backgroundSecondary); // a dialog is a card
-    renderer.strokeRoundedRect(m_dialogRect, theme.radiusL, theme.layout.dividerWidth, theme.borderStrong);
+    // Search: a filled field with its glass, the text input inside.
+    renderer.fillRoundedRect(m_searchRect, 5.0f, theme.surfaceTertiary);
+    const float gx = m_searchRect.x + 14.0f, gy = m_searchRect.y + m_searchRect.height * 0.5f - 1.0f;
+    renderer.strokeCircle({gx, gy}, 4.0f, 1.4f, theme.textMuted);
+    renderer.drawLine({gx + 3.0f, gy + 3.0f}, {gx + 6.5f, gy + 6.5f}, 1.4f, theme.textMuted);
 
-    renderer.drawText(ellipsizeEnd(renderer, "Open Project", theme.fontSizeL, m_dialogRect.width - pad * 2.0f),
-                      AestraUI::NUIPoint(m_dialogRect.x + pad, m_dialogRect.y + (TITLE_H - theme.fontSizeL) * 0.5f),
-                      theme.fontSizeL, theme.textPrimary);
-    // Close button (X).
-    renderer.fillRoundedRect(m_closeRect, theme.radiusS, m_hoveredClose ? theme.hover : theme.buttonBgDefault);
-    renderer.drawTextCentered("X", m_closeRect, theme.fontSizeM, theme.textSecondary);
-    renderer.fillRect(
-        AestraUI::NUIRect(m_dialogRect.x, m_dialogRect.y + TITLE_H, m_dialogRect.width, theme.layout.dividerWidth),
-        theme.divider);
+    const float bodyY = m_dialogRect.y + HEADER_H, bodyBottom = m_dialogRect.bottom() - FOOTER_H;
+    renderer.fillRect({m_dialogRect.x, bodyY - 1.0f, m_dialogRect.width, 1.0f}, theme.divider);
+    renderer.fillRect({m_dialogRect.x, bodyBottom, m_dialogRect.width, 1.0f}, theme.divider);
+    const float railW = std::min(RAIL_W, std::floor(m_dialogRect.width * 0.3f));
+    renderer.fillRect({m_dialogRect.x + railW, bodyY, 1.0f, bodyBottom - bodyY}, theme.divider);
 
-    // Left column: places.
-    const char* kPlaces[] = {"Recent", "Aestra Projects", "Home"};
-    const Place kPlaceIds[] = {Place::Recent, Place::AestraProjects, Place::Home};
-    for (int i = 0; i < 3; ++i) {
-        const auto& r = m_placeRects[static_cast<std::size_t>(i)];
-        const bool hovered = m_hoveredPlace == i;
-        const bool placeSelected =
-            i == 0 ? (m_view == View::Recent) : (m_view == View::Folder && m_place == kPlaceIds[i]);
-        if (placeSelected) {
-            renderer.fillRoundedRect(r, theme.radiusS, theme.selected);
-        } else if (hovered) {
-            renderer.fillRoundedRect(r, theme.radiusS, theme.hover);
-        }
-        renderer.drawText(ellipsizeEnd(renderer, kPlaces[i], theme.fontSizeM, r.width - 16.0f),
-                          AestraUI::NUIPoint(r.x + 8.0f, r.y + (r.height - theme.fontSizeM) * 0.5f), theme.fontSizeM,
-                          placeSelected ? theme.textPrimary : theme.textSecondary);
+    // --- Where they are.
+    renderer.drawText("WHERE THEY ARE", {m_dialogRect.x + 18.0f, bodyY + 16.0f}, 10.0f, theme.textMuted);
+    for (size_t i = 0; i < m_placeRects.size(); ++i) {
+        const auto& r = m_placeRects[i];
+        const auto& place = m_places[i];
+        const bool current = static_cast<int>(i) == m_placeIndex && m_query.empty();
+        if (current) renderer.fillRoundedRect(r, 3.0f, theme.selected);
+        else if (static_cast<int>(i) == m_hoveredPlace) renderer.fillRoundedRect(r, 3.0f, theme.hover);
+        const std::string count = std::to_string(place.count);
+        const float cw = renderer.measureText(count, 11.0f).width;
+        renderer.drawText(count, {r.right() - 10.0f - cw, std::round(renderer.calculateTextY(r, 11.0f))}, 11.0f, theme.textMuted);
+        renderer.drawText(ellipsizeEnd(renderer, place.name, 12.0f, r.width - 30.0f - cw), {r.x + 10.0f, std::round(renderer.calculateTextY(r, 12.0f))},
+                          12.0f, theme.textPrimary);
     }
 
-    // Right side: path bar + Up, search, list.
-    const bool upEnabled = m_view == View::Folder && m_currentFolder.has_parent_path();
-    renderer.fillRoundedRect(m_upRect, theme.radiusS,
-                             upEnabled ? (m_hoveredUp ? theme.buttonBgHover : theme.buttonBgDefault) : theme.disabled);
-    renderer.drawTextCentered("Up", m_upRect, theme.fontSizeS, upEnabled ? theme.textPrimary : theme.textDisabled);
-
-    renderer.fillRoundedRect(m_pathRect, theme.radiusS, theme.inputBgDefault);
-    const std::string pathText = m_view == View::Recent ? std::string("Recent") : m_currentFolder.string();
+    // --- The list heading: what you are looking at; in a folder, Up to the parent.
+    const bool inFolder = m_view == View::Folder && m_query.empty();
+    std::string heading = !m_query.empty() ? "Matches in all your projects"
+                          : m_view == View::Recent ? "Recent projects"
+                                                   : locationLabel(m_currentFolder, m_home);
+    float headX = m_pathRect.x;
+    if (inFolder) {
+        if (m_hoveredUp) renderer.fillRoundedRect(m_upRect, 3.0f, theme.hover);
+        renderer.drawTextCentered("\xE2\x80\xB9", m_upRect, 14.0f, theme.textSecondary);
+        headX = m_upRect.right() + 6.0f;
+    }
+    const float editedW = renderer.measureText("Last edited", 11.0f).width;
     renderer.setClipRect(m_pathRect);
-    renderer.drawText(
-        ellipsizeMiddle(renderer, pathText, theme.fontSizeS, m_pathRect.width - 16.0f),
-        AestraUI::NUIPoint(m_pathRect.x + 8.0f, m_pathRect.y + (m_pathRect.height - theme.fontSizeS) * 0.5f),
-        theme.fontSizeS, theme.textSecondary);
+    renderer.drawText(ellipsizeMiddle(renderer, heading, 11.0f, m_pathRect.right() - headX - editedW - 16.0f),
+                      {headX, std::round(renderer.calculateTextY(m_pathRect, 11.0f))}, 11.0f, theme.textSecondary);
+    renderer.drawText("Last edited", {m_pathRect.right() - editedW, std::round(renderer.calculateTextY(m_pathRect, 11.0f))}, 11.0f, theme.textMuted);
     renderer.clearClipRect();
 
-    renderer.fillRoundedRect(m_listRect, theme.radiusM, theme.inputBgDefault);
+    // --- One row per project (folders that hold projects, in a folder).
     renderer.setClipRect(m_listRect);
-
     if (!m_error.empty()) {
-        renderer.drawText(ellipsizeEnd(renderer, m_error, theme.fontSizeS, m_listRect.width - 2 * pad),
-                          AestraUI::NUIPoint(m_listRect.x + pad, m_listRect.y + pad), theme.fontSizeS, theme.textMuted);
+        renderer.drawText(ellipsizeEnd(renderer, m_error, 12.0f, m_listRect.width - 24.0f), {m_listRect.x + 12.0f, m_listRect.y + 12.0f}, 12.0f, theme.textMuted);
     } else if (m_rows.empty()) {
-        renderer.drawText(ellipsizeEnd(renderer, m_query.empty() ? "No projects here" : "No matches", theme.fontSizeS,
-                                       m_listRect.width - 2 * pad),
-                          AestraUI::NUIPoint(m_listRect.x + pad, m_listRect.y + pad), theme.fontSizeS, theme.textMuted);
-    } else {
-        const bool inRecent = m_view == View::Recent;
-        for (std::size_t j = 0; j < m_rowRects.size(); ++j) {
-            const int rowIndex = m_scroll + static_cast<int>(j);
-            if (rowIndex < 0 || static_cast<std::size_t>(rowIndex) >= m_rows.size())
-                break;
-            const auto& row = m_rows[static_cast<std::size_t>(rowIndex)];
-            const auto& r = m_rowRects[j];
-            const bool selected = rowIndex == m_selected;
-            const bool hovered = rowIndex == m_hovered;
-            if (selected) {
-                renderer.fillRoundedRect(r, theme.radiusS, theme.selected);
-            } else if (hovered) {
-                renderer.fillRoundedRect(r, theme.radiusS, theme.hover); // slightly lighter row background only
-            }
+        renderer.drawText(m_query.empty() ? "No projects here" : "No projects match", {m_listRect.x + 12.0f, m_listRect.y + 12.0f}, 12.0f, theme.textMuted);
+    }
+    for (size_t j = 0; j < m_rowRects.size(); ++j) {
+        const int rowIndex = m_scroll + static_cast<int>(j);
+        if (rowIndex < 0 || static_cast<size_t>(rowIndex) >= m_rows.size()) break;
+        const auto& row = m_rows[static_cast<size_t>(rowIndex)];
+        const auto& r = m_rowRects[j];
+        const bool chosen = rowIndex == m_selected;
+        // On the selected fill, quiet text uses the on-accent colour so it stays readable.
+        const AestraUI::NUIColor quietInk = chosen ? theme.textOnPrimary.withAlpha(0.78f) : theme.textMuted;
+        const AestraUI::NUIColor sideInk = chosen ? theme.textOnPrimary.withAlpha(0.9f) : theme.textSecondary;
+        if (chosen) renderer.fillRoundedRect(r, 3.0f, theme.selected);
+        else if (rowIndex == m_hovered) renderer.fillRoundedRect(r, 3.0f, theme.hover);
 
-            std::string right;
-            if (inRecent) {
-                const auto parent = std::filesystem::path(row.path).parent_path();
-                right = parent.filename().string();
-                if (right.empty())
-                    right = parent.string();
-            } else if (!row.isFolder) {
-                right = formatModifiedDate(row.modified);
+        float right = r.right() - 12.0f;
+        if (!row.isFolder) {
+            const std::string when = formatModifiedDate(row.modified);
+            const float ww = renderer.measureText(when, 11.0f).width;
+            renderer.drawText(when, {right - ww, std::round(renderer.calculateTextY(r, 11.0f))}, 11.0f, sideInk);
+            right -= WHEN_W + 14.0f;
+            // The project's history at a glance: a rule and a filled dot per saved version (up to six).
+            if (r.width > 420.0f) {
+                const float x0 = right - DOTS_W + 4.0f, x1 = right - 4.0f, cy = r.y + r.height * 0.5f;
+                renderer.fillRect({x0, cy - 1.0f, x1 - x0, 2.0f}, chosen ? theme.textOnPrimary.withAlpha(0.35f) : theme.borderStrong);
+                const int n = std::min(row.versions, 6);
+                for (int k = 0; k < n; ++k) {
+                    const float t = n == 1 ? 0.5f : static_cast<float>(k) / static_cast<float>(n - 1);
+                    renderer.fillCircle({std::round(x0 + 4.0f + (x1 - x0 - 8.0f) * t), cy}, 4.0f, sideInk);
+                }
+                right -= DOTS_W + 14.0f;
             }
-
-            const float rightW = 110.0f;
-            const std::string fittedRight =
-                right.empty() ? std::string() : ellipsizeEnd(renderer, right, theme.fontSizeS, rightW);
-            const float nameMaxW = r.width - 16.0f - (right.empty() ? 0.0f : rightW + 12.0f);
-            renderer.drawText(ellipsizeEnd(renderer, row.name, theme.fontSizeM, nameMaxW),
-                              AestraUI::NUIPoint(r.x + 8.0f, r.y + (m_rowHeight - theme.fontSizeM) * 0.5f - 2.0f),
-                              theme.fontSizeM, theme.textPrimary);
-
-            if (!fittedRight.empty()) {
-                const float rightX = r.right() - 8.0f - renderer.measureText(fittedRight, theme.fontSizeS).width;
-                renderer.drawText(fittedRight,
-                                  AestraUI::NUIPoint(rightX, r.y + (m_rowHeight - theme.fontSizeS) * 0.5f - 2.0f),
-                                  theme.fontSizeS, theme.textMuted);
-            }
-            // Folders first; project name shown without extension; folder name shown plainly.
+        } else {
+            renderer.drawText("\xE2\x80\xBA", {right - 6.0f, std::round(renderer.calculateTextY(r, 14.0f))}, 14.0f, theme.textMuted);
+            right -= 24.0f;
         }
+        const float textX = r.x + 12.0f, textW = std::max(20.0f, right - textX);
+        renderer.drawText(ellipsizeEnd(renderer, row.name, 14.0f, textW), {textX, r.y + 10.0f}, 14.0f, theme.textPrimary);
+        std::string sub;
+        if (row.isFolder) {
+            sub = std::to_string(row.projectCount) + (row.projectCount == 1 ? " project" : " projects");
+        } else {
+            sub = row.where + "  \xC2\xB7  " +
+                  (row.versions == 0 ? std::string("no versions yet")
+                                     : std::to_string(row.versions) + (row.versions == 1 ? " version" : " versions"));
+        }
+        renderer.drawText(ellipsizeEnd(renderer, sub, 11.0f, textW), {textX, r.y + 31.0f}, 11.0f, quietInk);
     }
     renderer.clearClipRect();
+    {   // The note wraps inside its box (no bleed): two lines at most, the second cut only if the sheet is very narrow.
+        auto lines = HS::wrap(renderer, "Versions, history and backups stay inside each project. Open one to see them in Versions.", m_noteRect.width, 11.0f);
+        if (lines.size() > 2) { lines[1] = ellipsizeEnd(renderer, lines[1] + " " + lines[2], 11.0f, m_noteRect.width); lines.resize(2); }
+        float ny = m_noteRect.bottom() - 6.0f - HS::lineHeight(11.0f) * static_cast<float>(lines.size());
+        for (const auto& line : lines) { renderer.drawText(line, {m_noteRect.x, std::round(ny)}, 11.0f, theme.textMuted); ny += HS::lineHeight(11.0f); }
+    }
 
-    // Bottom right: Cancel / Open.
-    renderer.fillRoundedRect(m_cancelRect, theme.radiusM,
-                             m_hoveredCancel ? theme.buttonBgHover : theme.buttonBgDefault);
-    renderer.drawTextCentered("Cancel", m_cancelRect, theme.fontSizeM, theme.textSecondary);
-
-    const bool canOpen = m_selected >= 0 && static_cast<std::size_t>(m_selected) < m_rows.size() &&
-                         isProjectRow(m_rows[static_cast<std::size_t>(m_selected)]);
-    renderer.fillRoundedRect(m_openRect, theme.radiusM,
-                             canOpen ? (m_hoveredOpen ? theme.primaryHover : theme.primary) : theme.disabled);
-    renderer.drawTextCentered("Open", m_openRect, theme.fontSizeM, canOpen ? theme.textOnPrimary : theme.textDisabled);
+    // --- Footer: where the chosen project lives, then Browse… and Open.
+    const bool canOpen = m_selected >= 0 && static_cast<size_t>(m_selected) < m_rows.size() &&
+                         isProjectRow(m_rows[static_cast<size_t>(m_selected)]);
+    const std::string where = canOpen ? m_rows[static_cast<size_t>(m_selected)].path
+                              : m_view == View::Folder ? m_currentFolder.string() : std::string();
+    const float pathRight = std::min(m_browseRect.x, m_openRect.x) - 16.0f;
+    if (!where.empty() && pathRight > m_dialogRect.x + 60.0f && m_openRect.y == m_browseRect.y)
+        renderer.drawText(ellipsizeMiddle(renderer, where, 11.0f, pathRight - (m_dialogRect.x + 24.0f)),
+                          {m_dialogRect.x + 24.0f, std::round(renderer.calculateTextY(m_openRect, 11.0f))}, 11.0f, theme.textMuted);
+    HS::drawButton(renderer, m_browseRect, "Browse\xE2\x80\xA6", HS::ButtonKind::Secondary, m_hoveredBrowse, false);
+    HS::drawButton(renderer, m_openRect, "Open", canOpen ? HS::ButtonKind::Primary : HS::ButtonKind::Secondary, canOpen && m_hoveredOpen, false);
 
     if (m_search && m_search->isVisible())
         m_search->onRender(renderer);
@@ -454,9 +515,10 @@ bool ProjectBrowserDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
 
     // Hover tracking.
     m_hoveredClose = m_closeRect.contains(p);
-    m_hoveredCancel = m_cancelRect.contains(p);
+    m_hoveredCancel = false;
     m_hoveredOpen = m_openRect.contains(p);
-    m_hoveredUp = m_upRect.contains(p);
+    m_hoveredBrowse = m_browseRect.contains(p);
+    m_hoveredUp = m_view == View::Folder && m_query.empty() && m_upRect.contains(p);
     m_hoveredPlace = -1;
     for (int i = 0; i < static_cast<int>(m_placeRects.size()); ++i)
         if (m_placeRects[static_cast<std::size_t>(i)].contains(p)) {
@@ -476,8 +538,9 @@ bool ProjectBrowserDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             hide();
             return true;
         }
-        if (m_cancelRect.contains(p)) {
+        if (m_hoveredBrowse) {
             hide();
+            if (m_onBrowse) m_onBrowse();
             return true;
         }
         if (m_closeRect.contains(p)) {
@@ -496,29 +559,13 @@ bool ProjectBrowserDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             return true;
         }
 
-        if (m_upRect.contains(p)) {
+        if (m_hoveredUp) {
             goUp();
             return true;
         }
 
         if (m_hoveredPlace >= 0) {
-            m_query.clear();
-            if (m_search)
-                m_search->setText("");
-            m_lastClickedRow = -1;
-            if (m_hoveredPlace == 0) {
-                m_view = View::Recent;
-                m_place = Place::Recent;
-                m_scroll = 0;
-                m_selected = -1;
-            } else if (m_hoveredPlace == 1) {
-                m_place = Place::AestraProjects;
-                setCurrentFolder(m_aestraRoot);
-            } else {
-                m_place = Place::Home;
-                setCurrentFolder(m_home);
-            }
-            rebuild();
+            selectPlace(m_hoveredPlace);
             return true;
         }
 
