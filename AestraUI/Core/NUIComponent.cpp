@@ -25,6 +25,8 @@ namespace {
 // Define static tooltip state
 TooltipState NUIComponent::s_tooltipState;
 std::vector<const void*> NUIComponent::s_openPopups;
+std::vector<NUIComponent*> NUIComponent::s_popupOverlayOwners;
+bool NUIComponent::s_popupOverlayPassActive = false;
 bool NUIComponent::s_cursorCaptureActive = false;
 NUIComponent* NUIComponent::s_pressOwner = nullptr;
 NUIMouseButton NUIComponent::s_pressOwnerButton = NUIMouseButton::None;
@@ -39,6 +41,9 @@ NUIComponent::NUIComponent() {
 NUIComponent::~NUIComponent() {
     hideRemoteTooltip(this);
     setPopupOpen(this, false);
+    const auto overlayIt = std::find(s_popupOverlayOwners.begin(), s_popupOverlayOwners.end(), this);
+    if (overlayIt != s_popupOverlayOwners.end())
+        s_popupOverlayOwners.erase(overlayIt);
     // Children are still attached here, so a whole subtree going at once forgets its owner too.
     if (s_pressOwner && subtreeContains(s_pressOwner)) {
         s_pressOwner = nullptr;
@@ -57,15 +62,29 @@ NUIComponent::~NUIComponent() {
 
 void NUIComponent::onRender(NUIRenderer& renderer) {
     if (!visible_) return;
-    
+
     // Skip rendering leaf components that haven't changed
     if (!dirty_ && children_.empty()) return;
-    
+
+    // The parentless component a render starts at is the root: after its
+    // tree, open popups draw in the overlay pass (above every panel, outside
+    // every ancestor clip). A render that starts mid-tree — an offscreen
+    // cache capture, a standalone subtree — is not a root pass: the flag
+    // stays down and popup widgets keep their inline draw.
+    const bool rootPass = parent_ == nullptr && !s_popupOverlayPassActive;
+    if (rootPass)
+        s_popupOverlayPassActive = true;
+
     // Render children
     renderChildren(renderer);
-    
+
     // Clear dirty flag after rendering
     dirty_ = false;
+
+    if (rootPass) {
+        renderOpenPopupOverlays(renderer, bounds_);
+        s_popupOverlayPassActive = false;
+    }
 }
 
 void NUIComponent::onUpdate(double deltaTime) {
@@ -313,7 +332,44 @@ bool NUIComponent::dispatchMouseEvent(NUIComponent* target, const NUIMouseEvent&
     if (tracksOwnership) {
         s_eventClaimer = nullptr;
     }
-    bool handled = target->onMouseEvent(event);
+    // Open popups draw in the root overlay pass above every panel, so they
+    // take input first too: a press inside the popup bounds reaches the popup
+    // even when a panel sits on top of it (the clip editor's route picker).
+    // An outside press is offered to the popup so it can close itself; its
+    // answer decides consumption (a dropdown closes and lets the press
+    // through to the panel beneath, the modal pickers consume it).
+    bool routedToPopup = false;
+    if (outermost && !event.cursorCaptured && !s_popupOverlayOwners.empty()) {
+        const std::vector<NUIComponent*> owners = s_popupOverlayOwners; // handlers may close popups
+        for (auto it = owners.rbegin(); it != owners.rend() && !routedToPopup; ++it) {
+            NUIComponent* owner = *it;
+            if (!owner)
+                continue;
+            bool chainVisible = true;
+            for (const NUIComponent* link = owner; link; link = link->getParent()) {
+                if (!link->isVisible()) {
+                    chainVisible = false;
+                    break;
+                }
+            }
+            if (!chainVisible)
+                continue;
+            const NUIRect bounds = owner->popupOverlayBounds();
+            if (bounds.isEmpty())
+                continue;
+            if (bounds.contains(event.position)) {
+                owner->onMouseEvent(event);
+                noteEventClaimer(owner);
+                routedToPopup = true; // the popup owns this point while it is open
+            } else if (event.pressed && owner->onMouseEvent(event)) {
+                noteEventClaimer(owner);
+                routedToPopup = true;
+            }
+        }
+    }
+    // routedToPopup still flows through the press-ownership bookkeeping
+    // below, with the popup as claimer, so its release finds it again.
+    bool handled = routedToPopup || target->onMouseEvent(event);
     if (tracksOwnership) {
         NUIComponent* claimer = s_eventClaimer ? s_eventClaimer : (handled ? target : nullptr);
         s_eventClaimer = nullptr;
@@ -690,6 +746,47 @@ void NUIComponent::renderChildren(NUIRenderer& renderer) {
     }
 }
 
+void NUIComponent::renderChildrenWithPopupOverlay(NUIRenderer& renderer) {
+    const bool previousPass = s_popupOverlayPassActive;
+    s_popupOverlayPassActive = true;
+    renderChildren(renderer);
+    renderOpenPopupOverlays(renderer, bounds_);
+    s_popupOverlayPassActive = previousPass;
+}
+
+bool NUIComponent::popupOverlayPassActive() {
+    return s_popupOverlayPassActive;
+}
+
+void NUIComponent::renderOpenPopupOverlays(NUIRenderer& renderer, const NUIRect& viewport) {
+    (void)viewport; // the overlay draws with the clip reset to the full window
+    if (s_popupOverlayOwners.empty())
+        return;
+    // Copy the registry: drawing a popup may close another popup (or itself).
+    const std::vector<NUIComponent*> owners = s_popupOverlayOwners;
+    renderer.clearClipRect(); // no ancestor clip rect survives into the overlay pass
+    for (NUIComponent* owner : owners) {
+        if (!owner)
+            continue;
+        // Skip owners closed/unregistered by an earlier draw in this pass,
+        // and owners hidden with their panel: their list must not ghost.
+        if (std::find(s_popupOverlayOwners.begin(), s_popupOverlayOwners.end(), owner) ==
+            s_popupOverlayOwners.end())
+            continue;
+        bool chainVisible = true;
+        for (const NUIComponent* link = owner; link; link = link->getParent()) {
+            if (!link->isVisible()) {
+                chainVisible = false;
+                break;
+            }
+        }
+        if (!chainVisible)
+            continue;
+        owner->renderPopupOverlay(renderer);
+        renderer.clearClipRect(); // a popup may leave its own list clip behind
+    }
+}
+
 void NUIComponent::updateChildren(double deltaTime) {
     for (size_t i = 0; i < children_.size(); ++i) {
         auto child = children_[i];
@@ -758,6 +855,19 @@ void NUIComponent::setPopupOpen(const void* popup, bool open) {
 
 bool NUIComponent::isAnyPopupOpen() {
     return !s_openPopups.empty();
+}
+
+void NUIComponent::setPopupOverlayOpen(NUIComponent* popup, bool open) {
+    if (!popup)
+        return;
+    const auto it = std::find(s_popupOverlayOwners.begin(), s_popupOverlayOwners.end(), popup);
+    if (open) {
+        if (it == s_popupOverlayOwners.end())
+            s_popupOverlayOwners.push_back(popup);
+    } else if (it != s_popupOverlayOwners.end()) {
+        s_popupOverlayOwners.erase(it);
+    }
+    setPopupOpen(popup, open); // tooltip suppression rides along, as before
 }
 
 void NUIComponent::showRemoteTooltip(const std::string& text, const NUIRect& anchor, const void* owner, bool force) {

@@ -58,6 +58,8 @@ public:
     void close();
 
     void onRender(NUIRenderer& renderer) override;
+    void renderPopupOverlay(NUIRenderer& renderer) override;
+    NUIRect popupOverlayBounds() const override;
     bool onMouseEvent(const NUIMouseEvent& event) override;
     bool onKeyEvent(const NUIKeyEvent& event) override;
 

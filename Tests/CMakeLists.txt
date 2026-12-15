@@ -4832,6 +4832,21 @@ if(AESTRA_ENABLE_UI)
     add_test(NAME NUIDropdownInteractionTest COMMAND NUIDropdownInteractionTest)
     set_tests_properties(NUIDropdownInteractionTest PROPERTIES LABELS "ui;dropdown;regression;contract:application")
 
+    # Open popup lists draw in the root overlay pass, above every panel and
+    # outside ancestor clips, and take input inside their bounds first.
+    aestra_require_ui_targets(DropdownOverlayTest AestraUI_Core)
+    add_executable(DropdownOverlayTest AestraUI/DropdownOverlayTest.cpp)
+    target_link_libraries(DropdownOverlayTest PRIVATE AestraUI_Core AestraPlat)
+    target_include_directories(DropdownOverlayTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+    )
+    add_test(NAME DropdownOverlayTest COMMAND DropdownOverlayTest)
+    set_tests_properties(DropdownOverlayTest PROPERTIES LABELS "ui;dropdown;overlay;regression;contract:application")
+
     add_executable(NUIComponentTooltipTest AestraUI/NUIComponentTooltipTest.cpp)
     target_link_libraries(NUIComponentTooltipTest PRIVATE AestraUI_Core)
     target_include_directories(NUIComponentTooltipTest PRIVATE
@@ -5701,6 +5716,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         NUITextInputLayoutTest
         NUITextInputEditingTest
         NUIDropdownInteractionTest
+        DropdownOverlayTest
         NUIComponentTooltipTest
         NUIHiddenChildDispatchTest
         NUIWidgetHiddenInputTest
