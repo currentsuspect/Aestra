@@ -92,6 +92,15 @@ public:
     void setAutomationRow(AutomationTarget target, std::function<void(AutomationTarget)> onSwitch,
                           std::function<void()> onHide);
     bool isAutomationRow() const { return m_isAutomationRow; }
+    // Prompt 1 B/H: the point selection and selected automation clip of this
+    // lane, for the Delete/Escape keys TrackManagerUI routes here. Implementations
+    // in TrackUIComponentAutomationRow.cpp.
+    bool hasSelectedAutomationPoints() const;
+    /// Deletes the selected points (one undo step), else the selected
+    /// automation clip (one step). Selected points win over a selected clip.
+    bool deleteSelectedAutomation();
+    /// Clears the lane's point selection; true when anything was selected.
+    bool clearSelectedAutomationPoints();
     /// Called when the curve this lane edits changes (picked in the header, or a press on another curve's point).
     void setOnEditedAutomationTargetChanged(std::function<void(AutomationTarget)> callback) {
         m_onEditedAutomationTargetChanged = std::move(callback);
@@ -126,7 +135,11 @@ public:
     
     // Callback for clip selection
     void setOnClipSelected(std::function<void(TrackUIComponent*, ClipInstanceID)> callback) { m_onClipSelectedCallback = callback; }
-    void setOnPatternClipOpenRequested(std::function<void(PatternID)> callback) { m_onPatternClipOpenRequested = std::move(callback); }
+    // The second argument is this clip's song start beat: the editor's song-mode mapping
+    // lands a scrub in the clip it was opened from when the playhead is elsewhere.
+    void setOnPatternClipOpenRequested(std::function<void(PatternID, double)> callback) {
+        m_onPatternClipOpenRequested = std::move(callback);
+    }
     void setOnAudioClipOpenRequested(std::function<void(ClipInstanceID)> callback) {
         m_onAudioClipOpenRequested = std::move(callback);
     }
@@ -309,7 +322,7 @@ private:
     std::function<void(TrackUIComponent*, double)> m_onSplitRequestedCallback;
     std::function<void(TrackUIComponent*, ClipInstanceID)> m_onClipSelectedCallback;
     std::function<void(TrackUIComponent*, ClipInstanceID)> m_onClipSelectionAddCallback;
-    std::function<void(PatternID)> m_onPatternClipOpenRequested;
+    std::function<void(PatternID, double)> m_onPatternClipOpenRequested;
     std::function<void(ClipInstanceID)> m_onAudioClipOpenRequested;
     std::function<ClipJobStatus(ClipInstanceID)> m_clipJobStatus;
     std::function<void(TrackUIComponent*, TrackSelectionIntent)> m_onTrackSelectedCallback;
@@ -471,6 +484,15 @@ private:
     // (simple click-select) must not dirty the project or rebuild the graph.
     double m_dragStartBeat = -1.0;
     float m_dragStartValue = -1.0f;
+    // Prompt 1 C/D: last pointer position (snapped) of the current point drag,
+    // so a group drag applies each move as a delta from it; and the Ctrl+drag
+    // marquee state (piano-roll rules: Ctrl+Shift extends the selection).
+    double m_dragLastBeat = -1.0;
+    float m_dragLastValue = -1.0f;
+    bool m_isMarqueeSelecting = false;
+    bool m_marqueeExtend = false;
+    AestraUI::NUIPoint m_marqueeStart;
+    AestraUI::NUIRect m_marqueeRect;
     /** @brief Lane's curves as they were when the current gesture began (V8-A1). */
     std::vector<AutomationCurve> m_automationCurvesBefore;
     AestraUI::NUIPoint m_lastAutomationMousePos;
@@ -593,6 +615,21 @@ private:
     bool handleAutomationRowHeaderMouse(const AestraUI::NUIMouseEvent& event);
     void hideTrackControlsForAutomationRow();
     void showAutomationTargetMenu(const AestraUI::NUIPoint& anchor);
+    // Prompt 1 A: right-click on a point. Delete / Select All / Straight /
+    // Smooth over the lane's selection, each edit one undo step. No "Set
+    // Value…": the codebase has no reusable numeric-entry popup for a point
+    // (faders/knobs double-click to their default; text inputs live in
+    // dialogs), so the item is left out rather than growing a bespoke field.
+    void showAutomationPointMenu(const AestraUI::NUIPoint& at, int curveIndex);
+    // Prompt 1 C/D, in TrackUIComponentAutomationRow.cpp (this cpp is at its
+    // file-size pin): the Ctrl+drag marquee and the group point drag.
+    bool handleAutomationMarqueeMouse(const AestraUI::NUIMouseEvent& event, PlaylistLane& lane,
+                                      const AestraUI::NUIRect& bounds, float gridStartX, bool pointHit);
+    bool dragAutomationPoint(AutomationCurve& curve, double snappedBeat, float value);
+    /// Ends any in-flight point drag/marquee without committing it (CR round
+    /// 1: a Delete mid-drag must not let the next move edit a shifted index).
+    void cancelAutomationPointDrag();
+    std::shared_ptr<AestraUI::NUIContextMenu> m_automationPointMenu;
     // Automation clips (V8-A7): glue to AutomationClipLayer, in TrackUIComponentAutomationClips.cpp.
     void renderAutomationClips(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds, float gridStartX,
                                int editedIndex);

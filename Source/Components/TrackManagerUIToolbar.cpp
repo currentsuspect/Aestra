@@ -380,7 +380,15 @@ void TrackManagerUI::updateToolbarBounds() {
     x += 10.0f;
     // Wide enough for the widest snap name (measured at first paint, m_snapValueMaxW), so a long value like
     // "1/16 Beat" never runs into the follow arrow and the button never changes width as the value changes.
-    const float snapW = m_snapValueMaxW > 0.0f ? 40.0f + m_snapValueMaxW + 7.0f + 5.0f + 8.0f : 78.0f;
+    float snapW = m_snapValueMaxW > 0.0f ? 40.0f + m_snapValueMaxW + 7.0f + 5.0f + 8.0f : 78.0f;
+    {   // At narrow widths the measured snap width (fat in the fontless fallback) would push the follow
+        // control over the menu: cap it so follow + menu keep their clearance (CodeRabbit, #1571).
+        const float rightEdge = bounds.right() - kTimelineScrollbarWidth - 10.0f;
+        const float menuLeft = rightEdge - (64.0f + 8.0f + 66.0f + 8.0f + h);
+        const float snapRoom = menuLeft - 8.0f - h - 10.0f - x;  // follow (h wide) + its gaps after the snap
+        if (snapRoom > 0.0f) snapW = std::min(snapW, snapRoom);
+        snapW = std::max(snapW, 32.0f);
+    }
     m_snapBounds = AestraUI::NUIRect(x, y, snapW, h);
     x += snapW + 10.0f;
     m_followPlayheadBounds = AestraUI::NUIRect(x, y, h, h);

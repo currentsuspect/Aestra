@@ -52,6 +52,22 @@ public:
     
     // Lifecycle
     virtual void onRender(NUIRenderer& renderer);
+    /**
+     * @brief Draw this component's open popup in the root overlay pass.
+     *
+     * The root runs the pass after the whole tree (see
+     * renderChildrenWithPopupOverlay), with the clip reset to the full window,
+     * so an open list draws above every panel instead of being covered by a
+     * later sibling of one of its ancestors. Only components registered via
+     * setPopupOverlayOpen are called. During the tree pass itself the pass
+     * flag is up (popupOverlayPassActive), so widgets skip their inline popup
+     * draw; renders that never start at a root (offscreen caches, standalone
+     * tests) keep the inline behaviour.
+     */
+    virtual void renderPopupOverlay(NUIRenderer& renderer) {}
+    /// Screen bounds of the open popup for root input routing; empty = the
+    /// component's popup takes no priority input (or none is open).
+    virtual NUIRect popupOverlayBounds() const { return {}; }
     virtual void onUpdate(double deltaTime);
     virtual void onResize(int width, int height);
     
@@ -211,6 +227,15 @@ public:
 protected:
     void keepAlwaysOnTopLast();
     void renderChildren(NUIRenderer& renderer);
+    /// Render the children, then run the popup overlay pass. The root's
+    /// onRender calls this so open popups draw above the whole tree.
+    void renderChildrenWithPopupOverlay(NUIRenderer& renderer);
+    /// True while a root is rendering its tree with an overlay pass to
+    /// follow: popup widgets must not draw their lists inline now.
+    static bool popupOverlayPassActive();
+    /// Draw every registered open popup (registration order), clip cleared
+    /// to the full window before each. Called by the root after its tree.
+    static void renderOpenPopupOverlays(NUIRenderer& renderer, const NUIRect& viewport);
     void updateChildren(double deltaTime);
     bool containsPoint(const NUIPoint& point) const;
     std::shared_ptr<NUIComponent> findChildAt(const NUIPoint& point);
@@ -242,6 +267,9 @@ private:
     // Static Global Tooltip State
     static TooltipState s_tooltipState;
     static std::vector<const void*> s_openPopups; ///< Dropdowns, menus and pickers open now (setPopupOpen).
+    static std::vector<NUIComponent*> s_popupOverlayOwners; ///< Typed subset of s_openPopups whose popups draw in the root overlay pass.
+    static bool s_popupOverlayPassActive; ///< A root render is running its tree ahead of the overlay pass.
+    static bool s_popupOverlayPaintSuspended; ///< A modal above the tree is up: registered popups stay painted underneath it.
     static bool s_cursorCaptureActive;
     static unsigned s_pointerButtonsHeld; ///< One bit per NUIMouseButton currently down.
     // Press ownership (2026-11-08): who took the press hears its release, wherever it lands. See dispatchMouseEvent.
@@ -284,6 +312,23 @@ public:
      * tooltip on screen. Forced readouts (a drag's live value) still show. A destroyed popup is forgotten.
      */
     static void setPopupOpen(const void* popup, bool open);
+    /**
+     * @brief Like setPopupOpen, plus register the component for the root
+     * popup overlay pass: its renderPopupOverlay runs after the whole tree
+     * and its popupOverlayBounds takes input priority while open.
+     *
+     * The overlay registry is typed (NUIComponent*) because the pass calls
+     * virtuals on its owners; s_openPopups stays const void* because tooltip
+     * suppression also takes non-component tokens. Forgetting is automatic:
+     * the destructor unregisters.
+     */
+    static void setPopupOverlayOpen(NUIComponent* popup, bool open);
+    /// Suspend/resume overlay painting (registration and input routing are
+    /// unaffected). The window manager sets this each frame from the
+    /// confirmation dialog's visibility: the overlay pass runs after the
+    /// whole tree, so without suspension an open picker would paint over
+    /// the confirmation. Tooltips already behave this way around modals.
+    static void setPopupOverlayPaintSuspended(bool suspended);
     static bool isAnyPopupOpen();
     static void renderGlobalTooltip(NUIRenderer& renderer, const NUIRect& viewport = {});
     /// A tooltip's label and its trailing shortcut, split from "Name (F6)". The key is empty when there is none.

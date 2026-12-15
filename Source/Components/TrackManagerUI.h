@@ -196,7 +196,10 @@ public:
     void setOnTogglePianoRoll(std::function<void()> cb) { m_onTogglePianoRoll = cb; }
     void setOnToggleSequencer(std::function<void()> cb) { m_onToggleSequencer = cb; }
     void setOnTogglePlaylist(std::function<void()> cb) { m_onTogglePlaylist = cb; }
-    void setOnOpenPatternInPianoRoll(std::function<void(PatternID)> cb) { m_onOpenPatternInPianoRoll = std::move(cb); }
+    // The second argument is the opened-from clip's song beat, for the editor's song-mode mapping.
+    void setOnOpenPatternInPianoRoll(std::function<void(PatternID, double)> cb) {
+        m_onOpenPatternInPianoRoll = std::move(cb);
+    }
     void setOnOpenAudioClipEditor(std::function<void(ClipInstanceID)> cb) {
         m_onOpenAudioClipEditor = std::move(cb);
     }
@@ -338,6 +341,11 @@ public:
     // stampClipAtCursor replaced by onPaintClip
     void duplicateSelectedClip();                 // Duplicate selected clip immediately after
     void deleteSelectedClip();                    // Delete selected clip
+    // Prompt 1 B/H: Delete/Escape for automation points and selected
+    // automation clips, over the automation rows. Checked after the clip and
+    // marker branches in onKeyEvent, so their behaviour is unchanged.
+    bool deleteSelectedAutomation();
+    bool clearSelectedAutomationPointSelection();
     TrackUIComponent* getSelectedTrackUI() const; // Get currently selected track UI
 
     // Instant clip dragging
@@ -835,7 +843,7 @@ private:
     std::function<void()> m_onTogglePianoRoll;
     std::function<void()> m_onToggleSequencer;
     std::function<void()> m_onTogglePlaylist;
-    std::function<void(PatternID)> m_onOpenPatternInPianoRoll;
+    std::function<void(PatternID, double)> m_onOpenPatternInPianoRoll;
     std::function<void(ClipInstanceID)> m_onOpenAudioClipEditor;
     std::function<void(const std::vector<ClipInstanceID>&)> m_onBounceInPlace;
     ClipJobUiHooks m_clipJobs;

@@ -98,7 +98,10 @@ bool FileBrowser::onMouseEvent(const NUIMouseEvent& event) {
             setDirty(true);
         }
         navScrollbarFadeTimer_ = 0.0f;
-        navScrollbarOpacity_ = 1.0f;
+        if (navScrollbarOpacity_ < 1.0f) {
+            navScrollbarOpacity_ = 1.0f;
+            invalidateCache();  // resting opacity was baked into the cache; a repaint alone keeps it invisible
+        }
         return true;
     }
 

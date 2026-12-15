@@ -76,6 +76,22 @@ int main() {
     check(h.update(0.1) && h.empty(), "and leaves when the rest of its time is up");
     check(kToastMaxSeconds == 10.0, "ordinary notifications wait 10 s at most");
 
+    // Fade-in is separate from the held lifetime: a toast pushed while another is held still fades in
+    // (its fadeAge advances), while no lifetime is spent until the hold releases (CodeRabbit, #1571).
+    ToastStack f;
+    f.push("Held");
+    f.setHeld(true);
+    f.update(2.0);
+    f.push("Fresh");
+    f.update(0.3);
+    check(f.entries().size() == 2 && f.entries().back().fadeAge == 0.3,
+          "a toast pushed during a hold still ages its fade-in");
+    check(f.entries().back().age == 0.0, "but spends no lifetime while held");
+    f.setHeld(false);
+    f.update(0.2);
+    check(f.entries().back().age == 0.2 && f.entries().back().fadeAge > 0.3,
+          "after release, lifetime and fade both advance");
+
     if (g_failures) {
         std::cerr << g_failures << " check(s) failed\n";
         return 1;

@@ -117,6 +117,38 @@ AutomationClipLayer::Hit AutomationClipLayer::headerAt(const PlaylistLane& lane,
     return {};
 }
 
+AutomationClipLayer::Hit AutomationClipLayer::bodyAt(const PlaylistLane& lane, const AestraUI::NUIPoint& p,
+                                                     const Geometry& g) const {
+    if (pointNear(lane, p, g))
+        return {};
+    // The body as drawn: the header's span over the full lane height (render()).
+    // Regions of different curves may share a span; the one drawn last is on top.
+    for (int c = static_cast<int>(lane.automationCurves.size()) - 1; c >= 0; --c) {
+        for (const auto& region : visibleRegions(lane.automationCurves[static_cast<size_t>(c)])) {
+            const AestraUI::NUIRect head = headerRect(region, g);
+            const AestraUI::NUIRect body(head.x, g.bounds.y, head.width, g.bounds.height);
+            if (body.contains(p))
+                return {c, region.id};
+        }
+    }
+    return {};
+}
+
+bool AutomationClipLayer::deleteSelectedClip(PlaylistLane& lane) {
+    if (!hasSelectedClip())
+        return false;
+    if (m_selectedCurve >= static_cast<int>(lane.automationCurves.size())) {
+        m_selectedCurve = -1;
+        m_selectedRegion = 0;
+        return false;
+    }
+    if (!R::remove(lane.automationCurves[static_cast<size_t>(m_selectedCurve)], m_selectedRegion))
+        return false;
+    m_selectedCurve = -1;
+    m_selectedRegion = 0;
+    return true;
+}
+
 void AutomationClipLayer::commit(TrackManager& tm, PlaylistLaneID laneId, std::vector<AutomationCurve> before,
                                  const char* name, const Hooks& hooks) {
     auto* lane = tm.getPlaylistModel().getLane(laneId);
@@ -180,6 +212,18 @@ bool AutomationClipLayer::onMouse(const AestraUI::NUIMouseEvent& event, TrackMan
     const bool right = event.button == AestraUI::NUIMouseButton::Right;
     const Hit hit = headerAt(*lane, event.position, g, /*gripOnly=*/!right);
     if (hit.curve < 0) {
+        // Prompt 1 E: a right-click anywhere on a clip's body (no point under
+        // the pointer) opens the clip menu, not only on its header strip. A
+        // right-click on a point falls through bodyAt (pointNear) and below.
+        if (right && g.bounds.contains(event.position)) {
+            if (const Hit body = bodyAt(*lane, event.position, g); body.curve >= 0) {
+                m_selectedCurve = body.curve;
+                m_selectedRegion = body.region;
+                editedCurve = body.curve;
+                showMenu(tm, laneId, body, beatAt(event.position.x, g), event.position, hooks);
+                return true;
+            }
+        }
         // A right-click on empty lane space (no point under it, no clip header) offers to create a clip there.
         if (right && g.bounds.contains(event.position) && !pointNear(*lane, event.position, g)) {
             showCreateMenu(tm, laneId, beatAt(event.position.x, g), event.position, g, hooks);

@@ -50,7 +50,7 @@ void NotificationToast::onRender(NUIRenderer& renderer)
     for (std::size_t i = 0; i < entries.size(); ++i) {
         const ToastEntry& e = entries[entries.size() - 1 - i];
         const double remaining = e.duration - e.age;
-        const float alpha = static_cast<float>(std::clamp(std::min(e.age / kFadeIn, remaining / kFadeOut), 0.0, 1.0));
+        const float alpha = static_cast<float>(std::clamp(std::min(e.fadeAge / kFadeIn, remaining / kFadeOut), 0.0, 1.0));
         const NUISize textSize = renderer.measureText(e.text, kFontSize);
         const float pillW = std::min(bounds.width, textSize.width + 32.0f);
         const float pillH = std::min(kSlotHeight, 32.0f);
@@ -68,6 +68,10 @@ void NotificationToast::onRender(NUIRenderer& renderer)
         renderer.fillRect({pill.x + inset, pill.bottom() - 4.0f, trackW * left, 1.5f}, t.textOnPrimary.withAlpha(0.45f));
     }
     renderer.setOpacity(1.0f);
+    // The pills were just rebuilt: a toast that appeared under a stationary pointer (async completion)
+    // must hold from this frame, and a moved pill must let go — re-evaluate against the last known
+    // pointer position (CodeRabbit, #1571).
+    if (m_hasPointer) applyPointerHold(m_lastPointer);
 }
 
 void NotificationToast::onUpdate(double deltaTime)
@@ -86,7 +90,7 @@ void NotificationToast::onUpdate(double deltaTime)
     repaint(); // animate the fades while anything is showing
 }
 
-void NotificationToast::trackPointer(const NUIPoint& position)
+void NotificationToast::applyPointerHold(const NUIPoint& position)
 {
     if (action_)
         actionTimer_.setHovered(pill_.width > 0.0f && pill_.contains(position)); // the time stands still while it is over the pill
@@ -95,6 +99,22 @@ void NotificationToast::trackPointer(const NUIPoint& position)
     bool over = false;
     for (const auto& r : passivePills_) over = over || r.contains(position);
     stack_.setHeld(over && !stack_.empty());
+}
+
+void NotificationToast::trackPointer(const NUIPoint& position)
+{
+    m_lastPointer = position;
+    m_hasPointer = true;
+    applyPointerHold(position);
+}
+
+void NotificationToast::notePointerLeft()
+{
+    // The pointer left the window: no pill is under it any more, so nothing may stay held (a held stack
+    // never expires, and the empty-stack reset in onUpdate can then release the action timer's hold too).
+    m_hasPointer = false;
+    actionTimer_.setHovered(false);
+    stack_.setHeld(false);
 }
 
 bool NotificationToast::onMouseEvent(const NUIMouseEvent& event)

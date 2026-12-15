@@ -171,9 +171,40 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
             m_audioEngine->commandQueue().push(cmd);
         }
     });
-    // Ruler loop zone (SPEC 3 §5.2): pattern playback loops only that range of this pattern.
+    // Ruler loop zone (SPEC 3 §5.2): pattern playback loops only that range of this pattern;
+    // in song mode the same zone loops the song, in the clip being edited. The timeline loop
+    // the zone replaces is saved here and restored when the zone clears, so drawing a zone in
+    // the editor never silently destroys the loop set on the timeline.
     m_pianoRoll->setOnLoopZoneChanged([this](std::optional<std::pair<double, double>> zone) {
-        if (!m_playbackContext || !m_trackManager || !m_currentPatternId.isValid()) return;
+        if (!m_trackManager || !m_currentPatternId.isValid())
+            return;
+        if (!zone) {
+            // Clearing the zone hands the timeline its loop back in ANY mode (a zone drawn in
+            // song mode, cleared from the Arsenal, must not strand the saved state). Restoring
+            // writes only the timeline region; an active pattern override stays effective.
+            restoreSavedTimelineLoop();
+        } else if (!m_trackManager->isPatternMode() && m_playbackContext) {
+            const double hint = m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getPosition());
+            const std::optional<double> lastHint = m_lastArrangementBeatInPattern >= 0.0
+                                                       ? std::optional<double>(m_lastArrangementBeatInPattern)
+                                                       : std::nullopt;
+            if (const auto song = Aestra::Audio::arrangementLoopZoneBeatAt(mappingInstances(), m_currentPatternId,
+                                                                           zone->first, zone->second, hint, lastHint,
+                                                                           m_openedFromArrangementBeat)) {
+                // Snapshot the loop this zone replaces — unless a snapshot is already held
+                // AND the loop still is ours, in which case a redraw of the zone keeps the
+                // original. If the timeline loop changed under us (its own ruler wrote a
+                // new range), that newer loop is what clearing must restore.
+                if (!m_hasSavedTimelineLoop || !timelineLoopIsInstalledZone()) {
+                    saveCurrentTimelineLoop();
+                }
+                m_installedSongLoopStart = song->first;
+                m_installedSongLoopEnd = song->second;
+                m_playbackContext->setTimelineLoopZone(song->first, song->second);
+            }
+        }
+        if (!m_playbackContext)
+            return;
         std::optional<TrackManager::ArsenalLoopZone> arsenalZone;
         if (zone) {
             arsenalZone = TrackManager::ArsenalLoopZone{m_currentPatternId, zone->first, zone->second};
@@ -189,6 +220,7 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
 
         m_trackManager->setUserScrubbing(active);
         double positionSeconds = 0.0;
+        bool applyScrub = true;
         if (m_trackManager->isPatternMode()) {
             const double bpm = std::max(1.0, m_trackManager->getTimelineClock().getCurrentTempo());
             // Inside a loop zone the transport runs from the zone's start (beat 0 = zone start):
@@ -200,9 +232,23 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
                 transportBeat = std::clamp(beat - zone->startBeat, 0.0, zone->endBeat - zone->startBeat);
             }
             positionSeconds = transportBeat * (60.0 / bpm);
+        } else if (const auto songBeat = arrangementBeatForLocal(beat)) {
+            // `beat` is pattern-local (the editor's axis): land it inside the clip being
+            // edited. Feeding the local beat to the playlist clock sent the song to the
+            // pattern's first beats — where this pattern may not play at all, so the
+            // editor playhead vanished and the scrub looked like it did nothing.
+            positionSeconds = m_trackManager->getPlaylistModel().beatToSeconds(*songBeat);
+            m_lastArrangementBeatInPattern = *songBeat;
         } else {
-            positionSeconds = m_trackManager->getPlaylistModel().beatToSeconds(beat);
+            // No clip of this pattern to land in: leave the song position alone. The toast
+            // fires once, on release, not on every drag motion.
+            applyScrub = false;
+            if (!active && m_onShowToast) {
+                m_onShowToast("This pattern isn't on the timeline");
+            }
         }
+        if (!applyScrub)
+            return;
         positionSeconds = std::max(0.0, positionSeconds);
 
         m_trackManager->setPosition(positionSeconds);
@@ -256,6 +302,57 @@ bool PianoRollPanel::handleKeyEvent(const AestraUI::NUIKeyEvent& event) {
     return m_pianoRoll->onKeyEvent(event);
 }
 
+std::vector<MidiClipPlaybackInstance> PianoRollPanel::mappingInstances() const {
+    if (!m_trackManager)
+        return {};
+    // While the song plays, resolve against what the scheduler actually took (the display
+    // path's rule): a clip past its cap makes no MIDI, so a scrub must not land in it.
+    // Stopped, the scheduled set is stale or empty, so resolve against the model.
+    if (m_trackManager->isPlaying() && !m_trackManager->isPatternMode()) {
+        return m_trackManager->getScheduledTimelineInstances();
+    }
+    return m_trackManager->getPlaylistModel().collectMidiClipInstances(m_trackManager->getPatternManager());
+}
+
+std::optional<double> PianoRollPanel::arrangementBeatForLocal(double localBeat) const {
+    if (!m_trackManager || !m_currentPatternId.isValid())
+        return std::nullopt;
+    const double hint = m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getPosition());
+    const std::optional<double> lastHint =
+        m_lastArrangementBeatInPattern >= 0.0 ? std::optional<double>(m_lastArrangementBeatInPattern) : std::nullopt;
+    return Aestra::Audio::arrangementBeatForPatternBeat(mappingInstances(), m_currentPatternId, localBeat, hint,
+                                                        lastHint, m_openedFromArrangementBeat);
+}
+
+bool PianoRollPanel::timelineLoopIsInstalledZone() const {
+    if (!m_playbackContext)
+        return false;
+    const auto now = m_playbackContext->timelineLoopZone();
+    return now.enabled && std::abs(now.startBeat - m_installedSongLoopStart) < 1e-9 &&
+           std::abs(now.endBeat - m_installedSongLoopEnd) < 1e-9;
+}
+
+void PianoRollPanel::saveCurrentTimelineLoop() {
+    if (!m_playbackContext)
+        return;
+    const auto saved = m_playbackContext->timelineLoopZone();
+    m_savedTimelineLoopStart = saved.startBeat;
+    m_savedTimelineLoopEnd = saved.endBeat;
+    m_savedTimelineLoopEnabled = saved.enabled;
+    m_hasSavedTimelineLoop = true;
+}
+
+void PianoRollPanel::restoreSavedTimelineLoop() {
+    if (!m_hasSavedTimelineLoop || !m_playbackContext)
+        return;
+    // Restore only if the loop still is the one this zone installed: a newer timeline edit
+    // (the timeline ruler writing its own range) since then wins over our snapshot.
+    if (timelineLoopIsInstalledZone()) {
+        m_playbackContext->setTimelineLoopZone(PlaybackContextController::TimelineLoopZone{
+            m_savedTimelineLoopStart, m_savedTimelineLoopEnd, m_savedTimelineLoopEnabled});
+    }
+    m_hasSavedTimelineLoop = false;
+}
 
 void PianoRollPanel::setPixelsPerBeat(float ppb) {
     if (m_pianoRoll) {
@@ -306,6 +403,9 @@ void PianoRollPanel::loadPattern(PatternID patternId) {
         const bool switchedPattern = m_currentPatternId != patternId;
         if (switchedPattern && m_pianoRoll->getLoopZone()) {
             m_pianoRoll->setLoopZone(std::nullopt);
+            // A song-mode zone held the timeline loop: switching patterns ends the zone
+            // (the setLoopZone above does not notify), so hand the timeline its loop back.
+            restoreSavedTimelineLoop();
             if (m_playbackContext) {
                 double oldLength = std::max(0.25, pattern->lengthBeats);
                 if (auto* oldPattern = pm.getPattern(m_currentPatternId)) {
@@ -316,6 +416,8 @@ void PianoRollPanel::loadPattern(PatternID patternId) {
         }
         if (m_currentPatternId != patternId) {
             m_lastEditTransaction.reset(); // a continuing edit never spans patterns
+            m_lastArrangementBeatInPattern = -1.0; // scrub hints belong to the pattern they were in
+            m_openedFromArrangementBeat.reset();   // re-set by the opener right after this load
         }
         m_currentPatternId = patternId;
 
@@ -731,6 +833,7 @@ void PianoRollPanel::onUpdate(double deltaTime) {
                                 playheadBeat = *local;
                                 follow = m_followPlayhead;
                                 thisPatternPlaying = true;
+                                m_lastArrangementBeatInPattern = arrangementBeat; // song-mode scrub lands back here
                             }
                         }
                     }

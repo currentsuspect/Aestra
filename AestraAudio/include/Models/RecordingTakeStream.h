@@ -71,6 +71,15 @@ public:
      */
     static int64_t readPartialFrameCount(const std::string& path);
 
+    /** @brief The sample rate a partial take's header claims, or 0 when it is not one of ours. */
+    static uint32_t readPartialSampleRate(const std::string& path);
+    /**
+     * @brief The shape of a partial take for a waveform: @p bins peaks (0..1, max |sample| per bin), read in chunks
+     *        so a long take never sits in memory whole. Empty when the file is not a partial take. Not for the audio
+     *        thread; callers run it on a worker (the recovery card's player, 13 Dec 2026).
+     */
+    static std::vector<float> readPartialPeaks(const std::string& path, size_t bins);
+
 private:
     void openFile();
     void appendToFile(const float* data, size_t count);

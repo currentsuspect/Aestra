@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "FileBrowserInternal.h"
 #include "FileBrowserLayout.h"
+#include "../Core/WorkspaceFocus.h"
 #include "../AestraUI/Graphics/NUIDepth.h"
 
 
@@ -635,6 +636,14 @@ void FileBrowser::onRender(NUIRenderer& renderer) {
     }
 
     // Loading spinner removed - now handled by FilePreviewPanel
+
+    // The key-owner tick (same mark WindowPanel draws in its title bar): navigation keys act here while
+    // the browser is focused, and the cue says so. Drawn live (not in the cache) like the search icon.
+    if (WorkspaceFocusModel::currentKeyOwner() == WorkspaceFocusModel::KeyOwner::Browser) {
+        auto& themeManager = NUIThemeManager::getInstance();
+        renderer.fillRoundedRect({bounds.x + 5.0f, bounds.y + 5.0f, 3.0f, 10.0f}, 1.5f,
+                                 themeManager.getColor("selected"));
+    }
 }
 
 void FileBrowser::onUpdate(double deltaTime) {
@@ -2968,7 +2977,7 @@ bool FileBrowser::loadState(const std::string& filePath) {
     }
 
     if (j.has("sortMode") && j["sortMode"].isNumber()) {
-        const int mode = static_cast<int>(j["sortMode"].asNumber());
+        const int mode = j["sortMode"].asInt();
         if (mode >= static_cast<int>(SortMode::Name) && mode <= static_cast<int>(SortMode::Bpm)) {
             sortMode_ = static_cast<SortMode>(mode);
         }

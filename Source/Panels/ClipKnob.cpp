@@ -38,9 +38,9 @@ void ClipKnob::setRange(float minimum, float maximum) {
     repaint();
 }
 
-void ClipKnob::turnTo(float value) {
+void ClipKnob::turnTo(float value, bool notifyEvenIfUnchanged) {
     value = std::clamp(value, m_min, m_max);
-    if (value == m_value)
+    if (value == m_value && !notifyEvenIfUnchanged)
         return;
     m_value = value;
     repaint();
@@ -79,7 +79,7 @@ bool ClipKnob::onMouseEvent(const NUIMouseEvent& event) {
         if (m_clicks.registerPress() || event.doubleClick) { // the platform never fills doubleClick: pair presses
             if (onBegin)
                 onBegin();
-            turnTo(m_default);
+            turnTo(m_default, true); // reset is explicit: notify even if the displayed value is already there
             if (onEnd)
                 onEnd();
             return true;

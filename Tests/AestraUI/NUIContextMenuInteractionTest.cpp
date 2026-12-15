@@ -411,12 +411,42 @@ void testSecondClickClosesAndOtherMenuButtonsSwitch() {
     NUIContextMenu::detach(fourth);
 }
 
+// A third-level menu stays inside the window too (owner report, 21 Nov: a cascade opened near the bottom of the
+// window was cut off). A submenu is painted by its owner, not attached to the window, so it has no parent of its own:
+// a submenu that opens a submenu must hand down the window it was given, or the deepest menu is never clamped.
+void testNestedSubmenuStaysInsideTheWindow() {
+    auto root = std::make_shared<NUIComponent>();
+    root->setBounds({0.0f, 0.0f, 480.0f, 220.0f});
+    auto parent = std::make_shared<NUIContextMenu>();
+    auto child = std::make_shared<NUIContextMenu>();
+    auto grandchild = std::make_shared<NUIContextMenu>();
+    for (int index = 0; index < 8; ++index) grandchild->addItem("Destination number " + std::to_string(index));
+    child->addSubmenu("Send to", grandchild);
+    for (int index = 0; index < 3; ++index) child->addItem("Route option " + std::to_string(index));
+    parent->addSubmenu("Routing", child);
+    parent->addItem("Rename");
+    root->addChild(parent);
+
+    parent->showAt(20, 150); // near the bottom of the window
+    parent->onKeyEvent(press(NUIKeyCode::Right));
+    check(child->isVisible(), "the second-level menu opens");
+    child->onKeyEvent(press(NUIKeyCode::Right));
+    check(grandchild->isVisible(), "the third-level menu opens");
+    Aestra::Testing::NullRenderer renderer;
+    parent->onRender(renderer); // the first paint measures the text and re-fits every open menu
+    const NUIRect g = grandchild->getBounds();
+    const NUIRect w = root->getBounds();
+    check(g.bottom() <= w.bottom() && g.y >= w.y, "the third-level menu is inside the window, top to bottom");
+    check(g.x >= w.x && g.right() <= w.right(), "the third-level menu is inside the window, side to side");
+}
+
 int main() {
     testDeleteVerbsAreDestructiveAndChecksShareOneLeadingSlot();
     testKeyboardNavigationAndFocusRestoration();
     testSubmenuKeyboardLifecycle();
     testTallMenuScrollingAndViewportContainment();
     testSubmenuStaysOnLeftOfItsParentAfterMeasuring();
+    testNestedSubmenuStaysInsideTheWindow();
     testOwnerLifetimeGatesCallbacks();
     testSubmenuOwnerPropagation();
     testMenuTreeContainsItsOpenSubmenu();

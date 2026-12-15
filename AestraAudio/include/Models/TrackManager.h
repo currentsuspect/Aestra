@@ -186,7 +186,7 @@ public:
         auto* raw = channel.get();
         m_channels.push_back(std::move(channel));
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
 
         // Rebuild channel slot map
         if (!m_channelSlotMap) {
@@ -216,7 +216,7 @@ public:
         m_channels.pop_back();
         resetMixerRoutingDestination(removedChannelId);
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         if (m_channelSlotMap) {
             m_channelSlotMap->rebuild(m_channels);
         }
@@ -237,7 +237,7 @@ public:
         m_channels.erase(it);
         resetMixerRoutingDestination(channelId);
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         if (m_channelSlotMap) {
             m_channelSlotMap->rebuild(m_channels);
         }
@@ -303,7 +303,7 @@ public:
         std::unique_ptr<MixerChannel> detached = std::move(*it);
         m_channels.erase(it);
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         if (m_channelSlotMap) {
             m_channelSlotMap->rebuild(m_channels);
         }
@@ -335,7 +335,7 @@ public:
         const size_t clamped = std::min(index, m_channels.size());
         m_channels.insert(m_channels.begin() + static_cast<std::ptrdiff_t>(clamped), std::move(channel));
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         if (!m_channelSlotMap) {
             m_channelSlotMap = std::make_shared<ChannelSlotMap>();
         }
@@ -639,7 +639,7 @@ public:
             return false;
         }
         requestAudioGraphRebuild(GraphDirtyReason::RoutingChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         return true;
     }
 
@@ -738,6 +738,7 @@ public:
         publishInputMonitoringSnapshot();
     }
     void setRecordingProjectPath(const std::string& projectPath) { m_recordingProjectPath = projectPath; }
+    const std::string& recordingProjectPath() const { return m_recordingProjectPath; }
 
     /**
      * @brief Directory for audio committed by destructive clip operations.
@@ -1508,6 +1509,11 @@ public:
         recomputeEffectiveLoop();
     }
 
+    /** @brief The timeline loop region as last set (see setTransportLoopRegion); read back to save/restore it. */
+    double getTimelineLoopStartBeat() const { return m_timelineLoopStart.load(std::memory_order_relaxed); }
+    double getTimelineLoopEndBeat() const { return m_timelineLoopEnd.load(std::memory_order_relaxed); }
+    bool isTimelineLoopEnabled() const { return m_timelineLoopEnabled.load(std::memory_order_relaxed); }
+
     /**
      * @brief Pattern-mode loop override (#845).
      *
@@ -1771,6 +1777,7 @@ public:
      */
     void markModified() {
         m_modified.store(true, std::memory_order_relaxed);
+        m_editRevision.fetch_add(1, std::memory_order_relaxed);
         if (m_onModified)
             m_onModified();
     }
@@ -1784,6 +1791,7 @@ public:
      * @return True when the project has been modified.
      */
     bool isModified() const { return m_modified.load(std::memory_order_relaxed); }
+    uint64_t editRevision() const { return m_editRevision.load(std::memory_order_relaxed); }
     /**
      * @brief Register a callback invoked every time markModified() is called.
      * Used by the application layer to forward dirty state to AutosaveManager.
@@ -2336,6 +2344,9 @@ private:
     void commitRecordingTake(uint64_t trackId, const RecordingCapture& capture, double fallbackStartBeat,
                              bool forcePlacementStartBeat); // TrackManager.cpp
 
+    bool commitRecordedTake(std::vector<float> samples, Track& track, uint32_t channelId, double placeBeat,
+                            const std::string& takePath, double sampleRateOverride); // TrackManager.cpp
+
     /**
      * @brief Remove recording files that no session can reference anymore.
      *
@@ -2430,6 +2441,19 @@ public:
         }
         return removed;
     }
+
+    struct UnfinishedRecording {
+        std::string partialPath;
+        std::string finalPath;
+        int64_t frames{0};
+        double sampleRate{0.0};
+        uint32_t channelId{0};
+        bool hasChannelId{false};
+    };
+
+    std::vector<UnfinishedRecording> listUnfinishedRecordings() const;
+    bool recoverUnfinishedRecording(const std::string& partialPath);
+    bool discardUnfinishedRecording(const std::string& partialPath);
 
 private:
     std::string buildRecordingTakePath(uint32_t channelId) const {
@@ -2634,6 +2658,7 @@ private:
     std::atomic<bool> m_patternMode{false};
     std::atomic<bool> m_userScrubbing{false};
     std::atomic<bool> m_modified{false};
+    std::atomic<uint64_t> m_editRevision{0};
     std::function<void()> m_onModified;
     std::function<void(PlaylistLaneID)> m_onTakeCommitted;
     std::atomic<bool> m_graphDirty{true}; // Owned by TrackManager, consumed by PlaybackGraphController only

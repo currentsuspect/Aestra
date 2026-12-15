@@ -461,6 +461,7 @@ if(TARGET AestraAudioCore)
     )
     target_link_libraries(AutomationCommandHistoryTest PRIVATE AestraAudioCore)
     target_include_directories(AutomationCommandHistoryTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Components
         ${CMAKE_SOURCE_DIR}/AestraAudio/include
         ${CMAKE_SOURCE_DIR}/AestraCore/include
     )

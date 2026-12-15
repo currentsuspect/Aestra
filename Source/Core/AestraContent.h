@@ -33,6 +33,7 @@
 #include "../AestraUI/Widgets/UnitRow.h" // AestraUI::PluginLoadResult, named by the load functions below
 #include "Events/Connection.h"
 #include "KeyboardNoteInput.h"
+#include "PreviewOwnership.h"
 #include "MusicalTypingController.h"
 #include "NUILabel.h"
 #include "NUISegmentedControl.h"
@@ -158,6 +159,8 @@ public:
     void onResize(int width, int height) override;
     /** @brief Handle workspace mouse interactions (including dock resize drags). */
     bool onMouseEvent(const AestraUI::NUIMouseEvent& event) override;
+    /// The pointer left the window: releases any toast hold (no pill is under it any more).
+    void notePointerLeftWindow();
     /** @brief Handle global keyboard shortcuts for the workspace. */
     bool onKeyEvent(const AestraUI::NUIKeyEvent& event) override; // [NEW] Global shortcuts
     /** @brief Release notes held by computer-keyboard musical typing. */
@@ -531,7 +534,10 @@ public:
     AestraUI::PluginLoadResult reportPluginLoadFailure(const std::string& pluginName, const std::string& fallbackReason);
     /** @brief Open a pattern in the piano-roll editor. */
     // unitId: the unit to edit (a row's "Open in Piano Roll"); 0 resolves the pattern's own unit.
-    void openPatternInPianoRoll(Aestra::Audio::PatternID patternId, Aestra::Audio::UnitID unitId = 0);
+    // openedFromBeat: song beat of the timeline clip this open came from (<0 = not from a clip);
+    // the editor's song-mode scrub/loop mapping lands in that clip when the playhead is elsewhere.
+    void openPatternInPianoRoll(Aestra::Audio::PatternID patternId, Aestra::Audio::UnitID unitId = 0,
+                                double openedFromBeat = -1.0);
 
     /** @brief Execute a Muse CLI command string through the grammar/parser pipeline. */
     Aestra::Audio::CommandResult executeMuseCommand(const std::string& input);
@@ -621,6 +627,12 @@ private:
     bool m_browserWasVisible{true};
 
     std::unique_ptr<Aestra::Audio::PreviewEngine> m_previewEngine;
+    /// The one preview owner at a time (browser / clip editor / Audition / Sample Editor); UI thread only.
+    PreviewOwnership m_previewOwnership;
+    /// Register each preview owner's takeover callback (resets ITS UI only) — called once both editors exist.
+    void wirePreviewOwnership();
+    /// Claim the preview voice for Audition and stop the PreviewEngine voice it replaces, if browser/clip had it.
+    PreviewOwner claimAuditionPreview();
     Aestra::MusicalTypingController m_musicalTyping;
     bool m_spaceShortcutLatched{false};
     bool m_audioActive = false;
@@ -672,6 +684,9 @@ private:
     // Scoped connections for playback-critical callback lifecycle safety
     Aestra::Events::ScopedConnections m_connections;
     Aestra::Audio::UnitID m_sampleEditorUnitId{0};
+    /// The unit whose Sample Editor Preview actually started: selection (above) can be cleared or changed while
+    /// it sounds (opening the clip editor clears it), so stops must address this retained ID, not the selection.
+    Aestra::Audio::UnitID m_samplePreviewUnitId{0};
     bool m_sampleEditorDragging{false};
     AestraUI::NUIPoint m_sampleEditorDragStartMouse{0.0f, 0.0f}; // window-absolute
     AestraUI::NUIRect m_sampleEditorDragStartRect{0.0f, 0.0f, 0.0f, 0.0f};

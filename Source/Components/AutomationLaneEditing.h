@@ -6,7 +6,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Aestra {
@@ -177,6 +179,157 @@ inline int selectedAutomationPointCount(const std::vector<AutomationCurve>& curv
         for (const auto& p : c.getPoints()) n += p.selected ? 1 : 0;
     }
     return n;
+}
+
+/// Drawn point sizes (Prompt 1 G): a selected point is 1.5 px larger in radius
+/// than an unselected one, so selection reads at a glance. The lane drawing
+/// loop is the one consumer; these constants keep the two sizes in step.
+inline constexpr float kAutomationPointSize = 5.0f;
+inline constexpr float kAutomationSelectedPointSize = 8.0f;
+
+/// Tension presets for the point menu (Prompt 1 A). Straight is linear (0).
+/// Smooth is 0.5: the value the lane's own add-point path originally called
+/// "smooth" before V8-A6 made new points linear, and the gentle early bend
+/// automationTensionShape gives it. Tension lives on AutomationPoint::curve.
+inline constexpr float kAutomationStraightTension = 0.0f;
+inline constexpr float kAutomationSmoothTension = 0.5f;
+
+/// A marquee box in ONE curve's beat/value domain (Prompt 1 C). The caller
+/// converts the screen rectangle per curve, because Pan and Volume read the
+/// same lane height on different ranges. Corners are normalized on creation.
+struct AutomationMarqueeRect {
+    double beatMin{0.0};
+    double beatMax{0.0};
+    double valueMin{0.0};
+    double valueMax{0.0};
+};
+
+inline AutomationMarqueeRect makeAutomationMarqueeRect(double beatA, double valueA, double beatB, double valueB) {
+    return {std::min(beatA, beatB), std::max(beatA, beatB), std::min(valueA, valueB), std::max(valueA, valueB)};
+}
+
+/// Inclusive on every edge: a point cornered exactly by the box is inside it.
+/// The epsilon covers float point values read as doubles (0.6f is 0.60000002…).
+inline bool automationPointInMarquee(const AutomationPoint& point, const AutomationMarqueeRect& rect) {
+    constexpr double eps = 1e-6;
+    const double value = static_cast<double>(point.value);
+    return point.beat >= rect.beatMin - eps && point.beat <= rect.beatMax + eps &&
+           value >= rect.valueMin - eps && value <= rect.valueMax + eps;
+}
+
+/// Selects the curve's points inside @p rect. Without @p extend the curve's
+/// selection is replaced first (a plain Ctrl+drag, as in the piano roll);
+/// with it (Ctrl+Shift+drag) the inside points are added. Returns how many
+/// points are selected on the curve afterwards.
+inline int selectAutomationPointsInMarquee(AutomationCurve& curve, const AutomationMarqueeRect& rect, bool extend) {
+    if (!extend) {
+        for (auto& p : curve.getPoints()) p.selected = false;
+    }
+    int selected = 0;
+    for (auto& p : curve.getPoints()) {
+        if (automationPointInMarquee(p, rect)) p.selected = true;
+        selected += p.selected ? 1 : 0;
+    }
+    return selected;
+}
+
+/// Removes selected points. @p curve < 0 removes them on every curve of the
+/// lane (the Delete key's scope); a curve index scopes it to that curve (the
+/// point menu's scope is the selection, so callers pass -1 there too).
+/// Returns how many points were removed. Selection is the caller's undo
+/// concern: this only mutates the model, the snapshot push makes it one step.
+inline int deleteSelectedAutomationPoints(std::vector<AutomationCurve>& curves, int curve) {
+    const auto eraseSelected = [](AutomationCurve& target) {
+        auto& points = target.getPoints();
+        const size_t before = points.size();
+        points.erase(std::remove_if(points.begin(), points.end(),
+                                    [](const AutomationPoint& p) { return p.selected; }),
+                     points.end());
+        return static_cast<int>(before - points.size());
+    };
+    if (curve >= 0) {
+        if (curve >= static_cast<int>(curves.size())) return 0;
+        return eraseSelected(curves[static_cast<size_t>(curve)]);
+    }
+    int removed = 0;
+    for (auto& c : curves) removed += eraseSelected(c);
+    return removed;
+}
+
+/// Every point on the curve selected (the point menu's "Select All Points").
+inline void selectAllAutomationPoints(AutomationCurve& curve) {
+    for (auto& p : curve.getPoints()) p.selected = true;
+}
+
+/// Clears the point selection on every curve of the lane (Escape, Prompt 1 H).
+inline void clearAutomationPointSelection(std::vector<AutomationCurve>& curves) {
+    for (auto& c : curves) {
+        for (auto& p : c.getPoints()) p.selected = false;
+    }
+}
+
+/// Sets the tension (AutomationPoint::curve) of the curve's selected points,
+/// clamped to the shape's own [-1, 1]. Unselected points keep their tension.
+inline void setSelectedAutomationTension(AutomationCurve& curve, float tension) {
+    const float clamped = std::clamp(tension, -1.0f, 1.0f);
+    for (auto& p : curve.getPoints())
+        if (p.selected) p.curve = clamped;
+}
+
+/// Moves every selected point by the same delta (Prompt 1 D: dragging one
+/// selected point drags the selection together, keeping offsets), and
+/// returns the delta actually applied after clamping. The beat delta is
+/// clamped as ONE value so offsets cannot compress: the selection may touch
+/// but never cross the nearest unselected neighbours outside its span, nor
+/// beat 0. The value delta is clamped the same way against the curve's
+/// range. Points stay sorted by beat.
+inline std::pair<double, float> moveSelectedAutomationPointsBy(AutomationCurve& curve, double beatDelta,
+                                                               float valueDelta) {
+    auto& points = curve.getPoints();
+    double firstBeat = 0.0, lastBeat = 0.0;
+    float minValue = 0.0f, maxValue = 0.0f;
+    bool any = false;
+    for (const auto& p : points) {
+        if (!p.selected) continue;
+        if (!any) {
+            firstBeat = lastBeat = p.beat;
+            minValue = maxValue = p.value;
+            any = true;
+        }
+        firstBeat = std::min(firstBeat, p.beat);
+        lastBeat = std::max(lastBeat, p.beat);
+        minValue = std::min(minValue, p.value);
+        maxValue = std::max(maxValue, p.value);
+    }
+    if (!any) return {0.0, 0.0f};
+
+    double previousBeat = -std::numeric_limits<double>::infinity();
+    double nextBeat = std::numeric_limits<double>::infinity();
+    for (const auto& p : points) {
+        if (p.selected) continue;
+        // Equality included: a group already touching its neighbour must stay
+        // clamped there on the next move, not slip past it (CR round 1).
+        if (p.beat <= firstBeat) previousBeat = std::max(previousBeat, p.beat);
+        if (p.beat >= lastBeat) nextBeat = std::min(nextBeat, p.beat);
+    }
+
+    double beatLo = -firstBeat; // never before beat 0
+    if (std::isfinite(previousBeat)) beatLo = std::max(beatLo, previousBeat - firstBeat);
+    const double beatHi = std::isfinite(nextBeat) ? nextBeat - lastBeat : std::numeric_limits<double>::infinity();
+    const double appliedBeat = std::clamp(beatDelta, beatLo, beatHi);
+
+    const AutomationValueRange range = automationValueRange(curve.getAutomationTarget());
+    const float appliedValue = static_cast<float>(std::clamp(static_cast<double>(valueDelta),
+                                                             range.min - static_cast<double>(minValue),
+                                                             range.max - static_cast<double>(maxValue)));
+
+    for (auto& p : points) {
+        if (!p.selected) continue;
+        p.beat += appliedBeat;
+        p.value += appliedValue;
+    }
+    curve.sortPoints();
+    return {appliedBeat, appliedValue};
 }
 
 /// The parameter an automation lane's header names (V82-T1).

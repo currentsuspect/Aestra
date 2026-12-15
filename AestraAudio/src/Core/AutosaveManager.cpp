@@ -180,7 +180,10 @@ void AutosaveManager::setEnabled(bool enabled) {
 //==============================================================================
 
 bool AutosaveManager::forceAutosave() {
-    return performAutosave();
+    // Emergency path: never hop-and-wait. Callers include the model thread
+    // itself (close/open prompts) and signal-exit recovery with the queue
+    // already closed, where the periodic serializer would time out empty.
+    return performAutosave(m_config.syncSerializer ? m_config.syncSerializer : m_config.serializer);
 }
 
 bool AutosaveManager::autosaveIfDue() {
@@ -203,6 +206,9 @@ bool AutosaveManager::autosaveIfDue() {
         return false;
     }
     if (!performAutosave()) {
+        // Stay dirty, but restart the debounce clock: a persistently failing
+        // capture (e.g. a dead plugin helper) must not retry in a hot loop.
+        m_lastDirtyTimeMs.store(steadyNowMs(), std::memory_order_release);
         m_isDirty.store(true, std::memory_order_release); // save failed; stay dirty
         return false;
     }
@@ -310,6 +316,35 @@ std::vector<std::string> AutosaveManager::listBackupsForAutosavePath(const std::
         return aTime > bTime;
     });
     return backups;
+}
+
+std::vector<std::string> AutosaveManager::listAutosaveFiles(const std::string& rootPath) {
+    std::vector<std::pair<fs::file_time_type, std::string>> found;
+    std::error_code ec;
+    if (!fs::is_directory(rootPath, ec) || ec) {
+        return {};
+    }
+    for (auto it = fs::directory_iterator(rootPath, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) {
+        std::error_code entryEc;
+        if (!it->is_directory(entryEc) || entryEc)
+            continue;
+        const fs::path candidate = it->path() / "autosave.aes";
+        if (!fs::is_regular_file(candidate, entryEc) || entryEc)
+            continue;
+        const auto written = fs::last_write_time(candidate, entryEc);
+        if (!entryEc)
+            found.push_back({written, candidate.string()});
+    }
+    std::sort(found.begin(), found.end(), [](const auto& a, const auto& b) {
+        return a.first != b.first ? a.first > b.first : a.second > b.second;
+    });
+    std::vector<std::string> paths;
+    paths.reserve(found.size());
+    for (auto& [written, path] : found) {
+        (void)written;
+        paths.push_back(std::move(path));
+    }
+    return paths;
 }
 
 //==============================================================================
@@ -474,7 +509,9 @@ void AutosaveManager::autosaveThreadFunc() {
                 notifyStatus("Project saved");
             } else {
                 // The immutable snapshot could not be committed. Capture a new
-                // current snapshot on the owner thread on the next cycle.
+                // current snapshot on the owner thread on the next cycle, after
+                // a fresh debounce window (no hot retry on persistent failure).
+                m_lastDirtyTimeMs.store(steadyNowMs(), std::memory_order_release);
                 m_isDirty.store(true, std::memory_order_release);
             }
         }
@@ -523,6 +560,9 @@ void AutosaveManager::autosaveThreadFunc() {
         if (performAutosave()) {
             notifyStatus("Project saved");
         } else {
+            // Stay dirty, but restart the debounce clock so a persistently
+            // failing capture retries at debounce cadence, not in a hot loop.
+            m_lastDirtyTimeMs.store(steadyNowMs(), std::memory_order_release);
             m_isDirty.store(true, std::memory_order_release); // save failed; stay dirty
         }
     }
@@ -530,7 +570,7 @@ void AutosaveManager::autosaveThreadFunc() {
     Log::info("Autosave thread stopped");
 }
 
-bool AutosaveManager::performAutosave() {
+bool AutosaveManager::performAutosave(const SerializerFunc& serializerOverride) {
     std::lock_guard<std::mutex> commitLock(m_commitMutex);
     m_isAutosaving.store(true, std::memory_order_release);
 
@@ -540,13 +580,14 @@ bool AutosaveManager::performAutosave() {
         ~AutosavingGuard() { flag.store(false, std::memory_order_release); }
     } guard(m_isAutosaving);
 
-    if (!m_config.serializer) {
+    const SerializerFunc& serializer = serializerOverride ? serializerOverride : m_config.serializer;
+    if (!serializer) {
         notifyError("Autosave failed: no serializer callback");
         return false;
     }
 
     std::string data;
-    if (!m_config.serializer(data)) {
+    if (!serializer(data)) {
         notifyError("Autosave failed: serialization error");
         return false;
     }

@@ -7,7 +7,9 @@
 #include "VersionPicker.h"
 #include "VersionsPanelWiring.h"
 #include "../Panels/TakesPanel.h"
+#include "../Panels/VersionsTimeline.h"
 #include "../Core/AestraWindowManager.h"
+#include "../Core/UnsavedPromptCopy.h"
 #include "../Settings/ConfirmationDialog.h"
 #include "../AestraUI/Base/NUIContextMenu.h"
 #include "../Core/AuditionHooks.h"
@@ -31,6 +33,38 @@ bool sameSteps(const std::vector<TakeManager::TakeEntry::Step>& a,
 
 } // namespace
 
+void AestraApp::showUnsavedPrompt(ConfirmationDialog& dialog, const std::string& what,
+                                  std::function<void(DialogResponse)> answer) {
+    // The close prompt joins the history surfaces (canvas 9DiuPEuniZKskvFKSMqJQJ, 13 Dec 2026): it names what would be
+    // lost and shows it on the same line the Versions panel draws, ending at now.
+    std::vector<Audio::TakesPanel::StepEntry> done;
+    if (m_content && m_content->getTrackManager())
+        for (auto& step : versionStepEntries(m_content->getTrackManager()->getCommandHistory()))
+            if (!step.undone) done.push_back(std::move(step));  // newest first
+    const auto edits = currentVersionEdits();
+    // An uncounted stack (steps taken back) cannot say WHICH steps are unsaved: the applied ones sit under steps
+    // that are already in a saved version, so listing them would report saved work as unsaved. UnsavedPromptCopy
+    // owns that rule; the prompt only ever shows the steps it authorises.
+    // A recovered autosave is loaded state the undo stack cannot count: one new edit on top of it is not
+    // "1 change", because discarding would lose the recovered work as well.
+    const auto copy = UnsavedPrompt::forHistory(edits.counted, edits.steps, done.size(), m_documentState.isRecovered());
+    done.resize(copy.steps);
+    const size_t unsaved = copy.steps;
+
+    AestraUI::HistorySheet::Line line;
+    const bool neverSaved = m_documentState.canonicalPath().empty();
+    const std::string oldest = done.empty() ? std::string() : VersionsTimeline::clockLabel(done.back().atMs);
+    line.startLabel = neverSaved ? (oldest.empty() ? std::string("Started") : "Started " + oldest) : std::string("Last saved");
+    line.endLabel = "Now";
+    for (size_t i = 0; i < unsaved; ++i) line.ticks.push_back(static_cast<float>(i + 1) / static_cast<float>(unsaved + 1));
+    std::vector<ConfirmationDialog::HistoryStep> recent;
+    for (const auto& step : done) recent.push_back({step.label, VersionsTimeline::clockLabel(step.atMs)});
+    dialog.setHistory(std::move(line), std::move(recent));
+
+    dialog.show("Save \"" + m_documentState.displayName() + "\" before " + what + "?", copy.message, std::move(answer));
+    dialog.setLabels(what == "closing" ? "Close without saving" : "Don't save", "Keep working", "Save");
+}
+
 void AestraApp::wireVersionsPanel(Aestra::Audio::TakesPanel& panel) {
     const auto path = [this]() { return m_documentState.canonicalPath(); };
     wireVersionsDock(panel, [this]() -> Audio::CommandHistory& { return m_content->getTrackManager()->getCommandHistory(); },
@@ -38,8 +72,10 @@ void AestraApp::wireVersionsPanel(Aestra::Audio::TakesPanel& panel) {
     panel.setUnsavedProvider([this]() {
         const auto edits = currentVersionEdits();
         // A number only when it is exact; "Edited" when steps were taken back and no count is honest. A project
-        // still on its version reports a clean, counted zero, and the dock draws no tail for it.
-        return Audio::TakesPanel::UnsavedInfo{edits.steps, edits.counted || (!edits.diverged && edits.steps == 0)};
+        // still on its version reports a clean, counted zero, and the dock draws no tail for it. Recovered work
+        // is outside the stack too, so it never earns a number here either.
+        const bool exact = (edits.counted || (!edits.diverged && edits.steps == 0)) && !m_documentState.isRecovered();
+        return Audio::TakesPanel::UnsavedInfo{edits.steps, exact};
     });
     wireVersionBounces(panel, path, [this](const std::string& p) { return m_content->togglePreviewFile(p); },
                        [this](const std::string& p) { return m_content->isPreviewFilePlaying(p); },
@@ -220,8 +256,8 @@ void AestraApp::wireAudition() {
     if (!m_content) return;
     AuditionHooks hooks;
     hooks.project = [this]() { return std::make_pair(m_documentState.displayName(), m_documentState.canonicalPath()); };
-    const std::string autosave = autosavePathOrEmpty();
-    if (!autosave.empty()) hooks.libraryFile = (std::filesystem::path(autosave).parent_path() / "audition_references.txt").string();
+    if (const auto autosave = getAutosavePath())
+        hooks.libraryFile = (std::filesystem::path(*autosave).parent_path() / "audition_references.txt").string();
     hooks.importReference = [this]() {
         const std::string filter("Audio\0*.wav;*.flac;*.mp3;*.ogg;*.aiff;*.aif;*.m4a\0All Files\0*.*\0", sizeof("Audio\0*.wav;*.flac;*.mp3;*.ogg;*.aiff;*.aif;*.m4a\0All Files\0*.*\0") - 1);
         pickFileAsync([filter](Aestra::IPlatformUtils& utils) { return utils.openFileDialog("Import a reference", filter); },

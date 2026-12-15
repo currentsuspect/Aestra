@@ -41,8 +41,10 @@ inline double toastSecondsFor(const std::string& text) {
 
 struct ToastEntry {
     std::string text;
-    double age = 0.0;                ///< seconds on screen
+    double age = 0.0;                ///< seconds of lifetime used (stands still while held)
     double duration = kToastSeconds; ///< how long it stays (toastSecondsFor its text)
+    double fadeAge = 0.0;            ///< seconds on screen for the fade-in: advances even while held, so a
+                                     ///< toast pushed during a hold still fades in instead of sitting invisible
 };
 
 class ToastStack {
@@ -55,7 +57,7 @@ public:
         m_entries.erase(std::remove_if(m_entries.begin(), m_entries.end(),
                                        [&](const ToastEntry& e) { return e.text == text; }),
                         m_entries.end());
-        m_entries.push_back({text, 0.0, toastSecondsFor(text)});
+        m_entries.push_back({text, 0.0, toastSecondsFor(text), 0.0});
         if (m_entries.size() > kMaxToasts) m_entries.erase(m_entries.begin(), m_entries.end() - kMaxToasts);
     }
 
@@ -64,7 +66,9 @@ public:
     bool held() const { return m_held; }
 
     /// Ages every toast and drops the ones that have had their time. True when the stack changed.
+    /// While held, lifetimes stand still but fade-ins keep running (see fadeAge).
     bool update(double dt) {
+        for (auto& e : m_entries) e.fadeAge += dt;
         if (m_held) return false;
         for (auto& e : m_entries) e.age += dt;
         const std::size_t before = m_entries.size();
