@@ -2969,7 +2969,7 @@ bool FileBrowser::loadState(const std::string& filePath) {
     }
 
     if (j.has("sortMode") && j["sortMode"].isNumber()) {
-        const int mode = static_cast<int>(j["sortMode"].asNumber());
+        const int mode = j["sortMode"].asInt();
         if (mode >= static_cast<int>(SortMode::Name) && mode <= static_cast<int>(SortMode::Bpm)) {
             sortMode_ = static_cast<SortMode>(mode);
         }
