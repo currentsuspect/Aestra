@@ -2022,7 +2022,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     // Early exit: If event is outside our bounds and we're not in an active operation, don't handle it
     bool isInsideBounds = bounds.contains(event.position);
     bool isActiveOperation = m_isTrimming || m_isDraggingClip || m_clipDragPotential || m_isDraggingPoint || m_clipLayer.isDragging() ||
-                             m_fadeDragHandle != FadeHandle::None;
+                             m_isMarqueeSelecting || m_fadeDragHandle != FadeHandle::None;
     bool isControlCapture = (m_muteButton && m_muteButton->isPressed()) ||
                             (m_soloButton && m_soloButton->isPressed()) ||
                             (m_recordButton && m_recordButton->isPressed());
@@ -2263,6 +2263,8 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             m_draggedCurveIndex = -1;
             m_dragStartBeat = -1.0;
             m_dragStartValue = -1.0f;
+            m_dragLastBeat = -1.0;
+            m_dragLastValue = -1.0f;
 
             // Release mouse capture
             if (auto parentMgr = dynamic_cast<TrackManagerUI*>(getParent())) {
@@ -2284,8 +2286,8 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         }
     }
     
-    if (m_playlistMode == PlaylistMode::Automation && (isInsideBounds || m_isDraggingPoint)) {
-        if (event.position.x >= gridStartX - kAutomationEdgeSlop || m_isDraggingPoint) {
+    if (m_playlistMode == PlaylistMode::Automation && (isInsideBounds || m_isDraggingPoint || m_isMarqueeSelecting)) {
+        if (event.position.x >= gridStartX - kAutomationEdgeSlop || m_isDraggingPoint || m_isMarqueeSelecting) {
             double beat =
                 timelineGridOffsetToBeat(event.position.x - gridStartX, m_timelineScrollOffset, m_pixelsPerBeat);
             // Height in the lane, 0 bottom … 1 top; each curve reads it on its own range (V8-A2).
@@ -2303,8 +2305,8 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                                       event.button == AestraUI::NUIMouseButton::Right)) {
                     m_automationCurvesBefore = lane->automationCurves;
                 }
-                // Left-press only: right-click is the delete gesture, and a
-                // right-click on empty space must not mutate the model.
+                // Left-press only: right-click opens the point menu (Prompt 1
+                // A), and a right-click on empty space must not mutate the model.
                 const bool isLeftPress =
                     event.pressed && event.button == AestraUI::NUIMouseButton::Left;
                 // V8-A2: points of every curve are reachable, the edited curve's first.
@@ -2328,6 +2330,10 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                     automationCurveIndexFor(lane->automationCurves, m_editedAutomationTarget) < 0) {
                     m_editedAutomationTarget = lane->automationCurves.front().getAutomationTarget();
                 }
+
+                // Prompt 1 C: Ctrl+drag marquee (handler in the AutomationRow file).
+                if (handleAutomationMarqueeMouse(event, *lane, bounds, gridStartX, hit.found()))
+                    return true;
 
                 if (isLeftPress && !hit.found() &&
                     automationCurveIndexFor(lane->automationCurves, m_editedAutomationTarget) < 0) {
@@ -2357,19 +2363,17 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 // V8-A4: new and dragged points land on the timeline's snap grid.
                 const double snappedBeat = snapBeatToGrid(std::max(0.0, beat));
 
-                // Right Click -> Delete Point
+                // Prompt 1 A: right-click on a point opens its menu; it never
+                // deletes at once. An unselected point becomes the selection
+                // alone first, so the menu acts on what was clicked.
                 if (event.pressed && event.button == AestraUI::NUIMouseButton::Right && hit.found()) {
-                    curve.removePoint(hit.point);
+                    if (!curve.getPoints()[static_cast<size_t>(hit.point)].selected) {
+                        selectAutomationPoint(lane->automationCurves, editedIndex, hit.point, false);
+                    }
+                    showAutomationPointMenu(event.position, editedIndex);
                     setDirty(true);
                     repaint();
                     if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
-                    if (m_trackManager) {
-                        m_trackManager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
-                        m_trackManager->markModified();
-                    }
-                    // Deleting is instantaneous — no drag follows, so the
-                    // gesture ends here and its undo step is pushed now.
-                    pushAutomationEditCommand(std::move(m_automationCurvesBefore), "Delete Automation Point");
                     return true;
                 }
 
@@ -2377,13 +2381,37 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 if (event.pressed && event.button == AestraUI::NUIMouseButton::Left && isInsideBounds) {
                     const int hitIndex = hit.point;
                     if (hitIndex != -1) {
-                        selectAutomationPoint(lane->automationCurves, editedIndex, hitIndex,
-                                              event.modifiers & AestraUI::NUIModifiers::Shift);
+                        // Prompt 1 C/D: Ctrl+click toggles like Shift+click did.
+                        // A plain press on an already-selected point keeps the
+                        // group selection, so the drag below moves every
+                        // selected point on this curve together.
+                        const bool extendToggle =
+                            (event.modifiers & (AestraUI::NUIModifiers::Shift | AestraUI::NUIModifiers::Ctrl)) != 0;
+                        const bool clickedSelected =
+                            curve.getPoints()[static_cast<size_t>(hitIndex)].selected;
+                        if (extendToggle) {
+                            selectAutomationPoint(lane->automationCurves, editedIndex, hitIndex, true);
+                        } else if (!clickedSelected) {
+                            selectAutomationPoint(lane->automationCurves, editedIndex, hitIndex, false);
+                        }
+                        // The point gesture takes ownership of the selection
+                        // keys: clear competing timeline selections so Delete
+                        // targets the point, not a stale clip/marker (CR round 1).
+                        if (m_onClipSelectedCallback) m_onClipSelectedCallback(this, ClipInstanceID{});
+                        if (!curve.getPoints()[static_cast<size_t>(hitIndex)].selected) {
+                            // A toggle that deselected the point arms no drag;
+                            // moving now must not drag an unselected point.
+                            repaint();
+                            if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
+                            return true;
+                        }
                         m_isDraggingPoint = true;
                         m_draggedPointIndex = hitIndex;
                         m_draggedCurveIndex = editedIndex;
                         m_dragStartBeat = curve.getPoints()[static_cast<size_t>(hitIndex)].beat;
                         m_dragStartValue = curve.getPoints()[static_cast<size_t>(hitIndex)].value;
+                        m_dragLastBeat = m_dragStartBeat;
+                        m_dragLastValue = m_dragStartValue;
                         
                         // Capture mouse
                         if (auto parentMgr = dynamic_cast<TrackManagerUI*>(getParent())) {
@@ -2418,6 +2446,8 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                                 m_draggedCurveIndex = editedIndex;
                                 m_dragStartBeat = pts[static_cast<size_t>(i)].beat;
                                 m_dragStartValue = pts[static_cast<size_t>(i)].value;
+                                m_dragLastBeat = m_dragStartBeat;
+                                m_dragLastValue = m_dragStartValue;
                                 
                                 // Capture mouse
                                 if (auto parentMgr = dynamic_cast<TrackManagerUI*>(getParent())) {
@@ -2435,36 +2465,15 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                         if (!m_isDraggingPoint) {
                             pushAutomationEditCommand(std::move(m_automationCurvesBefore), nullptr);
                         }
+                        if (m_onClipSelectedCallback) m_onClipSelectedCallback(this, ClipInstanceID{});
                         return true;
                     }
                 }
 
-                // Dragging Logic
-                if (m_isDraggingPoint && m_draggedCurveIndex == editedIndex) {
-                    auto& pts = curve.getPoints();
-                    if (m_draggedPointIndex >= 0 && m_draggedPointIndex < (int)pts.size()) {
-                        double newBeat = snappedBeat;
-                        double newValue = value;
-                        
-                        pts[m_draggedPointIndex].beat = newBeat;
-                        pts[m_draggedPointIndex].value = newValue;
-                        
-                        curve.sortPoints();
-                        
-                        // Re-find index after sort
-                        for (int i = 0; i < (int)pts.size(); ++i) {
-                            if (pts[i].beat == newBeat && pts[i].value == newValue) {
-                                m_draggedPointIndex = i;
-                                break;
-                            }
-                        }
-                        
-                        setDirty(true);
-                        repaint(); // Ensure immediate redraw
-                        if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
-                        return true;
-                    }
-                }
+                // Group-aware point drag (Prompt 1 D) is in the AutomationRow file.
+                if (m_isDraggingPoint && m_draggedCurveIndex == editedIndex &&
+                    dragAutomationPoint(curve, snappedBeat, static_cast<float>(value)))
+                    return true;
             }
             
             // The automation lane lives in the grid, so it follows the same rule:

@@ -341,6 +341,11 @@ public:
     // stampClipAtCursor replaced by onPaintClip
     void duplicateSelectedClip();                 // Duplicate selected clip immediately after
     void deleteSelectedClip();                    // Delete selected clip
+    // Prompt 1 B/H: Delete/Escape for automation points and selected
+    // automation clips, over the automation rows. Checked after the clip and
+    // marker branches in onKeyEvent, so their behaviour is unchanged.
+    bool deleteSelectedAutomation();
+    bool clearSelectedAutomationPointSelection();
     TrackUIComponent* getSelectedTrackUI() const; // Get currently selected track UI
 
     // Instant clip dragging
