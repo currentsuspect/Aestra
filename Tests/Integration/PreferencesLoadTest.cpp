@@ -1,0 +1,105 @@
+// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+
+#include "../Support/TestTempDirectory.h"
+#include "AestraPlatform.h"
+#include "Preferences.h"
+
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <system_error>
+
+namespace {
+
+void require(bool condition, const std::string& message) {
+    if (!condition) {
+        throw std::runtime_error(message);
+    }
+}
+
+class CurrentPathScope {
+public:
+    explicit CurrentPathScope(const std::filesystem::path& path) : m_previous(std::filesystem::current_path()) {
+        std::filesystem::current_path(path);
+    }
+
+    ~CurrentPathScope() {
+        std::error_code ec;
+        std::filesystem::current_path(m_previous, ec);
+    }
+
+    CurrentPathScope(const CurrentPathScope&) = delete;
+    CurrentPathScope& operator=(const CurrentPathScope&) = delete;
+
+private:
+    std::filesystem::path m_previous;
+};
+
+void writePreferences(const std::string& contents) {
+    std::ofstream out("preferences.json", std::ios::binary | std::ios::trunc);
+    require(static_cast<bool>(out), "preferences fixture opened");
+    out.write(contents.data(), static_cast<std::streamsize>(contents.size()));
+    out.close();
+    require(static_cast<bool>(out), "preferences fixture written");
+}
+
+void expectDefaults(Aestra::Preferences& preferences, const std::string& fixtureName) {
+    preferences.load();
+    require(preferences.autoSaveIntervalSeconds == 30, fixtureName + ": auto-save interval defaults");
+    require(preferences.sampleRate == 48000, fixtureName + ": sample rate defaults");
+    require(preferences.bufferSize == 512, fixtureName + ": buffer size defaults");
+}
+
+} // namespace
+
+int main() {
+    try {
+        using namespace Aestra;
+        const Tests::ScopedTempDirectory tempDirScope{"PreferencesLoad"};
+        const CurrentPathScope currentPathScope{tempDirScope.path()};
+        require(Platform::getUtils() == nullptr, "test uses the current-directory preferences path");
+
+        Preferences& preferences = Preferences::instance();
+
+        writePreferences(R"({"autoSave":{"intervalSeconds":120}})");
+        preferences.load();
+        require(preferences.autoSaveIntervalSeconds == 120, "a valid preferences document loads");
+
+        preferences.autoSaveIntervalSeconds = 456;
+        writePreferences(R"({"autoSave":{"intervalSeconds":120}} trailing-corruption)");
+        expectDefaults(preferences, "valid prefix with trailing corruption");
+
+        preferences.autoSaveIntervalSeconds = 456;
+        writePreferences("");
+        expectDefaults(preferences, "empty document");
+
+        preferences.autoSaveIntervalSeconds = 456;
+        writePreferences("{");
+        expectDefaults(preferences, "incomplete object");
+
+        preferences.autoSaveIntervalSeconds = 456;
+        writePreferences(R"({"autoSave":{"intervalSeconds":1e100}})");
+        expectDefaults(preferences, "out-of-range auto-save interval");
+
+        preferences.autoSaveIntervalSeconds = 456;
+        writePreferences(R"({"autoSave":{"intervalSeconds":-1e100}})");
+        expectDefaults(preferences, "below-range auto-save interval");
+
+        preferences.sampleRate = 44100;
+        writePreferences(R"({"audio":{"sampleRate":1e100}})");
+        expectDefaults(preferences, "out-of-range sample rate");
+
+        preferences.bufferSize = 256;
+        writePreferences(R"({"audio":{"bufferSize":1e100}})");
+        expectDefaults(preferences, "out-of-range buffer size");
+
+        std::cout << "All Preferences load checks passed.\n";
+        return 0;
+    } catch (const std::exception& exception) {
+        std::cerr << "[FAIL] " << exception.what() << '\n';
+        return 1;
+    }
+}

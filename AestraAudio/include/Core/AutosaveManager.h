@@ -67,6 +67,12 @@ public:
         // Serialization callback (REQUIRED)
         SerializerFunc serializer;
 
+        // Optional synchronous serializer for forceAutosave(). The periodic
+        // serializer may hop to the model thread and wait, which deadlocks
+        // when forceAutosave() is itself called on that thread (close/open
+        // prompts, signal-exit recovery). Falls back to serializer when unset.
+        SerializerFunc syncSerializer;
+
         // When true, the owner must call captureSnapshotIfDue() from the thread
         // that owns the serialized model. The background thread then performs
         // only backup rotation and file I/O on the immutable captured string.
@@ -180,6 +186,7 @@ public:
     static RecoveryInfo checkForRecovery(const std::string& projectPath);
     static std::vector<std::string> listBackups(const std::string& projectPath);
     static std::vector<std::string> listBackupsForAutosavePath(const std::string& autosavePath);
+    static std::vector<std::string> listAutosaveFiles(const std::string& rootPath);
     static void cleanupAutosaves(const std::string& projectPath);
     static bool recoverTo(const RecoveryInfo& recoveryInfo, const std::string& targetPath);
     
@@ -198,7 +205,7 @@ public:
     
 private:
     void autosaveThreadFunc();
-    bool performAutosave();
+    bool performAutosave(const SerializerFunc& serializerOverride = {});
     bool performAutosaveWithData(std::string data, uint64_t generation);
     bool writeAutosaveData(const std::string& data, uint64_t generation);
     bool claimDirtyIfDue();

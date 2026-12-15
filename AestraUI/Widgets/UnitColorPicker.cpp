@@ -14,14 +14,14 @@ void UnitColorPicker::showAt(NUIPoint position) {
     setBounds(NUIRect(position.x, position.y, WIDTH, HEIGHT));
     m_isVisible = true;
     m_hoveredIndex = -1;
-    setPopupOpen(this, true); // tooltips stay down while it is open
+    setPopupOverlayOpen(this, true); // tooltips stay down while it is open
     setFocused(true);         // so Escape reaches it
     repaint();
 }
 
 void UnitColorPicker::hide() {
     m_isVisible = false;
-    setPopupOpen(this, false);
+    setPopupOverlayOpen(this, false);
     setFocused(false);
     repaint();
 }
@@ -35,6 +35,14 @@ bool UnitColorPicker::onKeyEvent(const NUIKeyEvent& event) {
 }
 
 void UnitColorPicker::onRender(NUIRenderer& renderer) {
+    // The open picker draws in the root overlay pass, above every panel
+    // (ArsenalPanel paints it manually: during a root pass that call is the
+    // inline path and stays quiet). Off-root renders keep the inline draw.
+    if (!popupOverlayPassActive())
+        renderPopupOverlay(renderer);
+}
+
+void UnitColorPicker::renderPopupOverlay(NUIRenderer& renderer) {
     if (!m_isVisible) return;
     
     auto bounds = getBounds();
@@ -79,6 +87,10 @@ void UnitColorPicker::onRender(NUIRenderer& renderer) {
             renderer.strokeRoundedRect(swatchRect, 4.0f, 1.0f, NUIColor(0, 0, 0, 0.3f));
         }
     }
+}
+
+NUIRect UnitColorPicker::popupOverlayBounds() const {
+    return m_isVisible ? getBounds() : NUIRect{};
 }
 
 bool UnitColorPicker::onMouseEvent(const NUIMouseEvent& event) {

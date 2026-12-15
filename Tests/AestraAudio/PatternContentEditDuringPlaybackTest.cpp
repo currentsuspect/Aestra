@@ -54,8 +54,8 @@ struct MidiEventRecord {
 
 class Harness {
 public:
-    Harness() : m_engine(&m_clock, &m_patternMgr, &m_unitMgr) {
-        m_unitId = m_unitMgr.createUnit("kick", UnitType::Sampler);
+    explicit Harness(UnitType unitType = UnitType::Sampler) : m_engine(&m_clock, &m_patternMgr, &m_unitMgr) {
+        m_unitId = m_unitMgr.createUnit("kick", unitType);
         MidiPayload payload;
         // One long gate per beat so a mid-edit "currently sounding" state exists.
         for (double beat : {0.0, 1.0, 2.0, 3.0}) {
@@ -126,6 +126,18 @@ bool firesNear(const std::vector<NoteOn>& ons, uint8_t pitch, uint64_t frame) {
     });
 }
 
+size_t countNoteOns(const std::vector<MidiEventRecord>& events, uint8_t pitch) {
+    return static_cast<size_t>(std::count_if(events.begin(), events.end(), [pitch](const MidiEventRecord& event) {
+        return event.status == 0x90 && event.pitch == pitch && event.velocity != 0;
+    }));
+}
+
+size_t countNoteOffs(const std::vector<MidiEventRecord>& events, uint8_t pitch) {
+    return static_cast<size_t>(std::count_if(events.begin(), events.end(), [pitch](const MidiEventRecord& event) {
+        return event.status == 0x80 && event.pitch == pitch;
+    }));
+}
+
 } // namespace
 
 int main() {
@@ -153,7 +165,7 @@ int main() {
         check(onsFor(later, 60).empty(), "the note sounding at edit time must not be re-fired (no flam)");
     }
 
-    // --- Scenario B: placement behind the playhead waits for the next pass;
+    // --- Scenario B: a note added under the playhead resumes now and next pass;
     //     placement ahead enters at its exact frame.
     {
         Harness fx;
@@ -179,14 +191,18 @@ int main() {
         });
         fx.contentEdited();
 
-        auto restOfPass1 = fx.run(20000, 96000);
-        check(onsFor(restOfPass1, 64).empty(), "step placed behind the playhead must stay silent this pass");
+        std::vector<MidiEventRecord> events;
+        auto restOfPass1 = fx.run(20000, 96000, &events);
+        check(onsFor(restOfPass1, 64).size() == 1 && firesNear(restOfPass1, 64, 20000),
+              "step placed under the playhead resumes once near the edit frame");
         check(onsFor(restOfPass1, 65).size() == 1 && firesNear(restOfPass1, 65, 36000),
               "step placed ahead of the playhead fires once at its exact frame");
 
-        auto pass2 = fx.run(96000, 168000);
+        auto pass2 = fx.run(96000, 168000, &events);
         check(onsFor(pass2, 64).size() == 1 && firesNear(pass2, 64, 96000 + 12000),
               "behind-playhead placement fires exactly once on the next pass");
+        check(countNoteOns(events, 64) == 2 && countNoteOffs(events, 64) == 2,
+              "each resumed or repeated note gets exactly one note-off");
     }
 
     // --- Scenario C: transport-entry catch-up still resumes an in-progress note once.
@@ -268,6 +284,229 @@ int main() {
               "the edited note's note-off carries the id its note-on had (the voice that is playing)");
         check(!offs.empty() && std::llabs(static_cast<long long>(offs[0].frame) - 60000) < kBlockSize,
               "the note-off lands at the edited end (beat 2.5)");
+    }
+
+    // --- Scenario E: duplicating a different pitch under a sounding note resumes
+    //     the new occurrence but does not re-fire the original voice.
+    {
+        Harness fx;
+        fx.schedule();
+        (void)fx.run(0, 20000); // pitch 60 still sounds through frame 24000
+
+        fx.patterns().applyPatch(fx.patternId(), [](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            auto& notes = std::get<MidiPayload>(p.payload).notes;
+            MidiNote duplicate;
+            bool found = false;
+            for (const auto& note : notes) {
+                if (note.pitch == 60) {
+                    duplicate = note;
+                    found = true;
+                    break;
+                }
+            }
+            if (found) {
+                duplicate.pitch = 63;
+                duplicate.startBeat = 0.25;
+                notes.push_back(duplicate);
+            }
+        });
+        fx.contentEdited();
+
+        std::vector<MidiEventRecord> events;
+        const auto resumed = fx.run(20000, 48000, &events);
+        check(countNoteOns(events, 63) == 1 && firesNear(resumed, 63, 20000),
+              "a duplicate under the playhead resumes exactly once near the edit frame");
+        check(countNoteOns(events, 60) == 0,
+              "duplicating under the playhead does not re-fire the already-sounding note");
+        check(countNoteOffs(events, 63) == 1,
+              "the resumed duplicate receives exactly one note-off");
+    }
+
+    // --- Scenario F: moving a sounding note to another pitch releases the old
+    //     pitch and resumes the edited note at the playhead.
+    {
+        Harness fx;
+        fx.schedule();
+        (void)fx.run(0, 20000); // pitch 60 is sounding
+
+        fx.patterns().applyPatch(fx.patternId(), [](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            for (auto& note : std::get<MidiPayload>(p.payload).notes) {
+                if (note.pitch == 60)
+                    note.pitch = 62;
+            }
+        });
+        fx.contentEdited();
+
+        std::vector<MidiEventRecord> events;
+        const auto resumed = fx.run(20000, 48000, &events);
+        check(countNoteOffs(events, 60) == 1,
+              "moving a sounding note sends exactly one note-off for its old pitch");
+        check(countNoteOns(events, 62) == 1,
+              "the moved note resumes exactly once");
+        check(firesNear(resumed, 62, 20000),
+              "the moved note resumes near the edit frame");
+        check(countNoteOffs(events, 62) == 1,
+              "the moved note receives exactly one note-off");
+    }
+
+    // --- Scenario G: a spanning note with less than 1/16 beat remaining does not
+    //     resume as a short blip.
+    {
+        Harness fx;
+        fx.schedule();
+        (void)fx.run(0, 20000);
+
+        const uint64_t unit = fx.unitValue();
+        fx.patterns().applyPatch(fx.patternId(), [unit](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            MidiNote tiny;
+            tiny.pitch = 64;
+            tiny.startBeat = 0.5;
+            tiny.durationBeats = 8500.0 / static_cast<double>(kBeat); // ends at frame 20500
+            tiny.velocity = 100.0f / 127.0f;
+            tiny.unitId = unit;
+            std::get<MidiPayload>(p.payload).notes.push_back(tiny);
+        });
+        fx.contentEdited();
+
+        std::vector<MidiEventRecord> events;
+        (void)fx.run(20000, 30000, &events);
+        check(countNoteOns(events, 64) == 0,
+              "a spanning note with less than 1/16 beat remaining stays silent");
+    }
+
+    // --- Scenario H: a slide is live only until its successor starts. An edit
+    //     after that handoff must not restart the old held voice.
+    {
+        Harness fx(UnitType::PitchedSampler);
+        const uint64_t unit = fx.unitValue();
+        fx.patterns().applyPatch(fx.patternId(), [unit](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            MidiNote slide;
+            slide.pitch = 60;
+            slide.startBeat = 0.0;
+            slide.durationBeats = 0.25;
+            slide.velocity = 100.0f / 127.0f;
+            slide.unitId = unit;
+            slide.slide = true;
+
+            MidiNote successor = slide;
+            successor.pitch = 61;
+            successor.startBeat = 0.25;
+            successor.slide = false;
+
+            MidiNote later = successor;
+            later.pitch = 62;
+            later.startBeat = 1.0;
+            std::get<MidiPayload>(p.payload).notes = {slide, successor, later};
+        });
+        fx.schedule();
+
+        std::vector<MidiEventRecord> events;
+        (void)fx.run(0, 8400, &events); // beat 0.35, after the successor's beat-0.25 handoff
+        check(countNoteOns(events, 60) == 1 && countNoteOns(events, 61) == 1,
+              "slide and successor have each started before the later edit");
+
+        fx.patterns().applyPatch(fx.patternId(), [](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            for (auto& note : std::get<MidiPayload>(p.payload).notes) {
+                if (std::fabs(note.startBeat - 1.0) < 0.001)
+                    note.pitch = 63;
+            }
+        });
+        fx.contentEdited();
+        (void)fx.run(8400, 12000, &events);
+        check(countNoteOns(events, 60) == 1,
+              "an edit after the slide successor starts does not restart the held slide note");
+    }
+
+    // --- Scenario I: an edit during a still-active slide keeps the held voice
+    //     matched without emitting a second ON or an intermediate OFF.
+    {
+        Harness fx(UnitType::PitchedSampler);
+        const uint64_t unit = fx.unitValue();
+        fx.patterns().applyPatch(fx.patternId(), [unit](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            MidiNote slide;
+            slide.pitch = 60;
+            slide.startBeat = 0.0;
+            slide.durationBeats = 0.25;
+            slide.velocity = 100.0f / 127.0f;
+            slide.unitId = unit;
+            slide.slide = true;
+
+            MidiNote successor = slide;
+            successor.pitch = 61;
+            successor.startBeat = 0.25;
+            successor.slide = false;
+
+            MidiNote later = successor;
+            later.pitch = 62;
+            later.startBeat = 1.0;
+            std::get<MidiPayload>(p.payload).notes = {slide, successor, later};
+        });
+        fx.schedule();
+
+        std::vector<MidiEventRecord> events;
+        (void)fx.run(0, 2400, &events); // beat 0.1, while the slide still owns the voice
+        check(countNoteOns(events, 60) == 1, "the slide note starts before the edit");
+        fx.patterns().applyPatch(fx.patternId(), [](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            for (auto& note : std::get<MidiPayload>(p.payload).notes) {
+                if (std::fabs(note.startBeat - 1.0) < 0.001)
+                    note.pitch = 63;
+            }
+        });
+        fx.contentEdited();
+        (void)fx.run(2400, 5000, &events);
+        check(countNoteOns(events, 60) == 1,
+              "an edit during a held slide does not re-fire the active occurrence");
+        check(countNoteOffs(events, 60) == 0,
+              "matching a held slide does not emit an intermediate note-off");
+    }
+
+    // --- Scenario J: a same-pitch gate that was queued for the future has not
+    //     started yet. Moving it under the playhead must resume it now.
+    {
+        Harness fx;
+        const uint64_t unit = fx.unitValue();
+        fx.patterns().applyPatch(fx.patternId(), [unit](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            MidiNote future;
+            future.pitch = 60;
+            future.startBeat = 1.0; // frame 24000, still ahead at the edit
+            future.durationBeats = 1.0;
+            future.velocity = 100.0f / 127.0f;
+            future.unitId = unit;
+            std::get<MidiPayload>(p.payload).notes = {future};
+        });
+        fx.schedule();
+
+        std::vector<MidiEventRecord> events;
+        (void)fx.run(0, 20000, &events);
+        check(countNoteOns(events, 60) == 0, "the future same-pitch note has not started before the edit");
+        fx.patterns().applyPatch(fx.patternId(), [](PatternSource& p) {
+            if (!p.isMidi())
+                return;
+            std::get<MidiPayload>(p.payload).notes.front().startBeat = 0.5; // frame 12000
+        });
+        fx.contentEdited();
+
+        const auto resumed = fx.run(20000, 48000, &events);
+        check(countNoteOns(events, 60) == 1 && firesNear(resumed, 60, 20000),
+              "moving an unplayed same-pitch note under the playhead resumes it once");
+        check(countNoteOffs(events, 60) == 1,
+              "the moved unplayed note gets exactly one note-off");
     }
 
     if (g_failures == 0) {

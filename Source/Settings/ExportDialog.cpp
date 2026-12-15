@@ -508,11 +508,8 @@ void ExportDialog::onRender(AestraUI::NUIRenderer& renderer) {
     renderChildren(renderer);
     if (m_panelState == PanelState::Settings)
         paintSettingsBoardOverlay(renderer);
-    // An open dropdown's list paints over the controls below it.
-    for (const auto& dropdown : {m_formatDropdown, m_rateDropdown, m_depthDropdown, m_loudnessDropdown}) {
-        if (dropdown->isVisible() && dropdown->isOpen())
-            dropdown->renderDropdownList(renderer);
-    }
+    // Open dropdown lists draw in the root popup overlay pass, above the
+    // controls below them — no local re-draw needed.
 }
 
 bool ExportDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {

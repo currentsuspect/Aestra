@@ -738,6 +738,7 @@ public:
         publishInputMonitoringSnapshot();
     }
     void setRecordingProjectPath(const std::string& projectPath) { m_recordingProjectPath = projectPath; }
+    const std::string& recordingProjectPath() const { return m_recordingProjectPath; }
 
     /**
      * @brief Directory for audio committed by destructive clip operations.
@@ -1507,6 +1508,11 @@ public:
         m_timelineLoopEnabled.store(enabled, std::memory_order_relaxed);
         recomputeEffectiveLoop();
     }
+
+    /** @brief The timeline loop region as last set (see setTransportLoopRegion); read back to save/restore it. */
+    double getTimelineLoopStartBeat() const { return m_timelineLoopStart.load(std::memory_order_relaxed); }
+    double getTimelineLoopEndBeat() const { return m_timelineLoopEnd.load(std::memory_order_relaxed); }
+    bool isTimelineLoopEnabled() const { return m_timelineLoopEnabled.load(std::memory_order_relaxed); }
 
     /**
      * @brief Pattern-mode loop override (#845).

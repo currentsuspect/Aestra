@@ -108,6 +108,17 @@ public:
     void setAudioEngine(AudioEngine* engine) { m_audioEngine = engine; }
     /** @brief The playback-mode authority; the piano roll resizes the pattern loop only through it. */
     void setPlaybackContext(PlaybackContextController* context) { m_playbackContext = context; }
+    /** @brief The app's toast (its one wait time for every toast); a song-mode scrub with no clip to land in says so.
+     */
+    void setOnShowToast(std::function<void(const std::string&)> callback) { m_onShowToast = std::move(callback); }
+    /**
+     * @brief Song beat of the timeline clip this editor was opened from (<0 = not from a clip).
+     * Song-mode scrub/loop mapping falls back to it when the playhead is in none of this
+     * pattern's clips, so the landing clip is the one being edited.
+     */
+    void setOpenedFromArrangementBeat(double beat) {
+        m_openedFromArrangementBeat = beat >= 0.0 ? std::optional<double>(beat) : std::nullopt;
+    }
     void setPlatformBridge(AestraUI::NUIPlatformBridge* bridge);
     bool handleKeyEvent(const AestraUI::NUIKeyEvent& event);
     
@@ -123,6 +134,17 @@ private:
     double m_museIdle = 0.0;     ///< seconds since the last committed edit
     bool m_museWanted = false;   ///< an edit or load has not been answered with ideas yet
     void layoutTimelineMinimap();
+    /** @brief Clip instances the song-mode mapping resolves against: the scheduler's set while the song plays, else the
+     * model's. */
+    std::vector<MidiClipPlaybackInstance> mappingInstances() const;
+    /** @brief Where a pattern-local beat lands in song beats (clip being edited), or nothing when no clip takes it. */
+    std::optional<double> arrangementBeatForLocal(double localBeat) const;
+    /** @brief The previous timeline loop, restored when a song-mode ruler zone clears (only while a zone holds it). */
+    void restoreSavedTimelineLoop();
+    /** @brief True while the current timeline loop still is the range the editor zone installed. */
+    bool timelineLoopIsInstalledZone() const;
+    /** @brief Snapshot the current timeline loop as the one to hand back when the zone clears. */
+    void saveCurrentTimelineLoop();
 
     std::shared_ptr<TrackManager> m_trackManager;
     AudioEngine* m_audioEngine{nullptr};
@@ -151,6 +173,18 @@ private:
     bool m_wasVisible{false};
     bool m_followPlayhead{false}; // Opt-in viewport tracking (0.7.0 triage)
     double m_lastPlayheadBeat{-1.0}; // Gates idle repaint; only redraw when the playhead actually moves
+    double m_lastArrangementBeatInPattern{
+        -1.0}; // Last song beat inside this pattern's clips (<0 = never); scrub fallback hint
+    std::optional<double> m_openedFromArrangementBeat; // Clip the editor was opened from (song-mode mapping fallback)
+    // The timeline loop held while a song-mode ruler zone owns it (restored when the zone clears,
+    // unless another writer replaced the loop meanwhile — the installed range is how we tell).
+    bool m_hasSavedTimelineLoop{false};
+    double m_installedSongLoopStart{0.0};
+    double m_installedSongLoopEnd{0.0};
+    double m_savedTimelineLoopStart{0.0};
+    double m_savedTimelineLoopEnd{0.0};
+    bool m_savedTimelineLoopEnabled{false};
+    std::function<void(const std::string&)> m_onShowToast;
 };
 
 } // namespace Audio

@@ -90,13 +90,13 @@ public:
     }
 
     void onRender(NUIRenderer& renderer) override {
-        // Don't draw background here - let custom window handle it
-        // Just render children (custom window and audio settings dialog)
-        renderChildren(renderer);
-        
-        // Audio settings dialog is handled by its own render method
-        
-        // Fix: Render global tooltips last so they appear on top of everything
+        // Don't draw background here - let custom window handle it.
+        // Render children (custom window and audio settings dialog), then the
+        // root popup overlay pass: open dropdown lists and picker popups draw
+        // above every panel and outside every ancestor clip.
+        renderChildrenWithPopupOverlay(renderer);
+
+        // Render global tooltips last so they appear on top of everything
         NUIComponent::renderGlobalTooltip(renderer, getBounds());
     }
     

@@ -200,8 +200,31 @@ public:
     static std::vector<Aestra::Audio::PluginInstancePtr>
     collectPluginStateTargets(const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager);
 
+    using MainThreadPoster = std::function<bool(std::function<void()>)>;
+
+    // (tempo, playheadSeconds) sampled on the model thread at serialize time.
+    // When set, it overrides the tempo/playheadSeconds arguments for the
+    // final snapshot so the values cannot go stale across the async hops.
+    using TempoPlayheadSampler = std::function<std::pair<double, double>()>;
+
+    static SerializeResult
+    serializeWithAsyncPluginCapture(const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager, double tempo,
+                                    double playheadSeconds, int indentSpaces = 2, const UIState* uiState = nullptr,
+                                    const MainThreadPoster& postToMain = {},
+                                    std::chrono::seconds hopTimeout = std::chrono::seconds(10),
+                                    const TempoPlayheadSampler& tempoPlayheadSampler = {});
+
     // Write file using a temp file + replace to reduce corruption risk.
     static bool writeAtomically(const std::string& path, const std::string& contents);
+
+    static bool verifyWrittenProject(const std::string& path);
+    static std::vector<std::string> listOrphanedRollbacks(const std::string& projectPath);
+
+    // SPEC-033: replay an append-only state journal to a snapshot JSON string.
+    // Stops at the first invalid frame (torn tail / CRC / hash-chain break);
+    // on success outRecoveredUpToMs is the last applied frame's wall time.
+    static bool replayJournalFile(const std::string& journalPath, std::string& outSnapshotJson,
+                                  uint64_t& outRecoveredUpToMs);
 
     static LoadResult load(const std::string& path,
                            const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager);

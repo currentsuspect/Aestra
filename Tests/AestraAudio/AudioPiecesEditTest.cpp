@@ -232,8 +232,65 @@ void testPreviewLoop() {
         if (loop)
             check(engine.isPlaying() && lastPeak > 0.1f, "a looping buffer keeps sounding past its end");
         else
-            check(lastPeak == 0.0f, "a one-shot buffer is silent past its end"); // (it may still report playing)
+            check(lastPeak == 0.0f && !engine.isPlaying(), "a one-shot buffer ends: silent and no longer playing");
     }
+}
+/// A stop supersedes a seek queued before it: the seek must not clear the stop and start the take
+/// again once the block that carries it runs (a waveform click, then closing the card).
+void testPreviewStopCancelsQueuedSeek() {
+    PreviewEngine engine;
+    engine.setOutputSampleRate(48000.0);
+    auto buffer = std::make_shared<AudioBuffer>();
+    buffer->channels = 2;
+    buffer->sampleRate = 48000;
+    buffer->numFrames = 48000; // a full second: nowhere near EOF inside the blocks below
+    buffer->data.assign(48000 * 2, 0.25f);
+    check(engine.playBuffer(buffer, "take", 0.0f, 0.0, false) == PreviewResult::Success, "the take plays at once");
+    engine.seek(0.5);
+    engine.stop();
+    std::vector<float> out(256 * 2, 0.0f);
+    for (int block = 0; block < 20; ++block) { // 20 x 256 = 107 ms: the 50 ms fade has long completed
+        std::fill(out.begin(), out.end(), 0.0f);
+        engine.processRealtime(out.data(), 256, 2);
+    }
+    check(!engine.isPlaying(), "a queued seek does not resurrect a stopped take");
+}
+/// A completion queued by a finished take must never fire against the preview that replaced it, and a
+/// take that ends normally completes exactly once.
+void testPreviewCompletionFiresOnceForTheFinishedTake() {
+    PreviewEngine engine;
+    engine.setOutputSampleRate(48000.0);
+    std::vector<std::string> completed;
+    engine.setOnComplete([&completed](const std::string& path) { completed.push_back(path); });
+    const auto makeBuffer = [](uint32_t frames) {
+        auto buffer = std::make_shared<AudioBuffer>();
+        buffer->channels = 2;
+        buffer->sampleRate = 48000;
+        buffer->numFrames = frames;
+        buffer->data.assign(static_cast<size_t>(frames) * 2, 0.25f);
+        return buffer;
+    };
+    const auto runUntilStopped = [&engine](int maxBlocks) {
+        std::vector<float> out(256 * 2, 0.0f);
+        for (int block = 0; block < maxBlocks && engine.isPlaying(); ++block) {
+            std::fill(out.begin(), out.end(), 0.0f);
+            engine.processRealtime(out.data(), 256, 2);
+        }
+    };
+
+    check(engine.playBuffer(makeBuffer(480), "take-a", 0.0f, 0.0, false) == PreviewResult::Success, "take A plays at once");
+    runUntilStopped(40);
+    check(!engine.isPlaying(), "take A has ended");
+
+    // B replaces A before A's queued completion is handled: the stale completion must not stop B or fire.
+    check(engine.playBuffer(makeBuffer(48000), "take-b", 0.0f, 0.0, false) == PreviewResult::Success, "take B plays at once");
+    engine.handleDeferredCompletion();
+    check(completed.empty() && engine.isPlaying(), "a stale completion does not fire against the replacement preview");
+
+    runUntilStopped(400);
+    check(!engine.isPlaying(), "take B has ended");
+    engine.handleDeferredCompletion();
+    check(completed.size() == 1 && completed[0] == "take-b", "take B completes exactly once, under its own name");
 }
 } // namespace
 
@@ -243,6 +300,8 @@ int main() {
     testRender();
     testGeometry();
     testPreviewLoop();
+    testPreviewStopCancelsQueuedSeek();
+    testPreviewCompletionFiresOnceForTheFinishedTake();
     testHits();
     if (g_failures == 0)
         std::cout << "AudioPiecesEditTest: all checks passed\n";

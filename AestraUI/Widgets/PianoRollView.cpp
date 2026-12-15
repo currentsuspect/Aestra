@@ -137,6 +137,14 @@ PianoRollView::PianoRollView()
     m_ruler->onLoopZoneCleared = [this]() {
         if (m_loopZone) applyLoopZone(std::nullopt, true);
     };
+    // A plain press on empty grid is the selection exit (SPEC 3 §5.2): the note layer fires
+    // it for a Select-tool press (Shift/Ctrl extend instead), and here it clears the loop
+    // zone through the same path as the ruler's clear — including presses inside the zone,
+    // which the view-level outside-press rule in onMouseEvent does not reach.
+    m_notes->setOnEmptyGridPress([this]() {
+        if (m_loopZone)
+            applyLoopZone(std::nullopt, true);
+    });
 
     m_minimap->onViewChanged = [this](double start, double duration) {
         m_scrollX = static_cast<float>(start * m_pixelsPerBeat);
@@ -653,9 +661,10 @@ bool PianoRollView::onMouseEvent(const NUIMouseEvent& event) {
         }
     }
 
-    // The ruler highlight clears two ways, so it is never a mystery: a left press on the grid OUTSIDE it, or a right press
-    // on the grid (a right-click on the ruler without dragging does too: PianoRollRuler). A press inside it leaves it be,
-    // and whatever the press does anyway (select, add or erase a note) still happens. Esc clears it as well.
+    // The ruler highlight clears so it is never a mystery: a left press on the grid OUTSIDE it, a right press
+    // on the grid (a right-click on the ruler without dragging does too: PianoRollRuler), or a plain
+    // Select-tool press on empty grid anywhere (the note layer's onEmptyGridPress, wired in the ctor —
+    // SPEC 3 §5.2). A press ON a note inside it still does its own thing and leaves it. Esc clears it as well.
     if (m_loopZone && event.pressed && m_grid && m_pixelsPerBeat > 0.0f) {
         const NUIRect g = m_grid->getBounds();
         if (g.contains(event.position)) {
@@ -1107,7 +1116,8 @@ void PianoRollView::renderStatusLine(NUIRenderer& renderer) {
         }
         renderer.drawText(pitch, NUIPoint(x, renderer.calculateTextY(strip, fs)), fs, ink);
     }
-    const std::string hints = "Ctrl+D duplicate \xC2\xB7 Q quantize \xC2\xB7 Alt+Wheel velocity";
+    const std::string hints =
+        "Drag: place & move \xC2\xB7 Ctrl+Drag select \xC2\xB7 Right-drag ruler: loop \xC2\xB7 Ctrl+D duplicate";
     const float hw = renderer.measureText(hints, fs).width;
     renderer.drawText(hints, NUIPoint(strip.right() - 14.0f - hw, renderer.calculateTextY(strip, fs)), fs, ink);
 }

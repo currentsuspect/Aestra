@@ -588,7 +588,8 @@ void AestraContent::setupTrackManagerUI() {
     // Wire up TrackManagerUI internal toggles to centralized authority (v3.1)
     m_trackManagerUI->setOnToggleMixer([this]() { toggleView(Audio::ViewType::Mixer); });
     m_trackManagerUI->setOnTogglePianoRoll([this]() { toggleView(Audio::ViewType::PianoRoll); });
-    m_trackManagerUI->setOnOpenPatternInPianoRoll([this](PatternID patternId) { openPatternInPianoRoll(patternId); });
+    m_trackManagerUI->setOnOpenPatternInPianoRoll(
+        [this](PatternID patternId, double openedFromBeat) { openPatternInPianoRoll(patternId, 0, openedFromBeat); });
     m_trackManagerUI->setOnOpenAudioClipEditor([this](ClipInstanceID clipId) { openAudioClipEditor(clipId); });
     m_trackManagerUI->setOnBounceInPlace([this](const std::vector<ClipInstanceID>& ids) { bounceClipsInPlace(ids); });
     m_trackManagerUI->setOnToggleSequencer([this]() { toggleView(Audio::ViewType::Sequencer); });
@@ -603,24 +604,16 @@ void AestraContent::setupTrackManagerUI() {
             }
         }
     });
+    // The timeline loop goes through the playback context authority (its one writer), the
+    // same path the piano roll's ruler zone uses in song mode.
     m_trackManagerUI->setOnLoopRegionUpdate([this](double startBeat, double endBeat) {
-        if (!m_audioEngine) {
-            return;
-        }
-        m_audioEngine->setLoopRegion(startBeat, endBeat);
-        m_audioEngine->setLoopEnabled(endBeat > startBeat);
-        if (m_trackManager) {
-            m_trackManager->setTransportLoopRegion(startBeat, endBeat, endBeat > startBeat);
+        if (m_playbackContext) {
+            m_playbackContext->setTimelineLoopZone(startBeat, endBeat);
         }
     });
     m_trackManagerUI->setOnSelectionMade([this](double startBeat, double endBeat) {
-        if (!m_audioEngine) {
-            return;
-        }
-        m_audioEngine->setLoopRegion(startBeat, endBeat);
-        m_audioEngine->setLoopEnabled(endBeat > startBeat);
-        if (m_trackManager) {
-            m_trackManager->setTransportLoopRegion(startBeat, endBeat, endBeat > startBeat);
+        if (m_playbackContext) {
+            m_playbackContext->setTimelineLoopZone(startBeat, endBeat);
         }
     });
 
@@ -665,6 +658,7 @@ void AestraContent::setupTrackManagerUI() {
 
             size_t newIdx = m_auditionEngine->getQueue().size() - 1;
             m_auditionEngine->jumpToTrack(newIdx);
+            claimAuditionPreview();
             m_auditionEngine->play();
 
             setViewFocus(ViewFocus::Audition);
@@ -697,6 +691,7 @@ void AestraContent::setupTrackManagerUI() {
 
             size_t newIdx = m_auditionEngine->getQueue().size() - 1;
             m_auditionEngine->jumpToTrack(newIdx);
+            claimAuditionPreview();
             m_auditionEngine->play();
 
             setViewFocus(ViewFocus::Audition);
@@ -727,7 +722,16 @@ void AestraContent::setupTransportBar() {
     m_transportBar->setOnStop([this](bool hardStop) {
         clearPendingCountIn();
         stopFromCurrentFocus(hardStop);
-        stopSoundPreview();
+        stopSoundPreview(); // the browser-owned voice, if any
+        // Transport Stop also silences a clip loop owning the preview player (its panel poll only stops clip
+        // playback when the SONG starts, so nothing else would silence it here).
+        if (m_previewOwnership.current() == PreviewOwner::ClipEditor) {
+            m_previewOwnership.release(PreviewOwner::ClipEditor);
+            if (m_audioClipEditorPanel)
+                m_audioClipEditorPanel->onClipPlaybackTakenOver();
+            if (m_previewEngine)
+                m_previewEngine->stop();
+        }
     });
     m_transportBar->setOnRecord([this](bool recording) {
         if (!m_trackManager) {
@@ -966,6 +970,7 @@ void AestraContent::setupBrowserPanels() {
         m_auditionEngine->addToQueue(filePath);
         const size_t newIndex = m_auditionEngine->getQueue().empty() ? 0 : (m_auditionEngine->getQueue().size() - 1);
         m_auditionEngine->jumpToTrack(newIndex);
+        claimAuditionPreview();
         m_auditionEngine->play();
     });
     m_patternBrowser->setOnClipPlaceOnTimelineRequested(
@@ -1093,6 +1098,7 @@ void AestraContent::setupMixerPanels() {
 void AestraContent::setupPianoRollPanel() {
     m_pianoRollPanel = std::make_shared<PianoRollPanel>(m_trackManager);
     m_pianoRollPanel->setPlaybackContext(m_playbackContext.get());
+    m_pianoRollPanel->setOnShowToast([this](const std::string& message) { showToast(message); });
     if (m_audioEngine) {
         m_pianoRollPanel->setAudioEngine(m_audioEngine);
     }
@@ -2764,10 +2770,9 @@ void AestraContent::setViewFocus(ViewFocus focus) {
             }
             m_audioEngine->panic(); // Silence all DAW audio
 
-            // Stop any file browser preview
-            stopSoundPreview();
-            if (m_previewEngine)
-                m_previewEngine->stop();
+            // Stop any file browser preview: entering Audition takes the preview voice (the clip editor's
+            // panel resets its playing state through the takeover callback, and the voice it was looping stops).
+            claimAuditionPreview();
 
             // Save timeline position for when we return
             if (m_trackManager && previousFocus == ViewFocus::Timeline) {
@@ -2795,7 +2800,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
 
             if (!m_auditionPanel) {
                 m_auditionPanel = std::make_shared<AuditionHub>(m_auditionEngine);
-                m_auditionPanel->setOnPlayRequest([this]() { stopSoundPreview(); });
+                m_auditionPanel->setOnPlayRequest([this]() { claimAuditionPreview(); });
                 m_auditionPanel->setOnActiveTrackPathChanged([this](const std::string& path) {
                     if (m_fileBrowser) {
                         m_fileBrowser->setActivePlaybackPath(path);
@@ -3607,7 +3612,7 @@ void AestraContent::pauseFromCurrentFocus() {
     }
 }
 
-void AestraContent::openPatternInPianoRoll(PatternID patternId, Aestra::Audio::UnitID unitId) {
+void AestraContent::openPatternInPianoRoll(PatternID patternId, Aestra::Audio::UnitID unitId, double openedFromBeat) {
     if (!m_pianoRollPanel || !m_trackManager || !patternId.isValid()) {
         return;
     }
@@ -3629,6 +3634,9 @@ void AestraContent::openPatternInPianoRoll(PatternID patternId, Aestra::Audio::U
     // resolution path in setViewOpen. Forcing a centred rect here used to
     // discard the user's placement on every open.
     m_pianoRollPanel->loadPattern(patternId);
+    // After the load (a pattern switch resets it): the clip this open came from, so a
+    // song-mode scrub lands in it while the playhead sits elsewhere.
+    m_pianoRollPanel->setOpenedFromArrangementBeat(openedFromBeat);
     setViewOpen(Audio::ViewType::PianoRoll, true);
     // The piano roll is a contextual editor, not a workspace: it opens inside
     // the owning focus (Arsenal for pattern construction, Timeline for
@@ -3928,6 +3936,10 @@ void AestraContent::playSoundPreview(const AestraUI::FileItem& file) {
         return;
     }
 
+    // Take the one preview voice: the previous owner (clip editor, Audition, Sample Editor) resets its UI state
+    // now, and its voice is replaced by the play below.
+    m_previewOwnership.claim(PreviewOwner::BrowserPreview);
+
     m_previewDuration = 8.0;
     auto result = m_previewEngine->play(file.path, 0.0f, m_previewDuration);
 
@@ -3950,6 +3962,7 @@ void AestraContent::playSoundPreview(const AestraUI::FileItem& file) {
             AESTRA_LOG_DEBUG("Sound preview started (cache hit)");
         }
     } else {
+        m_previewOwnership.release(PreviewOwner::BrowserPreview); // nothing started: give the voice back
         AESTRA_LOG_WARNING("Failed to load preview audio: " + file.path);
     }
 }
@@ -3962,10 +3975,15 @@ void AestraContent::stopSoundPreview() {
     }
 
     if (m_previewEngine) {
-        if (m_previewIsPlaying)
-            AESTRA_LOG_TRACE("Stopping preview engine...");
-        m_previewEngine->stop();
+        // Stop only our own voice: when the clip editor (or Audition) owns the preview player now, this stop —
+        // from transport Play, a file selection, a project load — must not kill the new owner's voice.
+        if (m_previewOwnership.current() == PreviewOwner::BrowserPreview) {
+            if (m_previewIsPlaying)
+                AESTRA_LOG_TRACE("Stopping preview engine...");
+            m_previewEngine->stop();
+        }
     }
+    m_previewOwnership.release(PreviewOwner::BrowserPreview);
     m_previewIsPlaying = false;
     if (m_fileBrowser && (!m_auditionEngine || !m_auditionEngine->isPlaying())) {
         m_fileBrowser->setActivePlaybackPath("");
@@ -4219,7 +4237,8 @@ void AestraContent::openAudioClipEditor(ClipInstanceID clipId) {
 }
 
 void AestraContent::updateSoundPreview() {
-    if (m_previewEngine && m_previewIsPlaying) {
+    // Safety net on top of the takeover callbacks: the browser only counts as playing while it owns the voice.
+    if (m_previewEngine && m_previewIsPlaying && m_previewOwnership.current() == PreviewOwner::BrowserPreview) {
         if (m_previewEngine->isBufferReady() && m_previewPanel) {
             m_previewPanel->setLoading(false);
             if (m_previewEngine->isPlaying())
@@ -4250,14 +4269,21 @@ void AestraContent::seekSoundPreview(double seconds) {
 
         m_previewDuration = 300.0;
 
-        if ((!m_previewIsPlaying || !engineIsPlaying) && !m_currentPreviewFile.empty()) {
+        // A remembered file (stopSoundPreview keeps it for scrub-restart) must not let a seek retake the voice
+        // from another owner: after a stop the owner is None, so a clip claim does not clear it either.
+        const bool anotherOwner = m_previewOwnership.current() != PreviewOwner::None &&
+                                  m_previewOwnership.current() != PreviewOwner::BrowserPreview;
+        if (!anotherOwner && (!m_previewIsPlaying || !engineIsPlaying) && !m_currentPreviewFile.empty()) {
+            // Restarting our file claims the voice (a direct takeover also clears m_currentPreviewFile).
+            m_previewOwnership.claim(PreviewOwner::BrowserPreview);
             m_previewEngine->play(m_currentPreviewFile, 0.0f, m_previewDuration);
             m_previewIsPlaying = true;
             m_previewStartTime = std::chrono::steady_clock::now();
             if (m_previewPanel)
                 m_previewPanel->setPlaying(true);
         }
-        m_previewEngine->seek(seconds);
+        if (m_previewOwnership.current() == PreviewOwner::BrowserPreview)
+            m_previewEngine->seek(seconds); // never seek another owner's voice
     }
 }
 
@@ -4274,7 +4300,7 @@ bool AestraContent::hasRealtimePlaybackVisuals() const {
 }
 
 void AestraContent::updatePreviewPlayhead() {
-    if (m_previewPanel && m_previewEngine) {
+    if (m_previewPanel && m_previewEngine && m_previewOwnership.current() == PreviewOwner::BrowserPreview) {
         m_previewPanel->setDuration(m_previewEngine->getDuration());
         m_previewPanel->setPlayheadPosition(m_previewEngine->getPlaybackPosition());
     }
@@ -4621,6 +4647,19 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
                 if (current == ancestor) return true;
             return false;
         };
+        // Text fields first: a focused text input keeps its own Ctrl+A (select its text).
+        if (focused && dynamic_cast<AestraUI::NUITextInput*>(focused) && focused->isVisible()) {
+            return false;
+        }
+        // The key-owner state decides, not widget focus: the piano roll never takes focus,
+        // so after a timeline double-click opened it the timeline widget was still focused
+        // and Ctrl+A selected every clip instead of every note. When the piano roll owns
+        // the keys (syncKeyOwner ran above), it gets Ctrl+A wherever focus sits.
+        if (WorkspaceFocusModel::pianoRollOwnsSelectionKeys(m_pianoRollPanel && m_pianoRollPanel->isVisible(),
+                                                            m_keySurface) &&
+            m_pianoRollPanel && m_pianoRollPanel->handleKeyEvent(event)) {
+            return true;
+        }
         if (focused && !isWithin(focused, m_sequencerPanel.get())) {
             if (m_pianoRollPanel && m_pianoRollPanel->isVisible() &&
                 isWithin(focused, m_pianoRollPanel.get()) && m_pianoRollPanel->handleKeyEvent(event)) {
@@ -4759,10 +4798,12 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         if (transportFocus == ViewFocus::Audition && m_auditionPanel && m_auditionPanel->isVisible()) {
             // If Audition Panel didn't handle it (maybe lost focus?), try to toggle play/pause on engine directly
             if (m_auditionEngine) {
-                // Ensure preview stops
+                // Resuming Audition takes the preview voice; pausing it gives the voice up.
                 if (!m_auditionEngine->isPlaying())
-                    stopSoundPreview();
+                    claimAuditionPreview();
                 m_auditionEngine->togglePlayPause();
+                if (!m_auditionEngine->isPlaying())
+                    m_previewOwnership.release(PreviewOwner::Audition);
                 return true;
             }
         } else {

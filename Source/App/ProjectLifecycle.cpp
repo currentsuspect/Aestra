@@ -82,8 +82,7 @@ void AestraApp::confirmLeaveProject(const std::string& what, std::function<void(
         root->removeChild(dialog);
         root->addChild(dialog);
     }
-    const std::string name = m_documentState.displayName();
-    dialog->show("Unsaved Changes", "Save \"" + name + "\" before " + what + "?",
+    showUnsavedPrompt(*dialog, what,
                  [this, proceed = std::move(proceed)](Aestra::DialogResponse response) {
                      if (response == Aestra::DialogResponse::Save) {
                          saveCurrentProject([proceed](bool saved) {
@@ -270,9 +269,10 @@ void AestraApp::saveProjectCopy() {
                       [this](const std::string& pickedPath) {
                           if (pickedPath.empty())
                               return;
-                          const bool ok = pickedPath == m_documentState.canonicalPath()
+                          const std::string target = Aestra::withProjectExtension(pickedPath);
+                          const bool ok = target == m_documentState.canonicalPath()
                                               ? saveProject()
-                                              : saveProjectToPath(pickedPath, false);
+                                              : saveProjectToPath(target, false);
                           if (ok)
                               Log::info("Project copy saved: " + pickedPath);
                           else

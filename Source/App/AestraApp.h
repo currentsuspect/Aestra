@@ -4,21 +4,22 @@
 #include "../AestraCore/include/AestraLog.h"
 #include "../Core/UIState.h"
 #include "../Core/UISurfaceStore.h"
+#include "../Settings/MissingAssetsDialog.h"
 #include "AestraAudioController.h"
-#include "AestraFileDialog.h"
 #include "AestraContent.h"
+#include "AestraFileDialog.h"
 #include "AestraWindowManager.h"
+#include "AudioDeviceNotice.h"
 #include "AutosaveManager.h"
+#include "BounceService.h"
+#include "ClipJobBoard.h"
 #include "Commands/MuseService.h"
 #include "Commands/MuseSocketServer.h"
-#include "MuseRenderOffload.h"
-#include "ClipJobBoard.h"
 #include "DenoiseService.h"
-#include "BounceService.h"
-#include "AudioDeviceNotice.h"
+#include "JournalManager.h"
+#include "MuseRenderOffload.h"
 #include "ProjectDocumentState.h"
 #include "ProjectSerializer.h"
-#include "../Settings/MissingAssetsDialog.h"
 
 #include <atomic>
 #include <chrono>
@@ -28,8 +29,8 @@
 #include <mutex>
 #include <optional>
 #include <string>
-#include <vector>
 #include <thread>
+#include <vector>
 
 /**
  * @brief Main application class
@@ -43,6 +44,8 @@
 #include "../Panels/AuditionBounceTile.h"
 namespace Aestra {
 enum class RecoveryResponse;
+enum class DialogResponse;
+class RecoveryDialog;
 class MuseRenderOffload;
 class UpdateNotifier;
 class SettingsDialog;
@@ -117,7 +120,9 @@ public:
     /// Empty disables autosave downstream (AutosaveManager treats an empty
     /// override as "not set"), which is the correct degraded behaviour:
     /// no autosave beats an autosave written somewhere unexpected.
-    static std::string autosavePathOrEmpty();
+    std::string autosavePathOrEmpty();
+    std::optional<std::string> autosavesRootPath();
+    void retargetAutosavePath();
 
 private:
     enum class ProjectLoadSource { Canonical, Recovery, Snapshot };
@@ -131,6 +136,8 @@ private:
     /// setup and reinitAutosaveManager() resolve through this.
     std::chrono::seconds resolveAutosaveInterval();
     void initializeAutosave(bool enabled);
+    void initializeJournal(bool enabled);
+    std::string journalPathForDocument() const;
     void buildRecoveryDialog(); // lightweight — needed during startup
     void buildMissingAssetsDialog(); // lightweight — needed before the first project load (T-7)
     void buildProjectBrowserDialog(); // File > Open Project: Aestra project browser (#19, slice 1)
@@ -212,6 +219,8 @@ private:
     ProjectSerializer::SerializeResult
     serializeCurrentProject(int indentSpaces, const ProjectSerializer::UIState* uiState = nullptr,
                             const Aestra::Audio::PluginStateCaptureFn* capturer = nullptr) const;
+    Aestra::Audio::AutosaveManager::SerializerFunc makeAutosaveSerializer();
+    Aestra::Audio::AutosaveManager::SerializerFunc makeSyncAutosaveSerializer();
     bool saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState = nullptr);
     bool createTakeFromCurrentProject(bool newBranch = false);
     /**
@@ -255,6 +264,8 @@ private:
     std::thread m_bounceThread;
     std::shared_ptr<Aestra::BounceJob> m_bounceJob;
     Aestra::RecoveryInfo::Info recoveryInfoFor(const std::string& originalProjectPath, const std::vector<std::string>& candidates);
+    /// The recovery card's player for unfinished recordings (AestraAppRecovery.cpp): preview engine, shapes read on a worker.
+    void wireRecordingPreview(Aestra::RecoveryDialog& dialog);
     void onRecoveryResponse(Aestra::RecoveryResponse response, const std::string& autosavePath, const std::string& projectPath,
                             bool hasRequestedProject, const std::string& originalProjectPath, const std::vector<std::string>& candidates);
     void showVersionPicker(float x);
@@ -262,6 +273,9 @@ private:
     void showVersionSwitchPrompt(const std::string& takeId, const Aestra::VersionEdits::State& edits);
     /** @brief Steps the open version recorded, and whether the project has moved on from it. Cheap between changes. */
     Aestra::VersionEdits::State currentVersionEdits();
+    /// The unsaved-work prompt (close, open, new): the shared history sheet with the unsaved steps (AestraAppVersions.cpp).
+    void showUnsavedPrompt(Aestra::ConfirmationDialog& dialog, const std::string& what,
+                           std::function<void(Aestra::DialogResponse)> answer);
     /** The open version's log, the commands it was saved with, and the history evictions seen then. */
     Aestra::VersionEdits::Baseline m_versionBaseline;
     Aestra::VersionEdits::State m_versionEdits;
@@ -335,6 +349,9 @@ private:
 
     // Auto-save
     Aestra::Audio::AutosaveManager m_autoSaveManager;
+
+    // State journal (SPEC-033): coalesced diff frames beside the autosave.
+    Aestra::Audio::JournalManager m_journalManager;
 
     // Window title state (to avoid updating every frame)
     std::string m_lastWindowTitle;

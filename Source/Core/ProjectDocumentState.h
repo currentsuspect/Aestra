@@ -1,6 +1,10 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include <algorithm>
+#include <cctype>
+#include <cstdint>
+#include <cstdio>
 #include <string>
 #include <utility>
 
@@ -60,6 +64,56 @@ public:
 
     const std::string& canonicalPath() const { return m_canonicalPath; }
     const std::string& autosavePath() const { return m_autosavePath; }
+    void setAutosavePath(std::string path) { m_autosavePath = std::move(path); }
+
+    static std::string autosavePathForProject(const std::string& autosavesRoot, const std::string& canonicalPath) {
+        std::string root = autosavesRoot;
+        while (root.size() > 1 && root.back() == '/')
+            root.pop_back();
+        uint64_t hash = 1469598103934665603ull;
+        for (const unsigned char c : canonicalPath) {
+            hash ^= c;
+            hash *= 1099511628211ull;
+        }
+        char hex[17];
+        std::snprintf(hex, sizeof(hex), "%016llx", static_cast<unsigned long long>(hash));
+        std::string file = canonicalPath;
+        const size_t slash = file.find_last_of("/\\");
+        if (slash != std::string::npos)
+            file = file.substr(slash + 1);
+        const size_t dot = file.find_last_of('.');
+        if (dot != std::string::npos && dot > 0)
+            file = file.substr(0, dot);
+        std::string stem;
+        for (const char c : file) {
+            const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' ||
+                            c == '-' || c == '_';
+            stem.push_back(ok ? c : '_');
+            if (stem.size() >= 40)
+                break;
+        }
+        if (stem.empty())
+            stem = "project";
+        return root + "/" + stem + "-" + hex + "/autosave.aes";
+    }
+
+    static std::string autosavePathForUntitled(const std::string& autosavesRoot, const std::string& sessionToken,
+                                               uint64_t untitledIndex) {
+        std::string root = autosavesRoot;
+        while (root.size() > 1 && root.back() == '/')
+            root.pop_back();
+        std::string token;
+        for (const char c : sessionToken) {
+            const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' ||
+                            c == '-' || c == '_';
+            token.push_back(ok ? c : '_');
+            if (token.size() >= 32)
+                break;
+        }
+        if (token.empty())
+            token = "session";
+        return root + "/untitled-" + token + "-" + std::to_string(untitledIndex) + "/autosave.aes";
+    }
     const std::string& recoveryPath() const { return m_recoveryPath; }
     const std::string& snapshotPath() const { return m_snapshotPath; }
     SourceKind sourceKind() const { return m_sourceKind; }
@@ -108,5 +162,20 @@ private:
     bool m_overwriteProtected{false};
     SourceKind m_sourceKind{SourceKind::Untitled};
 };
+
+/// The path a project is saved to always ends in a project extension. Linux file pickers often ignore the dialog's
+/// default extension, so "Song" was saved as an extensionless file the Open dialog could not see (13 Dec 2026).
+/// "Song" -> "Song.aes"; "Song.v2" -> "Song.v2.aes"; "Song.aes" / "Song.AESTRA" stay as they are.
+inline std::string withProjectExtension(const std::string& path) {
+    if (path.empty()) return path;
+    const size_t slash = path.find_last_of("/\\");
+    const size_t dot = path.find_last_of('.');
+    if (dot != std::string::npos && (slash == std::string::npos || dot > slash)) {
+        std::string ext = path.substr(dot);
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (ext == ".aes" || ext == ".aestra" || ext == ".madproj") return path;
+    }
+    return path + ".aes";
+}
 
 } // namespace Aestra
