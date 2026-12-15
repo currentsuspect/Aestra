@@ -483,6 +483,19 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/JournalManagerTest.cpp")
     set_tests_properties(JournalManagerTest PROPERTIES LABELS "unit;journal;recovery;contract:durability" TIMEOUT 120)
 endif()
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/StreamingDecoderStartTest.cpp")
+    add_executable(StreamingDecoderStartTest AestraAudio/StreamingDecoderStartTest.cpp)
+    target_link_libraries(StreamingDecoderStartTest PRIVATE AestraAudioCore)
+    target_include_directories(StreamingDecoderStartTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source
+    )
+    add_test(NAME StreamingDecoderStartTest COMMAND StreamingDecoderStartTest)
+    set_tests_properties(StreamingDecoderStartTest PROPERTIES LABELS "unit;streaming;contract:audio" TIMEOUT 60)
+endif()
+
 # Project Round-Trip Integrity Test
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/ProjectRoundTripIntegrityTest.cpp")
     add_executable(ProjectRoundTripIntegrityTest
