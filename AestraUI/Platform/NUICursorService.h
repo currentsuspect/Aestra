@@ -28,6 +28,9 @@
 
 namespace AestraUI {
 
+/// True when AESTRA_CURSOR_TRACE=1: capture steps and the pointer readings right after a release are logged.
+bool cursorTraceEnabled();
+
 /** Where the cursor reappears when a capture ends. */
 enum class NUICursorRestorePolicy {
     KnobCenter,     ///< Center of the control's bounds (rotary knobs).
@@ -109,6 +112,14 @@ public:
      * No-op returning {0,0} when not captured.
      */
     Delta feedPhysicalMotion(int physX, int physY);
+
+    /**
+     * Feed one native relative delta while captured on a relative-mode platform (SDL relative lock):
+     * the delta IS the semantic drag delta — there is no absolute position to recenter and no warp
+     * echo to suppress (the platform suppresses relative-mode warps entirely). Routing these through
+     * feedPhysicalMotion instead let a real return-to-anchor motion be eaten as a warp echo.
+     */
+    Delta feedRelativeMotion(int dx, int dy);
 
 private:
     NUICursorHost& m_host;

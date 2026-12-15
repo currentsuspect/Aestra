@@ -6,10 +6,13 @@
 
 #include "MixerViewModel.h"
 #include "UIMixerInspector.h"
+#include "PluginBrowserPanel.h"
 
 #include "Core/AudioGraph.h"
 #include "Core/ChannelSlotMap.h"
 #include "Models/TrackManager.h"
+
+#include <cmath>
 #include "Plugin/PluginManager.h"
 
 #include <iostream>
@@ -135,6 +138,23 @@ int main() {
         check(inspector.expandedSend() == -1, "clicking again closes it");
         select(snare->getChannelId());
         check(inspector.sendRowCount() == 0, "a channel with no sends has no rows");
+    }
+
+    std::cout << "[9] a long chain is shown whole and reached by scrolling the column (owner, 13 Dec: stuck at 8)\n";
+    {
+        select(kick->getChannelId());
+        auto rack = inspector.getEffectRack();
+        for (int i = 0; i < 12; ++i) {
+            AestraUI::EffectChainRack::EffectSlotInfo info;
+            info.name = "Insert " + std::to_string(i + 1);
+            info.isEmpty = false;
+            rack->setSlot(i, info);
+        }
+        inspector.onResize(236, 700);
+        const int rows = rack->visibleRowCount();
+        check(rows >= 12, "the rack has a row for each of the 12 inserts");
+        check(std::fabs(rack->getBounds().height - AestraUI::EffectChainRack::heightForRows(rows)) < 0.5f,
+              "the rack is as tall as all its rows: no inner scroll the column's wheel would swallow");
     }
 
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");

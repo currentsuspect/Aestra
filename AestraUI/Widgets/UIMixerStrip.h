@@ -58,8 +58,8 @@ public:
     const UIParamBar* panBar() const { return m_panBar.get(); }
     /// The meters' own bars (below the clip lamp): the height the shared dB scale is drawn against.
     NUIRect meterBarsRect() const;
-    /// Height of the solid top tint: from the strip's top to 4px under the channel name (StripWash.h).
-    float tintHeight() const;
+    /// Height of the track-colour line across the strip's top (StripWash.h): 2px.
+    float markHeight() const;
     /// The channel name's box (the header): what the top tint covers.
     NUIRect nameRect() const;
 
@@ -76,6 +76,8 @@ public:
 
     // Request opening the inspector on the Inserts tab for this channel.
     std::function<void(uint32_t channelId)> onFXClicked;
+    /// An insert's name on the strip was clicked: open that insert's editor (owner, 13 Dec 2026).
+    std::function<void(uint32_t channelId, int slot)> onInsertOpened;
     /// The output chip was clicked: the owner opens the output picker for this channel.
     std::function<void(uint32_t channelId)> onOutputClicked;
 
@@ -111,7 +113,7 @@ private:
     // Cached theme colors
     NUIColor m_selectedTint;
     NUIColor m_selectedOutline;
-    NUIColor m_selectedTopHighlight;
+    NUIColor m_hairline;
     NUIColor m_mutedOverlay;
     NUIColor m_stripBg;
     NUIColor m_masterBorder;
@@ -149,7 +151,7 @@ private:
     void layoutChildren();
     void invalidateStaticCache();
     void renderStaticLayer(NUIRenderer& renderer);
-    /// The top tint: a flat solid tint of the track colour over the channel name (StripWash.h).
+    /// The colour mark: a 2px line of the track colour across the top (StripWash.h).
     void renderWash(NUIRenderer& renderer, const NUIRect& bounds);
     void renderMasterReadout(NUIRenderer& renderer, const Aestra::ChannelViewModel& channel);
 };

@@ -76,6 +76,7 @@ void AestraContent::showPanelMenu(Audio::ViewType view, const AestraUI::NUIPoint
         if (auto shown = weak.lock(); shown && m_overlayLayer)
             m_overlayLayer->removeChild(shown);
     });
+    menu->setAlwaysOnTop(true); // above plugin windows, which are always-on-top in this layer (owner, 13 Dec 2026)
     m_overlayLayer->addChild(menu);
     menu->showAt(at);
 }
