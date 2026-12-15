@@ -41,6 +41,7 @@ class TrackManager;
 } // namespace Aestra
 
 namespace AestraUI {
+class NUIContextMenu;
 class UIMixerPluginDropdown;
 class PluginEditorWindow;
 
@@ -206,6 +207,10 @@ public:
      *        leave the rack pointing at freed memory.
      */
     void bindEffectRack(EffectChainRack* rack, Aestra::Audio::TrackManager* trackManager, uint32_t channelId);
+
+    /// Open the editor of insert @p slot on channel @p channelId (0 = master), the same window a click on the
+    /// inspector's rack opens. A mixer strip's insert names call this (owner, 13 Dec 2026).
+    void openInsertEditor(Aestra::Audio::TrackManager* trackManager, uint32_t channelId, int slot);
     
     /**
      * @brief Unbind effect rack
@@ -353,6 +358,9 @@ private:
     float editorContentTop() const { return m_popupLayer && m_popupLayer->getParent() ? m_popupLayer->getParent()->getBounds().y : 0.0f; }
     std::shared_ptr<UIMixerPluginDropdown> m_activeMenu;
     std::vector<std::shared_ptr<NUIComponent>> m_activeEditors;
+    /// Which plugin instance each open built-in editor drives, so opening that instance again raises its editor
+    /// instead of building a second one on the same parameters (owner, 13 Dec 2026).
+    std::vector<std::pair<std::weak_ptr<NUIComponent>, std::weak_ptr<Aestra::Audio::IPluginInstance>>> m_editorInstances;
 
     // Sandboxed plugins draw their GUI in a window the helper process owns
     // (OutOfProcessPluginInstance::ownsEditorWindow). Those windows are not NUI
@@ -385,6 +393,8 @@ private:
     EditorModeSaver m_editorModeSaver;
     std::vector<std::pair<std::weak_ptr<NUIComponent>, std::string>> m_editorKeys; ///< editor -> its anchor key
     void applyEditorMode(const std::shared_ptr<AestraPanelWindow>& editor, const std::string& anchorKey);
+    void showEditorMenuOnTop(const std::shared_ptr<NUIContextMenu>& menu, const NUIPoint& at);
+    std::weak_ptr<NUIContextMenu> m_openEditorMenu; // at most one plugin title-bar menu at a time
     void showEditorMenu(const std::shared_ptr<AestraPanelWindow>& editor, const std::string& anchorKey,
                         const NUIPoint& at, std::function<void()> resetToDefault = {});
     void placeEditorComp(const std::shared_ptr<NUIComponent>& editorComp, double anchorX, double anchorY);

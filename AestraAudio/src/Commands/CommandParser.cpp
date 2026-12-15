@@ -13,6 +13,7 @@
 #include "Commands/ImportAudioClipCommand.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <chrono>
 #include <cctype>
 #include <cmath>
@@ -344,7 +345,12 @@ bool CommandParser::convertAndValidateValue(
 
     case FlagType::Int: {
         char* end = nullptr;
+        errno = 0;
         long val = std::strtol(rawValue.c_str(), &end, 10);
+        if (errno == ERANGE) {  // saturated to LONG_MIN/LONG_MAX: not the integer that was typed
+            outError = "flag --" + flag.name + " requires an integer in range, got: " + rawValue;
+            return false;
+        }
         if (end == rawValue.c_str() || *end != '\0') {
             outError = "flag --" + flag.name + " requires an integer, got: " + rawValue;
             return false;
@@ -363,6 +369,12 @@ bool CommandParser::convertAndValidateValue(
     case FlagType::Float: {
         char* end = nullptr;
         double val = std::strtod(rawValue.c_str(), &end);
+        // NaN compares false against every bound, and inf (typed, or 1e999 overflowing) sails past a
+        // max check on one side: a non-finite value is not a number an agent can mean here.
+        if (!std::isfinite(val)) {
+            outError = "flag --" + flag.name + " requires a finite number, got: " + rawValue;
+            return false;
+        }
         if (end == rawValue.c_str() || *end != '\0') {
             outError = "flag --" + flag.name + " requires a number, got: " + rawValue;
             return false;

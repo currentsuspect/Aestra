@@ -181,6 +181,15 @@ target_include_directories(MuseServiceTest PRIVATE
 add_test(NAME MuseServiceTest COMMAND MuseServiceTest)
 set_tests_properties(MuseServiceTest PROPERTIES LABELS "commands;muse;contract:application")
 
+add_executable(MuseValidationHardeningTest Commands/MuseValidationHardeningTest.cpp)
+target_link_libraries(MuseValidationHardeningTest PRIVATE AestraAudioCore)
+target_include_directories(MuseValidationHardeningTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME MuseValidationHardeningTest COMMAND MuseValidationHardeningTest)
+set_tests_properties(MuseValidationHardeningTest PROPERTIES LABELS "commands;muse;contract:application")
+
 add_executable(MuseCliRequestTest Commands/MuseCliRequestTest.cpp)
 target_include_directories(MuseCliRequestTest PRIVATE
     ${CMAKE_SOURCE_DIR}/Source/MuseAgent

@@ -24,7 +24,7 @@ void UIMixerHeader::cacheThemeColors()
     auto& theme = NUIThemeManager::getInstance();
     m_text = theme.getColor("textPrimary");
     m_textSecondary = theme.getColor("textSecondary");
-    m_selectedText = theme.getColor("textPrimary");
+    m_selectedText = theme.getColor("accentText"); // a selected strip says so in its name (owner, 13 Dec 2026)
     m_selectedBg = theme.getColor("selectionTint");
     m_selectedBorder = theme.getColor("selectionEdge");
 }
@@ -73,6 +73,13 @@ void UIMixerHeader::setSelected(bool selected)
     repaint();
 }
 
+void UIMixerHeader::setMuted(bool muted)
+{
+    if (m_muted == muted) return;
+    m_muted = muted;
+    repaint();
+}
+
 void UIMixerHeader::setIsMaster(bool isMaster)
 {
     if (m_isMaster == isMaster) return;
@@ -107,7 +114,7 @@ void UIMixerHeader::onRender(NUIRenderer& renderer)
 
     // Design Spec, Mixer (board p-mixer2, locked): no plate. The name is textPrimary, centred, on the strip's Wash
     // (the track's colour fading down from the top); the tag under it is muted.
-    const NUIColor ink = m_text;
+    const NUIColor ink = (m_selected && !m_isMaster && !m_muted) ? m_selectedText : m_text;
     const NUIColor routeInk = NUIThemeManager::getInstance().getColor("textMuted");
 
     NUIRect textRect{

@@ -239,6 +239,29 @@ void testConfirmedWarpMeasuresFromTheAnchor() {
     std::puts("  confirmed warp measures from the anchor: ok");
 }
 
+// Native relative mode (SDL lock): deltas arrive as deltas. They must not pass through the recenter-echo
+// filter — with an anchor of (100,100), a -4 then +4 hand motion reported -4,0 through the absolute path
+// because the return to the anchor looked like a warp echo (CodeRabbit, #1570).
+void testRelativeMotionBypassesEchoFilter() {
+    FakeHost host;
+    NUICursorService svc(host);
+    svc.beginDragCapture(NUICursorRestorePolicy::KnobCenter, 100, 100);
+    host.calls.clear();
+
+    const auto d1 = svc.feedRelativeMotion(0, -4);
+    CHECK(d1.dx == 0 && d1.dy == -4);
+    const auto d2 = svc.feedRelativeMotion(0, 4);
+    CHECK(d2.dx == 0 && d2.dy == 4);  // back to the anchor is real motion here, not an echo
+    const auto d3 = svc.feedRelativeMotion(3, 0);
+    CHECK(d3.dx == 3 && d3.dy == 0);
+    CHECK(host.calls.empty());  // no recenter warps on the relative path
+
+    svc.endDragCapture(100, 100);
+    const auto d4 = svc.feedRelativeMotion(5, 5);
+    CHECK(d4.dx == 0 && d4.dy == 0);  // ignored once the capture has ended
+    std::puts("  relative motion bypasses echo filter: ok");
+}
+
 } // namespace
 
 int main() {
@@ -251,6 +274,7 @@ int main() {
     testFeedMotionDeltaAndRecenter();
     testSilentWarpDoesNotAccelerate();
     testConfirmedWarpMeasuresFromTheAnchor();
+    testRelativeMotionBypassesEchoFilter();
     if (g_failures == 0) {
         std::puts("CursorServiceTest: PASS");
         return 0;

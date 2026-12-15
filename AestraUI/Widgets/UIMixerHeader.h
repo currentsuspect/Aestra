@@ -26,6 +26,9 @@ public:
     void setTrackColor(uint32_t argb);
     void setTrackColorIndex(int index);
     void setSelected(bool selected);
+    /// A muted strip lays a dimming overlay over the name; a selected name then uses textPrimary, not the accent,
+    /// so it stays legible (CodeRabbit, #1570: the accent fell to ~2:1 under the overlay).
+    void setMuted(bool muted);
     void setIsMaster(bool isMaster);
     /// Narrow density: tight padding, a smaller face, long names split over two lines.
     void setCompact(bool compact) { if (compact != m_compact) { m_compact = compact; repaint(); } }
@@ -41,6 +44,7 @@ private:
     int m_colorIndex{-1};
     uint32_t m_trackColorArgb{0xFF808080};
     bool m_selected{false};
+    bool m_muted{false};
     bool m_isMaster{false};
     bool m_compact{false};
 

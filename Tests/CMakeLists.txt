@@ -483,6 +483,19 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/JournalManagerTest.cpp")
     set_tests_properties(JournalManagerTest PROPERTIES LABELS "unit;journal;recovery;contract:durability" TIMEOUT 120)
 endif()
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/StreamingDecoderStartTest.cpp")
+    add_executable(StreamingDecoderStartTest AestraAudio/StreamingDecoderStartTest.cpp)
+    target_link_libraries(StreamingDecoderStartTest PRIVATE AestraAudioCore)
+    target_include_directories(StreamingDecoderStartTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source
+    )
+    add_test(NAME StreamingDecoderStartTest COMMAND StreamingDecoderStartTest)
+    set_tests_properties(StreamingDecoderStartTest PROPERTIES LABELS "unit;streaming;contract:audio" TIMEOUT 60)
+endif()
+
 # Project Round-Trip Integrity Test
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/ProjectRoundTripIntegrityTest.cpp")
     add_executable(ProjectRoundTripIntegrityTest
@@ -4209,6 +4222,21 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(UIMixerKitTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
 endif()
 
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(UIMixerInsertHitAreaTest AestraUI_Core AestraUI_Platform)
+    add_executable(UIMixerInsertHitAreaTest AestraUI/UIMixerInsertHitAreaTest.cpp)
+    target_link_libraries(UIMixerInsertHitAreaTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(UIMixerInsertHitAreaTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME UIMixerInsertHitAreaTest COMMAND UIMixerInsertHitAreaTest)
+    set_tests_properties(UIMixerInsertHitAreaTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
+endif()
+
 # SPEC-028 R1: the invalidation region (pure) and how widgets feed it.
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(NUIDirtyRegionTest AestraUI_Core AestraUI_Platform)
@@ -4827,6 +4855,32 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME InsertRackReplaceAndResetTest COMMAND InsertRackReplaceAndResetTest)
     set_tests_properties(InsertRackReplaceAndResetTest PROPERTIES LABELS "ui;mixer;inserts;regression;contract:application")
+endif()
+
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(InsertRackClipTest AestraUI_Core AestraUI_Platform)
+    add_executable(InsertRackClipTest AestraUI/InsertRackClipTest.cpp)
+    target_link_libraries(InsertRackClipTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(InsertRackClipTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+    )
+    add_test(NAME InsertRackClipTest COMMAND InsertRackClipTest)
+    set_tests_properties(InsertRackClipTest PROPERTIES LABELS "ui;mixer;inserts;regression;contract:application")
+endif()
+
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(DividerLayeringTest AestraUI_Core)
+    add_executable(DividerLayeringTest AestraUI/DividerLayeringTest.cpp)
+    target_link_libraries(DividerLayeringTest PRIVATE AestraUI_Core)
+    target_include_directories(DividerLayeringTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME DividerLayeringTest COMMAND DividerLayeringTest)
+    set_tests_properties(DividerLayeringTest PROPERTIES LABELS "ui;input;regression;contract:application")
 endif()
 
 if(AESTRA_ENABLE_UI)
@@ -5697,6 +5751,13 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(AdaptiveFPSIdleTest PROPERTIES LABELS "ui;perf;contract:application")
 endif()
 
+# Panel reachability (header-only, links nothing: builds in every configuration). Declared ABOVE the
+# required-UI list below because that list's TARGET check runs inside the UI block — a target
+# declared after it reads as "not configured" there (CodeRabbit, #1570).
+add_executable(PanelReachTest AestraUI/PanelReachTest.cpp)
+add_test(NAME PanelReachTest COMMAND PanelReachTest)
+set_tests_properties(PanelReachTest PROPERTIES LABELS "ui;input;regression;contract:application")
+
 if(AESTRA_ENABLE_UI)
 
 # A segmented control's selection callback is the user's click; syncSelectedIndex() mirrors state without it, so
@@ -5781,6 +5842,9 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         TakesHistoryPanelTest
         PluginBrowserSelectionTest
         InsertRackReplaceAndResetTest
+        UIMixerInsertHitAreaTest
+        InsertRackClipTest
+        DividerLayeringTest
         UIInsertRoutePickerTest
         NUITextInputLayoutTest
         NUITextInputEditingTest
@@ -5817,6 +5881,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         HoverFillShapeTest
         ClipEditorMathTest
         ClipEditorPanelTest
+        PanelReachTest
     )
     foreach(_t IN LISTS AESTRA_REQUIRED_UI_TESTS)
         if(NOT TARGET ${_t})
@@ -6421,6 +6486,8 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraUI/PopupPlacementTest.cpp")
     add_test(NAME PopupPlacementTest COMMAND PopupPlacementTest)
     set_tests_properties(PopupPlacementTest PROPERTIES LABELS "ui;input;regression;contract:application")
 endif()
+
+
 
 # Shortening a label to a width with "...": fits, keeps the most it can, never splits a UTF-8 character.
 # Header-only, links nothing.

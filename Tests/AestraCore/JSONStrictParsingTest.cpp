@@ -143,6 +143,41 @@ int main() {
         failures += checkedReads("{\"v\": -3}", -3, 0, 0, "a negative reads signed-only");
     }
 
+    // \uXXXX escapes decode to UTF-8 (#1424): foreign writers (Python json.dump by default) escape every
+    // non-ASCII character, surrogate pairs included; reading them literally breaks names and paths.
+    {
+        const auto decoded = [](const char* text) {
+            bool all = false;
+            return JSON::parseStrict(text, all)["x"].asString();
+        };
+        if (decoded("{\"x\": \"\\u00e9\"}") != "\xC3\xA9") {
+            std::cerr << "[FAIL] \\u00e9 did not decode to UTF-8 e-acute\n";
+            ++failures;
+        }
+        if (decoded("{\"x\": \"\\u0041\\u00DF\"}") != "A\xC3\x9F") {
+            std::cerr << "[FAIL] \\u0041/\\u00DF did not decode\n";
+            ++failures;
+        }
+        if (decoded("{\"x\": \"\\u0001\"}") != std::string(1, '\x01')) {
+            std::cerr << "[FAIL] \\u0001 did not decode to the control character\n";
+            ++failures;
+        }
+        if (decoded("{\"x\": \"\\ud83d\\ude00\"}") != "\xF0\x9F\x98\x80") {
+            std::cerr << "[FAIL] a surrogate pair did not decode to its code point\n";
+            ++failures;
+        }
+        if (decoded("{\"x\": \"\\ud83dX\"}") != "\xEF\xBF\xBD" "X") {
+            std::cerr << "[FAIL] a lone surrogate did not become U+FFFD\n";
+            ++failures;
+        }
+        bool consumedAll = true;
+        (void)JSON::parseStrict("{\"x\": \"\\u00zz\"}", consumedAll);
+        if (consumedAll) {
+            std::cerr << "[FAIL] a malformed \\u escape was accepted strictly\n";
+            ++failures;
+        }
+    }
+
     if (failures == 0) {
         std::cout << "All JSON strict parsing checks passed.\n";
         return 0;

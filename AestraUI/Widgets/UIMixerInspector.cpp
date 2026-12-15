@@ -319,7 +319,9 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
     m_insertsHeadRect = NUIRect{x, y, w, kHeadH};
     y += kHeadH;
     if (m_effectRack) {
-        const int rows = std::clamp(m_effectRack->visibleRowCount(), 1, 8);
+        // Every insert gets its row and the column scrolls to reach them: one scroll, not a rack scroll inside the
+        // column's (the column takes the wheel, so a capped rack could never show its 9th insert; owner, 13 Dec 2026).
+        const int rows = std::max(1, m_effectRack->visibleRowCount());
         m_rackRect = NUIRect{x, y, w, EffectChainRack::heightForRows(rows)};
         m_effectRack->setBounds(m_rackRect);
         y += m_rackRect.height;
@@ -788,7 +790,10 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
     // Children inside the clip: the bars, the rack and the send cards.
     if (m_trimBar && m_trimBar->isVisible()) m_trimBar->onRender(renderer);
     if (m_widthBar && m_widthBar->isVisible()) m_widthBar->onRender(renderer);
-    if (m_effectRack && m_effectRack->isVisible()) m_effectRack->onRender(renderer);
+    if (m_effectRack && m_effectRack->isVisible()) {
+        m_effectRack->setOuterClip(m_viewportRect); // the rack nests its clip inside the column's
+        m_effectRack->onRender(renderer);
+    }
     for (auto& wdg : m_sendWidgets) {
         if (wdg->isVisible()) wdg->onRender(renderer);
     }
@@ -954,6 +959,12 @@ bool UIMixerInspector::onMouseEvent(const NUIMouseEvent& event)
     for (auto it = kids.rbegin(); it != kids.rend(); ++it) {
         auto& child = *it;
         if (child->isVisible()) {
+             // A NEW press only reaches the scrolling column's widgets inside its viewport: a rack row scrolled under
+             // the header is clipped from view (InsertRackClipTest) and must not take a press there either. Moves and
+             // releases still reach them, so a gesture that started inside finishes (CodeRabbit, #1570).
+             if (event.pressed && !m_viewportRect.contains(event.position) && child.get() != m_mainOutputDropdown.get() &&
+                 child.get() != m_ioInputDropdown.get())
+                 continue;
              // Try to handle event without transforming coordinates (Raw dispatch)
              if (child->onMouseEvent(event)) return true;
         }

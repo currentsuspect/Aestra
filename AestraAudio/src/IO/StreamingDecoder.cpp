@@ -160,8 +160,10 @@ bool StreamingDecoder::start(const std::string& path, double bufferSizeSeconds, 
     // Stop any existing stream
     stop();
 
-    // Check file existence
-    if (!std::filesystem::exists(makeUnicodePath(path))) {
+    // Check file existence (error_code overload: the throwing form lets a filesystem error on an
+    // unrepresentable path — e.g. a name past NAME_MAX — escape start() instead of failing cleanly)
+    std::error_code ec;
+    if (!std::filesystem::exists(makeUnicodePath(path), ec) || ec) {
         if (m_onError)
             m_onError("File not found: " + path);
         return false;
