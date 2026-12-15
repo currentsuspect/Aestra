@@ -15,7 +15,7 @@ import sys
 # kit predates the depth rule. Light comes from above: neuLo is the shade on the top-left inner edge of a well,
 # neuHi the faint highlight opposite; neuEdge is the high-contrast inner edge that keeps a control findable.
 DEPTH = {
-    "dark": {"neuHi": "#ffffff0e", "neuLo": "#000000d9", "neuEdge": "#00000000",
+    "dark": {"neuHi": "#ffffff26", "neuLo": "#000000d9", "neuEdge": "#00000000",
              "glassHi": "#ffffff1a", "glassEdge": "#ffffff26", "glassShade": "#000000b3"},
     "light": {"neuHi": "#ffffffe6", "neuLo": "#0000002b", "neuEdge": "#00000000",
               "glassHi": "#ffffffa6", "glassEdge": "#ffffffd9", "glassShade": "#00000024"},
@@ -27,7 +27,7 @@ DEPTH = {
 # Ink dark is a warm charcoal family: its depth and glass tokens use the same warm light and warm black as its washes, so no
 # neutral or cool grey is left in it (owner pick "clay charcoal", 23 Nov 2026; it replaced the cool slate of pick S).
 DEPTH_BY_KEY = {
-    "ink-dark": {"neuHi": "#e8d8c80e", "neuLo": "#0a0604d9", "neuEdge": "#00000000",
+    "ink-dark": {"neuHi": "#e8d8c826", "neuLo": "#0a0604d9", "neuEdge": "#00000000",
                  "glassHi": "#e8d8c81a", "glassEdge": "#e8d8c826", "glassShade": "#0a0604b3"},
 }
 
