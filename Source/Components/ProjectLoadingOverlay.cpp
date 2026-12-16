@@ -18,7 +18,6 @@ namespace Mark = ProjectLoadingMark;
 constexpr float kMarkSize = 112.0f;
 constexpr float kBarWidth = 220.0f;
 constexpr float kBarHeight = 3.0f;
-const AestraUI::NUIColor kMarkViolet = AestraUI::NUIColor::fromHex(0x8B5CF6); // the mark's own colour (brand asset)
 
 std::shared_ptr<AestraUI::NUISVGDocument> markDocument(const char* path) {
     return AestraUI::NUISVGParser::parse(std::string("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-20 -20 1040 1040\">"
@@ -145,8 +144,10 @@ void ProjectLoadingOverlay::onRender(AestraUI::NUIRenderer& renderer) {
     const AestraUI::NUIRect bar(cx - kBarWidth * 0.5f, y, kBarWidth, kBarHeight);
     renderer.fillRoundedRect(bar, kBarHeight * 0.5f, theme.textPrimary.withAlpha(0.12f * visibility));
     if (m_shownFraction > 0.0f) {
+        renderer.setOpacity(visibility); // fades with the overlay; the fill itself is the theme's opaque accent
         renderer.fillRoundedRect(AestraUI::NUIRect(bar.x, bar.y, std::max(kBarHeight, bar.width * m_shownFraction), bar.height),
-                                 kBarHeight * 0.5f, kMarkViolet.withAlpha(visibility));
+                                 kBarHeight * 0.5f, theme.primary);
+        renderer.setOpacity(1.0f);
     }
     y += kBarHeight + 10.0f;
 
