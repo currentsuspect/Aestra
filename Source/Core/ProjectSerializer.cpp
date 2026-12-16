@@ -1880,9 +1880,10 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         #if defined(AESTRA_ENABLE_PROJECT_LOAD_LOGS)
             Log::info("[ProjectLoad] Loading sources count=" + std::to_string(sj.size()));
         #endif
-            // Register every source first, then decode the files in parallel (whatever the opener did not
-            // already decode on its background thread), then attach the buffers here on the loading thread.
-            struct DecodeJob { ClipSource* source; std::string storedPath; std::string filePath; };
+            // Register every source first, then decode the files in parallel (whatever the opener did not already
+            // decode, or that changed since), then attach on this thread what each source settled on in the first pass.
+            using CachedAsset = const Aestra::Audio::DecodedProjectAsset*;
+            struct DecodeJob { ClipSource* source; std::string storedPath; std::string filePath; CachedAsset cached; };
             std::vector<DecodeJob> jobs;
             std::vector<std::string> toDecode;
             for (size_t i = 0; i < sj.size(); ++i) {
@@ -1910,15 +1911,14 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                 ClipSource* source = sourceManager.getSource(newId);
                 const bool queued = std::any_of(jobs.begin(), jobs.end(), [&](const DecodeJob& j) { return j.source == source; });
                 if (source && !source->isReady() && !queued && assetReadable && isRegularDecodableAsset(resolvedPath)) {
-                    jobs.push_back({source, storedPath, filePath});
-                    if (!predecoded || !predecoded->findFresh(filePath)) toDecode.push_back(filePath);
+                    jobs.push_back({source, storedPath, filePath, predecoded ? predecoded->findFresh(filePath) : nullptr});
+                    if (!jobs.back().cached) toDecode.push_back(filePath);
                 }
             }
             const Aestra::Audio::DecodedProjectAssets decodedHere = Aestra::Audio::decodeProjectAssets(toDecode);
             std::unordered_set<const AudioBufferData*> attached; // two sources on one file each get their own copy
             for (const DecodeJob& job : jobs) {
-                const auto* asset = decodedHere.findFresh(job.filePath);
-                if (!asset && predecoded) asset = predecoded->findFresh(job.filePath);
+                const auto* asset = job.cached ? job.cached : decodedHere.find(job.filePath);
                 if (asset) {
                     auto buffer = attached.insert(asset->buffer.get()).second ? asset->buffer
                                                                               : std::make_shared<AudioBufferData>(*asset->buffer);

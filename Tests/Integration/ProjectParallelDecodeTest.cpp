@@ -7,6 +7,7 @@
 #include "../../Source/Core/ProjectAssetPaths.h"
 #include "../../Source/Core/ProjectSerializer.h"
 #include "../Support/TestTempDirectory.h"
+#include "AestraJSON.h"
 #include "IO/MiniAudioDecoder.h"
 #include "IO/ProjectAssetDecode.h"
 #include "Models/ClipSource.h"
@@ -17,6 +18,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -100,8 +102,8 @@ void makeProject(Fixture& f) {
         // absolute path, so the project holds two sources (deduplication is by the stored text) on one file.
         const std::string stored =
             (i == 1 || i == 5) ? f.files[i].generic_string() : f.files[i].filename().generic_string();
-        sources += (i ? "," : "") + std::string("{\"id\": ") + std::to_string(i + 1) + ", \"path\": \"" + stored +
-                   "\", \"name\": \"s" + std::to_string(i + 1) + "\"}";
+        sources += (i ? "," : "") + std::string("{\"id\": ") + std::to_string(i + 1) +
+                   ", \"path\": " + Aestra::JSON::quoted(stored) + ", \"name\": \"s" + std::to_string(i + 1) + "\"}";
     }
     f.project = d / "project.aes";
     std::ofstream(f.project) << R"({"version": 1, "tempo": 120.0, "playhead": 0.0, "sources": [)" << sources
@@ -215,6 +217,33 @@ void testListingSkipsWhatIsNotAProject() {
           "a missing file lists nothing");
     check(decodeProjectAssets({}).size() == 0, "nothing to decode is fine");
 }
+
+void testListingSkipsAVersionTheLoaderRefuses() {
+    Fixture f;
+    makeProject(f);
+    std::ifstream in(f.project);
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    const std::string from = "\"version\": 1,";
+    for (const std::string to : {"\"version\": 999999,", "\"version\": 0,", "\"version\": \"1\","}) {
+        std::string changed = text;
+        changed.replace(changed.find(from), from.size(), to);
+        std::ofstream(f.project, std::ios::trunc) << changed;
+        check(ProjectAssets::listProjectAudioAssets(f.project.string(), f.project.string()).empty(),
+              "a project the loader refuses lists no audio: " + to);
+    }
+}
+
+void testDecodedAudioIsKeptAsReadWhenTheFileChangesLater() {
+    // The loader settles on a buffer before it attaches it; a file changing in between must not turn into a
+    // missing asset. find() hands back what was read, findFresh() only what still matches the file.
+    Fixture f;
+    makeProject(f);
+    const DecodedProjectAssets decoded = decodeProjectAssets({f.files[0].string()});
+    writeWav(f.files[0], 1, 16, 7000, 11);
+    check(decoded.findFresh(f.files[0].string()) == nullptr, "a changed file is not fresh");
+    check(decoded.find(f.files[0].string()) != nullptr, "what was read is still there to attach");
+}
 } // namespace
 
 int main() {
@@ -223,6 +252,8 @@ int main() {
     testWorkerCountDoesNotChangeResults();
     testCancelStopsBeforeTheNextFile();
     testListingSkipsWhatIsNotAProject();
+    testListingSkipsAVersionTheLoaderRefuses();
+    testDecodedAudioIsKeptAsReadWhenTheFileChangesLater();
     if (g_failures) {
         std::cerr << g_failures << " check(s) failed" << std::endl;
         return 1;

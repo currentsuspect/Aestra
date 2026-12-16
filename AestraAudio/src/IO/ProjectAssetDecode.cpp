@@ -105,10 +105,14 @@ DecodedProjectAssets decodeProjectAssets(const std::vector<std::string>& paths, 
             if (slot >= order.size())
                 return;
             const size_t i = order[slot];
-            auto buffer = decodeOne(unique[i]);
-            if (buffer && stamps[i].ok) {
-                std::lock_guard<std::mutex> lock(resultMutex);
-                result.put(unique[i], DecodedProjectAsset{std::move(buffer), stamps[i].size, stamps[i].writeTime});
+            // Nothing may leave a worker thread: a file that throws is left out, and the load reports it missing.
+            try {
+                auto buffer = decodeOne(unique[i]);
+                if (buffer && stamps[i].ok) {
+                    std::lock_guard<std::mutex> lock(resultMutex);
+                    result.put(unique[i], DecodedProjectAsset{std::move(buffer), stamps[i].size, stamps[i].writeTime});
+                }
+            } catch (...) {
             }
             if (progress) {
                 progress->bytesDone += stamps[i].size;
@@ -118,8 +122,14 @@ DecodedProjectAssets decodeProjectAssets(const std::vector<std::string>& paths, 
     };
 
     std::vector<std::thread> pool;
-    for (unsigned w = 1; w < workers; ++w)
-        pool.emplace_back(work);
+    pool.reserve(workers);
+    for (unsigned w = 1; w < workers; ++w) {
+        try {
+            pool.emplace_back(work);
+        } catch (...) {
+            break; // no more threads to be had: the ones already running, and this one, share the work
+        }
+    }
     work(); // the calling thread is one of the workers
     for (auto& t : pool)
         t.join();

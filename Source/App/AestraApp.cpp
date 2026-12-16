@@ -1765,9 +1765,9 @@ void AestraApp::run() {
                 }
             }
 
-            // Muse socket: execute agent requests on the main thread, exactly
-            // like user edits (shared undo history, shared command system).
-            if (m_museSocketServer && m_museService) {
+            // Muse socket: execute agent requests on the main thread, exactly like user edits (shared undo history,
+            // shared command system). They wait while a project open decodes, or the open would replace their edits.
+            if (m_museSocketServer && m_museService && !isProjectOpenInFlight()) {
                 if (m_museSocketServer->processPending(*m_museService) > 0) {
                     // Defeat idle frame elision so agent edits show up.
                     if (auto* root = m_windowManager->getRootComponent()) {

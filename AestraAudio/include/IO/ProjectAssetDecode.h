@@ -34,6 +34,11 @@ public:
     void put(const std::string& path, DecodedProjectAsset asset) { m_assets[path] = std::move(asset); }
     /// The decoded file, only if the file on disk still has the size and write time it had when decoded.
     const DecodedProjectAsset* findFresh(const std::string& path) const;
+    /// The decoded file as it was read, whatever the file on disk holds now.
+    const DecodedProjectAsset* find(const std::string& path) const {
+        const auto it = m_assets.find(path);
+        return it != m_assets.end() && it->second.buffer ? &it->second : nullptr;
+    }
     size_t size() const { return m_assets.size(); }
 
 private:

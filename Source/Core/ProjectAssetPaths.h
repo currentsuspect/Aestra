@@ -6,9 +6,11 @@
 // runs). Kept out of ProjectSerializer.cpp, which is size-pinned.
 
 #include "AestraJSON.h"
+#include "ProjectSerializer.h"
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -61,6 +63,12 @@ inline std::vector<std::string> listProjectAudioAssets(const std::string& projec
     bool consumedAll = false;
     const JSON root = JSON::parseStrict(contents, consumedAll);
     if (!root.isObject() || !consumedAll || !root.has("sources") || !root["sources"].isArray())
+        return paths;
+    // A version the loader will refuse decodes nothing: the open would only throw the audio away.
+    const JSON& version = root["version"];
+    if (!version.isNumber() || !std::isfinite(version.asNumber()) ||
+        version.asInt() < ProjectSerializer::PROJECT_VERSION_MIN_SUPPORTED ||
+        version.asInt() > ProjectSerializer::PROJECT_VERSION_CURRENT)
         return paths;
     const JSON& sources = root["sources"];
     const std::filesystem::path assetRoot(assetBasePath);
