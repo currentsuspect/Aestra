@@ -212,7 +212,9 @@ bool sendAll(int fd, const std::string& line) {
         if (written < 0 && errno == EINTR) {
             continue;
         }
-        if (written < 0 && errno == EPIPE && !sigpipeWasPending) {
+        // Only when this write raised one: with noSigpipeOnWrite (macOS) EPIPE comes with no signal, and an
+        // unconditional sigwait would wait for it forever.
+        if (written < 0 && errno == EPIPE && !sigpipeWasPending && isSigpipePending()) {
             consumePendingSigpipe();
         }
         if (written <= 0) {
