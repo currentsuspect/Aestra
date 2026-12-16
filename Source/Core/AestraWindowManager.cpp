@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraWindowManager.h"
+#include "CharacterRoute.h"
 #include "CursorOwnership.h"
 #include "../AestraUI/Base/NUITextInput.h"
 #include "KeyRouting.h"
@@ -262,13 +263,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     // below. Stop the bridge from subsequently forwarding the same
     // pointer/text event into the root tree; the release that closes a modal
     // must remain consumed too.
-    m_window->setRootInputBlockedCallback([this]() {
-        return (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) ||
-               (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) ||
-               visibleSheet() != nullptr ||
-               (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) ||
-               (m_aboutPanel && m_aboutPanel->isDialogVisible());
-    });
+    m_window->setRootInputBlockedCallback([this]() { return visibleSheet() != nullptr || textlessModalVisible(); });
 
     m_window->setModalWheelCallback([this](float wheelDelta) {
         Aestra::ModalSheet* sheet = visibleSheet();
@@ -670,16 +665,15 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     });
 
     m_window->setCharCallback([this](unsigned int codepoint) {
-        if (codepoint < 32 || codepoint > 126)
-            return;
-
-        // An explicit character route keeps search usable while root-component input is blocked.
-        if (Aestra::ModalSheet* sheet = visibleSheet()) {
+        // An explicit character route keeps a sheet's fields usable while root-component input is blocked.
+        Aestra::ModalSheet* sheet = visibleSheet();
+        const auto to = Aestra::CharacterRoute::route(codepoint, sheet != nullptr, textlessModalVisible(),
+                                                      m_inputHold && m_inputHold());
+        if (to == Aestra::CharacterRoute::To::Sheet) {
             sheet->onCharacter(codepoint, m_keyModifiers);
             return; // nothing reaches components underneath this modal
         }
-
-        if (m_inputHold && m_inputHold())
+        if (to != Aestra::CharacterRoute::To::Focused)
             return;
         if (auto* focused = AestraUI::NUIComponent::getFocusedComponent()) {
             AestraUI::NUIKeyEvent event;
@@ -866,6 +860,13 @@ void AestraWindowManager::addSheet(std::shared_ptr<Aestra::ModalSheet> sheet) {
     // Same manual render treatment as MissingAssetsDialog: drawn last so it sits
     // on top of everything while visible. Bounds follow the window each frame.
     if (sheet) m_sheets.push_back(std::move(sheet));
+}
+
+bool AestraWindowManager::textlessModalVisible() const {
+    return (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) ||
+           (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) ||
+           (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) ||
+           (m_aboutPanel && m_aboutPanel->isDialogVisible());
 }
 
 Aestra::ModalSheet* AestraWindowManager::visibleSheet() const {

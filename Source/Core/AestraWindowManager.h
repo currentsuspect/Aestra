@@ -108,6 +108,8 @@ public:
     void addSheet(std::shared_ptr<Aestra::ModalSheet> sheet);
     /** @brief The sheet taking input now (the newest visible one), or nullptr. */
     Aestra::ModalSheet* visibleSheet() const;
+    /** @brief Recovery, missing audio, confirm or About is up: they block the root and have no field to type in. */
+    bool textlessModalVisible() const;
     /** @brief Attach the unified HUD overlay. */
     void setUnifiedHUD(std::shared_ptr<UnifiedHUD> hud);
     void setTextDiagnostics(std::shared_ptr<TextDiagnosticOverlay> overlay);

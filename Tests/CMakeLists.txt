@@ -744,6 +744,14 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/FilePickingTest.cpp")
     set_tests_properties(FilePickingTest PROPERTIES LABELS "integration;file-picker;regression;contract:application")
 endif()
 
+# Typed characters reach a sheet's fields (the save window's Name field) while the root tree is blocked
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/CharacterRouteTest.cpp")
+    add_executable(CharacterRouteTest Integration/CharacterRouteTest.cpp)
+    target_compile_definitions(CharacterRouteTest PRIVATE AESTRA_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    add_test(NAME CharacterRouteTest COMMAND CharacterRouteTest)
+    set_tests_properties(CharacterRouteTest PROPERTIES LABELS "integration;file-picker;regression;contract:application")
+endif()
+
 # Versions data model (SPEC-017): branches, kinds, step logs, take migration
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/TakeManagerVersionsTest.cpp")
     add_executable(TakeManagerVersionsTest
