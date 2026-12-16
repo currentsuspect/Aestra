@@ -18,7 +18,9 @@
 #include "Commands/AddUnitCommand.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/DeleteUnitCommand.h"
+#include "Commands/DuplicateUnitCommand.h"
 #include "Commands/PatternMenuCommands.h"
+#include "Commands/RenameUnitCommand.h"
 #include "Commands/SetUnitsGroupCommand.h"
 #include "Commands/SetPatternSwingCommand.h"
 #include "Commands/EditPatternNotesCommand.h"
@@ -465,7 +467,8 @@ void ArsenalPanel::refreshUnits() {
         });
         row->setOnRenameUnit([this](UnitID id, const std::string& name) {
             if (!m_trackManager || m_selectedUnitIds.size() > 1) return;
-            m_trackManager->getUnitManager().setUnitName(id, name); m_trackManager->markModified(); // a rename is a change to save
+            // One undo step (#1435); the command marks the project changed.
+            m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<RenameUnitCommand>(*m_trackManager, id, name));
             refreshUnits();
         });
         row->setOnNotify([this](const std::string& message) { if (m_onNotify) m_onNotify(message); });
@@ -478,18 +481,11 @@ void ArsenalPanel::refreshUnits() {
             if (!m_trackManager) return;
             std::vector<UnitID> targets = m_selectedUnitIds;
             if (std::find(targets.begin(), targets.end(), id) == targets.end()) targets = {id};
-            std::vector<UnitID> duplicates;
-            auto& units = m_trackManager->getUnitManager();
-            for (const UnitID source : targets) {
-                const UnitID newId = units.duplicateUnit(source);
-                if (newId == 0) continue;
-                if (const auto* unit = units.getUnit(newId)) {
-                    const std::string destinationName = unit->name.empty() ? "Mixer Channel" : unit->name;
-                    routeUnitToFirstFreeMixerChannel(*m_trackManager, newId, destinationName, unit->color);
-                }
-                duplicates.push_back(newId);
-            }
-            if (duplicates.empty()) return;
+            // The copies and their mixer channels are one undo step (#1435).
+            auto duplicated = duplicateUnitsAsOneStep(*m_trackManager, targets);
+            if (duplicated.copies.empty()) return;
+            m_trackManager->getCommandHistory().pushExecuted(duplicated.step);
+            const std::vector<UnitID>& duplicates = duplicated.copies;
             m_selectedUnitIds = duplicates;
             m_selectedUnitId = duplicates.back();
             m_unitSelectionAnchor = m_selectedUnitId;
