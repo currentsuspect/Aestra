@@ -1,10 +1,13 @@
 // © 2026 Aestra Studios — All Rights Reserved.
 // Arsenal unit lifecycle regression coverage: unit creation/deletion must not leave orphan patterns
-// and both operations must restore the same stable identity on undo/redo.
+// and both operations must restore the same stable identity on undo/redo. Rename and duplicate (#1435)
+// are one undo step each and put back exactly what was there.
 
 #include "Commands/AddUnitCommand.h"
 #include "Commands/CommandHistory.h"
 #include "Commands/DeleteUnitCommand.h"
+#include "Commands/DuplicateUnitCommand.h"
+#include "Commands/RenameUnitCommand.h"
 #include "Commands/SetUnitMuteCommand.h"
 #include "Commands/SetUnitSoloCommand.h"
 #include "Models/TrackManager.h"
@@ -103,6 +106,97 @@ int main() {
         history.pushAndExecute(missing);
         history.undo();
         check(units.getUnit(id)->isMuted, "a command on a missing unit touches no other unit on undo");
+    }
+
+    {
+        // #1435: renaming a unit is one undo step. Undo puts back the old name and the role that came with it.
+        TrackManager manager;
+        manager.getUnitManager().setPatternManager(&manager.getPatternManager()); // the app wires this (AestraContent)
+        auto& units = manager.getUnitManager();
+        auto& history = manager.getCommandHistory();
+        const UnitID id = units.createUnit("Kick", UnitType::Sampler);
+        const MusicalRole roleBefore = units.getUnit(id)->role;
+        const size_t stepsBefore = history.getUndoStack().size();
+        manager.setModified(false);
+
+        history.pushAndExecute(std::make_shared<RenameUnitCommand>(manager, id, "Snare"));
+        check(units.getUnit(id)->name == "Snare", "rename sets the new name");
+        check(history.getUndoStack().size() == stepsBefore + 1, "rename is one undo step");
+        check(manager.isModified(), "rename marks the project as changed");
+        const MusicalRole roleAfter = units.getUnit(id)->role;
+        check(roleAfter != roleBefore, "the new name gives the unit a different role (so undo has a role to restore)");
+
+        history.undo();
+        check(units.getUnit(id)->name == "Kick", "undo puts back the old name");
+        check(units.getUnit(id)->role == roleBefore, "undo puts back the role the old name carried");
+
+        history.redo();
+        check(units.getUnit(id)->name == "Snare", "redo renames again");
+        check(units.getUnit(id)->role == roleAfter, "redo lands the same role as the first rename");
+
+        const size_t stepsNow = history.getUndoStack().size();
+        history.pushAndExecute(std::make_shared<RenameUnitCommand>(manager, id, "Snare"));
+        history.pushAndExecute(std::make_shared<RenameUnitCommand>(manager, id, "   "));
+        history.pushAndExecute(std::make_shared<RenameUnitCommand>(manager, UnitID{987654}, "Ghost"));
+        check(history.getUndoStack().size() == stepsNow, "an unchanged, blank or missing-unit rename records nothing");
+
+        history.pushAndExecute(std::make_shared<RenameUnitCommand>(manager, id, "  Clap  "));
+        check(units.getUnit(id)->name == "Clap", "rename trims the name the way track renames do");
+    }
+
+    {
+        // #1435: duplicating units (one or a selection) is one undo step. Undo takes out the copies, their
+        // default patterns and the mixer channels made for them; redo puts back the same ids.
+        TrackManager manager;
+        manager.getUnitManager().setPatternManager(&manager.getPatternManager()); // the app wires this (AestraContent)
+        auto& units = manager.getUnitManager();
+        auto& history = manager.getCommandHistory();
+        const UnitID kick = units.createUnit("Kick", UnitType::Sampler);
+        const UnitID snare = units.createUnit("Snare", UnitType::Sampler);
+        auto* source = manager.getPatternManager().getPattern(units.getUnit(kick)->defaultPatternId);
+        source->getMidiNotes().push_back(MidiNote{36, 0.0, 0.25, 0.8f, 0.0f, kick});
+
+        const size_t unitsBefore = units.getUnitCount();
+        const size_t patternsBefore = manager.getPatternManager().getAllPatterns().size();
+        const size_t channelsBefore = manager.getChannelCount();
+        const size_t stepsBefore = history.getUndoStack().size();
+        manager.setModified(false);
+
+        auto duplicated = duplicateUnitsAsOneStep(manager, {kick, snare});
+        check(duplicated.copies.size() == 2 && duplicated.step != nullptr, "both units are duplicated");
+        check(history.pushExecuted(duplicated.step), "the duplicate is recorded");
+        check(history.getUndoStack().size() == stepsBefore + 1, "duplicating a selection is one undo step");
+        check(manager.isModified(), "duplicate marks the project as changed");
+        check(units.getUnitCount() == unitsBefore + 2, "two copies are added");
+
+        const UnitID kickCopy = duplicated.copies.front();
+        const auto* copyInfo = units.getUnit(kickCopy);
+        const PatternID copyPattern = copyInfo ? copyInfo->defaultPatternId : PatternID{};
+        const uint32_t copyChannel = units.getUnitMixerChannel(kickCopy);
+        check(copyInfo && copyInfo->name == "Kick Copy", "the copy is named after its source");
+        check(copyPattern.isValid() && copyPattern != units.getUnit(kick)->defaultPatternId,
+              "the copy has its own default pattern");
+        check(copyChannel != MASTER_MIXER_CHANNEL_ID && copyChannel != units.getUnitMixerChannel(kick),
+              "the copy gets its own mixer channel");
+
+        history.undo();
+        check(units.getUnit(kickCopy) == nullptr && units.getUnitCount() == unitsBefore, "undo removes the copies");
+        check(manager.getPatternManager().getAllPatterns().size() == patternsBefore,
+              "undo removes the copies' default patterns");
+        check(manager.getChannelCount() == channelsBefore, "undo removes the mixer channels made for the copies");
+        check(units.getUnit(kick) && units.getUnit(kick)->name == "Kick" &&
+                  manager.getPatternManager().getPattern(units.getUnit(kick)->defaultPatternId)->getMidiNotes().size() == 1,
+              "undo leaves the source unit and its notes alone");
+
+        history.redo();
+        check(units.getUnit(kickCopy) != nullptr, "redo puts back the same copy id");
+        check(units.getUnit(kickCopy) && units.getUnit(kickCopy)->defaultPatternId == copyPattern,
+              "redo puts back the same default pattern");
+        check(units.getUnitMixerChannel(kickCopy) == copyChannel, "redo routes the copy to the same channel");
+        check(units.getAllUnitIDs().back() == duplicated.copies.back(), "redo keeps the copies in their places");
+
+        auto nothing = duplicateUnitsAsOneStep(manager, {UnitID{987654}});
+        check(nothing.copies.empty() && !history.pushExecuted(nothing.step), "duplicating a missing unit records nothing");
     }
 
     std::cout << (failures == 0 ? "ArsenalUnitCommandsTest: all passed\n" : "ArsenalUnitCommandsTest: FAILURES\n");
