@@ -3,6 +3,7 @@
 
 #include "AestraFile.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cerrno>
 #include <cmath>
@@ -90,43 +91,71 @@ Read readFile(const fs::path& path, std::string& out, std::string& error) {
     return Read::Ok;
 }
 
-/// Flushes a written file to the disk, so the rename that follows never publishes a file the disk has not got.
-bool syncFile(const fs::path& path) {
-#ifdef _WIN32
-    HANDLE h =
-        CreateFileW(path.wstring().c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                    nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (h == INVALID_HANDLE_VALUE)
-        return false;
-    const bool ok = FlushFileBuffers(h) != 0;
-    CloseHandle(h);
-    return ok;
-#else
-    return fsyncPath(path.string());
-#endif
-}
-
 /// How a write may treat a file already at its target.
 enum class Publish {
     Replace,  ///< Rename over it: an ordinary save.
     NoReplace ///< Refuse if one is there, decided in the same step that publishes: a new album.
 };
 
-/// Makes a temp file beside @p target under a random name, and opens it. The name is new each time, so two
-/// saves never write into one temp file, and a temp file a dead save left behind never stands in the way.
-bool openExclusiveTemp(const fs::path& target, fs::path& tmp, std::ofstream& out) {
-    std::error_code ec;
+/// Writes @p contents to a temp file beside @p target, created under a name no one else holds: each name from
+/// @p nextName is created exclusively, and a name that is taken is skipped, never opened. The file is flushed to the
+/// disk through the same handle, so the rename that follows never publishes a file the disk has not got.
+bool createTemp(const fs::path& target, const std::string& contents, const std::function<std::string()>& nextName,
+                fs::path& tmp, std::string& error) {
     for (int attempt = 0; attempt < 16; ++attempt) {
         fs::path candidate = target;
-        candidate += "." + newId() + ".tmp";
-        if (fs::exists(candidate, ec) || ec)
-            continue;
-        out.open(candidate, std::ios::binary | std::ios::trunc);
-        if (out) {
-            tmp = candidate;
-            return true;
+        candidate += "." + nextName() + ".tmp";
+        bool written = true;
+#ifdef _WIN32
+        HANDLE h = CreateFileW(candidate.wstring().c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                               FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (h == INVALID_HANDLE_VALUE) {
+            const DWORD code = GetLastError();
+            if (code == ERROR_FILE_EXISTS || code == ERROR_ALREADY_EXISTS)
+                continue;
+            break;
         }
+        size_t done = 0;
+        while (written && done < contents.size()) {
+            const DWORD chunk = static_cast<DWORD>((std::min<size_t>)(contents.size() - done, size_t(1) << 30));
+            DWORD wrote = 0;
+            written = WriteFile(h, contents.data() + done, chunk, &wrote, nullptr) != 0 && wrote > 0;
+            done += wrote;
+        }
+        written = written && FlushFileBuffers(h) != 0;
+        CloseHandle(h);
+#else
+        const int fd = ::open(candidate.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0666);
+        if (fd < 0) {
+            if (errno == EEXIST)
+                continue;
+            break;
+        }
+        const char* data = contents.data();
+        size_t left = contents.size();
+        while (written && left > 0) {
+            const ssize_t n = ::write(fd, data, left);
+            if (n < 0 && errno == EINTR)
+                continue;
+            written = n > 0;
+            if (written) {
+                data += n;
+                left -= static_cast<size_t>(n);
+            }
+        }
+        written = written && ::fsync(fd) == 0;
+        ::close(fd);
+#endif
+        if (!written) {
+            std::error_code ec;
+            fs::remove(candidate, ec); // ours: created a moment ago
+            error = "The album could not be written: the disk may be full.";
+            return false;
+        }
+        tmp = candidate;
+        return true;
     }
+    error = "The album could not be written: the folder may be read-only.";
     return false;
 }
 
@@ -210,26 +239,8 @@ bool writeAtomically(const fs::path& target, const std::string& contents, std::s
     if (target.has_parent_path())
         fs::create_directories(target.parent_path(), ec);
     fs::path tmp;
-    {
-        std::ofstream out;
-        if (!openExclusiveTemp(target, tmp, out)) {
-            error = "The album could not be written: the folder may be read-only.";
-            return false;
-        }
-        out.write(contents.data(), static_cast<std::streamsize>(contents.size()));
-        out.flush();
-        if (!out) {
-            error = "The album could not be written: the disk may be full.";
-            out.close();
-            fs::remove(tmp, ec);
-            return false;
-        }
-    }
-    if (!syncFile(tmp)) {
-        error = "The album could not be written to the disk.";
-        fs::remove(tmp, ec);
+    if (!createTemp(target, contents, [] { return newId(); }, tmp, error))
         return false;
-    }
 #ifdef _WIN32
     const DWORD flags =
         static_cast<DWORD>(MOVEFILE_WRITE_THROUGH | (publish == Publish::Replace ? MOVEFILE_REPLACE_EXISTING : 0));
@@ -735,6 +746,17 @@ std::string trackTextPath(const Album& album, const Track& track, const std::str
     name << number << ' ' << safeFileName(track.title) << ".md";
     return kind + "/" + name.str();
 }
+
+namespace detail {
+bool writeNewTemp(const std::string& target, const std::string& contents, const std::function<std::string()>& nextName,
+                  std::string& tmpPath, std::string& error) {
+    fs::path tmp;
+    if (!createTemp(pathOf(target), contents, nextName, tmp, error))
+        return false;
+    tmpPath = tmp.u8string();
+    return true;
+}
+} // namespace detail
 
 } // namespace Albums
 } // namespace Aestra

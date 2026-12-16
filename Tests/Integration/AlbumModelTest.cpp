@@ -10,12 +10,14 @@
 
 #include "../Support/TestTempDirectory.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <set>
 #include <sstream>
 #include <string>
+#include <vector>
 
 #if !defined(_WIN32)
 #include <unistd.h>
@@ -227,6 +229,35 @@ void testDeadSave(const fs::path& dir) {
     check(tempFiles(folder) == 1, "a save leaves no temp file of its own");
 }
 
+/// Two saves that draw the same temp name never share the file: the name is created exclusively, so the second
+/// save moves on to another name and the first save's file (or a stale one) is never opened or truncated. Album and
+/// backup writes both make their temp file this way.
+void testTempNamesCollide(const fs::path& dir) {
+    const fs::path folder = dir / "collide";
+    fs::create_directories(folder);
+    const std::string target = albumFilePath(folder.string());
+    const std::string taken = target + ".taken.tmp";
+    writeAll(taken, "another save's bytes");
+
+    std::vector<std::string> names = {"taken", "taken", "fresh"};
+    size_t drawn = 0;
+    auto next = [&] { return names[std::min(drawn++, names.size() - 1)]; };
+    std::string tmp, error;
+    check(detail::writeNewTemp(target, "ours", next, tmp, error), "a taken name is skipped: " + error);
+    check(drawn == 3 && tmp == target + ".fresh.tmp", "the write moves on to the first free name");
+    check(readAll(tmp) == "ours", "the temp file holds this save's bytes");
+    check(readAll(taken) == "another save's bytes", "the taken temp file is never opened or truncated");
+
+    // Every name taken: the write gives up and leaves the other file alone.
+    drawn = 0;
+    names = {"taken"};
+    tmp.clear();
+    error.clear();
+    check(!detail::writeNewTemp(target, "ours", next, tmp, error) && !error.empty() && tmp.empty(),
+          "with every name taken, the write is refused");
+    check(readAll(taken) == "another save's bytes", "a refused write leaves the taken file as it was");
+}
+
 /// A save that cannot be loaded back, or that cannot keep the last good save, is refused before any file changes.
 void testRefusedSaves(const fs::path& dir) {
     const fs::path folder = dir / "refused";
@@ -355,6 +386,7 @@ int main() {
     testDamagedFile(temp.path());
     testNewerFormat(temp.path());
     testDeadSave(temp.path());
+    testTempNamesCollide(temp.path());
     testRefusedSaves(temp.path());
     testUnreadableAlbum(temp.path());
     testCreateNeverReplaces(temp.path());

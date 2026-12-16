@@ -4,6 +4,7 @@
 #include "AestraJSON.h"
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -140,6 +141,15 @@ std::string trackTextPath(const Album& album, const Track& track, const std::str
 /// A file name safe on every desktop system: no reserved characters, no trailing dots or spaces, no reserved
 /// Windows device names, never empty.
 std::string safeFileName(const std::string& name);
+
+namespace detail {
+/// Writes @p contents to a new temp file beside @p target, flushed to the disk, and gives its path in @p tmpPath.
+/// Each name comes from @p nextName and is created exclusively (O_EXCL, CREATE_NEW), so a name already taken, by a
+/// stale temp file or by another save, is never opened or truncated: the next name is tried. Every album and backup
+/// write goes through this; it is here so a test can hand it names that collide.
+bool writeNewTemp(const std::string& target, const std::string& contents, const std::function<std::string()>& nextName,
+                  std::string& tmpPath, std::string& error);
+} // namespace detail
 
 } // namespace Albums
 } // namespace Aestra
