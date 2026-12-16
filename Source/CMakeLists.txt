@@ -68,6 +68,10 @@ set(Aestra_SOURCES
 	Core/ProjectSerializer.cpp
 	Core/TakeManager.h
 	Core/TakeManager.cpp
+	Core/AlbumModel.h
+	Core/AlbumModel.cpp
+	Core/AlbumLinks.h
+	Core/AlbumLinks.cpp
 	Core/Preferences.h
 	Core/AudioSettingsStore.cpp
 	Core/Preferences.cpp
