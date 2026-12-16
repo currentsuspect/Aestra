@@ -438,6 +438,42 @@ void testTruncatedSearch(const fs::path& dir) {
     check(!r.truncated && r.state == LinkState::Moved, "with the search finished, the project is relinked" + got(r));
 }
 
+/// The proof budget counts every byte a search reads to prove a match, and a search that runs out of it relinks
+/// nothing. A small budget reaches the limit without gigabytes of fixtures.
+void testProofBudget(const fs::path& dir) {
+    const fs::path music = dir / "B";
+    const fs::path album = music / "Album";
+    fs::create_directories(album);
+
+    // A file between one and two fingerprint spans long: fingerprint() reads a span from each end, overlapping.
+    const fs::path mix = music / "Mixes" / "song.wav";
+    const uint64_t size = 100 * 1024;
+    writeBytes(mix, static_cast<size_t>(size), 71);
+    FileLink fileLink;
+    check(linkFile(album.u8string(), mix.u8string(), fileLink), "link a mix");
+    move(mix, album / "found" / "song.wav");
+    const uint64_t fileNeed = 2 * kPrintBytes + size; // both fingerprint spans, then the whole-file hash
+    Resolution r = resolveFile(album.u8string(), fileLink, {}, fileNeed);
+    check(!r.truncated && r.state == LinkState::Moved, "with budget for the fingerprint and the hash, it relinks" + got(r));
+    r = resolveFile(album.u8string(), fileLink, {}, fileNeed - 1);
+    check(r.truncated && r.state != LinkState::Moved, "one byte short of the fingerprint and hash, nothing relinks" + got(r));
+
+    // A project with no id is found only by its versions, read from its manifest: that read is counted too.
+    const fs::path project = music / "Projects" / "Song.aes";
+    makeProjectAt(project, "", {"take_1", "take_2"});
+    ProjectLink projectLink;
+    check(linkProject(album.u8string(), project.u8string(), projectLink) && !projectLink.versions.empty(),
+          "link a project that has versions and no id");
+    const fs::path moved = album / "found" / "Song.aes";
+    moveProject(project, moved, true);
+    const uint64_t projectNeed = fs::file_size(moved) + fs::file_size(takesOf(moved) / "manifest.json");
+    r = resolveProject(album.u8string(), projectLink, {}, projectNeed);
+    check(!r.truncated && r.state == LinkState::Ambiguous && r.unproven && r.candidates.size() == 1,
+          "with budget for the project and its manifest, it is offered" + got(r));
+    r = resolveProject(album.u8string(), projectLink, {}, projectNeed - 1);
+    check(r.truncated && r.candidates.empty(), "one byte short of the manifest, nothing is offered" + got(r));
+}
+
 void testRelinkIdentity(const fs::path& dir) {
     const fs::path album = dir / "R" / "Album";
     fs::create_directories(album);
@@ -682,6 +718,7 @@ int main() {
         {"relink identity", testRelinkIdentity},
         {"snapshots are not projects", testSnapshotsAreNotProjects},
         {"truncated search", testTruncatedSearch},
+        {"proof budget", testProofBudget},
         {"file proof", testFileProof},
         {"unreadable folder", testUnreadableFolder},
         {"non-ASCII links", testNonAsciiLinks},

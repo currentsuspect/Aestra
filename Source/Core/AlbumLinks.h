@@ -43,8 +43,8 @@ constexpr uint64_t kPrintBytes = 64 * 1024;
 /// Search limits, so a link search can never walk a whole disk.
 constexpr int kSearchDepth = 6;
 constexpr size_t kSearchEntries = 20000;
-/// Bytes a search may read to prove its matches (fingerprints, whole-file hashes, project files), so a folder of
-/// large lookalikes cannot hold the search for minutes.
+/// Bytes a search may read to prove its matches (fingerprints, whole-file hashes, project files and their Versions
+/// manifests), so a folder of large lookalikes cannot hold the search for minutes.
 constexpr uint64_t kProofBytes = 2ull * 1024 * 1024 * 1024;
 
 /// Size and fingerprint of a file. False if it cannot be read.
@@ -98,10 +98,11 @@ struct Resolution {
 std::vector<std::string> searchRoots(const std::string& albumFolder, const PathLink& link,
                                      const std::vector<std::string>& extraRoots);
 
+/// @p proofBytes caps what the search reads to prove its matches; tests pass a small one to reach the limit.
 Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
-                       const std::vector<std::string>& extraRoots = {});
+                       const std::vector<std::string>& extraRoots = {}, uint64_t proofBytes = kProofBytes);
 Resolution resolveProject(const std::string& albumFolder, const ProjectLink& link,
-                          const std::vector<std::string>& extraRoots = {});
+                          const std::vector<std::string>& extraRoots = {}, uint64_t proofBytes = kProofBytes);
 
 /// Points a link at its new place: the same as linkFile / linkProject, so a relink keeps identity the same way.
 bool relinkFile(const std::string& albumFolder, FileLink& link, const std::string& newPath);

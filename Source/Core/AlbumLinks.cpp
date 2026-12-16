@@ -60,6 +60,16 @@ std::vector<std::string> manifestTakeIds(const fs::path& aes) {
     return ids;
 }
 
+/// What manifestTakeIds reads for @p aes: the manifest's size, or nothing when it would not read it.
+uintmax_t manifestBytes(const fs::path& aes) {
+    const fs::path manifest = takesDirOf(aes) / "manifest.json";
+    std::error_code ec;
+    if (!fs::is_regular_file(manifest, ec) || ec)
+        return 0;
+    const uintmax_t size = fs::file_size(manifest, ec);
+    return ec || size > 16u * 1024 * 1024 ? 0 : size;
+}
+
 fs::path absoluteOf(const fs::path& p) {
     std::error_code ec;
     fs::path a = fs::absolute(p, ec);
@@ -132,7 +142,7 @@ bool inProjectSidecar(const fs::path& file) {
 
 /// What a search may still read to prove its matches. Once spent, the search stops and says it did not finish.
 struct ProofBudget {
-    uint64_t left = kProofBytes;
+    uint64_t left;
     bool spent = false;
     bool take(uintmax_t bytes) {
         if (spent || bytes > left) {
@@ -373,7 +383,7 @@ std::vector<std::string> searchRoots(const std::string& albumFolder, const PathL
 }
 
 Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
-                       const std::vector<std::string>& extraRoots) {
+                       const std::vector<std::string>& extraRoots, uint64_t proofBytes) {
     Resolution r;
     // Where it was. A file there with other content was re-exported in place: it is still this song's file.
     fs::path changedAt;
@@ -403,12 +413,14 @@ Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
     const Walk walk = walkFiles(searchRoots(albumFolder, link, extraRoots), false);
     noteWalk(walk, r);
     std::vector<fs::path> proven, clues, sameName;
-    ProofBudget budget;
+    ProofBudget budget{proofBytes};
     for (const auto& file : walk.files) {
         std::error_code ec;
         const uintmax_t size = fs::file_size(file, ec);
         if (!ec && !link.print.empty() && size == link.size) {
-            if (!budget.take(std::min<uintmax_t>(size, 2 * kPrintBytes)))
+            // fingerprint() reads kPrintBytes from each end, the overlap twice on a file shorter than both.
+            const uintmax_t printRead = std::min<uintmax_t>(size, kPrintBytes) + (size > kPrintBytes ? kPrintBytes : 0);
+            if (!budget.take(printRead))
                 break;
             uint64_t s = 0;
             std::string print, hash;
@@ -448,7 +460,7 @@ Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
 }
 
 Resolution resolveProject(const std::string& albumFolder, const ProjectLink& link,
-                          const std::vector<std::string>& extraRoots) {
+                          const std::vector<std::string>& extraRoots, uint64_t proofBytes) {
     Resolution r;
     const bool hasId = ProjectIdentity::isValid(link.projectId);
     auto mixesGone = [&](const fs::path& aes) { return !link.versions.empty() && !isDir(takesDirOf(aes)); };
@@ -475,7 +487,7 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
     const Walk walk = walkFiles(searchRoots(albumFolder, link, extraRoots), true);
     noteWalk(walk, r);
     std::vector<fs::path> proven, clues, sameName;
-    ProofBudget budget;
+    ProofBudget budget{proofBytes};
     for (const auto& file : walk.files) {
         if (!hasAesExtension(file) || inProjectSidecar(file))
             continue; // a snapshot carries its project's id, but it is not the project
@@ -490,6 +502,8 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
             continue; // another project: never offered, whatever it is called or whichever versions it shares
         }
         // No id on one side: what is left are clues, never proof.
+        if (!wanted.empty() && !budget.take(manifestBytes(file)))
+            break;
         if (sharesVersion(wanted, file))
             clues.push_back(file);
         else if (!link.name.empty() && file.filename().u8string() == link.name)
