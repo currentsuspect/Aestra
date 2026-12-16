@@ -588,7 +588,6 @@ private:
     std::shared_ptr<AestraUI::UIPluginPalettePanel> m_pluginPalette; ///< the finder's full list, made on first use
     std::shared_ptr<AestraUI::FilePreviewPanel> m_previewPanel;
     std::shared_ptr<Aestra::Audio::PatternBrowserPanel> m_patternBrowser;
-    bool m_pluginScanWasRunning{false};
     float m_fileBrowserWidthPref{-1.0f};
     float m_patternBrowserWidthPref{-1.0f};
     bool m_browserResizing{false};

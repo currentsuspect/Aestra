@@ -138,6 +138,18 @@ set_tests_properties(ProjectLoadReportLifecycleGuardTest PROPERTIES
     LABELS "app;project;muse;recovery;guard;contract:durability"
 )
 
+# Source guard (#1514): the first-run plugin scan runs through AestraContent::scanPlugins(), whose completion
+# republishes every finder. Same reason as above for a guard rather than a unit test.
+add_test(
+    NAME FirstPluginScanPathGuardTest
+    COMMAND ${CMAKE_COMMAND}
+        -DAESTRA_SOURCE_ROOT=${CMAKE_SOURCE_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/Guards/verify_first_plugin_scan_path.cmake
+)
+set_tests_properties(FirstPluginScanPathGuardTest PROPERTIES
+    LABELS "app;plugins;guard;contract:plugins"
+)
+
 # SourceManager revision counter — the change signal TrackManagerUI uses to
 # notice sources that are ready but still have no waveform cache.
 add_executable(SourceManagerRevisionTest AestraAudio/SourceManagerRevisionTest.cpp)

@@ -16,6 +16,6 @@
 2953 Source/App/AestraApp.cpp
 3105 Source/Components/FileBrowser.cpp
 3191 Source/Components/TrackUIComponent.cpp
-4885 Source/Core/AestraContent.cpp
+4875 Source/Core/AestraContent.cpp
 3095 Source/Core/ProjectSerializer.cpp
 2114 Source/Panels/ArsenalPanel.cpp

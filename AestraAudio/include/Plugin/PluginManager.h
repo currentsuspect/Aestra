@@ -57,9 +57,19 @@ public:
      * Call once at application startup. Sets up format-specific
      * factories and initializes COM (on Windows for VST3).
      *
+     * When no plugin cache exists, the first scan starts here by default (InitialScan::Start). A caller that
+     * shows the result passes InitialScan::Defer and runs that scan itself, through the path that republishes
+     * what it finds (the app: AestraContent::scanPlugins, #1514); initialScanDeferred() says one is owed.
+     *
      * @return true on success
      */
-    bool initialize();
+    enum class InitialScan { Start, Defer };
+    bool initialize(InitialScan initialScan = InitialScan::Start);
+
+    /**
+     * @brief True when initialize(InitialScan::Defer) found no usable plugin cache, so the caller owes the first scan.
+     */
+    bool initialScanDeferred() const { return m_initialScanDeferred; }
 
     /**
      * @brief Shutdown the plugin manager
@@ -198,6 +208,7 @@ private:
     mutable std::mutex m_mutex;
     bool m_initialized = false;
     bool m_comInitialized = false;
+    bool m_initialScanDeferred = false;
 
     PluginScanner m_scanner;
     std::vector<std::weak_ptr<IPluginInstance>> m_activeInstances;

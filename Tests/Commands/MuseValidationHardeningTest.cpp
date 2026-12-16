@@ -9,6 +9,7 @@
 #include "Commands/MuseService.h"
 #include "Commands/SessionLog.h"
 #include "Core/AudioEngine.h"
+#include "Core/ProjectTempo.h"
 #include "Models/TrackManager.h"
 
 #include "AestraJSON.h"
@@ -17,6 +18,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -90,6 +92,25 @@ int main() {
         auto cmd = builds("delete_track", {{"track", "999999999999999999999999999999999999999"}}, status, message);
         check(!cmd && status == CommandStatus::ValidationError,
               "delete_track track=<overflow> is rejected at validation");
+    }
+
+    {   // changeProjectTempo: an unusable tempo must not be written anywhere. The engine and playlist
+        // already guard; the timeline clock did not, so bpm=0 poisoned the tempo map while the other
+        // two kept the old value (sweep probe, 15 Dec 2026).
+        const double bpmBefore = trackManager->getPlaylistModel().getBPM();
+        const double clockBefore = trackManager->getTimelineClock().getCurrentTempo();
+        changeProjectTempo(engine, trackManager.get(), 0.0f);
+        check(trackManager->getPlaylistModel().getBPM() == bpmBefore &&
+                  trackManager->getTimelineClock().getCurrentTempo() == clockBefore,
+              "tempo 0 changes nothing anywhere");
+        changeProjectTempo(engine, trackManager.get(), std::numeric_limits<float>::quiet_NaN());
+        check(trackManager->getPlaylistModel().getBPM() == bpmBefore &&
+                  trackManager->getTimelineClock().getCurrentTempo() == clockBefore,
+              "tempo NaN changes nothing anywhere");
+        changeProjectTempo(engine, trackManager.get(), 140.0f);
+        check(trackManager->getPlaylistModel().getBPM() == 140.0 &&
+                  trackManager->getTimelineClock().getCurrentTempo() == 140.0,
+              "a valid tempo still applies everywhere");
     }
 
     {   // SessionLog: a forged field in the raw input must stay inert text inside the JSON string.

@@ -30,7 +30,10 @@ add_compile_definitions(AESTRA_VERSION_STRING="${PROJECT_VERSION}")
 # What this build tells the updater it is. A release is its PROJECT_VERSION; an early-access build is "0.8.2-preview.16"
 # (CI passes -DAESTRA_UPDATE_VERSION=...), so a build is never offered itself as an update. Defined for one source
 # file only (Source/CMakeLists.txt), so changing it does not rebuild the world.
-set(AESTRA_UPDATE_VERSION "${PROJECT_VERSION}" CACHE STRING "Version this build reports to the update service")
+set(AESTRA_UPDATE_VERSION "" CACHE STRING "Version this build reports to the update service (empty = PROJECT_VERSION)")
+if(AESTRA_UPDATE_VERSION STREQUAL "")
+    set(AESTRA_UPDATE_VERSION "${PROJECT_VERSION}")
+endif()
 
 # Ensure CTest discovery/registration works from the build root.
 include(CTest)
