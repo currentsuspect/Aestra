@@ -46,6 +46,9 @@ public:
     /// Play a sound (one voice: a new one replaces the last) and stop it. Without these, sounds don't play.
     void setOnAudition(std::function<void(const std::string& path)> cb) { m_onAudition = std::move(cb); }
     void setOnStopAudition(std::function<void()> cb) { m_onStopAudition = std::move(cb); }
+    /// Whether the sound it last played is still playing (it stops by itself at its end or its time limit). Without
+    /// it, a sound counts as playing until it is stopped here.
+    void setIsAuditioning(std::function<bool()> cb) { m_isAuditioning = std::move(cb); }
 
     // For tests and screenshots.
     const std::string& currentFolder() const { return m_dir; }
@@ -64,6 +67,7 @@ private:
     void select(int row, bool audition);
     void audition(const FilePicking::Entry& entry);
     void stopAudition();
+    void syncAudition();   ///< forget a sound that has stopped by itself, so the next click or Space plays it again
     void activate();       ///< Enter / double click
     void pressMain();      ///< the main button
     void pressSave();      ///< saving: the folder you are in plus the typed name; asks once before replacing a file
@@ -93,6 +97,7 @@ private:
     std::function<std::vector<FilePicking::Place>()> m_placesProvider;
     std::function<void(const std::string&)> m_onAudition;
     std::function<void()> m_onStopAudition;
+    std::function<bool()> m_isAuditioning;
 
     // Layout, recalculated for render and hit testing.
     AestraUI::NUIRect m_dialogRect, m_closeRect, m_searchRect, m_listRect, m_pathRect, m_upRect, m_noteRect;
@@ -100,6 +105,8 @@ private:
     std::vector<AestraUI::NUIRect> m_placeRects;
     std::vector<AestraUI::NUIRect> m_rowRects;  ///< visible rows; index = row - m_scroll
     int m_visibleRows{1};
+    bool m_followSelection{false};  ///< scroll the selection into view at the next layout (not after a wheel scroll)
+    int m_followedRows{-1};          ///< m_visibleRows the last time the selection was scrolled into view
 };
 
 } // namespace Aestra

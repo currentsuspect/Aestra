@@ -1922,6 +1922,11 @@ target_link_libraries(PreviewAuditionGainParityTest PRIVATE AestraAudio)
 add_test(NAME PreviewAuditionGainParityTest COMMAND PreviewAuditionGainParityTest)
 set_tests_properties(PreviewAuditionGainParityTest PROPERTIES LABELS "audio;preview;audition;gain;regression;contract:audio")
 
+add_executable(PreviewStopDuringDecodeTest AestraAudio/PreviewStopDuringDecodeTest.cpp)
+target_link_libraries(PreviewStopDuringDecodeTest PRIVATE AestraAudio)
+add_test(NAME PreviewStopDuringDecodeTest COMMAND PreviewStopDuringDecodeTest)
+set_tests_properties(PreviewStopDuringDecodeTest PROPERTIES LABELS "audio;preview;regression;contract:audio")
+
 # SamplePool Test
 add_executable(SamplePoolTest AestraAudio/SamplePoolTest.cpp)
 target_link_libraries(SamplePoolTest PRIVATE AestraAudio)

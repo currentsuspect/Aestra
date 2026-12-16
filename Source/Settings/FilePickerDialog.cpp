@@ -151,6 +151,7 @@ void FilePickerDialog::finish(bool picked, const std::string& path, bool notify)
 }
 
 void FilePickerDialog::setFolder(const std::string& dir) {
+    stopAudition();  // a sound from the folder you left stops with it
     std::error_code ec;
     const auto resolved = std::filesystem::weakly_canonical(dir, ec);
     m_dir = ec ? dir : resolved.string();
@@ -204,6 +205,13 @@ void FilePickerDialog::audition(const FilePicking::Entry& entry) {
     setDirty(true);
 }
 
+void FilePickerDialog::syncAudition() {
+    if (!m_playing.empty() && m_isAuditioning && !m_isAuditioning()) {
+        m_playing.clear();
+        setDirty(true);
+    }
+}
+
 void FilePickerDialog::stopAudition() {
     if (m_playing.empty()) return;
     if (m_onStopAudition) m_onStopAudition();
@@ -228,8 +236,10 @@ void FilePickerDialog::pressSave() {
     const std::string name = typedName();
     const std::string target = FilePicking::saveTarget(m_dir, name, m_request.saveExtension);
     if (target.empty()) {
-        const bool blank = name.find_first_not_of(" \t") == std::string::npos;
-        m_saveNote = blank ? "Type a name for the file." : "A name can't have / \\ : * ? \" < > or | in it.";
+        const auto first = name.find_first_not_of(" \t");
+        if (first == std::string::npos) m_saveNote = "Type a name for the file.";
+        else if (FilePicking::reservedName(name.substr(first))) m_saveNote = "Windows keeps that name for itself. Choose another name.";
+        else m_saveNote = "A name can't have / \\ : * ? \" < > or | in it.";
         m_name->setFocused(true);
         setDirty(true);
         return;
@@ -261,6 +271,7 @@ void FilePickerDialog::pressMain() {
 }
 
 void FilePickerDialog::ensureSelectionVisible() {
+    m_followSelection = true;  // again at the next layout, when the number of rows that fit is known
     if (m_selected < 0) return;
     const int visible = std::max(1, m_visibleRows);
     if (m_selected < m_scroll) m_scroll = m_selected;
@@ -333,7 +344,14 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
     namespace HS = AestraUI::HistorySheet;
     if (!m_isVisible) return;
     calculateLayout();
-    ensureSelectionVisible();
+    syncAudition();
+    // Follow the selection only when it changed or the list changed size: a wheel scroll away from it stays put.
+    if (m_followSelection || m_followedRows != m_visibleRows) {
+        ensureSelectionVisible();
+        m_followSelection = false;
+        m_followedRows = m_visibleRows;
+    }
+    m_scroll = std::clamp(m_scroll, 0, std::max(0, static_cast<int>(m_rows.size()) - m_visibleRows));
     calculateLayout();
 
     const auto& theme = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
@@ -455,6 +473,7 @@ bool FilePickerDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     if (event.wheelDelta != 0.0f && m_listRect.contains(p)) {
         const int maxScroll = std::max(0, static_cast<int>(m_rows.size()) - m_visibleRows);
         m_scroll = std::clamp(m_scroll + (event.wheelDelta > 0.0f ? -1 : 1), 0, maxScroll);
+        m_followSelection = false;
         setDirty(true);
         return true;
     }
@@ -497,6 +516,7 @@ bool FilePickerDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         m_lastClickedRow = doubleClick ? -1 : row;
         m_lastClickTime = now;
         const auto& e = m_rows[static_cast<size_t>(row)];
+        syncAudition();
         // A sound plays on the first click; clicking the one that is playing stops it.
         if (!saving() && !doubleClick && isSound(m_request.kind, e) && e.path == m_playing && row == m_selected) {
             stopAudition();
@@ -526,10 +546,13 @@ bool FilePickerDialog::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         else if (typing) typing->onKeyEvent(event);
         return true;
     case KC::Space:
-        // Space plays the chosen sound again, or stops it, while the search field is empty.
+        // Space stops the sound that is playing, whatever is chosen now, or plays the chosen sound again, while the
+        // search field is empty.
         if (!saving() && m_search && m_search->getText().empty()) {
+            syncAudition();
+            if (!m_playing.empty()) { stopAudition(); return true; }
             if (const auto* e = selectedEntry(); e && isSound(m_request.kind, *e)) {
-                if (e->path == m_playing) stopAudition(); else audition(*e);
+                audition(*e);
                 return true;
             }
         }

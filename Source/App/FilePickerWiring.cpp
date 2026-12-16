@@ -77,6 +77,7 @@ void AestraApp::buildFilePicker() {
         m_content->playSoundPreview(AestraUI::FileItem(name, path, AestraUI::FileType::AudioFile, false));
     });
     picker->setOnStopAudition([this]() { if (m_content) m_content->stopSoundPreview(); });
+    picker->setIsAuditioning([this]() { return m_content && m_content->isSoundPreviewPlaying(); });
 
     std::weak_ptr<Aestra::FilePickerDialog> weak = picker;
     Aestra::InAppFilePicker::install([weak](Aestra::FilePickerRequest& request) {

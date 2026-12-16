@@ -248,6 +248,10 @@ int main() {
         check(saved.size() == 1 && dialog.saveNote().find("folder") != std::string::npos,
               "a name that would land on a folder is refused");
         fs::remove_all(root / "Bounces.aes", ec);
+        dialog.m_name->setText("con");
+        dialog.pressSave();
+        check(saved.size() == 1 && dialog.saveNote().find("Windows keeps") != std::string::npos,
+              "a name Windows keeps for a device is refused, and the note says why");
 
         RecordingRenderer renderer;
         dialog.onRender(renderer);
@@ -287,6 +291,71 @@ int main() {
         dialog.onKeyEvent(key(NUIKeyCode::Escape));
         check(cancels == 1 && !dialog.m_name->isVisible(), "Esc cancels and puts the name field away");
         fs::remove(root / "Old song.aes", ec);
+    }
+
+    std::cout << "Playing: a sound that ends by itself; Space after choosing a folder; leaving the folder\n";
+    {
+        bool engineSaysPlaying = true;
+        dialog.setIsAuditioning([&]() { return engineSaysPlaying; });
+        played.clear();
+        stops = 0;
+        dialog.open({"Add a reference", FilePicking::Kind::Audio, "Add reference", root.string(), {}, {}, {}});
+        RecordingRenderer renderer;
+        dialog.onRender(renderer);
+        NUIPoint at;
+        check(dialog.getRowCenter(1, at), "the first sound has a row on screen");
+        dialog.onMouseEvent(click(at));
+        check(played.size() == 1 && dialog.auditioning() == canon(root / "kick.wav"), "a click plays the sound");
+        engineSaysPlaying = false;  // it reached its end, or its time limit
+        dialog.onRender(renderer);
+        check(dialog.auditioning().empty(), "a sound that ends by itself is no longer marked as playing");
+        engineSaysPlaying = true;
+        dialog.m_lastClickedRow = -1;  // a later click, not the second half of a double click
+        dialog.onMouseEvent(click(at));
+        check(played.size() == 2 && stops == 0, "the next click on it plays it again");
+        engineSaysPlaying = false;
+        dialog.onKeyEvent(key(NUIKeyCode::Space));
+        check(played.size() == 3 && stops == 0, "and so does Space, once it has ended");
+        engineSaysPlaying = true;
+
+        dialog.onKeyEvent(key(NUIKeyCode::Up));  // onto the Drums folder: the sound keeps playing
+        check(dialog.selectedRow() == 0 && !dialog.auditioning().empty(), "choosing a folder leaves the sound playing");
+        dialog.onKeyEvent(key(NUIKeyCode::Space));
+        check(dialog.auditioning().empty() && stops == 1, "Space stops it with a folder chosen");
+
+        dialog.onKeyEvent(key(NUIKeyCode::Down));
+        check(!dialog.auditioning().empty(), "arrowing back onto the sound plays it");
+        dialog.onKeyEvent(key(NUIKeyCode::Up));
+        dialog.onKeyEvent(key(NUIKeyCode::Enter));
+        check(dialog.currentFolder() == canon(root / "Drums") && dialog.auditioning().empty() && stops == 2,
+              "opening another folder stops the sound");
+        dialog.cancel();
+        dialog.setIsAuditioning({});
+    }
+
+    std::cout << "The wheel scrolls away from the chosen row, and stays there\n";
+    {
+        const auto many = root / "Many";
+        fs::create_directories(many, ec);
+        for (int i = 0; i < 60; ++i) touch(many / ("take" + std::to_string(100 + i) + ".wav"));
+        dialog.open({"Add a reference", FilePicking::Kind::Audio, "Add reference", many.string(), {}, {}, {}});
+        RecordingRenderer renderer;
+        dialog.onRender(renderer);
+        dialog.onKeyEvent(key(NUIKeyCode::Down));
+        dialog.onRender(renderer);
+        NUIPoint at;
+        check(dialog.selectedRow() == 0 && dialog.getRowCenter(0, at), "the first row is chosen and on screen");
+        NUIMouseEvent wheel;
+        wheel.position = centre(dialog.m_listRect);
+        wheel.wheelDelta = -1.0f;
+        for (int i = 0; i < 3; ++i) dialog.onMouseEvent(wheel);
+        dialog.onRender(renderer);
+        check(dialog.m_scroll == 3 && !dialog.getRowCenter(0, at), "after three wheel steps the list stays scrolled");
+        dialog.onKeyEvent(key(NUIKeyCode::Down));
+        dialog.onRender(renderer);
+        check(dialog.selectedRow() == 1 && dialog.getRowCenter(1, at), "arrowing brings the chosen row back into view");
+        dialog.cancel();
+        fs::remove_all(many, ec);
     }
 
     std::cout << "A component's PendingFileDialog gets Aestra's picker's answer\n";

@@ -174,9 +174,19 @@ inline const char* kindNoun(Kind kind) {
     return "files";
 }
 
+/// Saving: a name Windows keeps for a device (CON, PRN, AUX, NUL, COM1-9, LPT1-9, any case), with or without an
+/// extension after it ("nul.aes"). Refused on every system, so a project saved here still opens on Windows.
+inline bool reservedName(const std::string& name) {
+    std::string stem = lower(name.substr(0, name.find('.')));
+    while (!stem.empty() && stem.back() == ' ') stem.pop_back();
+    if (stem == "con" || stem == "prn" || stem == "aux" || stem == "nul") return true;
+    return stem.size() == 4 && (stem.compare(0, 3, "com") == 0 || stem.compare(0, 3, "lpt") == 0) && stem[3] >= '1' &&
+           stem[3] <= '9';
+}
+
 /// Saving: the file a name typed in @p dir saves to, with ".@p ext" added when the name doesn't already end in it
-/// (any case). Empty when the name can't be a file name here: blank, "." or "..", or holding a folder separator or a
-/// character Windows refuses, so the sheet can say so before anything is written.
+/// (any case). Empty when the name can't be a file name here: blank, "." or "..", holding a folder separator or a
+/// character Windows refuses, or a name Windows keeps for a device, so the sheet can say so before anything is written.
 inline std::string saveTarget(const std::string& dir, std::string name, const std::string& ext) {
     const auto notSpace = [](unsigned char c) { return !std::isspace(c); };
     name.erase(name.begin(), std::find_if(name.begin(), name.end(), notSpace));
@@ -185,8 +195,9 @@ inline std::string saveTarget(const std::string& dir, std::string name, const st
     if (name.find_first_of("/\\<>:\"|?*") != std::string::npos) return {};
     for (unsigned char c : name)
         if (c < 32) return {};
+    if (reservedName(name)) return {};
     const std::string suffix = ext.empty() ? std::string() : "." + lower(ext);
-    if (!suffix.empty() && (name.size() <= suffix.size() || lower(name.substr(name.size() - suffix.size())) != suffix))
+    if (!suffix.empty() && (name.size() < suffix.size() || lower(name.substr(name.size() - suffix.size())) != suffix))
         name += suffix;
     return (std::filesystem::path(dir) / name).string();
 }

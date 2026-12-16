@@ -263,6 +263,10 @@ void PreviewEngine::stop() {
         // is applying right now must be able to tell this stop from one that predates it.
         voice->stopGeneration.fetch_add(1, std::memory_order_acq_rel);
         voice->stopRequested.store(true, std::memory_order_release);
+        // A sound still decoding has made no sound yet: drop the decode, so it cannot publish its buffer after the
+        // stop and play its first 50 ms under the fade (the worker sees the new generation and ends the voice).
+        if (!voice->bufferReady.load(std::memory_order_acquire))
+            m_decodeGeneration.fetch_add(1, std::memory_order_acq_rel);
     }
 }
 

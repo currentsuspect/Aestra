@@ -135,6 +135,16 @@ int main() {
                 "A name Windows refuses saves nothing");
         require(FP::saveTarget(here, std::string("a\tb"), "aes").empty(), "A control character saves nothing");
         require(FP::saveTarget("", "Demo", "aes").empty(), "No folder, no file");
+        require(FP::saveTarget(here, ".aes", "aes") == (dir / ".aes").string() &&
+                    FP::saveTarget(here, ".MID", "mid") == (dir / ".MID").string(),
+                "A name that is only the ending does not get it twice");
+        require(FP::saveTarget(here, "CON", "aes").empty() && FP::saveTarget(here, "nul.aes", "aes").empty() &&
+                    FP::saveTarget(here, "Com1", "aes").empty() && FP::saveTarget(here, "lpt9", "mid").empty(),
+                "A name Windows keeps for a device saves nothing, in any case and with an ending");
+        require(FP::saveTarget(here, "Console", "aes") == (dir / "Console.aes").string() &&
+                    FP::saveTarget(here, "COM10", "aes") == (dir / "COM10.aes").string() &&
+                    FP::saveTarget(here, "Null mix", "aes") == (dir / "Null mix.aes").string(),
+                "Names that only start like a device name are fine");
         require(FP::saveName("/music/Album/Song.aes", "aes") == "Song", "The name field shows a project without .aes");
         require(FP::saveName("Song.AES", "aes") == "Song", "in any case");
         require(FP::saveName(".aes", "aes") == ".aes", "A file that is only the ending keeps it");
