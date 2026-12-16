@@ -388,6 +388,18 @@ void testSnapshotsAreNotProjects(const fs::path& dir) {
         if (e.path().extension() == ".aes" && Aestra::ProjectIdentity::read(e.path().u8string()) == id)
             ++snapshots;
     check(snapshots >= 1, "the Versions folder holds snapshots with the project's id");
+    fs::path snapshot;
+    for (const auto& e : fs::recursive_directory_iterator(takesOf(song)))
+        if (snapshot.empty() && e.path().extension() == ".aes")
+            snapshot = e.path();
+    ProjectLink toSnapshot;
+    check(!linkProject(album.string(), snapshot.string(), toSnapshot), "a snapshot cannot be linked as a project");
+    ProjectLink storedAtSnapshot = link; // a link whose stored place is a snapshot, however it got there
+    storedAtSnapshot.rel.clear();
+    storedAtSnapshot.abs = snapshot.u8string();
+    Resolution atSnapshot = resolveProject(album.string(), storedAtSnapshot, {music.u8string()});
+    check(atSnapshot.state == LinkState::Moved && atSnapshot.path == song.u8string(),
+          "a stored place in the Versions folder is passed over, and the project is found" + got(atSnapshot));
 
     fs::remove(song); // the project is gone; only its Versions folder is left
     Resolution r = resolveProject(album.string(), link, {takesOf(song).u8string()});
@@ -472,6 +484,25 @@ void testProofBudget(const fs::path& dir) {
           "with budget for the project and its manifest, it is offered" + got(r));
     r = resolveProject(album.u8string(), projectLink, {}, projectNeed - 1);
     check(r.truncated && r.candidates.empty(), "one byte short of the manifest, nothing is offered" + got(r));
+
+    // A project file too large for the id reader is not read, so it costs nothing, wherever the search meets it.
+    const std::string id = Aestra::ProjectIdentity::generate();
+    const fs::path genuine = music / "Big" / "Song.aes";
+    makeProjectAt(genuine, id, {});
+    ProjectLink idLink;
+    check(linkProject(album.u8string(), genuine.u8string(), idLink), "link a project with an id");
+    const fs::path movedGenuine = music / "Big" / "Moved" / "Song.aes";
+    move(genuine, movedGenuine);
+    {
+        std::ofstream(music / "Big" / "A huge.aes", std::ios::binary) << "{}";
+    }
+    fs::resize_file(music / "Big" / "A huge.aes", Aestra::ProjectIdentity::kMaxReadBytes + 1); // sparse
+    // Budget for exactly the two small project files the search reads: this one and the one moved in above.
+    const uint64_t smallNeed = fs::file_size(movedGenuine) + fs::file_size(moved);
+    r = resolveProject(album.u8string(), idLink, {(music / "Big").u8string()}, smallNeed);
+    check(!r.truncated && r.state == LinkState::Moved && r.path == movedGenuine.u8string(),
+          "a project file the id reader skips does not use up the budget" + got(r));
+    fs::remove(music / "Big" / "A huge.aes");
 }
 
 void testRelinkIdentity(const fs::path& dir) {
@@ -523,6 +554,20 @@ void testRelinkIdentity(const fs::path& dir) {
     check(same.projectId == idA && same.versions == linked.versions, "A keeps its own version ids");
     check(linkProject(album.u8string(), moved.u8string(), sameByLink) && sameByLink.versions == linked.versions,
           "linking does the same");
+    const Resolution r = resolveProject(album.u8string(), same);
+    check(r.state == LinkState::Found && r.mixesMissing,
+          "once relinked, its Versions folder is still reported missing" + got(r));
+
+    // The same project whose Versions folder is there but holds only the main version: its manifest is the truth.
+    const fs::path mainOnly = dir / "R" / "MainOnly" / "A.aes";
+    makeProjectAt(mainOnly, idA, {});
+    fs::create_directories(takesOf(mainOnly));
+    std::ofstream(takesOf(mainOnly) / "manifest.json", std::ios::binary)
+        << "{\"version\": 1, \"activeTakeId\": \"main\", \"takes\": [{\"id\": \"main\"}]}";
+    ProjectLink toMainOnly = linked;
+    check(relinkProject(album.u8string(), toMainOnly, mainOnly.u8string()) && toMainOnly.projectId == idA &&
+              toMainOnly.versions.empty(),
+          "a Versions folder with only the main version gives no version ids, not the old ones");
 }
 
 void testFileProof(const fs::path& dir) {

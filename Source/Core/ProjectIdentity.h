@@ -96,6 +96,26 @@ inline std::string read(const std::string& aesPathUtf8) {
     return fromJson(JSON::parse(text));
 }
 
+/// True when the two UTF-8 paths name the same file, however each is spelled (`.`/`..`, links, case where the disk
+/// ignores it). A target that does not exist yet is compared by its normalised path.
+inline bool samePlace(const std::string& aUtf8, const std::string& bUtf8) {
+    namespace fs = std::filesystem;
+    if (aUtf8 == bUtf8)
+        return true;
+    if (aUtf8.empty() || bUtf8.empty())
+        return false;
+    const fs::path a = fs::u8path(aUtf8), b = fs::u8path(bUtf8);
+    std::error_code ec;
+    if (fs::equivalent(a, b, ec) && !ec)
+        return true;
+    ec.clear();
+    const fs::path ca = fs::weakly_canonical(a, ec);
+    if (ec)
+        return false;
+    const fs::path cb = fs::weakly_canonical(b, ec);
+    return !ec && ca == cb;
+}
+
 /// What a save writes, and what the open document is afterwards.
 struct SavePlan {
     std::string write; ///< The id the saved file gets.
@@ -116,7 +136,7 @@ struct SavePlan {
 inline SavePlan planSave(const std::string& current, const std::string& target, const std::string& canonical,
                          bool establishCanonical) {
     SavePlan plan;
-    if (!canonical.empty() && target == canonical) {
+    if (samePlace(target, canonical)) { // the document's own file, however the path is spelled
         plan.write = isValid(current) ? current : generate();
         plan.after = plan.write;
     } else if (establishCanonical) {
@@ -140,20 +160,16 @@ enum class LoadKind {
  * @brief The open document's id after a load.
  * @param loaded The id the loaded file carried ("" if none).
  * @param before The open document's id before the load.
- * @param canonicalPathUtf8 The project the loaded file belongs to (Version and Recovery).
  *
  * A version is the same project, so the document keeps its id even when the snapshot predates ids. A recovery
- * copy that predates ids takes the id of the project file it recovers, if that file has one.
+ * copy keeps the id it carries. One that predates ids gets none, and so a new one when it is saved: the file at its
+ * old place may since have become another project, and taking that file's id could make two projects one.
  */
-inline std::string afterLoad(LoadKind kind, const std::string& loaded, const std::string& before,
-                             const std::string& canonicalPathUtf8) {
+inline std::string afterLoad(LoadKind kind, const std::string& loaded, const std::string& before) {
     switch (kind) {
     case LoadKind::Version:
         return isValid(before) ? before : (isValid(loaded) ? loaded : std::string());
     case LoadKind::Recovery:
-        if (isValid(loaded))
-            return loaded;
-        return canonicalPathUtf8.empty() ? std::string() : read(canonicalPathUtf8);
     case LoadKind::Open:
     default:
         return isValid(loaded) ? loaded : std::string();

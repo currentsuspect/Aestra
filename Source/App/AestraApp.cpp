@@ -2285,7 +2285,7 @@ ProjectSerializer::LoadResult AestraApp::loadProjectFromPath(const std::string& 
         const auto kind = source == ProjectLoadSource::Snapshot   ? ProjectIdentity::LoadKind::Version
                           : source == ProjectLoadSource::Recovery ? ProjectIdentity::LoadKind::Recovery
                                                                   : ProjectIdentity::LoadKind::Open;
-        trackManager->projectId() = ProjectIdentity::afterLoad(kind, trackManager->projectId(), idBefore, canonicalPath);
+        trackManager->projectId() = ProjectIdentity::afterLoad(kind, trackManager->projectId(), idBefore);
     }
     m_documentGeneration.fetch_add(1, std::memory_order_relaxed);
     // Keep-length samplers start rendering the loaded notes now, off the audio thread.

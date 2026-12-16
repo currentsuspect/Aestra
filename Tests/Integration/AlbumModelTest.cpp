@@ -339,6 +339,32 @@ void testOversizedAlbum(const fs::path& dir) {
     check(!fs::exists(backupPath(file)), "nothing from it is copied to the backup");
 }
 
+/// An album file exactly at the size limit is still read whole; one byte more is not.
+void testAlbumAtTheLimit(const fs::path& dir) {
+    const fs::path folder = dir / "at-limit";
+    const std::string file = albumFilePath(folder.string());
+    check(createAlbum(folder.string(), sampleAlbum()).ok, "album created");
+    const std::string text = readAll(file);
+    const size_t limit = 16u * 1024 * 1024;
+    {
+        std::ofstream out(file, std::ios::binary | std::ios::trunc);
+        out << text << std::string(limit - text.size(), ' '); // trailing spaces are still a valid album
+    }
+    check(fs::file_size(file) == limit, "the album is exactly at the limit");
+    const LoadResult r = load(file);
+    check(r.state == LoadState::Ok, "an album exactly at the limit loads: " + r.error);
+}
+
+/// An album that cannot be saved as it is leaves nothing behind when it is created.
+void testCreateRefusedLeavesNothing(const fs::path& dir) {
+    const fs::path folder = dir / "refused-create";
+    Album a = sampleAlbum();
+    a.tracks.front().id.clear(); // a track with no id is refused
+    const SaveResult s = createAlbum(folder.string(), a);
+    check(!s.ok && !s.error.empty(), "an album with a track without an id is not created");
+    check(!fs::exists(folder), "and no album folder is made for it");
+}
+
 /// Two Aestras making an album in one folder: whichever writes first keeps it, and the other is told.
 void testCreateNeverReplaces(const fs::path& dir) {
     const fs::path folder = dir / "race";
@@ -409,6 +435,8 @@ int main() {
     testRefusedSaves(temp.path());
     testUnreadableAlbum(temp.path());
     testOversizedAlbum(temp.path());
+    testAlbumAtTheLimit(temp.path());
+    testCreateRefusedLeavesNothing(temp.path());
     testCreateNeverReplaces(temp.path());
     testNonAscii(temp.path());
     testNamesAndIds();

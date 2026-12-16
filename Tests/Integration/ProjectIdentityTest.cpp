@@ -3,8 +3,9 @@
 //   1. ids are 32 lower-case hex characters, random, and nothing else counts as one;
 //   2. the id survives save and load, is read straight from a file, and a project without one writes none;
 //   3. it never leaks into the next project loaded into the same model, and a malformed one is ignored;
-//   4. Save keeps the id, Save As and a first save give a new one, Save a Copy gives the copy its own;
-//   5. a version keeps the document's id, and a recovery copy without one takes the project file's.
+//   4. Save keeps the id, Save As and a first save give a new one, Save a Copy gives the copy its own, and a copy
+//      onto the document's own file, however the path is spelled, is a Save;
+//   5. a version keeps the document's id, and a recovery copy keeps its own and never takes another file's.
 
 #include "../../Source/Core/ProjectIdentity.h"
 
@@ -13,6 +14,7 @@
 #include "Models/TrackManager.h"
 
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <memory>
 #include <set>
@@ -151,22 +153,39 @@ int main() {
         const auto copyOfNew = PI::planSave("", b, "", false);
         check(PI::isValid(copyOfNew.write) && copyOfNew.after.empty(), "a copy of an unsaved project");
     }
+    {
+        // Save a Copy to the document's own file, spelled another way, is a Save: the file keeps the id.
+        namespace fs = std::filesystem;
+        const fs::path sub = dir.path() / "sub";
+        fs::create_directories(sub);
+        const std::string own = withPath;
+        const std::string dotted = (dir.path() / "sub" / ".." / "." / "with.aes").string();
+        const auto viaDots = PI::planSave(id, dotted, own, false);
+        check(viaDots.write == id && viaDots.after == id, "Save a Copy onto its own file by another spelling keeps the id");
+        std::error_code ec;
+        fs::create_symlink(fs::path(own), sub / "alias.aes", ec);
+        if (!ec) { // a link needs a permission Windows may not give; the dots above cover the rest
+            const auto viaLink = PI::planSave(id, (sub / "alias.aes").string(), own, false);
+            check(viaLink.write == id && viaLink.after == id, "Save a Copy through a link to its own file keeps the id");
+        }
+        const auto elsewhere = PI::planSave(id, (sub / "with.aes").string(), own, false);
+        check(elsewhere.write != id && elsewhere.after == id, "a copy in another folder with the same name is a copy");
+        check(!PI::samePlace("", own) && !PI::samePlace(own, ""), "no path is no place");
+    }
 
     // 5. Loads.
     {
         const std::string other = PI::generate();
-        check(PI::afterLoad(PI::LoadKind::Open, other, id, "") == other, "opening takes the file's id");
-        check(PI::afterLoad(PI::LoadKind::Open, "", id, "").empty(), "opening a file without one leaves none");
-        check(PI::afterLoad(PI::LoadKind::Version, "", id, withPath) == id,
-              "a version from before ids keeps the document's id");
-        check(PI::afterLoad(PI::LoadKind::Version, other, id, withPath) == id, "a version never changes the id");
-        check(PI::afterLoad(PI::LoadKind::Version, other, "", withPath) == other,
-              "a version gives an older document its id");
-        check(PI::afterLoad(PI::LoadKind::Recovery, other, "", withPath) == other, "a recovery copy keeps its id");
-        check(PI::afterLoad(PI::LoadKind::Recovery, "", "", withPath) == id,
-              "a recovery copy from before ids takes the project file's id");
-        check(PI::afterLoad(PI::LoadKind::Recovery, "", "", withoutPath).empty(),
-              "a recovery copy of a project without an id has none");
+        check(PI::afterLoad(PI::LoadKind::Open, other, id) == other, "opening takes the file's id");
+        check(PI::afterLoad(PI::LoadKind::Open, "", id).empty(), "opening a file without one leaves none");
+        check(PI::afterLoad(PI::LoadKind::Version, "", id) == id, "a version from before ids keeps the document's id");
+        check(PI::afterLoad(PI::LoadKind::Version, other, id) == id, "a version never changes the id");
+        check(PI::afterLoad(PI::LoadKind::Version, other, "") == other, "a version gives an older document its id");
+        check(PI::afterLoad(PI::LoadKind::Recovery, other, "") == other, "a recovery copy keeps its id");
+        check(PI::afterLoad(PI::LoadKind::Recovery, other, id) == other, "a recovery copy keeps its id over another");
+        // The file at the old place may be another project by now, so its id is never taken.
+        check(PI::afterLoad(PI::LoadKind::Recovery, "", id).empty(),
+              "a recovery copy from before ids takes no id, not even the project file's");
     }
 
     if (g_failures) {

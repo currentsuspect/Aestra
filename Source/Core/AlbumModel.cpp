@@ -12,6 +12,7 @@
 #include <iterator>
 #include <random>
 #include <sstream>
+#include <vector>
 
 #ifndef _WIN32
 #include <cstdio>
@@ -83,11 +84,34 @@ Read readFile(const fs::path& path, std::string& out, std::string& error) {
         error = "The album file could not be opened.";
         return Read::Failed;
     }
-    out.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-    if (in.bad()) {
+    // The size above is only where reading starts: the file can grow while it is read, so the limit is kept by the
+    // read itself, which takes at most one byte past it. A read error fails the read, whether the stream reports it
+    // or throws it.
+    std::string text;
+    try {
+        std::vector<char> buffer(1 << 16);
+        while (text.size() <= kMaxAlbumBytes) {
+            const size_t room = static_cast<size_t>(kMaxAlbumBytes + 1 - text.size());
+            in.read(buffer.data(), static_cast<std::streamsize>((std::min)(buffer.size(), room)));
+            const std::streamsize got = in.gcount();
+            if (got > 0)
+                text.append(buffer.data(), static_cast<size_t>(got));
+            if (!in || got == 0)
+                break;
+        }
+    } catch (const std::exception&) {
         error = "The album file could not be read.";
         return Read::Failed;
     }
+    if (in.bad() || (!in.eof() && text.size() <= kMaxAlbumBytes)) {
+        error = "The album file could not be read.";
+        return Read::Failed;
+    }
+    if (text.size() > kMaxAlbumBytes) {
+        error = "The album file is too large to be an album.";
+        return Read::TooLarge;
+    }
+    out = std::move(text);
     return Read::Ok;
 }
 
@@ -547,6 +571,10 @@ bool checkedText(const Album& album, std::string& text, std::string& error) {
 SaveResult createAlbum(const std::string& albumFolder, const Album& album) {
     SaveResult result;
     const fs::path folder = pathOf(albumFolder);
+    // Checked before anything is made, so an album that cannot be saved leaves no folders behind.
+    std::string text;
+    if (!checkedText(album, text, result.error))
+        return result;
     std::error_code ec;
     if (fs::exists(folder / kAlbumFileName, ec)) {
         result.error = "This folder already holds an album.";
@@ -561,9 +589,6 @@ SaveResult createAlbum(const std::string& albumFolder, const Album& album) {
     }
     // The check above is only a quick answer: another Aestra may create an album here a moment later. The write
     // itself refuses to replace one, so the first album made here is the one kept.
-    std::string text;
-    if (!checkedText(album, text, result.error))
-        return result;
     result.ok = writeAtomically(folder / kAlbumFileName, text, result.error, Publish::NoReplace);
     return result;
 }

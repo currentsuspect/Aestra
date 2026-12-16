@@ -284,7 +284,9 @@ void takeIdentity(const fs::path& aes, const ProjectLink& previous, ProjectLink&
     link.projectId = ProjectIdentity::read(aes.u8string());
     link.versions = projectVersionIds(aes.u8string());
     // Proven to be the same project, but its Versions folder did not come with it: its version ids are still its own.
-    if (link.versions.empty() && ProjectIdentity::isValid(link.projectId) && link.projectId == previous.projectId)
+    // A Versions folder that is there and holds only the main version is taken as it is.
+    if (link.versions.empty() && !isDir(takesDirOf(aes)) && ProjectIdentity::isValid(link.projectId) &&
+        link.projectId == previous.projectId)
         link.versions = previous.versions;
 }
 
@@ -346,8 +348,8 @@ bool linkFile(const std::string& albumFolder, const std::string& filePath, FileL
 
 bool linkProject(const std::string& albumFolder, const std::string& aesPath, ProjectLink& link) {
     const fs::path aes = pathOf(aesPath);
-    if (!isFile(aes))
-        return false;
+    if (!isFile(aes) || inProjectSidecar(aes))
+        return false; // a version snapshot carries its project's id, but it is not the project
     ProjectLink fresh;
     fresh.raw = link.raw;
     fillPathLink(albumFolder, aes, fresh);
@@ -470,12 +472,13 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
     // only reported as changed; one with no id (saved by an older Aestra, or another older project) is only offered.
     fs::path replacedAt, idlessAt;
     for (const auto& place : storedPlaces(albumFolder, link)) {
-        if (!isFile(place))
+        if (!isFile(place) || inProjectSidecar(place))
             continue;
         const std::string id = hasId ? ProjectIdentity::read(place.u8string()) : std::string();
         if (!hasId || id == link.projectId) {
             r.state = LinkState::Found;
             r.path = place.u8string();
+            r.mixesMissing = mixesGone(place);
             return r;
         }
         fs::path& slot = ProjectIdentity::isValid(id) ? replacedAt : idlessAt;
@@ -493,7 +496,8 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
             continue; // a snapshot carries its project's id, but it is not the project
         std::error_code ec;
         const uintmax_t size = fs::file_size(file, ec);
-        if (!budget.take(ec ? 0 : size))
+        // A file too large for the id reader is not read, so it costs nothing; it can still be a clue below.
+        if (!budget.take(ec || size > ProjectIdentity::kMaxReadBytes ? 0 : size))
             break;
         const std::string id = ProjectIdentity::read(file.u8string());
         if (hasId && ProjectIdentity::isValid(id)) {
