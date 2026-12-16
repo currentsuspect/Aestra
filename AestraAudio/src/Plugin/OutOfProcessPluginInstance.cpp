@@ -22,6 +22,7 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include "WindowsShortNap.h"
 #endif
 
 #ifndef _WIN32
@@ -720,10 +721,10 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
                 break;
             }
             // A block's "OK" usually lands within a couple of milliseconds, and a Windows sleep can last a whole
-            // 15.6 ms tick, longer than the block. So yield for the first 3 ms, then nap (V82-H7 follow-up).
+            // 15.6 ms tick, longer than the block. So yield for the first 3 ms, then nap 200 us at a time (#1597).
             if (std::chrono::steady_clock::now() < waitStart + std::chrono::milliseconds(3)) {
                 std::this_thread::yield();
-            } else {
+            } else if (!napBriefly(std::chrono::microseconds(200))) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
             continue;
