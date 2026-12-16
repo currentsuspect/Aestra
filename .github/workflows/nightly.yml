@@ -115,6 +115,10 @@ jobs:
           ref: ${{ inputs.ref || 'develop' }}
           persist-credentials: false
 
+      - name: Capture tested SHA
+        id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Setup sccache
         uses: ./.github/actions/setup-sccache
       - name: Install Dependencies
@@ -167,7 +171,7 @@ jobs:
               "title": "CI — macOS: $STATUS",
               "url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
               "color": $COLOR,
-              "footer": {"text": "sha ${{ github.sha }}"}
+              "footer": {"text": "sha ${{ steps.sha.outputs.sha }}"}
             }]
           }
           EOF
@@ -186,8 +190,16 @@ jobs:
     steps:
       - name: Open issue on failure
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        env:
+          DISPATCH_REF: ${{ inputs.ref }}
         with:
           script: |
+            // The job's `if` compares without case, refs do not: `Develop` is not develop.
+            const dispatchRef = process.env.DISPATCH_REF || '';
+            if (dispatchRef !== '' && dispatchRef !== 'develop') {
+              core.info(`Dispatch tested ${dispatchRef}, not develop: no nightly issue.`);
+              return;
+            }
             const date = new Date().toISOString().split('T')[0];
             const sha = '${{ needs.nightly-headless.outputs.sha || 'develop checkout unavailable' }}';
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
