@@ -74,8 +74,10 @@ bool linkProject(const std::string& albumFolder, const std::string& aesPath, Pro
 
 enum class LinkState {
     Found, ///< At its relative or absolute path.
-    Moved, ///< Not where it was, and exactly one proven match in a search that looked everywhere: path is that match.
-    Ambiguous, ///< Several proven matches, or only clues: ask which, candidates lists them.
+    Moved, ///< Not where it was, and exactly one proven match in a search that looked everywhere and read every
+           ///< folder it met: path is that match.
+    Ambiguous, ///< Several proven matches, only clues, or one proven match in a search that could not read or reach
+               ///< everything: ask which, candidates lists them.
     Missing,   ///< Nowhere in the places searched.
 };
 
@@ -87,8 +89,12 @@ struct Resolution {
     bool unproven =
         false;            ///< Ambiguous: the candidates share clues (version ids, a fingerprint) but nothing proves it.
     bool changed = false; ///< Found: the file at the stored place is not the one linked (re-exported, replaced).
-    bool mixesMissing = false;           ///< Project: the match has no Versions folder, so its mixes did not move.
-    std::vector<std::string> unreadable; ///< Folders the search could not read (or not wholly): a match may be there.
+    /// Project, Found or Moved: the project at path has no Versions folder, so its mixes did not move. Ambiguous:
+    /// at least one candidate has none; ask versionsMissing() about the one chosen.
+    bool mixesMissing = false;
+    /// Folders the search could not read (or not wholly): a match may be there, so a match it did prove is only
+    /// offered.
+    std::vector<std::string> unreadable;
     /// The search stopped at a limit (entries walked, or bytes read to prove matches) before it had looked
     /// everywhere. A match it did prove is then only offered, since another may be in what it did not reach.
     bool truncated = false;
@@ -103,6 +109,10 @@ Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
                        const std::vector<std::string>& extraRoots = {}, uint64_t proofBytes = kProofBytes);
 Resolution resolveProject(const std::string& albumFolder, const ProjectLink& link,
                           const std::vector<std::string>& extraRoots = {}, uint64_t proofBytes = kProofBytes);
+
+/// True when @p link had versions and the project file at @p aesPath has no Versions folder beside it: its mixes
+/// did not come with it. For the candidate chosen from an Ambiguous result.
+bool versionsMissing(const ProjectLink& link, const std::string& aesPath);
 
 /// Points a link at its new place: the same as linkFile / linkProject, so a relink keeps identity the same way.
 bool relinkFile(const std::string& albumFolder, FileLink& link, const std::string& newPath);

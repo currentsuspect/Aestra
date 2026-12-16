@@ -443,7 +443,7 @@ Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
             sameName.push_back(file);
     }
     r.truncated = r.truncated || budget.spent;
-    if (proven.size() == 1 && !r.truncated) {
+    if (proven.size() == 1 && !r.truncated && r.unreadable.empty()) {
         r.state = LinkState::Moved;
         r.path = proven.front().u8string();
     } else if (!proven.empty()) {
@@ -465,7 +465,7 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
                           const std::vector<std::string>& extraRoots, uint64_t proofBytes) {
     Resolution r;
     const bool hasId = ProjectIdentity::isValid(link.projectId);
-    auto mixesGone = [&](const fs::path& aes) { return !link.versions.empty() && !isDir(takesDirOf(aes)); };
+    auto mixesGone = [&](const fs::path& aes) { return versionsMissing(link, aes.u8string()); };
 
     // Where it was. The file there is this project if its id says so, or if the link has no id to ask with. Any
     // other file there is not taken as it: this project is looked for first. A file that names another project is
@@ -520,7 +520,7 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
         clues.insert(clues.begin(), idlessAt);
 
     const std::vector<fs::path>* chosen = nullptr;
-    if (proven.size() == 1 && !r.truncated) {
+    if (proven.size() == 1 && !r.truncated && r.unreadable.empty()) {
         r.state = LinkState::Moved;
         r.path = proven.front().u8string();
         r.mixesMissing = mixesGone(proven.front());
@@ -552,6 +552,10 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
 
 bool relinkFile(const std::string& albumFolder, FileLink& link, const std::string& newPath) {
     return linkFile(albumFolder, newPath, link);
+}
+
+bool versionsMissing(const ProjectLink& link, const std::string& aesPath) {
+    return !link.versions.empty() && !isDir(takesDirOf(pathOf(aesPath)));
 }
 
 bool relinkProject(const std::string& albumFolder, ProjectLink& link, const std::string& newPath) {

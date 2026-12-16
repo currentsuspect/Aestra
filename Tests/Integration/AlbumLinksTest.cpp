@@ -648,9 +648,28 @@ void testUnreadableFolder(const fs::path& dir) {
     fs::permissions(locked, fs::perms::none);
     const Resolution r = resolveFile(album.u8string(), link);
     fs::permissions(locked, fs::perms::owner_all);
-    check(r.state == LinkState::Moved, "a folder it cannot read does not end the search" + got(r));
+    // The search goes on past it and finds the file, but another copy may be in the folder it could not read, so
+    // the one it proved is only offered.
+    check(r.state == LinkState::Ambiguous && r.candidates.size() == 1 &&
+              fs::path(r.candidates.front()).parent_path().filename() == "B" && !r.unproven,
+          "a folder it cannot read does not end the search, and the match is only offered" + got(r));
     check(r.unreadable.size() == 1 && fs::path(r.unreadable.front()).filename() == "A locked",
           "the folder it could not read is named");
+
+    // The same for a project.
+    const fs::path project = dir / "U" / "Mixes" / "Song.aes";
+    makeProjectAt(project, Aestra::ProjectIdentity::generate(), {"take_1"});
+    ProjectLink projectLink;
+    check(linkProject(album.u8string(), project.u8string(), projectLink), "link a project");
+    moveProject(project, dir / "U" / "Mixes" / "B" / "Song.aes", false);
+    fs::permissions(locked, fs::perms::none);
+    const Resolution p = resolveProject(album.u8string(), projectLink);
+    fs::permissions(locked, fs::perms::owner_all);
+    check(p.state == LinkState::Ambiguous && p.candidates.size() == 1 && !p.unreadable.empty(),
+          "a project proven past a folder it cannot read is only offered" + got(p));
+    check(p.mixesMissing && versionsMissing(projectLink, p.candidates.front()),
+          "its Versions folder stayed behind, and the chosen candidate says so");
+    check(!versionsMissing(projectLink, project.u8string()), "the old place still has the Versions folder");
 #endif
 }
 
