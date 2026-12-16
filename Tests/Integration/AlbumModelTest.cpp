@@ -344,12 +344,16 @@ void testAlbumAtTheLimit(const fs::path& dir) {
     const fs::path folder = dir / "at-limit";
     const std::string file = albumFilePath(folder.string());
     check(createAlbum(folder.string(), sampleAlbum()).ok, "album created");
-    const std::string text = readAll(file);
+    std::string text = readAll(file);
+    while (!text.empty() && (text.back() == '\n' || text.back() == ' '))
+        text.pop_back();
     const size_t limit = 16u * 1024 * 1024;
     {
+        // Spaces first and the closing brace as the very last byte, so a read that drops it cannot parse.
         std::ofstream out(file, std::ios::binary | std::ios::trunc);
-        out << text << std::string(limit - text.size(), ' '); // trailing spaces are still a valid album
+        out << std::string(limit - text.size(), ' ') << text;
     }
+    check(readAll(file).back() == '}', "the album's last byte is its closing brace");
     check(fs::file_size(file) == limit, "the album is exactly at the limit");
     const LoadResult r = load(file);
     check(r.state == LoadState::Ok, "an album exactly at the limit loads: " + r.error);
