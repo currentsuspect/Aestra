@@ -241,7 +241,7 @@ PreviewResult PreviewEngine::play(const std::string& path, float gainDb, double 
     voice->seekRequestSeconds.store(-1.0, std::memory_order_release);
     voice->fadeOutActive = false;
     voice->loadState.store(PreviewVoice::LoadPending, std::memory_order_release); // Not ready yet
-    voice->playing.store(true, std::memory_order_release);      // Voice is active
+    voice->playing.store(true, std::memory_order_release);                        // Voice is active
 
     // Set as active voice immediately (will output silence until buffer ready)
     publishActiveVoice(voice);
