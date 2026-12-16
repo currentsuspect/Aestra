@@ -164,6 +164,25 @@ bool writeFloat32Wav(const std::string& path, const std::vector<float>& samples,
     return true;
 }
 
+// The end of every render driven by hand. The render filled the pattern scheduler with its own
+// content; put back what live playback had scheduled (#1273). Then, when nothing is playing, drain
+// what the render queued (the engine's stop, the graph) the way AestraApp::run() would. A playing
+// transport is left to the live callback: settle blocks would move its playhead.
+void finishManualRender(AudioEngine& engine, TrackManager& trackManager) {
+    trackManager.restoreLivePatternSchedule();
+    if (engine.isTransportPlaying())
+        return;
+    // The exporter's stop was queued at the render's end position before it restored the
+    // playhead; draining it would leave a paused playhead at the end of the render.
+    const uint64_t samplePos = engine.getGlobalSamplePos();
+    std::vector<float> settle(1024, 0.0f);
+    for (int i = 0; i < 2; ++i) {
+        engine.processBlock(settle.data(), nullptr, 512, 0.0);
+        engine.performNonRealtimeMaintenance();
+    }
+    engine.setGlobalSamplePos(samplePos);
+}
+
 // Render the whole timeline through AudioExporter and report the measurements
 // the exporter already made.
 //
@@ -171,11 +190,12 @@ bool writeFloat32Wav(const std::string& path, const std::vector<float>& samples,
 // computed from a different render path than the one the agent used to make the
 // file would be measuring something other than what it claims to confirm.
 //
-// The body is render_song's, lifted out unchanged. What it guarantees on every
-// exit path: transport stopped, pattern mode restored, slot map rebuilt for
-// tracks added since the engine was wired, and the audio graph drained — which
-// in the app happens continuously in AestraApp::run() and has to be done by
-// hand here.
+// It is an offline render (#1273): the timeline is scheduled for the render alone and the
+// exporter drives, saves and restores the engine's own transport. The user's transport (playing
+// flag, playhead, cue, Arsenal playback) is not this verb's to change. What it guarantees on
+// every exit path: the live pattern schedule put back, pattern mode restored, slot map rebuilt
+// for tracks added since the engine was wired, and the audio graph drained, which in the app
+// happens continuously in AestraApp::run() and has to be done by hand here.
 // What part of the song to render, and whose output. The defaults are the whole
 // timeline through the master: render_song as it always was.
 struct SongRenderScope {
@@ -205,29 +225,19 @@ bool renderFullSong(AudioEngine& engine, TrackManager& trackManager,
     graphController.drainIfDirty(static_cast<double>(engine.getSampleRate()));
 
     {
-        // TrackManager::play() is what schedules timeline MIDI clip instances
-        // into the pattern engine — the exporter only drives the engine
-        // transport. Guarantee stop + pattern-mode restore on every exit.
+        // Timeline MIDI clips reach their units through the pattern scheduler. Schedule the
+        // whole timeline into it for this render only, without starting live playback: play()
+        // stopped whatever the user was playing, moved their playhead and, through the stop
+        // afterwards, ended a take being recorded (#1273). The exporter takes the engine out of
+        // pattern mode and back. The guard puts the live schedule back on every exit.
         struct TimelineGuard {
             TrackManager& trackManager;
             AudioEngine& engine;
-            ~TimelineGuard() {
-                trackManager.stop();
-                std::vector<float> settle(1024, 0.0f);
-                for (int i = 0; i < 2; ++i) {
-                    engine.processBlock(settle.data(), nullptr, 512, 0.0);
-                    engine.performNonRealtimeMaintenance();
-                }
-            }
+            ~TimelineGuard() { finishManualRender(engine, trackManager); }
         } guard{trackManager, engine};
 
-        // Leave any Arsenal pattern-mode state behind: TrackManager's play() only
-        // schedules timeline MIDI clip instances when its own pattern-mode flag
-        // is clear.
-        trackManager.stopArsenalPlayback(false);
-        engine.setPatternPlaybackMode(false, 4.0);
-        trackManager.setPosition(0.0);
-        trackManager.play();
+        trackManager.getPatternPlaybackEngine().clearScheduledInstances();
+        trackManager.scheduleTimelineForOfflineRender(0.0);
 
         AudioExporter exporter(engine, trackManager);
         AudioExporter::Config config;
@@ -351,11 +361,7 @@ BounceRender renderBounceHeadless(AudioEngine& engine, TrackManager& trackManage
     graphController.requestRebuild(GraphDirtyReason::TimelineChanged);
     graphController.drainIfDirty(static_cast<double>(engine.getSampleRate()));
     BounceRender out = renderBounce(engine, trackManager, plan, progress);
-    std::vector<float> settle(1024, 0.0f);
-    for (int i = 0; i < 2; ++i) {
-        engine.processBlock(settle.data(), nullptr, 512, 0.0);
-        engine.performNonRealtimeMaintenance();
-    }
+    finishManualRender(engine, trackManager); // renderBounce emptied the scheduler; playback keeps its MIDI
     return out;
 }
 
@@ -412,6 +418,11 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
 
     const auto makeOk = [&env]() { return env.ok(); };
     const auto finish = [&env](JSON& response) { return env.finish(response); };
+
+    // A refusal, not a silent success, like "nothing to undo": the user finishes the take first.
+    if (isRenderVerb(verb) && m_trackManager && m_trackManager->isRecording()) {
+        return makeError(id, "execution_error", renderWhileRecordingRefusal(verb), verb).toString();
+    }
 
     if (verb == "render_song") {
         if (!m_trackManager || !m_engine) {
@@ -606,7 +617,7 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
         }
 
         const double bpm = std::max(1.0, static_cast<double>(m_engine->getBPM()));
-        // playPatternInArsenal resolves pattern length to at least 8 beats.
+        // Arsenal playback resolves pattern length to at least 8 beats.
         const double lengthBeats = std::max(8.0, pattern->lengthBeats);
         const double durationSeconds = lengthBeats * 60.0 / bpm + tailSeconds;
         const uint32_t sampleRate = m_engine->getSampleRate();
@@ -654,37 +665,55 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
         bool nonFinite = false;
 
         {
-            // Everything after playback starts must be undone even if the
-            // pump throws: stop the transport, drain the stop command with
-            // settle blocks, and leave pattern mode (app default length).
+            // An offline render (#1273): the pattern is scheduled for this render alone and the
+            // engine's own transport is driven from beat 0. playPatternInArsenal() started live
+            // Arsenal playback instead, which stopped whatever the user was playing, moved their
+            // playhead, and lengthened a short pattern in the project. Everything the render
+            // changes is put back on every exit, even if the pump throws: the engine transport
+            // stopped and drained with settle blocks, then pattern mode, playhead and transport
+            // as they were, then the live pattern schedule.
             struct TransportGuard {
                 AudioEngine& engine;
                 TrackManager& trackManager;
                 std::vector<float>& block;
+                bool wasPlaying;
+                uint64_t samplePos;
+                bool patternMode;
+                double patternLength;
                 ~TransportGuard() {
-                    // Full Arsenal teardown: stop, clear the scheduled
-                    // instance, and leave pattern mode — a lingering
-                    // pattern-mode flag or instance would bleed into the
-                    // next timeline play/render.
-                    trackManager.stopArsenalPlayback(false);
+                    engine.setTransportPlaying(false);
+                    trackManager.getPatternPlaybackEngine().clearScheduledInstances();
                     for (int i = 0; i < 2; ++i) {
                         std::memset(block.data(), 0, block.size() * sizeof(float));
                         engine.processBlock(block.data(), nullptr, kBlockFrames, 0.0);
                         engine.performNonRealtimeMaintenance();
                     }
-                    engine.setPatternPlaybackMode(false, 4.0);
+                    engine.setPatternPlaybackMode(patternMode, patternLength);
+                    engine.setGlobalSamplePos(samplePos);
+                    if (wasPlaying)
+                        engine.setTransportPlaying(true);
+                    trackManager.restoreLivePatternSchedule();
                 }
-            } guard{*m_engine, *m_trackManager, block};
+            } guard{*m_engine,
+                    *m_trackManager,
+                    block,
+                    m_engine->isTransportPlaying(),
+                    m_engine->getGlobalSamplePos(),
+                    m_engine->isPatternPlaybackMode(),
+                    m_engine->getPatternLengthBeats()};
 
-            // Offline bounce through the exact live engine path, the same
-            // way the headless test renderer pumps it. Arsenal preview
-            // routing is what the user hears when a pattern plays, so it
-            // is what the agent gets back. Pattern playback needs both
-            // sides armed: the scheduler (playPatternInArsenal) and the
-            // engine's pattern mode (the app sets it wherever it starts
-            // pattern playback).
+            // Through the exact live engine path, the way the headless test renderer pumps it:
+            // Arsenal preview routing (pattern mode, the pattern in Arsenal's slot from beat 0)
+            // is what the user hears when a pattern plays, so it is what the agent gets back.
+            // The slot is scheduled as playPatternInArsenal() schedules it without a loop zone;
+            // the engine loop is at least 8 beats, as that path resolves it.
+            m_engine->setTransportPlaying(false);
             m_engine->setPatternPlaybackMode(true, lengthBeats);
-            m_trackManager->playPatternInArsenal(patternId, 0.0);
+            auto& scheduler = m_trackManager->getPatternPlaybackEngine();
+            scheduler.clearScheduledInstances();
+            scheduler.schedulePatternInstance(patternId, 0.0, 1);
+            m_engine->setGlobalSamplePos(0);
+            m_engine->setTransportPlaying(true);
 
             uint64_t framesRemaining = totalFrames;
             while (framesRemaining > 0 && !nonFinite) {

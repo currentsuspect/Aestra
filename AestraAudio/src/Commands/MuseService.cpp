@@ -103,6 +103,19 @@ void MuseService::handleRequestDeferred(const std::string& requestJson, Reply re
         replied->store(true, std::memory_order_release);
         reply(std::move(response));
     };
+    if (m_trackManager && m_trackManager->isRecording()) {
+        // No render during a take (#1273), wherever it would have run: handleRequest refuses it.
+        // A snapshot helper or a deferred handler must not get the chance to take it first.
+        try {
+            const JSON request = JSON::parse(requestJson);
+            if (request.isObject() && request.has("verb") && request["verb"].isString() &&
+                isRenderVerb(request["verb"].asString())) {
+                reply(handleRequest(requestJson));
+                return;
+            }
+        } catch (...) {
+        }
+    }
     if (!m_deferredVerbs.empty()) {
         try {
             const JSON request = JSON::parse(requestJson);
