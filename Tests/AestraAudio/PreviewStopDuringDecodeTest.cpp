@@ -104,19 +104,21 @@ int main() {
 
     // The tight race: the decode has passed its last generation check and is about to publish when the stop lands.
     {
+        // Declared before the engine, so the engine's destructor joins the worker before these go away.
+        std::atomic<bool> hookRan{false};
+        std::atomic<bool> settled{false};
         Aestra::Audio::PreviewEngine raced;
         raced.setOutputSampleRate(48000.0);
-        std::atomic<bool> hookRan{false};
         raced.setBeforePublishHookForTesting([&]() {
             hookRan = true;
             raced.stop();
         });
+        raced.setAfterPublishAttemptHookForTesting([&](bool) { settled = true; });
         raced.play(file.string(), 0.0f, 30.0);
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-        while (!hookRan && std::chrono::steady_clock::now() < deadline)
+        while (!settled && std::chrono::steady_clock::now() < deadline)
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));  // let the worker finish what it does next
-        if (!hookRan) {
+        if (!hookRan || !settled) {
             std::cerr << "[FAIL] the decode never reached its publish step\n";
             return 1;
         }
@@ -132,25 +134,28 @@ int main() {
             return 1;
         }
         raced.setBeforePublishHookForTesting({});
+        raced.setAfterPublishAttemptHookForTesting({});
     }
 
     // The stop lands right after the decode settles the voice: it must see the sound as ready, or cancel it.
     {
+        // Declared before the engine, so the engine's destructor joins the worker before these go away.
+        std::atomic<bool> settled{false};
+        std::atomic<bool> published{false};
+        std::atomic<bool> readyAtStop{false};
         Aestra::Audio::PreviewEngine edge;
         edge.setOutputSampleRate(48000.0);
-        std::atomic<bool> hookRan{false};
-        std::atomic<bool> readyAtStop{false};
-        edge.setAfterPublishHookForTesting([&]() {
+        edge.setAfterPublishAttemptHookForTesting([&](bool didPublish) {
+            published = didPublish;
             readyAtStop = edge.isBufferReady();
             edge.stop();
-            hookRan = true;
+            settled = true;
         });
         edge.play(file.string(), 0.0f, 30.0);
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-        while (!hookRan && std::chrono::steady_clock::now() < deadline)
+        while (!settled && std::chrono::steady_clock::now() < deadline)
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));  // let the worker finish what it does next
-        if (!hookRan) {
+        if (!settled || !published) {
             std::cerr << "[FAIL] the decode never reached the point where its sound becomes playable\n";
             return 1;
         }
@@ -173,7 +178,7 @@ int main() {
             std::cerr << "[FAIL] a stopped preview did not end after its fade\n";
             return 1;
         }
-        edge.setAfterPublishHookForTesting({});
+        edge.setAfterPublishAttemptHookForTesting({});
     }
 
     fs::remove_all(dir, ec);

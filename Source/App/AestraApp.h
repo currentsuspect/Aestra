@@ -205,6 +205,8 @@ private:
     /// the UI thread (empty = cancelled). One picker at a time: returns false,
     /// without calling @p onPicked, if one is already open.
     bool pickFileAsync(Aestra::FileDialogCall call, std::function<void(const std::string&)> onPicked);
+    /// A system file window is still open (it answers on its own thread, and the app stays usable meanwhile).
+    bool systemPickerOpen() const;
     ProjectSerializer::LoadResult loadProjectFromPath(const std::string& path,
                                                       ProjectLoadSource source = ProjectLoadSource::Canonical,
                                                       const std::string& canonicalPath = "");

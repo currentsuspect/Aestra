@@ -538,7 +538,11 @@ bool FilePickerDialog::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
     AestraUI::NUITextInput* typing = (saving() && !searching) ? m_name.get() : m_search.get();
     switch (event.keyCode) {
     case KC::Escape: cancel(); return true;
-    case KC::Enter: activate(); return true;
+    case KC::Enter:
+        // A held Enter repeats its key-down: only a fresh press acts, so the press that asked "replace it?" can't
+        // also answer it, and holding Enter does not walk down through folders.
+        if (!event.repeat) activate();
+        return true;
     case KC::Up: select(m_selected < 0 ? static_cast<int>(m_rows.size()) - 1 : std::max(0, m_selected - 1), true); return true;
     case KC::Down: select(m_selected < 0 ? 0 : std::min(static_cast<int>(m_rows.size()) - 1, m_selected + 1), true); return true;
     case KC::Backspace:

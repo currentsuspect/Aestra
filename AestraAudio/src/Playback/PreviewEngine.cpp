@@ -149,7 +149,7 @@ void PreviewEngine::workerLoop() {
     while (true) {
         DecodeJob job;
         std::function<void()> beforePublish;
-        std::function<void()> afterPublish;
+        std::function<void(bool)> afterPublishAttempt;
         {
             std::unique_lock<std::mutex> lock(m_workerMutex);
             m_workerCV.wait(lock, [this] { return m_pendingJob.has_value() || !m_workerRunning; });
@@ -160,7 +160,7 @@ void PreviewEngine::workerLoop() {
             job = *m_pendingJob;
             m_pendingJob.reset();
             beforePublish = m_beforePublishHook;
-            afterPublish = m_afterPublishHook;
+            afterPublishAttempt = m_afterPublishAttemptHook;
         }
 
         // 1. Early Generation Check (Optimization)
@@ -207,10 +207,12 @@ void PreviewEngine::workerLoop() {
             if (!voice->loadState.compare_exchange_strong(pending, PreviewVoice::LoadPublished,
                                                           std::memory_order_acq_rel, std::memory_order_acquire)) {
                 voice->playing.store(false, std::memory_order_release);
+                if (afterPublishAttempt)
+                    afterPublishAttempt(false);
                 continue;
             }
-            if (afterPublish)
-                afterPublish();
+            if (afterPublishAttempt)
+                afterPublishAttempt(true);
 
             Log::info("PreviewEngine: Async decode complete for '" + job.path + "' (" + std::to_string(sr) + " Hz, " +
                       std::to_string(voice->durationSeconds) + " sec)");
@@ -709,9 +711,9 @@ void PreviewEngine::setBeforePublishHookForTesting(std::function<void()> hook) {
     m_beforePublishHook = std::move(hook);
 }
 
-void PreviewEngine::setAfterPublishHookForTesting(std::function<void()> hook) {
+void PreviewEngine::setAfterPublishAttemptHookForTesting(std::function<void(bool published)> hook) {
     std::lock_guard<std::mutex> lock(m_workerMutex);
-    m_afterPublishHook = std::move(hook);
+    m_afterPublishAttemptHook = std::move(hook);
 }
 
 bool PreviewEngine::isBufferReady() const {

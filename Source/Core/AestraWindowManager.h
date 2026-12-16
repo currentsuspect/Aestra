@@ -11,6 +11,7 @@
 #include "../AestraPlat/include/AestraPlatform.h"
 #include "../AestraUI/Core/NUIComponent.h"
 #include "NUICustomWindow.h"
+#include "HeldKeys.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Core/NUIAdaptiveFPS.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
@@ -288,6 +289,7 @@ private:
     int m_lastMouseX{0};
     int m_lastMouseY{0};
     AestraUI::NUIModifiers m_keyModifiers{AestraUI::NUIModifiers::None};
+    Aestra::HeldKeys m_heldKeys; ///< keys down now, so a sheet can tell a held key's repeats from fresh presses
 
     // Frame state
     std::chrono::time_point<std::chrono::high_resolution_clock> m_frameStart;

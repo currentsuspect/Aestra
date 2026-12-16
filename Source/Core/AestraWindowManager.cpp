@@ -495,6 +495,12 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     });
 
     m_window->setKeyCallback([this](int key, bool pressed) {
+        // The platforms send a held key as press after press with no release between: tell those repeats apart.
+        bool repeat = false;
+        if (pressed)
+            repeat = m_heldKeys.press(key);
+        else
+            m_heldKeys.release(key);
         if (m_adaptiveFPS)
             m_adaptiveFPS->signalActivity(AestraUI::NUIAdaptiveFPS::ActivityType::KeyPress);
         // Track Modifiers
@@ -533,6 +539,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.keyCode = convertToNUIKeyCode(key);
             event.pressed = pressed;
             event.released = !pressed;
+            event.repeat = repeat;
             event.modifiers = m_keyModifiers;
             if (pressed) {
                 sheet->onKeyEvent(event);
@@ -688,6 +695,8 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     m_window->setFocusCallback([this](bool focused) {
          m_windowFocused = focused;
          Log::info(std::string("[Cursor] window focus ") + (focused ? "gained" : "lost")); // read with the native flips
+         if (!focused)
+             m_heldKeys.clear(); // releases made while away never arrive
          if (!focused && m_content) {
              m_content->releaseMusicalTypingNotes();
          }

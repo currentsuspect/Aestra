@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 
 namespace {
@@ -149,6 +150,24 @@ int main() {
         require(FP::saveName("Song.AES", "aes") == "Song", "in any case");
         require(FP::saveName(".aes", "aes") == ".aes", "A file that is only the ending keeps it");
         require(std::string(FP::kindNoun(Kind::Project)) == "projects", "A project picker speaks of projects");
+    }
+
+    // Save as and Save a copy save whichever project is open when the picker answers, so they wait while a system
+    // picker (File > Open > Browse) is still open: that Open could switch the project under the save (PR #1604
+    // review). The app layer has no headless harness, so this pins the shape of the gate in its source.
+    {
+        std::ifstream in(AESTRA_SOURCE_DIR "/Source/App/FilePickerWiring.cpp");
+        require(in.good(), "The picker wiring's source is readable");
+        std::stringstream ss;
+        ss << in.rdbuf();
+        const std::string src = ss.str();
+        for (const char* fn : {"void AestraApp::saveProjectAs(", "void AestraApp::saveProjectCopy("}) {
+            const auto at = src.find(fn);
+            require(at != std::string::npos, "The save function is in the wiring");
+            const auto body = src.substr(at, src.find("openOrBrowse", at) - at);
+            require(body.find("systemPickerOpen()") != std::string::npos,
+                    "A save waits while a system picker is still open");
+        }
     }
 
     std::cout << "[PASS] FilePickingTest\n";

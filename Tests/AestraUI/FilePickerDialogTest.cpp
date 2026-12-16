@@ -266,6 +266,21 @@ int main() {
         check(saved.size() == 2 && saved.back() == (fs::path(dialog.m_dir) / "Old song.aes").string() && !dialog.isDialogVisible(),
               "a second Save replaces it");
 
+        // A held Enter repeats its key-down: the repeat of the press that asked must not answer it (PR #1604 review).
+        dialog.open(r);
+        dialog.m_name->setText("Old song");
+        dialog.onKeyEvent(key(NUIKeyCode::Enter));
+        check(saved.size() == 2 && dialog.saveNote().find("already here") != std::string::npos, "Enter on a name that is already here asks first");
+        NUIKeyEvent held = key(NUIKeyCode::Enter);
+        held.repeat = true;
+        dialog.onKeyEvent(held);
+        dialog.onKeyEvent(held);
+        check(saved.size() == 2 && dialog.isDialogVisible(), "holding Enter down does not replace the file");
+        dialog.onKeyEvent(key(NUIKeyCode::Enter));
+        check(saved.size() == 3 && saved.back() == (fs::path(dialog.m_dir) / "Old song.aes").string() && !dialog.isDialogVisible(),
+              "a fresh press of Enter replaces it");
+        saved.pop_back();
+
         dialog.open(r);
         dialog.m_name->setText("Old song");
         dialog.pressSave();

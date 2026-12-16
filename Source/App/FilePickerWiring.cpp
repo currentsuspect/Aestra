@@ -107,8 +107,19 @@ void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEnt
     Aestra::InAppFilePicker::openOrBrowse(std::move(request));
 }
 
+bool AestraApp::systemPickerOpen() const {
+    return m_mainThreadQueue && m_mainThreadQueue->fileDialogInFlight.load();
+}
+
 // First save and Save as: Aestra's own picker in save mode; Browse… still opens the system window.
+// Both saves wait while a system window is open, as they did when they used it: an Open still pending there could
+// switch the project before the save answers, and the save would write the wrong one.
 void AestraApp::saveProjectAs(std::function<void(bool)> onDone) {
+    if (systemPickerOpen()) {
+        Aestra::Log::warning("Cannot save project: a file picker is already open");
+        if (onDone) onDone(false);
+        return;
+    }
     const std::string current = m_documentState.canonicalPath();
     auto finish = [this, onDone](const std::string& pickedPath) {
         bool ok = false;
@@ -133,6 +144,10 @@ void AestraApp::saveProjectAs(std::function<void(bool)> onDone) {
 
 // Save a copy: the same picker, named "<project> copy". Choosing the open file itself is an ordinary save.
 void AestraApp::saveProjectCopy() {
+    if (systemPickerOpen()) {
+        Aestra::Log::warning("Cannot save a copy: a file picker is already open");
+        return;
+    }
     const std::string current = m_documentState.canonicalPath();
     auto finish = [this](const std::string& pickedPath) {
         if (pickedPath.empty()) return;

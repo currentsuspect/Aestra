@@ -69,7 +69,9 @@ public:
     /// Tests only: runs on the decode worker after a decode has passed its last check and just before it publishes,
     /// so a test can stop the preview at exactly that point.
     void setBeforePublishHookForTesting(std::function<void()> hook);
-    void setAfterPublishHookForTesting(std::function<void()> hook); ///< runs right after the sound becomes playable
+    /// Runs once the decode has tried to make its sound playable: @p published is true when it did, false when a stop
+    /// had already cancelled it.
+    void setAfterPublishAttemptHookForTesting(std::function<void(bool published)> hook);
     void setOnComplete(std::function<void(const std::string& path)> callback);
     void setGlobalPreviewVolume(float gainDb);
     float getGlobalPreviewVolume() const;
@@ -135,7 +137,7 @@ private:
     std::atomic<bool> m_audibleLastBlock{false};
     std::function<void(const std::string&)> m_onComplete;
     std::function<void()> m_beforePublishHook; ///< tests only; read and written under m_workerMutex
-    std::function<void()> m_afterPublishHook;  ///< tests only; read and written under m_workerMutex
+    std::function<void(bool)> m_afterPublishAttemptHook; ///< tests only; read and written under m_workerMutex
 
     // Deferred completion (audio thread -> main thread)
     std::atomic<bool> m_completionPending{false};

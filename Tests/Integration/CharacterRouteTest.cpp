@@ -4,6 +4,7 @@
 // platform bridge hands every character on rather than dropping them while the root is blocked.
 
 #include "../../Source/Core/CharacterRoute.h"
+#include "../../Source/Core/HeldKeys.h"
 
 #include <cstdlib>
 #include <fstream>
@@ -49,6 +50,28 @@ int main() {
     require(body.find("m_rootInputBlockedCallback") == std::string::npos,
             "The bridge does not drop characters while the root is blocked");
     require(body.find("m_charCallback(codepoint)") != std::string::npos, "The bridge hands every character to the app");
+
+    // A held key repeats its key-down with no release between: only a press after a release is fresh.
+    Aestra::HeldKeys held;
+    require(!held.press(13), "The first press of a key is fresh");
+    require(held.press(13) && held.press(13), "Presses while it is still held are repeats");
+    require(!held.press(32), "Another key is fresh while the first is held");
+    held.release(13);
+    require(!held.press(13), "After a release the next press is fresh again");
+    held.clear();
+    require(!held.press(13) && !held.press(32), "After focus is lost nothing counts as held");
+
+    // The window manager marks the sheet's key events with it and hands the sheet its releases too.
+    std::ifstream wm(AESTRA_SOURCE_DIR "/Source/Core/AestraWindowManager.cpp");
+    require(wm.good(), "The window manager's source is readable");
+    std::stringstream wss;
+    wss << wm.rdbuf();
+    const std::string wsrc = wss.str();
+    const auto sheetAt = wsrc.find("if (Aestra::ModalSheet* sheet = visibleSheet()) {\n            AestraUI::NUIKeyEvent event;");
+    require(sheetAt != std::string::npos, "The window manager builds a key event for the sheet");
+    const std::string sheetBody = wsrc.substr(sheetAt, wsrc.find("return; // Block all other key handling", sheetAt) - sheetAt);
+    require(sheetBody.find("event.repeat = repeat;") != std::string::npos, "The sheet's key events say when they repeat");
+    require(wsrc.find("m_heldKeys.clear()") != std::string::npos, "Losing focus forgets the held keys");
 
     std::cout << "[PASS] CharacterRouteTest\n";
     return 0;
