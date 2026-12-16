@@ -140,11 +140,30 @@ struct Activation {
 
 /// Enter on a folder goes into it, except that a folder picker with nothing chosen picks the folder you are in.
 /// Enter on a file picks it. A file picker with nothing chosen does nothing: there is no file to hand back.
-inline Activation activate(Kind kind, const Entry* selected, const std::string& currentDir) {
+/// @p withSounds: a folder picker that also lists sounds (the Arsenal's "Browse a folder"); Enter on a sound picks it.
+inline Activation activate(Kind kind, const Entry* selected, const std::string& currentDir, bool withSounds = false) {
     if (selected && selected->folder) return {Activation::Action::Enter, selected->path};
-    if (selected && !selected->folder && kind != Kind::Folder) return {Activation::Action::Pick, selected->path};
+    if (selected && !selected->folder && (kind != Kind::Folder || withSounds)) return {Activation::Action::Pick, selected->path};
     if (kind == Kind::Folder && !currentDir.empty()) return {Activation::Action::Pick, currentDir};
     return {};
+}
+
+/// What a picker lists: a folder picker that also offers sounds lists the way a sound picker does (folders, then sounds).
+inline Kind listKind(Kind kind, bool withSounds) { return kind == Kind::Folder && withSounds ? Kind::Audio : kind; }
+
+/// A row that is a sound you can hear in this picker.
+inline bool isSoundRow(Kind kind, bool withSounds, const Entry& e) { return !e.folder && listKind(kind, withSounds) == Kind::Audio; }
+
+/// What a click on a row does (owner, 16 Dec 2026: "every time you click, it starts again"). A click on a sound, single
+/// or double, plays it again from the start and never picks it: only the picker's buttons (or Enter) do. A double
+/// click on a folder goes into it, and on any other file picks it, as before.
+struct Click {
+    bool play = false;      ///< play the row's sound from its start
+    bool activate = false;  ///< what Enter does on the row
+};
+inline Click click(Kind kind, bool withSounds, bool saving, const Entry& e, bool doubleClick) {
+    if (!saving && isSoundRow(kind, withSounds, e)) return {true, false};
+    return {false, doubleClick};
 }
 
 /// The main button's choice for a folder picker: the folder you chose in the list, or else the one you are in.

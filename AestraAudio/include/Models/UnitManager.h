@@ -140,6 +140,11 @@ struct UnitInfo {
      * sound's own folder. A reference by name: the set lives in the user's library, not in the project (V81-AR2).
      */
     std::string soundSet;
+    /**
+     * @brief A folder of sounds (a kit) loaded into this unit with "Browse a folder": its arrows and drawer walk every
+     * sound in it, nested folders included. Empty: the sound's own folder. A sound set, when chosen, is walked instead.
+     */
+    std::string soundFolder;
     /** @brief Cached clip duration for audio-style units. */
     double audioDurationSeconds{0.0};
     /** @brief Lightweight preview waveform bins for Arsenal rendering. */
@@ -346,6 +351,8 @@ public:
     void setUnitAudioClip(UnitID id, const std::string& path);
     /** @brief Point a unit's sound arrows and drawer at a sound set (empty: its own folder). */
     void setUnitSoundSet(UnitID id, const std::string& setName);
+    /** @brief Point a unit's sound arrows and drawer at a kit folder, nested folders included (empty: its own folder). */
+    void setUnitSoundFolder(UnitID id, const std::string& folder);
     /** @brief Set the unit's linear output gain (published to the audio snapshot). */
     void setUnitGain(UnitID id, float gain);
     /** @brief Publish a pre-decoded audio clip to a unit without doing file I/O on the caller. */

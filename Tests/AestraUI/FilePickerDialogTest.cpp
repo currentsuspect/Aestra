@@ -2,7 +2,9 @@
 // FilePickerDialogTest: Aestra's own file picker (owner, 16 Dec 2026: opening a MIDI file or picking a sound should
 // stay inside Aestra). Sounds play as you click or arrow onto them; Enter picks; Esc cancels; Browse… hands over to
 // the system picker without also cancelling; a folder picker's main button uses the folder you are in; no text
-// escapes the sheet; and a PendingFileDialog gets the answer when Aestra's picker is installed.
+// escapes the sheet; and a PendingFileDialog gets the answer when Aestra's picker is installed. Every click on a sound,
+// a double click too, plays it again from the start and picks nothing (owner, 16 Dec 2026: "restarts, restarts,
+// restarts until you click Load this sound or Load this folder").
 
 #include "NUIComponent.h"
 #include "NUITextInput.h"
@@ -132,6 +134,13 @@ int main() {
         dialog.onMouseEvent(click(at));
         check(dialog.selectedRow() == 2 && played.size() == 1 && played.back() == canon(root / "snare.WAV"),
               "a click chooses the sound and plays it");
+        {
+            auto again = click(at);
+            again.doubleClick = true;
+            dialog.onMouseEvent(again);
+            check(dialog.isDialogVisible() && played.size() == 2 && played.back() == canon(root / "snare.WAV"),
+                  "a double click on a sound plays it again from the start and picks nothing");
+        }
         check(dialog.getRowCenter(0, at), "the folder has a row on screen");
         auto dbl = click(at);
         dbl.doubleClick = true;
@@ -181,6 +190,42 @@ int main() {
         dialog.onRender(renderer);
         dialog.onMouseEvent(click(centre(dialog.m_mainRect)));
         check(picked == canon(root / "Drums"), "a chosen folder: that folder");
+    }
+
+    std::cout << "A folder picker that also lists sounds: clicks only play; two buttons say what loads\n";
+    {
+        played.clear();
+        std::string picked;
+        int picks = 0;
+        FilePickerRequest r{"Load sounds into Sampler", FilePicking::Kind::Folder, "Load this folder", root.string(),
+                            [&](const std::string& p) { picked = p; ++picks; }, {}, {}};
+        r.soundLabel = "Load this sound";
+        r.hint = "Click a sound to hear it. Nothing loads until you press Load this folder or Load this sound.";
+        dialog.open(r);
+        check(dialog.rows().size() == 3, "the folder and its sounds are listed");
+        RecordingRenderer renderer;
+        dialog.onRender(renderer);
+        check(dialog.m_soundRect.width > 0.0f, "a Load this sound button is shown");
+        bool hintShown = false;
+        for (const auto& t : renderer.texts) hintShown = hintShown || t.text.rfind("Click a sound to hear it", 0) == 0;
+        check(hintShown, "the line under the list says a click only plays");
+        dialog.onMouseEvent(click(centre(dialog.m_soundRect)));
+        check(picks == 0 && dialog.isDialogVisible(), "Load this sound does nothing with no sound chosen");
+        NUIPoint at;
+        check(dialog.getRowCenter(1, at), "the first sound has a row on screen");
+        dialog.onMouseEvent(click(at));
+        auto dbl = click(at);
+        dbl.doubleClick = true;
+        dialog.onMouseEvent(dbl);
+        check(picks == 0 && played.size() == 2 && dialog.isDialogVisible(), "clicks and double clicks only play the sound");
+        dialog.onRender(renderer);
+        dialog.onMouseEvent(click(centre(dialog.m_soundRect)));
+        check(picks == 1 && picked == canon(root / "kick.wav"), "Load this sound hands back the chosen sound");
+
+        dialog.open(r);
+        dialog.onRender(renderer);
+        dialog.onMouseEvent(click(centre(dialog.m_mainRect)));
+        check(picks == 2 && picked == canon(root), "Load this folder hands back the folder you are in");
     }
 
     std::cout << "A new request cancels the one before\n";
@@ -328,9 +373,15 @@ int main() {
         dialog.m_lastClickedRow = -1;  // a later click, not the second half of a double click
         dialog.onMouseEvent(click(at));
         check(played.size() == 2 && stops == 0, "the next click on it plays it again");
+        dialog.m_lastClickedRow = -1;
+        dialog.onMouseEvent(click(at));  // still playing: a click starts it again, as in a browser
+        check(played.size() == 3 && stops == 0 && dialog.auditioning() == canon(root / "kick.wav"),
+              "a click on the sound that is playing starts it again from the start");
+        dialog.onMouseEvent(click(at));  // the second half of a double click
+        check(played.size() == 4 && dialog.isDialogVisible(), "so does every click after it, double clicks included");
         engineSaysPlaying = false;
         dialog.onKeyEvent(key(NUIKeyCode::Space));
-        check(played.size() == 3 && stops == 0, "and so does Space, once it has ended");
+        check(played.size() == 5 && stops == 0, "and so does Space, once it has ended");
         engineSaysPlaying = true;
 
         dialog.onKeyEvent(key(NUIKeyCode::Up));  // onto the Drums folder: the sound keeps playing
