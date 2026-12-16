@@ -466,6 +466,7 @@ private:
     // no other caller can inherit a stale fade.
     struct WaveformFade {
         bool active = false;
+        float gain = 1.0f; // the clip's own gain (edits.gainLinear): the waveform is drawn at the level it sounds at (#827)
         float clipLeft = 0.0f;
         float clipRight = 0.0f;
         float fadeInPx = 0.0f;

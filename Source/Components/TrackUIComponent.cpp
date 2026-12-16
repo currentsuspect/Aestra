@@ -1117,10 +1117,33 @@ void TrackUIComponent::drawChannelWaveform(AestraUI::NUIRenderer& renderer, floa
         return total > 0 ? static_cast<float>(std::sqrt(sumSq / static_cast<double>(total))) : 0.0f;
     };
 
+    // V8-W3: per-column fade gain, the same linear-amplitude law ClipRenderKernel
+    // applies (min of the fade-in and fade-out ramps, anchored on the clip's full
+    // edges). Only active while one clip's waveform is being drawn.
+    const auto fadeGainAt = [this](float px) {
+        if (!m_waveformFade.active) {
+            return 1.0f;
+        }
+        float g = 1.0f;
+        // The same ramp shape the engine applies (Smooth bends the ramp, Straight leaves it).
+        const auto ramp = [](float x, bool equalPower) { return equalPower ? std::sin(x * 1.5707963f) : x; };
+        if (m_waveformFade.fadeInPx > 0.0f) {
+            g = std::min(g, ramp(std::clamp((px - m_waveformFade.clipLeft) / m_waveformFade.fadeInPx, 0.0f, 1.0f),
+                                 m_waveformFade.inEqualPower));
+        }
+        if (m_waveformFade.fadeOutPx > 0.0f) {
+            g = std::min(g, ramp(std::clamp((m_waveformFade.clipRight - px) / m_waveformFade.fadeOutPx, 0.0f, 1.0f),
+                                 m_waveformFade.outEqualPower));
+        }
+        return g * m_waveformFade.gain; // fades AND the clip's own gain (#827)
+    };
+
     // A strip needs two columns; degenerate spans draw a single bar
     if (numPoints < 2) {
-        float normMin = std::max(-1.0f, std::min(1.0f, combinedMin(0)));
-        float normMax = std::max(-1.0f, std::min(1.0f, combinedMax(0)));
+        const float dg = fadeGainAt(x + w * 0.5f);
+        const float dA = combinedMin(0) * dg, dB = combinedMax(0) * dg;
+        float normMin = std::max(-1.0f, std::min(1.0f, std::min(dA, dB)));
+        float normMax = std::max(-1.0f, std::min(1.0f, std::max(dA, dB)));
         float topY = centerY - normMax * halfDrawH;
         float bottomY = centerY - normMin * halfDrawH;
         // Body weight, not envelope weight. This path draws ONE layer and returns —
@@ -1144,32 +1167,14 @@ void TrackUIComponent::drawChannelWaveform(AestraUI::NUIRenderer& renderer, floa
 
     // Display gain is the file-scope kWaveDisplayGain, shared with the
     // AESTRA_WAVE_TRACE span assertion so both map peaks identically.
-    // V8-W3: per-column fade gain, the same linear-amplitude law ClipRenderKernel
-    // applies (min of the fade-in and fade-out ramps, anchored on the clip's full
-    // edges). Only active while one clip's waveform is being drawn.
-    const auto fadeGainAt = [this](float px) {
-        if (!m_waveformFade.active) {
-            return 1.0f;
-        }
-        float g = 1.0f;
-        // The same ramp shape the engine applies (Smooth bends the ramp, Straight leaves it).
-        const auto ramp = [](float x, bool equalPower) { return equalPower ? std::sin(x * 1.5707963f) : x; };
-        if (m_waveformFade.fadeInPx > 0.0f) {
-            g = std::min(g, ramp(std::clamp((px - m_waveformFade.clipLeft) / m_waveformFade.fadeInPx, 0.0f, 1.0f),
-                                 m_waveformFade.inEqualPower));
-        }
-        if (m_waveformFade.fadeOutPx > 0.0f) {
-            g = std::min(g, ramp(std::clamp((m_waveformFade.clipRight - px) / m_waveformFade.fadeOutPx, 0.0f, 1.0f),
-                                 m_waveformFade.outEqualPower));
-        }
-        return g;
-    };
 
     for (int i = 0; i < numPoints; ++i) {
         const float colX = x + (static_cast<float>(i) + 0.5f) * step;
         const float fadeGain = fadeGainAt(colX);
-        float normMin = std::max(-1.0f, std::min(1.0f, combinedMin(i) * kWaveDisplayGain * fadeGain));
-        float normMax = std::max(-1.0f, std::min(1.0f, combinedMax(i) * kWaveDisplayGain * fadeGain));
+        const float totalGain = kWaveDisplayGain * fadeGain;
+        const float scaledMin = combinedMin(i) * totalGain, scaledMax = combinedMax(i) * totalGain;
+        float normMin = std::max(-1.0f, std::min(1.0f, std::min(scaledMin, scaledMax)));
+        float normMax = std::max(-1.0f, std::min(1.0f, std::max(scaledMin, scaledMax)));
 
         float topY = centerY - normMax * halfDrawH;
         float bottomY = centerY - normMin * halfDrawH;
@@ -1185,7 +1190,7 @@ void TrackUIComponent::drawChannelWaveform(AestraUI::NUIRenderer& renderer, floa
         float px = x + (static_cast<float>(i) + 0.5f) * step;
         m_waveformTopPts.emplace_back(px, topY);
         m_waveformBottomPts.emplace_back(px, bottomY);
-        m_waveformRmsVals.push_back(std::max(0.0f, std::min(1.0f, combinedRms(i) * kWaveDisplayGain * fadeGain)));
+        m_waveformRmsVals.push_back(std::max(0.0f, std::min(1.0f, combinedRms(i) * std::fabs(totalGain))));
     }
 
     renderer.fillWaveformGradient(m_waveformTopPts.data(), m_waveformBottomPts.data(), numPoints, envTopColor,
@@ -1430,6 +1435,7 @@ void TrackUIComponent::drawClipAtPosition(AestraUI::NUIRenderer& renderer, const
                     m_waveformFade.fadeOutPx = std::clamp(static_cast<float>(waveFades.fadeOutBeats) * m_pixelsPerBeat, 0.0f,
                                                           insetFullClipBounds.width);
                     m_waveformFade.inEqualPower = waveFades.fadeInShape == FadeShape::EqualPower;
+                    m_waveformFade.gain = std::isfinite(clip.edits.gainLinear) ? clip.edits.gainLinear : 1.0f;
                     m_waveformFade.outEqualPower = waveFades.fadeOutShape == FadeShape::EqualPower;
                     drawWaveformForClip(renderer, waveformInsideClip, clip, offsetRatio, visibleRatio);
                     m_waveformFade = WaveformFade{};
