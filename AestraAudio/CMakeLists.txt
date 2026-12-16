@@ -214,6 +214,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Playback/AuditionEngine.cpp
     src/Playback/PreviewEngine.cpp
     src/Playback/PatternPlaybackEngine.cpp
+    src/Playback/NoteScheduleKeeper.cpp
     src/Playback/MetronomeEngine.cpp
     src/Playback/TimelineClock.cpp
     

@@ -18,6 +18,7 @@
 #include "DenoiseService.h"
 #include "JournalManager.h"
 #include "MuseRenderOffload.h"
+#include "Playback/NoteScheduleKeeper.h"
 #include "ProjectDocumentState.h"
 #include "ProjectSerializer.h"
 
@@ -299,6 +300,12 @@ private:
 private:
     std::shared_ptr<AestraWindowManager> m_windowManager;
     std::unique_ptr<AestraAudioController> m_audioController;
+    // Queues notes while run() is parked in a present or a frame sleep: a window on a hidden desktop
+    // workspace blocks the present for up to a second, longer than the note lookahead.
+    std::unique_ptr<Aestra::Audio::NoteScheduleKeeper> m_noteScheduleKeeper{
+        std::make_unique<Aestra::Audio::NoteScheduleKeeper>([this] { // refills only while run() is parked
+            if (auto* engine = m_audioController ? m_audioController->getEngine() : nullptr) engine->refillNoteSchedule();
+        })};
 
     // Muse socket entry (opt-in via AESTRA_MUSE_PORT): agents drive the live
     // session through the same command system as the UI. Socket IO runs on
