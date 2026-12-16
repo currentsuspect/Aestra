@@ -67,8 +67,17 @@ public:
     static bool exitedNormally(int status);
     static int exitCode(int status);
 
+    /// A write() to the pipe @p fd whose reader is gone fails with EPIPE and raises no SIGPIPE at all. Call it on
+    /// every write end that leads to a helper, as soon as the pipe exists.
+    ///
+    /// ScopedSigpipeBlock alone is not enough on macOS: XNU raises a pipe's SIGPIPE on the whole process, not on the
+    /// writing thread, so a thread that blocked it does not catch it and the kernel hands it to another thread that
+    /// did not (the UI thread, a test's main thread), and the default action kills the process. Linux raises it on
+    /// the writing thread. No-op where the platform has no per-descriptor switch (it returns true there).
+    static bool noSigpipeOnWrite(int fd);
+
     /// Raise by write() to a dead child must not kill the process: block SIGPIPE on this thread for the scope and
-    /// drain what it raised.
+    /// drain what it raised. On macOS this only covers the calling thread: pair it with noSigpipeOnWrite().
     class ScopedSigpipeBlock {
     public:
         ScopedSigpipeBlock();

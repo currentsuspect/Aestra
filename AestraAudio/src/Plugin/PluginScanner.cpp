@@ -5,6 +5,7 @@
 #include "AestraJSON.h"
 #include "AestraLog.h"
 #include "AestraPlatform.h"
+#include "ChildProcess.h"
 #include "Plugin/BuiltInPlugins.h"
 #include "Plugin/InternalPluginRegistry.h"
 #include "Plugin/PluginScanProtocol.h"
@@ -192,6 +193,9 @@ void consumePendingSigpipe() {
     sigwait(&mask, &signal);
 }
 
+// The write end was made with ChildProcess::noSigpipeOnWrite, which is what keeps a dead helper from killing the app
+// on macOS, where the SIGPIPE goes to the whole process and the block below covers only this thread. The block is
+// what covers Linux.
 bool sendAll(int fd, const std::string& line) {
     ScopedSigpipeBlock sigpipeBlock;
     if (!sigpipeBlock.isValid()) {
@@ -308,6 +312,7 @@ std::vector<PluginInfo> scanVst3MetadataOutOfProcess(const std::filesystem::path
     }
     close(inPipe[0]);
     close(outPipe[1]);
+    ChildProcess::noSigpipeOnWrite(inPipe[1]); // the scan may run on a worker thread: see sendAll
     fcntl(outPipe[0], F_SETFL, fcntl(outPipe[0], F_GETFL, 0) | O_NONBLOCK);
     helperRan = true;
 
@@ -368,6 +373,7 @@ std::vector<PluginInfo> scanClapMetadataOutOfProcess(const std::filesystem::path
 
     close(inPipe[0]);
     close(outPipe[1]);
+    ChildProcess::noSigpipeOnWrite(inPipe[1]); // the scan may run on a worker thread: see sendAll
     fcntl(outPipe[0], F_SETFL, fcntl(outPipe[0], F_GETFL, 0) | O_NONBLOCK);
 
     std::vector<PluginInfo> result;
