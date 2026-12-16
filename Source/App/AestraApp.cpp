@@ -1163,14 +1163,14 @@ void AestraApp::initializePlugins() {
             });
     }
 
-    if (Aestra::Audio::PluginManager::getInstance().initialize()) {
+    auto& plugins = Aestra::Audio::PluginManager::getInstance();
+    if (plugins.initialize(Aestra::Audio::PluginManager::InitialScan::Defer)) {
         Log::info("Plugin Manager initialized");
-        Aestra::Audio::PluginManager::getInstance().getScanner().addDefaultSearchPaths();
+        plugins.getScanner().addDefaultSearchPaths();
         if (m_content) {
-            // AestraContent is constructed before PluginManager loads its cache.
-            // Refresh now so cached third-party plugins are visible immediately
-            // instead of leaving the browser on its built-in-only bootstrap list.
-            m_content->refreshPluginList();
+            m_content->refreshPluginList(); // the cached plugins: AestraContent is built before the cache loads
+            if (plugins.initialScanDeferred())
+                m_content->scanPlugins(); // no cache: the Scan button's path, which republishes every finder (#1514)
         }
     }
 }

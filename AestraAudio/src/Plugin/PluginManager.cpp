@@ -41,7 +41,7 @@ PluginManager::~PluginManager() {
     shutdown();
 }
 
-bool PluginManager::initialize() {
+bool PluginManager::initialize(InitialScan initialScan) {
     std::lock_guard<std::mutex> lock(m_mutex);
 
     if (m_initialized) {
@@ -74,6 +74,14 @@ bool PluginManager::initialize() {
         Aestra::Log::error("[PluginHost] " + host.message);
     }
 
+    // No cache to load: start the first scan here, or leave it to the caller that publishes its result.
+    const auto startInitialScan = [this, initialScan]() {
+        if (initialScan == InitialScan::Defer)
+            m_initialScanDeferred = true;
+        else
+            m_scanner.scanAsync();
+    };
+
     // Load plugin cache when platform utilities are available.
     // In headless/internal-plugin test flows the platform layer may not be initialized,
     // and that should not be treated as an error.
@@ -93,15 +101,15 @@ bool PluginManager::initialize() {
                                       " plugins");
                 } else {
                     Aestra::Log::warning("Plugin cache not found or invalid. Triggering initial scan...");
-                    m_scanner.scanAsync();
+                    startInitialScan();
                 }
             } else {
                 Aestra::Log::warning("AppData path is empty in PluginManager::initialize; skipping plugin cache");
-                m_scanner.scanAsync();
+                startInitialScan();
             }
         } else {
             Aestra::Log::warning("Platform utilities unavailable in PluginManager::initialize; skipping plugin cache");
-            m_scanner.scanAsync();
+            startInitialScan();
         }
     }
 
