@@ -1,8 +1,10 @@
 // A preview stopped while its file is still decoding makes no sound afterwards (PR #1604 review): the decode used
 // to finish, publish its buffer and play its first 50 ms under the stop's fade, after the file picker had closed.
+// The second part forces the tightest case: the stop lands after the decode's last check, just before it publishes.
 #include "Playback/PreviewEngine.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -97,6 +99,39 @@ int main() {
             return 1;
         }
     }
+
+    // The tight race: the decode has passed its last generation check and is about to publish when the stop lands.
+    {
+        Aestra::Audio::PreviewEngine raced;
+        raced.setOutputSampleRate(48000.0);
+        std::atomic<bool> hookRan{false};
+        raced.setBeforePublishHookForTesting([&]() {
+            hookRan = true;
+            raced.stop();
+        });
+        raced.play(file.string(), 0.0f, 30.0);
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (!hookRan && std::chrono::steady_clock::now() < deadline)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));  // let the worker finish what it does next
+        if (!hookRan) {
+            std::cerr << "[FAIL] the decode never reached its publish step\n";
+            return 1;
+        }
+        std::vector<float> out(512 * 2);
+        float peak = 0.0f;
+        for (int i = 0; i < 20; ++i) {
+            std::fill(out.begin(), out.end(), 0.0f);
+            raced.process(out.data(), 512);
+            for (float s : out) peak = std::max(peak, std::fabs(s));
+        }
+        if (raced.isPlaying() || raced.isBufferReady() || peak != 0.0f) {
+            std::cerr << "[FAIL] a stop just before the decode published still let it play (peak " << peak << ")\n";
+            return 1;
+        }
+        raced.setBeforePublishHookForTesting({});
+    }
+
     fs::remove_all(dir, ec);
     if (!tested) {
         std::cerr << "[FAIL] every decode finished before the stop; the case was never reached\n";

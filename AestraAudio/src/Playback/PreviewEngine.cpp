@@ -123,6 +123,7 @@ PreviewResult PreviewEngine::startVoiceWithBuffer(std::shared_ptr<AudioBuffer> b
     voice->fadeOutActive = false;
     voice->publishedSeconds.store(0.0, std::memory_order_relaxed);
     voice->publishedPhaseFrames.store(voice->phaseFrames, std::memory_order_relaxed);
+    voice->loadState.store(PreviewVoice::LoadPublished, std::memory_order_release);
     voice->bufferReady.store(true, std::memory_order_release);
     voice->playing.store(true, std::memory_order_release);
 
@@ -148,6 +149,7 @@ void PreviewEngine::decodeAsync(const std::string& path, std::shared_ptr<Preview
 void PreviewEngine::workerLoop() {
     while (true) {
         DecodeJob job;
+        std::function<void()> beforePublish;
         {
             std::unique_lock<std::mutex> lock(m_workerMutex);
             m_workerCV.wait(lock, [this] { return m_pendingJob.has_value() || !m_workerRunning; });
@@ -157,6 +159,7 @@ void PreviewEngine::workerLoop() {
 
             job = *m_pendingJob;
             m_pendingJob.reset();
+            beforePublish = m_beforePublishHook;
         }
 
         // 1. Early Generation Check (Optimization)
@@ -187,12 +190,21 @@ void PreviewEngine::workerLoop() {
         }
 
         if (voice && buffer && buffer->numFrames > 0) {
+            if (beforePublish)
+                beforePublish();
             voice->buffer = buffer;
             voice->sampleRate = sr > 0 ? static_cast<double>(sr) : 48000.0;
             voice->channels = ch > 0 ? ch : 2;
             voice->durationSeconds =
                 sr > 0 && buffer->numFrames > 0 ? static_cast<double>(buffer->numFrames) / sr : 0.0;
 
+            // A stop may have landed after the generation checks: whichever settles the voice first wins.
+            uint8_t pending = PreviewVoice::LoadPending;
+            if (!voice->loadState.compare_exchange_strong(pending, PreviewVoice::LoadPublished,
+                                                          std::memory_order_acq_rel, std::memory_order_acquire)) {
+                voice->playing.store(false, std::memory_order_release);
+                continue;
+            }
             voice->bufferReady.store(true, std::memory_order_release);
 
             Log::info("PreviewEngine: Async decode complete for '" + job.path + "' (" + std::to_string(sr) + " Hz, " +
@@ -263,10 +275,15 @@ void PreviewEngine::stop() {
         // is applying right now must be able to tell this stop from one that predates it.
         voice->stopGeneration.fetch_add(1, std::memory_order_acq_rel);
         voice->stopRequested.store(true, std::memory_order_release);
-        // A sound still decoding has made no sound yet: drop the decode, so it cannot publish its buffer after the
-        // stop and play its first 50 ms under the fade (the worker sees the new generation and ends the voice).
-        if (!voice->bufferReady.load(std::memory_order_acquire))
+        // A sound still decoding has made no sound yet: cancel it, so its buffer is never published and its first
+        // 50 ms cannot play under the fade after the stop. The worker either sees the new generation or loses the
+        // compare-exchange; a voice it already published fades out as usual.
+        uint8_t pending = PreviewVoice::LoadPending;
+        if (voice->loadState.compare_exchange_strong(pending, PreviewVoice::LoadCancelled, std::memory_order_acq_rel,
+                                                     std::memory_order_acquire)) {
             m_decodeGeneration.fetch_add(1, std::memory_order_acq_rel);
+            voice->playing.store(false, std::memory_order_release);
+        }
     }
 }
 
@@ -680,6 +697,11 @@ bool PreviewEngine::isPlaying() const {
 // recorded while it held the voice: no shared_ptr copy whose release could free a voice on the audio thread (#939).
 bool PreviewEngine::isAudiblyPlaying() const noexcept AESTRA_RT_NONBLOCKING {
     return m_audibleLastBlock.load(std::memory_order_acquire);
+}
+
+void PreviewEngine::setBeforePublishHookForTesting(std::function<void()> hook) {
+    std::lock_guard<std::mutex> lock(m_workerMutex);
+    m_beforePublishHook = std::move(hook);
 }
 
 bool PreviewEngine::isBufferReady() const {
