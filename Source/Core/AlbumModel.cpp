@@ -13,8 +13,15 @@
 #include <sstream>
 
 #ifndef _WIN32
+#include <cstdio>
 #include <fcntl.h>
 #include <unistd.h>
+#endif
+#if defined(__linux__)
+#include <sys/syscall.h>
+#ifndef RENAME_NOREPLACE
+#define RENAME_NOREPLACE 1
+#endif
 #endif
 
 namespace Aestra {
@@ -124,45 +131,70 @@ bool openExclusiveTemp(const fs::path& target, fs::path& tmp, std::ofstream& out
 }
 
 #ifndef _WIN32
-/// Publishes @p tmp at @p target only if nothing is there yet, in one step. A hard link does that on POSIX; a volume
-/// without hard links (FAT, exFAT) gets an exclusive create instead, written and flushed in place.
-bool publishNoReplace(const fs::path& tmp, const fs::path& target, const std::string& contents, std::string& error) {
+enum class NoReplace { Published, Exists, Unsupported, Failed };
+
+/// Renames @p tmp to @p target in one step that refuses if @p target exists. Linux has renameat2 with
+/// RENAME_NOREPLACE, macOS has renamex_np with RENAME_EXCL. Unsupported means this system or volume has no such
+/// rename, and the caller tries another way.
+NoReplace renameNoReplace(const fs::path& tmp, const fs::path& target) {
+#if defined(__linux__) && defined(SYS_renameat2)
+    if (::syscall(SYS_renameat2, AT_FDCWD, tmp.c_str(), AT_FDCWD, target.c_str(), RENAME_NOREPLACE) == 0)
+        return NoReplace::Published;
+#elif defined(__APPLE__)
+    if (::renamex_np(tmp.c_str(), target.c_str(), RENAME_EXCL) == 0)
+        return NoReplace::Published;
+#else
+    errno = ENOSYS;
+#endif
+    if (errno == EEXIST)
+        return NoReplace::Exists;
+    if (errno == EINVAL || errno == ENOSYS || errno == ENOTSUP || errno == EOPNOTSUPP)
+        return NoReplace::Unsupported;
+    return NoReplace::Failed;
+}
+
+/// Publishes @p tmp at @p target only if nothing is there yet, and never leaves a half-written album at @p target.
+/// First a rename that refuses to replace; then a hard link; on a volume with neither (FAT, exFAT on some systems),
+/// the name is claimed with an empty exclusive create and the whole file is renamed over that claim. A crash in that
+/// last path can leave an empty file, which loads as damaged; it never leaves part of an album.
+bool publishNoReplace(const fs::path& tmp, const fs::path& target, std::string& error) {
+    const char* exists = "This folder already holds an album.";
     std::error_code ec;
+    switch (renameNoReplace(tmp, target)) {
+    case NoReplace::Published:
+        fsyncParentDirectory(target.string());
+        return true;
+    case NoReplace::Exists:
+        fs::remove(tmp, ec);
+        error = exists;
+        return false;
+    case NoReplace::Unsupported:
+    case NoReplace::Failed:
+        break;
+    }
     if (::link(tmp.c_str(), target.c_str()) == 0) {
         fs::remove(tmp, ec);
         fsyncParentDirectory(target.string());
         return true;
     }
-    const int linkError = errno;
-    fs::remove(tmp, ec);
-    if (linkError == EEXIST) {
-        error = "This folder already holds an album.";
+    if (errno == EEXIST) {
+        fs::remove(tmp, ec);
+        error = exists;
         return false;
     }
     const int fd = ::open(target.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0666);
     if (fd < 0) {
-        error = errno == EEXIST ? "This folder already holds an album."
-                                : "The album could not be written: the folder may be read-only.";
+        const bool taken = errno == EEXIST;
+        fs::remove(tmp, ec);
+        error = taken ? exists : "The album could not be written: the folder may be read-only.";
         return false;
     }
-    const char* data = contents.data();
-    size_t left = contents.size();
-    bool ok = true;
-    while (ok && left > 0) {
-        const ssize_t n = ::write(fd, data, left);
-        if (n < 0 && errno == EINTR)
-            continue;
-        ok = n > 0;
-        if (ok) {
-            data += n;
-            left -= static_cast<size_t>(n);
-        }
-    }
-    ok = ok && ::fsync(fd) == 0;
     ::close(fd);
-    if (!ok) {
-        error = "The album could not be written: the disk may be full.";
-        fs::remove(target, ec); // ours: it did not exist a moment ago
+    // The name is ours now, and empty: replacing it puts the whole album there in one step.
+    if (::rename(tmp.c_str(), target.c_str()) != 0) {
+        fs::remove(tmp, ec);
+        fs::remove(target, ec); // our empty claim
+        error = "The album could not be written to the disk.";
         return false;
     }
     fsyncParentDirectory(target.string());
@@ -211,7 +243,7 @@ bool writeAtomically(const fs::path& target, const std::string& contents, std::s
     }
 #else
     if (publish == Publish::NoReplace)
-        return publishNoReplace(tmp, target, contents, error);
+        return publishNoReplace(tmp, target, error);
     fs::rename(tmp, target, ec);
     if (ec) {
         error = "The album could not replace its old file: " + ec.message();
