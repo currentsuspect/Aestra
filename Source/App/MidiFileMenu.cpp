@@ -3,6 +3,7 @@
 #include "AestraApp.h"
 
 #include "Core/AestraContent.h"
+#include "Settings/InAppFilePicker.h"
 #include "../AestraUI/Base/NUIContextMenu.h"
 
 #include <filesystem>
@@ -12,12 +13,15 @@ void AestraApp::addImportExportMenu(AestraUI::NUIContextMenu& menu) {
     auto importMenu = std::make_shared<AestraUI::NUIContextMenu>();
     auto exportMenu = std::make_shared<AestraUI::NUIContextMenu>();
     importMenu->addItem("MIDI file\xE2\x80\xA6", [this]() {
-        const std::string filter = std::string("MIDI File\0*.mid;*.midi\0All Files\0*.*\0",
-                                               sizeof("MIDI File\0*.mid;*.midi\0All Files\0*.*\0") - 1);
-        pickFileAsync([filter](Aestra::IPlatformUtils& utils) { return utils.openFileDialog("Import MIDI File", filter); },
-                      [this](const std::string& pickedPath) {
-                          if (!pickedPath.empty() && m_content) m_content->importMidiFile(pickedPath);
-                      });
+        // Aestra's own picker (Browse… keeps the system one for a file somewhere unusual).
+        const auto import = [this](const std::string& path) { if (!path.empty() && m_content) m_content->importMidiFile(path); };
+        Aestra::FilePickerRequest request{"Import a MIDI file", Aestra::FilePicking::Kind::Midi, "Import", {}, import, {}, {}};
+        request.onBrowse = [this, import]() {
+            const std::string filter = std::string("MIDI File\0*.mid;*.midi\0All Files\0*.*\0",
+                                                   sizeof("MIDI File\0*.mid;*.midi\0All Files\0*.*\0") - 1);
+            pickFileAsync([filter](Aestra::IPlatformUtils& utils) { return utils.openFileDialog("Import MIDI File", filter); }, import);
+        };
+        Aestra::InAppFilePicker::openOrBrowse(std::move(request));
     });
     exportMenu->addItem("Audio\xE2\x80\xA6", [this]() { startExport(); });
     exportMenu->addItem("Selected pattern as MIDI\xE2\x80\xA6", [this]() {

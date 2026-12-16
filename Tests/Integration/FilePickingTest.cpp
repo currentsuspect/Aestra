@@ -1,0 +1,117 @@
+// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+// Aestra's own file picker (FilePicking.h): what each kind of picker lists, what Enter and the main button hand
+// back, where it opens. The sheet only draws these rules, so this is the picker's behaviour.
+
+#include "../../Source/Core/AuditionFiles.h"
+#include "../../Source/Core/FilePicking.h"
+#include "../Support/TestTempDirectory.h"
+
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <string>
+
+namespace {
+
+void require(bool cond, const char* msg) {
+    if (!cond) {
+        std::cerr << "[FAIL] " << msg << "\n";
+        std::exit(1);
+    }
+}
+
+} // namespace
+
+int main() {
+    namespace FP = Aestra::FilePicking;
+    using Kind = FP::Kind;
+    using Action = FP::Activation::Action;
+    const Aestra::Tests::ScopedTempDirectory tempDirScope{"FilePicking"};
+    const auto dir = tempDirScope.path() / "files";
+    std::filesystem::create_directories(dir / "Drums");
+    std::filesystem::create_directories(dir / "album sketches");
+    std::filesystem::create_directories(dir / ".cache");
+    const auto touch = [&](const char* name) { std::ofstream(dir / name) << "x"; };
+    touch("Verse Chords.MID"); touch("hook.midi"); touch("kick 01.wav"); touch("snare.FLAC");
+    touch("song.aes"); touch("notes.txt"); touch(".hidden.mid");
+
+    // What each picker lists: folders to move through, then only the files it is for.
+    {
+        const auto midi = FP::list(dir.string(), Kind::Midi);
+        require(midi.size() == 4, "A MIDI picker lists the two folders and the two MIDI files, nothing hidden or else");
+        require(midi[0].folder && midi[0].name == "album sketches" && midi[1].folder && midi[1].name == "Drums",
+                "Folders come first, in name order whatever their case");
+        require(midi[2].name == "hook.midi" && midi[3].name == "Verse Chords.MID", "MIDI files follow, any case of extension");
+
+        const auto audio = FP::list(dir.string(), Kind::Audio);
+        require(audio.size() == 4 && audio[2].name == "kick 01.wav" && audio[3].name == "snare.FLAC",
+                "A sound picker lists the folders and the sounds");
+        require(audio[2].bytes == 1, "A sound carries its size");
+
+        const auto folders = FP::list(dir.string(), Kind::Folder);
+        require(folders.size() == 2 && folders[0].folder && folders[1].folder, "A folder picker lists folders only");
+
+        require(FP::list((dir / "not there").string(), Kind::Audio).empty(), "A folder that is not there lists as empty");
+    }
+
+    // Audition's Files page lists through the same rules, so the two never disagree on what a sound is.
+    {
+        const auto viaAudition = Aestra::AuditionFiles::list(dir.string());
+        const auto viaPicker = FP::list(dir.string(), Kind::Audio);
+        require(viaAudition.size() == viaPicker.size(), "Audition and the picker list the same rows");
+        for (size_t i = 0; i < viaPicker.size(); ++i)
+            require(viaAudition[i].path == viaPicker[i].path, "Audition and the picker list them in the same order");
+    }
+
+    // Search: every word, any part of the name, any case.
+    {
+        const auto rows = FP::list(dir.string(), Kind::Midi);
+        require(FP::filter(rows, "").size() == rows.size(), "An empty search keeps everything");
+        const auto chords = FP::filter(rows, "CHORDS verse");
+        require(chords.size() == 1 && chords[0].name == "Verse Chords.MID", "Every word must match, in any order");
+        require(FP::filter(rows, "sketch").size() == 1, "Folders are searched too");
+        require(FP::filter(rows, "zzz").empty(), "No match, no rows");
+    }
+
+    // Enter and the main button.
+    {
+        const FP::Entry folder{"Drums", (dir / "Drums").string(), true, 0};
+        const FP::Entry midiFile{"hook.midi", (dir / "hook.midi").string(), false, 1};
+        const std::string here = dir.string();
+
+        auto a = FP::activate(Kind::Midi, &midiFile, here);
+        require(a.action == Action::Pick && a.path == midiFile.path, "Enter on a MIDI file picks it");
+        a = FP::activate(Kind::Midi, &folder, here);
+        require(a.action == Action::Enter && a.path == folder.path, "Enter on a folder goes into it");
+        a = FP::activate(Kind::Midi, nullptr, here);
+        require(a.action == Action::None, "A file picker with nothing chosen hands nothing back");
+        a = FP::activate(Kind::Folder, &folder, here);
+        require(a.action == Action::Enter, "In a folder picker, Enter on a folder still goes into it");
+        a = FP::activate(Kind::Folder, nullptr, here);
+        require(a.action == Action::Pick && a.path == here, "A folder picker with nothing chosen picks the folder you are in");
+
+        require(FP::folderToUse(&folder, here) == folder.path, "Use this folder takes the folder you chose in the list");
+        require(FP::folderToUse(nullptr, here) == here, "Use this folder takes the folder you are in when none is chosen");
+    }
+
+    // Places and where a picker opens.
+    {
+        const auto places = FP::places(dir.string(), "/definitely/not/home", (dir / "Drums").string(),
+                                       {{"Samples", (dir / "album sketches").string()}, {"Dup", dir.string()}});
+        require(places.size() == 3, "Places that do not exist are left out, and a folder shows once");
+        require(places[0].name == "Project" && places[1].name == "Aestra" && places[2].name == "Samples",
+                "The project, the Aestra folder, then the browser's own places");
+
+        require(FP::startFolder((dir / "Drums").string(), dir.string(), places) == (dir / "Drums").string(),
+                "A picker asked to start somewhere starts there");
+        require(FP::startFolder("", (dir / "album sketches").string(), places) == (dir / "album sketches").string(),
+                "Otherwise it opens where the last picker of its kind was");
+        require(FP::startFolder((dir / "gone").string(), (dir / "gone too").string(), places) == places[0].path,
+                "Folders that are gone fall back to the first place");
+        require(FP::startFolder("", "", {}).empty(), "No places, no folder");
+    }
+
+    std::cout << "[PASS] FilePickingTest\n";
+    return 0;
+}

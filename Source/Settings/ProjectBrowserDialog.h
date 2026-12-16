@@ -1,7 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
-#include "../AestraUI/Core/NUIComponent.h"
+#include "ModalSheet.h"
 #include "ProjectBrowserModel.h"
 
 #include <chrono>
@@ -25,7 +25,7 @@ namespace Aestra {
  * part of its row, never rows of their own (owner, 13 Dec 2026). Search finds projects in every place. Double click
  * or Enter opens; Esc and the close cross close; Browse… hands over to the system picker. No rename/delete/copy.
  */
-class ProjectBrowserDialog : public AestraUI::NUIComponent {
+class ProjectBrowserDialog : public ModalSheet {
 public:
     ProjectBrowserDialog();
     ~ProjectBrowserDialog() override = default;
@@ -36,11 +36,11 @@ public:
     bool onKeyEvent(const AestraUI::NUIKeyEvent& event) override;
 
     /// Printable character routed explicitly by the window manager while this modal owns input.
-    bool onCharacter(unsigned int codepoint, AestraUI::NUIModifiers modifiers = AestraUI::NUIModifiers::None);
+    bool onCharacter(unsigned int codepoint, AestraUI::NUIModifiers modifiers = AestraUI::NUIModifiers::None) override;
 
     void show();
     void hide();
-    bool isDialogVisible() const { return m_isVisible; }
+    bool isDialogVisible() const override { return m_isVisible; }
 
     /// Called with the chosen project path after the dialog hides.
     void setOnOpen(std::function<void(const std::string& path)> callback) { m_onOpen = std::move(callback); }

@@ -1946,7 +1946,7 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
     }
 
     if (event.pressed && event.button == NUIMouseButton::Left && m_kitCard.hitButton(event.position)) {
-        m_kitPicker.start([](Aestra::IPlatformUtils& u) { return u.selectFolderDialog("Choose a folder of sounds"); }); // off the UI thread
+        Aestra::InAppFilePicker::pickInto(m_kitPicker, {"Choose a folder of sounds", Aestra::FilePicking::Kind::Folder, "Use this folder", {}, {}, {}, {}}, [](Aestra::IPlatformUtils& u) { return u.selectFolderDialog("Choose a folder of sounds"); }); // Aestra's picker; Browse… = the system one, off the UI thread
         return true;
     }
     bool relayout = false, edited = false;

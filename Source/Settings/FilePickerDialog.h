@@ -1,0 +1,98 @@
+// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#pragma once
+
+#include "InAppFilePicker.h"
+#include "ModalSheet.h"
+
+#include <chrono>
+#include <functional>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace AestraUI {
+class NUITextInput;
+}
+
+namespace Aestra {
+
+/**
+ * @brief Aestra's own file picker (owner, 16 Dec 2026: picking a MIDI file or a sound should not send you out of
+ * Aestra). The same sheet as File > Open: places on the left, the folder's contents on the right, search at the top,
+ * the main button at the bottom right. A sound plays when you click it or arrow onto it, so you hear it before you
+ * pick it. What it lists and what Enter or the main button hands back are FilePicking's rules; this only draws them.
+ *
+ * Browse… stays, as in File > Open, for a file somewhere the places don't reach.
+ */
+class FilePickerDialog : public ModalSheet {
+public:
+    FilePickerDialog();
+    ~FilePickerDialog() override = default;
+
+    void onRender(AestraUI::NUIRenderer& renderer) override;
+    bool onMouseEvent(const AestraUI::NUIMouseEvent& event) override;
+    bool onKeyEvent(const AestraUI::NUIKeyEvent& event) override;
+    bool onCharacter(unsigned int codepoint, AestraUI::NUIModifiers modifiers = AestraUI::NUIModifiers::None) override;
+    bool isDialogVisible() const override { return m_isVisible; }
+
+    /// Show the sheet for @p request. A request made while it is up replaces the one before (that one is cancelled).
+    void open(FilePickerRequest request);
+    /// Close without picking (Esc).
+    void cancel();
+
+    /// The places on the left, asked for each time the sheet opens (the project's folder moves with the project).
+    void setPlacesProvider(std::function<std::vector<FilePicking::Place>()> provider) { m_placesProvider = std::move(provider); }
+    /// Play a sound (one voice: a new one replaces the last) and stop it. Without these, sounds don't play.
+    void setOnAudition(std::function<void(const std::string& path)> cb) { m_onAudition = std::move(cb); }
+    void setOnStopAudition(std::function<void()> cb) { m_onStopAudition = std::move(cb); }
+
+    // For tests and screenshots.
+    const std::string& currentFolder() const { return m_dir; }
+    const std::vector<FilePicking::Entry>& rows() const { return m_rows; }
+    int selectedRow() const { return m_selected; }
+    const std::string& auditioning() const { return m_playing; }
+    bool getRowCenter(size_t row, AestraUI::NUIPoint& out);
+
+private:
+    void finish(bool picked, const std::string& path, bool notify = true);
+    void setFolder(const std::string& dir);
+    void goUp();
+    void rebuild();
+    void select(int row, bool audition);
+    void audition(const FilePicking::Entry& entry);
+    void stopAudition();
+    void activate();       ///< Enter / double click
+    void pressMain();      ///< the main button
+    void ensureSelectionVisible();
+    void calculateLayout();
+    const FilePicking::Entry* selectedEntry() const;
+
+    bool m_isVisible{false};
+    FilePickerRequest m_request;
+    std::vector<FilePicking::Place> m_places;
+    std::string m_dir, m_home;
+    std::string m_query;
+    std::vector<FilePicking::Entry> m_all;   ///< the folder's rows for this kind
+    std::vector<FilePicking::Entry> m_rows;  ///< after the search
+    std::map<FilePicking::Kind, std::string> m_lastFolder;  ///< where each kind of picker was last (this session)
+    std::string m_playing;
+    int m_selected{-1}, m_hovered{-1}, m_hoveredPlace{-1}, m_scroll{0};
+    bool m_hoveredUp{false}, m_hoveredBrowse{false}, m_hoveredMain{false}, m_hoveredClose{false};
+    int m_lastClickedRow{-1};
+    std::chrono::steady_clock::time_point m_lastClickTime{};
+
+    std::shared_ptr<AestraUI::NUITextInput> m_search;
+    std::function<std::vector<FilePicking::Place>()> m_placesProvider;
+    std::function<void(const std::string&)> m_onAudition;
+    std::function<void()> m_onStopAudition;
+
+    // Layout, recalculated for render and hit testing.
+    AestraUI::NUIRect m_dialogRect, m_closeRect, m_searchRect, m_listRect, m_pathRect, m_upRect, m_noteRect;
+    AestraUI::NUIRect m_mainRect, m_browseRect;
+    std::vector<AestraUI::NUIRect> m_placeRects;
+    std::vector<AestraUI::NUIRect> m_rowRects;  ///< visible rows; index = row - m_scroll
+    int m_visibleRows{1};
+};
+
+} // namespace Aestra
