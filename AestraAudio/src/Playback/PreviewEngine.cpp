@@ -124,7 +124,6 @@ PreviewResult PreviewEngine::startVoiceWithBuffer(std::shared_ptr<AudioBuffer> b
     voice->publishedSeconds.store(0.0, std::memory_order_relaxed);
     voice->publishedPhaseFrames.store(voice->phaseFrames, std::memory_order_relaxed);
     voice->loadState.store(PreviewVoice::LoadPublished, std::memory_order_release);
-    voice->bufferReady.store(true, std::memory_order_release);
     voice->playing.store(true, std::memory_order_release);
 
     publishActiveVoice(voice);
@@ -150,6 +149,7 @@ void PreviewEngine::workerLoop() {
     while (true) {
         DecodeJob job;
         std::function<void()> beforePublish;
+        std::function<void()> afterPublish;
         {
             std::unique_lock<std::mutex> lock(m_workerMutex);
             m_workerCV.wait(lock, [this] { return m_pendingJob.has_value() || !m_workerRunning; });
@@ -160,6 +160,7 @@ void PreviewEngine::workerLoop() {
             job = *m_pendingJob;
             m_pendingJob.reset();
             beforePublish = m_beforePublishHook;
+            afterPublish = m_afterPublishHook;
         }
 
         // 1. Early Generation Check (Optimization)
@@ -198,14 +199,18 @@ void PreviewEngine::workerLoop() {
             voice->durationSeconds =
                 sr > 0 && buffer->numFrames > 0 ? static_cast<double>(buffer->numFrames) / sr : 0.0;
 
-            // A stop may have landed after the generation checks: whichever settles the voice first wins.
+            // This compare-exchange is the one moment the sound becomes playable: the audio callback and
+            // isBufferReady() read loadState, so no later store can let a stop slip in between. A stop that
+            // landed after the generation checks wins it and the buffer is never heard; a stop after it fades a
+            // voice that was already playable.
             uint8_t pending = PreviewVoice::LoadPending;
             if (!voice->loadState.compare_exchange_strong(pending, PreviewVoice::LoadPublished,
                                                           std::memory_order_acq_rel, std::memory_order_acquire)) {
                 voice->playing.store(false, std::memory_order_release);
                 continue;
             }
-            voice->bufferReady.store(true, std::memory_order_release);
+            if (afterPublish)
+                afterPublish();
 
             Log::info("PreviewEngine: Async decode complete for '" + job.path + "' (" + std::to_string(sr) + " Hz, " +
                       std::to_string(voice->durationSeconds) + " sec)");
@@ -235,7 +240,7 @@ PreviewResult PreviewEngine::play(const std::string& path, float gainDb, double 
     voice->stopRequested.store(false, std::memory_order_release);
     voice->seekRequestSeconds.store(-1.0, std::memory_order_release);
     voice->fadeOutActive = false;
-    voice->bufferReady.store(false, std::memory_order_release); // Not ready yet
+    voice->loadState.store(PreviewVoice::LoadPending, std::memory_order_release); // Not ready yet
     voice->playing.store(true, std::memory_order_release);      // Voice is active
 
     // Set as active voice immediately (will output silence until buffer ready)
@@ -317,7 +322,7 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
     }
 
     // Check if buffer is ready (async decode may still be in progress)
-    if (!voice->bufferReady.load(std::memory_order_acquire)) {
+    if (voice->loadState.load(std::memory_order_acquire) != PreviewVoice::LoadPublished) {
         // Buffer not ready yet - output silence
         m_lastOutputPeak.store(0.0f, std::memory_order_release);
         m_audibleLastBlock.store(false, std::memory_order_release);
@@ -704,9 +709,14 @@ void PreviewEngine::setBeforePublishHookForTesting(std::function<void()> hook) {
     m_beforePublishHook = std::move(hook);
 }
 
+void PreviewEngine::setAfterPublishHookForTesting(std::function<void()> hook) {
+    std::lock_guard<std::mutex> lock(m_workerMutex);
+    m_afterPublishHook = std::move(hook);
+}
+
 bool PreviewEngine::isBufferReady() const {
     auto voice = m_activeVoice.owner();
-    return voice && voice->bufferReady.load(std::memory_order_acquire);
+    return voice && voice->loadState.load(std::memory_order_acquire) == PreviewVoice::LoadPublished;
 }
 
 void PreviewEngine::setOnComplete(std::function<void(const std::string& path)> callback) {
