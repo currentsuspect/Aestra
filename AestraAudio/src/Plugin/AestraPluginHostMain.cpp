@@ -377,6 +377,10 @@ int main(int argc, char** argv) {
     std::array<float, 16> echoParams{};
     echoParams.fill(0.0f);
     echoParams[0] = 1.0f; // unity gain until set
+    // TESTREPLYDELAY <us>: the echo fake takes that long over each block, as a heavy plugin would. Spun, not slept, so the
+    // reply leaves on time on Windows too, where a sleep lasts a whole 15.6 ms timer tick. Set between blocks only (the
+    // app sends one command at a time), like echoParams.
+    long long echoReplyDelayUs = 0;
 #endif
     ClapModule clapModule;
 #ifdef AESTRA_HAS_VST3
@@ -492,6 +496,11 @@ int main(int argc, char** argv) {
         // Echo fake plugin: apply parameter 0 as an output gain so a test can
         // observe host->child parameter delivery through the audio itself (#238).
         if (echoPlugin) echoHasProcessed = true;
+        if (echoPlugin && echoReplyDelayUs > 0) {
+            const auto until = std::chrono::steady_clock::now() + std::chrono::microseconds(echoReplyDelayUs);
+            while (std::chrono::steady_clock::now() < until) {
+            }
+        }
         if (echoPlugin && echoParams[0] != 1.0f) {
             for (size_t i = 0; i < sampleCount && i < processBuffer.size(); ++i) {
                 processBuffer[i] *= echoParams[0];
@@ -1066,6 +1075,11 @@ int main(int argc, char** argv) {
             std::cout << "-completed\n" << std::flush;
         } else if (command == "TESTPAINT") {
             input >> testPaintMs;
+            reply("OK");
+        } else if (command == "TESTREPLYDELAY") {
+            long long us = 0;
+            input >> us;
+            echoReplyDelayUs = std::clamp<long long>(us, 0, 100000);
             reply("OK");
         } else if (command == "TESTCRLF") {
             // Terminate a reply with CRLF explicitly. This is what Windows' default
