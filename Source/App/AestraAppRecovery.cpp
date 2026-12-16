@@ -9,6 +9,7 @@
 #include "RecoveryDialog.h"
 #include "TakeManager.h"
 #include "../Core/AestraWindowManager.h"
+#include "../Core/ProjectIdentity.h"
 #include "../Core/RecoveryInfo.h"
 #include "../../AestraCore/include/AestraLog.h"
 #include "Models/RecordingTakeStream.h"
@@ -90,6 +91,9 @@ void AestraApp::onRecoveryResponse(Aestra::RecoveryResponse response, const std:
             const std::string selectedOriginal = readRecoveryOriginalProjectPath(
                 getRecoveryMarkerPath(selected.loadedPath), m_previousRecoverySessionToken);
             const std::string& effectiveOriginal = selectedOriginal.empty() ? originalProjectPath : selectedOriginal;
+            if (auto trackManager = m_content ? m_content->getTrackManager() : nullptr) // an autosave from before ids
+                trackManager->projectId() = Aestra::ProjectIdentity::afterLoad(
+                    Aestra::ProjectIdentity::LoadKind::Recovery, trackManager->projectId(), {}, effectiveOriginal);
             result = applyLoadedProject(selected.loadedPath, ProjectLoadSource::Recovery, effectiveOriginal,
                                         std::move(result));
             if (m_content && m_content->getTrackManager()) m_content->getTrackManager()->markModified();

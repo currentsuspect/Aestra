@@ -1,12 +1,14 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 // AlbumLinksTest — how an album finds its songs' files after they move (slice 1 of "Album projects in Aestra").
 //
-// The rule under test: a file still where it was is Found; one clear match elsewhere is Moved and relinked without
-// asking; two clear matches, or only a same-named file, is Ambiguous and the producer is asked; nothing is Missing.
-// A project is recognised by its version ids, and one found only by name says its mixes did not move with it.
+// The rule under test: never confidently find the wrong file. A file still where it was is Found; one proven match
+// elsewhere is Moved and relinked without asking; two proven matches, or only clues (version ids, a fingerprint, a
+// name), is Ambiguous and the producer is asked; nothing is Missing. A project is proven by the id in its own file,
+// a file by a hash of all of it. A folder the search cannot read is skipped and named, and the search goes on.
 
 #include "../../Source/Core/AlbumLinks.h"
 
+#include "../../Source/Core/ProjectIdentity.h"
 #include "../../Source/Core/ProjectSerializer.h"
 #include "../../Source/Core/TakeManager.h"
 #include "../Support/TestTempDirectory.h"
@@ -15,6 +17,11 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <vector>
+
+#if !defined(_WIN32)
+#include <unistd.h>
+#endif
 
 namespace fs = std::filesystem;
 using namespace Aestra::Albums;
@@ -190,8 +197,14 @@ void testExtraRootsAndBounds(const fs::path& dir) {
         check(fs::exists(root), "only folders that exist are searched: " + root);
 }
 
-std::string makeProject(const fs::path& aes, int versions) {
-    const std::string contents = "{\"version\": 2}";
+std::string projectJson(const std::string& id) {
+    return id.empty() ? std::string("{\"version\": 2}") : "{\"version\": 2, \"projectId\": \"" + id + "\"}";
+}
+
+/// A project made the way the app makes one: its file, and a Versions manifest written by TakeManager. ASCII paths
+/// only, since TakeManager takes narrow paths. Returns the newest version's id.
+std::string makeProject(const fs::path& aes, int versions, const std::string& id) {
+    const std::string contents = projectJson(id);
     ProjectSerializer::writeAtomically(aes.string(), contents);
     auto init = TakeManager::ensureManifest(aes.string(), contents, "Main");
     check(init.ok, "project manifest: " + init.errorMessage);
@@ -204,12 +217,43 @@ std::string makeProject(const fs::path& aes, int versions) {
     return last;
 }
 
+fs::path takesOf(const fs::path& aes) {
+    return aes.parent_path() / fs::u8path(aes.stem().u8string() + ".takes");
+}
+
+/// A project at any path (non-ASCII included): its file, and a Versions manifest in TakeManager's format.
+void makeProjectAt(const fs::path& aes, const std::string& id, const std::vector<std::string>& versions) {
+    fs::create_directories(aes.parent_path());
+    {
+        std::ofstream out(aes, std::ios::binary | std::ios::trunc);
+        out << projectJson(id);
+    }
+    if (versions.empty())
+        return;
+    fs::create_directories(takesOf(aes));
+    std::ofstream out(takesOf(aes) / "manifest.json", std::ios::binary | std::ios::trunc);
+    out << "{\"version\": 1, \"activeTakeId\": \"main\", \"takes\": [{\"id\": \"main\"}";
+    for (const auto& v : versions)
+        out << ", {\"id\": \"" << v << "\"}";
+    out << "]}";
+}
+
+void removeProject(const fs::path& aes) {
+    fs::remove(aes);
+    fs::remove_all(takesOf(aes));
+}
+
+void copyProject(const fs::path& from, const fs::path& to, bool withTakes) {
+    fs::create_directories(to.parent_path());
+    fs::copy_file(from, to, fs::copy_options::overwrite_existing);
+    if (withTakes && fs::exists(takesOf(from)))
+        fs::copy(takesOf(from), takesOf(to), fs::copy_options::recursive | fs::copy_options::overwrite_existing);
+}
+
 void moveProject(const fs::path& from, const fs::path& to, bool withTakes) {
     move(from, to);
-    const fs::path takesFrom = TakeManager::getTakesDirectory(from.string());
-    const fs::path takesTo = TakeManager::getTakesDirectory(to.string());
     if (withTakes)
-        move(takesFrom, takesTo);
+        move(takesOf(from), takesOf(to));
 }
 
 void testProjectLinks(const fs::path& dir) {
@@ -217,72 +261,231 @@ void testProjectLinks(const fs::path& dir) {
     const fs::path album = music / "Night Shift";
     fs::create_directories(album);
     const fs::path song = music / "Projects" / "Intro.aes";
-    const std::string lastVersion = makeProject(song, 2);
-    makeProject(music / "Projects" / "Other.aes", 1);
+    const std::string songId = Aestra::ProjectIdentity::generate();
+    const std::string lastVersion = makeProject(song, 2, songId);
+    makeProject(music / "Projects" / "Other.aes", 1, Aestra::ProjectIdentity::generate());
 
     ProjectLink link;
     check(linkProject(album.string(), song.string(), link), "link a project");
     check(link.rel == "../Projects/Intro.aes" && link.name == "Intro.aes", "project link paths");
+    check(link.projectId == songId, "the project's own id is recorded");
     check(link.versions.size() == 2, "the project's versions are recorded, without the shared first one");
     bool hasLast = false;
     for (const auto& v : link.versions)
         hasLast = hasLast || v == lastVersion;
-    check(hasLast, "the newest version id is recorded");
+    check(hasLast, "the newest version id is recorded, read from TakeManager's own manifest");
     for (const auto& v : link.versions)
         check(v != "main", "the first version every project shares is left out");
 
     Resolution r = resolveProject(album.string(), link);
     check(r.state == LinkState::Found, "a project where it was is Found" + got(r));
 
-    // Moved and renamed with its Versions folder: recognised by its versions.
-    moveProject(song, music / "Projects" / "2026" / "Intro (final).aes", true);
+    // Moved and renamed with its Versions folder: proven by its id.
+    const fs::path final1 = music / "Projects" / "2026" / "Intro (final).aes";
+    moveProject(song, final1, true);
     r = resolveProject(album.string(), link);
-    check(r.state == LinkState::Moved && fs::path(r.path).filename() == "Intro (final).aes",
-          "a moved and renamed project is found by its versions" + got(r));
+    check(r.state == LinkState::Moved && fs::path(r.path).filename() == "Intro (final).aes" && !r.mixesMissing,
+          "a moved and renamed project is found by its id" + got(r));
     check(relinkProject(album.string(), link, r.path), "relink the project");
     check(link.rel == "../Projects/2026/Intro (final).aes", "relink updates the project path");
 
-    // Copied project: both carry the same versions, so ask.
-    fs::copy_file(music / "Projects" / "2026" / "Intro (final).aes", music / "Projects" / "Intro copy.aes");
-    fs::copy(TakeManager::getTakesDirectory((music / "Projects" / "2026" / "Intro (final).aes").string()),
-             TakeManager::getTakesDirectory((music / "Projects" / "Intro copy.aes").string()),
-             fs::copy_options::recursive);
-    fs::remove(music / "Projects" / "2026" / "Intro (final).aes");
-    fs::remove_all(TakeManager::getTakesDirectory((music / "Projects" / "2026" / "Intro (final).aes").string()));
-    fs::copy_file(music / "Projects" / "Intro copy.aes", music / "Projects" / "2026" / "Intro again.aes");
-    fs::copy(TakeManager::getTakesDirectory((music / "Projects" / "Intro copy.aes").string()),
-             TakeManager::getTakesDirectory((music / "Projects" / "2026" / "Intro again.aes").string()),
-             fs::copy_options::recursive);
+    // Copied outside Aestra: both files carry the same id, so ask.
+    copyProject(final1, music / "Projects" / "Intro copy.aes", true);
+    removeProject(final1);
+    copyProject(music / "Projects" / "Intro copy.aes", music / "Projects" / "2026" / "Intro again.aes", true);
     r = resolveProject(album.string(), link);
-    check(r.state == LinkState::Ambiguous && r.candidates.size() == 2 && !r.nameOnly,
+    check(r.state == LinkState::Ambiguous && r.candidates.size() == 2 && !r.nameOnly && !r.unproven,
           "two copies of a project ask which" + got(r));
+    removeProject(music / "Projects" / "Intro copy.aes");
+    removeProject(music / "Projects" / "2026" / "Intro again.aes");
 
-    // Moved without its Versions folder: found only by name, so ask, and say the mixes are missing.
-    fs::remove(music / "Projects" / "Intro copy.aes");
-    fs::remove_all(TakeManager::getTakesDirectory((music / "Projects" / "Intro copy.aes").string()));
-    fs::remove(music / "Projects" / "2026" / "Intro again.aes");
-    fs::remove_all(TakeManager::getTakesDirectory((music / "Projects" / "2026" / "Intro again.aes").string()));
-    fs::create_directories(music / "Projects" / "Moved");
-    {
-        std::ofstream out(music / "Projects" / "Moved" / "Intro (final).aes");
-        out << "{\"version\": 2}";
-    }
+    // Moved without its Versions folder: its id still proves it, and the screen says its mixes stayed behind.
+    makeProjectAt(music / "Projects" / "Moved" / "Intro (final).aes", songId, {});
     r = resolveProject(album.string(), link);
-    check(r.state == LinkState::Ambiguous && r.nameOnly && r.mixesMissing,
-          "a project without its Versions folder asks and says its mixes are missing" + got(r));
+    check(r.state == LinkState::Moved && r.mixesMissing,
+          "a project that lost its Versions folder is still found by its id, mixes missing" + got(r));
+    removeProject(music / "Projects" / "Moved" / "Intro (final).aes");
 
-    // Another project with the same name and other versions is never taken for this one.
-    fs::remove(music / "Projects" / "Moved" / "Intro (final).aes");
+    // Another project with the same name, or even the same version ids, is never offered: its id says who it is.
     const fs::path impostor = music / "Projects" / "Old" / "Intro (final).aes";
-    makeProject(impostor, 1);
+    makeProjectAt(impostor, Aestra::ProjectIdentity::generate(), link.versions);
     r = resolveProject(album.string(), link);
-    check(r.state == LinkState::Ambiguous && r.nameOnly && !r.mixesMissing,
-          "a same-named project with other versions is only offered, never taken" + got(r));
+    check(r.state == LinkState::Missing && r.candidates.empty(),
+          "a same-named project with another id is never offered, even sharing version ids" + got(r));
+    removeProject(impostor);
 
-    fs::remove(impostor);
-    fs::remove_all(TakeManager::getTakesDirectory(impostor.string()));
+    // An older project, without an id, with the same name: only offered, and its mixes are not there.
+    makeProjectAt(impostor, "", {});
+    r = resolveProject(album.string(), link);
+    check(r.state == LinkState::Ambiguous && r.nameOnly && r.mixesMissing && r.candidates.size() == 1,
+          "a same-named older project is only offered" + got(r));
+    removeProject(impostor);
+
+    // An older project, without an id, that shares version ids: a clue, never proof, so ask even when it is the
+    // only one (a copy of a project shares its version ids).
+    makeProjectAt(music / "Projects" / "Legacy" / "Intro old.aes", "", link.versions);
+    r = resolveProject(album.string(), link);
+    check(r.state == LinkState::Ambiguous && r.unproven && r.candidates.size() == 1,
+          "one project sharing only version ids asks, never relinks" + got(r));
+    removeProject(music / "Projects" / "Legacy" / "Intro old.aes");
+
+    // A link made before projects had ids is never relinked on version ids alone either.
+    ProjectLink legacy = link;
+    legacy.projectId.clear();
+    makeProjectAt(music / "Projects" / "Legacy" / "Intro old.aes", songId, link.versions);
+    r = resolveProject(album.string(), legacy);
+    check(r.state == LinkState::Ambiguous && r.unproven, "an id-less link asks about a version-id match" + got(r));
+    removeProject(music / "Projects" / "Legacy" / "Intro old.aes");
+
+    // Another project saved over its place (Save As onto that file): this one is looked for first...
+    makeProjectAt(final1, Aestra::ProjectIdentity::generate(), {});
+    makeProjectAt(music / "Projects" / "Archive" / "Intro (final).aes", songId, {});
+    r = resolveProject(album.string(), link);
+    check(r.state == LinkState::Moved && fs::path(r.path).parent_path().filename() == "Archive",
+          "a project whose place now holds another project is found where it went" + got(r));
+    // ...and when it is nowhere, the file at its place is reported as changed, not taken as it.
+    removeProject(music / "Projects" / "Archive" / "Intro (final).aes");
+    r = resolveProject(album.string(), link);
+    check(r.state == LinkState::Found && r.changed, "another project at its place is Found but changed" + got(r));
+
+    removeProject(final1);
     r = resolveProject(album.string(), link);
     check(r.state == LinkState::Missing, "a deleted project is Missing" + got(r));
+}
+
+void testRelinkIdentity(const fs::path& dir) {
+    const fs::path album = dir / "R" / "Album";
+    fs::create_directories(album);
+    const std::string idA = Aestra::ProjectIdentity::generate();
+    const std::string idB = Aestra::ProjectIdentity::generate();
+    const fs::path a = dir / "R" / "A.aes";
+    const fs::path b = dir / "R" / "B.aes";
+    const fs::path old = dir / "R" / "Old.aes";
+    makeProjectAt(a, idA, {"take_a_1", "take_a_2"});
+    makeProjectAt(b, idB, {"take_b_1"});
+    makeProjectAt(old, "", {});
+
+    // Linking and relinking are one rule: the same project gives the same link either way.
+    ProjectLink linked, relinked;
+    linked.raw = Aestra::JSON::parse("{\"colour\": \"blue\"}");
+    relinked.raw = linked.raw;
+    check(linkProject(album.u8string(), a.u8string(), linked), "link A");
+    check(linkProject(album.u8string(), b.u8string(), relinked) &&
+              relinkProject(album.u8string(), relinked, a.u8string()),
+          "link B, then relink it to A");
+    check(linked.projectId == idA && relinked.projectId == idA && linked.versions == relinked.versions &&
+              linked.abs == relinked.abs,
+          "a relink to A carries exactly what a link to A does");
+    check(relinked.raw.has("colour"), "a relink keeps the link's unknown fields");
+
+    // A relink to another project takes that project's identity and nothing from before.
+    ProjectLink toB = linked;
+    check(relinkProject(album.u8string(), toB, b.u8string()), "relink A to B");
+    check(toB.projectId == idB && toB.versions == std::vector<std::string>{"take_b_1"}, "B's identity, only B's");
+    ProjectLink linkB;
+    linkProject(album.u8string(), b.u8string(), linkB);
+    check(toB.projectId == linkB.projectId && toB.versions == linkB.versions, "same as linking B fresh");
+
+    // A relink to an older project with no id or versions keeps none of the last one's: it could not prove it.
+    ProjectLink toOld = linked;
+    check(relinkProject(album.u8string(), toOld, old.u8string()), "relink A to an older project");
+    check(toOld.projectId.empty() && toOld.versions.empty(), "an unproven project inherits no identity");
+    ProjectLink fresh = linked;
+    check(linkProject(album.u8string(), old.u8string(), fresh) && fresh.projectId.empty() && fresh.versions.empty(),
+          "linking does the same");
+
+    // The same project, proven by its id, whose Versions folder stayed behind keeps the version ids it had.
+    const fs::path moved = dir / "R" / "Moved" / "A.aes";
+    makeProjectAt(moved, idA, {});
+    ProjectLink same = linked, sameByLink = linked;
+    check(relinkProject(album.u8string(), same, moved.u8string()), "relink A to A without its Versions folder");
+    check(same.projectId == idA && same.versions == linked.versions, "A keeps its own version ids");
+    check(linkProject(album.u8string(), moved.u8string(), sameByLink) && sameByLink.versions == linked.versions,
+          "linking does the same");
+}
+
+void testFileProof(const fs::path& dir) {
+    check(sha256Hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "SHA-256 of abc");
+    check(sha256Hex("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "SHA-256 of nothing");
+    check(sha256Hex(std::string(1000000, 'a')) == "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0",
+          "SHA-256 of a million a's");
+
+    const fs::path album = dir / "H" / "Album";
+    fs::create_directories(album);
+    const fs::path original = dir / "H" / "Bounces" / "Vocal take.wav";
+    writeBytes(original, 400 * 1024, 40);
+    FileLink link;
+    check(linkFile(album.u8string(), original.u8string(), link), "link a bounce");
+    std::string hash;
+    check(fileHash(original.u8string(), hash) && link.hash == hash && hash.size() == 64, "the link holds its hash");
+
+    // Same size, same first and last 64 KB, other middle: the fingerprint cannot tell them apart, the hash can.
+    const fs::path pristine = dir / "H-pristine.wav"; // outside every folder searched
+    fs::copy_file(original, pristine);
+    auto lookalike = [&](const fs::path& p) {
+        fs::create_directories(p.parent_path());
+        fs::copy_file(pristine, p, fs::copy_options::overwrite_existing);
+        std::fstream f(p, std::ios::binary | std::ios::in | std::ios::out);
+        f.seekp(200 * 1024);
+        f.put('X');
+        f.put('Y');
+    };
+    const fs::path fake = dir / "H" / "Bounces" / "Old" / "Vocal take v2.wav";
+    lookalike(fake);
+    uint64_t s1 = 0, s2 = 0;
+    std::string p1, p2;
+    check(fingerprint(original.u8string(), s1, p1) && fingerprint(fake.u8string(), s2, p2) && p1 == p2 && s1 == s2,
+          "the lookalike has the same fingerprint");
+
+    fs::remove(original);
+    Resolution r = resolveFile(album.u8string(), link);
+    check(r.state == LinkState::Missing, "a lookalike with another middle is never taken for the file" + got(r));
+
+    lookalike(dir / "H" / "Bounces" / "Old" / "Vocal take.wav");
+    r = resolveFile(album.u8string(), link);
+    check(r.state == LinkState::Ambiguous && r.nameOnly, "a same-named lookalike is only offered by name" + got(r));
+    fs::remove(dir / "H" / "Bounces" / "Old" / "Vocal take.wav");
+
+    // The real file and a lookalike: the hash picks the real one.
+    writeBytes(dir / "H" / "Elsewhere" / "Vocal take (moved).wav", 400 * 1024, 40);
+    r = resolveFile(album.u8string(), link, {(dir / "H" / "Elsewhere").u8string()});
+    check(r.state == LinkState::Moved && fs::path(r.path).filename() == "Vocal take (moved).wav",
+          "among a lookalike and the real file, only the real one is taken" + got(r));
+
+    // A link with no hash (from before hashes) can only offer what its fingerprint finds, even one file.
+    FileLink oldLink = link;
+    oldLink.hash.clear();
+    r = resolveFile(album.u8string(), oldLink, {(dir / "H" / "Elsewhere").u8string()});
+    check(r.state == LinkState::Ambiguous && r.unproven && r.candidates.size() == 2,
+          "fingerprint matches without a hash are only offered" + got(r));
+}
+
+void testUnreadableFolder(const fs::path& dir) {
+#if defined(_WIN32)
+    (void)dir;
+    std::cout << "[SKIP] unreadable folder: needs POSIX permissions\n";
+#else
+    if (geteuid() == 0) {
+        std::cout << "[SKIP] unreadable folder: running as root, which reads every folder\n";
+        return;
+    }
+    const fs::path album = dir / "U" / "Album";
+    fs::create_directories(album);
+    const fs::path file = dir / "U" / "Mixes" / "song.wav";
+    writeBytes(file, 90 * 1024, 50);
+    FileLink link;
+    check(linkFile(album.u8string(), file.u8string(), link), "link a mix");
+    // The folder searched first cannot be read; the file moved into the one after it.
+    const fs::path locked = dir / "U" / "Mixes" / "A locked";
+    fs::create_directories(locked / "inside");
+    move(file, dir / "U" / "Mixes" / "B" / "song.wav");
+    fs::permissions(locked, fs::perms::none);
+    const Resolution r = resolveFile(album.u8string(), link);
+    fs::permissions(locked, fs::perms::owner_all);
+    check(r.state == LinkState::Moved, "a folder it cannot read does not end the search" + got(r));
+    check(r.unreadable.size() == 1 && fs::path(r.unreadable.front()).filename() == "A locked",
+          "the folder it could not read is named");
+#endif
 }
 
 void testNonAsciiLinks(const fs::path& dir) {
@@ -302,6 +505,85 @@ void testNonAsciiLinks(const fs::path& dir) {
           "album-relative paths resolve inside the album folder");
 }
 
+/// Projects and files in folders named in Swahili, with accents, in Japanese and with spaces: found by id, by hash,
+/// and with their version ids read, on every platform (a narrow path would mangle these on Windows).
+void testUnicodeProjects(const fs::path& dir) {
+    struct Case {
+        const char* label;
+        std::string folder;
+        std::string project;
+        std::string bounce;
+    };
+    const std::vector<Case> cases = {
+        {"Swahili", u8"Muziki wa Bibi", u8"Ngoma ya Mwisho – Safari ya Kanzu.aes", u8"Sauti ya Asubuhi.wav"},
+        {"accented", u8"Évora São Tomé", u8"Canção Ñandú Œuvre.aes", u8"Mélodie café.wav"},
+        {"Japanese", u8"夜の歌 アルバム", u8"夜の歌.aes", u8"ボーカル 最終.wav"},
+        {"spaces", u8"My Album  (2026) ", u8"Track 01   final mix.aes", u8"lead vocal  take 3.wav"},
+    };
+    for (const auto& c : cases) {
+        const std::string label = c.label;
+        const fs::path root = dir / "Unicode" / fs::u8path(c.folder);
+        const fs::path album = root / fs::u8path(u8"Álbum");
+        fs::create_directories(album);
+        const fs::path project = root / "Projects" / fs::u8path(c.project);
+        const std::string id = Aestra::ProjectIdentity::generate();
+        makeProjectAt(project, id, {"take_1", "take_2"});
+
+        check(Aestra::ProjectIdentity::read(project.u8string()) == id, label + ": the project's id reads");
+        check(projectVersionIds(project.u8string()) == std::vector<std::string>{"take_1", "take_2"},
+              label + ": its version ids read");
+        ProjectLink link;
+        check(linkProject(album.u8string(), project.u8string(), link) && link.projectId == id &&
+                  link.versions.size() == 2 && link.name == c.project,
+              label + ": link a project");
+        Resolution r = resolveProject(album.u8string(), link);
+        check(r.state == LinkState::Found, label + ": a project where it was is Found" + got(r));
+        const fs::path movedProject = root / "Projects" / fs::u8path(u8"Viejo 古い") / fs::u8path(c.project);
+        moveProject(project, movedProject, true);
+        r = resolveProject(album.u8string(), link);
+        check(r.state == LinkState::Moved && !r.mixesMissing && fs::u8path(r.path) == movedProject,
+              label + ": a moved project is found by its id" + got(r));
+
+        const fs::path bounce = root / "Bounces" / fs::u8path(c.bounce);
+        writeBytes(bounce, 100 * 1024, 60);
+        FileLink fileLink;
+        check(linkFile(album.u8string(), bounce.u8string(), fileLink) && fileLink.name == c.bounce,
+              label + ": link a bounce");
+        const fs::path movedBounce = root / "Bounces" / fs::u8path(u8"Kale 旧") / fs::u8path(c.bounce);
+        move(bounce, movedBounce);
+        r = resolveFile(album.u8string(), fileLink);
+        check(r.state == LinkState::Moved && fs::u8path(r.path) == movedBounce,
+              label + ": a moved bounce is found by its hash" + got(r));
+    }
+}
+
+/// An external drive or network share often reaches the album through another path to the same folder (a mount
+/// point, a drive alias). A link made through one finds its files through the other.
+void testAliasedFolder(const fs::path& dir) {
+    const fs::path real = dir / "Drives" / fs::u8path(u8"Disco Externo 外付け");
+    const fs::path album = real / "Album";
+    fs::create_directories(album);
+    const fs::path mount = dir / "Volumes" / fs::u8path(u8"External Drive");
+    fs::create_directories(mount.parent_path());
+    std::error_code ec;
+    fs::create_directory_symlink(real, mount, ec);
+    if (ec) {
+        std::cout << "[SKIP] aliased folder: cannot make a folder link here (" << ec.message() << ")\n";
+        return;
+    }
+    const fs::path project = mount / "Projects" / fs::u8path(u8"Kibao — 夜.aes");
+    const std::string id = Aestra::ProjectIdentity::generate();
+    makeProjectAt(project, id, {"take_9"});
+    ProjectLink link;
+    check(linkProject((mount / "Album").u8string(), project.u8string(), link), "link through the mount point");
+    Resolution r = resolveProject(album.u8string(), link);
+    check(r.state == LinkState::Found, "found from the drive's own path" + got(r));
+    moveProject(real / "Projects" / fs::u8path(u8"Kibao — 夜.aes"),
+                real / "Projects" / "Old" / fs::u8path(u8"Kibao — 夜.aes"), true);
+    r = resolveProject((mount / "Album").u8string(), link);
+    check(r.state == LinkState::Moved, "a moved project is found through the mount point" + got(r));
+}
+
 } // namespace
 
 int main() {
@@ -310,7 +592,12 @@ int main() {
     testFileLinks(temp.path());
     testExtraRootsAndBounds(temp.path());
     testProjectLinks(temp.path());
+    testRelinkIdentity(temp.path());
+    testFileProof(temp.path());
+    testUnreadableFolder(temp.path());
     testNonAsciiLinks(temp.path());
+    testUnicodeProjects(temp.path());
+    testAliasedFolder(temp.path());
     if (g_failures != 0) {
         std::cerr << g_failures << " album link check(s) failed\n";
         return 1;

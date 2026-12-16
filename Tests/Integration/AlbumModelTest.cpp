@@ -52,6 +52,7 @@ Album sampleAlbum() {
     t1.project.rel = "../Projects/Intro.aes";
     t1.project.abs = "C:/Users/you/Music/Projects/Intro.aes";
     t1.project.name = "Intro.aes";
+    t1.project.projectId = "0123456789abcdef0123456789abcdef";
     t1.project.versions = {"take_18c1_1", "take_18c1_2"};
     t1.mix.mode = "pinned";
     t1.mix.version = "take_18c1_2";
@@ -63,6 +64,7 @@ Album sampleAlbum() {
     f.name = "Intro stems.zip";
     f.size = 1234567;
     f.print = "00ff00ff00ff00ff";
+    f.hash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
     t1.files.push_back(f);
     addTrack(a, "Night Shift");
     return a;
@@ -90,11 +92,13 @@ void testRoundtrip(const fs::path& dir) {
         check(t.project.rel == "../Projects/Intro.aes" && t.project.abs == "C:/Users/you/Music/Projects/Intro.aes" &&
                   t.project.name == "Intro.aes",
               "project link survives");
+        check(t.project.projectId == "0123456789abcdef0123456789abcdef", "project id survives");
         check(t.project.versions.size() == 2 && t.project.versions[1] == "take_18c1_2", "project versions survive");
         check(t.mix.mode == "pinned" && t.mix.version == "take_18c1_2", "pinned mix survives");
         check(t.lyrics == "lyrics/01 Intro.md" && t.notes == "notes/01 Intro.md", "song text paths survive");
         check(t.files.size() == 1 && t.files[0].size == 1234567 && t.files[0].print == "00ff00ff00ff00ff" &&
-                  t.files[0].name == "Intro stems.zip",
+                  t.files[0].name == "Intro stems.zip" &&
+                  t.files[0].hash == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
               "file link survives");
         check(b.tracks[1].mix.mode == "newest" && b.tracks[1].project.empty(), "a song without a project loads");
     }

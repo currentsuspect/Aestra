@@ -43,9 +43,10 @@ struct PathLink {
     std::string name; ///< File name, used to ask about a candidate that only shares the name.
 };
 
-/// A song's project: the .aes file, and the ids of its versions, which let a moved project be recognised.
+/// A song's project: the .aes file, its lasting id, and the ids of its versions.
 struct ProjectLink : PathLink {
-    std::vector<std::string> versions; ///< Version ids from the project's Versions manifest when linked.
+    std::string projectId;             ///< The project's own id (ProjectIdentity.h) when linked. "" for an older one.
+    std::vector<std::string> versions; ///< Version ids from the project's Versions manifest when linked (a clue only).
     JSON raw;                          ///< The object as read, so unknown fields survive a save.
     bool empty() const { return rel.empty() && abs.empty(); }
 };
@@ -54,6 +55,7 @@ struct ProjectLink : PathLink {
 struct FileLink : PathLink {
     uint64_t size = 0; ///< Size in bytes when linked.
     std::string print; ///< Fingerprint of the first and last 64 KB and the size (AlbumLinks::fingerprint).
+    std::string hash;  ///< SHA-256 of the whole file when linked (AlbumLinks::fileHash): proves a fingerprint match.
     JSON raw;
 };
 

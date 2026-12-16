@@ -12,6 +12,7 @@
 #include "Music/ScaleContext.h"
 #include "PluginManager.h"
 #include "ProjectMigrations.h"
+#include "ProjectIdentity.h"
 #include "ProjectPresetsJson.h"
 #include "ProjectUpgradeCopy.h"
 #include "TrackHeightsJson.h"
@@ -1284,6 +1285,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         result.pluginStateCaptureFailed = true;
     saveMarkers(root, trackManager->markers()); // only when the project has some (MarkerJson.h)
     if (!trackManager->projectPresets().empty()) root.set("presets", projectPresetsToJson(trackManager->projectPresets()));
+    if (ProjectIdentity::isValid(trackManager->projectId())) root.set(ProjectIdentity::kKey, JSON(trackManager->projectId()));
 
     // 5. Optional UI state (panels, dialog, etc.)
     if (uiState) {
@@ -1974,6 +1976,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         loadMarkers(root, trackManager->markers()); // a file with no markers loads with none (MarkerJson.h)
         // 5. Load Arsenal Units (must load before patterns - patterns reference unitId in MIDI note data)
         if (root.has("presets")) trackManager->projectPresets() = projectPresetsFromJson(root["presets"]); // FD-72
+        trackManager->projectId() = ProjectIdentity::fromJson(root); // "" when the file has none or a malformed one
         if (root.has("arsenal")) {
             trackManager->getUnitManager().loadFromJSON(root["arsenal"]);
         }

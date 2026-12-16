@@ -195,7 +195,7 @@ bool readFileLink(const JSON& obj, const std::string& where, FileLink& link, std
     }
     Reader r{obj, where, error};
     link.raw = obj;
-    return readPathLink(r, link) && r.num("size", link.size) && r.str("print", link.print);
+    return readPathLink(r, link) && r.num("size", link.size) && r.str("print", link.print) && r.str("hash", link.hash);
 }
 
 bool readFileList(const Reader& r, std::vector<FileLink>& files, const std::string& where) {
@@ -234,7 +234,8 @@ bool readTrack(const JSON& obj, size_t index, Track& track, std::string& error) 
         Reader pr{project, where + ", project", error};
         track.project.raw = project;
         std::vector<JSON> versions;
-        if (!readPathLink(pr, track.project) || !pr.list("versions", versions))
+        if (!readPathLink(pr, track.project) || !pr.str("projectId", track.project.projectId) ||
+            !pr.list("versions", versions))
             return false;
         for (auto& v : versions) {
             if (!v.isString()) {
@@ -270,6 +271,7 @@ JSON fileLinkJson(const FileLink& link) {
     writePathLink(obj, link);
     obj.set("size", JSON(static_cast<double>(link.size)));
     obj.set("print", JSON(link.print));
+    obj.set("hash", JSON(link.hash));
     return obj;
 }
 
@@ -290,6 +292,7 @@ JSON trackJson(const Track& t) {
 
     JSON project = baseObject(t.project.raw);
     writePathLink(project, t.project);
+    project.set("projectId", JSON(t.project.projectId));
     JSON versions = JSON::array();
     for (const auto& v : t.project.versions)
         versions.push(JSON(v));

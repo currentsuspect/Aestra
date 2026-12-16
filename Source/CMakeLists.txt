@@ -72,6 +72,7 @@ set(Aestra_SOURCES
 	Core/AlbumModel.cpp
 	Core/AlbumLinks.h
 	Core/AlbumLinks.cpp
+	Core/ProjectIdentity.h
 	Core/Preferences.h
 	Core/AudioSettingsStore.cpp
 	Core/Preferences.cpp

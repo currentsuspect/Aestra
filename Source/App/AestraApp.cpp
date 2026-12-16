@@ -5,6 +5,7 @@
 #include "MuseProjectLoadReport.h"
 #include "MuseRenderOffload.h"
 #include "ProjectLifecycle.h"
+#include "../Core/ProjectIdentity.h"
 #include "AppLifecycle.h"
 #include "CrashFlagPath.h"
 #include "ServiceLocator.h"
@@ -2272,11 +2273,19 @@ ProjectSerializer::LoadResult AestraApp::loadProjectFromPath(const std::string& 
 
     const std::string assetBasePath =
         source == ProjectLoadSource::Canonical || canonicalPath.empty() ? path : canonicalPath;
-    result = ProjectSerializer::load(path, m_content ? m_content->getTrackManager() : nullptr, assetBasePath);
+    const auto trackManager = m_content ? m_content->getTrackManager() : nullptr;
+    const std::string idBefore = trackManager ? trackManager->projectId() : std::string();
+    result = ProjectSerializer::load(path, trackManager, assetBasePath);
     recordProjectLoadAttempt(result, source);
     if (!result.ok) {
         Log::error("Failed to load project: " + path + " (" + result.errorMessage + ")");
         return result;
+    }
+    if (trackManager) { // a version or recovery copy is still the same project (ProjectIdentity.h)
+        const auto kind = source == ProjectLoadSource::Snapshot   ? ProjectIdentity::LoadKind::Version
+                          : source == ProjectLoadSource::Recovery ? ProjectIdentity::LoadKind::Recovery
+                                                                  : ProjectIdentity::LoadKind::Open;
+        trackManager->projectId() = ProjectIdentity::afterLoad(kind, trackManager->projectId(), idBefore, canonicalPath);
     }
     m_documentGeneration.fetch_add(1, std::memory_order_relaxed);
     // Keep-length samplers start rendering the loaded notes now, off the audio thread.
@@ -2500,11 +2509,17 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
     const double playhead = m_content->getTrackManager()->getPosition();
     const auto uiState = captureUIState();
 
+    // A project's lasting id (ProjectIdentity.h): kept by Save, new for Save As, the copy's own for Save a Copy.
+    std::string& projectId = m_content->getTrackManager()->projectId();
+    const std::string idBefore = projectId;
+    const auto idPlan = ProjectIdentity::planSave(idBefore, path, m_documentState.canonicalPath(), establishCanonical);
+    projectId = idPlan.write;
     const bool ok = ProjectSerializer::save(path,
                                             m_content->getTrackManager(),
                                             tempo,
                                             playhead,
                                             &uiState);
+    projectId = ok ? idPlan.after : idBefore;
     if (ok && establishCanonical) {
         m_documentState.adoptCanonical(path);
         reinitAutosaveManager();
