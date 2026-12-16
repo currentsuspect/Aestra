@@ -1676,16 +1676,6 @@ void AestraContent::onUpdate(double dt) {
         if (m_transportBar && std::abs(m_transportBar->getTempo() - bpm) > 0.005) m_transportBar->showTempo(static_cast<float>(bpm));
     }
 
-    // PluginManager may start an initial asynchronous scan when no valid cache
-    // exists. Its bootstrap scan has no UI callback, so observe the transition
-    // here and publish the completed result on the main thread.
-    auto& pluginScanner = Aestra::Audio::PluginManager::getInstance().getScanner();
-    const bool pluginScanRunning = pluginScanner.isScanning();
-    if (m_pluginScanWasRunning && !pluginScanRunning) {
-        refreshPluginList();
-    }
-    m_pluginScanWasRunning = pluginScanRunning;
-
     // Drive preview state: clears the pending-load spinner once the decode
     // is ready, feeds playhead/duration to the panel, and stops at the end.
     // (This existed but was never called — the panel's spinner and progress
