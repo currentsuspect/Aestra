@@ -26,10 +26,15 @@ namespace Albums {
  * off the UI thread. A folder it cannot read is skipped and named; the rest are still searched.
  *
  * The rule the screen follows, and the tests hold it to:
- *   - one proven match: relink without asking (the screen says "Found N moved files" with an undo);
- *   - two or more proven matches, or only clues (version ids, a fingerprint, a name): ask, never guess;
+ *   - one proven match, in a search that looked everywhere: relink without asking (the screen says "Found N moved
+ *     files" with an undo);
+ *   - two or more proven matches, only clues (version ids, a fingerprint, a name), or a search cut short by its
+ *     limits: ask, never guess;
  *   - a project found without its .takes folder: say its mixes did not move with it;
  *   - a project whose id says it is another project: never offered, whatever its name;
+ *   - a file without an id where a project with one was: only offered, after its own id is looked for elsewhere;
+ *   - a version snapshot (inside a .takes or .history folder): never a project candidate, even when a search root
+ *     or a folder link leads into one;
  *   - nothing: mark the link missing.
  */
 
@@ -38,6 +43,9 @@ constexpr uint64_t kPrintBytes = 64 * 1024;
 /// Search limits, so a link search can never walk a whole disk.
 constexpr int kSearchDepth = 6;
 constexpr size_t kSearchEntries = 20000;
+/// Bytes a search may read to prove its matches (fingerprints, whole-file hashes, project files), so a folder of
+/// large lookalikes cannot hold the search for minutes.
+constexpr uint64_t kProofBytes = 2ull * 1024 * 1024 * 1024;
 
 /// Size and fingerprint of a file. False if it cannot be read.
 bool fingerprint(const std::string& path, uint64_t& size, std::string& print);
@@ -65,8 +73,8 @@ bool linkFile(const std::string& albumFolder, const std::string& filePath, FileL
 bool linkProject(const std::string& albumFolder, const std::string& aesPath, ProjectLink& link);
 
 enum class LinkState {
-    Found,     ///< At its relative or absolute path.
-    Moved,     ///< Not where it was, and exactly one clear match elsewhere: path is that match.
+    Found, ///< At its relative or absolute path.
+    Moved, ///< Not where it was, and exactly one proven match in a search that looked everywhere: path is that match.
     Ambiguous, ///< Several proven matches, or only clues: ask which, candidates lists them.
     Missing,   ///< Nowhere in the places searched.
 };
@@ -81,7 +89,9 @@ struct Resolution {
     bool changed = false; ///< Found: the file at the stored place is not the one linked (re-exported, replaced).
     bool mixesMissing = false;           ///< Project: the match has no Versions folder, so its mixes did not move.
     std::vector<std::string> unreadable; ///< Folders the search could not read (or not wholly): a match may be there.
-    bool truncated = false;              ///< The search stopped at its entry limit before it had looked everywhere.
+    /// The search stopped at a limit (entries walked, or bytes read to prove matches) before it had looked
+    /// everywhere. A match it did prove is then only offered, since another may be in what it did not reach.
+    bool truncated = false;
 };
 
 /// The folders searched for a moved file, in order, existing ones only, each once.

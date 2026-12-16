@@ -349,9 +349,93 @@ void testProjectLinks(const fs::path& dir) {
     r = resolveProject(album.string(), link);
     check(r.state == LinkState::Found && r.changed, "another project at its place is Found but changed" + got(r));
 
+    // A file without an id at its place (an older project, or one saved by an older Aestra) does not hide the real
+    // one: its id is looked for first, and the file at the place is only offered when nothing proves it.
+    removeProject(final1);
+    makeProjectAt(final1, "", {});
+    makeProjectAt(music / "Projects" / "Archive" / "Intro (final).aes", songId, {});
+    r = resolveProject(album.string(), link);
+    check(r.state == LinkState::Moved && fs::path(r.path).parent_path().filename() == "Archive",
+          "a project is found by its id past a file without one at its place" + got(r));
+    removeProject(music / "Projects" / "Archive" / "Intro (final).aes");
+    r = resolveProject(album.string(), link);
+    check(r.state == LinkState::Ambiguous && r.unproven && r.candidates.size() == 1 &&
+              fs::path(r.candidates.front()).filename() == "Intro (final).aes",
+          "a file without an id at its place is only offered" + got(r));
+    ProjectLink legacyLink = link;
+    legacyLink.projectId.clear();
+    r = resolveProject(album.string(), legacyLink);
+    check(r.state == LinkState::Found, "a link made before ids still finds the file at its place" + got(r));
+
     removeProject(final1);
     r = resolveProject(album.string(), link);
     check(r.state == LinkState::Missing, "a deleted project is Missing" + got(r));
+}
+
+/// A project's Versions folder holds snapshots that carry its id. They are never taken for the project, even when the
+/// caller searches that folder itself, or a folder link leads into it.
+void testSnapshotsAreNotProjects(const fs::path& dir) {
+    const fs::path music = dir / "S";
+    const fs::path album = music / "Album";
+    fs::create_directories(album);
+    const fs::path song = music / "Projects" / "Song.aes";
+    const std::string id = Aestra::ProjectIdentity::generate();
+    makeProject(song, 2, id);
+    ProjectLink link;
+    check(linkProject(album.string(), song.string(), link), "link a project with versions");
+    int snapshots = 0;
+    for (const auto& e : fs::recursive_directory_iterator(takesOf(song)))
+        if (e.path().extension() == ".aes" && Aestra::ProjectIdentity::read(e.path().u8string()) == id)
+            ++snapshots;
+    check(snapshots >= 1, "the Versions folder holds snapshots with the project's id");
+
+    fs::remove(song); // the project is gone; only its Versions folder is left
+    Resolution r = resolveProject(album.string(), link, {takesOf(song).u8string()});
+    check(r.state == LinkState::Missing && r.candidates.empty(),
+          "a snapshot is never taken for the project, even with its folder searched directly" + got(r));
+    std::error_code ec;
+    const fs::path alias = music / "Shortcut";
+    fs::create_directory_symlink(takesOf(song), alias, ec);
+    if (!ec) {
+        r = resolveProject(album.string(), link, {alias.u8string()});
+        check(r.state == LinkState::Missing && r.candidates.empty(),
+              "nor through a folder link into the Versions folder" + got(r));
+    }
+}
+
+/// A search cut short by its entry limit never relinks on its own: another match may be in what it did not reach.
+void testTruncatedSearch(const fs::path& dir) {
+    const fs::path music = dir / "T";
+    const fs::path album = music / "Album";
+    fs::create_directories(album);
+    const fs::path mix = music / "Mixes" / "song.wav";
+    writeBytes(mix, 90 * 1024, 70);
+    FileLink fileLink;
+    check(linkFile(album.u8string(), mix.u8string(), fileLink), "link a mix");
+    const fs::path project = music / "Mixes" / "Song.aes";
+    makeProjectAt(project, Aestra::ProjectIdentity::generate(), {});
+    ProjectLink projectLink;
+    check(linkProject(album.u8string(), project.u8string(), projectLink), "link a project");
+
+    // Both move into the album folder, searched first; the old folder, searched next, is too big to finish.
+    move(mix, album / "found" / "song.wav");
+    move(project, album / "found" / "Song.aes");
+    fs::create_directories(music / "Mixes" / "junk");
+    for (size_t i = 0; i <= kSearchEntries; ++i)
+        std::ofstream(music / "Mixes" / "junk" / ("f" + std::to_string(i)));
+
+    Resolution r = resolveFile(album.u8string(), fileLink);
+    check(r.truncated && r.state == LinkState::Ambiguous && r.candidates.size() == 1,
+          "a file proven in a search that did not finish is only offered" + got(r));
+    r = resolveProject(album.u8string(), projectLink);
+    check(r.truncated && r.state == LinkState::Ambiguous && r.candidates.size() == 1,
+          "a project proven in a search that did not finish is only offered" + got(r));
+
+    fs::remove_all(music / "Mixes" / "junk");
+    r = resolveFile(album.u8string(), fileLink);
+    check(!r.truncated && r.state == LinkState::Moved, "with the search finished, the file is relinked" + got(r));
+    r = resolveProject(album.u8string(), projectLink);
+    check(!r.truncated && r.state == LinkState::Moved, "with the search finished, the project is relinked" + got(r));
 }
 
 void testRelinkIdentity(const fs::path& dir) {
@@ -596,6 +680,8 @@ int main() {
         {"extra roots and bounds", testExtraRootsAndBounds},
         {"project links", testProjectLinks},
         {"relink identity", testRelinkIdentity},
+        {"snapshots are not projects", testSnapshotsAreNotProjects},
+        {"truncated search", testTruncatedSearch},
         {"file proof", testFileProof},
         {"unreadable folder", testUnreadableFolder},
         {"non-ASCII links", testNonAsciiLinks},

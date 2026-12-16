@@ -17,6 +17,10 @@
 #include <sstream>
 #include <string>
 
+#if !defined(_WIN32)
+#include <unistd.h>
+#endif
+
 namespace fs = std::filesystem;
 using namespace Aestra::Albums;
 
@@ -36,6 +40,15 @@ std::string readAll(const fs::path& p) {
     std::stringstream ss;
     ss << in.rdbuf();
     return ss.str();
+}
+
+/// Temp files a save left in @p folder.
+int tempFiles(const fs::path& folder) {
+    int n = 0;
+    for (const auto& e : fs::directory_iterator(folder))
+        if (e.path().extension() == ".tmp")
+            ++n;
+    return n;
 }
 
 void writeAll(const fs::path& p, const std::string& text) {
@@ -206,9 +219,94 @@ void testDeadSave(const fs::path& dir) {
     LoadResult r = load(file);
     check(r.state == LoadState::Ok && r.album.name == "Night Shift", "a dead save leaves the old album whole");
     r.album.name = "After";
-    check(save(file, r.album).ok, "the next save succeeds over a stale temp file");
+    check(save(file, r.album).ok, "the next save succeeds beside a stale temp file");
     check(load(file).album.name == "After", "the next save is the album");
-    check(!fs::exists(file + ".tmp"), "the stale temp file is gone after the next save");
+    // Each save writes its own temp file, so a stale one is never written into, renamed or removed by another save
+    // (it may be a live save from a second Aestra), and the save leaves none of its own behind.
+    check(readAll(file + ".tmp") == "{\"format\": 1, \"id\": \"half", "a stale temp file is left as it was");
+    check(tempFiles(folder) == 1, "a save leaves no temp file of its own");
+}
+
+/// A save that cannot be loaded back, or that cannot keep the last good save, is refused before any file changes.
+void testRefusedSaves(const fs::path& dir) {
+    const fs::path folder = dir / "refused";
+    const std::string file = albumFilePath(folder.string());
+    check(createAlbum(folder.string(), sampleAlbum()).ok, "album created");
+    const std::string before = readAll(file);
+
+    // A field this build keeps but cannot write: a number past a double's range reads as infinity.
+    std::string text = before;
+    text.insert(text.find('{') + 1, "\n  \"x\": 1e400,\n  \"y\": true,");
+    writeAll(file, text);
+    LoadResult r = load(file);
+    check(r.state == LoadState::Ok, "an album with an out-of-range unknown number opens: " + r.error);
+    r.album.name = "Renamed";
+    check(!save(file, r.album).ok, "a field that cannot be written back stops the save");
+    check(readAll(file) == text, "the album is left whole, its other unknown fields with it");
+    writeAll(file, before);
+
+    // A song without an id would not load again.
+    r = load(file);
+    r.album.tracks.push_back(Track{});
+    const SaveResult noId = save(file, r.album);
+    check(!noId.ok && !noId.error.empty(), "an album that would not load back is not saved");
+    check(readAll(file) == before, "the album file is untouched");
+
+    // The last good save cannot be kept: the save stops before it replaces the album.
+    r = load(file);
+    r.album.name = "Changed";
+    fs::create_directories(backupPath(file)); // a folder where the .bak goes
+    const SaveResult noBak = save(file, r.album);
+    check(!noBak.ok && noBak.error.find("backup") != std::string::npos,
+          "a save that cannot keep the previous album as .bak is refused");
+    check(readAll(file) == before, "the album is not replaced when its backup failed");
+    fs::remove_all(backupPath(file));
+    check(save(file, r.album).ok && load(file).album.name == "Changed", "with the backup place free, it saves");
+    check(tempFiles(folder) == 0, "refused saves leave no temp files");
+}
+
+/// A file the save could not look at may be a newer album: it is never replaced blind.
+void testUnreadableAlbum(const fs::path& dir) {
+#if defined(_WIN32)
+    (void)dir;
+    std::cout << "[SKIP] unreadable album: needs POSIX permissions\n";
+#else
+    if (geteuid() == 0) {
+        std::cout << "[SKIP] unreadable album: running as root, which reads every file\n";
+        return;
+    }
+    const fs::path folder = dir / "unreadable";
+    const std::string file = albumFilePath(folder.string());
+    check(createAlbum(folder.string(), sampleAlbum()).ok, "album created");
+    const std::string before = readAll(file);
+    fs::permissions(file, fs::perms::none);
+    Album a = sampleAlbum();
+    a.name = "Blind";
+    const SaveResult s = save(file, a);
+    fs::permissions(file, fs::perms::owner_read | fs::perms::owner_write);
+    check(!s.ok && !s.error.empty(), "an album file that cannot be read is not saved over");
+    check(readAll(file) == before, "the unreadable album is left as it was");
+#endif
+}
+
+/// Two Aestras making an album in one folder: whichever writes first keeps it, and the other is told.
+void testCreateNeverReplaces(const fs::path& dir) {
+    const fs::path folder = dir / "race";
+    fs::create_directories(folder);
+    // The name is taken at the moment of writing, after createAlbum's first look found nothing: a link to nowhere
+    // reads as absent to that look, and is still a file the write must not replace.
+    std::error_code ec;
+    fs::create_symlink(folder / "elsewhere.aesalbum", fs::path(albumFilePath(folder.string())), ec);
+    if (ec) {
+        std::cout << "[SKIP] create race: cannot make a link here (" << ec.message() << ")\n";
+        return;
+    }
+    const SaveResult s = createAlbum(folder.string(), sampleAlbum());
+    check(!s.ok && s.error == "This folder already holds an album.", "a new album never replaces one made meanwhile");
+    check(fs::is_symlink(fs::symlink_status(fs::path(albumFilePath(folder.string())))),
+          "what was there is left in place");
+    check(!fs::exists(folder / "elsewhere.aesalbum"), "nothing is written through it");
+    check(tempFiles(folder) == 0, "the refused album leaves no temp file");
 }
 
 void testNonAscii(const fs::path& dir) {
@@ -257,6 +355,9 @@ int main() {
     testDamagedFile(temp.path());
     testNewerFormat(temp.path());
     testDeadSave(temp.path());
+    testRefusedSaves(temp.path());
+    testUnreadableAlbum(temp.path());
+    testCreateNeverReplaces(temp.path());
     testNonAscii(temp.path());
     testNamesAndIds();
     if (g_failures != 0) {

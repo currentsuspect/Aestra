@@ -4,12 +4,18 @@
 #include "AestraFile.h"
 
 #include <cctype>
+#include <cerrno>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <random>
 #include <sstream>
+
+#ifndef _WIN32
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 
 namespace Aestra {
 namespace Albums {
@@ -28,32 +34,53 @@ fs::path pathOf(const std::string& utf8) {
 }
 
 /// A deep copy. JSON copies share their object and array storage, and the raw fields must not be edited in place.
+/// Copied value by value, never through text: a value the writer cannot spell (a number too large for a double reads
+/// as infinity) must reach the save's check and stop it, not quietly drop the fields after it.
 JSON cloneOf(const JSON& value) {
-    return JSON::parse(value.toString());
+    if (value.isObject()) {
+        JSON out = JSON::object();
+        for (const auto& [key, field] : value.asObject())
+            out.set(key, cloneOf(field));
+        return out;
+    }
+    if (value.isArray()) {
+        JSON out = JSON::array();
+        for (const auto& item : value.asArray())
+            out.push(cloneOf(item));
+        return out;
+    }
+    return value;
 }
 
 JSON baseObject(const JSON& raw) {
     return raw.isObject() ? cloneOf(raw) : JSON::object();
 }
 
-bool readFile(const fs::path& path, std::string& out, std::string& error) {
+/// What reading a file gave: its text, a file too large to be an album (read, and damaged), or nothing at all.
+enum class Read { Ok, TooLarge, Failed };
+
+Read readFile(const fs::path& path, std::string& out, std::string& error) {
     std::error_code ec;
     const uintmax_t size = fs::file_size(path, ec);
     if (ec) {
         error = "The album file could not be read.";
-        return false;
+        return Read::Failed;
     }
     if (size > kMaxAlbumBytes) {
         error = "The album file is too large to be an album.";
-        return false;
+        return Read::TooLarge;
     }
     std::ifstream in(path, std::ios::binary);
     if (!in) {
         error = "The album file could not be opened.";
-        return false;
+        return Read::Failed;
     }
     out.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-    return true;
+    if (in.bad()) {
+        error = "The album file could not be read.";
+        return Read::Failed;
+    }
+    return Read::Ok;
 }
 
 /// Flushes a written file to the disk, so the rename that follows never publishes a file the disk has not got.
@@ -72,17 +99,88 @@ bool syncFile(const fs::path& path) {
 #endif
 }
 
+/// How a write may treat a file already at its target.
+enum class Publish {
+    Replace,  ///< Rename over it: an ordinary save.
+    NoReplace ///< Refuse if one is there, decided in the same step that publishes: a new album.
+};
+
+/// Makes a temp file beside @p target under a random name, and opens it. The name is new each time, so two
+/// saves never write into one temp file, and a temp file a dead save left behind never stands in the way.
+bool openExclusiveTemp(const fs::path& target, fs::path& tmp, std::ofstream& out) {
+    std::error_code ec;
+    for (int attempt = 0; attempt < 16; ++attempt) {
+        fs::path candidate = target;
+        candidate += "." + newId() + ".tmp";
+        if (fs::exists(candidate, ec) || ec)
+            continue;
+        out.open(candidate, std::ios::binary | std::ios::trunc);
+        if (out) {
+            tmp = candidate;
+            return true;
+        }
+    }
+    return false;
+}
+
+#ifndef _WIN32
+/// Publishes @p tmp at @p target only if nothing is there yet, in one step. A hard link does that on POSIX; a volume
+/// without hard links (FAT, exFAT) gets an exclusive create instead, written and flushed in place.
+bool publishNoReplace(const fs::path& tmp, const fs::path& target, const std::string& contents, std::string& error) {
+    std::error_code ec;
+    if (::link(tmp.c_str(), target.c_str()) == 0) {
+        fs::remove(tmp, ec);
+        fsyncParentDirectory(target.string());
+        return true;
+    }
+    const int linkError = errno;
+    fs::remove(tmp, ec);
+    if (linkError == EEXIST) {
+        error = "This folder already holds an album.";
+        return false;
+    }
+    const int fd = ::open(target.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0666);
+    if (fd < 0) {
+        error = errno == EEXIST ? "This folder already holds an album."
+                                : "The album could not be written: the folder may be read-only.";
+        return false;
+    }
+    const char* data = contents.data();
+    size_t left = contents.size();
+    bool ok = true;
+    while (ok && left > 0) {
+        const ssize_t n = ::write(fd, data, left);
+        if (n < 0 && errno == EINTR)
+            continue;
+        ok = n > 0;
+        if (ok) {
+            data += n;
+            left -= static_cast<size_t>(n);
+        }
+    }
+    ok = ok && ::fsync(fd) == 0;
+    ::close(fd);
+    if (!ok) {
+        error = "The album could not be written: the disk may be full.";
+        fs::remove(target, ec); // ours: it did not exist a moment ago
+        return false;
+    }
+    fsyncParentDirectory(target.string());
+    return true;
+}
+#endif
+
 /// Temp file, flush, rename over the target: a crash at any point leaves either the old file or the new one, whole.
 /// ProjectSerializer::writeAtomically does the same for projects but takes a narrow path (see pathOf).
-bool writeAtomically(const fs::path& target, const std::string& contents, std::string& error) {
+bool writeAtomically(const fs::path& target, const std::string& contents, std::string& error,
+                     Publish publish = Publish::Replace) {
     std::error_code ec;
     if (target.has_parent_path())
         fs::create_directories(target.parent_path(), ec);
-    fs::path tmp = target;
-    tmp += ".tmp";
+    fs::path tmp;
     {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (!out) {
+        std::ofstream out;
+        if (!openExclusiveTemp(target, tmp, out)) {
             error = "The album could not be written: the folder may be read-only.";
             return false;
         }
@@ -101,13 +199,19 @@ bool writeAtomically(const fs::path& target, const std::string& contents, std::s
         return false;
     }
 #ifdef _WIN32
-    if (!MoveFileExW(tmp.wstring().c_str(), target.wstring().c_str(),
-                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        error = "The album could not replace its old file (Windows error " + std::to_string(GetLastError()) + ").";
+    const DWORD flags =
+        static_cast<DWORD>(MOVEFILE_WRITE_THROUGH | (publish == Publish::Replace ? MOVEFILE_REPLACE_EXISTING : 0));
+    if (!MoveFileExW(tmp.wstring().c_str(), target.wstring().c_str(), flags)) {
+        const DWORD code = GetLastError();
+        error = (code == ERROR_ALREADY_EXISTS || code == ERROR_FILE_EXISTS)
+                    ? std::string("This folder already holds an album.")
+                    : "The album could not replace its old file (Windows error " + std::to_string(code) + ").";
         fs::remove(tmp, ec);
         return false;
     }
 #else
+    if (publish == Publish::NoReplace)
+        return publishNoReplace(tmp, target, contents, error);
     fs::rename(tmp, target, ec);
     if (ec) {
         error = "The album could not replace its old file: " + ec.message();
@@ -368,6 +472,35 @@ Track& addTrack(Album& album, const std::string& title) {
     return album.tracks.back();
 }
 
+namespace {
+
+/// The album's text, if this build can save it and load it back: a read-only or newer album is refused, and so is
+/// text that would not load (over the size limit, a song without an id, a value JSON cannot spell). Checked before
+/// any file is touched, so a refused save leaves the album and its backup as they were.
+bool checkedText(const Album& album, std::string& text, std::string& error) {
+    if (album.readOnly) {
+        error = "This album is open read-only, so it is not saved.";
+        return false;
+    }
+    if (album.format > kFormat) {
+        error = "This album was saved by a newer Aestra, so it is not saved over.";
+        return false;
+    }
+    text = serialize(album);
+    if (text.size() > kMaxAlbumBytes) {
+        error = "The album is too large to save.";
+        return false;
+    }
+    const LoadResult back = parse(text);
+    if (back.state != LoadState::Ok) {
+        error = "The album could not be saved as it is: " + back.error;
+        return false;
+    }
+    return true;
+}
+
+} // namespace
+
 SaveResult createAlbum(const std::string& albumFolder, const Album& album) {
     SaveResult result;
     const fs::path folder = pathOf(albumFolder);
@@ -383,7 +516,13 @@ SaveResult createAlbum(const std::string& albumFolder, const Album& album) {
             return result;
         }
     }
-    return save(albumFilePath(albumFolder), album);
+    // The check above is only a quick answer: another Aestra may create an album here a moment later. The write
+    // itself refuses to replace one, so the first album made here is the one kept.
+    std::string text;
+    if (!checkedText(album, text, result.error))
+        return result;
+    result.ok = writeAtomically(folder / kAlbumFileName, text, result.error, Publish::NoReplace);
+    return result;
 }
 
 std::string serialize(const Album& album) {
@@ -465,7 +604,7 @@ LoadResult load(const std::string& albumFile) {
         return result;
     }
     std::string text;
-    if (!readFile(path, text, result.error)) {
+    if (readFile(path, text, result.error) != Read::Ok) {
         result.state = LoadState::Damaged;
     } else {
         result = parse(text);
@@ -473,7 +612,7 @@ LoadResult load(const std::string& albumFile) {
     if (result.state == LoadState::Damaged) {
         const fs::path bak = pathOf(backupPath(albumFile));
         std::string bakText, bakError;
-        if (fs::exists(bak, ec) && readFile(bak, bakText, bakError)) {
+        if (fs::exists(bak, ec) && readFile(bak, bakText, bakError) == Read::Ok) {
             const LoadState s = parse(bakText).state;
             result.backupAvailable = s == LoadState::Ok || s == LoadState::Newer;
         }
@@ -490,32 +629,43 @@ LoadResult loadBackup(const std::string& albumFile) {
 
 SaveResult save(const std::string& albumFile, const Album& album) {
     SaveResult result;
-    if (album.readOnly) {
-        result.error = "This album is open read-only, so it is not saved.";
+    std::string text;
+    if (!checkedText(album, text, result.error))
         return result;
-    }
-    if (album.format > kFormat) {
-        result.error = "This album was saved by a newer Aestra, so it is not saved over.";
-        return result;
-    }
     const fs::path path = pathOf(albumFile);
     std::error_code ec;
-    if (fs::exists(path, ec)) {
+    const fs::file_status status = fs::status(path, ec);
+    if (ec && status.type() != fs::file_type::not_found) {
+        result.error = "The album file could not be checked, so it is not saved over: " + ec.message();
+        return result;
+    }
+    if (fs::exists(status)) {
         std::string existing, readError;
-        if (readFile(path, existing, readError)) {
+        const Read read = readFile(path, existing, readError);
+        if (read == Read::Failed) {
+            // Not looked at is not the same as damaged: it may be a newer album this build must not replace.
+            result.error = readError + " It is not saved over.";
+            return result;
+        }
+        if (read == Read::Ok) {
             const LoadState state = parse(existing).state;
             if (state == LoadState::Newer) {
                 result.error = "A newer Aestra saved this album since it was opened, so it is not saved over.";
                 return result;
             }
-            // Keep the previous good save. A damaged file is never copied over a good .bak.
+            // Keep the previous good save; if it cannot be kept, the save stops before touching the album. A
+            // damaged file is never copied over a good .bak.
             if (state == LoadState::Ok) {
                 std::string bakError;
-                writeAtomically(pathOf(backupPath(albumFile)), existing, bakError); // best effort
+                if (!writeAtomically(pathOf(backupPath(albumFile)), existing, bakError)) {
+                    result.error =
+                        "The previous save could not be kept as a backup, so the album is not saved: " + bakError;
+                    return result;
+                }
             }
         }
     }
-    result.ok = writeAtomically(path, serialize(album), result.error);
+    result.ok = writeAtomically(path, text, result.error);
     return result;
 }
 

@@ -114,6 +114,36 @@ bool isProjectSidecar(const fs::path& dir) {
     return ext == ".takes" || ext == ".history";
 }
 
+/// True if @p file lies inside a Versions or history folder, by its own path or the one its folder links lead to:
+/// a search root, or a folder link, can lead straight into one, past the walk's check of each folder it enters.
+bool inProjectSidecar(const fs::path& file) {
+    auto under = [](const fs::path& p) {
+        for (fs::path dir = p.parent_path(); !dir.empty() && dir != dir.parent_path(); dir = dir.parent_path())
+            if (isProjectSidecar(dir))
+                return true;
+        return false;
+    };
+    if (under(file))
+        return true;
+    std::error_code ec;
+    const fs::path real = fs::weakly_canonical(file, ec);
+    return !ec && under(real);
+}
+
+/// What a search may still read to prove its matches. Once spent, the search stops and says it did not finish.
+struct ProofBudget {
+    uint64_t left = kProofBytes;
+    bool spent = false;
+    bool take(uintmax_t bytes) {
+        if (spent || bytes > left) {
+            spent = true;
+            return false;
+        }
+        left -= bytes;
+        return true;
+    }
+};
+
 /// What a search walked: the files, and what it could not look at.
 struct Walk {
     std::vector<fs::path> files;         ///< Every regular file, each once, in a stable order.
@@ -373,10 +403,13 @@ Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
     const Walk walk = walkFiles(searchRoots(albumFolder, link, extraRoots), false);
     noteWalk(walk, r);
     std::vector<fs::path> proven, clues, sameName;
+    ProofBudget budget;
     for (const auto& file : walk.files) {
         std::error_code ec;
         const uintmax_t size = fs::file_size(file, ec);
         if (!ec && !link.print.empty() && size == link.size) {
+            if (!budget.take(std::min<uintmax_t>(size, 2 * kPrintBytes)))
+                break;
             uint64_t s = 0;
             std::string print, hash;
             if (fingerprint(file.u8string(), s, print) && print == link.print) {
@@ -384,6 +417,8 @@ Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
                     clues.push_back(file);
                     continue;
                 }
+                if (!budget.take(size))
+                    break;
                 if (fileHash(file.u8string(), hash) && hash == link.hash) {
                     proven.push_back(file);
                     continue;
@@ -393,11 +428,12 @@ Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
         if (!link.name.empty() && file.filename().u8string() == link.name)
             sameName.push_back(file);
     }
-    if (proven.size() == 1) {
+    r.truncated = r.truncated || budget.spent;
+    if (proven.size() == 1 && !r.truncated) {
         r.state = LinkState::Moved;
         r.path = proven.front().u8string();
-    } else if (proven.size() > 1) {
-        r.state = LinkState::Ambiguous;
+    } else if (!proven.empty()) {
+        r.state = LinkState::Ambiguous; // several proven, or one in a search that did not finish
         r.candidates = utf8(proven);
     } else if (!clues.empty()) {
         r.state = LinkState::Ambiguous;
@@ -415,36 +451,38 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
                           const std::vector<std::string>& extraRoots) {
     Resolution r;
     const bool hasId = ProjectIdentity::isValid(link.projectId);
-    // A project's id says who it is; a file without one (an older project) cannot say it is someone else.
-    auto otherProject = [&](const fs::path& aes) {
-        if (!hasId)
-            return false;
-        const std::string id = ProjectIdentity::read(aes.u8string());
-        return ProjectIdentity::isValid(id) && id != link.projectId;
-    };
     auto mixesGone = [&](const fs::path& aes) { return !link.versions.empty() && !isDir(takesDirOf(aes)); };
 
-    // Where it was. Another project saved over that place is not this one: look for this one first.
-    fs::path replacedAt;
+    // Where it was. The file there is this project if its id says so, or if the link has no id to ask with. Any
+    // other file there is not taken as it: this project is looked for first. A file that names another project is
+    // only reported as changed; one with no id (saved by an older Aestra, or another older project) is only offered.
+    fs::path replacedAt, idlessAt;
     for (const auto& place : storedPlaces(albumFolder, link)) {
         if (!isFile(place))
             continue;
-        if (!otherProject(place)) {
+        const std::string id = hasId ? ProjectIdentity::read(place.u8string()) : std::string();
+        if (!hasId || id == link.projectId) {
             r.state = LinkState::Found;
             r.path = place.u8string();
             return r;
         }
-        if (replacedAt.empty())
-            replacedAt = place;
+        fs::path& slot = ProjectIdentity::isValid(id) ? replacedAt : idlessAt;
+        if (slot.empty())
+            slot = place;
     }
 
     const std::set<std::string> wanted(link.versions.begin(), link.versions.end());
     const Walk walk = walkFiles(searchRoots(albumFolder, link, extraRoots), true);
     noteWalk(walk, r);
     std::vector<fs::path> proven, clues, sameName;
+    ProofBudget budget;
     for (const auto& file : walk.files) {
-        if (!hasAesExtension(file))
-            continue;
+        if (!hasAesExtension(file) || inProjectSidecar(file))
+            continue; // a snapshot carries its project's id, but it is not the project
+        std::error_code ec;
+        const uintmax_t size = fs::file_size(file, ec);
+        if (!budget.take(ec ? 0 : size))
+            break;
         const std::string id = ProjectIdentity::read(file.u8string());
         if (hasId && ProjectIdentity::isValid(id)) {
             if (id == link.projectId)
@@ -458,15 +496,20 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
             sameName.push_back(file);
     }
 
+    r.truncated = r.truncated || budget.spent;
+    // The file without an id at its old place is offered first, with any clues found elsewhere.
+    if (!idlessAt.empty() && std::find(clues.begin(), clues.end(), idlessAt) == clues.end())
+        clues.insert(clues.begin(), idlessAt);
+
     const std::vector<fs::path>* chosen = nullptr;
-    if (proven.size() == 1) {
+    if (proven.size() == 1 && !r.truncated) {
         r.state = LinkState::Moved;
         r.path = proven.front().u8string();
         r.mixesMissing = mixesGone(proven.front());
         return r;
     }
-    if (proven.size() > 1) {
-        chosen = &proven;
+    if (!proven.empty()) {
+        chosen = &proven; // several proven, or one in a search that did not finish
     } else if (!clues.empty()) {
         chosen = &clues;
         r.unproven = true;
