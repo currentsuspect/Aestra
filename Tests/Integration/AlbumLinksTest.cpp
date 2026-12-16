@@ -17,6 +17,7 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #if !defined(_WIN32)
@@ -514,11 +515,12 @@ void testUnicodeProjects(const fs::path& dir) {
         std::string project;
         std::string bounce;
     };
+    // Spaces lead and repeat, never trail: Windows drops a trailing space from a folder name, so no producer has one.
     const std::vector<Case> cases = {
         {"Swahili", u8"Muziki wa Bibi", u8"Ngoma ya Mwisho – Safari ya Kanzu.aes", u8"Sauti ya Asubuhi.wav"},
         {"accented", u8"Évora São Tomé", u8"Canção Ñandú Œuvre.aes", u8"Mélodie café.wav"},
         {"Japanese", u8"夜の歌 アルバム", u8"夜の歌.aes", u8"ボーカル 最終.wav"},
-        {"spaces", u8"My Album  (2026) ", u8"Track 01   final mix.aes", u8"lead vocal  take 3.wav"},
+        {"spaces", u8" My Album  (2026)", u8"Track 01   final mix.aes", u8"lead vocal  take 3.wav"},
     };
     for (const auto& c : cases) {
         const std::string label = c.label;
@@ -588,16 +590,26 @@ void testAliasedFolder(const fs::path& dir) {
 
 int main() {
     const Aestra::Tests::ScopedTempDirectory temp{"AlbumLinks"};
-    testFingerprint(temp.path());
-    testFileLinks(temp.path());
-    testExtraRootsAndBounds(temp.path());
-    testProjectLinks(temp.path());
-    testRelinkIdentity(temp.path());
-    testFileProof(temp.path());
-    testUnreadableFolder(temp.path());
-    testNonAsciiLinks(temp.path());
-    testUnicodeProjects(temp.path());
-    testAliasedFolder(temp.path());
+    const std::vector<std::pair<const char*, void (*)(const fs::path&)>> tests = {
+        {"fingerprint", testFingerprint},
+        {"file links", testFileLinks},
+        {"extra roots and bounds", testExtraRootsAndBounds},
+        {"project links", testProjectLinks},
+        {"relink identity", testRelinkIdentity},
+        {"file proof", testFileProof},
+        {"unreadable folder", testUnreadableFolder},
+        {"non-ASCII links", testNonAsciiLinks},
+        {"Unicode projects", testUnicodeProjects},
+        {"aliased folder", testAliasedFolder},
+    };
+    // A filesystem error in one part is reported with its part's name, and the other parts still run.
+    for (const auto& [name, test] : tests) {
+        try {
+            test(temp.path());
+        } catch (const std::exception& e) {
+            check(false, std::string(name) + " threw: " + e.what());
+        }
+    }
     if (g_failures != 0) {
         std::cerr << g_failures << " album link check(s) failed\n";
         return 1;

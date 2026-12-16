@@ -149,6 +149,7 @@ const std::map<std::string, std::string>& allowlist() {
         {"AestraUI/Widgets/UnitRowLook.h", "the Arsenal's headless colour table: derives its row/pad colours from the primary, opaque"},
         {"AestraUI/Widgets/TrackColorPalette.h", "identity palette data (legacy violet entries only decode saved projects)"},
         {"Source/Core/VersionLanes.h", "lane identity palette data"},
+        {"Source/Core/Sha256.h", "SHA-256 round constants: hash words, not colours"},
         {"Source/Panels/AuditionCover.h", "generated cover art palettes (artwork, not UI chrome)"},
         {"AestraUI/Widgets/NUIStepSequencer.cpp", "step cell intensity is the note velocity as alpha"},
         {"Source/Settings/SettingsDialog.cpp", "the dialog's focus blink animates the focus ring's alpha"},
