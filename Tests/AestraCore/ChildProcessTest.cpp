@@ -18,6 +18,8 @@ int main() {
     return 0;
 }
 #else
+#include <csignal>
+#include <pthread.h>
 #include <sys/resource.h>
 using namespace Aestra;
 using namespace std::chrono_literals;
@@ -110,6 +112,24 @@ int main() {
         run.argv = {"/nonexistent/helper"};
         auto r = runChildProcess(run);
         check(!r.started && !r.startError.empty() && !r.ok(), "a missing program does not start, with a reason");
+    }
+    {
+        // A helper that stops reading its stdin, run on a worker thread (as the bounce and denoise helpers are) while
+        // this thread has SIGPIPE live. On macOS the SIGPIPE from writing to it went to the process, missed the
+        // worker's block, and killed us here.
+        std::signal(SIGPIPE, SIG_DFL);
+        sigset_t unblock;
+        sigemptyset(&unblock);
+        sigaddset(&unblock, SIGPIPE);
+        pthread_sigmask(SIG_UNBLOCK, &unblock, nullptr);
+        ChildProcessResult r;
+        std::thread worker([&] {
+            auto run = sh("exec 0<&-; sleep 0.3");
+            run.stdinText = std::string(300000, 'x');
+            r = runChildProcess(run);
+        });
+        worker.join();
+        check(r.ok(), "a helper that closes its stdin early is survived, from a worker thread");
     }
     return g_failures == 0 ? 0 : 1;
 }
