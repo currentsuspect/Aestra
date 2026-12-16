@@ -270,6 +270,16 @@ target_include_directories(MuseRenderScopeTest PRIVATE
 add_test(NAME MuseRenderScopeTest COMMAND MuseRenderScopeTest)
 set_tests_properties(MuseRenderScopeTest PROPERTIES LABELS "commands;muse;contract:application")
 
+# #1273: Muse renders are offline; they leave the live transport alone and are refused while recording.
+add_executable(MuseRenderTransportTest Commands/MuseRenderTransportTest.cpp)
+target_link_libraries(MuseRenderTransportTest PRIVATE AestraAudioCore)
+target_include_directories(MuseRenderTransportTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME MuseRenderTransportTest COMMAND MuseRenderTransportTest)
+set_tests_properties(MuseRenderTransportTest PROPERTIES LABELS "commands;muse;contract:application")
+
 add_executable(MuseCreatedIdsTest Commands/MuseCreatedIdsTest.cpp)
 target_link_libraries(MuseCreatedIdsTest PRIVATE AestraAudioCore)
 target_include_directories(MuseCreatedIdsTest PRIVATE

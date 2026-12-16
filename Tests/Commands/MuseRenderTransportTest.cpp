@@ -1,0 +1,364 @@
+// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+// #1273: a Muse render is offline. render_song, verify_render and render_pattern drive the
+// engine by hand and must leave the user's transport as they found it: playing stays playing
+// at the same playhead and cue, paused stays paused, Arsenal playback keeps its pattern, and
+// the pattern scheduler holds what live playback scheduled, not the render's set. A render is
+// refused while a take is recording, in-process and before the app would hand it elsewhere.
+#include "Commands/CommandRegistry.h"
+#include "Commands/MuseService.h"
+#include "Core/AudioEngine.h"
+#include "Models/TrackManager.h"
+#include "Models/UnitManager.h"
+#include "Plugin/PluginManager.h"
+
+#include "AestraJSON.h"
+
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <filesystem>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <vector>
+
+using Aestra::Audio::AudioEngine;
+using Aestra::Audio::CommandRegistry;
+using Aestra::Audio::MuseService;
+using Aestra::Audio::PatternID;
+using Aestra::Audio::PatternPlaybackEngine;
+using Aestra::Audio::TrackManager;
+using Aestra::JSON;
+
+namespace {
+
+namespace fs = std::filesystem;
+int g_failures = 0;
+
+void check(bool condition, const std::string& label) {
+    std::cout << (condition ? "PASS: " : "FAIL: ") << label << "\n";
+    if (!condition)
+        ++g_failures;
+}
+
+JSON call(MuseService& service, const std::string& request) {
+    return JSON::parse(service.handleRequest(request));
+}
+
+std::string status(const JSON& response) {
+    return response.has("status") ? response["status"].asString() : "<missing>";
+}
+
+std::string message(const JSON& response) {
+    return response.has("message") ? response["message"].asString() : "";
+}
+
+// Paths go through JSON, never pasted into text: a Windows temp path has backslashes.
+std::string request(double id, const std::string& verb, JSON args) {
+    JSON req = JSON::object();
+    req.set("id", JSON(id));
+    req.set("verb", JSON(verb));
+    req.set("args", args);
+    return req.toString();
+}
+
+JSON fileArgs(const std::string& file) {
+    JSON args = JSON::object();
+    args.set("file", JSON(file));
+    args.set("tail", JSON(0.0));
+    return args;
+}
+
+std::string writeClickWav(const fs::path& path) {
+    const uint32_t sampleRate = 48000;
+    const uint32_t numFrames = 480;
+    std::FILE* f = std::fopen(path.string().c_str(), "wb");
+    if (!f)
+        return "";
+    auto u32 = [&](uint32_t v) { std::fwrite(&v, 4, 1, f); };
+    auto u16 = [&](uint16_t v) { std::fwrite(&v, 2, 1, f); };
+    std::fwrite("RIFF", 1, 4, f);
+    u32(36 + numFrames * 2);
+    std::fwrite("WAVEfmt ", 1, 8, f);
+    u32(16);
+    u16(1);
+    u16(1);
+    u32(sampleRate);
+    u32(sampleRate * 2);
+    u16(2);
+    u16(16);
+    std::fwrite("data", 1, 4, f);
+    u32(numFrames * 2);
+    for (uint32_t i = 0; i < numFrames; ++i) {
+        const int16_t s = (i % 2 == 0) ? 29000 : -29000;
+        std::fwrite(&s, 2, 1, f);
+    }
+    std::fclose(f);
+    return path.string();
+}
+
+// What the live app does between requests: the device callback runs blocks.
+void pump(AudioEngine& engine, int blocks) {
+    std::vector<float> buffer(512 * 2, 0.0f);
+    for (int i = 0; i < blocks; ++i) {
+        engine.processBlock(buffer.data(), nullptr, 512, 0.0);
+        engine.performNonRealtimeMaintenance();
+    }
+}
+
+using Schedule = std::vector<PatternPlaybackEngine::InstanceSnapshot>;
+
+bool sameSchedule(const Schedule& a, const Schedule& b) {
+    if (a.size() != b.size())
+        return false;
+    for (size_t i = 0; i < a.size(); ++i) {
+        if (a[i].patternId != b[i].patternId || a[i].instanceId != b[i].instanceId ||
+            a[i].startBeat != b[i].startBeat || a[i].sourceStartBeat != b[i].sourceStartBeat ||
+            a[i].sourceEndBeat != b[i].sourceEndBeat)
+            return false;
+    }
+    return true;
+}
+
+// Everything about the live transport a render must not change.
+struct LiveState {
+    bool playing = false;
+    bool paused = false;
+    bool patternMode = false;
+    double position = 0.0;
+    double cue = 0.0;
+    uint64_t arsenalPattern = 0;
+    bool engineTransport = false;
+    uint64_t engineSamplePos = 0;
+    Schedule schedule;
+};
+
+LiveState capture(TrackManager& tm, AudioEngine& engine) {
+    LiveState s;
+    s.playing = tm.isPlaying();
+    s.paused = tm.isPaused();
+    s.patternMode = tm.isPatternMode();
+    s.position = tm.getPosition();
+    s.cue = tm.getPlayStartPosition();
+    s.arsenalPattern = tm.scheduledArsenalPattern().value;
+    s.engineTransport = engine.isTransportPlaying();
+    s.engineSamplePos = engine.getGlobalSamplePos();
+    s.schedule = tm.getPatternPlaybackEngine().snapshotInstances();
+    return s;
+}
+
+void expectUnchanged(const LiveState& before, const LiveState& after, const std::string& what) {
+    check(after.playing == before.playing, what + ": playing flag unchanged");
+    check(after.paused == before.paused, what + ": paused flag unchanged");
+    check(after.patternMode == before.patternMode, what + ": pattern mode unchanged");
+    check(after.position == before.position,
+          what + ": playhead unchanged (" + std::to_string(before.position) + " -> " +
+              std::to_string(after.position) + ")");
+    check(after.cue == before.cue, what + ": cue unchanged");
+    check(after.arsenalPattern == before.arsenalPattern, what + ": Arsenal pattern unchanged");
+    check(after.engineTransport == before.engineTransport, what + ": engine transport unchanged");
+    check(after.engineSamplePos == before.engineSamplePos,
+          what + ": engine playhead unchanged (" + std::to_string(before.engineSamplePos) + " -> " +
+              std::to_string(after.engineSamplePos) + ")");
+    check(sameSchedule(before.schedule, after.schedule),
+          what + ": scheduler holds the live set again (" + std::to_string(before.schedule.size()) + " -> " +
+              std::to_string(after.schedule.size()) + " instances)");
+}
+
+} // namespace
+
+int main() {
+    if (!Aestra::Audio::PluginManager::getInstance().initialize()) {
+        std::cout << "FAIL: plugin manager initialize\n";
+        return 1;
+    }
+    const fs::path dir = fs::temp_directory_path() / "muse_render_transport";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir);
+
+    auto tm = std::make_shared<TrackManager>();
+    tm->getUnitManager().setPatternManager(&tm->getPatternManager());
+    tm->setOutputSampleRate(48000.0);
+    AudioEngine engine;
+    engine.setSampleRate(48000);
+    engine.setBufferConfig(4096, 2);
+    MuseService::wireHeadlessEngine(tm, engine);
+    if (!engine.initialize()) {
+        std::cout << "FAIL: engine initialize\n";
+        return 1;
+    }
+    CommandRegistry::initialize();
+    MuseService service(tm.get(), &engine);
+
+    // A 16-beat song: one 8-beat kick pattern arranged at beats 0 and 8.
+    const std::string sample = writeClickWav(dir / "click.wav");
+    check(!sample.empty(), "test sample written");
+    JSON r = call(service, R"({"id": 1, "verb": "add_unit", "args": {"name": "Kick"}})");
+    check(status(r) == "ok", "add unit");
+    JSON load = JSON::object();
+    load.set("unit", JSON(1.0));
+    load.set("file", JSON(sample));
+    r = call(service, request(2, "load_sample", load));
+    check(status(r) == "ok", "load sample");
+    r = call(service, R"({"id": 3, "verb": "set_steps", "args": {"pattern": 1, "unit": 1, "pitch": 60, )"
+                      R"("steps": "x---x---x---x---x---x---x---x---"}})");
+    check(status(r) == "ok", "kick row");
+    r = call(service, R"({"id": 4, "verb": "arrange_pattern", "args": {"pattern": 1, "track": 0, "start": 0}})");
+    check(status(r) == "ok", "arrange at beat 0");
+    r = call(service, R"({"id": 5, "verb": "arrange_pattern", "args": {"pattern": 1, "track": 0, "start": 8}})");
+    check(status(r) == "ok", "arrange at beat 8");
+
+    const std::string out = (dir / "render.wav").string();
+    JSON firstHalf = fileArgs(out);
+    firstHalf.set("start", JSON(0.0));
+    firstHalf.set("end", JSON(8.0));
+    JSON pattern = fileArgs(out);
+    pattern.set("pattern", JSON(1.0));
+
+    // --- idle: the render still has every clip (the offline schedule is complete) ---
+    {
+        const LiveState before = capture(*tm, engine);
+        r = call(service, request(10, "render_song", fileArgs(out)));
+        check(status(r) == "ok", "idle render_song ok (" + message(r) + ")");
+        check(status(r) == "ok" && r["result"]["peakDb"].asNumber() > -60.0, "idle render_song has the kicks");
+        expectUnchanged(before, capture(*tm, engine), "idle render_song");
+        check(tm->getPatternPlaybackEngine().snapshotInstances().empty(),
+              "idle render_song leaves no instance of its own behind");
+    }
+
+    // --- playing at beat 10 (5 s at 120 BPM) ---------------------------------------
+    tm->setPosition(5.0);
+    tm->play();
+    pump(engine, 4);
+    check(tm->isPlaying() && engine.isTransportPlaying(), "transport playing from beat 10");
+    {
+        const LiveState before = capture(*tm, engine);
+        // The live set was scheduled from beat 10, so it lacks the clip at beat 0. A render
+        // that used it would come out silent over beats 0-8.
+        r = call(service, request(11, "render_song", firstHalf));
+        check(status(r) == "ok", "render_song while playing ok (" + message(r) + ")");
+        check(status(r) == "ok" && r["result"]["peakDb"].asNumber() > -60.0,
+              "render_song while playing renders the clip before the playhead");
+        expectUnchanged(before, capture(*tm, engine), "render_song while playing");
+
+        r = call(service, request(12, "verify_render", fileArgs(out)));
+        check(status(r) == "ok" && r["result"]["verdict"].asString() == "pass",
+              "verify_render while playing passes (" + message(r) + ")");
+        expectUnchanged(before, capture(*tm, engine), "verify_render while playing");
+
+        r = call(service, request(13, "render_pattern", pattern));
+        check(status(r) == "ok", "render_pattern while playing ok (" + message(r) + ")");
+        check(status(r) == "ok" && r["result"]["peakDb"].asNumber() > -60.0, "render_pattern has the kicks");
+        expectUnchanged(before, capture(*tm, engine), "render_pattern while playing");
+    }
+
+    // --- paused at beat 10 -----------------------------------------------------------
+    tm->pause();
+    pump(engine, 2);
+    check(tm->isPaused() && !tm->isPlaying(), "transport paused");
+    {
+        const LiveState before = capture(*tm, engine);
+        r = call(service, request(20, "render_song", fileArgs(out)));
+        check(status(r) == "ok", "render_song while paused ok");
+        expectUnchanged(before, capture(*tm, engine), "render_song while paused");
+        r = call(service, request(21, "render_pattern", pattern));
+        check(status(r) == "ok", "render_pattern while paused ok");
+        expectUnchanged(before, capture(*tm, engine), "render_pattern while paused");
+    }
+    tm->stop();
+    pump(engine, 2);
+
+    // --- Arsenal playing pattern 1 ----------------------------------------------------
+    tm->playPatternInArsenal(PatternID{1}, 0.0);
+    engine.setPatternPlaybackMode(true, 8.0); // the app arms the engine side wherever it starts pattern playback
+    pump(engine, 4);
+    check(tm->isPlaying() && tm->isPatternMode(), "Arsenal playing");
+    {
+        const LiveState before = capture(*tm, engine);
+        r = call(service, request(30, "render_song", fileArgs(out)));
+        check(status(r) == "ok" && r["result"]["peakDb"].asNumber() > -60.0,
+              "render_song during Arsenal playback renders the song");
+        expectUnchanged(before, capture(*tm, engine), "render_song during Arsenal playback");
+        check(engine.isPatternPlaybackMode(), "engine still in pattern mode after render_song");
+        r = call(service, request(31, "render_pattern", pattern));
+        check(status(r) == "ok", "render_pattern during Arsenal playback ok");
+        expectUnchanged(before, capture(*tm, engine), "render_pattern during Arsenal playback");
+        check(engine.isPatternPlaybackMode(), "engine still in pattern mode after render_pattern");
+    }
+    tm->stopArsenalPlayback(false);
+    engine.setPatternPlaybackMode(false, 4.0);
+    pump(engine, 2);
+
+    // --- recording: every render verb is refused, the take keeps running ----------------
+    tm->setInputChannelCount(1);
+    tm->setMaxRecordingSeconds(5.0);
+    tm->setRecordingProjectPath((dir / "take.aes").string());
+    const auto laneId = tm->getPlaylistModel().createLane("Vox");
+    auto* voxChannel = tm->addChannel("Vox");
+    check(voxChannel != nullptr, "vox channel");
+    voxChannel->setInputChannelIndex(0);
+    const uint64_t voxTrack = tm->createTrack(laneId, "Vox", voxChannel->getChannelId());
+    tm->setTrackArmed(voxTrack, true);
+    tm->record();
+    tm->onTransportStateApplied(true, 0, 48000.0);
+    check(tm->isRecording(), "take recording");
+    {
+        // Built separately: copying a JSON value shares it. The arguments only have to get as far as the
+        // refusal, which comes before they are read.
+        const auto clipArgs = [&out](bool withFile) {
+            JSON args = JSON::object();
+            JSON ids = JSON::array();
+            ids.push(JSON("0"));
+            args.set("clips", ids);
+            if (withFile)
+                args.set("file", JSON(out));
+            return args;
+        };
+        const struct {
+            const char* verb;
+            JSON args;
+        } verbs[] = {{"render_song", fileArgs(out)},
+                     {"verify_render", fileArgs(out)},
+                     {"render_pattern", pattern},
+                     {"render_bounce", clipArgs(true)},
+                     {"bounce_in_place", clipArgs(false)}};
+        double id = 40;
+        for (const auto& v : verbs) {
+            fs::remove(out, ec);
+            r = call(service, request(id++, v.verb, v.args));
+            check(status(r) == "execution_error" && message(r).find("recording") != std::string::npos,
+                  std::string(v.verb) + " refused while recording (" + status(r) + ": " + message(r) + ")");
+            check(!fs::exists(out), std::string(v.verb) + " wrote no file while recording");
+            check(tm->isRecording(), std::string(v.verb) + ": the take is still recording");
+        }
+
+        // The app hands renders to a helper process (FD-104). That must not happen during a
+        // take either: the refusal comes first.
+        bool offloaded = false;
+        service.setRenderOffload([&offloaded](const std::string&, const std::string&, MuseService::Reply reply) {
+            offloaded = true;
+            reply(R"({"status": "ok"})");
+            return true;
+        });
+        std::string deferredReply;
+        service.handleRequestDeferred(request(50, "render_song", fileArgs(out)),
+                                      [&deferredReply](std::string s) { deferredReply = std::move(s); });
+        check(!offloaded, "a render is not handed to the helper while recording");
+        const JSON deferred = deferredReply.empty() ? JSON::object() : JSON::parse(deferredReply);
+        check(status(deferred) == "execution_error", "the deferred path refuses it (" + deferredReply + ")");
+        service.setRenderOffload({});
+    }
+    tm->record(); // disarm: finalize the take
+    check(!tm->isRecording(), "take finished");
+    r = call(service, request(60, "render_song", fileArgs(out)));
+    check(status(r) == "ok", "render_song works again once the take is finished");
+
+    fs::remove_all(dir, ec);
+    if (g_failures > 0) {
+        std::cout << "MuseRenderTransportTest: " << g_failures << " check(s) failed\n";
+        return 1;
+    }
+    std::cout << "MuseRenderTransportTest: all checks passed\n";
+    return 0;
+}
