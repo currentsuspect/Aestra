@@ -320,6 +320,25 @@ void testUnreadableAlbum(const fs::path& dir) {
 #endif
 }
 
+/// A file at the album's place too large to read as an album is not looked at, so it is not saved over either: it may
+/// be a newer album that grew past this build's limit.
+void testOversizedAlbum(const fs::path& dir) {
+    const fs::path folder = dir / "oversized";
+    const std::string file = albumFilePath(folder.string());
+    check(createAlbum(folder.string(), sampleAlbum()).ok, "album created");
+    const std::string head = readAll(file);
+    fs::resize_file(file, 16ull * 1024 * 1024 + 1); // past the 16 MiB limit; the album's own bytes come first
+    const uintmax_t size = fs::file_size(file);
+    check(load(file).state == LoadState::Damaged, "an oversized album file loads as damaged");
+    Album a = sampleAlbum();
+    a.name = "Over";
+    const SaveResult s = save(file, a);
+    check(!s.ok && !s.error.empty(), "an oversized album file is not saved over");
+    check(fs::file_size(file) == size && readAll(file).compare(0, head.size(), head) == 0,
+          "the oversized file is left as it was");
+    check(!fs::exists(backupPath(file)), "nothing from it is copied to the backup");
+}
+
 /// Two Aestras making an album in one folder: whichever writes first keeps it, and the other is told.
 void testCreateNeverReplaces(const fs::path& dir) {
     const fs::path folder = dir / "race";
@@ -389,6 +408,7 @@ int main() {
     testTempNamesCollide(temp.path());
     testRefusedSaves(temp.path());
     testUnreadableAlbum(temp.path());
+    testOversizedAlbum(temp.path());
     testCreateNeverReplaces(temp.path());
     testNonAscii(temp.path());
     testNamesAndIds();

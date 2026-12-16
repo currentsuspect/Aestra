@@ -64,7 +64,7 @@ JSON baseObject(const JSON& raw) {
     return raw.isObject() ? cloneOf(raw) : JSON::object();
 }
 
-/// What reading a file gave: its text, a file too large to be an album (read, and damaged), or nothing at all.
+/// What reading a file gave: its text, a file too large to read as an album (not read), or nothing at all.
 enum class Read { Ok, TooLarge, Failed };
 
 Read readFile(const fs::path& path, std::string& out, std::string& error) {
@@ -685,8 +685,9 @@ SaveResult save(const std::string& albumFile, const Album& album) {
     if (fs::exists(status)) {
         std::string existing, readError;
         const Read read = readFile(path, existing, readError);
-        if (read == Read::Failed) {
-            // Not looked at is not the same as damaged: it may be a newer album this build must not replace.
+        if (read != Read::Ok) {
+            // Not looked at is not the same as damaged: an unreadable or oversized file may be a newer album this
+            // build must not replace. It is saved over only once it has been moved aside.
             result.error = readError + " It is not saved over.";
             return result;
         }
