@@ -4,6 +4,16 @@ on:
   schedule:
     - cron: '0 23 * * *' # 2:00 AM EAT (UTC+3)
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch or SHA to build and test (the schedule always tests develop)'
+        required: false
+        default: develop
+      macos_only:
+        description: 'Skip the 50-minute sanitizer job, to prove a macOS fix'
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: nightly-${{ github.workflow }}-${{ github.ref }}
@@ -12,6 +22,7 @@ concurrency:
 jobs:
   nightly-headless:
     name: Nightly Headless Build & Test (ASan+UBSan)
+    if: ${{ !inputs.macos_only }}
     runs-on: ubuntu-latest
     # 100, not 45: this job builds with no compile cache (sanitizer flags) and the build alone takes ~42 minutes, so a
     # 45 minute limit cancelled the test step on most nights (cancelled 10, 12, 13, 14 Nov; green only 9 and 11 Nov).
@@ -28,7 +39,8 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           submodules: false
-          ref: develop
+          # A dispatch can name a branch so a fix is proven here before it merges; the schedule has no inputs.
+          ref: ${{ inputs.ref || 'develop' }}
           persist-credentials: false
 
       - name: Capture develop SHA
@@ -99,7 +111,8 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           submodules: false
-          ref: develop
+          # A dispatch can name a branch so a fix is proven here before it merges; the schedule has no inputs.
+          ref: ${{ inputs.ref || 'develop' }}
           persist-credentials: false
 
       - name: Setup sccache
@@ -165,7 +178,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [nightly-headless, build-macos]
     # A cancelled job is a timeout here, and a timeout is a failure: it used to open nothing and go unseen for days.
-    if: ${{ always() && (contains(fromJSON('["failure","cancelled"]'), needs.nightly-headless.result) || contains(fromJSON('["failure","cancelled"]'), needs.build-macos.result)) }}
+    # A dispatch that tests some other branch is not a nightly of develop, so it opens nothing.
+    if: ${{ always() && (inputs.ref == '' || inputs.ref == 'develop') && (contains(fromJSON('["failure","cancelled"]'), needs.nightly-headless.result) || contains(fromJSON('["failure","cancelled"]'), needs.build-macos.result)) }}
     permissions:
       issues: write
 
