@@ -22,6 +22,7 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include "WindowsShortNap.h"
 #endif
 
 #ifndef _WIN32
@@ -45,44 +46,6 @@
 
 namespace Aestra {
 namespace Audio {
-
-#ifdef _WIN32
-#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
-#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002 // Windows 10 1803; older SDK headers lack the name
-#endif
-// A sub-millisecond nap for the reply wait (#1597). Every Windows sleep, sleep_for(1 ms) included, lasts until the next tick
-// of the system timer, 15.6 ms at the default resolution, longer than a 256-frame block (5.8 ms): a reply that came 4 ms
-// into the wait was read 15.6 ms in, the next callback had nothing and played the block dry. A high-resolution waitable timer
-// fires on time without changing the timer resolution for the whole system. One per thread that waits for replies (the
-// sandbox worker and the thread sending commands), closed when that thread ends.
-class ShortNap {
-public:
-    ShortNap() noexcept
-        : m_timer(CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS)) {}
-    ~ShortNap() {
-        if (m_timer)
-            CloseHandle(m_timer);
-    }
-    ShortNap(const ShortNap&) = delete;
-    ShortNap& operator=(const ShortNap&) = delete;
-
-    /// False when there is no high-resolution timer (Windows before 10 1803): the caller naps the old way.
-    bool sleep(std::chrono::microseconds duration) noexcept {
-        if (!m_timer) {
-            return false;
-        }
-        LARGE_INTEGER due{};
-        due.QuadPart = -static_cast<LONGLONG>(duration.count()) * 10; // relative, in 100 ns units
-        if (!SetWaitableTimer(m_timer, &due, 0, nullptr, nullptr, FALSE)) {
-            return false;
-        }
-        return WaitForSingleObject(m_timer, 50) == WAIT_OBJECT_0; // bounded, in case the timer never fires
-    }
-
-private:
-    HANDLE m_timer = nullptr;
-};
-#endif
 
 // Wakes the worker the moment process() hands it a block, instead of the worker finding it on its next 1 ms nap
 // (V82-H7 follow-up). post() is one atomic and, only when the worker sleeps, one wake syscall: safe from the render thread.
@@ -758,15 +721,11 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
                 break;
             }
             // A block's "OK" usually lands within a couple of milliseconds, and a Windows sleep can last a whole
-            // 15.6 ms tick, longer than the block. So yield for the first 3 ms, then nap 200 us at a time on a
-            // high-resolution timer, so a slow plugin's reply is still read within a fraction of a millisecond (#1597).
+            // 15.6 ms tick, longer than the block. So yield for the first 3 ms, then nap 200 us at a time (#1597).
             if (std::chrono::steady_clock::now() < waitStart + std::chrono::milliseconds(3)) {
                 std::this_thread::yield();
-            } else {
-                static thread_local ShortNap nap;
-                if (!nap.sleep(std::chrono::microseconds(200))) {
-                    std::this_thread::sleep_for(std::chrono::milliseconds(1));
-                }
+            } else if (!napBriefly(std::chrono::microseconds(200))) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
             continue;
         }
