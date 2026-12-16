@@ -3,6 +3,7 @@
 // of Aestra). Built once, installed as the one way to ask for a file, and drawn as a sheet like File > Open.
 // Kept out of AestraApp.cpp, which is at its size pin.
 #include "AestraApp.h"
+#include "AestraLog.h"
 #include "Core/AestraContent.h"
 #include "Core/AestraWindowManager.h"
 #include "Settings/FilePickerDialog.h"
@@ -22,6 +23,39 @@ std::string userHome() {
     const char* home = std::getenv("HOME");
 #endif
     return home && *home ? std::string(home) : std::string();
+}
+
+// Where a save starts: the project's own folder, else the Aestra folder, else home (the first that exists).
+std::string saveFolderFor(const std::string& projectPath) {
+    std::error_code ec;
+    const std::filesystem::path own = std::filesystem::path(projectPath).parent_path();
+    if (!projectPath.empty() && std::filesystem::is_directory(own, ec)) return own.string();
+    const std::string home = userHome();
+    const std::filesystem::path aestraRoot = std::filesystem::path(home) / "Documents" / "Aestra";
+    if (!home.empty() && std::filesystem::is_directory(aestraRoot, ec)) return aestraRoot.string();
+    return home;
+}
+
+Aestra::FilePickerRequest projectSaveRequest(std::string title, std::string name, const std::string& projectPath) {
+    Aestra::FilePickerRequest request;
+    request.title = std::move(title);
+    request.kind = Aestra::FilePicking::Kind::Project;
+    request.actionLabel = "Save";
+    request.startFolder = saveFolderFor(projectPath);
+    request.save = true;
+    request.saveName = std::move(name);
+    request.saveExtension = "aes";
+    return request;
+}
+
+Aestra::IPlatformUtils::SaveFileDialogOptions systemSaveOptions(std::string title, std::string defaultPath) {
+    Aestra::IPlatformUtils::SaveFileDialogOptions options;
+    options.title = std::move(title);
+    options.filter =
+        std::string("Aestra Project\0*.aes\0All Files\0*.*\0", sizeof("Aestra Project\0*.aes\0All Files\0*.*\0") - 1);
+    options.defaultPath = std::move(defaultPath);
+    options.defaultExtension = "aes";
+    return options;
 }
 
 } // namespace
@@ -69,5 +103,54 @@ void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEnt
     // A cancel puts the row back the way the system picker's cancel did.
     request.onCancel = [dialog, stored = entry.storedPath]() { if (dialog) dialog->markRelinkFailed(stored); };
     request.onBrowse = [this, entry]() { relinkMissingAssetFrom(entry, {}); };
+    Aestra::InAppFilePicker::openOrBrowse(std::move(request));
+}
+
+// First save and Save as: Aestra's own picker in save mode; Browse… still opens the system window.
+void AestraApp::saveProjectAs(std::function<void(bool)> onDone) {
+    const std::string current = m_documentState.canonicalPath();
+    auto finish = [this, onDone](const std::string& pickedPath) {
+        bool ok = false;
+        if (!pickedPath.empty()) {
+            ok = saveProjectToPath(Aestra::withProjectExtension(pickedPath), true);
+            if (ok) Aestra::Log::info("Project saved as: " + pickedPath);
+        }
+        if (onDone) onDone(ok);
+    };
+    auto request = projectSaveRequest("Save project", m_documentState.displayName(), current);
+    request.onPick = finish;
+    request.onCancel = [onDone]() { if (onDone) onDone(false); };
+    request.onBrowse = [this, current, finish, onDone]() {
+        const auto options = systemSaveOptions("Save Project As", current);
+        if (!pickFileAsync([options](Aestra::IPlatformUtils& utils) { return utils.saveFileDialog(options); }, finish)) {
+            Aestra::Log::warning("Cannot save project: a file picker is already open or the platform layer is unavailable");
+            if (onDone) onDone(false);
+        }
+    };
+    Aestra::InAppFilePicker::openOrBrowse(std::move(request));
+}
+
+// Save a copy: the same picker, named "<project> copy". Choosing the open file itself is an ordinary save.
+void AestraApp::saveProjectCopy() {
+    const std::string current = m_documentState.canonicalPath();
+    auto finish = [this](const std::string& pickedPath) {
+        if (pickedPath.empty()) return;
+        const std::string target = Aestra::withProjectExtension(pickedPath);
+        const bool ok = target == m_documentState.canonicalPath() ? saveProject() : saveProjectToPath(target, false);
+        if (ok) Aestra::Log::info("Project copy saved: " + pickedPath);
+        else Aestra::Log::warning("Could not save a copy to " + pickedPath);
+    };
+    auto request = projectSaveRequest("Save a copy", m_documentState.displayName() + " copy", current);
+    request.onPick = finish;
+    request.onBrowse = [this, current, finish]() {
+        std::string defaultPath;
+        if (!current.empty()) {
+            const std::filesystem::path p(current);
+            defaultPath = (p.parent_path() / (p.stem().string() + " copy.aes")).string();
+        }
+        const auto options = systemSaveOptions("Save a Copy", defaultPath);
+        if (!pickFileAsync([options](Aestra::IPlatformUtils& utils) { return utils.saveFileDialog(options); }, finish))
+            Aestra::Log::warning("Cannot save a copy: a file picker is already open or the platform layer is unavailable");
+    };
     Aestra::InAppFilePicker::openOrBrowse(std::move(request));
 }

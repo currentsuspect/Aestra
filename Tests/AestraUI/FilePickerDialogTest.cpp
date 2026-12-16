@@ -7,6 +7,7 @@
 #include "NUIComponent.h"
 #include "NUITextInput.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -32,13 +33,17 @@ void check(bool ok, const std::string& what) {
     if (!ok) ++g_failures;
 }
 
-struct RecordedText { std::string text; NUIPoint position; float fontSize; };
+struct RecordedText { std::string text; NUIPoint position; float fontSize; bool clipped; NUIRect clip; };
 
 class RecordingRenderer : public Aestra::Testing::NullRenderer {
 public:
     std::vector<RecordedText> texts;
+    bool clipping = false;
+    NUIRect clip;
+    void setClipRect(const NUIRect& r) override { clipping = true; clip = r; }
+    void clearClipRect() override { clipping = false; }
     void drawText(const std::string& text, const NUIPoint& position, float fontSize, const NUIColor&) override {
-        texts.push_back(RecordedText{text, position, fontSize});
+        texts.push_back(RecordedText{text, position, fontSize, clipping, clip});
     }
 };
 
@@ -205,6 +210,83 @@ int main() {
         }
         dialog.cancel();
         fs::remove_all(root / "a-very-long-folder-name-0", ec);  // back to Drums alone for the next part
+    }
+
+    std::cout << "Saving: the name field, the .aes ending, bad names, and asking before replacing a file\n";
+    {
+        touch(root / "Old song.aes");
+        std::vector<std::string> saved;
+        int cancels = 0;
+        FilePickerRequest r{"Save project", FilePicking::Kind::Project, "Save", root.string(),
+                            [&](const std::string& p) { saved.push_back(p); }, [&]() { ++cancels; }, [] {}};
+        r.save = true;
+        r.saveName = "Untitled";
+        r.saveExtension = "aes";
+        dialog.open(r);
+        check(dialog.saving() && dialog.typedName() == "Untitled", "the name field starts with the project's name");
+        check(dialog.m_name->isFocused() && !dialog.m_search->isFocused(), "and has the keyboard, not the search");
+        check(dialog.rows().size() == 2 && dialog.rows()[1].name == "Old song.aes", "the folder and the projects in it");
+
+        for (char c : std::string("Demo")) dialog.onCharacter(static_cast<unsigned int>(c));
+        check(dialog.typedName() == "Demo", "typing replaces the suggested name");
+        played.clear();
+        dialog.onKeyEvent(key(NUIKeyCode::Enter));
+        check(saved.size() == 1 && saved.back() == (fs::path(dialog.m_dir) / "Demo.aes").string(),
+              "Enter saves into the folder shown, with .aes added");
+        check(!dialog.isDialogVisible() && cancels == 0, "the sheet closes without a cancel");
+
+        dialog.open(r);
+        dialog.m_name->setText("   ");
+        dialog.onKeyEvent(key(NUIKeyCode::Enter));
+        check(saved.size() == 1 && dialog.isDialogVisible() && !dialog.saveNote().empty(), "a blank name saves nothing and says why");
+        dialog.m_name->setText("a/b");
+        dialog.pressSave();
+        check(saved.size() == 1 && dialog.saveNote().find("can't") != std::string::npos, "a name with a slash is refused");
+        fs::create_directories(root / "Bounces.aes", ec);
+        dialog.m_name->setText("Bounces");
+        dialog.pressSave();
+        check(saved.size() == 1 && dialog.saveNote().find("folder") != std::string::npos,
+              "a name that would land on a folder is refused");
+        fs::remove_all(root / "Bounces.aes", ec);
+
+        RecordingRenderer renderer;
+        dialog.onRender(renderer);
+        NUIPoint at;
+        check(dialog.getRowCenter(1, at), "the project has a row on screen");
+        dialog.onMouseEvent(click(at));
+        check(dialog.typedName() == "Old song" && played.empty(), "clicking a project takes its name and plays nothing");
+        dialog.onMouseEvent(click(centre(dialog.m_mainRect)));
+        check(saved.size() == 1 && dialog.isDialogVisible() && dialog.saveNote().find("already here") != std::string::npos,
+              "Save on a name that is already here asks first");
+        dialog.onMouseEvent(click(centre(dialog.m_mainRect)));
+        check(saved.size() == 2 && saved.back() == (fs::path(dialog.m_dir) / "Old song.aes").string() && !dialog.isDialogVisible(),
+              "a second Save replaces it");
+
+        dialog.open(r);
+        dialog.m_name->setText("Old song");
+        dialog.pressSave();
+        dialog.m_name->setText(" Old song");  // the same file, but the name was edited after the question
+        dialog.pressSave();
+        check(saved.size() == 2 && dialog.isDialogVisible(), "changing the name asks again before replacing");
+
+        dialog.m_name->setText(std::string(200, 'L'));
+        renderer.texts.clear();
+        dialog.onRender(renderer);
+        const float left = dialog.m_dialogRect.x, right = dialog.m_dialogRect.right();
+        bool inside = !renderer.texts.empty();
+        for (const auto& t : renderer.texts) {
+            // A text field scrolls a long name and clips it to itself; what shows is what counts.
+            const float w = renderer.measureText(t.text, t.fontSize).width;
+            const float from = t.clipped ? std::max(t.position.x, t.clip.x) : t.position.x;
+            const float to = t.clipped ? std::min(t.position.x + w, t.clip.right()) : t.position.x + w;
+            inside = inside && from >= left - 0.5f && to <= right + 0.5f;
+        }
+        check(inside, "no text escapes the sheet while saving");
+        check(dialog.m_nameRect.right() <= std::min(dialog.m_mainRect.x, dialog.m_browseRect.x) + 0.5f,
+              "the name field stops before the buttons");
+        dialog.onKeyEvent(key(NUIKeyCode::Escape));
+        check(cancels == 1 && !dialog.m_name->isVisible(), "Esc cancels and puts the name field away");
+        fs::remove(root / "Old song.aes", ec);
     }
 
     std::cout << "A component's PendingFileDialog gets Aestra's picker's answer\n";

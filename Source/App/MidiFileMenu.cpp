@@ -26,14 +26,23 @@ void AestraApp::addImportExportMenu(AestraUI::NUIContextMenu& menu) {
     exportMenu->addItem("Audio\xE2\x80\xA6", [this]() { startExport(); });
     exportMenu->addItem("Selected pattern as MIDI\xE2\x80\xA6", [this]() {
         if (!m_content) return;
-        Aestra::IPlatformUtils::SaveFileDialogOptions options;
-        options.title = "Export Selected Pattern as MIDI";
-        options.filter = std::string("MIDI File\0*.mid\0All Files\0*.*\0", sizeof("MIDI File\0*.mid\0All Files\0*.*\0") - 1);
-        options.defaultExtension = "mid";
-        pickFileAsync([options](Aestra::IPlatformUtils& utils) { return utils.saveFileDialog(options); },
-                      [this](const std::string& pickedPath) {
-                          if (!pickedPath.empty() && m_content) m_content->exportActivePatternAsMidi(pickedPath);
-                      });
+        const auto exportTo = [this](const std::string& path) {
+            if (!path.empty() && m_content) m_content->exportActivePatternAsMidi(path);
+        };
+        Aestra::FilePickerRequest request{"Export the pattern as MIDI", Aestra::FilePicking::Kind::Midi, "Export", {}, exportTo, {}, {}};
+        request.save = true;
+        request.saveName = "Pattern";
+        request.saveExtension = "mid";
+        const std::string project = m_documentState.canonicalPath();
+        if (!project.empty()) request.startFolder = std::filesystem::path(project).parent_path().string();
+        request.onBrowse = [this, exportTo]() {
+            Aestra::IPlatformUtils::SaveFileDialogOptions options;
+            options.title = "Export Selected Pattern as MIDI";
+            options.filter = std::string("MIDI File\0*.mid\0All Files\0*.*\0", sizeof("MIDI File\0*.mid\0All Files\0*.*\0") - 1);
+            options.defaultExtension = "mid";
+            pickFileAsync([options](Aestra::IPlatformUtils& utils) { return utils.saveFileDialog(options); }, exportTo);
+        };
+        Aestra::InAppFilePicker::openOrBrowse(std::move(request));
     });
     menu.addSubmenu("Import", importMenu);
     menu.addSubmenu("Export", exportMenu);

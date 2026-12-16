@@ -30,6 +30,11 @@ constexpr float ROW_H = 40.0f;
 constexpr float PLACE_H = 34.0f;
 constexpr float GLYPH_W = 28.0f;  ///< the play/stop mark at the left of a sound
 
+std::string mainLabel(const FilePickerRequest& r) {
+    if (!r.actionLabel.empty()) return r.actionLabel;
+    return r.save ? "Save" : "Open";
+}
+
 std::string homeDirectory() {
 #if defined(_WIN32)
     const char* home = std::getenv("USERPROFILE");
@@ -47,6 +52,7 @@ const char* hintFor(FilePicking::Kind kind) {
     case FilePicking::Kind::Audio: return "Click a sound to hear it. Arrow keys play the next one.";
     case FilePicking::Kind::Midi: return "Double click a MIDI file, or choose it and press the button.";
     case FilePicking::Kind::Folder: return "Open a folder to look inside, or choose it and press the button.";
+    case FilePicking::Kind::Project: return "Double click a project, or choose it and press the button.";
     }
     return "";
 }
@@ -72,7 +78,22 @@ FilePickerDialog::FilePickerDialog() {
         setDirty(true);
     });
     addChild(m_search);
+
+    m_name = std::make_shared<AestraUI::NUITextInput>();
+    m_name->setVisible(false);
+    m_name->setPlaceholderText("Name");
+    m_name->setBackgroundVisible(false);
+    m_name->setBorderWidth(0.0f);
+    m_name->setJustification(AestraUI::NUITextInput::Justification::Left);
+    m_name->setOnTextChange([this](const std::string&) {
+        m_saveNote.clear();
+        m_replaceTarget.clear();  // a new name needs its own "press again to replace"
+        setDirty(true);
+    });
+    addChild(m_name);
 }
+
+std::string FilePickerDialog::typedName() const { return m_name ? m_name->getText() : std::string(); }
 
 void FilePickerDialog::open(FilePickerRequest request) {
     if (m_isVisible) finish(false, {});  // the earlier request is cancelled, never left hanging
@@ -84,13 +105,24 @@ void FilePickerDialog::open(FilePickerRequest request) {
     if (!m_search->getText().empty()) m_search->setText("");
     m_hovered = m_hoveredPlace = -1;
     m_lastClickedRow = -1;
+    m_saveNote.clear();
+    m_replaceTarget.clear();
+    m_name->setVisible(saving());
+    m_name->setFocused(false);
+    if (saving()) m_name->setText(m_request.saveName);
 
     m_places = m_placesProvider ? m_placesProvider() : FilePicking::places({}, m_home);
     const auto last = m_lastFolder.find(m_request.kind);
     std::string start = FilePicking::startFolder(m_request.startFolder, last == m_lastFolder.end() ? std::string() : last->second, m_places);
     if (start.empty()) start = m_home;
     setFolder(start);
-    m_search->setFocused(true);
+    if (saving()) {  // the name is what you came to type; the search is a click away
+        m_search->setFocused(false);
+        m_name->setFocused(true);
+        m_name->selectAll();
+    } else {
+        m_search->setFocused(true);
+    }
 }
 
 void FilePickerDialog::cancel() {
@@ -104,6 +136,10 @@ void FilePickerDialog::finish(bool picked, const std::string& path, bool notify)
     if (m_search) {
         m_search->setFocused(false);
         m_search->setVisible(false);
+    }
+    if (m_name) {
+        m_name->setFocused(false);
+        m_name->setVisible(false);
     }
     if (!m_dir.empty()) m_lastFolder[m_request.kind] = m_dir;
     // Hand the request off before calling it: the callback may open the picker again.
@@ -152,7 +188,12 @@ void FilePickerDialog::select(int row, bool playIt) {
     m_selected = row;
     ensureSelectionVisible();
     const auto& e = m_rows[static_cast<size_t>(row)];
-    if (playIt && isSound(m_request.kind, e)) audition(e);
+    if (saving()) {
+        // Choosing a file that is already here takes its name (Save then asks before replacing it).
+        if (!e.folder) m_name->setText(FilePicking::saveName(e.name, m_request.saveExtension));
+    } else if (playIt && isSound(m_request.kind, e)) {
+        audition(e);
+    }
     setDirty(true);
 }
 
@@ -171,12 +212,46 @@ void FilePickerDialog::stopAudition() {
 }
 
 void FilePickerDialog::activate() {
+    if (saving()) {
+        // Enter on a chosen folder opens it, unless you are typing the name: then it saves.
+        const auto* e = selectedEntry();
+        if (e && e->folder && !m_name->isFocused()) setFolder(e->path);
+        else pressSave();
+        return;
+    }
     const auto a = FilePicking::activate(m_request.kind, selectedEntry(), m_dir);
     if (a.action == FilePicking::Activation::Action::Enter) setFolder(a.path);
     else if (a.action == FilePicking::Activation::Action::Pick) finish(true, a.path);
 }
 
+void FilePickerDialog::pressSave() {
+    const std::string name = typedName();
+    const std::string target = FilePicking::saveTarget(m_dir, name, m_request.saveExtension);
+    if (target.empty()) {
+        const bool blank = name.find_first_not_of(" \t") == std::string::npos;
+        m_saveNote = blank ? "Type a name for the file." : "A name can't have / \\ : * ? \" < > or | in it.";
+        m_name->setFocused(true);
+        setDirty(true);
+        return;
+    }
+    std::error_code ec;
+    if (std::filesystem::is_directory(target, ec)) {
+        m_saveNote = "There is a folder with that name here. Choose another name.";
+        setDirty(true);
+        return;
+    }
+    if (std::filesystem::exists(target, ec) && target != m_replaceTarget) {
+        m_replaceTarget = target;  // asked once; the same name and Save again replaces it
+        m_saveNote = "\"" + std::filesystem::path(target).filename().string() + "\" is already here. Press " +
+                     (m_request.actionLabel.empty() ? std::string("Save") : m_request.actionLabel) + " again to replace it.";
+        setDirty(true);
+        return;
+    }
+    finish(true, target);
+}
+
 void FilePickerDialog::pressMain() {
+    if (saving()) { pressSave(); return; }
     if (m_request.kind == FilePicking::Kind::Folder) {
         const std::string folder = FilePicking::folderToUse(selectedEntry(), m_dir);
         if (!folder.empty()) finish(true, folder);
@@ -226,7 +301,7 @@ void FilePickerDialog::calculateLayout() {
     for (int i = 0; i < rendered; ++i)
         m_rowRects.push_back(AestraUI::NUIRect(m_listRect.x, m_listRect.y + static_cast<float>(i) * ROW_H, m_listRect.width, ROW_H - 2.0f));
 
-    const std::string main = m_request.actionLabel.empty() ? std::string("Open") : m_request.actionLabel;
+    const std::string main = mainLabel(m_request);
     std::vector<HS::Answer> answers{{main, HS::ButtonKind::Primary}};
     if (m_request.onBrowse) answers.push_back({"Browse\xE2\x80\xA6", HS::ButtonKind::Secondary});
     float answersH = 0.0f;
@@ -234,6 +309,13 @@ void FilePickerDialog::calculateLayout() {
     m_mainRect = rects[0];
     m_browseRect = rects.size() > 1 ? rects[1] : AestraUI::NUIRect{};
 
+    m_nameRect = {};
+    if (saving()) {
+        const float left = m_dialogRect.x + 24.0f + 48.0f;  // after the word "Name"
+        const float right = (m_request.onBrowse ? std::min(m_browseRect.x, m_mainRect.x) : m_mainRect.x) - 16.0f;
+        m_nameRect = AestraUI::NUIRect(left, m_mainRect.y + (m_mainRect.height - 32.0f) * 0.5f, std::max(60.0f, right - left), 32.0f);
+        if (m_name) m_name->setBounds(AestraUI::NUIRect(m_nameRect.x + 8.0f, m_nameRect.y, m_nameRect.width - 12.0f, m_nameRect.height));
+    }
     if (m_search)
         m_search->setBounds(AestraUI::NUIRect(m_searchRect.x + 26.0f, m_searchRect.y, m_searchRect.width - 32.0f, m_searchRect.height));
 }
@@ -335,20 +417,30 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
                           {textX, std::round(renderer.calculateTextY(r, 13.0f))}, 13.0f, ink);
     }
     renderer.clearClipRect();
-    renderer.drawText(ellipsizeEnd(renderer, hintFor(m_request.kind), 11.0f, m_noteRect.width),
-                      {m_noteRect.x, std::round(renderer.calculateTextY(m_noteRect, 11.0f))}, 11.0f, theme.textMuted);
+    const bool noted = saving() && !m_saveNote.empty();
+    const std::string hint = noted ? m_saveNote
+                           : saving() ? std::string("Type a name and press ") + mainLabel(m_request) + ". It goes in the folder shown above."
+                                      : std::string(hintFor(m_request.kind));
+    renderer.drawText(ellipsizeEnd(renderer, hint, 11.0f, m_noteRect.width),
+                      {m_noteRect.x, std::round(renderer.calculateTextY(m_noteRect, 11.0f))}, 11.0f,
+                      noted ? theme.textPrimary : theme.textMuted);
 
     // --- Footer: what you would get, then Browse… and the main button.
     const FilePicking::Entry* chosen = selectedEntry();
     const bool folderPicker = m_request.kind == FilePicking::Kind::Folder;
-    const bool canPick = folderPicker ? !FilePicking::folderToUse(chosen, m_dir).empty() : (chosen && !chosen->folder);
+    const bool canPick = saving() ? !FilePicking::saveTarget(m_dir, typedName(), m_request.saveExtension).empty()
+                       : folderPicker ? !FilePicking::folderToUse(chosen, m_dir).empty() : (chosen && !chosen->folder);
     const std::string where = folderPicker ? FilePicking::folderToUse(chosen, m_dir) : (chosen ? chosen->path : m_dir);
     const float pathRight = (m_request.onBrowse ? std::min(m_browseRect.x, m_mainRect.x) : m_mainRect.x) - 16.0f;
-    if (!where.empty() && pathRight > m_dialogRect.x + 60.0f)
+    if (saving()) {
+        renderer.drawText("Name", {m_dialogRect.x + 24.0f, std::round(renderer.calculateTextY(m_nameRect, 12.0f))}, 12.0f, theme.textSecondary);
+        renderer.fillRoundedRect(m_nameRect, 5.0f, theme.surfaceTertiary);
+        if (m_name && m_name->isVisible()) m_name->onRender(renderer);
+    } else if (!where.empty() && pathRight > m_dialogRect.x + 60.0f)
         renderer.drawText(ellipsizeMiddle(renderer, where, 11.0f, pathRight - (m_dialogRect.x + 24.0f)),
                           {m_dialogRect.x + 24.0f, std::round(renderer.calculateTextY(m_mainRect, 11.0f))}, 11.0f, theme.textMuted);
     if (m_request.onBrowse) HS::drawButton(renderer, m_browseRect, "Browse\xE2\x80\xA6", HS::ButtonKind::Secondary, m_hoveredBrowse, false);
-    HS::drawButton(renderer, m_mainRect, m_request.actionLabel.empty() ? std::string("Open") : m_request.actionLabel,
+    HS::drawButton(renderer, m_mainRect, mainLabel(m_request),
                    canPick ? HS::ButtonKind::Primary : HS::ButtonKind::Secondary, canPick && m_hoveredMain, false);
 
     if (m_search && m_search->isVisible()) m_search->onRender(renderer);
@@ -368,8 +460,11 @@ bool FilePickerDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     }
 
     const bool inSearch = m_searchRect.contains(p);
+    const bool inName = saving() && m_nameRect.contains(p);
     if (m_search && m_search->onMouseEvent(event) && inSearch) return true;
+    if (inName && m_name && m_name->onMouseEvent(event)) return true;
     if (leftPress && !inSearch && m_search) m_search->setFocused(false);
+    if (leftPress && !inName && m_name) m_name->setFocused(false);
 
     m_hoveredClose = m_closeRect.contains(p);
     m_hoveredMain = m_mainRect.contains(p);
@@ -403,7 +498,7 @@ bool FilePickerDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         m_lastClickTime = now;
         const auto& e = m_rows[static_cast<size_t>(row)];
         // A sound plays on the first click; clicking the one that is playing stops it.
-        if (!doubleClick && isSound(m_request.kind, e) && e.path == m_playing && row == m_selected) {
+        if (!saving() && !doubleClick && isSound(m_request.kind, e) && e.path == m_playing && row == m_selected) {
             stopAudition();
             return true;
         }
@@ -418,18 +513,21 @@ bool FilePickerDialog::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
     if (!m_isVisible) return false;
     if (!event.pressed) return true;
     using KC = AestraUI::NUIKeyCode;
+    // While saving, typing goes to the name unless the search was clicked.
+    const bool searching = m_search && m_search->isFocused();
+    AestraUI::NUITextInput* typing = (saving() && !searching) ? m_name.get() : m_search.get();
     switch (event.keyCode) {
     case KC::Escape: cancel(); return true;
     case KC::Enter: activate(); return true;
     case KC::Up: select(m_selected < 0 ? static_cast<int>(m_rows.size()) - 1 : std::max(0, m_selected - 1), true); return true;
     case KC::Down: select(m_selected < 0 ? 0 : std::min(static_cast<int>(m_rows.size()) - 1, m_selected + 1), true); return true;
     case KC::Backspace:
-        if (m_search && m_search->getText().empty()) goUp();
-        else if (m_search) m_search->onKeyEvent(event);
+        if (typing == m_search.get() && m_search->getText().empty()) goUp();
+        else if (typing) typing->onKeyEvent(event);
         return true;
     case KC::Space:
         // Space plays the chosen sound again, or stops it, while the search field is empty.
-        if (m_search && m_search->getText().empty()) {
+        if (!saving() && m_search && m_search->getText().empty()) {
             if (const auto* e = selectedEntry(); e && isSound(m_request.kind, *e)) {
                 if (e->path == m_playing) stopAudition(); else audition(*e);
                 return true;
@@ -437,25 +535,28 @@ bool FilePickerDialog::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         }
         break;
     case KC::Left: case KC::Right: case KC::Delete: case KC::Home: case KC::End:
-        if (m_search) m_search->onKeyEvent(event);
+        if (typing) typing->onKeyEvent(event);
         return true;
     default: break;
     }
-    if (m_search && m_search->isFocused()) m_search->onKeyEvent(event);
+    if (typing && typing->isFocused()) typing->onKeyEvent(event);
     return true;
 }
 
 bool FilePickerDialog::onCharacter(unsigned int codepoint, AestraUI::NUIModifiers modifiers) {
-    if (!m_isVisible || !m_search || !m_search->isFocused()) return true;
+    if (!m_isVisible || !m_search) return true;
     if (codepoint < 32 || codepoint > 126) return true;
+    AestraUI::NUITextInput* typing = m_search->isFocused() ? m_search.get()
+                                   : (saving() && m_name && m_name->isFocused()) ? m_name.get() : nullptr;
+    if (!typing) return true;
     // Space with an empty search is the play key (onKeyEvent), not the first character of a search.
-    if (codepoint == ' ' && m_search->getText().empty()) return true;
+    if (typing == m_search.get() && !saving() && codepoint == ' ' && m_search->getText().empty()) return true;
     AestraUI::NUIKeyEvent event;
     event.keyCode = AestraUI::NUIKeyCode::Unknown;
     event.character = static_cast<char>(codepoint);
     event.pressed = true;
     event.modifiers = modifiers;
-    m_search->onKeyEvent(event);
+    typing->onKeyEvent(event);
     return true;
 }
 

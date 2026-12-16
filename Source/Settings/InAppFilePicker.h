@@ -19,6 +19,9 @@ struct FilePickerRequest {
     std::function<void(const std::string& path)> onPick;  ///< called on the UI thread after the sheet hides
     std::function<void()> onCancel;    ///< Esc or the close cross (not Browse…, which hands over to onBrowse)
     std::function<void()> onBrowse;    ///< the system picker, for a file somewhere unusual; empty = no Browse… button
+    bool save{false};                  ///< saving: a name field, and onPick gets the folder plus that name
+    std::string saveName;              ///< saving: what the name field starts with ("Untitled")
+    std::string saveExtension;         ///< saving: added to the name when it doesn't end in it ("aes")
 };
 
 /**

@@ -23,8 +23,8 @@ namespace Aestra {
  */
 namespace FilePicking {
 
-/// What a picker is for: a sound, a MIDI file, or a folder.
-enum class Kind { Audio, Midi, Folder };
+/// What a picker is for: a sound, a MIDI file, a folder, or an Aestra project.
+enum class Kind { Audio, Midi, Folder, Project };
 
 struct Entry {
     std::string name;
@@ -54,12 +54,18 @@ inline bool isMidi(const std::filesystem::path& p) {
     return ext == ".mid" || ext == ".midi";
 }
 
+inline bool isProject(const std::filesystem::path& p) {
+    const std::string ext = lower(p.extension().string());
+    return ext == ".aes" || ext == ".aestra" || ext == ".madproj";
+}
+
 /// A file the picker offers for @p kind. A folder picker offers no files: you choose among folders.
 inline bool offers(Kind kind, const std::filesystem::path& p) {
     switch (kind) {
     case Kind::Audio: return isAudio(p);
     case Kind::Midi: return isMidi(p);
     case Kind::Folder: return false;
+    case Kind::Project: return isProject(p);
     }
     return false;
 }
@@ -163,8 +169,35 @@ inline const char* kindNoun(Kind kind) {
     case Kind::Audio: return "sounds";
     case Kind::Midi: return "MIDI files";
     case Kind::Folder: return "folders";
+    case Kind::Project: return "projects";
     }
     return "files";
+}
+
+/// Saving: the file a name typed in @p dir saves to, with ".@p ext" added when the name doesn't already end in it
+/// (any case). Empty when the name can't be a file name here: blank, "." or "..", or holding a folder separator or a
+/// character Windows refuses, so the sheet can say so before anything is written.
+inline std::string saveTarget(const std::string& dir, std::string name, const std::string& ext) {
+    const auto notSpace = [](unsigned char c) { return !std::isspace(c); };
+    name.erase(name.begin(), std::find_if(name.begin(), name.end(), notSpace));
+    name.erase(std::find_if(name.rbegin(), name.rend(), notSpace).base(), name.end());
+    if (dir.empty() || name.empty() || name == "." || name == "..") return {};
+    if (name.find_first_of("/\\<>:\"|?*") != std::string::npos) return {};
+    for (unsigned char c : name)
+        if (c < 32) return {};
+    const std::string suffix = ext.empty() ? std::string() : "." + lower(ext);
+    if (!suffix.empty() && (name.size() <= suffix.size() || lower(name.substr(name.size() - suffix.size())) != suffix))
+        name += suffix;
+    return (std::filesystem::path(dir) / name).string();
+}
+
+/// Saving: what the name field shows for an existing file or a suggested path, without ".@p ext" ("Song.aes" -> "Song").
+inline std::string saveName(const std::string& fileOrPath, const std::string& ext) {
+    std::string name = std::filesystem::path(fileOrPath).filename().string();
+    const std::string suffix = ext.empty() ? std::string() : "." + lower(ext);
+    if (!suffix.empty() && name.size() > suffix.size() && lower(name.substr(name.size() - suffix.size())) == suffix)
+        name.resize(name.size() - suffix.size());
+    return name;
 }
 
 } // namespace FilePicking

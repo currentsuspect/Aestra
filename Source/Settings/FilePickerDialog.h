@@ -52,6 +52,8 @@ public:
     const std::vector<FilePicking::Entry>& rows() const { return m_rows; }
     int selectedRow() const { return m_selected; }
     const std::string& auditioning() const { return m_playing; }
+    std::string typedName() const;
+    const std::string& saveNote() const { return m_saveNote; }
     bool getRowCenter(size_t row, AestraUI::NUIPoint& out);
 
 private:
@@ -64,6 +66,8 @@ private:
     void stopAudition();
     void activate();       ///< Enter / double click
     void pressMain();      ///< the main button
+    void pressSave();      ///< saving: the folder you are in plus the typed name; asks once before replacing a file
+    bool saving() const { return m_request.save; }
     void ensureSelectionVisible();
     void calculateLayout();
     const FilePicking::Entry* selectedEntry() const;
@@ -83,13 +87,16 @@ private:
     std::chrono::steady_clock::time_point m_lastClickTime{};
 
     std::shared_ptr<AestraUI::NUITextInput> m_search;
+    std::shared_ptr<AestraUI::NUITextInput> m_name;  ///< saving: the file's name
+    std::string m_saveNote;      ///< saving: why Save did nothing yet (no name, a file is already there)
+    std::string m_replaceTarget; ///< saving: the file a second press of Save replaces
     std::function<std::vector<FilePicking::Place>()> m_placesProvider;
     std::function<void(const std::string&)> m_onAudition;
     std::function<void()> m_onStopAudition;
 
     // Layout, recalculated for render and hit testing.
     AestraUI::NUIRect m_dialogRect, m_closeRect, m_searchRect, m_listRect, m_pathRect, m_upRect, m_noteRect;
-    AestraUI::NUIRect m_mainRect, m_browseRect;
+    AestraUI::NUIRect m_mainRect, m_browseRect, m_nameRect;
     std::vector<AestraUI::NUIRect> m_placeRects;
     std::vector<AestraUI::NUIRect> m_rowRects;  ///< visible rows; index = row - m_scroll
     int m_visibleRows{1};

@@ -112,6 +112,35 @@ int main() {
         require(FP::startFolder("", "", {}).empty(), "No places, no folder");
     }
 
+    // Saving: projects listed, the name typed, the ending added once, and names that can't be files refused.
+    {
+        const auto projects = FP::list(dir.string(), Kind::Project);
+        bool onlyProjects = !projects.empty(), hasSong = false;
+        for (const auto& e : projects) {
+            onlyProjects = onlyProjects && (e.folder || FP::isProject(e.path));
+            hasSong = hasSong || e.name == "song.aes";
+        }
+        require(onlyProjects && hasSong, "A save lists folders and projects only");
+        const std::string here = dir.string();
+        require(FP::saveTarget(here, "Demo", "aes") == (dir / "Demo.aes").string(), "A typed name gets .aes");
+        require(FP::saveTarget(here, "Demo.AES", "aes") == (dir / "Demo.AES").string(), "A name that ends in .aes keeps it");
+        require(FP::saveTarget(here, "  Demo  ", "aes") == (dir / "Demo.aes").string(), "Spaces around a name are dropped");
+        require(FP::saveTarget(here, "v1.2", "aes") == (dir / "v1.2.aes").string(), "A dot inside a name is not an ending");
+        require(FP::saveTarget(here, "Hook", "mid") == (dir / "Hook.mid").string(), "MIDI exports get .mid");
+        require(FP::saveTarget(here, "   ", "aes").empty(), "A blank name saves nothing");
+        require(FP::saveTarget(here, "..", "aes").empty(), "A name of .. saves nothing");
+        require(FP::saveTarget(here, "a/b", "aes").empty() && FP::saveTarget(here, "a\\b", "aes").empty(),
+                "A name with a folder separator saves nothing");
+        require(FP::saveTarget(here, "what?", "aes").empty() && FP::saveTarget(here, "a:b", "aes").empty(),
+                "A name Windows refuses saves nothing");
+        require(FP::saveTarget(here, std::string("a\tb"), "aes").empty(), "A control character saves nothing");
+        require(FP::saveTarget("", "Demo", "aes").empty(), "No folder, no file");
+        require(FP::saveName("/music/Album/Song.aes", "aes") == "Song", "The name field shows a project without .aes");
+        require(FP::saveName("Song.AES", "aes") == "Song", "in any case");
+        require(FP::saveName(".aes", "aes") == ".aes", "A file that is only the ending keeps it");
+        require(std::string(FP::kindNoun(Kind::Project)) == "projects", "A project picker speaks of projects");
+    }
+
     std::cout << "[PASS] FilePickingTest\n";
     return 0;
 }

@@ -2215,30 +2215,6 @@ void AestraApp::saveCurrentProject(std::function<void(bool)> onDone) {
     if (onDone) onDone(ok);
 }
 
-void AestraApp::saveProjectAs(std::function<void(bool)> onDone) {
-    Aestra::IPlatformUtils::SaveFileDialogOptions options;
-    options.title = "Save Project As";
-    options.filter =
-        std::string("Aestra Project\0*.aes\0All Files\0*.*\0", sizeof("Aestra Project\0*.aes\0All Files\0*.*\0") - 1);
-    options.defaultPath = m_documentState.canonicalPath();
-    options.defaultExtension = "aes";
-
-    const bool started = pickFileAsync(
-        [options](Aestra::IPlatformUtils& utils) { return utils.saveFileDialog(options); },
-        [this, onDone](const std::string& pickedPath) {
-            bool ok = false;
-            if (!pickedPath.empty()) {
-                ok = saveProjectToPath(withProjectExtension(pickedPath), true);
-                if (ok) Log::info("Project saved as: " + pickedPath);
-            }
-            if (onDone) onDone(ok);
-        });
-    if (!started) {
-        Log::warning("Cannot save project: a file picker is already open or the platform layer is unavailable");
-        if (onDone) onDone(false);
-    }
-}
-
 bool AestraApp::pickFileAsync(Aestra::FileDialogCall call, std::function<void(const std::string&)> onPicked) {
     auto queue = m_mainThreadQueue;
     if (!queue || queue->fileDialogInFlight.exchange(true)) {
