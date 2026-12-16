@@ -511,7 +511,7 @@ void AestraApp::initializeContent() {
     m_content = std::make_shared<AestraContent>();
     m_content->setPlatformBridge(m_windowManager->getWindow());
     m_content->onOpenProjectRequested = [this](const std::string& path) {
-        confirmLeaveProject("opening another project", [this, path]() { openProjectFromPath(path); });
+        confirmLeaveProject("opening another project", [this, path]() { openProjectWithProgress(path); });
     };
     m_content->setAudioStatus(m_audioController->isInitialized());
     if (m_audioController->getEngine()) {
@@ -1966,7 +1966,7 @@ void AestraApp::cleanupUnreferencedRecordings(const std::string& keeperProjectPa
 }
 
 void AestraApp::shutdown() {
-    stopUpdateChecks(); stopBounceWorker(); Log::info("[SHUTDOWN] Entering shutdown function...");
+    stopUpdateChecks(); stopBounceWorker(); stopProjectOpenWorker(); Log::info("[SHUTDOWN] Entering shutdown function...");
     if (m_denoise) m_denoise->shutdown(); if (m_bounce) m_bounce->shutdown(); if (m_museRenderOffload) m_museRenderOffload->shutdown(); // kill any helper (denoise, snapshot render), join the workers
     Aestra::AppLifecycle::instance().transitionTo(Aestra::AppState::ShuttingDown);
 
@@ -2272,7 +2272,7 @@ ProjectSerializer::LoadResult AestraApp::loadProjectFromPath(const std::string& 
 
     const std::string assetBasePath =
         source == ProjectLoadSource::Canonical || canonicalPath.empty() ? path : canonicalPath;
-    result = ProjectSerializer::load(path, m_content ? m_content->getTrackManager() : nullptr, assetBasePath);
+    result = ProjectSerializer::load(path, m_content ? m_content->getTrackManager() : nullptr, assetBasePath, m_predecodedAssets);
     recordProjectLoadAttempt(result, source);
     if (!result.ok) {
         Log::error("Failed to load project: " + path + " (" + result.errorMessage + ")");

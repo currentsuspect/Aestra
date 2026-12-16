@@ -37,6 +37,7 @@ set(Aestra_SOURCES
     App/ProjectLifecycle.h
     App/ProjectLifecycle.cpp
     App/ProjectBrowserWiring.cpp
+    App/ProjectOpenWithProgress.cpp
     App/MidiFileMenu.cpp
 	
 	# Core
@@ -121,6 +122,9 @@ set(Aestra_SOURCES
 	Settings/ConfirmationDialog.cpp
 	Settings/AboutPanel.h
 	Settings/AboutPanel.cpp
+	Components/ProjectLoadingMark.h
+	Components/ProjectLoadingOverlay.h
+	Components/ProjectLoadingOverlay.cpp
 	Settings/RecoveryDialog.h
 	Settings/RecoveryDialog.cpp
 	Settings/MissingAssetsDialog.h

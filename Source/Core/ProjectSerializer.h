@@ -14,6 +14,9 @@
 #include <vector>
 
 namespace Aestra {
+namespace Audio {
+class DecodedProjectAssets; // IO/ProjectAssetDecode.h
+}
 
 enum class LoadIssueSeverity {
     Warning,
@@ -231,9 +234,12 @@ public:
 
     // Load with explicit asset base path (used for rollback loads where the
     // file is in a temp directory but assets are relative to the original project).
+    // @p predecoded: audio the caller already decoded (the app's opener decodes it on a background thread
+    // while the loading animation runs); a file it lacks, or that changed since, is decoded here.
     static LoadResult load(const std::string& path,
                            const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager,
-                           const std::string& assetBasePath);
+                           const std::string& assetBasePath,
+                           const Aestra::Audio::DecodedProjectAssets* predecoded = nullptr);
 
     // Recovery files are ordered newest-first. Try them without requiring the
     // application layer to replicate serializer failure handling.

@@ -9,6 +9,7 @@
 #include "SettingsDialog.h"
 #include "ConfirmationDialog.h"
 #include "../Settings/AboutPanel.h"
+#include "../Components/ProjectLoadingOverlay.h"
 #include "RecoveryDialog.h"
 #include "../Settings/MissingAssetsDialog.h"
 #include "../Settings/ProjectBrowserDialog.h"
@@ -1125,6 +1126,17 @@ void AestraWindowManager::render() {
         m_projectBrowserDialog->onRender(*m_renderer);
     }
 
+    // A project opening: the dimmed screen and the animated mark cover everything, dialogs included.
+    if (m_projectLoadingOverlay && m_projectLoadingOverlay->isDialogVisible()) {
+        if (m_rootComponent) {
+            m_projectLoadingOverlay->setBounds(m_rootComponent->getBounds());
+        }
+        m_projectLoadingOverlay->onRender(*m_renderer);
+        if (m_rootComponent) {
+            m_rootComponent->setDirty(true); // the mark animates: keep presenting frames until the load ends
+        }
+    }
+
     if (m_useCustomCursor && m_windowFocused) {
         // Ensure cursor is not clipped by previous UI elements
         m_renderer->clearClipRect();
@@ -1240,7 +1252,8 @@ bool AestraWindowManager::isModalDialogOpen() const {
            (m_aboutPanel && m_aboutPanel->isDialogVisible()) ||
            (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) ||
            (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) ||
-           (m_projectBrowserDialog && m_projectBrowserDialog->isDialogVisible());
+           (m_projectBrowserDialog && m_projectBrowserDialog->isDialogVisible()) ||
+           (m_projectLoadingOverlay && m_projectLoadingOverlay->isDialogVisible());
 }
 
 void AestraWindowManager::resolveActiveCursorStyle() {

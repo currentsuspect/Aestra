@@ -7,10 +7,12 @@
 #include "CompJson.h"
 #include "Core/JournalCodec.h"
 #include "MarkerJson.h"
+#include "IO/ProjectAssetDecode.h"
 #include "MiniAudioDecoder.h"
 #include "Models/LegacyTrackRepair.h"
 #include "Music/ScaleContext.h"
 #include "PluginManager.h"
+#include "ProjectAssetPaths.h"
 #include "ProjectMigrations.h"
 #include "ProjectPresetsJson.h"
 #include "ProjectUpgradeCopy.h"
@@ -286,28 +288,9 @@ namespace {
         return false;
     }
 
-    bool hasDecodableAudioExtension(const std::filesystem::path& path) {
-        std::string ext = path.extension().string();
-        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) {
-            return static_cast<char>(std::tolower(c));
-        });
-        return ext == ".wav" || ext == ".wave" || ext == ".mp3" || ext == ".flac" ||
-               ext == ".ogg" || ext == ".aiff" || ext == ".aif" || ext == ".m4a";
-    }
-
-    std::filesystem::path resolveProjectAssetPath(const std::filesystem::path& projectPath,
-                                                  const std::string& storedPath) {
-        std::filesystem::path assetPath(storedPath);
-        if (assetPath.is_relative() && projectPath.has_parent_path()) {
-            assetPath = projectPath.parent_path() / assetPath;
-        }
-        return assetPath.lexically_normal();
-    }
-
-    bool isRegularDecodableAsset(const std::filesystem::path& path) {
-        std::error_code ec;
-        return hasDecodableAudioExtension(path) && std::filesystem::is_regular_file(path, ec) && !ec;
-    }
+    using ProjectAssets::hasDecodableAudioExtension; // ProjectAssetPaths.h: shared with the app's opener
+    using ProjectAssets::isRegularDecodableAsset;
+    using ProjectAssets::resolveProjectAssetPath;
 
     static std::filesystem::path getHistoryDirImpl(const std::filesystem::path& projectPath) {
         if (projectPath.empty()) {
@@ -1448,7 +1431,8 @@ ProjectSerializer::loadFirstValid(const std::vector<std::string>& candidatePaths
 
 ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                                                       const std::shared_ptr<TrackManager>& trackManager,
-                                                      const std::string& assetBasePath) {
+                                                      const std::string& assetBasePath,
+                                                      const Aestra::Audio::DecodedProjectAssets* predecoded) {
     LoadResult result;
     if (!trackManager) {
         result.errorMessage = "Invalid track manager";
@@ -1896,6 +1880,11 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         #if defined(AESTRA_ENABLE_PROJECT_LOAD_LOGS)
             Log::info("[ProjectLoad] Loading sources count=" + std::to_string(sj.size()));
         #endif
+            // Register every source first, then decode the files in parallel (whatever the opener did not
+            // already decode on its background thread), then attach the buffers here on the loading thread.
+            struct DecodeJob { ClipSource* source; std::string storedPath; std::string filePath; };
+            std::vector<DecodeJob> jobs;
+            std::vector<std::string> toDecode;
             for (size_t i = 0; i < sj.size(); ++i) {
                 uint64_t oldId = static_cast<uint64_t>(finiteNumberOr(sj[i], "id", 0.0, 0.0, MAX_EXACT_JSON_ID));
                 std::string storedPath = boundedStringOr(sj[i], "path", "", PROJECT_MAX_PATH_BYTES);
@@ -1918,44 +1907,34 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                         "[ProjectLoad] Missing or unreadable audio asset: " + storedPath,
                         "[ProjectLoad] Additional missing or unreadable audio asset warnings suppressed.");
                 }
-                
-                // Actually decode the audio file and load into source
                 ClipSource* source = sourceManager.getSource(newId);
-                if (source && !source->isReady() && assetReadable && isRegularDecodableAsset(resolvedPath)) {
-                    std::vector<float> decodedData;
-                    uint32_t sampleRate = 0;
-                    uint32_t numChannels = 0;
-                    
-                    Log::info("[ProjectLoad] Decoding audio: " + filePath);
-                    if (decodeAudioFile(filePath, decodedData, sampleRate, numChannels, nullptr)) {
-                        auto buffer = std::make_shared<AudioBufferData>();
-                        buffer->interleavedData = std::move(decodedData);
-                        buffer->sampleRate = sampleRate;
-                        buffer->numChannels = numChannels;
-                        if (numChannels == 0) {
-                            Log::warning("[ProjectLoad] Audio file reports 0 channels: " + filePath);
-                            buffer->numChannels = 1;
-                        }
-                        buffer->numFrames = buffer->interleavedData.size() / buffer->numChannels;
-                        source->setBuffer(buffer);
-                        Log::info("[ProjectLoad] Loaded audio: " + filePath + 
-                                  " (" + std::to_string(buffer->numFrames) + " frames, " + 
-                                  std::to_string(sampleRate) + " Hz)");
-                    } else {
-                        warningLimiter.warning(
-                            ProjectLoadWarningCategory::MissingAssetDecode,
-                            "[ProjectLoad] Failed to decode: " + filePath + " — leaving source unloaded (retryable)",
-                            "[ProjectLoad] Additional audio decode failure warnings suppressed.");
-                        result.missingAssets.push_back(storedPath);
-                        // Deliberately NO fallback buffer: setBuffer with an
-                        // empty one would hand the render snapshot a non-null
-                        // but 0-frame buffer (PlaylistModel only null-checks the
-                        // shared pointer), while the source still reports
-                        // !isReady(). Leaving it genuinely unready keeps the
-                        // draw path's early-out authoritative and lets a later
-                        // decode attempt retry — the load guard above skips
-                        // ready sources only.
-                    }
+                const bool queued = std::any_of(jobs.begin(), jobs.end(), [&](const DecodeJob& j) { return j.source == source; });
+                if (source && !source->isReady() && !queued && assetReadable && isRegularDecodableAsset(resolvedPath)) {
+                    jobs.push_back({source, storedPath, filePath});
+                    if (!predecoded || !predecoded->findFresh(filePath)) toDecode.push_back(filePath);
+                }
+            }
+            const Aestra::Audio::DecodedProjectAssets decodedHere = Aestra::Audio::decodeProjectAssets(toDecode);
+            std::unordered_set<const AudioBufferData*> attached; // two sources on one file each get their own copy
+            for (const DecodeJob& job : jobs) {
+                const auto* asset = decodedHere.findFresh(job.filePath);
+                if (!asset && predecoded) asset = predecoded->findFresh(job.filePath);
+                if (asset) {
+                    auto buffer = attached.insert(asset->buffer.get()).second ? asset->buffer
+                                                                              : std::make_shared<AudioBufferData>(*asset->buffer);
+                    job.source->setBuffer(buffer);
+                    Log::info("[ProjectLoad] Loaded audio: " + job.filePath + " (" + std::to_string(buffer->numFrames) +
+                              " frames, " + std::to_string(buffer->sampleRate) + " Hz)");
+                } else {
+                    warningLimiter.warning(
+                        ProjectLoadWarningCategory::MissingAssetDecode,
+                        "[ProjectLoad] Failed to decode: " + job.filePath + " — leaving source unloaded (retryable)",
+                        "[ProjectLoad] Additional audio decode failure warnings suppressed.");
+                    result.missingAssets.push_back(job.storedPath);
+                    // Deliberately NO fallback buffer: setBuffer with an empty one would hand the render snapshot a
+                    // non-null but 0-frame buffer (PlaylistModel only null-checks the shared pointer), while the
+                    // source still reports !isReady(). Leaving it genuinely unready keeps the draw path's early-out
+                    // authoritative and lets a later decode attempt retry.
                 }
             }
         }

@@ -665,6 +665,30 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/ProjectLoadRegressionTest.cpp
     set_tests_properties(ProjectLoadRegressionTest PROPERTIES LABELS "integration;regression;routing;contract:durability")
 endif()
 
+# Opening a project decodes its audio in parallel, possibly ahead on the app's background thread
+# (IO/ProjectAssetDecode.h): every source must still get exactly the samples a plain decode gives.
+add_executable(ProjectParallelDecodeTest
+    Integration/ProjectParallelDecodeTest.cpp
+    ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+)
+target_link_libraries(ProjectParallelDecodeTest PRIVATE AestraAudio)
+target_include_directories(ProjectParallelDecodeTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Source
+)
+add_test(NAME ProjectParallelDecodeTest COMMAND ProjectParallelDecodeTest)
+set_tests_properties(ProjectParallelDecodeTest PROPERTIES LABELS "integration;regression;serialization;contract:durability" TIMEOUT 120)
+
 # T-7 relink/recovery: SourceManager path-rebind contract + missing-asset
 # load/save round-trip (the dialog's engine half, headless).
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/SourceManagerRelinkTest.cpp")
@@ -1679,6 +1703,12 @@ add_executable(AboutPanelLayoutTest App/AboutPanelLayoutTest.cpp)
 target_include_directories(AboutPanelLayoutTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME AboutPanelLayoutTest COMMAND AboutPanelLayoutTest)
 set_tests_properties(AboutPanelLayoutTest PROPERTIES LABELS "ui;layout;regression;contract:application" TIMEOUT 30)
+
+# The project loading animation's timing and geometry (header-only model, no window): runs in the headless lane.
+add_executable(ProjectLoadingMarkTest App/ProjectLoadingMarkTest.cpp)
+target_include_directories(ProjectLoadingMarkTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
+add_test(NAME ProjectLoadingMarkTest COMMAND ProjectLoadingMarkTest)
+set_tests_properties(ProjectLoadingMarkTest PROPERTIES LABELS "ui;regression;contract:application" TIMEOUT 30)
 
 add_executable(AudioDeviceNoticeTest App/AudioDeviceNoticeTest.cpp)
 target_include_directories(AudioDeviceNoticeTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
