@@ -309,6 +309,24 @@ int main() {
           "render_song after it keeps playing too");
     tm->stop();
     pump(engine, 2);
+    // A backlog longer than one block drains (16 commands): the pause behind it still lands.
+    tm->setPosition(5.0);
+    tm->play();
+    pump(engine, 4);
+    {
+        Aestra::Audio::AudioQueueCommand playCmd;
+        playCmd.type = Aestra::Audio::AudioQueueCommandType::SetTransportState;
+        playCmd.value1 = 1.0f;
+        playCmd.samplePos = Aestra::Audio::kTransportPreservePosition;
+        for (int i = 0; i < 40; ++i)
+            engine.commandQueue().push(playCmd);
+    }
+    tm->pause(); // queued behind 40 plays
+    r = call(service, request(25, "render_pattern", pattern));
+    check(status(r) == "ok", "render_pattern with a queued backlog ok (" + message(r) + ")");
+    check(tm->isPaused() && !engine.isTransportPlaying(), "a pause queued behind a backlog stays a pause");
+    tm->stop();
+    pump(engine, 2);
 
     // --- Arsenal playing pattern 1 ----------------------------------------------------
     tm->playPatternInArsenal(PatternID{1}, 0.0);

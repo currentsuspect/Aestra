@@ -167,12 +167,17 @@ bool writeFloat32Wav(const std::string& path, const std::vector<float>& samples,
 // The start of every render driven by hand, under its lease. A transport command TrackManager
 // queued (play, pause, stop) reaches the engine's flag only when a block drains the queue: a
 // render saving the flag first would restore the old state, and its own first block would apply
-// the command mid-render. One silent frame applies it, only when the two disagree.
+// the command mid-render. Silent one-frame blocks apply it first, behind a backlog too, only
+// while the two disagree.
 void applyQueuedTransport(AudioEngine& engine, TrackManager& trackManager) {
+    // A block drains at most 16 commands, so a backlog takes several; bounded by the queue's size.
+    // Agreeing flags stop it: a playing transport must not move for commands that change nothing.
+    constexpr size_t kMaxBlocks = AudioCommandQueue::kQueueCapacity / 16 + 2;
     if (engine.isTransportPlaying() == trackManager.isPlaying())
         return;
     std::vector<float> frame(16, 0.0f);
-    engine.processBlock(frame.data(), nullptr, 1, 0.0);
+    for (size_t i = 0; i < kMaxBlocks && engine.isTransportPlaying() != trackManager.isPlaying(); ++i)
+        engine.processBlock(frame.data(), nullptr, 1, 0.0);
     engine.performNonRealtimeMaintenance();
 }
 
