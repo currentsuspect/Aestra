@@ -472,6 +472,38 @@ int main() {
         pump(engine, 1);
         check(engine.getGlobalSamplePos() == 512, "a playhead at the loop end still wraps after the render (" +
                                                       std::to_string(engine.getGlobalSamplePos()) + ")");
+
+        // Played up to the loop end, then paused and played again there: a restart is a placed
+        // playhead, which plays on from the loop end, render or not.
+        const auto seekToLoopEnd = [&] {
+            pump(engine, static_cast<int>((loopEnd - 512) / 512));
+            check(engine.getGlobalSamplePos() == loopEnd,
+                  "the playhead played up to the loop end again (" + std::to_string(engine.getGlobalSamplePos()) + ")");
+            for (const float playing : {0.0f, 1.0f}) {
+                Aestra::Audio::AudioQueueCommand edge;
+                edge.type = Aestra::Audio::AudioQueueCommandType::SetTransportState;
+                edge.value1 = playing;
+                edge.samplePos = loopEnd;
+                engine.commandQueue().push(edge);
+            }
+        };
+        seekToLoopEnd();
+        pump(engine, 1);
+        check(engine.getGlobalSamplePos() == loopEnd + 512,
+              "with no render, a restart on the loop end plays on from it (" +
+                  std::to_string(engine.getGlobalSamplePos()) + ")");
+        tm->stop();
+        pump(engine, 2);
+        tm->setPosition(0.0);
+        tm->play();
+        pump(engine, 1);
+        seekToLoopEnd();
+        r = call(service, request(41, "render_pattern", pattern));
+        check(status(r) == "ok", "render_pattern with a restart on the loop end queued ok (" + message(r) + ")");
+        pump(engine, 1);
+        check(engine.getGlobalSamplePos() == loopEnd + 512,
+              "a restart on the loop end still plays on from it after the render (" +
+                  std::to_string(engine.getGlobalSamplePos()) + ")");
     }
     engine.setLoopEnabled(false);
     tm->stop();
@@ -517,12 +549,19 @@ int main() {
 
         const fs::path missing = dir / "no_such_folder" / "render.wav";
         // Play from beat 17, inside the note, and listen to the blocks after an optional failed render.
-        const auto listen = [&](const char* failingVerb) {
+        const auto listen = [&](const char* failingVerb, uint64_t seekTo = 0) {
             tm->stop();
             pump(engine, 2);
             tm->setPosition(8.5);
             tm->play();
             pump(engine, 8);
+            if (seekTo > 0) {
+                Aestra::Audio::AudioQueueCommand seek;
+                seek.type = Aestra::Audio::AudioQueueCommandType::SetTransportState;
+                seek.value1 = 1.0f;
+                seek.samplePos = seekTo;
+                engine.commandQueue().push(seek);
+            }
             if (failingVerb) {
                 r = call(service, request(70, failingVerb, fileArgs(missing.string())));
                 check(status(r) != "ok", std::string(failingVerb) + " into a missing folder fails (" + status(r) +
@@ -545,6 +584,20 @@ int main() {
         check(listen(nullptr) == reference, "listening twice hears the same blocks");
         check(listen("render_song") == reference, "a render_song that fails before rendering leaves the note alone");
         check(listen("verify_render") == reference, "so does a verify_render that fails before rendering");
+
+        // A seek still queued when the render fails: the render applied it, and live playback goes
+        // on exactly as if the seek had reached the live callback, a start held for its schedule too.
+        const uint64_t seekTo = 9 * 48000;
+        for (const bool hold : {false, true}) {
+            engine.setHoldStartForSchedule(hold);
+            const std::string mode = hold ? " (start held for its schedule)" : "";
+            const std::vector<float> seekReference = listen(nullptr, seekTo);
+            for (const char* verb : {"render_song", "verify_render"}) {
+                check(listen(verb, seekTo) == seekReference,
+                      std::string(verb) + " that fails with a seek queued plays on as the seek would have" + mode);
+            }
+        }
+        engine.setHoldStartForSchedule(false);
     }
     tm->stop();
     pump(engine, 2);
