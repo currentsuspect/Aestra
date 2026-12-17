@@ -94,6 +94,13 @@ public:
          */
         bool scheduleTimelinePatterns = false;
 
+        /**
+         * Called once, after every check that can refuse the render and before its first block. A caller that
+         * replaces the pattern scheduler's contents for the render does it here, so a render that never starts
+         * leaves live playback's schedule, and the notes it is sounding, alone (#1273).
+         */
+        std::function<void()> beforeFirstBlock;
+
         /** @brief Minimum interval between progress callback updates. */
         std::chrono::milliseconds progressInterval{100};
 

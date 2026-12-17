@@ -864,9 +864,23 @@ std::vector<PatternPlaybackEngine::InstanceSnapshot> PatternPlaybackEngine::snap
     std::vector<InstanceSnapshot> out;
     out.reserve(m_activeInstances.size());
     for (const auto& inst : m_activeInstances) {
-        out.push_back({inst.patternId, inst.instanceId, inst.startBeat, inst.sourceStartBeat, inst.sourceEndBeat});
+        out.push_back(
+            {inst.patternId, inst.instanceId, inst.startBeat, inst.sourceStartBeat, inst.sourceEndBeat, inst.repeatPattern});
     }
     return out;
+}
+
+void PatternPlaybackEngine::scheduleSnapshot(const std::vector<InstanceSnapshot>& instances) {
+    for (const auto& i : instances) {
+        // Scheduled with a placeholder length, then given the snapshot's own end: the same
+        // instance to the bit, which a start + (end - start) round trip need not give.
+        schedulePatternInstance(i.patternId, i.startBeat, i.instanceId, i.sourceStartBeat, 1.0, i.repeatPattern);
+        std::lock_guard<std::mutex> lock(m_mutex);
+        for (auto& inst : m_activeInstances) {
+            if (inst.instanceId == i.instanceId)
+                inst.sourceEndBeat = i.sourceEndBeat;
+        }
+    }
 }
 
 void PatternPlaybackEngine::clearScheduledInstances() {
