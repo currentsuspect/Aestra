@@ -123,7 +123,7 @@ PreviewResult PreviewEngine::startVoiceWithBuffer(std::shared_ptr<AudioBuffer> b
     voice->fadeOutActive = false;
     voice->publishedSeconds.store(0.0, std::memory_order_relaxed);
     voice->publishedPhaseFrames.store(voice->phaseFrames, std::memory_order_relaxed);
-    voice->bufferReady.store(true, std::memory_order_release);
+    voice->loadState.store(PreviewVoice::LoadPublished, std::memory_order_release);
     voice->playing.store(true, std::memory_order_release);
 
     publishActiveVoice(voice);
@@ -148,6 +148,8 @@ void PreviewEngine::decodeAsync(const std::string& path, std::shared_ptr<Preview
 void PreviewEngine::workerLoop() {
     while (true) {
         DecodeJob job;
+        std::function<void()> beforePublish;
+        std::function<void(bool)> afterPublishAttempt;
         {
             std::unique_lock<std::mutex> lock(m_workerMutex);
             m_workerCV.wait(lock, [this] { return m_pendingJob.has_value() || !m_workerRunning; });
@@ -157,6 +159,8 @@ void PreviewEngine::workerLoop() {
 
             job = *m_pendingJob;
             m_pendingJob.reset();
+            beforePublish = m_beforePublishHook;
+            afterPublishAttempt = m_afterPublishAttemptHook;
         }
 
         // 1. Early Generation Check (Optimization)
@@ -187,13 +191,28 @@ void PreviewEngine::workerLoop() {
         }
 
         if (voice && buffer && buffer->numFrames > 0) {
+            if (beforePublish)
+                beforePublish();
             voice->buffer = buffer;
             voice->sampleRate = sr > 0 ? static_cast<double>(sr) : 48000.0;
             voice->channels = ch > 0 ? ch : 2;
             voice->durationSeconds =
                 sr > 0 && buffer->numFrames > 0 ? static_cast<double>(buffer->numFrames) / sr : 0.0;
 
-            voice->bufferReady.store(true, std::memory_order_release);
+            // This compare-exchange is the one moment the sound becomes playable: the audio callback and
+            // isBufferReady() read loadState, so no later store can let a stop slip in between. A stop that
+            // landed after the generation checks wins it and the buffer is never heard; a stop after it fades a
+            // voice that was already playable.
+            uint8_t pending = PreviewVoice::LoadPending;
+            if (!voice->loadState.compare_exchange_strong(pending, PreviewVoice::LoadPublished,
+                                                          std::memory_order_acq_rel, std::memory_order_acquire)) {
+                voice->playing.store(false, std::memory_order_release);
+                if (afterPublishAttempt)
+                    afterPublishAttempt(false);
+                continue;
+            }
+            if (afterPublishAttempt)
+                afterPublishAttempt(true);
 
             Log::info("PreviewEngine: Async decode complete for '" + job.path + "' (" + std::to_string(sr) + " Hz, " +
                       std::to_string(voice->durationSeconds) + " sec)");
@@ -223,8 +242,8 @@ PreviewResult PreviewEngine::play(const std::string& path, float gainDb, double 
     voice->stopRequested.store(false, std::memory_order_release);
     voice->seekRequestSeconds.store(-1.0, std::memory_order_release);
     voice->fadeOutActive = false;
-    voice->bufferReady.store(false, std::memory_order_release); // Not ready yet
-    voice->playing.store(true, std::memory_order_release);      // Voice is active
+    voice->loadState.store(PreviewVoice::LoadPending, std::memory_order_release); // Not ready yet
+    voice->playing.store(true, std::memory_order_release);                        // Voice is active
 
     // Set as active voice immediately (will output silence until buffer ready)
     publishActiveVoice(voice);
@@ -263,6 +282,15 @@ void PreviewEngine::stop() {
         // is applying right now must be able to tell this stop from one that predates it.
         voice->stopGeneration.fetch_add(1, std::memory_order_acq_rel);
         voice->stopRequested.store(true, std::memory_order_release);
+        // A sound still decoding has made no sound yet: cancel it, so its buffer is never published and its first
+        // 50 ms cannot play under the fade after the stop. The worker either sees the new generation or loses the
+        // compare-exchange; a voice it already published fades out as usual.
+        uint8_t pending = PreviewVoice::LoadPending;
+        if (voice->loadState.compare_exchange_strong(pending, PreviewVoice::LoadCancelled, std::memory_order_acq_rel,
+                                                     std::memory_order_acquire)) {
+            m_decodeGeneration.fetch_add(1, std::memory_order_acq_rel);
+            voice->playing.store(false, std::memory_order_release);
+        }
     }
 }
 
@@ -296,7 +324,7 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
     }
 
     // Check if buffer is ready (async decode may still be in progress)
-    if (!voice->bufferReady.load(std::memory_order_acquire)) {
+    if (voice->loadState.load(std::memory_order_acquire) != PreviewVoice::LoadPublished) {
         // Buffer not ready yet - output silence
         m_lastOutputPeak.store(0.0f, std::memory_order_release);
         m_audibleLastBlock.store(false, std::memory_order_release);
@@ -678,9 +706,19 @@ bool PreviewEngine::isAudiblyPlaying() const noexcept AESTRA_RT_NONBLOCKING {
     return m_audibleLastBlock.load(std::memory_order_acquire);
 }
 
+void PreviewEngine::setBeforePublishHookForTesting(std::function<void()> hook) {
+    std::lock_guard<std::mutex> lock(m_workerMutex);
+    m_beforePublishHook = std::move(hook);
+}
+
+void PreviewEngine::setAfterPublishAttemptHookForTesting(std::function<void(bool published)> hook) {
+    std::lock_guard<std::mutex> lock(m_workerMutex);
+    m_afterPublishAttemptHook = std::move(hook);
+}
+
 bool PreviewEngine::isBufferReady() const {
     auto voice = m_activeVoice.owner();
-    return voice && voice->bufferReady.load(std::memory_order_acquire);
+    return voice && voice->loadState.load(std::memory_order_acquire) == PreviewVoice::LoadPublished;
 }
 
 void PreviewEngine::setOnComplete(std::function<void(const std::string& path)> callback) {

@@ -329,9 +329,8 @@ void NUIPlatformBridge::setupEventBridges() {
     });
 
     m_window->setCharCallback([this](unsigned int codepoint) {
-        if (m_rootInputBlockedCallback && m_rootInputBlockedCallback()) {
-            return;
-        }
+        // Characters never go to the root tree from here; the app routes them (a sheet that blocks the root still
+        // has fields to type in), so they are handed on even while the root is blocked.
         if (m_charCallback) {
             m_charCallback(codepoint);
         }

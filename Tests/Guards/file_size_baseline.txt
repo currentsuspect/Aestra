@@ -13,7 +13,7 @@
 3489 AestraUI/Widgets/AestraEQEditor.cpp
 1935 AestraUI/Widgets/PianoRollNoteLayer.cpp
 1968 AestraUI/Widgets/UnitRow.cpp
-2953 Source/App/AestraApp.cpp
+2928 Source/App/AestraApp.cpp
 3105 Source/Components/FileBrowser.cpp
 3191 Source/Components/TrackUIComponent.cpp
 4875 Source/Core/AestraContent.cpp

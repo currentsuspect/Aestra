@@ -1877,7 +1877,7 @@ void FileBrowser::showAddFolderMenu() {
 
     if (!folderPicker_.isPending()) {
         popupMenu_->addItem("Choose a Folder...", [this]() {
-            folderPicker_.start(
+            Aestra::InAppFilePicker::pickInto(folderPicker_, {"Add a folder to Places", Aestra::FilePicking::Kind::Folder, "Add to Places", {}, {}, {}, {}},
                 [](Aestra::IPlatformUtils& utils) { return utils.selectFolderDialog("Add a Folder to Places"); });
         });
     }

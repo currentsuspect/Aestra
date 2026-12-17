@@ -252,35 +252,7 @@ void AestraApp::applyTimelineView(const ProjectSerializer::UIState& state) {
 
 // Save a Copy: the file picked gets the project as it is now, and the document stays where it was (same file, same
 // saved or unsaved state, same autosave). Choosing the open file itself is an ordinary Save.
-void AestraApp::saveProjectCopy() {
-    Aestra::IPlatformUtils::SaveFileDialogOptions options;
-    options.title = "Save a Copy";
-    options.filter =
-        std::string("Aestra Project\0*.aes\0All Files\0*.*\0", sizeof("Aestra Project\0*.aes\0All Files\0*.*\0") - 1);
-    const std::string current = m_documentState.canonicalPath();
-    if (!current.empty()) {
-        const std::filesystem::path p(current);
-        options.defaultPath = (p.parent_path() / (p.stem().string() + " copy.aes")).string();
-    }
-    options.defaultExtension = "aes";
-
-    const bool started =
-        pickFileAsync([options](Aestra::IPlatformUtils& utils) { return utils.saveFileDialog(options); },
-                      [this](const std::string& pickedPath) {
-                          if (pickedPath.empty())
-                              return;
-                          const std::string target = Aestra::withProjectExtension(pickedPath);
-                          const bool ok = target == m_documentState.canonicalPath()
-                                              ? saveProject()
-                                              : saveProjectToPath(target, false);
-                          if (ok)
-                              Log::info("Project copy saved: " + pickedPath);
-                          else
-                              Log::warning("Could not save a copy to " + pickedPath);
-                      });
-    if (!started)
-        Log::warning("Cannot save a copy: a file picker is already open or the platform layer is unavailable");
-}
+// saveProjectCopy lives in FilePickerWiring.cpp with the other pickers.
 
 void AestraApp::registerMuseProjectVerbs(Aestra::Audio::MuseService& service) {
     const auto registerOrLog = [&service](HostVerbSpec spec, HostVerbHandler handler) {
