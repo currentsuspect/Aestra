@@ -210,6 +210,16 @@ int main() {
             const auto viaHard = PI::planSave(id, (sub / "hard.aes").string(), own, false);
             check(viaHard.write != id && viaHard.after == id, "Save a Copy onto a hard link to its own file is a copy");
         }
+        ec.clear();
+        const fs::path upper = fs::path(own).parent_path() / "WITH.aes";
+        fs::create_hard_link(fs::path(own), upper, ec);
+        if (!ec) { // only on a disk that keeps case: elsewhere WITH.aes is with.aes and the link cannot be made
+            check(!PI::samePlace(upper.string(), own), "a hard link named only in other case is another entry");
+            const auto viaCase = PI::planSave(id, upper.string(), own, false);
+            check(viaCase.write != id && viaCase.after == id,
+                  "Save a Copy onto a hard link that differs only in case is a copy");
+            fs::remove(upper, ec);
+        }
         const auto elsewhere = PI::planSave(id, (sub / "with.aes").string(), own, false);
         check(elsewhere.write != id && elsewhere.after == id, "a copy in another folder with the same name is a copy");
         check(!PI::samePlace("", own) && !PI::samePlace(own, ""), "no path is no place");

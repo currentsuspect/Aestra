@@ -167,7 +167,7 @@ inline bool samePlace(const std::string& aUtf8, const std::string& bUtf8) {
     if (nameA == nameB)
         return true;
     // A name that differs only in case is the same entry only where the disk ignores case: then both spellings open
-    // the one file and neither is a link.
+    // the one file, neither is a link, and the folder holds only one of them.
     const std::string sa = nameA.u8string(), sb = nameB.u8string();
     if (sa.size() != sb.size())
         return false;
@@ -183,7 +183,17 @@ inline bool samePlace(const std::string& aUtf8, const std::string& bUtf8) {
     if (ec)
         return false;
     const bool linkB = fs::is_symlink(fs::symlink_status(b, ec));
-    return !ec && !linkA && !linkB;
+    if (ec || linkA || linkB)
+        return false;
+    // Two hard links to one file can also open it, on a disk that keeps case: there the folder lists both spellings
+    // as entries of their own, and a save replaces only the one it names. Where case is ignored, only one is listed.
+    bool listsA = false, listsB = false;
+    for (fs::directory_iterator it(dirA, ec), end; !ec && it != end; it.increment(ec)) {
+        const fs::path name = it->path().filename();
+        listsA = listsA || name == nameA;
+        listsB = listsB || name == nameB;
+    }
+    return !ec && !(listsA && listsB);
 }
 
 /// What a save writes, and what the open document is afterwards.

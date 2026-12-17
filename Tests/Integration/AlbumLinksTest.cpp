@@ -838,6 +838,13 @@ void testStoredPlaces(const fs::path& root) {
     r = resolveFile(album.u8string(), spelled);
     check(r.state == LinkState::Found && !r.changed && fs::equivalent(r.path, dir / "Other" / "Mix.wav"),
           "a stored `..` after a folder link is followed as the disk follows it" + got(r));
+
+    // Once the folder link is gone, the stored `..` path names nothing: it is not Top/Mix.wav, which only its
+    // spelling, read without the disk, would lead to.
+    fs::remove(dir / "Top" / "alias");
+    r = resolveFile(album.u8string(), spelled);
+    check(!(r.state == LinkState::Found && fs::equivalent(r.path, dir / "Top" / "Mix.wav", ec)),
+          "a stored `..` after a folder link that has gone does not find the file beside the link" + got(r));
 }
 
 /// What the project search takes as proof: only a whole project, outside any Versions folder however it is spelled,

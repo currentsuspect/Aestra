@@ -93,6 +93,24 @@ fs::path physicalOf(const fs::path& p) {
         return lexical; // `.` and doubled separators mean the same everywhere
     if (fs::equivalent(a, lexical, ec) && !ec)
         return lexical;
+    // weakly_canonical collapses a `..` lexically once it passes a part that is not on the disk, so a `..` after a
+    // folder link that has since gone would lead to the wrong folder. Such a path names nothing now: keep it as it
+    // was spelled, so it is looked for and not found, rather than read as another file.
+    fs::path reached;
+    bool missing = false;
+    for (const auto& part : a) {
+        if (missing) {
+            if (part == "..")
+                return a;
+            continue;
+        }
+        const fs::path next = reached / part;
+        ec.clear();
+        if (!fs::exists(next, ec) || ec)
+            missing = true;
+        else
+            reached = next;
+    }
     ec.clear();
     const fs::path real = fs::weakly_canonical(a, ec);
     return ec ? lexical : real;
