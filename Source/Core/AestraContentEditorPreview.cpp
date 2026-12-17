@@ -36,6 +36,9 @@ void AestraContent::wirePreviewOwnership() {
         if (m_audioClipEditorPanel)
             m_audioClipEditorPanel->onClipPlaybackTakenOver();
     });
+    m_previewOwnership.setStopCallback(PreviewOwner::Versions, [this]() {
+        m_versionPreviewPath.clear(); // the dock reads isPreviewFilePlaying each frame, so its button turns back to play
+    });
     m_previewOwnership.setStopCallback(PreviewOwner::Audition, [this]() {
         if (m_auditionEngine)
             m_auditionEngine->pause(); // the hub's own pause; the position stays where it stopped
@@ -61,7 +64,8 @@ PreviewOwner AestraContent::claimAuditionPreview() {
     const PreviewOwner previous = m_previewOwnership.claim(PreviewOwner::Audition);
     // AuditionEngine replaces the preview audio entirely — no new PreviewEngine voice is coming to replace the
     // browser's or the clip's, so stop that voice here (their takeover callbacks only reset UI state).
-    if ((previous == PreviewOwner::BrowserPreview || previous == PreviewOwner::ClipEditor) && m_previewEngine)
+    if ((previous == PreviewOwner::BrowserPreview || previous == PreviewOwner::ClipEditor ||
+         previous == PreviewOwner::Versions) && m_previewEngine)
         m_previewEngine->stop();
     return previous;
 }
@@ -132,7 +136,8 @@ void AestraContent::wireEditorActions() {
         // Take the preview voice (browser/clip reset their UI; Audition pauses). The Sample Editor sounds
         // through the main graph, so a PreviewEngine voice it replaces must be stopped explicitly here.
         const PreviewOwner previous = m_previewOwnership.claim(PreviewOwner::SampleEditor);
-        if ((previous == PreviewOwner::BrowserPreview || previous == PreviewOwner::ClipEditor) && getPreviewEngine())
+        if ((previous == PreviewOwner::BrowserPreview || previous == PreviewOwner::ClipEditor ||
+         previous == PreviewOwner::Versions) && getPreviewEngine())
             getPreviewEngine()->stop();
         m_samplePreviewUnitId = m_sampleEditorUnitId; // retained for the stop, whatever selection does next
         cmd.trackIndex = static_cast<uint32_t>(m_sampleEditorUnitId);

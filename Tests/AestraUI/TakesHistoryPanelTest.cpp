@@ -11,6 +11,7 @@
 
 #include "../../Source/Core/TakeManager.h"
 #include "../../Source/Panels/VersionsTimeline.h"
+#include "../../Source/Panels/VersionsDock.h"
 #include "../Support/TestTempDirectory.h"
 #include "../Support/NullRenderer.h"
 
@@ -21,6 +22,7 @@
 #include <iostream>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -374,6 +376,135 @@ void testUndoRefreshesTheStepsSnapshot() {
     std::cout << "[PASS] Undo refreshes the steps snapshot\n";
 }
 
+
+// The dock on a short panel (owner, 17 Dec 2026): the buttons sat on the bounce's waveform, and the steps, their note
+// and the rescued sessions ran into each other. The dock is now one column: the version, its bounce, its actions, its
+// steps, then the rescued sessions, each in its own part, and the column scrolls when it is taller than the dock.
+bool partsInOrder(const TakesPanel::DockParts& d, std::string& why) {
+    const AestraUI::NUIRect parts[] = {d.header, d.bounce, d.actions, d.detail, d.rescued};
+    const char* names[] = {"header", "bounce", "actions", "detail", "rescued"};
+    float lastBottom = -1.0e9f;
+    for (int i = 0; i < 5; ++i) {
+        const auto& p = parts[i];
+        if (p.width <= 0.0f || p.height <= 0.0f) continue;
+        if (p.x < d.dock.x || p.right() > d.dock.right() + 0.5f) { why = std::string(names[i]) + " runs out of the dock"; return false; }
+        if (p.y < lastBottom) { why = std::string(names[i]) + " starts before the part above it ends"; return false; }
+        for (int j = 0; j < 5; ++j)
+            if (j != i && parts[j].width > 0.0f && Aestra::VersionsDock::overlaps(p, parts[j])) {
+                why = std::string(names[i]) + " overlaps " + names[j];
+                return false;
+            }
+        lastBottom = p.bottom();
+    }
+    return true;
+}
+
+void testDockPartsNeverOverlap() {
+    const Aestra::Tests::ScopedTempDirectory tempDirScope{"TakesDock"};
+    const auto projectPath = (tempDirScope.path() / "dock_project.aes").string();
+    require(TakeManager::ensureManifest(projectPath, "state-main", "Main").ok, "manifest");
+    require(TakeManager::createTake(projectPath, "state-b", "Mix pass 1").ok, "second version");
+
+    TakesPanel panel;
+    panel.setBounds(AestraUI::NUIRect(0.0f, 0.0f, 760.0f, 420.0f));  // short, like the screenshot
+    panel.setVisible(true);
+    panel.setTakesProvider([&]() { return TakeManager::loadManifest(projectPath); });
+    panel.setSnapshotsProvider([]() {
+        return std::vector<TakesPanel::SnapshotEntry>{{"/x/a.aes", "Dec 17 18:40"}, {"/x/b.aes", "Dec 17 18:20"},
+                                                      {"/x/c.aes", "Dec 17 18:00"}, {"/x/d.aes", "Dec 17 17:40"}};
+    });
+    std::vector<TakesPanel::StepEntry> steps;
+    for (int i = 0; i < 14; ++i) steps.push_back({"Step " + std::to_string(14 - i), false, 13 - i, 0});
+    panel.setStepsProvider([&]() { return steps; });
+    std::string stepped;
+    panel.setOnStepActivated([&](const TakesPanel::StepEntry& e) { stepped = e.label; });
+    panel.setBounceProvider([](const TakeManager::TakeEntry& t) -> std::optional<TakesPanel::BounceCard> {
+        if (!t.active) return std::nullopt;
+        TakesPanel::BounceCard card;
+        card.path = "/x/open.bounce.wav";
+        card.info.seconds = 66.0;
+        card.info.lufs = -9.8;
+        card.info.peaks = {0.4f, 0.9f, 0.6f};
+        return card;
+    });
+    std::string played;
+    panel.setOnToggleBounce([&](const std::string& path) { played = path; return true; });
+    std::string restored;
+    panel.setOnRestoreSnapshot([&](const std::string& path) { restored = path; return true; });
+    panel.refreshTakes();
+
+    Aestra::Testing::NullRenderer renderer;
+    std::string why;
+    for (const float height : {420.0f, 560.0f, 900.0f}) {
+        for (const float width : {760.0f, 1100.0f}) {
+            panel.setBounds(AestraUI::NUIRect(0.0f, 0.0f, width, height));
+            panel.onRender(renderer);  // measures the wrapped copy
+            const auto d = panel.getDockParts();
+            require(d.header.width > 0.0f && d.bounce.width > 0.0f && d.actions.width > 0.0f && d.detail.width > 0.0f &&
+                        d.rescued.width > 0.0f,
+                    "The open version's dock has its name, bounce, actions, steps and rescued sessions");
+            if (!partsInOrder(d, why)) { std::cerr << "[FAIL] " << width << "x" << height << ": " << why << "\n"; std::exit(1); }
+            require(d.bounce.y > d.header.bottom() && d.actions.y > d.bounce.bottom(), "The buttons sit under the bounce, never on it");
+            require(d.rescued.y > d.detail.bottom(), "The rescued sessions come after the steps and their note");
+        }
+    }
+
+    // On the short panel the column scrolls: the top is the version and its bounce; scrolling down reaches the rest.
+    panel.setBounds(AestraUI::NUIRect(0.0f, 0.0f, 760.0f, 420.0f));
+    panel.onRender(renderer);
+    auto d = panel.getDockParts();
+    require(d.maxScroll > 0.0f && d.scroll == 0.0f, "A short dock scrolls, and starts at the top");
+    AestraUI::NUIPoint at;
+    require(panel.getBouncePlayCenter(at) && panel.onMouseEvent(leftPress(at.x, at.y)) && played == "/x/open.bounce.wav",
+            "At the top the bounce plays from its button");
+    require(!panel.getSnapshotRowCenter(3, at), "The last rescued session is below the dock until you scroll");
+    AestraUI::NUIMouseEvent wheel;
+    wheel.type = AestraUI::NUIMouseEventType::Scroll;
+    wheel.position = {d.dock.x + d.dock.width * 0.5f, d.dock.y + d.dock.height * 0.5f};
+    wheel.wheelDelta = -1000.0f;  // far down
+    require(panel.onMouseEvent(wheel), "The wheel over the dock scrolls it");
+    d = panel.getDockParts();
+    require(d.scroll == d.maxScroll, "Scrolling down stops at the end of the column");
+    require(d.rescued.bottom() <= d.dock.bottom() + 0.5f, "At the end the rescued sessions are fully in view");
+    require(!panel.getBouncePlayCenter(at), "The bounce is scrolled away, so its button cannot be pressed through the edge");
+    require(panel.getSnapshotRowCenter(3, at) && panel.onMouseEvent(leftPress(at.x, at.y)) && panel.getSelectedSnapshot() == 3,
+            "A rescued session can be picked once it is scrolled into view");
+    require(panel.getDockParts().scroll == 0.0f, "Picking it shows its own dock from the top");
+    require(panel.getDockButtonCenter("restore", at) && panel.onMouseEvent(leftPress(at.x, at.y)) && restored == "/x/d.aes",
+            "Its Recover button sits right under its name");
+
+    // Back on the open version: a step far down the list is reached by scrolling, and a click goes to it.
+    panel.selectSnapshot(-1);
+    panel.selectTake(-1);
+    panel.onRender(renderer);
+    require(!panel.getStepRowCenter(13, at), "The oldest step is below the dock at first");
+    panel.scrollDock(1.0e6f);
+    require(panel.getStepRowCenter(13, at) && panel.onMouseEvent(leftPress(at.x, at.y)) && stepped == "Step 1",
+            "Scrolled into view, the oldest step can be clicked");
+
+    // An older version: its notes, log and actions keep to their own parts too.
+    int older = -1;
+    for (int i = 0; i < panel.getTakeCount(); ++i) if (!panel.getTakeAt(i).active) older = i;
+    panel.selectTake(older);
+    panel.onRender(renderer);
+    d = panel.getDockParts();
+    require(d.bounce.width <= 0.0f && d.actions.width > 0.0f && d.detail.width > 0.0f, "An older version shows its actions and log");
+    if (!partsInOrder(d, why)) { std::cerr << "[FAIL] older version: " << why << "\n"; std::exit(1); }
+
+    // The model itself: absent parts take no room, and a column that fits does not scroll.
+    Aestra::VersionsDock::Input in;
+    in.dock = AestraUI::NUIRect(100.0f, 50.0f, 300.0f, 1000.0f);
+    in.heights = {44.0f, 0.0f, 30.0f, 200.0f, 0.0f};
+    in.scroll = 500.0f;
+    const auto col = Aestra::VersionsDock::layout(in);
+    require(col.maxScroll == 0.0f && col.scroll == 0.0f, "A column that fits does not scroll");
+    require(!col.has(Aestra::VersionsDock::Bounce) && !col.has(Aestra::VersionsDock::Rescued), "Absent parts are empty");
+    require(col.parts[Aestra::VersionsDock::Actions].y == col.parts[Aestra::VersionsDock::Header].bottom() + Aestra::VersionsDock::kGap,
+            "An absent part leaves no gap behind");
+
+    std::cout << "[PASS] The dock's parts never overlap, and the dock scrolls\n";
+}
+
 } // namespace
 
 int main() {
@@ -381,6 +512,7 @@ int main() {
     testUnsavedTimelineShowsSteps();
     testTailChipNeverCoversTheMarker();
     testUndoRefreshesTheStepsSnapshot();
+    testDockPartsNeverOverlap();
     std::cout << "[PASS] TakesHistoryPanelTest\n";
     return 0;
 }

@@ -1928,6 +1928,12 @@ target_link_libraries(PreviewStopDuringDecodeTest PRIVATE AestraAudio)
 add_test(NAME PreviewStopDuringDecodeTest COMMAND PreviewStopDuringDecodeTest)
 set_tests_properties(PreviewStopDuringDecodeTest PROPERTIES LABELS "audio;preview;regression;contract:audio")
 
+# A version's bounce plays on the shared preview voice, whole, in every view (the Versions dock's play button).
+add_executable(VersionBouncePreviewTest AestraAudio/VersionBouncePreviewTest.cpp)
+target_link_libraries(VersionBouncePreviewTest PRIVATE AestraAudio)
+add_test(NAME VersionBouncePreviewTest COMMAND VersionBouncePreviewTest)
+set_tests_properties(VersionBouncePreviewTest PROPERTIES LABELS "audio;preview;versions;regression;contract:audio")
+
 # SamplePool Test
 add_executable(SamplePoolTest AestraAudio/SamplePoolTest.cpp)
 target_link_libraries(SamplePoolTest PRIVATE AestraAudio)

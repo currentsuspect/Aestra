@@ -282,7 +282,8 @@ public:
     /// Stop the device stream so a render can drive the engine by hand; true when it was running.
     bool pauseStreamForRender();
     void resumeStreamAfterRender(bool wasRunning);
-    /// Play a file through the preview engine, or stop it if it is the file already playing. True when it is playing after.
+    /// Play a version's bounce on the shared preview voice (heard in every view), or stop it if it is the one playing.
+    /// True when it is playing after.
     bool togglePreviewFile(const std::string& path);
     /// What the Audition hub needs from the app (the open project, the reference list, import and bounce); applied when it is shown.
     void setAuditionHooks(Aestra::AuditionHooks hooks) { m_auditionHooks = std::move(hooks); applyAuditionHooks(); }
@@ -633,6 +634,7 @@ private:
     std::unique_ptr<Aestra::Audio::PreviewEngine> m_previewEngine;
     /// The one preview owner at a time (browser / clip editor / Audition / Sample Editor); UI thread only.
     PreviewOwnership m_previewOwnership;
+    std::string m_versionPreviewPath; ///< the bounce togglePreviewFile started, while Versions owns the preview voice
     /// Register each preview owner's takeover callback (resets ITS UI only) — called once both editors exist.
     void wirePreviewOwnership();
     /// Claim the preview voice for Audition and stop the PreviewEngine voice it replaces, if browser/clip had it.

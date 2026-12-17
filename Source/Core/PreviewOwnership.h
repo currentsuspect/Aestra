@@ -6,7 +6,8 @@
 //
 // The browser's file preview and the clip editor's "Play clip" share the single PreviewEngine voice, the Audition
 // hub plays through its own engine over the same exclusive surface, and the Sample Editor's Preview sounds a unit
-// through the main graph. None of them knew when another took over: starting the clip left the browser's
+// through the main graph. A version's bounce (the Versions dock, Bring over's Listen) plays on the PreviewEngine
+// voice too. None of them knew when another took over: starting the clip left the browser's
 // "playing" state (and playhead) running on the clip's audio, and starting a browser preview left the clip
 // editor drawing a playhead over the browser file. The coordinator makes the hand-over explicit: claiming calls
 // ONLY the previous owner's registered stop callback, and that callback resets ITS OWN UI state — never the
@@ -18,7 +19,7 @@
 #include <cstddef>
 #include <functional>
 
-enum class PreviewOwner { None, BrowserPreview, ClipEditor, Audition, SampleEditor };
+enum class PreviewOwner { None, BrowserPreview, ClipEditor, Audition, SampleEditor, Versions };
 
 class PreviewOwnership {
 public:
@@ -57,5 +58,5 @@ private:
     static constexpr std::size_t index(PreviewOwner owner) { return static_cast<std::size_t>(owner); }
 
     PreviewOwner m_current{PreviewOwner::None};
-    std::array<std::function<void()>, 5> m_callbacks{}; // indexed by owner; slot 0 (None) unused
+    std::array<std::function<void()>, 6> m_callbacks{}; // indexed by owner; slot 0 (None) unused
 };

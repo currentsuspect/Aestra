@@ -10,6 +10,8 @@
 #include "FileBrowser.h"
 #include "IO/AudioExporter.h"
 #include "IO/BounceInPlace.h"
+#include "PreviewEngine.h"
+#include "VersionBouncePreview.h"
 
 bool AestraContent::bounceRangeWithStreamPaused(double startBeat, double endBeat, const std::string& path,
                                                 int32_t trackId) {
@@ -115,30 +117,36 @@ bool AestraContent::renderMixCore(std::vector<float>& interleaved, uint32_t& cha
 }
 
 bool AestraContent::isPreviewFilePlaying(const std::string& path) const {
-    if (!m_auditionEngine || !m_auditionEngine->isPlaying()) return false;
-    const auto item = m_auditionEngine->getCurrentItem();
-    return item && item->filePath == path;
+    return !path.empty() && path == m_versionPreviewPath && m_previewOwnership.current() == PreviewOwner::Versions &&
+           m_previewEngine && m_previewEngine->isPlaying();
 }
 
 bool AestraContent::togglePreviewFile(const std::string& path) {
-    if (path.empty()) return false;
+    if (path.empty() || !m_previewEngine) return false;
     if (isPreviewFilePlaying(path)) {
-        m_auditionEngine->stop(); // Audition's own stop: give the preview voice up
-        m_previewOwnership.release(PreviewOwner::Audition);
+        m_previewOwnership.release(PreviewOwner::Versions);
+        m_versionPreviewPath.clear();
+        m_previewEngine->stop();
         return false;
     }
-    if (!m_auditionEngine) {
-        m_auditionEngine = std::make_shared<Aestra::Audio::AuditionEngine>();
-        if (m_audioEngine) {
-            m_audioEngine->setAuditionEngine(m_auditionEngine.get());
-            m_auditionEngine->setSampleRate(static_cast<double>(m_audioEngine->getSampleRate()));
-        }
+    // The shared preview voice, which the audio callback mixes in every view. The Audition engine this used before
+    // is only heard in the Audition view, so on the Timeline the button showed pause and nothing came out.
+    auto buffer = Aestra::VersionBounce::loadForPreview(path);
+    if (!buffer) {
+        AESTRA_LOG_WARNING("[Versions] Could not read the bounce to play it: " + path);
+        return false;
     }
-    m_auditionEngine->addToQueue(path);
-    m_auditionEngine->jumpToTrack(m_auditionEngine->getQueue().size() - 1);
-    claimAuditionPreview();
-    m_auditionEngine->play();
-    return true;
+    // Take the voice: the browser and clip editor reset their UI (playBuffer replaces their voice), Audition pauses,
+    // and the Sample Editor's sounding unit stops.
+    m_previewOwnership.claim(PreviewOwner::Versions);
+    m_versionPreviewPath = path;
+    const bool started = m_previewEngine->playBuffer(std::move(buffer), path, Aestra::VersionBounce::kPreviewGainDb,
+                                                     0.0, false) == Aestra::Audio::PreviewResult::Success;
+    if (!started) {
+        m_previewOwnership.release(PreviewOwner::Versions);
+        m_versionPreviewPath.clear();
+    }
+    return started;
 }
 
 void AestraContent::applyAuditionHooks() {
