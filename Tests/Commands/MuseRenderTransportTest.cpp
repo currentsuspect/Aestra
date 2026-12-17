@@ -12,6 +12,7 @@
 #include "Models/UnitManager.h"
 #include "Plugin/PluginManager.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -92,6 +93,34 @@ std::string writeClickWav(const fs::path& path) {
     u32(numFrames * 2);
     for (uint32_t i = 0; i < numFrames; ++i) {
         const int16_t s = (i % 2 == 0) ? 29000 : -29000;
+        std::fwrite(&s, 2, 1, f);
+    }
+    std::fclose(f);
+    return path.string();
+}
+
+// A sustained 220 Hz tone, long enough to outlast a held note.
+std::string writeToneWav(const fs::path& path, uint32_t numFrames) {
+    const uint32_t sampleRate = 48000;
+    std::FILE* f = std::fopen(path.string().c_str(), "wb");
+    if (!f)
+        return "";
+    auto u32 = [&](uint32_t v) { std::fwrite(&v, 4, 1, f); };
+    auto u16 = [&](uint16_t v) { std::fwrite(&v, 2, 1, f); };
+    std::fwrite("RIFF", 1, 4, f);
+    u32(36 + numFrames * 2);
+    std::fwrite("WAVEfmt ", 1, 8, f);
+    u32(16);
+    u16(1);
+    u16(1);
+    u32(sampleRate);
+    u32(sampleRate * 2);
+    u16(2);
+    u16(16);
+    std::fwrite("data", 1, 4, f);
+    u32(numFrames * 2);
+    for (uint32_t i = 0; i < numFrames; ++i) {
+        const auto s = static_cast<int16_t>(12000.0 * std::sin(2.0 * 3.14159265358979 * 220.0 * i / sampleRate));
         std::fwrite(&s, 2, 1, f);
     }
     std::fclose(f);
@@ -376,6 +405,146 @@ int main() {
         check(status(r) == "ok" && readAll(out) == clean, "render_pattern with a carried seek renders the same audio");
         check(tm->isPlaying() && engine.isTransportPlaying() && engine.getGlobalSamplePos() == seekPos,
               "a carried seek lands before the render (" + std::to_string(engine.getGlobalSamplePos()) + ")");
+    }
+    tm->stop();
+    pump(engine, 2);
+
+    // --- a live start held for its schedule ------------------------------------------------
+    // The app parks a play start (silent, playhead still) until its notes are queued. A render
+    // that begins while a start is parked hands the playhead back where it was parked.
+    engine.setHoldStartForSchedule(true);
+    tm->setPosition(5.0);
+    tm->play();
+    {
+        std::vector<float> block(512 * 2, 0.0f);
+        engine.processBlock(block.data(), nullptr, 512, 0.0); // no maintenance yet: the notes are not queued
+    }
+    {
+        const uint64_t heldPos = engine.getGlobalSamplePos();
+        check(engine.isTransportPlaying() && heldPos == 5 * 48000,
+              "the live start is parked at its playhead (" + std::to_string(heldPos) + ")");
+        r = call(service, request(29, "render_song", fileArgs(out)));
+        check(status(r) == "ok", "render_song while a start is parked ok (" + message(r) + ")");
+        check(engine.getGlobalSamplePos() == heldPos, "a parked start keeps its playhead through render_song (" +
+                                                          std::to_string(engine.getGlobalSamplePos()) + ")");
+        r = call(service, request(32, "render_pattern", pattern));
+        check(status(r) == "ok", "render_pattern after it ok (" + message(r) + ")");
+        check(engine.getGlobalSamplePos() == heldPos,
+              "and through render_pattern (" + std::to_string(engine.getGlobalSamplePos()) + ")");
+    }
+    engine.setHoldStartForSchedule(false);
+    tm->stop();
+    pump(engine, 2);
+
+    // --- a timeline loop over beats 0-8 ----------------------------------------------------
+    engine.setLoopRegion(0.0, 8.0);
+    engine.setLoopEnabled(true);
+    const uint64_t loopEnd = 8 * 24000;
+    {
+        // A seek placed exactly on the loop end plays on from it (the engine's rule for a placed
+        // playhead). The render hands it back there, not folded into the loop.
+        tm->setPosition(2.0);
+        tm->play();
+        pump(engine, 4);
+        Aestra::Audio::AudioQueueCommand seek;
+        seek.type = Aestra::Audio::AudioQueueCommandType::SetTransportState;
+        seek.value1 = 1.0f;
+        seek.samplePos = loopEnd;
+        engine.commandQueue().push(seek);
+        r = call(service, request(33, "render_pattern", pattern));
+        check(status(r) == "ok", "render_pattern with a seek to the loop end queued ok (" + message(r) + ")");
+        check(engine.getGlobalSamplePos() == loopEnd,
+              "a seek to the loop end is handed back there (" + std::to_string(engine.getGlobalSamplePos()) + ")");
+        pump(engine, 1);
+        check(engine.getGlobalSamplePos() == loopEnd + 512,
+              "and playback goes on from it (" + std::to_string(engine.getGlobalSamplePos()) + ")");
+        tm->stop();
+        pump(engine, 2);
+
+        // A playhead that reached the loop end by playing wraps on its next block, render or not.
+        tm->setPosition(0.0);
+        tm->play();
+        pump(engine, static_cast<int>(loopEnd / 512));
+        check(engine.getGlobalSamplePos() == loopEnd,
+              "the playhead played up to the loop end (" + std::to_string(engine.getGlobalSamplePos()) + ")");
+        r = call(service, request(34, "render_pattern", pattern));
+        check(status(r) == "ok", "render_pattern at the loop end ok (" + message(r) + ")");
+        pump(engine, 1);
+        check(engine.getGlobalSamplePos() == 512, "a playhead at the loop end still wraps after the render (" +
+                                                      std::to_string(engine.getGlobalSamplePos()) + ")");
+    }
+    engine.setLoopEnabled(false);
+    tm->stop();
+    pump(engine, 2);
+
+    // --- a render that fails before it starts, while a long note sounds ------------------------
+    // The output folder does not exist, so the exporter gives up before rendering. The live
+    // schedule must not have been replaced: putting it back would strike the sounding note again.
+    {
+        const std::string tone = writeToneWav(dir / "tone.wav", 48000 * 6);
+        r = call(service, R"({"id": 35, "verb": "add_unit", "args": {"name": "Pad"}})");
+        check(status(r) == "ok", "add pad unit");
+        r = call(service, R"({"id": 36, "verb": "list_units", "args": {}})");
+        double padUnit = 0.0;
+        double padPattern = 0.0;
+        const JSON& units = r["result"]["units"];
+        for (size_t i = 0; i < units.size(); ++i) {
+            if (units[i]["name"].asString() == "Pad") {
+                padUnit = units[i]["id"].asNumber();
+                padPattern = units[i]["defaultPatternId"].asNumber();
+            }
+        }
+        check(padUnit > 0.0 && padPattern > 0.0, "pad unit and its pattern");
+        JSON loadTone = JSON::object();
+        loadTone.set("unit", JSON(padUnit));
+        loadTone.set("file", JSON(tone));
+        r = call(service, request(37, "load_sample", loadTone));
+        check(status(r) == "ok", "load tone");
+        JSON note = JSON::object();
+        note.set("pattern", JSON(padPattern));
+        note.set("unit", JSON(padUnit));
+        note.set("pitch", JSON(60.0));
+        note.set("start", JSON(0.0));
+        note.set("duration", JSON(3.5));
+        r = call(service, request(38, "add_note", note));
+        check(status(r) == "ok", "long pad note (" + message(r) + ")");
+        JSON arrange = JSON::object();
+        arrange.set("pattern", JSON(padPattern));
+        arrange.set("track", JSON(0.0));
+        arrange.set("start", JSON(16.0));
+        r = call(service, request(39, "arrange_pattern", arrange));
+        check(status(r) == "ok", "arrange the pad at beat 16 (" + message(r) + ")");
+
+        const fs::path missing = dir / "no_such_folder" / "render.wav";
+        // Play from beat 17, inside the note, and listen to the blocks after an optional failed render.
+        const auto listen = [&](const char* failingVerb) {
+            tm->stop();
+            pump(engine, 2);
+            tm->setPosition(8.5);
+            tm->play();
+            pump(engine, 8);
+            if (failingVerb) {
+                r = call(service, request(70, failingVerb, fileArgs(missing.string())));
+                check(status(r) != "ok", std::string(failingVerb) + " into a missing folder fails (" + status(r) +
+                                             ": " + message(r) + ")");
+            }
+            std::vector<float> heard;
+            std::vector<float> block(512 * 2, 0.0f);
+            for (int i = 0; i < 8; ++i) {
+                engine.processBlock(block.data(), nullptr, 512, 0.0);
+                engine.performNonRealtimeMaintenance();
+                heard.insert(heard.end(), block.begin(), block.end());
+            }
+            return heard;
+        };
+        const std::vector<float> reference = listen(nullptr);
+        float peak = 0.0f;
+        for (float v : reference)
+            peak = std::max(peak, std::fabs(v));
+        check(peak > 0.05f, "the long note is sounding (" + std::to_string(peak) + ")");
+        check(listen(nullptr) == reference, "listening twice hears the same blocks");
+        check(listen("render_song") == reference, "a render_song that fails before rendering leaves the note alone");
+        check(listen("verify_render") == reference, "so does a verify_render that fails before rendering");
     }
     tm->stop();
     pump(engine, 2);
