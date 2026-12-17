@@ -70,7 +70,7 @@ void AestraApp::finishProjectOpen(const std::shared_ptr<Aestra::ProjectOpenJob>&
         m_projectOpenThread.join(); // already done: it posted this as its last act
 
     m_predecodedAssets = &job->assets;
-    openProjectFromPath(job->path); // the ordinary open; the serializer takes the decoded audio instead of decoding
+    const bool opened = openProjectFromPath(job->path).ok; // the ordinary open, with the audio already decoded
     m_predecodedAssets = nullptr;
 
     // One line that says where the time went, so a slow open can be read straight from the log.
@@ -78,7 +78,8 @@ void AestraApp::finishProjectOpen(const std::shared_ptr<Aestra::ProjectOpenJob>&
         return std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(to - from).count());
     };
     const auto now = std::chrono::steady_clock::now();
-    Aestra::Log::info("[ProjectOpen] Opened " + std::filesystem::path(job->path).filename().string() + " in " +
+    Aestra::Log::info(std::string(opened ? "[ProjectOpen] Opened " : "[ProjectOpen] Failed to open ") +
+                      std::filesystem::path(job->path).filename().string() + " in " +
                       ms(job->started, now) + " ms (audio decode on a worker " + ms(job->started, job->decoded) +
                       " ms, then " + ms(job->decoded, now) + " ms on the UI thread)");
 

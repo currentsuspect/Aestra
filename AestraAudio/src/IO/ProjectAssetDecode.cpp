@@ -9,6 +9,10 @@
 #include <system_error>
 #include <thread>
 
+#if defined(_WIN32)
+#include <objbase.h>
+#endif
+
 namespace Aestra {
 namespace Audio {
 
@@ -98,6 +102,18 @@ DecodedProjectAssets decodeProjectAssets(const std::vector<std::string>& paths, 
     std::atomic<size_t> next{0};
     std::mutex resultMutex;
     const auto work = [&]() {
+#if defined(_WIN32)
+        // AAC/M4A go through Media Foundation, which wants COM on the decoding thread. Undo only an
+        // initialization this call made; a thread already in another apartment (the UI thread) keeps it.
+        const HRESULT comResult = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        struct ComScope {
+            bool owned;
+            ~ComScope() {
+                if (owned)
+                    CoUninitialize();
+            }
+        } comScope{SUCCEEDED(comResult)};
+#endif
         for (;;) {
             if (progress && progress->cancel.load())
                 return;
