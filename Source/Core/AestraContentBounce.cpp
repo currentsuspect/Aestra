@@ -121,28 +121,33 @@ bool AestraContent::isPreviewFilePlaying(const std::string& path) const {
            m_previewEngine && m_previewEngine->isPlaying();
 }
 
+void AestraContent::stopVersionPreview() {
+    // Only while the bounce still holds the voice: once the browser or the clip editor took it, it is theirs.
+    if (m_previewOwnership.current() != PreviewOwner::Versions)
+        return;
+    m_previewOwnership.release(PreviewOwner::Versions);
+    m_versionPreviewPath.clear();
+    if (m_previewEngine)
+        m_previewEngine->stop();
+}
+
 bool AestraContent::togglePreviewFile(const std::string& path) {
     if (path.empty() || !m_previewEngine) return false;
     if (isPreviewFilePlaying(path)) {
-        m_previewOwnership.release(PreviewOwner::Versions);
-        m_versionPreviewPath.clear();
-        m_previewEngine->stop();
+        stopVersionPreview();
         return false;
     }
     // The shared preview voice, which the audio callback mixes in every view. The Audition engine this used before
-    // is only heard in the Audition view, so on the Timeline the button showed pause and nothing came out.
-    auto buffer = Aestra::VersionBounce::loadForPreview(path);
-    if (!buffer) {
-        AESTRA_LOG_WARNING("[Versions] Could not read the bounce to play it: " + path);
-        return false;
-    }
-    // Take the voice: the browser and clip editor reset their UI (playBuffer replaces their voice), Audition pauses,
+    // is only heard in the Audition view, so on the Timeline the button showed pause and nothing came out. The bounce
+    // decodes on the engine's worker, so a long one never holds up the screen.
+    // Take the voice: the browser and clip editor reset their UI (the new voice replaces theirs), Audition pauses,
     // and the Sample Editor's sounding unit stops.
     m_previewOwnership.claim(PreviewOwner::Versions);
     m_versionPreviewPath = path;
-    const bool started = m_previewEngine->playBuffer(std::move(buffer), path, Aestra::VersionBounce::kPreviewGainDb,
-                                                     0.0, false) == Aestra::Audio::PreviewResult::Success;
+    const bool started =
+        Aestra::VersionBounce::playForPreview(*m_previewEngine, path) != Aestra::Audio::PreviewResult::Failed;
     if (!started) {
+        AESTRA_LOG_WARNING("[Versions] Could not play the bounce: " + path);
         m_previewOwnership.release(PreviewOwner::Versions);
         m_versionPreviewPath.clear();
     }

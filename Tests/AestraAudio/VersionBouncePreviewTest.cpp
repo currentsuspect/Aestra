@@ -4,12 +4,13 @@
 //
 // The Versions dock's play button used to hand the bounce to the Audition engine, which the audio callback only runs
 // in the Audition view's exclusive mode: on the Timeline the button turned to pause and nothing came out. The bounce
-// now plays on the shared preview voice, which the callback mixes in every view. A path play would cut it short
-// (the browser preview decodes at most 60 seconds), so the bounce is loaded whole and played as a buffer.
+// now plays on the shared preview voice, which the callback mixes in every view. A browser preview stops at 60
+// seconds, so the bounce plays whole; and it decodes on the engine's worker, so a long bounce never holds up the
+// screen while it loads.
 //
-// This drives the real chain the app uses: the bounce written by VersionBounce::writeWav16, loaded by
-// VersionBounce::loadForPreview, played by PreviewEngine::playBuffer at the gain the app uses, and pulled block by
-// block the way the audio callback pulls it.
+// This drives the real chain the app uses: the bounce written by VersionBounce::writeWav16, started by
+// VersionBounce::playForPreview (PreviewEngine::playWhole at the gain the app uses), and pulled block by block the
+// way the audio callback pulls it.
 #include "../../Source/Core/VersionBouncePreview.h"
 
 #include "Playback/PreviewEngine.h"
@@ -62,20 +63,21 @@ int main() {
         return 1;
     }
 
-    const auto buffer = Aestra::VersionBounce::loadForPreview(wav);
-    check(buffer != nullptr, "the bounce loads for the preview voice");
-    if (!buffer) return 1;
-    check(buffer->channels == kChannels && buffer->sampleRate == kRate, "it keeps the bounce's channels and rate");
-    check(std::fabs(static_cast<double>(buffer->numFrames) / kRate - kSeconds) < 0.01, "it loads the whole bounce, not 60 seconds of it");
-    check(Aestra::VersionBounce::loadForPreview((dir / "missing.wav").string()) == nullptr, "a missing bounce loads nothing");
-
     // Pull it the way the audio callback does, at the device rate.
     constexpr uint32_t kOutRate = 48000, kBlock = 512;
     Aestra::Audio::PreviewEngine engine;
     engine.setOutputSampleRate(kOutRate);
-    const auto started = engine.playBuffer(buffer, wav, Aestra::VersionBounce::kPreviewGainDb, 0.0, false);
-    check(started == Aestra::Audio::PreviewResult::Success, "the bounce starts at once");
-    check(engine.isPlaying(), "the preview voice reports it playing");
+    check(Aestra::VersionBounce::playForPreview(engine, "") == Aestra::Audio::PreviewResult::Failed,
+          "an empty path plays nothing");
+    const auto started = Aestra::VersionBounce::playForPreview(engine, wav);
+    check(started == Aestra::Audio::PreviewResult::Pending,
+          "the bounce is handed to the decode worker, not read on the spot");
+    check(engine.isPlaying(), "the preview voice reports it playing while it loads");
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    while (!engine.isBufferReady() && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    check(engine.isBufferReady(), "the worker finishes loading the bounce");
+    check(std::fabs(engine.getDuration() - kSeconds) < 0.01, "it loads the whole bounce, not 60 seconds of it");
 
     std::vector<float> block(kBlock * kChannels);
     float firstSecondPeak = 0.0f, pastCapPeak = 0.0f;

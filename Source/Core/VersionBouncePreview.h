@@ -6,16 +6,10 @@
 // Audition view, so on the Timeline the play button turned to pause and nothing came out. Tested headlessly by
 // VersionBouncePreviewTest.
 
+#include "Playback/PreviewEngine.h"
 #include "VersionBounce.h"
 
-#include "IO/MiniAudioDecoder.h"
-#include "IO/SamplePool.h"
-
-#include <cstdint>
-#include <memory>
 #include <string>
-#include <utility>
-#include <vector>
 
 namespace Aestra {
 namespace VersionBounce {
@@ -23,21 +17,13 @@ namespace VersionBounce {
 /// The bounce is heard as it was rendered: its loudness is what the card shows, so no preview trim is added.
 constexpr float kPreviewGainDb = 0.0f;
 
-/// The whole bounce, ready for PreviewEngine::playBuffer; nothing when it cannot be read. A path play would cut it
-/// short: the browser preview decodes at most 60 seconds, and a bounce runs up to kMaxSeconds.
-inline std::shared_ptr<Audio::AudioBuffer> loadForPreview(const std::string& wavPath) {
-    std::vector<float> audio;
-    uint32_t rate = 0, channels = 0;
-    if (wavPath.empty() || !Audio::decodeAudioFile(wavPath, audio, rate, channels) || audio.empty() || rate == 0 ||
-        channels == 0)
-        return nullptr;
-    auto buffer = std::make_shared<Audio::AudioBuffer>();
-    buffer->numFrames = audio.size() / channels;
-    buffer->data = std::move(audio);
-    buffer->channels = channels;
-    buffer->sampleRate = rate;
-    buffer->sourcePath = wavPath;
-    return buffer;
+/// Starts the whole bounce on the preview voice. It decodes on the engine's worker, so a ten-minute bounce never
+/// holds up the screen, and it plays to its end: a browser preview stops at 60 seconds, a bounce runs up to
+/// kMaxSeconds. Pending while it decodes; Failed for an empty path.
+inline Audio::PreviewResult playForPreview(Audio::PreviewEngine& engine, const std::string& wavPath) {
+    if (wavPath.empty())
+        return Audio::PreviewResult::Failed;
+    return engine.playWhole(wavPath, kPreviewGainDb, kMaxSeconds);
 }
 
 } // namespace VersionBounce

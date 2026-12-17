@@ -3530,7 +3530,7 @@ void AestraContent::stopFromCurrentFocus(bool hardStop) {
     if (m_patternClipPreviewActive && focus != ViewFocus::Arsenal) {
         stopPatternClipPreview(true);
     }
-
+    stopVersionPreview(); // every Stop, in any view, silences a version's bounce started from the Versions dock
     if (focus == ViewFocus::Audition) {
         if (m_auditionEngine) {
             m_auditionEngine->stop();

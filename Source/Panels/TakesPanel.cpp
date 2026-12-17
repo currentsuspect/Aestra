@@ -225,6 +225,8 @@ TakesPanel::DockParts TakesPanel::getDockParts() const {
 }
 
 void TakesPanel::scrollDock(float pixels) {
+    if (m_renameActive)
+        return; // the name being typed stays in view
     m_dockScroll = std::clamp(m_dockScroll + pixels, 0.0f, computeLayout().column.maxScroll);
     setDirty(true);
 }
@@ -607,6 +609,7 @@ void TakesPanel::beginRenameSelected() {
     m_renameActive = true;
     m_renameTakeId = take.id;
     m_renameBuffer = take.name;
+    m_dockScroll = 0.0f; // the name being typed is at the top of the dock, and stays there until the edit ends
     // Printable characters are delivered through the focused-component text path, so claim focus for the edit.
     setFocused(true);
     setStatus("");
@@ -1091,7 +1094,10 @@ bool TakesPanel::onMouseEvent(const NUIMouseEvent& event) {
         return true;
     }
     if (event.type == NUIMouseEventType::Scroll && layout.dock.contains(event.position)) {
-        // The whole dock scrolls as one column: the version, its bounce and actions, its steps, then the rescued sessions.
+        // The whole dock scrolls as one column: the version, its bounce and actions, its steps, then the rescued
+        // sessions. While a name is being typed it holds still, so the edit never scrolls out of sight.
+        if (m_renameActive)
+            return true;
         m_dockScroll = std::clamp(m_dockScroll - event.wheelDelta * AestraUI::kWheelNotchPx, 0.0f, layout.column.maxScroll);
         setDirty(true);
         return true;

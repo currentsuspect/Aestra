@@ -482,6 +482,20 @@ void testDockPartsNeverOverlap() {
     require(panel.getStepRowCenter(13, at) && panel.onMouseEvent(leftPress(at.x, at.y)) && stepped == "Step 1",
             "Scrolled into view, the oldest step can be clicked");
 
+    // Renaming from down there: the dock goes back to the name being typed, and holds still until the edit ends.
+    require(panel.getDockParts().scroll > 0.0f, "The dock is scrolled down before the rename");
+    panel.beginRenameSelected();
+    require(panel.isRenameActive() && panel.getDockParts().scroll == 0.0f,
+            "Starting a rename shows the name at the top");
+    wheel.position = {d.dock.x + d.dock.width * 0.5f, d.dock.y + d.dock.height * 0.5f};
+    require(panel.onMouseEvent(wheel) && panel.getDockParts().scroll == 0.0f,
+            "The wheel cannot scroll the name being typed away");
+    panel.scrollDock(1.0e6f);
+    require(panel.getDockParts().scroll == 0.0f, "Nothing else scrolls it away during the edit");
+    panel.cancelRename();
+    require(panel.onMouseEvent(wheel) && panel.getDockParts().scroll > 0.0f,
+            "Once the edit ends the dock scrolls again");
+
     // An older version: its notes, log and actions keep to their own parts too.
     int older = -1;
     for (int i = 0; i < panel.getTakeCount(); ++i) if (!panel.getTakeAt(i).active) older = i;

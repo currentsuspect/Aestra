@@ -285,6 +285,8 @@ public:
     /// Play a version's bounce on the shared preview voice (heard in every view), or stop it if it is the one playing.
     /// True when it is playing after.
     bool togglePreviewFile(const std::string& path);
+    /// Silences a version's bounce while it still holds the preview voice; every transport Stop calls it.
+    void stopVersionPreview();
     /// What the Audition hub needs from the app (the open project, the reference list, import and bounce); applied when it is shown.
     void setAuditionHooks(Aestra::AuditionHooks hooks) { m_auditionHooks = std::move(hooks); applyAuditionHooks(); }
     void applyAuditionHooks();

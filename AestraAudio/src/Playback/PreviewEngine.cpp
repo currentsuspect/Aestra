@@ -26,6 +26,8 @@ namespace Audio {
 
 static constexpr double kPreviewDecodeDefaultSeconds = 30.0;
 static constexpr double kPreviewDecodeHardMaxSeconds = 60.0;
+/// playWhole()'s ceiling, so a wrong length cannot ask for hours of audio in memory (a bounce stops at ten minutes).
+static constexpr double kWholeDecodeHardMaxSeconds = 1200.0;
 
 namespace {
 double previewDecodeSecondsLimit(double maxSeconds) {
@@ -79,11 +81,11 @@ float PreviewEngine::dbToLinear(float db) const {
 }
 
 std::shared_ptr<AudioBuffer> PreviewEngine::loadBuffer(const std::string& path, uint32_t& sampleRate,
-                                                       uint32_t& channels, double maxSeconds) {
+                                                       uint32_t& channels, double decodeSeconds) {
     std::vector<float> decoded;
     uint32_t sr = 0;
     uint32_t ch = 0;
-    if (!decodeAudioPreview(path, decoded, sr, ch, previewDecodeSecondsLimit(maxSeconds))) {
+    if (!decodeAudioPreview(path, decoded, sr, ch, decodeSeconds)) {
         return nullptr;
     }
 
@@ -132,14 +134,14 @@ PreviewResult PreviewEngine::startVoiceWithBuffer(std::shared_ptr<AudioBuffer> b
     return PreviewResult::Success;
 }
 
-void PreviewEngine::decodeAsync(const std::string& path, std::shared_ptr<PreviewVoice> voice, double maxSeconds) {
+void PreviewEngine::decodeAsync(const std::string& path, std::shared_ptr<PreviewVoice> voice, double decodeSeconds) {
     // Increment generation - any in-flight decodes with older generation will be discarded
     uint64_t thisGeneration = m_decodeGeneration.fetch_add(1, std::memory_order_acq_rel) + 1;
 
     // Queue job for worker thread
     {
         std::lock_guard<std::mutex> lock(m_workerMutex);
-        m_pendingJob = DecodeJob{path, voice, thisGeneration, maxSeconds};
+        m_pendingJob = DecodeJob{path, voice, thisGeneration, decodeSeconds};
         // Always overwrite pending job - we only care about the latest UI interaction
     }
     m_workerCV.notify_one();
@@ -172,7 +174,7 @@ void PreviewEngine::workerLoop() {
 
         // 2. Decode
         uint32_t sr = 0, ch = 0;
-        auto buffer = loadBuffer(job.path, sr, ch, job.maxSeconds);
+        auto buffer = loadBuffer(job.path, sr, ch, job.decodeSeconds);
 
         // 3. Late Generation Check (Correctness)
         if (m_decodeGeneration.load(std::memory_order_acquire) != job.generation) {
@@ -224,6 +226,18 @@ void PreviewEngine::workerLoop() {
 }
 
 PreviewResult PreviewEngine::play(const std::string& path, float gainDb, double maxSeconds, float playbackRate) {
+    return startPendingVoice(path, gainDb, maxSeconds, previewDecodeSecondsLimit(maxSeconds), playbackRate);
+}
+
+PreviewResult PreviewEngine::playWhole(const std::string& path, float gainDb, double maxSeconds) {
+    if (path.empty() || !std::isfinite(maxSeconds) || maxSeconds <= 0.0)
+        return PreviewResult::Failed;
+    const double seconds = std::min(maxSeconds, kWholeDecodeHardMaxSeconds);
+    return startPendingVoice(path, gainDb, seconds, seconds, 1.0f);
+}
+
+PreviewResult PreviewEngine::startPendingVoice(const std::string& path, float gainDb, double maxPlaySeconds,
+                                               double decodeSeconds, float playbackRate) {
     // Stop any currently playing preview
     stop();
 
@@ -234,7 +248,7 @@ PreviewResult PreviewEngine::play(const std::string& path, float gainDb, double 
     auto voice = std::make_shared<PreviewVoice>();
     voice->path = path;
     voice->gain = dbToLinear(gainDb + m_globalGainDb.load(std::memory_order_relaxed));
-    voice->maxPlaySeconds = maxSeconds;
+    voice->maxPlaySeconds = maxPlaySeconds;
     voice->phaseFrames = 0.0;
     voice->elapsedSeconds = 0.0;
     voice->fadeInPos = 0.0;
@@ -249,7 +263,7 @@ PreviewResult PreviewEngine::play(const std::string& path, float gainDb, double 
     publishActiveVoice(voice);
 
     // Start async decode (non-blocking)
-    decodeAsync(path, voice, maxSeconds);
+    decodeAsync(path, voice, decodeSeconds);
 
     Log::info("PreviewEngine: Async decode started for '" + path + "'");
     return PreviewResult::Pending;
