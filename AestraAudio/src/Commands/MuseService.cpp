@@ -103,6 +103,19 @@ void MuseService::handleRequestDeferred(const std::string& requestJson, Reply re
         replied->store(true, std::memory_order_release);
         reply(std::move(response));
     };
+    if (m_trackManager && m_trackManager->isRecording()) {
+        // No render during a take (#1273), wherever it would have run: handleRequest refuses it.
+        // A snapshot helper or a deferred handler must not get the chance to take it first.
+        try {
+            const JSON request = JSON::parse(requestJson);
+            if (request.isObject() && request.has("verb") && request["verb"].isString() &&
+                isRenderVerb(request["verb"].asString())) {
+                reply(handleRequest(requestJson));
+                return;
+            }
+        } catch (...) {
+        }
+    }
     if (!m_deferredVerbs.empty()) {
         try {
             const JSON request = JSON::parse(requestJson);
@@ -309,8 +322,11 @@ std::string MuseService::handleRequest(const std::string& requestJson) {
                     if (paused && resume) resume();
                 }
             };
-            const bool isRender = verb == "render_song" || verb == "render_pattern" || verb == "verify_render" ||
-                                  verb == "render_bounce" || verb == "bounce_in_place";
+            const bool isRender = isRenderVerb(verb);
+            // No render during a take (#1273), refused before the stream pause: stopping the
+            // device stream would interrupt the take even though the render never runs.
+            if (isRender && m_trackManager && m_trackManager->isRecording())
+                return makeError(id, "execution_error", renderWhileRecordingRefusal(verb), verb).toString();
             StreamPause pause{m_resumeStreamAfterRender,
                               isRender && m_pauseStreamForRender && m_pauseStreamForRender()};
             if (auto handled = MuseInternal::handleRenderVerbs(museCtx, envelope)) return *handled;

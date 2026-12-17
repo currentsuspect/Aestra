@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraWindowManager.h"
+#include "CharacterRoute.h"
 #include "CursorOwnership.h"
 #include "../AestraUI/Base/NUITextInput.h"
 #include "KeyRouting.h"
@@ -263,23 +264,18 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     // below. Stop the bridge from subsequently forwarding the same
     // pointer/text event into the root tree; the release that closes a modal
     // must remain consumed too.
-    m_window->setRootInputBlockedCallback([this]() {
-        return (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) ||
-               (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) ||
-               (m_projectBrowserDialog && m_projectBrowserDialog->isDialogVisible()) ||
-               (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) ||
-               (m_aboutPanel && m_aboutPanel->isDialogVisible());
-    });
+    m_window->setRootInputBlockedCallback([this]() { return visibleSheet() != nullptr || textlessModalVisible(); });
 
     m_window->setModalWheelCallback([this](float wheelDelta) {
-        if (!m_projectBrowserDialog || !m_projectBrowserDialog->isDialogVisible())
+        Aestra::ModalSheet* sheet = visibleSheet();
+        if (!sheet)
             return;
         AestraUI::NUIMouseEvent event;
         event.type = AestraUI::NUIMouseEventType::Scroll;
         event.position = AestraUI::NUIPoint(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
         event.button = AestraUI::NUIMouseButton::None;
         event.wheelDelta = wheelDelta;
-        AestraUI::NUIComponent::dispatchMouseEvent(m_projectBrowserDialog.get(), event);
+        AestraUI::NUIComponent::dispatchMouseEvent(sheet, event);
     });
 
     // Input Callbacks
@@ -324,6 +320,18 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             m_panelCursorStyle = AestraUI::NUICursorStyle::Arrow;
         }
         
+        // A sheet (Open a project, the file picker) is modal - consume mouse move when visible. First: the file
+        // picker opens over the missing-assets dialog when you relink.
+        if (Aestra::ModalSheet* sheet = visibleSheet()) {
+            AestraUI::NUIMouseEvent event;
+            event.type = AestraUI::NUIMouseEventType::Move;
+            event.position = AestraUI::NUIPoint(static_cast<float>(x), static_cast<float>(y));
+            event.button = AestraUI::NUIMouseButton::None;
+            event.pressed = false;
+            AestraUI::NUIComponent::dispatchMouseEvent(sheet, event);
+            return;
+        }
+
         // RecoveryDialog is modal - consume mouse move when visible
         if (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) {
             AestraUI::NUIMouseEvent event;
@@ -343,17 +351,6 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.button = AestraUI::NUIMouseButton::None;
             event.pressed = false;
             AestraUI::NUIComponent::dispatchMouseEvent(m_missingAssetsDialog.get(), event);
-            return;
-        }
-
-        // ProjectBrowserDialog is modal - consume mouse move when visible
-        if (m_projectBrowserDialog && m_projectBrowserDialog->isDialogVisible()) {
-            AestraUI::NUIMouseEvent event;
-            event.type = AestraUI::NUIMouseEventType::Move;
-            event.position = AestraUI::NUIPoint(static_cast<float>(x), static_cast<float>(y));
-            event.button = AestraUI::NUIMouseButton::None;
-            event.pressed = false;
-            AestraUI::NUIComponent::dispatchMouseEvent(m_projectBrowserDialog.get(), event);
             return;
         }
 
@@ -404,6 +401,20 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     m_window->setMouseButtonCallback([this](int button, bool pressed) { // Fixed signature
         if (m_adaptiveFPS)
             m_adaptiveFPS->signalActivity(AestraUI::NUIAdaptiveFPS::ActivityType::MouseClick);
+        // A sheet is modal - consume all mouse events when visible (first: the picker can sit over missing assets)
+        if (Aestra::ModalSheet* sheet = visibleSheet()) {
+            AestraUI::NUIMouseEvent event;
+            event.type = pressed ? AestraUI::NUIMouseEventType::Down : AestraUI::NUIMouseEventType::Up;
+            event.position = AestraUI::NUIPoint(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
+            event.button = (button == 0)   ? AestraUI::NUIMouseButton::Left
+                           : (button == 1) ? AestraUI::NUIMouseButton::Right
+                                           : AestraUI::NUIMouseButton::Middle;
+            event.pressed = pressed;
+            event.released = !pressed;
+            AestraUI::NUIComponent::dispatchMouseEvent(sheet, event);
+            return; // Block all other mouse handling while a sheet is shown
+        }
+
         // RecoveryDialog is modal - consume all mouse events when visible
         if (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) {
             AestraUI::NUIMouseEvent event;
@@ -430,20 +441,6 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.released = !pressed;
             AestraUI::NUIComponent::dispatchMouseEvent(m_missingAssetsDialog.get(), event);
             return; // Block all other mouse handling while missing-assets dialog is shown
-        }
-
-        // ProjectBrowserDialog is modal - consume all mouse events when visible
-        if (m_projectBrowserDialog && m_projectBrowserDialog->isDialogVisible()) {
-            AestraUI::NUIMouseEvent event;
-            event.type = pressed ? AestraUI::NUIMouseEventType::Down : AestraUI::NUIMouseEventType::Up;
-            event.position = AestraUI::NUIPoint(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
-            event.button = (button == 0)   ? AestraUI::NUIMouseButton::Left
-                           : (button == 1) ? AestraUI::NUIMouseButton::Right
-                                           : AestraUI::NUIMouseButton::Middle;
-            event.pressed = pressed;
-            event.released = !pressed;
-            AestraUI::NUIComponent::dispatchMouseEvent(m_projectBrowserDialog.get(), event);
-            return; // Block all other mouse handling while the project browser is shown
         }
 
         // AboutPanel is modal - consume all mouse events when visible
@@ -499,6 +496,12 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     });
 
     m_window->setKeyCallback([this](int key, bool pressed) {
+        // The platforms send a held key as press after press with no release between: tell those repeats apart.
+        bool repeat = false;
+        if (pressed)
+            repeat = m_heldKeys.press(key);
+        else
+            m_heldKeys.release(key);
         if (m_adaptiveFPS)
             m_adaptiveFPS->signalActivity(AestraUI::NUIAdaptiveFPS::ActivityType::KeyPress);
         // Track Modifiers
@@ -530,6 +533,23 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         m_keyModifiers = static_cast<NM>(currentMods);
         if (pressed && m_inputHold && m_inputHold()) return; // a bounce holds input; releases still reach latches
 
+        // A sheet is modal - block presses; releases still reach existing content
+        // (notes started before opening must not stay latched). Press events go only to the sheet.
+        if (Aestra::ModalSheet* sheet = visibleSheet()) {
+            AestraUI::NUIKeyEvent event;
+            event.keyCode = convertToNUIKeyCode(key);
+            event.pressed = pressed;
+            event.released = !pressed;
+            event.repeat = repeat;
+            event.modifiers = m_keyModifiers;
+            if (pressed) {
+                sheet->onKeyEvent(event);
+            } else if (m_content) {
+                m_content->onKeyEvent(event);
+            }
+            return; // Block all other key handling while a sheet is shown
+        }
+
         // RecoveryDialog is modal - consume all key events when visible
         if (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) {
             AestraUI::NUIKeyEvent event;
@@ -546,22 +566,6 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.pressed = pressed;
             m_missingAssetsDialog->onKeyEvent(event);
             return; // Block all other key handling while missing-assets dialog is shown
-        }
-
-        // ProjectBrowserDialog is modal - block presses; releases still reach existing content
-        // (notes started before opening must not stay latched). Press events go only to the browser.
-        if (m_projectBrowserDialog && m_projectBrowserDialog->isDialogVisible()) {
-            AestraUI::NUIKeyEvent event;
-            event.keyCode = convertToNUIKeyCode(key);
-            event.pressed = pressed;
-            event.released = !pressed;
-            event.modifiers = m_keyModifiers;
-            if (pressed) {
-                m_projectBrowserDialog->onKeyEvent(event);
-            } else if (m_content) {
-                m_content->onKeyEvent(event);
-            }
-            return; // Block all other key handling while the project browser is shown
         }
 
         // AboutPanel is modal - consume key presses when visible; key releases
@@ -669,16 +673,15 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     });
 
     m_window->setCharCallback([this](unsigned int codepoint) {
-        if (codepoint < 32 || codepoint > 126)
-            return;
-
-        // An explicit character route keeps search usable while root-component input is blocked.
-        if (m_projectBrowserDialog && m_projectBrowserDialog->isDialogVisible()) {
-            m_projectBrowserDialog->onCharacter(codepoint, m_keyModifiers);
+        // An explicit character route keeps a sheet's fields usable while root-component input is blocked.
+        Aestra::ModalSheet* sheet = visibleSheet();
+        const auto to = Aestra::CharacterRoute::route(codepoint, sheet != nullptr, textlessModalVisible(),
+                                                      m_inputHold && m_inputHold());
+        if (to == Aestra::CharacterRoute::To::Sheet) {
+            sheet->onCharacter(codepoint, m_keyModifiers);
             return; // nothing reaches components underneath this modal
         }
-
-        if (m_inputHold && m_inputHold())
+        if (to != Aestra::CharacterRoute::To::Focused)
             return;
         if (auto* focused = AestraUI::NUIComponent::getFocusedComponent()) {
             AestraUI::NUIKeyEvent event;
@@ -693,6 +696,8 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     m_window->setFocusCallback([this](bool focused) {
          m_windowFocused = focused;
          Log::info(std::string("[Cursor] window focus ") + (focused ? "gained" : "lost")); // read with the native flips
+         if (!focused)
+             m_heldKeys.clear(); // releases made while away never arrive
          if (!focused && m_content) {
              m_content->releaseMusicalTypingNotes();
          }
@@ -724,6 +729,7 @@ void AestraWindowManager::shutdown() {
     m_recoveryDialog.reset();
     m_missingAssetsDialog.reset();
     m_projectBrowserDialog.reset();
+    m_sheets.clear();
     m_unifiedHUD.reset();
 }
 
@@ -856,9 +862,28 @@ void AestraWindowManager::setMissingAssetsDialog(std::shared_ptr<Aestra::Missing
 }
 
 void AestraWindowManager::setProjectBrowserDialog(std::shared_ptr<Aestra::ProjectBrowserDialog> dialog) {
-    m_projectBrowserDialog = std::move(dialog);
+    m_projectBrowserDialog = dialog;
+    addSheet(std::move(dialog));
+}
+
+void AestraWindowManager::addSheet(std::shared_ptr<Aestra::ModalSheet> sheet) {
     // Same manual render treatment as MissingAssetsDialog: drawn last so it sits
     // on top of everything while visible. Bounds follow the window each frame.
+    if (sheet) m_sheets.push_back(std::move(sheet));
+}
+
+bool AestraWindowManager::textlessModalVisible() const {
+    return (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) ||
+           (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) ||
+           (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) ||
+           (m_aboutPanel && m_aboutPanel->isDialogVisible());
+}
+
+Aestra::ModalSheet* AestraWindowManager::visibleSheet() const {
+    // The newest sheet wins: the file picker opened from the missing-assets dialog sits over it.
+    for (auto it = m_sheets.rbegin(); it != m_sheets.rend(); ++it)
+        if (*it && (*it)->isDialogVisible()) return it->get();
+    return nullptr;
 }
 
 void AestraWindowManager::setExportDialog(std::shared_ptr<ExportDialog> dialog) {
@@ -882,7 +907,7 @@ bool AestraWindowManager::requiresContinuousRender() const {
         return true;
     if (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible())
         return true;
-    if (m_projectBrowserDialog && m_projectBrowserDialog->isDialogVisible())
+    if (visibleSheet())
         return true;
     if (m_confirmationDialog && m_confirmationDialog->isDialogVisible())
         return true;
@@ -1118,12 +1143,11 @@ void AestraWindowManager::render() {
         m_missingAssetsDialog->onRender(*m_renderer);
     }
 
-    // Same treatment for the File > Open Project browser (#19, slice 1).
-    if (m_projectBrowserDialog && m_projectBrowserDialog->isDialogVisible()) {
-        if (m_rootComponent) {
-            m_projectBrowserDialog->setBounds(m_rootComponent->getBounds());
-        }
-        m_projectBrowserDialog->onRender(*m_renderer);
+    // Same treatment for the sheets: File > Open Project (#19, slice 1) and Aestra's file picker.
+    for (const auto& sheet : m_sheets) {
+        if (!sheet || !sheet->isDialogVisible()) continue;
+        if (m_rootComponent) sheet->setBounds(m_rootComponent->getBounds());
+        sheet->onRender(*m_renderer);
     }
 
     // A project opening: the dimmed screen and the animated mark cover everything, dialogs included.
@@ -1252,8 +1276,7 @@ bool AestraWindowManager::isModalDialogOpen() const {
            (m_aboutPanel && m_aboutPanel->isDialogVisible()) ||
            (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) ||
            (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) ||
-           (m_projectBrowserDialog && m_projectBrowserDialog->isDialogVisible()) ||
-           (m_projectLoadingOverlay && m_projectLoadingOverlay->isDialogVisible());
+           visibleSheet() != nullptr || (m_projectLoadingOverlay && m_projectLoadingOverlay->isDialogVisible());
 }
 
 void AestraWindowManager::resolveActiveCursorStyle() {

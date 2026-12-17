@@ -318,9 +318,12 @@ public:
         double startBeat = 0.0;
         double sourceStartBeat = 0.0;
         double sourceEndBeat = 0.0;
+        bool repeatPattern = false;
     };
     /** @brief Copy of the scheduled instances (control thread; takes the scheduler lock). */
     std::vector<InstanceSnapshot> snapshotInstances() const;
+    /** @brief Schedule exactly what snapshotInstances() gave, as fresh slots (control thread). */
+    void scheduleSnapshot(const std::vector<InstanceSnapshot>& instances);
 
     /**
      * @brief Get the number of scheduler overflows observed so far.
