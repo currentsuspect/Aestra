@@ -38,6 +38,7 @@ set(Aestra_SOURCES
     App/ProjectLifecycle.cpp
     App/ProjectBrowserWiring.cpp
     App/MidiFileMenu.cpp
+    App/FilePickerWiring.cpp
 	
 	# Core
 	Core/AestraAudioController.h
@@ -127,6 +128,10 @@ set(Aestra_SOURCES
 	Settings/MissingAssetsDialog.cpp
 	Settings/ProjectBrowserDialog.h
 	Settings/ProjectBrowserDialog.cpp
+	Settings/ModalSheet.h
+	Settings/InAppFilePicker.h
+	Settings/FilePickerDialog.h
+	Settings/FilePickerDialog.cpp
 	Settings/ProjectBrowserModel.h
 	Settings/ProjectBrowserModel.cpp
 	Settings/SettingsDialog.h

@@ -6,6 +6,7 @@
 #include "RealtimeObjectPublisher.h"
 
 #include <atomic>
+#include <cstdint>
 #include <condition_variable>
 #include <functional>
 #include <memory>
@@ -65,6 +66,12 @@ public:
     bool isAudiblyPlaying() const noexcept AESTRA_RT_NONBLOCKING;
     float getLastOutputPeak() const { return m_lastOutputPeak.load(std::memory_order_relaxed); }
     bool isBufferReady() const; // True when buffer is decoded and ready for playback
+    /// Tests only: runs on the decode worker after a decode has passed its last check and just before it publishes,
+    /// so a test can stop the preview at exactly that point.
+    void setBeforePublishHookForTesting(std::function<void()> hook);
+    /// Runs once the decode has tried to make its sound playable: @p published is true when it did, false when a stop
+    /// had already cancelled it.
+    void setAfterPublishAttemptHookForTesting(std::function<void(bool published)> hook);
     void setOnComplete(std::function<void(const std::string& path)> callback);
     void setGlobalPreviewVolume(float gainDb);
     float getGlobalPreviewVolume() const;
@@ -101,7 +108,11 @@ private:
         std::atomic<double> seekRequestSeconds{-1.0}; // -1.0 = no seek
         std::atomic<bool> fadeOutActive{false};
         std::atomic<bool> playing{false};
-        std::atomic<bool> bufferReady{false}; // True when buffer is decoded and ready
+        /// Who settles a decoding voice first: the worker publishing its buffer, or a stop cancelling it. One
+        /// compare-exchange each, so a stop that lands between the worker's last check and its publish still wins.
+        /// LoadPublished is also the only "buffer ready" flag: the audio callback plays nothing until it is set.
+        enum LoadState : uint8_t { LoadPending = 0, LoadPublished = 1, LoadCancelled = 2 };
+        std::atomic<uint8_t> loadState{LoadPending};
     };
 
     std::shared_ptr<AudioBuffer> loadBuffer(const std::string& path, uint32_t& sampleRate, uint32_t& channels,
@@ -125,6 +136,8 @@ private:
     /// a shared_ptr (#939). Cleared by stop() and when a new voice is published, as the old live check would have.
     std::atomic<bool> m_audibleLastBlock{false};
     std::function<void(const std::string&)> m_onComplete;
+    std::function<void()> m_beforePublishHook; ///< tests only; read and written under m_workerMutex
+    std::function<void(bool)> m_afterPublishAttemptHook; ///< tests only; read and written under m_workerMutex
 
     // Deferred completion (audio thread -> main thread)
     std::atomic<bool> m_completionPending{false};

@@ -61,10 +61,20 @@ class PendingFileDialog {
 public:
     /// False if a picker from this owner is already open, or no platform layer.
     bool start(FileDialogCall call) {
-        if (isPending()) return false;
+        return startWith([&call](std::function<void(std::string)> deliver) {
+            return runFileDialogDetached(std::move(call), std::move(deliver));
+        });
+    }
+
+    /// Start a picker that answers through the deliver callback @p launch is given, on any thread, once (empty =
+    /// cancelled): the system picker above, or Aestra's own picker on the UI thread. @p launch returns whether a
+    /// picker opened. False if a picker from this owner is already open. Later answers after the first are dropped.
+    bool startWith(const std::function<bool(std::function<void(std::string)>)>& launch) {
+        if (isPending() || !launch) return false;
         auto state = std::make_shared<State>();
-        const bool started = runFileDialogDetached(std::move(call), [state](std::string result) {
+        const bool started = launch([state](std::string result) {
             std::lock_guard<std::mutex> lock(state->mutex);
+            if (state->done) return;
             state->result = std::move(result);
             state->done = true;
         });

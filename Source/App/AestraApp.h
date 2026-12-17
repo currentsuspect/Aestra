@@ -141,7 +141,10 @@ private:
     void buildRecoveryDialog(); // lightweight — needed during startup
     void buildMissingAssetsDialog(); // lightweight — needed before the first project load (T-7)
     void buildProjectBrowserDialog(); // File > Open Project: Aestra project browser (#19, slice 1)
+    void buildFilePicker(); // Aestra's own file picker, for every open/import that used the system picker (FilePickerWiring.cpp)
+    /// Relink in Aestra's picker (Browse… = the system picker); falls back to the system picker without one.
     void relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEntry& entry);
+    void relinkMissingAssetFrom(const Aestra::MissingAssetsDialog::MissingEntry& entry, const std::string& chosenPath);
     // Main-thread hop for workers (the dialog's picker+decode run off-thread so
     // the event loop never blocks behind a native dialog).
     // @return true if the task was queued; false if rejected (null task or shutdown in progress).
@@ -202,6 +205,8 @@ private:
     /// the UI thread (empty = cancelled). One picker at a time: returns false,
     /// without calling @p onPicked, if one is already open.
     bool pickFileAsync(Aestra::FileDialogCall call, std::function<void(const std::string&)> onPicked);
+    /// A system file window is still open (it answers on its own thread, and the app stays usable meanwhile).
+    bool systemPickerOpen() const;
     ProjectSerializer::LoadResult loadProjectFromPath(const std::string& path,
                                                       ProjectLoadSource source = ProjectLoadSource::Canonical,
                                                       const std::string& canonicalPath = "");

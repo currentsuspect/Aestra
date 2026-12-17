@@ -10,6 +10,9 @@
 #ifndef _WIN32
 #include "../Support/TestTempDirectory.h"
 
+#include <csignal>
+#include <pthread.h>
+#include <thread>
 #include <unistd.h>
 #endif
 
@@ -57,8 +60,35 @@ int main() {
     const std::string previousValue = previous ? previous : "";
     setenv("AESTRA_PLUGIN_HOST_PATH", falseExecutable.c_str(), 1);
 
+    // The default action must be live for this to prove anything: an ignored SIGPIPE would hide the bug.
+    std::signal(SIGPIPE, SIG_DFL);
+    {
+        sigset_t unblock;
+        sigemptyset(&unblock);
+        sigaddset(&unblock, SIGPIPE);
+        pthread_sigmask(SIG_UNBLOCK, &unblock, nullptr);
+    }
+
     Aestra::Audio::PluginScanner scanner;
     const auto plugins = scanner.rescanPlugin(clapPath);
+
+    // The app scans on a worker thread while the UI thread runs with SIGPIPE unblocked. Every scan against a helper
+    // that has already exited writes to a closed pipe (its EXIT, at the least). On macOS the kernel raises that
+    // SIGPIPE on the process, not on the writing thread, so the worker's own signal block did not catch it and this
+    // thread took it and died: PluginFirstLoadApprovalTest's scanAsync case, on the nightly macOS lane. Several
+    // rounds, because which thread the kernel picks is its choice; with the fix there is no signal to pick a thread
+    // for.
+    {
+        bool workerFinished = false;
+        std::thread worker([&] {
+            for (int i = 0; i < 20; ++i) {
+                (void)scanner.rescanPlugin(clapPath);
+            }
+            workerFinished = true;
+        });
+        worker.join();
+        require(workerFinished, "Worker-thread scans against a dead helper finish without killing the process");
+    }
 
     if (previous) {
         setenv("AESTRA_PLUGIN_HOST_PATH", previousValue.c_str(), 1);

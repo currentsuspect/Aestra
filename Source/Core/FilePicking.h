@@ -1,0 +1,229 @@
+// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#pragma once
+
+#include <algorithm>
+#include <cctype>
+#include <cstdint>
+#include <filesystem>
+#include <iterator>
+#include <string>
+#include <system_error>
+#include <vector>
+
+namespace Aestra {
+
+/**
+ * @brief What Aestra's own file picker shows and what it hands back (owner, 16 Dec 2026: opening a MIDI file or a
+ * sound should not send you out of Aestra). One rule set for every place that used to open the system picker:
+ * importing MIDI, a reference for Audition, relinking missing audio, a folder of sounds for the Arsenal, a folder
+ * for the browser's Places.
+ *
+ * Pure filesystem reads and decisions, so the tests drive the real rules against a temporary folder. The picker
+ * sheet only draws this. Audition's Files page lists through it too (one source of truth for "what is audio").
+ */
+namespace FilePicking {
+
+/// What a picker is for: a sound, a MIDI file, a folder, or an Aestra project.
+enum class Kind { Audio, Midi, Folder, Project };
+
+struct Entry {
+    std::string name;
+    std::string path;
+    bool folder = false;
+    uint64_t bytes = 0;
+};
+
+struct Place {
+    std::string name;
+    std::string path;
+};
+
+inline std::string lower(std::string s) {
+    for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+inline bool isAudio(const std::filesystem::path& p) {
+    static const char* kExt[] = {".wav", ".flac", ".mp3", ".ogg", ".oga", ".opus", ".aif", ".aiff", ".aifc", ".m4a", ".aac"};
+    const std::string ext = lower(p.extension().string());
+    return std::any_of(std::begin(kExt), std::end(kExt), [&](const char* e) { return ext == e; });
+}
+
+inline bool isMidi(const std::filesystem::path& p) {
+    const std::string ext = lower(p.extension().string());
+    return ext == ".mid" || ext == ".midi";
+}
+
+inline bool isProject(const std::filesystem::path& p) {
+    const std::string ext = lower(p.extension().string());
+    return ext == ".aes" || ext == ".aestra" || ext == ".madproj";
+}
+
+/// A file the picker offers for @p kind. A folder picker offers no files: you choose among folders.
+inline bool offers(Kind kind, const std::filesystem::path& p) {
+    switch (kind) {
+    case Kind::Audio: return isAudio(p);
+    case Kind::Midi: return isMidi(p);
+    case Kind::Folder: return false;
+    case Kind::Project: return isProject(p);
+    }
+    return false;
+}
+
+/// Folders first, then the files @p kind offers, each in name order (case-insensitive). Hidden entries and every
+/// other file are left out; an unreadable folder lists as empty. Never throws.
+inline std::vector<Entry> list(const std::string& dir, Kind kind) {
+    namespace fs = std::filesystem;
+    std::vector<Entry> out;
+    std::error_code ec;
+    for (fs::directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
+        const std::string name = it->path().filename().string();
+        if (name.empty() || name[0] == '.') continue;
+        std::error_code e2;
+        if (it->is_directory(e2)) out.push_back({name, it->path().string(), true, 0});
+        else if (it->is_regular_file(e2) && offers(kind, it->path())) out.push_back({name, it->path().string(), false, static_cast<uint64_t>(it->file_size(e2))});
+    }
+    std::sort(out.begin(), out.end(), [](const Entry& a, const Entry& b) {
+        if (a.folder != b.folder) return a.folder;
+        return lower(a.name) < lower(b.name);
+    });
+    return out;
+}
+
+/// The rows whose name holds every word of @p query, case-insensitively. An empty query keeps everything.
+inline std::vector<Entry> filter(const std::vector<Entry>& rows, const std::string& query) {
+    std::vector<std::string> words;
+    std::string word;
+    for (char c : lower(query)) {
+        if (c == ' ') { if (!word.empty()) words.push_back(word), word.clear(); }
+        else word.push_back(c);
+    }
+    if (!word.empty()) words.push_back(word);
+    if (words.empty()) return rows;
+    std::vector<Entry> out;
+    for (const auto& row : rows) {
+        const std::string name = lower(row.name);
+        if (std::all_of(words.begin(), words.end(), [&](const std::string& w) { return name.find(w) != std::string::npos; }))
+            out.push_back(row);
+    }
+    return out;
+}
+
+/// The folders worth jumping to, the ones that exist, each once: the project's own, the Aestra folder, then the
+/// usual places for music. @p extra (the browser's own Places) come after them.
+inline std::vector<Place> places(const std::string& projectDir, const std::string& home, const std::string& aestraRoot = {},
+                                 const std::vector<Place>& extra = {}) {
+    namespace fs = std::filesystem;
+    std::vector<Place> out;
+    const auto add = [&](const std::string& name, const fs::path& p) {
+        std::error_code ec;
+        if (!p.empty() && fs::is_directory(p, ec) && std::none_of(out.begin(), out.end(), [&](const Place& e) { return e.path == p.string(); })) out.push_back({name, p.string()});
+    };
+    if (!projectDir.empty()) add("Project", projectDir);
+    if (!aestraRoot.empty()) add("Aestra", aestraRoot);
+    if (!home.empty()) {
+        add("Music", fs::path(home) / "Music");
+        add("Downloads", fs::path(home) / "Downloads");
+        add("Documents", fs::path(home) / "Documents");
+        add("Desktop", fs::path(home) / "Desktop");
+        add("Home", home);
+    }
+    for (const auto& p : extra) add(p.name, p.path);
+    return out;
+}
+
+/// What pressing the main button (or Enter) does with the row you are on.
+struct Activation {
+    enum class Action { None, Enter, Pick } action = Action::None;
+    std::string path;  ///< the folder to go into, or the path to hand back
+};
+
+/// Enter on a folder goes into it, except that a folder picker with nothing chosen picks the folder you are in.
+/// Enter on a file picks it. A file picker with nothing chosen does nothing: there is no file to hand back.
+inline Activation activate(Kind kind, const Entry* selected, const std::string& currentDir) {
+    if (selected && selected->folder) return {Activation::Action::Enter, selected->path};
+    if (selected && !selected->folder && kind != Kind::Folder) return {Activation::Action::Pick, selected->path};
+    if (kind == Kind::Folder && !currentDir.empty()) return {Activation::Action::Pick, currentDir};
+    return {};
+}
+
+/// The main button's choice for a folder picker: the folder you chose in the list, or else the one you are in.
+/// Kept apart from activate() so "Use this folder" picks a chosen subfolder instead of going into it.
+inline std::string folderToUse(const Entry* selected, const std::string& currentDir) {
+    if (selected && selected->folder) return selected->path;
+    return currentDir;
+}
+
+/// Where a picker opens: the folder it was asked to start in, else the last folder a picker of this kind was in,
+/// else the first place. Only folders that still exist count.
+inline std::string startFolder(const std::string& requested, const std::string& last, const std::vector<Place>& placeList) {
+    std::error_code ec;
+    if (!requested.empty() && std::filesystem::is_directory(requested, ec)) return requested;
+    if (!last.empty() && std::filesystem::is_directory(last, ec)) return last;
+    return placeList.empty() ? std::string() : placeList.front().path;
+}
+
+/// "MIDI files", "Sounds", "Folders": what the list is showing, for the empty line ("No MIDI files here").
+inline const char* kindNoun(Kind kind) {
+    switch (kind) {
+    case Kind::Audio: return "sounds";
+    case Kind::Midi: return "MIDI files";
+    case Kind::Folder: return "folders";
+    case Kind::Project: return "projects";
+    }
+    return "files";
+}
+
+/// Saving: a name Windows keeps for a device (CON, PRN, AUX, NUL, COM1-9, LPT1-9, any case), with or without an
+/// extension after it ("nul.aes"). Refused on every system, so a project saved here still opens on Windows.
+inline bool reservedName(const std::string& name) {
+    std::string stem = lower(name.substr(0, name.find('.')));
+    while (!stem.empty() && stem.back() == ' ') stem.pop_back();
+    if (stem == "con" || stem == "prn" || stem == "aux" || stem == "nul") return true;
+    return stem.size() == 4 && (stem.compare(0, 3, "com") == 0 || stem.compare(0, 3, "lpt") == 0) && stem[3] >= '1' &&
+           stem[3] <= '9';
+}
+
+/// Saving: the file a name typed in @p dir saves to, with ".@p ext" added when the name doesn't already end in it
+/// (any case). Empty when the name can't be a file name here: blank, "." or "..", holding a folder separator or a
+/// character Windows refuses, or a name Windows keeps for a device, so the sheet can say so before anything is written.
+inline std::string saveTarget(const std::string& dir, std::string name, const std::string& ext) {
+    const auto notSpace = [](unsigned char c) { return !std::isspace(c); };
+    name.erase(name.begin(), std::find_if(name.begin(), name.end(), notSpace));
+    name.erase(std::find_if(name.rbegin(), name.rend(), notSpace).base(), name.end());
+    if (dir.empty() || name.empty() || name == "." || name == "..") return {};
+    if (name.find_first_of("/\\<>:\"|?*") != std::string::npos) return {};
+    for (unsigned char c : name)
+        if (c < 32) return {};
+    if (reservedName(name)) return {};
+    const std::string suffix = ext.empty() ? std::string() : "." + lower(ext);
+    if (!suffix.empty() && (name.size() < suffix.size() || lower(name.substr(name.size() - suffix.size())) != suffix))
+        name += suffix;
+    return (std::filesystem::path(dir) / name).string();
+}
+
+/// Saving: what the name field shows for an existing file or a suggested path, without ".@p ext" ("Song.aes" -> "Song").
+inline std::string saveName(const std::string& fileOrPath, const std::string& ext) {
+    std::string name = std::filesystem::path(fileOrPath).filename().string();
+    const std::string suffix = ext.empty() ? std::string() : "." + lower(ext);
+    if (!suffix.empty() && name.size() > suffix.size() && lower(name.substr(name.size() - suffix.size())) == suffix)
+        name.resize(name.size() - suffix.size());
+    return name;
+}
+
+/// Exporting MIDI: the file a chosen path is written to. A path whose file name ends in ".mid" or ".midi" (any case)
+/// is written as given, also when the name is only that ending; a path with no ending gets ".mid"; any other ending
+/// is kept. Matches saveTarget, so the file the sheet checks before replacing is exactly the file written.
+inline std::string withMidiExtension(const std::string& path) {
+    if (path.empty()) return path;
+    const std::filesystem::path p(path);
+    const std::string name = lower(p.filename().string());
+    const auto endsWith = [&name](const std::string& tail) {
+        return name.size() >= tail.size() && name.compare(name.size() - tail.size(), tail.size(), tail) == 0;
+    };
+    if (endsWith(".mid") || endsWith(".midi") || !p.extension().empty()) return path;
+    return path + ".mid";
+}
+
+} // namespace FilePicking
+} // namespace Aestra

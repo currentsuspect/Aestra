@@ -485,6 +485,11 @@ public:
     void playSoundPreview(const AestraUI::FileItem& file);
     /** @brief Stop the active file-browser preview. */
     void stopSoundPreview();
+    /// True from playSoundPreview until the browser's preview stops: by a stop, at its end, at its time limit, or
+    /// when another part of Aestra takes the preview voice.
+    bool isSoundPreviewPlaying() const {
+        return m_previewIsPlaying && m_previewOwnership.current() == PreviewOwner::BrowserPreview;
+    }
     /** @brief A new Arsenal sampler row playing @p filePath (the preview dock's Add to Arsenal). */
     void addSampleToArsenal(const std::string& filePath);
     /** @brief Load a sample into the currently selected track. */
