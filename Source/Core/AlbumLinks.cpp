@@ -502,7 +502,7 @@ Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
     ProofBudget budget{proofBytes};
     // Where it was. A file there with other content was re-exported in place: it is still this song's file. Size and
     // fingerprint tell most re-exports; where the link has a hash, it is checked too, since a re-export can change
-    // only the middle of a file. One too large for what is left to read is taken on its fingerprint.
+    // only the middle of a file. One too large for what is left to read is taken on its fingerprint, marked unverified.
     fs::path changedAt;
     for (const auto& place : storedPlaces(albumFolder, link)) {
         if (!isFile(place))
@@ -519,17 +519,23 @@ Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
             continue;
         }
         bool same = size == link.size && print == link.print;
-        if (same && !link.hash.empty() && budget.take(size)) {
-            std::string hash;
-            if (!fileHash(place.u8string(), hash)) {
-                noteUnreadable(r, {place.u8string()});
-                continue;
+        bool unverified = false;
+        if (same && !link.hash.empty()) {
+            if (budget.take(size)) {
+                std::string hash;
+                if (!fileHash(place.u8string(), hash)) {
+                    noteUnreadable(r, {place.u8string()});
+                    continue;
+                }
+                same = hash == link.hash;
+            } else {
+                unverified = true; // taken on its fingerprint, and said so
             }
-            same = hash == link.hash;
         }
         if (same) {
             r.state = LinkState::Found;
             r.path = place.u8string();
+            r.unverified = unverified;
             return r;
         }
         if (changedAt.empty())

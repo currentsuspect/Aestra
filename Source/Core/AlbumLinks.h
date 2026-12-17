@@ -89,6 +89,9 @@ struct Resolution {
     bool unproven =
         false;            ///< Ambiguous: the candidates share clues (version ids, a fingerprint) but nothing proves it.
     bool changed = false; ///< Found: the file at the stored place is not the one linked (re-exported, replaced).
+    /// Found and not changed: it matched on size and fingerprint, but it was too large for what was left to read, so
+    /// its hash was not checked. A re-export that changed only the middle of the file would not show.
+    bool unverified = false;
     /// Project, Found or Moved: the project at path has no Versions folder, so its mixes did not move. Ambiguous:
     /// at least one candidate has none; ask versionsMissing() about the one chosen.
     bool mixesMissing = false;

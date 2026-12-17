@@ -800,7 +800,7 @@ void testStoredPlaces(const fs::path& root) {
     FileLink link;
     check(linkFile(album.u8string(), bounce.u8string(), link), "link a bounce");
     Resolution r = resolveFile(album.u8string(), link);
-    check(r.state == LinkState::Found && !r.changed, "the bounce is where it was" + got(r));
+    check(r.state == LinkState::Found && !r.changed && !r.unverified, "the bounce is where it was" + got(r));
     {
         std::fstream f(bounce, std::ios::binary | std::ios::in | std::ios::out);
         f.seekp(200 * 1024);
@@ -810,6 +810,10 @@ void testStoredPlaces(const fs::path& root) {
     r = resolveFile(album.u8string(), link);
     check(r.state == LinkState::Found && r.changed && fs::equivalent(r.path, bounce),
           "a re-export that changed only the middle is reported as changed" + got(r));
+    // Too large to hash in what is left to read: it can only go by the fingerprint, and the result says so.
+    r = resolveFile(album.u8string(), link, {}, 1024);
+    check(r.state == LinkState::Found && !r.changed && r.unverified && fs::equivalent(r.path, bounce),
+          "a file too large to hash is found on its fingerprint and marked unverified" + got(r));
     FileLink oldLink = link;
     oldLink.hash.clear();
     r = resolveFile(album.u8string(), oldLink);
