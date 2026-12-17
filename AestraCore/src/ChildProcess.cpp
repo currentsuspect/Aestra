@@ -47,6 +47,9 @@ bool ChildProcess::exitedNormally(int) {
 int ChildProcess::exitCode(int) {
     return -1;
 }
+bool ChildProcess::noSigpipeOnWrite(int) {
+    return true;
+}
 ChildProcess::ScopedSigpipeBlock::ScopedSigpipeBlock() {}
 ChildProcess::ScopedSigpipeBlock::~ScopedSigpipeBlock() {}
 ChildProcessResult runChildProcess(const ChildProcessRun&) {
@@ -92,6 +95,15 @@ bool pipeCloexec(int fds[2]) {
 }
 
 } // namespace
+
+bool ChildProcess::noSigpipeOnWrite(int fd) {
+#if defined(__APPLE__) && defined(F_SETNOSIGPIPE)
+    return fd >= 0 && ::fcntl(fd, F_SETNOSIGPIPE, 1) == 0;
+#else
+    (void)fd;
+    return true;
+#endif
+}
 
 static_assert(sizeof(sigset_t) <= 256, "ScopedSigpipeBlock storage must hold a sigset_t");
 
@@ -257,6 +269,7 @@ bool ChildProcess::start(const ChildProcessOptions& options, std::string* error)
     closeFd(fromChild[1]);
     closeFd(errChild[1]);
     m_stdin = toChild[1];
+    noSigpipeOnWrite(m_stdin); // a helper that exits before reading all of its stdin must not kill us
     m_stdout = fromChild[0];
     m_stderr = errChild[0];
     return true;

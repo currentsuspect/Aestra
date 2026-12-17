@@ -7,7 +7,7 @@
 2342 AestraAudio/include/Plugin/AestraEQ.h
 1984 AestraAudio/include/Plugin/AestraVerb.h
 4355 AestraAudio/src/Core/AudioEngine.cpp
-1570 AestraAudio/src/Plugin/OutOfProcessPluginInstance.cpp
+1572 AestraAudio/src/Plugin/OutOfProcessPluginInstance.cpp
 1561 AestraUI/Base/NUITextInput.cpp
 3588 AestraUI/Graphics/OpenGL/NUIRendererGL.cpp
 3489 AestraUI/Widgets/AestraEQEditor.cpp

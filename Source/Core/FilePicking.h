@@ -230,5 +230,19 @@ inline std::string saveName(const std::string& fileOrPath, const std::string& ex
     return name;
 }
 
+/// Exporting MIDI: the file a chosen path is written to. A path whose file name ends in ".mid" or ".midi" (any case)
+/// is written as given, also when the name is only that ending; a path with no ending gets ".mid"; any other ending
+/// is kept. Matches saveTarget, so the file the sheet checks before replacing is exactly the file written.
+inline std::string withMidiExtension(const std::string& path) {
+    if (path.empty()) return path;
+    const std::filesystem::path p(path);
+    const std::string name = lower(p.filename().string());
+    const auto endsWith = [&name](const std::string& tail) {
+        return name.size() >= tail.size() && name.compare(name.size() - tail.size(), tail.size(), tail) == 0;
+    };
+    if (endsWith(".mid") || endsWith(".midi") || !p.extension().empty()) return path;
+    return path + ".mid";
+}
+
 } // namespace FilePicking
 } // namespace Aestra

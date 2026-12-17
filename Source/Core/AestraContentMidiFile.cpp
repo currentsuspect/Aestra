@@ -4,6 +4,7 @@
 // (MidiPatternBridgeTest); this file only reads and writes the file, picks the unit, and tells the user.
 // Kept out of AestraContent.cpp, which is at its size pin.
 #include "AestraContent.h"
+#include "FilePicking.h"
 
 #include "../AestraCore/include/AestraFile.h"
 #include "../AestraCore/include/AestraLog.h"
@@ -186,8 +187,8 @@ bool AestraContent::exportActivePatternAsMidi(const std::string& path) {
         const auto* info = units.getUnit(u);
         return info ? info->name : std::string();
     });
-    std::filesystem::path out(path);
-    if (out.extension().empty()) out.replace_extension(".mid");
+    // The same rule the in-app sheet checks with, so a replace it confirmed is the file written (".mid" stays ".mid").
+    const std::filesystem::path out(FilePicking::withMidiExtension(path));
     if (!writeBytesAtomic(out, Midi::writeStandardMidiFile(smf))) {
         showToast("Could not write " + out.filename().string());
         return false;

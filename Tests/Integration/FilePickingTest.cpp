@@ -159,6 +159,16 @@ int main() {
         require(FP::saveTarget(here, "  Demo  ", "aes") == (dir / "Demo.aes").string(), "Spaces around a name are dropped");
         require(FP::saveTarget(here, "v1.2", "aes") == (dir / "v1.2.aes").string(), "A dot inside a name is not an ending");
         require(FP::saveTarget(here, "Hook", "mid") == (dir / "Hook.mid").string(), "MIDI exports get .mid");
+        // The MIDI writer adds .mid by the same rule the sheet uses, so the file the sheet checks before replacing is
+        // exactly the file written, also for a name that is only the ending (PR #1604 review).
+        for (const char* typed : {"Hook", "Hook.mid", ".mid", ".MID", "..mid", "v1.2", "Hook.MID", "Take.midi"}) {
+            const std::string target = FP::saveTarget(here, typed, "mid");
+            require(FP::withMidiExtension(target) == target, "The MIDI writer writes the exact file the sheet chose");
+        }
+        require(FP::withMidiExtension((dir / "Hook").string()) == (dir / "Hook.mid").string(),
+                "A path from the system picker with no ending gets .mid");
+        require(FP::withMidiExtension((dir / "Hook.txt").string()) == (dir / "Hook.txt").string(),
+                "A path with another ending is written as given, as before");
         require(FP::saveTarget(here, "   ", "aes").empty(), "A blank name saves nothing");
         require(FP::saveTarget(here, "..", "aes").empty(), "A name of .. saves nothing");
         require(FP::saveTarget(here, "a/b", "aes").empty() && FP::saveTarget(here, "a\\b", "aes").empty(),
@@ -198,6 +208,37 @@ int main() {
             const auto body = src.substr(at, src.find("openOrBrowse", at) - at);
             require(body.find("systemPickerOpen()") != std::string::npos,
                     "A save waits while a system picker is still open");
+        }
+    }
+
+    // The pattern export writes through that rule.
+    {
+        std::ifstream in(AESTRA_SOURCE_DIR "/Source/Core/AestraContentMidiFile.cpp");
+        require(in.good(), "The MIDI export's source is readable");
+        std::stringstream ss;
+        ss << in.rdbuf();
+        const std::string src = ss.str();
+        const auto at = src.find("bool AestraContent::exportActivePatternAsMidi(");
+        require(at != std::string::npos, "The pattern export is in its source");
+        const auto body = src.substr(at, src.find("writeBytesAtomic", at) - at);
+        require(body.find("FilePicking::withMidiExtension(") != std::string::npos,
+                "The pattern export adds .mid by the sheet's rule");
+    }
+
+    // MIDI import reads, and MIDI export writes, whichever project is open when the picker answers, so both wait
+    // while a system picker is open too, as they did when they used it (PR #1604 review).
+    {
+        std::ifstream in(AESTRA_SOURCE_DIR "/Source/App/MidiFileMenu.cpp");
+        require(in.good(), "The MIDI menu's source is readable");
+        std::stringstream ss;
+        ss << in.rdbuf();
+        const std::string src = ss.str();
+        for (const char* item : {"importMenu->addItem(\"MIDI file", "exportMenu->addItem(\"Selected pattern as MIDI"}) {
+            const auto at = src.find(item);
+            require(at != std::string::npos, "The MIDI menu item is in the menu's source");
+            const auto body = src.substr(at, src.find("openOrBrowse", at) - at);
+            require(body.find("systemPickerOpen()") != std::string::npos,
+                    "MIDI import and export wait while a system picker is still open");
         }
     }
 
