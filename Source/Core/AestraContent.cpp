@@ -1459,13 +1459,7 @@ void AestraContent::setupArsenalPanels() {
     m_sequencerPanel->setOnPluginDropped([this](const std::string& pluginId) { return loadInstrumentToArsenal(pluginId); });
     m_sequencerPanel->setOnPluginDroppedToUnit([this](UnitID unitId, const std::string& pluginId) { return loadInstrumentIntoArsenalUnit(unitId, pluginId); });
     m_sequencerPanel->setOnSampleDroppedToUnit([this](UnitID unitId, const std::string& samplePath) { loadSampleIntoUnitAsync(unitId, samplePath, false); });
-    m_sequencerPanel->setOnKitFolderSelected([this](const std::string& folder) {
-        if (m_browserToggle) m_browserToggle->setSelectedIndex(0);
-        if (m_fileBrowser) {
-            m_fileBrowser->setVisible(true);
-            m_fileBrowser->navigateTo(folder);
-        }
-    });
+    wireArsenalKit(); // Browse a folder (AestraContentKit.cpp)
     wireArsenalSoundSets(*m_sequencerPanel, m_fileBrowser, m_trackManager, [this]() { setDirty(true); });
     m_sequencerPanel->setOnSelectedUnitChanged([this](UnitID unitId) {
         if (m_pianoRollPanel) {
@@ -4135,6 +4129,7 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
             auto sampleCommand = std::make_shared<Audio::LoadSampleCommand>(
                 unitManager, unitId, samplePath);
             sampleCommand->markExecuted(previousSamplePath, previousUnitName, previousUnitEnabled);
+            self->applyKitSoundSource(unitId, generation, *sampleCommand); // a kit's folder joins the same undo step
             self->m_trackManager->getCommandHistory().pushExecuted(sampleCommand);
 
             if (self->m_sequencerPanel) {

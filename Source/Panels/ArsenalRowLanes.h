@@ -6,6 +6,7 @@
 #include "ArsenalSoundSet.h"
 #include "ArsenalSoundStrip.h"
 #include "ArsenalStepLanes.h"
+#include "../Core/KitFolderLoad.h"
 #include "../AestraUI/Widgets/UnitRow.h"
 
 #include <memory>
@@ -189,6 +190,8 @@ public:
         return true;
     }
     bool drawerOpen() const { return m_drawerUnit != 0; }
+    /// Open @p unit's row so its sound strip shows (a folder of sounds was just loaded into it), listing its sounds afresh.
+    void reveal(Audio::UnitID unit) { m_open.insert(unit); m_stale.insert(unit); }
 
 private:
     /// The unit's strip, listing its sound set when it has one and its folder otherwise.
@@ -197,7 +200,7 @@ private:
         const auto* unit = tm.getUnitManager().getUnit(id);
         if (!unit) return strip;
         if (!unit->soundSet.empty() && m_setMembers) {
-            if (strip.setName() != unit->soundSet || !strip.isSet() || m_stale.count(id)) {
+            if (strip.setName() != unit->soundSet || !strip.isSet() || strip.isKit() || m_stale.count(id)) {
                 const auto resolved = ArsenalSoundSet::resolve(m_setMembers(unit->soundSet));
                 strip.useFolder();
                 strip.follow(unit->audioClipPath);
@@ -205,11 +208,26 @@ private:
                 m_missing[id] = resolved.missing.size();
                 m_stale.erase(id);
             }
+            m_kitListed.erase(id);  // the strip shows the set now, so a kit loaded again lists afresh
+        } else if (!unit->soundFolder.empty()) {
+            // A folder of sounds loaded with "Browse a folder": walk every sound in it, nested folders included. Listed again only
+            // when the folder changes or the drawer opens; a folder that is gone (a project from another computer) walks the
+            // sound's own folder instead.
+            if (m_kitListed[id] != unit->soundFolder || m_stale.count(id)) {
+                auto files = KitFolderLoad::sounds(unit->soundFolder);
+                strip.useFolder();
+                strip.follow(unit->audioClipPath);
+                if (!files.empty()) strip.useList(std::filesystem::path(unit->soundFolder).filename().string(), std::move(files), true);
+                m_kitListed[id] = unit->soundFolder;
+                m_missing[id] = 0;
+                m_stale.erase(id);
+            }
         } else if (strip.isSet() || m_stale.count(id)) {
             strip.useFolder();
             m_missing[id] = 0;
             m_stale.erase(id);
         }
+        if (unit->soundFolder.empty()) m_kitListed.erase(id);
         strip.follow(unit->audioClipPath);
         return strip;
     }
@@ -265,6 +283,7 @@ private:
     mutable std::map<Audio::UnitID, ArsenalSoundStrip> m_sounds;
     mutable std::map<Audio::UnitID, size_t> m_missing;
     mutable std::set<Audio::UnitID> m_stale;
+    mutable std::map<Audio::UnitID, std::string> m_kitListed; ///< the kit folder each strip last listed
     std::function<std::vector<std::string>()> m_setNames;
     std::function<std::vector<std::string>(const std::string&)> m_setMembers;
     std::function<void(Audio::UnitID, const std::string&)> m_onSetChosen;

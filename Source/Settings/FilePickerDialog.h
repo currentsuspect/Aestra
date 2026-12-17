@@ -20,8 +20,8 @@ namespace Aestra {
 /**
  * @brief Aestra's own file picker (owner, 16 Dec 2026: picking a MIDI file or a sound should not send you out of
  * Aestra). The same sheet as File > Open: places on the left, the folder's contents on the right, search at the top,
- * the main button at the bottom right. A sound plays when you click it or arrow onto it, so you hear it before you
- * pick it. What it lists and what Enter or the main button hands back are FilePicking's rules; this only draws them.
+ * the main button at the bottom right. A sound plays from its start each time you click it (a double click too) or
+ * arrow onto it, so you hear it before you pick it; only the buttons or Enter pick. What it lists and what Enter or the main button hands back are FilePicking's rules; this only draws them.
  *
  * Browse… stays, as in File > Open, for a file somewhere the places don't reach.
  */
@@ -70,6 +70,7 @@ private:
     void syncAudition();   ///< forget a sound that has stopped by itself, so the next click or Space plays it again
     void activate();       ///< Enter / double click
     void pressMain();      ///< the main button
+    void pressSound();     ///< a folder picker's second button ("Load this sound"): hands back the chosen sound
     void pressSave();      ///< saving: the folder you are in plus the typed name; asks once before replacing a file
     bool saving() const { return m_request.save; }
     void ensureSelectionVisible();
@@ -86,7 +87,7 @@ private:
     std::map<FilePicking::Kind, std::string> m_lastFolder;  ///< where each kind of picker was last (this session)
     std::string m_playing;
     int m_selected{-1}, m_hovered{-1}, m_hoveredPlace{-1}, m_scroll{0};
-    bool m_hoveredUp{false}, m_hoveredBrowse{false}, m_hoveredMain{false}, m_hoveredClose{false};
+    bool m_hoveredUp{false}, m_hoveredBrowse{false}, m_hoveredMain{false}, m_hoveredClose{false}, m_hoveredSound{false};
     int m_lastClickedRow{-1};
     std::chrono::steady_clock::time_point m_lastClickTime{};
 
@@ -103,7 +104,8 @@ private:
 
     // Layout, recalculated for render and hit testing.
     AestraUI::NUIRect m_dialogRect, m_closeRect, m_searchRect, m_listRect, m_pathRect, m_upRect, m_noteRect;
-    AestraUI::NUIRect m_mainRect, m_browseRect, m_nameRect;
+    AestraUI::NUIRect m_mainRect, m_soundRect, m_browseRect, m_nameRect;
+    float m_footerH = 72.0f;  ///< the footer, taller when a narrow window stacks the buttons
     std::vector<AestraUI::NUIRect> m_placeRects;
     std::vector<AestraUI::NUIRect> m_rowRects;  ///< visible rows; index = row - m_scroll
     int m_visibleRows{1};
