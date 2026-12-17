@@ -13,6 +13,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <optional>
 #include <set>
 
 namespace Aestra {
@@ -54,9 +55,10 @@ bool readExactly(const fs::path& p, uintmax_t size, std::string& text) {
 }
 
 /// The Versions manifest's take ids, read as TakeManager writes them ({"version": n, "takes": [{"id": ...}]}). At most
-/// @p maxBytes are read (a search passes the size it counted); a manifest that grew past that, or changed while it was
-/// read, gives no ids and sets @p changed, so the search knows it did not look at it.
-std::vector<std::string> manifestTakeIds(const fs::path& aes, uintmax_t maxBytes = kManifestBytes,
+/// @p counted bytes are read (a search passes the size it counted, or nothing when there was no manifest it would read);
+/// a manifest that grew past that, or changed while it was read, gives no ids and sets @p changed, so the search knows
+/// it did not look at it.
+std::vector<std::string> manifestTakeIds(const fs::path& aes, std::optional<uintmax_t> counted = kManifestBytes,
                                          bool* changed = nullptr) {
     std::vector<std::string> ids;
     const fs::path manifest = takesDirOf(aes) / "manifest.json";
@@ -66,15 +68,15 @@ std::vector<std::string> manifestTakeIds(const fs::path& aes, uintmax_t maxBytes
     const uintmax_t size = fs::file_size(manifest, ec);
     if (ec)
         return ids;
-    // A manifest Versions refuses gives no ids. One counted before (maxBytes > 0) that has since grown past that
-    // limit was not looked at, so the search is told, as for any other growth.
+    // A manifest Versions refuses gives no ids. One that was counted, even empty, and has since grown past that limit
+    // was not looked at, so the search is told, as for any other growth; one already refused when counted is not news.
     if (size > kManifestBytes) {
-        if (changed && maxBytes > 0)
+        if (changed && counted)
             *changed = true;
         return ids;
     }
     std::string text;
-    if (size > maxBytes || !readExactly(manifest, size, text)) {
+    if (!counted || size > *counted || !readExactly(manifest, size, text)) {
         if (changed)
             *changed = true;
         return ids;
@@ -89,14 +91,17 @@ std::vector<std::string> manifestTakeIds(const fs::path& aes, uintmax_t maxBytes
     return ids;
 }
 
-/// What manifestTakeIds reads for @p aes: the manifest's size, or nothing when it would not read it.
-uintmax_t manifestBytes(const fs::path& aes) {
+/// What manifestTakeIds reads for @p aes: the manifest's size (0 for an empty one), or nothing when there is no
+/// manifest it would read.
+std::optional<uintmax_t> manifestBytes(const fs::path& aes) {
     const fs::path manifest = takesDirOf(aes) / "manifest.json";
     std::error_code ec;
     if (!fs::is_regular_file(manifest, ec) || ec)
-        return 0;
+        return std::nullopt;
     const uintmax_t size = fs::file_size(manifest, ec);
-    return ec || size > kManifestBytes ? 0 : size;
+    if (ec || size > kManifestBytes)
+        return std::nullopt;
+    return size;
 }
 
 fs::path absoluteOf(const fs::path& p) {
@@ -435,10 +440,11 @@ void takeIdentity(const fs::path& aes, const ProjectLink& previous, ProjectLink&
 
 /// Whether the project at @p aes has one of the versions @p wanted, reading its manifest only as far as
 /// @p maxBytes. A manifest that grew past that, or changed while it was read, sets @p changed.
-bool sharesVersion(const std::set<std::string>& wanted, const fs::path& aes, uintmax_t maxBytes, bool& changed) {
+bool sharesVersion(const std::set<std::string>& wanted, const fs::path& aes, std::optional<uintmax_t> counted,
+                   bool& changed) {
     if (wanted.empty())
         return false;
-    for (const auto& id : manifestTakeIds(aes, maxBytes, &changed))
+    for (const auto& id : manifestTakeIds(aes, counted, &changed))
         if (id != "main" && wanted.count(id) > 0)
             return true;
     return false;
@@ -491,9 +497,10 @@ std::vector<std::string> projectVersionIds(const std::string& aesPath) {
     return projectVersionIds(aesPath, kManifestBytes, changed);
 }
 
-std::vector<std::string> projectVersionIds(const std::string& aesPath, uintmax_t maxBytes, bool& changed) {
+std::vector<std::string> projectVersionIds(const std::string& aesPath, std::optional<uintmax_t> counted,
+                                           bool& changed) {
     std::vector<std::string> ids;
-    for (const auto& id : manifestTakeIds(pathOf(aesPath), maxBytes, &changed))
+    for (const auto& id : manifestTakeIds(pathOf(aesPath), counted, &changed))
         if (id != "main")
             ids.push_back(id);
     return ids;
@@ -758,8 +765,8 @@ Resolution findProject(const std::string& albumFolder, const ProjectLink& link,
             continue; // another project: never offered, whatever it is called or whichever versions it shares
         }
         // No id on one side: what is left are clues, never proof.
-        const uintmax_t manifestSize = wanted.empty() ? 0 : manifestBytes(file);
-        if (!wanted.empty() && !budget.take(manifestSize))
+        const std::optional<uintmax_t> manifestSize = wanted.empty() ? std::nullopt : manifestBytes(file);
+        if (!wanted.empty() && !budget.take(manifestSize.value_or(0)))
             break;
         bool manifestChanged = false;
         if (sharesVersion(wanted, file, manifestSize, manifestChanged))

@@ -4,6 +4,7 @@
 #include "AlbumModel.h"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -60,9 +61,11 @@ bool fileHash(const std::string& path, std::string& hash, uintmax_t maxBytes = U
 /// Version ids of the project at @p aesPath (UTF-8), from its Versions manifest. Empty if it has none. The first
 /// version of every project is called "main", so it is left out: it would match any project.
 std::vector<std::string> projectVersionIds(const std::string& aesPath);
-/// As above, reading the manifest only as far as @p maxBytes (a search passes the size it counted). A manifest that
-/// grew past that, or changed while it was read, gives no ids and sets @p changed.
-std::vector<std::string> projectVersionIds(const std::string& aesPath, uintmax_t maxBytes, bool& changed);
+/// As above, reading the manifest only as far as @p counted (a search passes the size it counted, or nothing when there
+/// was no manifest it would read). A manifest that grew past that, or changed while it was read, gives no ids and sets
+/// @p changed; one that was refused when counted and still is does not.
+std::vector<std::string> projectVersionIds(const std::string& aesPath, std::optional<uintmax_t> counted,
+                                           bool& changed);
 
 /// A link to @p filePath as seen from the album folder, with its size, fingerprint and hash. False if the file
 /// cannot be read. Everything else about @p link (unknown fields) is kept.

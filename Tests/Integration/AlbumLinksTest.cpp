@@ -987,8 +987,15 @@ void testProjectProof(const fs::path& root) {
     check(projectVersionIds(versioned.u8string(), small.size(), changed).empty() && changed,
           "a manifest that grew past what Versions opens since it was counted is not looked at");
     changed = false;
-    check(projectVersionIds(versioned.u8string(), 0, changed).empty() && !changed,
+    check(projectVersionIds(versioned.u8string(), 0, changed).empty() && changed,
+          "an empty manifest that grew past what Versions opens since it was counted is not looked at");
+    changed = false;
+    check(projectVersionIds(versioned.u8string(), std::nullopt, changed).empty() && !changed,
           "a manifest too large when counted is refused, not reported");
+    rewrite("");
+    changed = false;
+    check(projectVersionIds(versioned.u8string(), 0, changed).empty() && !changed,
+          "an empty manifest read at the size counted gives no ids and is not reported");
 }
 
 /// A search root, or a possible match, that cannot be read: the match the search did prove is only offered.
