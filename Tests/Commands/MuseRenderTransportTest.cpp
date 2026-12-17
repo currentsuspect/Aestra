@@ -251,6 +251,22 @@ int main() {
         check(status(r) == "ok", "render_pattern while playing ok (" + message(r) + ")");
         check(status(r) == "ok" && r["result"]["peakDb"].asNumber() > -60.0, "render_pattern has the kicks");
         expectUnchanged(before, capture(*tm, engine), "render_pattern while playing");
+
+        // A clip drag moves the playlist on every motion and reschedules only on release. A
+        // render in between hands back the schedule playback had, not one rebuilt from the
+        // playlist with the drag's timing in it.
+        const auto& live = tm->getScheduledTimelineInstances();
+        check(live.size() == 1, "the live set holds the clip at beat 8");
+        if (live.size() == 1) {
+            const auto clipId = live[0].clipId;
+            tm->getPlaylistModel().setClipStartBeat(clipId, 12.0);
+            const LiveState midDrag = capture(*tm, engine);
+            check(sameSchedule(before.schedule, midDrag.schedule), "mid-drag: the scheduler still has the old timing");
+            r = call(service, request(14, "render_song", fileArgs(out)));
+            check(status(r) == "ok", "render_song mid-drag ok (" + message(r) + ")");
+            expectUnchanged(midDrag, capture(*tm, engine), "render_song mid-drag");
+            tm->getPlaylistModel().setClipStartBeat(clipId, 8.0);
+        }
     }
 
     // --- paused at beat 10 -----------------------------------------------------------
@@ -266,6 +282,31 @@ int main() {
         check(status(r) == "ok", "render_pattern while paused ok");
         expectUnchanged(before, capture(*tm, engine), "render_pattern while paused");
     }
+    tm->stop();
+    pump(engine, 2);
+
+    // --- a transport command still queued when the render starts -------------------------
+    // The audio callback has not drained it yet. The render applies it first, so it neither
+    // restores the state before it nor lets the command land in the middle of the render.
+    tm->setPosition(5.0);
+    tm->play();
+    pump(engine, 4);
+    tm->pause(); // queued, not applied
+    r = call(service, request(22, "render_pattern", pattern));
+    check(status(r) == "ok" && r["result"]["peakDb"].asNumber() > -60.0,
+          "render_pattern with a pause queued has the kicks (" + message(r) + ")");
+    check(tm->isPaused() && !engine.isTransportPlaying(), "a pause queued before render_pattern stays a pause");
+    tm->stop();
+    pump(engine, 2);
+    tm->setPosition(5.0);
+    tm->play(); // queued, not applied
+    r = call(service, request(23, "render_pattern", pattern));
+    check(status(r) == "ok" && r["result"]["peakDb"].asNumber() > -60.0,
+          "render_pattern with a play queued has the kicks (" + message(r) + ")");
+    check(tm->isPlaying() && engine.isTransportPlaying(), "a play queued before render_pattern keeps playing");
+    r = call(service, request(24, "render_song", fileArgs(out)));
+    check(status(r) == "ok" && tm->isPlaying() && engine.isTransportPlaying(),
+          "render_song after it keeps playing too");
     tm->stop();
     pump(engine, 2);
 
@@ -303,6 +344,16 @@ int main() {
     tm->record();
     tm->onTransportStateApplied(true, 0, 48000.0);
     check(tm->isRecording(), "take recording");
+    // The app stops the device stream around a render (setOfflineRenderStreamHooks). A refused
+    // render must not: stopping the stream would interrupt the take.
+    int streamPauses = 0;
+    int streamResumes = 0;
+    service.setOfflineRenderStreamHooks(
+        [&streamPauses] {
+            ++streamPauses;
+            return true;
+        },
+        [&streamResumes] { ++streamResumes; });
     {
         // Built separately: copying a JSON value shares it. The arguments only have to get as far as the
         // refusal, which comes before they are read.
@@ -348,11 +399,16 @@ int main() {
         const JSON deferred = deferredReply.empty() ? JSON::object() : JSON::parse(deferredReply);
         check(status(deferred) == "execution_error", "the deferred path refuses it (" + deferredReply + ")");
         service.setRenderOffload({});
+        check(streamPauses == 0 && streamResumes == 0,
+              "no refused render stopped the device stream (" + std::to_string(streamPauses) + " pauses, " +
+                  std::to_string(streamResumes) + " resumes)");
     }
     tm->record(); // disarm: finalize the take
     check(!tm->isRecording(), "take finished");
     r = call(service, request(60, "render_song", fileArgs(out)));
     check(status(r) == "ok", "render_song works again once the take is finished");
+    check(streamPauses == 1 && streamResumes == 1, "a render that runs still stops and restarts the stream");
+    service.setOfflineRenderStreamHooks({}, {});
 
     fs::remove_all(dir, ec);
     if (g_failures > 0) {
