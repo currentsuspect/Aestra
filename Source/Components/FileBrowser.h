@@ -7,6 +7,7 @@
 #include "../AestraUI/Core/NUIDragDrop.h"
 #include "BrowserLibrary.h"
 #include "AestraFileDialog.h"
+#include "../Settings/InAppFilePicker.h"
 #include <string>
 #include <vector>
 #include <memory>

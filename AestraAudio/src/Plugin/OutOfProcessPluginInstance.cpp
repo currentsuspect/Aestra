@@ -4,6 +4,7 @@
 #include "Plugin/OfflineRenderMode.h"
 
 #include "AestraLog.h"
+#include "ChildProcess.h"
 #include "Plugin/PluginHostStatus.h"
 #include "HelperEditorProtocol.h"
 #include "SharedAudioBlock.h"
@@ -534,6 +535,7 @@ bool PluginHostProcess::start() {
     close(inPipe[0]);
     close(outPipe[1]);
     m_stdinFd = inPipe[1];
+    ChildProcess::noSigpipeOnWrite(m_stdinFd); // a helper that crashes must fail sendLine, not SIGPIPE the app
     m_stdoutFd = outPipe[0];
     fcntl(m_stdoutFd, F_SETFL, fcntl(m_stdoutFd, F_GETFL, 0) | O_NONBLOCK);
     return true;

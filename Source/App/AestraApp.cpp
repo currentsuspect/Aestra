@@ -714,7 +714,8 @@ void AestraApp::drainMainThreadTasks() {
     }
 }
 
-void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEntry& entry) {
+// @p chosenPath: the file Aestra's picker chose; empty = ask the system picker on the worker (Browse…).
+void AestraApp::relinkMissingAssetFrom(const Aestra::MissingAssetsDialog::MissingEntry& entry, const std::string& chosenPath) {
     auto dialog = m_windowManager ? m_windowManager->getMissingAssetsDialog() : nullptr;
     auto trackManager = (m_content && m_content->getTrackManager()) ? m_content->getTrackManager() : nullptr;
     auto queue = m_mainThreadQueue;
@@ -747,7 +748,7 @@ void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEnt
     // dialog (all shared_ptr). Quitting mid-picker/mid-decode is safe: the
     // queued UI work is dropped by the shutdown gate and the worker's own
     // state frees itself.
-    std::thread([queue, dialog, tm = trackManager, entry, utils, dialogGeneration]() {
+    std::thread([queue, dialog, tm = trackManager, entry, utils, dialogGeneration, chosenPath]() {
         const std::string storedPath = entry.storedPath;
 
         const auto finish = [queue, dialog, dialogGeneration, storedPath](std::function<void()> uiWork) {
@@ -773,8 +774,8 @@ void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEnt
         };
 
         try {
-            std::string pickedPath;
-            if (utils) {
+            std::string pickedPath = chosenPath;
+            if (pickedPath.empty() && utils) {
                 const std::string filter = std::string(
                     "Audio Files\0*.wav;*.flac;*.ogg;*.mp3;*.aif;*.aiff\0All Files\0*.*\0",
                     sizeof("Audio Files\0*.wav;*.flac;*.ogg;*.mp3;*.aif;*.aiff\0All Files\0*.*\0") - 1);
@@ -794,9 +795,7 @@ void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEnt
                 finish([dialog, storedPath]() { dialog->markRelinkFailed(storedPath); });
                 return;
             }
-            if (numChannels == 0) {
-                numChannels = 1;
-            }
+            if (numChannels == 0) numChannels = 1;
 
             auto buffer = std::make_shared<AudioBufferData>();
             buffer->interleavedData = std::move(decodedData);
@@ -929,7 +928,7 @@ void AestraApp::openSettings(const std::string& pageId) {
 void AestraApp::buildMenuBar() {
     auto menuBar = std::make_shared<AestraUI::NUIMenuBar>();
 
-    buildProjectBrowserDialog(); // File > Open Project browser (#19, slice 1)
+    buildProjectBrowserDialog(); buildFilePicker(); // File > Open Project browser (#19, slice 1); Aestra's file picker
 
     // File Menu
     menuBar->addItem("File", [this]() {
@@ -2215,30 +2214,6 @@ void AestraApp::saveCurrentProject(std::function<void(bool)> onDone) {
     }
     const bool ok = saveProject();
     if (onDone) onDone(ok);
-}
-
-void AestraApp::saveProjectAs(std::function<void(bool)> onDone) {
-    Aestra::IPlatformUtils::SaveFileDialogOptions options;
-    options.title = "Save Project As";
-    options.filter =
-        std::string("Aestra Project\0*.aes\0All Files\0*.*\0", sizeof("Aestra Project\0*.aes\0All Files\0*.*\0") - 1);
-    options.defaultPath = m_documentState.canonicalPath();
-    options.defaultExtension = "aes";
-
-    const bool started = pickFileAsync(
-        [options](Aestra::IPlatformUtils& utils) { return utils.saveFileDialog(options); },
-        [this, onDone](const std::string& pickedPath) {
-            bool ok = false;
-            if (!pickedPath.empty()) {
-                ok = saveProjectToPath(withProjectExtension(pickedPath), true);
-                if (ok) Log::info("Project saved as: " + pickedPath);
-            }
-            if (onDone) onDone(ok);
-        });
-    if (!started) {
-        Log::warning("Cannot save project: a file picker is already open or the platform layer is unavailable");
-        if (onDone) onDone(false);
-    }
 }
 
 bool AestraApp::pickFileAsync(Aestra::FileDialogCall call, std::function<void(const std::string&)> onPicked) {

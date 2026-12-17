@@ -780,6 +780,23 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/TakeManagerTest.cpp")
     set_tests_properties(TakeManagerTest PROPERTIES LABELS "integration;takes;project;contract:durability")
 endif()
 
+# Aestra's own file picker: what each picker lists and hands back (owner, 16 Dec 2026)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/FilePickingTest.cpp")
+    add_executable(FilePickingTest Integration/FilePickingTest.cpp)
+    target_include_directories(FilePickingTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
+    target_compile_definitions(FilePickingTest PRIVATE AESTRA_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    add_test(NAME FilePickingTest COMMAND FilePickingTest)
+    set_tests_properties(FilePickingTest PROPERTIES LABELS "integration;file-picker;regression;contract:application")
+endif()
+
+# Typed characters reach a sheet's fields (the save window's Name field) while the root tree is blocked
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/CharacterRouteTest.cpp")
+    add_executable(CharacterRouteTest Integration/CharacterRouteTest.cpp)
+    target_compile_definitions(CharacterRouteTest PRIVATE AESTRA_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    add_test(NAME CharacterRouteTest COMMAND CharacterRouteTest)
+    set_tests_properties(CharacterRouteTest PROPERTIES LABELS "integration;file-picker;regression;contract:application")
+endif()
+
 # Versions data model (SPEC-017): branches, kinds, step logs, take migration
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/TakeManagerVersionsTest.cpp")
     add_executable(TakeManagerVersionsTest
@@ -1949,6 +1966,11 @@ add_executable(PreviewAuditionGainParityTest AestraAudio/PreviewAuditionGainPari
 target_link_libraries(PreviewAuditionGainParityTest PRIVATE AestraAudio)
 add_test(NAME PreviewAuditionGainParityTest COMMAND PreviewAuditionGainParityTest)
 set_tests_properties(PreviewAuditionGainParityTest PROPERTIES LABELS "audio;preview;audition;gain;regression;contract:audio")
+
+add_executable(PreviewStopDuringDecodeTest AestraAudio/PreviewStopDuringDecodeTest.cpp)
+target_link_libraries(PreviewStopDuringDecodeTest PRIVATE AestraAudio)
+add_test(NAME PreviewStopDuringDecodeTest COMMAND PreviewStopDuringDecodeTest)
+set_tests_properties(PreviewStopDuringDecodeTest PROPERTIES LABELS "audio;preview;regression;contract:audio")
 
 # SamplePool Test
 add_executable(SamplePoolTest AestraAudio/SamplePoolTest.cpp)
@@ -3967,6 +3989,34 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME ProjectBrowserDialogTextFitTest COMMAND ProjectBrowserDialogTextFitTest)
     set_tests_properties(ProjectBrowserDialogTextFitTest PROPERTIES LABELS "ui;project-browser;regression;contract:application")
+
+    # Aestra's own file picker (owner, 16 Dec 2026): opening and auditioning files stays inside Aestra.
+    aestra_require_ui_targets(FilePickerDialogTest AestraUI_Core AestraUI_Platform)
+    add_executable(FilePickerDialogTest
+        AestraUI/FilePickerDialogTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/FilePickerDialog.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/ProjectBrowserModel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/Preferences.cpp
+    )
+    target_link_libraries(FilePickerDialogTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio AestraPlat)
+    target_include_directories(FilePickerDialogTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+        ${CMAKE_SOURCE_DIR}/AestraPlat/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME FilePickerDialogTest COMMAND FilePickerDialogTest)
+    set_tests_properties(FilePickerDialogTest PROPERTIES LABELS "ui;file-picker;regression;contract:application")
 endif()
 
 # A never-shown dialog is hidden at the base level, so it cannot cover drop targets (founder QA, 22 Nov 2026)
@@ -5854,6 +5904,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         DialogsStartHiddenTest
         ProjectBrowserModelTest
         ProjectBrowserDialogTextFitTest
+        FilePickerDialogTest
         ArsenalDropOrderTest
         ExportDialogWidgetsTest
         AutomationClipLayerTest

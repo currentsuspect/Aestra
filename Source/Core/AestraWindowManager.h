@@ -6,10 +6,12 @@
 #include <string>
 #include <atomic>
 #include <functional>
+#include <vector>
 
 #include "../AestraPlat/include/AestraPlatform.h"
 #include "../AestraUI/Core/NUIComponent.h"
 #include "NUICustomWindow.h"
+#include "HeldKeys.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Core/NUIAdaptiveFPS.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
@@ -26,6 +28,7 @@ namespace Aestra {
     class RecoveryDialog;
     class MissingAssetsDialog;
     class ProjectBrowserDialog;
+    class ModalSheet;
 }
 class UnifiedHUD;
 class TextDiagnosticOverlay;
@@ -102,6 +105,12 @@ public:
     void setMissingAssetsDialog(std::shared_ptr<Aestra::MissingAssetsDialog> dialog);
     /** @brief Attach the File > Open Project browser (#19, slice 1). */
     void setProjectBrowserDialog(std::shared_ptr<Aestra::ProjectBrowserDialog> dialog);
+    /** @brief Attach a sheet (a whole-window modal: Open a project, the file picker). Routed and drawn as one. */
+    void addSheet(std::shared_ptr<Aestra::ModalSheet> sheet);
+    /** @brief The sheet taking input now (the newest visible one), or nullptr. */
+    Aestra::ModalSheet* visibleSheet() const;
+    /** @brief Recovery, missing audio, confirm or About is up: they block the root and have no field to type in. */
+    bool textlessModalVisible() const;
     /** @brief Attach the unified HUD overlay. */
     void setUnifiedHUD(std::shared_ptr<UnifiedHUD> hud);
     void setTextDiagnostics(std::shared_ptr<TextDiagnosticOverlay> overlay);
@@ -230,6 +239,7 @@ private:
     std::shared_ptr<Aestra::RecoveryDialog> m_recoveryDialog;
     std::shared_ptr<Aestra::MissingAssetsDialog> m_missingAssetsDialog;
     std::shared_ptr<Aestra::ProjectBrowserDialog> m_projectBrowserDialog;
+    std::vector<std::shared_ptr<Aestra::ModalSheet>> m_sheets; ///< every sheet, oldest first; see visibleSheet()
     std::shared_ptr<UnifiedHUD> m_unifiedHUD;
     std::shared_ptr<TextDiagnosticOverlay> m_textDiagnostics;
     std::shared_ptr<class ExportDialog> m_exportDialog;
@@ -279,6 +289,7 @@ private:
     int m_lastMouseX{0};
     int m_lastMouseY{0};
     AestraUI::NUIModifiers m_keyModifiers{AestraUI::NUIModifiers::None};
+    Aestra::HeldKeys m_heldKeys; ///< keys down now, so a sheet can tell a held key's repeats from fresh presses
 
     // Frame state
     std::chrono::time_point<std::chrono::high_resolution_clock> m_frameStart;

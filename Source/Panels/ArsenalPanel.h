@@ -4,6 +4,7 @@
 #include "ArsenalRackLayout.h"
 #include "ArsenalKit.h"
 #include "AestraFileDialog.h"
+#include "../Settings/InAppFilePicker.h"
 #include "../AestraUI/Widgets/NUIPianoRollWidgets.h"
 #include "ArsenalRowLanes.h"
 #include "ArsenalSceneStrip.h"
