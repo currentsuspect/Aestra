@@ -322,8 +322,11 @@ std::string MuseService::handleRequest(const std::string& requestJson) {
                     if (paused && resume) resume();
                 }
             };
-            const bool isRender = verb == "render_song" || verb == "render_pattern" || verb == "verify_render" ||
-                                  verb == "render_bounce" || verb == "bounce_in_place";
+            const bool isRender = isRenderVerb(verb);
+            // No render during a take (#1273), refused before the stream pause: stopping the
+            // device stream would interrupt the take even though the render never runs.
+            if (isRender && m_trackManager && m_trackManager->isRecording())
+                return makeError(id, "execution_error", renderWhileRecordingRefusal(verb), verb).toString();
             StreamPause pause{m_resumeStreamAfterRender,
                               isRender && m_pauseStreamForRender && m_pauseStreamForRender()};
             if (auto handled = MuseInternal::handleRenderVerbs(museCtx, envelope)) return *handled;

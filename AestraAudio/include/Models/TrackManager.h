@@ -2079,26 +2079,34 @@ public:
         pushTransportCommand(1.0f, startSeconds);
         m_scheduledArsenalPattern = pid;
         m_scheduledArsenalLoopZone = useLoopZone ? activeArsenalLoopZone(pid) : std::nullopt;
-        scheduleArsenalSlot();
+        if (const auto zone = m_scheduledArsenalLoopZone) {
+            // The scheduler plays pattern beat b at startBeat + b, and only beats inside the
+            // source range. Starting the instance at -zone.start puts the zone's first beat on
+            // the engine's loop top (beat 0); the source range confines it to the zone, and the
+            // engine loops [0, zone length) (arsenalLoopLengthBeats). Same path trimmed clips use.
+            m_patternPlaybackEngine.schedulePatternInstance(pid, -zone->startBeat, 1, zone->startBeat,
+                                                            zone->endBeat - zone->startBeat);
+        } else {
+            m_patternPlaybackEngine.schedulePatternInstance(pid, 0.0, 1);
+        }
     }
 
-    /// After a hand-driven offline render (Muse renders, bounces) used the shared scheduler:
-    /// put back what play()/playPatternInArsenal() scheduled, without touching the transport
-    /// (#1273). Timeline play or pause gets the timeline, Arsenal its slot, stopped nothing.
-    void restoreLivePatternSchedule() {
+    /// What live playback has scheduled, saved before a hand-driven offline render (Muse renders,
+    /// bounces) borrows the scheduler and handed back as it was (#1273): not rebuilt from the
+    /// playlist, which a clip drag moves before the drag's timing is scheduled.
+    struct LivePatternSchedule {
+        std::vector<PatternPlaybackEngine::InstanceSnapshot> instances;
+        std::unordered_map<ClipInstanceID, uint32_t> timelineSlots;
+        std::vector<MidiClipPlaybackInstance> timelineInstances;
+    };
+    LivePatternSchedule saveLivePatternSchedule() const {
+        return {m_patternPlaybackEngine.snapshotInstances(), m_timelineSlots, m_scheduledTimelineInstances};
+    }
+    void restoreLivePatternSchedule(const LivePatternSchedule& saved) {
         m_patternPlaybackEngine.clearScheduledInstances();
-        const bool playing = m_isPlaying.load(std::memory_order_relaxed);
-        const bool paused = m_isPaused.load(std::memory_order_relaxed);
-        if (!m_patternMode.load(std::memory_order_relaxed)) {
-            if (playing || paused) {
-                scheduleTimelinePatternInstances(m_playStartPosition.load(std::memory_order_relaxed));
-                return;
-            }
-        } else if (playing && m_scheduledArsenalPattern.isValid()) {
-            scheduleArsenalSlot();
-        }
-        m_timelineSlots.clear();
-        m_scheduledTimelineInstances.clear();
+        m_patternPlaybackEngine.scheduleSnapshot(saved.instances);
+        m_timelineSlots = saved.timelineSlots;
+        m_scheduledTimelineInstances = saved.timelineInstances;
     }
 
     /// Swap the playing Arsenal slot's pattern in place: no seek to the lagging UI playhead, no clear (no replays).
@@ -2183,21 +2191,6 @@ private:
         const double safeContentEnd = std::max(0.0, contentEndBeat);
         const double blocksNeeded = std::max(1.0, std::ceil(safeContentEnd / kPatternBlockBeats));
         return blocksNeeded * kPatternBlockBeats;
-    }
-
-    // Arsenal's one slot, for m_scheduledArsenalPattern and m_scheduledArsenalLoopZone.
-    void scheduleArsenalSlot() {
-        const PatternID pid = m_scheduledArsenalPattern;
-        if (const auto zone = m_scheduledArsenalLoopZone) {
-            // The scheduler plays pattern beat b at startBeat + b, and only beats inside the
-            // source range. Starting the instance at -zone.start puts the zone's first beat on
-            // the engine's loop top (beat 0); the source range confines it to the zone, and the
-            // engine loops [0, zone length) (arsenalLoopLengthBeats). Same path trimmed clips use.
-            m_patternPlaybackEngine.schedulePatternInstance(pid, -zone->startBeat, 1, zone->startBeat,
-                                                            zone->endBeat - zone->startBeat);
-        } else {
-            m_patternPlaybackEngine.schedulePatternInstance(pid, 0.0, 1);
-        }
     }
 
     void scheduleTimelinePatternInstances(double playStartPositionSeconds) {

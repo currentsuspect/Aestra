@@ -164,12 +164,25 @@ bool writeFloat32Wav(const std::string& path, const std::vector<float>& samples,
     return true;
 }
 
+// The start of every render driven by hand, under its lease. A transport command TrackManager
+// queued (play, pause, stop) reaches the engine's flag only when a block drains the queue: a
+// render saving the flag first would restore the old state, and its own first block would apply
+// the command mid-render. One silent frame applies it, only when the two disagree.
+void applyQueuedTransport(AudioEngine& engine, TrackManager& trackManager) {
+    if (engine.isTransportPlaying() == trackManager.isPlaying())
+        return;
+    std::vector<float> frame(16, 0.0f);
+    engine.processBlock(frame.data(), nullptr, 1, 0.0);
+    engine.performNonRealtimeMaintenance();
+}
+
 // The end of every render driven by hand. The render filled the pattern scheduler with its own
-// content; put back what live playback had scheduled (#1273). Then, when nothing is playing, drain
-// what the render queued (the engine's stop, the graph) the way AestraApp::run() would. A playing
-// transport is left to the live callback: settle blocks would move its playhead.
-void finishManualRender(AudioEngine& engine, TrackManager& trackManager) {
-    trackManager.restoreLivePatternSchedule();
+// content; hand back what live playback had scheduled before it (#1273). Then, when nothing is
+// playing, drain what the render queued (the engine's stop, the graph) the way AestraApp::run()
+// would. A playing transport is left to the live callback: settle blocks would move its playhead.
+void finishManualRender(AudioEngine& engine, TrackManager& trackManager,
+                        const TrackManager::LivePatternSchedule& live) {
+    trackManager.restoreLivePatternSchedule(live);
     if (engine.isTransportPlaying())
         return;
     // The exporter's stop was queued at the render's end position before it restored the
@@ -210,6 +223,8 @@ bool renderFullSong(AudioEngine& engine, TrackManager& trackManager,
                     const SongRenderScope& scope, AudioExporter::Result& outResult) {
     // This drives processBlock by hand; the live callback stands down meanwhile.
     ManualRenderLease lease(engine);
+    applyQueuedTransport(engine, trackManager);
+    const TrackManager::LivePatternSchedule live = trackManager.saveLivePatternSchedule();
     trackManager.buildAndShareSlotMap();
     if (auto slotMap = trackManager.getChannelSlotMapShared()) {
         engine.setChannelSlotMap(slotMap);
@@ -233,8 +248,9 @@ bool renderFullSong(AudioEngine& engine, TrackManager& trackManager,
         struct TimelineGuard {
             TrackManager& trackManager;
             AudioEngine& engine;
-            ~TimelineGuard() { finishManualRender(engine, trackManager); }
-        } guard{trackManager, engine};
+            const TrackManager::LivePatternSchedule& live;
+            ~TimelineGuard() { finishManualRender(engine, trackManager, live); }
+        } guard{trackManager, engine, live};
 
         trackManager.getPatternPlaybackEngine().clearScheduledInstances();
         trackManager.scheduleTimelineForOfflineRender(0.0);
@@ -351,6 +367,8 @@ void addSongScopeToResult(JSON& result, const SongRenderScope& scope) {
 BounceRender renderBounceHeadless(AudioEngine& engine, TrackManager& trackManager, const BouncePlan& plan,
                                   const std::function<void(float)>& progress) {
     ManualRenderLease lease(engine);
+    applyQueuedTransport(engine, trackManager);
+    const TrackManager::LivePatternSchedule live = trackManager.saveLivePatternSchedule();
     trackManager.buildAndShareSlotMap();
     if (auto slotMap = trackManager.getChannelSlotMapShared()) {
         engine.setChannelSlotMap(slotMap);
@@ -361,7 +379,7 @@ BounceRender renderBounceHeadless(AudioEngine& engine, TrackManager& trackManage
     graphController.requestRebuild(GraphDirtyReason::TimelineChanged);
     graphController.drainIfDirty(static_cast<double>(engine.getSampleRate()));
     BounceRender out = renderBounce(engine, trackManager, plan, progress);
-    finishManualRender(engine, trackManager); // renderBounce emptied the scheduler; playback keeps its MIDI
+    finishManualRender(engine, trackManager, live); // renderBounce emptied the scheduler; playback keeps its MIDI
     return out;
 }
 
@@ -418,11 +436,6 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
 
     const auto makeOk = [&env]() { return env.ok(); };
     const auto finish = [&env](JSON& response) { return env.finish(response); };
-
-    // A refusal, not a silent success, like "nothing to undo": the user finishes the take first.
-    if (isRenderVerb(verb) && m_trackManager && m_trackManager->isRecording()) {
-        return makeError(id, "execution_error", renderWhileRecordingRefusal(verb), verb).toString();
-    }
 
     if (verb == "render_song") {
         if (!m_trackManager || !m_engine) {
@@ -658,6 +671,7 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
         }
 
         ManualRenderLease lease(*m_engine); // drives processBlock by hand; the live callback stands down
+        applyQueuedTransport(*m_engine, *m_trackManager);
         std::vector<float> rendered;
         rendered.reserve(static_cast<size_t>(totalFrames) * 2u);
         std::vector<float> block(static_cast<size_t>(kBlockFrames) * 2u, 0.0f);
@@ -680,6 +694,7 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
                 uint64_t samplePos;
                 bool patternMode;
                 double patternLength;
+                TrackManager::LivePatternSchedule live;
                 ~TransportGuard() {
                     engine.setTransportPlaying(false);
                     trackManager.getPatternPlaybackEngine().clearScheduledInstances();
@@ -692,7 +707,7 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
                     engine.setGlobalSamplePos(samplePos);
                     if (wasPlaying)
                         engine.setTransportPlaying(true);
-                    trackManager.restoreLivePatternSchedule();
+                    trackManager.restoreLivePatternSchedule(live);
                 }
             } guard{*m_engine,
                     *m_trackManager,
@@ -700,7 +715,8 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
                     m_engine->isTransportPlaying(),
                     m_engine->getGlobalSamplePos(),
                     m_engine->isPatternPlaybackMode(),
-                    m_engine->getPatternLengthBeats()};
+                    m_engine->getPatternLengthBeats(),
+                    m_trackManager->saveLivePatternSchedule()};
 
             // Through the exact live engine path, the way the headless test renderer pumps it:
             // Arsenal preview routing (pattern mode, the pattern in Arsenal's slot from beat 0)
