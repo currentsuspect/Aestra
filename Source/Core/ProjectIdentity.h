@@ -112,14 +112,20 @@ inline ReadResult readId(const std::string& aesPathUtf8, std::string& id, uintma
     std::ifstream in(p, std::ios::binary);
     if (!in)
         return ReadResult::Unreadable;
-    // Read at most one byte past the size seen above, and nothing past it: a file that grew or shrank since then is
-    // not the file that was measured, so it gives no id, and is never read to its end, past the limit.
-    std::string text(static_cast<size_t>(size) + 1, '\0');
-    in.read(&text[0], static_cast<std::streamsize>(text.size()));
+    // Read exactly the size seen above and nothing past it, so a caller that counted that size is never read past.
+    // A file that shrank since comes up short; one that grew is told by its size afterwards. Either way it is not
+    // the file that was measured, so it gives no id.
+    std::string text(static_cast<size_t>(size), '\0');
+    if (size > 0)
+        in.read(&text[0], static_cast<std::streamsize>(text.size()));
     if (in.bad())
         return ReadResult::Unreadable;
-    text.resize(static_cast<size_t>(in.gcount()));
-    if (text.size() != size)
+    if (static_cast<uintmax_t>(in.gcount()) != size)
+        return ReadResult::NotWhole;
+    const uintmax_t sizeAfter = fs::file_size(p, ec);
+    if (ec) // gone since: nothing there any more, so no id
+        return ec == std::errc::no_such_file_or_directory ? ReadResult::NotWhole : ReadResult::Unreadable;
+    if (sizeAfter != size)
         return ReadResult::NotWhole;
     bool consumedAllInput = false;
     const JSON root = JSON::parseStrict(text, consumedAllInput);
