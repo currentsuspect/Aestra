@@ -338,15 +338,18 @@ Walk walkFiles(const std::vector<std::string>& roots, bool skipProjectSidecars) 
     return walk;
 }
 
-/// Adds what the walk could not read to what @p r already could not (a stored place, say), each once, sorted.
+/// Adds what the walk could not read to what @p r already could not (a stored place, say). Paths are only appended
+/// here, so a search that meets many unreadable files does no more than a linear amount of work for them; the list is
+/// sorted and made unique once, by sortUnreadable, before the resolution is returned.
 void noteUnreadable(Resolution& r, const std::vector<std::string>& more) {
-    // r.unreadable is kept sorted, so each path goes into its place: a search that meets many unreadable files does
-    // not rebuild the whole list for each one.
-    for (const auto& path : more) {
-        const auto at = std::lower_bound(r.unreadable.begin(), r.unreadable.end(), path);
-        if (at == r.unreadable.end() || *at != path)
-            r.unreadable.insert(at, path);
-    }
+    r.unreadable.insert(r.unreadable.end(), more.begin(), more.end());
+}
+
+/// Each unreadable path once, sorted, as Resolution promises.
+Resolution sortUnreadable(Resolution r) {
+    std::sort(r.unreadable.begin(), r.unreadable.end());
+    r.unreadable.erase(std::unique(r.unreadable.begin(), r.unreadable.end()), r.unreadable.end());
+    return r;
 }
 
 void noteWalk(const Walk& walk, Resolution& r) {
@@ -567,8 +570,10 @@ std::vector<std::string> searchRoots(const std::string& albumFolder, const PathL
     return rootsOf(albumFolder, link, extraRoots, nullptr);
 }
 
-Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
-                       const std::vector<std::string>& extraRoots, uint64_t proofBytes) {
+namespace {
+
+Resolution findFile(const std::string& albumFolder, const FileLink& link, const std::vector<std::string>& extraRoots,
+                    uint64_t proofBytes) {
     Resolution r;
     ProofBudget budget{proofBytes};
     // Where it was. A file there with other content was re-exported in place: it is still this song's file. Size and
@@ -687,8 +692,8 @@ Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
     return r;
 }
 
-Resolution resolveProject(const std::string& albumFolder, const ProjectLink& link,
-                          const std::vector<std::string>& extraRoots, uint64_t proofBytes) {
+Resolution findProject(const std::string& albumFolder, const ProjectLink& link,
+                       const std::vector<std::string>& extraRoots, uint64_t proofBytes) {
     Resolution r;
     const bool hasId = ProjectIdentity::isValid(link.projectId);
     auto mixesGone = [&](const fs::path& aes) { return versionsMissing(link, aes.u8string()); };
@@ -799,6 +804,18 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
         r.changed = true; // the file at its place says it is another project: the screen asks before using it
     }
     return r;
+}
+
+} // namespace
+
+Resolution resolveFile(const std::string& albumFolder, const FileLink& link, const std::vector<std::string>& extraRoots,
+                       uint64_t proofBytes) {
+    return sortUnreadable(findFile(albumFolder, link, extraRoots, proofBytes));
+}
+
+Resolution resolveProject(const std::string& albumFolder, const ProjectLink& link,
+                          const std::vector<std::string>& extraRoots, uint64_t proofBytes) {
+    return sortUnreadable(findProject(albumFolder, link, extraRoots, proofBytes));
 }
 
 bool relinkFile(const std::string& albumFolder, FileLink& link, const std::string& newPath) {

@@ -14,6 +14,7 @@
 #include "../../Source/Core/TakeManager.h"
 #include "../Support/TestTempDirectory.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -1029,6 +1030,20 @@ void testUnreadableCandidates(const fs::path& root) {
     fs::permissions(album / "Copy" / "Other.wav", fs::perms::owner_all);
     check(r.state == LinkState::Ambiguous && r.candidates.size() == 1 && r.unreadable.size() == 1,
           "a same-size file that cannot be read leaves the match only offered" + got(r));
+
+    // Several at once, from the walk, the roots and the files: each is named once, in order, however they were met.
+    writeBytes(album / "Copy" / "Another.wav", 70 * 1024, 46);
+    fs::permissions(locked, fs::perms::none);
+    fs::permissions(album / "Copy" / "Other.wav", fs::perms::none);
+    fs::permissions(album / "Copy" / "Another.wav", fs::perms::none);
+    r = resolveFile(album.u8string(), link, {(locked / "Inner").u8string(), (locked / "Inner").u8string()});
+    fs::permissions(album / "Copy" / "Another.wav", fs::perms::owner_all);
+    fs::permissions(album / "Copy" / "Other.wav", fs::perms::owner_all);
+    fs::permissions(locked, fs::perms::owner_all);
+    check(r.unreadable.size() >= 3 && std::is_sorted(r.unreadable.begin(), r.unreadable.end()) &&
+              std::adjacent_find(r.unreadable.begin(), r.unreadable.end()) == r.unreadable.end(),
+          "what could not be read is listed once each, sorted" + got(r));
+    fs::remove(album / "Copy" / "Another.wav");
 
     // The same for a project.
     const std::string id = Aestra::ProjectIdentity::generate();
