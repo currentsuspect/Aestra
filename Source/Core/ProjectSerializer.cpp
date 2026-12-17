@@ -1310,7 +1310,7 @@ ProjectSerializer::SerializeResult
 ProjectSerializer::serializeWithAsyncPluginCapture(const std::shared_ptr<TrackManager>& trackManager, double tempo,
                                                    double playheadSeconds, int indentSpaces, const UIState* uiState,
                                                    const MainThreadPoster& postToMain, std::chrono::seconds hopTimeout,
-                                                   const TempoPlayheadSampler& tempoPlayheadSampler) {
+                                                   const TempoPlayheadSampler& tempoPlayheadSampler, const AbandonCheck& shouldAbandon) {
     SerializeResult result;
     if (!trackManager)
         return result;
@@ -1330,8 +1330,8 @@ ProjectSerializer::serializeWithAsyncPluginCapture(const std::shared_ptr<TrackMa
             collectPromise->set_value();
         }))
         return result;
-    if (collectFuture.wait_for(hopTimeout) != std::future_status::ready) {
-        Log::warning("[ProjectLoad] Async capture collect timed out; skipping this serialize");
+    if (!waitForHop(collectFuture, hopTimeout, shouldAbandon)) {
+        Log::warning("[ProjectLoad] Async capture collect timed out or was abandoned; skipping this serialize");
         return result;
     }
 
@@ -1360,8 +1360,8 @@ ProjectSerializer::serializeWithAsyncPluginCapture(const std::shared_ptr<TrackMa
             serializePromise->set_value(std::move(inner));
         }))
         return result;
-    if (serializeFuture.wait_for(hopTimeout) != std::future_status::ready) {
-        Log::warning("[ProjectLoad] Async capture serialize timed out; skipping this serialize");
+    if (!waitForHop(serializeFuture, hopTimeout, shouldAbandon)) {
+        Log::warning("[ProjectLoad] Async capture serialize timed out or was abandoned; skipping this serialize");
         return result;
     }
     return serializeFuture.get();

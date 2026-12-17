@@ -6,6 +6,7 @@
 #include "../Support/TestTempDirectory.h"
 #include "AestraLog.h"
 
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <filesystem>
@@ -319,6 +320,63 @@ int main() {
         require(AutosaveManager::listAutosaveFiles((tempDir / "does-not-exist").string()).empty(),
                 "a missing root lists nothing");
         std::cout << "[INFO] autosave file enumeration passed.\n";
+    }
+
+    // --- Test: replacing the manager on project open must not stall the UI (Dylan's log, 17 Dec 2026) ---
+    // Opening a project re-initializes autosave on the UI thread. The old worker
+    // was asleep in the 5 s debounce, so the join cost every open ~5 s; and a
+    // serializer waiting on a UI-thread hop could only end by timing out.
+    {
+        AutosaveManager manager;
+        AutosaveManager::Config config;
+        config.enabled = true;
+        config.autosaveInterval = std::chrono::seconds(1);
+        config.minDirtyDelay = std::chrono::seconds(5);
+        config.autosavePathOverride = (tempDir / "debounce.autosave.aes").string();
+        config.serializer = [](std::string& outData) -> bool {
+            outData = "debounce data";
+            return true;
+        };
+        manager.initialize((tempDir / "debounce.aes").string(), std::move(config));
+        manager.markDirty();
+        std::this_thread::sleep_for(std::chrono::milliseconds(300)); // worker is now inside the debounce
+        const auto started = std::chrono::steady_clock::now();
+        manager.shutdown();
+        const auto tookMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                std::chrono::steady_clock::now() - started).count();
+        require(tookMs < 1000, "shutdown during the debounce wait must return promptly, not after the debounce");
+        std::cout << "[INFO] shutdown during debounce took " << tookMs << " ms.\n";
+    }
+    {
+        AutosaveManager manager;
+        std::atomic<bool> entered{false};
+        AutosaveManager::Config config;
+        config.enabled = true;
+        config.autosaveInterval = std::chrono::seconds(1);
+        config.minDirtyDelay = std::chrono::seconds(0);
+        config.autosavePathOverride = (tempDir / "hop.autosave.aes").string();
+        config.serializer = [&manager, &entered](std::string& outData) -> bool {
+            // Stand-in for a capture that waits on a UI-thread hop: it can only
+            // finish early by seeing that its manager is being stopped.
+            entered.store(true, std::memory_order_release);
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+            while (!manager.isStopRequested() && std::chrono::steady_clock::now() < deadline)
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            outData = "hop data";
+            return false;
+        };
+        manager.initialize((tempDir / "hop.aes").string(), std::move(config));
+        manager.markDirty();
+        const auto enterDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!entered.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < enterDeadline)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        require(entered.load(std::memory_order_acquire), "the autosave worker must reach the serializer");
+        const auto started = std::chrono::steady_clock::now();
+        manager.shutdown();
+        const auto tookMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                std::chrono::steady_clock::now() - started).count();
+        require(tookMs < 1000, "a serializer must be able to see the stop request and give up");
+        std::cout << "[INFO] shutdown during a blocked serializer took " << tookMs << " ms.\n";
     }
 
     std::cout << "[PASS] AutosaveManagerTest\n";

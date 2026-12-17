@@ -14,6 +14,7 @@
 #include "../AestraCore/include/AestraLog.h"
 #include "../AestraUI/Core/NUIAdaptiveFPS.h"
 
+#include <chrono>
 #include <filesystem>
 
 namespace Aestra {
@@ -23,6 +24,7 @@ struct ProjectOpenJob {
     std::shared_ptr<Audio::ProjectAssetDecodeProgress> progress = std::make_shared<Audio::ProjectAssetDecodeProgress>();
     Audio::DecodedProjectAssets assets;
     std::atomic<bool> finished{false};
+    std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now(), decoded; // for the log line
 };
 } // namespace Aestra
 
@@ -54,6 +56,7 @@ void AestraApp::openProjectWithProgress(const std::string& path) {
     m_projectOpenThread = std::thread([this, job]() {
         const auto paths = Aestra::ProjectAssets::listProjectAudioAssets(job->path, job->path);
         job->assets = Aestra::Audio::decodeProjectAssets(paths, job->progress.get());
+        job->decoded = std::chrono::steady_clock::now();
         job->finished = true;
         if (!job->progress->cancel.load())
             enqueueMainThreadTask([this, job]() { finishProjectOpen(job); });
@@ -69,6 +72,15 @@ void AestraApp::finishProjectOpen(const std::shared_ptr<Aestra::ProjectOpenJob>&
     m_predecodedAssets = &job->assets;
     openProjectFromPath(job->path); // the ordinary open; the serializer takes the decoded audio instead of decoding
     m_predecodedAssets = nullptr;
+
+    // One line that says where the time went, so a slow open can be read straight from the log.
+    const auto ms = [](auto from, auto to) {
+        return std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(to - from).count());
+    };
+    const auto now = std::chrono::steady_clock::now();
+    Aestra::Log::info("[ProjectOpen] Opened " + std::filesystem::path(job->path).filename().string() + " in " +
+                      ms(job->started, now) + " ms (audio decode on a worker " + ms(job->started, job->decoded) +
+                      " ms, then " + ms(job->decoded, now) + " ms on the UI thread)");
 
     m_projectOpen.reset();
     if (m_projectLoadingOverlay)

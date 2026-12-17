@@ -228,7 +228,7 @@ private:
     ProjectSerializer::SerializeResult
     serializeCurrentProject(int indentSpaces, const ProjectSerializer::UIState* uiState = nullptr,
                             const Aestra::Audio::PluginStateCaptureFn* capturer = nullptr) const;
-    Aestra::Audio::AutosaveManager::SerializerFunc makeAutosaveSerializer();
+    Aestra::Audio::AutosaveManager::SerializerFunc makeAutosaveSerializer(std::function<bool()> stopping);
     Aestra::Audio::AutosaveManager::SerializerFunc makeSyncAutosaveSerializer();
     bool saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState = nullptr);
     bool createTakeFromCurrentProject(bool newBranch = false);
