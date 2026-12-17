@@ -184,8 +184,24 @@ inline bool reservedName(const std::string& name) {
            stem[3] <= '9';
 }
 
-/// Saving: the file a name typed in @p dir saves to, with ".@p ext" added when the name doesn't already end in it
-/// (any case). Empty when the name can't be a file name here: blank, "." or "..", holding a folder separator or a
+/// Saving: whether a name already ends in ".@p ext" or another ending that kind of file keeps (any case): a project
+/// may be ".aestra" or ".madproj" too, a MIDI file ".midi" (PR #1604 review: saving over "song.aestra" wrote
+/// "song.aestra.aes" beside it). A name that is only the ending counts, so ".aes" is not doubled.
+inline bool endsInSaveExtension(const std::string& name, const std::string& ext) {
+    const std::string e = lower(ext);
+    std::vector<std::string> endings{e};
+    if (e == "aes") { endings.push_back("aestra"); endings.push_back("madproj"); }
+    if (e == "mid") endings.push_back("midi");
+    const std::string n = lower(name);
+    for (const auto& ending : endings) {
+        const std::string suffix = "." + ending;
+        if (n.size() >= suffix.size() && n.compare(n.size() - suffix.size(), suffix.size(), suffix) == 0) return true;
+    }
+    return false;
+}
+
+/// Saving: the file a name typed in @p dir saves to, with ".@p ext" added when the name doesn't already end in it or
+/// another ending that kind keeps (any case). Empty when the name can't be a file name here: blank, "." or "..", holding a folder separator or a
 /// character Windows refuses, or a name Windows keeps for a device, so the sheet can say so before anything is written.
 inline std::string saveTarget(const std::string& dir, std::string name, const std::string& ext) {
     const auto notSpace = [](unsigned char c) { return !std::isspace(c); };
@@ -196,9 +212,7 @@ inline std::string saveTarget(const std::string& dir, std::string name, const st
     for (unsigned char c : name)
         if (c < 32) return {};
     if (reservedName(name)) return {};
-    const std::string suffix = ext.empty() ? std::string() : "." + lower(ext);
-    if (!suffix.empty() && (name.size() < suffix.size() || lower(name.substr(name.size() - suffix.size())) != suffix))
-        name += suffix;
+    if (!ext.empty() && !endsInSaveExtension(name, ext)) name += "." + lower(ext);
     return (std::filesystem::path(dir) / name).string();
 }
 

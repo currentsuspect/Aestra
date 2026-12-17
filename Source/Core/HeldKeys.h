@@ -12,13 +12,25 @@ class HeldKeys {
 public:
     /// A key went down. @return true when it was already down (a repeat from holding it), false for a fresh press.
     bool press(int key) { return !m_down.insert(key).second; }
-    /// A key came up: its next press is a fresh one.
-    void release(int key) { m_down.erase(key); }
+    /// A key came up: its next press is a fresh one, and it belongs to nobody.
+    void release(int key) {
+        m_down.erase(key);
+        m_sheetOwned.erase(key);
+    }
     /// The window lost focus: releases may never arrive, so nothing counts as held any more.
-    void clear() { m_down.clear(); }
+    void clear() {
+        m_down.clear();
+        m_sheetOwned.clear();
+    }
+    /// A sheet took this key's press. Until the key comes up, its repeats belong to that sheet, also once the sheet
+    /// has closed: holding Escape on the picker must not go on to close the Missing audio dialog under it.
+    void claimForSheet(int key) { m_sheetOwned.insert(key); }
+    /// A repeat of a key a sheet took, with the key still held: nobody else should act on it.
+    bool repeatOfSheetKey(int key, bool repeat) const { return repeat && m_sheetOwned.count(key) != 0; }
 
 private:
     std::unordered_set<int> m_down;
+    std::unordered_set<int> m_sheetOwned;
 };
 
 } // namespace Aestra

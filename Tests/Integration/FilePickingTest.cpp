@@ -128,6 +128,12 @@ int main() {
         require(FP::saveTarget(here, "  Demo  ", "aes") == (dir / "Demo.aes").string(), "Spaces around a name are dropped");
         require(FP::saveTarget(here, "v1.2", "aes") == (dir / "v1.2.aes").string(), "A dot inside a name is not an ending");
         require(FP::saveTarget(here, "Hook", "mid") == (dir / "Hook.mid").string(), "MIDI exports get .mid");
+        require(FP::saveTarget(here, "song.aestra", "aes") == (dir / "song.aestra").string() &&
+                    FP::saveTarget(here, "Old.MADPROJ", "aes") == (dir / "Old.MADPROJ").string() &&
+                    FP::saveTarget(here, "Take.midi", "mid") == (dir / "Take.midi").string(),
+                "A project or MIDI file with another ending it keeps is saved over, not saved beside with a second ending");
+        require(FP::saveTarget(here, "notes.aestra.txt", "aes") == (dir / "notes.aestra.txt.aes").string(),
+                "Only the ending counts");
         // The MIDI writer adds .mid by the same rule the sheet uses, so the file the sheet checks before replacing is
         // exactly the file written, also for a name that is only the ending (PR #1604 review).
         for (const char* typed : {"Hook", "Hook.mid", ".mid", ".MID", "..mid", "v1.2", "Hook.MID", "Take.midi"}) {

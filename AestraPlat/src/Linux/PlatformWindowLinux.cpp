@@ -3,6 +3,7 @@
 #include <SDL2/SDL_syswm.h>
 #include <algorithm>
 #include "../../include/LinuxVideoDriver.h"
+#include "../../include/TypedText.h"
 #include "../../include/WindowMaximizePolicy.h"
 #include <cstdlib>
 #include <iostream>
@@ -300,18 +301,9 @@ bool PlatformWindowLinux::pollEvents() {
             break;
 
         case SDL_TEXTINPUT:
-            if (m_charCallback) {
-                // Primitive UTF-8 decoding for single codepoint (simplified)
-                // In real app, might need full UTF8 decoder, but SDL gives char array
-                // For now pass the first byte if ASCII, or handle full utf8
-                // Aestras might expect unicode. e.text.text is char[32] utf8
-                // We'll just cast first byte for now if we don't have a decoder handy,
-                // or implement a quick one.
-                unsigned char* p = (unsigned char*)e.text.text;
-                if (*p < 0x80)
-                    m_charCallback(*p);
-                // TODO: Proper UTF8 decoding
-            }
+            // Every typed character goes on, accented letters included; the app decides what each field can take.
+            if (m_charCallback)
+                TypedText::forEachCharacter(e.text.text, [this](unsigned int cp) { m_charCallback(cp); });
             break;
         }
     }

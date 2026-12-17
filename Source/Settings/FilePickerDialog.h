@@ -94,6 +94,8 @@ private:
     std::shared_ptr<AestraUI::NUITextInput> m_name;  ///< saving: the file's name
     std::string m_saveNote;      ///< saving: why Save did nothing yet (no name, a file is already there)
     std::string m_replaceTarget; ///< saving: the file a second press of Save replaces
+    std::string m_chosenFile;    ///< saving: the file chosen from the list, saved to exactly while its name is unedited
+    std::string m_chosenShown;   ///< saving: the name the field showed for m_chosenFile
     std::function<std::vector<FilePicking::Place>()> m_placesProvider;
     std::function<void(const std::string&)> m_onAudition;
     std::function<void()> m_onStopAudition;
