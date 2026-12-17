@@ -213,8 +213,10 @@ void testExtraRootsAndBounds(const fs::path& dir) {
         check(fs::exists(root), "only folders that exist are searched: " + root);
 }
 
+/// The smallest project the loader opens: a version and its lanes, with the id when there is one.
 std::string projectJson(const std::string& id) {
-    return id.empty() ? std::string("{\"version\": 2}") : "{\"version\": 2, \"projectId\": \"" + id + "\"}";
+    return id.empty() ? std::string("{\"version\": 2, \"lanes\": []}")
+                      : "{\"version\": 2, \"lanes\": [], \"projectId\": \"" + id + "\"}";
 }
 
 /// A project made the way the app makes one: its file, and a Versions manifest written by TakeManager. ASCII paths
@@ -1108,12 +1110,29 @@ void testPlacesAndProofs(const fs::path& root) {
     fs::create_directories(movedSong.parent_path());
     {
         std::ofstream out(movedSong, std::ios::binary | std::ios::trunc);
-        out << "{\"version\": " << Aestra::ProjectVersion::kCurrent + 1 << ", \"projectId\": \"" << id << "\"}";
+        out << "{\"version\": " << Aestra::ProjectVersion::kCurrent + 1 << ", \"lanes\": [], \"projectId\": \"" << id
+            << "\"}";
     }
     fs::remove(song);
     r = resolveProject(album.u8string(), link);
     check(r.state != LinkState::Moved, "a project of a newer version is not taken as the one linked" + got(r));
     check(r.state == LinkState::Ambiguous && r.candidates.size() == 1, "it is offered by its name" + got(r));
+
+    // Nor is one of a shape the loader refuses, though its version is one it opens: moved, or at its stored place.
+    {
+        std::ofstream out(movedSong, std::ios::binary | std::ios::trunc);
+        out << "{\"version\": 2, \"lanes\": \"invalid\", \"projectId\": \"" << id << "\"}";
+    }
+    r = resolveProject(album.u8string(), link);
+    check(r.state == LinkState::Ambiguous && r.candidates.size() == 1,
+          "a moved project the loader refuses is only offered by its name" + got(r));
+    fs::create_directories(song.parent_path());
+    fs::copy_file(movedSong, song);
+    fs::remove(movedSong);
+    r = resolveProject(album.u8string(), link);
+    check(r.state != LinkState::Found || r.changed || r.unproven,
+          "a project the loader refuses at its stored place is not taken as the one linked" + got(r));
+    fs::remove(song);
     fs::remove(movedSong);
 
     // "Foo.takes/../Song.aes" is Song.aes, beside the Versions folder, not in it.

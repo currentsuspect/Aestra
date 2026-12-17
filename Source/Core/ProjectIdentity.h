@@ -33,6 +33,10 @@ constexpr const char* kKey = "projectId";
 /// Project files bigger than this are not read for their id.
 constexpr uintmax_t kMaxReadBytes = 256ull * 1024 * 1024;
 
+/// True when @p root has the shape the project loader accepts: its sections and fields of the right kinds, and within
+/// the loader's bounds. Defined beside the loader's own check, in ProjectSerializer.cpp, so the two cannot disagree.
+bool hasProjectStructure(const JSON& root);
+
 /// True for an id in the form generate() makes: 32 lower-case hex characters, not all zero.
 inline bool isValid(const std::string& id) {
     if (id.size() != 32)
@@ -85,18 +89,18 @@ enum class ReadResult {
     Whole,      ///< The whole file was read and is a whole project the loader opens: the id it gave (possibly "") is
                 ///< its own.
     NotWhole,   ///< Read, but not a whole project the loader opens (cut off mid-write, more after the project, a
-                ///< version this Aestra does not open, too large, not a file): it gives no id, as the loader would
-                ///< refuse it.
+                ///< version this Aestra does not open, a shape the loader refuses, too large, not a file): it gives
+                ///< no id, as the loader would refuse it.
     Unreadable, ///< It could not be looked at or read (no permission, a read error), or it changed since it was
                 ///< measured (grew past the size counted, or changed while it was read): it may hold any id.
 };
 
 /// Reads the id of the project file at @p aesPathUtf8 (UTF-8, any platform) into @p id ("" if it has none). Only a
-/// whole project the loader opens counts: a file cut off mid-write, or of a version this Aestra does not open, gives
-/// no id even when its id is still there, because the project loader would refuse that file. At most @p maxBytes
-/// (never more than kMaxReadBytes) are read: a caller that has counted a file's size against a budget passes that
-/// size, so a file that grew since is not read past what was counted. It, and a file that changes while it is read
-/// (a save replacing it, say), is Unreadable: not the file measured, and it may still be this project.
+/// whole project the loader opens counts: a file cut off mid-write, of a version this Aestra does not open, or of a
+/// shape the loader refuses, gives no id even when its id is still there, because the loader would refuse that file. At
+/// most @p maxBytes (never more than kMaxReadBytes) are read: a caller that has counted a file's size against a budget
+/// passes that size, so a file that grew since is not read past what was counted. It, and a file that changes while it
+/// is read (a save replacing it, say), is Unreadable: not the file measured, and it may still be this project.
 inline ReadResult readId(const std::string& aesPathUtf8, std::string& id, uintmax_t maxBytes = kMaxReadBytes) {
     namespace fs = std::filesystem;
     id.clear();
@@ -136,7 +140,7 @@ inline ReadResult readId(const std::string& aesPathUtf8, std::string& id, uintma
         return ReadResult::Unreadable;
     bool consumedAllInput = false;
     const JSON root = JSON::parseStrict(text, consumedAllInput);
-    if (!consumedAllInput || !ProjectVersion::isSupported(ProjectVersion::of(root)))
+    if (!consumedAllInput || !ProjectVersion::isSupported(ProjectVersion::of(root)) || !hasProjectStructure(root))
         return ReadResult::NotWhole;
     id = fromJson(root);
     return ReadResult::Whole;

@@ -653,6 +653,11 @@ namespace {
     }
 }
 
+bool Aestra::ProjectIdentity::hasProjectStructure(const JSON& root) {
+    std::string error; // the loader's own check, so a file read for its id is one it opens
+    return validateProjectStructure(root, error);
+}
+
 static bool writeAtomicallyImpl(const std::string& path, const std::string& contents,
                                 const std::function<bool(const std::string&)>& verifyTempPath = {}) {
     namespace fs = std::filesystem;
