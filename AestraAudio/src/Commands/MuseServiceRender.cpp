@@ -166,21 +166,19 @@ bool writeFloat32Wav(const std::string& path, const std::vector<float>& samples,
 
 // The start of every render driven by hand, under its lease. TrackManager's transport commands
 // (play, pause, stop, seek) reach the engine only when a block drains the queue. Left queued, a
-// render would save the old state and apply them mid-render. Silent one-frame blocks drain them
-// all first (a block takes at most 16), bounded by the queue's size. A playing block moves the
-// playhead one frame, so each one is taken back: queued seeks still land, nothing else moves.
-// The last block picks up a command the engine carried over at the 16-command limit.
+// render would save the old state and apply them mid-render. Blocks that only apply commands
+// drain them all first (a block takes at most 16), bounded by the queue's size: they play
+// nothing and leave the playhead where the commands put it, held start or not.
 void applyQueuedTransport(AudioEngine& engine, TrackManager& trackManager) {
     constexpr size_t kMaxBlocks = AudioCommandQueue::kQueueCapacity / 16 + 2;
+    const bool wasPlaying = engine.isTransportPlaying();
+    const uint64_t wasAt = engine.getGlobalSamplePos();
     std::vector<float> frame(16, 0.0f);
-    const auto drainOne = [&] {
-        engine.processBlock(frame.data(), nullptr, 1, 0.0);
-        const uint64_t pos = engine.getGlobalSamplePos();
-        if (engine.isTransportPlaying() && pos > 0)
-            engine.setGlobalSamplePos(pos - 1);
-    };
+    engine.setCommandsOnlyBlocks(true);
+    const auto drainOne = [&] { engine.processBlock(frame.data(), nullptr, 1, 0.0); };
     // At least one block, always: a live block may already have carried a command over, which
-    // leaves the queue empty and the flags agreeing while a seek is still pending.
+    // leaves the queue empty and the flags agreeing while a seek is still pending. The last block
+    // picks up a command the engine carried over at the 16-command limit.
     size_t blocks = 0;
     do {
         drainOne();
@@ -188,16 +186,33 @@ void applyQueuedTransport(AudioEngine& engine, TrackManager& trackManager) {
     } while (blocks < kMaxBlocks &&
              (!engine.commandQueue().empty() || engine.isTransportPlaying() != trackManager.isPlaying()));
     drainOne();
+    engine.setCommandsOnlyBlocks(false);
     engine.performNonRealtimeMaintenance();
+
+    // Every render hands a playing transport back with a restart, and a restart on a timeline
+    // loop's end plays on past it (the engine's rule for a placed playhead). A playhead that got
+    // there by playing would have wrapped on its next block, so it is handed back wrapped.
+    const uint64_t at = engine.getGlobalSamplePos();
+    if (wasPlaying && engine.isTransportPlaying() && at == wasAt && engine.isLoopEnabled() &&
+        !engine.isPatternPlaybackMode()) {
+        const double samplesPerBeat =
+            (static_cast<double>(engine.getSampleRate()) * 60.0) / std::max(static_cast<double>(engine.getBPM()), 1.0);
+        const auto loopStart = static_cast<uint64_t>(engine.getLoopStartBeat() * samplesPerBeat);
+        const auto loopEnd = static_cast<uint64_t>(engine.getLoopEndBeat() * samplesPerBeat);
+        if (loopEnd > loopStart && at == loopEnd)
+            engine.setGlobalSamplePos(loopStart);
+    }
 }
 
 // The end of every render driven by hand. The render filled the pattern scheduler with its own
-// content; hand back what live playback had scheduled before it (#1273). Then, when nothing is
+// content; hand back what live playback had scheduled before it (#1273), unless the render never
+// got as far as replacing it. Then, when nothing is
 // playing, drain what the render queued (the engine's stop, the graph) the way AestraApp::run()
 // would. A playing transport is left to the live callback: settle blocks would move its playhead.
-void finishManualRender(AudioEngine& engine, TrackManager& trackManager,
-                        const TrackManager::LivePatternSchedule& live) {
-    trackManager.restoreLivePatternSchedule(live);
+void finishManualRender(AudioEngine& engine, TrackManager& trackManager, const TrackManager::LivePatternSchedule& live,
+                        bool scheduleReplaced = true) {
+    if (scheduleReplaced)
+        trackManager.restoreLivePatternSchedule(live);
     if (engine.isTransportPlaying())
         return;
     // The exporter's stop was queued at the render's end position before it restored the
@@ -264,14 +279,19 @@ bool renderFullSong(AudioEngine& engine, TrackManager& trackManager,
             TrackManager& trackManager;
             AudioEngine& engine;
             const TrackManager::LivePatternSchedule& live;
-            ~TimelineGuard() { finishManualRender(engine, trackManager, live); }
+            bool scheduleReplaced = false;
+            ~TimelineGuard() { finishManualRender(engine, trackManager, live, scheduleReplaced); }
         } guard{trackManager, engine, live};
-
-        trackManager.getPatternPlaybackEngine().clearScheduledInstances();
-        trackManager.scheduleTimelineForOfflineRender(0.0);
 
         AudioExporter exporter(engine, trackManager);
         AudioExporter::Config config;
+        // Only once the exporter has passed its checks: a render that never starts (no such
+        // folder, nothing to render) leaves the live schedule, and the notes it is sounding, alone.
+        config.beforeFirstBlock = [&trackManager, &guard] {
+            guard.scheduleReplaced = true;
+            trackManager.getPatternPlaybackEngine().clearScheduledInstances();
+            trackManager.scheduleTimelineForOfflineRender(0.0);
+        };
         const StagingPaths staging = prepareStaging(outputPath);
         config.outputPath = staging.stagedPath;
         config.scope = AudioExporter::RenderScope::FullSong;

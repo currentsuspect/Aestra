@@ -113,6 +113,8 @@ public:
     void endManualRender();
     // Live app only: park a play start (silent, <= ~50 ms) until its notes are queued (AudioEngineScheduling.cpp).
     void setHoldStartForSchedule(bool hold) { m_transportStart.holdForSchedule.store(hold, std::memory_order_relaxed); }
+    // Under a ManualRenderLease only: a block applies queued commands and stops (silent, playhead still).
+    void setCommandsOnlyBlocks(bool on) { m_transportStart.commandsOnly.store(on, std::memory_order_relaxed); }
     /** @brief Preference: a stop cuts all sound (like pressing stop twice) instead of letting notes release. */
     void setStopCutsSound(bool cut) { m_transportStart.stopCutsSound.store(cut, std::memory_order_relaxed); }
 
