@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -30,6 +31,12 @@ fs::path takesDirOf(const fs::path& aes) {
     return aes.parent_path() / fs::u8path(aes.stem().u8string() + ".takes");
 }
 
+/// The manifest TakeManager reads: no larger than this, and a version it knows (TakeManager.cpp keeps the same
+/// limits, as TAKE_MAX_MANIFEST_BYTES and TAKE_MANIFEST_VERSION). A manifest it refuses gives no version ids here
+/// either, so a link never keeps ids that Versions cannot open.
+constexpr uintmax_t kManifestBytes = 4ull * 1024 * 1024;
+constexpr int kManifestVersion = 1;
+
 /// The Versions manifest's take ids, read as TakeManager writes them ({"version": n, "takes": [{"id": ...}]}).
 std::vector<std::string> manifestTakeIds(const fs::path& aes) {
     std::vector<std::string> ids;
@@ -38,15 +45,19 @@ std::vector<std::string> manifestTakeIds(const fs::path& aes) {
     if (!fs::is_regular_file(manifest, ec) || ec)
         return ids;
     const uintmax_t size = fs::file_size(manifest, ec);
-    if (ec || size > 16u * 1024 * 1024)
+    if (ec || size > kManifestBytes)
         return ids;
     std::ifstream in(manifest, std::ios::binary);
     if (!in)
         return ids;
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     const JSON root = JSON::parse(text);
-    if (!root.isObject() || !root.has("version") || !root["version"].isNumber() || root["version"].asNumber() < 1.0 ||
-        !root.has("takes") || !root["takes"].isArray())
+    if (!root.isObject() || !root.has("version") || !root["version"].isNumber() || !root.has("takes") ||
+        !root["takes"].isArray())
+        return ids;
+    // TakeManager reads the version as a whole number (1.5 reads as 1) and opens only the versions it knows.
+    const double version = root["version"].asNumber();
+    if (!std::isfinite(version) || version < 1.0 || version >= static_cast<double>(kManifestVersion) + 1.0)
         return ids;
     const JSON& takes = root["takes"];
     for (size_t i = 0; i < takes.size(); ++i) {
@@ -67,13 +78,34 @@ uintmax_t manifestBytes(const fs::path& aes) {
     if (!fs::is_regular_file(manifest, ec) || ec)
         return 0;
     const uintmax_t size = fs::file_size(manifest, ec);
-    return ec || size > 16u * 1024 * 1024 ? 0 : size;
+    return ec || size > kManifestBytes ? 0 : size;
 }
 
 fs::path absoluteOf(const fs::path& p) {
     std::error_code ec;
     fs::path a = fs::absolute(p, ec);
     return (ec ? p : a).lexically_normal();
+}
+
+/// @p p made absolute, with `.` and `..` resolved as the disk resolves them. After a folder link, `..` leads out of
+/// the folder the link points at, not back out of the link, so a `..` is only collapsed by its spelling where that
+/// reaches the same place; otherwise the path is resolved on the disk.
+fs::path physicalOf(const fs::path& p) {
+    std::error_code ec;
+    fs::path a = fs::absolute(p, ec);
+    if (ec)
+        a = p;
+    const fs::path lexical = a.lexically_normal();
+    bool climbs = false;
+    for (const auto& part : a)
+        climbs = climbs || part == "..";
+    if (!climbs)
+        return lexical; // `.` and doubled separators mean the same everywhere
+    if (fs::equivalent(a, lexical, ec) && !ec)
+        return lexical;
+    ec.clear();
+    const fs::path real = fs::weakly_canonical(a, ec);
+    return ec ? lexical : real;
 }
 
 bool isFile(const fs::path& p) {
@@ -94,8 +126,10 @@ std::string keyOf(const fs::path& p) {
 }
 
 void fillPathLink(const std::string& albumFolder, const fs::path& target, PathLink& link) {
-    const fs::path abs = absoluteOf(target);
-    const fs::path album = absoluteOf(pathOf(albumFolder));
+    // The place stored is the file the link was made from, as the disk found it: the same file its fingerprint and
+    // hash were read from.
+    const fs::path abs = physicalOf(target);
+    const fs::path album = physicalOf(pathOf(albumFolder));
     link.abs = abs.generic_u8string();
     link.name = abs.filename().u8string();
     const fs::path rel = abs.lexically_relative(album); // empty across drives: then only abs is kept
@@ -106,9 +140,9 @@ void fillPathLink(const std::string& albumFolder, const fs::path& target, PathLi
 std::vector<fs::path> storedPlaces(const std::string& albumFolder, const PathLink& link) {
     std::vector<fs::path> places;
     if (!link.rel.empty())
-        places.push_back((pathOf(albumFolder) / pathOf(link.rel)).lexically_normal());
+        places.push_back(physicalOf(pathOf(albumFolder) / pathOf(link.rel)));
     if (!link.abs.empty())
-        places.push_back(pathOf(link.abs).lexically_normal());
+        places.push_back(physicalOf(pathOf(link.abs)));
     return places;
 }
 
@@ -119,8 +153,11 @@ bool hasAesExtension(const fs::path& p) {
 }
 
 /// Versions and history folders hold snapshots of a project, not projects.
+/// Matched without regard to case: on a disk that ignores case (Windows, macOS by default) "Song.TAKES" is the Versions
+/// folder of "Song.aes".
 bool isProjectSidecar(const fs::path& dir) {
-    const std::string ext = dir.extension().u8string();
+    std::string ext = dir.extension().u8string();
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return std::tolower(c); });
     return ext == ".takes" || ext == ".history";
 }
 
@@ -157,8 +194,10 @@ struct ProofBudget {
 /// What a search walked: the files, and what it could not look at.
 struct Walk {
     std::vector<fs::path> files;         ///< Every regular file, each once, in a stable order.
-    std::vector<std::string> unreadable; ///< Folders it could not open, or stopped reading partway.
-    bool truncated = false;              ///< It hit kSearchEntries.
+    std::vector<std::string> unreadable; ///< Folders it could not open or stopped reading partway, and entries it
+                                         ///< could not tell the kind of.
+    bool truncated = false;              ///< It hit kSearchEntries, and stopped.
+    bool tooDeep = false;                ///< It left a folder unread below kSearchDepth, and went on with the rest.
 };
 
 /**
@@ -188,13 +227,34 @@ Walk walkFiles(const std::vector<std::string>& roots, bool skipProjectSidecars) 
                     break;
                 }
                 const fs::directory_entry& entry = *it;
+                // An entry whose kind cannot be told may be a match, so the search says it could not read it. A link
+                // to nothing (a deleted file) is not one.
                 std::error_code typeEc;
-                if (entry.is_symlink(typeEc) && entry.is_directory(typeEc))
-                    continue; // never follow a folder link
-                if (entry.is_directory(typeEc)) {
-                    if (depth + 1 < kSearchDepth && !(skipProjectSidecars && isProjectSidecar(entry.path())))
+                const fs::file_status own = entry.symlink_status(typeEc);
+                if (typeEc) {
+                    unreadable.insert(entry.path().u8string());
+                    continue;
+                }
+                fs::file_status status = own;
+                if (fs::is_symlink(own)) {
+                    status = entry.status(typeEc);
+                    if (status.type() == fs::file_type::not_found)
+                        continue;
+                    if (typeEc) {
+                        unreadable.insert(entry.path().u8string());
+                        continue;
+                    }
+                    if (fs::is_directory(status))
+                        continue; // never follow a folder link
+                }
+                if (fs::is_directory(status)) {
+                    if (skipProjectSidecars && isProjectSidecar(entry.path()))
+                        continue;
+                    if (depth + 1 < kSearchDepth)
                         subfolders.push_back(entry.path());
-                } else if (entry.is_regular_file(typeEc)) {
+                    else
+                        walk.tooDeep = true; // a match may be in there, so the search did not look everywhere
+                } else if (fs::is_regular_file(status)) {
                     if (seenFiles.insert(keyOf(entry.path())).second)
                         walk.files.push_back(entry.path());
                 }
@@ -213,9 +273,16 @@ Walk walkFiles(const std::vector<std::string>& roots, bool skipProjectSidecars) 
     return walk;
 }
 
+/// Adds what the walk could not read to what @p r already could not (a stored place, say), each once, sorted.
+void noteUnreadable(Resolution& r, const std::vector<std::string>& more) {
+    std::set<std::string> all(r.unreadable.begin(), r.unreadable.end());
+    all.insert(more.begin(), more.end());
+    r.unreadable.assign(all.begin(), all.end());
+}
+
 void noteWalk(const Walk& walk, Resolution& r) {
-    r.unreadable = walk.unreadable;
-    r.truncated = walk.truncated;
+    noteUnreadable(r, walk.unreadable);
+    r.truncated = r.truncated || walk.truncated || walk.tooDeep;
 }
 
 std::vector<std::string> utf8(const std::vector<fs::path>& paths) {
@@ -358,8 +425,12 @@ bool linkProject(const std::string& albumFolder, const std::string& aesPath, Pro
     return true;
 }
 
-std::vector<std::string> searchRoots(const std::string& albumFolder, const PathLink& link,
-                                     const std::vector<std::string>& extraRoots) {
+namespace {
+
+/// searchRoots, and the roots it could not look at (no permission to reach them, a drive that fails): a missing root
+/// or one that is not a folder is only skipped, but one that could not be checked may hold a match.
+std::vector<std::string> rootsOf(const std::string& albumFolder, const PathLink& link,
+                                 const std::vector<std::string>& extraRoots, std::vector<std::string>* unreadable) {
     std::vector<fs::path> wanted;
     wanted.push_back(pathOf(albumFolder));
     for (const auto& place : storedPlaces(albumFolder, link)) {
@@ -373,7 +444,18 @@ std::vector<std::string> searchRoots(const std::string& albumFolder, const PathL
     std::vector<std::string> roots;
     std::set<std::string> seen;
     for (const auto& folder : wanted) {
-        if (folder.empty() || !isDir(folder))
+        if (folder.empty())
+            continue;
+        std::error_code ec;
+        const fs::file_status status = fs::status(folder, ec);
+        if (status.type() == fs::file_type::not_found)
+            continue;
+        if (ec) {
+            if (unreadable)
+                unreadable->push_back(folder.u8string());
+            continue;
+        }
+        if (!fs::is_directory(status))
             continue;
         const fs::path abs = absoluteOf(folder);
         if (abs == abs.root_path())
@@ -384,18 +466,45 @@ std::vector<std::string> searchRoots(const std::string& albumFolder, const PathL
     return roots;
 }
 
+} // namespace
+
+std::vector<std::string> searchRoots(const std::string& albumFolder, const PathLink& link,
+                                     const std::vector<std::string>& extraRoots) {
+    return rootsOf(albumFolder, link, extraRoots, nullptr);
+}
+
 Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
                        const std::vector<std::string>& extraRoots, uint64_t proofBytes) {
     Resolution r;
-    // Where it was. A file there with other content was re-exported in place: it is still this song's file.
+    ProofBudget budget{proofBytes};
+    // Where it was. A file there with other content was re-exported in place: it is still this song's file. Size and
+    // fingerprint tell most re-exports; where the link has a hash, it is checked too, since a re-export can change
+    // only the middle of a file. One too large for what is left to read is taken on its fingerprint.
     fs::path changedAt;
     for (const auto& place : storedPlaces(albumFolder, link)) {
         if (!isFile(place))
             continue;
+        if (link.print.empty()) {
+            r.state = LinkState::Found;
+            r.path = place.u8string();
+            return r;
+        }
         uint64_t size = 0;
         std::string print;
-        const bool same = fingerprint(place.u8string(), size, print) && size == link.size && print == link.print;
-        if (same || link.print.empty()) {
+        if (!fingerprint(place.u8string(), size, print)) {
+            noteUnreadable(r, {place.u8string()});
+            continue;
+        }
+        bool same = size == link.size && print == link.print;
+        if (same && !link.hash.empty() && budget.take(size)) {
+            std::string hash;
+            if (!fileHash(place.u8string(), hash)) {
+                noteUnreadable(r, {place.u8string()});
+                continue;
+            }
+            same = hash == link.hash;
+        }
+        if (same) {
             r.state = LinkState::Found;
             r.path = place.u8string();
             return r;
@@ -412,28 +521,42 @@ Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
 
     // Size and fingerprint find the candidates cheaply; only the whole-file hash proves one is this file. A link
     // made without a hash can only offer what its fingerprint finds.
-    const Walk walk = walkFiles(searchRoots(albumFolder, link, extraRoots), false);
+    std::vector<std::string> unreadableRoots;
+    const Walk walk = walkFiles(rootsOf(albumFolder, link, extraRoots, &unreadableRoots), false);
     noteWalk(walk, r);
+    noteUnreadable(r, unreadableRoots);
     std::vector<fs::path> proven, clues, sameName;
-    ProofBudget budget{proofBytes};
+    budget = ProofBudget{proofBytes}; // the search has its own allowance
     for (const auto& file : walk.files) {
         std::error_code ec;
         const uintmax_t size = fs::file_size(file, ec);
-        if (!ec && !link.print.empty() && size == link.size) {
+        if (ec) {
+            if (ec != std::errc::no_such_file_or_directory)
+                noteUnreadable(r, {file.u8string()}); // it may be a match; one gone since it was listed is not
+        } else if (!link.print.empty() && size == link.size) {
             // fingerprint() reads kPrintBytes from each end, the overlap twice on a file shorter than both.
             const uintmax_t printRead = std::min<uintmax_t>(size, kPrintBytes) + (size > kPrintBytes ? kPrintBytes : 0);
             if (!budget.take(printRead))
                 break;
             uint64_t s = 0;
             std::string print, hash;
-            if (fingerprint(file.u8string(), s, print) && print == link.print) {
+            // A same-size file that cannot be read may be this one: the search then did not prove it is the only one.
+            if (!fingerprint(file.u8string(), s, print)) {
+                noteUnreadable(r, {file.u8string()});
+                continue;
+            }
+            if (print == link.print) {
                 if (link.hash.empty()) {
                     clues.push_back(file);
                     continue;
                 }
                 if (!budget.take(size))
                     break;
-                if (fileHash(file.u8string(), hash) && hash == link.hash) {
+                if (!fileHash(file.u8string(), hash)) {
+                    noteUnreadable(r, {file.u8string()});
+                    continue;
+                }
+                if (hash == link.hash) {
                     proven.push_back(file);
                     continue;
                 }
@@ -474,7 +597,11 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
     for (const auto& place : storedPlaces(albumFolder, link)) {
         if (!isFile(place) || inProjectSidecar(place))
             continue;
-        const std::string id = hasId ? ProjectIdentity::read(place.u8string()) : std::string();
+        std::string id;
+        if (hasId && ProjectIdentity::readId(place.u8string(), id) == ProjectIdentity::ReadResult::Unreadable) {
+            noteUnreadable(r, {place.u8string()}); // it may still be this project: looked for, and then offered
+            continue;
+        }
         if (!hasId || id == link.projectId) {
             r.state = LinkState::Found;
             r.path = place.u8string();
@@ -487,8 +614,10 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
     }
 
     const std::set<std::string> wanted(link.versions.begin(), link.versions.end());
-    const Walk walk = walkFiles(searchRoots(albumFolder, link, extraRoots), true);
+    std::vector<std::string> unreadableRoots;
+    const Walk walk = walkFiles(rootsOf(albumFolder, link, extraRoots, &unreadableRoots), true);
     noteWalk(walk, r);
+    noteUnreadable(r, unreadableRoots);
     std::vector<fs::path> proven, clues, sameName;
     ProofBudget budget{proofBytes};
     for (const auto& file : walk.files) {
@@ -499,7 +628,13 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
         // A file too large for the id reader is not read, so it costs nothing; it can still be a clue below.
         if (!budget.take(ec || size > ProjectIdentity::kMaxReadBytes ? 0 : size))
             break;
-        const std::string id = ProjectIdentity::read(file.u8string());
+        // A file cut off mid-write gives no id (the loader would refuse it) and so is a clue at most; one that cannot
+        // be read may be this project, so the search did not prove a match is the only one.
+        std::string id;
+        if (ProjectIdentity::readId(file.u8string(), id) == ProjectIdentity::ReadResult::Unreadable) {
+            noteUnreadable(r, {file.u8string()});
+            continue;
+        }
         if (hasId && ProjectIdentity::isValid(id)) {
             if (id == link.projectId)
                 proven.push_back(file);

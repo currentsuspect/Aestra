@@ -104,6 +104,9 @@ struct LoadResult {
 struct SaveResult {
     bool ok = false;
     std::string error;
+    /// Saved, but the disk did not confirm the change is kept (the folder could not be synced): the album is there
+    /// now, and a power cut before the disk writes it out may still lose this save (or its backup).
+    bool unconfirmed = false;
 };
 
 /// A new id for an album or a song: 16 hex characters.

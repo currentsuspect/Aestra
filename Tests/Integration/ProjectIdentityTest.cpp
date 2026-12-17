@@ -13,6 +13,7 @@
 #include "../Support/TestTempDirectory.h"
 #include "Models/TrackManager.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -131,6 +132,23 @@ int main() {
     check(PI::read(badPath).empty(), "a malformed id reads as none");
     check(saveWithRawId(tm4, badPath, JSON(42.0)) && PI::read(badPath).empty(), "a number is not an id");
     check(PI::read((dir.path() / "nowhere.aes").string()).empty(), "a missing file reads as none");
+    {
+        // A file cut off part way, even after its id, is not a whole project, so its id is not read.
+        const std::string whole = readAll(withPath);
+        const size_t at = whole.find("\"projectId\"");
+        const auto cutPath = (dir.path() / "cut.aes").string();
+        {
+            std::ofstream out(cutPath, std::ios::binary);
+            out << whole.substr(0, std::min(whole.size(), at + 60));
+        }
+        check(at != std::string::npos && whole.size() > at + 60, "the id sits before the end of the file");
+        check(PI::read(cutPath).empty(), "a cut-off file reads as none, even with its id in it");
+        {
+            std::ofstream out(cutPath, std::ios::binary);
+            out << whole << "{}";
+        }
+        check(PI::read(cutPath).empty(), "a file with more after the project reads as none");
+    }
 
     // 4. Saves.
     const std::string a = "/music/Night Shift.aes";
@@ -165,8 +183,23 @@ int main() {
         std::error_code ec;
         fs::create_symlink(fs::path(own), sub / "alias.aes", ec);
         if (!ec) { // a link needs a permission Windows may not give; the dots above cover the rest
-            const auto viaLink = PI::planSave(id, (sub / "alias.aes").string(), own, false);
-            check(viaLink.write == id && viaLink.after == id, "Save a Copy through a link to its own file keeps the id");
+            // A save renames a new file over the link itself, so the document's file is left as it was and the link
+            // becomes a file of its own: that is a copy, and it must not take the document's id.
+            const std::string alias = (sub / "alias.aes").string();
+            const auto viaLink = PI::planSave(id, alias, own, false);
+            check(viaLink.write != id && viaLink.after == id, "Save a Copy through a link to its own file is a copy");
+            auto linked = makeProject();
+            linked->projectId() = viaLink.write;
+            check(save(linked, alias), "a copy saves through the link");
+            check(!fs::is_symlink(fs::symlink_status(alias, ec)), "the save replaced the link with a file");
+            check(PI::read(own) == id, "the document's file keeps its id");
+            check(PI::read(alias) == viaLink.write, "the copy has an id of its own");
+        }
+        ec.clear();
+        fs::create_hard_link(fs::path(own), sub / "hard.aes", ec);
+        if (!ec) { // a second hard link is another name for the file; a save there breaks it off
+            const auto viaHard = PI::planSave(id, (sub / "hard.aes").string(), own, false);
+            check(viaHard.write != id && viaHard.after == id, "Save a Copy onto a hard link to its own file is a copy");
         }
         const auto elsewhere = PI::planSave(id, (sub / "with.aes").string(), own, false);
         check(elsewhere.write != id && elsewhere.after == id, "a copy in another folder with the same name is a copy");

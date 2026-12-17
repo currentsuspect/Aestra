@@ -176,6 +176,9 @@ void testDamagedFile(const fs::path& dir) {
     check(r.state == LoadState::Damaged, "a cut-off album file is reported damaged");
     check(!r.error.empty(), "a damaged album says what is wrong");
     check(r.backupAvailable, "a damaged album says its .bak can be opened");
+    const std::string cut = readAll(file);
+    check(r.album.readOnly, "a damaged album opens read-only");
+    check(!save(file, r.album).ok && readAll(file) == cut, "so what little of it read cannot be saved over it");
     LoadResult b = loadBackup(file);
     check(b.state == LoadState::Ok && b.album.name == "Night Shift", "the .bak opens");
     check(b.album.readOnly, "the .bak opens read-only, so it cannot overwrite the damaged file by accident");
@@ -191,12 +194,29 @@ void testDamagedFile(const fs::path& dir) {
     const std::string file2 = albumFilePath(folder2.string());
     writeAll(file2, R"({"format": 1, "id": "x", "name": "X", "tracks": {"not": "a list"}})");
     check(load(file2).state == LoadState::Damaged, "tracks that are not a list are reported damaged");
+    check(load(file2).album.readOnly, "an album with a field of the wrong kind opens read-only");
     writeAll(file2, R"({"id": "x", "name": "X", "tracks": []})");
     check(load(file2).state == LoadState::Damaged, "a file with no format is reported damaged");
     writeAll(file2, R"({"format": 1, "id": "x", "name": "X", "tracks": [{"title": "no id"}]})");
     check(load(file2).state == LoadState::Damaged, "a song with no id is reported damaged");
     writeAll(file2, R"({"format": 1, "id": "x", "name": "X", "tracks": []} trailing)");
     check(load(file2).state == LoadState::Damaged, "text after the album is reported damaged");
+
+    // A file size is a whole number of bytes that fits in 64 bits; 1.5 or 2^64 would come back as another number.
+    auto withSize = [](const std::string& size) {
+        return R"({"format": 1, "id": "x", "name": "X", "tracks": [], "files": [{"rel": "files/a.wav", "name": "a.wav")" +
+               (size.empty() ? std::string() : ", \"size\": " + size) + "}]}";
+    };
+    writeAll(file2, withSize("1.5"));
+    check(load(file2).state == LoadState::Damaged, "a fractional file size is reported damaged");
+    writeAll(file2, withSize("18446744073709551616"));
+    check(load(file2).state == LoadState::Damaged, "a file size past 64 bits is reported damaged");
+    writeAll(file2, withSize("0"));
+    check(load(file2).state == LoadState::Ok, "a file size of 0 reads");
+    writeAll(file2, withSize("18446744073709549568"));
+    check(load(file2).state == LoadState::Ok, "a large whole file size reads");
+    writeAll(file2, withSize(""));
+    check(load(file2).state == LoadState::Ok, "a file with no size reads");
     check(!load(file2).backupAvailable, "no .bak is offered when there is none");
     check(load((dir / "nothing" / kAlbumFileName).string()).state == LoadState::Missing, "no file is Missing");
 }
@@ -317,6 +337,21 @@ void testUnreadableAlbum(const fs::path& dir) {
     fs::permissions(file, fs::perms::owner_read | fs::perms::owner_write);
     check(!s.ok && !s.error.empty(), "an album file that cannot be read is not saved over");
     check(readAll(file) == before, "the unreadable album is left as it was");
+
+    // A folder that can be written to but not listed: the save is published, but the folder cannot be synced, so the
+    // disk never confirmed the change is kept. The save says so.
+    const fs::path blind = dir / "unlisted";
+    const std::string blindFile = albumFilePath(blind.string());
+    check(createAlbum(blind.string(), sampleAlbum()).ok, "album created");
+    fs::permissions(blind, fs::perms::owner_write | fs::perms::owner_exec);
+    Album b = sampleAlbum();
+    b.name = "Unlisted";
+    const SaveResult u = save(blindFile, b);
+    fs::permissions(blind, fs::perms::owner_all);
+    check(u.ok && load(blindFile).album.name == "Unlisted", "a save into a folder that cannot be listed is published");
+    check(u.unconfirmed, "and says the disk did not confirm it is kept");
+    const SaveResult listed = save(blindFile, b);
+    check(listed.ok && !listed.unconfirmed, "a save the disk confirmed says nothing of the kind");
 #endif
 }
 
@@ -420,6 +455,14 @@ void testNamesAndIds() {
     Track& dots = addTrack(b, "Ends with dots... ");
     check(trackTextPath(b, dots, "notes") == "notes/13 Ends with dots.md", "trailing dots and spaces are dropped");
     check(safeFileName("CON") == "CON_" && safeFileName("lpt1") == "lpt1_", "Windows device names are avoided");
+    check(safeFileName("NUL.txt") == "NUL_.txt" && safeFileName("aux.mix.md") == "aux_.mix.md",
+          "a device name before an extension is avoided too");
+    check(safeFileName("nul .txt") == "nul_ .txt", "and one followed by spaces before the extension");
+    check(safeFileName(u8"COM\u00b9") == u8"COM\u00b9_" && safeFileName(u8"lpt\u00b3.wav") == u8"lpt\u00b3_.wav",
+          "the superscript-digit port names are avoided");
+    check(safeFileName("Console.txt") == "Console.txt" && safeFileName("COM10") == "COM10" &&
+              safeFileName(u8"COM\u00b4") == u8"COM\u00b4",
+          "names that only start like a device are kept");
     check(safeFileName("") == "Untitled" && safeFileName("???") == "Untitled", "a name is never empty");
     check(safeFileName("tab\there") == "tab here", "control characters become spaces");
     check(trackTextPath(b, b.tracks[0], "lyrics") == "lyrics/01 Song.md", "songs are numbered in album order");

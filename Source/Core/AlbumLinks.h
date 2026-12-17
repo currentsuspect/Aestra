@@ -95,8 +95,9 @@ struct Resolution {
     /// Folders the search could not read (or not wholly): a match may be there, so a match it did prove is only
     /// offered.
     std::vector<std::string> unreadable;
-    /// The search stopped at a limit (entries walked, or bytes read to prove matches) before it had looked
-    /// everywhere. A match it did prove is then only offered, since another may be in what it did not reach.
+    /// The search stopped at a limit (entries walked, folders deeper than kSearchDepth, or bytes read to prove
+    /// matches) before it had looked everywhere. A match it did prove is then only offered, since another may be in
+    /// what it did not reach.
     bool truncated = false;
 };
 

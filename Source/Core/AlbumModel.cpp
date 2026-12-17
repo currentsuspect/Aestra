@@ -210,12 +210,12 @@ NoReplace renameNoReplace(const fs::path& tmp, const fs::path& target) {
 /// First a rename that refuses to replace; then a hard link; on a volume with neither (FAT, exFAT on some systems),
 /// the name is claimed with an empty exclusive create and the whole file is renamed over that claim. A crash in that
 /// last path can leave an empty file, which loads as damaged; it never leaves part of an album.
-bool publishNoReplace(const fs::path& tmp, const fs::path& target, std::string& error) {
+bool publishNoReplace(const fs::path& tmp, const fs::path& target, std::string& error, bool& unconfirmed) {
     const char* exists = "This folder already holds an album.";
     std::error_code ec;
     switch (renameNoReplace(tmp, target)) {
     case NoReplace::Published:
-        fsyncParentDirectory(target.string());
+        unconfirmed = !fsyncParentDirectory(target.string());
         return true;
     case NoReplace::Exists:
         fs::remove(tmp, ec);
@@ -227,7 +227,7 @@ bool publishNoReplace(const fs::path& tmp, const fs::path& target, std::string& 
     }
     if (::link(tmp.c_str(), target.c_str()) == 0) {
         fs::remove(tmp, ec);
-        fsyncParentDirectory(target.string());
+        unconfirmed = !fsyncParentDirectory(target.string());
         return true;
     }
     if (errno == EEXIST) {
@@ -250,15 +250,20 @@ bool publishNoReplace(const fs::path& tmp, const fs::path& target, std::string& 
         error = "The album could not be written to the disk.";
         return false;
     }
-    fsyncParentDirectory(target.string());
+    unconfirmed = !fsyncParentDirectory(target.string());
     return true;
 }
 #endif
 
 /// Temp file, flush, rename over the target: a crash at any point leaves either the old file or the new one, whole.
 /// ProjectSerializer::writeAtomically does the same for projects but takes a narrow path (see pathOf).
+/// @p unconfirmed is set when the file was published but the disk did not confirm the folder change is kept (the
+/// folder could not be synced): it is there now, and a power cut before the disk writes it may still lose it.
 bool writeAtomically(const fs::path& target, const std::string& contents, std::string& error,
-                     Publish publish = Publish::Replace) {
+                     Publish publish = Publish::Replace, bool* unconfirmed = nullptr) {
+    bool unsynced = false;
+    bool& notKept = unconfirmed ? *unconfirmed : unsynced;
+    notKept = false;
     std::error_code ec;
     if (target.has_parent_path())
         fs::create_directories(target.parent_path(), ec);
@@ -278,14 +283,14 @@ bool writeAtomically(const fs::path& target, const std::string& contents, std::s
     }
 #else
     if (publish == Publish::NoReplace)
-        return publishNoReplace(tmp, target, error);
+        return publishNoReplace(tmp, target, error, notKept);
     fs::rename(tmp, target, ec);
     if (ec) {
         error = "The album could not replace its old file: " + ec.message();
         fs::remove(tmp, ec);
         return false;
     }
-    fsyncParentDirectory(target.string()); // best effort: the rename itself already happened
+    notKept = !fsyncParentDirectory(target.string()); // the rename already happened: only reported
 #endif
     return true;
 }
@@ -320,8 +325,10 @@ struct Reader {
         if (!obj.has(key))
             return true;
         const JSON& v = obj[key];
-        if (!v.isNumber() || !std::isfinite(v.asNumber()) || v.asNumber() < 0.0) {
-            fail(key, "a number");
+        // A byte count: a whole number that fits in 64 bits. 1.5 or 2^64 would read back as another number.
+        if (!v.isNumber() || !std::isfinite(v.asNumber()) || v.asNumber() < 0.0 ||
+            v.asNumber() != std::floor(v.asNumber()) || v.asNumber() >= 18446744073709551616.0) {
+            fail(key, "a whole number");
             return false;
         }
         out = v.asUint64();
@@ -487,8 +494,12 @@ bool isReservedDeviceName(const std::string& name) {
     for (const char* n : kNames)
         if (upper == n)
             return true;
-    if (upper.size() == 4 && (upper.compare(0, 3, "COM") == 0 || upper.compare(0, 3, "LPT") == 0) && upper[3] >= '1' &&
-        upper[3] <= '9')
+    const bool port = upper.compare(0, 3, "COM") == 0 || upper.compare(0, 3, "LPT") == 0;
+    if (port && upper.size() == 4 && upper[3] >= '1' && upper[3] <= '9')
+        return true;
+    // COM¹, COM², COM³ and the same for LPT are reserved too (the superscript digits, in UTF-8).
+    if (port && upper.size() == 5 && upper[3] == '\xC2' &&
+        (upper[4] == '\xB9' || upper[4] == '\xB2' || upper[4] == '\xB3'))
         return true;
     return false;
 }
@@ -589,7 +600,7 @@ SaveResult createAlbum(const std::string& albumFolder, const Album& album) {
     }
     // The check above is only a quick answer: another Aestra may create an album here a moment later. The write
     // itself refuses to replace one, so the first album made here is the one kept.
-    result.ok = writeAtomically(folder / kAlbumFileName, text, result.error, Publish::NoReplace);
+    result.ok = writeAtomically(folder / kAlbumFileName, text, result.error, Publish::NoReplace, &result.unconfirmed);
     return result;
 }
 
@@ -612,6 +623,9 @@ std::string serialize(const Album& album) {
 LoadResult parse(const std::string& text) {
     LoadResult result;
     result.state = LoadState::Damaged;
+    // A damaged album opens read-only, whatever part of it read: saving it would replace the file with what little
+    // was understood. Replacing a damaged file is done by saving a new album, made on purpose.
+    result.album.readOnly = true;
     bool consumedAll = false;
     const JSON root = JSON::parseStrict(text, consumedAll);
     if (!consumedAll || !root.isObject()) {
@@ -655,8 +669,10 @@ LoadResult parse(const std::string& text) {
     }
     if (!ok) {
         result.album = Album{};
+        result.album.readOnly = true;
         return result;
     }
+    result.album.readOnly = false;
     result.state = LoadState::Ok;
     result.error.clear();
     return result;
@@ -674,6 +690,7 @@ LoadResult load(const std::string& albumFile) {
     std::string text;
     if (readFile(path, text, result.error) != Read::Ok) {
         result.state = LoadState::Damaged;
+        result.album.readOnly = true;
     } else {
         result = parse(text);
     }
@@ -707,6 +724,7 @@ SaveResult save(const std::string& albumFile, const Album& album) {
         result.error = "The album file could not be checked, so it is not saved over: " + ec.message();
         return result;
     }
+    bool backupUnconfirmed = false;
     if (fs::exists(status)) {
         std::string existing, readError;
         const Read read = readFile(path, existing, readError);
@@ -726,7 +744,8 @@ SaveResult save(const std::string& albumFile, const Album& album) {
             // damaged file is never copied over a good .bak.
             if (state == LoadState::Ok) {
                 std::string bakError;
-                if (!writeAtomically(pathOf(backupPath(albumFile)), existing, bakError)) {
+                if (!writeAtomically(pathOf(backupPath(albumFile)), existing, bakError, Publish::Replace,
+                                     &backupUnconfirmed)) {
                     result.error =
                         "The previous save could not be kept as a backup, so the album is not saved: " + bakError;
                     return result;
@@ -734,7 +753,8 @@ SaveResult save(const std::string& albumFile, const Album& album) {
             }
         }
     }
-    result.ok = writeAtomically(path, text, result.error);
+    result.ok = writeAtomically(path, text, result.error, Publish::Replace, &result.unconfirmed);
+    result.unconfirmed = result.ok && (result.unconfirmed || backupUnconfirmed);
     return result;
 }
 
@@ -753,8 +773,13 @@ std::string safeFileName(const std::string& name) {
         out.pop_back();
     if (out.empty())
         return "Untitled";
-    if (isReservedDeviceName(out))
-        out += "_";
+    // Windows reads "NUL.txt" (and "NUL .txt") as the device NUL: the part before the first dot is what counts.
+    const size_t dot = out.find('.');
+    size_t stemEnd = dot == std::string::npos ? out.size() : dot;
+    while (stemEnd > 0 && out[stemEnd - 1] == ' ')
+        --stemEnd;
+    if (isReservedDeviceName(out.substr(0, stemEnd)))
+        out.insert(stemEnd, "_");
     return out;
 }
 

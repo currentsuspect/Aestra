@@ -79,25 +79,65 @@ inline std::string fromJson(const JSON& root) {
     return isValid(id) ? id : std::string();
 }
 
-/// The id of the project file at @p aesPathUtf8 (UTF-8, any platform), or "" if it has none or cannot be read.
-inline std::string read(const std::string& aesPathUtf8) {
+/// What reading a project file's id found.
+enum class ReadResult {
+    Whole,      ///< The whole file was read and is a whole project: the id it gave (possibly "") is its own.
+    NotWhole,   ///< Read, but not a whole project (cut off mid-write, changed while it was read, too large, not a
+                ///< file): it gives no id, as the project loader would refuse it.
+    Unreadable, ///< It could not be looked at or read (no permission, a read error): it may hold any id.
+};
+
+/// Reads the id of the project file at @p aesPathUtf8 (UTF-8, any platform) into @p id ("" if it has none). Only a
+/// whole project counts: a file cut off mid-write, or one that changes size while it is read, gives no id even when
+/// its id is still there, because the project loader would refuse that file.
+inline ReadResult readId(const std::string& aesPathUtf8, std::string& id) {
     namespace fs = std::filesystem;
+    id.clear();
     const fs::path p = fs::u8path(aesPathUtf8);
     std::error_code ec;
-    if (!fs::is_regular_file(p, ec) || ec)
-        return {};
+    const fs::file_status status = fs::status(p, ec);
+    if (status.type() == fs::file_type::not_found)
+        return ReadResult::NotWhole; // nothing there (any more): no project, so no id
+    if (ec)
+        return ReadResult::Unreadable;
+    if (!fs::is_regular_file(status))
+        return ReadResult::NotWhole;
     const uintmax_t size = fs::file_size(p, ec);
-    if (ec || size > kMaxReadBytes)
-        return {};
+    if (ec)
+        return ReadResult::Unreadable;
+    if (size > kMaxReadBytes)
+        return ReadResult::NotWhole;
     std::ifstream in(p, std::ios::binary);
     if (!in)
-        return {};
-    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    return fromJson(JSON::parse(text));
+        return ReadResult::Unreadable;
+    // Read at most one byte past the size seen above: a file that changed since is cut short or oversized here,
+    // so it fails the whole-document check below instead of being read to its end, past the limit.
+    std::string text(static_cast<size_t>(size) + 1, '\0');
+    in.read(&text[0], static_cast<std::streamsize>(text.size()));
+    if (in.bad())
+        return ReadResult::Unreadable;
+    text.resize(static_cast<size_t>(in.gcount()));
+    if (text.size() > size)
+        return ReadResult::NotWhole;
+    bool consumedAllInput = false;
+    const JSON root = JSON::parseStrict(text, consumedAllInput);
+    if (!consumedAllInput)
+        return ReadResult::NotWhole;
+    id = fromJson(root);
+    return ReadResult::Whole;
 }
 
-/// True when the two UTF-8 paths name the same file, however each is spelled (`.`/`..`, links, case where the disk
-/// ignores it). A target that does not exist yet is compared by its normalised path.
+/// The id of the project file at @p aesPathUtf8, or "" if it has none, is not a whole project or cannot be read.
+inline std::string read(const std::string& aesPathUtf8) {
+    std::string id;
+    return readId(aesPathUtf8, id) == ReadResult::Whole ? id : std::string();
+}
+
+/// True when a save to either UTF-8 path replaces the same file: the same folder, however each is spelled (`.`/`..`,
+/// links to the folder), and the same name in it (or the same file under a name that differs only in case, where the
+/// disk ignores case). A save writes a new file and renames it over the name it was given, so a link or a second hard
+/// link to the file is another place: saving there leaves the file itself as it was. A target that does not exist
+/// yet is compared by its folder and name.
 inline bool samePlace(const std::string& aUtf8, const std::string& bUtf8) {
     namespace fs = std::filesystem;
     if (aUtf8 == bUtf8)
@@ -105,15 +145,43 @@ inline bool samePlace(const std::string& aUtf8, const std::string& bUtf8) {
     if (aUtf8.empty() || bUtf8.empty())
         return false;
     const fs::path a = fs::u8path(aUtf8), b = fs::u8path(bUtf8);
+    const fs::path nameA = a.filename(), nameB = b.filename();
+    if (nameA.empty() || nameB.empty() || nameA == "." || nameA == ".." || nameB == "." || nameB == "..")
+        return false;
+    const fs::path dirA = a.has_parent_path() ? a.parent_path() : fs::path("."),
+                   dirB = b.has_parent_path() ? b.parent_path() : fs::path(".");
     std::error_code ec;
-    if (fs::equivalent(a, b, ec) && !ec)
+    bool sameDir = fs::equivalent(dirA, dirB, ec) && !ec;
+    if (!sameDir) {
+        ec.clear();
+        const fs::path ca = fs::weakly_canonical(dirA, ec);
+        if (ec)
+            return false;
+        const fs::path cb = fs::weakly_canonical(dirB, ec);
+        sameDir = !ec && ca == cb;
+    }
+    if (!sameDir)
+        return false;
+    if (nameA == nameB)
         return true;
+    // A name that differs only in case is the same entry only where the disk ignores case: then both spellings open
+    // the one file and neither is a link.
+    const std::string sa = nameA.u8string(), sb = nameB.u8string();
+    if (sa.size() != sb.size())
+        return false;
+    for (size_t i = 0; i < sa.size(); ++i) {
+        const auto lower = [](char c) { return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c; };
+        if (lower(sa[i]) != lower(sb[i]))
+            return false;
+    }
     ec.clear();
-    const fs::path ca = fs::weakly_canonical(a, ec);
+    if (!fs::equivalent(a, b, ec) || ec)
+        return false;
+    const bool linkA = fs::is_symlink(fs::symlink_status(a, ec));
     if (ec)
         return false;
-    const fs::path cb = fs::weakly_canonical(b, ec);
-    return !ec && ca == cb;
+    const bool linkB = fs::is_symlink(fs::symlink_status(b, ec));
+    return !ec && !linkA && !linkB;
 }
 
 /// What a save writes, and what the open document is afterwards.
@@ -129,7 +197,7 @@ struct SavePlan {
  * @param canonical Where the open document lives ("" before its first save).
  * @param establishCanonical True when the target becomes the open document (Save As, a first save).
  *
- *   - Save to the document's own file: keep its id, giving it one if it has none.
+ *   - Save to the document's own file (see samePlace): keep its id, giving it one if it has none.
  *   - Save As, or a first save, to another file: a new project, so a new id, and the document takes it.
  *   - Save a Copy to another file: the copy gets a new id; the document keeps its own.
  */

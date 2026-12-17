@@ -68,7 +68,12 @@ const char* stateName(LinkState s) {
 }
 
 std::string got(const Resolution& r) {
-    return std::string(" (got ") + stateName(r.state) + ")";
+    std::string out = std::string(" (got ") + stateName(r.state);
+    if (r.truncated)
+        out += ", search not finished";
+    for (const auto& u : r.unreadable)
+        out += ", could not read " + u;
+    return out + ")";
 }
 
 void testFingerprint(const fs::path& dir) {
@@ -186,6 +191,14 @@ void testExtraRootsAndBounds(const fs::path& dir) {
     move(dir / "Projects" / "Takes" / "vocal.wav", deep / "vocal.wav");
     r = resolveFile(album.string(), link, {(dir / "Projects").string()});
     check(r.state == LinkState::Missing, "the search stops at its depth limit" + got(r));
+    check(r.truncated, "and says it did not look everywhere");
+
+    // A match it proved, with a copy below the depth limit it did not reach: the match is only offered.
+    writeBytes(dir / "Projects" / "Takes" / "vocal.wav", 70 * 1024, 20);
+    r = resolveFile(album.string(), link, {(dir / "Projects").string()});
+    check(r.state == LinkState::Ambiguous && r.candidates.size() == 1 && r.truncated,
+          "a match found above a folder too deep to search is only offered" + got(r));
+    fs::remove(dir / "Projects" / "Takes" / "vocal.wav");
 
     const auto roots = searchRoots(album.string(), link, {album.string(), (dir / "nope").string()});
     check(!roots.empty() && fs::equivalent(roots.front(), album), "the album folder is searched first");
@@ -673,7 +686,10 @@ void testUnreadableFolder(const fs::path& dir) {
 #endif
 }
 
-void testNonAsciiLinks(const fs::path& dir) {
+void testNonAsciiLinks(const fs::path& root) {
+    // A folder of its own: the search walks the parent of the file's folder, and the deep folders other parts leave
+    // in the shared one would make it say it did not finish.
+    const fs::path dir = root / "NonAscii";
     const fs::path album = dir / fs::u8path(u8"Álbum 夜");
     const fs::path file = dir / fs::u8path(u8"Señales") / fs::u8path(u8"voz — 夜.wav");
     fs::create_directories(album);
@@ -772,6 +788,165 @@ void testAliasedFolder(const fs::path& dir) {
 
 } // namespace
 
+/// A file re-exported in place with only its middle changed, and a stored place spelled with `..` after a folder link.
+void testStoredPlaces(const fs::path& root) {
+    const fs::path dir = root / "R";
+    const fs::path album = dir / "Album";
+    fs::create_directories(album);
+
+    // Same size and the same first and last 64 KB: only the hash tells the re-export from the file linked.
+    const fs::path bounce = dir / "Bounces" / "Mix.wav";
+    writeBytes(bounce, 400 * 1024, 41);
+    FileLink link;
+    check(linkFile(album.u8string(), bounce.u8string(), link), "link a bounce");
+    Resolution r = resolveFile(album.u8string(), link);
+    check(r.state == LinkState::Found && !r.changed, "the bounce is where it was" + got(r));
+    {
+        std::fstream f(bounce, std::ios::binary | std::ios::in | std::ios::out);
+        f.seekp(200 * 1024);
+        f.put('X');
+        f.put('Y');
+    }
+    r = resolveFile(album.u8string(), link);
+    check(r.state == LinkState::Found && r.changed && fs::equivalent(r.path, bounce),
+          "a re-export that changed only the middle is reported as changed" + got(r));
+    FileLink oldLink = link;
+    oldLink.hash.clear();
+    r = resolveFile(album.u8string(), oldLink);
+    check(r.state == LinkState::Found && !r.changed, "a link without a hash can only go by the fingerprint" + got(r));
+
+    // "Top/alias/../Mix.wav", where alias links to Other/Sub, is Other/Mix.wav on the disk, not Top/Mix.wav.
+    writeBytes(dir / "Top" / "Mix.wav", 70 * 1024, 43);
+    writeBytes(dir / "Other" / "Mix.wav", 70 * 1024, 42);
+    fs::create_directories(dir / "Other" / "Sub");
+    std::error_code ec;
+    fs::create_directory_symlink(dir / "Other" / "Sub", dir / "Top" / "alias", ec);
+    if (ec) { // a link needs a permission Windows may not give
+        std::cout << "[SKIP] stored places through a folder link: no folder links here\n";
+        return;
+    }
+    const fs::path viaLink = dir / "Top" / "alias" / ".." / "Mix.wav";
+    FileLink linked;
+    check(linkFile(album.u8string(), viaLink.u8string(), linked), "link a file through a folder link and ..");
+    check(fs::equivalent(linked.abs, dir / "Other" / "Mix.wav"), "the place stored is the file that was read");
+    r = resolveFile(album.u8string(), linked);
+    check(r.state == LinkState::Found && !r.changed && fs::equivalent(r.path, dir / "Other" / "Mix.wav"),
+          "and it resolves to that file, unchanged" + got(r));
+    FileLink spelled = linked; // a link stored with the `..` spelling, however it got that way
+    spelled.rel.clear();
+    spelled.abs = viaLink.u8string();
+    r = resolveFile(album.u8string(), spelled);
+    check(r.state == LinkState::Found && !r.changed && fs::equivalent(r.path, dir / "Other" / "Mix.wav"),
+          "a stored `..` after a folder link is followed as the disk follows it" + got(r));
+}
+
+/// What the project search takes as proof: only a whole project, outside any Versions folder however it is spelled,
+/// and version ids only from a manifest the Versions screen can open.
+void testProjectProof(const fs::path& root) {
+    const fs::path dir = root / "Q";
+    const fs::path album = dir / "Album";
+    fs::create_directories(album);
+
+    // A Versions folder spelled in capitals is still one.
+    const std::string id = Aestra::ProjectIdentity::generate();
+    const fs::path song = dir / "Projects" / "Song.aes";
+    makeProjectAt(song, id, {});
+    ProjectLink link;
+    check(linkProject(album.u8string(), song.u8string(), link), "link a project");
+    const fs::path upper = dir / "Projects" / "Song.TAKES" / "take_1.aes";
+    fs::create_directories(upper.parent_path());
+    fs::copy_file(song, upper);
+    ProjectLink toSnapshot;
+    check(!linkProject(album.u8string(), upper.u8string(), toSnapshot), "a snapshot in Song.TAKES cannot be linked");
+    fs::remove(song);
+    Resolution r = resolveProject(album.u8string(), link, {(dir / "Projects").u8string()});
+    check(r.state == LinkState::Missing && r.candidates.empty(),
+          "a snapshot in a Versions folder spelled in capitals is not the project" + got(r));
+    fs::remove_all(upper.parent_path());
+
+    // A project cut off part way, with its id still in it, is a clue at most: the loader would refuse it.
+    {
+        const std::string whole = projectJson(id);
+        fs::create_directories(dir / "Moved");
+        std::ofstream out(dir / "Moved" / "Song.aes", std::ios::binary | std::ios::trunc);
+        out << whole.substr(0, whole.size() - 1);
+    }
+    r = resolveProject(album.u8string(), link, {(dir / "Moved").u8string()});
+    check(r.state == LinkState::Ambiguous && r.nameOnly && r.candidates.size() == 1,
+          "a cut-off project with the id is only offered by its name" + got(r));
+    fs::remove(dir / "Moved" / "Song.aes");
+
+    // Version ids come only from a manifest TakeManager opens: version 1, at most 4 MB.
+    const fs::path versioned = dir / "Versioned" / "Song.aes";
+    makeProjectAt(versioned, id, {"take_1"});
+    check(projectVersionIds(versioned.u8string()) == std::vector<std::string>{"take_1"}, "a version 1 manifest reads");
+    const fs::path manifest = takesOf(versioned) / "manifest.json";
+    auto rewrite = [&](const std::string& text) {
+        std::ofstream out(manifest, std::ios::binary | std::ios::trunc);
+        out << text;
+    };
+    rewrite("{\"version\": 2, \"takes\": [{\"id\": \"main\"}, {\"id\": \"take_1\"}]}");
+    check(projectVersionIds(versioned.u8string()).empty(), "a manifest from a newer Aestra gives no version ids");
+    rewrite("{\"version\": 1, \"takes\": [{\"id\": \"main\"}, {\"id\": \"take_1\"}]}" + std::string(5u << 20, ' '));
+    check(projectVersionIds(versioned.u8string()).empty(), "a manifest over 4 MB gives no version ids");
+}
+
+/// A search root, or a possible match, that cannot be read: the match the search did prove is only offered.
+void testUnreadableCandidates(const fs::path& root) {
+#if defined(_WIN32)
+    (void)root;
+    std::cout << "[SKIP] unreadable candidates: needs POSIX permissions\n";
+#else
+    if (geteuid() == 0) {
+        std::cout << "[SKIP] unreadable candidates: running as root, which reads every file\n";
+        return;
+    }
+    const fs::path dir = root / "V";
+    const fs::path album = dir / "Album";
+    fs::create_directories(album);
+    const fs::path bounce = dir / "Bounces" / "Mix.wav";
+    writeBytes(bounce, 70 * 1024, 44);
+    FileLink link;
+    check(linkFile(album.u8string(), bounce.u8string(), link), "link a bounce");
+    move(bounce, album / "Found" / "Mix.wav");
+
+    // A folder the browser lists, below one that cannot be entered: its status cannot be read.
+    const fs::path locked = dir / "Locked";
+    fs::create_directories(locked / "Inner");
+    fs::permissions(locked, fs::perms::none);
+    Resolution r = resolveFile(album.u8string(), link, {(locked / "Inner").u8string()});
+    fs::permissions(locked, fs::perms::owner_all);
+    check(r.state == LinkState::Ambiguous && r.candidates.size() == 1,
+          "a search root that cannot be checked leaves the match only offered" + got(r));
+    bool named = false;
+    for (const auto& u : r.unreadable)
+        named = named || fs::path(u).filename() == "Inner";
+    check(named, "and the root is named");
+
+    // A same-size file that cannot be read may be a second copy.
+    writeBytes(album / "Copy" / "Other.wav", 70 * 1024, 45);
+    fs::permissions(album / "Copy" / "Other.wav", fs::perms::none);
+    r = resolveFile(album.u8string(), link);
+    fs::permissions(album / "Copy" / "Other.wav", fs::perms::owner_all);
+    check(r.state == LinkState::Ambiguous && r.candidates.size() == 1 && r.unreadable.size() == 1,
+          "a same-size file that cannot be read leaves the match only offered" + got(r));
+
+    // The same for a project.
+    const std::string id = Aestra::ProjectIdentity::generate();
+    const fs::path song = dir / "Projects" / "Song.aes";
+    makeProjectAt(song, id, {});
+    ProjectLink projectLink;
+    check(linkProject(album.u8string(), song.u8string(), projectLink), "link a project");
+    move(song, album / "Moved" / "Song.aes");
+    makeProjectAt(album / "Other" / "Song copy.aes", Aestra::ProjectIdentity::generate(), {});
+    fs::permissions(album / "Other" / "Song copy.aes", fs::perms::none);
+    Resolution p = resolveProject(album.u8string(), projectLink);
+    fs::permissions(album / "Other" / "Song copy.aes", fs::perms::owner_all);
+    check(p.state == LinkState::Ambiguous && p.candidates.size() == 1 && !p.unreadable.empty(),
+          "a project file that cannot be read leaves the match only offered" + got(p));
+#endif
+}
+
 int main() {
     const Aestra::Tests::ScopedTempDirectory temp{"AlbumLinks"};
     const std::vector<std::pair<const char*, void (*)(const fs::path&)>> tests = {
@@ -788,6 +963,9 @@ int main() {
         {"non-ASCII links", testNonAsciiLinks},
         {"Unicode projects", testUnicodeProjects},
         {"aliased folder", testAliasedFolder},
+        {"stored places", testStoredPlaces},
+        {"project proof", testProjectProof},
+        {"unreadable candidates", testUnreadableCandidates},
     };
     // A filesystem error in one part is reported with its part's name, and the other parts still run.
     for (const auto& [name, test] : tests) {
