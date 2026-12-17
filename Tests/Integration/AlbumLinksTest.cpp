@@ -10,6 +10,7 @@
 
 #include "../../Source/Core/ProjectIdentity.h"
 #include "../../Source/Core/ProjectSerializer.h"
+#include "../../Source/Core/ProjectVersion.h"
 #include "../../Source/Core/TakeManager.h"
 #include "../Support/TestTempDirectory.h"
 
@@ -491,7 +492,8 @@ void testProofBudget(const fs::path& dir) {
           "link a project that has versions and no id");
     const fs::path moved = album / "found" / "Song.aes";
     moveProject(project, moved, true);
-    const uint64_t projectNeed = fs::file_size(moved) + fs::file_size(takesOf(moved) / "manifest.json");
+    // The link has no id to compare, so the project file itself is not read: only its manifest is.
+    const uint64_t projectNeed = fs::file_size(takesOf(moved) / "manifest.json");
     r = resolveProject(album.u8string(), projectLink, {}, projectNeed);
     check(!r.truncated && r.state == LinkState::Ambiguous && r.unproven && r.candidates.size() == 1,
           "with budget for the project and its manifest, it is offered" + got(r));
@@ -1025,6 +1027,114 @@ void testUnreadableCandidates(const fs::path& root) {
 #endif
 }
 
+/// Each place a path or a proof could be taken from the wrong file.
+void testPlacesAndProofs(const fs::path& root) {
+    const fs::path dir = root / "P";
+    const fs::path album = dir / "Album";
+    fs::create_directories(album);
+
+    // A proof reads no further than the size counted: a file larger than that gives no fingerprint and no hash.
+    const fs::path mix = album / "Mix.wav";
+    writeBytes(mix, 200 * 1024, 5);
+    const uint64_t size = fs::file_size(mix);
+    uint64_t s = 0;
+    std::string print, hash;
+    check(fingerprint(mix.u8string(), s, print, size) && fileHash(mix.u8string(), hash, size),
+          "a file of the size counted is read");
+    check(!fingerprint(mix.u8string(), s, print, size - 1), "one larger than counted gives no fingerprint");
+    check(!fileHash(mix.u8string(), hash, size - 1), "nor a hash");
+
+    // A link with a hash and no fingerprint is still told by its hash where it was.
+    FileLink hashOnly;
+    check(linkFile(album.u8string(), mix.u8string(), hashOnly), "link a mix");
+    hashOnly.print.clear();
+    Resolution r = resolveFile(album.u8string(), hashOnly);
+    check(r.state == LinkState::Found && !r.changed && !r.unverified, "the same file is found as it is" + got(r));
+    writeBytes(mix, 200 * 1024, 6);
+    r = resolveFile(album.u8string(), hashOnly);
+    check(r.state == LinkState::Found && r.changed, "another file there is found as changed" + got(r));
+    r = resolveFile(album.u8string(), hashOnly, {}, 1);
+    check(r.state == LinkState::Found && (r.changed || r.unverified),
+          "or, with nothing left to read, unverified" + got(r));
+
+    // A project the loader would refuse (a newer version) is not proven by the id inside it: it is only offered.
+    const std::string id = Aestra::ProjectIdentity::generate();
+    const fs::path song = dir / "Projects" / "Song.aes";
+    makeProjectAt(song, id, {});
+    ProjectLink link;
+    check(linkProject(album.u8string(), song.u8string(), link) && link.projectId == id, "link a project");
+    const fs::path movedSong = dir / "Projects" / "Moved" / "Song.aes";
+    fs::create_directories(movedSong.parent_path());
+    {
+        std::ofstream out(movedSong, std::ios::binary | std::ios::trunc);
+        out << "{\"version\": " << Aestra::ProjectVersion::kCurrent + 1 << ", \"projectId\": \"" << id << "\"}";
+    }
+    fs::remove(song);
+    r = resolveProject(album.u8string(), link);
+    check(r.state != LinkState::Moved, "a project of a newer version is not taken as the one linked" + got(r));
+    check(r.state == LinkState::Ambiguous && r.candidates.size() == 1, "it is offered by its name" + got(r));
+    fs::remove(movedSong);
+
+    // "Foo.takes/../Song.aes" is Song.aes, beside the Versions folder, not in it.
+    makeProjectAt(song, id, {"take_1"});
+    fs::create_directories(dir / "Projects" / "Foo.takes");
+    ProjectLink beside;
+    check(linkProject(album.u8string(), (dir / "Projects" / "Foo.takes" / ".." / "Song.aes").u8string(), beside),
+          "a project spelled through a Versions folder and `..` can be linked");
+
+#ifndef _WIN32
+    std::error_code ec;
+    // An album opened through a folder link keeps a file inside it relative, so a copied album finds its own copy.
+    const fs::path mount = dir / "Mount";
+    fs::create_directory_symlink(album, mount, ec);
+    if (ec) {
+        std::cout << "[SKIP] places and proofs: cannot make a folder link here (" << ec.message() << ")\n";
+        return;
+    }
+    FileLink inside;
+    check(linkFile(mount.u8string(), mix.u8string(), inside) && inside.rel == "Mix.wav",
+          "a file in an album opened through a link is kept relative (" + inside.rel + ")");
+
+    // A link to the project wins nothing over the project itself: it is found beside its Versions folder.
+    fs::create_symlink(song, album / "alias.aes", ec);
+    check(!ec, "make a link to the project");
+    ProjectLink stale = link;
+    stale.rel = "nowhere/Song.aes";
+    stale.abs = (dir / "nowhere" / "Song.aes").u8string();
+    r = resolveProject(album.u8string(), stale, {(dir / "Projects").u8string()});
+    check(r.state == LinkState::Moved && fs::path(r.path).filename() == "Song.aes" && !r.mixesMissing,
+          "the project itself is found, not the link to it" + got(r));
+    fs::remove(album / "alias.aes");
+
+    // A stored place through a folder link and `..` keeps the entry it reaches: a link there is not swapped for the
+    // file it points at, so a re-export over that entry is followed.
+    const fs::path other = dir / "Other";
+    fs::create_directories(other / "Sub");
+    fs::create_directory_symlink(other / "Sub", dir / "Top", ec);
+    check(!ec, "make a folder link");
+    const fs::path target = dir / "Exports" / "Mix.wav";
+    writeBytes(target, 1000, 9);
+    fs::create_symlink(target, other / "Mix.wav", ec);
+    check(!ec, "make a file link");
+    FileLink through;
+    check(linkFile(album.u8string(), (dir / "Top" / ".." / "Mix.wav").u8string(), through), "link through `..`");
+    check(fs::path(through.abs) == (other / "Mix.wav").lexically_normal(),
+          "the entry reached is kept, not the file it points at (" + through.abs + ")");
+
+    // When the folder link becomes a file, the `..` path names nothing: it is not read as a neighbour that happens to
+    // share its spelling.
+    writeBytes(dir / "Mix.wav", 1000, 9);
+    FileLink spelled;
+    spelled.abs = (dir / "Top" / ".." / "Mix.wav").generic_u8string();
+    spelled.name = "Mix.wav";
+    fs::remove(dir / "Top");
+    writeBytes(dir / "Top", 10, 1);
+    r = resolveFile(album.u8string(), spelled);
+    check(!(r.state == LinkState::Found && fs::equivalent(r.path, dir / "Mix.wav")),
+          "a path through a folder that is a file now is not found next door" + got(r));
+#endif
+}
+
 int main() {
     const Aestra::Tests::ScopedTempDirectory temp{"AlbumLinks"};
     const std::vector<std::pair<const char*, void (*)(const fs::path&)>> tests = {
@@ -1044,6 +1154,7 @@ int main() {
         {"stored places", testStoredPlaces},
         {"project proof", testProjectProof},
         {"unreadable candidates", testUnreadableCandidates},
+        {"places and proofs", testPlacesAndProofs},
     };
     // A filesystem error in one part is reported with its part's name, and the other parts still run.
     for (const auto& [name, test] : tests) {

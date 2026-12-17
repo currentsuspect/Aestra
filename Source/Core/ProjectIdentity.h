@@ -2,6 +2,7 @@
 #pragma once
 
 #include "AestraJSON.h"
+#include "ProjectVersion.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -81,17 +82,21 @@ inline std::string fromJson(const JSON& root) {
 
 /// What reading a project file's id found.
 enum class ReadResult {
-    Whole,      ///< The whole file was read and is a whole project: the id it gave (possibly "") is its own.
-    NotWhole,   ///< Read, but not a whole project (cut off mid-write, changed while it was read, too large, not a
-                ///< file): it gives no id, as the project loader would refuse it.
-    Unreadable, ///< It could not be looked at or read (no permission, a read error): it may hold any id.
+    Whole,      ///< The whole file was read and is a whole project the loader opens: the id it gave (possibly "") is
+                ///< its own.
+    NotWhole,   ///< Read, but not a whole project the loader opens (cut off mid-write, more after the project, a
+                ///< version this Aestra does not open, too large, not a file): it gives no id, as the loader would
+                ///< refuse it.
+    Unreadable, ///< It could not be looked at or read (no permission, a read error), or it changed since it was
+                ///< measured (grew past the size counted, or changed while it was read): it may hold any id.
 };
 
 /// Reads the id of the project file at @p aesPathUtf8 (UTF-8, any platform) into @p id ("" if it has none). Only a
-/// whole project counts: a file cut off mid-write, or one that changes size while it is read, gives no id even when
-/// its id is still there, because the project loader would refuse that file. At most @p maxBytes (never more than
-/// kMaxReadBytes) are read: a caller that has counted a file's size against a budget passes that size, so a file that
-/// grew since gives no id and is not read past what was counted.
+/// whole project the loader opens counts: a file cut off mid-write, or of a version this Aestra does not open, gives
+/// no id even when its id is still there, because the project loader would refuse that file. At most @p maxBytes
+/// (never more than kMaxReadBytes) are read: a caller that has counted a file's size against a budget passes that
+/// size, so a file that grew since is not read past what was counted. It, and a file that changes while it is read
+/// (a save replacing it, say), is Unreadable: not the file measured, and it may still be this project.
 inline ReadResult readId(const std::string& aesPathUtf8, std::string& id, uintmax_t maxBytes = kMaxReadBytes) {
     namespace fs = std::filesystem;
     id.clear();
@@ -107,29 +112,31 @@ inline ReadResult readId(const std::string& aesPathUtf8, std::string& id, uintma
     const uintmax_t size = fs::file_size(p, ec);
     if (ec)
         return ReadResult::Unreadable;
-    if (size > kMaxReadBytes || size > maxBytes)
-        return ReadResult::NotWhole;
+    if (size > kMaxReadBytes)
+        return ReadResult::NotWhole; // too large for the loader
+    if (size > maxBytes)
+        return ReadResult::Unreadable; // grown since it was counted: not looked at
     std::ifstream in(p, std::ios::binary);
     if (!in)
         return ReadResult::Unreadable;
     // Read exactly the size seen above and nothing past it, so a caller that counted that size is never read past.
     // A file that shrank since comes up short; one that grew is told by its size afterwards. Either way it is not
-    // the file that was measured, so it gives no id.
+    // the file that was measured, so what it holds now was not looked at.
     std::string text(static_cast<size_t>(size), '\0');
     if (size > 0)
         in.read(&text[0], static_cast<std::streamsize>(text.size()));
     if (in.bad())
         return ReadResult::Unreadable;
     if (static_cast<uintmax_t>(in.gcount()) != size)
-        return ReadResult::NotWhole;
+        return ReadResult::Unreadable;
     const uintmax_t sizeAfter = fs::file_size(p, ec);
     if (ec) // gone since: nothing there any more, so no id
         return ec == std::errc::no_such_file_or_directory ? ReadResult::NotWhole : ReadResult::Unreadable;
     if (sizeAfter != size)
-        return ReadResult::NotWhole;
+        return ReadResult::Unreadable;
     bool consumedAllInput = false;
     const JSON root = JSON::parseStrict(text, consumedAllInput);
-    if (!consumedAllInput)
+    if (!consumedAllInput || !ProjectVersion::isSupported(ProjectVersion::of(root)))
         return ReadResult::NotWhole;
     id = fromJson(root);
     return ReadResult::Whole;

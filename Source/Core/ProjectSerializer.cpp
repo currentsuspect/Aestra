@@ -1544,10 +1544,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
     }
 
     // Version check
-    int fileVersion = 0;
-    if (root.has("version") && root["version"].isNumber() && std::isfinite(root["version"].asNumber())) {
-        fileVersion = root["version"].asInt();
-    }
+    const int fileVersion = ProjectVersion::of(root); // the one rule, shared with album links
 
     result.sourceSchemaVersion = fileVersion;
     result.resultingSchemaVersion = fileVersion;

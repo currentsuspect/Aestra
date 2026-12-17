@@ -5,6 +5,7 @@
 #include "AudioPiecesJson.h" // clip-editor pieces (FD-107), kept out of the size-pinned .cpp
 #include "Plugin/PluginHost.h"
 #include "ProjectMigrations.h"
+#include "ProjectVersion.h"
 #include "TrackManager.h"
 
 #include <chrono>
@@ -49,8 +50,8 @@ struct ProjectLoadReport {
 
 class ProjectSerializer {
 public:
-    static constexpr int PROJECT_VERSION_CURRENT = 4; // v4: automation tension is audible (V8-A6)
-    static constexpr int PROJECT_VERSION_MIN_SUPPORTED = 1;
+    static constexpr int PROJECT_VERSION_CURRENT = ::Aestra::ProjectVersion::kCurrent; // see ProjectVersion.h
+    static constexpr int PROJECT_VERSION_MIN_SUPPORTED = ::Aestra::ProjectVersion::kMinSupported;
 
     struct PanelState {
         std::string title;

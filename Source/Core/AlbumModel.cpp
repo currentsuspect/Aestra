@@ -115,6 +115,11 @@ Read readFile(const fs::path& path, std::string& out, std::string& error) {
     return Read::Ok;
 }
 
+/// What a write that must not replace says when its target is already there.
+constexpr const char* kAlreadyThere = "This folder already holds an album.";
+/// The most damaged album files kept beside one album: a save beyond them stops rather than lose one.
+constexpr int kMaxDamagedCopies = 100;
+
 /// How a write may treat a file already at its target.
 enum class Publish {
     Replace,  ///< Rename over it: an ordinary save.
@@ -211,7 +216,7 @@ NoReplace renameNoReplace(const fs::path& tmp, const fs::path& target) {
 /// the name is claimed with an empty exclusive create and the whole file is renamed over that claim. A crash in that
 /// last path can leave an empty file, which loads as damaged; it never leaves part of an album.
 bool publishNoReplace(const fs::path& tmp, const fs::path& target, std::string& error, bool& unconfirmed) {
-    const char* exists = "This folder already holds an album.";
+    const char* exists = kAlreadyThere;
     std::error_code ec;
     switch (renameNoReplace(tmp, target)) {
     case NoReplace::Published:
@@ -276,7 +281,7 @@ bool writeAtomically(const fs::path& target, const std::string& contents, std::s
     if (!MoveFileExW(tmp.wstring().c_str(), target.wstring().c_str(), flags)) {
         const DWORD code = GetLastError();
         error = (code == ERROR_ALREADY_EXISTS || code == ERROR_FILE_EXISTS)
-                    ? std::string("This folder already holds an album.")
+                    ? std::string(kAlreadyThere)
                     : "The album could not replace its old file (Windows error " + std::to_string(code) + ").";
         fs::remove(tmp, ec);
         return false;
@@ -534,8 +539,8 @@ std::string backupPath(const std::string& albumFile) {
     return albumFile + ".bak";
 }
 
-std::string damagedPath(const std::string& albumFile) {
-    return albumFile + ".damaged";
+std::string damagedPath(const std::string& albumFile, int copy) {
+    return copy <= 1 ? albumFile + ".damaged" : albumFile + ".damaged-" + std::to_string(copy);
 }
 
 Album makeAlbum(const std::string& name, const std::string& kind) {
@@ -592,7 +597,7 @@ SaveResult createAlbum(const std::string& albumFolder, const Album& album) {
         return result;
     std::error_code ec;
     if (fs::exists(folder / kAlbumFileName, ec)) {
-        result.error = "This folder already holds an album.";
+        result.error = kAlreadyThere;
         return result;
     }
     for (const char* sub : {"notes", "lyrics", "files"}) {
@@ -686,7 +691,16 @@ LoadResult load(const std::string& albumFile) {
     LoadResult result;
     const fs::path path = pathOf(albumFile);
     std::error_code ec;
-    if (!fs::exists(path, ec)) {
+    const bool there = fs::exists(path, ec);
+    if (ec) {
+        // Not looked at is not the same as gone: a file that cannot be checked (no permission on its folder, a drive
+        // that fails) may be a whole album, so it is not offered as missing, to be made again over it.
+        result.state = LoadState::Damaged;
+        result.album.readOnly = true;
+        result.error = "The album file could not be checked: " + ec.message();
+        return result;
+    }
+    if (!there) {
         result.state = LoadState::Missing;
         result.error = "The album file is not there.";
         return result;
@@ -746,15 +760,29 @@ SaveResult save(const std::string& albumFile, const Album& album) {
             }
             // A damaged file may still hold work that can be read by hand: it is kept as .damaged, never over the
             // good .bak, and if it cannot be kept the save stops before touching it.
+            // Each damaged file gets a name of its own (.damaged, then .damaged-2, ...), so one kept earlier is
+            // never written over by the next.
             if (state == LoadState::Damaged) {
-                std::string keepError;
-                bool keptUnconfirmed = false;
-                if (!writeAtomically(pathOf(damagedPath(albumFile)), existing, keepError, Publish::Replace,
-                                     &keptUnconfirmed)) {
-                    result.error = "The damaged album file could not be kept, so it is not saved over: " + keepError;
+                bool kept = false;
+                for (int copy = 1; copy <= kMaxDamagedCopies && !kept; ++copy) {
+                    std::string keepError;
+                    bool keptUnconfirmed = false;
+                    kept = writeAtomically(pathOf(damagedPath(albumFile, copy)), existing, keepError,
+                                           Publish::NoReplace, &keptUnconfirmed);
+                    if (kept) {
+                        backupUnconfirmed = backupUnconfirmed || keptUnconfirmed;
+                    } else if (keepError != kAlreadyThere) {
+                        result.error =
+                            "The damaged album file could not be kept, so it is not saved over: " + keepError;
+                        return result;
+                    }
+                }
+                if (!kept) {
+                    result.error = "The damaged album file could not be kept, so it is not saved over: the folder "
+                                   "already holds " +
+                                   std::to_string(kMaxDamagedCopies) + " damaged copies.";
                     return result;
                 }
-                backupUnconfirmed = backupUnconfirmed || keptUnconfirmed;
             }
             // Keep the previous good save; if it cannot be kept, the save stops before touching the album.
             if (state == LoadState::Ok) {

@@ -191,6 +191,15 @@ void testDamagedFile(const fs::path& dir) {
     check(readAll(backupPath(file)) == bakBefore, "a damaged file never replaces a good .bak");
     check(readAll(damagedPath(file)) == cut, "the damaged file it replaced is kept, as it was, as .damaged");
 
+    // A second damaged file gets a name of its own: the one kept before is not written over.
+    writeAll(file, "{\"format\": 1, \"id\"");
+    const std::string cutAgain = readAll(file);
+    check(load(file).state == LoadState::Damaged, "the album file is damaged again");
+    check(save(file, fresh).ok, "a save replaces the second damaged file");
+    check(readAll(damagedPath(file)) == cut, "the first damaged file is still kept, as it was");
+    check(readAll(damagedPath(file, 2)) == cutAgain, "the second is kept beside it, as .damaged-2");
+    check(load(file).state == LoadState::Ok, "and the album saved is whole");
+
     const fs::path folder2 = dir / "wrongtypes";
     const std::string file2 = albumFilePath(folder2.string());
     writeAll(file2, R"({"format": 1, "id": "x", "name": "X", "tracks": {"not": "a list"}})");
@@ -353,6 +362,18 @@ void testUnreadableAlbum(const fs::path& dir) {
     check(u.unconfirmed, "and says the disk did not confirm it is kept");
     const SaveResult listed = save(blindFile, b);
     check(listed.ok && !listed.unconfirmed, "a save the disk confirmed says nothing of the kind");
+
+    // An album file in a folder that cannot be passed through cannot be checked: it is not missing (a new album
+    // would be made over it), only unchecked, and it opens read-only.
+    const fs::path shut = dir / "shut";
+    const std::string shutFile = albumFilePath(shut.string());
+    check(createAlbum(shut.string(), sampleAlbum()).ok, "album created");
+    fs::permissions(shut, fs::perms::owner_read | fs::perms::owner_write);
+    const LoadResult unchecked = load(shutFile);
+    fs::permissions(shut, fs::perms::owner_all);
+    check(unchecked.state == LoadState::Damaged, "an album file that cannot be checked is not reported missing");
+    check(unchecked.album.readOnly && !unchecked.error.empty(), "it opens read-only and says why");
+    check(load(shutFile).state == LoadState::Ok, "once it can be checked, it opens");
 #endif
 }
 

@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <set>
 
 namespace Aestra {
@@ -36,8 +37,27 @@ fs::path takesDirOf(const fs::path& aes) {
 /// keeps ids that Versions cannot open.
 constexpr uintmax_t kManifestBytes = TakeManager::kMaxManifestBytes;
 
-/// The Versions manifest's take ids, read as TakeManager writes them ({"version": n, "takes": [{"id": ...}]}).
-std::vector<std::string> manifestTakeIds(const fs::path& aes) {
+/// Reads exactly @p size bytes of @p p, the size measured before. False if it comes up short, or the file's size is
+/// not the same afterwards: it changed while it was read, so what was read is not the file that was measured.
+bool readExactly(const fs::path& p, uintmax_t size, std::string& text) {
+    std::ifstream in(p, std::ios::binary);
+    if (!in)
+        return false;
+    text.assign(static_cast<size_t>(size), '\0');
+    if (size > 0)
+        in.read(&text[0], static_cast<std::streamsize>(size));
+    if (static_cast<uintmax_t>(in.gcount()) != size)
+        return false;
+    std::error_code ec;
+    const uintmax_t after = fs::file_size(p, ec);
+    return !ec && after == size;
+}
+
+/// The Versions manifest's take ids, read as TakeManager writes them ({"version": n, "takes": [{"id": ...}]}). At most
+/// @p maxBytes are read (a search passes the size it counted); a manifest that grew past that, or changed while it was
+/// read, gives no ids and sets @p changed, so the search knows it did not look at it.
+std::vector<std::string> manifestTakeIds(const fs::path& aes, uintmax_t maxBytes = kManifestBytes,
+                                         bool* changed = nullptr) {
     std::vector<std::string> ids;
     const fs::path manifest = takesDirOf(aes) / "manifest.json";
     std::error_code ec;
@@ -46,18 +66,19 @@ std::vector<std::string> manifestTakeIds(const fs::path& aes) {
     const uintmax_t size = fs::file_size(manifest, ec);
     if (ec || size > kManifestBytes)
         return ids;
-    std::ifstream in(manifest, std::ios::binary);
-    if (!in)
+    std::string text;
+    if (size > maxBytes || !readExactly(manifest, size, text)) {
+        if (changed)
+            *changed = true;
         return ids;
-    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    }
     // TakeManager's own rules (version, number of versions, how an id is spelled), so the ids are exactly the ones
     // the Versions screen shows. The file is opened here, by its UTF-8 path, not through TakeManager's narrow one.
     const TakeManager::Manifest read = TakeManager::parseManifest(aes.u8string(), text);
     if (!read.ok)
         return ids;
     for (const auto& take : read.takes)
-        if (take.id.size() <= 128)
-            ids.push_back(take.id);
+        ids.push_back(take.id); // every id the Versions screen shows, however long
     return ids;
 }
 
@@ -77,9 +98,22 @@ fs::path absoluteOf(const fs::path& p) {
     return (ec ? p : a).lexically_normal();
 }
 
-/// @p p made absolute, with `.` and `..` resolved as the disk resolves them. After a folder link, `..` leads out of
-/// the folder the link points at, not back out of the link, so a `..` is only collapsed by its spelling where that
-/// reaches the same place; otherwise the path is resolved on the disk.
+/// The folder @p dir as the system reaches it, every folder link and `..` resolved, or empty if it cannot be reached
+/// as a folder (gone, a file now, no permission to pass).
+fs::path reachedDir(const fs::path& dir) {
+    std::error_code ec;
+    if (!fs::is_directory(dir, ec) || ec)
+        return {};
+    fs::path real = fs::canonical(dir, ec);
+    return ec ? fs::path() : real;
+}
+
+/// @p p made absolute, with `.` and `..` resolved as the system resolves them. After a folder link, `..` leads out of
+/// the folder the link points at on a POSIX disk, not back out of the link, so a path with `..` is resolved on the
+/// disk. Only its folder is resolved: the entry it names is kept, so a link to a file, or one of several hard links
+/// to it, stays the entry named and a re-export over that entry is followed. A `..` path whose folder cannot be
+/// reached names nothing now: it is kept as it was spelled, so it is looked for and not found, rather than read as
+/// the file its spelling alone would lead to.
 fs::path physicalOf(const fs::path& p) {
     std::error_code ec;
     fs::path a = fs::absolute(p, ec);
@@ -91,35 +125,12 @@ fs::path physicalOf(const fs::path& p) {
         climbs = climbs || part == "..";
     if (!climbs)
         return lexical; // `.` and doubled separators mean the same everywhere
-    // The spelling stands only if it names the same entry, not merely the same file: two entries can be hard links to
-    // one file and part ways when one is replaced. A folder has one place, so the folders holding the entry are
-    // compared, not the file.
     const fs::path name = lexical.filename();
     const bool entry = !name.empty() && name != "." && name != ".." && a.filename() == name;
-    if (entry ? fs::equivalent(a.parent_path(), lexical.parent_path(), ec) && !ec
-              : fs::equivalent(a, lexical, ec) && !ec)
-        return lexical;
-    // weakly_canonical collapses a `..` lexically once it passes a part that is not on the disk, so a `..` after a
-    // folder link that has since gone would lead to the wrong folder. Such a path names nothing now: keep it as it
-    // was spelled, so it is looked for and not found, rather than read as another file.
-    fs::path reached;
-    bool missing = false;
-    for (const auto& part : a) {
-        if (missing) {
-            if (part == "..")
-                return a;
-            continue;
-        }
-        const fs::path next = reached / part;
-        ec.clear();
-        if (!fs::exists(next, ec) || ec)
-            missing = true;
-        else
-            reached = next;
-    }
-    ec.clear();
-    const fs::path real = fs::weakly_canonical(a, ec);
-    return ec ? lexical : real;
+    const fs::path dir = reachedDir(entry ? a.parent_path() : a);
+    if (dir.empty())
+        return a;
+    return entry ? dir / name : dir;
 }
 
 bool isFile(const fs::path& p) {
@@ -146,7 +157,19 @@ void fillPathLink(const std::string& albumFolder, const fs::path& target, PathLi
     const fs::path album = physicalOf(pathOf(albumFolder));
     link.abs = abs.generic_u8string();
     link.name = abs.filename().u8string();
-    const fs::path rel = abs.lexically_relative(album); // empty across drives: then only abs is kept
+    fs::path rel = abs.lexically_relative(album); // empty across drives: then only abs is kept
+    // Spelled another way than the album (the album opened through a folder link, the file through the folder it
+    // points at), a file inside the album still climbs out of it by its spelling. Compared as the system reaches both
+    // folders, it is inside, and is kept relative so it moves with the album. A folder link inside the album keeps
+    // its own spelling, so a file reached through it still moves with the album too.
+    if (rel.empty() || *rel.begin() == "..") {
+        const fs::path albumDir = reachedDir(album), fileDir = reachedDir(abs.parent_path());
+        if (!albumDir.empty() && !fileDir.empty()) {
+            const fs::path real = (fileDir / abs.filename()).lexically_relative(albumDir);
+            if (!real.empty() && *real.begin() != "..")
+                rel = real;
+        }
+    }
     link.rel = rel.empty() ? std::string() : rel.generic_u8string();
 }
 
@@ -188,7 +211,8 @@ bool inProjectSidecar(const fs::path& file) {
                 return true;
         return false;
     };
-    if (under(file))
+    // Its folders as the system reaches them: "Foo.takes/../Song.aes" is Song.aes, beside Foo.takes, not in it.
+    if (under(physicalOf(file)))
         return true;
     std::error_code ec;
     const fs::path real = fs::weakly_canonical(file, ec);
@@ -228,7 +252,9 @@ struct Walk {
  */
 Walk walkFiles(const std::vector<std::string>& roots, bool skipProjectSidecars) {
     Walk walk;
-    std::set<std::string> seenFiles, unreadable;
+    std::set<std::string> unreadable;
+    // Each file's key, with where it is in walk.files and whether it was listed through a file link.
+    std::map<std::string, std::pair<size_t, bool>> seenFiles;
     size_t visited = 0;
     for (const auto& root : roots) {
         // Folders still to read, with the depth of their entries (a root's own entries are at depth 0).
@@ -278,8 +304,17 @@ Walk walkFiles(const std::vector<std::string>& roots, bool skipProjectSidecars) 
                     // project ("alias.bin") would otherwise hide the project itself when the walk reaches it.
                     if (skipProjectSidecars && (!hasAesExtension(entry.path()) || inProjectSidecar(entry.path())))
                         continue;
-                    if (seenFiles.insert(keyOf(entry.path())).second)
+                    // The file itself wins over a link to it, whichever the walk reaches first: a project is then
+                    // found where its Versions folder is, not beside a link that has none.
+                    const bool viaLink = fs::is_symlink(own);
+                    const auto seen =
+                        seenFiles.emplace(keyOf(entry.path()), std::make_pair(walk.files.size(), viaLink));
+                    if (seen.second) {
                         walk.files.push_back(entry.path());
+                    } else if (seen.first->second.second && !viaLink) {
+                        walk.files[seen.first->second.first] = entry.path();
+                        seen.first->second.second = false;
+                    }
                 }
             }
             if (ec)
@@ -298,9 +333,13 @@ Walk walkFiles(const std::vector<std::string>& roots, bool skipProjectSidecars) 
 
 /// Adds what the walk could not read to what @p r already could not (a stored place, say), each once, sorted.
 void noteUnreadable(Resolution& r, const std::vector<std::string>& more) {
-    std::set<std::string> all(r.unreadable.begin(), r.unreadable.end());
-    all.insert(more.begin(), more.end());
-    r.unreadable.assign(all.begin(), all.end());
+    // r.unreadable is kept sorted, so each path goes into its place: a search that meets many unreadable files does
+    // not rebuild the whole list for each one.
+    for (const auto& path : more) {
+        const auto at = std::lower_bound(r.unreadable.begin(), r.unreadable.end(), path);
+        if (at == r.unreadable.end() || *at != path)
+            r.unreadable.insert(at, path);
+    }
 }
 
 void noteWalk(const Walk& walk, Resolution& r) {
@@ -317,13 +356,13 @@ std::vector<std::string> utf8(const std::vector<fs::path>& paths) {
 
 } // namespace
 
-bool fingerprint(const std::string& path, uint64_t& size, std::string& print) {
+bool fingerprint(const std::string& path, uint64_t& size, std::string& print, uintmax_t maxBytes) {
     const fs::path p = pathOf(path);
     std::error_code ec;
     if (!isFile(p))
         return false;
     const uintmax_t total = fs::file_size(p, ec);
-    if (ec)
+    if (ec || total > maxBytes)
         return false;
     std::ifstream in(p, std::ios::binary);
     if (!in)
@@ -354,6 +393,10 @@ bool fingerprint(const std::string& path, uint64_t& size, std::string& print) {
         return false;
     for (int i = 0; i < 8; ++i)
         mix(static_cast<unsigned char>((total >> (8 * i)) & 0xFF));
+    // A file that changed size while it was read: its two ends may belong to different versions of it.
+    const uintmax_t after = fs::file_size(p, ec);
+    if (ec || after != total)
+        return false;
 
     static const char* const kHex = "0123456789abcdef";
     std::string out(16, '0');
@@ -380,11 +423,13 @@ void takeIdentity(const fs::path& aes, const ProjectLink& previous, ProjectLink&
         link.versions = previous.versions;
 }
 
-bool sharesVersion(const std::set<std::string>& wanted, const fs::path& aes) {
+/// Whether the project at @p aes has one of the versions @p wanted, reading its manifest only as far as
+/// @p maxBytes. A manifest that grew past that, or changed while it was read, sets @p changed.
+bool sharesVersion(const std::set<std::string>& wanted, const fs::path& aes, uintmax_t maxBytes, bool& changed) {
     if (wanted.empty())
         return false;
-    for (const auto& id : projectVersionIds(aes.u8string()))
-        if (wanted.count(id) > 0)
+    for (const auto& id : manifestTakeIds(aes, maxBytes, &changed))
+        if (id != "main" && wanted.count(id) > 0)
             return true;
     return false;
 }
@@ -397,23 +442,36 @@ std::string sha256Hex(const std::string& bytes) {
     return sha.hex();
 }
 
-bool fileHash(const std::string& path, std::string& hash) {
+bool fileHash(const std::string& path, std::string& hash, uintmax_t maxBytes) {
     const fs::path p = pathOf(path);
     if (!isFile(p))
         return false;
+    std::error_code ec;
+    const uintmax_t total = fs::file_size(p, ec);
+    if (ec || total > maxBytes)
+        return false; // larger than was counted: not read past what the caller allowed
     std::ifstream in(p, std::ios::binary);
     if (!in)
         return false;
     Sha256 sha;
     std::vector<char> buffer(1 << 20);
-    while (in) {
-        in.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+    uintmax_t left = total;
+    while (left > 0) {
+        const uintmax_t want = std::min<uintmax_t>(left, buffer.size());
+        in.read(buffer.data(), static_cast<std::streamsize>(want));
         const std::streamsize got = in.gcount();
-        if (got > 0)
-            sha.update(reinterpret_cast<const unsigned char*>(buffer.data()), static_cast<size_t>(got));
+        if (got <= 0)
+            break;
+        sha.update(reinterpret_cast<const unsigned char*>(buffer.data()), static_cast<size_t>(got));
+        left -= static_cast<uintmax_t>(got);
     }
-    if (!in.eof())
-        return false; // a read error, not the end of the file
+    // Short of the size measured (a read error, or it shrank), or not the same size afterwards (it grew, or was
+    // rewritten): the hash is not of the file that was measured.
+    if (left != 0 || in.bad())
+        return false;
+    const uintmax_t after = fs::file_size(p, ec);
+    if (ec || after != total)
+        return false;
     hash = sha.hex();
     return true;
 }
@@ -480,7 +538,8 @@ std::vector<std::string> rootsOf(const std::string& albumFolder, const PathLink&
         }
         if (!fs::is_directory(status))
             continue;
-        const fs::path abs = absoluteOf(folder);
+        // As the system reaches it: "Album/link/.." can be the top of the drive, whatever its spelling says.
+        const fs::path abs = physicalOf(folder);
         if (abs == abs.root_path())
             continue; // never walk a whole drive
         if (seen.insert(keyOf(abs)).second)
@@ -507,8 +566,8 @@ Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
     for (const auto& place : storedPlaces(albumFolder, link)) {
         if (!isFile(place))
             continue;
-        if (link.print.empty()) {
-            r.state = LinkState::Found;
+        if (link.print.empty() && link.hash.empty()) {
+            r.state = LinkState::Found; // nothing to tell it by but its place
             r.path = place.u8string();
             return r;
         }
@@ -518,12 +577,13 @@ Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
             noteUnreadable(r, {place.u8string()});
             continue;
         }
-        bool same = size == link.size && print == link.print;
+        // A link with a hash and no fingerprint is told by its hash alone.
+        bool same = link.print.empty() || (size == link.size && print == link.print);
         bool unverified = false;
         if (same && !link.hash.empty()) {
             if (budget.take(size)) {
                 std::string hash;
-                if (!fileHash(place.u8string(), hash)) {
+                if (!fileHash(place.u8string(), hash, size)) {
                     noteUnreadable(r, {place.u8string()});
                     continue;
                 }
@@ -570,18 +630,20 @@ Resolution resolveFile(const std::string& albumFolder, const FileLink& link,
             uint64_t s = 0;
             std::string print, hash;
             // A same-size file that cannot be read may be this one: the search then did not prove it is the only one.
-            if (!fingerprint(file.u8string(), s, print)) {
+            // Read only as far as was counted: a file that grew past it since it was listed, or changed while it was
+            // read, is not proven here, and the search says it did not look at it.
+            if (!fingerprint(file.u8string(), s, print, size)) {
                 noteUnreadable(r, {file.u8string()});
                 continue;
             }
-            if (print == link.print) {
+            if (s == link.size && print == link.print) {
                 if (link.hash.empty()) {
                     clues.push_back(file);
                     continue;
                 }
                 if (!budget.take(size))
                     break;
-                if (!fileHash(file.u8string(), hash)) {
+                if (!fileHash(file.u8string(), hash, size)) {
                     noteUnreadable(r, {file.u8string()});
                     continue;
                 }
@@ -660,8 +722,9 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
                 noteUnreadable(r, {file.u8string()});
             continue;
         }
-        // A file too large for the id reader is not read, so it costs nothing; it can still be a clue below.
-        const bool readable = size <= ProjectIdentity::kMaxReadBytes;
+        // A file too large for the id reader is not read, so it costs nothing; it can still be a clue below. Nor is
+        // one read when the link has no id to compare it with: only its versions and name can say anything then.
+        const bool readable = hasId && size <= ProjectIdentity::kMaxReadBytes;
         if (!budget.take(readable ? size : 0))
             break;
         // A file cut off mid-write gives no id (the loader would refuse it) and so is a clue at most; one that cannot
@@ -678,10 +741,14 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
             continue; // another project: never offered, whatever it is called or whichever versions it shares
         }
         // No id on one side: what is left are clues, never proof.
-        if (!wanted.empty() && !budget.take(manifestBytes(file)))
+        const uintmax_t manifestSize = wanted.empty() ? 0 : manifestBytes(file);
+        if (!wanted.empty() && !budget.take(manifestSize))
             break;
-        if (sharesVersion(wanted, file))
+        bool manifestChanged = false;
+        if (sharesVersion(wanted, file, manifestSize, manifestChanged))
             clues.push_back(file);
+        else if (manifestChanged)
+            noteUnreadable(r, {file.u8string()}); // its versions changed while looked at: not checked
         else if (!link.name.empty() && file.filename().u8string() == link.name)
             sameName.push_back(file);
     }

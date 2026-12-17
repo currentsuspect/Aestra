@@ -155,8 +155,31 @@ int main() {
         std::string got;
         check(PI::readId(withPath, got, size) == PI::ReadResult::Whole && got == id,
               "a file no larger than the size counted reads whole");
-        check(PI::readId(withPath, got, size - 1) == PI::ReadResult::NotWhole && got.empty(),
-              "a file larger than the size counted gives no id");
+        check(PI::readId(withPath, got, size - 1) == PI::ReadResult::Unreadable && got.empty(),
+              "a file larger than the size counted gives no id, and is not looked at");
+
+        // A whole file of a version this Aestra does not open gives no id: the loader would refuse it.
+        std::string text = whole;
+        const size_t version = text.find("\"version\"");
+        check(version != std::string::npos, "the file keeps its version");
+        const size_t number = text.find_first_of("0123456789", version);
+        const size_t numberEnd = text.find_first_not_of("0123456789", number);
+        const auto newerPath = (dir.path() / "newer.aes").string();
+        for (const int v : {ProjectVersion::kCurrent + 1, 0}) {
+            {
+                std::ofstream out(newerPath, std::ios::binary);
+                out << text.substr(0, number) << v << text.substr(numberEnd);
+            }
+            check(PI::readId(newerPath, got) == PI::ReadResult::NotWhole && got.empty(),
+                  "a version the loader does not open gives no id");
+            std::shared_ptr<TrackManager> refused = std::make_shared<TrackManager>();
+            check(!ProjectSerializer::load(newerPath, refused).ok, "and the loader refuses it");
+        }
+        {
+            std::ofstream out(newerPath, std::ios::binary);
+            out << text.substr(0, number) << ProjectVersion::kMinSupported << text.substr(numberEnd);
+        }
+        check(PI::readId(newerPath, got) == PI::ReadResult::Whole && got == id, "the oldest version it opens reads");
     }
 
     // 4. Saves.

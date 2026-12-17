@@ -47,13 +47,15 @@ constexpr size_t kSearchEntries = 20000;
 /// manifests), so a folder of large lookalikes cannot hold the search for minutes.
 constexpr uint64_t kProofBytes = 2ull * 1024 * 1024 * 1024;
 
-/// Size and fingerprint of a file. False if it cannot be read.
-bool fingerprint(const std::string& path, uint64_t& size, std::string& print);
+/// Size and fingerprint of a file. False if it cannot be read, is larger than @p maxBytes (a search passes the size it
+/// counted, so a file that grew since is not read past it), or changes size while it is read.
+bool fingerprint(const std::string& path, uint64_t& size, std::string& print, uintmax_t maxBytes = UINTMAX_MAX);
 
 /// SHA-256 of @p bytes, as 64 lower-case hex characters.
 std::string sha256Hex(const std::string& bytes);
-/// SHA-256 of the whole file, as 64 lower-case hex characters. False if it cannot be read.
-bool fileHash(const std::string& path, std::string& hash);
+/// SHA-256 of the whole file, as 64 lower-case hex characters. False if it cannot be read, is larger than
+/// @p maxBytes (a search passes the size it counted), or changes size while it is read.
+bool fileHash(const std::string& path, std::string& hash, uintmax_t maxBytes = UINTMAX_MAX);
 
 /// Version ids of the project at @p aesPath (UTF-8), from its Versions manifest. Empty if it has none. The first
 /// version of every project is called "main", so it is left out: it would match any project.
