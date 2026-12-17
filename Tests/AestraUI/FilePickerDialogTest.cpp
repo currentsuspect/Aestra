@@ -5,6 +5,7 @@
 // escapes the sheet; and a PendingFileDialog gets the answer when Aestra's picker is installed.
 
 #include "NUIComponent.h"
+#include "NUIIcon.h"
 #include "NUITextInput.h"
 
 #include <algorithm>
@@ -45,6 +46,8 @@ public:
     void drawText(const std::string& text, const NUIPoint& position, float fontSize, const NUIColor&) override {
         texts.push_back(RecordedText{text, position, fontSize, clipping, clip});
     }
+    int polylines = 0;  ///< lines drawn by hand; the play mark is an SVG now
+    void drawPolyline(const NUIPoint*, int, float, const NUIColor&) override { ++polylines; }
 };
 
 void touch(const fs::path& p) { std::ofstream(p, std::ios::binary) << "x"; }
@@ -181,6 +184,17 @@ int main() {
         dialog.onRender(renderer);
         dialog.onMouseEvent(click(centre(dialog.m_mainRect)));
         check(picked == canon(root / "Drums"), "a chosen folder: that folder");
+    }
+
+    std::cout << "A sound's play mark is a filled triangle drawn from an SVG, not lines drawn by hand\n";
+    {
+        dialog.open({"Add a reference", FilePicking::Kind::Audio, "Add reference", root.string(), {}, {}, {}});
+        RecordingRenderer renderer;
+        dialog.onRender(renderer);
+        check(dialog.rows().size() == 3, "a folder and two sounds are listed, each sound with its play mark");
+        check(dialog.m_playIcon != nullptr, "the play mark is an SVG icon");
+        check(renderer.polylines == 0, "no outline triangle is drawn by hand");
+        dialog.cancel();
     }
 
     std::cout << "A new request cancels the one before\n";

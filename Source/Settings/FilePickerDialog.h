@@ -12,6 +12,7 @@
 #include <vector>
 
 namespace AestraUI {
+class NUIIcon;
 class NUITextInput;
 }
 
@@ -85,6 +86,8 @@ private:
     std::vector<FilePicking::Entry> m_rows;  ///< after the search
     std::map<FilePicking::Kind, std::string> m_lastFolder;  ///< where each kind of picker was last (this session)
     std::string m_playing;
+    /// The play mark at the left of a sound: a small filled triangle drawn from an SVG (owner, 17 Dec 2026), made once.
+    std::shared_ptr<AestraUI::NUIIcon> m_playIcon;
     int m_selected{-1}, m_hovered{-1}, m_hoveredPlace{-1}, m_scroll{0};
     bool m_hoveredUp{false}, m_hoveredBrowse{false}, m_hoveredMain{false}, m_hoveredClose{false};
     int m_lastClickedRow{-1};

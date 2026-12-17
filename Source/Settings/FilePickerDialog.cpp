@@ -1,6 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "FilePickerDialog.h"
 
+#include "../AestraUI/Base/NUIIcon.h"
 #include "../AestraUI/Base/NUITextInput.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
@@ -29,6 +30,8 @@ constexpr float NOTE_H = 30.0f;
 constexpr float ROW_H = 40.0f;
 constexpr float PLACE_H = 34.0f;
 constexpr float GLYPH_W = 28.0f;  ///< the play/stop mark at the left of a sound
+/// The play mark: one filled triangle, nothing else (owner, 17 Dec 2026: a minimal SVG with fill, not lines drawn by hand).
+constexpr const char* kPlaySvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>)";
 
 std::string mainLabel(const FilePickerRequest& r) {
     if (!r.actionLabel.empty()) return r.actionLabel;
@@ -417,8 +420,8 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
             if (e.path == m_playing) {
                 renderer.fillRect({cx - 4.5f, cy - 4.5f, 9.0f, 9.0f}, ink);
             } else {
-                const AestraUI::NUIPoint tri[4] = {{cx - 4.0f, cy - 5.5f}, {cx + 5.5f, cy}, {cx - 4.0f, cy + 5.5f}, {cx - 4.0f, cy - 5.5f}};
-                renderer.drawPolyline(tri, 4, 1.6f, quiet);
+                if (!m_playIcon) m_playIcon = std::make_shared<AestraUI::NUIIcon>(kPlaySvg);
+                m_playIcon->renderAt(renderer, {cx - 9.0f, cy - 9.0f, 18.0f, 18.0f}, quiet);
             }
             textX += GLYPH_W;
         }
