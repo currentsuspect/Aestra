@@ -634,13 +634,21 @@ Resolution resolveProject(const std::string& albumFolder, const ProjectLink& lin
             continue; // a snapshot carries its project's id, but it is not the project
         std::error_code ec;
         const uintmax_t size = fs::file_size(file, ec);
+        if (ec) {
+            // Gone since the walk listed it: nothing to prove. Otherwise it may be this project, unchecked.
+            if (ec != std::errc::no_such_file_or_directory)
+                noteUnreadable(r, {file.u8string()});
+            continue;
+        }
         // A file too large for the id reader is not read, so it costs nothing; it can still be a clue below.
-        if (!budget.take(ec || size > ProjectIdentity::kMaxReadBytes ? 0 : size))
+        const bool readable = size <= ProjectIdentity::kMaxReadBytes;
+        if (!budget.take(readable ? size : 0))
             break;
         // A file cut off mid-write gives no id (the loader would refuse it) and so is a clue at most; one that cannot
-        // be read may be this project, so the search did not prove a match is the only one.
+        // be read may be this project, so the search did not prove a match is the only one. The reader reads no more
+        // than the size counted above, so a file that grows meanwhile cannot spend past the budget.
         std::string id;
-        if (ProjectIdentity::readId(file.u8string(), id) == ProjectIdentity::ReadResult::Unreadable) {
+        if (readable && ProjectIdentity::readId(file.u8string(), id, size) == ProjectIdentity::ReadResult::Unreadable) {
             noteUnreadable(r, {file.u8string()});
             continue;
         }

@@ -148,6 +148,15 @@ int main() {
             out << whole << "{}";
         }
         check(PI::read(cutPath).empty(), "a file with more after the project reads as none");
+
+        // A caller that counted the file's size passes it as the most to read: a file that has grown past it since
+        // gives no id, and one that is still that size reads whole.
+        const uintmax_t size = std::filesystem::file_size(withPath);
+        std::string got;
+        check(PI::readId(withPath, got, size) == PI::ReadResult::Whole && got == id,
+              "a file no larger than the size counted reads whole");
+        check(PI::readId(withPath, got, size - 1) == PI::ReadResult::NotWhole && got.empty(),
+              "a file larger than the size counted gives no id");
     }
 
     // 4. Saves.

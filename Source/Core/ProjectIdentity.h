@@ -89,8 +89,10 @@ enum class ReadResult {
 
 /// Reads the id of the project file at @p aesPathUtf8 (UTF-8, any platform) into @p id ("" if it has none). Only a
 /// whole project counts: a file cut off mid-write, or one that changes size while it is read, gives no id even when
-/// its id is still there, because the project loader would refuse that file.
-inline ReadResult readId(const std::string& aesPathUtf8, std::string& id) {
+/// its id is still there, because the project loader would refuse that file. At most @p maxBytes (never more than
+/// kMaxReadBytes) are read: a caller that has counted a file's size against a budget passes that size, so a file that
+/// grew since gives no id and is not read past what was counted.
+inline ReadResult readId(const std::string& aesPathUtf8, std::string& id, uintmax_t maxBytes = kMaxReadBytes) {
     namespace fs = std::filesystem;
     id.clear();
     const fs::path p = fs::u8path(aesPathUtf8);
@@ -105,19 +107,19 @@ inline ReadResult readId(const std::string& aesPathUtf8, std::string& id) {
     const uintmax_t size = fs::file_size(p, ec);
     if (ec)
         return ReadResult::Unreadable;
-    if (size > kMaxReadBytes)
+    if (size > kMaxReadBytes || size > maxBytes)
         return ReadResult::NotWhole;
     std::ifstream in(p, std::ios::binary);
     if (!in)
         return ReadResult::Unreadable;
-    // Read at most one byte past the size seen above: a file that changed since is cut short or oversized here,
-    // so it fails the whole-document check below instead of being read to its end, past the limit.
+    // Read at most one byte past the size seen above, and nothing past it: a file that grew or shrank since then is
+    // not the file that was measured, so it gives no id, and is never read to its end, past the limit.
     std::string text(static_cast<size_t>(size) + 1, '\0');
     in.read(&text[0], static_cast<std::streamsize>(text.size()));
     if (in.bad())
         return ReadResult::Unreadable;
     text.resize(static_cast<size_t>(in.gcount()));
-    if (text.size() > size)
+    if (text.size() != size)
         return ReadResult::NotWhole;
     bool consumedAllInput = false;
     const JSON root = JSON::parseStrict(text, consumedAllInput);
