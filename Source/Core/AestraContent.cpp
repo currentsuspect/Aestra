@@ -3494,7 +3494,7 @@ void AestraContent::playFromCurrentFocus() {
     if (focus == ViewFocus::Audition) {
         if (m_auditionEngine) {
             if (!m_auditionEngine->isPlaying()) {
-                stopSoundPreview();
+                stopPreviewsForAudition(); // the browser's preview, and a bounce or clip loop on the preview voice
             }
             m_auditionEngine->togglePlayPause();
         }

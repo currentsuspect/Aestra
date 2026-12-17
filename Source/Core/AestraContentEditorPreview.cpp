@@ -70,6 +70,11 @@ PreviewOwner AestraContent::claimAuditionPreview() {
     return previous;
 }
 
+void AestraContent::stopPreviewsForAudition() {
+    stopSoundPreview();     // the browser's preview, with its panel and file-row state
+    claimAuditionPreview(); // whatever else holds the preview voice: a Versions bounce or the clip editor's loop
+}
+
 void AestraContent::wireEditorActions() {
     if (!m_sampleEditorPanel || !m_audioClipEditorPanel)
         return; // called once both editors are built

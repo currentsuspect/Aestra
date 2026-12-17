@@ -641,6 +641,8 @@ private:
     void wirePreviewOwnership();
     /// Claim the preview voice for Audition and stop the PreviewEngine voice it replaces, if browser/clip had it.
     PreviewOwner claimAuditionPreview();
+    /// Before transport Play resumes Audition: silences every other preview, so only the Audition engine is heard.
+    void stopPreviewsForAudition();
     Aestra::MusicalTypingController m_musicalTyping;
     bool m_spaceShortcutLatched{false};
     bool m_audioActive = false;
