@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cctype>
 #include <cstdio>
+#include <utility>
 #include <cmath>
 #include <unordered_map>
 
@@ -543,6 +544,19 @@ bool TakesPanel::getBringOverButtonCenter(const std::string& id, NUIPoint& out) 
     return true;
 }
 
+void TakesPanel::toggleBounce(const std::string& path) {
+    if (!m_onToggleBounce)
+        return;
+    m_startedBounce = m_onToggleBounce(path) ? path : std::string();
+}
+
+void TakesPanel::onClosed() {
+    // Only the bounce this panel started, and only while it still plays: a toggle on anything else would start it.
+    const std::string started = std::exchange(m_startedBounce, std::string());
+    if (!started.empty() && m_bouncePlaying && m_bouncePlaying(started) && m_onToggleBounce)
+        m_onToggleBounce(started); // it is the one playing, so the toggle stops it
+}
+
 bool TakesPanel::requestBounce() {
     const int row = getDockVersion();
     if (row < 0 || !m_onBounce) return false;
@@ -1068,7 +1082,7 @@ bool TakesPanel::onMouseEvent(const NUIMouseEvent& event) {
         } else if (event.pressed && event.button == NUIMouseButton::Left) {
             if (l.cancelButton.contains(event.position)) closeBringOver();
             else if (l.bringButton.contains(event.position)) confirmBringOver();
-            else if (l.listenButton.width > 0.0f && l.listenButton.contains(event.position)) { if (m_onToggleBounce && !m_bring->listenPath.empty()) m_onToggleBounce(m_bring->listenPath); setDirty(true); }
+            else if (l.listenButton.width > 0.0f && l.listenButton.contains(event.position)) { if (!m_bring->listenPath.empty()) toggleBounce(m_bring->listenPath); setDirty(true); }
             else if (const int row = m_bring->rowAt(l, event.position); row >= 0) { m_bring->toggle(row); setDirty(true); }
             else if (!l.card.contains(event.position)) closeBringOver();
         }
@@ -1114,7 +1128,7 @@ bool TakesPanel::onMouseEvent(const NUIMouseEvent& event) {
         for (const auto& b : layout.buttons)
             if (inDock && b.rect.contains(event.position)) { runDockAction(b.id); return true; }
         if (inDock && layout.bounceCard.width > 0.0f && layout.bouncePlay.contains(event.position)) {
-            if (const auto* bounce = getDockBounce(); bounce && m_onToggleBounce) m_onToggleBounce(bounce->path);
+            if (const auto* bounce = getDockBounce()) toggleBounce(bounce->path);
             setDirty(true);
             return true;
         }

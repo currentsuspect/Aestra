@@ -519,6 +519,61 @@ void testDockPartsNeverOverlap() {
     std::cout << "[PASS] The dock's parts never overlap, and the dock scrolls\n";
 }
 
+// Owner report, 2026-12-17: closing Versions while a bounce played left it playing, with nothing on screen to say where
+// the sound came from. Closing the panel stops the bounce it started, and only that one.
+void testClosingStopsItsBounce() {
+    const Aestra::Tests::ScopedTempDirectory tempDirScope{"TakesClose"};
+    const auto projectPath = (tempDirScope.path() / "close_project.aes").string();
+    require(TakeManager::ensureManifest(projectPath, "state-main", "Main").ok, "manifest");
+
+    TakesPanel panel;
+    panel.setBounds(AestraUI::NUIRect(0.0f, 0.0f, 760.0f, 560.0f));
+    panel.setVisible(true);
+    panel.setTakesProvider([&]() { return TakeManager::loadManifest(projectPath); });
+    panel.setBounceProvider([](const TakeManager::TakeEntry& t) -> std::optional<TakesPanel::BounceCard> {
+        if (!t.active) return std::nullopt;
+        TakesPanel::BounceCard card;
+        card.path = "/x/open.bounce.wav";
+        card.info.seconds = 66.0;
+        card.info.peaks = {0.4f, 0.9f};
+        return card;
+    });
+    std::string playing;  // what the preview voice plays, as the app's toggle and provider see it
+    int toggles = 0;
+    panel.setOnToggleBounce([&](const std::string& path) {
+        ++toggles;
+        playing = (playing == path) ? std::string() : path;
+        return !playing.empty();
+    });
+    panel.setBouncePlayingProvider([&](const std::string& path) { return playing == path; });
+    panel.refreshTakes();
+
+    Aestra::Testing::NullRenderer renderer;
+    const auto pressPlay = [&]() {
+        panel.onRender(renderer);
+        AestraUI::NUIPoint at;
+        require(panel.getBouncePlayCenter(at) && panel.onMouseEvent(leftPress(at.x, at.y)), "The bounce's play button takes the press");
+    };
+    pressPlay();
+    require(playing == "/x/open.bounce.wav", "Play starts the bounce");
+    panel.setVisible(false);
+    require(playing.empty(), "Closing Versions stops the bounce it was playing");
+
+    panel.setVisible(true);
+    pressPlay();
+    playing.clear();  // the bounce played to its end
+    const int before = toggles;
+    panel.setVisible(false);
+    require(toggles == before && playing.empty(), "Closing after the bounce ended does not start it again");
+
+    panel.setVisible(true);
+    pressPlay();
+    playing = "/x/browser-sample.wav";  // the browser's preview took the voice
+    panel.setVisible(false);
+    require(playing == "/x/browser-sample.wav", "Closing Versions leaves a sound it did not start alone");
+    std::cout << "[PASS] Closing Versions stops its own bounce\n";
+}
+
 } // namespace
 
 int main() {
@@ -527,6 +582,7 @@ int main() {
     testTailChipNeverCoversTheMarker();
     testUndoRefreshesTheStepsSnapshot();
     testDockPartsNeverOverlap();
+    testClosingStopsItsBounce();
     std::cout << "[PASS] TakesHistoryPanelTest\n";
     return 0;
 }

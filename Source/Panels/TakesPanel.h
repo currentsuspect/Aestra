@@ -282,6 +282,11 @@ private:
         std::vector<std::string> hint;      ///< the steps' note, wrapped
     };
     DetailText buildDetailText(AestraUI::NUIRenderer* renderer, float width) const;
+    /// Closing the panel stops the bounce it started, so nothing plays on with no panel to say where it comes from.
+    void onClosed() override;
+    /// Plays or stops a bounce through the app, and remembers it as the one this panel started.
+    void toggleBounce(const std::string& path);
+
     float detailHeight(const DetailText& text, DetailKind kind) const;
     std::string measureKey(DetailKind kind, float width) const;
     bool runDockAction(const std::string& id);
@@ -294,6 +299,7 @@ private:
     StepsProvider m_stepsProvider;
     std::function<std::optional<BounceCard>(const TakeManager::TakeEntry&)> m_bounceProvider;
     std::function<bool(const std::string&)> m_onToggleBounce;
+    std::string m_startedBounce; ///< the bounce this panel last started playing; closing stops it if it still plays
     std::function<bool(const std::string&)> m_onBounce;
     std::function<void()> m_onRefreshed;
     std::function<std::optional<BringOverCard>(const std::string&)> m_bringProvider;
