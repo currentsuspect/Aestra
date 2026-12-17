@@ -969,6 +969,25 @@ void testProjectProof(const fs::path& root) {
     rewrite("{\"version\": 1, \"takes\": [{\"id\": \"take 2\"}]}");
     check(projectVersionIds(versioned.u8string()) == std::vector<std::string>{"take_2"},
           "a version id reads as Versions spells it");
+
+    // A search reads a manifest only as far as the size it counted. One that grew since, even past what Versions
+    // opens, gives no ids and is reported as not looked at; one that was too large when counted is simply refused.
+    const std::string small = "{\"version\": 1, \"takes\": [{\"id\": \"take_1\"}]}";
+    rewrite(small);
+    bool changed = false;
+    check(projectVersionIds(versioned.u8string(), small.size(), changed) == std::vector<std::string>{"take_1"} &&
+              !changed,
+          "a manifest read at the size counted gives its ids");
+    changed = false;
+    check(projectVersionIds(versioned.u8string(), small.size() - 1, changed).empty() && changed,
+          "a manifest that grew since it was counted is not looked at");
+    rewrite(small + std::string(5u << 20, ' '));
+    changed = false;
+    check(projectVersionIds(versioned.u8string(), small.size(), changed).empty() && changed,
+          "a manifest that grew past what Versions opens since it was counted is not looked at");
+    changed = false;
+    check(projectVersionIds(versioned.u8string(), 0, changed).empty() && !changed,
+          "a manifest too large when counted is refused, not reported");
 }
 
 /// A search root, or a possible match, that cannot be read: the match the search did prove is only offered.

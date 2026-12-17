@@ -64,8 +64,15 @@ std::vector<std::string> manifestTakeIds(const fs::path& aes, uintmax_t maxBytes
     if (!fs::is_regular_file(manifest, ec) || ec)
         return ids;
     const uintmax_t size = fs::file_size(manifest, ec);
-    if (ec || size > kManifestBytes)
+    if (ec)
         return ids;
+    // A manifest Versions refuses gives no ids. One counted before (maxBytes > 0) that has since grown past that
+    // limit was not looked at, so the search is told, as for any other growth.
+    if (size > kManifestBytes) {
+        if (changed && maxBytes > 0)
+            *changed = true;
+        return ids;
+    }
     std::string text;
     if (size > maxBytes || !readExactly(manifest, size, text)) {
         if (changed)
@@ -477,8 +484,13 @@ bool fileHash(const std::string& path, std::string& hash, uintmax_t maxBytes) {
 }
 
 std::vector<std::string> projectVersionIds(const std::string& aesPath) {
+    bool changed = false;
+    return projectVersionIds(aesPath, kManifestBytes, changed);
+}
+
+std::vector<std::string> projectVersionIds(const std::string& aesPath, uintmax_t maxBytes, bool& changed) {
     std::vector<std::string> ids;
-    for (const auto& id : manifestTakeIds(pathOf(aesPath)))
+    for (const auto& id : manifestTakeIds(pathOf(aesPath), maxBytes, &changed))
         if (id != "main")
             ids.push_back(id);
     return ids;

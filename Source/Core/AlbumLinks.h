@@ -60,6 +60,9 @@ bool fileHash(const std::string& path, std::string& hash, uintmax_t maxBytes = U
 /// Version ids of the project at @p aesPath (UTF-8), from its Versions manifest. Empty if it has none. The first
 /// version of every project is called "main", so it is left out: it would match any project.
 std::vector<std::string> projectVersionIds(const std::string& aesPath);
+/// As above, reading the manifest only as far as @p maxBytes (a search passes the size it counted). A manifest that
+/// grew past that, or changed while it was read, gives no ids and sets @p changed.
+std::vector<std::string> projectVersionIds(const std::string& aesPath, uintmax_t maxBytes, bool& changed);
 
 /// A link to @p filePath as seen from the album folder, with its size, fingerprint and hash. False if the file
 /// cannot be read. Everything else about @p link (unknown fields) is kept.
