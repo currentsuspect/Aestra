@@ -845,6 +845,26 @@ void testStoredPlaces(const fs::path& root) {
     r = resolveFile(album.u8string(), spelled);
     check(!(r.state == LinkState::Found && fs::equivalent(r.path, dir / "Top" / "Mix.wav", ec)),
           "a stored `..` after a folder link that has gone does not find the file beside the link" + got(r));
+
+    // Top/Mix.wav a hard link to Other/Mix.wav: the same file today, but two entries. The one stored is the one the
+    // link was made through, so a later re-export over Other/Mix.wav is followed, not the old file left at Top.
+    fs::create_directory_symlink(dir / "Other" / "Sub", dir / "Top" / "alias", ec);
+    fs::remove(dir / "Top" / "Mix.wav");
+    fs::create_hard_link(dir / "Other" / "Mix.wav", dir / "Top" / "Mix.wav", ec);
+    if (ec) {
+        std::cout << "[SKIP] stored places through hard links: no hard links here\n";
+        return;
+    }
+    FileLink hard;
+    check(linkFile(album.u8string(), viaLink.u8string(), hard), "link a hard-linked file through a folder link and ..");
+    const auto canon = [](const fs::path& p) { return fs::weakly_canonical(p).generic_u8string(); };
+    check(canon(fs::u8path(hard.abs)) == canon(dir / "Other" / "Mix.wav"),
+          "the place stored is the entry reached, not another hard link to the same file: " + hard.abs);
+    writeBytes(dir / "Other" / "Mix.new", 70 * 1024, 44);
+    fs::rename(dir / "Other" / "Mix.new", dir / "Other" / "Mix.wav");
+    r = resolveFile(album.u8string(), hard);
+    check(r.state == LinkState::Found && r.changed && canon(fs::u8path(r.path)) == canon(dir / "Other" / "Mix.wav"),
+          "a re-export over the entry linked is followed, not the old file at its other hard link" + got(r));
 }
 
 /// What the project search takes as proof: only a whole project, outside any Versions folder however it is spelled,

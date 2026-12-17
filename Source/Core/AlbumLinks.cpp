@@ -91,7 +91,13 @@ fs::path physicalOf(const fs::path& p) {
         climbs = climbs || part == "..";
     if (!climbs)
         return lexical; // `.` and doubled separators mean the same everywhere
-    if (fs::equivalent(a, lexical, ec) && !ec)
+    // The spelling stands only if it names the same entry, not merely the same file: two entries can be hard links to
+    // one file and part ways when one is replaced. A folder has one place, so the folders holding the entry are
+    // compared, not the file.
+    const fs::path name = lexical.filename();
+    const bool entry = !name.empty() && name != "." && name != ".." && a.filename() == name;
+    if (entry ? fs::equivalent(a.parent_path(), lexical.parent_path(), ec) && !ec
+              : fs::equivalent(a, lexical, ec) && !ec)
         return lexical;
     // weakly_canonical collapses a `..` lexically once it passes a part that is not on the disk, so a `..` after a
     // folder link that has since gone would lead to the wrong folder. Such a path names nothing now: keep it as it
