@@ -154,11 +154,15 @@ bool hasAesExtension(const fs::path& p) {
 
 /// Versions and history folders hold snapshots of a project, not projects.
 /// Matched without regard to case: on a disk that ignores case (Windows, macOS by default) "Song.TAKES" is the Versions
-/// folder of "Song.aes".
+/// folder of "Song.aes". A folder named only ".history" (where Aestra keeps an untitled document's history) is one too.
 bool isProjectSidecar(const fs::path& dir) {
-    std::string ext = dir.extension().u8string();
-    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return std::tolower(c); });
-    return ext == ".takes" || ext == ".history";
+    auto lower = [](std::string text) {
+        std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return std::tolower(c); });
+        return text;
+    };
+    const std::string ext = lower(dir.extension().u8string());
+    const std::string name = lower(dir.filename().u8string());
+    return ext == ".takes" || ext == ".history" || name == ".takes" || name == ".history";
 }
 
 /// True if @p file lies inside a Versions or history folder, by its own path or the one its folder links lead to:

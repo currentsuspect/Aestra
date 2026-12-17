@@ -18,13 +18,15 @@ namespace Aestra {
  * An album lives in its own folder:
  *   album.aesalbum        this file (JSON, "format": 1)
  *   album.aesalbum.bak    the previous good save
+ *   album.aesalbum.damaged  a damaged file a save replaced, kept as it was
  *   notes/Album.md, notes/NN Title.md, lyrics/NN Title.md, files/
  *
  * Durability rules, each with a test in AlbumModelTest:
  *   - saves go to a temp file and are renamed into place, so a crash leaves the old album whole;
  *   - the previous good file is kept as .bak, and a damaged file never replaces a good .bak;
  *   - fields this build does not know (from a newer Aestra) are kept on save, at every level;
- *   - a damaged file fails loudly and is never overwritten; a newer format opens read-only.
+ *   - a damaged file fails loudly and opens read-only; a save that replaces it (a new album, saved on purpose) first
+ *     keeps it as .damaged, so what it held is never lost; a newer format opens read-only.
  *
  * Pure filesystem and JSON, so it is tested against temporary folders.
  */
@@ -115,6 +117,8 @@ std::string newId();
 /// The album file inside an album folder.
 std::string albumFilePath(const std::string& albumFolder);
 std::string backupPath(const std::string& albumFile);
+/// Where a save keeps a damaged album file it replaces.
+std::string damagedPath(const std::string& albumFile);
 
 /// A new album, not yet saved: its id, name and kind set.
 Album makeAlbum(const std::string& name, const std::string& kind = "album");

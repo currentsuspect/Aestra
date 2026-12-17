@@ -863,6 +863,13 @@ void testProjectProof(const fs::path& root) {
     check(r.state == LinkState::Missing && r.candidates.empty(),
           "a snapshot in a Versions folder spelled in capitals is not the project" + got(r));
     fs::remove_all(upper.parent_path());
+    const fs::path hidden = dir / "Projects" / ".history" / "Song.aes"; // an untitled document's history
+    fs::create_directories(hidden.parent_path());
+    makeProjectAt(hidden, id, {});
+    check(!linkProject(album.u8string(), hidden.u8string(), toSnapshot), "a snapshot in .history cannot be linked");
+    r = resolveProject(album.u8string(), link, {(dir / "Projects").u8string()});
+    check(r.state == LinkState::Missing && r.candidates.empty(), "nor is it found as the project" + got(r));
+    fs::remove_all(hidden.parent_path());
 
     // A link by another name to the moved project, met first in the album folder, does not hide the project.
     {

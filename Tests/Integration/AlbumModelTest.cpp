@@ -189,6 +189,7 @@ void testDamagedFile(const fs::path& dir) {
     Album fresh = sampleAlbum();
     check(save(file, fresh).ok, "a save replaces a damaged file");
     check(readAll(backupPath(file)) == bakBefore, "a damaged file never replaces a good .bak");
+    check(readAll(damagedPath(file)) == cut, "the damaged file it replaced is kept, as it was, as .damaged");
 
     const fs::path folder2 = dir / "wrongtypes";
     const std::string file2 = albumFilePath(folder2.string());

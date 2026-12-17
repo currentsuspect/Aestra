@@ -534,6 +534,10 @@ std::string backupPath(const std::string& albumFile) {
     return albumFile + ".bak";
 }
 
+std::string damagedPath(const std::string& albumFile) {
+    return albumFile + ".damaged";
+}
+
 Album makeAlbum(const std::string& name, const std::string& kind) {
     Album album;
     album.id = newId();
@@ -740,8 +744,19 @@ SaveResult save(const std::string& albumFile, const Album& album) {
                 result.error = "A newer Aestra saved this album since it was opened, so it is not saved over.";
                 return result;
             }
-            // Keep the previous good save; if it cannot be kept, the save stops before touching the album. A
-            // damaged file is never copied over a good .bak.
+            // A damaged file may still hold work that can be read by hand: it is kept as .damaged, never over the
+            // good .bak, and if it cannot be kept the save stops before touching it.
+            if (state == LoadState::Damaged) {
+                std::string keepError;
+                bool keptUnconfirmed = false;
+                if (!writeAtomically(pathOf(damagedPath(albumFile)), existing, keepError, Publish::Replace,
+                                     &keptUnconfirmed)) {
+                    result.error = "The damaged album file could not be kept, so it is not saved over: " + keepError;
+                    return result;
+                }
+                backupUnconfirmed = backupUnconfirmed || keptUnconfirmed;
+            }
+            // Keep the previous good save; if it cannot be kept, the save stops before touching the album.
             if (state == LoadState::Ok) {
                 std::string bakError;
                 if (!writeAtomically(pathOf(backupPath(albumFile)), existing, bakError, Publish::Replace,
