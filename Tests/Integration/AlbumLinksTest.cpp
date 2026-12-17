@@ -819,7 +819,9 @@ void testStoredPlaces(const fs::path& root) {
     r = resolveFile(album.u8string(), oldLink);
     check(r.state == LinkState::Found && !r.changed, "a link without a hash can only go by the fingerprint" + got(r));
 
-    // "Top/alias/../Mix.wav", where alias links to Other/Sub, is Other/Mix.wav on the disk, not Top/Mix.wav.
+    // "Top/alias/../Mix.wav", where alias links to Other/Sub, is Other/Mix.wav on a POSIX disk, not Top/Mix.wav.
+    // Windows collapses `..` by its spelling before it reaches the disk, so there the same path opens Top/Mix.wav.
+    // Either way, the place stored is the file the system opens through that path.
     writeBytes(dir / "Top" / "Mix.wav", 70 * 1024, 43);
     writeBytes(dir / "Other" / "Mix.wav", 70 * 1024, 42);
     fs::create_directories(dir / "Other" / "Sub");
@@ -829,32 +831,40 @@ void testStoredPlaces(const fs::path& root) {
         std::cout << "[SKIP] stored places through a folder link: no folder links here\n";
         return;
     }
+#ifdef _WIN32
+    const fs::path reached = dir / "Top" / "Mix.wav", beside = dir / "Other" / "Mix.wav";
+#else
+    const fs::path reached = dir / "Other" / "Mix.wav", beside = dir / "Top" / "Mix.wav";
+#endif
     const fs::path viaLink = dir / "Top" / "alias" / ".." / "Mix.wav";
+    check(fs::equivalent(viaLink, reached, ec), "the system opens the `..` path where this test expects");
     FileLink linked;
     check(linkFile(album.u8string(), viaLink.u8string(), linked), "link a file through a folder link and ..");
-    check(fs::equivalent(linked.abs, dir / "Other" / "Mix.wav"), "the place stored is the file that was read");
+    check(fs::equivalent(linked.abs, reached), "the place stored is the file that was read");
     r = resolveFile(album.u8string(), linked);
-    check(r.state == LinkState::Found && !r.changed && fs::equivalent(r.path, dir / "Other" / "Mix.wav"),
+    check(r.state == LinkState::Found && !r.changed && fs::equivalent(r.path, reached),
           "and it resolves to that file, unchanged" + got(r));
     FileLink spelled = linked; // a link stored with the `..` spelling, however it got that way
     spelled.rel.clear();
     spelled.abs = viaLink.u8string();
     r = resolveFile(album.u8string(), spelled);
-    check(r.state == LinkState::Found && !r.changed && fs::equivalent(r.path, dir / "Other" / "Mix.wav"),
-          "a stored `..` after a folder link is followed as the disk follows it" + got(r));
+    check(r.state == LinkState::Found && !r.changed && fs::equivalent(r.path, reached),
+          "a stored `..` after a folder link is followed as the system follows it" + got(r));
 
-    // Once the folder link is gone, the stored `..` path names nothing: it is not Top/Mix.wav, which only its
-    // spelling, read without the disk, would lead to.
+    // Once the folder link is gone, the stored `..` path names nothing on a POSIX disk: it is not Top/Mix.wav,
+    // which only its spelling, read without the disk, would lead to. (On Windows the spelling is what it always meant.)
     fs::remove(dir / "Top" / "alias");
+#ifndef _WIN32
     r = resolveFile(album.u8string(), spelled);
     check(!(r.state == LinkState::Found && fs::equivalent(r.path, dir / "Top" / "Mix.wav", ec)),
           "a stored `..` after a folder link that has gone does not find the file beside the link" + got(r));
+#endif
 
-    // Top/Mix.wav a hard link to Other/Mix.wav: the same file today, but two entries. The one stored is the one the
-    // link was made through, so a later re-export over Other/Mix.wav is followed, not the old file left at Top.
+    // The other file made a hard link to the one reached: the same file today, but two entries. The one stored is
+    // the one the link was made through, so a later re-export over it is followed, not the old file left beside it.
     fs::create_directory_symlink(dir / "Other" / "Sub", dir / "Top" / "alias", ec);
-    fs::remove(dir / "Top" / "Mix.wav");
-    fs::create_hard_link(dir / "Other" / "Mix.wav", dir / "Top" / "Mix.wav", ec);
+    fs::remove(beside);
+    fs::create_hard_link(reached, beside, ec);
     if (ec) {
         std::cout << "[SKIP] stored places through hard links: no hard links here\n";
         return;
@@ -862,12 +872,13 @@ void testStoredPlaces(const fs::path& root) {
     FileLink hard;
     check(linkFile(album.u8string(), viaLink.u8string(), hard), "link a hard-linked file through a folder link and ..");
     const auto canon = [](const fs::path& p) { return fs::weakly_canonical(p).generic_u8string(); };
-    check(canon(fs::u8path(hard.abs)) == canon(dir / "Other" / "Mix.wav"),
+    check(canon(fs::u8path(hard.abs)) == canon(reached),
           "the place stored is the entry reached, not another hard link to the same file: " + hard.abs);
-    writeBytes(dir / "Other" / "Mix.new", 70 * 1024, 44);
-    fs::rename(dir / "Other" / "Mix.new", dir / "Other" / "Mix.wav");
+    const fs::path fresh = reached.parent_path() / "Mix.new";
+    writeBytes(fresh, 70 * 1024, 44);
+    fs::rename(fresh, reached);
     r = resolveFile(album.u8string(), hard);
-    check(r.state == LinkState::Found && r.changed && canon(fs::u8path(r.path)) == canon(dir / "Other" / "Mix.wav"),
+    check(r.state == LinkState::Found && r.changed && canon(fs::u8path(r.path)) == canon(reached),
           "a re-export over the entry linked is followed, not the old file at its other hard link" + got(r));
 }
 
