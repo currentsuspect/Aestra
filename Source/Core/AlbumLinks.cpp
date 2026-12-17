@@ -4,6 +4,7 @@
 #include "AestraJSON.h"
 #include "ProjectIdentity.h"
 #include "Sha256.h"
+#include "TakeManager.h"
 
 #include <algorithm>
 #include <cctype>
@@ -31,11 +32,9 @@ fs::path takesDirOf(const fs::path& aes) {
     return aes.parent_path() / fs::u8path(aes.stem().u8string() + ".takes");
 }
 
-/// The manifest TakeManager reads: no larger than this, and a version it knows (TakeManager.cpp keeps the same
-/// limits, as TAKE_MAX_MANIFEST_BYTES and TAKE_MANIFEST_VERSION). A manifest it refuses gives no version ids here
-/// either, so a link never keeps ids that Versions cannot open.
-constexpr uintmax_t kManifestBytes = 4ull * 1024 * 1024;
-constexpr int kManifestVersion = 1;
+/// The largest manifest TakeManager reads. A manifest it refuses gives no version ids here either, so a link never
+/// keeps ids that Versions cannot open.
+constexpr uintmax_t kManifestBytes = TakeManager::kMaxManifestBytes;
 
 /// The Versions manifest's take ids, read as TakeManager writes them ({"version": n, "takes": [{"id": ...}]}).
 std::vector<std::string> manifestTakeIds(const fs::path& aes) {
@@ -51,23 +50,14 @@ std::vector<std::string> manifestTakeIds(const fs::path& aes) {
     if (!in)
         return ids;
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    const JSON root = JSON::parse(text);
-    if (!root.isObject() || !root.has("version") || !root["version"].isNumber() || !root.has("takes") ||
-        !root["takes"].isArray())
+    // TakeManager's own rules (version, number of versions, how an id is spelled), so the ids are exactly the ones
+    // the Versions screen shows. The file is opened here, by its UTF-8 path, not through TakeManager's narrow one.
+    const TakeManager::Manifest read = TakeManager::parseManifest(aes.u8string(), text);
+    if (!read.ok)
         return ids;
-    // TakeManager reads the version as a whole number (1.5 reads as 1) and opens only the versions it knows.
-    const double version = root["version"].asNumber();
-    if (!std::isfinite(version) || version < 1.0 || version >= static_cast<double>(kManifestVersion) + 1.0)
-        return ids;
-    const JSON& takes = root["takes"];
-    for (size_t i = 0; i < takes.size(); ++i) {
-        const JSON& take = takes[i];
-        if (!take.isObject() || !take.has("id") || !take["id"].isString())
-            continue;
-        const std::string id = take["id"].asString();
-        if (!id.empty() && id.size() <= 128)
-            ids.push_back(id);
-    }
+    for (const auto& take : read.takes)
+        if (take.id.size() <= 128)
+            ids.push_back(take.id);
     return ids;
 }
 

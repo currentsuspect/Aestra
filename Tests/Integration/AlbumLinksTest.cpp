@@ -911,6 +911,20 @@ void testProjectProof(const fs::path& root) {
     check(projectVersionIds(versioned.u8string()).empty(), "a manifest from a newer Aestra gives no version ids");
     rewrite("{\"version\": 1, \"takes\": [{\"id\": \"main\"}, {\"id\": \"take_1\"}]}" + std::string(5u << 20, ' '));
     check(projectVersionIds(versioned.u8string()).empty(), "a manifest over 4 MB gives no version ids");
+    auto manyTakes = [](size_t count) {
+        std::string text = "{\"version\": 1, \"takes\": [";
+        for (size_t i = 0; i < count; ++i)
+            text += (i ? ", " : "") + std::string("{\"id\": \"take_") + std::to_string(i) + "\"}";
+        return text + "]}";
+    };
+    rewrite(manyTakes(256));
+    check(projectVersionIds(versioned.u8string()).size() == 256, "a manifest of 256 versions reads");
+    rewrite(manyTakes(257));
+    check(projectVersionIds(versioned.u8string()).empty(),
+          "a manifest of 257 versions, which Versions refuses, gives no version ids");
+    rewrite("{\"version\": 1, \"takes\": [{\"id\": \"take 2\"}]}");
+    check(projectVersionIds(versioned.u8string()) == std::vector<std::string>{"take_2"},
+          "a version id reads as Versions spells it");
 }
 
 /// A search root, or a possible match, that cannot be read: the match the search did prove is only offered.
