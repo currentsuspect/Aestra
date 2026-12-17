@@ -168,8 +168,9 @@ bool writeFloat32Wav(const std::string& path, const std::vector<float>& samples,
 // (play, pause, stop, seek) reach the engine only when a block drains the queue. Left queued, a
 // render would save the old state and apply them mid-render. Blocks that only apply commands
 // drain them all first (a block takes at most 16), bounded by the queue's size: they play
-// nothing and leave the playhead where the commands put it, held start or not.
-void applyQueuedTransport(AudioEngine& engine, TrackManager& trackManager) {
+// nothing and leave the playhead where the commands put it, held start or not. Returns whether they
+// applied a restart (a play or a seek), which a render that never starts hands back to live playback.
+bool applyQueuedTransport(AudioEngine& engine, TrackManager& trackManager) {
     constexpr size_t kMaxBlocks = AudioCommandQueue::kQueueCapacity / 16 + 2;
     const bool wasPlaying = engine.isTransportPlaying();
     const uint64_t wasAt = engine.getGlobalSamplePos();
@@ -186,14 +187,16 @@ void applyQueuedTransport(AudioEngine& engine, TrackManager& trackManager) {
     } while (blocks < kMaxBlocks &&
              (!engine.commandQueue().empty() || engine.isTransportPlaying() != trackManager.isPlaying()));
     drainOne();
+    const bool restarted = engine.commandsOnlyRestarted();
     engine.setCommandsOnlyBlocks(false);
     engine.performNonRealtimeMaintenance();
 
     // Every render hands a playing transport back with a restart, and a restart on a timeline
     // loop's end plays on past it (the engine's rule for a placed playhead). A playhead that got
-    // there by playing would have wrapped on its next block, so it is handed back wrapped.
+    // there by playing would have wrapped on its next block, so it is handed back wrapped; one
+    // placed there by a restart these blocks applied keeps its place.
     const uint64_t at = engine.getGlobalSamplePos();
-    if (wasPlaying && engine.isTransportPlaying() && at == wasAt && engine.isLoopEnabled() &&
+    if (wasPlaying && !restarted && engine.isTransportPlaying() && at == wasAt && engine.isLoopEnabled() &&
         !engine.isPatternPlaybackMode()) {
         const double samplesPerBeat =
             (static_cast<double>(engine.getSampleRate()) * 60.0) / std::max(static_cast<double>(engine.getBPM()), 1.0);
@@ -202,6 +205,7 @@ void applyQueuedTransport(AudioEngine& engine, TrackManager& trackManager) {
         if (loopEnd > loopStart && at == loopEnd)
             engine.setGlobalSamplePos(loopStart);
     }
+    return restarted;
 }
 
 // The end of every render driven by hand. The render filled the pattern scheduler with its own
@@ -253,7 +257,7 @@ bool renderFullSong(AudioEngine& engine, TrackManager& trackManager,
                     const SongRenderScope& scope, AudioExporter::Result& outResult) {
     // This drives processBlock by hand; the live callback stands down meanwhile.
     ManualRenderLease lease(engine);
-    applyQueuedTransport(engine, trackManager);
+    const bool drainedRestart = applyQueuedTransport(engine, trackManager);
     const TrackManager::LivePatternSchedule live = trackManager.saveLivePatternSchedule();
     trackManager.buildAndShareSlotMap();
     if (auto slotMap = trackManager.getChannelSlotMapShared()) {
@@ -279,9 +283,16 @@ bool renderFullSong(AudioEngine& engine, TrackManager& trackManager,
             TrackManager& trackManager;
             AudioEngine& engine;
             const TrackManager::LivePatternSchedule& live;
+            bool drainedRestart;
             bool scheduleReplaced = false;
-            ~TimelineGuard() { finishManualRender(engine, trackManager, live, scheduleReplaced); }
-        } guard{trackManager, engine, live};
+            ~TimelineGuard() {
+                // A render that never started gives the next live block the restart it drained: the
+                // exporter restores the transport (with a restart) only once it has started.
+                if (!scheduleReplaced && drainedRestart && engine.isTransportPlaying())
+                    engine.resumeRestart();
+                finishManualRender(engine, trackManager, live, scheduleReplaced);
+            }
+        } guard{trackManager, engine, live, drainedRestart};
 
         AudioExporter exporter(engine, trackManager);
         AudioExporter::Config config;

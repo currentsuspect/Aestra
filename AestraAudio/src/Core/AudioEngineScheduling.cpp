@@ -178,6 +178,8 @@ bool AudioEngine::holdStartForScheduleRt(bool transportRestart, float* output, u
     // A render taking the user's queued transport before it starts (MuseServiceRender.cpp): the
     // commands and their edges are applied; nothing plays, and the playhead stays where they put it.
     if (start.commandsOnly.load(std::memory_order_relaxed)) {
+        if (transportRestart)
+            start.commandsOnlyRestarted.store(true, std::memory_order_relaxed);
         if (output && numFrames > 0) {
             std::memset(output, 0, static_cast<size_t>(numFrames) * std::max<uint32_t>(1, channels) * sizeof(float));
         }
