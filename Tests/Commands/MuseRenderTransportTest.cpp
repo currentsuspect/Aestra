@@ -357,6 +357,25 @@ int main() {
         check(engine.getGlobalSamplePos() == livePos, "draining the backlog doesn't move the live playhead (" +
                                                           std::to_string(livePos) + " -> " +
                                                           std::to_string(engine.getGlobalSamplePos()) + ")");
+
+        // A live block that took 16 commands carries a 17th (a second transport command) to
+        // its next block. The queue is then empty and the flags agree, but a seek is pending.
+        pump(engine, 2);
+        cmd.value1 = 1.0f;
+        cmd.samplePos = Aestra::Audio::kTransportPreservePosition;
+        for (int i = 0; i < 16; ++i)
+            engine.commandQueue().push(cmd);
+        const uint64_t seekPos = 3 * 48000;
+        cmd.samplePos = seekPos;
+        engine.commandQueue().push(cmd);
+        pump(engine, 1);
+        check(engine.commandQueue().empty() && engine.getGlobalSamplePos() != seekPos,
+              "the seek is carried, not yet applied (queue empty " + std::to_string(engine.commandQueue().empty()) +
+                  ", at " + std::to_string(engine.getGlobalSamplePos()) + ")");
+        r = call(service, request(28, "render_pattern", pattern));
+        check(status(r) == "ok" && readAll(out) == clean, "render_pattern with a carried seek renders the same audio");
+        check(tm->isPlaying() && engine.isTransportPlaying() && engine.getGlobalSamplePos() == seekPos,
+              "a carried seek lands before the render (" + std::to_string(engine.getGlobalSamplePos()) + ")");
     }
     tm->stop();
     pump(engine, 2);

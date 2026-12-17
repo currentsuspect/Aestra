@@ -169,7 +169,7 @@ bool writeFloat32Wav(const std::string& path, const std::vector<float>& samples,
 // render would save the old state and apply them mid-render. Silent one-frame blocks drain them
 // all first (a block takes at most 16), bounded by the queue's size. A playing block moves the
 // playhead one frame, so each one is taken back: queued seeks still land, nothing else moves.
-// One more block picks up a command the engine carried over at the 16-command limit.
+// The last block picks up a command the engine carried over at the 16-command limit.
 void applyQueuedTransport(AudioEngine& engine, TrackManager& trackManager) {
     constexpr size_t kMaxBlocks = AudioCommandQueue::kQueueCapacity / 16 + 2;
     std::vector<float> frame(16, 0.0f);
@@ -179,14 +179,14 @@ void applyQueuedTransport(AudioEngine& engine, TrackManager& trackManager) {
         if (engine.isTransportPlaying() && pos > 0)
             engine.setGlobalSamplePos(pos - 1);
     };
+    // At least one block, always: a live block may already have carried a command over, which
+    // leaves the queue empty and the flags agreeing while a seek is still pending.
     size_t blocks = 0;
-    while (blocks < kMaxBlocks &&
-           (!engine.commandQueue().empty() || engine.isTransportPlaying() != trackManager.isPlaying())) {
+    do {
         drainOne();
         ++blocks;
-    }
-    if (blocks == 0)
-        return;
+    } while (blocks < kMaxBlocks &&
+             (!engine.commandQueue().empty() || engine.isTransportPlaying() != trackManager.isPlaying()));
     drainOne();
     engine.performNonRealtimeMaintenance();
 }
