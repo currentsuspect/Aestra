@@ -94,6 +94,37 @@ int main() {
 
         require(FP::folderToUse(&folder, here) == folder.path, "Use this folder takes the folder you chose in the list");
         require(FP::folderToUse(nullptr, here) == here, "Use this folder takes the folder you are in when none is chosen");
+
+        // A folder picker that also offers sounds (the Arsenal's Load this folder / Load this sound).
+        const FP::Entry sound{"kick 01.wav", (dir / "kick 01.wav").string(), false, 1};
+        require(FP::listKind(Kind::Folder, true) == Kind::Audio, "A folder picker with sounds lists like a sound picker");
+        require(FP::listKind(Kind::Folder, false) == Kind::Folder, "A plain folder picker lists folders only");
+        a = FP::activate(Kind::Folder, &sound, here, true);
+        require(a.action == Action::Pick && a.path == sound.path, "Enter on a sound in a folder picker with sounds picks the sound");
+        a = FP::activate(Kind::Folder, nullptr, here, true);
+        require(a.action == Action::Pick && a.path == here, "With nothing chosen it still picks the folder you are in");
+        require(FP::folderToUse(&sound, here) == here, "Load this folder with a sound chosen loads the folder you are in");
+    }
+
+    // A click on a sound only plays it, from the start, every time; a double click never picks it (owner, 16 Dec 2026).
+    {
+        const FP::Entry folder{"Drums", (dir / "Drums").string(), true, 0};
+        const FP::Entry sound{"kick 01.wav", (dir / "kick 01.wav").string(), false, 1};
+        const FP::Entry midiFile{"hook.midi", (dir / "hook.midi").string(), false, 1};
+        for (bool dbl : {false, true}) {
+            const auto c = FP::click(Kind::Audio, false, false, sound, dbl);
+            require(c.play && !c.activate, "A click or a double click on a sound plays it and picks nothing");
+            const auto k = FP::click(Kind::Folder, true, false, sound, dbl);
+            require(k.play && !k.activate, "The same in a folder picker that lists sounds");
+        }
+        auto c = FP::click(Kind::Audio, false, false, folder, true);
+        require(!c.play && c.activate, "A double click on a folder still goes into it");
+        c = FP::click(Kind::Audio, false, false, folder, false);
+        require(!c.play && !c.activate, "A single click on a folder only chooses it");
+        c = FP::click(Kind::Midi, false, false, midiFile, true);
+        require(!c.play && c.activate, "A double click on a MIDI file still picks it");
+        c = FP::click(Kind::Audio, false, true, sound, true);
+        require(!c.play && c.activate, "While saving, a double click on a file is not a preview");
     }
 
     // Places and where a picker opens.
