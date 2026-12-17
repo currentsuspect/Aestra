@@ -4,6 +4,7 @@
 // at the same playhead and cue, paused stays paused, Arsenal playback keeps its pattern, and
 // the pattern scheduler holds what live playback scheduled, not the render's set. A render is
 // refused while a take is recording, in-process and before the app would hand it elsewhere.
+#include "AestraJSON.h"
 #include "Commands/CommandRegistry.h"
 #include "Commands/MuseService.h"
 #include "Core/AudioEngine.h"
@@ -11,13 +12,13 @@
 #include "Models/UnitManager.h"
 #include "Plugin/PluginManager.h"
 
-#include "AestraJSON.h"
-
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
@@ -325,6 +326,38 @@ int main() {
     r = call(service, request(25, "render_pattern", pattern));
     check(status(r) == "ok", "render_pattern with a queued backlog ok (" + message(r) + ")");
     check(tm->isPaused() && !engine.isTransportPlaying(), "a pause queued behind a backlog stays a pause");
+    tm->stop();
+    pump(engine, 2);
+    // Matching flags over a backlog: 16 pauses then a play, all still queued while playing. The
+    // render must not apply the pauses mid-render, and the live playhead must not move.
+    tm->setPosition(5.0);
+    tm->play();
+    pump(engine, 4);
+    {
+        const auto readAll = [](const std::filesystem::path& path) {
+            std::ifstream in(path, std::ios::binary);
+            return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+        };
+        r = call(service, request(26, "render_pattern", pattern));
+        const std::string clean = readAll(out);
+        check(status(r) == "ok" && !clean.empty(), "clean render_pattern while playing ok");
+        const uint64_t livePos = engine.getGlobalSamplePos();
+        Aestra::Audio::AudioQueueCommand cmd;
+        cmd.type = Aestra::Audio::AudioQueueCommandType::SetTransportState;
+        cmd.samplePos = Aestra::Audio::kTransportPreservePosition;
+        cmd.value1 = 0.0f;
+        for (int i = 0; i < 16; ++i)
+            engine.commandQueue().push(cmd);
+        cmd.value1 = 1.0f;
+        engine.commandQueue().push(cmd);
+        r = call(service, request(27, "render_pattern", pattern));
+        check(status(r) == "ok" && readAll(out) == clean,
+              "render_pattern over a queued pause/play backlog renders the same audio");
+        check(tm->isPlaying() && engine.isTransportPlaying(), "a pause/play backlog leaves it playing");
+        check(engine.getGlobalSamplePos() == livePos, "draining the backlog doesn't move the live playhead (" +
+                                                          std::to_string(livePos) + " -> " +
+                                                          std::to_string(engine.getGlobalSamplePos()) + ")");
+    }
     tm->stop();
     pump(engine, 2);
 

@@ -164,20 +164,30 @@ bool writeFloat32Wav(const std::string& path, const std::vector<float>& samples,
     return true;
 }
 
-// The start of every render driven by hand, under its lease. A transport command TrackManager
-// queued (play, pause, stop) reaches the engine's flag only when a block drains the queue: a
-// render saving the flag first would restore the old state, and its own first block would apply
-// the command mid-render. Silent one-frame blocks apply it first, behind a backlog too, only
-// while the two disagree.
+// The start of every render driven by hand, under its lease. TrackManager's transport commands
+// (play, pause, stop, seek) reach the engine only when a block drains the queue. Left queued, a
+// render would save the old state and apply them mid-render. Silent one-frame blocks drain them
+// all first (a block takes at most 16), bounded by the queue's size. A playing block moves the
+// playhead one frame, so each one is taken back: queued seeks still land, nothing else moves.
+// One more block picks up a command the engine carried over at the 16-command limit.
 void applyQueuedTransport(AudioEngine& engine, TrackManager& trackManager) {
-    // A block drains at most 16 commands, so a backlog takes several; bounded by the queue's size.
-    // Agreeing flags stop it: a playing transport must not move for commands that change nothing.
     constexpr size_t kMaxBlocks = AudioCommandQueue::kQueueCapacity / 16 + 2;
-    if (engine.isTransportPlaying() == trackManager.isPlaying())
-        return;
     std::vector<float> frame(16, 0.0f);
-    for (size_t i = 0; i < kMaxBlocks && engine.isTransportPlaying() != trackManager.isPlaying(); ++i)
+    const auto drainOne = [&] {
         engine.processBlock(frame.data(), nullptr, 1, 0.0);
+        const uint64_t pos = engine.getGlobalSamplePos();
+        if (engine.isTransportPlaying() && pos > 0)
+            engine.setGlobalSamplePos(pos - 1);
+    };
+    size_t blocks = 0;
+    while (blocks < kMaxBlocks &&
+           (!engine.commandQueue().empty() || engine.isTransportPlaying() != trackManager.isPlaying())) {
+        drainOne();
+        ++blocks;
+    }
+    if (blocks == 0)
+        return;
+    drainOne();
     engine.performNonRealtimeMaintenance();
 }
 
