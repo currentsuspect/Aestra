@@ -1,6 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 //
-// PreviewOwnershipTest — one preview owner at a time (browser preview, clip editor, Audition, Sample Editor).
+// PreviewOwnershipTest — one preview owner at a time (browser preview, clip editor, Audition, Sample Editor,
+// a Versions bounce).
 //
 // Browser preview and the clip editor's "Play clip" share the single PreviewEngine voice, but neither knew when
 // the other took it: starting the clip left the browser's playhead running on the clip's audio, and starting a
@@ -37,6 +38,8 @@ const char* name(PreviewOwner owner) {
         return "Audition";
     case PreviewOwner::SampleEditor:
         return "SampleEditor";
+    case PreviewOwner::Versions:
+        return "Versions";
     }
     return "?";
 }
@@ -46,7 +49,8 @@ int main() {
     PreviewOwnership ownership;
     std::vector<std::string> stopped;
     for (const auto owner :
-         {PreviewOwner::BrowserPreview, PreviewOwner::ClipEditor, PreviewOwner::Audition, PreviewOwner::SampleEditor}) {
+         {PreviewOwner::BrowserPreview, PreviewOwner::ClipEditor, PreviewOwner::Audition, PreviewOwner::SampleEditor,
+          PreviewOwner::Versions}) {
         ownership.setStopCallback(owner, [&stopped, owner]() { stopped.push_back(name(owner)); });
     }
 
@@ -98,6 +102,20 @@ int main() {
     // Double release / release with no owner: harmless, still None.
     ownership.release(PreviewOwner::ClipEditor);
     check(ownership.current() == PreviewOwner::None, "releasing when nobody owns is a no-op");
+
+    // A Versions bounce takes the shared voice like any other owner: the browser resets its UI when the bounce
+    // starts, and the bounce's own reset runs when the browser takes the voice back (it used to play through the
+    // Audition engine, which is only heard in the Audition view, so the Versions play button made no sound).
+    ownership.claim(PreviewOwner::BrowserPreview);
+    const size_t stopsBeforeVersions = stopped.size();
+    check(ownership.claim(PreviewOwner::Versions) == PreviewOwner::BrowserPreview, "versions claim returns browser");
+    check(stopped.size() == stopsBeforeVersions + 1 && stopped.back() == "BrowserPreview",
+          "versions claim stops only the browser");
+    ownership.release(PreviewOwner::BrowserPreview);
+    check(ownership.current() == PreviewOwner::Versions, "a late browser release leaves the bounce playing");
+    check(ownership.claim(PreviewOwner::BrowserPreview) == PreviewOwner::Versions, "browser claim returns versions");
+    check(stopped.back() == "Versions", "browser claim resets the Versions bounce state");
+    ownership.release(PreviewOwner::BrowserPreview);
 
     // An owner with no registered callback can still claim and be claimed from.
     PreviewOwnership bare;
