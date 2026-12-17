@@ -329,7 +329,7 @@ void testArsenalDefaultPatternRebindsAfterLoad() {
 }
 
 void testSoundSetNameRoundTrips() {
-    std::cout << "[TEST] A unit's sound set name survives save and load, and an old project has none..." << std::endl;
+    std::cout << "[TEST] A unit's sound set name and kit folder survive save and load, and an old project has neither..." << std::endl;
 
     const Aestra::Tests::ScopedTempDirectory testDirScope{"ProjectRoundTripIntegrity"};
     const auto project = testDirScope.path() / "project.aes";
@@ -338,7 +338,7 @@ void testSoundSetNameRoundTrips() {
         "version": 1, "tempo": 120.0, "playhead": 0.0, "sources": [], "patterns": [], "lanes": [],
         "arsenal": {"units": [
           {"id": 3, "name": "Hat", "enabled": true, "targetMixerRoute": -1, "color": "4286611584", "soundSet": "Trap hats",
-           "audioClipPath": "", "defaultPatternId": 0, "group": {"id": 2, "name": "Drums"}, "type": {"id": 1, "name": "Sampler"}},
+           "soundFolder": "/kits/808 Pack", "audioClipPath": "", "defaultPatternId": 0, "group": {"id": 2, "name": "Drums"}, "type": {"id": 1, "name": "Sampler"}},
           {"id": 4, "name": "Kick", "enabled": true, "targetMixerRoute": -1, "color": "4286611584",
            "audioClipPath": "", "defaultPatternId": 0, "group": {"id": 2, "name": "Drums"}, "type": {"id": 1, "name": "Sampler"}}]}
     })";
@@ -346,12 +346,16 @@ void testSoundSetNameRoundTrips() {
     assert(ProjectSerializer::load(project.string(), tm).ok);
     assert(tm->getUnitManager().getUnit(3) && tm->getUnitManager().getUnit(3)->soundSet == "Trap hats");
     assert(tm->getUnitManager().getUnit(4) && tm->getUnitManager().getUnit(4)->soundSet.empty()); // a project without the field has no set
+    assert(tm->getUnitManager().getUnit(3)->soundFolder == "/kits/808 Pack"); // the kit folder loaded with Browse a folder
+    assert(tm->getUnitManager().getUnit(4)->soundFolder.empty());              // an old project has none
 
     assert(ProjectSerializer::save(resaved.string(), tm, 120.0, 0.0));
     auto tm2 = std::make_shared<Aestra::Audio::TrackManager>();
     assert(ProjectSerializer::load(resaved.string(), tm2).ok);
     assert(tm2->getUnitManager().getUnit(3) && tm2->getUnitManager().getUnit(3)->soundSet == "Trap hats");
     assert(tm2->getUnitManager().getUnit(4) && tm2->getUnitManager().getUnit(4)->soundSet.empty());
+    assert(tm2->getUnitManager().getUnit(3)->soundFolder == "/kits/808 Pack");
+    assert(tm2->getUnitManager().getUnit(4)->soundFolder.empty());
 }
 
 void testNoteExpressionRoundTrips() {

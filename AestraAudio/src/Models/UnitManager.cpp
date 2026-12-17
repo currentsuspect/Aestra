@@ -392,6 +392,7 @@ UnitID UnitManager::duplicateUnit(UnitID sourceId) {
     if (src->role.source == RoleSource::User) dst->role = src->role; // a copy keeps what the user said, not just the name
     dst->audioClipPath    = src->audioClipPath;
     dst->soundSet         = src->soundSet;
+    dst->soundFolder      = src->soundFolder;
     dst->audioDurationSeconds  = src->audioDurationSeconds;
     dst->audioPreviewWaveform  = src->audioPreviewWaveform;
     dst->pluginId         = src->pluginId;
@@ -513,6 +514,10 @@ void UnitManager::clear() {
 
 void UnitManager::setUnitSoundSet(UnitID id, const std::string& setName) {
     if (auto* u = getUnit(id)) u->soundSet = setName;
+}
+
+void UnitManager::setUnitSoundFolder(UnitID id, const std::string& folder) {
+    if (auto* u = getUnit(id)) u->soundFolder = folder;
 }
 
 void UnitManager::setUnitName(UnitID id, const std::string& name) {
@@ -879,6 +884,7 @@ JSON UnitManager::saveToJSON(const PluginStateCaptureFn* capturer) const {
         u.set("armed", JSON(unit->isArmed));
         u.set("audioClipPath", JSON(unit->audioClipPath));
         if (!unit->soundSet.empty()) u.set("soundSet", JSON(unit->soundSet)); // additive: absent means the sound's own folder
+        if (!unit->soundFolder.empty()) u.set("soundFolder", JSON(unit->soundFolder)); // additive: absent means no kit folder
         u.set("gain", JSON(static_cast<double>(unit->gain)));
         u.set("audioDurationSeconds", JSON(unit->audioDurationSeconds));
         u.set("defaultPatternId", JSON(static_cast<double>(unit->defaultPatternId.value)));
@@ -1052,6 +1058,7 @@ void UnitManager::loadFromJSON(const JSON& json) {
         unit.isArmed = ju.has("armed") ? ju["armed"].asBool() : false;
         unit.audioClipPath = ju.has("audioClipPath") ? ju["audioClipPath"].asString() : std::string{};
         unit.soundSet = (ju.has("soundSet") && ju["soundSet"].isString()) ? ju["soundSet"].asString() : std::string{};
+        unit.soundFolder = (ju.has("soundFolder") && ju["soundFolder"].isString()) ? ju["soundFolder"].asString() : std::string{};
         unit.gain = 1.0f;
         if (ju.has("gain") && ju["gain"].isNumber()) {
             const float loadedGain = static_cast<float>(ju["gain"].asNumber());

@@ -1050,15 +1050,6 @@ void ArsenalPanel::ensureDefaultPattern() {
     }
 }
 
-void ArsenalPanel::loadKitFromFolder(const std::string& folder) {
-    if (folder.empty()) return; // picker cancelled
-    // Choosing a kit is a browsing action, not a musical edit. Never manufacture units,
-    // samples or patterns merely because a folder was selected.
-    if (m_onKitFolderSelected) {
-        m_onKitFolderSelected(folder);
-    }
-}
-
 void ArsenalPanel::renderContent(NUIRenderer& renderer) {
     WindowPanel::renderContent(renderer);
     drawCommandHeader(renderer);
@@ -1182,7 +1173,7 @@ float ArsenalPanel::maxScrollY() const {
 void ArsenalPanel::onUpdate(double dt) {
     WindowPanel::onUpdate(dt);
     if (m_fitIndicator.sync(m_fitToWidth ? 0.0f : 1.0f, dt, AestraUI::NUISegmentedControl::kIndicatorSpeed)) repaint();
-    if (auto folder = m_kitPicker.takeResult()) loadKitFromFolder(*folder); // the kit picker closed
+    if (auto picked = m_kitPicker.takeResult()) loadKitFromFolder(*picked); // the kit picker closed: a folder or one sound
     const float maxScroll = maxScrollY();
     m_targetScrollY = safeClampPanelScroll(m_targetScrollY, maxScroll);
     m_scrollY = safeClampPanelScroll(m_scrollY, maxScroll);
@@ -1946,7 +1937,7 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
     }
 
     if (event.pressed && event.button == NUIMouseButton::Left && m_kitCard.hitButton(event.position)) {
-        Aestra::InAppFilePicker::pickInto(m_kitPicker, {"Choose a folder of sounds", Aestra::FilePicking::Kind::Folder, "Use this folder", {}, {}, {}, {}}, [](Aestra::IPlatformUtils& u) { return u.selectFolderDialog("Choose a folder of sounds"); }); // Aestra's picker; Browse… = the system one, off the UI thread
+        openKitPicker(); // ArsenalPanelKit.cpp
         return true;
     }
     bool relayout = false, edited = false;
