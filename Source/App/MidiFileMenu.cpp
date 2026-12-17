@@ -22,7 +22,15 @@ void AestraApp::addImportExportMenu(AestraUI::NUIContextMenu& menu) {
         }
         // Aestra's own picker (Browse… keeps the system one for a file somewhere unusual).
         const auto import = [this](const std::string& path) { if (!path.empty() && m_content) m_content->importMidiFile(path); };
-        Aestra::FilePickerRequest request{"Import a MIDI file", Aestra::FilePicking::Kind::Midi, "Import", {}, import, {}, {}};
+        // A system window opened since this sheet did (its Open could replace the project) wins: this import waits.
+        const auto importHere = [this, import](const std::string& path) {
+            if (systemPickerOpen()) {
+                Aestra::Log::warning("Cannot import MIDI: a file picker is already open");
+                return;
+            }
+            import(path);
+        };
+        Aestra::FilePickerRequest request{"Import a MIDI file", Aestra::FilePicking::Kind::Midi, "Import", {}, importHere, {}, {}};
         request.onBrowse = [this, import]() {
             const std::string filter = std::string("MIDI File\0*.mid;*.midi\0All Files\0*.*\0",
                                                    sizeof("MIDI File\0*.mid;*.midi\0All Files\0*.*\0") - 1);

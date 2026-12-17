@@ -100,7 +100,15 @@ FilePickerDialog::FilePickerDialog() {
 std::string FilePickerDialog::typedName() const { return m_name ? m_name->getText() : std::string(); }
 
 void FilePickerDialog::open(FilePickerRequest request) {
-    if (m_isVisible) finish(false, {});  // the earlier request is cancelled, never left hanging
+    // The earlier request is cancelled, never left hanging. It hears so only once this one is in place, so a cancel
+    // that opens the picker again replaces this request through the same path, and no request goes unanswered.
+    FilePickerRequest replaced;
+    const bool replacing = m_isVisible;
+    if (replacing) {
+        stopAudition();
+        if (!m_dir.empty()) m_lastFolder[m_request.kind] = m_dir;
+        replaced = std::move(m_request);
+    }
     m_request = std::move(request);
     m_isVisible = true;
     setVisible(true);
@@ -127,6 +135,7 @@ void FilePickerDialog::open(FilePickerRequest request) {
     } else {
         m_search->setFocused(true);
     }
+    if (replacing && replaced.onCancel) replaced.onCancel();
 }
 
 void FilePickerDialog::cancel() {
@@ -159,6 +168,10 @@ void FilePickerDialog::setFolder(const std::string& dir) {
     std::error_code ec;
     const auto resolved = std::filesystem::weakly_canonical(dir, ec);
     m_dir = ec ? dir : resolved.string();
+    // A "press again to replace" answers for the folder it was asked in; another folder asks again.
+    m_saveNote.clear();
+    m_replaceTarget.clear();
+    m_chosenFile.clear();
     m_query.clear();
     if (m_search && !m_search->getText().empty()) m_search->setText("");
     rebuild();
@@ -195,7 +208,12 @@ void FilePickerDialog::select(int row, bool playIt) {
     const auto& e = m_rows[static_cast<size_t>(row)];
     if (saving()) {
         // Choosing a file that is already here takes its name (Save then asks before replacing it).
-        if (!e.folder) m_name->setText(FilePicking::saveName(e.name, m_request.saveExtension));
+        // Save goes to that exact file ("Song.AES", "Old.madproj") while the name is left as shown.
+        if (!e.folder) {
+            m_name->setText(FilePicking::saveName(e.name, m_request.saveExtension));
+            m_chosenFile = e.path;
+            m_chosenShown = typedName();
+        }
     } else if (playIt && isSound(m_request, e)) {
         audition(e);
     }
@@ -238,7 +256,9 @@ void FilePickerDialog::activate() {
 
 void FilePickerDialog::pressSave() {
     const std::string name = typedName();
-    const std::string target = FilePicking::saveTarget(m_dir, name, m_request.saveExtension);
+    const std::string target = !m_chosenFile.empty() && name == m_chosenShown
+                                   ? m_chosenFile
+                                   : FilePicking::saveTarget(m_dir, name, m_request.saveExtension);
     if (target.empty()) {
         const auto first = name.find_first_not_of(" \t");
         if (first == std::string::npos) m_saveNote = "Type a name for the file.";
@@ -256,8 +276,9 @@ void FilePickerDialog::pressSave() {
     }
     if (std::filesystem::exists(target, ec) && target != m_replaceTarget) {
         m_replaceTarget = target;  // asked once; the same name and Save again replaces it
-        m_saveNote = "\"" + std::filesystem::path(target).filename().string() + "\" is already here. Press " +
-                     (m_request.actionLabel.empty() ? std::string("Save") : m_request.actionLabel) + " again to replace it.";
+        // What to do comes first, so a long name is what gets cut short, never the way to replace it.
+        m_saveNote = "Press " + (m_request.actionLabel.empty() ? std::string("Save") : m_request.actionLabel) +
+                     " again to replace \"" + std::filesystem::path(target).filename().string() + "\"";
         setDirty(true);
         return;
     }
@@ -575,6 +596,7 @@ bool FilePickerDialog::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         // Space stops the sound that is playing, whatever is chosen now, or plays the chosen sound again, while the
         // search field is empty.
         if (!saving() && m_search && m_search->getText().empty()) {
+            if (event.repeat) return true;  // a held Space neither stops and restarts nor types
             syncAudition();
             if (!m_playing.empty()) { stopAudition(); return true; }
             if (const auto* e = selectedEntry(); e && isSound(m_request, *e)) {
@@ -594,10 +616,19 @@ bool FilePickerDialog::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
 
 bool FilePickerDialog::onCharacter(unsigned int codepoint, AestraUI::NUIModifiers modifiers) {
     if (!m_isVisible || !m_search) return true;
-    if (codepoint < 32 || codepoint > 126) return true;
+    if (codepoint < 32 || codepoint == 127) return true;
     AestraUI::NUITextInput* typing = m_search->isFocused() ? m_search.get()
                                    : (saving() && m_name && m_name->isFocused()) ? m_name.get() : nullptr;
     if (!typing) return true;
+    if (codepoint > 126) {
+        // The fields hold plain letters only for now: say so, rather than drop an accented letter without a word.
+        if (typing == m_name.get()) {
+            m_saveNote = m_request.onBrowse ? "Accented letters can't be typed here yet. Browse\xE2\x80\xA6 saves with any name."
+                                            : "Accented letters can't be typed here yet.";
+            setDirty(true);
+        }
+        return true;
+    }
     // Space with an empty search is the play key (onKeyEvent), not the first character of a search.
     if (typing == m_search.get() && !saving() && codepoint == ' ' && m_search->getText().empty()) return true;
     AestraUI::NUIKeyEvent event;

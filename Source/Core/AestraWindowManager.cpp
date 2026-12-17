@@ -542,12 +542,15 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.repeat = repeat;
             event.modifiers = m_keyModifiers;
             if (pressed) {
+                m_heldKeys.claimForSheet(key);
                 sheet->onKeyEvent(event);
             } else if (m_content) {
                 m_content->onKeyEvent(event);
             }
             return; // Block all other key handling while a sheet is shown
         }
+        // A key still held from a sheet that has closed (Escape on the picker) acts on nothing under it.
+        if (pressed && m_heldKeys.repeatOfSheetKey(key, repeat)) return;
 
         // RecoveryDialog is modal - consume all key events when visible
         if (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) {

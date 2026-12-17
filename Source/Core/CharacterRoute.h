@@ -9,14 +9,16 @@ namespace Aestra::CharacterRoute {
 
 enum class To { Nothing, Sheet, Focused };
 
-/// @param codepoint the typed character; only printable ASCII is routed (as the text fields accept)
+/// @param codepoint the typed character. Printable ASCII goes to whoever types; a letter beyond it (é, ñ) goes only to
+/// a sheet, which can tell you it can't take it yet, since no field keeps it (PR #1604 review)
 /// @param sheetVisible a sheet is up: it takes the character
 /// @param otherModalVisible a dialog without text fields blocks the root (recovery, missing audio, confirm, about)
 /// @param inputHeld input is held for a moment (a bounce)
 /// @return who hears it
 inline To route(unsigned int codepoint, bool sheetVisible, bool otherModalVisible, bool inputHeld) {
-    if (codepoint < 32 || codepoint > 126) return To::Nothing;
+    if (codepoint < 32 || codepoint == 127 || (codepoint >= 0x80 && codepoint < 0xA0)) return To::Nothing;
     if (sheetVisible) return To::Sheet;
+    if (codepoint > 126) return To::Nothing;
     if (otherModalVisible || inputHeld) return To::Nothing;
     return To::Focused;
 }
