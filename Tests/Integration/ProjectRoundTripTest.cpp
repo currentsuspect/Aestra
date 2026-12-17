@@ -619,6 +619,31 @@ int main() {
         require(result.pluginStateCaptureFailed, "A failed async capture must report pluginStateCaptureFailed");
     }
 
+    {   // A capture whose UI-thread hop never runs must stop waiting as soon as its owner
+        // is shutting down, not after the 10 s hop timeout (Dylan's log, 17 Dec 2026):
+        // the owner's shutdown runs on that same UI thread, so the hop can never run.
+        auto tmStuck = std::make_shared<TrackManager>();
+        tmStuck->getPlaylistModel().setPatternManager(&tmStuck->getPatternManager());
+        std::atomic<bool> abandon{false};
+        std::atomic<bool> stuckDone{false};
+        ProjectSerializer::SerializeResult stuck;
+        std::thread stuckWorker([&]() {
+            stuck = ProjectSerializer::serializeWithAsyncPluginCapture(
+                tmStuck, 120.0, 0.0, 0, nullptr, [](std::function<void()>) { return true; },
+                std::chrono::seconds(10), {}, [&abandon]() { return abandon.load(std::memory_order_acquire); });
+            stuckDone.store(true, std::memory_order_release);
+        });
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        const auto abandonedAt = std::chrono::steady_clock::now();
+        abandon.store(true, std::memory_order_release);
+        stuckWorker.join();
+        const auto tookMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                std::chrono::steady_clock::now() - abandonedAt).count();
+        require(stuckDone.load(std::memory_order_acquire) && tookMs < 1000,
+                "An abandoned async capture must return promptly instead of waiting out its hop timeout");
+        require(!stuck.ok, "An abandoned async capture must not report a snapshot");
+    }
+
 #ifndef _WIN32  // Windows forbids control bytes in file names; the JSON-level round trip covers the writer there.
     {   // A source path may hold any byte POSIX allows — a form feed, a vertical tab, 0x01 — and the app
         // has to read back what it saved (CR review, 14 Dec 2026). escapeString used to write those bytes

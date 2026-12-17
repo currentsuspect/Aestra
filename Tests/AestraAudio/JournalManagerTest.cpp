@@ -309,6 +309,33 @@ void testKillNineJournalReplays(const std::filesystem::path& dir) {
 
 } // namespace
 
+void testJournalManagerShutdownDoesNotWaitOutAHop(const std::filesystem::path& dir) {
+    std::cout << "[manager] shutdown lets a capture waiting on the UI thread give up at once\n";
+    // Opening a project re-initializes the journal on the UI thread. A capture
+    // waiting on a UI-thread hop used to hold that join until the 10 s hop
+    // timeout (Dylan's log, 17 Dec 2026).
+    JournalManager manager;
+    std::atomic<bool> entered{false};
+    manager.initialize(managerConfig((dir / "hop.aesj").string(), [&manager, &entered](std::string& out) {
+        entered.store(true, std::memory_order_release);
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!manager.isStopRequested() && std::chrono::steady_clock::now() < deadline)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        out.clear();
+        return false;
+    }));
+    manager.markDirty();
+    const auto enterDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (!entered.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < enterDeadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    require(entered.load(std::memory_order_acquire), "the journal worker reaches the serializer");
+    const auto started = std::chrono::steady_clock::now();
+    manager.shutdown();
+    const auto tookMs =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
+    require(tookMs < 1000, "journal shutdown returns promptly while a capture waits on a hop");
+}
+
 int main(int argc, char** argv) {
 #ifndef _WIN32
     if (argc == 3 && std::strcmp(argv[1], "--crash-after-journal") == 0) {
@@ -324,6 +351,7 @@ int main(int argc, char** argv) {
     testJournalManagerTicksAndReplays(dir.path());
     testJournalManagerPluginStateForcesFullFrame(dir.path());
     testJournalManagerOversizeSkips(dir.path());
+    testJournalManagerShutdownDoesNotWaitOutAHop(dir.path());
 #ifndef _WIN32
     testKillNineJournalReplays(dir.path());
 #endif
