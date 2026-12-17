@@ -64,8 +64,7 @@ std::vector<std::string> projectVersionIds(const std::string& aesPath);
 /// As above, reading the manifest only as far as @p counted (a search passes the size it counted, or nothing when there
 /// was no manifest it would read). A manifest that grew past that, or changed while it was read, gives no ids and sets
 /// @p changed; one that was refused when counted and still is does not.
-std::vector<std::string> projectVersionIds(const std::string& aesPath, std::optional<uintmax_t> counted,
-                                           bool& changed);
+std::vector<std::string> projectVersionIds(const std::string& aesPath, std::optional<uintmax_t> counted, bool& changed);
 
 /// A link to @p filePath as seen from the album folder, with its size, fingerprint and hash. False if the file
 /// cannot be read. Everything else about @p link (unknown fields) is kept.

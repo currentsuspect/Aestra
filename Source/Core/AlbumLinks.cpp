@@ -55,9 +55,9 @@ bool readExactly(const fs::path& p, uintmax_t size, std::string& text) {
 }
 
 /// The Versions manifest's take ids, read as TakeManager writes them ({"version": n, "takes": [{"id": ...}]}). At most
-/// @p counted bytes are read (a search passes the size it counted, or nothing when there was no manifest it would read);
-/// a manifest that grew past that, or changed while it was read, gives no ids and sets @p changed, so the search knows
-/// it did not look at it.
+/// @p counted bytes are read (a search passes the size it counted, or nothing when there was no manifest it would
+/// read); a manifest that grew past that, or changed while it was read, gives no ids and sets @p changed, so the search
+/// knows it did not look at it.
 std::vector<std::string> manifestTakeIds(const fs::path& aes, std::optional<uintmax_t> counted = kManifestBytes,
                                          bool* changed = nullptr) {
     std::vector<std::string> ids;
