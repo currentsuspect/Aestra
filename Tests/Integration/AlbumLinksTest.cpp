@@ -864,6 +864,21 @@ void testProjectProof(const fs::path& root) {
           "a snapshot in a Versions folder spelled in capitals is not the project" + got(r));
     fs::remove_all(upper.parent_path());
 
+    // A link by another name to the moved project, met first in the album folder, does not hide the project.
+    {
+        const fs::path moved = dir / "Elsewhere" / "Song.aes";
+        makeProjectAt(moved, id, {});
+        std::error_code ec;
+        fs::create_symlink(moved, album / "alias.bin", ec);
+        if (!ec) {
+            r = resolveProject(album.u8string(), link, {(dir / "Elsewhere").u8string()});
+            check(r.state == LinkState::Moved && fs::path(r.path).filename() == "Song.aes",
+                  "a link to the project by another name does not hide the project" + got(r));
+            fs::remove(album / "alias.bin");
+        }
+        fs::remove(moved);
+    }
+
     // A project cut off part way, with its id still in it, is a clue at most: the loader would refuse it.
     {
         const std::string whole = projectJson(id);

@@ -205,7 +205,8 @@ struct Walk {
  *
  * Each folder is opened on its own, so one that cannot be read (no permission, a disconnected drive, a folder that
  * vanished mid-search) is noted and skipped and the search goes on with the rest. Folder links are not followed, so
- * a link loop cannot trap it.
+ * a link loop cannot trap it. With @p skipProjectSidecars (a project search) it lists only project files outside
+ * Versions and history folders.
  */
 Walk walkFiles(const std::vector<std::string>& roots, bool skipProjectSidecars) {
     Walk walk;
@@ -255,6 +256,10 @@ Walk walkFiles(const std::vector<std::string>& roots, bool skipProjectSidecars) 
                     else
                         walk.tooDeep = true; // a match may be in there, so the search did not look everywhere
                 } else if (fs::is_regular_file(status)) {
+                    // In a project search only a project may claim a file's key: a link by another name to the
+                    // project ("alias.bin") would otherwise hide the project itself when the walk reaches it.
+                    if (skipProjectSidecars && (!hasAesExtension(entry.path()) || inProjectSidecar(entry.path())))
+                        continue;
                     if (seenFiles.insert(keyOf(entry.path())).second)
                         walk.files.push_back(entry.path());
                 }
