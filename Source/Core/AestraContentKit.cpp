@@ -29,7 +29,7 @@ void AestraContent::loadKitIntoUnit(UnitID unit, const std::string& path, bool f
     const auto start = [this, unit](const std::string& sound, const std::string& newFolder) {
         const auto* u = m_trackManager->getUnitManager().getUnit(unit);
         if (!u) return;
-        PendingKitSource source{0, u->soundFolder, u->soundSet, newFolder};
+        PendingKitSource source{0, u->soundFolder, u->soundSet, newFolder, sound};
         loadSampleIntoUnitAsync(unit, sound, false);
         {
             std::lock_guard<std::mutex> lock(m_sampleUnitLoadGenerationsMutex);
@@ -41,28 +41,37 @@ void AestraContent::loadKitIntoUnit(UnitID unit, const std::string& path, bool f
         start(path, {});
         return;
     }
+    // The latest choice wins, in the order you made them: this request takes the unit's next load generation now, so a
+    // sound still decoding for it is dropped, and a sound or folder chosen for it while this folder is looked through
+    // makes this folder load nothing.
+    uint64_t requested = 0;
+    {
+        std::lock_guard<std::mutex> lock(m_sampleUnitLoadGenerationsMutex);
+        requested = ++m_sampleUnitLoadGenerations[unit];
+    }
     auto weakSelf = weak_from_this();
-    std::thread([weakSelf, unit, path, start]() {
+    std::thread([weakSelf, unit, path, start, requested]() {
         const auto sounds = KitFolderLoad::sounds(path);  // a directory walk, capped; no decoding
         auto self = std::dynamic_pointer_cast<AestraContent>(weakSelf.lock());
         if (!self) return;
-        self->enqueueMainThreadTask([weakSelf, unit, path, start, count = sounds.size(),
+        self->enqueueMainThreadTask([weakSelf, unit, path, start, requested, count = sounds.size(),
                                      first = sounds.empty() ? std::string() : sounds.front()]() {
             auto self = std::dynamic_pointer_cast<AestraContent>(weakSelf.lock());
             if (!self || !self->m_trackManager) return;
+            {
+                std::lock_guard<std::mutex> lock(self->m_sampleUnitLoadGenerationsMutex);
+                if (self->m_sampleUnitLoadGenerations[unit] != requested) return;
+            }
             const std::string name = std::filesystem::path(path).filename().string();
             if (first.empty()) {
                 self->showToast("No sounds in " + name);
                 return;
             }
             start(first, path);
-            self->showToast("Loaded " + std::to_string(count) + (count == 1 ? " sound from " : " sounds from ") + name);
-            // The folder also opens in the File Browser, to drag a sound from it elsewhere.
-            if (self->m_browserToggle) self->m_browserToggle->setSelectedIndex(0);
-            if (self->m_fileBrowser) {
-                self->m_fileBrowser->setVisible(true);
-                self->m_fileBrowser->navigateTo(path);
-            }
+            // Said, and the folder shown, only once the first sound is in (applyKitSoundSource): a sound that cannot load says so instead.
+            const auto pending = self->m_pendingKitSources.find(unit);
+            if (pending != self->m_pendingKitSources.end())
+                pending->second.loadedNote = "Loaded " + std::to_string(count) + (count == 1 ? " sound from " : " sounds from ") + name;
         });
     }).detach();
 }
@@ -78,5 +87,16 @@ void AestraContent::applyKitSoundSource(UnitID unit, uint64_t generation, LoadSa
     units.setUnitSoundFolder(unit, it->second.newFolder);
     units.setUnitSoundSet(unit, {});
     command.setSoundSource(it->second.previousFolder, it->second.previousSet, it->second.newFolder);
+    if (!it->second.newFolder.empty()) {  // a folder: its first sound plays once, through the preview voice; transport stays put
+        const std::string sound = it->second.sound, folder = it->second.newFolder;
+        playSoundPreview(AestraUI::FileItem(std::filesystem::path(sound).filename().string(), sound, AestraUI::FileType::AudioFile, false));
+        if (!it->second.loadedNote.empty()) showToast(it->second.loadedNote);
+        // The folder also opens in the File Browser, to drag a sound from it elsewhere.
+        if (m_browserToggle) m_browserToggle->setSelectedIndex(0);
+        if (m_fileBrowser) {
+            m_fileBrowser->setVisible(true);
+            m_fileBrowser->navigateTo(folder);
+        }
+    }
     m_pendingKitSources.erase(it);
 }

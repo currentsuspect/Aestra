@@ -736,7 +736,8 @@ private:
     std::unordered_map<Aestra::Audio::UnitID, uint64_t> m_sampleUnitLoadGenerations;
     struct PendingKitSource {
         uint64_t generation = 0;  ///< the sample load it belongs to
-        std::string previousFolder, previousSet, newFolder;
+        std::string previousFolder, previousSet, newFolder, sound;  ///< sound: the one loading; a folder's first plays once it is in
+        std::string loadedNote;  ///< a folder: "Loaded N sounds from X", said once the first sound is in
     };
     std::unordered_map<Aestra::Audio::UnitID, PendingKitSource> m_pendingKitSources;  ///< main thread only
 

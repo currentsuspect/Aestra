@@ -208,6 +208,7 @@ private:
                 m_missing[id] = resolved.missing.size();
                 m_stale.erase(id);
             }
+            m_kitListed.erase(id);  // the strip shows the set now, so a kit loaded again lists afresh
         } else if (!unit->soundFolder.empty()) {
             // A folder of sounds loaded with "Browse a folder": walk every sound in it, nested folders included. Listed again only
             // when the folder changes or the drawer opens; a folder that is gone (a project from another computer) walks the

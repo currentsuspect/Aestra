@@ -104,6 +104,9 @@ int main() {
         check(t.kind == Kind::NewSampler, "every sampler already plays something: a new sampler");
         t = KitFolderLoad::target({}, 0);
         check(t.kind == Kind::NewSampler, "an empty Arsenal: a new sampler");
+        const uint64_t big = 4294967297ULL;  // unit ids are 64 bits; this one is 1 if cut to 32
+        t = KitFolderLoad::target({{1, true, false}, {big, true, false}}, big);
+        check(t.kind == Kind::Unit && t.unit == big, "a unit id past 32 bits stays itself");
     }
 
     std::cout << "The words\n";

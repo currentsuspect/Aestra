@@ -43,20 +43,21 @@ void ArsenalPanel::loadKitFromFolder(const std::string& picked) {
     if (picked.empty() || !m_trackManager) return;  // picker cancelled
     std::error_code ec;
     const bool folder = std::filesystem::is_directory(picked, ec);
-    const auto load = [this, picked, folder]() {
-        // Looked at again here: a question may have been up in between.
-        const auto target = kitTarget();
+    const auto target = kitTarget();
+    // Loads into the sampler chosen now (the one a question names), never one chosen again later: a sample that finishes
+    // loading while the question is up selects its own unit.
+    const auto load = [this, picked, folder, target]() {
         UnitID unit = target.unit;
         if (target.kind == KitFolderLoad::Target::Kind::NewSampler) {
             createUnitOfType(UnitType::Sampler);
             unit = m_selectedUnitId;
         }
-        if (unit == 0 || !m_trackManager->getUnitManager().getUnit(unit)) return;
+        const auto* u = unit == 0 ? nullptr : m_trackManager->getUnitManager().getUnit(unit);
+        if (!u || (u->type != UnitType::Sampler && u->type != UnitType::PitchedSampler)) return;  // gone, or no longer a sampler
         m_lanes.reveal(unit);  // its row opens, so the kit's arrows and count show
         if (m_onLoadIntoUnit) m_onLoadIntoUnit(unit, picked, folder);
         repaint();
     };
-    const auto target = kitTarget();
     if (target.replaces && m_onConfirmDelete) {
         const auto* unit = m_trackManager->getUnitManager().getUnit(target.unit);
         const auto q = KitFolderLoad::replaceQuestion(unit ? unit->name : std::string("this sampler"),

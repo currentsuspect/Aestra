@@ -298,7 +298,14 @@ void FilePickerDialog::calculateLayout() {
     m_searchRect = AestraUI::NUIRect(m_dialogRect.x + 24.0f + titleW, m_dialogRect.y + 20.0f,
                                      std::max(80.0f, m_dialogRect.right() - 56.0f - (m_dialogRect.x + 24.0f + titleW)), 32.0f);
 
-    const float bodyY = m_dialogRect.y + HEADER_H, bodyBottom = m_dialogRect.bottom() - FOOTER_H;
+    // The buttons first: on a narrow window they stack, and the footer grows to hold them so none covers a row.
+    const std::string main = mainLabel(m_request);
+    std::vector<HS::Answer> answers{{main, HS::ButtonKind::Primary}};
+    if (!m_request.soundLabel.empty()) answers.push_back({m_request.soundLabel, HS::ButtonKind::Secondary});
+    if (m_request.onBrowse) answers.push_back({"Browse\xE2\x80\xA6", HS::ButtonKind::Secondary});
+    m_footerH = std::max(FOOTER_H, HS::answersHeight(dialogW, answers) + (FOOTER_H - 36.0f));
+
+    const float bodyY = m_dialogRect.y + HEADER_H, bodyBottom = m_dialogRect.bottom() - m_footerH;
     const float railW = std::min(RAIL_W, std::floor(dialogW * 0.3f));
     m_placeRects.clear();
     for (size_t i = 0; i < m_places.size(); ++i) {
@@ -318,10 +325,6 @@ void FilePickerDialog::calculateLayout() {
     for (int i = 0; i < rendered; ++i)
         m_rowRects.push_back(AestraUI::NUIRect(m_listRect.x, m_listRect.y + static_cast<float>(i) * ROW_H, m_listRect.width, ROW_H - 2.0f));
 
-    const std::string main = mainLabel(m_request);
-    std::vector<HS::Answer> answers{{main, HS::ButtonKind::Primary}};
-    if (!m_request.soundLabel.empty()) answers.push_back({m_request.soundLabel, HS::ButtonKind::Secondary});
-    if (m_request.onBrowse) answers.push_back({"Browse\xE2\x80\xA6", HS::ButtonKind::Secondary});
     float answersH = 0.0f;
     const auto rects = HS::layoutAnswers(m_dialogRect, m_dialogRect.bottom() - 20.0f, answers, answersH);
     size_t next = 0;
@@ -373,7 +376,7 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
     renderer.strokeCircle({gx, gy}, 4.0f, 1.4f, theme.textMuted);
     renderer.drawLine({gx + 3.0f, gy + 3.0f}, {gx + 6.5f, gy + 6.5f}, 1.4f, theme.textMuted);
 
-    const float bodyY = m_dialogRect.y + HEADER_H, bodyBottom = m_dialogRect.bottom() - FOOTER_H;
+    const float bodyY = m_dialogRect.y + HEADER_H, bodyBottom = m_dialogRect.bottom() - m_footerH;
     renderer.fillRect({m_dialogRect.x, bodyY - 1.0f, m_dialogRect.width, 1.0f}, theme.divider);
     renderer.fillRect({m_dialogRect.x, bodyBottom, m_dialogRect.width, 1.0f}, theme.divider);
     const float railW = std::min(RAIL_W, std::floor(m_dialogRect.width * 0.3f));

@@ -103,6 +103,7 @@ private:
     // Layout, recalculated for render and hit testing.
     AestraUI::NUIRect m_dialogRect, m_closeRect, m_searchRect, m_listRect, m_pathRect, m_upRect, m_noteRect;
     AestraUI::NUIRect m_mainRect, m_soundRect, m_browseRect, m_nameRect;
+    float m_footerH = 72.0f;  ///< the footer, taller when a narrow window stacks the buttons
     std::vector<AestraUI::NUIRect> m_placeRects;
     std::vector<AestraUI::NUIRect> m_rowRects;  ///< visible rows; index = row - m_scroll
     int m_visibleRows{1};

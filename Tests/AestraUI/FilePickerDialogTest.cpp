@@ -226,6 +226,19 @@ int main() {
         dialog.onRender(renderer);
         dialog.onMouseEvent(click(centre(dialog.m_mainRect)));
         check(picks == 2 && picked == canon(root), "Load this folder hands back the folder you are in");
+
+        // A narrow window stacks the three buttons; the footer grows so none covers a row.
+        r.onBrowse = []() {};
+        dialog.setBounds({0.0f, 0.0f, 400.0f, 500.0f});
+        dialog.open(r);
+        dialog.onRender(renderer);
+        check(dialog.m_soundRect.y > dialog.m_mainRect.y, "the buttons stack on a narrow window");
+        const float buttonsTop = std::min({dialog.m_mainRect.y, dialog.m_soundRect.y, dialog.m_browseRect.y});
+        bool covered = false;
+        for (const auto& row : dialog.m_rowRects) covered = covered || row.bottom() > buttonsTop;
+        check(!dialog.m_rowRects.empty() && !covered, "no button covers a row");
+        dialog.cancel();
+        dialog.setBounds({0.0f, 0.0f, 1366.0f, 768.0f});
     }
 
     std::cout << "A new request cancels the one before\n";

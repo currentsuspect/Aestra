@@ -38,21 +38,21 @@ struct KitFolderLoad {
 
     /// A unit as the Arsenal lists it, top to bottom.
     struct Row {
-        uint32_t id = 0;
+        uint64_t id = 0;  ///< a UnitID, 64 bits
         bool sampler = false;   ///< Sampler or 808: a unit a folder of sounds can load into
         bool hasSound = false;  ///< it already plays a sample
     };
 
     struct Target {
         enum class Kind { Unit, NewSampler } kind = Kind::NewSampler;
-        uint32_t unit = 0;      ///< for Kind::Unit
+        uint64_t unit = 0;      ///< for Kind::Unit
         bool replaces = false;  ///< loading takes the place of the sounds this unit has: ask first
     };
 
     /// Where a browse loads: the selected unit when it is a sampler (asking first when it already has sounds); otherwise
     /// the first sampler with no sound yet; otherwise a new sampler. So a second sampler browsing a second folder adds a
     /// kit and never touches the first.
-    static Target target(const std::vector<Row>& rows, uint32_t selected) {
+    static Target target(const std::vector<Row>& rows, uint64_t selected) {
         for (const auto& r : rows)
             if (r.id != 0 && r.id == selected && r.sampler) return {Target::Kind::Unit, r.id, r.hasSound};
         for (const auto& r : rows)
