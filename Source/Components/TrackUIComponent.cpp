@@ -169,7 +169,6 @@ TrackUIComponent::TrackUIComponent(PlaylistLaneID laneId, std::shared_ptr<MixerC
     , m_channel(channel)
     , m_trackManager(trackManager)
 {
-    ++s_liveRows;
     // Create track name label
     m_nameLabel = std::make_shared<AestraUI::NUILabel>();
     
@@ -258,6 +257,7 @@ TrackUIComponent::TrackUIComponent(PlaylistLaneID laneId, std::shared_ptr<MixerC
     addChild(m_expandButton);
 
     updateUI();
+    ++s_liveRows; // counted once built: a throwing constructor never reaches the destructor's decrement
 }
 
 TrackUIComponent::~TrackUIComponent() {
