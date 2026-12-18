@@ -99,6 +99,8 @@ public:
     // Track Management
     void addTrack(const std::string& name = "");
     void refreshTracks();
+    /// Full row rebuilds so far (#673/#994: the log shows how often the timeline rebuilds every row).
+    uint64_t refreshCount() const { return m_refreshCount; }
     void invalidateAllCaches();
 
     void invalidateCache(); // Keep for compatibility
@@ -522,6 +524,7 @@ private:
     std::shared_ptr<TrackManager> m_trackManager;
     std::vector<std::shared_ptr<TrackUIComponent>> m_trackUIComponents;
     bool m_needsTrackRefresh = true; // Lazy-init: defer refreshTracks() from ctor to first render
+    uint64_t m_refreshCount = 0;      // full row rebuilds, for the refreshTracks log line
     bool m_renderOccluded = false;   // an opaque panel covers the whole timeline: draw nothing
     ::AestraUI::NUIPlatformBridge* m_window = nullptr;
 
