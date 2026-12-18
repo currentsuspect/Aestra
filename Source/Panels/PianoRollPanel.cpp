@@ -6,6 +6,7 @@
 #include "AudioEngine.h"
 #include "AudioCommandQueue.h"
 #include "PatternManager.h"
+#include "Models/EditingUnit.h"
 #include "Commands/AddNoteCommand.h"
 #include "Commands/RemoveNoteCommand.h"
 #include "Commands/MoveNoteCommand.h"
@@ -100,25 +101,9 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
             return;
         }
         savePattern();
-        UnitID resolvedUnitId = 0;
-        if (const auto* pattern = m_trackManager->getPatternManager().getPattern(patternId);
-            pattern && pattern->isMidi()) {
-            const auto& midiPayload = std::get<MidiPayload>(pattern->payload);
-            const auto noteIt = std::find_if(midiPayload.notes.begin(), midiPayload.notes.end(),
-                                             [](const MidiNote& note) { return note.unitId != 0; });
-            if (noteIt != midiPayload.notes.end()) {
-                resolvedUnitId = noteIt->unitId;
-            }
-        }
-        if (resolvedUnitId == 0) {
-            for (const auto unitId : m_trackManager->getUnitManager().getAllUnitIDs()) {
-                const auto* unit = m_trackManager->getUnitManager().getUnit(unitId);
-                if (unit && unit->defaultPatternId == patternId) {
-                    resolvedUnitId = unitId;
-                    break;
-                }
-            }
-        }
+        // Never a unit the rack no longer has, or new notes would be written under it and play nothing.
+        const UnitID resolvedUnitId = editingUnitForPattern(
+            m_trackManager->getUnitManager(), m_trackManager->getPatternManager().getPattern(patternId), patternId);
         if (resolvedUnitId != 0 && resolvedUnitId != m_editingUnitId) {
             setEditingUnit(resolvedUnitId);
         }
@@ -712,6 +697,7 @@ void PianoRollPanel::setEditingUnit(UnitID unitId) {
     if (m_switchingUnit) {
         return;
     }
+    if (m_trackManager) unitId = liveUnitOrNone(m_trackManager->getUnitManager(), unitId); // a gone unit is no unit
     const bool changed = unitId != m_editingUnitId;
     if (changed && m_currentPatternId.isValid()) {
         m_switchingUnit = true;

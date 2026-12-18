@@ -1922,6 +1922,11 @@ add_executable(ArsenalUnitGroupTest AestraAudio/ArsenalUnitGroupTest.cpp)
 target_link_libraries(ArsenalUnitGroupTest PRIVATE AestraAudio)
 add_test(NAME ArsenalUnitGroupTest COMMAND ArsenalUnitGroupTest)
 set_tests_properties(ArsenalUnitGroupTest PROPERTIES LABELS "arsenal;regression;contract:application")
+# The piano roll writes notes only under an Arsenal unit that exists (missing-unit warnings on load).
+add_executable(EditingUnitTest AestraAudio/EditingUnitTest.cpp)
+target_link_libraries(EditingUnitTest PRIVATE AestraAudio)
+add_test(NAME EditingUnitTest COMMAND EditingUnitTest)
+set_tests_properties(EditingUnitTest PROPERTIES LABELS "arsenal;pianoroll;regression;contract:application")
 add_executable(ArsenalUnitTypeTransitionTest AestraAudio/ArsenalUnitTypeTransitionTest.cpp)
 target_link_libraries(ArsenalUnitTypeTransitionTest PRIVATE AestraAudio)
 add_test(NAME ArsenalUnitTypeTransitionTest COMMAND ArsenalUnitTypeTransitionTest)
@@ -3911,6 +3916,44 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME ArsenalKitOfferRefreshTest COMMAND ArsenalKitOfferRefreshTest)
     set_tests_properties(ArsenalKitOfferRefreshTest PROPERTIES LABELS "ui;regression;contract:application")
+endif()
+
+# The Arsenal tells the editors when no unit is left selected, so no note is written under a unit that is gone.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(ArsenalSelectionClearTest AestraUI_Core AestraUI_Platform)
+    add_executable(ArsenalSelectionClearTest
+        AestraUI/ArsenalSelectionClearTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/WindowPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanelPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/AudioClipEditorPanelLayout.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ClipPiecesView.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ClipKnob.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/SampleEditorPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/UISurfaceStore.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
+    )
+    target_link_libraries(ArsenalSelectionClearTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(ArsenalSelectionClearTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Tests
+        ${CMAKE_SOURCE_DIR}/Tests/AestraAudio
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ArsenalSelectionClearTest COMMAND ArsenalSelectionClearTest)
+    set_tests_properties(ArsenalSelectionClearTest PROPERTIES LABELS "ui;regression;contract:application")
 endif()
 
 # V8-S1: the export dialog is NUI widgets: fits, per-state visibility, stems toggle, failure path.
@@ -6035,6 +6078,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         PanelFrameTest
         WindowPanelFrameOnTopTest
         ArsenalKitOfferRefreshTest
+        ArsenalSelectionClearTest
         HoverShapeGuardTest
         HoverFillShapeTest
         ClipEditorMathTest

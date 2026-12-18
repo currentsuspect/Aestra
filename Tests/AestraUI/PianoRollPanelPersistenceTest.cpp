@@ -459,6 +459,18 @@ void testPanelShellMatchesOtherPanels() {
     expect(!editor.isFullWindow(), "the piano roll is not a full-window editor");
 }
 
+// New notes are never written under a unit the rack no longer has (missing-unit warnings on every load).
+void testEditingUnitIsAlwaysALiveUnit() {
+    auto trackManager = std::make_shared<TrackManager>();
+    auto& units = trackManager->getUnitManager();
+    const UnitID keys = units.createUnit("Keys", UnitType::Sampler);
+    PianoRollPanel editor(trackManager);
+    editor.setEditingUnit(keys);
+    expect(editor.getEditingUnitId() == keys, "control: a unit in the rack is the editing unit");
+    editor.setEditingUnit(keys + 41);
+    expect(editor.getEditingUnitId() == 0, "a unit id that names nothing in the rack is not taken as the editing unit");
+}
+
 int main() {
     testPanelShellMatchesOtherPanels();
     testDuplicateKeepsChanceAndRatchet();
@@ -469,6 +481,7 @@ int main() {
     testHarmonyContextRoundtripThroughPanel();
     testSelectionSurvivesCommittedEditRoundTrip();
     testNoteEditsSizeThePatternToItsNotes();
+    testEditingUnitIsAlwaysALiveUnit();
     if (failures == 0) {
         std::cout << "PianoRollPanelPersistenceTest passed\n";
         return EXIT_SUCCESS;
