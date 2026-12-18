@@ -312,13 +312,17 @@ void TrackManagerUI::refreshTracks() {
             this->selectTrack(trackComp, intent);
         });
 
-        trackUI->setOnSendToAudition([this, i, lane]() {
-            if (this->m_onSendToAudition) {
+        trackUI->setOnSendToAudition([this, i, laneId]() {
+            // Look the lane up on the press, never keep its address: lanes live in a
+            // vector, so a lane added or removed without a rebuild (Muse, an import)
+            // moves them all and a kept pointer reads freed memory (#994).
+            const auto* current = m_trackManager ? m_trackManager->getPlaylistModel().getLane(laneId) : nullptr;
+            if (this->m_onSendToAudition && current) {
                 // Lanes and mixer channels are separate domains (#761 review);
                 // resolve through the shared helper so the row button and the
                 // toolbar menu audition the same channel.
-                const uint32_t channelIndex = this->resolveLaneToChannelIndex(lane, static_cast<uint32_t>(i));
-                this->m_onSendToAudition(channelIndex, lane->name);
+                const uint32_t channelIndex = this->resolveLaneToChannelIndex(current, static_cast<uint32_t>(i));
+                this->m_onSendToAudition(channelIndex, current->name);
             }
         });
 
@@ -389,7 +393,10 @@ void TrackManagerUI::refreshTracks() {
 
     invalidateCache(); // Invalidate cache when tracks refreshed
 
-    Log::info("refreshTracks: completed, created " + std::to_string(m_trackUIComponents.size()) + " TrackUIs");
+    // #673: rows alive across the app after this rebuild; above the rows shown means an old generation survived.
+    Log::info("refreshTracks #" + std::to_string(++m_refreshCount) + ": created " +
+              std::to_string(m_trackUIComponents.size()) + " TrackUIs, " +
+              std::to_string(TrackUIComponent::liveInstanceCount()) + " alive");
     // The row count just changed (and with it where the folded empty-track row sits, V82-T2): place the rows now
     // rather than on the next resize, which a refresh from paint may never get.
     layoutTracks();
@@ -921,7 +928,11 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
             item->setOnClick(std::move(fn));
             menu->addItem(item);
         };
-        withIcon("Rename Track", AestraUI::MenuIcons::rename(), [this, selectedTrack]() { beginTrackRename(selectedTrack); });
+        // The menu outlives its row: rebuilds run from paint while it is open, so find the lane's row on the click (#994).
+        withIcon("Rename Track", AestraUI::MenuIcons::rename(), [this, laneId]() {
+            for (const auto& row : m_trackUIComponents)
+                if (row && row->getLaneId() == laneId) return beginTrackRename(row.get());
+        });
         if (lane->trackId != 0)
             withIcon("Duplicate Track", AestraUI::MenuIcons::duplicate(), [this, laneId]() {
                 auto cmd = std::make_shared<DuplicateTrackCommand>(*m_trackManager, laneId);
