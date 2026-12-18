@@ -339,12 +339,11 @@ void ArsenalPanel::refreshUnits() {
 
     m_selectedUnitIds.erase(std::remove_if(m_selectedUnitIds.begin(), m_selectedUnitIds.end(),
         [&](UnitID id) { return std::find(unitIDs.begin(), unitIDs.end(), id) == unitIDs.end(); }), m_selectedUnitIds.end());
+    const UnitID selectedBefore = m_selectedUnitId; // falling to none is passed on too, or editors keep a gone unit
     if (std::find(m_selectedUnitIds.begin(), m_selectedUnitIds.end(), m_selectedUnitId) == m_selectedUnitIds.end())
         m_selectedUnitId = m_selectedUnitIds.empty() ? 0 : m_selectedUnitIds.front();
     if (m_unitSelectionAnchor == 0 && !m_selectedUnitIds.empty()) m_unitSelectionAnchor = m_selectedUnitIds.front();
-    if (m_onSelectedUnitChanged && m_selectedUnitId != 0) {
-        m_onSelectedUnitChanged(m_selectedUnitId);
-    }
+    if (m_onSelectedUnitChanged && (m_selectedUnitId || selectedBefore)) m_onSelectedUnitChanged(m_selectedUnitId);
     
     for (size_t i = 0; i < unitIDs.size(); ++i) {
         auto row = std::make_shared<UnitRow>(m_trackManager, unitMgr, unitIDs[i], m_activePatternID);
@@ -709,7 +708,7 @@ bool ArsenalPanel::removeSelectedUnits() {
     }
 
     refreshUnits();
-    if (m_onSelectedUnitChanged && m_selectedUnitId != 0) m_onSelectedUnitChanged(m_selectedUnitId);
+    if (m_onSelectedUnitChanged) m_onSelectedUnitChanged(m_selectedUnitId); // 0 when the last unit went
     if (m_activePatternID.isValid() && m_onPatternEdited) m_onPatternEdited(m_activePatternID);
     Log::info("[Arsenal] Removed " + std::to_string(targets.size()) + " unit(s)");
     return true;
