@@ -202,7 +202,6 @@ bool NUITextInput::onMouseEvent(const NUIMouseEvent& event)
             selectionEnd_ = caretPosition_;
             hasSelection_ = true;
         }
-        
         setDirty(true);
         return true;
     }
@@ -232,7 +231,10 @@ bool NUITextInput::onKeyEvent(const NUIKeyEvent& event)
             return true;
         }
         const EditSnapshot before{text_, caretPosition_, selectionStart_, selectionEnd_, hasSelection_};
+        const std::weak_ptr<NUIComponent> alive = weak_from_this();
+        const bool shared = !alive.expired();
         handleKeyInput(event);
+        if (shared && alive.expired()) return true; // a Return, Escape, Tab or arrow callback freed this field
         if (text_ != before.text) {
             m_undoEdits.push_back(before);
             if (m_undoEdits.size() > 256) m_undoEdits.erase(m_undoEdits.begin());
@@ -295,13 +297,11 @@ void NUITextInput::onFocusLost()
     NUIComponent::onFocusLost();
     showCaret_ = false;
     clearSelection();
-    
+    setDirty(true); // before the callback: committing on focus loss may close and free this field
     if (m_onFocusLostCallback)
     {
         m_onFocusLostCallback();
     }
-    
-    setDirty(true);
 }
 
 void NUITextInput::onMouseEnter()

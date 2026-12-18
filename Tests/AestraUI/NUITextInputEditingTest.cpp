@@ -25,7 +25,10 @@
  */
 
 #include "Base/NUITextInput.h"
+#include <cstring>
 #include <iostream>
+#include <memory>
+#include <new>
 #include <string>
 
 using namespace AestraUI;
@@ -201,6 +204,63 @@ static void test_select_all_leaves_caret_at_end() {
     PASS("selectAll leaves the caret at the selection's end");
 }
 
+/// A focused field that only its host holds, built in a buffer that is scribbled over when the field is freed,
+/// so reading it afterwards fails here even without a memory checker.
+alignas(NUITextInput) static unsigned char g_scribbledStorage[sizeof(NUITextInput)];
+
+static std::shared_ptr<NUITextInput> makeScribbledField(bool& freed)
+{
+    std::shared_ptr<NUITextInput> field(new (g_scribbledStorage) NUITextInput("120"), [&freed](NUITextInput* f) {
+        f->~NUITextInput();
+        std::memset(g_scribbledStorage, 0xA5, sizeof(g_scribbledStorage));
+        freed = true;
+    });
+    field->setVisible(true);
+    field->setFocused(true);
+    return field;
+}
+
+/// Enter, Escape, Tab, the arrows and focus loss run host callbacks that may close and free the field: the BPM
+/// editor resets its input on Enter and on clicking away, and the plugin searches drop their panel. The field
+/// must read nothing of itself after that.
+static void test_callback_may_free_the_field()
+{
+    for (const NUIKeyCode code : {NUIKeyCode::Enter, NUIKeyCode::Escape, NUIKeyCode::Tab, NUIKeyCode::Down}) {
+        bool freed = false;
+        auto owner = makeScribbledField(freed);
+        const auto close = [&owner]() { owner.reset(); };
+        owner->setOnReturnKey(close);
+        owner->setOnEscapeKey(close);
+        owner->setOnTabKey(close);
+        owner->setOnArrowKey([close](int) { close(); });
+        NUIKeyEvent event;
+        event.keyCode = code;
+        event.pressed = true;
+        const bool handled = owner->onKeyEvent(event);
+        ASSERT(freed && !owner, "the key's callback freed the field");
+        ASSERT(handled, "and the key still counts as handled");
+    }
+    {
+        bool freed = false;
+        auto owner = makeScribbledField(freed);
+        owner->setOnFocusLost([&owner]() { owner.reset(); });
+        owner->setFocused(false);
+        ASSERT(freed && !owner, "clicking away freed the field through its focus-lost callback");
+    }
+
+    // A field nobody holds through a shared pointer still keeps its undo history.
+    auto input = makeFocusedInput("12");
+    typeChar(*input, '3');
+    NUIKeyEvent undo;
+    undo.keyCode = NUIKeyCode::Z;
+    undo.modifiers = NUIModifiers::Ctrl;
+    undo.pressed = true;
+    input->onKeyEvent(undo);
+    ASSERT(input->getText() == "12", "Ctrl+Z undoes typing in a field without a shared owner, got \"" +
+                                         input->getText() + "\"");
+    PASS("a callback that frees the field leaves nothing reading it afterwards");
+}
+
 int main() {
     std::cout << "========================================\n";
     std::cout << "  NUITextInput Editing Regression Tests\n";
@@ -215,6 +275,7 @@ int main() {
     test_negative_value_entry_over_selection();
     test_prepend_regression_is_gone();
     test_select_all_leaves_caret_at_end();
+    test_callback_may_free_the_field();
 
     std::cout << "\n========================================\n";
     if (testsFailed == 0) {
