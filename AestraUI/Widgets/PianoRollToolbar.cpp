@@ -602,8 +602,8 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         // Each name is a chip with a chevron, so it reads as the dropdown it is (both open their list).
         // The chip's text is truncated to fit its own slot; nothing overflows into the next control.
         const auto crumbChip = [&](const std::string& label, float labelSize, float maxTextW, const std::shared_ptr<NUIButton>& button,
-                                   const NUIColor& ink) {
-            const float cap = std::min(maxTextW, std::max(24.0f, rightReserve - x - 34.0f));
+                                   const NUIColor& ink, float leaveAfter = 0.0f) {
+            const float cap = std::min(maxTextW, std::max(24.0f, rightReserve - leaveAfter - x - 34.0f));
             const std::string shown = truncateToWidth(renderer, label, labelSize, cap);
             const float tw = std::min(renderer.measureText(shown, labelSize).width, cap);
             const float w = tw + 34.0f;
@@ -617,9 +617,14 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
             renderer.drawLine({cx, cy + 2.0f}, {cx + 3.5f, cy - 1.5f}, 1.5f, muted);
             x += w + 8.0f;
         };
-        crumbChip(labelOf(m_appliedPatternChoices, m_appliedPatternSelection, m_patternName), 13.0f, 220.0f, m_patternCrumbBtn, text);
         // With no unit resolved the chip said nothing at all (an empty pill with a chevron): it names what it picks.
         const std::string unitLabel = labelOf(m_appliedUnitChoices, m_appliedUnitSelection, "");
+        // The pattern chip leaves room for the unit chip after it: each chip was capped against the reserved edge on
+        // its own, so a long pattern name took it all and the unit chip pushed the tool switch into "Muse".
+        const float unitChipW =
+            std::min(renderer.measureText(unitLabel.empty() ? std::string("Unit") : unitLabel, fs).width, 180.0f) + 34.0f + 8.0f;
+        crumbChip(labelOf(m_appliedPatternChoices, m_appliedPatternSelection, m_patternName), 13.0f, 220.0f, m_patternCrumbBtn, text,
+                  unitChipW);
         crumbChip(unitLabel.empty() ? std::string("Unit") : unitLabel, fs, 180.0f, m_unitCrumbBtn,
                   unitLabel.empty() ? muted : secondary);
         x += 22.0f;
