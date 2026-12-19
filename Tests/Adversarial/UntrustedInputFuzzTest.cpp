@@ -493,8 +493,14 @@ void fuzzJournal(const fs::path& dir, const std::string& projectSeed) {
         const bool ok = ProjectSerializer::replayJournalFile((dir / "seed.aesj").string(), snap, upTo);
         std::cout << "journal seed: " << base.size() << " bytes, replays " << (ok ? "ok" : "FAILED")
                   << (ok && snap == snaps.back() ? " to the last snapshot" : " (not the last snapshot)") << "\n";
-        if (!ok)
+        // The unmodified seed must replay to its last snapshot, or a reader that refuses every journal would pass.
+        if (!ok || snap != snaps.back()) {
+            finding("journal-seed", -1,
+                    ok ? "the unmodified journal replays to a different state than its last snapshot"
+                       : "the unmodified journal does not replay",
+                    base, ".aesj");
             return;
+        }
     }
     const std::set<std::string> valid(snaps.begin(), snaps.end());
     int ok = 0, refused = 0;
@@ -687,10 +693,14 @@ int main(int argc, char** argv) {
 
     std::vector<std::string> projectSeeds;
     const fs::path fixtures = AESTRA_PROJECT_FIXTURE_DIR;
+    std::vector<fs::path> fixturePaths;
     if (!fixtures.empty() && fs::exists(fixtures))
         for (const auto& e : fs::recursive_directory_iterator(fixtures))
             if (e.is_regular_file() && e.path().extension() == ".aes")
-                projectSeeds.push_back(readAll(e.path()));
+                fixturePaths.push_back(e.path());
+    std::sort(fixturePaths.begin(), fixturePaths.end()); // enumeration order varies; a seed must not
+    for (const auto& path : fixturePaths)
+        projectSeeds.push_back(readAll(path));
     projectSeeds.push_back(buildRichProject(tmp.path()));
     std::cout << "project seeds: " << projectSeeds.size() << "\n";
 

@@ -285,7 +285,12 @@ int main(int argc, char** argv) {
         } else if (a == "--blocks") {
             blocks = std::stoi(next());
         } else if (a == "--block") {
-            block = static_cast<uint32_t>(std::stoi(next()));
+            const int b = std::stoi(next());
+            if (b <= 0) {
+                std::cerr << "--block must be positive\n";
+                return 2;
+            }
+            block = static_cast<uint32_t>(b);
         } else if (a == "--json") {
             jsonOut = next();
         } else {
@@ -309,10 +314,17 @@ int main(int argc, char** argv) {
     }
     if (!jsonOut.empty()) {
         std::ofstream f(jsonOut);
-        f << "[\n";
-        for (size_t i = 0; i < rows.size(); ++i)
-            f << "  " << rows[i] << (i + 1 < rows.size() ? ",\n" : "\n");
-        f << "]\n";
+        if (f) {
+            f << "[\n";
+            for (size_t i = 0; i < rows.size(); ++i)
+                f << "  " << rows[i] << (i + 1 < rows.size() ? ",\n" : "\n");
+            f << "]\n";
+            f.close();
+        }
+        if (!f) {
+            std::cerr << "could not write " << jsonOut << "\n";
+            ++failures;
+        }
     }
     std::error_code ec;
     fs::remove_all(dir, ec);

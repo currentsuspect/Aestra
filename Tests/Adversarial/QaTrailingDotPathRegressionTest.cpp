@@ -56,9 +56,11 @@ int main() {
     std::vector<float> data;
     uint32_t rate = 0, channels = 0;
     const bool decoded = Aestra::Audio::decodeAudioFile(dotted.string(), data, rate, channels);
-    std::cout << (decoded && channels == 1 && data.size() == 4800 ? "  ok   " : "  FAIL ")
-              << "a valid WAV named 'kick.' decodes (" << data.size() << " samples)\n";
-    failures += !(decoded && channels == 1 && data.size() == 4800);
+    // decodeAudioFile always returns stereo (forceStereo), so the 4800 mono frames come back as 9600 samples.
+    const bool decodedOk = decoded && channels == 2 && data.size() == 9600;
+    std::cout << (decodedOk ? "  ok   " : "  FAIL ") << "a valid WAV named 'kick.' decodes (" << data.size()
+              << " samples, " << channels << " channels)\n";
+    failures += !decodedOk;
 
     data.clear();
     const bool dirDecoded = Aestra::Audio::decodeAudioFile((tmp.path() / ".").string(), data, rate, channels);

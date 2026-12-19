@@ -168,6 +168,7 @@ struct Options {
     std::set<std::string> skipVerbs; // --skip-verbs a,b: steer away from verbs with a known open finding
     bool strictRoundtrip = false;    // --strict-roundtrip: do not mask QA-003 (lane with no track gains one on load)
     std::string script; // --script FILE: run these JSON requests in order and print each step's effect
+    bool bootstrap = false; // --bootstrap: with --script, start from the same project a fuzz seed starts from
 };
 
 int g_findings = 0;
@@ -277,15 +278,24 @@ struct Session {
         return JSON::parse(service->handleRequest(req.toString()));
     }
 
+    // Empty unless the last snapshot() could not serialize the project (QA-001 class of failure). Callers
+    // report it instead of storing the returned text as a project state.
+    std::string snapshotError;
+
     std::string snapshot() {
+        snapshotError.clear();
         ProjectSerializer::SerializeResult ser;
         try {
             ser = ProjectSerializer::serialize(tm, tm->getPlaylistModel().getBPM(), 0.0, 2);
         } catch (const std::exception& e) {
-            return std::string("<serialize threw: ") + e.what() + ">"; // QA-001 class of failure
+            snapshotError = std::string("serialize threw: ") + e.what();
+            return "<" + snapshotError + ">";
         }
-        return normalizeSnapshot(ser.ok ? ser.contents : std::string("<serialize failed>")) +
-               "\nengineBpm=" + std::to_string(engine.getBPM());
+        if (!ser.ok) {
+            snapshotError = "serialize failed";
+            return "<serialize failed>";
+        }
+        return normalizeSnapshot(ser.contents) + "\nengineBpm=" + std::to_string(engine.getBPM());
     }
 };
 
@@ -647,6 +657,54 @@ void exerciseAudio(Session& s, uint64_t seed, int step, bool trapRt) {
         finding("audio-peak", seed, step, "output peak " + std::to_string(peak) + " (> +18 dBFS)");
 }
 
+// Every seed starts from a small audible project (one audio clip and one sampler pattern at bar 1), so the
+// audio checks render content; history is then cleared so undo cannot step below this start. Script replay
+// with --bootstrap runs the same setup. Returns an empty string, or what refused.
+std::string bootstrapProject(Session& s, const std::vector<std::string>& files) {
+    if (files.empty())
+        return {};
+    std::string refused;
+    auto must = [&](const std::string& verb, const JSON& args) {
+        JSON r = s.call(verb, args);
+        if (r["status"].asString() != "ok" && refused.empty())
+            refused = verb + ": " + (r.has("message") ? r["message"].asString() : r["status"].asString());
+        return r;
+    };
+    JSON a = JSON::object();
+    must("add_lane", a);
+    a.set("track", JSON(0.0));
+    a.set("file", JSON(files[0]));
+    a.set("bar", JSON(1.0));
+    must("add_clip", a);
+    JSON u = must("add_unit", JSON::object());
+    JSON unitId = u["result"].has("createdId") ? u["result"]["createdId"] : JSON(1.0);
+    // add_unit creates the unit's own MIDI pattern; its id is not fixed (the clip above has its own pattern).
+    JSON patternId;
+    JSON units = s.call("list_units")["result"];
+    const JSON& list = units.isArray() ? units : units["units"];
+    for (size_t i = 0; list.isArray() && i < list.size(); ++i)
+        if (list[i]["id"].toString() == unitId.toString())
+            patternId = list[i]["defaultPatternId"];
+    if (patternId.isNull() && refused.empty())
+        refused = "list_units: no defaultPatternId for the new unit";
+    JSON ls = JSON::object();
+    ls.set("unit", unitId);
+    ls.set("file", JSON(files[0]));
+    must("load_sample", ls);
+    JSON n = JSON::object();
+    n.set("pattern", patternId);
+    n.set("unit", unitId);
+    n.set("notes", JSON(std::string("0,60,1;1,64,1;2,67,1;3,72,1")));
+    must("add_notes", n);
+    JSON ap = JSON::object();
+    ap.set("pattern", patternId);
+    ap.set("track", JSON(0.0));
+    ap.set("start", JSON(0.0));
+    must("arrange_pattern", ap);
+    s.tm->getCommandHistory().clear();
+    return refused;
+}
+
 int runSeed(const Options& opt, uint64_t seed, const fs::path& dir, const std::vector<std::string>& files) {
     const int findingsBefore = g_findings;
     std::mt19937_64 rng(seed);
@@ -666,33 +724,18 @@ int runSeed(const Options& opt, uint64_t seed, const fs::path& dir, const std::v
         verbs.push_back(&c);
     }
 
-    // Every seed starts from a small audible project (one audio clip and one sampler pattern at bar 1), so
-    // the audio checks render content; history is then cleared so undo cannot step below this start.
-    if (!files.empty()) {
-        JSON a = JSON::object();
-        s.call("add_lane", a);
-        a.set("track", JSON(0.0));
-        a.set("file", JSON(files[0]));
-        a.set("bar", JSON(1.0));
-        s.call("add_clip", a);
-        JSON u = s.call("add_unit");
-        const double unitId = u["result"].has("createdId") ? u["result"]["createdId"].asNumber() : 1.0;
-        JSON ls = JSON::object();
-        ls.set("unit", JSON(unitId));
-        ls.set("file", JSON(files[0]));
-        s.call("load_sample", ls);
-        JSON n = JSON::object();
-        n.set("pattern", JSON(1.0));
-        n.set("unit", JSON(unitId));
-        n.set("notes", JSON(std::string("0,60,1;1,64,1;2,67,1;3,72,1")));
-        s.call("add_notes", n);
-        JSON ap = JSON::object();
-        ap.set("pattern", JSON(1.0));
-        ap.set("track", JSON(0.0));
-        ap.set("start", JSON(0.0));
-        s.call("arrange_pattern", ap);
-        s.tm->getCommandHistory().clear();
+    if (verbs.empty()) {
+        std::cerr << "--skip-verbs leaves no verbs to generate\n";
+        return 1;
     }
+    auto filtered = [&](const char* name) -> const CommandSchema* {
+        for (const auto* c : verbs)
+            if (c->verb == name)
+                return c;
+        return nullptr;
+    };
+    if (const std::string refused = bootstrapProject(s, files); !refused.empty())
+        finding("setup-refused", seed, -1, "seed setup step refused: " + refused);
     std::vector<std::string> states{s.snapshot()};
     size_t pos = 0; // index into states of the current history position
     double nanBaseline = 0.0;
@@ -705,6 +748,7 @@ int runSeed(const Options& opt, uint64_t seed, const fs::path& dir, const std::v
         const auto& history = s.tm->getCommandHistory();
         const size_t undo0 = history.getUndoStack().size();
         const auto top0 = undo0 ? history.getUndoStack().back().get() : nullptr;
+        const size_t redo0 = history.getRedoStack().size();
 
         // 15%: walk the history instead of editing.
         std::string verb;
@@ -719,12 +763,13 @@ int runSeed(const Options& opt, uint64_t seed, const fs::path& dir, const std::v
         else {
             const CommandSchema* c = verbs[gen.pick((int)verbs.size())];
             // Bias towards creators while the project is small.
-            if (pools.trackCount < 3 && gen.chance(30))
-                c = &*std::find_if(commands.begin(), commands.end(), [](auto& x) { return x.verb == "add_track"; });
-            else if (pools.unitIds.size() < 2 && gen.chance(30))
-                c = &*std::find_if(commands.begin(), commands.end(), [](auto& x) { return x.verb == "add_unit"; });
-            else if (pools.clipIds.size() < 2 && gen.chance(25))
-                c = &*std::find_if(commands.begin(), commands.end(), [](auto& x) { return x.verb == "add_clip"; });
+            // Bias towards creators while the project is small, from the --skip-verbs filtered list only.
+            if (pools.trackCount < 3 && gen.chance(30) && filtered("add_track"))
+                c = filtered("add_track");
+            else if (pools.unitIds.size() < 2 && gen.chance(30) && filtered("add_unit"))
+                c = filtered("add_unit");
+            else if (pools.clipIds.size() < 2 && gen.chance(25) && filtered("add_clip"))
+                c = filtered("add_clip");
             verb = c->verb;
             args = gen.build(*c);
         }
@@ -757,6 +802,11 @@ int runSeed(const Options& opt, uint64_t seed, const fs::path& dir, const std::v
             finding("protocol", seed, step, verb + " returned status '" + status + "'");
 
         const std::string after = s.snapshot();
+        if (!s.snapshotError.empty()) {
+            finding("serialize-failed", seed, step, verb + " " + line.substr(0, 300) + " -> " + status +
+                                                        ", then the project no longer serializes: " + s.snapshotError);
+            break; // every later snapshot would fail the same way; nothing below can be checked
+        }
         const size_t undo1 = history.getUndoStack().size();
         const auto top1 = undo1 ? history.getUndoStack().back().get() : nullptr;
         if (opt.trace)
@@ -784,6 +834,10 @@ int runSeed(const Options& opt, uint64_t seed, const fs::path& dir, const std::v
             if (undo1 != undo0 || top1 != top0)
                 finding("refusal-history", seed, step, ctx + " (history changed although the verb was refused)");
         } else {
+            if (isTransportVerb(verb) && (undo1 != undo0 || top1 != top0 ||
+                                          history.getRedoStack().size() != redo0))
+                finding("transport-history", seed, step,
+                        ctx + " (transport changed the undo/redo history; QA-002 class)"); // model resyncs below
             const bool newEntry = undo1 == undo0 + 1 || (undo1 == undo0 && top1 != top0);
             if (newEntry) {
                 states.resize(pos + 1);
@@ -836,15 +890,25 @@ int runSeed(const Options& opt, uint64_t seed, const fs::path& dir, const std::v
                                 "save+load changed the project, " + diffSummary(mask(b), mask(a)));
                     // Second generation must be a fixed point, with no masking: save the reloaded project again.
                     const fs::path file2 = dir / ("rt2_" + std::to_string(seed) + ".aes");
-                    ProjectSerializer::save(file2.string(), fresh.tm, res.tempo, 0.0);
-                    Session third;
-                    auto res2 = ProjectSerializer::load(file2.string(), third.tm);
-                    auto c = normalizeSnapshot(ProjectSerializer::serialize(third.tm, res2.tempo, 0.0, 2).contents);
-                    if (!res2.ok)
-                        finding("reload2-failed", seed, step, "second-generation reload failed: " + res2.errorMessage);
-                    else if (b != c)
-                        finding("roundtrip-unstable", seed, step,
-                                "a reloaded project changes again on its next save+load, " + diffSummary(c, b));
+                    std::error_code rmEc;
+                    fs::remove(file2, rmEc); // never let a failed save leave the previous checkpoint to load
+                    if (!ProjectSerializer::save(file2.string(), fresh.tm, res.tempo, 0.0)) {
+                        finding("save2-failed", seed, step, "saving the reloaded project failed");
+                    } else {
+                        Session third;
+                        auto res2 = ProjectSerializer::load(file2.string(), third.tm);
+                        if (!res2.ok) {
+                            finding("reload2-failed", seed, step,
+                                    "second-generation reload failed: " + res2.errorMessage);
+                        } else {
+                            auto c = normalizeSnapshot(
+                                ProjectSerializer::serialize(third.tm, res2.tempo, 0.0, 2).contents);
+                            if (b != c)
+                                finding("roundtrip-unstable", seed, step,
+                                        "a reloaded project changes again on its next save+load, " +
+                                            diffSummary(c, b));
+                        }
+                    }
                 }
             }
         }
@@ -894,6 +958,8 @@ int main(int argc, char** argv) {
             opt.trace = true;
         else if (a == "--script")
             opt.script = next();
+        else if (a == "--bootstrap")
+            opt.bootstrap = true;
         else if (a == "--strict-roundtrip")
             opt.strictRoundtrip = true;
         else if (a == "--skip-verbs") {
@@ -927,11 +993,33 @@ int main(int argc, char** argv) {
         // diffs. Prints every step's status and what it changed.
         Session s;
         std::ifstream in(opt.script);
+        if (!in) {
+            std::cerr << "cannot open script " << opt.script << "\n";
+            return 2;
+        }
+        std::string idPrefix;
+        if (opt.bootstrap) {
+            if (const std::string refused = bootstrapProject(s, files); !refused.empty())
+                std::cout << "bootstrap: " << refused << "\n";
+            // The bootstrap's own ids carry this process's prefix; learn it so $IDP lines resolve.
+            JSON units = s.call("list_units")["result"];
+            const JSON& list = units.isArray() ? units : units["units"];
+            if (list.isArray() && list.size() && list[0]["id"].isString() && list[0]["id"].asString().size() == 32)
+                idPrefix = list[0]["id"].asString().substr(0, 16);
+        }
         std::string line;
         std::vector<std::string> history{s.snapshot()};
-        std::string idPrefix;
         while (std::getline(in, line)) {
             if (line.empty() || line[0] == '#')
+                continue;
+            // Accept raw --trace output too: "STEP <n> {json}" lines replay, "  -> ..." and summaries are skipped.
+            if (line.rfind("STEP ", 0) == 0) {
+                const size_t sp = line.find(' ', 5);
+                line = sp == std::string::npos ? std::string() : line.substr(sp + 1);
+            } else if (line[0] != '{' && line != "save_reload" && line.rfind("verify_file ", 0) != 0) {
+                continue;
+            }
+            if (line.empty())
                 continue;
             for (size_t p; (p = line.find("$DIR")) != std::string::npos;)
                 line.replace(p, 4, tmp.path().string());
@@ -987,6 +1075,10 @@ int main(int argc, char** argv) {
                 if (history[k] == after && after != before)
                     std::cout << "  (state equals state #" << k << ")\n";
             history.push_back(after);
+        }
+        if (in.bad()) {
+            std::cerr << "read error in script " << opt.script << "\n";
+            return 2;
         }
         std::cout << "FINAL\n" << s.snapshot() << "\n";
         return 0;

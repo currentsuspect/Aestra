@@ -327,6 +327,23 @@
       "evidence": "untrusted-input fuzzer seed 1 iter 149",
       "cause": "Suspected: first load derives duration from the bad value without the clamp the second load applies",
       "regression_test": "QaProjectRoundTripTool on the saved input"
+    },
+    {
+      "id": "QA-019",
+      "severity": "P4",
+      "subsystem": "Muse clip editing / project load",
+      "status": "confirmed",
+      "preconditions": "A project with an audio clip",
+      "steps": [
+        "trim_clip --id <clip> --start 48 --end 4294967296",
+        "save, reload"
+      ],
+      "expected": "trim_clip refuses an end the loader will not accept, or the loader keeps the duration",
+      "actual": "the model holds a duration of 4294967247.96 beats; after save and load it is 1000000",
+      "frequency": "deterministic",
+      "evidence": "MuseStateFuzzTest seed 1 step 49 (after the seed-setup fix)",
+      "cause": "Confirmed: trim_clip has no upper limit (CommandRegistry.cpp trim_clip); the loader clamps clip duration to 1,000,000 (ProjectSerializer.cpp finiteNumberOr(..., 1000000.0))",
+      "regression_test": "MuseStateFuzzTest --seed 1 --steps 50 (roundtrip-mismatch at step 49)"
     }
   ],
   "not_reproduced": [
