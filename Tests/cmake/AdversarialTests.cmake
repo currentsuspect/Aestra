@@ -86,7 +86,8 @@ set_tests_properties(QaMuseStateRegressionTest PROPERTIES
     TIMEOUT 120)
 
 # Scaling benchmark (not a pass/fail test): builds 1..100-track projects through Muse and records build,
-# save, load, memory and processBlock timing. Run by hand; registered only under the "benchmark" label.
+# save, load, memory and processBlock timing. Run the full sweep by hand; the registered 1- and 5-track run
+# fails only on refused setup requests or non-finite audio (no timing targets).
 add_executable(QaScalingBench
     Adversarial/QaScalingBench.cpp
     ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp)
@@ -94,7 +95,7 @@ target_link_libraries(QaScalingBench PRIVATE AestraAudio)
 target_include_directories(QaScalingBench PRIVATE $<TARGET_PROPERTY:MuseStateFuzzTest,INCLUDE_DIRECTORIES>)
 add_test(NAME QaScalingBench COMMAND QaScalingBench --tracks 1,5 --blocks 200)
 set_tests_properties(QaScalingBench PROPERTIES
-    LABELS "adversarial;benchmark;audio;contract:performance"
+    LABELS "adversarial;smoke;audio;contract:audio"
     ENVIRONMENT "AESTRA_HEADLESS=1"
     TIMEOUT 300)
 
