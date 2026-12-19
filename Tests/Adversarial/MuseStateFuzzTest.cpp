@@ -57,6 +57,10 @@
 #include <string>
 #include <vector>
 
+#if defined(_WIN32)
+#include <malloc.h> // _aligned_malloc / _aligned_free: MSVC has no std::aligned_alloc
+#endif
+
 #if defined(__linux__)
 #include <dlfcn.h>
 #include <pthread.h>
@@ -111,7 +115,11 @@ void* operator new(std::size_t size, std::align_val_t al) {
     noteRtAlloc();
     std::size_t a = static_cast<std::size_t>(al);
     std::size_t rounded = ((size ? size : 1) + a - 1) / a * a;
+#if defined(_WIN32)
+    if (void* p = _aligned_malloc(rounded, a))
+#else
     if (void* p = std::aligned_alloc(a, rounded))
+#endif
         return p;
     throw std::bad_alloc();
 }
@@ -119,8 +127,13 @@ void operator delete(void* p) noexcept { std::free(p); }
 void operator delete[](void* p) noexcept { std::free(p); }
 void operator delete(void* p, std::size_t) noexcept { std::free(p); }
 void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
+#if defined(_WIN32)
+void operator delete(void* p, std::align_val_t) noexcept { _aligned_free(p); }
+void operator delete(void* p, std::size_t, std::align_val_t) noexcept { _aligned_free(p); }
+#else
 void operator delete(void* p, std::align_val_t) noexcept { std::free(p); }
 void operator delete(void* p, std::size_t, std::align_val_t) noexcept { std::free(p); }
+#endif
 
 #if AESTRA_FUZZ_LOCK_TRAP
 namespace {
