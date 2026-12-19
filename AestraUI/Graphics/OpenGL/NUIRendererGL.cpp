@@ -2090,6 +2090,10 @@ void NUIRendererGL::drawTextCentered(const std::string& text, const NUIRect& rec
 }
 
 NUIRenderer::FontMetrics NUIRendererGL::getFontMetrics(float fontSize) const {
+    // The same readability floor drawText() and measureText() apply: a 9 px label is drawn at 11 px, so its metrics
+    // must be the 11 px ones, or anything placed by them (baselines, optical centring) is off by the difference
+    // (the Arsenal ruler's beat numbers sat 3 px below the bar numbers they were aligned to).
+    fontSize = normalizeSmallTextSize(fontSize);
     NUIRenderer::FontMetrics metrics;
     if (fontInitialized_) {
         const AtlasInfo atlas = selectAtlas(fontSize);
