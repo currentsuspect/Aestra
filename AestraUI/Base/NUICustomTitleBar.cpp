@@ -284,10 +284,9 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
         const float rectX = std::round(centerX - rectW * 0.5f);
         const float rectY = bounds.y + std::round((height_ - rectH) * 0.5f);
         NUIRect toggleBg(rectX, rectY, rectW, rectH);
-        const float radius = 6.0f;
-        // Elevated fill to separate from surrounding chrome
-        renderer.fillRoundedRect(toggleBg, radius, themeManager.getColor("backgroundSecondary").withAlpha(0.98f));
-        renderer.strokeRoundedRect(toggleBg, radius, 1.0f, themeManager.getColor("border").withAlpha(0.24f));
+        // No plate behind the switch: it is its own sunk pill track (NUISegmentedControl::paintPill), flush with the
+        // bar like every other well. A 6 px-radius filled + outlined rectangle here showed as a ring around the round
+        // track in every theme (owner, 19 Dec 2026). The hairline to its right still sets it apart.
         renderer.drawLine({toggleBg.right() + 16.0f, toggleBg.y}, {toggleBg.right() + 16.0f, toggleBg.bottom()},
                           1.0f, themeManager.getColor("border").withAlpha(0.24f));
     }

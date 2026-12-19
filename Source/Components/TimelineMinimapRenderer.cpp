@@ -301,8 +301,10 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
         }
     }
 
-    // Viewport outline stays above the content; fill was rendered beneath it.
-    if (hasViewportRect) {
+    // Viewport outline stays above the content; fill was rendered beneath it. It is drawn only when the view shows
+    // part of the song: with the whole song in view the frame spanned the band and read as a selection that was
+    // not there (owner, 19 Dec 2026).
+    if (hasViewportRect && viewportRect.width < map.width * 0.98f) {
         renderer.strokeRoundedRect(viewportRect, 5.0f, 1.0f, colors.viewOutline);
         const float handleH = std::min(10.0f, std::max(4.0f, viewportRect.height - 4.0f));
         const float handleY = viewportRect.y + (viewportRect.height - handleH) * 0.5f;
