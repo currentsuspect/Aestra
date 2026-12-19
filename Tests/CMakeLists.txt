@@ -6120,6 +6120,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/cmake/CommandsTests.cmake)  # undo/redo, Muse,
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/ProjectTests.cmake)   # clips, lanes, drag/drop, dirty state
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/PluginTests.cmake)    # EQ, dynamics, modulation, filters
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/ReverbTests.cmake)    # AestraVerb regressions, probes, labs
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/AdversarialTests.cmake) # QA campaign fuzzers and stress harnesses
 
 # =============================================================================
 # Headless Tests (Deterministic, no audio hardware required)
