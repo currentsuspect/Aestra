@@ -208,7 +208,9 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
     const NUIColor accountInk = m_statusHovered ? text : muted;
     if (showStatus) {
         renderer.drawText(status, {statusX, textY}, userFont, accountInk);
-        renderer.drawText("·", {tierX - kSeparatorW * 0.62f, textY}, userFont,
+        // Centred in the gap by its measured width (a fixed 0.62 of the gap sat ~1.5 px right of centre).
+        const float dotW = renderer.measureText("·", userFont).width;
+        renderer.drawText("·", {std::round(tierX - (kSeparatorW + dotW) * 0.5f), textY}, userFont,
                           themeManager.getColor("textDisabled"));
     }
     if (showBadge) {
@@ -246,7 +248,7 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
             }
             versionChipRect_ = NUIRect();
             if (!chipBranch_.empty()) {  // which branch and version this is: a click opens the picker
-                const std::string label = chipVersion_.empty() ? chipBranch_ : chipBranch_ + "  \xc2\xb7  " + chipVersion_;
+                const std::string label = chipVersion_.empty() ? chipBranch_ : chipBranch_ + " \xc2\xb7 " + chipVersion_;
                 const float labelW = renderer.measureText(label, userFont).width;
                 const float chipW = labelW + 14.0f + 8.0f + 14.0f + 12.0f;
                 const float chipX = nameX - 14.0f - chipW;

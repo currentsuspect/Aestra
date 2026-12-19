@@ -202,7 +202,7 @@ std::string ExportDialog::summaryText() const {
         size = buf;
     }
     const std::string files = m_stems ? "one WAV per track, plus the master" : "one stereo file";
-    return std::string(length) + "  \xc2\xb7  " + size + "  \xc2\xb7  " + files;
+    return std::string(length) + " \xc2\xb7 " + size + " \xc2\xb7 " + files;
 }
 
 void ExportDialog::layoutSettingsBoard() {
