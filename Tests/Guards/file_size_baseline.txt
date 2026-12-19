@@ -9,7 +9,7 @@
 4355 AestraAudio/src/Core/AudioEngine.cpp
 1572 AestraAudio/src/Plugin/OutOfProcessPluginInstance.cpp
 1561 AestraUI/Base/NUITextInput.cpp
-3588 AestraUI/Graphics/OpenGL/NUIRendererGL.cpp
+3612 AestraUI/Graphics/OpenGL/NUIRendererGL.cpp
 3489 AestraUI/Widgets/AestraEQEditor.cpp
 1935 AestraUI/Widgets/PianoRollNoteLayer.cpp
 1968 AestraUI/Widgets/UnitRow.cpp

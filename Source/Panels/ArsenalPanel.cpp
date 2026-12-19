@@ -1450,8 +1450,7 @@ void ArsenalPanel::drawProgressHeader(NUIRenderer& renderer, const NUIRect& boun
     const auto st = Aestra::ArsenalResponsive::steppersFor(controlWidth);
 
     const float compactHitArea = themeProps.layout.minimumHitArea;
-    // The pill starts on the header's 16 px inset (leftCard is 4 in), the same edge as the pattern cards above it.
-    m_barsDecrementRect = NUIRect(leftCard.x + 12.0f, leftCard.y + 4.0f, compactHitArea, leftCard.height - 8.0f);
+    m_barsDecrementRect = NUIRect(leftCard.x + 12.0f, leftCard.y + 4.0f, compactHitArea, leftCard.height - 8.0f); // on the 16 px inset
     m_barsValueRect = NUIRect(m_barsDecrementRect.right() + st.gapInner, leftCard.y + 4.0f, st.barsValueW, leftCard.height - 8.0f);
     m_barsIncrementRect = NUIRect(m_barsValueRect.right() + st.gapInner, leftCard.y + 4.0f, compactHitArea, leftCard.height - 8.0f);
 

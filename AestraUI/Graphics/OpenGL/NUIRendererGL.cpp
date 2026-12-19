@@ -2097,9 +2097,7 @@ void NUIRendererGL::drawTextCentered(const std::string& text, const NUIRect& rec
 }
 
 NUIRenderer::FontMetrics NUIRendererGL::getFontMetrics(float fontSize) const {
-    // The same readability floor drawText() and measureText() apply: a 9 px label is drawn at 11 px, so its metrics
-    // must be the 11 px ones, or anything placed by them (baselines, optical centring) is off by the difference
-    // (the Arsenal ruler's beat numbers sat 3 px below the bar numbers they were aligned to).
+    // drawText()'s 11 px floor applies here too, or baselines placed from these metrics drift (ruler beats sat 3 px low).
     fontSize = normalizeSmallTextSize(fontSize);
     NUIRenderer::FontMetrics metrics;
     if (fontInitialized_) {
@@ -2776,8 +2774,7 @@ void NUIRendererGL::renderTextWithFont(const std::string& text, const NUIPoint& 
                 it = atlas.cache->find(codepoint);
             }
         }
-        // No face has it: draw the missing-character box rather than an invisible gap (a name in an uncovered script
-        // drew as a blank strip; QA, 19 Dec 2026). measureText() uses the same box, so layout and drawing agree.
+        // No face has it: draw the missing-character box (as measureText() does), never a blank strip (QA, 19 Dec).
         if (it == atlas.cache->end()) it = missingGlyphBox(atlas);
         if (it == atlas.cache->end()) {
             // Still missing — advance by replacement width so layout doesn't collapse
