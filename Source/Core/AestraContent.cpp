@@ -1000,7 +1000,7 @@ void AestraContent::setupBrowserPanels() {
 void AestraContent::setupMixerPanels() {
     // Create panels (add to overlay)
     m_mixerPanel = std::make_shared<MixerPanel>(m_trackManager);
-    m_mixerPanel->setVisible(false);
+    m_mixerPanel->setVisible(false); if (auto vm = m_mixerPanel->getViewModel()) vm->setSelectionModel(&m_selectionModel); // a channel is one selection with its track (slice 3)
     m_mixerPanel->setOnClose([this]() { setViewOpen(Audio::ViewType::Mixer, false); }); // close, never toggle: a covered panel's toggle raises it
     if (const auto mixerUI = m_mixerPanel->getMixerUI()) {
         wireMixerFinder(*mixerUI); // catalog refresh, Recent/Favorites, the full list (AestraContentPluginCatalog.cpp)
@@ -4524,7 +4524,7 @@ void AestraContent::refreshProjectViews() {
         auto viewModel = m_mixerPanel->getViewModel();
         if (viewModel && viewModel->getSelectedChannelId() < 0) {
             if (auto* ch = viewModel->getMaster()) {
-                viewModel->setSelectedChannelId(static_cast<int32_t>(ch->id));
+                viewModel->setSelectedChannelId(static_cast<int32_t>(ch->id), false); // a display default, not a pick
                 m_lastSelectedChannelId = 0xFFFFFFFFu;
             }
         }

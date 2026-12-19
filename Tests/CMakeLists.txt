@@ -4448,6 +4448,27 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME UIMixerInspectorColumnTest COMMAND UIMixerInspectorColumnTest)
     set_tests_properties(UIMixerInspectorColumnTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
+    # Selection System Spec slice 3: a mixer channel is one selection with its timeline track.
+    aestra_require_ui_targets(MixerSelectionModelTest AestraUI_Core AestraUI_Platform)
+    add_executable(MixerSelectionModelTest
+        AestraUI/MixerSelectionModelTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/MixerViewModel.cpp
+    )
+    target_link_libraries(MixerSelectionModelTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(MixerSelectionModelTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source/Core
+    )
+    add_test(NAME MixerSelectionModelTest COMMAND MixerSelectionModelTest)
+    set_tests_properties(MixerSelectionModelTest PROPERTIES LABELS "ui;selection;mixer;regression;contract:application")
 endif()
 
 # The routing graph is the full panel only; the minimap mode is gone (FD-28 point 8).

@@ -1298,3 +1298,54 @@ void MixerViewModel::removeInsert(uint32_t channelId, int slot) {
 }
 
 } // namespace Aestra
+
+namespace Aestra {
+
+// =============================================================================
+// Selection System Spec slice 3: a mixer channel is one selection with its timeline track
+// =============================================================================
+
+void MixerViewModel::setSelectionModel(Aestra::SelectionModel* model) {
+    m_selectionSub.reset();
+    m_selectionModel = model;
+    if (!m_selectionModel) return;
+    m_selectionSub = m_selectionModel->subscribe([this](const Aestra::SelectionChange&) { onSelectionModelChanged(); });
+    onSelectionModelChanged();
+}
+
+void MixerViewModel::setSelectedChannelId(int32_t id, bool fromUser) {
+    m_selectedChannelId = id;
+    if (!fromUser || !m_selectionModel) return;
+    m_pushingSelection = true;
+    if (id < 0) {
+        const auto& active = m_selectionModel->active();
+        if (active && active->surface == Aestra::SelectionSurface::TracksAndChannels)
+            m_selectionModel->clear(Aestra::Reason::Click);
+    } else {
+        m_selectionModel->select(Aestra::SelectionSurface::TracksAndChannels, {channelSelectionKey(id)},
+                                 Aestra::SelectMode::Replace, Aestra::Reason::Click);
+    }
+    m_pushingSelection = false;
+}
+
+void MixerViewModel::onSelectionModelChanged() {
+    if (m_pushingSelection || !m_selectionModel) return;
+    const auto& active = m_selectionModel->active();
+    if (!active || active->surface != Aestra::SelectionSurface::TracksAndChannels) {
+        // Another surface owns the selection: the mixer shows none (founder decisions 1 and 2).
+        m_selectedChannelId = -1;
+        return;
+    }
+    // The track or channel the model names: the primary if it is a channel here, else any channel in the set.
+    const auto channelFor = [this](uint64_t key) -> int32_t {
+        if (key == kMasterSelectionKey) return m_master ? static_cast<int32_t>(m_master->id) : 0;
+        for (const auto& ch : m_channels)
+            if (ch && channelSelectionKey(static_cast<int32_t>(ch->id)) == key) return static_cast<int32_t>(ch->id);
+        return -1;
+    };
+    int32_t pick = channelFor(active->primary);
+    for (size_t i = 0; pick < 0 && i < active->ids.size(); ++i) pick = channelFor(active->ids[i]);
+    m_selectedChannelId = pick;
+}
+
+} // namespace Aestra
