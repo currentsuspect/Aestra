@@ -1,6 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "FilePickerDialog.h"
 
+#include "../AestraUI/Base/NUIIcon.h"
 #include "../AestraUI/Base/NUITextInput.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
@@ -29,6 +30,8 @@ constexpr float NOTE_H = 30.0f;
 constexpr float ROW_H = 40.0f;
 constexpr float PLACE_H = 34.0f;
 constexpr float GLYPH_W = 28.0f;  ///< the play/stop mark at the left of a sound
+/// The play mark: one filled triangle, nothing else (owner, 17 Dec 2026: a minimal SVG with fill, not lines drawn by hand).
+constexpr const char* kPlaySvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>)";
 
 std::string mainLabel(const FilePickerRequest& r) {
     if (!r.actionLabel.empty()) return r.actionLabel;
@@ -44,12 +47,13 @@ std::string homeDirectory() {
     return home && *home ? std::string(home) : std::string();
 }
 
-bool isSound(FilePicking::Kind kind, const FilePicking::Entry& e) { return kind == FilePicking::Kind::Audio && !e.folder; }
+bool isSound(const FilePickerRequest& r, const FilePicking::Entry& e) { return FilePicking::isSoundRow(r.kind, !r.soundLabel.empty(), e); }
 
-/// One line under the list that says how the picker works, in a producer's words.
-const char* hintFor(FilePicking::Kind kind) {
-    switch (kind) {
-    case FilePicking::Kind::Audio: return "Click a sound to hear it. Arrow keys play the next one.";
+/// One line under the list that says how the picker works, in a producer's words. Hearing a sound never picks it.
+std::string hintFor(const FilePickerRequest& r) {
+    if (!r.hint.empty()) return r.hint;
+    switch (r.kind) {
+    case FilePicking::Kind::Audio: return "Click a sound to hear it from the start. It is used only when you press " + mainLabel(r) + ".";
     case FilePicking::Kind::Midi: return "Double click a MIDI file, or choose it and press the button.";
     case FilePicking::Kind::Folder: return "Open a folder to look inside, or choose it and press the button.";
     case FilePicking::Kind::Project: return "Double click a project, or choose it and press the button.";
@@ -96,7 +100,15 @@ FilePickerDialog::FilePickerDialog() {
 std::string FilePickerDialog::typedName() const { return m_name ? m_name->getText() : std::string(); }
 
 void FilePickerDialog::open(FilePickerRequest request) {
-    if (m_isVisible) finish(false, {});  // the earlier request is cancelled, never left hanging
+    // The earlier request is cancelled, never left hanging. It hears so only once this one is in place, so a cancel
+    // that opens the picker again replaces this request through the same path, and no request goes unanswered.
+    FilePickerRequest replaced;
+    const bool replacing = m_isVisible;
+    if (replacing) {
+        stopAudition();
+        if (!m_dir.empty()) m_lastFolder[m_request.kind] = m_dir;
+        replaced = std::move(m_request);
+    }
     m_request = std::move(request);
     m_isVisible = true;
     setVisible(true);
@@ -123,6 +135,7 @@ void FilePickerDialog::open(FilePickerRequest request) {
     } else {
         m_search->setFocused(true);
     }
+    if (replacing && replaced.onCancel) replaced.onCancel();
 }
 
 void FilePickerDialog::cancel() {
@@ -155,13 +168,17 @@ void FilePickerDialog::setFolder(const std::string& dir) {
     std::error_code ec;
     const auto resolved = std::filesystem::weakly_canonical(dir, ec);
     m_dir = ec ? dir : resolved.string();
+    // A "press again to replace" answers for the folder it was asked in; another folder asks again.
+    m_saveNote.clear();
+    m_replaceTarget.clear();
+    m_chosenFile.clear();
     m_query.clear();
     if (m_search && !m_search->getText().empty()) m_search->setText("");
     rebuild();
 }
 
 void FilePickerDialog::rebuild() {
-    m_all = FilePicking::list(m_dir, m_request.kind);
+    m_all = FilePicking::list(m_dir, FilePicking::listKind(m_request.kind, !m_request.soundLabel.empty()));
     m_rows = FilePicking::filter(m_all, m_query);
     m_selected = -1;
     m_scroll = 0;
@@ -191,8 +208,13 @@ void FilePickerDialog::select(int row, bool playIt) {
     const auto& e = m_rows[static_cast<size_t>(row)];
     if (saving()) {
         // Choosing a file that is already here takes its name (Save then asks before replacing it).
-        if (!e.folder) m_name->setText(FilePicking::saveName(e.name, m_request.saveExtension));
-    } else if (playIt && isSound(m_request.kind, e)) {
+        // Save goes to that exact file ("Song.AES", "Old.madproj") while the name is left as shown.
+        if (!e.folder) {
+            m_name->setText(FilePicking::saveName(e.name, m_request.saveExtension));
+            m_chosenFile = e.path;
+            m_chosenShown = typedName();
+        }
+    } else if (playIt && isSound(m_request, e)) {
         audition(e);
     }
     setDirty(true);
@@ -227,14 +249,16 @@ void FilePickerDialog::activate() {
         else pressSave();
         return;
     }
-    const auto a = FilePicking::activate(m_request.kind, selectedEntry(), m_dir);
+    const auto a = FilePicking::activate(m_request.kind, selectedEntry(), m_dir, !m_request.soundLabel.empty());
     if (a.action == FilePicking::Activation::Action::Enter) setFolder(a.path);
     else if (a.action == FilePicking::Activation::Action::Pick) finish(true, a.path);
 }
 
 void FilePickerDialog::pressSave() {
     const std::string name = typedName();
-    const std::string target = FilePicking::saveTarget(m_dir, name, m_request.saveExtension);
+    const std::string target = !m_chosenFile.empty() && name == m_chosenShown
+                                   ? m_chosenFile
+                                   : FilePicking::saveTarget(m_dir, name, m_request.saveExtension);
     if (target.empty()) {
         const auto first = name.find_first_not_of(" \t");
         if (first == std::string::npos) m_saveNote = "Type a name for the file.";
@@ -252,8 +276,9 @@ void FilePickerDialog::pressSave() {
     }
     if (std::filesystem::exists(target, ec) && target != m_replaceTarget) {
         m_replaceTarget = target;  // asked once; the same name and Save again replaces it
-        m_saveNote = "\"" + std::filesystem::path(target).filename().string() + "\" is already here. Press " +
-                     (m_request.actionLabel.empty() ? std::string("Save") : m_request.actionLabel) + " again to replace it.";
+        // What to do comes first, so a long name is what gets cut short, never the way to replace it.
+        m_saveNote = "Press " + (m_request.actionLabel.empty() ? std::string("Save") : m_request.actionLabel) +
+                     " again to replace \"" + std::filesystem::path(target).filename().string() + "\"";
         setDirty(true);
         return;
     }
@@ -268,6 +293,11 @@ void FilePickerDialog::pressMain() {
         return;
     }
     activate();  // a file picks; a chosen folder opens
+}
+
+void FilePickerDialog::pressSound() {
+    const auto* e = selectedEntry();
+    if (e && isSound(m_request, *e)) finish(true, e->path);  // nothing chosen, or a folder: the button does nothing
 }
 
 void FilePickerDialog::ensureSelectionVisible() {
@@ -292,7 +322,14 @@ void FilePickerDialog::calculateLayout() {
     m_searchRect = AestraUI::NUIRect(m_dialogRect.x + 24.0f + titleW, m_dialogRect.y + 20.0f,
                                      std::max(80.0f, m_dialogRect.right() - 56.0f - (m_dialogRect.x + 24.0f + titleW)), 32.0f);
 
-    const float bodyY = m_dialogRect.y + HEADER_H, bodyBottom = m_dialogRect.bottom() - FOOTER_H;
+    // The buttons first: on a narrow window they stack, and the footer grows to hold them so none covers a row.
+    const std::string main = mainLabel(m_request);
+    std::vector<HS::Answer> answers{{main, HS::ButtonKind::Primary}};
+    if (!m_request.soundLabel.empty()) answers.push_back({m_request.soundLabel, HS::ButtonKind::Secondary});
+    if (m_request.onBrowse) answers.push_back({"Browse\xE2\x80\xA6", HS::ButtonKind::Secondary});
+    m_footerH = std::max(FOOTER_H, HS::answersHeight(dialogW, answers) + (FOOTER_H - 36.0f));
+
+    const float bodyY = m_dialogRect.y + HEADER_H, bodyBottom = m_dialogRect.bottom() - m_footerH;
     const float railW = std::min(RAIL_W, std::floor(dialogW * 0.3f));
     m_placeRects.clear();
     for (size_t i = 0; i < m_places.size(); ++i) {
@@ -312,13 +349,12 @@ void FilePickerDialog::calculateLayout() {
     for (int i = 0; i < rendered; ++i)
         m_rowRects.push_back(AestraUI::NUIRect(m_listRect.x, m_listRect.y + static_cast<float>(i) * ROW_H, m_listRect.width, ROW_H - 2.0f));
 
-    const std::string main = mainLabel(m_request);
-    std::vector<HS::Answer> answers{{main, HS::ButtonKind::Primary}};
-    if (m_request.onBrowse) answers.push_back({"Browse\xE2\x80\xA6", HS::ButtonKind::Secondary});
     float answersH = 0.0f;
     const auto rects = HS::layoutAnswers(m_dialogRect, m_dialogRect.bottom() - 20.0f, answers, answersH);
-    m_mainRect = rects[0];
-    m_browseRect = rects.size() > 1 ? rects[1] : AestraUI::NUIRect{};
+    size_t next = 0;
+    m_mainRect = rects[next++];
+    m_soundRect = m_request.soundLabel.empty() ? AestraUI::NUIRect{} : rects[next++];
+    m_browseRect = m_request.onBrowse ? rects[next] : AestraUI::NUIRect{};
 
     m_nameRect = {};
     if (saving()) {
@@ -364,7 +400,7 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
     renderer.strokeCircle({gx, gy}, 4.0f, 1.4f, theme.textMuted);
     renderer.drawLine({gx + 3.0f, gy + 3.0f}, {gx + 6.5f, gy + 6.5f}, 1.4f, theme.textMuted);
 
-    const float bodyY = m_dialogRect.y + HEADER_H, bodyBottom = m_dialogRect.bottom() - FOOTER_H;
+    const float bodyY = m_dialogRect.y + HEADER_H, bodyBottom = m_dialogRect.bottom() - m_footerH;
     renderer.fillRect({m_dialogRect.x, bodyY - 1.0f, m_dialogRect.width, 1.0f}, theme.divider);
     renderer.fillRect({m_dialogRect.x, bodyBottom, m_dialogRect.width, 1.0f}, theme.divider);
     const float railW = std::min(RAIL_W, std::floor(m_dialogRect.width * 0.3f));
@@ -395,7 +431,7 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
     // --- The rows: folders, then the files this picker is for.
     renderer.setClipRect(m_listRect);
     if (m_rows.empty()) {
-        const std::string empty = m_query.empty() ? std::string("No ") + FilePicking::kindNoun(m_request.kind) + " here"
+        const std::string empty = m_query.empty() ? std::string("No ") + FilePicking::kindNoun(FilePicking::listKind(m_request.kind, !m_request.soundLabel.empty())) + " here"
                                                   : std::string("Nothing here matches");
         renderer.drawText(empty, {m_listRect.x + 12.0f, m_listRect.y + 12.0f}, 12.0f, theme.textMuted);
     }
@@ -411,14 +447,14 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
         else if (index == m_hovered) renderer.fillRoundedRect(r, 3.0f, theme.hover);
 
         float textX = r.x + 12.0f, right = r.right() - 12.0f;
-        if (isSound(m_request.kind, e)) {
+        if (isSound(m_request, e)) {
             // Play mark (a stop square while this one is the one playing).
             const float cx = r.x + 12.0f + 7.0f, cy = r.y + r.height * 0.5f;
             if (e.path == m_playing) {
                 renderer.fillRect({cx - 4.5f, cy - 4.5f, 9.0f, 9.0f}, ink);
             } else {
-                const AestraUI::NUIPoint tri[4] = {{cx - 4.0f, cy - 5.5f}, {cx + 5.5f, cy}, {cx - 4.0f, cy + 5.5f}, {cx - 4.0f, cy - 5.5f}};
-                renderer.drawPolyline(tri, 4, 1.6f, quiet);
+                if (!m_playIcon) m_playIcon = std::make_shared<AestraUI::NUIIcon>(kPlaySvg);
+                m_playIcon->renderAt(renderer, {cx - 9.0f, cy - 9.0f, 18.0f, 18.0f}, quiet);
             }
             textX += GLYPH_W;
         }
@@ -438,7 +474,7 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
     const bool noted = saving() && !m_saveNote.empty();
     const std::string hint = noted ? m_saveNote
                            : saving() ? std::string("Type a name and press ") + mainLabel(m_request) + ". It goes in the folder shown above."
-                                      : std::string(hintFor(m_request.kind));
+                                      : hintFor(m_request);
     renderer.drawText(ellipsizeEnd(renderer, hint, 11.0f, m_noteRect.width),
                       {m_noteRect.x, std::round(renderer.calculateTextY(m_noteRect, 11.0f))}, 11.0f,
                       noted ? theme.textPrimary : theme.textMuted);
@@ -449,7 +485,9 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
     const bool canPick = saving() ? !FilePicking::saveTarget(m_dir, typedName(), m_request.saveExtension).empty()
                        : folderPicker ? !FilePicking::folderToUse(chosen, m_dir).empty() : (chosen && !chosen->folder);
     const std::string where = folderPicker ? FilePicking::folderToUse(chosen, m_dir) : (chosen ? chosen->path : m_dir);
-    const float pathRight = (m_request.onBrowse ? std::min(m_browseRect.x, m_mainRect.x) : m_mainRect.x) - 16.0f;
+    float leftmost = m_request.onBrowse ? std::min(m_browseRect.x, m_mainRect.x) : m_mainRect.x;
+    if (!m_request.soundLabel.empty()) leftmost = std::min(leftmost, m_soundRect.x);
+    const float pathRight = leftmost - 16.0f;
     if (saving()) {
         renderer.drawText("Name", {m_dialogRect.x + 24.0f, std::round(renderer.calculateTextY(m_nameRect, 12.0f))}, 12.0f, theme.textSecondary);
         renderer.fillRoundedRect(m_nameRect, 5.0f, theme.surfaceTertiary);
@@ -458,6 +496,12 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
         renderer.drawText(ellipsizeMiddle(renderer, where, 11.0f, pathRight - (m_dialogRect.x + 24.0f)),
                           {m_dialogRect.x + 24.0f, std::round(renderer.calculateTextY(m_mainRect, 11.0f))}, 11.0f, theme.textMuted);
     if (m_request.onBrowse) HS::drawButton(renderer, m_browseRect, "Browse\xE2\x80\xA6", HS::ButtonKind::Secondary, m_hoveredBrowse, false);
+    if (!m_request.soundLabel.empty()) {
+        // Hands back the chosen sound instead of the folder; quiet until a sound is chosen.
+        const bool soundChosen = chosen && isSound(m_request, *chosen);
+        HS::drawButton(renderer, m_soundRect, m_request.soundLabel, soundChosen ? HS::ButtonKind::Secondary : HS::ButtonKind::Quiet,
+                       soundChosen && m_hoveredSound, false);
+    }
     HS::drawButton(renderer, m_mainRect, mainLabel(m_request),
                    canPick ? HS::ButtonKind::Primary : HS::ButtonKind::Secondary, canPick && m_hoveredMain, false);
 
@@ -488,6 +532,7 @@ bool FilePickerDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     m_hoveredClose = m_closeRect.contains(p);
     m_hoveredMain = m_mainRect.contains(p);
     m_hoveredBrowse = m_request.onBrowse && m_browseRect.contains(p);
+    m_hoveredSound = !m_request.soundLabel.empty() && m_soundRect.contains(p);
     m_hoveredUp = m_upRect.contains(p);
     m_hoveredPlace = -1;
     for (int i = 0; i < static_cast<int>(m_placeRects.size()); ++i)
@@ -507,6 +552,7 @@ bool FilePickerDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         return true;
     }
     if (m_hoveredMain) { pressMain(); return true; }
+    if (m_hoveredSound) { pressSound(); return true; }
     if (m_hoveredUp) { goUp(); return true; }
     if (m_hoveredPlace >= 0) { setFolder(m_places[static_cast<size_t>(m_hoveredPlace)].path); return true; }
     if (m_hovered >= 0) {
@@ -517,13 +563,10 @@ bool FilePickerDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         m_lastClickTime = now;
         const auto& e = m_rows[static_cast<size_t>(row)];
         syncAudition();
-        // A sound plays on the first click; clicking the one that is playing stops it.
-        if (!saving() && !doubleClick && isSound(m_request.kind, e) && e.path == m_playing && row == m_selected) {
-            stopAudition();
-            return true;
-        }
-        select(row, !doubleClick);
-        if (doubleClick) activate();
+        // Every click on a sound plays it again from the start, a double click too; only a button (or Enter) picks it.
+        const auto c = FilePicking::click(m_request.kind, !m_request.soundLabel.empty(), saving(), e, doubleClick);
+        select(row, c.play);
+        if (c.activate) activate();
         return true;
     }
     return true;
@@ -553,9 +596,10 @@ bool FilePickerDialog::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         // Space stops the sound that is playing, whatever is chosen now, or plays the chosen sound again, while the
         // search field is empty.
         if (!saving() && m_search && m_search->getText().empty()) {
+            if (event.repeat) return true;  // a held Space neither stops and restarts nor types
             syncAudition();
             if (!m_playing.empty()) { stopAudition(); return true; }
-            if (const auto* e = selectedEntry(); e && isSound(m_request.kind, *e)) {
+            if (const auto* e = selectedEntry(); e && isSound(m_request, *e)) {
                 audition(*e);
                 return true;
             }
@@ -572,10 +616,19 @@ bool FilePickerDialog::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
 
 bool FilePickerDialog::onCharacter(unsigned int codepoint, AestraUI::NUIModifiers modifiers) {
     if (!m_isVisible || !m_search) return true;
-    if (codepoint < 32 || codepoint > 126) return true;
+    if (codepoint < 32 || codepoint == 127) return true;
     AestraUI::NUITextInput* typing = m_search->isFocused() ? m_search.get()
                                    : (saving() && m_name && m_name->isFocused()) ? m_name.get() : nullptr;
     if (!typing) return true;
+    if (codepoint > 126) {
+        // The fields hold plain letters only for now: say so, rather than drop an accented letter without a word.
+        if (typing == m_name.get()) {
+            m_saveNote = m_request.onBrowse ? "Accented letters can't be typed here yet. Browse\xE2\x80\xA6 saves with any name."
+                                            : "Accented letters can't be typed here yet.";
+            setDirty(true);
+        }
+        return true;
+    }
     // Space with an empty search is the play key (onKeyEvent), not the first character of a search.
     if (typing == m_search.get() && !saving() && codepoint == ' ' && m_search->getText().empty()) return true;
     AestraUI::NUIKeyEvent event;

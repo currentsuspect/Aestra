@@ -79,6 +79,7 @@ namespace Aestra::Audio {
     class MixerPanel;
     class PianoRollPanel;
     class ArsenalPanel;
+    class LoadSampleCommand;
     class SampleEditorPanel;
     class AudioClipEditorPanel;
     class PatternBrowserPanel;
@@ -496,6 +497,11 @@ public:
     void loadSampleIntoSelectedTrack(const std::string& filePath);
     /** @brief Decode and publish a sample to an Arsenal unit off the UI/drop path. */
     void loadSampleIntoUnitAsync(Aestra::Audio::UnitID unitId, const std::string& samplePath, bool openEditorWhenReady);
+    /** @brief Browse a folder in the Arsenal (AestraContentKit.cpp): a folder of sounds or one sound into a sampler. */
+    void wireArsenalKit();
+    void loadKitIntoUnit(Aestra::Audio::UnitID unit, const std::string& path, bool folder);
+    /** @brief As a sample load commits: a kit load also sets the unit's kit folder, in the same undo step. */
+    void applyKitSoundSource(Aestra::Audio::UnitID unit, uint64_t generation, Aestra::Audio::LoadSampleCommand& command);
     /** @brief Advance preview-state bookkeeping. */
     void updateSoundPreview();
     /** @brief Seek inside the active file preview. */
@@ -728,6 +734,12 @@ private:
     std::shared_ptr<ContentTaskQueue> m_mainThreadTasks{std::make_shared<ContentTaskQueue>()};
     std::mutex m_sampleUnitLoadGenerationsMutex;
     std::unordered_map<Aestra::Audio::UnitID, uint64_t> m_sampleUnitLoadGenerations;
+    struct PendingKitSource {
+        uint64_t generation = 0;  ///< the sample load it belongs to
+        std::string previousFolder, previousSet, newFolder, sound;  ///< sound: the one loading; a folder's first plays once it is in
+        std::string loadedNote;  ///< a folder: "Loaded N sounds from X", said once the first sound is in
+    };
+    std::unordered_map<Aestra::Audio::UnitID, PendingKitSource> m_pendingKitSources;  ///< main thread only
 
     Aestra::Audio::CommandParser m_commandParser;
     std::unique_ptr<Aestra::Audio::SessionLog> m_sessionLog;

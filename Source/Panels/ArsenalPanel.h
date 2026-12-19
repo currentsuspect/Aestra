@@ -135,7 +135,8 @@ public:
                               std::function<void(UnitID, const std::string&)> chosen) { m_lanes.setSoundSetProviders(std::move(names), std::move(members), std::move(chosen)); }
     void setOnSampleDroppedToUnit(std::function<void(UnitID, const std::string&)> cb) { m_onSampleDroppedToUnit = cb; }
     /** @brief Open a selected kit folder in the File Browser without creating Arsenal state. */
-    void setOnKitFolderSelected(std::function<void(const std::string&)> cb) { m_onKitFolderSelected = std::move(cb); }
+    /// Browse a folder chose a folder of sounds (@p folder true) or one sound to load into @p unit (ArsenalPanelKit.cpp).
+    void setOnLoadIntoUnit(std::function<void(UnitID, const std::string&, bool folder)> cb) { m_onLoadIntoUnit = std::move(cb); }
     /// A short line for the user after an action (a bus created): the app shows it as a toast.
     void setOnNotify(std::function<void(const std::string&)> cb) { m_onNotify = std::move(cb); }
     /** @brief Set the callback fired when unit selection changes. */
@@ -228,7 +229,9 @@ private:
     void adjustPatternBars(int deltaBars);
     void adjustPatternSteps(int deltaBars);
     void createUnitOfType(UnitType type, const std::string& nameOverride = {});
-    void loadKitFromFolder(const std::string& folder); ///< selecting a kit opens it in the File Browser; it creates no units
+    void openKitPicker();                              ///< Browse a folder: Aestra's picker, saying which sampler it loads into
+    void loadKitFromFolder(const std::string& picked); ///< the picker's answer: a folder or one sound, into a sampler (asks before replacing)
+    Aestra::KitFolderLoad::Target kitTarget() const;   ///< which sampler Browse a folder loads into now
     Aestra::PendingFileDialog m_kitPicker; ///< "Choose a folder" runs off the UI thread, so the app never stops responding
     void drawUnitTypePicker(AestraUI::NUIRenderer& renderer);
 
@@ -287,7 +290,7 @@ private:
     std::function<AestraUI::PluginLoadResult(UnitID, const std::string&)> m_onPluginDroppedToUnit;
     std::function<void(const std::string&)> m_onNotify;
     std::function<void(UnitID, const std::string&)> m_onSampleDroppedToUnit;
-    std::function<void(const std::string&)> m_onKitFolderSelected;
+    std::function<void(UnitID, const std::string&, bool)> m_onLoadIntoUnit;
     std::function<void(UnitID)> m_onSelectedUnitChanged;
     std::function<void(double beat, bool active)> m_onPositionScrubbed;
     std::shared_ptr<AestraUI::PianoRollRuler> m_ruler; ///< the bar ruler the piano roll uses (numbers, ticks, playhead marker, scrub)

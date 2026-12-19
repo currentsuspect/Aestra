@@ -10,6 +10,7 @@
 #include "SettingsDialog.h"
 #include "ConfirmationDialog.h"
 #include "../Settings/AboutPanel.h"
+#include "../Components/ProjectLoadingOverlay.h"
 #include "RecoveryDialog.h"
 #include "../Settings/MissingAssetsDialog.h"
 #include "../Settings/ProjectBrowserDialog.h"
@@ -542,12 +543,15 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.repeat = repeat;
             event.modifiers = m_keyModifiers;
             if (pressed) {
+                m_heldKeys.claimForSheet(key);
                 sheet->onKeyEvent(event);
             } else if (m_content) {
                 m_content->onKeyEvent(event);
             }
             return; // Block all other key handling while a sheet is shown
         }
+        // A key still held from a sheet that has closed (Escape on the picker) acts on nothing under it.
+        if (pressed && m_heldKeys.repeatOfSheetKey(key, repeat)) return;
 
         // RecoveryDialog is modal - consume all key events when visible
         if (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) {
@@ -1149,6 +1153,17 @@ void AestraWindowManager::render() {
         sheet->onRender(*m_renderer);
     }
 
+    // A project opening: the dimmed screen and the animated mark cover everything, dialogs included.
+    if (m_projectLoadingOverlay && m_projectLoadingOverlay->isDialogVisible()) {
+        if (m_rootComponent) {
+            m_projectLoadingOverlay->setBounds(m_rootComponent->getBounds());
+        }
+        m_projectLoadingOverlay->onRender(*m_renderer);
+        if (m_rootComponent) {
+            m_rootComponent->setDirty(true); // the mark animates: keep presenting frames until the load ends
+        }
+    }
+
     if (m_useCustomCursor && m_windowFocused) {
         // Ensure cursor is not clipped by previous UI elements
         m_renderer->clearClipRect();
@@ -1264,7 +1279,7 @@ bool AestraWindowManager::isModalDialogOpen() const {
            (m_aboutPanel && m_aboutPanel->isDialogVisible()) ||
            (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) ||
            (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) ||
-           visibleSheet() != nullptr;
+           visibleSheet() != nullptr || (m_projectLoadingOverlay && m_projectLoadingOverlay->isDialogVisible());
 }
 
 void AestraWindowManager::resolveActiveCursorStyle() {

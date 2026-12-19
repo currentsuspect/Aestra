@@ -37,6 +37,7 @@ set(Aestra_SOURCES
     App/ProjectLifecycle.h
     App/ProjectLifecycle.cpp
     App/ProjectBrowserWiring.cpp
+    App/ProjectOpenWithProgress.cpp
     App/MidiFileMenu.cpp
     App/FilePickerWiring.cpp
 	
@@ -57,6 +58,7 @@ set(Aestra_SOURCES
 	Core/AestraContentKey.cpp
 	Panels/DspLoadReadout.h
 	Core/AestraContentImport.cpp
+	Core/AestraContentKit.cpp
 	Core/AestraContentPanelMode.cpp
 	Core/AestraContentPresets.cpp
 	Core/AestraContentPluginCatalog.cpp
@@ -97,6 +99,7 @@ set(Aestra_SOURCES
 	Panels/ArsenalPanel.h
 	Panels/ArsenalPanel.cpp
 	Panels/ArsenalPanelScenes.cpp
+	Panels/ArsenalPanelKit.cpp
 	Panels/ArsenalSceneMenu.cpp
 	# Panels/StepSequencerPanel removed
 	Panels/PatternBrowserPanel.h
@@ -129,6 +132,9 @@ set(Aestra_SOURCES
 	Settings/ConfirmationDialog.cpp
 	Settings/AboutPanel.h
 	Settings/AboutPanel.cpp
+	Components/ProjectLoadingMark.h
+	Components/ProjectLoadingOverlay.h
+	Components/ProjectLoadingOverlay.cpp
 	Settings/RecoveryDialog.h
 	Settings/RecoveryDialog.cpp
 	Settings/MissingAssetsDialog.h

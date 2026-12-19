@@ -55,6 +55,12 @@ NUIComponent::~NUIComponent() {
     if (g_focusedComponent == this) {
         g_focusedComponent = nullptr;
     }
+    // Let go of the children before the list destroys them: a child whose destructor detaches
+    // a sibling (a track row closing the menu it opened) must not edit this list mid-destruction,
+    // which released that sibling twice and corrupted the heap (#994 hunt, Dec 2026).
+    for (auto& child : children_) {
+        if (child) child->parent_ = nullptr;
+    }
 }
 
 // ============================================================================

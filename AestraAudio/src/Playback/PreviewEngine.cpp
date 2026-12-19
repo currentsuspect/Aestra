@@ -207,6 +207,7 @@ void PreviewEngine::workerLoop() {
             if (!voice->loadState.compare_exchange_strong(pending, PreviewVoice::LoadPublished,
                                                           std::memory_order_acq_rel, std::memory_order_acquire)) {
                 voice->playing.store(false, std::memory_order_release);
+                voice->buffer.reset();  // the stop won: nothing will play this decode, so don't keep it in memory
                 if (afterPublishAttempt)
                     afterPublishAttempt(false);
                 continue;
@@ -709,6 +710,11 @@ bool PreviewEngine::isAudiblyPlaying() const noexcept AESTRA_RT_NONBLOCKING {
 void PreviewEngine::setBeforePublishHookForTesting(std::function<void()> hook) {
     std::lock_guard<std::mutex> lock(m_workerMutex);
     m_beforePublishHook = std::move(hook);
+}
+
+bool PreviewEngine::activeVoiceHoldsBufferForTesting() const {
+    auto voice = m_activeVoice.owner();
+    return voice && voice->buffer != nullptr;
 }
 
 void PreviewEngine::setAfterPublishAttemptHookForTesting(std::function<void(bool published)> hook) {

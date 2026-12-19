@@ -7,13 +7,13 @@
 
 void AestraApp::buildProjectBrowserDialog() {
     auto dialog = std::make_shared<Aestra::ProjectBrowserDialog>();
-    dialog->setOnOpen([this](const std::string& path) { openProjectFromPath(path); });
+    dialog->setOnOpen([this](const std::string& path) { openProjectWithProgress(path); });
     // Browse…: a project somewhere the dialog didn't find. Any file: projects saved without an extension count too.
     dialog->setOnBrowse([this]() {
         const std::string filter("Aestra projects\0*.aes;*.aestra;*.madproj;*\0All files\0*\0",
                                  sizeof("Aestra projects\0*.aes;*.aestra;*.madproj;*\0All files\0*\0") - 1);
         pickFileAsync([filter](Aestra::IPlatformUtils& utils) { return utils.openFileDialog("Open a project", filter); },
-                      [this](const std::string& picked) { if (!picked.empty()) openProjectFromPath(picked); });
+                      [this](const std::string& picked) { if (!picked.empty()) openProjectWithProgress(picked); });
     });
     m_windowManager->setProjectBrowserDialog(std::move(dialog));
 }

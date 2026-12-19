@@ -544,8 +544,11 @@ void AutosaveManager::autosaveThreadFunc() {
         const int64_t minDelayMs =
             std::chrono::duration_cast<std::chrono::milliseconds>(m_config.minDirtyDelay).count();
         if (sinceMs < minDelayMs) {
-            lock.unlock();
-            std::this_thread::sleep_for(std::chrono::milliseconds(minDelayMs - sinceMs));
+            // Wait out the debounce on the condition variable, not a sleep: a
+            // shutdown (every project open re-initializes autosave on the UI
+            // thread) must not sit through the rest of the debounce.
+            m_cv.wait_for(lock, std::chrono::milliseconds(minDelayMs - sinceMs),
+                          [this] { return m_shouldStop.load(std::memory_order_acquire); });
             continue;
         }
 

@@ -227,6 +227,19 @@ inline bool isActionVerb(const std::string& verb) {
            verb == "bounce_in_place";
 }
 
+// The verbs that drive the engine by hand to render audio. None of them runs while a take is
+// recording (#1273): the engine would be rewound and driven by the render under an open capture.
+// handleRequest refuses them before it pauses the device stream, and handleRequestDeferred hands
+// them to handleRequest before a render offload or a deferred handler can take one.
+inline bool isRenderVerb(const std::string& verb) {
+    return verb == "render_song" || verb == "verify_render" || verb == "render_pattern" ||
+           verb == "render_bounce" || verb == "bounce_in_place";
+}
+
+inline std::string renderWhileRecordingRefusal(const std::string& verb) {
+    return verb + " cannot run while a take is recording; stop the recording first";
+}
+
 inline bool isKnownVerb(const std::string& verb) {
     if (isQueryVerb(verb) || isActionVerb(verb)) return true;
     for (const auto& cmd : MuseGrammar::allCommands()) {

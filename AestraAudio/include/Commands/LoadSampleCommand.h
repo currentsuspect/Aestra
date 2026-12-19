@@ -33,6 +33,18 @@ public:
         m_executed = true;
     }
 
+    /**
+     * Loading a folder of sounds (a kit) also changes what the unit's arrows walk: @p newFolder becomes its kit folder
+     * and its sound set is cleared. Undo puts the previous folder and set back with the previous sample, so one undo
+     * takes the whole load back. Call before markExecuted (the unit already holds the new values).
+     */
+    void setSoundSource(const std::string& previousFolder, const std::string& previousSet, const std::string& newFolder) {
+        m_changesSource = true;
+        m_previousFolder = previousFolder;
+        m_previousSet = previousSet;
+        m_newFolder = newFolder;
+    }
+
     void execute() override {
         if (m_executed) return;
         const UnitInfo* unit = m_unitManager.getUnit(m_unitId);
@@ -43,6 +55,10 @@ public:
         m_unitManager.setUnitAudioClip(m_unitId, m_path);
         if (!m_newName.empty()) m_unitManager.setUnitName(m_unitId, m_newName);
         m_unitManager.setUnitEnabled(m_unitId, m_newEnabled);
+        if (m_changesSource) {
+            m_unitManager.setUnitSoundFolder(m_unitId, m_newFolder);
+            m_unitManager.setUnitSoundSet(m_unitId, {});
+        }
         m_executed = true;
     }
 
@@ -51,6 +67,10 @@ public:
         m_unitManager.setUnitAudioClip(m_unitId, m_previousPath);
         m_unitManager.setUnitName(m_unitId, m_previousName);
         m_unitManager.setUnitEnabled(m_unitId, m_previousEnabled);
+        if (m_changesSource) {
+            m_unitManager.setUnitSoundFolder(m_unitId, m_previousFolder);
+            m_unitManager.setUnitSoundSet(m_unitId, m_previousSet);
+        }
         m_executed = false;
     }
 
@@ -74,6 +94,10 @@ private:
     bool m_previousEnabled{false};
     bool m_newEnabled{true};
     bool m_executed = false;
+    bool m_changesSource = false;
+    std::string m_previousFolder;
+    std::string m_previousSet;
+    std::string m_newFolder;
 };
 
 } // namespace Audio
