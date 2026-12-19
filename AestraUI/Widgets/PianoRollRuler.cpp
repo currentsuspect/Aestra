@@ -137,17 +137,24 @@ void PianoRollRuler::onRender(NUIRenderer& renderer) {
     const int visibleBars = static_cast<int>(std::ceil((scrollX_ + bounds.width) / pixelsPerBar)) - startBar;
     const int endBar = startBar + visibleBars + barStride;
 
+    // With beat numbers, bar and beat labels share one baseline and one gap after their tick, so "2" and "2.2"
+    // read as one row of addresses (they were 2 px apart vertically, 8 vs 4 px from their ticks).
+    constexpr float kBarSize = 12.0f, kBeatSize = 9.0f;
+    const float barTop = bounds.y + 6.0f;
+    const float labelBaseline = barTop + renderer.getFontMetrics(kBarSize).ascent;
+    const float beatTop = std::round(labelBaseline - renderer.getFontMetrics(kBeatSize).ascent);
+    const float barGap = showBeatNumbers_ ? 4.0f : 8.0f;
     for (int bar = startBar; bar <= endBar; bar += barStride) {
         const float x = snapVerticalLineX(bounds.x + bar * pixelsPerBar - scrollX_);
         renderer.drawLine(NUIPoint(x, showBeatNumbers_ ? bounds.bottom() - 9.0f : bounds.y), NUIPoint(x, bounds.bottom()), 1.0f, rule);
-        renderer.drawText(std::to_string(bar + 1), NUIPoint(x + 8.0f, bounds.y + 6.0f), 12.0f, showBeatNumbers_ ? theme.getColor("textPrimary") : number);
+        renderer.drawText(std::to_string(bar + 1), NUIPoint(x + barGap, barTop), kBarSize, showBeatNumbers_ ? theme.getColor("textPrimary") : number);
         // Every beat named, quieter than the bar, with a short tick, so a step has an address (Design Spec, Arsenal).
         if (showBeatNumbers_ && barStride == 1 && pixelsPerBeat_ >= 16.0f) {
             for (int b = 1; b < beatsPerBar; ++b) {
                 const float bx = snapVerticalLineX(x + b * pixelsPerBeat_);
                 renderer.drawLine(NUIPoint(bx, bounds.bottom() - 6.0f), NUIPoint(bx, bounds.bottom()), 1.0f, rule.withAlpha(0.6f));
-                renderer.drawText(std::to_string(bar + 1) + "." + std::to_string(b + 1), NUIPoint(bx + 4.0f, bounds.y + 8.0f),
-                                  9.0f, number.withAlpha(0.7f));
+                renderer.drawText(std::to_string(bar + 1) + "." + std::to_string(b + 1), NUIPoint(bx + 4.0f, beatTop),
+                                  kBeatSize, number.withAlpha(0.7f));
             }
         }
     }

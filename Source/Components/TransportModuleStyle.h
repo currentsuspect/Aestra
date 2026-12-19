@@ -30,6 +30,21 @@ constexpr float kContentHeight = 28.0f;
 constexpr float kPadX = 14.0f;
 constexpr float kDividerInset = 10.0f;
 
+// Every value in the row stands on one baseline: the baseline of the position reading (the largest, 21 px),
+// centred in the module's content rect. Centring each size on its own line box put 18 px tempo and 13 px metre
+// 1 px above the position's baseline.
+constexpr float kReadingSize = 21.0f;
+
+/** @brief The shared value baseline for a module whose content rect is @p content. */
+inline float readingBaseline(const AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& content) {
+    return renderer.calculateTextY(content, kReadingSize) + renderer.getFontMetrics(kReadingSize).ascent;
+}
+
+/** @brief drawText() top for a value of @p fontSize standing on the shared baseline. */
+inline float readingTop(const AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& content, float fontSize) {
+    return std::round(readingBaseline(renderer, content) - renderer.getFontMetrics(fontSize).ascent);
+}
+
 /** @brief Draw a module's caps label at the module's content x. */
 inline void drawLabel(AestraUI::NUIRenderer& renderer, const char* text, float x, float barTop) {
     auto& theme = AestraUI::NUIThemeManager::getInstance();
