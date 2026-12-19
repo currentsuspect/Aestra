@@ -280,8 +280,10 @@ void TrackManagerUI::renderTrackManagerStatic(AestraUI::NUIRenderer& renderer) {
     const float viewportBottom = viewportTop + viewportHeight;
     const float trackWidth = std::max(0.0f, bounds.width - scrollbarWidth);
 
-    // Set clip rect to prevent tracks from rendering behind the time band
-    AestraUI::NUIRect trackClipRect(bounds.x, viewportTop, trackWidth, viewportHeight);
+    // Set clip rect to prevent tracks from rendering behind the time band. Full width: the scrollbar is an overlay,
+    // so the row separators run through its gutter to the panel edge (they stopped 10 px short; owner, 19 Dec 2026).
+    // Rows and clips still end at their own bounds (trackWidth).
+    AestraUI::NUIRect trackClipRect(bounds.x, viewportTop, bounds.width, viewportHeight);
     bool clipEnabled = false;
     if (!trackClipRect.isEmpty()) {
         renderer.setClipRect(trackClipRect);
@@ -355,7 +357,7 @@ void TrackManagerUI::renderTrackManagerStatic(AestraUI::NUIRenderer& renderer) {
         // horizontals disappeared while the verticals merely dimmed. 0.139
         // reproduces the original rendered line.
         renderer.drawLine({bounds.x + gridStartX, trackBounds.bottom()},
-                          {bounds.x + trackWidth, trackBounds.bottom()}, 1.0f,
+                          {bounds.right(), trackBounds.bottom()}, 1.0f,
                           themeManager.getCurrentTheme().textPrimary.withAlpha(0.139f));
     }
     if (m_playlistVisible)
@@ -377,7 +379,7 @@ void TrackManagerUI::renderTrackManagerStatic(AestraUI::NUIRenderer& renderer) {
 
         const auto borderColor = themeManager.getColor("border");
         renderer.drawLine({bounds.x, bounds.y + kTimelineTimeBandHeight},
-                          {bounds.x + bounds.width - kTimelineScrollbarWidth, bounds.y + kTimelineTimeBandHeight},
+                          {bounds.right(), bounds.y + kTimelineTimeBandHeight}, // through the overlay gutter
                           1.0f, borderColor.withAlpha(0.24f));
     }
 }
@@ -900,7 +902,9 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
 
     float scrollbarWidth = kTimelineScrollbarWidth;
     float trackWidth = rulerBounds.width - scrollbarWidth;
-    float gridWidth = std::max(0.0f, trackWidth - controlAreaWidth - 10.0f);
+    // The ruler ends where the grid plane under it ends (the row's right edge, rulerBounds.x + trackWidth). A further
+    // 10 px cut left its ticks and numbers stopping short of the bar lines below them (owner, 19 Dec 2026).
+    float gridWidth = std::max(0.0f, rulerBounds.x + trackWidth - gridStartX);
 
     AestraUI::NUIRect gridRulerRect(gridStartX, rulerBounds.y, gridWidth, rulerBounds.height);
 
