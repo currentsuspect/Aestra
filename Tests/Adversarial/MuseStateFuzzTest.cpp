@@ -737,6 +737,10 @@ int runSeed(const Options& opt, uint64_t seed, const fs::path& dir, const std::v
     if (const std::string refused = bootstrapProject(s, files); !refused.empty())
         finding("setup-refused", seed, -1, "seed setup step refused: " + refused);
     std::vector<std::string> states{s.snapshot()};
+    if (!s.snapshotError.empty()) {
+        finding("serialize-failed", seed, -1, "the seed's starting project does not serialize: " + s.snapshotError);
+        return g_findings - findingsBefore;
+    }
     size_t pos = 0; // index into states of the current history position
     double nanBaseline = 0.0;
 
@@ -745,6 +749,10 @@ int runSeed(const Options& opt, uint64_t seed, const fs::path& dir, const std::v
     for (int step = 0; step < opt.steps; ++step) {
         pools.refresh(s);
         const std::string before = s.snapshot();
+        if (!s.snapshotError.empty()) {
+            finding("serialize-failed", seed, step, "the project no longer serializes: " + s.snapshotError);
+            break;
+        }
         const auto& history = s.tm->getCommandHistory();
         const size_t undo0 = history.getUndoStack().size();
         const auto top0 = undo0 ? history.getUndoStack().back().get() : nullptr;
@@ -1008,7 +1016,9 @@ int main(int argc, char** argv) {
                 idPrefix = list[0]["id"].asString().substr(0, 16);
         }
         std::string line;
+        bool serializeFailed = false;
         std::vector<std::string> history{s.snapshot()};
+        serializeFailed |= !s.snapshotError.empty();
         while (std::getline(in, line)) {
             if (line.empty() || line[0] == '#')
                 continue;
@@ -1065,6 +1075,10 @@ int main(int argc, char** argv) {
                     idPrefix = rr["createdId"].asString().substr(0, 16);
             }
             const std::string after = s.snapshot();
+            if (!s.snapshotError.empty()) {
+                std::cout << "SERIALIZE FAILED: " << s.snapshotError << "\n";
+                serializeFailed = true;
+            }
             if (resp["status"].asString() != "ok" && after != before)
                 std::cout << "REFUSED-BUT-CHANGED\n";
             std::cout << line.substr(0, 200) << "\n  -> " << resp.toString().substr(0, 300) << "\n  undo="
@@ -1081,7 +1095,7 @@ int main(int argc, char** argv) {
             return 2;
         }
         std::cout << "FINAL\n" << s.snapshot() << "\n";
-        return 0;
+        return serializeFailed ? 1 : 0;
     }
 
     int total = 0;
