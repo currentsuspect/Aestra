@@ -579,6 +579,11 @@ bool NUIRendererGL::initialize(int width, int height) {
         std::string fallbackPath;
         if ((ftCJKFace_ = openFirstFace(ftLibrary_, cjkFallbackFacePaths(), fallbackPath))) AESTRA_LOG_DEBUG("CJK fallback font loaded: " + fallbackPath);
         else AESTRA_LOG_WARNING("No CJK fallback font found. CJK characters may not render correctly.");
+        for (const auto& scriptPaths : scriptFallbackFacePaths())
+            if (FT_Face face = openFirstFace(ftLibrary_, scriptPaths, fallbackPath)) {
+                ftScriptFaces_.push_back(face);
+                AESTRA_LOG_DEBUG("Script fallback font loaded: " + fallbackPath);
+            }
         if ((ftSymbolFace_ = openFirstFace(ftLibrary_, symbolFallbackFacePaths(), fallbackPath))) AESTRA_LOG_DEBUG("Symbol fallback font loaded: " + fallbackPath);
 
     // Set initial state
@@ -647,6 +652,8 @@ void NUIRendererGL::shutdown() {
         fontCacheXSmall_.clear();
         
         if (ftSymbolFace_) { FT_Done_Face(ftSymbolFace_); ftSymbolFace_ = nullptr; }
+        for (FT_Face face : ftScriptFaces_) FT_Done_Face(face);
+        ftScriptFaces_.clear();
         if (ftCJKFace_) {
             FT_Done_Face(ftCJKFace_);
             ftCJKFace_ = nullptr;
@@ -2172,6 +2179,7 @@ NUISize NUIRendererGL::measureText(const std::string& text, float fontSize) {
                             it = atlas.cache->find(codepoint);
                         }
                     }
+                    if (it == atlas.cache->end()) it = missingGlyphBox(atlas); // drawText() shows the same box
                     if (it == atlas.cache->end()) {
                         // Advance by replacement width so measurement matches rendering
                         totalWidth += fontSize * 0.6f;
@@ -2650,9 +2658,21 @@ bool NUIRendererGL::tryAddGlyphToAtlas(uint32_t codepoint, FT_Face face, int atl
     return true;
 }
 
+/// The glyph drawn for a character no face covers: U+25A1 WHITE SQUARE from whichever face has it, or end() if none.
+std::unordered_map<uint32_t, NUIRendererGL::FontData>::const_iterator NUIRendererGL::missingGlyphBox(const AtlasInfo& atlas) {
+    constexpr uint32_t kBox = 0x25A1;
+    auto it = atlas.cache->find(kBox);
+    if (it == atlas.cache->end() && tryLoadFallbackGlyph(kBox, atlas.atlasSize)) it = atlas.cache->find(kBox);
+    return it;
+}
+
 bool NUIRendererGL::tryLoadFallbackGlyph(uint32_t codepoint, int atlasSize) {
-    // The UI face first: only ASCII is preloaded, so the minus sign, infinity and the ellipsis load here. Then CJK, then symbols.
-    for (FT_Face face : {ftFace_, ftCJKFace_, ftSymbolFace_}) {
+    // The UI face first: only ASCII is preloaded, so the minus sign, infinity and the ellipsis load here. Then CJK, then
+    // the other scripts, then symbols.
+    std::vector<FT_Face> chain{ftFace_, ftCJKFace_};
+    chain.insert(chain.end(), ftScriptFaces_.begin(), ftScriptFaces_.end());
+    chain.push_back(ftSymbolFace_);
+    for (FT_Face face : chain) {
         if (!face) continue;
         bool added = false;
         if (atlasSize == atlasFontSize_)
@@ -2756,6 +2776,9 @@ void NUIRendererGL::renderTextWithFont(const std::string& text, const NUIPoint& 
                 it = atlas.cache->find(codepoint);
             }
         }
+        // No face has it: draw the missing-character box rather than an invisible gap (a name in an uncovered script
+        // drew as a blank strip; QA, 19 Dec 2026). measureText() uses the same box, so layout and drawing agree.
+        if (it == atlas.cache->end()) it = missingGlyphBox(atlas);
         if (it == atlas.cache->end()) {
             // Still missing — advance by replacement width so layout doesn't collapse
             x += fontSize * 0.6f;
