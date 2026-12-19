@@ -71,6 +71,40 @@ int main() {
         check(told.empty(), "with nothing selected before or after, a refresh stays quiet");
     }
 
+    {
+        // The panel's selection lives in the shared model when one is injected: one select app-wide.
+        using namespace Aestra;
+        auto tm = std::make_shared<TrackManager>();
+        const UnitID a = tm->getUnitManager().createUnit("Kick", UnitType::Sampler);
+        tm->getUnitManager().createUnit("Snare", UnitType::Sampler);
+        SelectionModel model;
+        auto arsenal = std::make_shared<ArsenalPanel>(tm);
+        arsenal->setBounds({260.0f, 90.0f, 1100.0f, 670.0f});
+        arsenal->setVisible(true);
+        arsenal->setSelectionModel(&model);
+        std::vector<UnitID> told;
+        arsenal->setOnSelectedUnitChanged([&](UnitID id) { told.push_back(id); });
+        arsenal->refreshUnits();
+        arsenal->setSelectedUnit(a);
+        check(model.active() && model.active()->surface == SelectionSurface::ArsenalUnits &&
+                  model.active()->ids == std::vector<uint64_t>{a},
+              "an Arsenal unit selection lives in the shared model");
+
+        model.select(SelectionSurface::TimelineClips, {77}, SelectMode::Replace, Reason::Click);
+        check(!model.isSelected({SelectionSurface::ArsenalUnits, a}),
+              "one select: a timeline clip selection replaces the Arsenal's unit");
+        check(arsenal->getSelectedUnitId() == 0, "another surface's selection leaves the Arsenal with no editing unit");
+
+        arsenal->setSelectedUnit(a);
+        check(model.active() && model.active()->surface == SelectionSurface::ArsenalUnits,
+              "clicking a unit again replaces the clip selection");
+        check(arsenal->getSelectedUnitId() == a, "the selected unit is the editing unit again");
+
+        model.clear(Reason::Command);
+        check(!model.active(), "clearing the model clears the selection");
+        check(!told.empty() && told.back() == 0, "a shared clear tells editors there is no unit to write to");
+    }
+
     if (g_failures == 0) std::cout << "ArsenalSelectionClearTest passed\n";
     return g_failures == 0 ? 0 : 1;
 }

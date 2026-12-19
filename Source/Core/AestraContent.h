@@ -34,6 +34,7 @@
 #include "Events/Connection.h"
 #include "KeyboardNoteInput.h"
 #include "PreviewOwnership.h"
+#include "SelectionModel.h"
 #include "MusicalTypingController.h"
 #include "NUILabel.h"
 #include "NUISegmentedControl.h"
@@ -617,6 +618,7 @@ private:
     Aestra::Audio::AudioEngine* m_audioEngine = nullptr;
     Aestra::Audio::MidiInputService* m_midiInput = nullptr;
 
+    Aestra::SelectionModel m_selectionModel;
     std::shared_ptr<Aestra::Audio::MixerPanel> m_mixerPanel;
     std::shared_ptr<Aestra::Audio::PianoRollPanel> m_pianoRollPanel;
     // Musical typing: QWERTY plays the piano roll's editing unit live.

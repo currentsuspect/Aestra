@@ -1163,7 +1163,7 @@ void AestraContent::setupArsenalPanels() {
 
     // Create Arsenal panel
     m_sequencerPanel = std::make_shared<ArsenalPanel>(m_trackManager);
-    m_sequencerPanel->setPatternBrowser(m_patternBrowser.get());
+    m_sequencerPanel->setSelectionModel(&m_selectionModel); m_sequencerPanel->setPatternBrowser(m_patternBrowser.get());
     m_sequencerPanel->setOnPreferredHeightChanged([this](float preferredHeight) {
         if (!m_sequencerPanel) {
             return;
