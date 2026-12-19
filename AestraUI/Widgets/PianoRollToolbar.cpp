@@ -592,8 +592,13 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         float museSegW = 6.0f + 22.0f + 22.0f + renderer.measureText("Quiet", fsm).width + renderer.measureText("Off", fsm).width;
         const float museLabelW = renderer.measureText("Muse", fsm).width + 10.0f;
         const float museReserve = 28.0f + 10.0f + museSegW + museLabelW + 8.0f;
-        const float rightReserve = b.right() - (moreReserve + museReserve);
-        rightLimit = rightReserve;
+        rightLimit = b.right() - (moreReserve + museReserve);
+        // The chips also leave room for the Draw | Select | Erase switch that follows them (22 px gap, the switch,
+        // 14 px after it). Reserving only Muse and More let long names push the switch under the Muse switch: "Muse"
+        // was drawn over "Select" and "Erase" was hidden (QA, 19 Dec 2026). Long names shorten instead.
+        float toolsReserve = 22.0f + 6.0f + 14.0f;
+        for (const char* toolName : {"Draw", "Select", "Erase"}) toolsReserve += renderer.measureText(toolName, fs).width + 24.0f;
+        const float rightReserve = rightLimit - toolsReserve;
         // Each name is a chip with a chevron, so it reads as the dropdown it is (both open their list).
         // The chip's text is truncated to fit its own slot; nothing overflows into the next control.
         const auto crumbChip = [&](const std::string& label, float labelSize, float maxTextW, const std::shared_ptr<NUIButton>& button,
@@ -613,7 +618,10 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
             x += w + 8.0f;
         };
         crumbChip(labelOf(m_appliedPatternChoices, m_appliedPatternSelection, m_patternName), 13.0f, 220.0f, m_patternCrumbBtn, text);
-        crumbChip(labelOf(m_appliedUnitChoices, m_appliedUnitSelection, ""), fs, 180.0f, m_unitCrumbBtn, secondary);
+        // With no unit resolved the chip said nothing at all (an empty pill with a chevron): it names what it picks.
+        const std::string unitLabel = labelOf(m_appliedUnitChoices, m_appliedUnitSelection, "");
+        crumbChip(unitLabel.empty() ? std::string("Unit") : unitLabel, fs, 180.0f, m_unitCrumbBtn,
+                  unitLabel.empty() ? muted : secondary);
         x += 22.0f;
     }
 
