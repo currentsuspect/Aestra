@@ -37,12 +37,14 @@ constexpr float kReadingSize = 21.0f;
 
 /** @brief The shared value baseline for a module whose content rect is @p content. */
 inline float readingBaseline(const AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& content) {
-    return renderer.calculateTextY(content, kReadingSize) + renderer.getFontMetrics(kReadingSize).ascent;
+    // Whole pixel, as drawText() lands the position reading's own baseline (it rounds top + ascent once).
+    return std::round(renderer.calculateTextY(content, kReadingSize) + renderer.getFontMetrics(kReadingSize).ascent);
 }
 
 /** @brief drawText() top for a value of @p fontSize standing on the shared baseline. */
 inline float readingTop(const AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& content, float fontSize) {
-    return std::round(readingBaseline(renderer, content) - renderer.getFontMetrics(fontSize).ascent);
+    // Unrounded: drawText() adds the ascent back and rounds once, landing exactly on the baseline.
+    return readingBaseline(renderer, content) - renderer.getFontMetrics(fontSize).ascent;
 }
 
 /** @brief Draw a module's caps label at the module's content x. */

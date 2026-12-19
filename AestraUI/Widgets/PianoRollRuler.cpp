@@ -138,12 +138,21 @@ void PianoRollRuler::onRender(NUIRenderer& renderer) {
     const int endBar = startBar + visibleBars + barStride;
 
     // With beat numbers, bar and beat labels share one baseline and one gap after their tick, so "2" and "2.2"
-    // read as one row of addresses (they were 2 px apart vertically, 8 vs 4 px from their ticks).
-    constexpr float kBarSize = 12.0f, kBeatSize = 9.0f;
-    const float barTop = bounds.y + 6.0f;
-    const float labelBaseline = barTop + renderer.getFontMetrics(kBarSize).ascent;
-    const float beatTop = std::round(labelBaseline - renderer.getFontMetrics(kBeatSize).ascent);
-    const float barGap = showBeatNumbers_ ? 4.0f : 8.0f;
+    // read as one row of addresses (they were 2 px apart vertically, 8 vs 4 px from their ticks). The baseline is a
+    // whole pixel and each top is that minus the font's ascent, unrounded: drawText() rounds top + ascent once, so
+    // both land on it exactly (rounding the top first left the beat numbers a pixel low).
+    constexpr float kBarSize = 12.0f, kBeatSize = 9.0f, kLabelGap = 4.0f, kMinClear = 3.0f;
+    const float labelBaseline = std::round(bounds.y + 6.0f + renderer.getFontMetrics(kBarSize).ascent);
+    const float barTop = labelBaseline - renderer.getFontMetrics(kBarSize).ascent;
+    const float beatTop = labelBaseline - renderer.getFontMetrics(kBeatSize).ascent;
+    const float barGap = showBeatNumbers_ ? kLabelGap : 8.0f;
+    // A beat label must end at least kMinClear before the next tick. "1.4" needs about 16 px plus the gap; at a
+    // tight zoom it ran into the next bar's line, so it falls back to the beat alone ("4"), then to the tick alone.
+    const float beatRoom = pixelsPerBeat_ - kLabelGap - kMinClear;
+    // Measured with the widest label in view (the last bar's last beat), so one zoom never mixes the two forms.
+    const bool beatFull =
+        renderer.measureText(std::to_string(endBar + 1) + "." + std::to_string(beatsPerBar), kBeatSize).width <= beatRoom;
+    const bool beatShort = renderer.measureText(std::to_string(beatsPerBar), kBeatSize).width <= beatRoom;
     for (int bar = startBar; bar <= endBar; bar += barStride) {
         const float x = snapVerticalLineX(bounds.x + bar * pixelsPerBar - scrollX_);
         renderer.drawLine(NUIPoint(x, showBeatNumbers_ ? bounds.bottom() - 9.0f : bounds.y), NUIPoint(x, bounds.bottom()), 1.0f, rule);
@@ -153,8 +162,9 @@ void PianoRollRuler::onRender(NUIRenderer& renderer) {
             for (int b = 1; b < beatsPerBar; ++b) {
                 const float bx = snapVerticalLineX(x + b * pixelsPerBeat_);
                 renderer.drawLine(NUIPoint(bx, bounds.bottom() - 6.0f), NUIPoint(bx, bounds.bottom()), 1.0f, rule.withAlpha(0.6f));
-                renderer.drawText(std::to_string(bar + 1) + "." + std::to_string(b + 1), NUIPoint(bx + 4.0f, beatTop),
-                                  kBeatSize, number.withAlpha(0.7f));
+                if (!beatFull && !beatShort) continue;
+                const std::string label = beatFull ? std::to_string(bar + 1) + "." + std::to_string(b + 1) : std::to_string(b + 1);
+                renderer.drawText(label, NUIPoint(bx + kLabelGap, beatTop), kBeatSize, number.withAlpha(0.7f));
             }
         }
     }
