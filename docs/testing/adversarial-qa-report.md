@@ -8,7 +8,7 @@ Machine-readable results: [`adversarial-qa-results.json`](adversarial-qa-results
 The campaign looks for the places where Aestra breaks, loses data, produces wrong audio, leaks or stalls. It is not
 happy-path QA. It ran against `develop` at `d7eeb8b`, headless and in the real app under a virtual display.
 
-- **19 findings** so far: 1 P0, 1 P1, 8 P2, 7 P3, 2 P4.
+- **20 findings** so far: 1 P0, 1 P1, 8 P2, 8 P3, 2 P4.
 - **P0, QA-001.** Draw a note, delete its pattern in the Pattern Browser, press Ctrl+Z, then Save: the app aborts
   (`std::bad_variant_access`). Before that, every autosave fails without a word on screen.
 - **P1, QA-013.** Undoing a newly added track wipes the whole redo history. The mixer inspector records an unasked
@@ -132,7 +132,7 @@ or a read-only folder the save fails, the existing file is kept, and the only si
 `AestraContent` tries a redo; when it fails the key is not consumed, and the `AestraWindowManager` fallback treats any
 Ctrl+Z as Undo. Observed: BPM 113 → 112 on "redo"; the next press redoes it.
 
-### QA-003, QA-005, QA-006, QA-007, QA-008, QA-011, QA-015 (P3), QA-017 and QA-019 (P4)
+### QA-003, QA-005, QA-006, QA-007, QA-008, QA-011, QA-015, QA-020 (P3), QA-017 and QA-019 (P4)
 - **QA-003:** `add_lane` makes a lane with no track; save and load invents track 1 and moves the lane.
 - **QA-005:** deleting a unit's default pattern leaves `defaultPatternId` dangling; reload sets it to 0.
 - **QA-006:** `load_sample`'s sampler change survives undo and a refused batch, with no undo step;
@@ -141,6 +141,8 @@ Ctrl+Z as Undo. Observed: BPM 113 → 112 on "redo"; the next press redoes it.
 - **QA-008:** the Muse `play` verb is silent or partial in the app (3 of 6), while the Play button is audible.
 - **QA-011:** a save that fails on a full disk leaves a partial `.aes.tmp` behind.
 - **QA-015:** a new, untouched project already has one unsaved change ("Reroute Track"), so closing it prompts to save.
+- **QA-020:** `trim_clip` with an unknown clip id, or an end at or before its start, changes nothing but answers
+  `ok` and adds an undo step, so a Muse client is told an edit happened and the next Ctrl+Z does nothing.
 - **QA-017 (P4):** an out-of-range number in a damaged file normalizes differently on the first and second load.
 - **QA-019 (P4):** `trim_clip` accepts any end (e.g. 2^32 beats) while the loader clamps a clip's duration to
   1,000,000 beats, so save and load shortens such a clip. Found by the fuzzer once its seed setup was corrected.

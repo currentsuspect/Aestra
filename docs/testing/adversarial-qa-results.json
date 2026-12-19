@@ -344,6 +344,22 @@
       "evidence": "MuseStateFuzzTest seed 1 step 49 (after the seed-setup fix)",
       "cause": "Confirmed: trim_clip has no upper limit (CommandRegistry.cpp trim_clip); the loader clamps clip duration to 1,000,000 (ProjectSerializer.cpp finiteNumberOr(..., 1000000.0))",
       "regression_test": "MuseStateFuzzTest --seed 1 --steps 50 (roundtrip-mismatch at step 49)"
+    },
+    {
+      "id": "QA-020",
+      "severity": "P3",
+      "subsystem": "Muse clip editing / undo",
+      "status": "confirmed",
+      "preconditions": "Any project",
+      "steps": [
+        "trim_clip --id <32-hex id of no clip> --start 0 --end 2  (or a real clip with --start 3 --end 1)"
+      ],
+      "expected": "a refusal, and no undo step",
+      "actual": "status ok, undoable true, project unchanged, undo stack grows by one empty step",
+      "frequency": "deterministic",
+      "evidence": "MuseStateFuzzTest --bootstrap --script with an unknown id: 'undo=1 redo=0 unchanged'",
+      "cause": "Confirmed: the trim_clip factory (CommandRegistry.cpp) does not check the clip or the range; TrimClipCommand::execute returns early for a missing clip or newEnd <= newStart, after the command is already accepted",
+      "regression_test": "MuseStateFuzzTest --bootstrap --script with the steps above (expect a refusal)"
     }
   ],
   "not_reproduced": [

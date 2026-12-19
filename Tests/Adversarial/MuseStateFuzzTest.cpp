@@ -1009,11 +1009,14 @@ int main(int argc, char** argv) {
         if (opt.bootstrap) {
             if (const std::string refused = bootstrapProject(s, files); !refused.empty())
                 std::cout << "bootstrap: " << refused << "\n";
-            // The bootstrap's own ids carry this process's prefix; learn it so $IDP lines resolve.
-            JSON units = s.call("list_units")["result"];
-            const JSON& list = units.isArray() ? units : units["units"];
-            if (list.isArray() && list.size() && list[0]["id"].isString() && list[0]["id"].asString().size() == 32)
-                idPrefix = list[0]["id"].asString().substr(0, 16);
+            // The bootstrap's lane and clip ids carry this process's prefix (unit ids are plain numbers);
+            // learn it so $IDP lines that edit the bootstrapped clip resolve.
+            const JSON lanes = s.call("list_clips")["result"]["lanes"];
+            for (size_t i = 0; idPrefix.empty() && lanes.isArray() && i < lanes.size(); ++i)
+                if (lanes[i]["id"].isString() && lanes[i]["id"].asString().size() == 32)
+                    idPrefix = lanes[i]["id"].asString().substr(0, 16);
+            if (idPrefix.empty())
+                std::cout << "bootstrap: could not learn the id prefix; $IDP lines will not resolve\n";
         }
         std::string line;
         bool serializeFailed = false;

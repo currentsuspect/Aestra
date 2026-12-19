@@ -33,6 +33,17 @@ set_tests_properties(MuseStateFuzzTest PROPERTIES
     ENVIRONMENT "AESTRA_HEADLESS=1"
     TIMEOUT 600
 )
+# Replay self-test: an extracted trace that first edits the bootstrapped clip must resolve its $IDP id.
+add_test(NAME MuseStateFuzzReplayBootstrapTest
+    COMMAND MuseStateFuzzTest --bootstrap --script ${CMAKE_CURRENT_SOURCE_DIR}/Adversarial/fixtures/replay_bootstrap_ids.script)
+set_tests_properties(MuseStateFuzzReplayBootstrapTest PROPERTIES
+    LABELS "adversarial;regression;commands;contract:durability"
+    ENVIRONMENT "AESTRA_HEADLESS=1"
+    # " changed: " is printed only when the step changed the project; trim_clip says "ok" even for an
+    # unknown id (QA-020), so its status alone does not show that the id resolved.
+    PASS_REGULAR_EXPRESSION " changed: "
+    TIMEOUT 60
+)
 
 # Untrusted-input mutation fuzzer: project files, journals, WAV and MIDI readers.
 add_executable(UntrustedInputFuzzTest
