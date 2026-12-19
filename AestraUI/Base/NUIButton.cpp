@@ -29,7 +29,8 @@ void NUIButton::setStyle(Style style) {
             break;
             
         case Style::Secondary:
-            borderEnabled_ = true;
+            // A tonal pill, no outline (owner, 19 Dec 2026: thin outlines on buttons read cheap; Design Spec rule).
+            borderEnabled_ = false;
             break;
             
         case Style::Text:
@@ -389,8 +390,10 @@ NUIColor NUIButton::getCurrentBackgroundColor() const {
     if (hasCustomBg_) return backgroundColor_;
     
     // Default Style Behavior
-    // Text, Icon and Secondary styles should be transparent by default unless hovered/pressed state overrides
-    if (style_ == Style::Text || style_ == Style::Icon || style_ == Style::Secondary) {
+    // Text and Icon styles are transparent at rest unless hovered/pressed. Secondary is a tonal pill: a quiet surface
+    // fill at rest and one step lighter on hover, with no outline (it was transparent with a 1px border).
+    if (style_ == Style::Secondary && !active) return hovered ? themeProps.surfaceRaised : themeProps.surfaceTertiary;
+    if (style_ == Style::Text || style_ == Style::Icon) {
        if (!active && !hovered) {
            return NUIColor::transparent();
        }
@@ -405,7 +408,7 @@ NUIColor NUIButton::getCurrentBackgroundColor() const {
             if (hovered) return themeProps.primaryHover;
             return themeProps.primary;
         }
-        if ((style_ == Style::Text || style_ == Style::Icon || style_ == Style::Secondary) && !active && !hovered) {
+        if ((style_ == Style::Text || style_ == Style::Icon) && !active && !hovered) {
             return NUIColor::transparent();
         }
         return colors.background;
