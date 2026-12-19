@@ -562,7 +562,7 @@ AestraContent::AestraContent()
 
 void AestraContent::setupTrackManagerUI() {
     // Create track manager UI (add to workspace)
-    m_trackManagerUI = std::make_shared<TrackManagerUI>(m_trackManager);
+    m_trackManagerUI = std::make_shared<TrackManagerUI>(m_trackManager); m_trackManagerUI->setSelectionModel(&m_selectionModel); // one selection (spec slice 2)
     m_playbackContext->setUiPatternMirror([this](bool patternMode) {
         if (m_trackManagerUI) {
             m_trackManagerUI->setPatternMode(patternMode);

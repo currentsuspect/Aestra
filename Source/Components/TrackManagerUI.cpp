@@ -370,6 +370,7 @@ void TrackManagerUI::refreshTracks() {
         }
     }
     m_trackSelection.retainOnly(validLaneIds);
+    pushTrackSelection(Aestra::Reason::Command); // a deleted lane leaves the model too (no stale ids)
     syncTrackSelectionView();
 
     if (m_selectedClipId.isValid() && !playlist.getClip(m_selectedClipId)) {
@@ -681,6 +682,7 @@ void TrackManagerUI::selectTrack(TrackUIComponent* track, TrackSelectionIntent i
 
     m_trackSelection.apply(track->getLaneId(), intent);
     syncTrackSelectionView();
+    pushTrackSelection(Aestra::Reason::Click);
 
     const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(track->getLaneId()) : nullptr;
     const std::string trackName = lane ? lane->name : "Track";
@@ -699,12 +701,14 @@ void TrackManagerUI::deselectTrack(TrackUIComponent* track) {
 
     m_trackSelection.apply(track->getLaneId(), TrackSelectionIntent::Toggle);
     syncTrackSelectionView();
+    pushTrackSelection(Aestra::Reason::Click);
     invalidateCache();
 }
 
 void TrackManagerUI::clearSelection() {
     m_trackSelection.clear();
     syncTrackSelectionView();
+    pushTrackSelection(Aestra::Reason::Click);
 
     Log::info("[TrackManagerUI] Cleared all track selection");
     invalidateCache();
@@ -724,6 +728,7 @@ void TrackManagerUI::selectAllTracks() {
     }
     m_trackSelection.selectAll(laneIds);
     syncTrackSelectionView();
+    pushTrackSelection(Aestra::Reason::Key);
 
     Log::info("[TrackManagerUI] Selected all tracks (" + std::to_string(m_selectedTracks.size()) + ")");
     invalidateCache();
@@ -744,6 +749,7 @@ void TrackManagerUI::syncTrackSelectionView() {
 }
 
 void TrackManagerUI::selectClip(ClipInstanceID clipId) {
+    m_clipSelection.clear(); // single-select: no multi-clip set stays behind to be pushed as stale ids
     m_selectedClipId = clipId;
     for (const auto& trackUI : m_trackUIComponents) {
         if (trackUI) {
@@ -751,6 +757,7 @@ void TrackManagerUI::selectClip(ClipInstanceID clipId) {
             trackUI->setSelectedClips(nullptr); // single-select mode
         }
     }
+    pushClipSelection(Aestra::Reason::Click);
     invalidateCache();
 }
 
@@ -774,6 +781,7 @@ void TrackManagerUI::selectClips(const std::vector<ClipInstanceID>& clipIds, Tra
 
     // The anchor drives legacy single-clip consumers (copy/paste, inspector).
     m_selectedClipId = m_clipSelection.anchor();
+    pushClipSelection(Aestra::Reason::Click);
     invalidateCache();
 }
 
@@ -812,7 +820,8 @@ void TrackManagerUI::selectAllClips() {
 
     // Owner direction 2026-09-19: clip selection no longer drags lane selection
     // along with it (reverses #848 cohesion). Selecting every clip says nothing
-    // about which lanes are selected; the lane headers stay as the user left them.
+    // about which lanes are selected. (Under the one selection model, selecting clips does clear the lanes.)
+    pushClipSelection(Aestra::Reason::Key);
     invalidateCache();
 }
 
@@ -830,16 +839,19 @@ void TrackManagerUI::addToClipSelection(ClipInstanceID clipId) {
     }
     // No lane propagation: adding a clip to the selection selects that clip, not
     // the lane under it (owner direction 2026-09-19, reverses #848 cohesion).
+    pushClipSelection(Aestra::Reason::Click);
     invalidateCache();
 }
 
 void TrackManagerUI::clearClipSelection() {
     m_clipSelection.clear();
+    m_selectedClipId = ClipInstanceID{};
     for (const auto& trackUI : m_trackUIComponents) {
         if (trackUI) {
             trackUI->setSelectedClips(nullptr);
         }
     }
+    pushClipSelection(Aestra::Reason::Click);
 }
 
 // Selection query for looping

@@ -27,6 +27,8 @@
 #include "TimelineSummaryCache.h"
 #include "TimelineInteractionPolicy.h"
 #include "TimelineMarquee.h"
+#include "../Core/SelectionId.h"
+#include "../Core/SelectionModel.h"
 #include "../AestraUI/Widgets/InlineRename.h"
 #include "TrackManagerUILayout.h"
 #include "TrackManagerUIMath.h"
@@ -254,6 +256,9 @@ public:
 
     /** @brief Signal emitted when the audio graph needs rebuilding (e.g., after plugin insert/remove). */
     Aestra::Events::Signal<void> graphDirty;
+
+    /// The one selection model (Selection System Spec 2.1). Null restores the timeline's own model.
+    void setSelectionModel(Aestra::SelectionModel* model);
 
     // === MULTI-SELECTION ===
     void selectTrack(TrackUIComponent* track, bool addToSelection = false);
@@ -653,7 +658,19 @@ private:
     std::function<void(bool)> m_onCursorVisibilityChanged;
     std::function<void(uint32_t)> m_onShowRoutingGraph;
 
-    // Multi-selection
+    // Multi-selection: projections of the one selection model. Selecting in any other surface clears them (no greyed
+    // sub-selection; founder, 19 Dec 2026).
+    Aestra::SelectionModel m_localSelection;
+    Aestra::SelectionModel* m_selectionModel{&m_localSelection};
+    Aestra::Subscription m_selectionSub;
+    bool m_pushingSelection = false; ///< set while this view writes the model, so its own notification is ignored
+    /// Write the mirrors into the model (TrackManagerUISelection.cpp); every selection mutation ends with one of these.
+    void pushTrackSelection(Aestra::Reason reason);
+    void pushClipSelection(Aestra::Reason reason);
+    /// The model changed: clear the mirrors when another surface owns the selection, resync them otherwise.
+    void onSelectionModelChanged();
+    /// The model id for a lane: its routing channel's id when it has one (shared with the mixer), else its uuid.
+    uint64_t trackSelectionKey(const PlaylistLaneID& laneId) const;
     TimelineTrackSelection m_trackSelection;
     std::unordered_set<TrackUIComponent*> m_selectedTracks;
 
@@ -868,6 +885,12 @@ private:
     /** V8-X2b: the timeline's regions in Local space, from current bounds and theme (TrackManagerUILayout.h). */
     TimelineLayout currentTimelineLayout() const;
     void onAddTrackClicked();
+    void onSelectionChanged(const Aestra::SelectionChange& change);
+    void syncSelectionFromModel();
+    bool laneIdForSelectionId(uint64_t selectionId, PlaylistLaneID& out) const;
+    bool clipIdForSelectionId(uint64_t selectionId, ClipInstanceID& out) const;
+    std::vector<PlaylistLaneID> currentTrackSelection() const;
+    void pressInTimeline(Aestra::SelectionSurface surface);
     void syncTrackSelectionView();
     void selectClip(ClipInstanceID clipId);
     /** @brief Ctrl+A: select every clip in the playlist (falls back to tracks when empty). */

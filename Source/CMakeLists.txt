@@ -198,6 +198,7 @@ set(Aestra_SOURCES
 	Components/TrackManagerUIToolbar.cpp
 	Components/TrackManagerUIAutomation.cpp
 	Components/TrackManagerUIClipOps.cpp
+	Components/TrackManagerUISelection.cpp
 	Components/TrackManagerUIClipJobs.cpp
 	Components/TrackManagerUIRender.cpp
 	Components/TrackManagerUIEvents.cpp
