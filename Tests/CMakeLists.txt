@@ -733,6 +733,50 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/ProjectHistoryCapTest.cpp")
     set_tests_properties(ProjectHistoryCapTest PROPERTIES LABELS "integration;project;serialization;contract:durability")
 endif()
 
+# Album projects, slice 1 (FD-109): the album file and how its links find moved files
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/AlbumModelTest.cpp")
+    set(AESTRA_ALBUM_TEST_INCLUDES
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Core
+    )
+    add_executable(AlbumModelTest
+        Integration/AlbumModelTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumModel.cpp
+    )
+    target_link_libraries(AlbumModelTest PRIVATE AestraAudio)
+    target_include_directories(AlbumModelTest PRIVATE ${AESTRA_ALBUM_TEST_INCLUDES})
+    add_test(NAME AlbumModelTest COMMAND AlbumModelTest)
+    set_tests_properties(AlbumModelTest PROPERTIES LABELS "integration;audition;albums;contract:durability")
+
+    add_executable(AlbumLinksTest
+        Integration/AlbumLinksTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumModel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumLinks.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/TakeManager.cpp
+    )
+    target_link_libraries(AlbumLinksTest PRIVATE AestraAudio)
+    target_include_directories(AlbumLinksTest PRIVATE ${AESTRA_ALBUM_TEST_INCLUDES})
+    add_test(NAME AlbumLinksTest COMMAND AlbumLinksTest)
+    set_tests_properties(AlbumLinksTest PROPERTIES LABELS "integration;audition;albums;contract:durability")
+    if(MSVC)
+        # The tests name folders and songs in Spanish and Japanese; read the sources as UTF-8.
+        target_compile_options(AlbumModelTest PRIVATE /utf-8)
+        target_compile_options(AlbumLinksTest PRIVATE /utf-8)
+    endif()
+endif()
+
 # Takes manifest/snapshot regression test
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/TakeManagerTest.cpp")
     add_executable(TakeManagerTest

@@ -752,6 +752,8 @@ public:
 
     /// Presets kept in this project only (FD-72 "This project only"): saved in the project file, never in Yours.
     std::vector<Presets::Preset>& projectPresets() { return m_projectPresets; }
+    /// This project's lasting id (Source/Core/ProjectIdentity.h), "" until its first save. UI thread only.
+    std::string& projectId() { return m_projectId; }
 
     MarkerModel& markers() { return m_markers; } // song sections and cues; UI thread only, mutate through MarkerCommands
     const MarkerModel& markers() const { return m_markers; }
@@ -1955,6 +1957,7 @@ public:
     void clearAllTracks() {
         m_tracks.clear();
         m_projectPresets.clear(); // a new or reloaded project starts with none of the last one's
+        m_projectId.clear();      // nor with its id
         m_nextTrackId = 1;
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
     }
@@ -2647,6 +2650,7 @@ private:
     std::shared_ptr<ChannelSlotMap> m_channelSlotMap;
     UnitManager m_unitManager;
     std::vector<Presets::Preset> m_projectPresets; // UI thread only; see projectPresets()
+    std::string m_projectId;                       // UI thread only; see projectId()
     MarkerModel m_markers;                         // UI thread only; see markers()
     std::function<bool(const AudioQueueCommand&)> m_commandSink;
     std::atomic<bool> m_metronomeDirty{false};
