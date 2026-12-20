@@ -4,6 +4,7 @@
 #include "Commands/ICommand.h"
 #include "Models/PatternManager.h"
 
+#include <memory>
 #include <stdexcept>
 #include <string>
 
@@ -35,17 +36,29 @@ public:
 
     void undo() override {
         if (!m_executed) return;
+        // Keep the clone as it is now, so redo brings back the same pattern under
+        // the same ID. Minting a fresh one left later history entries (a note edit
+        // on the clone) pointing at an ID that no longer existed (QA-001).
+        if (const PatternSource* clone = m_patternManager.getPattern(m_clonedId)) {
+            m_snapshot = std::make_unique<PatternSource>(*clone);
+        }
         m_patternManager.removePattern(m_clonedId);
         m_executed = false;
     }
 
     void redo() override {
         if (m_executed) return;
-        execute();
+        if (!m_snapshot) {
+            execute();
+            return;
+        }
+        m_clonedId = m_patternManager.restorePattern(*m_snapshot);
+        m_snapshot.reset();
+        m_executed = true;
     }
 
     std::string getName() const override { return "Clone Pattern"; }
-    size_t getSizeInBytes() const override { return sizeof(*this); }
+    size_t getSizeInBytes() const override { return sizeof(*this) + (m_snapshot ? sizeof(PatternSource) : 0); }
     bool changesProjectState() const override { return true; }
 
     PatternID getClonedPatternId() const { return m_clonedId; }
@@ -54,6 +67,7 @@ private:
     PatternManager& m_patternManager;
     PatternID m_sourceId;
     PatternID m_clonedId;
+    std::unique_ptr<PatternSource> m_snapshot;
     bool m_executed = false;
 };
 

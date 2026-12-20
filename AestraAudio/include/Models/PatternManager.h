@@ -135,6 +135,22 @@ public:
         return id;
     }
 
+    /**
+     * @brief Put back a pattern that was removed, under its own ID when that ID is free.
+     *
+     * Undo/redo uses this to bring a pattern back exactly as it was, so later
+     * history entries that name it by ID still find it.
+     * @param snapshot Copy of the pattern taken before it was removed.
+     * @return Identifier the pattern now has.
+     */
+    PatternID restorePattern(const PatternSource& snapshot) {
+        const PatternID id = claimId(snapshot.id);
+        auto pattern = std::make_unique<PatternSource>(snapshot);
+        pattern->id = id;
+        m_patterns[id.value] = std::move(pattern);
+        return id;
+    }
+
     /** Route an audio pattern to a stable mixer channel ID (0 means Master). */
     bool setPatternMixerChannel(PatternID id, uint32_t channelId) {
         auto* pattern = getPattern(id);

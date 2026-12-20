@@ -79,15 +79,27 @@ void museRoute() {
     MuseService::wireHeadlessEngine(tm, engine);
     engine.initialize();
     MuseService service(tm.get(), &engine);
-    auto run = [&](const std::string& line) { return service.handleRequest(line); };
-    run(R"({"id":1,"verb":"add_unit","args":{}})");
-    run(R"({"id":2,"verb":"clone_pattern","args":{"pattern":1}})");
-    run(R"({"id":3,"verb":"add_notes","args":{"pattern":2,"unit":1,"notes":"0,60,1;1,64,1"}})");
-    run(R"({"id":4,"verb":"undo","args":{}})");
-    run(R"({"id":5,"verb":"undo","args":{}})");
-    run(R"({"id":6,"verb":"redo","args":{}})");
-    const std::string redo2 = run(R"({"id":7,"verb":"redo","args":{}})");
-    std::cout << "  second redo answered: " << redo2.substr(0, 160) << "\n";
+    auto run = [&](const std::string& line) {
+        const std::string resp = service.handleRequest(line);
+        return resp.find("\"status\":\"ok\"") != std::string::npos;
+    };
+    auto notesIn = [&](uint64_t id) -> long {
+        const PatternSource* p = tm->getPatternManager().getPattern(PatternID{id});
+        if (!p || !p->isMidi())
+            return -1;
+        return static_cast<long>(std::get<MidiPayload>(p->payload).notes.size());
+    };
+    check(run(R"({"id":1,"verb":"add_unit","args":{}})"), "add_unit succeeds");
+    check(run(R"({"id":2,"verb":"clone_pattern","args":{"pattern":1}})"), "clone_pattern succeeds");
+    check(run(R"({"id":3,"verb":"add_notes","args":{"pattern":2,"unit":1,"notes":"0,60,1;1,64,1"}})"),
+          "add_notes on the clone succeeds");
+    check(notesIn(2) == 2, "the clone holds the two notes");
+    check(run(R"({"id":4,"verb":"undo","args":{}})"), "undo add_notes succeeds");
+    check(run(R"({"id":5,"verb":"undo","args":{}})"), "undo clone succeeds");
+    check(notesIn(2) == -1, "the clone is gone after undoing it");
+    check(run(R"({"id":6,"verb":"redo","args":{}})"), "redo clone succeeds");
+    check(run(R"({"id":7,"verb":"redo","args":{}})"), "redo add_notes succeeds");
+    check(notesIn(2) == 2, "the redos bring the clone back, under its id, with both notes");
     std::string why;
     check(ghostPatterns(*tm) == 0, "no pattern without a payload after the redos");
     const bool ok = serializes(tm, why);
