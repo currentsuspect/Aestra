@@ -3,6 +3,7 @@
 // background scan worker, and folding its results back into the tree.
 // Split out of FileBrowser.cpp so no one file has to hold the whole browser;
 // see Tests/Guards/file_size_ratchet.cmake.
+#include <unordered_map>
 #include "FileBrowserInternal.h"
 
 using namespace Aestra;
@@ -300,15 +301,17 @@ void FileBrowser::processScanResults() {
                     updateScrollbarVisibility();
                     invalidateCache();
                 }
-                {   // the selected rows follow their files to their new row numbers (gone files drop out)
-                    const auto& view = getActiveView();
-                    const auto rowOf = [&](const std::string& path) {
-                        for (size_t i = 0; i < view.size(); ++i) if (view[i] && view[i]->path == path) return static_cast<int>(i);
-                        return -1;
-                    };
+                if (!rowPaths.empty() || !focusPath.empty()) {   // selected rows follow their files to their new rows
+                    const auto& view = getActiveView();            // one index of the final view: no per-file scans
+                    std::unordered_map<std::string, int> rowOfPath;
+                    rowOfPath.reserve(view.size());
+                    for (size_t i = 0; i < view.size(); ++i) if (view[i]) rowOfPath.emplace(view[i]->path, static_cast<int>(i));
+                    const auto rowOf = [&](const std::string& path) { const auto it = rowOfPath.find(path); return it == rowOfPath.end() ? -1 : it->second; };
                     selectedIndices_.clear();
                     for (const auto& path : rowPaths) if (const int r = rowOf(path); r >= 0) selectedIndices_.push_back(r);
                     if (!focusPath.empty()) selectedIndex_ = rowOf(focusPath);
+                    // applyFilter() clears selectedFile_: restore it from the final view's focused row
+                    if (selectedIndex_ >= 0 && view[static_cast<size_t>(selectedIndex_)]) selectedFile_ = view[static_cast<size_t>(selectedIndex_)];
                 }
                 didUpdate = true;
             }
