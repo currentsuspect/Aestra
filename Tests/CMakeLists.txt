@@ -4471,6 +4471,32 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(MixerSelectionModelTest PROPERTIES LABELS "ui;selection;mixer;regression;contract:application")
 endif()
 
+# QA Dec 2026: the inspector's per-frame Output sync must not record an edit (unchanged project showed "1 unsaved").
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(UIMixerInspectorSyncNoEditTest AestraUI_Core AestraUI_Platform)
+    add_executable(UIMixerInspectorSyncNoEditTest
+        AestraUI/UIMixerInspectorSyncNoEditTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/MixerViewModel.cpp
+    )
+    target_link_libraries(UIMixerInspectorSyncNoEditTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(UIMixerInspectorSyncNoEditTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME UIMixerInspectorSyncNoEditTest COMMAND UIMixerInspectorSyncNoEditTest)
+    # Known bug #1617: this test fails until the inspector sync stops recording an edit. WILL_FAIL keeps CI green and
+    # turns red the day the bug is fixed, so whoever fixes it removes this line in the same change.
+    set_tests_properties(UIMixerInspectorSyncNoEditTest PROPERTIES WILL_FAIL TRUE
+        LABELS "ui;interaction;regression;qa-regression;contract:application")
+endif()
+
 # The routing graph is the full panel only; the minimap mode is gone (FD-28 point 8).
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(UIRoutingMapGraphTest AestraUI_Core AestraUI_Platform)
@@ -6076,6 +6102,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         NUIDirtyRegionTest
         MixerSelectionModelTest
         TimelineSelectionModelTest
+        UIMixerInspectorSyncNoEditTest
         NUIComponentInvalidationTest
         NUIThemeConsistencyTest
         NUIKitThemesTest

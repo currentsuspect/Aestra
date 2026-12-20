@@ -782,7 +782,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
         renderer.fillCircle({dx + 5.0f, titleY + 9.0f}, 5.0f, theme.getColor("warning"));
         renderer.drawText("Unsaved timeline", {dx + 18.0f, titleY}, 15.0f, text);
         const int stepCount = static_cast<int>(m_steps.size());
-        renderer.drawText("Not saved yet  \xc2\xb7  " + std::to_string(stepCount) + (stepCount == 1 ? " step" : " steps"),
+        renderer.drawText("Not saved yet \xc2\xb7 " + std::to_string(stepCount) + (stepCount == 1 ? " step" : " steps"),
                           {dx + 18.0f, titleY + 22.0f}, 10.5f, quiet);
         drawSteps("Steps on the unsaved timeline");
     } else if (shown >= 0) {
@@ -796,7 +796,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
         const std::string title = renaming ? m_renameBuffer + "|" : (v.name.empty() ? v.id : v.name);
         renderer.drawText(title, {dx + 18.0f, titleY}, 15.0f, text);
         const std::string when = VersionsTimeline::timeLabel(v.updatedAtMs ? v.updatedAtMs : v.createdAtMs, now);
-        renderer.drawText(laneLabel(v.branch) + (v.active ? "  \xc2\xb7  open  \xc2\xb7  " : "  \xc2\xb7  saved  \xc2\xb7  ") + when,
+        renderer.drawText(laneLabel(v.branch) + (v.active ? " \xc2\xb7 open \xc2\xb7 " : " \xc2\xb7 saved \xc2\xb7 ") + when,
                           {dx + 18.0f, titleY + 22.0f}, 10.5f, quiet);
 
         if (const auto* bounce = getDockBounce()) {  // the bounce: play it, see its shape and loudness
@@ -815,7 +815,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
                     renderer.fillRect({pc.x - 4.0f + static_cast<float>(col), pc.y - half, 1.0f, half * 2.0f}, NUIColor::white());
                 }
             }
-            renderer.drawText("Bounce  \xc2\xb7  " + VersionBounce::lengthLabel(bounce->info.seconds), {pb.right() + 12.0f, pb.y + 9.0f}, 12.0f, text);
+            renderer.drawText("Bounce \xc2\xb7 " + VersionBounce::lengthLabel(bounce->info.seconds), {pb.right() + 12.0f, pb.y + 9.0f}, 12.0f, text);
             char lufs[24];
             std::snprintf(lufs, sizeof lufs, "%.1f LUFS", bounce->info.lufs);
             const float lw = renderer.measureText(lufs, 11.0f).width;
@@ -842,7 +842,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
             renderer.drawText("Steps in this version", {dx, y}, 10.5f, muted);
             y += 22.0f;
             std::string line;
-            for (const auto& s : v.steps) line += (line.empty() ? "" : "  \xc2\xb7  ") + s.label;
+            for (const auto& s : v.steps) line += (line.empty() ? "" : " \xc2\xb7 ") + s.label;
             if (line.empty()) line = "This version was saved before steps were recorded.";
             // Wrap the log at the dock width on the separator or a space.
             float lineW = 0.0f; std::string cur;

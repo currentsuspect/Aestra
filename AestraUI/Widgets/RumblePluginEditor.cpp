@@ -591,12 +591,12 @@ void RumblePluginEditor::drawPicture(NUIRenderer& r) {
     r.drawText("pitch falls", {x0 + 12.0f, std::max(yTop, dot.y - 16.0f)}, 9.0f, token("textSecondary"));
 
     // What Rumble already did, and the numbers.
-    const std::string info = m_session->currentName() + "  ·  " + fmt("%.2f s", length) + "  ·  falls " +
+    const std::string info = m_session->currentName() + " · " + fmt("%.2f s", length) + " · falls " +
                              fmt("%.1f st", RumbleVoice::dropSemitones(sound[RumbleSound::Punch])) + " in " +
                              fmt("%.0f ms", RumbleVoice::dropSeconds(sound) * 1000.0);
     const float iw = r.measureText(info, 11.0f).width;
     r.drawText(info, {m_picture.right() - 12.0f - iw, m_picture.y + 7.0f}, 11.0f, token("textSecondary"));
-    r.drawText("Levelled  ·  Sub in mono  ·  Lands on its note", {x0, m_picture.y + 7.0f}, 10.0f, token("textMuted"));
+    r.drawText("Levelled · Sub in mono · Lands on its note", {x0, m_picture.y + 7.0f}, 10.0f, token("textMuted"));
 }
 
 void RumblePluginEditor::drawControls(NUIRenderer& r) {

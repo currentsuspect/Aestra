@@ -264,6 +264,8 @@ private:
                             std::unordered_map<uint32_t, FontData>& cache,
                             int& atlasX, int& atlasY, int& atlasRowHeight);
     bool tryLoadFallbackGlyph(uint32_t codepoint, int atlasSize);
+    /// The glyph for a character no face covers (U+25A1), or atlas.cache->end() when no face has that either.
+    std::unordered_map<uint32_t, FontData>::const_iterator missingGlyphBox(const AtlasInfo& atlas);
 
     // REMOVED: renderCharacterImproved (replaced by atlas rendering)
     
@@ -435,6 +437,7 @@ private:
     FT_Face ftFace_;
     FT_Face ftCJKFace_ = nullptr;
     FT_Face ftSymbolFace_ = nullptr; ///< dingbats/arrows the UI face lacks (after CJK)
+    std::vector<FT_Face> ftScriptFaces_; ///< Arabic, Hebrew, Devanagari, Thai, broad sans (after CJK, before symbols)
     
     // Projection matrix (orthographic)
     float projectionMatrix_[16];
