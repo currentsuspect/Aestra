@@ -257,7 +257,18 @@ void FileBrowser::processScanResults() {
 
         if (result.kind == ScanKind::Folder) {
             if (FileItem* folder = findItemByPath(result.path)) {
+                // The new children replace the old ones in place, so a selectedFile_ pointing into them would dangle
+                // (keyboard handling reads it): re-point it at the same file in the new list, or clear it if it is gone.
+                std::function<bool(const std::vector<FileItem>&)> holds = [&](const std::vector<FileItem>& items) {
+                    for (const auto& it : items) if (&it == selectedFile_ || holds(it.children)) return true;
+                    return false;
+                };
+                const std::string keptPath = (selectedFile_ && holds(folder->children)) ? selectedFile_->path : std::string{};
                 folder->children = std::move(result.items);
+                if (!keptPath.empty()) {
+                    selectedFile_ = nullptr;
+                    for (auto& child : folder->children) if (child.path == keptPath) { selectedFile_ = &child; break; }
+                }
                 folder->hasLoadedChildren = result.error.empty();
                 folder->isLoadingChildren = false;
 
