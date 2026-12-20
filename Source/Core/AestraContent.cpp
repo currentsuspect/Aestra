@@ -930,7 +930,7 @@ void AestraContent::setupBrowserPanels() {
     m_patternBrowser->setOnPatternSelected([this](PatternID patternId) {
         AESTRA_LOG_TRACE("Pattern selected: " + std::to_string(patternId.value));
         const UnitID editingUnit = resolveEditingUnitForPattern(patternId);
-        if (m_sequencerPanel) m_sequencerPanel->setActivePattern(patternId); // shows it; selects no unit (spec decision 2)
+        if (m_sequencerPanel) { m_patternFromBrowser = true; m_sequencerPanel->setActivePattern(patternId); m_patternFromBrowser = false; } // no unit (decision 2)
         if (m_pianoRollPanel) {
             m_pianoRollPanel->setEditingUnit(editingUnit);
             m_pianoRollPanel->loadPattern(patternId);
@@ -1519,9 +1519,7 @@ void AestraContent::setupArsenalPanels() {
             m_patternBrowser->refreshPatterns();
             m_patternBrowser->setSelectedPatternId(patternId, false);
         }
-        if (m_sequencerPanel) {
-            m_sequencerPanel->setSelectedUnit(editingUnit);
-        }
+        if (m_sequencerPanel && !m_patternFromBrowser) m_sequencerPanel->setSelectedUnit(editingUnit); // browser: no unit
         if (m_pianoRollPanel) {
             m_pianoRollPanel->setEditingUnit(editingUnit);
             m_pianoRollPanel->loadPattern(patternId);
@@ -4130,7 +4128,9 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
             self->m_trackManager->getCommandHistory().pushExecuted(sampleCommand);
 
             if (self->m_sequencerPanel) {
-                self->m_sequencerPanel->setSelectedUnit(unitId);
+                // reselect at completion only if no other surface took the selection meanwhile (a clip picked while decoding stays)
+                using SS = Aestra::SelectionSurface; const auto& a = self->m_selectionModel.active();
+                if (!a || a->surface == SS::ArsenalUnits || a->surface == SS::ArsenalSteps || a->surface == SS::ArsenalPatterns) self->m_sequencerPanel->setSelectedUnit(unitId);
                 self->m_sequencerPanel->refreshUnits();
             }
             if (openEditorWhenReady) {

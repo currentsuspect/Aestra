@@ -83,7 +83,10 @@ UnitID ArsenalPanel::primaryUnit() const {
 }
 
 UnitID ArsenalPanel::editingUnitId() const {
-    return primaryUnit();
+    // The editors' target outlives another surface's selection (spec decision 7): the Arsenal's own primary when it
+    // owns the selection, else the unit the editors were last told about.
+    const UnitID primary = primaryUnit();
+    return primary != 0 ? primary : m_notifiedUnit;
 }
 
 std::vector<int> ArsenalPanel::selectedSteps(UnitID unitId) const {
@@ -160,6 +163,12 @@ void ArsenalPanel::recordStepSelection(UnitID unitId, const std::vector<int>& st
 void ArsenalPanel::pruneSelection() {
     if (!m_trackManager) return;
     const auto unitIDs = m_trackManager->getUnitManager().getAllUnitIDs();
+    // The retained editing target can be deleted too (an undo of its creation while a clip is selected): retire it,
+    // telling the editors there is no unit, without touching the other surface's selection.
+    if (m_notifiedUnit != 0 && std::find(unitIDs.begin(), unitIDs.end(), m_notifiedUnit) == unitIDs.end()) {
+        m_notifiedUnit = 0;
+        if (m_onSelectedUnitChanged) m_onSelectedUnitChanged(0);
+    }
     auto& patterns = m_trackManager->getPatternManager();
     const auto& active = m_selectionModel->active();
     if (active) {
@@ -221,7 +230,7 @@ void ArsenalPanel::syncRowSelection() {
 void ArsenalPanel::onSelectionChanged(const SelectionChange& change) {
     syncFromSelection();
     if (m_onSelectedUnitChanged) {
-        const UnitID next = editingUnitId();
+        const UnitID next = primaryUnit(); // selection-only here; the retained target is m_notifiedUnit
         // The unit the editors write to is a target, not a selection (spec decision 7): another surface's selection,
         // and that selection being cleared (Escape on a clip, a click on empty timeline), leave it as it is. Only the
         // Arsenal's own selection being cleared tells the editors there is no unit.
@@ -323,6 +332,12 @@ void ArsenalPanel::handleUnitSelection(UnitID unitId, AestraUI::NUIModifiers mod
     const bool shift = modifiers & AestraUI::NUIModifiers::Shift;
     const bool ctrl = modifiers & AestraUI::NUIModifiers::Ctrl;
     std::vector<uint64_t> next;
+
+    // UnitRow reports the row press before an additive pad gesture on the same row: replacing the step surface here
+    // would drop the pads the gesture is adding to. The pad gesture publishes its own result.
+    if ((shift || ctrl) && m_selectionModel->active() && m_selectionModel->active()->surface == SelectionSurface::ArsenalSteps &&
+        stepOwner() == unitId)
+        return;
 
     if (shift && m_unitSelectionAnchor != 0) {
         const auto anchor = std::find(ids.begin(), ids.end(), m_unitSelectionAnchor);

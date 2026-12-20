@@ -95,7 +95,10 @@ int main() {
         model.select(SelectionSurface::TimelineClips, {77}, SelectMode::Replace, Reason::Click);
         check(!model.isSelected({SelectionSurface::ArsenalUnits, a}),
               "one select: a timeline clip selection replaces the Arsenal's unit");
-        check(arsenal->getSelectedUnitId() == 0, "another surface's selection leaves the Arsenal with no editing unit");
+        // Decision 7: the editors' target is not a selection. It outlives the clip selection, and reading it does not
+        // put an Arsenal selection back.
+        check(arsenal->getSelectedUnitId() == a && model.active() && model.active()->surface == SelectionSurface::TimelineClips,
+              "another surface's selection keeps the editing target (unit A) without restoring an Arsenal selection");
 
         arsenal->setSelectedUnit(a);
         check(model.active() && model.active()->surface == SelectionSurface::ArsenalUnits,

@@ -460,7 +460,11 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
         m_selectedChannelId = -1;
     }
 
-    if (m_selectedChannelId < 0 && !m_channels.empty()) {
+    // The startup fallback must not re-select a channel when another surface owns the shared selection: the mixer shows
+    // none then (founder decisions 1 and 2), and a refresh is not a gesture.
+    const bool otherSurfaceOwns = m_selectionModel && m_selectionModel->active() &&
+                                  m_selectionModel->active()->surface != Aestra::SelectionSurface::TracksAndChannels;
+    if (m_selectedChannelId < 0 && !m_channels.empty() && !otherSurfaceOwns) {
         uint32_t fallbackId = m_channels.front()->id;
         for (const auto& channel : m_channels) {
             if (channel && channel->fxCount > 0) {

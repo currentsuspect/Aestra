@@ -592,10 +592,13 @@ public:
         std::vector<int> indices;
         int index = -1;
         const FileItem* file = nullptr;
-        bool operator==(const RowSelectionState& o) const { return indices == o.indices && index == o.index && file == o.file; }
+        std::vector<std::string> paths;  // identity: a re-sort can keep the indices and the item address but move the files
+        bool operator==(const RowSelectionState& o) const {
+            return indices == o.indices && index == o.index && file == o.file && paths == o.paths;
+        }
         bool operator!=(const RowSelectionState& o) const { return !(*this == o); }
     };
-    RowSelectionState rowSelectionState() const { return {selectedIndices_, selectedIndex_, selectedFile_}; }
+    RowSelectionState rowSelectionState() const;
     struct SelectionGesture {  // RAII: pushes the rows if the gesture changed them
         FileBrowser& browser;
         Aestra::Reason reason;

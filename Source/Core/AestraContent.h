@@ -619,6 +619,7 @@ private:
     Aestra::Audio::MidiInputService* m_midiInput = nullptr;
 
     Aestra::SelectionModel m_selectionModel;
+    bool m_patternFromBrowser = false; // the pattern browser is changing the active pattern: select no unit (spec decision 2)
     std::shared_ptr<Aestra::Audio::MixerPanel> m_mixerPanel;
     std::shared_ptr<Aestra::Audio::PianoRollPanel> m_pianoRollPanel;
     // Musical typing: QWERTY plays the piano roll's editing unit live.

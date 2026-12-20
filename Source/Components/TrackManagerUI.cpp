@@ -376,11 +376,26 @@ void TrackManagerUI::refreshTracks() {
     if (m_trackSelection.size() != selectedBefore) pushTrackSelection(Aestra::Reason::Command);
     syncTrackSelectionView();
 
+    // Deleted clips leave the selection (and the shared model) too; surviving clips stay selected.
+    bool clipsPruned = false;
     if (m_selectedClipId.isValid() && !playlist.getClip(m_selectedClipId)) {
         m_selectedClipId = ClipInstanceID{};
+        clipsPruned = true;
     }
-    // A refresh (undo, rebuild) is not a selection gesture: redraw the selection that exists, keep the multi-clip set,
-    // push nothing. (selectClip would clear the set: right for a click, wrong here.)
+    if (!m_clipSelection.empty()) {
+        std::vector<ClipInstanceID> surviving;
+        m_clipSelection.forEachClip([&](const ClipInstanceID& id) { if (playlist.getClip(id)) surviving.push_back(id); });
+        if (surviving.size() != m_clipSelection.size()) {
+            const ClipInstanceID anchor = playlist.getClip(m_clipSelection.anchor()) ? m_clipSelection.anchor()
+                                          : (surviving.empty() ? ClipInstanceID{} : surviving.back());
+            m_clipSelection.syncFrom(surviving, anchor);
+            if (!m_selectedClipId.isValid() || !m_clipSelection.empty()) m_selectedClipId = m_clipSelection.anchor();
+            clipsPruned = true;
+        }
+    }
+    if (clipsPruned) pushClipSelection(Aestra::Reason::Command);
+    // Otherwise a refresh (undo, rebuild) is not a selection gesture: redraw the selection that exists, keep the
+    // multi-clip set, push nothing. (selectClip would clear the set: right for a click, wrong here.)
     for (const auto& trackUI : m_trackUIComponents) {
         if (!trackUI) continue;
         trackUI->setSelectedClipId(m_selectedClipId);

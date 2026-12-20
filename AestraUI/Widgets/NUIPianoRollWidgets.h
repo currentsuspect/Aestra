@@ -616,6 +616,9 @@ public:
     bool deselectAllNotes() {
         bool any = false;
         for (auto& n : notes_) if (n.selected) { n.selected = false; any = true; }
+        // an open Note Properties popup's Escape/Reset must not restore the expired selection
+        for (auto& n : propUndoSnapshot_) n.selected = false;
+        propOriginalNote_.selected = false;
         if (any) repaint();
         return any;
     }
