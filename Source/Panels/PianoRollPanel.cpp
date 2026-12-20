@@ -745,6 +745,7 @@ void PianoRollPanel::rebuildUnitSwitcher() {
 
 void PianoRollPanel::onUpdate(double deltaTime) {
     WindowPanel::onUpdate(deltaTime);
+    syncNoteSelection();  // a click, a marquee, Ctrl+A or Escape in the grid changed which notes are selected
     // Muse Quiet (FD-63): ideas come after a short pause in the writing, never while playing.
     if (m_museWanted && isVisible() && m_pianoRoll && m_pianoRoll->getMuseMode() != AestraUI::MuseMode::Off) {
         m_museIdle += deltaTime;
@@ -1056,4 +1057,53 @@ void PianoRollPanel::refreshMuseIdeas() {
         ideas.push_back(std::move(out));
     }
     m_pianoRoll->setMuseIdeas(bar, std::move(ideas));
+}
+
+// Selection System Spec slice 4 (decision 7): the selected notes are the one selection. The grid keeps its own
+// `selected` flags (drawing and every note command read them); this panel pushes them into the model when they change
+// and clears them when another surface takes the selection. The unit being edited is a target, not a selection: it
+// stays when the notes take the selection from the Arsenal.
+uint64_t PianoRollPanel::noteSelectionKey(const AestraUI::MidiNote& note) {
+    const auto tick = static_cast<uint64_t>(std::llround(std::max(0.0, note.startBeat) * 960.0));
+    uint64_t z = (tick << 7) ^ static_cast<uint64_t>(note.pitch & 0x7F) ^ (note.unitId * 0x9E3779B97F4A7C15ULL);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+    z ^= z >> 31;
+    return z == 0 ? 1 : z;
+}
+
+void PianoRollPanel::setSelectionModel(Aestra::SelectionModel* model) {
+    if (model == m_selectionModel) return;
+    m_selectionSub.reset();
+    m_selectionModel = model;
+    m_syncedNoteIds.clear();
+    if (!m_selectionModel) return;
+    m_selectionSub = m_selectionModel->subscribe([this](const Aestra::SelectionChange&) { onSelectionModelChanged(); });
+    syncNoteSelection();
+}
+
+void PianoRollPanel::syncNoteSelection() {
+    if (!m_selectionModel || !m_pianoRoll) return;
+    std::vector<uint64_t> ids;
+    for (const auto& note : m_pianoRoll->getNotes())
+        if (note.selected && !note.isDeleted) ids.push_back(noteSelectionKey(note));
+    std::sort(ids.begin(), ids.end());
+    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+    if (ids == m_syncedNoteIds) return;
+    m_syncedNoteIds = ids;
+    const auto& active = m_selectionModel->active();
+    m_pushingSelection = true;
+    if (!ids.empty())
+        m_selectionModel->select(Aestra::SelectionSurface::PianoRollNotes, ids, Aestra::SelectMode::Replace, Aestra::Reason::Click);
+    else if (active && active->surface == Aestra::SelectionSurface::PianoRollNotes)
+        m_selectionModel->clear(Aestra::Reason::Click);
+    m_pushingSelection = false;
+}
+
+void PianoRollPanel::onSelectionModelChanged() {
+    if (m_pushingSelection || !m_selectionModel) return;
+    const auto& active = m_selectionModel->active();
+    if (active && active->surface == Aestra::SelectionSurface::PianoRollNotes) return;  // ours
+    m_syncedNoteIds.clear();
+    if (m_pianoRoll) m_pianoRoll->deselectAllNotes();  // another surface took it, or it was cleared (decision 1)
 }

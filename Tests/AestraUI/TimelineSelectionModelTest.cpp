@@ -111,6 +111,26 @@ int main() {
     model.clear(Reason::Key);
     check(!manager->isTrackSelected(b), "and clears with it");
 
+    std::cout << "[6] automation points are one selection (slice 4)\n";
+    {
+        auto* lane = playlist.getLane(laneA);
+        check(lane != nullptr, "fixture: lane A");
+        if (lane) {
+            lane->automationCurves.emplace_back("Volume", AutomationTarget::Volume);
+            lane->automationCurves.back().addPoint(0.0, 0.5f, 22050.0);
+            lane->automationCurves.back().getPoints().front().selected = true;
+        }
+        manager->selectTrack(a, false);
+        manager->syncAutomationSelection();  // what the next update does
+        check(model.active() && model.active()->surface == SelectionSurface::AutomationPoints,
+              "a selected point is the one selection, replacing the track");
+        check(!manager->isTrackSelected(a), "the track gives way");
+        model.select(SelectionSurface::ArsenalUnits, {42}, SelectMode::Replace, Reason::Click);
+        check(lane && !lane->automationCurves.back().getPoints().front().selected, "another surface clears the point");
+        manager->syncAutomationSelection();
+        check(model.active() && model.active()->surface == SelectionSurface::ArsenalUnits, "and it does not take it back");
+    }
+
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES: " + std::to_string(g_failures) + "\n");
     return g_failures == 0 ? 0 : 1;
 }

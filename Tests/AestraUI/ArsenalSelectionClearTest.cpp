@@ -5,6 +5,8 @@
 // unit that no longer existed, and notes drawn next were saved under it ("MIDI note references missing Arsenal unit").
 
 #include "ArsenalPanel.h"
+#include "PatternBrowserPanel.h"
+#include "../../Source/Core/SelectionModel.h"
 
 #include <functional>
 #include <iostream>
@@ -100,9 +102,42 @@ int main() {
               "clicking a unit again replaces the clip selection");
         check(arsenal->getSelectedUnitId() == a, "the selected unit is the editing unit again");
 
+        // Spec decision 7: the editing target outlives another surface's selection and that selection's clear.
+        model.select(SelectionSurface::TimelineClips, {77}, SelectMode::Replace, Reason::Click);
+        const size_t toldBefore = told.size();
+        model.clear(Reason::Key);  // Escape on the clip, or a click on empty timeline
+        check(told.size() == toldBefore, "clearing a clip selection does not take the editors' unit away");
+        arsenal->setSelectedUnit(a);
+
         model.clear(Reason::Command);
         check(!model.active(), "clearing the model clears the selection");
         check(!told.empty() && told.back() == 0, "a shared clear tells editors there is no unit to write to");
+    }
+
+    {
+        // Selection System Spec slice 3: the patterns panel is one surface of the one selection.
+        auto tm = std::make_shared<TrackManager>();
+        const PatternID a = tm->getPatternManager().createMidiPattern("A", 4.0, MidiPayload{});
+        const PatternID b = tm->getPatternManager().createMidiPattern("B", 4.0, MidiPayload{});
+        PatternBrowserPanel patterns(tm.get());
+        patterns.refreshPatterns();
+        Aestra::SelectionModel model;
+        patterns.setSelectionModel(&model);
+
+        patterns.setSelectedPatternId(a, /*notify*/ true);
+        check(model.active() && model.active()->surface == Aestra::SelectionSurface::PatternsPanel &&
+                  model.active()->primary == PatternBrowserPanel::patternSelectionKey(a),
+              "a pattern picked in the panel is the one selection");
+        model.select(Aestra::SelectionSurface::ArsenalUnits, {9}, Aestra::SelectMode::Replace, Aestra::Reason::Click);
+        check(!patterns.getSelectedPatternId().isValid(), "selecting in the Arsenal clears the panel's pattern");
+        patterns.setSelectedPatternId(b, /*notify*/ false);
+        check(!patterns.getSelectedPatternId().isValid() && model.active()->surface == Aestra::SelectionSurface::ArsenalUnits,
+              "a mirror of the edited pattern does not show beside the Arsenal's selection (no linked selection)");
+        model.clear(Aestra::Reason::Key);
+        patterns.setSelectedPatternId(b, /*notify*/ false);
+        check(patterns.getSelectedPatternId() == b && !model.active(), "with nothing selected the mirror shows, and selects nothing");
+        check(PatternBrowserPanel::clipSelectionKey(ClipSourceID(a.value)) != PatternBrowserPanel::patternSelectionKey(a),
+              "a clip and a pattern with the same number are different selections");
     }
 
     if (g_failures == 0) std::cout << "ArsenalSelectionClearTest passed\n";

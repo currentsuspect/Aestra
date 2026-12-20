@@ -218,16 +218,20 @@ void ArsenalPanel::syncRowSelection() {
     }
 }
 
-void ArsenalPanel::onSelectionChanged(const SelectionChange&) {
+void ArsenalPanel::onSelectionChanged(const SelectionChange& change) {
     syncFromSelection();
     if (m_onSelectedUnitChanged) {
         const UnitID next = editingUnitId();
+        // The unit the editors write to is a target, not a selection (spec decision 7): another surface's selection,
+        // and that selection being cleared (Escape on a clip, a click on empty timeline), leave it as it is. Only the
+        // Arsenal's own selection being cleared tells the editors there is no unit.
+        const bool arsenalCleared = change.before && ownsSelectionSurface(change.before->surface);
         if (next != 0) {
             if (next != m_notifiedUnit) {
                 m_notifiedUnit = next;
                 m_onSelectedUnitChanged(next);
             }
-        } else if (!m_selectionModel->active() && m_notifiedUnit != 0) {
+        } else if (!m_selectionModel->active() && arsenalCleared && m_notifiedUnit != 0) {
             m_notifiedUnit = 0;
             m_onSelectedUnitChanged(0);
         }

@@ -7,6 +7,7 @@
 // "no id"), and the invalid uuid maps to 0.
 
 #include <cstdint>
+#include <string_view>
 
 namespace Aestra {
 
@@ -17,6 +18,14 @@ inline uint64_t selectionIdFromUuid(uint64_t low, uint64_t high) {
     z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
     z ^= z >> 31;
     return z == 0 ? 1 : z;
+}
+
+/// A domain id that is a string (a file path, a version id): FNV-1a over the bytes, seeded by `kind` so two kinds of
+/// row in one surface (a version and a snapshot) never share an id for the same text. Never 0.
+inline uint64_t selectionIdFromString(std::string_view text, uint64_t kind = 0) {
+    uint64_t h = 0xCBF29CE484222325ULL ^ (kind * 0x9E3779B97F4A7C15ULL);
+    for (const unsigned char c : text) h = (h ^ c) * 0x100000001B3ULL;
+    return h == 0 ? 1 : h;
 }
 
 } // namespace Aestra

@@ -540,6 +540,7 @@ void TrackManagerUI::renderChildren(AestraUI::NUIRenderer& renderer) {
 }
 
 void TrackManagerUI::onUpdate(double deltaTime) {
+    syncAutomationSelection(); // a press, marquee or Escape on automation points changed which are selected (slice 4)
     if (m_pendingStartView) applyPendingStartView(); // laid out and visible now (launch, back from Audition)
     m_trackRename.onUpdate(deltaTime);
     {

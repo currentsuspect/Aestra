@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "TakesPanel.h"
+#include "../Core/SelectionId.h"
 #include "../AestraUI/Core/NUIWheel.h"
 
 #include "../AestraUI/Core/NUIThemeSystem.h"
@@ -151,6 +152,9 @@ void TakesPanel::rebuildRows() {
         for (int i = 0; i < static_cast<int>(m_snapshotRows.size()); ++i)
             if (m_snapshotRows[static_cast<size_t>(i)].path == previousSelectedSnapshotPath) { m_selectedSnapshot = i; break; }
     }
+    // A selected version that is gone (deleted, another project) leaves no stale id in the model.
+    if ((!previousSelectedId.empty() && m_selectedTake < 0) || (!previousSelectedSnapshotPath.empty() && m_selectedSnapshot < 0))
+        pushSelection(Reason::Command);
     if (m_renameActive) {
         bool stillPresent = false;
         for (const auto& row : m_takeRows) if (row.take.id == m_renameTakeId) { stillPresent = true; break; }
@@ -303,6 +307,7 @@ void TakesPanel::selectTake(int index) {
     if (index >= 0) m_selectedSnapshot = -1;
     m_stepScroll = 0.0f;
     setDirty(true);
+    pushSelection(Reason::Click);
 }
 
 void TakesPanel::selectSnapshot(int index) {
@@ -311,6 +316,7 @@ void TakesPanel::selectSnapshot(int index) {
     m_selectedSnapshot = index;
     if (index >= 0) m_selectedTake = -1;
     setDirty(true);
+    pushSelection(Reason::Click);
 }
 
 void TakesPanel::setStatus(const std::string& text) {
@@ -446,6 +452,7 @@ void TakesPanel::beginRenameSelected() {
     if (row < 0) return;
     const auto& take = m_takeRows[static_cast<size_t>(row)].take;
     m_selectedTake = row;
+    pushSelection(Reason::Key);
     m_renameActive = true;
     m_renameTakeId = take.id;
     m_renameBuffer = take.name;
@@ -959,6 +966,46 @@ bool TakesPanel::onMouseEvent(const NUIMouseEvent& event) {
         if (layout.timeline.contains(event.position)) { selectTake(-1); return true; }
     }
     return WindowPanel::onMouseEvent(event);
+}
+
+// Selection System Spec slice 3: a picked version or snapshot is the one selection. Rows are keyed by the version's id
+// and the snapshot's path (never a row index), so a refresh that reorders rows names the same selection.
+uint64_t TakesPanel::takeSelectionKey(const std::string& takeId) { return selectionIdFromString(takeId, 'T'); }
+uint64_t TakesPanel::snapshotSelectionKey(const std::string& path) { return selectionIdFromString(path, 'S'); }
+
+void TakesPanel::setSelectionModel(SelectionModel* model) {
+    if (model == m_selectionModel) return;
+    m_selectionSub.reset();
+    m_selectionModel = model;
+    if (!m_selectionModel) return;
+    m_selectionSub = m_selectionModel->subscribe([this](const SelectionChange&) { onSelectionModelChanged(); });
+    onSelectionModelChanged();
+}
+
+void TakesPanel::pushSelection(Reason reason) {
+    if (!m_selectionModel) return;
+    uint64_t id = 0;
+    if (m_selectedTake >= 0 && m_selectedTake < static_cast<int>(m_takeRows.size()))
+        id = takeSelectionKey(m_takeRows[static_cast<size_t>(m_selectedTake)].take.id);
+    else if (m_selectedSnapshot >= 0 && m_selectedSnapshot < static_cast<int>(m_snapshotRows.size()))
+        id = snapshotSelectionKey(m_snapshotRows[static_cast<size_t>(m_selectedSnapshot)].path);
+    const auto& active = m_selectionModel->active();
+    m_pushingSelection = true;
+    if (id != 0) m_selectionModel->select(SelectionSurface::Takes, {id}, SelectMode::Replace, reason);
+    else if (active && active->surface == SelectionSurface::Takes) m_selectionModel->clear(reason);
+    m_pushingSelection = false;
+}
+
+void TakesPanel::onSelectionModelChanged() {
+    if (m_pushingSelection || !m_selectionModel) return;
+    const auto& active = m_selectionModel->active();
+    if (active && active->surface == SelectionSurface::Takes) return;  // ours; the rows already show it
+    // Another surface took the selection (or it was cleared): no version or snapshot stays selected (decision 1).
+    if (m_selectedTake < 0 && m_selectedSnapshot < 0) return;
+    if (m_renameActive) cancelRename();
+    m_selectedTake = -1;
+    m_selectedSnapshot = -1;
+    setDirty(true);
 }
 
 } // namespace Audio

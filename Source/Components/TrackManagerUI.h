@@ -259,6 +259,10 @@ public:
 
     /// The one selection model (Selection System Spec 2.1). Null restores the timeline's own model.
     void setSelectionModel(Aestra::SelectionModel* model);
+    /// Spec slice 4: push the lanes' selected automation points when they changed since the last push (every update;
+    /// public for tests). Another surface's selection clears them.
+    void syncAutomationSelection();
+    static uint64_t automationPointSelectionKey(const PlaylistLaneID& laneId, int curve, double beat);
 
     // === MULTI-SELECTION ===
     void selectTrack(TrackUIComponent* track, bool addToSelection = false);
@@ -664,6 +668,7 @@ private:
     Aestra::SelectionModel* m_selectionModel{&m_localSelection};
     Aestra::Subscription m_selectionSub;
     bool m_pushingSelection = false; ///< set while this view writes the model, so its own notification is ignored
+    std::vector<uint64_t> m_syncedAutomationIds;  ///< the selected automation points as last pushed
     /// Write the mirrors into the model (TrackManagerUISelection.cpp); every selection mutation ends with one of these.
     void pushTrackSelection(Aestra::Reason reason);
     void pushClipSelection(Aestra::Reason reason);

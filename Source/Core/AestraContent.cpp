@@ -818,7 +818,7 @@ void AestraContent::setupBrowserPanels() {
     // Browser toggle removed - browser content now starts directly with search/navigation
 
     // Create file browser (add to workspace)
-    m_fileBrowser = std::make_shared<AestraUI::FileBrowser>();
+    m_fileBrowser = std::make_shared<AestraUI::FileBrowser>(); m_fileBrowser->setSelectionModel(&m_selectionModel); // browser rows (slice 3)
     m_fileBrowser->setOnFileOpened([this](const AestraUI::FileItem& file) {
         AESTRA_LOG_DEBUG("File opened: " + file.path);
         if (file.type == AestraUI::FileType::ProjectFile) { // a project opens as a project, never as a sample
@@ -926,14 +926,11 @@ void AestraContent::setupBrowserPanels() {
     });
 
     // Create pattern browser panel (add to workspace, side panel)
-    m_patternBrowser = std::make_shared<PatternBrowserPanel>(m_trackManager.get());
+    m_patternBrowser = std::make_shared<PatternBrowserPanel>(m_trackManager.get()); m_patternBrowser->setSelectionModel(&m_selectionModel); // slice 3
     m_patternBrowser->setOnPatternSelected([this](PatternID patternId) {
         AESTRA_LOG_TRACE("Pattern selected: " + std::to_string(patternId.value));
         const UnitID editingUnit = resolveEditingUnitForPattern(patternId);
-        if (m_sequencerPanel) {
-            m_sequencerPanel->setActivePattern(patternId);
-            m_sequencerPanel->setSelectedUnit(editingUnit);
-        }
+        if (m_sequencerPanel) m_sequencerPanel->setActivePattern(patternId); // shows it; selects no unit (spec decision 2)
         if (m_pianoRollPanel) {
             m_pianoRollPanel->setEditingUnit(editingUnit);
             m_pianoRollPanel->loadPattern(patternId);
@@ -991,7 +988,7 @@ void AestraContent::setupBrowserPanels() {
         if (m_browserToggle) {
             m_browserToggle->setSelectedIndex(0);
         }
-        m_fileBrowser->selectFile(filePath);
+        m_fileBrowser->selectFile(filePath); m_fileBrowser->claimRowSelection(); // the revealed row is the one selection
     });
     m_workspaceLayer->addChild(m_patternBrowser);
     m_fileBrowser->registerContentView(AestraUI::FileBrowser::BrowserNavAction::Patterns, m_patternBrowser);
@@ -1097,7 +1094,7 @@ void AestraContent::setupMixerPanels() {
 }
 
 void AestraContent::setupPianoRollPanel() {
-    m_pianoRollPanel = std::make_shared<PianoRollPanel>(m_trackManager);
+    m_pianoRollPanel = std::make_shared<PianoRollPanel>(m_trackManager); m_pianoRollPanel->setSelectionModel(&m_selectionModel); // notes (slice 4)
     m_pianoRollPanel->setPlaybackContext(m_playbackContext.get());
     m_pianoRollPanel->setOnShowToast([this](const std::string& message) { showToast(message); });
     if (m_audioEngine) {
@@ -1563,7 +1560,7 @@ void AestraContent::setupHistoryAndTakesPanels() {
     // removed by FD-47, the Versions dock lists a version's steps) — data providers and action callbacks are wired by the
     // app layer (AestraApp) because take operations need the project path and
     // the save/load safety rules that live there.
-    m_takesPanel = std::make_shared<Aestra::Audio::TakesPanel>();
+    m_takesPanel = std::make_shared<Aestra::Audio::TakesPanel>(); m_takesPanel->setSelectionModel(&m_selectionModel); // versions (slice 3)
     m_takesPanel->setVisible(false);
     m_takesPanel->setOnClose([this]() { toggleTakesPanel(); });
     wireFloatingPanel(m_takesPanel, ViewType::Takes);

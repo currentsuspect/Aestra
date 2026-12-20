@@ -9,8 +9,10 @@
 // 19 Dec 2026, spec decision 6). Tracks and clips are two surfaces, so selecting clips clears the tracks and back.
 
 #include "TrackManagerUI.h"
+#include "AutomationLaneEditing.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace Aestra {
 namespace Audio {
@@ -148,7 +150,48 @@ void TrackManagerUI::onSelectionModelChanged() {
         }
     }
 
+    // Automation points (slice 4): their selection is a flag on the lane's data, so clearing it touches every lane.
+    if (!(active && active->surface == SelectionSurface::AutomationPoints) && !m_syncedAutomationIds.empty() && m_trackManager) {
+        auto& playlist = m_trackManager->getPlaylistModel();
+        for (size_t li = 0; li < playlist.getLaneCount(); ++li)
+            if (auto* lane = playlist.getLane(playlist.getLaneId(li))) clearAutomationPointSelection(lane->automationCurves);
+        m_syncedAutomationIds.clear();
+        for (const auto& trackUI : m_trackUIComponents) if (trackUI) trackUI->repaint();
+        changed = true;
+    }
+
     if (changed) invalidateCache();
+}
+
+uint64_t TrackManagerUI::automationPointSelectionKey(const PlaylistLaneID& laneId, int curve, double beat) {
+    const auto tick = static_cast<uint64_t>(std::llround(std::max(0.0, beat) * 960.0));
+    return selectionIdFromUuid(selectionKey(laneId) ^ static_cast<uint64_t>(curve), tick + 1);
+}
+
+void TrackManagerUI::syncAutomationSelection() {
+    if (!m_selectionModel || !m_trackManager) return;
+    std::vector<uint64_t> ids;
+    auto& playlist = m_trackManager->getPlaylistModel();
+    for (size_t li = 0; li < playlist.getLaneCount(); ++li) {
+        const auto laneId = playlist.getLaneId(li);
+        const auto* lane = playlist.getLane(laneId);
+        if (!lane) continue;
+        for (size_t c = 0; c < lane->automationCurves.size(); ++c)
+            for (const auto& p : lane->automationCurves[c].getPoints())
+                if (p.selected) ids.push_back(automationPointSelectionKey(laneId, static_cast<int>(c), p.beat));
+    }
+    std::sort(ids.begin(), ids.end());
+    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+    if (ids == m_syncedAutomationIds) return;
+    m_syncedAutomationIds = ids;
+    const auto& active = m_selectionModel->active();
+    m_pushingSelection = true;
+    if (!ids.empty())
+        m_selectionModel->select(SelectionSurface::AutomationPoints, ids, SelectMode::Replace, Reason::Click);
+    else if (active && active->surface == SelectionSurface::AutomationPoints)
+        m_selectionModel->clear(Reason::Click);
+    m_pushingSelection = false;
+    onSelectionModelChanged();  // the tracks and clips give way to the points
 }
 
 } // namespace Audio
