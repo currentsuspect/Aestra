@@ -100,12 +100,15 @@ std::string projectDisplayName(const std::filesystem::path& projectPath) {
 std::string locationLabel(const std::filesystem::path& folder, const std::filesystem::path& home) {
     std::error_code ec;
     std::filesystem::path shown = folder;
+    bool underHome = false;
     if (!home.empty()) {
         const auto rel = std::filesystem::relative(folder, home, ec);
         // Outside home when the first element is "..". A path element compare, not a string search: native() is
         // std::wstring on Windows, and a folder named "..hidden" is still inside home.
-        if (!ec && !rel.empty() && *rel.begin() != std::filesystem::path(".."))
+        if (!ec && !rel.empty() && *rel.begin() != std::filesystem::path("..")) {
             shown = rel;
+            underHome = true;
+        }
     }
     const std::filesystem::path root = shown.root_directory(); // "/" here, "\\" on Windows
     std::string out;
@@ -115,7 +118,10 @@ std::string locationLabel(const std::filesystem::path& folder, const std::filesy
             continue;
         out += (out.empty() ? "" : " \xE2\x80\xBA ") + piece;
     }
-    return out.empty() ? std::string("Home") : out;
+    if (!out.empty())
+        return out;
+    // Nothing left to show: home itself reads Home; a filesystem root outside home ("/") reads as itself.
+    return underHome ? std::string("Home") : folder.u8string();
 }
 
 namespace {

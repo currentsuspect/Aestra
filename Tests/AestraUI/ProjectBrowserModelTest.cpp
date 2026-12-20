@@ -224,30 +224,28 @@ int main() {
     {
         const std::filesystem::path home = tmp / "home";
         const std::string sep = " \xE2\x80\xBA ";
-        auto pieces = [&](const std::string& label) {
-            std::vector<std::string> out;
-            for (size_t from = 0;;) {
-                const size_t at = label.find(sep, from);
-                out.push_back(label.substr(from, at == std::string::npos ? std::string::npos : at - from));
-                if (at == std::string::npos)
-                    return out;
-                from = at + sep.size();
-            }
+        // What a folder outside home should read: its own elements joined (not a "../.." walk up from home), minus
+        // only the root directory, matched by its role so a folder really named "\\" on Linux stays. A bare root
+        // has no elements left and reads as itself.
+        auto expectedOutside = [&](const std::filesystem::path& folder) {
+            std::string label;
+            for (const auto& part : folder)
+                if (!part.empty() && part != folder.root_directory() && part != ".")
+                    label += (label.empty() ? "" : sep) + part.u8string();
+            return label.empty() ? folder.u8string() : label;
         };
         check(locationLabel(home / "Music" / "beats", home) == "Music" + sep + "beats",
               "a folder under home drops home");
         check(locationLabel(home / "..hidden", home) == "..hidden", "a folder named ..hidden is still under home");
         check(locationLabel(home, home) == "Home", "home itself reads Home");
-        // Outside home: every element of the folder's own path (not a "../.." walk up from home), minus only the root
-        // directory, matched by its role so a folder really named "\\" on Linux stays.
         const std::filesystem::path outsideFolder = tmp / "elsewhere" / "set";
-        std::vector<std::string> expected;
-        for (const auto& part : outsideFolder)
-            if (!part.empty() && part != outsideFolder.root_directory() && part != ".")
-                expected.push_back(part.u8string());
-        const auto outside = pieces(locationLabel(outsideFolder, home));
-        check(outside == expected && expected.size() > 2 && outside.back() == "set",
-              "a folder outside home shows its own path, element by element, with no root separator");
+        const std::string outside = locationLabel(outsideFolder, home);
+        check(outside == expectedOutside(outsideFolder) && outside.size() > 3 &&
+                  outside.compare(outside.size() - 3, 3, "set") == 0,
+              "a folder outside home shows its own path, with no root separator");
+        const std::filesystem::path root = tmp.root_path();
+        check(locationLabel(root, home) == expectedOutside(root) && locationLabel(root, home) != "Home",
+              "the filesystem root outside home reads as itself, not Home");
     }
 
     std::cout << "[4] unreadable or missing folder: empty + error, no throw\n";
