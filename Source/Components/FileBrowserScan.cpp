@@ -264,11 +264,19 @@ void FileBrowser::processScanResults() {
                     return false;
                 };
                 const std::string keptPath = (selectedFile_ && holds(folder->children)) ? selectedFile_->path : std::string{};
-                folder->children = std::move(result.items);
-                if (!keptPath.empty()) {
-                    selectedFile_ = nullptr;
-                    for (auto& child : folder->children) if (child.path == keptPath) { selectedFile_ = &child; break; }
+                // The selected rows are row numbers in the flattened list; the rebuild below can shift them, so they
+                // are remembered as files and mapped back after it.
+                std::vector<std::string> rowPaths;
+                std::string focusPath;
+                {
+                    const auto& view = getActiveView();
+                    for (int i : selectedIndices_)
+                        if (i >= 0 && i < static_cast<int>(view.size()) && view[static_cast<size_t>(i)]) rowPaths.push_back(view[static_cast<size_t>(i)]->path);
+                    if (selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(view.size()) && view[static_cast<size_t>(selectedIndex_)])
+                        focusPath = view[static_cast<size_t>(selectedIndex_)]->path;
                 }
+                folder->children = std::move(result.items);
+                if (!keptPath.empty()) selectedFile_ = nullptr; // re-pointed after the last change to the list, below
                 folder->hasLoadedChildren = result.error.empty();
                 folder->isLoadingChildren = false;
 
@@ -282,6 +290,8 @@ void FileBrowser::processScanResults() {
 
                 std::stable_sort(folder->children.begin(), folder->children.end(),
                                  [this](const FileItem& a, const FileItem& b) { return compareFileItems(a, b); });
+                if (!keptPath.empty())                          // the list is final now (placeholder, sort): re-point
+                    for (auto& child : folder->children) if (child.path == keptPath) { selectedFile_ = &child; break; }
 
                 updateDisplayList();
                 if (isFilterActive()) {
@@ -289,6 +299,16 @@ void FileBrowser::processScanResults() {
                 } else {
                     updateScrollbarVisibility();
                     invalidateCache();
+                }
+                {   // the selected rows follow their files to their new row numbers (gone files drop out)
+                    const auto& view = getActiveView();
+                    const auto rowOf = [&](const std::string& path) {
+                        for (size_t i = 0; i < view.size(); ++i) if (view[i] && view[i]->path == path) return static_cast<int>(i);
+                        return -1;
+                    };
+                    selectedIndices_.clear();
+                    for (const auto& path : rowPaths) if (const int r = rowOf(path); r >= 0) selectedIndices_.push_back(r);
+                    if (!focusPath.empty()) selectedIndex_ = rowOf(focusPath);
                 }
                 didUpdate = true;
             }
