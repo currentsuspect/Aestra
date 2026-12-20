@@ -220,6 +220,20 @@ int main() {
           "a project extension is kept");
     check(withProjectExtension("/x.dir/Song") == "/x.dir/Song.aes", "a dot in a folder name is not an extension");
 
+    std::cout << "[7] where a project lives reads from home, and a folder outside home reads in full\n";
+    {
+        const std::filesystem::path home = tmp / "home";
+        const std::string sep = " \xE2\x80\xBA ";
+        check(locationLabel(home / "Music" / "beats", home) == "Music" + sep + "beats",
+              "a folder under home drops home");
+        check(locationLabel(home, home) == "Home", "home itself reads Home");
+        const std::string outside = locationLabel(tmp / "elsewhere" / "set", home);
+        const std::string tail = "elsewhere" + sep + "set";
+        check(outside.find("..") == std::string::npos && outside.find('\\') == std::string::npos &&
+                  outside.size() > tail.size() && outside.compare(outside.size() - tail.size(), tail.size(), tail) == 0,
+              "a folder outside home shows its own path, never .. or a bare separator");
+    }
+
     std::cout << "[4] unreadable or missing folder: empty + error, no throw\n";
     try {
         std::string err2;
