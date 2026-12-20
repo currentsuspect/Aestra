@@ -6000,6 +6000,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
 
     set(AESTRA_REQUIRED_UI_TESTS
         NUIDirtyRegionTest
+        UIMixerInspectorSyncNoEditTest
         NUIComponentInvalidationTest
         NUIThemeConsistencyTest
         NUIKitThemesTest
