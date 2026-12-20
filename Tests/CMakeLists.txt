@@ -4515,9 +4515,9 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/AestraCore/include
     )
     add_test(NAME UIMixerInspectorSyncNoEditTest COMMAND UIMixerInspectorSyncNoEditTest)
-    # Known bug #1617: this test fails until the inspector sync stops recording an edit. WILL_FAIL keeps CI green and
-    # turns red the day the bug is fixed, so whoever fixes it removes this line in the same change.
-    set_tests_properties(UIMixerInspectorSyncNoEditTest PROPERTIES WILL_FAIL TRUE
+    # #1617: the inspector's Output sync no longer records an edit (MixerViewModel::setMainOutputDestination
+    # ignores a reroute to the route already set), so this now passes outright.
+    set_tests_properties(UIMixerInspectorSyncNoEditTest PROPERTIES
         LABELS "ui;interaction;regression;qa-regression;contract:application")
 endif()
 
