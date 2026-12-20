@@ -534,9 +534,7 @@ void TrackManagerUI::onClipDeleted(TrackUIComponent* trackComp, ClipInstanceID c
     // Core deletion: remove from PlaylistModel using command for undo support
     auto cmd = std::make_shared<RemoveClipCommand>(playlist, clipId);
     m_trackManager->getCommandHistory().pushAndExecute(cmd);
-    if (m_selectedClipId == clipId) {
-        m_selectedClipId = ClipInstanceID{};
-    }
+    // m_selectedClipId is left for refreshTracks() below: it prunes the deleted clip and publishes the cleared selection
 
     // FL-style transport behavior: if we just cleared the last clip while playing,
     // snap back to bar 1.
@@ -866,6 +864,7 @@ void TrackManagerUI::clearClipSelection() {
     m_selectedClipId = ClipInstanceID{};
     for (const auto& trackUI : m_trackUIComponents) {
         if (trackUI) {
+            trackUI->setSelectedClipId(ClipInstanceID{});
             trackUI->setSelectedClips(nullptr);
         }
     }

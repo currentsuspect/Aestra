@@ -333,12 +333,6 @@ void ArsenalPanel::handleUnitSelection(UnitID unitId, AestraUI::NUIModifiers mod
     const bool ctrl = modifiers & AestraUI::NUIModifiers::Ctrl;
     std::vector<uint64_t> next;
 
-    // UnitRow reports the row press before an additive pad gesture on the same row: replacing the step surface here
-    // would drop the pads the gesture is adding to. The pad gesture publishes its own result.
-    if ((shift || ctrl) && m_selectionModel->active() && m_selectionModel->active()->surface == SelectionSurface::ArsenalSteps &&
-        stepOwner() == unitId)
-        return;
-
     if (shift && m_unitSelectionAnchor != 0) {
         const auto anchor = std::find(ids.begin(), ids.end(), m_unitSelectionAnchor);
         if (anchor != ids.end()) {

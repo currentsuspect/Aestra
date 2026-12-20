@@ -599,6 +599,7 @@ public:
         bool operator!=(const RowSelectionState& o) const { return !(*this == o); }
     };
     RowSelectionState rowSelectionState() const;
+    bool isLiveItem(const FileItem* item) const; // still one of this browser's items (pointer compare, no read)
     struct SelectionGesture {  // RAII: pushes the rows if the gesture changed them
         FileBrowser& browser;
         Aestra::Reason reason;

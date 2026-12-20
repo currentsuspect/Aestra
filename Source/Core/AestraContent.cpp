@@ -1519,7 +1519,8 @@ void AestraContent::setupArsenalPanels() {
             m_patternBrowser->refreshPatterns();
             m_patternBrowser->setSelectedPatternId(patternId, false);
         }
-        if (m_sequencerPanel && !m_patternFromBrowser) m_sequencerPanel->setSelectedUnit(editingUnit); // browser: no unit
+        const auto& sel = m_selectionModel.active(); // a pattern pick (browser or scene) keeps its selection: no unit over it
+        if (m_sequencerPanel && !m_patternFromBrowser && !(sel && (sel->surface == Aestra::SelectionSurface::ArsenalPatterns || sel->surface == Aestra::SelectionSurface::PatternsPanel))) m_sequencerPanel->setSelectedUnit(editingUnit);
         if (m_pianoRollPanel) {
             m_pianoRollPanel->setEditingUnit(editingUnit);
             m_pianoRollPanel->loadPattern(patternId);
@@ -4128,9 +4129,7 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
             self->m_trackManager->getCommandHistory().pushExecuted(sampleCommand);
 
             if (self->m_sequencerPanel) {
-                // reselect at completion only if no other surface took the selection meanwhile (a clip picked while decoding stays)
-                using SS = Aestra::SelectionSurface; const auto& a = self->m_selectionModel.active();
-                if (!a || a->surface == SS::ArsenalUnits || a->surface == SS::ArsenalSteps || a->surface == SS::ArsenalPatterns) self->m_sequencerPanel->setSelectedUnit(unitId);
+                // no reselect here: the load gesture selected the unit; anything picked or cleared while decoding stands
                 self->m_sequencerPanel->refreshUnits();
             }
             if (openEditorWhenReady) {

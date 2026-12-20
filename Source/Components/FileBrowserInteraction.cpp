@@ -788,6 +788,15 @@ void FileBrowser::setSelectionModel(Aestra::SelectionModel* model) {
     onSelectionModelChanged();
 }
 
+bool FileBrowser::isLiveItem(const FileItem* item) const {
+    if (!item) return false;
+    std::function<bool(const std::vector<FileItem>&)> in = [&](const std::vector<FileItem>& items) {
+        for (const auto& it : items) if (&it == item || in(it.children)) return true;
+        return false;
+    };
+    return in(rootItems_) || in(searchResults_);
+}
+
 FileBrowser::RowSelectionState FileBrowser::rowSelectionState() const {
     RowSelectionState st{selectedIndices_, selectedIndex_, selectedFile_, {}};
     const auto& view = getActiveView();
@@ -795,7 +804,7 @@ FileBrowser::RowSelectionState FileBrowser::rowSelectionState() const {
         if (i >= 0 && i < static_cast<int>(view.size()) && view[static_cast<size_t>(i)]) st.paths.push_back(view[static_cast<size_t>(i)]->path);
     if (selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(view.size()) && view[static_cast<size_t>(selectedIndex_)])
         st.paths.push_back(view[static_cast<size_t>(selectedIndex_)]->path);  // the focused row's file, last
-    if (selectedFile_) st.paths.push_back(selectedFile_->path);
+    if (isLiveItem(selectedFile_)) st.paths.push_back(selectedFile_->path);
     return st;
 }
 
@@ -806,14 +815,16 @@ void FileBrowser::pushRowSelection(Aestra::Reason reason) {
     std::vector<uint64_t> ids;
     for (int i : selectedIndices_)
         if (i >= 0 && i < static_cast<int>(view.size()) && view[static_cast<size_t>(i)]) ids.push_back(rowSelectionKey(view[static_cast<size_t>(i)]->path));
-    if (ids.empty() && selectedFile_) {
+    if (ids.empty() && isLiveItem(selectedFile_)) {
         // Picked but filtered out of view: still the selection. A file that IS in view with no row selected was
         // deselected on purpose (Ctrl-click on the last row), so it is not republished.
-        const bool inView = std::any_of(view.begin(), view.end(), [&](const auto* f) { return f && f->path == selectedFile_->path; });
+        const bool inView = std::find(view.begin(), view.end(), selectedFile_) != view.end();
         if (!inView) ids.push_back(rowSelectionKey(selectedFile_->path));
     }
-    // Replace makes the last id primary: the focused row goes last.
-    if (selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(view.size()) && view[static_cast<size_t>(selectedIndex_)]) {
+    // Replace makes the last id primary: the focused row goes last, if it is still selected.
+    const bool focusSelected = selectedIndices_.empty() ||
+                               std::find(selectedIndices_.begin(), selectedIndices_.end(), selectedIndex_) != selectedIndices_.end();
+    if (focusSelected && selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(view.size()) && view[static_cast<size_t>(selectedIndex_)]) {
         const uint64_t primary = rowSelectionKey(view[static_cast<size_t>(selectedIndex_)]->path);
         ids.erase(std::remove(ids.begin(), ids.end(), primary), ids.end());
         ids.push_back(primary);
