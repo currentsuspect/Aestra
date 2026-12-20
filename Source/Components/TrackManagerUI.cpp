@@ -369,19 +369,22 @@ void TrackManagerUI::refreshTracks() {
             validLaneIds.push_back(trackUI->getLaneId());
         }
     }
+    const auto selectedBefore = m_trackSelection.size();
     m_trackSelection.retainOnly(validLaneIds);
-    pushTrackSelection(Aestra::Reason::Command); // a deleted lane leaves the model too (no stale ids)
+    // A deleted lane leaves the model too (no stale ids). Only then: pushing on every refresh (an undo rebuilds the
+    // tracks) would replace whatever surface owns the selection, e.g. selected clips, with an empty track set.
+    if (m_trackSelection.size() != selectedBefore) pushTrackSelection(Aestra::Reason::Command);
     syncTrackSelectionView();
 
     if (m_selectedClipId.isValid() && !playlist.getClip(m_selectedClipId)) {
         m_selectedClipId = ClipInstanceID{};
     }
-    selectClip(m_selectedClipId);
-    if (m_clipSelection.size() > 1) {
-        // selectClip put every lane in single-select view; a multi-selection must stay visible across a refresh.
-        for (const auto& trackUI : m_trackUIComponents) {
-            if (trackUI) trackUI->setSelectedClips(&m_clipSelection);
-        }
+    // A refresh (undo, rebuild) is not a selection gesture: redraw the selection that exists, keep the multi-clip set,
+    // push nothing. (selectClip would clear the set: right for a click, wrong here.)
+    for (const auto& trackUI : m_trackUIComponents) {
+        if (!trackUI) continue;
+        trackUI->setSelectedClipId(m_selectedClipId);
+        trackUI->setSelectedClips(m_clipSelection.size() > 1 ? &m_clipSelection : nullptr);
     }
 
     layoutTracks();
