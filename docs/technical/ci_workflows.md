@@ -53,6 +53,15 @@ This is the canonical map of GitHub Actions workflows for Aestra.
   - requires private folders to exist
   - signing is optional and skipped when secrets are absent
 
+### 9) `beta-installer.yml` — **Beta Installer**
+- Triggers: pull requests that touch `installer/**` or the workflow, pushes to `release/**`, manual (`workflow_dispatch`, optional `version`)
+- Purpose: the Windows installer (`Aestra-<version>-windows-x64-setup.exe`, from `installer/installer.iss`) and the Linux package (`Aestra-<version>-linux-x64.tar.gz` with `installer/linux/install.sh`), plus the Windows zip, as workflow artifacts kept 14 days
+- Notes:
+  - publishes nothing: no update feed, no release, no upload to update.aestra.studio
+  - each platform installs, checks and uninstalls its own output on a clean runner (Windows also starts the installed app)
+  - installs per user (Windows `%LOCALAPPDATA%\Programs\Aestra`, Linux `~/.local/share/aestra-app/Aestra`), because the in-app updater swaps the app folder and needs to write beside it
+  - signing is optional, never runs for pull requests, and is skipped when `CODESIGN_PFX_BASE64` / `CODESIGN_PFX_PASSWORD` are absent
+
 ---
 
 ## CI Policy Summary

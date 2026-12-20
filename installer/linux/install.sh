@@ -1,0 +1,80 @@
+#!/bin/sh
+# © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#
+# Aestra for Linux: put this folder where your apps live and add Aestra to your app menu. No root, no sudo.
+#
+#   ./install.sh               install (or reinstall over an older Aestra) for you only
+#   ./install.sh --uninstall   take it out again; your projects and settings stay where they are
+#
+# Where things go (only inside your home folder):
+#   the app        ${XDG_DATA_HOME:-~/.local/share}/aestra-app/Aestra
+#   the menu entry ${XDG_DATA_HOME:-~/.local/share}/applications/studio.aestra.Aestra.desktop
+#   the icon       ${XDG_DATA_HOME:-~/.local/share}/icons/hicolor/scalable/apps/studio.aestra.Aestra.svg
+#
+# The app gets a folder of its own (aestra-app/Aestra) because Aestra updates itself by swapping that whole folder
+# for a new one beside it (Aestra.new -> Aestra, the old one kept as Aestra.old until the next start). That needs a
+# parent folder you can write to and that holds nothing else. Projects, settings and licences live in their own
+# folders (~/.local/share/Aestra and ~/.local/share/AESTRA), which this script never touches.
+set -eu
+
+data_home=${XDG_DATA_HOME:-"$HOME/.local/share"}
+root="$data_home/aestra-app"
+app="$root/Aestra"
+desktop="$data_home/applications/studio.aestra.Aestra.desktop"
+icon="$data_home/icons/hicolor/scalable/apps/studio.aestra.Aestra.svg"
+
+refresh_menus() {
+  command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$data_home/applications" 2>/dev/null || true
+}
+
+if [ "${1:-}" = "--uninstall" ]; then
+  rm -rf -- "$app" "$app.new" "$app.old"
+  rmdir -- "$root" 2>/dev/null || true
+  rm -f -- "$desktop" "$icon"
+  refresh_menus
+  echo "Aestra is uninstalled. Your projects and settings were not touched."
+  exit 0
+fi
+if [ -n "${1:-}" ]; then
+  echo "usage: ./install.sh [--uninstall]" >&2
+  exit 2
+fi
+
+here=$(cd "$(dirname "$0")" && pwd)
+if [ ! -x "$here/Aestra" ]; then
+  echo "install.sh must stay in the Aestra folder, next to the Aestra program." >&2
+  exit 1
+fi
+if [ "$here" = "$app" ]; then
+  echo "Aestra is already installed here. To update it, run install.sh from a newly downloaded folder." >&2
+  exit 1
+fi
+
+mkdir -p "$root" "$(dirname "$desktop")" "$(dirname "$icon")"
+# Copy into a fresh folder first, then swap, so a failed copy never leaves half an Aestra behind.
+rm -rf -- "$app.new"
+cp -R -- "$here" "$app.new"
+rm -rf -- "$app.old"
+[ -d "$app" ] && mv -- "$app" "$app.old"
+mv -- "$app.new" "$app"
+rm -rf -- "$app.old"
+
+cp -- "$app/AestraAssets/brand/aestra-mark.svg" "$icon"
+cat > "$desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Aestra
+GenericName=Digital Audio Workstation
+Comment=Make music
+Exec="$app/Aestra"
+Path=$app
+Icon=studio.aestra.Aestra
+Terminal=false
+Categories=AudioVideo;Audio;Music;Midi;
+Keywords=DAW;music;beats;producer;
+DESKTOP
+chmod 644 "$desktop"
+refresh_menus
+
+echo "Aestra is installed in $app and is in your app menu."
+echo "To start it from a terminal: \"$app/Aestra\""
