@@ -3678,6 +3678,30 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(MixerViewModelAutomationPresenceTest PROPERTIES
         LABELS "audio;automation;mixer;contract:audio")
 
+    # QA-013: the mixer inspector re-selects the current route in its Output menu on refresh;
+    # that must not record a "Reroute Track" step, which cleared the redo history.
+    aestra_require_ui_targets(QaInspectorRerouteUndoRegressionTest AestraUI_Core AestraUI_Platform)
+    add_executable(QaInspectorRerouteUndoRegressionTest
+        AestraAudio/QaInspectorRerouteUndoRegressionTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/MixerViewModel.cpp
+    )
+    target_link_libraries(QaInspectorRerouteUndoRegressionTest PRIVATE
+        AestraUI_Core AestraUI_Platform AestraAudio
+    )
+    target_include_directories(QaInspectorRerouteUndoRegressionTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME QaInspectorRerouteUndoRegressionTest COMMAND QaInspectorRerouteUndoRegressionTest)
+    set_tests_properties(QaInspectorRerouteUndoRegressionTest PROPERTIES
+        LABELS "mixer;undo;regression;contract:application")
+
     # V8-S3: the insert list follows the chain's real slot count (ten until it grows).
     aestra_require_ui_targets(MixerViewModelDynamicInsertsTest AestraUI_Core AestraUI_Platform)
     add_executable(MixerViewModelDynamicInsertsTest
