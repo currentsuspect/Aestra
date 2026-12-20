@@ -93,7 +93,8 @@ int countVersions(const std::filesystem::path& projectPath) {
 }
 
 std::string projectDisplayName(const std::filesystem::path& projectPath) {
-    return hasProjectExtension(projectPath) ? projectPath.stem().string() : projectPath.filename().string();
+    // u8string(): string() narrows through the Windows ANSI code page and throws on a name it cannot map.
+    return hasProjectExtension(projectPath) ? projectPath.stem().u8string() : projectPath.filename().u8string();
 }
 
 std::string locationLabel(const std::filesystem::path& folder, const std::filesystem::path& home) {
@@ -109,7 +110,7 @@ std::string locationLabel(const std::filesystem::path& folder, const std::filesy
     const std::filesystem::path root = shown.root_directory(); // "/" here, "\\" on Windows
     std::string out;
     for (const auto& part : shown) {
-        const std::string piece = part.string();
+        const std::string piece = part.u8string(); // UTF-8 on every platform; string() can throw on Windows
         if (piece.empty() || piece == "." || (!root.empty() && part == root))
             continue;
         out += (out.empty() ? "" : " \xE2\x80\xBA ") + piece;
