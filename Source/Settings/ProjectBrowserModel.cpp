@@ -101,12 +101,15 @@ std::string locationLabel(const std::filesystem::path& folder, const std::filesy
     std::filesystem::path shown = folder;
     if (!home.empty()) {
         const auto rel = std::filesystem::relative(folder, home, ec);
-        if (!ec && !rel.empty() && rel.native().find("..") != 0) shown = rel;
+        // generic_string(), not native(): native() is std::wstring on Windows, where find("..") does not compile.
+        if (!ec && !rel.empty() && rel.generic_string().rfind("..", 0) != 0)
+            shown = rel;
     }
     std::string out;
     for (const auto& part : shown) {
         const std::string piece = part.string();
-        if (piece.empty() || piece == "/" || piece == ".") continue;
+        if (piece.empty() || piece == "/" || piece == "\\" || piece == ".")
+            continue; // "\\": Windows root directory
         out += (out.empty() ? "" : " \xE2\x80\xBA ") + piece;
     }
     return out.empty() ? std::string("Home") : out;
