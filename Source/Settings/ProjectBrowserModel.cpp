@@ -101,15 +101,17 @@ std::string locationLabel(const std::filesystem::path& folder, const std::filesy
     std::filesystem::path shown = folder;
     if (!home.empty()) {
         const auto rel = std::filesystem::relative(folder, home, ec);
-        // generic_string(), not native(): native() is std::wstring on Windows, where find("..") does not compile.
-        if (!ec && !rel.empty() && rel.generic_string().rfind("..", 0) != 0)
+        // Outside home when the first element is "..". A path element compare, not a string search: native() is
+        // std::wstring on Windows, and a folder named "..hidden" is still inside home.
+        if (!ec && !rel.empty() && *rel.begin() != std::filesystem::path(".."))
             shown = rel;
     }
+    const std::filesystem::path root = shown.root_directory(); // "/" here, "\\" on Windows
     std::string out;
     for (const auto& part : shown) {
         const std::string piece = part.string();
-        if (piece.empty() || piece == "/" || piece == "\\" || piece == ".")
-            continue; // "\\": Windows root directory
+        if (piece.empty() || piece == "." || (!root.empty() && part == root))
+            continue;
         out += (out.empty() ? "" : " \xE2\x80\xBA ") + piece;
     }
     return out.empty() ? std::string("Home") : out;
