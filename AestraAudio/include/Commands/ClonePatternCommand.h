@@ -24,6 +24,14 @@ public:
 
     void execute() override {
         if (m_executed) return;
+        if (m_snapshot) {
+            // Re-executed after an undo (a transaction's redo calls execute, not
+            // redo): bring back the same pattern under the same ID.
+            m_clonedId = m_patternManager.restorePattern(*m_snapshot);
+            m_snapshot.reset();
+            m_executed = true;
+            return;
+        }
         m_clonedId = m_patternManager.clonePattern(m_sourceId);
         if (!m_clonedId.isValid()) {
             // Loud, not silent: a failed clone must never be recorded as an
@@ -48,13 +56,7 @@ public:
 
     void redo() override {
         if (m_executed) return;
-        if (!m_snapshot) {
-            execute();
-            return;
-        }
-        m_clonedId = m_patternManager.restorePattern(*m_snapshot);
-        m_snapshot.reset();
-        m_executed = true;
+        execute();
     }
 
     std::string getName() const override { return "Clone Pattern"; }

@@ -106,6 +106,41 @@ void museRoute() {
     check(ok, "project still serializes after the redos " + why);
 }
 
+void museBatchRoute() {
+    std::cout << "Route 3: Muse batch of clone_pattern + add_notes, undo, redo\n";
+    auto tm = makeManager();
+    AudioEngine engine;
+    engine.setSampleRate(48000);
+    engine.setBufferConfig(256, 2);
+    MuseService::wireHeadlessEngine(tm, engine);
+    engine.initialize();
+    MuseService service(tm.get(), &engine);
+    auto run = [&](const std::string& line) {
+        const std::string resp = service.handleRequest(line);
+        return resp.find("\"status\":\"ok\"") != std::string::npos;
+    };
+    auto notesIn = [&](uint64_t id) -> long {
+        const PatternSource* p = tm->getPatternManager().getPattern(PatternID{id});
+        if (!p || !p->isMidi())
+            return -1;
+        return static_cast<long>(std::get<MidiPayload>(p->payload).notes.size());
+    };
+    check(run(R"({"id":1,"verb":"add_unit","args":{}})"), "add_unit succeeds");
+    check(run(R"({"id":2,"verb":"batch","args":{"commands":[)"
+              R"({"verb":"clone_pattern","args":{"pattern":1}},)"
+              R"({"verb":"add_notes","args":{"pattern":2,"unit":1,"notes":"0,60,1;1,64,1"}}]}})"),
+          "the batch succeeds");
+    check(notesIn(2) == 2, "the batch's clone holds the two notes");
+    check(run(R"({"id":3,"verb":"undo","args":{}})"), "undo the batch succeeds");
+    check(notesIn(2) == -1, "the clone is gone after undoing the batch");
+    check(run(R"({"id":4,"verb":"redo","args":{}})"), "redo the batch succeeds");
+    check(notesIn(2) == 2, "redoing the batch brings the clone back, under its id, with both notes");
+    check(ghostPatterns(*tm) == 0, "no pattern without a payload after the batch redo");
+    std::string why;
+    const bool ok = serializes(tm, why);
+    check(ok, "project still serializes after the batch redo " + why);
+}
+
 void appRoute() {
     std::cout << "Route 2: note edit, Pattern Browser delete, undo\n";
     auto tm = makeManager();
@@ -135,6 +170,7 @@ int main() {
     Aestra::Audio::PluginManager::getInstance().initialize();
     CommandRegistry::initialize();
     museRoute();
+    museBatchRoute();
     appRoute();
     std::cout << (g_failures ? "FAILED" : "PASSED") << " (" << g_failures << " failure(s))\n";
     return g_failures ? 1 : 0;
