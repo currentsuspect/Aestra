@@ -231,13 +231,21 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
     // Create render rect for background
     // If background relies on flat design logic, we should be careful.
     const float pop = motion_.hover(); // colour pop: eased in and out, the same for every group
-    const bool themeHover = !hasCustomBg_ && !active && !hasCustomHover_ && style_ != Style::Primary;
-    bool shouldDrawBackground = hovered || active || hasCustomBg_ || style_ == Style::Primary || (themeHover && pop > 0.0f);
+    // Secondary is a tonal pill: its surface fill is drawn at rest too, easing one step lighter with the hover.
+    const bool tonalPill = style_ == Style::Secondary && !hasCustomBg_ && !hasCustomHover_ && !active;
+    const bool themeHover = !hasCustomBg_ && !active && !hasCustomHover_ && style_ != Style::Primary && !tonalPill;
+    bool shouldDrawBackground = hovered || active || hasCustomBg_ || style_ == Style::Primary || tonalPill ||
+                                (themeHover && pop > 0.0f);
     
     if (shouldDrawBackground) {
         NUIColor drawColor = backgroundColor;
         
-        if (themeHover) {
+        if (tonalPill) {
+            const NUIColor& rest = themeProps.surfaceTertiary;
+            const NUIColor& lit = themeProps.surfaceRaised;
+            drawColor = NUIColor(rest.r + (lit.r - rest.r) * pop, rest.g + (lit.g - rest.g) * pop,
+                                 rest.b + (lit.b - rest.b) * pop, rest.a + (lit.a - rest.a) * pop);
+        } else if (themeHover) {
             // The theme's hover fill eases in and out instead of switching, so a button fading out is not
             // cut off. (A button with its own colours keeps them exactly, as before.)
             const NUIColor hover = hovered ? backgroundColor : themeProps.hover;

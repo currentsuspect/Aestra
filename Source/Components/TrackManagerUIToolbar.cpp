@@ -694,6 +694,7 @@ bool TrackManagerUI::handleToolbarClick(const AestraUI::NUIPoint& position) {
 
                 if (m_loopPreset != TimelineLoopPreset::Selection) {
                     m_hasRulerSelection = false;
+                    m_minimapSelectionBeatRange = {}; // the overview must not keep showing the dropped range
                     m_hoveringLoopStart = false;
                     m_hoveringLoopEnd = false;
                 }

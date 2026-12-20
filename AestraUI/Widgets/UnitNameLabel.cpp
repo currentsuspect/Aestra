@@ -18,11 +18,10 @@ std::string fitText(NUIRenderer& renderer, const std::string& text, float fontSi
     constexpr const char* ellipsis = "...";
     std::string fitted = text;
     while (!fitted.empty() && renderer.measureText(fitted + ellipsis, fontSize).width > maxWidth) {
-        // Drop a whole UTF-8 character, never half of one ("·" and emoji are multi-byte).
-        do {
-            fitted.pop_back();
-        } while (!fitted.empty() && (static_cast<unsigned char>(fitted.back()) & 0xC0) == 0x80);
-        if (!fitted.empty() && (static_cast<unsigned char>(fitted.back()) & 0xC0) == 0xC0) fitted.pop_back();
+        // Drop exactly one whole UTF-8 character ("·" and emoji are multi-byte): cut at the last code point's start.
+        size_t cut = fitted.size() - 1;
+        while (cut > 0 && (static_cast<unsigned char>(fitted[cut]) & 0xC0) == 0x80) --cut;
+        fitted.resize(cut);
     }
     return fitted.empty() ? ellipsis : fitted + ellipsis;
 }

@@ -139,9 +139,10 @@ void UIMixerInsertList::onRender(NUIRenderer& renderer) {
         std::string name = row.name;
         bool cut = false;
         while (name.size() > 1 && renderer.measureText(name, kFont).width > avail) {
-            // Drop a whole UTF-8 character, never half of one (accents, CJK and emoji are multi-byte).
-            do { name.pop_back(); } while (!name.empty() && (static_cast<unsigned char>(name.back()) & 0xC0) == 0x80);
-            if (!name.empty() && (static_cast<unsigned char>(name.back()) & 0xC0) == 0xC0) name.pop_back();
+            // Drop exactly one whole UTF-8 character (accents, CJK and emoji are multi-byte).
+            size_t at = name.size() - 1;
+            while (at > 0 && (static_cast<unsigned char>(name[at]) & 0xC0) == 0x80) --at;
+            name.resize(at);
             cut = true;
         }
         if (cut)
