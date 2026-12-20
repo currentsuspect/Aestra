@@ -3756,6 +3756,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanel.cpp
         ${CMAKE_SOURCE_DIR}/Source/Core/UISurfaceStore.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelSelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
@@ -3807,6 +3808,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanel.cpp
         ${CMAKE_SOURCE_DIR}/Source/Core/UISurfaceStore.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelSelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
@@ -3858,6 +3860,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanel.cpp
         ${CMAKE_SOURCE_DIR}/Source/Core/UISurfaceStore.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelSelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
@@ -3895,6 +3898,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanel.cpp
         ${CMAKE_SOURCE_DIR}/Source/Core/UISurfaceStore.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelSelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
@@ -3933,6 +3937,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanel.cpp
         ${CMAKE_SOURCE_DIR}/Source/Core/UISurfaceStore.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelScenes.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelSelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalPanelKit.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/ArsenalSceneMenu.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PatternBrowserPanel.cpp
@@ -4443,6 +4448,27 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME UIMixerInspectorColumnTest COMMAND UIMixerInspectorColumnTest)
     set_tests_properties(UIMixerInspectorColumnTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
+    # Selection System Spec slice 3: a mixer channel is one selection with its timeline track.
+    aestra_require_ui_targets(MixerSelectionModelTest AestraUI_Core AestraUI_Platform)
+    add_executable(MixerSelectionModelTest
+        AestraUI/MixerSelectionModelTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/MixerViewModel.cpp
+    )
+    target_link_libraries(MixerSelectionModelTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(MixerSelectionModelTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source/Core
+    )
+    add_test(NAME MixerSelectionModelTest COMMAND MixerSelectionModelTest)
+    set_tests_properties(MixerSelectionModelTest PROPERTIES LABELS "ui;selection;mixer;regression;contract:application")
 endif()
 
 # QA Dec 2026: the inspector's per-frame Output sync must not record an edit (unchanged project showed "1 unsaved").
@@ -5200,6 +5226,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUISelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
@@ -5249,6 +5276,69 @@ if(AESTRA_ENABLE_UI)
     add_test(NAME ClipContextMenuReachabilityTest COMMAND ClipContextMenuReachabilityTest)
     set_tests_properties(ClipContextMenuReachabilityTest PROPERTIES
         LABELS "ui;menu;interaction;timeline;regression;contract:application")
+    # Selection System Spec slice 2: timeline tracks and clips in the one SelectionModel.
+    add_executable(TimelineSelectionModelTest
+        AestraUI/TimelineSelectionModelTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponent.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationClips.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUISelection.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIRender.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIToolbar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        # Referenced by the TrackManagerUI set; same files PianoRollPanelPersistenceTest
+        # compiles in.
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapRenderer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineSummaryCache.cpp
+    )
+    # TrackManagerUIRender references the FBO render cache. The test never reaches
+    # that path — NullRenderer::getRenderCache() returns nullptr, so the documented
+    # no-cache branch runs — but the symbols are needed at link time. The cache
+    # lives in AestraUI_OpenGL, which also carries the glad and FreeType include
+    # paths its header needs. Note AestraUI_OpenGL deliberately does not link
+    # OpenGL::GL: glad resolves GL entry points dynamically, and this test never
+    # initialises them.
+    target_link_libraries(TimelineSelectionModelTest PRIVATE
+        AestraUI_Core AestraUI_Platform AestraUI_OpenGL AestraAudio AestraCore)
+    target_include_directories(TimelineSelectionModelTest PRIVATE
+        ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        # TrackManagerUI.h pulls MixerPanel.h and PianoRollPanel.h transitively
+        # without using either, so these are needed to compile, not to link.
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI/Helpers
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME TimelineSelectionModelTest COMMAND TimelineSelectionModelTest)
+    set_tests_properties(TimelineSelectionModelTest PROPERTIES
+        LABELS "ui;selection;timeline;regression;contract:application")
 endif()
 
 # #994/#673: a storm of row rebuilds (undo/redo, lane edits, menus, hover, paint) under ASan.
@@ -5267,6 +5357,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUISelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
@@ -5322,6 +5413,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUISelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
@@ -5388,6 +5480,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUISelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
@@ -5456,6 +5549,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUISelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
@@ -5523,6 +5617,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUISelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
@@ -5590,6 +5685,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUISelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
@@ -5659,6 +5755,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUISelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
@@ -5727,6 +5824,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUISelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
@@ -5793,6 +5891,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUISelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
@@ -5860,6 +5959,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUISelection.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
@@ -6000,6 +6100,8 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
 
     set(AESTRA_REQUIRED_UI_TESTS
         NUIDirtyRegionTest
+        MixerSelectionModelTest
+        TimelineSelectionModelTest
         UIMixerInspectorSyncNoEditTest
         NUIComponentInvalidationTest
         NUIThemeConsistencyTest

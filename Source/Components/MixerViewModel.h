@@ -3,6 +3,7 @@
 
 #include "MixerMath.h"
 #include "Events/Connection.h"
+#include "../Core/SelectionModel.h"
 #include "MeterSnapshot.h"
 #include "ChannelSlotMap.h"
 #include "TrackManager.h"
@@ -258,8 +259,19 @@ public:
      * @brief Set selected channel by ID.
      *
      * @param id Channel ID, or -1 to clear selection
+     * @param fromUser true for a user's pick (it becomes the one selection, spec slice 3); false for a display default
+     *        (showing the master when nothing is selected), which must never take the selection from another surface.
      */
-    void setSelectedChannelId(int32_t id) { m_selectedChannelId = id; }
+    void setSelectedChannelId(int32_t id, bool fromUser = true);
+
+    /// The one selection model (Selection System Spec): a channel and its timeline track are one entry
+    /// (TracksAndChannels, keyed by channel id). Null detaches.
+    void setSelectionModel(Aestra::SelectionModel* model);
+    /// The model id for a channel: its id, or a reserved key for the master (0 is the model's "no id").
+    static uint64_t channelSelectionKey(int32_t channelId) {
+        return channelId == 0 ? kMasterSelectionKey : static_cast<uint64_t>(static_cast<uint32_t>(channelId));
+    }
+    static constexpr uint64_t kMasterSelectionKey = 0xFFFFFFFFFFFFFF01ULL;
 
     /**
      * @brief Get selected channel ID.
@@ -342,6 +354,10 @@ private:
 
     /// Currently selected channel ID (-1 = none)
     int32_t m_selectedChannelId{-1};
+    Aestra::SelectionModel* m_selectionModel{nullptr};
+    Aestra::Subscription m_selectionSub;
+    bool m_pushingSelection{false};
+    void onSelectionModelChanged();
 
     // Default: FL-style body (energy) + peak overlay line (UI draws peak separately).
     MeterMode m_meterMode{MeterMode::Technical};

@@ -23,7 +23,7 @@ KitFolderLoad::Target ArsenalPanel::kitTarget() const {
             rows.push_back({unit->id, sampler, !unit->audioClipPath.empty()});
         }
     }
-    return KitFolderLoad::target(rows, m_selectedUnitId);
+    return KitFolderLoad::target(rows, primaryUnit());
 }
 
 void ArsenalPanel::openKitPicker() {
@@ -50,7 +50,7 @@ void ArsenalPanel::loadKitFromFolder(const std::string& picked) {
         UnitID unit = target.unit;
         if (target.kind == KitFolderLoad::Target::Kind::NewSampler) {
             createUnitOfType(UnitType::Sampler);
-            unit = m_selectedUnitId;
+            unit = primaryUnit();
         }
         const auto* u = unit == 0 ? nullptr : m_trackManager->getUnitManager().getUnit(unit);
         if (!u || (u->type != UnitType::Sampler && u->type != UnitType::PitchedSampler)) return;  // gone, or no longer a sampler
