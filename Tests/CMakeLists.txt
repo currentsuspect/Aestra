@@ -6151,6 +6151,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         EditorCloseDeferredTest
         PanelWindowClickSwallowTest
         MixerViewModelAutomationPresenceTest
+        QaInspectorRerouteUndoRegressionTest
         MixerViewModelMasterLoudnessTest
         MixerViewModelDynamicInsertsTest
         MasterInsertParityTest
