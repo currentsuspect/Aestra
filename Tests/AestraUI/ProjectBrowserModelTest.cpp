@@ -224,14 +224,25 @@ int main() {
     {
         const std::filesystem::path home = tmp / "home";
         const std::string sep = " \xE2\x80\xBA ";
+        auto pieces = [&](const std::string& label) {
+            std::vector<std::string> out;
+            for (size_t from = 0;;) {
+                const size_t at = label.find(sep, from);
+                out.push_back(label.substr(from, at == std::string::npos ? std::string::npos : at - from));
+                if (at == std::string::npos)
+                    return out;
+                from = at + sep.size();
+            }
+        };
         check(locationLabel(home / "Music" / "beats", home) == "Music" + sep + "beats",
               "a folder under home drops home");
+        check(locationLabel(home / "..hidden", home) == "..hidden", "a folder named ..hidden is still under home");
         check(locationLabel(home, home) == "Home", "home itself reads Home");
-        const std::string outside = locationLabel(tmp / "elsewhere" / "set", home);
-        const std::string tail = "elsewhere" + sep + "set";
-        check(outside.find("..") == std::string::npos && outside.find('\\') == std::string::npos &&
-                  outside.size() > tail.size() && outside.compare(outside.size() - tail.size(), tail.size(), tail) == 0,
-              "a folder outside home shows its own path, never .. or a bare separator");
+        const auto outside = pieces(locationLabel(tmp / "elsewhere" / "set", home));
+        bool clean = outside.size() > 2 && outside[outside.size() - 2] == "elsewhere" && outside.back() == "set";
+        for (const auto& piece : outside)
+            clean = clean && !piece.empty() && piece != ".." && piece != "/" && piece != "\\";
+        check(clean, "a folder outside home shows its own path, with no .. and no bare separator");
     }
 
     std::cout << "[4] unreadable or missing folder: empty + error, no throw\n";
