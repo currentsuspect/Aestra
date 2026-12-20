@@ -238,11 +238,16 @@ int main() {
               "a folder under home drops home");
         check(locationLabel(home / "..hidden", home) == "..hidden", "a folder named ..hidden is still under home");
         check(locationLabel(home, home) == "Home", "home itself reads Home");
-        const auto outside = pieces(locationLabel(tmp / "elsewhere" / "set", home));
-        bool clean = outside.size() > 2 && outside[outside.size() - 2] == "elsewhere" && outside.back() == "set";
-        for (const auto& piece : outside)
-            clean = clean && !piece.empty() && piece != ".." && piece != "/" && piece != "\\";
-        check(clean, "a folder outside home shows its own path, with no .. and no bare separator");
+        // Outside home: every element of the folder's own path (not a "../.." walk up from home), minus only the root
+        // directory, matched by its role so a folder really named "\\" on Linux stays.
+        const std::filesystem::path outsideFolder = tmp / "elsewhere" / "set";
+        std::vector<std::string> expected;
+        for (const auto& part : outsideFolder)
+            if (!part.empty() && part != outsideFolder.root_directory() && part != ".")
+                expected.push_back(part.u8string());
+        const auto outside = pieces(locationLabel(outsideFolder, home));
+        check(outside == expected && expected.size() > 2 && outside.back() == "set",
+              "a folder outside home shows its own path, element by element, with no root separator");
     }
 
     std::cout << "[4] unreadable or missing folder: empty + error, no throw\n";
