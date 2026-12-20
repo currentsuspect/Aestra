@@ -205,9 +205,9 @@ void TimelineMinimapBar::cacheThemeColors_()
     // brightest chrome on screen and answering to nothing. textSecondary puts
     // them at the same weight as a label, which is what they are.
     colors_.viewHandle = theme.getColor("textSecondary");
-    // Range semantics live in the ruler/canvas. Repeating selection or loop in
-    // this navigation band made three unrelated concepts share one shape.
-    colors_.selectionFill = NUIColor::transparent();
+    // A real selection shows here too, in the selection colour, so the overview answers "what is selected"
+    // (owner, 19 Dec 2026). Only a selection the timeline actually holds is drawn (model.showSelection).
+    colors_.selectionFill = theme.getColor("selectionEdge").withAlpha(0.28f);
     // Loop owns the ruler band below; duplicating it here is what made the
     // overview look like a second loop/selection control.
     colors_.loopFill = NUIColor::transparent();

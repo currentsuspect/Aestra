@@ -166,7 +166,7 @@ void AestraApp::addOpenRecentMenu(AestraUI::NUIContextMenu& menu) {
         if (path.empty() || !std::filesystem::exists(path, ec))
             continue; // moved or deleted since: leave it out rather than offer a dead entry
         const std::filesystem::path p(path);
-        recent->addItem(p.stem().string() + "  \xc2\xb7  " + p.parent_path().filename().string(), [this, path]() {
+        recent->addItem(p.stem().string() + " \xc2\xb7 " + p.parent_path().filename().string(), [this, path]() {
             confirmLeaveProject("opening another project", [this, path]() { openProjectWithProgress(path); });
         });
         ++shown;

@@ -1450,7 +1450,7 @@ void ArsenalPanel::drawProgressHeader(NUIRenderer& renderer, const NUIRect& boun
     const auto st = Aestra::ArsenalResponsive::steppersFor(controlWidth);
 
     const float compactHitArea = themeProps.layout.minimumHitArea;
-    m_barsDecrementRect = NUIRect(leftCard.x + 10.0f, leftCard.y + 4.0f, compactHitArea, leftCard.height - 8.0f);
+    m_barsDecrementRect = NUIRect(leftCard.x + 12.0f, leftCard.y + 4.0f, compactHitArea, leftCard.height - 8.0f); // on the 16 px inset
     m_barsValueRect = NUIRect(m_barsDecrementRect.right() + st.gapInner, leftCard.y + 4.0f, st.barsValueW, leftCard.height - 8.0f);
     m_barsIncrementRect = NUIRect(m_barsValueRect.right() + st.gapInner, leftCard.y + 4.0f, compactHitArea, leftCard.height - 8.0f);
 
