@@ -121,9 +121,50 @@ begin
   Result := CompareText(RemoveBackslashUnlessRoot(ExpandConstant('{app}')), DefaultAppDir()) = 0;
 end;
 
+// AestraUpdater runs from a temporary copy (AestraLicense/src/UpdateInstall.cpp). After it swaps a new version in, it
+// watches that version start and keeps {app}.old as the way back, so Setup and the uninstaller must not touch the app
+// folders until it has finished.
+function UpdaterRunning(): Boolean;
+var
+  Locator, Service, Found: Variant;
+begin
+  Result := False;
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Found := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''AestraUpdater.exe''');
+    Result := Found.Count > 0;
+  except
+    Result := False;  // if Windows will not say, go on as before
+  end;
+end;
+
+// Waits up to two minutes for a running update to finish. False if it is still running.
+function WaitForUpdater(): Boolean;
+var
+  I: Integer;
+begin
+  Result := True;
+  for I := 1 to 120 do begin
+    if not UpdaterRunning() then exit;
+    Sleep(1000);
+  end;
+  Result := not UpdaterRunning();
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
   if CompareText(RemoveBackslashUnlessRoot(WizardDirValue()), DefaultAppDir()) <> 0 then
-    Result := '{#AppName} installs only to ' + DefaultAppDir() + '. Run Setup again without /DIR.';
+    Result := '{#AppName} installs only to ' + DefaultAppDir() + '. Run Setup again without /DIR.'
+  else if not WaitForUpdater() then
+    Result := '{#AppName} is still finishing an update. Run Setup again once {#AppName} has started.';
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  Result := WaitForUpdater();
+  if not Result then
+    SuppressibleMsgBox('{#AppName} is still finishing an update. Uninstall it again once {#AppName} has started.',
+      mbInformation, MB_OK, IDOK);
 end;
