@@ -123,6 +123,8 @@ end;
 // AestraUpdater runs from a temporary copy (AestraLicense/src/UpdateInstall.cpp). After it swaps a new version in, it
 // watches that version start and keeps {app}.old as the way back, so Setup and the uninstaller must not touch the app
 // folders until it has finished.
+function GetTickCount(): Cardinal; external 'GetTickCount@kernel32.dll stdcall';
+
 // 0: no updater running. 1: one is running. 2: Windows would not say (WMI unavailable or failed).
 function UpdaterState(): Integer;
 var
