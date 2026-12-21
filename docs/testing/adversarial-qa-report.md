@@ -84,7 +84,8 @@ P3 incorrect behaviour with a workaround; P4 cosmetic.
 
 ### QA-013 (P1) Undoing a new track wipes the redo history
 
-- **Subsystem:** undo history, mixer inspector. **Status:** confirmed, cause suspected. **Frequency:** 3/3.
+- **Subsystem:** undo history, mixer inspector. **Status:** fix merged to develop (PR 1622); the app-level repro
+  has not been rerun on the fixed build. **Frequency:** 3/3 before the fix.
 - **Steps:** fresh profile (mixer open, the default), click **+ Track**, Ctrl+Z, Ctrl+Z, Ctrl+Y.
 - **Expected:** the track comes back.
 - **Actual:** an unasked "Reroute Track" step appears at the top of the history, Redo is greyed out and nothing comes
@@ -92,7 +93,10 @@ P3 incorrect behaviour with a workaround; P4 cosmetic.
 - **Suspected cause:** `UIMixerInspector` rebuilds its Output dropdown and calls `setSelectedIndex()`, which fires
   `NUIDropdown::notifySelectionChanged`; the inspector's callback calls `MixerViewModel::setMainOutputDestination`,
   which pushes a `SetMainOutputCommand` and clears redo.
-- **Regression test:** to write (a programmatic selection must not push a command).
+- **Fix:** `MixerViewModel::setMainOutputDestination` now returns without pushing a command when the channel already
+  routes to the chosen output, so the inspector's programmatic re-selection no longer clears redo.
+- **Regression test:** `Tests/AestraAudio/QaInspectorRerouteUndoRegressionTest.cpp` (fails on develop before PR 1622,
+  passes after).
 
 ### QA-016 (P2) Automation steps flip on every save
 Two automation points on the same beat (a vertical step) swap order on every load: `AutomationCurve::addPoint`
@@ -140,7 +144,8 @@ Ctrl+Z as Undo. Observed: BPM 113 → 112 on "redo"; the next press redoes it.
 - **QA-007:** names over 4,096 bytes are accepted by the model but refused by the save verifier, so every save fails.
 - **QA-008:** the Muse `play` verb is silent or partial in the app (3 of 6), while the Play button is audible.
 - **QA-011:** a save that fails on a full disk leaves a partial `.aes.tmp` behind.
-- **QA-015:** a new, untouched project already has one unsaved change ("Reroute Track"), so closing it prompts to save.
+- **QA-015:** a new, untouched project already has one unsaved change ("Reroute Track"), so closing it prompts to save. Same cause
+  as QA-013; PR 1622 fixes it (`UIMixerInspectorSyncNoEditTest` now passes), app repro not rerun.
 - **QA-020:** `trim_clip` with an unknown clip id, or an end at or before its start, changes nothing but answers
   `ok` and adds an undo step, so a Muse client is told an edit happened and the next Ctrl+Z does nothing.
 - **QA-017 (P4):** an out-of-range number in a damaged file normalizes differently on the first and second load.

@@ -35,7 +35,7 @@
       "id": "QA-013",
       "severity": "P1",
       "subsystem": "Undo history / mixer inspector",
-      "status": "confirmed",
+      "status": "fix merged",
       "preconditions": "Fresh profile, mixer panel open (default).",
       "steps": [
         "Click + Track (or Muse add_track)",
@@ -48,7 +48,8 @@
       "frequency": "3/3 (Muse x2, mouse+keyboard x1)",
       "evidence": "evidence/app/undo/*",
       "cause": "Suspected (strong): UIMixerInspector rebuilds its Output dropdown and calls setSelectedIndex(); NUIDropdown::setSelectedIndex fires notifySelectionChanged -> inspector callback -> MixerViewModel::setMainOutputDestination -> pushAndExecute(SetMainOutputCommand 'Reroute Track'), which clears redo.",
-      "regression_test": "UI-level test needed (dropdown programmatic select must not push a command)"
+      "regression_test": "Tests/AestraAudio/QaInspectorRerouteUndoRegressionTest.cpp (fails on develop before the fix, passes after)",
+      "fix": "PR 1622, merged to develop 2026-12-21; app-level repro not rerun on the fixed build"
     },
     {
       "id": "QA-002",
@@ -299,7 +300,7 @@
       "id": "QA-015",
       "severity": "P3",
       "subsystem": "Undo history",
-      "status": "confirmed",
+      "status": "fix merged",
       "preconditions": "Fresh profile",
       "steps": [
         "Launch Aestra",
@@ -309,8 +310,9 @@
       "actual": "'1 unsaved', close prompt lists 'Reroute Track'",
       "frequency": "deterministic",
       "evidence": "evidence/app/undo/fresh_close_prompt.png",
-      "cause": "Suspected: same as QA-013",
-      "regression_test": "same as QA-013"
+      "cause": "Same as QA-013",
+      "regression_test": "UIMixerInspectorSyncNoEditTest (was WILL_FAIL; passes after PR 1622)",
+      "fix": "PR 1622, merged to develop 2026-12-21; app-level repro not rerun on the fixed build"
     },
     {
       "id": "QA-017",
