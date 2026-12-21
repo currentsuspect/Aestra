@@ -58,6 +58,9 @@ DefaultDirName={autopf}\{#AppName}
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 UninstallFilesDir={localappdata}\{#AppPublisher}\Uninstall\{#AppName}
+; Each install writes the uninstall log afresh, so delete entries from an earlier beta (which removed {app}.new and
+; {app}.old unconditionally) don't carry over. [UninstallDelete] still removes the whole {app}.
+UninstallLogMode=overwrite
 UninstallDisplayIcon={app}\{#AppExeName}
 UninstallDisplayName={#AppName}
 

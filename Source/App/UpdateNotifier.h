@@ -69,7 +69,8 @@ private:
     License::UpdateSettings m_settings;
     std::filesystem::path dataDir() const;
     void handleLastUpdate();
-    void handleUpdateNote(const std::filesystem::path& fresh, const std::filesystem::path& seen, const std::filesystem::path& appDir);
+    void handleUpdateNote(const std::filesystem::path& fresh, const std::filesystem::path& seen, const std::filesystem::path& appDir,
+                          bool mayClearBackup);
     License::UpdateLayout makeLayout(std::string* error) const;
 
     std::unique_ptr<License::UpdateSession> m_session;
