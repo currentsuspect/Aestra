@@ -562,7 +562,7 @@ AestraContent::AestraContent()
 
 void AestraContent::setupTrackManagerUI() {
     // Create track manager UI (add to workspace)
-    m_trackManagerUI = std::make_shared<TrackManagerUI>(m_trackManager);
+    m_trackManagerUI = std::make_shared<TrackManagerUI>(m_trackManager); m_trackManagerUI->setSelectionModel(&m_selectionModel); // one selection (spec slice 2)
     m_playbackContext->setUiPatternMirror([this](bool patternMode) {
         if (m_trackManagerUI) {
             m_trackManagerUI->setPatternMode(patternMode);
@@ -818,7 +818,7 @@ void AestraContent::setupBrowserPanels() {
     // Browser toggle removed - browser content now starts directly with search/navigation
 
     // Create file browser (add to workspace)
-    m_fileBrowser = std::make_shared<AestraUI::FileBrowser>();
+    m_fileBrowser = std::make_shared<AestraUI::FileBrowser>(); m_fileBrowser->setSelectionModel(&m_selectionModel); // browser rows (slice 3)
     m_fileBrowser->setOnFileOpened([this](const AestraUI::FileItem& file) {
         AESTRA_LOG_DEBUG("File opened: " + file.path);
         if (file.type == AestraUI::FileType::ProjectFile) { // a project opens as a project, never as a sample
@@ -926,14 +926,11 @@ void AestraContent::setupBrowserPanels() {
     });
 
     // Create pattern browser panel (add to workspace, side panel)
-    m_patternBrowser = std::make_shared<PatternBrowserPanel>(m_trackManager.get());
+    m_patternBrowser = std::make_shared<PatternBrowserPanel>(m_trackManager.get()); m_patternBrowser->setSelectionModel(&m_selectionModel); // slice 3
     m_patternBrowser->setOnPatternSelected([this](PatternID patternId) {
         AESTRA_LOG_TRACE("Pattern selected: " + std::to_string(patternId.value));
         const UnitID editingUnit = resolveEditingUnitForPattern(patternId);
-        if (m_sequencerPanel) {
-            m_sequencerPanel->setActivePattern(patternId);
-            m_sequencerPanel->setSelectedUnit(editingUnit);
-        }
+        if (m_sequencerPanel) { m_patternFromBrowser = true; m_sequencerPanel->setActivePattern(patternId); m_patternFromBrowser = false; } // no unit (decision 2)
         if (m_pianoRollPanel) {
             m_pianoRollPanel->setEditingUnit(editingUnit);
             m_pianoRollPanel->loadPattern(patternId);
@@ -991,7 +988,7 @@ void AestraContent::setupBrowserPanels() {
         if (m_browserToggle) {
             m_browserToggle->setSelectedIndex(0);
         }
-        m_fileBrowser->selectFile(filePath);
+        m_fileBrowser->selectFile(filePath); m_fileBrowser->claimRowSelection(); // the revealed row is the one selection
     });
     m_workspaceLayer->addChild(m_patternBrowser);
     m_fileBrowser->registerContentView(AestraUI::FileBrowser::BrowserNavAction::Patterns, m_patternBrowser);
@@ -1000,7 +997,7 @@ void AestraContent::setupBrowserPanels() {
 void AestraContent::setupMixerPanels() {
     // Create panels (add to overlay)
     m_mixerPanel = std::make_shared<MixerPanel>(m_trackManager);
-    m_mixerPanel->setVisible(false);
+    m_mixerPanel->setVisible(false); if (auto vm = m_mixerPanel->getViewModel()) vm->setSelectionModel(&m_selectionModel); // a channel is one selection with its track (slice 3)
     m_mixerPanel->setOnClose([this]() { setViewOpen(Audio::ViewType::Mixer, false); }); // close, never toggle: a covered panel's toggle raises it
     if (const auto mixerUI = m_mixerPanel->getMixerUI()) {
         wireMixerFinder(*mixerUI); // catalog refresh, Recent/Favorites, the full list (AestraContentPluginCatalog.cpp)
@@ -1097,7 +1094,7 @@ void AestraContent::setupMixerPanels() {
 }
 
 void AestraContent::setupPianoRollPanel() {
-    m_pianoRollPanel = std::make_shared<PianoRollPanel>(m_trackManager);
+    m_pianoRollPanel = std::make_shared<PianoRollPanel>(m_trackManager); m_pianoRollPanel->setSelectionModel(&m_selectionModel); // notes (slice 4)
     m_pianoRollPanel->setPlaybackContext(m_playbackContext.get());
     m_pianoRollPanel->setOnShowToast([this](const std::string& message) { showToast(message); });
     if (m_audioEngine) {
@@ -1163,7 +1160,7 @@ void AestraContent::setupArsenalPanels() {
 
     // Create Arsenal panel
     m_sequencerPanel = std::make_shared<ArsenalPanel>(m_trackManager);
-    m_sequencerPanel->setPatternBrowser(m_patternBrowser.get());
+    m_sequencerPanel->setSelectionModel(&m_selectionModel); m_sequencerPanel->setPatternBrowser(m_patternBrowser.get());
     m_sequencerPanel->setOnPreferredHeightChanged([this](float preferredHeight) {
         if (!m_sequencerPanel) {
             return;
@@ -1522,9 +1519,8 @@ void AestraContent::setupArsenalPanels() {
             m_patternBrowser->refreshPatterns();
             m_patternBrowser->setSelectedPatternId(patternId, false);
         }
-        if (m_sequencerPanel) {
-            m_sequencerPanel->setSelectedUnit(editingUnit);
-        }
+        const auto& sel = m_selectionModel.active(); // a pattern pick (browser or scene) keeps its selection: no unit over it
+        if (m_sequencerPanel && !m_patternFromBrowser && !(sel && (sel->surface == Aestra::SelectionSurface::ArsenalPatterns || sel->surface == Aestra::SelectionSurface::PatternsPanel))) m_sequencerPanel->setSelectedUnit(editingUnit);
         if (m_pianoRollPanel) {
             m_pianoRollPanel->setEditingUnit(editingUnit);
             m_pianoRollPanel->loadPattern(patternId);
@@ -1563,7 +1559,7 @@ void AestraContent::setupHistoryAndTakesPanels() {
     // removed by FD-47, the Versions dock lists a version's steps) — data providers and action callbacks are wired by the
     // app layer (AestraApp) because take operations need the project path and
     // the save/load safety rules that live there.
-    m_takesPanel = std::make_shared<Aestra::Audio::TakesPanel>();
+    m_takesPanel = std::make_shared<Aestra::Audio::TakesPanel>(); m_takesPanel->setSelectionModel(&m_selectionModel); // versions (slice 3)
     m_takesPanel->setVisible(false);
     m_takesPanel->setOnClose([this]() { toggleTakesPanel(); });
     wireFloatingPanel(m_takesPanel, ViewType::Takes);
@@ -4133,7 +4129,7 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
             self->m_trackManager->getCommandHistory().pushExecuted(sampleCommand);
 
             if (self->m_sequencerPanel) {
-                self->m_sequencerPanel->setSelectedUnit(unitId);
+                // no reselect here: the load gesture selected the unit; anything picked or cleared while decoding stands
                 self->m_sequencerPanel->refreshUnits();
             }
             if (openEditorWhenReady) {
@@ -4524,7 +4520,7 @@ void AestraContent::refreshProjectViews() {
         auto viewModel = m_mixerPanel->getViewModel();
         if (viewModel && viewModel->getSelectedChannelId() < 0) {
             if (auto* ch = viewModel->getMaster()) {
-                viewModel->setSelectedChannelId(static_cast<int32_t>(ch->id));
+                viewModel->setSelectedChannelId(static_cast<int32_t>(ch->id), false); // a display default, not a pick
                 m_lastSelectedChannelId = 0xFFFFFFFFu;
             }
         }

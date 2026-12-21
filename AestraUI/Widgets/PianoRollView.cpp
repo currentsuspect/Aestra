@@ -798,6 +798,8 @@ const std::vector<MidiNote>& PianoRollView::getNotes() const {
     return m_notes->getNotes();
 }
 
+bool PianoRollView::deselectAllNotes() { return m_notes && m_notes->deselectAllNotes(); }
+
 void PianoRollView::setOnNotesChanged(std::function<void(const std::vector<MidiNote>&)> cb) {
     m_notes->setOnNotesChanged([this, cb = std::move(cb)](const std::vector<MidiNote>& notes) {
         if (m_minimap) {

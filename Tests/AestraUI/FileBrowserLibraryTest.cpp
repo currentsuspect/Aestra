@@ -8,6 +8,7 @@
 // places (Home, Downloads, ...). Scans are asynchronous; waitForScan() pumps the
 // worker's results the same way onUpdate() does every frame.
 
+#include "../../Source/Core/SelectionModel.h"
 #include "../Support/NullRenderer.h"
 
 #include "BrowserLibrary.h"
@@ -782,7 +783,66 @@ void testThemeChangeReachesTheBrowser() {
     themes.setActiveTheme("ink-dark");
 }
 
+// Selection System Spec slice 3: the browser's rows are one surface of the one selection. A pick here takes it, a pick
+// anywhere else clears the rows, and a row the browser picks by itself (a folder load, a rescan restore) never takes
+// the selection from another surface. The audition preview does not follow the selection.
+void testRowsAreOneSelection() {
+    Sandbox box("selection");
+    auto browser = makeBrowser();
+    CHECK(waitForScan(*browser), "initial scan finishes");
+    browser->navigateTo((box.home / "Downloads").string());
+    CHECK(waitForScan(*browser), "Downloads scan finishes");
+    Aestra::SelectionModel model;
+    browser->setSelectionModel(&model);
+    browser->reconcileSelectionWithModel();
+    const std::string kick = (box.home / "Downloads" / "kick.wav").string();
+
+    // [1] a click on a row takes the one selection, keyed by path
+    model.select(Aestra::SelectionSurface::ArsenalUnits, {7}, Aestra::SelectMode::Replace, Aestra::Reason::Click);
+    Aestra::Testing::NullRenderer renderer;
+    browser->onRender(renderer);
+    const auto list = browser->computeBrowserLayout().list;
+    AestraUI::NUIMouseEvent press;
+    press.position = {list.x + 40.0f, list.y + 6.0f};
+    press.button = AestraUI::NUIMouseButton::Left;
+    press.pressed = true;
+    browser->onMouseEvent(press);
+    AestraUI::NUIMouseEvent release = press;
+    release.pressed = false;
+    release.released = true;
+    browser->onMouseEvent(release);
+    CHECK(browser->getSelectedFile() && browser->getSelectedFile()->path == kick, "the click picks kick.wav");
+    CHECK(model.active() && model.active()->surface == Aestra::SelectionSurface::BrowserRows &&
+              model.active()->primary == FileBrowser::rowSelectionKey(kick),
+          "the click takes the one selection from the Arsenal, keyed by the file's path");
+
+    // [2] another surface clears the rows; the preview keeps playing
+    browser->setActivePlaybackPath(kick);
+    model.select(Aestra::SelectionSurface::TracksAndChannels, {3}, Aestra::SelectMode::Replace, Aestra::Reason::Click);
+    CHECK(browser->getSelectedIndices().empty() && !browser->getSelectedFile(), "no row stays selected");
+
+    // [3] the browser's own pick (a rescan restoring a row) does not take the selection from another surface
+    browser->selectFile(kick);
+    browser->reconcileSelectionWithModel();
+    CHECK(model.active() && model.active()->surface == Aestra::SelectionSurface::TracksAndChannels,
+          "the timeline keeps the selection");
+    CHECK(!browser->getSelectedFile(), "and the browser drops its own pick");
+
+    // [4] a command that reveals a file here ("Show in File Browser") makes its row the selection
+    browser->selectFile(kick);
+    browser->claimRowSelection();
+    CHECK(model.active() && model.active()->surface == Aestra::SelectionSurface::BrowserRows, "the revealed row is selected");
+
+    // [5] with nothing selected anywhere, the browser's own pick joins the model (no other surface to defer to)
+    model.clear(Aestra::Reason::Key);
+    browser->selectFile(kick);
+    browser->reconcileSelectionWithModel();
+    CHECK(model.active() && model.active()->surface == Aestra::SelectionSurface::BrowserRows,
+          "a lone pick is the one selection, so Escape and other surfaces can clear it");
+}
+
 int main() {
+    testRowsAreOneSelection();
     testThemeChangeReachesTheBrowser();
     testNaturalCompare();
     testXdgParsing();

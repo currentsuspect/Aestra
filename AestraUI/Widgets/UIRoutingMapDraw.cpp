@@ -191,16 +191,16 @@ void UIRoutingMap::drawHeader(NUIRenderer& r, const Geometry& g) {
         if (const Node* n = nodeById(m_selectedId)) name = n->label;
         for (const auto& d : m_direct)
             if (d.id == m_selectedId) name = d.label;
-        summary = name + "  \xC2\xB7  upstream " + std::to_string(m_trace.upstream.size() - 1) +
-                  "  \xC2\xB7  downstream " + std::to_string(m_trace.downstream.size() - 1);
+        summary = name + " \xC2\xB7 upstream " + std::to_string(m_trace.upstream.size() - 1) +
+                  " \xC2\xB7 downstream " + std::to_string(m_trace.downstream.size() - 1);
     } else {
         auto plural = [](int n, const char* one, const char* many) {
             return std::to_string(n) + " " + (n == 1 ? one : many);
         };
         if (m_plan.customRoutes + m_plan.sends + m_plan.sidechains == 0) summary = "No custom routes";
         else
-            summary = plural(m_plan.customRoutes, "custom route", "custom routes") + "  \xC2\xB7  " +
-                      plural(m_plan.sends, "send", "sends") + "  \xC2\xB7  " +
+            summary = plural(m_plan.customRoutes, "custom route", "custom routes") + " \xC2\xB7 " +
+                      plural(m_plan.sends, "send", "sends") + " \xC2\xB7 " +
                       plural(m_plan.sidechains, "sidechain", "sidechains");
     }
     r.drawText(fit(r, summary, 11.0f, maxSummaryW), {sx, h.y + 18.0f}, 11.0f, m_textMuted);
@@ -586,7 +586,7 @@ void UIRoutingMap::drawPatch(NUIRenderer& r, const Geometry& g) {
                 }());
         hint = srcName + " \xE2\x86\x92 " + targetName + (current == targetName ? "" : "  (replaces \xE2\x86\x92 " + current + ")");
     }
-    const std::string keys = "Alt send  \xC2\xB7  Shift sidechain  \xC2\xB7  Esc cancel";
+    const std::string keys = "Alt send \xC2\xB7 Shift sidechain \xC2\xB7 Esc cancel";
     const float w1 = r.measureText(hint, 11.0f).width, w2 = r.measureText(keys, 10.5f).width;
     const float w = w1 + w2 + 48.0f;
     const NUIRect bar{g.canvas.x + (g.canvas.width - w) * 0.5f, g.canvas.bottom() - 60.0f, w, 36.0f};
@@ -616,7 +616,7 @@ void UIRoutingMap::drawDetail(NUIRenderer& r, const Geometry& g) {
         for (const auto& s : c.sends) inputs += s.target == m_selectedId ? 1 : 0;
     }
     auto plural = [](int n, const char* one, const char* many) { return std::to_string(n) + " " + (n == 1 ? one : many); };
-    r.drawText(plural(inputs, "input", "inputs") + "  \xC2\xB7  " + plural(ch->fxCount, "insert", "inserts"),
+    r.drawText(plural(inputs, "input", "inputs") + " \xC2\xB7 " + plural(ch->fxCount, "insert", "inserts"),
                {x0, d.y + 42.0f}, 10.0f, m_textMuted);
     r.drawText("OUTPUT", {x0, d.y + 70.0f}, 9.5f, m_textMuted);
     m_outputBox = {x0, d.y + 86.0f, 200.0f, 28.0f};
@@ -681,7 +681,7 @@ void UIRoutingMap::drawDetail(NUIRenderer& r, const Geometry& g) {
             r.drawText("and more", {x2, iy}, 11.0f, m_textMuted);
             break;
         }
-        std::string line = std::to_string(idx) + "  \xC2\xB7  " + ins.name + (ins.bypassed ? "  (bypassed)" : "");
+        std::string line = std::to_string(idx) + " \xC2\xB7 " + ins.name + (ins.bypassed ? "  (bypassed)" : "");
         r.drawText(fit(r, line, 12.0f, d.right() - x2 - 24.0f), {x2, iy}, 12.0f, ins.bypassed ? m_textMuted : m_text);
         iy += 26.0f;
     }

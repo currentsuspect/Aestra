@@ -92,6 +92,7 @@ set(Aestra_SOURCES
 	Panels/ArsenalPanel.h
 	Panels/ArsenalPanel.cpp
 	Panels/ArsenalPanelScenes.cpp
+	Panels/ArsenalPanelSelection.cpp
 	Panels/ArsenalPanelKit.cpp
 	Panels/ArsenalSceneMenu.cpp
 	# Panels/StepSequencerPanel removed
@@ -197,6 +198,7 @@ set(Aestra_SOURCES
 	Components/TrackManagerUIToolbar.cpp
 	Components/TrackManagerUIAutomation.cpp
 	Components/TrackManagerUIClipOps.cpp
+	Components/TrackManagerUISelection.cpp
 	Components/TrackManagerUIClipJobs.cpp
 	Components/TrackManagerUIRender.cpp
 	Components/TrackManagerUIEvents.cpp

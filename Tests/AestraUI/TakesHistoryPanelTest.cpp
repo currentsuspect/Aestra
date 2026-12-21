@@ -10,6 +10,7 @@
 #include "../../Source/Panels/TakesPanel.h"
 
 #include "../../Source/Core/TakeManager.h"
+#include "../../Source/Core/SelectionModel.h"
 #include "../../Source/Panels/VersionsTimeline.h"
 #include "../Support/TestTempDirectory.h"
 #include "../Support/NullRenderer.h"
@@ -376,8 +377,41 @@ void testUndoRefreshesTheStepsSnapshot() {
 
 } // namespace
 
+// Selection System Spec slice 3: a picked version or snapshot is the one selection; another surface clears it.
+void testVersionsAreOneSelection() {
+    const Aestra::Tests::ScopedTempDirectory tempDirScope{"TakesSelection"};
+    const auto projectPath = (tempDirScope.path() / "sel_project.aes").string();
+    require(TakeManager::ensureManifest(projectPath, "state-main", "Main").ok, "manifest");
+    require(TakeManager::createTake(projectPath, "state-idea-b", "Idea B").ok, "second take");
+    TakesPanel panel;
+    panel.setBounds(AestraUI::NUIRect(0.0f, 0.0f, 1100.0f, 560.0f));
+    panel.setVisible(true);
+    panel.setTakesProvider([&projectPath]() { return TakeManager::loadManifest(projectPath); });
+    panel.setSnapshotsProvider([]() { return std::vector<TakesPanel::SnapshotEntry>{{"/nonexistent/snap.aes", "Jul 16 10:00"}}; });
+    panel.refreshTakes();
+    Aestra::SelectionModel model;
+    panel.setSelectionModel(&model);
+
+    panel.selectTake(0);
+    const auto& picked = panel.getTakeAt(0);
+    require(model.active() && model.active()->surface == Aestra::SelectionSurface::Takes &&
+                model.active()->primary == TakesPanel::takeSelectionKey(picked.id),
+            "a picked version is the one selection, keyed by its id");
+    model.select(Aestra::SelectionSurface::ArsenalUnits, {4}, Aestra::SelectMode::Replace, Aestra::Reason::Click);
+    require(panel.getSelectedTake() == -1 && panel.getSelectedSnapshot() == -1, "another surface clears the version");
+    panel.selectSnapshot(0);
+    require(model.active() && model.active()->surface == Aestra::SelectionSurface::Takes &&
+                model.active()->primary == TakesPanel::snapshotSelectionKey("/nonexistent/snap.aes"),
+            "a picked snapshot is the one selection, keyed by its path");
+    require(TakesPanel::snapshotSelectionKey("x") != TakesPanel::takeSelectionKey("x"), "a version and a snapshot never share an id");
+    panel.selectSnapshot(-1);
+    require(!model.active(), "clearing the pick clears the model");
+    std::cout << "[PASS] versions are one selection\n";
+}
+
 int main() {
     testTakesPanel();
+    testVersionsAreOneSelection();
     testUnsavedTimelineShowsSteps();
     testTailChipNeverCoversTheMarker();
     testUndoRefreshesTheStepsSnapshot();

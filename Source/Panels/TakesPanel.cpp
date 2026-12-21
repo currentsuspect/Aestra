@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "TakesPanel.h"
+#include "../Core/SelectionId.h"
 #include "../AestraUI/Core/NUIWheel.h"
 
 #include "../AestraUI/Core/NUIThemeSystem.h"
@@ -151,6 +152,9 @@ void TakesPanel::rebuildRows() {
         for (int i = 0; i < static_cast<int>(m_snapshotRows.size()); ++i)
             if (m_snapshotRows[static_cast<size_t>(i)].path == previousSelectedSnapshotPath) { m_selectedSnapshot = i; break; }
     }
+    // A selected version that is gone (deleted, another project) leaves no stale id in the model.
+    if ((!previousSelectedId.empty() && m_selectedTake < 0) || (!previousSelectedSnapshotPath.empty() && m_selectedSnapshot < 0))
+        pushSelection(Reason::Command);
     if (m_renameActive) {
         bool stillPresent = false;
         for (const auto& row : m_takeRows) if (row.take.id == m_renameTakeId) { stillPresent = true; break; }
@@ -303,6 +307,7 @@ void TakesPanel::selectTake(int index) {
     if (index >= 0) m_selectedSnapshot = -1;
     m_stepScroll = 0.0f;
     setDirty(true);
+    pushSelection(Reason::Click);
 }
 
 void TakesPanel::selectSnapshot(int index) {
@@ -311,6 +316,7 @@ void TakesPanel::selectSnapshot(int index) {
     m_selectedSnapshot = index;
     if (index >= 0) m_selectedTake = -1;
     setDirty(true);
+    pushSelection(Reason::Click);
 }
 
 void TakesPanel::setStatus(const std::string& text) {
@@ -446,6 +452,7 @@ void TakesPanel::beginRenameSelected() {
     if (row < 0) return;
     const auto& take = m_takeRows[static_cast<size_t>(row)].take;
     m_selectedTake = row;
+    pushSelection(Reason::Key);
     m_renameActive = true;
     m_renameTakeId = take.id;
     m_renameBuffer = take.name;
@@ -775,7 +782,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
         renderer.fillCircle({dx + 5.0f, titleY + 9.0f}, 5.0f, theme.getColor("warning"));
         renderer.drawText("Unsaved timeline", {dx + 18.0f, titleY}, 15.0f, text);
         const int stepCount = static_cast<int>(m_steps.size());
-        renderer.drawText("Not saved yet  \xc2\xb7  " + std::to_string(stepCount) + (stepCount == 1 ? " step" : " steps"),
+        renderer.drawText("Not saved yet \xc2\xb7 " + std::to_string(stepCount) + (stepCount == 1 ? " step" : " steps"),
                           {dx + 18.0f, titleY + 22.0f}, 10.5f, quiet);
         drawSteps("Steps on the unsaved timeline");
     } else if (shown >= 0) {
@@ -789,7 +796,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
         const std::string title = renaming ? m_renameBuffer + "|" : (v.name.empty() ? v.id : v.name);
         renderer.drawText(title, {dx + 18.0f, titleY}, 15.0f, text);
         const std::string when = VersionsTimeline::timeLabel(v.updatedAtMs ? v.updatedAtMs : v.createdAtMs, now);
-        renderer.drawText(laneLabel(v.branch) + (v.active ? "  \xc2\xb7  open  \xc2\xb7  " : "  \xc2\xb7  saved  \xc2\xb7  ") + when,
+        renderer.drawText(laneLabel(v.branch) + (v.active ? " \xc2\xb7 open \xc2\xb7 " : " \xc2\xb7 saved \xc2\xb7 ") + when,
                           {dx + 18.0f, titleY + 22.0f}, 10.5f, quiet);
 
         if (const auto* bounce = getDockBounce()) {  // the bounce: play it, see its shape and loudness
@@ -808,7 +815,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
                     renderer.fillRect({pc.x - 4.0f + static_cast<float>(col), pc.y - half, 1.0f, half * 2.0f}, NUIColor::white());
                 }
             }
-            renderer.drawText("Bounce  \xc2\xb7  " + VersionBounce::lengthLabel(bounce->info.seconds), {pb.right() + 12.0f, pb.y + 9.0f}, 12.0f, text);
+            renderer.drawText("Bounce \xc2\xb7 " + VersionBounce::lengthLabel(bounce->info.seconds), {pb.right() + 12.0f, pb.y + 9.0f}, 12.0f, text);
             char lufs[24];
             std::snprintf(lufs, sizeof lufs, "%.1f LUFS", bounce->info.lufs);
             const float lw = renderer.measureText(lufs, 11.0f).width;
@@ -835,7 +842,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
             renderer.drawText("Steps in this version", {dx, y}, 10.5f, muted);
             y += 22.0f;
             std::string line;
-            for (const auto& s : v.steps) line += (line.empty() ? "" : "  \xc2\xb7  ") + s.label;
+            for (const auto& s : v.steps) line += (line.empty() ? "" : " \xc2\xb7 ") + s.label;
             if (line.empty()) line = "This version was saved before steps were recorded.";
             // Wrap the log at the dock width on the separator or a space.
             float lineW = 0.0f; std::string cur;
@@ -959,6 +966,46 @@ bool TakesPanel::onMouseEvent(const NUIMouseEvent& event) {
         if (layout.timeline.contains(event.position)) { selectTake(-1); return true; }
     }
     return WindowPanel::onMouseEvent(event);
+}
+
+// Selection System Spec slice 3: a picked version or snapshot is the one selection. Rows are keyed by the version's id
+// and the snapshot's path (never a row index), so a refresh that reorders rows names the same selection.
+uint64_t TakesPanel::takeSelectionKey(const std::string& takeId) { return selectionIdFromString(takeId, 'T'); }
+uint64_t TakesPanel::snapshotSelectionKey(const std::string& path) { return selectionIdFromString(path, 'S'); }
+
+void TakesPanel::setSelectionModel(SelectionModel* model) {
+    if (model == m_selectionModel) return;
+    m_selectionSub.reset();
+    m_selectionModel = model;
+    if (!m_selectionModel) return;
+    m_selectionSub = m_selectionModel->subscribe([this](const SelectionChange&) { onSelectionModelChanged(); });
+    onSelectionModelChanged();
+}
+
+void TakesPanel::pushSelection(Reason reason) {
+    if (!m_selectionModel) return;
+    uint64_t id = 0;
+    if (m_selectedTake >= 0 && m_selectedTake < static_cast<int>(m_takeRows.size()))
+        id = takeSelectionKey(m_takeRows[static_cast<size_t>(m_selectedTake)].take.id);
+    else if (m_selectedSnapshot >= 0 && m_selectedSnapshot < static_cast<int>(m_snapshotRows.size()))
+        id = snapshotSelectionKey(m_snapshotRows[static_cast<size_t>(m_selectedSnapshot)].path);
+    const auto& active = m_selectionModel->active();
+    m_pushingSelection = true;
+    if (id != 0) m_selectionModel->select(SelectionSurface::Takes, {id}, SelectMode::Replace, reason);
+    else if (active && active->surface == SelectionSurface::Takes) m_selectionModel->clear(reason);
+    m_pushingSelection = false;
+}
+
+void TakesPanel::onSelectionModelChanged() {
+    if (m_pushingSelection || !m_selectionModel) return;
+    const auto& active = m_selectionModel->active();
+    if (active && active->surface == SelectionSurface::Takes) return;  // ours; the rows already show it
+    // Another surface took the selection (or it was cleared): no version or snapshot stays selected (decision 1).
+    if (m_selectedTake < 0 && m_selectedSnapshot < 0) return;
+    if (m_renameActive) cancelRename();
+    m_selectedTake = -1;
+    m_selectedSnapshot = -1;
+    setDirty(true);
 }
 
 } // namespace Audio

@@ -251,7 +251,7 @@ void BPMDisplay::onRender(AestraUI::NUIRenderer& renderer) {
         const std::string value = ss.str();
         AestraUI::NUIColor bpmColor =
             m_isHovered ? themeManager.getColor("accentText") : themeManager.getColor("textPrimary");
-        const float valueY = renderer.calculateTextY(bounds, kValueSize);
+        const float valueY = Aestra::TransportModule::readingTop(renderer, bounds, kValueSize);
         renderer.drawText(value, {bounds.x, valueY}, kValueSize, bpmColor);
         const float valueW = renderer.measureText(value, kValueSize).width;
         const AestraUI::NUIRect unitRect(bounds.x + valueW + 4.0f, bounds.y + 3.0f, 30.0f, bounds.height);
@@ -549,7 +549,8 @@ void TimeSignatureDisplay::onRender(AestraUI::NUIRenderer& renderer) {
     AestraUI::NUIColor textColor = m_isHovered ? themeManager.getColor("accentText") : themeManager.getColor("textSecondary");
     std::string text = getDisplayText();
     constexpr float kMeterSize = 13.0f;
-    renderer.drawText(text, {bounds.x, renderer.calculateTextY(bounds, kMeterSize)}, kMeterSize, textColor);
+    renderer.drawText(text, {bounds.x, Aestra::TransportModule::readingTop(renderer, bounds, kMeterSize)}, kMeterSize,
+                      textColor);
 }
 
 

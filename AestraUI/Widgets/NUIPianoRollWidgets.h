@@ -612,6 +612,16 @@ public:
     }
     /** @brief Get the currently edited note list. */
     const std::vector<MidiNote>& getNotes() const { return notes_; }
+    /// Another surface took the one selection (Selection System Spec slice 4): no note stays selected. Not an edit.
+    bool deselectAllNotes() {
+        bool any = false;
+        for (auto& n : notes_) if (n.selected) { n.selected = false; any = true; }
+        // an open Note Properties popup's Escape/Reset must not restore the expired selection
+        for (auto& n : propUndoSnapshot_) n.selected = false;
+        propOriginalNote_.selected = false;
+        if (any) repaint();
+        return any;
+    }
     /// Add notes as one committed edit, selected, the rest deselected (a kept Muse idea is one undo step, FD-63).
     void appendNotes(const std::vector<MidiNote>& added) {
         if (added.empty()) return;
@@ -1044,6 +1054,8 @@ public:
 
     // API
     void setNotes(const std::vector<MidiNote>& notes);
+    /// Spec slice 4: clears the note selection when another surface takes the one selection.
+    bool deselectAllNotes();
     const std::vector<MidiNote>& getNotes() const;
     /** @brief True while the note layer commits a continuation of the previous edit. */
     bool isContinuingEdit() const { return m_notes && m_notes->isContinuingEdit(); }

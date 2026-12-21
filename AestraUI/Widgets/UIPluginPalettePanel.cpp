@@ -504,7 +504,7 @@ void UIPluginPalettePanel::renderDetail(NUIRenderer& renderer) {
     renderer.drawText(fit(renderer, f->name, w, 17.0f), {x, y}, 17.0f, m_text);
     y += 26.0f;
     const std::string by =
-        (f->maker.empty() ? std::string() : f->maker + "  ·  ") + Aestra::Components::pluginKindLabel(f->kind);
+        (f->maker.empty() ? std::string() : f->maker + " · ") + Aestra::Components::pluginKindLabel(f->kind);
     renderer.drawText(fit(renderer, by, w, 12.5f), {x, y}, 12.5f, m_text2);
     y += 28.0f;
 
