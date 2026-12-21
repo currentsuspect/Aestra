@@ -115,15 +115,17 @@ void UpdateNotifier::handleLastUpdate() {
             fs::remove(fresh, ec);
             return;
         }
-        // The note is the updated copy's. Another copy (the AppImage beside an installed Aestra) leaves it for that one.
-        if (!updateResultIsForApp(noteAppDir, appDir.string())) return;
-        Log::info(std::string("[Update] last update: ") + (ok ? "installed " : "did not install ") + to + " (" + message + ")");
-        if (m_hooks.showMessage) {
-            if (ok) m_hooks.showMessage("Aestra was updated to " + to + ".");
-            else m_hooks.showMessage("The update to " + to + " did not work" + (rolledBack ? " and was undone" : "") + ": " + message + ".");
+        // The note is the updated copy's. Another copy (the AppImage beside an installed Aestra) leaves it for that one,
+        // and goes on to its own earlier note below, so a stranger's note never holds up this copy's cleanup.
+        if (updateResultIsForApp(noteAppDir, appDir.string())) {
+            Log::info(std::string("[Update] last update: ") + (ok ? "installed " : "did not install ") + to + " (" + message + ")");
+            if (m_hooks.showMessage) {
+                if (ok) m_hooks.showMessage("Aestra was updated to " + to + ".");
+                else m_hooks.showMessage("The update to " + to + " did not work" + (rolledBack ? " and was undone" : "") + ": " + message + ".");
+            }
+            fs::rename(fresh, seen, ec);
+            return;
         }
-        fs::rename(fresh, seen, ec);
-        return;
     }
     if (fs::exists(seen, ec) && !appDir.empty()) {
         // One whole session has passed since the update: the new version is the one to keep.

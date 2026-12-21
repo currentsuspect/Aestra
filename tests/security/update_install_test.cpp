@@ -480,7 +480,7 @@ int main() {
     // unpacked folder) must leave it alone, or the installed copy never says how the update went and deletes its
     // backup a session early.
     {
-        const fs::path root = fs::temp_directory_path() / "aestra-note-owner-test";
+        const fs::path root = fs::temp_directory_path() / ("aestra-note-owner-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         std::error_code ec;
         fs::remove_all(root, ec);
         fs::create_directories(root / "aestra-app" / "Aestra", ec);

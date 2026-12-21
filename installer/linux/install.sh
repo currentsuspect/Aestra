@@ -50,6 +50,8 @@ updater_busy() {
     [ -n "$dir" ] || continue
     [ "$dir" = "$app" ] && return 0
     [ -d "$app" ] && [ "$dir" = "$(cd "$app" && pwd -P)" ] && return 0
+    # Mid-swap Aestra itself is missing, so compare through its parent, which is always there.
+    [ "$dir" = "$(cd "$root" 2>/dev/null && pwd -P)/Aestra" ] && return 0
   done
   return 1
 }
