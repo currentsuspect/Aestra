@@ -18,7 +18,8 @@
 ;    "Uninstall" in Windows Settings would fail from then on.
 ; 3. Uninstall removes the whole app folder (and any .new/.old left by an interrupted update), because files an
 ;    update brought are not in Inno's list. That is only safe because the folder is Aestra's alone: the folder page
-;    is disabled, so nobody can point the install at Documents. Projects, settings and licences live in
+;    is disabled, Setup refuses any other folder (a /DIR= on the command line, or one an older install remembered),
+;    and the delete entries only apply when the folder is the default one ([Code] below). Projects, settings and licences live in
 ;    %APPDATA% / %LOCALAPPDATA%, outside the app folder, and are never touched.
 
 #ifndef AppVersion
@@ -104,6 +105,25 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "
 Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{app}"
-Type: filesandordirs; Name: "{app}.new"
-Type: filesandordirs; Name: "{app}.old"
+Type: filesandordirs; Name: "{app}"; Check: IsDefaultAppDir
+Type: filesandordirs; Name: "{app}.new"; Check: IsDefaultAppDir
+Type: filesandordirs; Name: "{app}.old"; Check: IsDefaultAppDir
+
+[Code]
+// The uninstaller deletes the whole app folder (point 3 at the top), so that folder must be Aestra's own.
+function DefaultAppDir(): String;
+begin
+  Result := ExpandConstant('{autopf}\{#AppName}');
+end;
+
+function IsDefaultAppDir(): Boolean;
+begin
+  Result := CompareText(RemoveBackslashUnlessRoot(ExpandConstant('{app}')), DefaultAppDir()) = 0;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if CompareText(RemoveBackslashUnlessRoot(WizardDirValue()), DefaultAppDir()) <> 0 then
+    Result := '{#AppName} installs only to ' + DefaultAppDir() + '. Run Setup again without /DIR.';
+end;
