@@ -5,15 +5,22 @@ import test from 'node:test';
 import worker, { parseDownloadRoute, parseRoute, parseToolRoute } from '../src/index.mjs';
 
 class FakeR2 {
-  constructor() { this.objects = new Map(); }
+  constructor() { this.objects = new Map(); this.sums = new Map(); }
   async put(key, body, opts) {
     const bytes = typeof body === 'string' ? Buffer.from(body) : Buffer.from(await new Response(body).arrayBuffer());
-    // Like R2: the If-None-Match check and the write happen together, so racing creates cannot both win.
+    // Like R2: a given sha256 must match the bytes, and the If-None-Match check and the write happen together, so
+    // racing creates cannot both win.
+    if (opts?.sha256 && createHash('sha256').update(bytes).digest('hex') !== opts.sha256) throw new Error('checksum mismatch');
     if (opts?.onlyIf?.get?.('if-none-match') === '*' && this.objects.has(key)) return null;
     this.objects.set(key, bytes);
+    if (opts?.sha256) this.sums.set(key, Buffer.from(opts.sha256, 'hex')); else this.sums.delete(key);
     return { size: bytes.length, httpEtag: '"x"' };
   }
-  async head(key) { const b = this.objects.get(key); return b ? { size: b.length, httpEtag: '"x"' } : null; }
+  async head(key) {
+    const b = this.objects.get(key);
+    const sum = this.sums.get(key);
+    return b ? { size: b.length, httpEtag: '"x"', checksums: sum ? { sha256: sum.buffer.slice(sum.byteOffset, sum.byteOffset + sum.length) } : {} } : null;
+  }
   async get(key, opts) {
     const b = this.objects.get(key);
     if (!b) return null;
@@ -40,8 +47,11 @@ function setup() {
   env.FOUNDERS.map.set(hash(FOUNDER), JSON.stringify({ name: 'test' }));
   return env;
 }
+const sha = (body) => createHash('sha256').update(body).digest('hex');
 const req = (method, path, headers = {}, body) =>
   new Request(`https://update.aestra.studio${path}`, { method, headers: body ? { 'content-length': String(Buffer.byteLength(body)), ...headers } : headers, body });
+// An upload as publish.sh / publish_installer.sh send it: with the file's SHA-256.
+const upload = (path, body, headers = {}) => req('PUT', path, { ...up, 'x-aestra-sha256': sha(body), ...headers }, body);
 const up = { authorization: 'Bearer upload-secret-upload-secret' };
 
 function feed(channel, platform, name, size) {
@@ -99,7 +109,9 @@ test('only CI can upload, and a feed must describe a package that is there', asy
   const env = setup();
   assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/Aestra-1.zip', {}, 'PKzip'), env)).status, 401);
   assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/Aestra-1.zip', { authorization: 'Bearer nope' }, 'PKzip'), env)).status, 401);
-  assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/Aestra-1.zip', up, 'PKzip'), env)).status, 200);
+  assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/Aestra-1.zip', up, 'PKzip'), env)).status, 400, 'no SHA-256');
+  assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/Aestra-1.zip', { ...up, 'x-aestra-sha256': sha('other') }, 'PKzip'), env)).status, 400, 'wrong SHA-256');
+  assert.equal((await worker.fetch(upload('/stable/windows-x64/Aestra-1.zip', 'PKzip'), env)).status, 200);
 
   const good = feed('stable', 'windows-x64', 'Aestra-1.zip', 5);
   assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/latest.json', up, feed('stable', 'windows-x64', 'Aestra-1.zip', 999)), env)).status, 409, 'size differs');
@@ -205,7 +217,7 @@ test('only the owner can put a tool, and it never touches the update feeds', asy
 
 const SETUP = 'Aestra-0.9.0-beta.1-windows-x64-setup.exe';
 const APPIMAGE = 'Aestra-0.9.0-beta.1-linux-x64.AppImage';
-const pointer = (file, size, version = '0.9.0-beta.1') => JSON.stringify({ schema: 1, version, file, size, sha256: 'c'.repeat(64) });
+const pointer = (file, size, version = '0.9.0-beta.1', sum = sha('MZ!')) => JSON.stringify({ schema: 1, version, file, size, sha256: sum });
 
 test('download routes are /download/<windows|linux> and nothing else', () => {
   assert.equal(parseDownloadRoute('/download/windows'), 'windows-x64');
@@ -224,7 +236,7 @@ test('before an installer is named, the download link says so', async () => {
 
 test('CI names the newest installer, and the download link follows it', async () => {
   const env = setup();
-  const put = (path, body) => worker.fetch(req('PUT', path, up, body), env);
+  const put = (path, body, headers) => worker.fetch(path.endsWith('.json') ? req('PUT', path, { ...up, ...headers }, body) : upload(path, body, headers), env);
   // The installer must be there first, at the size the pointer claims.
   assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3))).status, 409, 'installer missing');
   assert.equal((await put(`/stable/windows-x64/${SETUP}`, 'MZ!')).status, 200);
@@ -235,6 +247,7 @@ test('CI names the newest installer, and the download link follows it', async ()
   assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, '1.0.0'))).status, 400);
   assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, '0.9.0'))).status, 400, 'the whole version, not a part of it');
   assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, 'beta.1'))).status, 400);
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, undefined, 'c'.repeat(64)))).status, 409, 'the SHA-256 must be the stored file\'s');
   assert.equal((await put('/stable/windows-x64/installer.json', 'not json')).status, 400);
   assert.equal((await put('/early/windows-x64/installer.json', pointer(SETUP, 3))).status, 409, 'never on early');
   assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/installer.json', {}, pointer(SETUP, 3)), env)).status, 401);
@@ -245,6 +258,16 @@ test('CI names the newest installer, and the download link follows it', async ()
   assert.equal(r.headers.get('location'), `/stable/windows-x64/${SETUP}`);
   assert.match(r.headers.get('cache-control'), /max-age=300/);
   assert.equal((await worker.fetch(req('GET', '/download/linux'), env)).status, 404, 'Linux has none yet');
+
+  // A stale re-run cannot move the link back to an older build; a deliberate rollback can.
+  const OLD = 'Aestra-0.9.0-beta.0-windows-x64-setup.exe';
+  assert.equal((await put(`/stable/windows-x64/${OLD}`, 'MZ0')).status, 200);
+  const older = pointer(OLD, 3, '0.9.0-beta.0', sha('MZ0'));
+  assert.equal((await put('/stable/windows-x64/installer.json', older)).status, 409);
+  assert.equal((await worker.fetch(req('GET', '/download/windows'), env)).headers.get('location'), `/stable/windows-x64/${SETUP}`);
+  assert.equal((await put('/stable/windows-x64/installer.json', older, { 'x-aestra-rollback': '1' })).status, 200);
+  assert.equal((await worker.fetch(req('GET', '/download/windows'), env)).headers.get('location'), `/stable/windows-x64/${OLD}`);
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3))).status, 200, 'forward again');
 
   // The pointer is public and short-lived; the installer is public, immutable and arrives under its own name.
   const p = await worker.fetch(req('GET', '/stable/windows-x64/installer.json'), env);
@@ -287,13 +310,16 @@ function ctx() {
 
 test('a published stable file never changes: the same bytes again succeed, different bytes are refused', async () => {
   const env = setup();
-  const put = (path, body) => worker.fetch(req('PUT', path, up, body), env);
+  const put = (path, body) => worker.fetch(path.startsWith('/stable/') ? upload(path, body) : req('PUT', path, up, body), env);
   assert.equal((await put(`/stable/windows-x64/${SETUP}`, 'MZ-first')).status, 200);
   const again = await put(`/stable/windows-x64/${SETUP}`, 'MZ-first');
   assert.equal(again.status, 200, 'a re-run of the publish job can finish a part-way release');
   assert.equal((await put(`/stable/windows-x64/${SETUP}`, 'MZ-other')).status, 409);
   assert.equal((await put(`/stable/windows-x64/${SETUP}`, 'MZ-firstX')).status, 409, 'a different size too');
   assert.equal(env.RELEASES.objects.get(`stable/windows-x64/${SETUP}`).toString(), 'MZ-first');
+  // A file stored before SHA-256s were kept cannot be confirmed as the same, so it is refused too.
+  await env.RELEASES.put('stable/windows-x64/Aestra-0.1.0-windows-x64.zip', 'legacy');
+  assert.equal((await put('/stable/windows-x64/Aestra-0.1.0-windows-x64.zip', 'legacy')).status, 409);
   // Two uploads racing for a new name: exactly one is stored, the other is refused, and the stored bytes are the winner's.
   const racing = `/stable/linux-x64/${APPIMAGE}`;
   const [a, b] = await Promise.all([put(racing, 'AppImage-A'), put(racing, 'AppImage-B')]);
@@ -341,4 +367,14 @@ test('public files are kept in the edge cache; founder files, feeds and pointers
     await c.done();
     assert.equal(cache.puts, 1, 'no feed, founder file, tool, partial or HEAD response was stored');
   });
+});
+
+test('versions order as the app orders them', async () => {
+  const { compareVersions } = await import('../src/index.mjs');
+  const order = ['0.8.3-preview.9', '0.8.3-preview.31', '0.8.3-rc.2', '0.8.3-rc.12', '0.8.3', '0.9.0-beta', '0.9.0-beta.1', '0.9.0-beta.2', '0.9.0', '1.0.0'];
+  for (let i = 0; i + 1 < order.length; i++) {
+    assert.equal(compareVersions(order[i], order[i + 1]), -1, `${order[i]} < ${order[i + 1]}`);
+    assert.equal(compareVersions(order[i + 1], order[i]), 1);
+  }
+  assert.equal(compareVersions('0.9.0-beta.1', '0.9.0-beta.1'), 0);
 });

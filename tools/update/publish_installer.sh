@@ -10,7 +10,8 @@
 #   windows-x64  Aestra-<version>-windows-x64-setup.exe   (Inno Setup, from the Beta Installer workflow)
 #   linux-x64    Aestra-<version>-linux-x64.AppImage
 #
-# Environment: AESTRA_UPDATE_UPLOAD_KEY (the Worker's UPLOAD_KEY). Installers are not update packages: the app never
+# Environment: AESTRA_UPDATE_UPLOAD_KEY (the Worker's UPLOAD_KEY). AESTRA_ROLLBACK=1 lets the links go back to an
+# older version on purpose; without it the Worker refuses a pointer older than the live one (a stale re-run). Installers are not update packages: the app never
 # fetches them, so they carry no signed feed. The in-app update package goes out with publish.sh, as before.
 set -euo pipefail
 
@@ -36,10 +37,12 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 printf '{"schema":1,"version":"%s","file":"%s","size":%s,"sha256":"%s"}' "$version" "$name" "$size" "$sha256" > "$work/installer.json"
 
-put() { # <local file> <remote name>
+rollback=(); [ "${AESTRA_ROLLBACK:-}" = 1 ] && rollback=(-H "x-aestra-rollback: 1")
+put() { # <local file> <remote name>; R2 checks the bytes against the SHA-256 sent with them
   local code
   code=$(curl -sS -o "$work/reply" -w '%{http_code}' --retry 3 --max-time 600 -X PUT \
-    -H "Authorization: Bearer $AESTRA_UPDATE_UPLOAD_KEY" --data-binary "@$1" "$base/stable/$platform/$2")
+    -H "Authorization: Bearer $AESTRA_UPDATE_UPLOAD_KEY" -H "x-aestra-sha256: $(sha256sum "$1" | cut -d' ' -f1)" \
+    "${rollback[@]}" --data-binary "@$1" "$base/stable/$platform/$2")
   if [ "$code" != 200 ]; then echo "upload of $2 failed: HTTP $code $(cat "$work/reply")" >&2; exit 1; fi
 }
 put "$installer" "$name"

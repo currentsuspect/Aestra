@@ -33,9 +33,12 @@ Settings when you say so. The feed is signed; the app trusts the signature, not 
   API), so after the first download in a city the rest come from there, not from the bucket in Western Europe. Feeds,
   pointers, tools and everything on `early` are never cached at the edge. Downloads arrive under their own file name
   (`Content-Disposition`).
-- A stable package or installer is published once: uploading the same bytes again succeeds, different bytes under a
-  name already there are refused (HTTP 409), since the edge may already serve the first copy. A changed build needs a
-  new version. If a publish stops part-way, re-run it to finish.
+- A stable package or installer is published once: the upload carries its SHA-256 (`x-aestra-sha256`), R2 checks the
+  bytes against it as they stream in, and the name is created atomically. Uploading the same file again succeeds;
+  different bytes under a name already there are refused (HTTP 409), since the edge may already serve the first copy.
+  A changed build needs a new version. If a publish stops part-way, re-run it to finish.
+- `installer.json` must name the stored file's SHA-256, and is refused when it would move the links to an older version
+  than the live one (a stale re-run). To roll back on purpose: `AESTRA_ROLLBACK=1 publish_installer.sh ...`.
 
 ## Keys (none are in the repo)
 - **Signing key** (Ed25519): private half is the CI secret `AESTRA_UPDATE_SIGNING_KEY`, backed up in

@@ -141,25 +141,60 @@ function edgeCacheable(route) {
   return !route.isTool && route.channel === 'stable' && !route.file.endsWith('.json');
 }
 
+const SHA256 = /^[0-9a-f]{64}$/;
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
 /**
- * Stores a stable package or installer once. Uploading the same bytes again succeeds (so a publish job can be re-run
- * to finish a part-way release); different bytes under a name already published are refused, because Cloudflare's
- * edge may already be serving the first copy. A changed build needs a new version, hence a new file name.
+ * Stores a stable package or installer once. The uploader names the file's SHA-256 (header x-aestra-sha256), and R2
+ * checks the bytes against it as they are written, so the body streams straight through without being held in memory.
+ * Uploading the same file again succeeds (a publish job can be re-run to finish a part-way release); different bytes
+ * under a name already published are refused, because Cloudflare's edge may already be serving the first copy. A
+ * changed build needs a new version, hence a new file name.
  */
-async function putOnce(req, env, key) {
-  const incoming = new Uint8Array(await req.arrayBuffer());
-  // Create-only, atomically in R2 (If-None-Match: *): of two uploads racing for a new name, exactly one is stored.
-  const created = await env.RELEASES.put(key, incoming, {
-    onlyIf: new Headers({ 'if-none-match': '*' }),
-    httpMetadata: { contentType: 'application/octet-stream' },
-  });
+async function putOnce(req, env, key, length) {
+  const sha256 = (req.headers.get('x-aestra-sha256') ?? '').toLowerCase();
+  if (!SHA256.test(sha256)) return json({ error: 'x-aestra-sha256 header required' }, 400);
+  let created;
+  try {
+    // Create-only, atomically in R2 (If-None-Match: *): of two uploads racing for a new name, exactly one is stored.
+    created = await env.RELEASES.put(key, req.body, {
+      onlyIf: new Headers({ 'if-none-match': '*' }),
+      sha256,
+      httpMetadata: { contentType: 'application/octet-stream' },
+    });
+  } catch {
+    return json({ error: 'the bytes do not match x-aestra-sha256' }, 400);
+  }
   if (created) return json({ ok: true });
-  const existing = await env.RELEASES.get(key);
-  const current = existing && existing.size === incoming.length ? new Uint8Array(await new Response(existing.body).arrayBuffer()) : null;
-  let same = current !== null;
-  for (let i = 0; same && i < incoming.length; i++) same = incoming[i] === current[i];
-  if (same) return json({ ok: true, unchanged: true });
+  const existing = await env.RELEASES.head(key);
+  const stored = existing?.checksums?.sha256 ? hex(existing.checksums.sha256) : '';
+  if (stored === sha256 && existing.size === length) return json({ ok: true, unchanged: true });
   return json({ error: 'already published with different bytes: a changed build needs a new version' }, 409);
+}
+
+/**
+ * Orders versions the way the app does for its own updates (semantic versioning: 1.0.0-rc.2 < 1.0.0-rc.10 < 1.0.0),
+ * so a stale re-run cannot move the download links back to an older build.
+ */
+export function compareVersions(a, b) {
+  const split = (v) => {
+    const [core, pre] = String(v).split(/-(.*)/s);
+    return { core: core.split('.').map(Number), pre: pre ? pre.split('.') : [] };
+  };
+  const x = split(a), y = split(b);
+  for (let i = 0; i < 3; i++) if ((x.core[i] ?? 0) !== (y.core[i] ?? 0)) return (x.core[i] ?? 0) < (y.core[i] ?? 0) ? -1 : 1;
+  if (!x.pre.length || !y.pre.length) return x.pre.length === y.pre.length ? 0 : x.pre.length ? -1 : 1;
+  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
+    const p = x.pre[i], q = y.pre[i];
+    if (p === undefined) return -1;
+    if (q === undefined) return 1;
+    if (p === q) continue;
+    const pn = /^[0-9]+$/.test(p), qn = /^[0-9]+$/.test(q);
+    if (pn && qn) return Number(p) < Number(q) ? -1 : 1;
+    if (pn !== qn) return pn ? -1 : 1;
+    return p < q ? -1 : 1;
+  }
+  return 0;
 }
 
 async function serve(req, env, route, ctx) {
@@ -253,10 +288,24 @@ async function putInstallerPointer(req, env, route) {
   }
   const ok = doc && doc.schema === 1 && typeof doc.version === 'string' && typeof doc.file === 'string' &&
     INSTALLER_FILE[route.platform].test(doc.file) && doc.file === installerName(route.platform, doc.version) &&
-    Number.isSafeInteger(doc.size) && doc.size > 0 && /^[0-9a-f]{64}$/.test(doc.sha256 ?? '');
+    Number.isSafeInteger(doc.size) && doc.size > 0 && SHA256.test(doc.sha256 ?? '');
   if (!ok) return json({ error: 'shape' }, 400);
+  // The installer must be here, at that size, with the SHA-256 R2 checked when it was stored.
   const file = await env.RELEASES.head(`stable/${route.platform}/${doc.file}`);
   if (!file || file.size !== doc.size) return json({ error: 'installer missing or size differs' }, 409);
+  if (!file.checksums?.sha256 || hex(file.checksums.sha256) !== doc.sha256) return json({ error: 'installer sha256 differs' }, 409);
+  // Never back to an older build by accident (a stale re-run). A deliberate rollback says so.
+  if (req.headers.get('x-aestra-rollback') !== '1') {
+    const current = await env.RELEASES.get(route.key);
+    let live = null;
+    try {
+      live = current ? JSON.parse(await new Response(current.body).text()) : null;
+    } catch {
+      live = null;
+    }
+    if (live && typeof live.version === 'string' && compareVersions(doc.version, live.version) < 0)
+      return json({ error: `the download links are on ${live.version}, newer than ${doc.version}; send x-aestra-rollback: 1 to go back` }, 409);
+  }
   const body = JSON.stringify({ schema: 1, version: doc.version, file: doc.file, size: doc.size, sha256: doc.sha256 });
   await env.RELEASES.put(route.key, body, { httpMetadata: { contentType: 'application/json' } });
   return json({ ok: true });
@@ -327,7 +376,7 @@ export default {
         await env.RELEASES.put(route.key, text, { httpMetadata: { contentType: 'application/json' } });
         return json({ ok: true });
       }
-      if (route.channel === 'stable') return putOnce(req, env, route.key);
+      if (route.channel === 'stable') return putOnce(req, env, route.key, length);
       await env.RELEASES.put(route.key, req.body, { httpMetadata: { contentType: 'application/octet-stream' } });
       return json({ ok: true });
     }
