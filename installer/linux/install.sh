@@ -21,6 +21,15 @@ set -eu
 data_home=${XDG_DATA_HOME:-"$HOME/.local/share"}
 root="$data_home/aestra-app"
 app="$root/Aestra"
+# A desktop entry cannot hold a line break or tab in Exec, so refuse such an install folder rather than write a broken menu entry.
+nl='
+'
+tab=$(printf '\t'); cr=$(printf '\r')
+case "$app" in
+  *"$nl"*|*"$tab"*|*"$cr"*)
+    echo "The install folder ($data_home) contains a line break or tab. Set XDG_DATA_HOME to a plain folder and try again." >&2
+    exit 1 ;;
+esac
 desktop="$data_home/applications/studio.aestra.Aestra.desktop"
 icon="$data_home/icons/hicolor/256x256/apps/studio.aestra.Aestra.png"
 mime="$data_home/mime/packages/studio.aestra.Aestra.xml"
