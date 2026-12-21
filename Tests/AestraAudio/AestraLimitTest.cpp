@@ -289,6 +289,46 @@ bool testZeroInputLatencyRamp() {
     return true;
 }
 
+// The ceiling glides to a new value so a change under sounding audio does not click. With nothing sounding there is
+// nothing to click, and a glide only lets the next hit through at the old ceiling: a first-beat hit in an export came
+// out 1.7 dB over (#1442).
+bool testCeilingSetInSilenceHoldsTheFirstHit() {
+    for (const bool silentBlockFirst : {false, true}) {
+        AestraLimit lim;
+        initAndActivate(lim); // ceiling near 0 dB
+        if (silentBlockFirst) {
+            const auto silence = makeSilence(kBlockSize);
+            processStereo(lim, silence, silence);
+        }
+        lim.setParameter(AestraLimit::kCeiling, 0.6f); // -9.6 dB
+        const std::vector<float> hit(kBlockSize, 1.0f);
+        const auto out = processStereo(lim, hit, hit);
+        const float peakDb = 20.0f * std::log10(std::max(peakAmplitude(out.left), peakAmplitude(out.right)));
+        if (peakDb > -9.6f + 0.3f || peakDb < -9.6f - 1.0f) {
+            std::cout << "  first hit peaks at " << peakDb << " dB against a -9.6 dB ceiling\n";
+            return false;
+        }
+    }
+    return true;
+}
+
+// The glide itself must survive: raising the ceiling under a held level may not step the output.
+bool testCeilingStillGlidesUnderSound() {
+    AestraLimit lim;
+    initAndActivate(lim);
+    lim.setParameter(AestraLimit::kCeiling, 0.9f);
+    const std::vector<float> held(kBlockSize * 4, 1.0f);
+    const auto before = processStereo(lim, held, held);
+    lim.setParameter(AestraLimit::kCeiling, 0.4f);
+    const auto after = processStereo(lim, held, held);
+    float previous = before.left.back(), largestStep = 0.0f;
+    for (const float sample : after.left) {
+        largestStep = std::max(largestStep, std::abs(sample - previous));
+        previous = sample;
+    }
+    return largestStep < 0.05f && after.left.back() < before.left.back() * 0.5f;
+}
+
 } // namespace
 
 int main() {
@@ -307,6 +347,8 @@ int main() {
     if (!testMeteringUpdatesAfterProcess()) { std::cout << "FAIL: metering\n"; return 1; }
     if (!testOutputClipperBoundsOutput()) { std::cout << "FAIL: output clipper\n"; return 1; }
     if (!testZeroInputLatencyRamp()) { std::cout << "FAIL: zero input latency\n"; return 1; }
+    if (!testCeilingSetInSilenceHoldsTheFirstHit()) { std::cout << "FAIL: ceiling set in silence\n"; return 1; }
+    if (!testCeilingStillGlidesUnderSound()) { std::cout << "FAIL: ceiling glide\n"; return 1; }
     std::cout << "All AestraLimit tests passed.\n";
     return 0;
 }

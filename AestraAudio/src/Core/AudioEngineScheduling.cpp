@@ -61,6 +61,30 @@ void AudioEngine::refillNoteSchedule() {
     scheduler->refillWindow(snapshot.epoch, snapshot.frame, static_cast<int>(sampleRate), lookahead, snapshot.loop);
 }
 
+// Starting the transport rewinds the scheduler inside the block that applies the start, which throws away
+// anything queued before it. Live playback parks that block until the notes are planned (holdStartForScheduleRt);
+// an offline render owns the engine and has no clock to wait on, so it applies the start in a block that plays
+// nothing, says where playback begins, and plans from there. The first rendered block then has its notes, and a
+// note on beat one lands on its own frame (#1442). The position is published because the last one may be left over
+// from earlier playback, and a refill planned from a rewound queue is refused.
+void AudioEngine::primeOfflineStart() {
+    if (reportRealtimeMisuse("AudioEngine::primeOfflineStart")) {
+        return;
+    }
+    float silent[2] = {0.0f, 0.0f};
+    setCommandsOnlyBlocks(true);
+    processBlock(silent, nullptr, 1, 0.0);
+    setCommandsOnlyBlocks(false);
+
+    if (auto* scheduler = m_patternEngine.load(std::memory_order_acquire)) {
+        ScheduleSnapshot start;
+        start.epoch = scheduler->refillTicket();
+        start.frame = m_globalSamplePos.load(std::memory_order_relaxed);
+        m_schedulePublication.publish(start);
+    }
+    refillNoteSchedule();
+}
+
 ScheduleLoop AudioEngine::resolveScheduleLoopRt(bool patternMode, uint64_t loopStart, uint64_t loopEnd,
                                                 uint64_t position, bool transportRestart) {
     ScheduleLoop loop;
