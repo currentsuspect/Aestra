@@ -1962,7 +1962,7 @@ void TrackUIComponent::layoutHeaderControls() {
 // =============================================================================
 
 bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
-    if (handleMuteTool(event) || handleCompSwipe(event) || handleAutomationRowHeaderMouse(event)) return true; // …Mute.cpp, …Comp.cpp, …AutomationRow.cpp
+    if (handleFadeDrag(event) || handleMuteTool(event) || handleCompSwipe(event) || handleAutomationRowHeaderMouse(event)) return true; // …Mute.cpp, …Comp.cpp, …AutomationRow.cpp
     // 1. Invalidate cache on mouse movement in the control area (button hover feedback).
     if (m_onCacheInvalidationCallback) {
         // Check if we are over the control area
@@ -2116,7 +2116,8 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     
     // Keep button hover/press state accurate even when leaving the track row.
     // This is important for cached UIs (and prevents stuck hover/press visuals).
-    if (isInsideBounds || controlsNeedEvents) {
+    // A drag that started on a clip is not theirs to end: M, S and R used to take its release and leave it stuck.
+    if (!isActiveOperation && (isInsideBounds || controlsNeedEvents)) {
         auto routeControlButton = [&](const std::shared_ptr<AestraUI::NUIButton>& button) -> bool {
             if (!button) return false;
             
@@ -2448,33 +2449,6 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     
     // Handle mouse release - always process to clear state
     if (!event.pressed && event.button == AestraUI::NUIMouseButton::Left) {
-        // V8-W3: end the fade gesture first — it owns the pointer while active,
-        // so none of the clip-drag bookkeeping below applies to it.
-        if (m_fadeDragHandle != FadeHandle::None) {
-            if (m_trackManager) {
-                auto& playlist = m_trackManager->getPlaylistModel();
-                if (auto* clip = playlist.getClip(m_fadeDragClipId)) {
-                    const ClipEdits newEdits = clip->edits;
-                    // A press that never moved is not an undo step, matching
-                    // the trim and automation gestures.
-                    if (newEdits.fadeInBeats != m_fadeOriginalEdits.fadeInBeats ||
-                        newEdits.fadeOutBeats != m_fadeOriginalEdits.fadeOutBeats) {
-                        m_trackManager->getCommandHistory().pushAndExecute(
-                            std::make_shared<SetClipEditsCommand>(playlist, m_fadeDragClipId, m_fadeOriginalEdits,
-                                                                  newEdits, /*alreadyExecuted=*/true));
-                        // Fades are applied by ClipRenderKernel from the runtime
-                        // snapshot, so the edit is inaudible until a rebuild.
-                        m_trackManager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
-                        m_trackManager->markModified();
-                    }
-                }
-            }
-            m_fadeDragHandle = FadeHandle::None;
-            m_fadeDragClipId = ClipInstanceID{};
-            repaint();
-            return true;
-        }
-
         bool wasActive = m_isTrimming || m_isDraggingClip || m_clipDragPotential;
         if (m_isTrimming) {
             // The trim was applied to the model live during the drag. Push the
@@ -2538,41 +2512,6 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     }
     
     // PRIORITY 2: Handle active trimming (mouse move while trimming)
-    // V8-W3 fade drag. The model is mutated live like a trim, so the ramp and
-    // the audio follow the pointer; the undo step is pushed once at release.
-    if (m_fadeDragHandle != FadeHandle::None && m_fadeDragClipId.isValid() && m_trackManager) {
-        auto& playlist = m_trackManager->getPlaylistModel();
-        if (auto* clip = playlist.getClip(m_fadeDragClipId)) {
-            const auto boundsIt = m_allClipBounds.find(m_fadeDragClipId);
-            if (boundsIt != m_allClipBounds.end() && m_pixelsPerBeat > 0.0f) {
-                const auto& cb = boundsIt->second;
-                const double maxBeats = clip->durationBeats;
-                double beats = 0.0;
-                if (m_fadeDragHandle == FadeHandle::In) {
-                    beats = static_cast<double>(event.position.x - cb.x) / m_pixelsPerBeat;
-                } else {
-                    beats = static_cast<double>(cb.x + cb.width - event.position.x) / m_pixelsPerBeat;
-                }
-                // Clamped so the two ramps can meet but never cross: a fade
-                // longer than the clip, or overlapping its partner, is not a
-                // shape the render path can express.
-                const double partner = m_fadeDragHandle == FadeHandle::In
-                                           ? static_cast<double>(clip->edits.fadeOutBeats)
-                                           : static_cast<double>(clip->edits.fadeInBeats);
-                beats = std::clamp(beats, 0.0, std::max(0.0, maxBeats - partner));
-                if (m_fadeDragHandle == FadeHandle::In) {
-                    clip->edits.fadeInBeats = static_cast<float>(beats);
-                } else {
-                    clip->edits.fadeOutBeats = static_cast<float>(beats);
-                }
-                setDirty(true);
-                repaint();
-                if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
-            }
-        }
-        return true;
-    }
-
     if (m_isTrimming && m_activeClipId.isValid()) {
         auto& clipBounds = m_allClipBounds[m_activeClipId];
         float deltaX = event.position.x - m_trimDragStartX;

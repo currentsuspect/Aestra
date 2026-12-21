@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "NUIRendererGL.h"
+#include "../TextSpacing.h"
 #include "NUIFallbackFaces.h"
 #include <cassert>
 #include <cstring>
@@ -2121,7 +2122,7 @@ NUISize NUIRendererGL::measureText(const std::string& text, float fontSize) {
                         totalWidth += (getKerningUnits(glyph.face, previousGlyph, glyph.glyphIndex) / 64.0f) * scale;
                     }
 
-                    totalWidth += (glyph.advance / 64.0f) * scale;
+                    totalWidth += (glyph.advance / 64.0f) * scale + TextSpacing::tracking(fontSize);
                     previousGlyph = glyph.glyphIndex;
                     previousFace = glyph.face;
                 }
@@ -2210,17 +2211,9 @@ bool NUIRendererGL::loadFont(const std::string& fontPath) {
         glGenTextures(1, &atlasTextureId);
         glBindTexture(GL_TEXTURE_2D, atlasTextureId);
 
-        glTexImage2D(
-            GL_TEXTURE_2D,
-            0,
-            GL_RGBA,
-            fontAtlasWidth_,
-            fontAtlasHeight_,
-            0,
-            GL_RGBA,
-            GL_UNSIGNED_BYTE,
-            nullptr
-        );
+        // Cleared, not left undefined: drawing samples the empty texel on each side of a letter.
+        const std::vector<unsigned char> clear(static_cast<size_t>(fontAtlasWidth_) * fontAtlasHeight_ * 4, 0);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, fontAtlasWidth_, fontAtlasHeight_, 0, GL_RGBA, GL_UNSIGNED_BYTE, clear.data());
 
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
@@ -2723,32 +2716,26 @@ void NUIRendererGL::renderTextWithFont(const std::string& text, const NUIPoint& 
         previousFace = ch.face;
         
         // Scale glyph metrics from the atlas to the target size
-        float scaledBearingX = ch.bearingX * scale;
         float scaledBearingY = ch.bearingY * scale;
-        float w = ch.width * scale;
         float h = ch.height * scale;
         
-        // Snap the glyph quad to the pixel grid so the bitmap atlas samples
-        // 1:1 — subpixel placement smears the tiny 9-12px labels into a jagged
-        // blur. Only the pen start was snapped before, so every glyph after the
-        // first drifted off-grid. All four edges are rounded from their true
-        // positions (not width-rounded), so each glyph spans whole pixels
-        // without accumulating drift; the pen advance keeps fractional width so
-        // kerning/spacing stay accurate.
-        const float gx = x + scaledBearingX;
+        // Top and bottom snap to whole pixels, so every letter of a line stands on the same crisp baseline. Left and
+        // right do not: snapped one letter at a time they closed the gaps between letters (TextSpacing.h).
+        const TextSpacing::Span span = TextSpacing::place(x, static_cast<float>(ch.bearingX), static_cast<float>(ch.width), scale);
         const float gy = baseline - scaledBearingY; // Top of glyph
-        const float xpos = std::round(gx);
+        const float xpos = span.left;
+        const float xposR = span.right;
         const float ypos = std::round(gy);
-        float xposR = std::round(gx + w);
         float yposB = std::round(gy + h);
+        const float u0 = ch.u0 + span.texLeft / static_cast<float>(fontAtlasWidth_);
+        const float u1 = ch.u0 + span.texRight / static_cast<float>(fontAtlasWidth_);
 
-        // Rounding all four edges collapses glyphs that are only about a pixel
+        // Rounding top and bottom collapses glyphs that are only about a pixel
         // thick: the hyphen-minus rasterises to 7x1 at the small atlases, so
         // round(gy) == round(gy + h) produced a zero-height quad and the glyph
         // silently disappeared — taking the sign off every negative number
         // whose baseline happened to land on the wrong side of .5. Keep at
         // least one pixel whenever the source glyph has real coverage.
-        if (ch.width > 0 && xposR <= xpos) xposR = xpos + 1.0f;
         if (ch.height > 0 && yposB <= ypos) yposB = ypos + 1.0f;
 
         minX = std::min(minX, xpos);
@@ -2758,17 +2745,17 @@ void NUIRendererGL::renderTextWithFont(const std::string& text, const NUIPoint& 
 
         // Draw textured quad for character
         // Type 4 = Bitmap Text
-        addVertex(xpos,  yposB, ch.u0, ch.v1, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
-        addVertex(xposR, yposB, ch.u1, ch.v1, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
-        addVertex(xposR, ypos,  ch.u1, ch.v0, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
-        addVertex(xpos,  ypos,  ch.u0, ch.v0, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
+        addVertex(xpos,  yposB, u0, ch.v1, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
+        addVertex(xposR, yposB, u1, ch.v1, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
+        addVertex(xposR, ypos,  u1, ch.v0, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
+        addVertex(xpos,  ypos,  u0, ch.v0, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
         
         // Add indices for quad
         uint32_t base = static_cast<uint32_t>(vertices_.size()) - 4;
         pushQuadIndices(base);
         
         // Advance cursor with sub-pixel precision to match measurement
-        x += (ch.advance / 64.0f) * scale;
+        x += (ch.advance / 64.0f) * scale + TextSpacing::tracking(fontSize);
     }
 
     if (debugTextBounds_) {

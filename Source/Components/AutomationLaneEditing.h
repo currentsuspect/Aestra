@@ -74,6 +74,17 @@ inline SegmentSpan visibleSegmentSpan(float x1, float x2, float left, float righ
     return span;
 }
 
+/// Where the level held before the first point and after the last is drawn, inside the lane [left, right]. Either is
+/// empty (from >= to) when none of it shows. Without the clamp a last point scrolled off to the left drew its level
+/// across the track's name and buttons (owner, 22 Dec 2026).
+struct HeldLevel {
+    float from{0.0f};
+    float to{0.0f};
+    bool empty() const { return from >= to; }
+};
+inline HeldLevel heldBefore(float firstX, float left, float right) { return {left, std::min(firstX, right)}; }
+inline HeldLevel heldAfter(float lastX, float left, float right) { return {std::max(lastX, left), right}; }
+
 /**
  * @brief How an automation lane reads and draws its curves (V8-A2).
  *

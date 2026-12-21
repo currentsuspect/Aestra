@@ -238,6 +238,7 @@ public:
     void setLoopRegion(double startBeat, double endBeat) { m_loopStartBeat = startBeat; m_loopEndBeat = endBeat; }
     
     // Automation State Query for Parent (Global Drag Handling)
+    bool isDraggingFade() const { return m_fadeDragHandle != FadeHandle::None; }
     bool isDraggingAutomation() const { return m_isDraggingPoint || m_clipLayer.isDragging(); }
     
     // Trim Edge Hover Query (for cursor icon)
@@ -652,6 +653,8 @@ private:
     // Comping (TrackUIComponentComp.cpp, SPEC-022 CT-3): swipe a take onto the comp; the unused part of a take dims.
     bool isCompTakeLane() const;
     bool handleCompSwipe(const AestraUI::NUIMouseEvent& event);
+    /// A held fade grip hears every event first, until the button comes up, wherever the pointer is.
+    bool handleFadeDrag(const AestraUI::NUIMouseEvent& event);
     double beatAtX(float x) const;
     bool compSpanForClick(double beat, bool wholeTake, double& start, double& end) const;
     void commitCompSpan(double start, double end);

@@ -274,6 +274,10 @@ void testVisibleSegmentSpan() {
     check(visibleSegmentSpan(600.0f, 900.0f, 100.0f, 500.0f).empty(), "a segment wholly right of the lane is empty");
     check(visibleSegmentSpan(300.0f, 300.0f, 100.0f, 500.0f).empty() == false, "a zero-length segment inside the lane is kept");
     check(visibleSegmentSpan(50.0f, 50.0f, 100.0f, 500.0f).empty(), "and one outside it is not");
+    check(heldAfter(-900.0f, 100.0f, 500.0f).from == 100.0f, "a last point scrolled off holds its level from the lane's edge, not across the header");
+    check(heldAfter(300.0f, 100.0f, 500.0f).from == 300.0f && heldAfter(300.0f, 100.0f, 500.0f).to == 500.0f, "one in view holds from itself");
+    check(heldAfter(700.0f, 100.0f, 500.0f).empty(), "one beyond the lane holds nothing in it");
+    check(heldBefore(900.0f, 100.0f, 500.0f).to == 500.0f && heldBefore(50.0f, 100.0f, 500.0f).empty(), "and the same before the first");
     // Zoomed in until the points are a million pixels apart: the lane still gets its slice.
     span = visibleSegmentSpan(-500000.0f, 500000.0f, 100.0f, 500.0f);
     check(!span.empty() && nearf(span.t1 - span.t0, 400.0 / 1000000.0), "zoomed far in, the visible slice is tiny but not empty");

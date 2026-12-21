@@ -270,6 +270,12 @@ bool loadWithMediaFoundation(const std::string& filePath, std::vector<float>& au
         PropVariantClear(&var);
     }
 
+    // The same limit as loadWithMiniAudio, counted as stereo: a file it refused for length would otherwise be read here
+    // whole. Refused up front from the stated duration (100 ns units); the loop below holds the limit if that is absent.
+    const size_t maxDecoded = kMaxDecodedSamples / std::max<UINT32>(ch, 2) * ch;
+    if (maxFrames == 0 && static_cast<double>(duration) * 1e-7 * sr * ch > static_cast<double>(maxDecoded))
+        return false;
+
     audioData.clear();
     while (true) {
         DWORD flags = 0;
@@ -298,6 +304,11 @@ bool loadWithMediaFoundation(const std::string& filePath, std::vector<float>& au
             }
 
             size_t prev = audioData.size();
+            if (maxFrames == 0 && prev + samplesToCopy > maxDecoded) {
+                buf->Unlock();
+                std::vector<float>().swap(audioData);
+                return false;
+            }
             audioData.resize(prev + samplesToCopy);
             std::memcpy(audioData.data() + prev, data, samplesToCopy * sizeof(float));
             buf->Unlock();

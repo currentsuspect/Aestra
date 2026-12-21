@@ -215,8 +215,8 @@ void testGhostLaneIsDashedHalfHeightAndDesaturated() {
     const auto ticks = laneTicks(run.renderer);
 
     // Two lanes share the map: 0 is visible (top row), 1 is the ghost (next row). 30 px tall map,
-    // 2 rows -> rowH 14, lane height 3, row 0 at y = 1, row 1 at y = 15.
-    const auto visible = ticksAt(ticks, 1.0f);
+    // 2 px kept clear at the top and bottom for the view frame, 2 rows -> rowH 13, lane height 3, row 0 at y = 2, row 1 at y = 15.
+    const auto visible = ticksAt(ticks, 2.0f);
     const auto ghost = ticksAt(ticks, 15.0f) ;         // full-height ticks would sit here
     const auto ghostCentred = ticksAt(ticks, 15.5f);   // half-height ticks centre here
 

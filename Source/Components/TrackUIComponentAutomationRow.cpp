@@ -257,10 +257,11 @@ void TrackUIComponent::renderAutomationLayer(AestraUI::NUIRenderer& renderer, co
         const auto xOf = [&](double beat) { return gridStartX + static_cast<float>(beat) * m_pixelsPerBeat - m_timelineScrollOffset; };
         const float fx = xOf(points.front().beat), fy = yOf(points.front().value);
         const float lx = xOf(points.back().beat), ly = yOf(points.back().value);
-        if (fx > gridArea.x)
-            renderer.drawLine({gridArea.x, fy}, {fx, fy}, CurvePaint::kLine, curveColor.withAlpha(curveColor.a * 0.45f));
-        if (lx < gridArea.right())
-            renderer.drawLine({lx, ly}, {gridArea.right(), ly}, CurvePaint::kLine, curveColor.withAlpha(curveColor.a * 0.45f));
+        const auto held = [&](const HeldLevel& h, float y) {
+            if (!h.empty()) renderer.drawLine({h.from, y}, {h.to, y}, CurvePaint::kLine, curveColor.withAlpha(curveColor.a * 0.45f));
+        };
+        held(heldBefore(fx, gridArea.x, gridArea.right()), fy);
+        held(heldAfter(lx, gridArea.x, gridArea.right()), ly);
 
         if (edited) CurvePaint::fillBelow(renderer, polyPoints, gridArea.bottom(), ink);
         if (polyPoints.size() >= 2)

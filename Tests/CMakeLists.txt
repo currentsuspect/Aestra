@@ -5014,6 +5014,10 @@ if(AESTRA_ENABLE_UI)
     target_link_libraries(PreviewWindowTest PRIVATE AestraUI_Core AestraAudioCore)
     add_test(NAME PreviewWindowTest COMMAND PreviewWindowTest)
     set_tests_properties(PreviewWindowTest PROPERTIES LABELS "ui;regression;contract:application")
+    # Letters keep their gaps wherever a line starts (owner, 22 Dec 2026: "not well spaced out and clashes").
+    add_executable(TextSpacingTest AestraUI/TextSpacingTest.cpp)
+    add_test(NAME TextSpacingTest COMMAND TextSpacingTest)
+    set_tests_properties(TextSpacingTest PROPERTIES LABELS "ui;regression;contract:application")
     add_executable(PianoRollLookTest AestraUI/PianoRollLookTest.cpp)
     target_link_libraries(PianoRollLookTest PRIVATE AestraUI_Core)
     add_test(NAME PianoRollLookTest COMMAND PianoRollLookTest)
@@ -6353,6 +6357,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         ArsenalRackLayoutTest
         TimelineLandingTest
         PreviewWindowTest
+        TextSpacingTest
         PianoRollLookTest
         ArsenalSceneStripTest
         ArsenalKeyTickContrastTest

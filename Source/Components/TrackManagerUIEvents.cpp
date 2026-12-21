@@ -81,14 +81,14 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     if (handleFoldedRowMouse(event))
         return true; // V82-T2: "show" / "hide" on the folded empty tracks
 
-    // Fix for "Sticky Drag": Route events to any track that is currently dragging automation
+    // Fix for "Sticky Drag": Route events to any track that is currently dragging automation or a fade
     // regardless of whether the mouse is inside its bounds.
     for (auto& track : m_trackUIComponents) {
         if (!track || !track->isVisible())
             continue;
 
-        // If track is in the middle of an automation drag operation, force-feed it the event
-        if (track->isDraggingAutomation()) {
+        // If track is in the middle of such a drag, force-feed it the event
+        if (track->isDraggingAutomation() || track->isDraggingFade()) {
             // Pass event with global coordinates since TrackUIComponent expects global coords
             if (track->onMouseEvent(event))
                 return true;
