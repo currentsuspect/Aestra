@@ -40,12 +40,15 @@ if [ -n "${1:-}" ]; then
   exit 2
 fi
 
-here=$(cd "$(dirname "$0")" && pwd)
+# Physical paths, so a symlinked folder is copied as files and cannot pass as a different folder.
+here=$(cd "$(dirname "$0")" && pwd -P)
 if [ ! -x "$here/Aestra" ]; then
   echo "install.sh must stay in the Aestra folder, next to the Aestra program." >&2
   exit 1
 fi
-if [ "$here" = "$app" ]; then
+app_real=$app
+[ -d "$app" ] && app_real=$(cd "$app" && pwd -P)
+if [ "$here" = "$app_real" ]; then
   echo "Aestra is already installed here. To update it, run install.sh from a newly downloaded folder." >&2
   exit 1
 fi

@@ -220,9 +220,12 @@ jobs:
           $bmp.Save("smoke-out\screen.png")
           $alive = -not $a.HasExited
           if ($alive) { Stop-Process -Id $a.Id -Force; Start-Sleep -Seconds 3 } else { "Aestra exited with code $($a.ExitCode)" }
-          Copy-Item "$app\aestra_debug.log" smoke-out\ -ErrorAction SilentlyContinue
-          Get-Content smoke-out\aestra_debug.log -ErrorAction SilentlyContinue | Select-Object -Last 40
-          $log = Get-Content smoke-out\aestra_debug.log -Raw -ErrorAction SilentlyContinue
+          # The app writes one log per run to its per-user state folder (Source/App/RunLog.h).
+          $run = Get-ChildItem "$env:LOCALAPPDATA\Aestra\logs" -Filter "aestra-*.log" -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+          if (-not $run) { Write-Error "no run log in $env:LOCALAPPDATA\Aestra\logs"; exit 1 }
+          Copy-Item $run.FullName smoke-out\
+          Get-Content $run.FullName | Select-Object -Last 40
+          $log = Get-Content $run.FullName -Raw
           if (-not $alive) { Write-Error "the installed Aestra did not stay running"; exit 1 }
           if ($log -notmatch "OpenGL core context created") { Write-Error "no core OpenGL context in the log"; exit 1 }
 
