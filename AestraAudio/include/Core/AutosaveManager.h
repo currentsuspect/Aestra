@@ -148,6 +148,10 @@ public:
     
     void setEnabled(bool enabled);
     bool isEnabled() const { return m_enabled.load(std::memory_order_acquire); }
+    /// True from the moment shutdown() (or a re-initialize) asks the worker to
+    /// stop until the next initialize(). A serializer that waits on another
+    /// thread polls this to give up, so a shutdown on that thread cannot stall.
+    bool isStopRequested() const { return m_shouldStop.load(std::memory_order_acquire); }
     
     /**
      * @brief Force an immediate autosave (even if not dirty)

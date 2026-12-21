@@ -15,6 +15,9 @@ struct AudioBufferData;
 class WaveformCache;
 class SourceManager;
 
+/// Whether mono/stereo sources are packed to 16/24-bit PCM when lossless (AESTRA_COMPACT_SOURCES=0 turns it off).
+bool clipSourceCompactionEnabled();
+
 /**
  * @brief Type-safe identifier for clip sources
  */

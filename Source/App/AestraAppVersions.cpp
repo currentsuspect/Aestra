@@ -14,6 +14,7 @@
 #include "../AestraUI/Base/NUIContextMenu.h"
 #include "../Core/AuditionHooks.h"
 #include "AestraFileDialog.h"
+#include "../Settings/InAppFilePicker.h"
 #include <filesystem>
 #include <mutex>
 
@@ -258,10 +259,14 @@ void AestraApp::wireAudition() {
     hooks.project = [this]() { return std::make_pair(m_documentState.displayName(), m_documentState.canonicalPath()); };
     if (const auto autosave = getAutosavePath())
         hooks.libraryFile = (std::filesystem::path(*autosave).parent_path() / "audition_references.txt").string();
-    hooks.importReference = [this]() {
-        const std::string filter("Audio\0*.wav;*.flac;*.mp3;*.ogg;*.aiff;*.aif;*.m4a\0All Files\0*.*\0", sizeof("Audio\0*.wav;*.flac;*.mp3;*.ogg;*.aiff;*.aif;*.m4a\0All Files\0*.*\0") - 1);
-        pickFileAsync([filter](Aestra::IPlatformUtils& utils) { return utils.openFileDialog("Import a reference", filter); },
-                      [this](const std::string& picked) { if (!picked.empty() && m_content) m_content->addAuditionReference(picked); });
+    hooks.importReference = [this]() { // Aestra's own picker, where you hear a sound before you add it
+        const auto add = [this](const std::string& picked) { if (!picked.empty() && m_content) m_content->addAuditionReference(picked); };
+        FilePickerRequest request{"Add a reference", FilePicking::Kind::Audio, "Add reference", {}, add, {}, {}};
+        request.onBrowse = [this, add]() {
+            const std::string filter("Audio\0*.wav;*.flac;*.mp3;*.ogg;*.aiff;*.aif;*.m4a\0All Files\0*.*\0", sizeof("Audio\0*.wav;*.flac;*.mp3;*.ogg;*.aiff;*.aif;*.m4a\0All Files\0*.*\0") - 1);
+            pickFileAsync([filter](Aestra::IPlatformUtils& utils) { return utils.openFileDialog("Import a reference", filter); }, add);
+        };
+        InAppFilePicker::openOrBrowse(std::move(request));
     };
     hooks.bounceNow = [this]() -> std::shared_ptr<BounceJob> {
         const std::string path = m_documentState.canonicalPath();
@@ -305,8 +310,10 @@ void AestraApp::wireAudition() {
         return job;
     };
     m_content->setAuditionHooks(std::move(hooks));
-    // Input is held only while a bounce is rendering the live song (and released on the frame its result lands).
-    if (m_windowManager) m_windowManager->setInputHold([this]() { return m_bounceJob && !m_bounceJob->finished; });
+    // Input is held while a bounce is rendering the live song (and released on the frame its result lands), and while a
+    // project opens behind the loading screen (openProjectWithProgress).
+    if (m_windowManager)
+        m_windowManager->setInputHold([this]() { return (m_bounceJob && !m_bounceJob->finished) || isProjectOpenInFlight(); });
 }
 
 void AestraApp::stopBounceWorker() {

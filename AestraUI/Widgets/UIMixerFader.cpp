@@ -205,6 +205,9 @@ void UIMixerFader::renderScale(NUIRenderer& renderer, float trackX, float trackW
     auto& theme = NUIThemeManager::getInstance().getCurrentTheme();
     const float faderLeft = getBounds().x;
     constexpr float kLabelSize = 9.0f;
+    // Every tick is drawn; labels go in priority order (unity, the two ends, then the middle) and a label that would
+    // touch one already drawn is left out. On a short strip the six numbers overlapped ("0" over "-6"; QA, 19 Dec
+    // 2026): the spacing is set by the dB curve, not by the type, so the type has to give way.
     for (float db : SCALE_TICKS) {
         if (db > m_maxDb || db < m_minDb) continue;
         const bool unity = (std::abs(db) < 0.01f);
@@ -212,12 +215,32 @@ void UIMixerFader::renderScale(NUIRenderer& renderer, float trackX, float trackW
         const NUIColor tick = unity ? theme.textSecondary : theme.gridMajor;
         renderer.fillRect(NUIRect{faderLeft + MixerLane::leftTickX(), y, MixerLane::kTickLen, 1.0f}, tick);
         renderer.fillRect(NUIRect{faderLeft + MixerLane::rightTickX(), y, MixerLane::kTickLen, 1.0f}, tick);
+    }
+    const auto metrics = renderer.getFontMetrics(kLabelSize);
+    const float capH = metrics.capHeight > 0.0f ? metrics.capHeight : kLabelSize * 0.7f;
+    constexpr float kAir = 1.0f;
+    constexpr float kPriority[] = {0.0f, 6.0f, -48.0f, -12.0f, -24.0f, -6.0f};
+    float takenTop[6], takenBottom[6];
+    int taken = 0;
+    for (float db : kPriority) {
+        if (db > m_maxDb || db < m_minDb) continue;
+        const bool unity = (std::abs(db) < 0.01f);
+        const float y = std::round(dbToY(db, trackTop, trackHeight));
+        // Digits and signs have no descender: the band that matters is the cap band, centred on the tick.
+        const float top = y + 0.5f - capH * 0.5f, bottom = y + 0.5f + capH * 0.5f;
+        bool clear = true;
+        for (int i = 0; i < taken; ++i)
+            if (top < takenBottom[i] + kAir && bottom > takenTop[i] - kAir) { clear = false; break; }
+        if (!clear) continue;
+        takenTop[taken] = top;
+        takenBottom[taken] = bottom;
+        ++taken;
 
         char buf[8];
         if (unity) std::snprintf(buf, sizeof(buf), "0");
         else std::snprintf(buf, sizeof(buf), "%s%d", db > 0.0f ? "+" : "-", static_cast<int>(std::fabs(db)));
         const NUIColor ink = unity ? theme.textSecondary : theme.textMuted;
-        const NUIPoint at{faderLeft, y - kLabelSize * 0.5f - 1.0f};
+        const NUIPoint at{faderLeft, renderer.calculateOpticalTextY(y + 0.5f, kLabelSize)};
         renderer.drawText(buf, at, kLabelSize, ink);
         if (unity) renderer.drawText(buf, {at.x + 0.5f, at.y}, kLabelSize, ink);
     }

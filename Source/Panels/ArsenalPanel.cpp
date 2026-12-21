@@ -202,6 +202,7 @@ ArsenalPanel::ArsenalPanel(std::shared_ptr<TrackManager> trackManager)
             refreshUnits();
         }
     });
+    m_selectionSub = m_selectionModel->subscribe([this](const SelectionChange& change) { onSelectionChanged(change); });
 }
 
 ArsenalPanel::~ArsenalPanel() {
@@ -330,27 +331,16 @@ void ArsenalPanel::refreshUnits() {
     auto& unitMgr = m_trackManager->getUnitManager();
     auto unitIDs = unitMgr.getAllUnitIDs();
 
-    // Drop the step selection if its owning unit no longer exists.
-    if (m_selectionUnitId == 0 ||
-        std::find(unitIDs.begin(), unitIDs.end(), m_selectionUnitId) == unitIDs.end()) {
-        m_selectionUnitId = 0;
-        m_selectedSteps.clear();
-    }
+    pruneSelection();
+    const UnitID stepUnit = stepOwner();
+    const auto& selectedUnits = selectedUnitIds();
 
-    m_selectedUnitIds.erase(std::remove_if(m_selectedUnitIds.begin(), m_selectedUnitIds.end(),
-        [&](UnitID id) { return std::find(unitIDs.begin(), unitIDs.end(), id) == unitIDs.end(); }), m_selectedUnitIds.end());
-    if (std::find(m_selectedUnitIds.begin(), m_selectedUnitIds.end(), m_selectedUnitId) == m_selectedUnitIds.end())
-        m_selectedUnitId = m_selectedUnitIds.empty() ? 0 : m_selectedUnitIds.front();
-    if (m_unitSelectionAnchor == 0 && !m_selectedUnitIds.empty()) m_unitSelectionAnchor = m_selectedUnitIds.front();
-    if (m_onSelectedUnitChanged && m_selectedUnitId != 0) {
-        m_onSelectedUnitChanged(m_selectedUnitId);
-    }
-    
     for (size_t i = 0; i < unitIDs.size(); ++i) {
         auto row = std::make_shared<UnitRow>(m_trackManager, unitMgr, unitIDs[i], m_activePatternID);
-        row->setSelected(std::find(m_selectedUnitIds.begin(), m_selectedUnitIds.end(), unitIDs[i]) != m_selectedUnitIds.end());
-        if (unitIDs[i] == m_selectionUnitId) {
-            row->setStepSelection(m_selectedSteps);
+        row->setSelected(std::find(selectedUnits.begin(), selectedUnits.end(), unitIDs[i]) != selectedUnits.end() ||
+                         (stepUnit != 0 && unitIDs[i] == stepUnit));
+        if (stepUnit != 0 && unitIDs[i] == stepUnit) {
+            row->setStepSelection(selectedSteps(stepUnit));
         }
         
         // Set step count
@@ -450,15 +440,7 @@ void ArsenalPanel::refreshUnits() {
             }
         });
         row->setOnStepSelectionChanged([this](UnitID id, const std::vector<int>& steps) {
-            // One step-selection context at a time: adopt the reporting row's
-            // selection and clear every other row.
-            m_selectionUnitId = id;
-            m_selectedSteps = steps;
-            for (auto& other : m_unitRows) {
-                if (other) {
-                    other->setStepSelection(other->getUnitId() == id ? steps : std::vector<int>{});
-                }
-            }
+            recordStepSelection(id, steps);
         });
         row->setOnOpenPatternEditor([this](PatternID patternId, UnitID unitId) {
             if (m_onRequestPatternEditor) {
@@ -466,41 +448,39 @@ void ArsenalPanel::refreshUnits() {
             }
         });
         row->setOnRenameUnit([this](UnitID id, const std::string& name) {
-            if (!m_trackManager || m_selectedUnitIds.size() > 1) return;
+            if (!m_trackManager || selectedUnitIds().size() > 1) return;
             // One undo step (#1435); the command marks the project changed.
             m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<RenameUnitCommand>(*m_trackManager, id, name));
             refreshUnits();
         });
         row->setOnNotify([this](const std::string& message) { if (m_onNotify) m_onNotify(message); });
         row->setOnDeleteUnit([this](UnitID id) {
-            m_selectedUnitId = id;
+            const auto& selected = selectedUnitIds();
+            if (std::find(selected.begin(), selected.end(), id) == selected.end()) selectUnits({id}, Reason::Command);
             removeSelectedUnit();
         });
         row->setOnGroupChanged([this](UnitID) { refreshUnits(); }); // moved to Synth / Drums: its new header
         row->setOnDuplicateUnit([this](UnitID id) {
             if (!m_trackManager) return;
-            std::vector<UnitID> targets = m_selectedUnitIds;
+            std::vector<UnitID> targets;
+            for (const uint64_t selected : selectedUnitIds()) targets.push_back(selected);
             if (std::find(targets.begin(), targets.end(), id) == targets.end()) targets = {id};
             // The copies and their mixer channels are one undo step (#1435).
             auto duplicated = duplicateUnitsAsOneStep(*m_trackManager, targets);
             if (duplicated.copies.empty()) return;
             m_trackManager->getCommandHistory().pushExecuted(duplicated.step);
             const std::vector<UnitID>& duplicates = duplicated.copies;
-            m_selectedUnitIds = duplicates;
-            m_selectedUnitId = duplicates.back();
-            m_unitSelectionAnchor = m_selectedUnitId;
-            m_selectionKind = SelectionKind::Units;
-            m_selectedPatternIds.clear();
+            m_unitSelectionAnchor = duplicates.back();
             m_patternSelectionAnchor = 0;
-            m_scenes.setSelectedPatterns({});
-            if (m_onSelectedUnitChanged) m_onSelectedUnitChanged(m_selectedUnitId);
+            selectUnits(duplicates, Reason::Command);
             refreshUnits();
         });
-        row->setHasMultipleSelection([this]() { return m_selectedUnitIds.size() > 1; });
-        row->setGetSelectedUnitIds([this]() { return m_selectedUnitIds; });
+        row->setHasMultipleSelection([this]() { return selectedUnitIds().size() > 1; });
+        row->setGetSelectedUnitIds([this]() { return selectedUnitIds(); });
         row->setOnMoveSelectedToGroup([this](UnitID clicked, UnitGroup group) {
             if (!m_trackManager) return;
-            std::vector<UnitID> targets = m_selectedUnitIds;
+            std::vector<UnitID> targets;
+            for (const uint64_t selected : selectedUnitIds()) targets.push_back(selected);
             if (std::find(targets.begin(), targets.end(), clicked) == targets.end()) targets = {clicked};
             auto command = std::make_shared<SetUnitsGroupCommand>(m_trackManager->getUnitManager(), targets, group);
             m_trackManager->getCommandHistory().pushAndExecute(command);
@@ -580,14 +560,9 @@ void ArsenalPanel::createUnitOfType(UnitType type, const std::string& nameOverri
     transaction->markExecuted();
     history.pushExecuted(transaction);
 
-    m_selectedUnitId = created;
-    m_selectedUnitIds = {created};
     m_unitSelectionAnchor = created;
-    m_selectionKind = SelectionKind::Units;
-    m_selectedPatternIds.clear();
     m_patternSelectionAnchor = 0;
-    m_scenes.setSelectedPatterns({});
-    if (m_onSelectedUnitChanged) m_onSelectedUnitChanged(m_selectedUnitId);
+    selectUnits({created}, Reason::Command);
     m_showUnitTypePicker = false;
     if (m_addUnitBtn) m_addUnitBtn->setText("+ Add a sound");
     refreshUnits();
@@ -648,128 +623,6 @@ void ArsenalPanel::setKeepClear(const NUIRect& rect) {
     repaint();
 }
 
-bool ArsenalPanel::removeSelectedUnit() {
-    return removeSelectedUnits();
-}
-
-bool ArsenalPanel::removeSelectedUnits() {
-    if (!m_trackManager) return false;
-
-    auto& unitMgr = m_trackManager->getUnitManager();
-    const auto unitIDs = unitMgr.getAllUnitIDs();
-    std::vector<UnitID> targets = m_selectedUnitIds;
-    if (targets.empty() && m_selectedUnitId != 0) targets.push_back(m_selectedUnitId);
-    targets.erase(std::remove_if(targets.begin(), targets.end(), [&](UnitID id) {
-        return std::find(unitIDs.begin(), unitIDs.end(), id) == unitIDs.end();
-    }), targets.end());
-    if (targets.empty()) return false;
-
-    std::sort(targets.begin(), targets.end(), [&](UnitID a, UnitID b) {
-        return std::find(unitIDs.begin(), unitIDs.end(), a) < std::find(unitIDs.begin(), unitIDs.end(), b);
-    });
-
-    size_t preferredIndex = unitIDs.size();
-    for (const UnitID id : targets) {
-        const auto it = std::find(unitIDs.begin(), unitIDs.end(), id);
-        if (it != unitIDs.end()) preferredIndex = std::min(preferredIndex, static_cast<size_t>(std::distance(unitIDs.begin(), it)));
-    }
-
-    auto transaction = std::make_shared<CommandTransaction>("Delete Arsenal Unit(s)");
-    std::vector<std::shared_ptr<DeleteUnitCommand>> commands;
-    commands.reserve(targets.size());
-    for (const UnitID id : targets) {
-        const auto it = std::find(unitIDs.begin(), unitIDs.end(), id);
-        const size_t index = static_cast<size_t>(std::distance(unitIDs.begin(), it));
-        commands.push_back(std::make_shared<DeleteUnitCommand>(*m_trackManager, id, index));
-    }
-
-    for (auto& command : commands) {
-        command->execute();
-        if (!command->isUndoable()) {
-            for (auto it = commands.rbegin(); it != commands.rend(); ++it) {
-                if ((*it)->isUndoable()) (*it)->undo();
-            }
-            return false;
-        }
-        transaction->add(command);
-    }
-    transaction->markExecuted();
-    m_trackManager->getCommandHistory().pushExecuted(transaction);
-
-    const auto remaining = unitMgr.getAllUnitIDs();
-    m_selectedUnitIds.clear();
-    if (remaining.empty()) {
-        m_selectedUnitId = 0;
-        m_unitSelectionAnchor = 0;
-    } else {
-        const size_t index = std::min(preferredIndex, remaining.size() - 1);
-        m_selectedUnitId = remaining[index];
-        m_selectedUnitIds = {m_selectedUnitId};
-        m_unitSelectionAnchor = m_selectedUnitId;
-    }
-
-    refreshUnits();
-    if (m_onSelectedUnitChanged && m_selectedUnitId != 0) m_onSelectedUnitChanged(m_selectedUnitId);
-    if (m_activePatternID.isValid() && m_onPatternEdited) m_onPatternEdited(m_activePatternID);
-    Log::info("[Arsenal] Removed " + std::to_string(targets.size()) + " unit(s)");
-    return true;
-}
-void ArsenalPanel::handleUnitSelection(UnitID unitId, NUIModifiers modifiers) {
-    if (!m_trackManager || unitId == 0) return;
-    m_selectionKind = SelectionKind::Units;
-    m_selectedPatternIds.clear();
-    m_patternSelectionAnchor = 0;
-    m_scenes.setSelectedPatterns({});
-    const auto ids = m_trackManager->getUnitManager().getAllUnitIDs();
-    const auto clicked = std::find(ids.begin(), ids.end(), unitId);
-    if (clicked == ids.end()) return;
-
-    const bool shift = modifiers & NUIModifiers::Shift;
-    const bool ctrl = modifiers & NUIModifiers::Ctrl;
-
-    if (shift && m_unitSelectionAnchor != 0) {
-        const auto anchor = std::find(ids.begin(), ids.end(), m_unitSelectionAnchor);
-        if (anchor != ids.end()) {
-            const size_t a = static_cast<size_t>(std::distance(ids.begin(), anchor));
-            const size_t b = static_cast<size_t>(std::distance(ids.begin(), clicked));
-            const size_t lo = std::min(a, b), hi = std::max(a, b);
-            m_selectedUnitIds.assign(ids.begin() + static_cast<std::ptrdiff_t>(lo),
-                                     ids.begin() + static_cast<std::ptrdiff_t>(hi + 1));
-        } else {
-            m_selectedUnitIds = {unitId};
-        }
-    } else if (ctrl) {
-        const auto selected = std::find(m_selectedUnitIds.begin(), m_selectedUnitIds.end(), unitId);
-        if (selected != m_selectedUnitIds.end()) {
-            if (m_selectedUnitIds.size() > 1) m_selectedUnitIds.erase(selected);
-        } else {
-            m_selectedUnitIds.push_back(unitId);
-        }
-        m_unitSelectionAnchor = unitId;
-    } else {
-        m_selectedUnitIds = {unitId};
-        m_unitSelectionAnchor = unitId;
-    }
-
-    if (std::find(m_selectedUnitIds.begin(), m_selectedUnitIds.end(), unitId) != m_selectedUnitIds.end()) {
-        m_selectedUnitId = unitId;
-    } else if (!m_selectedUnitIds.empty()) {
-        m_selectedUnitId = m_selectedUnitIds.front();
-    }
-    syncRowSelection();
-    if (m_onSelectedUnitChanged && m_selectedUnitId != 0) m_onSelectedUnitChanged(m_selectedUnitId);
-    repaint();
-}
-
-void ArsenalPanel::syncRowSelection() {
-    for (auto& row : m_unitRows) {
-        if (row) {
-            row->setSelected(std::find(m_selectedUnitIds.begin(), m_selectedUnitIds.end(), row->getUnitId()) !=
-                             m_selectedUnitIds.end());
-        }
-    }
-}
-
 void ArsenalPanel::removeUnitNotes(UnitID unitId) {
     if (!m_trackManager || unitId == 0) {
         return;
@@ -791,163 +644,6 @@ void ArsenalPanel::removeUnitNotes(UnitID unitId) {
     }
 }
 
-void ArsenalPanel::handlePatternSelection(uint64_t patternId, NUIModifiers modifiers) {
-    if (!m_trackManager || patternId == 0) return;
-    m_selectionKind = SelectionKind::Patterns;
-    m_selectedUnitIds.clear();
-    m_unitSelectionAnchor = 0;
-    m_selectedUnitId = 0;
-    m_selectionUnitId = 0;
-    m_selectedSteps.clear();
-    for (const auto& row : m_unitRows) if (row) row->setStepSelection({});
-    syncRowSelection();
-    const auto scenes = m_scenes.scenes();
-    const auto clicked = std::find_if(scenes.begin(), scenes.end(), [patternId](const auto& s) { return s.id == patternId; });
-    if (clicked == scenes.end()) return;
-
-    const bool shift = modifiers & NUIModifiers::Shift;
-    const bool ctrl = modifiers & NUIModifiers::Ctrl;
-
-    if (shift && m_patternSelectionAnchor != 0) {
-        const auto anchor = std::find_if(scenes.begin(), scenes.end(), [&](const auto& s) {
-            return s.id == m_patternSelectionAnchor;
-        });
-        if (anchor != scenes.end()) {
-            const size_t a = static_cast<size_t>(std::distance(scenes.begin(), anchor));
-            const size_t b = static_cast<size_t>(std::distance(scenes.begin(), clicked));
-            const size_t lo = std::min(a, b), hi = std::max(a, b);
-            m_selectedPatternIds.clear();
-            for (size_t i = lo; i <= hi; ++i) m_selectedPatternIds.push_back(scenes[i].id);
-        } else {
-            m_selectedPatternIds = {patternId};
-        }
-    } else if (ctrl) {
-        const auto it = std::find(m_selectedPatternIds.begin(), m_selectedPatternIds.end(), patternId);
-        if (it != m_selectedPatternIds.end()) {
-            if (m_selectedPatternIds.size() > 1) m_selectedPatternIds.erase(it);
-        } else {
-            m_selectedPatternIds.push_back(patternId);
-        }
-        m_patternSelectionAnchor = patternId;
-    } else {
-        m_selectedPatternIds = {patternId};
-        m_patternSelectionAnchor = patternId;
-    }
-
-    m_scenes.setSelectedPatterns(m_selectedPatternIds);
-    setActivePattern(PatternID{patternId});
-    repaint();
-}
-
-bool ArsenalPanel::removeSelectedPatterns() {
-    if (!m_trackManager || m_selectedPatternIds.empty()) return false;
-
-    auto& patterns = m_trackManager->getPatternManager();
-    const auto scenesBeforeDelete = m_scenes.scenes();
-    const uint64_t activeBeforeDelete = m_activePatternID.value;
-    const auto allPatterns = patterns.getAllPatterns();
-    const size_t midiCount = std::count_if(allPatterns.begin(), allPatterns.end(),
-        [](const auto& p) { return p && p->isMidi(); });
-
-    std::vector<uint64_t> targets;
-    for (const uint64_t id : m_selectedPatternIds) {
-        const auto* pattern = patterns.getPattern(PatternID{id});
-        if (!pattern || !pattern->isMidi()) continue;
-        if (m_trackManager->getPlaylistModel().isPatternUsed(PatternID{id})) continue;
-        targets.push_back(id);
-    }
-    if (targets.empty()) return false;
-
-    const size_t keepAtLeast = 1;
-    if (targets.size() >= midiCount && midiCount <= keepAtLeast) return false;
-    if (midiCount - targets.size() < keepAtLeast) targets.resize(midiCount - keepAtLeast);
-
-    auto transaction = std::make_shared<CommandTransaction>("Delete Arsenal Pattern(s)");
-    std::vector<std::shared_ptr<DeletePatternCommand>> commands;
-    commands.reserve(targets.size());
-    for (const uint64_t id : targets)
-        commands.push_back(std::make_shared<DeletePatternCommand>(patterns, PatternID{id}));
-
-    for (auto& command : commands) {
-        command->execute();
-        if (!command->isUndoable()) {
-            for (auto it = commands.rbegin(); it != commands.rend(); ++it)
-                if ((*it)->isUndoable()) (*it)->undo();
-            return false;
-        }
-        transaction->add(command);
-    }
-    transaction->markExecuted();
-    m_trackManager->getCommandHistory().pushExecuted(transaction);
-
-    const auto remaining = patterns.getAllPatterns();
-    const auto isRemainingMidi = [&patterns](uint64_t id) {
-        const auto* pattern = patterns.getPattern(PatternID{id});
-        return pattern && pattern->isMidi();
-    };
-    m_selectedPatternIds.erase(
-        std::remove_if(m_selectedPatternIds.begin(), m_selectedPatternIds.end(),
-                       [&](uint64_t id) { return !isRemainingMidi(id); }),
-        m_selectedPatternIds.end());
-
-    PatternID next = isRemainingMidi(activeBeforeDelete) ? PatternID{activeBeforeDelete} : PatternID{};
-    if (!next.isValid() && !m_selectedPatternIds.empty()) next = PatternID{m_selectedPatternIds.front()};
-    if (!next.isValid()) {
-        const auto oldActive = std::find_if(scenesBeforeDelete.begin(), scenesBeforeDelete.end(),
-                                            [activeBeforeDelete](const auto& scene) {
-                                                return scene.id == activeBeforeDelete;
-                                            });
-        if (oldActive != scenesBeforeDelete.end()) {
-            for (auto it = std::next(oldActive); it != scenesBeforeDelete.end(); ++it) {
-                if (isRemainingMidi(it->id)) { next = PatternID{it->id}; break; }
-            }
-            if (!next.isValid()) {
-                auto it = oldActive;
-                while (it != scenesBeforeDelete.begin()) {
-                    --it;
-                    if (isRemainingMidi(it->id)) { next = PatternID{it->id}; break; }
-                }
-            }
-        }
-    }
-    if (!next.isValid()) {
-        uint64_t lowestId = std::numeric_limits<uint64_t>::max();
-        for (const auto& pattern : remaining)
-            if (pattern && pattern->isMidi()) lowestId = std::min(lowestId, pattern->id.value);
-        if (lowestId != std::numeric_limits<uint64_t>::max()) next = PatternID{lowestId};
-    }
-    m_activePatternID = next;
-    m_patternSelectionAnchor = m_selectedPatternIds.empty() ? 0 : m_selectedPatternIds.back();
-    if (m_selectedPatternIds.empty() && next.isValid()) {
-        m_selectedPatternIds = {next.value};
-        m_patternSelectionAnchor = next.value;
-    }
-    m_scenes.setSelectedPatterns(m_selectedPatternIds);
-    if (next.isValid()) m_trackManager->preparePatternForArsenal(next);
-    refreshUnits();
-    if (m_patternBrowser) m_patternBrowser->refreshPatterns();
-    if (m_onActivePatternChanged && next.isValid()) m_onActivePatternChanged(next);
-    repaint();
-    return true;
-}
-
-bool ArsenalPanel::confirmDeleteSelection() {
-    if (!m_onConfirmDelete) return false;
-    const bool patterns = m_selectionKind == SelectionKind::Patterns && !m_selectedPatternIds.empty();
-    const bool units = !patterns && !m_selectedUnitIds.empty();
-    if (!patterns && !units) return false;
-    const size_t count = patterns ? m_selectedPatternIds.size() : m_selectedUnitIds.size();
-    const std::string noun = patterns ? (count == 1 ? "pattern" : "patterns") : (count == 1 ? "unit" : "units");
-    m_onConfirmDelete("Delete " + noun + "?",
-        "Delete " + std::to_string(count) + " selected " + noun + "? This can be undone.", "Delete",
-        [this, patterns](bool confirmed) {
-            if (!confirmed) return;
-            if (patterns) removeSelectedPatterns();
-            else removeSelectedUnits();
-        });
-    return true;
-}
-
 void ArsenalPanel::setActivePattern(PatternID patternId) {
     if (m_activePatternID == patternId) return;
     m_activePatternID = patternId;
@@ -961,30 +657,6 @@ void ArsenalPanel::setActivePattern(PatternID patternId) {
     if (m_onActivePatternChanged) {
         m_onActivePatternChanged(m_activePatternID);
     }
-}
-
-void ArsenalPanel::setSelectedUnit(UnitID unitId) {
-    if (!m_trackManager || unitId == 0 || m_selectedUnitId == unitId) {
-        return;
-    }
-
-    const auto unitIDs = m_trackManager->getUnitManager().getAllUnitIDs();
-    if (std::find(unitIDs.begin(), unitIDs.end(), unitId) == unitIDs.end()) {
-        return;
-    }
-
-    m_selectedUnitId = unitId;
-    m_selectedUnitIds = {unitId};
-    m_unitSelectionAnchor = unitId;
-    m_selectionKind = SelectionKind::Units;
-    m_selectedPatternIds.clear();
-    m_patternSelectionAnchor = 0;
-    m_scenes.setSelectedPatterns({});
-    syncRowSelection();
-    if (m_onSelectedUnitChanged) {
-        m_onSelectedUnitChanged(m_selectedUnitId);
-    }
-    repaint();
 }
 
 void ArsenalPanel::setStepCount(int count) {
@@ -1050,22 +722,13 @@ void ArsenalPanel::ensureDefaultPattern() {
     }
 }
 
-void ArsenalPanel::loadKitFromFolder(const std::string& folder) {
-    if (folder.empty()) return; // picker cancelled
-    // Choosing a kit is a browsing action, not a musical edit. Never manufacture units,
-    // samples or patterns merely because a folder was selected.
-    if (m_onKitFolderSelected) {
-        m_onKitFolderSelected(folder);
-    }
-}
-
 void ArsenalPanel::renderContent(NUIRenderer& renderer) {
     WindowPanel::renderContent(renderer);
     drawCommandHeader(renderer);
     if (m_trackManager && m_listContainer && isOnScreen()) {
         if (m_trackManager->getUnitManager().getAllUnitIDs().size() != m_unitRows.size()) refreshUnits(); // units added or removed elsewhere (Muse, undo)
-        m_scenes.setSelectedPatterns(m_selectedPatternIds);
-        m_scenes.setSwingTargets(m_selectedUnitIds);
+        m_scenes.setSelectedPatterns(selectedPatternIds());
+        m_scenes.setSwingTargets(selectionContextUnits());
         m_scenes.refresh(m_trackManager->getPatternManager(), m_activePatternID.value, m_sceneRect, ArsenalSceneStrip::quietDefaults(*m_trackManager));
         m_scenes.draw(renderer); m_sceneMenu.draw(renderer);
     }
@@ -1182,7 +845,7 @@ float ArsenalPanel::maxScrollY() const {
 void ArsenalPanel::onUpdate(double dt) {
     WindowPanel::onUpdate(dt);
     if (m_fitIndicator.sync(m_fitToWidth ? 0.0f : 1.0f, dt, AestraUI::NUISegmentedControl::kIndicatorSpeed)) repaint();
-    if (auto folder = m_kitPicker.takeResult()) loadKitFromFolder(*folder); // the kit picker closed
+    if (auto picked = m_kitPicker.takeResult()) loadKitFromFolder(*picked); // the kit picker closed: a folder or one sound
     const float maxScroll = maxScrollY();
     m_targetScrollY = safeClampPanelScroll(m_targetScrollY, maxScroll);
     m_scrollY = safeClampPanelScroll(m_scrollY, maxScroll);
@@ -1429,8 +1092,9 @@ void ArsenalPanel::drawProgressHeader(NUIRenderer& renderer, const NUIRect& boun
             lengthBeats = std::max(lengthBeats, pattern->lengthBeats);
         }
     }
-    if (m_trackManager && m_selectedUnitId != 0) {
-        if (const auto* unit = m_trackManager->getUnitManager().getUnit(m_selectedUnitId)) {
+    const UnitID selectedUnit = primaryUnit();
+    if (m_trackManager && selectedUnit != 0) {
+        if (const auto* unit = m_trackManager->getUnitManager().getUnit(selectedUnit)) {
             selectedType = unit->type;
             selectedDurationSeconds = unit->audioDurationSeconds;
         }
@@ -1438,8 +1102,8 @@ void ArsenalPanel::drawProgressHeader(NUIRenderer& renderer, const NUIRect& boun
     std::string contentLabel = unitTypeContentLabel(selectedType, m_stepCount, selectedDurationSeconds);
     if (m_trackManager && m_activePatternID.isValid()) {
         const auto* pattern = m_trackManager->getPatternManager().getPattern(m_activePatternID);
-        if (patternUsesNoteRoll(pattern, m_selectedUnitId, selectedType,
-                                m_trackManager->getUnitManager().getUnitRootMidiNote(m_selectedUnitId))) {
+        if (patternUsesNoteRoll(pattern, selectedUnit, selectedType,
+                                m_trackManager->getUnitManager().getUnitRootMidiNote(selectedUnit))) {
             contentLabel = "Note Roll";
         }
     }
@@ -1460,7 +1124,7 @@ void ArsenalPanel::drawProgressHeader(NUIRenderer& renderer, const NUIRect& boun
     const auto st = Aestra::ArsenalResponsive::steppersFor(controlWidth);
 
     const float compactHitArea = themeProps.layout.minimumHitArea;
-    m_barsDecrementRect = NUIRect(leftCard.x + 10.0f, leftCard.y + 4.0f, compactHitArea, leftCard.height - 8.0f);
+    m_barsDecrementRect = NUIRect(leftCard.x + 12.0f, leftCard.y + 4.0f, compactHitArea, leftCard.height - 8.0f); // on the 16 px inset
     m_barsValueRect = NUIRect(m_barsDecrementRect.right() + st.gapInner, leftCard.y + 4.0f, st.barsValueW, leftCard.height - 8.0f);
     m_barsIncrementRect = NUIRect(m_barsValueRect.right() + st.gapInner, leftCard.y + 4.0f, compactHitArea, leftCard.height - 8.0f);
 
@@ -1613,7 +1277,7 @@ AestraUI::DropResult ArsenalPanel::onDrop(const AestraUI::DragData& data, const 
 
     UnitID targetUnit = 0;
     if (m_trackManager) {
-        targetUnit = m_selectedUnitId;
+        targetUnit = primaryUnit();
         if (targetUnit == 0) {
             auto unitIDs = m_trackManager->getUnitManager().getAllUnitIDs();
             if (!unitIDs.empty()) {
@@ -1654,22 +1318,18 @@ AestraUI::DropResult ArsenalPanel::onDrop(const AestraUI::DragData& data, const 
             // Dropping onto empty Arsenal is still an explicit unit creation, so it
             // must use the same undoable creation path as "+ Add unit".
             createUnitOfType(UnitType::Sampler, filename);
-            targetUnit = m_selectedUnitId;
+            targetUnit = primaryUnit();
             if (targetUnit == 0) {
                 result.accepted = false;
                 result.message = "Could not create an Arsenal unit";
                 return result;
             }
-        } else {
-            m_selectedUnitId = targetUnit;
-            m_selectedUnitIds = {targetUnit};
+        } else if (primaryUnit() != targetUnit) {
             m_unitSelectionAnchor = targetUnit;
+            selectUnits({targetUnit}, Reason::Click);
         }
         if (m_onSampleDroppedToUnit) {
             m_onSampleDroppedToUnit(targetUnit, data.filePath);
-        }
-        if (m_onSelectedUnitChanged) {
-            m_onSelectedUnitChanged(targetUnit);
         }
         refreshUnits();
 
@@ -1686,9 +1346,7 @@ AestraUI::DropResult ArsenalPanel::onDrop(const AestraUI::DragData& data, const 
     }
 
     if (targetUnit != 0 && m_onPluginDroppedToUnit) {
-        if (m_onSelectedUnitChanged) {
-            m_onSelectedUnitChanged(targetUnit);
-        }
+        if (primaryUnit() != targetUnit) selectUnits({targetUnit}, Reason::Command);
         const AestraUI::PluginLoadResult loaded = m_onPluginDroppedToUnit(targetUnit, data.sourceClipIdString);
         refreshUnits();
         result.accepted = loaded.ok;
@@ -1743,7 +1401,8 @@ void ArsenalPanel::showColorPicker(UnitID unitId, NUIPoint position) {
 // === Copy/Paste Operations ===
 
 void ArsenalPanel::copySelectedPattern() {
-    if (!m_trackManager || m_selectedUnitId == 0 || !m_activePatternID.isValid()) return;
+    const UnitID unitId = primaryUnit();
+    if (!m_trackManager || unitId == 0 || !m_activePatternID.isValid()) return;
     
     auto* pattern = m_trackManager->getPatternManager().getPattern(m_activePatternID);
     if (!pattern || !pattern->isMidi()) return;
@@ -1751,21 +1410,22 @@ void ArsenalPanel::copySelectedPattern() {
     auto& midi = std::get<MidiPayload>(pattern->payload);
     
     PatternClipboard clip;
-    clip.sourceUnitId = m_selectedUnitId;
+    clip.sourceUnitId = unitId;
     
     // Copy notes belonging to selected unit
     for (const auto& note : midi.notes) {
-        if (note.unitId == m_selectedUnitId || note.unitId == 0) {
+        if (note.unitId == unitId || note.unitId == 0) {
             clip.notes.push_back(note);
         }
     }
     
     m_clipboard = clip;
-    Log::info("[Arsenal] Copied " + std::to_string(clip.notes.size()) + " notes from Unit " + std::to_string(m_selectedUnitId));
+    Log::info("[Arsenal] Copied " + std::to_string(clip.notes.size()) + " notes from Unit " + std::to_string(unitId));
 }
 
 void ArsenalPanel::pastePattern() {
-    if (!m_trackManager || !m_clipboard.has_value() || m_selectedUnitId == 0 || !m_activePatternID.isValid()) return;
+    const UnitID unitId = primaryUnit();
+    if (!m_trackManager || !m_clipboard.has_value() || unitId == 0 || !m_activePatternID.isValid()) return;
     
     auto& pm = m_trackManager->getPatternManager();
     
@@ -1775,13 +1435,13 @@ void ArsenalPanel::pastePattern() {
             notesBefore = std::get<MidiPayload>(pattern->payload).notes;
     }
 
-    pm.applyPatch(m_activePatternID, [this](PatternSource& p) {
+    pm.applyPatch(m_activePatternID, [this, unitId](PatternSource& p) {
         if (!p.isMidi()) return;
         auto& midi = std::get<MidiPayload>(p.payload);
         
         // Paste notes with remapped unitId
         for (auto note : m_clipboard->notes) {
-            note.unitId = m_selectedUnitId;
+            note.unitId = unitId;
             midi.notes.push_back(note);
         }
     });
@@ -1799,7 +1459,7 @@ void ArsenalPanel::pastePattern() {
     if (m_onPatternEdited) {
         m_onPatternEdited(m_activePatternID);
     }
-    Log::info("[Arsenal] Pasted " + std::to_string(m_clipboard->notes.size()) + " notes to Unit " + std::to_string(m_selectedUnitId));
+    Log::info("[Arsenal] Pasted " + std::to_string(m_clipboard->notes.size()) + " notes to Unit " + std::to_string(unitId));
 }
 
 // === Event Handlers ===
@@ -1859,19 +1519,16 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
         if (scene.kind == SceneKind::Select) {
             handlePatternSelection(scene.id, scene.modifiers);
         } else if (scene.kind == SceneKind::PatternAdded) {
-            m_selectionKind = SelectionKind::Patterns;
-            m_selectedUnitIds.clear();
-            m_selectedUnitId = 0;
-            syncRowSelection();
-            m_selectedPatternIds = {scene.id};
+            m_unitSelectionAnchor = 0;
             m_patternSelectionAnchor = scene.id;
+            selectPatterns({scene.id}, Reason::Click);
             setActivePattern(PatternID{scene.id});
             if (m_patternBrowser) m_patternBrowser->refreshPatterns();
         }
         if (scene.kind == SceneKind::SwingEdited) {
             if (scene.swingCommit) {
                 auto command = std::make_shared<SetPatternSwingCommand>(
-                    m_trackManager->getPatternManager(), m_activePatternID, m_selectedUnitIds, scene.newSwing);
+                    m_trackManager->getPatternManager(), m_activePatternID, selectionContextUnits(), scene.newSwing);
                 command->markExecuted(scene.oldSwing, scene.oldUnitSwing);
                 m_trackManager->getCommandHistory().pushExecuted(command);
             }
@@ -1879,15 +1536,10 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
         }
         if (scene.kind == SceneKind::PlaceInTimeline && m_onPlaceInTimeline) m_onPlaceInTimeline(m_activePatternID);
         if (scene.kind == SceneKind::Menu) {
-            if (std::find(m_selectedPatternIds.begin(), m_selectedPatternIds.end(), scene.id) == m_selectedPatternIds.end()) {
-                m_selectionKind = SelectionKind::Patterns;
-                m_selectedUnitIds.clear();
-                m_selectedUnitId = 0;
+            if (std::find(selectedPatternIds().begin(), selectedPatternIds().end(), scene.id) == selectedPatternIds().end()) {
                 m_unitSelectionAnchor = 0;
-                syncRowSelection();
-                m_selectedPatternIds = {scene.id};
                 m_patternSelectionAnchor = scene.id;
-                m_scenes.setSelectedPatterns(m_selectedPatternIds);
+                selectPatterns({scene.id}, Reason::Click);
                 setActivePattern(PatternID{scene.id});
             }
             showSceneMenu(scene.id, scene.at);
@@ -1946,7 +1598,7 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
     }
 
     if (event.pressed && event.button == NUIMouseButton::Left && m_kitCard.hitButton(event.position)) {
-        m_kitPicker.start([](Aestra::IPlatformUtils& u) { return u.selectFolderDialog("Choose a folder of sounds"); }); // off the UI thread
+        openKitPicker(); // ArsenalPanelKit.cpp
         return true;
     }
     bool relayout = false, edited = false;
@@ -1996,19 +1648,24 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
         return true;
     }
     
-    // Track which unit is selected (for copy/paste). Only rows inside the
-    // list viewport are clickable — scrolled-out rows are not rendered.
+    // A press on a row makes that row the primary. Only rows inside the list viewport are clickable.
     if (event.pressed && event.button == NUIMouseButton::Left &&
-        (m_listViewportRect.height <= 0.0f || m_listViewportRect.contains(event.position))) {
+        (m_listViewportRect.height <= 0.0f || m_listViewportRect.contains(event.position)) &&
+        !(event.modifiers & (NUIModifiers::Ctrl | NUIModifiers::Shift))) {
         for (size_t i = 0; i < m_unitRows.size(); ++i) {
             if (m_unitRows[i] && m_unitRows[i]->getBounds().contains(event.position)) {
-                m_selectedUnitId = m_unitRows[i]->getUnitId();
-                m_selectionKind = SelectionKind::Units;
-                syncRowSelection();
-                if (m_onSelectedUnitChanged) {
-                    m_onSelectedUnitChanged(m_selectedUnitId);
+                const UnitID id = m_unitRows[i]->getUnitId();
+                const auto& selected = selectedUnitIds();
+                if (std::find(selected.begin(), selected.end(), id) == selected.end()) {
+                    m_unitSelectionAnchor = id;
+                    selectUnits({id}, Reason::Click);
+                } else if (selected.size() > 1) {
+                    std::vector<uint64_t> next(selected.begin(), selected.end());
+                    next.erase(std::remove(next.begin(), next.end(), id), next.end());
+                    next.push_back(id);
+                    m_unitSelectionAnchor = id;
+                    selectUnits(next, Reason::Click);
                 }
-                repaint();
                 break;
             }
         }
@@ -2026,28 +1683,30 @@ bool ArsenalPanel::onKeyEvent(const NUIKeyEvent& event) {
 
     if (isCtrl && event.keyCode == NUIKeyCode::A) {
         if (!m_trackManager) return false;
-        if (m_selectionKind == SelectionKind::Patterns) {
-            m_selectedPatternIds.clear();
-            for (const auto& scene : m_scenes.scenes()) m_selectedPatternIds.push_back(scene.id);
-            m_patternSelectionAnchor = m_selectedPatternIds.empty() ? 0 : m_selectedPatternIds.front();
-            m_scenes.setSelectedPatterns(m_selectedPatternIds);
+        if (selectionKind() == SelectionKind::Patterns) {
+            std::vector<uint64_t> all;
+            for (const auto& scene : m_scenes.scenes()) all.push_back(scene.id);
+            m_patternSelectionAnchor = all.empty() ? 0 : all.front();
+            selectPatterns(all, Reason::Key);
         } else {
-            m_selectedUnitIds = m_trackManager->getUnitManager().getAllUnitIDs();
-            m_selectedUnitId = m_selectedUnitIds.empty() ? 0 : m_selectedUnitIds.front();
-            m_unitSelectionAnchor = m_selectedUnitId;
-            m_selectionKind = SelectionKind::Units;
-            syncRowSelection();
+            std::vector<uint64_t> all;
+            for (const UnitID id : m_trackManager->getUnitManager().getAllUnitIDs()) all.push_back(id);
+            m_unitSelectionAnchor = all.empty() ? 0 : all.front();
+            selectUnits(all, Reason::Key);
         }
         repaint();
         return true;
     }
 
     if (event.keyCode == NUIKeyCode::F2) {
-        if (m_selectionKind == SelectionKind::Units && m_selectedUnitIds.size() == 1) {
+        const auto& selectedUnits = selectedUnitIds();
+        if (selectionKind() == SelectionKind::Units &&
+            (selectedUnits.size() == 1 || (selectedUnits.empty() && primaryUnit() != 0))) {
+            const UnitID target = selectedUnits.size() == 1 ? static_cast<UnitID>(selectedUnits.front()) : primaryUnit();
             for (const auto& row : m_unitRows)
-                if (row && row->getUnitId() == m_selectedUnitIds.front()) { row->beginRename(); return true; }
+                if (row && row->getUnitId() == target) { row->beginRename(); return true; }
         }
-        if (m_selectionKind == SelectionKind::Patterns && m_selectedPatternIds.size() == 1)
+        if (selectionKind() == SelectionKind::Patterns && selectedPatternIds().size() == 1)
             return beginRenameSelectedPattern();
         return false;
     }
@@ -2066,40 +1725,37 @@ bool ArsenalPanel::onKeyEvent(const NUIKeyEvent& event) {
 
     // Assign the selected unit to the first unused mixer destination.
     if (isCtrl && event.keyCode == NUIKeyCode::L) {
-        if (!m_trackManager || m_selectedUnitId == 0)
+        const UnitID unitId = primaryUnit();
+        if (!m_trackManager || unitId == 0)
             return false;
-        const auto* unit = m_trackManager->getUnitManager().getUnit(m_selectedUnitId);
+        const auto* unit = m_trackManager->getUnitManager().getUnit(unitId);
         if (!unit)
             return false;
         const std::string destinationName = unit->name.empty() ? "Mixer Channel" : unit->name;
-        assignUnitToFirstFreeInsert(*m_trackManager, m_selectedUnitId, destinationName, unit->color);
+        assignUnitToFirstFreeInsert(*m_trackManager, unitId, destinationName, unit->color);
         return true;
     }
 
     if (event.keyCode == NUIKeyCode::Escape) {
-        m_selectedUnitId = 0;
-        m_selectedUnitIds.clear();
+        const auto& active = m_selectionModel->active();
+        if (active && !ownsSelectionSurface(active->surface)) return false; // another panel's selection owns the keys
         m_unitSelectionAnchor = 0;
-        m_selectedPatternIds.clear();
         m_patternSelectionAnchor = 0;
-        m_selectionKind = SelectionKind::None;
-        m_scenes.setSelectedPatterns({});
-        m_selectionUnitId = 0;
-        m_selectedSteps.clear();
-        syncRowSelection();
-        for (const auto& row : m_unitRows) if (row) row->setStepSelection({});
-        if (m_onSelectedUnitChanged) m_onSelectedUnitChanged(0);
+        const bool wasNotified = m_notifiedUnit != 0;
+        if (active) m_selectionModel->clear(Reason::Key);
+        if (!wasNotified && m_onSelectedUnitChanged) m_onSelectedUnitChanged(0);
         repaint();
         return true;
     }
 
     if (event.keyCode == NUIKeyCode::Delete || event.keyCode == NUIKeyCode::Backspace) {
-        if (m_selectionUnitId != 0 && !m_selectedSteps.empty()) {
+        const UnitID stepUnit = stepOwner();
+        if (stepUnit != 0 && !selectedSteps(stepUnit).empty()) {
             for (const auto& row : m_unitRows) {
-                if (row && row->getUnitId() == m_selectionUnitId && row->onKeyEvent(event)) return true;
+                if (row && row->getUnitId() == stepUnit && row->onKeyEvent(event)) return true;
             }
         }
-        if (!m_selectedPatternIds.empty() || !m_selectedUnitIds.empty()) return confirmDeleteSelection();
+        if (!selectedPatternIds().empty() || !selectedUnitIds().empty()) return confirmDeleteSelection();
         return false;
     }
 

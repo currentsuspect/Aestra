@@ -5,6 +5,7 @@
 #include "Harmony/HarmonyAnalysis.h"
 #include "../AestraUI/Widgets/NUIPianoRollWidgets.h"
 #include "TrackManager.h"
+#include "../Core/SelectionModel.h"
 #include "../Components/TimelineMinimapBar.h"
 #include "../Components/TimelineSummaryCache.h"
 #include "../AestraUI/Core/NUIComponent.h"
@@ -60,6 +61,14 @@ public:
     void setEditingUnit(UnitID unitId);
     /** @brief Unit currently bound for editing (0 = none) — musical typing target. */
     UnitID getEditingUnitId() const { return m_editingUnitId; }
+    /// Join the one selection (Selection System Spec slice 4, decision 7): selected notes are the active selection,
+    /// so picking notes clears the Arsenal's highlight while this panel keeps editing its unit's pattern (the editing
+    /// target, shown by the unit and pattern chips, is not a selection). Another surface's selection clears the notes.
+    void setSelectionModel(Aestra::SelectionModel* model);
+    /// A note's model id: its pitch, start (in 1/960 beat) and unit. A move gives a new id, and the move re-pushes.
+    static uint64_t noteSelectionKey(const AestraUI::MidiNote& note);
+    /// Push the notes' selection when it changed since the last push (called every update; public for tests).
+    void syncNoteSelection();
     /**
      * @brief Set the callback fired after the current pattern is edited.
      * @param callback Pattern-edited callback.
@@ -155,6 +164,11 @@ private:
     AestraUI::TimelineSummarySnapshot m_timelineSummarySnapshot;
     PatternID m_currentPatternId;
     UnitID m_editingUnitId{0};
+    Aestra::SelectionModel* m_selectionModel{nullptr};
+    Aestra::Subscription m_selectionSub;
+    std::vector<uint64_t> m_syncedNoteIds;  // the selected notes as last pushed
+    bool m_pushingSelection{false};
+    void onSelectionModelChanged();
     int beatsPerBar() const; // Time-signature numerator from the timeline clock
     std::function<void(PatternID)> m_onPatternEdited;
     std::function<void(UnitID)> m_onEditingUnitChanged;

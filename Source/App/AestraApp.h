@@ -51,7 +51,9 @@ class MuseRenderOffload;
 class UpdateNotifier;
 class SettingsDialog;
 class AboutPanel;
-namespace Audio { class TakesPanel; }
+class ProjectLoadingOverlay;
+struct ProjectOpenJob;
+namespace Audio { class TakesPanel; class DecodedProjectAssets; }
 }
 namespace AestraUI { class NUIContextMenu; }
 
@@ -142,7 +144,10 @@ private:
     void buildRecoveryDialog(); // lightweight — needed during startup
     void buildMissingAssetsDialog(); // lightweight — needed before the first project load (T-7)
     void buildProjectBrowserDialog(); // File > Open Project: Aestra project browser (#19, slice 1)
+    void buildFilePicker(); // Aestra's own file picker, for every open/import that used the system picker (FilePickerWiring.cpp)
+    /// Relink in Aestra's picker (Browse… = the system picker); falls back to the system picker without one.
     void relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEntry& entry);
+    void relinkMissingAssetFrom(const Aestra::MissingAssetsDialog::MissingEntry& entry, const std::string& chosenPath);
     // Main-thread hop for workers (the dialog's picker+decode run off-thread so
     // the event loop never blocks behind a native dialog).
     // @return true if the task was queued; false if rejected (null task or shutdown in progress).
@@ -177,6 +182,13 @@ private:
         @p proceed after a save that landed or after Don't Save; Cancel runs nothing (FD-50). */
     void confirmLeaveProject(const std::string& what, std::function<void()> proceed);
     ProjectSerializer::LoadResult openProjectFromPath(const std::string& path);
+    /// Open from the UI with the loading screen (ProjectOpenWithProgress.cpp): the project's audio decodes on a
+    /// worker while the Aestra mark animates over the dimmed window, then openProjectFromPath runs with that audio.
+    /// The Muse verb, startup and recovery loads stay synchronous (they still decode in parallel inside the load).
+    void openProjectWithProgress(const std::string& path);
+    void finishProjectOpen(const std::shared_ptr<Aestra::ProjectOpenJob>& job);
+    bool isProjectOpenInFlight() const { return m_projectOpen != nullptr; }
+    void stopProjectOpenWorker(); ///< cancel and join the decode worker, if any (shutdown)
     /// Recent projects (ProjectLifecycle.cpp): remember a project opened or saved as the document, and
     /// File > Open Recent listing them (newest first, missing files left out).
     void rememberRecentProject(const std::string& path);
@@ -203,6 +215,8 @@ private:
     /// the UI thread (empty = cancelled). One picker at a time: returns false,
     /// without calling @p onPicked, if one is already open.
     bool pickFileAsync(Aestra::FileDialogCall call, std::function<void(const std::string&)> onPicked);
+    /// A system file window is still open (it answers on its own thread, and the app stays usable meanwhile).
+    bool systemPickerOpen() const;
     ProjectSerializer::LoadResult loadProjectFromPath(const std::string& path,
                                                       ProjectLoadSource source = ProjectLoadSource::Canonical,
                                                       const std::string& canonicalPath = "");
@@ -220,7 +234,7 @@ private:
     ProjectSerializer::SerializeResult
     serializeCurrentProject(int indentSpaces, const ProjectSerializer::UIState* uiState = nullptr,
                             const Aestra::Audio::PluginStateCaptureFn* capturer = nullptr) const;
-    Aestra::Audio::AutosaveManager::SerializerFunc makeAutosaveSerializer();
+    Aestra::Audio::AutosaveManager::SerializerFunc makeAutosaveSerializer(std::function<bool()> stopping);
     Aestra::Audio::AutosaveManager::SerializerFunc makeSyncAutosaveSerializer();
     bool saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState = nullptr);
     bool createTakeFromCurrentProject(bool newBranch = false);
@@ -264,6 +278,10 @@ private:
     void installMuseRenderOffload(); ///< FD-104: Muse renders come from a snapshot in MuseRepl (AestraAppMuseRender.cpp)
     std::thread m_bounceThread;
     std::shared_ptr<Aestra::BounceJob> m_bounceJob;
+    std::shared_ptr<Aestra::ProjectOpenJob> m_projectOpen; ///< an open whose audio is decoding (openProjectWithProgress)
+    std::thread m_projectOpenThread;
+    std::shared_ptr<Aestra::ProjectLoadingOverlay> m_projectLoadingOverlay;
+    const Aestra::Audio::DecodedProjectAssets* m_predecodedAssets = nullptr; ///< set only around that open's final load
     Aestra::RecoveryInfo::Info recoveryInfoFor(const std::string& originalProjectPath, const std::vector<std::string>& candidates);
     /// The recovery card's player for unfinished recordings (AestraAppRecovery.cpp): preview engine, shapes read on a worker.
     void wireRecordingPreview(Aestra::RecoveryDialog& dialog);

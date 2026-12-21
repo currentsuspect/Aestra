@@ -2091,6 +2091,24 @@ public:
         }
     }
 
+    /// What live playback has scheduled, saved before a hand-driven offline render (Muse renders,
+    /// bounces) borrows the scheduler and handed back as it was (#1273): not rebuilt from the
+    /// playlist, which a clip drag moves before the drag's timing is scheduled.
+    struct LivePatternSchedule {
+        std::vector<PatternPlaybackEngine::InstanceSnapshot> instances;
+        std::unordered_map<ClipInstanceID, uint32_t> timelineSlots;
+        std::vector<MidiClipPlaybackInstance> timelineInstances;
+    };
+    LivePatternSchedule saveLivePatternSchedule() const {
+        return {m_patternPlaybackEngine.snapshotInstances(), m_timelineSlots, m_scheduledTimelineInstances};
+    }
+    void restoreLivePatternSchedule(const LivePatternSchedule& saved) {
+        m_patternPlaybackEngine.clearScheduledInstances();
+        m_patternPlaybackEngine.scheduleSnapshot(saved.instances);
+        m_timelineSlots = saved.timelineSlots;
+        m_scheduledTimelineInstances = saved.timelineInstances;
+    }
+
     /// Swap the playing Arsenal slot's pattern in place: no seek to the lagging UI playhead, no clear (no replays).
     void swapArsenalPattern(PatternID pid) {
         m_scheduledArsenalPattern = pid;

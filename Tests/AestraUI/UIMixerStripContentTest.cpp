@@ -127,11 +127,13 @@ int main() {
         list.setRows({{"A", false}, {"B", false}, {"C", false}, {"D", false}, {"E", false}});
         check(list.drawnRowsBounds().bottom() == 50.0f + 2.0f * AestraUI::UIMixerInsertList::kRowH + AestraUI::UIMixerInsertList::kChipH,
               "an overflowing chain draws as many rows as fit, the last being + N more");
-        // CodeRabbit (#1512): with room for one row, two inserts draw one row and "+1 more" under it.
+        // With room for one row, two inserts draw that one row with "+1" inside it. A "+1 more" row under it (#1512)
+        // fell outside the list onto the strip's pan control (QA, 19 Dec 2026): the list never draws past its box.
         list.setBounds({10, 50, 100, AestraUI::UIMixerInsertList::heightForRows(1)});
         list.setRows({{"A", false}, {"B", false}});
-        check(list.drawnRowsBounds().bottom() == 50.0f + AestraUI::UIMixerInsertList::kRowH + AestraUI::UIMixerInsertList::kChipH,
-              "a one-row list that overflows draws two rows: the insert and + N more");
+        check(list.drawnRowsBounds().bottom() == 50.0f + AestraUI::UIMixerInsertList::kChipH,
+              "a one-row list that overflows draws one row, the count inside it");
+        check(list.drawnRowsBounds().bottom() <= list.getBounds().bottom(), "and never past its own box");
         list.setRows({});
         list.setBounds({0, 0, 100, AestraUI::UIMixerInsertList::heightForRows(1)});
         bool clicked = false;

@@ -382,6 +382,8 @@ AudioExporter::Result AudioExporter::render(const Config& config) {
         m_trackManager.scheduleTimelineForOfflineRender(startBeat * 60.0 / bpm);
         engineStateGuard.clearPatternSchedule = true;
     }
+    if (config.beforeFirstBlock)
+        config.beforeFirstBlock();
     m_engine.setTransportPlaying(true);
 
     // Offline render: track/send gains render snapped to target from frame 0

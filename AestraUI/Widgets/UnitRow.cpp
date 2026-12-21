@@ -307,11 +307,10 @@ void UnitRow::drawControlBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     const float nameX = bounds.x + 12.0f;
     const bool engaged = m_isHovered || m_isSelected;
 
-    // Center the status dot on the primary name line ("Sampler 2"), using the
-    // same line-height metric the renderer uses for vertical text centering,
-    // so it reads as part of the label, not a top-attached status indicator.
-    const float nameTopY = m_nameLabel ? m_nameLabel->getBounds().y + 3.0f : bounds.y + 11.0f;
-    const float nameLineCenterY = nameTopY + renderer.getFontMetrics(12.0f).lineHeight * 0.5f;
+    // Center the status dot on the primary name line ("Sampler 2"), so it reads as part of the label, not a
+    // top-attached status indicator. The label owns where its name sits, so the dot reads that answer, not a copy.
+    const float nameLineCenterY = m_nameLabel ? m_nameLabel->nameCapCentreY(renderer)
+                                              : bounds.y + bounds.height * 0.5f;
     renderer.fillCircle(NUIPoint(nameX, nameLineCenterY), 3.0f,
                         m_look.dot);
 

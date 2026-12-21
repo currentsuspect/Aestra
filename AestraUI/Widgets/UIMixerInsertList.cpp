@@ -28,12 +28,14 @@ int UIMixerInsertList::visibleRowCapacity() const {
 NUIRect UIMixerInsertList::drawnRowsBounds() const {
     const NUIRect b = getBounds();
     // The rows onRender draws: one invitation row for an empty chain; otherwise the inserts that fit, plus "+N more"
-    // when they do not (with room for one row that is the insert and the "+N more" under it).
+    // when they do not. With room for only one row, the count rides inside that row ("+9" at its right): a second
+    // row under it fell outside the list, onto the strip's pan control (QA, 19 Dec 2026).
     const int count = static_cast<int>(m_rows.size());
     const int capacity = visibleRowCapacity();
     const bool overflow = count > capacity;
+    const bool inlineCount = overflow && capacity < 2;
     const int shown = overflow ? std::max(1, capacity - 1) : count;
-    const int drawn = m_rows.empty() ? 1 : shown + (overflow ? 1 : 0);
+    const int drawn = m_rows.empty() ? 1 : shown + (overflow && !inlineCount ? 1 : 0);
     return {b.x, b.y + kPad, b.width, (drawn - 1) * kRowH + kChipH};
 }
 
@@ -108,6 +110,7 @@ void UIMixerInsertList::onRender(NUIRenderer& renderer) {
 
     const int capacity = visibleRowCapacity();
     const bool overflow = static_cast<int>(m_rows.size()) > capacity;
+    const bool inlineCount = overflow && capacity < 2; // one row of room: "+N" inside it, never a row below the list
     const int shown = overflow ? std::max(1, capacity - 1) : static_cast<int>(m_rows.size());
 
     float y = r.y + kPad;
@@ -127,11 +130,19 @@ void UIMixerInsertList::onRender(NUIRenderer& renderer) {
             status = m_status;
             rightInset += renderer.measureText(status, 8.5f).width + 4.0f;
         }
+        std::string more;
+        if (inlineCount && i == shown - 1) {
+            more = "+" + std::to_string(static_cast<int>(m_rows.size()) - shown);
+            rightInset += renderer.measureText(more, kFont).width + 4.0f;
+        }
         const float avail = std::max(1.0f, chip.right() - textX - rightInset);
         std::string name = row.name;
         bool cut = false;
         while (name.size() > 1 && renderer.measureText(name, kFont).width > avail) {
-            name.pop_back();
+            // Drop exactly one whole UTF-8 character (accents, CJK and emoji are multi-byte).
+            size_t at = name.size() - 1;
+            while (at > 0 && (static_cast<unsigned char>(name[at]) & 0xC0) == 0x80) --at;
+            name.resize(at);
             cut = true;
         }
         if (cut)
@@ -146,9 +157,14 @@ void UIMixerInsertList::onRender(NUIRenderer& renderer) {
             renderer.drawText(status, {chip.right() - rightInset + 4.0f, SlotText::slotTextY(renderer, chip, 8.5f)}, 8.5f,
                               accentText);
         }
+        if (!more.empty()) {
+            const float mw = renderer.measureText(more, kFont).width;
+            renderer.drawText(more, {chip.right() - 5.0f - mw, SlotText::slotTextY(renderer, chip, kFont)}, kFont,
+                              theme.getColor("textMuted"));
+        }
         y += kRowH;
     }
-    if (overflow) {
+    if (overflow && !inlineCount) {
         const int hidden = static_cast<int>(m_rows.size()) - shown;
         renderer.drawText("+" + std::to_string(hidden) + " more",
                           {r.x + 5.0f, SlotText::slotTextY(renderer, NUIRect{r.x, y, r.width, kChipH}, kFont)}, kFont,

@@ -248,6 +248,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/IO/StemExport.cpp
     src/IO/EncodedAudioWriter.cpp
     src/IO/MiniAudioDecoder.cpp
+    src/IO/ProjectAssetDecode.cpp
     src/IO/StreamingDecoder.cpp
     src/IO/WaveformCache.cpp
     src/IO/PathUtils.cpp
@@ -421,6 +422,7 @@ set(AESTRA_AUDIO_CORE_HEADERS
     include/Models/ClipInstance.h
     include/Models/PatternManager.h
     include/IO/MiniAudioDecoder.h
+    include/IO/ProjectAssetDecode.h
     # Multi-clip playlist system
     include/Models/TimeTypes.h
     include/Models/ClipSource.h

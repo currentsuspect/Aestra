@@ -179,6 +179,16 @@ uint64_t AudioEngine::applyTempoKeepingBeatRt(float bpm, float previousBpm, uint
 bool AudioEngine::holdStartForScheduleRt(bool transportRestart, float* output, uint32_t numFrames,
                                          uint32_t channels) {
     TransportStartState& start = m_transportStart;
+    // A render taking the user's queued transport before it starts (MuseServiceRender.cpp): the
+    // commands and their edges are applied; nothing plays, and the playhead stays where they put it.
+    if (start.commandsOnly.load(std::memory_order_relaxed)) {
+        if (transportRestart)
+            start.commandsOnlyRestarted.store(true, std::memory_order_relaxed);
+        if (output && numFrames > 0) {
+            std::memset(output, 0, static_cast<size_t>(numFrames) * std::max<uint32_t>(1, channels) * sizeof(float));
+        }
+        return true;
+    }
     auto* scheduler = m_patternEngine.load(std::memory_order_relaxed);
     const uint32_t sampleRate = m_sampleRate.load(std::memory_order_relaxed);
     const bool patternMode = m_patternPlaybackMode.load(std::memory_order_relaxed);
