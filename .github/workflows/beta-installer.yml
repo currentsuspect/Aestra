@@ -331,9 +331,13 @@ jobs:
           cat > "$appdir/AppRun" <<'RUN'
           #!/bin/sh
           here=$(dirname "$(readlink -f "$0")")
-          # The app reads argv[1] as the project; keep a relative path valid after the cd below.
+          # The app reads argv[1] as the project; keep a relative path valid after the cd below. Only a relative
+          # path is touched, and it is not resolved, so a symlinked project keeps its own name.
           if [ $# -gt 0 ] && [ -e "$1" ]; then
-            first=$(readlink -f -- "$1"); shift; set -- "$first" "$@"
+            case "$1" in
+              /*) ;;
+              *) first="$PWD/$1"; shift; set -- "$first" "$@" ;;
+            esac
           fi
           cd "$here/app" || exit 1
           exec ./Aestra "$@"
