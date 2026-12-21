@@ -178,7 +178,12 @@ inline std::string jsonEscape(const std::string& s) {
         } else if (c == '\n') out += "\\n";
         else if (c == '\r') out += "\\r";
         else if (c == '\t') out += "\\t";
-        else if (c < 0x20) out += ' ';
+        else if (c < 0x20) {  // keep every byte: a Linux folder name can hold one of these
+            static const char hex[] = "0123456789abcdef";
+            out += "\\u00";
+            out += hex[c >> 4];
+            out += hex[c & 0xF];
+        }
         else out += static_cast<char>(c);
     }
     return out;
