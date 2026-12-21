@@ -185,12 +185,14 @@ inline std::string jsonEscape(const std::string& s) {
 }
 
 /// What happened, for the app to read next time it starts (and tell the user).
-inline void writeResultFile(const fs::path& file, const std::string& from, const std::string& to, bool ok, bool rolledBack,
-                            const std::string& message) {
+// appDir is the app folder this update was for: only the copy of Aestra running from that folder reads the note.
+inline void writeResultFile(const fs::path& file, const std::string& from, const std::string& to, const std::string& appDir,
+                            bool ok, bool rolledBack, const std::string& message) {
     std::error_code ec;
     fs::create_directories(file.parent_path(), ec);
     std::ofstream out(file, std::ios::trunc);
-    out << "{\"from\":\"" << jsonEscape(from) << "\",\"to\":\"" << jsonEscape(to) << "\",\"ok\":" << (ok ? "true" : "false")
+    out << "{\"from\":\"" << jsonEscape(from) << "\",\"to\":\"" << jsonEscape(to) << "\",\"appDir\":\"" << jsonEscape(appDir)
+        << "\",\"ok\":" << (ok ? "true" : "false")
         << ",\"rolledBack\":" << (rolledBack ? "true" : "false") << ",\"message\":\"" << jsonEscape(message) << "\"}\n";
 }
 

@@ -103,17 +103,20 @@ void UpdateNotifier::handleLastUpdate() {
     if (fs::exists(fresh, ec)) {
         std::string text = readFile(fresh.string());
         bool ok = false, rolledBack = false;
-        std::string to, message;
+        std::string to, message, noteAppDir;
         try {
             const JSON j = JSON::parse(text);
             ok = j["ok"].isBool() && j["ok"].asBool();
             rolledBack = j["rolledBack"].isBool() && j["rolledBack"].asBool();
             if (j["to"].isString()) to = j["to"].asString();
             if (j["message"].isString()) message = j["message"].asString();
+            if (j["appDir"].isString()) noteAppDir = j["appDir"].asString();
         } catch (...) {
             fs::remove(fresh, ec);
             return;
         }
+        // The note is the updated copy's. Another copy (the AppImage beside an installed Aestra) leaves it for that one.
+        if (!updateResultIsForApp(noteAppDir, appDir.string())) return;
         Log::info(std::string("[Update] last update: ") + (ok ? "installed " : "did not install ") + to + " (" + message + ")");
         if (m_hooks.showMessage) {
             if (ok) m_hooks.showMessage("Aestra was updated to " + to + ".");
@@ -126,11 +129,14 @@ void UpdateNotifier::handleLastUpdate() {
         // One whole session has passed since the update: the new version is the one to keep.
         const std::string text = readFile(seen.string());
         bool ok = false;
+        std::string noteAppDir;
         try {
             const JSON j = JSON::parse(text);
             ok = j["ok"].isBool() && j["ok"].asBool();
+            if (j["appDir"].isString()) noteAppDir = j["appDir"].asString();
         } catch (...) {
         }
+        if (!updateResultIsForApp(noteAppDir, appDir.string())) return;
         if (ok) fs::remove_all(appDir.string() + ".old", ec);
         fs::remove(seen, ec);
     }
