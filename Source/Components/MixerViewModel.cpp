@@ -1014,6 +1014,14 @@ void MixerViewModel::setMainOutputDestination(uint32_t channelId, uint32_t targe
         m_blockedRoutingWarnings[channelId] = "Routing loop blocked";
         return;
     }
+    // The inspector's refresh re-selects the current route in its Output menu, which calls this.
+    // Re-selecting what is already set is not an edit: recording it as "Reroute Track" cleared the
+    // redo history (undo a new track, then nothing to redo) and marked a fresh project unsaved
+    // (QA-013, QA-015).
+    if (ch->mainOutputId == targetId && ch->masterSendEnabled == (targetId == 0)) {
+        m_blockedRoutingWarnings.erase(channelId);
+        return;
+    }
 
     ch->mainOutputId = targetId;
     ch->masterSendEnabled = (targetId == 0);
