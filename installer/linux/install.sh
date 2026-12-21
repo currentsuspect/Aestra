@@ -69,6 +69,12 @@ mkdir -p "$root" "$(dirname "$desktop")" "$(dirname "$icon")" "$(dirname "$mime"
 # Aestra updates itself by staging Aestra.new beside the app and keeping the old copy as Aestra.old until the next
 # start. Never race it: stop while an update is staged, and put an interrupted swap back before going on.
 if [ -e "$app.new" ]; then
+  # An update that stopped between its two renames leaves Aestra.old and Aestra.new with no Aestra. Put the backup
+  # back so the menu starts Aestra again, and leave the stage for Aestra to finish.
+  if [ ! -e "$app" ] && [ -d "$app.old" ]; then
+    mv -- "$app.old" "$app"
+    echo "Put back the previous Aestra, which an interrupted update had left aside." >&2
+  fi
   echo "Aestra has an update staged to install. Open Aestra once to finish it, then run install.sh again, or run ./install.sh --uninstall first." >&2
   exit 1
 fi
@@ -77,7 +83,7 @@ if [ ! -d "$app" ] && [ -d "$app.old" ]; then
 fi
 # Copy into a fresh folder first, then swap, so a failed copy never leaves half an Aestra behind.
 rm -rf -- "$app.new"
-cp -R -- "$here" "$app.new"
+cp -R -- "$here" "$app.new" || { rm -rf -- "$app.new"; echo "Copying Aestra failed, so nothing was changed." >&2; exit 1; }
 rm -rf -- "$app.old"
 [ -d "$app" ] && mv -- "$app" "$app.old"
 mv -- "$app.new" "$app"
