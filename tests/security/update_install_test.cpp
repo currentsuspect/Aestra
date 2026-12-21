@@ -498,6 +498,17 @@ int main() {
         fs::remove_all(root, ec);
     }
 
+    // Each install keeps its own update note, so a second copy of Aestra can never overwrite or read another's.
+    {
+        const std::string a = updateResultFileName("/home/u/.local/share/aestra-app/Aestra");
+        const std::string b = updateResultFileName("/tmp/.mount_Aestra/app");
+        check(a.rfind("last-update-", 0) == 0 && a.size() == std::string("last-update-").size() + 16 + 5 && a.substr(a.size() - 5) == ".json",
+              "an install's note is last-update-<16 hex>.json");
+        check(a == updateResultFileName("/home/u/.local/share/aestra-app/Aestra"), "the same folder always gets the same note");
+        check(a != b, "two folders get two notes");
+        check(updateResultFileName("") == "last-update.json", "a copy that cannot tell its folder uses the old shared name");
+    }
+
     if (g_failures == 0) std::cout << "update install: all checks passed\n";
     return g_failures == 0 ? 0 : 1;
 }

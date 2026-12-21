@@ -89,17 +89,30 @@ std::filesystem::path UpdateNotifier::dataDir() const {
 }
 
 // What happened to the last update, told once, and the old version's backup cleared only at the start AFTER the new
-// version has run for a whole session.
+// version has run for a whole session. Each install folder has its own note (updateResultFileName), so another copy of
+// Aestra on the same account (the AppImage beside an installed one) never reads or replaces this one's.
 void UpdateNotifier::handleLastUpdate() {
     namespace fs = std::filesystem;
     const fs::path dir = dataDir();
     if (dir.empty()) return;
-    const fs::path fresh = dir / "last-update.json";
-    const fs::path seen = dir / "last-update.seen.json";
-    std::error_code ec;
     const std::string exe = currentExecutablePath();
     const fs::path appDir = exe.empty() ? fs::path() : fs::path(exe).parent_path();
+    const std::string own = updateResultFileName(appDir.string());
+    const std::string ownSeen = own.substr(0, own.size() - 5) + ".seen.json";
+    // This install's own note first. The shared name is only read when this install has none: an update started by
+    // an older Aestra (whose updater wrote the shared name) still gets reported and cleaned up.
+    std::error_code ec;
+    if (fs::exists(dir / own, ec) || fs::exists(dir / ownSeen, ec)) {
+        handleUpdateNote(dir / own, dir / ownSeen, appDir);
+        return;
+    }
+    handleUpdateNote(dir / "last-update.json", dir / "last-update.seen.json", appDir);
+}
 
+void UpdateNotifier::handleUpdateNote(const std::filesystem::path& fresh, const std::filesystem::path& seen,
+                                      const std::filesystem::path& appDir) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
     if (fs::exists(fresh, ec)) {
         std::string text = readFile(fresh.string());
         bool ok = false, rolledBack = false;
@@ -115,17 +128,16 @@ void UpdateNotifier::handleLastUpdate() {
             fs::remove(fresh, ec);
             return;
         }
-        // The note is the updated copy's. Another copy (the AppImage beside an installed Aestra) leaves it for that one,
-        // and goes on to its own earlier note below, so a stranger's note never holds up this copy's cleanup.
-        if (updateResultIsForApp(noteAppDir, appDir.string())) {
-            Log::info(std::string("[Update] last update: ") + (ok ? "installed " : "did not install ") + to + " (" + message + ")");
-            if (m_hooks.showMessage) {
-                if (ok) m_hooks.showMessage("Aestra was updated to " + to + ".");
-                else m_hooks.showMessage("The update to " + to + " did not work" + (rolledBack ? " and was undone" : "") + ": " + message + ".");
-            }
-            fs::rename(fresh, seen, ec);
-            return;
+        // Another copy's note (only possible with the shared name) is left for that copy, and nothing else is done on
+        // this start: an older "seen" note here may be from before the update that note reports.
+        if (!updateResultIsForApp(noteAppDir, appDir.string())) return;
+        Log::info(std::string("[Update] last update: ") + (ok ? "installed " : "did not install ") + to + " (" + message + ")");
+        if (m_hooks.showMessage) {
+            if (ok) m_hooks.showMessage("Aestra was updated to " + to + ".");
+            else m_hooks.showMessage("The update to " + to + " did not work" + (rolledBack ? " and was undone" : "") + ": " + message + ".");
         }
+        fs::rename(fresh, seen, ec);
+        return;
     }
     if (fs::exists(seen, ec) && !appDir.empty()) {
         // One whole session has passed since the update: the new version is the one to keep.
@@ -201,7 +213,7 @@ void UpdateNotifier::applyPendingRestart() {
     if (!m_restartRequested || !m_session || m_session->state().phase != InstallPhase::Ready) return;
     m_restartRequested = false;
     std::string error;
-    const std::filesystem::path result = dataDir() / "last-update.json";
+    const std::filesystem::path result = dataDir() / updateResultFileName(m_layout.appDir);
     if (!launchUpdater(m_layout, result.string(), currentVersion(), m_installingVersion, currentProcessId(), &error))
         Log::error("[Update] could not hand over to the updater: " + error);
     else

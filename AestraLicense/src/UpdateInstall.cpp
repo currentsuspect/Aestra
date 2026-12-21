@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -326,6 +327,19 @@ bool updateResultIsForApp(const std::string& noteAppDir, const std::string& appD
     const bool same = fs::equivalent(fs::path(noteAppDir), fs::path(appDir), ec);
     if (!ec) return same;
     return fs::path(noteAppDir).lexically_normal() == fs::path(appDir).lexically_normal();
+}
+
+std::string updateResultFileName(const std::string& appDir) {
+    if (appDir.empty()) return "last-update.json";
+    uint64_t h = 1469598103934665603ULL; // FNV-1a: stable across builds and platforms, unlike std::hash
+    for (const unsigned char c : appDir) {
+        h ^= c;
+        h *= 1099511628211ULL;
+    }
+    static const char hex[] = "0123456789abcdef";
+    std::string name = "last-update-";
+    for (int shift = 60; shift >= 0; shift -= 4) name += hex[(h >> shift) & 0xF];
+    return name + ".json";
 }
 
 bool installLocationWritable(const std::string& appDir, std::string* why) {
