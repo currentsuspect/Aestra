@@ -612,6 +612,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.keyCode = convertToNUIKeyCode(key);
             event.pressed = pressed;
             event.released = !pressed;
+            event.repeat = repeat;
             event.modifiers = m_keyModifiers;
 
             // Global-first bucket mirrors AestraRootComponent: releases (note

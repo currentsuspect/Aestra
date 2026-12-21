@@ -2,6 +2,7 @@
 #include "ProjectBrowserModel.h"
 
 #include "../Components/FileBrowser.h"
+#include "../Core/PathText.h"
 
 #include <algorithm>
 #include <cctype>
@@ -27,7 +28,7 @@ bool containsCaseInsensitive(std::string_view haystack, std::string_view needle)
 }
 
 bool hasProjectExtension(const std::filesystem::path& p) {
-    const std::string ext = lowerCopy(p.extension().string());
+    const std::string ext = lowerCopy(PathText::utf8(p.extension()));
     return AestraUI::FileFilter::contains(AestraUI::FileFilter::projectExtensions, ext);
 }
 
@@ -80,7 +81,9 @@ bool isProjectSidecar(const std::string& fileName, bool isDirectory) {
 
 int countVersions(const std::filesystem::path& projectPath) {
     // The versions live beside the project in <stem>.takes (TakeManager); each one has a snapshotPath.
-    const auto manifest = projectPath.parent_path() / (projectPath.stem().string() + ".takes") / "manifest.json";
+    auto takesName = projectPath.stem();
+    takesName += ".takes";
+    const auto manifest = projectPath.parent_path() / takesName / "manifest.json";
     std::ifstream in(manifest, std::ios::binary);
     if (!in) return 0;
     std::string text;
@@ -126,7 +129,8 @@ std::string locationLabel(const std::filesystem::path& folder, const std::filesy
 
 namespace {
 ProjectBrowserRow projectRow(const std::filesystem::path& p, const std::filesystem::path& home) {
-    ProjectBrowserRow row{projectDisplayName(p), p.string(), false, modifiedTime(p)};
+    ProjectBrowserRow row{projectDisplayName(p), PathText::nativeOrUtf8(p), false, modifiedTime(p)};
+    row.fsPath = p;
     row.versions = countVersions(p);
     row.where = locationLabel(p.parent_path(), home);
     return row;
@@ -138,7 +142,7 @@ int countProjectsIn(const std::filesystem::path& folder) {
     std::filesystem::directory_iterator it(folder, ec), end;
     int n = 0, seen = 0;
     for (; !ec && it != end && seen < 2000; it.increment(ec), ++seen) {
-        const std::string name = it->path().filename().string();
+        const std::string name = PathText::utf8(it->path().filename());
         if (name.empty() || name.front() == '.' || isProjectSidecar(name, false)) continue;
         if (isProjectFile(it->path())) ++n;
     }
@@ -178,7 +182,7 @@ std::vector<ProjectBrowserRow> listProjectFolder(const std::filesystem::path& fo
         }
 
         const std::filesystem::path p = entry.path();
-        const std::string fileName = p.filename().string();
+        const std::string fileName = PathText::utf8(p.filename());
         if (fileName.empty() || fileName.front() == '.')
             continue; // hidden dot-entries
 
@@ -189,7 +193,8 @@ std::vector<ProjectBrowserRow> listProjectFolder(const std::filesystem::path& fo
             const int count = countProjectsIn(p);
             if (count == 0)
                 continue; // only folders that hold projects
-            ProjectBrowserRow row{fileName, p.string(), true, modifiedTime(p)};
+            ProjectBrowserRow row{fileName, PathText::nativeOrUtf8(p), true, modifiedTime(p)};
+            row.fsPath = p;
             row.projectCount = count;
             folders.push_back(std::move(row));
             continue;
@@ -254,14 +259,14 @@ std::vector<ProjectPlace> discoverPlaces(const std::filesystem::path& aestraRoot
         std::filesystem::directory_iterator it(aestraRoot, ec), end;
         for (int seenDirs = 0; !ec && it != end && seenDirs < 400; it.increment(ec), ++seenDirs) {
             std::error_code t;
-            const std::string name = it->path().filename().string();
+            const std::string name = PathText::utf8(it->path().filename());
             if (!it->is_directory(t) || t || name.empty() || name.front() == '.' || isProjectSidecar(name, true)) continue;
             add(it->path(), false);
             std::error_code ec2;
             std::filesystem::directory_iterator it2(it->path(), ec2);
             for (int n2 = 0; !ec2 && it2 != end && n2 < 200; it2.increment(ec2), ++n2) {
                 std::error_code t2;
-                const std::string name2 = it2->path().filename().string();
+                const std::string name2 = PathText::utf8(it2->path().filename());
                 if (!it2->is_directory(t2) || t2 || name2.empty() || name2.front() == '.' || isProjectSidecar(name2, true)) continue;
                 add(it2->path(), false);
             }

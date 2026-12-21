@@ -60,6 +60,10 @@ public:
     void pause();
     void stop();
     void togglePlayPause();
+    /// Press the Record button as a click would: arm or disarm, and tell the owner. False when it cannot be pressed.
+    bool toggleRecord();
+    /// The transport's own keys: R is Record. Plain only, and never on a key repeat.
+    bool handleShortcutKey(const AestraUI::NUIKeyEvent& event);
     
     TransportState getState() const { return m_state; }
     

@@ -186,7 +186,7 @@ void AudioClipEditorPanel::buildUI() {
         m_groupLabels[g]->setFontSize(10.0f);
         m_groupLabels[g]->setTextColor(themeColor("textMuted"));
     }
-    m_helpLabel = std::make_shared<NUILabel>("Drag the violet handles to trim. Ctrl + wheel zooms; drag the box above to move.");
+    m_helpLabel = std::make_shared<NUILabel>("Drag the violet handles to trim \xC2\xB7 Ctrl+Wheel zooms \xC2\xB7 Drag the box above to move");
     m_helpLabel->setFontSize(11.0f);
     m_helpLabel->setTextColor(themeColor("textMuted"));
     m_helpLabel->setEllipsize(true);
@@ -749,8 +749,8 @@ void AudioClipEditorPanel::syncJobKeys() {
             repaint();
         }
     };
-    show(m_clipMenuButton, "Clip", "Denoising\xE2\x80\xA6", job.active && !bounce);
-    show(m_bounceButton, "Bounce to new clip", "Bouncing\xE2\x80\xA6", bounce);
+    show(m_clipMenuButton, "Clip", "Denoising...", job.active && !bounce);
+    show(m_bounceButton, "Bounce to new clip", "Bouncing...", bounce);
     m_clipMenuButton->setTrailingChevron(!(job.active && !bounce));
 }
 

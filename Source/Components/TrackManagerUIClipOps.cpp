@@ -990,7 +990,7 @@ void TrackManagerUI::addDeleteSilenceMenu(AestraUI::NUIContextMenu& menu, ClipIn
     };
     addChoice("This lane", SilenceRipple::ThisLane);
     addChoice("Every lane after the cut", SilenceRipple::AllLanes);
-    menu.addSubmenu("Delete Silence", choices);
+    menu.addSubmenu("Delete silence", choices);
 }
 
 void TrackManagerUI::duplicateSelectedClip() {

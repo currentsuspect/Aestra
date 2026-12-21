@@ -22,6 +22,7 @@
 
 #define private public
 #include "FilePickerDialog.h"
+#include "../../Source/Core/PathText.h"
 #undef private
 
 #include "../../Tests/Support/NullRenderer.h"
@@ -557,6 +558,28 @@ int main() {
         check(!InAppFilePicker::open({"Gone", FilePicking::Kind::Audio, "Open", {}, {}, {}, {}}),
               "with the sheet gone, open() says so and the caller keeps its system picker");
         InAppFilePicker::install({});
+    }
+
+    {
+        std::cout << "a folder and sound named outside the Windows code page are listed (#1625)\n";
+        const std::string folderName = "\xD0\x9F\xD1\x80\xD0\xBE\xD0\xB5\xD0\xBA\xD1\x82\xD1\x8B \xE9\x9F\xB3\xE6\xA5\xBD";
+        const std::string soundName = "\xE9\x9F\xB3\xE6\xA5\xBD kick.wav";
+        const fs::path uni = root / fs::u8path(folderName);
+        fs::create_directories(uni, ec);
+        touch(uni / fs::u8path(soundName));
+        bool threw = false;
+        std::vector<FilePicking::Entry> top, inner;
+        try {
+            top = FilePicking::list(root.string(), FilePicking::Kind::Audio);
+            inner = FilePicking::list(PathText::nativeOrUtf8(uni), FilePicking::Kind::Audio);
+        } catch (...) {
+            threw = true;
+        }
+        check(!threw, "listing never throws");
+        const auto folderRow = std::find_if(top.begin(), top.end(), [&](const auto& e) { return e.folder && e.name == folderName; });
+        check(folderRow != top.end() && fs::is_directory(folderRow->fsPath, ec), "the folder shows under its UTF-8 name and its row is the folder itself");
+        check(inner.size() == 1 && inner[0].name == soundName && fs::exists(inner[0].fsPath, ec),
+              "the sound shows under its UTF-8 name and its row opens");
     }
 
     if (g_failures) {

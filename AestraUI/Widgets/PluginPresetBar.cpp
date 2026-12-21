@@ -508,10 +508,10 @@ void PluginPresetBar::renderOverlay(NUIRenderer& r, const NUIRect& window) {
         const float fy = r.calculateTextY(foot, 11.0f);
         std::string left;
         if (heard && *heard < all.size()) left = "Hearing " + all[*heard].name;
-        else left = "Arrows or hover to hear";
+        else left = "Up / Down or hover to hear";
         r.drawText(fit(r, left, 11.0f, p.width * 0.45f), {foot.x + 12.0f, fy}, 11.0f, c.text);
         const auto& before = m_session->current();
-        const std::string right = "Enter keep   Esc back to " + (before ? before->name : std::string("before"));
+        const std::string right = "Enter keeps \xC2\xB7 Esc goes back to " + (before ? before->name : std::string("before"));
         r.drawText(fit(r, right, 11.0f, p.width * 0.5f),
                    {foot.right() - 12.0f - std::min(p.width * 0.5f, r.measureText(right, 11.0f).width), fy}, 11.0f,
                    c.text2);

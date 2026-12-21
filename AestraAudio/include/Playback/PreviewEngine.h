@@ -42,6 +42,10 @@ public:
 
     PreviewResult play(const std::string& path, float gainDb = -6.0f, double maxSeconds = 30.0,
                        float playbackRate = 1.0f);
+    /// Play a whole file, decoded on the worker like play(), up to @p maxSeconds: play() stops at the browser
+    /// preview's 60 seconds, and a version's bounce runs up to ten minutes. Pending while it decodes; Failed when
+    /// @p path is empty or @p maxSeconds is not a positive length.
+    PreviewResult playWhole(const std::string& path, float gainDb, double maxSeconds);
     /// Play audio already in memory (the clip editor's pieces) from @p startSeconds, looping when @p loop.
     PreviewResult playBuffer(std::shared_ptr<AudioBuffer> buffer, const std::string& label, float gainDb,
                              double startSeconds, bool loop);
@@ -117,13 +121,17 @@ private:
         std::atomic<uint8_t> loadState{LoadPending};
     };
 
+    /// Decodes at most @p decodeSeconds of @p path (the caller has already applied its limit).
     std::shared_ptr<AudioBuffer> loadBuffer(const std::string& path, uint32_t& sampleRate, uint32_t& channels,
-                                            double maxSeconds);
+                                            double decodeSeconds);
     void downmixToStereo(std::vector<float>& data, uint32_t inChannels);
     float dbToLinear(float db) const;
 
     // Async decode support
-    void decodeAsync(const std::string& path, std::shared_ptr<PreviewVoice> voice, double maxSeconds);
+    void decodeAsync(const std::string& path, std::shared_ptr<PreviewVoice> voice, double decodeSeconds);
+    /// play() and playWhole(): a voice that sounds once the worker has decoded @p decodeSeconds of @p path.
+    PreviewResult startPendingVoice(const std::string& path, float gainDb, double maxPlaySeconds, double decodeSeconds,
+                                    float playbackRate);
     PreviewResult startVoiceWithBuffer(std::shared_ptr<AudioBuffer> buffer, const std::string& path, float gainDb,
                                        double maxSeconds, double startSeconds = 0.0, bool loop = false);
     void publishActiveVoice(std::shared_ptr<PreviewVoice> voice);
@@ -153,7 +161,7 @@ private:
         std::string path;
         std::shared_ptr<PreviewVoice> voice;
         uint64_t generation;
-        double maxSeconds;
+        double decodeSeconds;
     };
 
     std::thread m_workerThread;

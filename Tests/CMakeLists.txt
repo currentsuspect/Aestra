@@ -73,6 +73,12 @@ target_link_libraries(TestTempDirectoryStressTest PRIVATE Threads::Threads)
 add_test(NAME TestTempDirectoryStressTest COMMAND TestTempDirectoryStressTest)
 set_tests_properties(TestTempDirectoryStressTest PROPERTIES LABELS "support;infrastructure;contract:core")
 
+# #1625: path text never throws on a name outside the Windows ANSI code page; headless, so the MSVC lane runs it.
+add_executable(PathTextTest Support/PathTextTest.cpp)
+target_include_directories(PathTextTest PRIVATE ${CMAKE_SOURCE_DIR}/Tests/Support)
+add_test(NAME PathTextTest COMMAND PathTextTest)
+set_tests_properties(PathTextTest PROPERTIES LABELS "support;regression;contract:core")
+
 # Project RoundTrip Test
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/AutomationLifecycleTest.cpp")
     add_executable(AutomationLifecycleTest
@@ -731,6 +737,50 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/ProjectHistoryCapTest.cpp")
     )
     add_test(NAME ProjectHistoryCapTest COMMAND ProjectHistoryCapTest)
     set_tests_properties(ProjectHistoryCapTest PROPERTIES LABELS "integration;project;serialization;contract:durability")
+endif()
+
+# Album projects, slice 1 (FD-109): the album file and how its links find moved files
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/AlbumModelTest.cpp")
+    set(AESTRA_ALBUM_TEST_INCLUDES
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Core
+    )
+    add_executable(AlbumModelTest
+        Integration/AlbumModelTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumModel.cpp
+    )
+    target_link_libraries(AlbumModelTest PRIVATE AestraAudio)
+    target_include_directories(AlbumModelTest PRIVATE ${AESTRA_ALBUM_TEST_INCLUDES})
+    add_test(NAME AlbumModelTest COMMAND AlbumModelTest)
+    set_tests_properties(AlbumModelTest PROPERTIES LABELS "integration;audition;albums;contract:durability")
+
+    add_executable(AlbumLinksTest
+        Integration/AlbumLinksTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumModel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumLinks.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/TakeManager.cpp
+    )
+    target_link_libraries(AlbumLinksTest PRIVATE AestraAudio)
+    target_include_directories(AlbumLinksTest PRIVATE ${AESTRA_ALBUM_TEST_INCLUDES})
+    add_test(NAME AlbumLinksTest COMMAND AlbumLinksTest)
+    set_tests_properties(AlbumLinksTest PROPERTIES LABELS "integration;audition;albums;contract:durability")
+    if(MSVC)
+        # The tests name folders and songs in Spanish and Japanese; read the sources as UTF-8.
+        target_compile_options(AlbumModelTest PRIVATE /utf-8)
+        target_compile_options(AlbumLinksTest PRIVATE /utf-8)
+    endif()
 endif()
 
 # Takes manifest/snapshot regression test
@@ -1992,6 +2042,12 @@ target_link_libraries(PreviewStopDuringDecodeTest PRIVATE AestraAudio)
 add_test(NAME PreviewStopDuringDecodeTest COMMAND PreviewStopDuringDecodeTest)
 set_tests_properties(PreviewStopDuringDecodeTest PROPERTIES LABELS "audio;preview;regression;contract:audio")
 
+# A version's bounce plays on the shared preview voice, whole, in every view (the Versions dock's play button).
+add_executable(VersionBouncePreviewTest AestraAudio/VersionBouncePreviewTest.cpp)
+target_link_libraries(VersionBouncePreviewTest PRIVATE AestraAudio)
+add_test(NAME VersionBouncePreviewTest COMMAND VersionBouncePreviewTest)
+set_tests_properties(VersionBouncePreviewTest PROPERTIES LABELS "audio;preview;versions;regression;contract:audio")
+
 # SamplePool Test
 add_executable(SamplePoolTest AestraAudio/SamplePoolTest.cpp)
 target_link_libraries(SamplePoolTest PRIVATE AestraAudio)
@@ -2891,6 +2947,25 @@ add_test(NAME NoRtThreadCpuDetectionGuardSelfTest
         -DWORK_DIR=${CMAKE_BINARY_DIR}/guard_selftest_rt_cpu
         -P ${CMAKE_SOURCE_DIR}/Tests/Guards/no_rt_thread_cpu_detection_selftest.cmake)
 set_tests_properties(NoRtThreadCpuDetectionGuardSelfTest PROPERTIES LABELS "guard;architecture;realtime;contract:core" TIMEOUT 120)
+
+# User-facing text style: no em dash in a string the user reads, and every key name in a tooltip
+# badge or a menu shortcut column spelled one way (Ctrl, Shift, Alt, Delete, F1..F12, Ctrl+Z / Ctrl+Y).
+# Owner request 21 Dec 2026 after shortcuts were found that the app described but did not have.
+# cmake -P only, so it runs under AESTRA_CI=ON with the other guards.
+add_test(NAME UserTextStyleGuard
+    COMMAND ${CMAKE_COMMAND}
+        -DREPO_ROOT=${CMAKE_SOURCE_DIR}
+        -P ${CMAKE_SOURCE_DIR}/Tests/Guards/user_text_style.cmake)
+set_tests_properties(UserTextStyleGuard PROPERTIES LABELS "guard;ui;contract:application" TIMEOUT 300)
+
+# Self-test: the guard must actually catch each defect (typed and escaped em dashes, a non-canonical badge,
+# a non-canonical shortcut column) and must pass comments, log calls and ordinary parentheticals.
+add_test(NAME UserTextStyleGuardSelfTest
+    COMMAND ${CMAKE_COMMAND}
+        -DGUARD_SCRIPT=${CMAKE_SOURCE_DIR}/Tests/Guards/user_text_style.cmake
+        -DWORK_DIR=${CMAKE_BINARY_DIR}/guard_selftest_user_text
+        -P ${CMAKE_SOURCE_DIR}/Tests/Guards/user_text_style_selftest.cmake)
+set_tests_properties(UserTextStyleGuardSelfTest PROPERTIES LABELS "guard;ui;contract:application" TIMEOUT 300)
 
 # V8-C14 step 4 surface-resolution ratchet: today's known R2/R4/R5/R6 violations
 # are pinned as a baseline table; the build fails if any count rises, if a pattern
@@ -6038,6 +6113,66 @@ if(AESTRA_ENABLE_UI)
         LABELS "ui;timeline;markers;regression;contract:application")
 endif()
 
+# Shortcuts tell the truth (owner request 21 Dec 2026): the keys the app names in tooltips and menus (R Record, S Solo,
+# O Arm, Enter Open) are driven through the real key entry points, on a real timeline and a real transport bar.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(ShortcutTruthTest AestraUI_Core AestraUI_Platform AestraUI_OpenGL)
+    add_executable(ShortcutTruthTest
+        AestraUI/ShortcutTruthTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/TransportBar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TransportInfoContainer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponent.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationClips.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUISelection.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIRender.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIToolbar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapRenderer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineSummaryCache.cpp
+    )
+    target_link_libraries(ShortcutTruthTest PRIVATE
+        AestraUI_Core AestraUI_Platform AestraUI_OpenGL AestraAudio AestraCore)
+    target_include_directories(ShortcutTruthTest PRIVATE
+        ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI/Helpers
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ShortcutTruthTest COMMAND ShortcutTruthTest)
+    set_tests_properties(ShortcutTruthTest PROPERTIES
+        LABELS "ui;timeline;transport;shortcuts;regression;contract:application")
+endif()
+
 # Ownership contract tests (contract:ownership). Registration and the
 # WILL_FAIL/guards rules live in one file so rebases touch one place. Included
 # before the required-UI-test check below, which verifies its UI targets exist.
@@ -6153,6 +6288,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         TimelineFollowPreferenceTest
         TimelineGridSelectionTest
         MarkerRulerTest
+        ShortcutTruthTest
         ModalDialogInteractionTest
         PianoRollInteractionTest
         PianoRollChordLabelsTest
@@ -6287,6 +6423,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/cmake/CommandsTests.cmake)  # undo/redo, Muse,
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/ProjectTests.cmake)   # clips, lanes, drag/drop, dirty state
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/PluginTests.cmake)    # EQ, dynamics, modulation, filters
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/ReverbTests.cmake)    # AestraVerb regressions, probes, labs
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/AdversarialTests.cmake) # QA campaign fuzzers and stress harnesses
 
 # =============================================================================
 # Headless Tests (Deterministic, no audio hardware required)

@@ -8,6 +8,7 @@
 #include "../AestraUI/Widgets/HistorySheet.h"
 #include "../Components/TextFit.h"
 #include "../Core/AuditionFiles.h"
+#include "../Core/PathText.h"
 #include "ProjectBrowserModel.h"
 
 #include <algorithm>
@@ -54,9 +55,9 @@ std::string hintFor(const FilePickerRequest& r) {
     if (!r.hint.empty()) return r.hint;
     switch (r.kind) {
     case FilePicking::Kind::Audio: return "Click a sound to hear it from the start. It is used only when you press " + mainLabel(r) + ".";
-    case FilePicking::Kind::Midi: return "Double click a MIDI file, or choose it and press the button.";
+    case FilePicking::Kind::Midi: return "Double-click a MIDI file, or choose it and press the button.";
     case FilePicking::Kind::Folder: return "Open a folder to look inside, or choose it and press the button.";
-    case FilePicking::Kind::Project: return "Double click a project, or choose it and press the button.";
+    case FilePicking::Kind::Project: return "Double-click a project, or choose it and press the button.";
     }
     return "";
 }
@@ -167,7 +168,7 @@ void FilePickerDialog::setFolder(const std::string& dir) {
     stopAudition();  // a sound from the folder you left stops with it
     std::error_code ec;
     const auto resolved = std::filesystem::weakly_canonical(dir, ec);
-    m_dir = ec ? dir : resolved.string();
+    m_dir = ec ? dir : PathText::nativeOrUtf8(resolved);
     // A "press again to replace" answers for the folder it was asked in; another folder asks again.
     m_saveNote.clear();
     m_replaceTarget.clear();
@@ -188,9 +189,9 @@ void FilePickerDialog::rebuild() {
 
 void FilePickerDialog::goUp() {
     const auto parent = std::filesystem::path(m_dir).parent_path();
-    if (parent.empty() || parent.string() == m_dir) return;
+    if (parent.empty() || parent == std::filesystem::path(m_dir)) return;
     const std::string from = m_dir;
-    setFolder(parent.string());
+    setFolder(PathText::nativeOrUtf8(parent));
     // Land on the folder you came out of, so Up then Enter goes back in.
     for (size_t i = 0; i < m_rows.size(); ++i)
         if (m_rows[i].path == from) { m_selected = static_cast<int>(i); ensureSelectionVisible(); break; }
@@ -210,7 +211,7 @@ void FilePickerDialog::select(int row, bool playIt) {
         // Choosing a file that is already here takes its name (Save then asks before replacing it).
         // Save goes to that exact file ("Song.AES", "Old.madproj") while the name is left as shown.
         if (!e.folder) {
-            m_name->setText(FilePicking::saveName(e.name, m_request.saveExtension));
+            m_name->setText(FilePicking::saveName(e.path, m_request.saveExtension));
             m_chosenFile = e.path;
             m_chosenShown = typedName();
         }
@@ -278,7 +279,7 @@ void FilePickerDialog::pressSave() {
         m_replaceTarget = target;  // asked once; the same name and Save again replaces it
         // What to do comes first, so a long name is what gets cut short, never the way to replace it.
         m_saveNote = "Press " + (m_request.actionLabel.empty() ? std::string("Save") : m_request.actionLabel) +
-                     " again to replace \"" + std::filesystem::path(target).filename().string() + "\"";
+                     " again to replace \"" + PathText::utf8(std::filesystem::path(target).filename()) + "\"";
         setDirty(true);
         return;
     }
@@ -326,7 +327,7 @@ void FilePickerDialog::calculateLayout() {
     const std::string main = mainLabel(m_request);
     std::vector<HS::Answer> answers{{main, HS::ButtonKind::Primary}};
     if (!m_request.soundLabel.empty()) answers.push_back({m_request.soundLabel, HS::ButtonKind::Secondary});
-    if (m_request.onBrowse) answers.push_back({"Browse\xE2\x80\xA6", HS::ButtonKind::Secondary});
+    if (m_request.onBrowse) answers.push_back({"Browse...", HS::ButtonKind::Secondary});
     m_footerH = std::max(FOOTER_H, HS::answersHeight(dialogW, answers) + (FOOTER_H - 36.0f));
 
     const float bodyY = m_dialogRect.y + HEADER_H, bodyBottom = m_dialogRect.bottom() - m_footerH;
@@ -495,7 +496,7 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
     } else if (!where.empty() && pathRight > m_dialogRect.x + 60.0f)
         renderer.drawText(ellipsizeMiddle(renderer, where, 11.0f, pathRight - (m_dialogRect.x + 24.0f)),
                           {m_dialogRect.x + 24.0f, std::round(renderer.calculateTextY(m_mainRect, 11.0f))}, 11.0f, theme.textMuted);
-    if (m_request.onBrowse) HS::drawButton(renderer, m_browseRect, "Browse\xE2\x80\xA6", HS::ButtonKind::Secondary, m_hoveredBrowse, false);
+    if (m_request.onBrowse) HS::drawButton(renderer, m_browseRect, "Browse...", HS::ButtonKind::Secondary, m_hoveredBrowse, false);
     if (!m_request.soundLabel.empty()) {
         // Hands back the chosen sound instead of the folder; quiet until a sound is chosen.
         const bool soundChosen = chosen && isSound(m_request, *chosen);
@@ -623,7 +624,7 @@ bool FilePickerDialog::onCharacter(unsigned int codepoint, AestraUI::NUIModifier
     if (codepoint > 126) {
         // The fields hold plain letters only for now: say so, rather than drop an accented letter without a word.
         if (typing == m_name.get()) {
-            m_saveNote = m_request.onBrowse ? "Accented letters can't be typed here yet. Browse\xE2\x80\xA6 saves with any name."
+            m_saveNote = m_request.onBrowse ? "Accented letters can't be typed here yet. Browse... saves with any name."
                                             : "Accented letters can't be typed here yet.";
             setDirty(true);
         }

@@ -282,7 +282,7 @@ void FileBrowser::processScanResults() {
                 folder->isLoadingChildren = false;
 
                 if (!result.error.empty()) {
-                    FileItem placeholder("Folder unavailable — collapse and reopen to retry", "",
+                    FileItem placeholder("Folder unavailable. Collapse and reopen to retry", "",
                                          FileType::Unknown, false, 0, "");
                     placeholder.depth = folder->depth + 1;
                     placeholder.isPlaceholder = true;

@@ -5,6 +5,7 @@
 #include "MuseProjectLoadReport.h"
 #include "MuseRenderOffload.h"
 #include "ProjectLifecycle.h"
+#include "../Core/ProjectIdentity.h"
 #include "AppLifecycle.h"
 #include "CrashFlagPath.h"
 #include "ServiceLocator.h"
@@ -936,7 +937,7 @@ void AestraApp::buildMenuBar() {
         // The menu system (owner-approved 12 Dec): named groups, keys as caps, the way out last.
         menu->addHeader("Project");
         menu->addItem("New project", [this]() { confirmLeaveProject("starting a new project", [this]() { createNewProject(); }); });
-        menu->addItem("Open\xE2\x80\xA6", [this]() {
+        menu->addItem("Open...", [this]() {
             confirmLeaveProject("opening another project", [this]() {
                 m_windowManager->showProjectBrowserDialog();
             });
@@ -947,8 +948,8 @@ void AestraApp::buildMenuBar() {
         auto saveItem = std::make_shared<AestraUI::NUIContextMenuItem>("Save");
         saveItem->setShortcut("Ctrl+S"); saveItem->setOnClick([this]() { saveCurrentProject(); }); menu->addItem(saveItem);
 
-        menu->addItem("Save as\xE2\x80\xA6", [this]() { saveProjectAs(); });
-        menu->addItem("Save a copy\xE2\x80\xA6", [this]() { saveProjectCopy(); }); // ProjectLifecycle.cpp
+        menu->addItem("Save as...", [this]() { saveProjectAs(); });
+        menu->addItem("Save a copy...", [this]() { saveProjectCopy(); }); // ProjectLifecycle.cpp
 
         // Versions = every saved state of the song and the steps inside it (Takes and History, merged: V81-V1).
         auto versionsItem = std::make_shared<AestraUI::NUIContextMenuItem>("Versions");
@@ -957,7 +958,7 @@ void AestraApp::buildMenuBar() {
         menu->addHeader("Share");
         addImportExportMenu(*menu); // MidiFileMenu.cpp: Import and Export, each a submenu
         menu->addSeparator();
-        menu->addItem("Settings\xE2\x80\xA6", [this]() { openSettings(); });
+        menu->addItem("Settings...", [this]() { openSettings(); });
         menu->addItem("Exit", [this]() { requestClose(); });
 
         m_windowManager->showDropdownMenu(menu, 10.0f);
@@ -1016,7 +1017,7 @@ void AestraApp::buildMenuBar() {
             if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->pasteClipboardAtCursor();
         });
         menu->addSeparator();
-        keyed("Delete", "Del", [this]() {
+        keyed("Delete", "Delete", [this]() {
             if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->deleteSelectedClip();
         })->setDestructive(true); // rule 7: last, alone, red
 
@@ -2252,11 +2253,19 @@ ProjectSerializer::LoadResult AestraApp::loadProjectFromPath(const std::string& 
 
     const std::string assetBasePath =
         source == ProjectLoadSource::Canonical || canonicalPath.empty() ? path : canonicalPath;
-    result = ProjectSerializer::load(path, m_content ? m_content->getTrackManager() : nullptr, assetBasePath, m_predecodedAssets);
+    const auto trackManager = m_content ? m_content->getTrackManager() : nullptr;
+    const std::string idBefore = trackManager ? trackManager->projectId() : std::string();
+    result = ProjectSerializer::load(path, trackManager, assetBasePath, m_predecodedAssets);
     recordProjectLoadAttempt(result, source);
     if (!result.ok) {
         Log::error("Failed to load project: " + path + " (" + result.errorMessage + ")");
         return result;
+    }
+    if (trackManager) { // a version or recovery copy is still the same project (ProjectIdentity.h)
+        const auto kind = source == ProjectLoadSource::Snapshot   ? ProjectIdentity::LoadKind::Version
+                          : source == ProjectLoadSource::Recovery ? ProjectIdentity::LoadKind::Recovery
+                                                                  : ProjectIdentity::LoadKind::Open;
+        trackManager->projectId() = ProjectIdentity::afterLoad(kind, trackManager->projectId(), idBefore);
     }
     m_documentGeneration.fetch_add(1, std::memory_order_relaxed);
     // Keep-length samplers start rendering the loaded notes now, off the audio thread.
@@ -2480,11 +2489,17 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
     const double playhead = m_content->getTrackManager()->getPosition();
     const auto uiState = captureUIState();
 
+    // A project's lasting id (ProjectIdentity.h): kept by Save, new for Save As, the copy's own for Save a Copy.
+    std::string& projectId = m_content->getTrackManager()->projectId();
+    const std::string idBefore = projectId;
+    const auto idPlan = ProjectIdentity::planSave(idBefore, path, m_documentState.canonicalPath(), establishCanonical);
+    projectId = idPlan.write;
     const bool ok = ProjectSerializer::save(path,
                                             m_content->getTrackManager(),
                                             tempo,
                                             playhead,
                                             &uiState);
+    projectId = ok ? idPlan.after : idBefore;
     if (ok && establishCanonical) {
         m_documentState.adoptCanonical(path);
         reinitAutosaveManager();

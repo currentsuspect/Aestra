@@ -272,23 +272,24 @@ void PianoRollView::renderShortcutHelp(NUIRenderer& renderer) {
         {"Shift+Drag", "paint a run of notes"},
         {"Ctrl+Drag", "marquee select (any tool)"},
         {"Alt+Drag", "clone the selection"},
-        {"Alt mid-drag", "bypass snap for fine moves"},
+        {"Hold Alt", "bypass snap while dragging"},
         {"Alt+Wheel", "adjust velocity under cursor"},
-        {"Right-Click", "erase"},
-        {"Double-Click", "add note / note properties"},
+        {"Right-click", "erase"},
+        {"Double-click", "add a note, or open note properties"},
         {"Lane sidebar", "show velocity, chance, ratchet or pan"},
     };
     static constexpr Entry kKeys[] = {
         {"Q", "quantize note starts"},
         {"Ctrl+G / Ctrl+Shift+G", "glue runs / subdivide by snap"},
         {"Ctrl+L", "connect notes (legato)"},
-        {"Ctrl+Z / Y", "undo / redo"},
-        {"Ctrl+C / V", "copy / paste"},
-        {"Ctrl+D", "duplicate after the selection (snap grid) / ruler range"},
+        {"Ctrl+Z / Ctrl+Y", "undo / redo"},
+        {"Ctrl+C / Ctrl+V", "copy / paste"},
+        {"Ctrl+D", "duplicate the selection or ruler range"},
         {"Ctrl+A", "select all"},
-        {"Arrows", "nudge / transpose"},
-        {"Shift+Left/Right", "resize by grid"},
-        {"Shift+Up/Down", "octave jump"},
+        {"Left / Right", "nudge by the grid"},
+        {"Up / Down", "transpose"},
+        {"Shift+Left / Shift+Right", "resize by the grid"},
+        {"Shift+Up / Shift+Down", "jump an octave"},
         {"Delete", "remove selection"},
     };
     constexpr size_t kMouseCount = sizeof(kMouse) / sizeof(kMouse[0]);
@@ -302,8 +303,8 @@ void PianoRollView::renderShortcutHelp(NUIRenderer& renderer) {
     const float sectionH = 16.0f;
     const float footerH = 14.0f;
     const float colGap = 28.0f;
-    const float keyColW = 118.0f;
-    const float panelW = std::min(660.0f, area.width - 32.0f);
+    const float keyColW = 150.0f;
+    const float panelW = std::min(720.0f, area.width - 32.0f);
     const float panelH = padY + titleH + 12.0f + sectionH + kRows * rowH + 14.0f + footerH + padY;
     const NUIRect panel(area.x + (area.width - panelW) * 0.5f,
                         area.y + std::max(8.0f, (area.height - panelH) * 0.5f),
@@ -348,7 +349,7 @@ void PianoRollView::renderShortcutHelp(NUIRenderer& renderer) {
     }
     y += kRows * rowH + 14.0f;
 
-    const char* footer = "Chord & Strum live in the toolbar menu. F1 toggles this sheet; any key or click closes it.";
+    const char* footer = "F1 toggles this sheet \xC2\xB7 Any key or click closes it \xC2\xB7 Chord and Strum live in the toolbar menu";
     const auto footerSize = renderer.measureText(footer, 9.5f);
     renderer.drawText(footer,
                       NUIPoint(panel.x + (panel.width - footerSize.width) * 0.5f, y),
@@ -968,7 +969,7 @@ void PianoRollView::renderMusePreview(NUIRenderer& renderer) {
     }
     // The pill, above the idea's highest note, ending at the bar's left edge when it fits there.
     const std::string head = "Idea " + std::to_string(m_previewIdea + 1) + " of " + std::to_string(m_ideas.size());
-    const std::string keys = "Tab keep \xC2\xB7 \xE2\x87\xA7Tab next \xC2\xB7 Esc";
+    const std::string keys = "Tab keeps \xC2\xB7 Shift+Tab next \xC2\xB7 Esc closes";
     const float fs = 11.0f;
     const float w = renderer.measureText(head, fs).width + renderer.measureText(idea.label, fs).width +
                     renderer.measureText(keys, fs).width + 20.0f * 2.0f + 20.0f;
@@ -1119,7 +1120,7 @@ void PianoRollView::renderStatusLine(NUIRenderer& renderer) {
         renderer.drawText(pitch, NUIPoint(x, renderer.calculateTextY(strip, fs)), fs, ink);
     }
     const std::string hints =
-        "Drag: place & move \xC2\xB7 Ctrl+Drag select \xC2\xB7 Right-drag ruler: loop \xC2\xB7 Ctrl+D duplicate";
+        "Drag places and moves \xC2\xB7 Ctrl+Drag selects \xC2\xB7 Right-drag on the ruler loops \xC2\xB7 Ctrl+D duplicates";
     const float hw = renderer.measureText(hints, fs).width;
     renderer.drawText(hints, NUIPoint(strip.right() - 14.0f - hw, renderer.calculateTextY(strip, fs)), fs, ink);
 }

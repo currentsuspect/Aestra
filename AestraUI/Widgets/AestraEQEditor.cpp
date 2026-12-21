@@ -1286,7 +1286,7 @@ void AestraEQEditor::drawBandContextMenu(NUIRenderer& renderer) {
     static constexpr const char* kLabels[] = {"Reset band", "Invert gain",    "Dynamic EQ", "Split L/R",
                                               "Split M/S",  "Copy",           "Paste",      "Duplicate",
                                               "Delete",     "Clear all bands"};
-    static constexpr const char* kShortcuts[] = {"Home", "Ctrl+I", "", "", "", "Ctrl+C", "Ctrl+V", "Ctrl+D", "Del", ""};
+    static constexpr const char* kShortcuts[] = {"Home", "Ctrl+I", "", "", "", "Ctrl+C", "Ctrl+V", "Ctrl+D", "Delete", ""};
     static_assert(std::size(kActions) == std::tuple_size_v<decltype(m_bandContextOptionRects)>,
                   "Band context draw actions must match option rows");
     static_assert(std::size(kLabels) == std::size(kActions), "Band context labels must match actions");

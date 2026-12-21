@@ -934,7 +934,7 @@ bool UIMixerPanel::onMouseEvent(const NUIMouseEvent& event)
                 // Say why it will not open, so a recorded-but-not-applied click
                 // reads as "waiting for room" instead of "ignored".
                 NUIComponent::showRemoteTooltip(
-                    "Inspector hidden - window too narrow",
+                    "Inspector hidden: window too narrow",
                     NUIPoint{rail.x + rail.width + 8.0f, rail.y + rail.height * 0.5f},
                     this);
             } else if (!overRail) {

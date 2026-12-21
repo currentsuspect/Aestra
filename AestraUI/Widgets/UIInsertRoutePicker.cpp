@@ -66,7 +66,7 @@ std::string routeNumberLabel(const UIMixerRoutePicker::Route& route) {
 UIMixerRoutePicker::UIMixerRoutePicker() {
     setLayer(NUILayer::Dropdown);
     m_searchInput = std::make_shared<NUITextInput>();
-    m_searchInput->setPlaceholderText("Type channel # or name…");
+    m_searchInput->setPlaceholderText("Type channel # or name...");
     m_searchInput->setShowPlaceholderWhenFocused(true);
     m_searchInput->setMaxLength(128);
     m_searchInput->setBorderRadius(5.0f);
@@ -369,8 +369,8 @@ void UIMixerRoutePicker::renderPopupOverlay(NUIRenderer& renderer) {
     const float footerY = m_popupBounds.bottom() - kFooterHeight;
     renderer.fillRect({m_popupBounds.x + 1.0f, footerY, m_popupBounds.width - 2.0f, 1.0f}, border.withAlpha(0.55f));
     const std::string footer = m_filteredIndices.size() > kVisibleRows
-                                   ? std::to_string(m_filteredIndices.size()) + " matches  •  wheel to browse"
-                                   : "Type a number or name  •  Enter routes";
+                                   ? std::to_string(m_filteredIndices.size()) + " matches \xC2\xB7 Wheel browses"
+                                   : "Type a number or name \xC2\xB7 Enter routes";
     renderer.drawText(footer, {m_popupBounds.x + 10.0f, footerY + 10.0f}, 10.0f, textSecondary);
     if (m_onAddChannelRequested && !m_addChannelBounds.isEmpty()) {
         renderer.drawTextCentered("+ Add Channel", m_addChannelBounds, 10.0f, accentText);

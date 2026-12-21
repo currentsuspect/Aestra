@@ -127,7 +127,7 @@ inline bool parseMuseCli(const std::vector<std::string>& tokens, CliInvocation& 
         }
 
         if (!museCliIsFlag(arg)) {
-            outError = "unexpected value '" + arg + "' — flags take the form --name value";
+            outError = "unexpected value '" + arg + "'. Flags take the form --name value";
             return false;
         }
 

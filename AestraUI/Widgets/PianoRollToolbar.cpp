@@ -85,7 +85,7 @@ void PianoRollToolbar::setupUI() {
                 applyHarmonyContextEdit(static_cast<int>(i), m_scaleType, m_snapToScale);
             });
         }
-        menu->addSubmenu("Root Key", rootMenu);
+        menu->addSubmenu("Root key", rootMenu);
         
         // --- SCALE SUBMENU ---
         auto scaleMenu = std::make_shared<NUIContextMenu>();
@@ -96,7 +96,7 @@ void PianoRollToolbar::setupUI() {
                 applyHarmonyContextEdit(m_rootKey, static_cast<ScaleType>(i), m_snapToScale);
             });
         }
-        menu->addSubmenu("Scale Type", scaleMenu);
+        menu->addSubmenu("Scale type", scaleMenu);
 
         // --- SNAP TO SCALE TOGGLE ---
         menu->addCheckbox("Snap to Scale", m_snapToScale, [this](bool enabled) {
@@ -125,15 +125,15 @@ void PianoRollToolbar::setupUI() {
                 if (auto n = notes_.lock()) n->strumSelectedNotes(beats);
             });
         }
-        menu->addSubmenu("Strum Selection", strumMenu);
+        menu->addSubmenu("Strum selection", strumMenu);
 
         // --- SUBDIVIDE ---
-        menu->addItem("Subdivide Selection", [this]() {
+        menu->addItem("Subdivide selection", [this]() {
             if (auto n = notes_.lock()) n->subdivideSelectedNotes();
         });
 
         // --- HUMANIZE ---
-        menu->addItem("Humanize Velocity", [this]() {
+        menu->addItem("Humanize velocity", [this]() {
             if (auto n = notes_.lock()) n->humanizeSelectedVelocities();
         });
 
@@ -145,7 +145,7 @@ void PianoRollToolbar::setupUI() {
             lengthMenu->addItem("Shorten by 2 Bars", [this]() { if (onAdjustPatternLength_) onAdjustPatternLength_(-2); });
             menu->addSubmenu("Length: " + std::to_string(bars) + (bars == 1 ? " Bar" : " Bars"), lengthMenu);
         }
-        menu->addCheckbox("Follow Playhead", m_followPlayhead, [this](bool on) {
+        menu->addCheckbox("Follow playhead", m_followPlayhead, [this](bool on) {
             m_followPlayhead = on;
             if (onFollowPlayheadChanged_) onFollowPlayheadChanged_(m_followPlayhead);
             repaint();
@@ -154,14 +154,14 @@ void PianoRollToolbar::setupUI() {
         if (auto keys = keys_.lock())
             menu->addCheckbox("Name every note", keys->nameEveryNote(), [keys](bool on) { keys->setNameEveryNote(on); });
         if (auto notes = notes_.lock())
-            menu->addCheckbox("Show Other Patterns", notes->showOtherPatterns(),
+            menu->addCheckbox("Show other patterns", notes->showOtherPatterns(),
                               [notes](bool on) { notes->setShowOtherPatterns(on); });
         menu->addItem("Center on Playhead", [this]() {
             if (onCenterOnPlayhead_) onCenterOnPlayhead_();
         });
 
         // --- SHORTCUT CHEAT SHEET ---
-        menu->addItem("Keyboard Shortcuts", [this]() {
+        menu->addItem("Keyboard shortcuts", [this]() {
             if (onShowShortcutHelp_) onShowShortcutHelp_();
         });
 
@@ -228,13 +228,13 @@ void PianoRollToolbar::setupUI() {
     m_scaleBtn->setOnClick([this]() { openScaleMenu(); });
 
     m_lengthDownBtn = std::make_shared<NUIButton>("");
-    m_lengthDownBtn->setTooltip("Shorten Pattern By 2 Bars");
+    m_lengthDownBtn->setTooltip("Shorten pattern by 2 bars");
     m_lengthDownBtn->setOnClick([this]() {
         if (onAdjustPatternLength_) onAdjustPatternLength_(-2);
     });
 
     m_lengthUpBtn = std::make_shared<NUIButton>("");
-    m_lengthUpBtn->setTooltip("Extend Pattern By 2 Bars");
+    m_lengthUpBtn->setTooltip("Extend pattern by 2 bars");
     m_lengthUpBtn->setOnClick([this]() {
         if (onAdjustPatternLength_) onAdjustPatternLength_(2);
     });
@@ -299,7 +299,7 @@ void PianoRollToolbar::setupUI() {
 
     // FD-63 Muse switch. v0.8.3 has Quiet and Off; On joins when it ships (FD-68: first-timers move to it then).
     m_museQuietBtn = std::make_shared<NUIButton>("");
-    m_museQuietBtn->setTooltip("Muse listens; a dot on the ruler when an idea is ready, Tab to see it");
+    m_museQuietBtn->setTooltip("Muse listens and puts a dot on the ruler when an idea is ready; Tab shows it");
     m_museQuietBtn->setOnClick([this]() {
         if (m_museMode == MuseMode::Quiet) return;
         m_museMode = MuseMode::Quiet;
@@ -355,7 +355,7 @@ void PianoRollToolbar::openScaleMenu() {
             applyHarmonyContextEdit(static_cast<int>(i), m_scaleType, m_snapToScale);
         });
     }
-    menu->addSubmenu("Root Key", rootMenu);
+    menu->addSubmenu("Root key", rootMenu);
     auto scaleMenu = std::make_shared<NUIContextMenu>();
     const auto scales = MusicTheory::getScales();
     for (size_t i = 0; i < scales.size(); ++i) {
@@ -363,7 +363,7 @@ void PianoRollToolbar::openScaleMenu() {
             applyHarmonyContextEdit(m_rootKey, static_cast<ScaleType>(i), m_snapToScale);
         });
     }
-    menu->addSubmenu("Scale Type", scaleMenu);
+    menu->addSubmenu("Scale type", scaleMenu);
     menu->addCheckbox("Snap to Scale", m_snapToScale, [this](bool enabled) { applyHarmonyContextEdit(m_rootKey, m_scaleType, enabled); });
     const auto at = m_scaleBtn->getBounds();
     if (auto* parent = getParent()) parent->addChild(m_activeContextMenu);

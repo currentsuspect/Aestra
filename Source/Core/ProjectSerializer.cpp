@@ -14,6 +14,7 @@
 #include "PluginManager.h"
 #include "ProjectAssetPaths.h"
 #include "ProjectMigrations.h"
+#include "ProjectIdentity.h"
 #include "ProjectPresetsJson.h"
 #include "ProjectUpgradeCopy.h"
 #include "TrackHeightsJson.h"
@@ -633,6 +634,11 @@ namespace {
 
         return true;
     }
+}
+
+bool Aestra::ProjectIdentity::hasProjectStructure(const JSON& root) {
+    std::string error; // the loader's own check, so a file read for its id is one it opens
+    return validateProjectStructure(root, error);
 }
 
 static bool writeAtomicallyImpl(const std::string& path, const std::string& contents,
@@ -1267,6 +1273,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         result.pluginStateCaptureFailed = true;
     saveMarkers(root, trackManager->markers()); // only when the project has some (MarkerJson.h)
     if (!trackManager->projectPresets().empty()) root.set("presets", projectPresetsToJson(trackManager->projectPresets()));
+    if (ProjectIdentity::isValid(trackManager->projectId())) root.set(ProjectIdentity::kKey, JSON(trackManager->projectId()));
 
     // 5. Optional UI state (panels, dialog, etc.)
     if (uiState) {
@@ -1526,10 +1533,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
     }
 
     // Version check
-    int fileVersion = 0;
-    if (root.has("version") && root["version"].isNumber() && std::isfinite(root["version"].asNumber())) {
-        fileVersion = root["version"].asInt();
-    }
+    const int fileVersion = ProjectVersion::of(root); // the one rule, shared with album links
 
     result.sourceSchemaVersion = fileVersion;
     result.resultingSchemaVersion = fileVersion;
@@ -1656,7 +1660,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     warningLimiter.warning(
                         ProjectLoadWarningCategory::ReferenceClip,
                         "[ProjectLoad] Clip references missing or unresolved pattern " + std::to_string(patternId) +
-                            " - clip will be preserved with placeholder",
+                            ": clip will be preserved with placeholder",
                         "[ProjectLoad] Additional recoverable clip-pattern warnings suppressed.");
                 }
             }
@@ -1678,7 +1682,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                         warningLimiter.warning(
                             ProjectLoadWarningCategory::ReferenceUnit,
                             "[ProjectLoad] MIDI note references missing Arsenal unit " + std::to_string(unitId) +
-                                " - note preserved but unit reference unresolved",
+                                ": note preserved but unit reference unresolved",
                             "[ProjectLoad] Additional missing-Arsenal-unit MIDI note warnings suppressed.");
                     }
                 }
@@ -1694,7 +1698,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             report->issues.push_back({
                 LoadIssueSeverity::Warning,
                 "integrity",
-                "Project content checksum mismatch - file was modified or corrupted since save; "
+                "Project content checksum mismatch: file was modified or corrupted since save; "
                 "loaded non-destructively, verify the session before overwriting backups",
                 0,
                 "",
@@ -1705,7 +1709,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             report->issues.push_back({
                 LoadIssueSeverity::Warning,
                 "clip",
-                "Clip references missing or unresolved pattern - clip will be preserved with placeholder",
+                "Clip references missing or unresolved pattern: clip will be preserved with placeholder",
                 pid,
                 std::to_string(pid),
                 ""
@@ -1715,7 +1719,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             report->issues.push_back({
                 LoadIssueSeverity::Warning,
                 "unit",
-                "MIDI note references missing Arsenal unit - note preserved but unit reference unresolved",
+                "MIDI note references missing Arsenal unit: note preserved but unit reference unresolved",
                 uid,
                 std::to_string(uid),
                 ""
@@ -1928,7 +1932,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                 } else {
                     warningLimiter.warning(
                         ProjectLoadWarningCategory::MissingAssetDecode,
-                        "[ProjectLoad] Failed to decode: " + job.filePath + " — leaving source unloaded (retryable)",
+                        "[ProjectLoad] Failed to decode: " + job.filePath + ". Leaving source unloaded (retryable)",
                         "[ProjectLoad] Additional audio decode failure warnings suppressed.");
                     result.missingAssets.push_back(job.storedPath);
                     // Deliberately NO fallback buffer: setBuffer with an empty one would hand the render snapshot a
@@ -1947,12 +1951,13 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             result.missingAssets.end());
         if (!result.missingAssets.empty()) {
             Log::warning("[ProjectLoad] " + std::to_string(result.missingAssets.size()) +
-                         " audio file(s) not found - clips will appear without waveforms");
+                         " audio file(s) not found: clips will appear without waveforms");
         }
     
         loadMarkers(root, trackManager->markers()); // a file with no markers loads with none (MarkerJson.h)
         // 5. Load Arsenal Units (must load before patterns - patterns reference unitId in MIDI note data)
         if (root.has("presets")) trackManager->projectPresets() = projectPresetsFromJson(root["presets"]); // FD-72
+        trackManager->projectId() = ProjectIdentity::fromJson(root); // "" when the file has none or a malformed one
         if (root.has("arsenal")) {
             trackManager->getUnitManager().loadFromJSON(root["arsenal"]);
         }
@@ -2320,7 +2325,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                 if (!laneId.isValid()) {
                     warningLimiter.warning(
                         ProjectLoadWarningCategory::LaneCreate,
-                        "[ProjectLoad] Failed to create lane '" + laneName + "' — skipping",
+                        "[ProjectLoad] Failed to create lane '" + laneName + "'. Skipping",
                         "[ProjectLoad] Additional lane creation failure warnings suppressed.");
                     continue;
                 }
@@ -2343,7 +2348,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     if (!channel) {
                         warningLimiter.warning(
                             ProjectLoadWarningCategory::LaneCreateChannel,
-                            "[ProjectLoad] Failed to create channel for legacy lane '" + laneName + "' — removing lane",
+                            "[ProjectLoad] Failed to create channel for legacy lane '" + laneName + "'. Removing lane",
                             "[ProjectLoad] Additional legacy lane channel creation failures suppressed.");
                         playlist.removeLane(laneId);
                         continue;
@@ -2776,7 +2781,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                                 warningLimiter.warning(
                                     ProjectLoadWarningCategory::DroppedClip,
                                     "[ProjectLoad] Clip references missing pattern " + std::to_string(oldPatId) +
-                                        " — clip dropped from lane '" + laneName + "'",
+                                        ". Clip dropped from lane '" + laneName + "'",
                                     "[ProjectLoad] Additional dropped clip missing-pattern warnings suppressed.");
                             }
                         }
@@ -2942,7 +2947,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                 for (const Track& track : records)
                     if (!trackManager->restoreTrack(track))
                         warningLimiter.warning(ProjectLoadWarningCategory::EffectChain,
-                                               "[ProjectLoad] Failed to restore track '" + track.name + "' — skipped.",
+                                               "[ProjectLoad] Failed to restore track '" + track.name + "'. Skipped.",
                                                "[ProjectLoad] Additional track restore failures suppressed.");
             }
 
