@@ -4,6 +4,7 @@
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
 #include "PianoRollGhostCompare.h"
+#include "PianoRollLook.h"
 #include "PianoRollPressedKeys.h"
 #include "PianoRollWidgetShared.h"
 #include <algorithm>
@@ -595,13 +596,13 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
     // CLIP TO BOUNDS
     renderer.setClipRect(b);
     
-    const auto noteColor = noteColor_; // the unit's colour: the phantom below borrows it
+    const auto noteColor = PianoRollLook::noteBody(noteColor_); // the unit's colour: the phantom below borrows it
     
     // 1. GHOST NOTES (Read-only backgrounds)
     for (const auto& ghost : ghostPatterns_) {
         if (ghost.otherPattern && !showOtherPatterns_) continue; // off by default: your notes are the bright thing
-        const NUIColor gBorder = ghost.color.withAlpha(ghost.strokeAlpha);
-        
+        // A flat tint, never an outline: outlines crossed the grid and each other and read as noise (owner, 22 Dec 2026).
+        const NUIColor tint = PianoRollLook::noteBody(ghost.color).withAlpha(ghost.strokeAlpha * 0.45f);
         for (const auto& n : ghost.notes) {
             float x = snapRectX(beatToScreenX(n.startBeat, pixelsPerBeat_, scrollX_, b.x));
             float y = b.y + (127 - n.pitch) * keyHeight_ - scrollY_;
@@ -610,8 +611,7 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
             
             if (x + w < b.x || x > b.x + b.width || y + h < b.y || y > b.y + b.height) continue;
             
-            NUIRect r(x, y + 1, std::max(4.0f, w - 1.0f), h - 2); // FD-63: an outline in the unit's colour, no fill
-            renderer.strokeRect(r, 1.0f, gBorder); // at its own strength: a ghost never matches a real note
+            renderer.fillRect(NUIRect(x + 1.0f, y + 2.0f, std::max(4.0f, w - 2.0f), std::max(5.0f, h - 4.0f)), tint);
         }
     }
     

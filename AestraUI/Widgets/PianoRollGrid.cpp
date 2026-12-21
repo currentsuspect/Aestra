@@ -55,7 +55,7 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
 
     // FD-63 chord-tone rows: over each chord's span, the rows of its tones are banded in the warm accent (board A + C).
     if (chords_) {
-        const auto band = NUIColor::fromHex(0xf2a35e).withAlpha(0.075f);
+        const auto band = theme.getColor("warning").withAlpha(0.10f);
         for (const auto& c : *chords_) {
             if (c.root < 0 || c.toneMask == 0) continue;
             const float x1 = std::max(bounds.x, bounds.x + static_cast<float>(c.startBeat * pixelsPerBeat_) - scrollX_);
@@ -80,10 +80,10 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
     // Gamma-space alphas (F3): converted from linear-era tuning, which inflated
     // low-alpha light-on-dark roughly 6x before compositing was unified. Same
     // rendered result, different number to express it.
-    // FD-63 board lines on black, in the text ink: bars #57514a, beats #25221f, steps #100f0d.
-    gridStyle.barLineAlpha = 0.34f;
-    gridStyle.beatLineAlpha = 0.135f;
-    gridStyle.subdivisionLineAlpha = 0.055f;
+    // Three clear tiers in the text ink: bars, beats, steps (raised with the stronger rows, 22 Dec 2026).
+    gridStyle.barLineAlpha = 0.46f;
+    gridStyle.beatLineAlpha = 0.20f;
+    gridStyle.subdivisionLineAlpha = 0.07f;
     // No bar zebra (SPEC 3 §5.1, owner): at 0.066 every other bar read as a band of near
     // black (bed RGB 0-4 against 15-19) in which the beat lines vanished. The timeline gets
     // by with lines alone, and at matching line alphas so does this.

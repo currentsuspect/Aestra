@@ -5008,6 +5008,10 @@ if(AESTRA_ENABLE_UI)
     target_link_libraries(TimelineLandingTest PRIVATE AestraUI_Core)
     add_test(NAME TimelineLandingTest COMMAND TimelineLandingTest)
     set_tests_properties(TimelineLandingTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
+    add_executable(PianoRollLookTest AestraUI/PianoRollLookTest.cpp)
+    target_link_libraries(PianoRollLookTest PRIVATE AestraUI_Core)
+    add_test(NAME PianoRollLookTest COMMAND PianoRollLookTest)
+    set_tests_properties(PianoRollLookTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
 endif()
 
 # The inspector rack must follow the LAST-bound chain: bindEffectRack() used
@@ -6342,6 +6346,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         UIRoutingMapGraphTest
         ArsenalRackLayoutTest
         TimelineLandingTest
+        PianoRollLookTest
         ArsenalSceneStripTest
         ArsenalKeyTickContrastTest
         ArsenalStepLanesTest

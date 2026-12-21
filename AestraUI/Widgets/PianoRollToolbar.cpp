@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
 #include "NUIPianoRollWidgets.h"
+#include "../Helpers/TextFit.h"
 #include "../Graphics/NUIDepth.h"
 #include "../Helpers/PianoRollInteraction.h"
 #include "NUIRenderer.h"
@@ -530,12 +531,12 @@ void PianoRollToolbar::applyHarmonyContextEdit(int rootKey, ScaleType scaleType,
 
 namespace {
 // Truncate @p text with an ellipsis so its measured width fits @p maxWidth. Nothing is drawn past its slot.
+constexpr float kSegmentPad = 16.0f; // a segment's text plus this is its width (24 starved the names beside it)
 std::string truncateToWidth(AestraUI::NUIRenderer& renderer, const std::string& text, float fontSize, float maxWidth) {
     if (maxWidth <= 0.0f) return std::string();
     if (renderer.measureText(text, fontSize).width <= maxWidth) return text;
-    std::string t = text;
-    while (t.length() > 3 && renderer.measureText(t + "...", fontSize).width > maxWidth) t.pop_back();
-    return t.length() > 3 ? t + "..." : t;
+    return AestraUI::TextFit::fitToWidth(
+        text, maxWidth, [&](const std::string& t) { return renderer.measureText(t, fontSize).width; }); // cut names say so: "Ess" read as the name
 }
 } // namespace
 
@@ -589,15 +590,15 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         // Reserve the right-aligned controls (Muse switch + More) so left items never overflow into them.
         const float fsm = fs;
         const float moreReserve = 28.0f + 8.0f; // m_menuBtn + gap
-        float museSegW = 6.0f + 22.0f + 22.0f + renderer.measureText("Quiet", fsm).width + renderer.measureText("Off", fsm).width;
+        float museSegW = 6.0f + kSegmentPad * 2.0f + renderer.measureText("Quiet", fsm).width + renderer.measureText("Off", fsm).width;
         const float museLabelW = renderer.measureText("Muse", fsm).width + 10.0f;
         const float museReserve = 28.0f + 10.0f + museSegW + museLabelW + 8.0f;
         rightLimit = b.right() - (moreReserve + museReserve);
-        // The chips also leave room for the Draw | Select | Erase switch that follows them (22 px gap, the switch,
+        // The chips also leave room for the Draw | Select | Erase switch that follows them (12 px gap, the switch,
         // 14 px after it). Reserving only Muse and More let long names push the switch under the Muse switch: "Muse"
         // was drawn over "Select" and "Erase" was hidden (QA, 19 Dec 2026). Long names shorten instead.
-        float toolsReserve = 22.0f + 6.0f + 14.0f;
-        for (const char* toolName : {"Draw", "Select", "Erase"}) toolsReserve += renderer.measureText(toolName, fs).width + 24.0f;
+        float toolsReserve = 12.0f + 6.0f + 14.0f;
+        for (const char* toolName : {"Draw", "Select", "Erase"}) toolsReserve += renderer.measureText(toolName, fs).width + kSegmentPad;
         const float rightReserve = rightLimit - toolsReserve;
         // Each name is a chip with a chevron, so it reads as the dropdown it is (both open their list).
         // The chip's text is truncated to fit its own slot; nothing overflows into the next control.
@@ -627,7 +628,7 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
                   unitChipW);
         crumbChip(unitLabel.empty() ? std::string("Unit") : unitLabel, fs, 180.0f, m_unitCrumbBtn,
                   unitLabel.empty() ? muted : secondary);
-        x += 22.0f;
+        x += 12.0f;
     }
 
     // Design Spec, Segment switch (locked): a sunk pill track with 3px padding, the choice on a lit thumb (the accent
@@ -650,7 +651,7 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         float segW = 6.0f;
         float widths[3];
         for (int i = 0; i < 3; ++i) {
-            widths[i] = renderer.measureText(tools[i].name, fs).width + 24.0f;
+            widths[i] = renderer.measureText(tools[i].name, fs).width + kSegmentPad;
             segW += widths[i];
         }
         const NUIRect seg(x, sy, segW, segH);
@@ -675,7 +676,7 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         segThumb(thumb, false);
         for (int i = 0; i < 3; ++i) {
             const bool active = activeTool_ == tools[i].tool;
-            renderer.drawText(tools[i].name, NUIPoint(cells[i].x + 12.0f, textY(cells[i], fs)), fs,
+            renderer.drawText(tools[i].name, NUIPoint(cells[i].x + kSegmentPad * 0.5f, textY(cells[i], fs)), fs,
                               active || tools[i].button->isHovered() ? text : muted);
         }
         x += segW + 14.0f;
@@ -760,7 +761,7 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         float widths[2];
         float segW = 6.0f;
         for (int i = 0; i < 2; ++i) {
-            widths[i] = renderer.measureText(names[i], fs).width + 22.0f;
+            widths[i] = renderer.measureText(names[i], fs).width + kSegmentPad;
             segW += widths[i];
         }
         // "Muse" names the switch; the switch is the accent kind, so the chosen mode sits on the primary thumb.
@@ -774,7 +775,7 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
             buttons[i]->setText("");
             const bool active = m_museMode == modes[i];
             if (active) segThumb(r, true);
-            renderer.drawText(names[i], NUIPoint(r.x + 11.0f, textY(r, fs)), fs,
+            renderer.drawText(names[i], NUIPoint(r.x + kSegmentPad * 0.5f, textY(r, fs)), fs,
                               active ? themeManager.getColor("textOnPrimary") : (buttons[i]->isHovered() ? text : muted));
             mx += widths[i];
         }
