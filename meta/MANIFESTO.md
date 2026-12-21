@@ -16,7 +16,7 @@ We envision a world where music creation is barrier-free, where the only limit i
 
 ## Join Us
 
-- **Discord**: [Join our community](https://discord.gg/aestra)
+- **Discord**: [Join our community](https://discord.gg/WW4JSNex4u)
 - **GitHub**: [View the source code](https://github.com/currentsuspect/Aestra)
 - **Support Us**: [Pricing and the waitlist](https://www.aestra.studio/pricing)
 
