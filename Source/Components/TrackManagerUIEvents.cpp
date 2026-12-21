@@ -1086,15 +1086,20 @@ bool TrackManagerUI::clearSelectedAutomationPointSelection() {
 bool TrackManagerUI::toggleSoloOrArmOfSelectedTracks(bool arm) {
     if (m_selectedTracks.empty())
         return false;
-    // A solo can refresh the rows, so walk a copy and skip any row that is no longer selected.
+    // A solo can refresh the rows, so walk a copy and skip any row that is no longer selected. A track and its
+    // automation row share one lane: touch each lane once, and take the first row's flip as the target so a mixed
+    // selection ends up all the same.
     const std::vector<TrackUIComponent*> picked(m_selectedTracks.begin(), m_selectedTracks.end());
+    std::unordered_set<std::string> doneLanes;
+    std::optional<bool> target;
     for (TrackUIComponent* track : picked) {
-        if (m_selectedTracks.count(track) == 0)
+        if (m_selectedTracks.count(track) == 0 || !doneLanes.insert(track->getLaneId().toString()).second)
             continue;
-        if (arm)
-            track->toggleArmFromKey();
-        else
-            track->toggleSoloFromKey();
+        const bool now = arm ? track->isArmToggled() : track->isSoloToggled();
+        if (!target)
+            target = !now;
+        if (now != *target)
+            arm ? track->toggleArmFromKey() : track->toggleSoloFromKey();
     }
     return true;
 }

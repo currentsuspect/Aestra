@@ -4810,7 +4810,7 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
 
     // Standard text inputs own letter keys (the guard also covers the root path, which routes shortcuts before focus).
     const bool typingInField = dynamic_cast<AestraUI::NUITextInput*>(AestraUI::NUIComponent::getFocusedComponent()) != nullptr;
-    if (!typingInField && m_transportBar && m_transportBar->handleShortcutKey(event)) return true; // R: Record
+    if (!typingInField && !m_musicalTyping.isEnabled() && m_transportBar && m_transportBar->handleShortcutKey(event)) return true; // R: Record (a note while Caps Lock typing is on)
     if (!typingInField && m_musicalTyping.handleKeyEvent(event)) {
         if (m_transportBar) {
             m_transportBar->setMusicalTypingStatus(m_musicalTyping.isEnabled(), m_musicalTyping.displayOctave());

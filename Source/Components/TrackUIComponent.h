@@ -168,6 +168,8 @@ public:
     void setSelected(bool selected) { m_selected = selected; }
     bool isSelected() const { return m_selected; }
     /// The S and O keys: flip the header button and run what its click runs, so the undo step is the same one.
+    bool isSoloToggled() const { return m_soloButton && m_soloButton->isToggled(); }
+    bool isArmToggled() const { return m_recordButton && m_recordButton->isToggled(); }
     void toggleSoloFromKey() { if (m_soloButton) { m_soloButton->setToggled(!m_soloButton->isToggled()); onSoloToggled(); } }
     void toggleArmFromKey() { if (m_recordButton) { m_recordButton->setToggled(!m_recordButton->isToggled()); onRecordToggled(); } }
     void setSelectedClipId(ClipInstanceID clipId) {

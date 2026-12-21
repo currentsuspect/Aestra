@@ -109,6 +109,21 @@ expect_guard("keyed() row canonical" pass [=[keyed("Cut", "Ctrl+X", [this]() {})
 expect_guard("addAction() row with a bad key" fail [=[addAction("Open", "Return", [this]() {});]=])
 expect_guard("addAction() row canonical" pass [=[addAction("Open", "Enter", [this]() {}); addAction("Make unique", "", [this]() {});]=])
 
+# ---- review hardening (CodeRabbit on #1631) --------------------------------------------
+expect_guard("Log:: inside user text does not exempt the literal" fail [=[showToast("Log::info @EM@ details");]=])
+expect_guard("// inside a literal does not hide a later em dash" fail [=[showToast("Tip // note @EM@ next");]=])
+expect_guard("shortcut text in a comment is ignored" pass [=[// item->setShortcut("Del");
+/* keyed("Delete", "Del", f); */
+int x = 0; // old: "Remove (Del)"]=])
+expect_guard("setShortcut split over two lines is still checked" fail [=[item->setShortcut(
+    "Del");]=])
+expect_guard("keyed() split over two lines is still checked" fail [=[keyed("Delete",
+      "Del", callback);]=])
+expect_guard("empty trailing alternative" fail [=[item->setShortcut("Ctrl+S / ");]=])
+expect_guard("empty leading alternative" fail [=[item->setShortcut(" / Ctrl+S");]=])
+expect_guard("Double-click badge, canonical" pass [=[a("Edit (Double-click)");]=])
+expect_guard("double-click badge, wrong case" fail [=[a("Edit (double-click)");]=])
+
 if(failures GREATER 0)
     message(FATAL_ERROR "UserTextStyleGuard self-test: ${failures} of ${checks} checks failed")
 endif()
