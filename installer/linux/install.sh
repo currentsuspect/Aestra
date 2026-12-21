@@ -66,6 +66,15 @@ if [ "$here" = "$app_real" ]; then
 fi
 
 mkdir -p "$root" "$(dirname "$desktop")" "$(dirname "$icon")" "$(dirname "$mime")"
+# Aestra updates itself by staging Aestra.new beside the app and keeping the old copy as Aestra.old until the next
+# start. Never race it: stop while an update is staged, and put an interrupted swap back before going on.
+if [ -e "$app.new" ]; then
+  echo "Aestra has an update staged to install. Open Aestra once to finish it, then run install.sh again, or run ./install.sh --uninstall first." >&2
+  exit 1
+fi
+if [ ! -d "$app" ] && [ -d "$app.old" ]; then
+  mv -- "$app.old" "$app"
+fi
 # Copy into a fresh folder first, then swap, so a failed copy never leaves half an Aestra behind.
 rm -rf -- "$app.new"
 cp -R -- "$here" "$app.new"

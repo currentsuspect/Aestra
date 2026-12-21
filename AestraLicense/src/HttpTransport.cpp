@@ -222,7 +222,11 @@ DownloadResult CurlHttpTransport::download(const DownloadRequest& request, const
         if (isAllowedHeaderName(name)) headers = curl_slist_append(headers, (name + ": " + value).c_str());
     }
     curl_easy_setopt(curl, CURLOPT_URL, request.url.c_str());
+#if LIBCURL_VERSION_NUM >= 0x075500
     curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "https"); // a download is https or nothing
+#else
+    curl_easy_setopt(curl, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS); // headers before 7.85 have no string form
+#endif
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 0L);     // the file is on the host the feed named, not wherever it points
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, static_cast<long>(request.connectTimeoutMs));

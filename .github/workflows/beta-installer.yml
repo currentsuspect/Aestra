@@ -135,7 +135,7 @@ jobs:
           Get-ChildItem $crt.FullName -Filter *.dll | Copy-Item -Destination $out\
           Copy-Item -Recurse build\bin\AestraAssets $out\AestraAssets
           Copy-Item LICENSE $out\
-          Copy-Item "installer\READ ME FIRST.txt" $out\
+          (Get-Content "installer\READ ME FIRST.txt" -Raw).Replace('@VERSION@', $env:AESTRA_BUILD_VERSION) | Set-Content "$out\READ ME FIRST.txt" -NoNewline
           "APP_DIR=$out" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Get-ChildItem -Recurse $out | Select-Object FullName, Length
 
@@ -305,7 +305,8 @@ jobs:
           mkdir -p "$out"
           cp build/bin/Aestra build/bin/AestraPluginHost build/bin/AestraUpdater "$out/"
           cp -r build/bin/AestraAssets "$out/"
-          cp LICENSE "installer/READ ME FIRST.txt" installer/linux/install.sh installer/linux/aestra-256.png installer/linux/aestra-project.xml "$out/"
+          cp LICENSE installer/linux/install.sh installer/linux/aestra-256.png installer/linux/aestra-project.xml "$out/"
+          sed "s/@VERSION@/$AESTRA_BUILD_VERSION/g" "installer/READ ME FIRST.txt" > "$out/READ ME FIRST.txt"
           chmod +x "$out/install.sh"
           strip "$out/Aestra" "$out/AestraPluginHost" "$out/AestraUpdater"
           # libsodium's soname differs between distros (.so.23 here, .so.26 on Arch/newer), so ship ours
