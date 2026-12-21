@@ -5,21 +5,28 @@ import test from 'node:test';
 import worker, { parseDownloadRoute, parseRoute, parseToolRoute } from '../src/index.mjs';
 
 class FakeR2 {
-  constructor() { this.objects = new Map(); this.sums = new Map(); }
+  constructor() { this.objects = new Map(); this.sums = new Map(); this.etags = new Map(); this.writes = 0; }
   async put(key, body, opts) {
     const bytes = typeof body === 'string' ? Buffer.from(body) : Buffer.from(await new Response(body).arrayBuffer());
-    // Like R2: a given sha256 must match the bytes, and the If-None-Match check and the write happen together, so
-    // racing creates cannot both win.
-    if (opts?.sha256 && createHash('sha256').update(bytes).digest('hex') !== opts.sha256) throw new Error('checksum mismatch');
+    // Like R2: a given sha256 must match the bytes (BadDigest, code 10037), and the condition check and the write happen
+    // together, so racing creates or updates cannot both win.
+    if (opts?.sha256 && createHash('sha256').update(bytes).digest('hex') !== opts.sha256)
+      throw new Error('put: The SHA-256 checksum you specified did not match what we received. (10037)');
     if (opts?.onlyIf?.get?.('if-none-match') === '*' && this.objects.has(key)) return null;
+    if (opts?.onlyIf?.etagMatches !== undefined && this.etags.get(key) !== opts.onlyIf.etagMatches) return null;
     this.objects.set(key, bytes);
+    this.etags.set(key, `e${++this.writes}`);
     if (opts?.sha256) this.sums.set(key, Buffer.from(opts.sha256, 'hex')); else this.sums.delete(key);
-    return { size: bytes.length, httpEtag: '"x"' };
+    return this.meta(key);
   }
-  async head(key) {
+  meta(key) {
     const b = this.objects.get(key);
     const sum = this.sums.get(key);
-    return b ? { size: b.length, httpEtag: '"x"', checksums: sum ? { sha256: sum.buffer.slice(sum.byteOffset, sum.byteOffset + sum.length) } : {} } : null;
+    const etag = this.etags.get(key);
+    return { size: b.length, etag, httpEtag: `"${etag}"`, checksums: sum ? { sha256: sum.buffer.slice(sum.byteOffset, sum.byteOffset + sum.length) } : {} };
+  }
+  async head(key) {
+    return this.objects.has(key) ? this.meta(key) : null;
   }
   async get(key, opts) {
     const b = this.objects.get(key);
@@ -28,10 +35,23 @@ class FakeR2 {
     if (r) {
       const offset = Number(r[1]);
       const end = r[2] ? Number(r[2]) : b.length - 1;
-      return { size: b.length, httpEtag: '"x"', body: b.subarray(offset, end + 1), range: { offset, length: end - offset + 1 } };
+      return { ...this.meta(key), body: b.subarray(offset, end + 1), range: { offset, length: end - offset + 1 } };
     }
-    return { size: b.length, httpEtag: '"x"', body: b };
+    return { ...this.meta(key), body: new Response(b).body };
   }
+}
+
+// Workers' crypto.DigestStream (not in Node): a WritableStream whose `digest` resolves to the hash of what was written.
+if (!globalThis.crypto.DigestStream) {
+  globalThis.crypto.DigestStream = class extends WritableStream {
+    constructor(algorithm) {
+      const h = createHash(algorithm.replace('-', '').toLowerCase());
+      let done;
+      const digest = new Promise((resolve) => { done = resolve; });
+      super({ write(chunk) { h.update(chunk); }, close() { const d = h.digest(); done(d.buffer.slice(d.byteOffset, d.byteOffset + d.length)); } });
+      this.digest = digest;
+    }
+  };
 }
 class FakeKV {
   constructor() { this.map = new Map(); }
@@ -198,7 +218,7 @@ test('a tool is public: no founder key, no auth, Range works, and nothing is cou
   const full = await worker.fetch(req('GET', path), env);
   assert.equal(full.status, 200);
   assert.equal(await full.text(), 'ELF-bytes-here');
-  assert.match(full.headers.get('cache-control'), /immutable/);
+  assert.match(full.headers.get('cache-control'), /no-cache/, 'a tool corrected at its URL reaches browsers');
   assert.equal((await worker.fetch(req('HEAD', path), env)).headers.get('content-length'), '14');
   const part = await worker.fetch(req('GET', path, { range: 'bytes=4-8' }), env);
   assert.equal(part.status, 206);
@@ -283,15 +303,28 @@ test('CI names the newest installer, and the download link follows it', async ()
   assert.match(r.headers.get('cache-control'), /max-age=300/);
   assert.equal((await worker.fetch(req('GET', '/download/linux'), env)).status, 404, 'Linux has none yet');
 
-  // A stale re-run cannot move the link back to an older build; a deliberate rollback can.
+  // A stale re-run, or an old signed pointer sent again, cannot move the link back to an older build. Going back on
+  // purpose is signed too: over the live version it names, and only soon after it was signed.
   const OLD = 'Aestra-0.9.0-beta.0-windows-x64-setup.exe';
   assert.equal((await put(`/stable/windows-x64/${OLD}`, 'MZ0')).status, 200);
   const older = pointer(OLD, 3, '0.9.0-beta.0', sha('MZ0'));
+  const now = Math.floor(Date.now() / 1000);
+  const link = async () => (await worker.fetch(req('GET', '/download/windows'), env)).headers.get('location');
   assert.equal((await put('/stable/windows-x64/installer.json', older)).status, 409);
-  assert.equal((await worker.fetch(req('GET', '/download/windows'), env)).headers.get('location'), `/stable/windows-x64/${SETUP}`);
-  assert.equal((await put('/stable/windows-x64/installer.json', older, { 'x-aestra-rollback': '1' })).status, 200);
-  assert.equal((await worker.fetch(req('GET', '/download/windows'), env)).headers.get('location'), `/stable/windows-x64/${OLD}`);
+  assert.equal((await put('/stable/windows-x64/installer.json', older, { 'x-aestra-rollback': '1' })).status, 409, 'an unsigned rollback header does nothing');
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(OLD, 3, '0.9.0-beta.0', sha('MZ0'), { rollback_from: '0.9.0-beta.2', signed_at: now }))).status, 409, 'signed over another version');
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(OLD, 3, '0.9.0-beta.0', sha('MZ0'), { rollback_from: '0.9.0-beta.1', signed_at: now - 7200 }))).status, 409, 'signed too long ago');
+  assert.equal(await link(), `/stable/windows-x64/${SETUP}`);
+  const rollback = pointer(OLD, 3, '0.9.0-beta.0', sha('MZ0'), { rollback_from: '0.9.0-beta.1', signed_at: now });
+  assert.equal((await put('/stable/windows-x64/installer.json', rollback)).status, 200);
+  assert.equal(await link(), `/stable/windows-x64/${OLD}`);
   assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3))).status, 200, 'forward again');
+  const NEXT = 'Aestra-0.9.0-beta.2-windows-x64-setup.exe';
+  assert.equal((await put(`/stable/windows-x64/${NEXT}`, 'MZ2')).status, 200);
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(NEXT, 3, '0.9.0-beta.2', sha('MZ2')))).status, 200);
+  assert.equal((await put('/stable/windows-x64/installer.json', rollback)).status, 409, 'a used rollback cannot be replayed over a later release');
+  assert.equal(await link(), `/stable/windows-x64/${NEXT}`);
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, '0.9.0-beta.1', sha('MZ!'), { rollback_from: '0.9.0-beta.2', signed_at: now }))).status, 200);
 
   // The pointer is public and short-lived; the installer is public, immutable and arrives under its own name.
   const p = await worker.fetch(req('GET', '/stable/windows-x64/installer.json'), env);
@@ -344,9 +377,15 @@ test('a published stable file never changes: the same bytes again succeed, diffe
   assert.equal((await put(`/stable/windows-x64/${SETUP}`, 'MZ-other')).status, 409);
   assert.equal((await put(`/stable/windows-x64/${SETUP}`, 'MZ-firstX')).status, 409, 'a different size too');
   assert.equal(env.RELEASES.objects.get(`stable/windows-x64/${SETUP}`).toString(), 'MZ-first');
-  // A file stored before SHA-256s were kept cannot be confirmed as the same, so it is refused too.
+  // A file stored before R2 kept its SHA-256 is hashed from the bucket: the same bytes succeed, different ones do not.
   await env.RELEASES.put('stable/windows-x64/Aestra-0.1.0-windows-x64.zip', 'legacy');
-  assert.equal((await put('/stable/windows-x64/Aestra-0.1.0-windows-x64.zip', 'legacy')).status, 409);
+  assert.equal((await put('/stable/windows-x64/Aestra-0.1.0-windows-x64.zip', 'legacy')).status, 200);
+  assert.equal((await put('/stable/windows-x64/Aestra-0.1.0-windows-x64.zip', 'legacX')).status, 409);
+  assert.equal(env.RELEASES.objects.get('stable/windows-x64/Aestra-0.1.0-windows-x64.zip').toString(), 'legacy');
+  // A wrong SHA-256 is the uploader's mistake (400); any other failure to store is worth retrying (503).
+  const broken = setup();
+  broken.RELEASES.put = async () => { throw new Error('put: We encountered an internal error. Please try again. (10001)'); };
+  assert.equal((await worker.fetch(upload(`/stable/windows-x64/${SETUP}`, 'MZ'), broken)).status, 503);
   // Two uploads racing for a new name: exactly one is stored, the other is refused, and the stored bytes are the winner's.
   const racing = `/stable/linux-x64/${APPIMAGE}`;
   const [a, b] = await Promise.all([put(racing, 'AppImage-A'), put(racing, 'AppImage-B')]);
@@ -404,4 +443,51 @@ test('versions order as the app orders them', async () => {
     assert.equal(compareVersions(order[i + 1], order[i]), 1);
   }
   assert.equal(compareVersions('0.9.0-beta.1', '0.9.0-beta.1'), 0);
+  // Exact past 2^53, in both orders.
+  assert.equal(compareVersions('0.9.0-9007199254740992', '0.9.0-9007199254740993'), -1);
+  assert.equal(compareVersions('0.9.0-9007199254740993', '0.9.0-9007199254740992'), 1);
+  assert.equal(compareVersions('0.9.0-99999999999999999999', '0.9.0-100000000000000000000'), -1);
+  assert.equal(compareVersions('0.9.0-9007199254740993', '0.9.0-9007199254740993'), 0);
+});
+
+test('the download link follows only a signed pointer, to the file its signature names', async () => {
+  const env = setup();
+  await env.RELEASES.put(`stable/windows-x64/${SETUP}`, 'MZ!');
+  // A pointer left in the bucket some other way (an older Worker accepted any upload-key write) is ignored.
+  await env.RELEASES.put('stable/windows-x64/installer.json', JSON.stringify({ schema: 1, version: '0.9.0-beta.1', file: SETUP, size: 3 }));
+  assert.equal((await worker.fetch(req('GET', '/download/windows'), env)).status, 404);
+  // A signed envelope whose flat fields were edited: the redirect goes by the signed payload.
+  const good = JSON.parse(pointer(SETUP, 3));
+  await env.RELEASES.put('stable/windows-x64/installer.json', JSON.stringify({ ...good, file: 'Aestra-6.6.6-windows-x64-setup.exe', version: '6.6.6' }));
+  assert.equal((await worker.fetch(req('GET', '/download/windows'), env)).headers.get('location'), `/stable/windows-x64/${SETUP}`);
+  // Signed for the other platform: ignored.
+  await env.RELEASES.put('stable/linux-x64/installer.json', pointer(SETUP, 3));
+  assert.equal((await worker.fetch(req('GET', '/download/linux'), env)).status, 404);
+  // A legacy unsigned pointer does not hold back the first signed one.
+  await env.RELEASES.put('stable/windows-x64/installer.json', JSON.stringify({ schema: 1, version: '9.9.9', file: 'x', size: 1 }));
+  assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/installer.json', up, pointer(SETUP, 3)), env)).status, 200);
+});
+
+test('two pointer uploads at once cannot leave the older one live', async () => {
+  const env = setup();
+  const NEW = 'Aestra-0.9.0-beta.2-windows-x64-setup.exe';
+  await env.RELEASES.put(`stable/windows-x64/${SETUP}`, 'MZ!', { sha256: sha('MZ!') });
+  await env.RELEASES.put(`stable/windows-x64/${NEW}`, 'MZ2', { sha256: sha('MZ2') });
+  const send = (body) => worker.fetch(req('PUT', '/stable/windows-x64/installer.json', up, body), env);
+  assert.equal((await send(pointer('Aestra-0.9.0-beta.1-windows-x64-setup.exe', 3))).status, 200);
+  // Both read beta.1 as live and pass the version check; the newer one writes first.
+  const realPut = env.RELEASES.put.bind(env.RELEASES);
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  let held = false;
+  env.RELEASES.put = async (key, body, opts) => {
+    if (!held && key.endsWith('installer.json') && String(body).includes('beta.1')) { held = true; await gate; }
+    return realPut(key, body, opts);
+  };
+  const again = send(pointer(SETUP, 3)); // the older (same as live) publish, held at its write
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal((await send(pointer(NEW, 3, '0.9.0-beta.2', sha('MZ2')))).status, 200);
+  release();
+  assert.equal((await again).status, 409, 'the pointer changed under it, so it is refused, not written');
+  assert.equal((await worker.fetch(req('GET', '/download/windows'), env)).headers.get('location'), `/stable/windows-x64/${NEW}`);
 });

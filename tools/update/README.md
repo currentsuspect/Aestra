@@ -36,13 +36,24 @@ Settings when you say so. The feed is signed; the app trusts the signature, not 
 - A stable package or installer is published once: the upload carries its SHA-256 (`x-aestra-sha256`), R2 checks the
   bytes against it as they stream in, and the name is created atomically. Uploading the same file again succeeds;
   different bytes under a name already there are refused (HTTP 409), since the edge may already serve the first copy.
-  A changed build needs a new version. If a publish stops part-way, re-run it to finish.
+  A changed build needs a new version. If a publish stops part-way, re-run it to finish. A file stored before R2 kept
+  its SHA-256 is hashed as it streams from the bucket, so re-uploading the same bytes succeeds for it too. A write that
+  fails for any other reason than a wrong SHA-256 gets HTTP 503 and the scripts retry it. If a name ever holds the
+  wrong bytes (the upload key is the only way to write one), only someone with access to the Cloudflare account can
+  clear it: `wrangler r2 object delete aestra-releases/stable/<platform>/<file> --remote`, then publish again.
 - `installer.json` is signed with the update signing key, like the feed (`{payload, signature}`, payload carrying
   `kind: "installer"` and the platform). The Worker checks it with `UPDATE_PUBLIC_KEY` (wrangler.toml, the public half
   in `AestraLicense/update_public_key.hex`), so the upload key alone cannot change what the website's buttons give
   people; only a build signed in the release workflow can. `publish_installer.sh` needs `AESTRA_UPDATE_SIGNING_KEY`.
+  The download links check the signature again when they redirect and go to the file named in the signed payload, so
+  a pointer that got into the bucket any other way (an older Worker, a hand edit) is ignored: the link says "no public
+  build yet" until a signed one is published.
 - `installer.json` must name the stored file's SHA-256, and is refused when it would move the links to an older version
-  than the live one (a stale re-run). To roll back on purpose: `AESTRA_ROLLBACK=1 publish_installer.sh ...`.
+  than the live one (a stale re-run, or an old pointer sent again). To roll back on purpose:
+  `AESTRA_ROLLBACK=1 publish_installer.sh ...`, which signs the live version it replaces (`rollback_from`) and the time
+  (`signed_at`) into the payload; the Worker takes it only over that version and within an hour, so the upload key
+  alone cannot roll back and a signed rollback cannot be kept and used later. Each pointer is written only over the one
+  its check read (R2 conditional put), so two publishes at once cannot leave the older one live; the loser gets 409.
 
 ## Keys (none are in the repo)
 - **Signing key** (Ed25519): private half is the CI secret `AESTRA_UPDATE_SIGNING_KEY`, backed up in

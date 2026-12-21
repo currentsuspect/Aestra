@@ -12,9 +12,11 @@
 #
 # Environment: AESTRA_UPDATE_UPLOAD_KEY (the Worker's UPLOAD_KEY), AESTRA_UPDATE_SIGNING_KEY (Ed25519 seed, hex: the
 # pointer is signed like the update feed, and the Worker refuses one it cannot verify), AESTRA_UPDATE_PUBLIC_KEY
-# (optional: the signature is checked against it before anything is uploaded). AESTRA_ROLLBACK=1 lets the links go back to an
-# older version on purpose; without it the Worker refuses a pointer older than the live one (a stale re-run). Installers are not update packages: the app never
-# fetches them, so they carry no signed feed. The in-app update package goes out with publish.sh, as before.
+# (optional: the signature is checked against it before anything is uploaded). AESTRA_ROLLBACK=1 moves the links back
+# to an older version on purpose: the signed pointer then names the live version it replaces and when it was signed,
+# and the Worker takes it only over that version and only for an hour. Without it the Worker refuses a pointer older
+# than the live one (a stale re-run). Installers are not update packages: the app never fetches them, so they carry
+# no signed feed. The in-app update package goes out with publish.sh, as before.
 set -euo pipefail
 
 platform=${1:?platform}; version=${2:?version}; installer=${3:?installer file}
@@ -37,13 +39,24 @@ size=$(wc -c < "$installer" | tr -d ' ')
 sha256=$(sha256sum "$installer" | cut -d' ' -f1)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+rollback_from=""
+if [ "${AESTRA_ROLLBACK:-}" = 1 ]; then
+  # The version the links are on now, read from the live pointer's signed payload.
+  curl -sS --fail --retry 3 --max-time 60 -o "$work/live.json" "$base/stable/$platform/installer.json" ||
+    { echo "AESTRA_ROLLBACK=1 but no live pointer to go back from" >&2; exit 1; }
+  rollback_from=$(python3 -c 'import json,sys; print(json.loads(json.load(open(sys.argv[1]))["payload"])["version"])' "$work/live.json")
+  echo "rolling the $platform download back from $rollback_from to $version"
+fi
 # The pointer, signed with the update signing key (as make_feed.py signs the feed): { payload, signature }.
-python3 - "$platform" "$version" "$name" "$size" "$sha256" "$work/installer.json" <<'PY'
-import json, os, sys
+python3 - "$platform" "$version" "$name" "$size" "$sha256" "$work/installer.json" "$rollback_from" <<'PY'
+import json, os, sys, time
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
-platform, version, name, size, sha256, out = sys.argv[1:]
-payload = json.dumps({"schema": 1, "kind": "installer", "platform": platform, "version": version,
-                      "file": name, "size": int(size), "sha256": sha256}, separators=(",", ":"))
+platform, version, name, size, sha256, out, rollback_from = sys.argv[1:]
+doc = {"schema": 1, "kind": "installer", "platform": platform, "version": version,
+       "file": name, "size": int(size), "sha256": sha256}
+if rollback_from:
+    doc.update(rollback_from=rollback_from, signed_at=int(time.time()))
+payload = json.dumps(doc, separators=(",", ":"))
 key = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(os.environ["AESTRA_UPDATE_SIGNING_KEY"].strip()))
 signature = key.sign(payload.encode())
 public = os.environ.get("AESTRA_UPDATE_PUBLIC_KEY", "").strip()
@@ -53,12 +66,11 @@ with open(out, "w") as f:
     json.dump({"payload": payload, "signature": signature.hex()}, f)
 PY
 
-rollback=(); [ "${AESTRA_ROLLBACK:-}" = 1 ] && rollback=(-H "x-aestra-rollback: 1")
 put() { # <local file> <remote name>; R2 checks the bytes against the SHA-256 sent with them
   local code
   code=$(curl -sS -o "$work/reply" -w '%{http_code}' --retry 3 --max-time 600 -X PUT \
     -H "Authorization: Bearer $AESTRA_UPDATE_UPLOAD_KEY" -H "x-aestra-sha256: $(sha256sum "$1" | cut -d' ' -f1)" \
-    "${rollback[@]}" --data-binary "@$1" "$base/stable/$platform/$2")
+    --data-binary "@$1" "$base/stable/$platform/$2")
   if [ "$code" != 200 ]; then echo "upload of $2 failed: HTTP $code $(cat "$work/reply")" >&2; exit 1; fi
 }
 put "$installer" "$name"

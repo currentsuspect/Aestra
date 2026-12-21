@@ -143,6 +143,8 @@ function edgeCacheable(route) {
 }
 
 const SHA256 = /^[0-9a-f]{64}$/;
+/** How long a signed rollback can be used: long enough for one publish, too short to keep for later. */
+const ROLLBACK_WINDOW_S = 3600;
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /**
@@ -163,14 +165,32 @@ async function putOnce(req, env, key, length) {
       sha256,
       httpMetadata: { contentType: 'application/octet-stream' },
     });
-  } catch {
-    return json({ error: 'the bytes do not match x-aestra-sha256' }, 400);
+  } catch (err) {
+    // R2 ends the message of its own errors with the code: 10037 is BadDigest, the bytes did not match the SHA-256.
+    // Anything else (R2 unavailable, the upload cut off) is worth retrying, so it is a 5xx, not a checksum error.
+    if (/\(10037\)\s*$/.test(String(err?.message ?? ''))) return json({ error: 'the bytes do not match x-aestra-sha256' }, 400);
+    return json({ error: 'storage write failed, try again' }, 503);
   }
   if (created) return json({ ok: true });
   const existing = await env.RELEASES.head(key);
-  const stored = existing?.checksums?.sha256 ? hex(existing.checksums.sha256) : '';
-  if (stored === sha256 && existing.size === length) return json({ ok: true, unchanged: true });
+  if (existing && existing.size === length && (await storedSha256(env, key, existing)) === sha256) return json({ ok: true, unchanged: true });
   return json({ error: 'already published with different bytes: a changed build needs a new version' }, 409);
+}
+
+/**
+ * The SHA-256 of a stored file, hex. R2 keeps the one it checked on upload; a file stored before that (or by hand) has
+ * none, so its bytes are hashed as they stream from the bucket (crypto.DigestStream: nothing is held in memory). Empty
+ * when it cannot be worked out, which every caller treats as "not the same file".
+ */
+async function storedSha256(env, key, object) {
+  if (object?.checksums?.sha256) return hex(object.checksums.sha256);
+  const DigestStream = globalThis.crypto?.DigestStream;
+  if (!DigestStream) return '';
+  const body = await env.RELEASES.get(key);
+  if (!body?.body) return '';
+  const digest = new DigestStream('SHA-256');
+  await body.body.pipeTo(digest);
+  return hex(await digest.digest);
 }
 
 /**
@@ -191,7 +211,13 @@ export function compareVersions(a, b) {
     if (q === undefined) return 1;
     if (p === q) continue;
     const pn = /^[0-9]+$/.test(p), qn = /^[0-9]+$/.test(q);
-    if (pn && qn) return Number(p) < Number(q) ? -1 : 1;
+    if (pn && qn) {
+      // Exactly, at any length (Number loses digits past 2^53): fewer digits is smaller, then digit by digit.
+      const a = p.replace(/^0+(?=.)/, ''), b = q.replace(/^0+(?=.)/, '');
+      if (a === b) continue;
+      if (a.length !== b.length) return a.length < b.length ? -1 : 1;
+      return a < b ? -1 : 1;
+    }
     if (pn !== qn) return pn ? -1 : 1;
     return p < q ? -1 : 1;
   }
@@ -234,6 +260,8 @@ async function fromBucket(req, env, route) {
   headers.set('accept-ranges', 'bytes');
   headers.set('etag', object.httpEtag ?? '');
   if (route.channel === 'early') headers.set('cache-control', 'private, no-store');
+  // A tool can be corrected at its pinned URL (publish_tool.sh), so browsers ask again each time.
+  else if (route.isTool) headers.set('cache-control', 'public, no-cache');
   else headers.set('cache-control', isFeed ? 'public, max-age=300' : 'public, max-age=31536000, immutable');
   headers.set('content-length', String(object.size));
   // Downloads arrive under their own name (a browser ignores the page's download attribute across sites).
@@ -252,25 +280,43 @@ async function fromBucket(req, env, route) {
 }
 
 /**
- * Reads stable/<platform>/installer.json and redirects to the installer it names. The redirect is cached for five
- * minutes, so a newly published build reaches the website's buttons within that time; the file itself never changes.
+ * Reads stable/<platform>/installer.json and redirects to the installer it names. Only a pointer signed with the update
+ * signing key counts, and the redirect goes to the file named in its signed payload, so a pointer left in the bucket
+ * by anything else (an older Worker, a hand edit) never reaches the website's buttons. The redirect is cached for five
+ * minutes, so a newly published build reaches the buttons within that time; the file itself never changes.
  */
 async function redirectToInstaller(env, platform) {
-  const pointer = await env.RELEASES.get(`stable/${platform}/${INSTALLER_POINTER}`);
-  let doc = null;
-  try {
-    doc = pointer ? JSON.parse(await new Response(pointer.body).text()) : null;
-  } catch {
-    doc = null;
-  }
-  if (!doc || !INSTALLER_FILE[platform].test(doc.file ?? '')) return json({ error: 'no public build yet' }, 404);
+  const signed = await readSignedPointer(env, platform);
+  if (!signed) return json({ error: 'no public build yet' }, 404);
   return new Response(null, {
     status: 302,
     headers: {
-      location: `/stable/${platform}/${doc.file}`,
+      location: `/stable/${platform}/${signed.file}`,
       'cache-control': 'public, max-age=300',
     },
   });
+}
+
+/** The live pointer's signed payload, checked like an upload's (signature, kind, platform, file name), or null. */
+async function readSignedPointer(env, platform) {
+  const object = await env.RELEASES.get(`stable/${platform}/${INSTALLER_POINTER}`);
+  if (!object) return null;
+  try {
+    const stored = JSON.parse(await new Response(object.body).text());
+    if (!(await signedByUpdateKey(env, stored?.payload, stored?.signature))) return null;
+    const doc = JSON.parse(stored.payload);
+    return validPointer(doc, platform) ? doc : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A pointer payload for this platform: an installer's own name, with exactly its version in it. */
+function validPointer(doc, platform) {
+  return Boolean(doc) && doc.schema === 1 && doc.kind === 'installer' && doc.platform === platform &&
+    typeof doc.version === 'string' && typeof doc.file === 'string' &&
+    INSTALLER_FILE[platform].test(doc.file) && doc.file === installerName(platform, doc.version) &&
+    Number.isSafeInteger(doc.size) && doc.size > 0 && SHA256.test(doc.sha256 ?? '');
 }
 
 /** The one file name an installer of this version may have, so the pointer's version is exactly the file's. */
@@ -310,33 +356,38 @@ async function putInstallerPointer(req, env, route) {
   }
   if (!(await signedByUpdateKey(env, envelope.payload, envelope.signature))) return json({ error: 'signature' }, 403);
   // `kind` and `platform` are signed too, so neither a feed's signature nor another platform's pointer fits here.
-  const ok = doc && doc.schema === 1 && doc.kind === 'installer' && doc.platform === route.platform &&
-    typeof doc.version === 'string' && typeof doc.file === 'string' &&
-    INSTALLER_FILE[route.platform].test(doc.file) && doc.file === installerName(route.platform, doc.version) &&
-    Number.isSafeInteger(doc.size) && doc.size > 0 && SHA256.test(doc.sha256 ?? '');
-  if (!ok) return json({ error: 'shape' }, 400);
+  if (!validPointer(doc, route.platform)) return json({ error: 'shape' }, 400);
   // The installer must be here, at that size, with the SHA-256 R2 checked when it was stored.
   const file = await env.RELEASES.head(`stable/${route.platform}/${doc.file}`);
   if (!file || file.size !== doc.size) return json({ error: 'installer missing or size differs' }, 409);
-  if (!file.checksums?.sha256 || hex(file.checksums.sha256) !== doc.sha256) return json({ error: 'installer sha256 differs' }, 409);
-  // Never back to an older build by accident (a stale re-run). A deliberate rollback says so.
-  if (req.headers.get('x-aestra-rollback') !== '1') {
-    const current = await env.RELEASES.get(route.key);
-    let live = null;
-    try {
-      live = current ? JSON.parse(await new Response(current.body).text()) : null;
-    } catch {
-      live = null;
-    }
-    if (live && typeof live.version === 'string' && compareVersions(doc.version, live.version) < 0)
-      return json({ error: `the download links are on ${live.version}, newer than ${doc.version}; send x-aestra-rollback: 1 to go back` }, 409);
+  if ((await storedSha256(env, `stable/${route.platform}/${doc.file}`, file)) !== doc.sha256) return json({ error: 'installer sha256 differs' }, 409);
+  // Never back to an older build by accident (a stale re-run or a replayed old pointer). Going back on purpose is
+  // itself signed: the payload names the version it replaces (rollback_from) and when it was signed (signed_at), so
+  // the upload key alone cannot do it, and a signed rollback cannot be replayed later or over another release.
+  const current = await env.RELEASES.get(route.key);
+  let live = null;
+  try {
+    const stored = current ? JSON.parse(await new Response(current.body).text()) : null;
+    live = stored && (await signedByUpdateKey(env, stored.payload, stored.signature)) ? JSON.parse(stored.payload) : null;
+  } catch {
+    live = null;
+  }
+  if (live && typeof live.version === 'string' && compareVersions(doc.version, live.version) < 0) {
+    const age = Date.now() / 1000 - Number(doc.signed_at);
+    const rollback = doc.rollback_from === live.version && Number.isFinite(age) && age > -300 && age < ROLLBACK_WINDOW_S;
+    if (!rollback)
+      return json({ error: `the download links are on ${live.version}, newer than ${doc.version}; a rollback must be signed for it (AESTRA_ROLLBACK=1)` }, 409);
   }
   // Kept flat for readers (the website reads version and size), with the signed envelope so anyone can check it.
   const body = JSON.stringify({
     schema: 1, version: doc.version, file: doc.file, size: doc.size, sha256: doc.sha256,
     payload: envelope.payload, signature: envelope.signature,
   });
-  await env.RELEASES.put(route.key, body, { httpMetadata: { contentType: 'application/json' } });
+  // Written only over the pointer the check above read: if another publish changed it meanwhile, this one is
+  // refused instead of overwriting it (two publishes cannot both pass the check against the same predecessor).
+  const onlyIf = current ? { etagMatches: current.etag } : new Headers({ 'if-none-match': '*' });
+  const written = await env.RELEASES.put(route.key, body, { onlyIf, httpMetadata: { contentType: 'application/json' } });
+  if (!written) return json({ error: 'the download links changed while this was published; run it again' }, 409);
   return json({ ok: true });
 }
 
