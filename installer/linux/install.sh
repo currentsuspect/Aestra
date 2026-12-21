@@ -39,7 +39,34 @@ refresh_menus() {
   command -v update-mime-database >/dev/null 2>&1 && update-mime-database "$data_home/mime" 2>/dev/null || true
 }
 
+# AestraUpdater runs from a temporary copy with --app-dir naming the folder it updates. After it swaps a new version
+# in, it keeps watching that version start and still owns Aestra.old as the way back, so nothing here may move or
+# delete those folders until it has finished.
+updater_busy() {
+  for p in /proc/[0-9]*; do
+    cmd=$(tr '\000' '\n' < "$p/cmdline" 2>/dev/null) || continue
+    case "$(printf '%s\n' "$cmd" | head -n 1)" in */AestraUpdater) ;; *) continue ;; esac
+    dir=$(printf '%s\n' "$cmd" | sed -n '/^--app-dir$/{n;p;q;}')
+    [ -n "$dir" ] || continue
+    [ "$dir" = "$app" ] && return 0
+    [ -d "$app" ] && [ "$dir" = "$(cd "$app" && pwd -P)" ] && return 0
+  done
+  return 1
+}
+wait_for_updater() {
+  updater_busy || return 0
+  echo "Aestra is finishing an update. Waiting for it..." >&2
+  i=0
+  while [ "$i" -lt 120 ]; do
+    sleep 1; i=$((i + 1))
+    updater_busy || return 0
+  done
+  echo "Aestra's update is still running. Run install.sh again once Aestra has started." >&2
+  exit 1
+}
+
 if [ "${1:-}" = "--uninstall" ]; then
+  wait_for_updater
   rm -rf -- "$app" "$app.new" "$app.old"
   rmdir -- "$root" 2>/dev/null || true
   rm -f -- "$desktop" "$icon" "$mime"
@@ -65,6 +92,7 @@ if [ "$here" = "$app_real" ]; then
   exit 1
 fi
 
+wait_for_updater
 mkdir -p "$root" "$(dirname "$desktop")" "$(dirname "$icon")" "$(dirname "$mime")"
 # Aestra updates itself by staging Aestra.new beside the app and keeping the old copy as Aestra.old until the next
 # start. Never race it: stop while an update is staged, and put an interrupted swap back before going on.
