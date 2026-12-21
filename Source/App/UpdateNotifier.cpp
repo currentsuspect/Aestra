@@ -131,31 +131,49 @@ std::filesystem::path UpdateNotifier::dataDir() const {
 }
 
 // What happened to the last update, told once, and the old version's backup cleared only at the start AFTER the new
-// version has run for a whole session.
+// version has run for a whole session. Each install folder has its own note (updateResultFileName), so another copy of
+// Aestra on the same account (the AppImage beside an installed one) never reads or replaces this one's.
 void UpdateNotifier::handleLastUpdate() {
     namespace fs = std::filesystem;
     const fs::path dir = dataDir();
     if (dir.empty()) return;
-    const fs::path fresh = dir / "last-update.json";
-    const fs::path seen = dir / "last-update.seen.json";
-    std::error_code ec;
     const std::string exe = currentExecutablePath();
     const fs::path appDir = exe.empty() ? fs::path() : fs::path(exe).parent_path();
+    const std::string own = updateResultFileName(appDir.string());
+    const std::string ownSeen = own.substr(0, own.size() - 5) + ".seen.json";
+    // This install's own note first. The shared name is only read when this install has none (an update started by an
+    // older Aestra, whose updater wrote the shared name): it is still reported, but it never clears a backup, since
+    // an older note can't say which install or which update it was for. A backup left that way costs only disk space.
+    std::error_code ec;
+    if (fs::exists(dir / own, ec) || fs::exists(dir / ownSeen, ec)) {
+        handleUpdateNote(dir / own, dir / ownSeen, appDir, true);
+        return;
+    }
+    handleUpdateNote(dir / "last-update.json", dir / "last-update.seen.json", appDir, false);
+}
 
+void UpdateNotifier::handleUpdateNote(const std::filesystem::path& fresh, const std::filesystem::path& seen,
+                                      const std::filesystem::path& appDir, bool mayClearBackup) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
     if (fs::exists(fresh, ec)) {
         std::string text = readFile(fresh.string());
         bool ok = false, rolledBack = false;
-        std::string to, message;
+        std::string to, message, noteAppDir;
         try {
             const JSON j = JSON::parse(text);
             ok = j["ok"].isBool() && j["ok"].asBool();
             rolledBack = j["rolledBack"].isBool() && j["rolledBack"].asBool();
             if (j["to"].isString()) to = j["to"].asString();
             if (j["message"].isString()) message = j["message"].asString();
+            if (j["appDir"].isString()) noteAppDir = j["appDir"].asString();
         } catch (...) {
             fs::remove(fresh, ec);
             return;
         }
+        // Another copy's note (only possible with the shared name) is left for that copy, and nothing else is done on
+        // this start: an older "seen" note here may be from before the update that note reports.
+        if (!updateResultIsForApp(noteAppDir, appDir.string())) return;
         Log::info(std::string("[Update] last update: ") + (ok ? "installed " : "did not install ") + to + " (" + message + ")");
         if (m_hooks.showMessage) {
             if (ok) m_hooks.showMessage("Aestra was updated to " + to + ".");
@@ -168,12 +186,15 @@ void UpdateNotifier::handleLastUpdate() {
         // One whole session has passed since the update: the new version is the one to keep.
         const std::string text = readFile(seen.string());
         bool ok = false;
+        std::string noteAppDir;
         try {
             const JSON j = JSON::parse(text);
             ok = j["ok"].isBool() && j["ok"].asBool();
+            if (j["appDir"].isString()) noteAppDir = j["appDir"].asString();
         } catch (...) {
         }
-        if (ok) fs::remove_all(appDir.string() + ".old", ec);
+        if (!updateResultIsForApp(noteAppDir, appDir.string())) return;
+        if (ok && mayClearBackup) fs::remove_all(appDir.string() + ".old", ec);
         fs::remove(seen, ec);
     }
 }
@@ -239,7 +260,7 @@ void UpdateNotifier::applyPendingRestart() {
     if (!m_restartRequested || !m_session || m_session->state().phase != InstallPhase::Ready) return;
     m_restartRequested = false;
     std::string error;
-    const std::filesystem::path result = dataDir() / "last-update.json";
+    const std::filesystem::path result = dataDir() / updateResultFileName(m_layout.appDir);
     if (!launchUpdater(m_layout, result.string(), currentVersion(), m_installingVersion, currentProcessId(), &error))
         Log::error("[Update] could not hand over to the updater: " + error);
     else

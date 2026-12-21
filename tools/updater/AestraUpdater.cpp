@@ -118,6 +118,7 @@ int main(int argc, char** argv) {
     plan.backupDir = args["backup"];
     plan.exeName = args["exe"];
     const fs::path resultFile = args["result"];
+    const std::string appDirArg = args["app-dir"];
     const std::string from = args.count("from") ? args["from"] : "", to = args.count("to") ? args["to"] : "";
     const int watchSeconds = args.count("watch-seconds") ? std::max(0, std::atoi(args["watch-seconds"].c_str())) : 20;
     const int waitSeconds = args.count("wait-seconds") ? std::max(1, std::atoi(args["wait-seconds"].c_str())) : 60;
@@ -125,7 +126,7 @@ int main(int argc, char** argv) {
 
     // 1. Aestra must be gone: its files are the ones about to move.
     if (pid > 0 && !waitForExit(pid, waitSeconds * 1000)) {
-        writeResultFile(resultFile, from, to, false, false, "Aestra did not close in time, so nothing was changed");
+        writeResultFile(resultFile, from, to, appDirArg, false, false, "Aestra did not close in time, so nothing was changed");
         return 3;
     }
 
@@ -133,7 +134,7 @@ int main(int argc, char** argv) {
     const Result swap = applyUpdate(plan);
     if (!swap.ok()) {
         const bool oldIsBack = swap.outcome != Outcome::RollbackFailed;
-        writeResultFile(resultFile, from, to, false, swap.outcome == Outcome::InstallFailed, swap.message);
+        writeResultFile(resultFile, from, to, appDirArg, false, swap.outcome == Outcome::InstallFailed, swap.message);
         if (oldIsBack) {
             Child old;
             launch(plan.appDir, plan.exeName, old); // the version they had keeps working
@@ -144,7 +145,7 @@ int main(int argc, char** argv) {
 
     // 3. Say it worked BEFORE the new version starts, so the new version can announce "updated" the moment it opens (the
     //    watch below can take 20 s). If it then fails to start, the note is overwritten with the failure.
-    writeResultFile(resultFile, from, to, true, false, "updated");
+    writeResultFile(resultFile, from, to, appDirArg, true, false, "updated");
 
     // 4. Start the new version and watch it start.
     Child fresh;
@@ -156,7 +157,7 @@ int main(int argc, char** argv) {
         const Result back = rollbackUpdate(plan);
         const std::string why = !started ? "the new version could not be started"
                                          : "the new version closed with an error right after starting";
-        writeResultFile(resultFile, from, to, false, back.ok(), why + (back.ok() ? "; the previous version was restored" : "; the previous version could not be restored: " + back.message));
+        writeResultFile(resultFile, from, to, appDirArg, false, back.ok(), why + (back.ok() ? "; the previous version was restored" : "; the previous version could not be restored: " + back.message));
         if (back.ok()) {
             Child old;
             launch(plan.appDir, plan.exeName, old);

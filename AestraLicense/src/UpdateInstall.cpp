@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -317,6 +318,40 @@ std::string currentExecutablePath() {
     const ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
     return n > 0 ? std::string(buf, static_cast<size_t>(n)) : std::string();
 #endif
+}
+
+bool updateResultIsForApp(const std::string& noteAppDir, const std::string& appDir) {
+    if (noteAppDir.empty()) return true;
+    if (appDir.empty()) return false;
+    std::error_code ec;
+    const bool same = fs::equivalent(fs::path(noteAppDir), fs::path(appDir), ec);
+    if (!ec) return same;
+    return fs::path(noteAppDir).lexically_normal() == fs::path(appDir).lexically_normal();
+}
+
+std::string updateResultFileName(const std::string& appDir) {
+    if (appDir.empty()) return "last-update.json";
+    std::string key = appDir;
+#ifdef _WIN32
+    // Windows paths ignore case and can be written long or short (PROGRA~1): hash one spelling of the folder.
+    {
+        std::error_code ec;
+        const std::wstring wide = fs::path(appDir).wstring();
+        wchar_t buf[MAX_PATH * 4] = {};
+        const DWORD n = GetLongPathNameW(wide.c_str(), buf, static_cast<DWORD>(sizeof(buf) / sizeof(buf[0])));
+        if (n > 0 && n < sizeof(buf) / sizeof(buf[0])) key = fs::path(std::wstring(buf, n)).string();
+        for (char& c : key) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+#endif
+    uint64_t h = 1469598103934665603ULL; // FNV-1a: stable across builds and platforms, unlike std::hash
+    for (const unsigned char c : key) {
+        h ^= c;
+        h *= 1099511628211ULL;
+    }
+    static const char hex[] = "0123456789abcdef";
+    std::string name = "last-update-";
+    for (int shift = 60; shift >= 0; shift -= 4) name += hex[(h >> shift) & 0xF];
+    return name + ".json";
 }
 
 bool installLocationWritable(const std::string& appDir, std::string* why) {

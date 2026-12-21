@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-aestra-project">
+    <comment>Aestra project</comment>
+    <glob pattern="*.aes" case-sensitive="true"/>
+  </mime-type>
+</mime-info>

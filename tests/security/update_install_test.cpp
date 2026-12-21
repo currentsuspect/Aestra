@@ -476,6 +476,39 @@ int main() {
     }
 #endif
 
+    // The updater's note about an update belongs to the copy it updated. Another copy of Aestra (the AppImage, a second
+    // unpacked folder) must leave it alone, or the installed copy never says how the update went and deletes its
+    // backup a session early.
+    {
+        const fs::path root = fs::temp_directory_path() / ("aestra-note-owner-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        std::error_code ec;
+        fs::remove_all(root, ec);
+        fs::create_directories(root / "aestra-app" / "Aestra", ec);
+        fs::create_directories(root / "appimage" / "app", ec);
+        const fs::path installed = root / "aestra-app" / "Aestra";
+        check(updateResultIsForApp(installed.string(), installed.string()), "the note is for the folder it names");
+        check(updateResultIsForApp((root / "aestra-app" / "." / "Aestra").string(), installed.string()), "the same folder written another way still matches");
+        check(!updateResultIsForApp(installed.string(), (root / "appimage" / "app").string()), "a copy in another folder leaves the note alone");
+        check(!updateResultIsForApp(installed.string(), std::string()), "a copy that cannot tell its own folder leaves the note alone");
+        check(updateResultIsForApp("", (root / "appimage" / "app").string()), "a note from an older updater, which names no folder, is read as before");
+#ifndef _WIN32
+        fs::create_directory_symlink(installed, root / "link-to-installed", ec);
+        if (!ec) check(updateResultIsForApp((root / "link-to-installed").string(), installed.string()), "a symlink to the same folder matches");
+#endif
+        fs::remove_all(root, ec);
+    }
+
+    // Each install keeps its own update note, so a second copy of Aestra can never overwrite or read another's.
+    {
+        const std::string a = updateResultFileName("/home/u/.local/share/aestra-app/Aestra");
+        const std::string b = updateResultFileName("/tmp/.mount_Aestra/app");
+        check(a.rfind("last-update-", 0) == 0 && a.size() == std::string("last-update-").size() + 16 + 5 && a.substr(a.size() - 5) == ".json",
+              "an install's note is last-update-<16 hex>.json");
+        check(a == updateResultFileName("/home/u/.local/share/aestra-app/Aestra"), "the same folder always gets the same note");
+        check(a != b, "two folders get two notes");
+        check(updateResultFileName("") == "last-update.json", "a copy that cannot tell its folder uses the old shared name");
+    }
+
     if (g_failures == 0) std::cout << "update install: all checks passed\n";
     return g_failures == 0 ? 0 : 1;
 }
