@@ -3,7 +3,8 @@ name: Beta Installer
 # Builds Aestra the way testers get it and wraps it for installing:
 #   Windows  Aestra-<version>-windows-x64-setup.exe   (Inno Setup, installer/installer.iss)
 #            Aestra-<version>-windows-x64.zip         (the same folder; also the in-app update package)
-#   Linux    Aestra-<version>-linux-x64.tar.gz        (folder with installer/linux/install.sh; also the update package)
+#   Linux    Aestra-<version>-linux-x64.AppImage      (the Linux download: one file, make it executable, double-click)
+#            Aestra-<version>-linux-x64.tar.gz        (folder with installer/linux/install.sh; also the update package)
 #
 # The build steps are early-access.yml's (branch early-access/v0.8.3), so the installer holds exactly what testers
 # have been running. Unlike that workflow this one PUBLISHES NOTHING: no update feed, no release, no upload to
@@ -12,7 +13,8 @@ name: Beta Installer
 #
 # Each platform proves its installer on a clean runner: Windows installs silently, starts the INSTALLED app on
 # software OpenGL until it logs a core GL context, then uninstalls and checks the app is gone and user data is not.
-# Linux installs into a throwaway home, checks every library resolves, then uninstalls.
+# Linux installs the tar.gz into a throwaway home, checks every library resolves, then uninstalls; the AppImage is
+# unpacked and started under Xvfb on a second clean runner.
 
 on:
   pull_request:
@@ -37,6 +39,9 @@ concurrency:
 
 env:
   VCPKG_REF: 52f5569a8e867859fac967c1e3f10ca0a8a3cc39 # vcpkg tag 2026.03.18, same as ci.yml and early-access.yml
+  # appimagetool 1.9.1 (a versioned release, not "continuous"); the hash is checked before it is run.
+  APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+  APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
 
 jobs:
   version:
@@ -302,6 +307,49 @@ jobs:
           python3 tools/update/check_package_size.py linux-x64 "$out.tar.gz"
           echo "PACKAGE=$out.tar.gz" >> "$GITHUB_ENV"
 
+      # The Linux download. The AppDir holds the same folder as the tar.gz (so AestraAssets and lib/ sit beside the
+      # binary); AppRun starts it with that folder as the working directory. The AppImage is read-only, so a tester
+      # updates by downloading the next one; the logs and settings go to the per-user folders as always.
+      - name: Build the AppImage
+        run: |
+          set -euo pipefail
+          out="Aestra-$AESTRA_BUILD_VERSION-linux-x64"
+          appdir=AppDir
+          mkdir -p "$appdir/app" "$appdir/usr/share/applications"
+          cp -a "$out"/. "$appdir/app/"
+          rm "$appdir/app/install.sh"   # the AppImage needs no installing
+          cat > "$appdir/AppRun" <<'RUN'
+          #!/bin/sh
+          here=$(dirname "$(readlink -f "$0")")
+          cd "$here/app" || exit 1
+          exec ./Aestra "$@"
+          RUN
+          chmod +x "$appdir/AppRun"
+          cat > "$appdir/aestra.desktop" <<'DESKTOP'
+          [Desktop Entry]
+          Type=Application
+          Name=Aestra
+          Comment=Make music
+          Exec=Aestra
+          Icon=aestra
+          Terminal=false
+          Categories=AudioVideo;Audio;Midi;
+          DESKTOP
+          cp "$appdir/aestra.desktop" "$appdir/usr/share/applications/"
+          cp AestraAssets/brand/aestra-mark.svg "$appdir/aestra.svg"
+          ln -s aestra.svg "$appdir/.DirIcon"
+          command -v desktop-file-validate >/dev/null || sudo apt-get install -y desktop-file-utils
+          desktop-file-validate "$appdir/aestra.desktop"
+
+          curl -fsSL -o appimagetool.AppImage "$APPIMAGETOOL_URL"
+          echo "$APPIMAGETOOL_SHA256  appimagetool.AppImage" | sha256sum -c -
+          chmod +x appimagetool.AppImage
+          # The runner has no FUSE, so the tool unpacks itself and runs from there.
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool.AppImage "$appdir" "$out.AppImage"
+          chmod +x "$out.AppImage"
+          ls -l "$out.AppImage"
+          echo "APPIMAGE=$out.AppImage" >> "$GITHUB_ENV"
+
       - name: Install, check, uninstall (smoke test)
         run: |
           set -euo pipefail
@@ -327,6 +375,71 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Aestra-${{ env.AESTRA_BUILD_VERSION }}-linux-x64
-          path: ${{ env.PACKAGE }}
+          path: |
+            ${{ env.APPIMAGE }}
+            ${{ env.PACKAGE }}
           if-no-files-found: error
+          retention-days: 14
+
+  # What a tester does: download the AppImage on a plain machine, make it executable, run it. A fresh runner has none
+  # of the build tools, only the libraries a desktop already has. No FUSE here, so the AppImage unpacks itself to run.
+  linux-appimage-check:
+    name: Linux AppImage check
+    needs: [version, linux]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      AESTRA_BUILD_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Aestra-${{ needs.version.outputs.version }}-linux-x64
+          path: dl
+
+      - name: Runtime libraries a desktop has, plus a virtual screen with software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libsdl2-2.0-0 libfreetype6 libasound2 libsecret-1-0 libgl1-mesa-dri libglx-mesa0
+
+      - name: Unpack and start the AppImage (smoke test)
+        run: |
+          set -euo pipefail
+          cd dl
+          img=$(ls Aestra-*-linux-x64.AppImage)
+          chmod +x "$img"
+          export APPIMAGE_EXTRACT_AND_RUN=1
+
+          ./"$img" --appimage-extract >/dev/null
+          for f in AppRun aestra.desktop aestra.svg app/Aestra app/AestraPluginHost app/AestraUpdater app/lib app/AestraAssets/fonts/Archivo/Archivo-Regular.ttf app/LICENSE; do
+            [ -e "squashfs-root/$f" ] || { echo "::error::the AppImage has no $f"; exit 1; }
+          done
+          [ ! -e squashfs-root/app/install.sh ] || { echo "::error::install.sh should not be in the AppImage"; exit 1; }
+          for b in Aestra AestraPluginHost AestraUpdater; do
+            if ldd "squashfs-root/app/$b" | grep "not found"; then echo "::error::$b has a library that does not resolve"; exit 1; fi
+          done
+
+          # Start it the way a double-click does, in a throwaway home, on software OpenGL.
+          export HOME="$PWD/home" XDG_STATE_HOME= XDG_DATA_HOME= XDG_CONFIG_HOME=
+          mkdir -p "$HOME"
+          export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe MESA_GL_VERSION_OVERRIDE=4.5 MESA_GLSL_VERSION_OVERRIDE=450
+          # timeout ends a healthy run with 124; any other status means the app stopped by itself.
+          status=0
+          timeout 25 xvfb-run -a -s "-screen 0 1920x1080x24" ./"$img" > run.out 2>&1 || status=$?
+          cat run.out
+          log=$(ls -t "$HOME"/.local/state/aestra/aestra-*.log 2>/dev/null | head -1 || true)
+          echo "--- log: ${log:-none}"
+          [ -n "$log" ] && tail -n 40 "$log"
+          mkdir -p ../smoke-out; cp run.out ../smoke-out/; [ -z "$log" ] || cp "$log" ../smoke-out/
+          [ "$status" = 124 ] || { echo "::error::the AppImage did not stay running (exit status $status)"; exit 1; }
+          [ -n "$log" ] || { echo "::error::no log file was written"; exit 1; }
+          grep -q "SDL_GL_CreateContext Error" run.out && { echo "::error::OpenGL context could not be created"; exit 1; }
+          grep -q "\[UIState\] Applied window state" "$log" || { echo "::error::the window never came up (no window state in the log)"; exit 1; }
+          echo "Smoke test passed: unpacked, libraries resolve, ran 25 s on software OpenGL with its window up."
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: linux-appimage-smoke-test
+          path: smoke-out
+          if-no-files-found: ignore
           retention-days: 14
