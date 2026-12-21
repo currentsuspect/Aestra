@@ -68,6 +68,11 @@ struct UpdateLayout {
 /// Absolute path of the running program (empty if the system will not say).
 std::string currentExecutablePath();
 
+/// Whether the updater's note about the last update (its "appDir", @p noteAppDir) is for the copy of Aestra running from
+/// @p appDir. A copy anywhere else, such as the AppImage beside an installed Aestra, must leave the note alone: it is
+/// the updated copy's to report and to act on. A note with no folder comes from an older updater and is read as before.
+bool updateResultIsForApp(const std::string& noteAppDir, const std::string& appDir);
+
 /// Whether this install can replace itself: the folder and the one above it can be written. False sets @p why in words
 /// a person can act on. (No elevation is ever attempted.)
 bool installLocationWritable(const std::string& appDir, std::string* why);

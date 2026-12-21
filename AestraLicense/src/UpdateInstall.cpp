@@ -319,6 +319,15 @@ std::string currentExecutablePath() {
 #endif
 }
 
+bool updateResultIsForApp(const std::string& noteAppDir, const std::string& appDir) {
+    if (noteAppDir.empty()) return true;
+    if (appDir.empty()) return false;
+    std::error_code ec;
+    const bool same = fs::equivalent(fs::path(noteAppDir), fs::path(appDir), ec);
+    if (!ec) return same;
+    return fs::path(noteAppDir).lexically_normal() == fs::path(appDir).lexically_normal();
+}
+
 bool installLocationWritable(const std::string& appDir, std::string* why) {
     auto canWrite = [](const fs::path& dir) {
         std::error_code ec;
