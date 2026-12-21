@@ -718,3 +718,29 @@ target_include_directories(MuseParamUnitsTest PRIVATE
 )
 add_test(NAME MuseParamUnitsTest COMMAND MuseParamUnitsTest)
 set_tests_properties(MuseParamUnitsTest PROPERTIES TIMEOUT 120 LABELS "commands;muse;effects;contract:application")
+
+# QaGhostPatternRegressionTest (QA-001): an undo or redo that patches a pattern deleted outside
+# the history must not mint a payload-less pattern, which made every save throw and Save abort.
+add_executable(QaGhostPatternRegressionTest
+    Commands/QaGhostPatternRegressionTest.cpp
+    ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+)
+target_link_libraries(QaGhostPatternRegressionTest PRIVATE AestraAudio)
+target_include_directories(QaGhostPatternRegressionTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Source
+)
+add_test(NAME QaGhostPatternRegressionTest COMMAND QaGhostPatternRegressionTest)
+set_tests_properties(QaGhostPatternRegressionTest PROPERTIES
+    TIMEOUT 120 ENVIRONMENT "AESTRA_HEADLESS=1"
+    LABELS "commands;regression;serialization;contract:durability")
