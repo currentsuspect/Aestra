@@ -9,7 +9,8 @@
 # Where things go (only inside your home folder):
 #   the app        ${XDG_DATA_HOME:-~/.local/share}/aestra-app/Aestra
 #   the menu entry ${XDG_DATA_HOME:-~/.local/share}/applications/studio.aestra.Aestra.desktop
-#   the icon       ${XDG_DATA_HOME:-~/.local/share}/icons/hicolor/scalable/apps/studio.aestra.Aestra.svg
+#   the icon       ${XDG_DATA_HOME:-~/.local/share}/icons/hicolor/256x256/apps/studio.aestra.Aestra.png
+#   the .aes type  ${XDG_DATA_HOME:-~/.local/share}/mime/packages/studio.aestra.Aestra.xml (so .aes files open in Aestra)
 #
 # The app gets a folder of its own (aestra-app/Aestra) because Aestra updates itself by swapping that whole folder
 # for a new one beside it (Aestra.new -> Aestra, the old one kept as Aestra.old until the next start). That needs a
@@ -21,16 +22,18 @@ data_home=${XDG_DATA_HOME:-"$HOME/.local/share"}
 root="$data_home/aestra-app"
 app="$root/Aestra"
 desktop="$data_home/applications/studio.aestra.Aestra.desktop"
-icon="$data_home/icons/hicolor/scalable/apps/studio.aestra.Aestra.svg"
+icon="$data_home/icons/hicolor/256x256/apps/studio.aestra.Aestra.png"
+mime="$data_home/mime/packages/studio.aestra.Aestra.xml"
 
 refresh_menus() {
   command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$data_home/applications" 2>/dev/null || true
+  command -v update-mime-database >/dev/null 2>&1 && update-mime-database "$data_home/mime" 2>/dev/null || true
 }
 
 if [ "${1:-}" = "--uninstall" ]; then
   rm -rf -- "$app" "$app.new" "$app.old"
   rmdir -- "$root" 2>/dev/null || true
-  rm -f -- "$desktop" "$icon"
+  rm -f -- "$desktop" "$icon" "$mime"
   refresh_menus
   echo "Aestra is uninstalled. Your projects and settings were not touched."
   exit 0
@@ -53,7 +56,7 @@ if [ "$here" = "$app_real" ]; then
   exit 1
 fi
 
-mkdir -p "$root" "$(dirname "$desktop")" "$(dirname "$icon")"
+mkdir -p "$root" "$(dirname "$desktop")" "$(dirname "$icon")" "$(dirname "$mime")"
 # Copy into a fresh folder first, then swap, so a failed copy never leaves half an Aestra behind.
 rm -rf -- "$app.new"
 cp -R -- "$here" "$app.new"
@@ -62,18 +65,20 @@ rm -rf -- "$app.old"
 mv -- "$app.new" "$app"
 rm -rf -- "$app.old"
 
-cp -- "$app/AestraAssets/brand/aestra-mark.svg" "$icon"
+cp -- "$app/aestra-256.png" "$icon"
+cp -- "$app/aestra-project.xml" "$mime"
 cat > "$desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=Aestra
 GenericName=Digital Audio Workstation
 Comment=Make music
-Exec="$app/Aestra"
+Exec="$app/Aestra" %f
 Path=$app
 Icon=studio.aestra.Aestra
 Terminal=false
 Categories=AudioVideo;Audio;Music;Midi;
+MimeType=application/x-aestra-project;
 Keywords=DAW;music;beats;producer;
 DESKTOP
 chmod 644 "$desktop"

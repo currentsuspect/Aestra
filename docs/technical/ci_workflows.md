@@ -55,7 +55,7 @@ This is the canonical map of GitHub Actions workflows for Aestra.
 
 ### 9) `beta-installer.yml` — **Beta Installer**
 - Triggers: pull requests that touch `installer/**` or the workflow, pushes to `release/**`, manual (`workflow_dispatch`, optional `version`)
-- Purpose: the Windows installer (`Aestra-<version>-windows-x64-setup.exe`, from `installer/installer.iss`) the Linux download (`Aestra-<version>-linux-x64.AppImage`, built from the same app folder with a hash-pinned appimagetool 1.9.1), the Linux package (`Aestra-<version>-linux-x64.tar.gz` with `installer/linux/install.sh`; the update feed uses it), plus the Windows zip, as workflow artifacts kept 14 days
+- Purpose: the Windows installer (`Aestra-<version>-windows-x64-setup.exe`, from `installer/installer.iss`) the Linux download (`Aestra-<version>-linux-x64.AppImage`, built from the same app folder with a hash-pinned appimagetool 1.9.1 and type2-runtime 20251108; 256 px icon and `.aes` MIME type included), the Linux package (`Aestra-<version>-linux-x64.tar.gz` with `installer/linux/install.sh`; the update feed uses it), plus the Windows zip, as workflow artifacts kept 14 days
 - Notes:
   - publishes nothing: no update feed, no release, no upload to update.aestra.studio
   - each platform installs, checks and uninstalls its own output on a clean runner (Windows also starts the installed app)

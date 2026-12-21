@@ -42,6 +42,9 @@ env:
   # appimagetool 1.9.1 (a versioned release, not "continuous"); the hash is checked before it is run.
   APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
   APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+  # The AppImage runtime (the stub every AppImage starts with), pinned too: type2-runtime release 20251108.
+  APPIMAGE_RUNTIME_URL: https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+  APPIMAGE_RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
 
 jobs:
   version:
@@ -298,7 +301,7 @@ jobs:
           mkdir -p "$out"
           cp build/bin/Aestra build/bin/AestraPluginHost build/bin/AestraUpdater "$out/"
           cp -r build/bin/AestraAssets "$out/"
-          cp LICENSE "installer/READ ME FIRST.txt" installer/linux/install.sh "$out/"
+          cp LICENSE "installer/READ ME FIRST.txt" installer/linux/install.sh installer/linux/aestra-256.png installer/linux/aestra-project.xml "$out/"
           chmod +x "$out/install.sh"
           strip "$out/Aestra" "$out/AestraPluginHost" "$out/AestraUpdater"
           # libsodium's soname differs between distros (.so.23 here, .so.26 on Arch/newer), so ship ours
@@ -318,7 +321,7 @@ jobs:
           set -euo pipefail
           out="Aestra-$AESTRA_BUILD_VERSION-linux-x64"
           appdir=AppDir
-          mkdir -p "$appdir/app" "$appdir/usr/share/applications"
+          mkdir -p "$appdir/app" "$appdir/usr/share/applications" "$appdir/usr/share/mime/packages"
           cp -a "$out"/. "$appdir/app/"
           rm "$appdir/app/install.sh"   # the AppImage needs no installing
           cat > "$appdir/AppRun" <<'RUN'
@@ -333,22 +336,26 @@ jobs:
           Type=Application
           Name=Aestra
           Comment=Make music
-          Exec=Aestra
+          Exec=Aestra %f
           Icon=aestra
           Terminal=false
           Categories=AudioVideo;Audio;Midi;
+          MimeType=application/x-aestra-project;
           DESKTOP
           cp "$appdir/aestra.desktop" "$appdir/usr/share/applications/"
-          cp AestraAssets/brand/aestra-mark.svg "$appdir/aestra.svg"
-          ln -s aestra.svg "$appdir/.DirIcon"
+          cp installer/linux/aestra-256.png "$appdir/aestra.png"
+          ln -s aestra.png "$appdir/.DirIcon"
+          cp installer/linux/aestra-project.xml "$appdir/usr/share/mime/packages/aestra.xml"
           command -v desktop-file-validate >/dev/null || sudo apt-get install -y desktop-file-utils
           desktop-file-validate "$appdir/aestra.desktop"
 
           curl -fsSL -o appimagetool.AppImage "$APPIMAGETOOL_URL"
           echo "$APPIMAGETOOL_SHA256  appimagetool.AppImage" | sha256sum -c -
           chmod +x appimagetool.AppImage
+          curl -fsSL -o runtime-x86_64 "$APPIMAGE_RUNTIME_URL"
+          echo "$APPIMAGE_RUNTIME_SHA256  runtime-x86_64" | sha256sum -c -
           # The runner has no FUSE, so the tool unpacks itself and runs from there.
-          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool.AppImage "$appdir" "$out.AppImage"
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool.AppImage --runtime-file runtime-x86_64 "$appdir" "$out.AppImage"
           chmod +x "$out.AppImage"
           ls -l "$out.AppImage"
           echo "APPIMAGE=$out.AppImage" >> "$GITHUB_ENV"
@@ -361,10 +368,12 @@ jobs:
           home="$work/home"; mkdir -p "$home/.local/share/Aestra"; echo "user data" > "$home/.local/share/Aestra/keep-me.txt"
           app="$home/.local/share/aestra-app/Aestra"
           HOME="$home" XDG_DATA_HOME= sh "$work"/Aestra-*/install.sh
-          for f in Aestra AestraPluginHost AestraUpdater install.sh lib AestraAssets/fonts/Archivo/Archivo-Regular.ttf; do
+          for f in Aestra AestraPluginHost AestraUpdater install.sh aestra-256.png aestra-project.xml lib AestraAssets/fonts/Archivo/Archivo-Regular.ttf; do
             [ -e "$app/$f" ] || { echo "::error::installed app has no $f"; exit 1; }
           done
           test -f "$home/.local/share/applications/studio.aestra.Aestra.desktop"
+          test -f "$home/.local/share/icons/hicolor/256x256/apps/studio.aestra.Aestra.png"
+          test -f "$home/.local/share/mime/packages/studio.aestra.Aestra.xml"
           if command -v desktop-file-validate >/dev/null; then desktop-file-validate "$home/.local/share/applications/studio.aestra.Aestra.desktop"; fi
           for b in Aestra AestraPluginHost AestraUpdater; do
             if ldd "$app/$b" | grep "not found"; then echo "::error::$b has a library that does not resolve"; exit 1; fi
@@ -372,6 +381,7 @@ jobs:
           HOME="$home" XDG_DATA_HOME= sh "$app/install.sh" --uninstall
           [ ! -e "$app" ] || { echo "::error::uninstall left the app behind"; exit 1; }
           [ ! -e "$home/.local/share/applications/studio.aestra.Aestra.desktop" ] || { echo "::error::uninstall left the menu entry"; exit 1; }
+          [ ! -e "$home/.local/share/mime/packages/studio.aestra.Aestra.xml" ] || { echo "::error::uninstall left the .aes type"; exit 1; }
           [ -f "$home/.local/share/Aestra/keep-me.txt" ] || { echo "::error::uninstall removed user data"; exit 1; }
           echo "Smoke test passed: installed, libraries resolve, uninstalled cleanly, user data kept."
 
@@ -413,10 +423,13 @@ jobs:
           export APPIMAGE_EXTRACT_AND_RUN=1
 
           ./"$img" --appimage-extract >/dev/null
-          for f in AppRun aestra.desktop aestra.svg app/Aestra app/AestraPluginHost app/AestraUpdater app/lib app/AestraAssets/fonts/Archivo/Archivo-Regular.ttf app/LICENSE; do
+          for f in AppRun aestra.desktop aestra.png usr/share/mime/packages/aestra.xml app/Aestra app/AestraPluginHost app/AestraUpdater app/lib app/AestraAssets/fonts/Archivo/Archivo-Regular.ttf app/LICENSE; do
             [ -e "squashfs-root/$f" ] || { echo "::error::the AppImage has no $f"; exit 1; }
           done
           [ ! -e squashfs-root/app/install.sh ] || { echo "::error::install.sh should not be in the AppImage"; exit 1; }
+          grep -q "^MimeType=application/x-aestra-project;" squashfs-root/aestra.desktop || { echo "::error::the desktop entry lacks the .aes MimeType"; exit 1; }
+          grep -q '\*.aes' squashfs-root/usr/share/mime/packages/aestra.xml || { echo "::error::mime xml has no *.aes glob"; exit 1; }
+          file squashfs-root/aestra.png | grep -q "256 x 256" || { echo "::error::icon is not 256x256"; exit 1; }
           for b in Aestra AestraPluginHost AestraUpdater; do
             if ldd "squashfs-root/app/$b" | grep "not found"; then echo "::error::$b has a library that does not resolve"; exit 1; fi
           done
