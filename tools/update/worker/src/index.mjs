@@ -147,13 +147,15 @@ function edgeCacheable(route) {
  * edge may already be serving the first copy. A changed build needs a new version, hence a new file name.
  */
 async function putOnce(req, env, key) {
-  const existing = await env.RELEASES.get(key);
-  if (!existing) {
-    await env.RELEASES.put(key, req.body, { httpMetadata: { contentType: 'application/octet-stream' } });
-    return json({ ok: true });
-  }
   const incoming = new Uint8Array(await req.arrayBuffer());
-  const current = existing.size === incoming.length ? new Uint8Array(await new Response(existing.body).arrayBuffer()) : null;
+  // Create-only, atomically in R2 (If-None-Match: *): of two uploads racing for a new name, exactly one is stored.
+  const created = await env.RELEASES.put(key, incoming, {
+    onlyIf: new Headers({ 'if-none-match': '*' }),
+    httpMetadata: { contentType: 'application/octet-stream' },
+  });
+  if (created) return json({ ok: true });
+  const existing = await env.RELEASES.get(key);
+  const current = existing && existing.size === incoming.length ? new Uint8Array(await new Response(existing.body).arrayBuffer()) : null;
   let same = current !== null;
   for (let i = 0; same && i < incoming.length; i++) same = incoming[i] === current[i];
   if (same) return json({ ok: true, unchanged: true });

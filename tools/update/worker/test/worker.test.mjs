@@ -6,9 +6,12 @@ import worker, { parseDownloadRoute, parseRoute, parseToolRoute } from '../src/i
 
 class FakeR2 {
   constructor() { this.objects = new Map(); }
-  async put(key, body) {
+  async put(key, body, opts) {
     const bytes = typeof body === 'string' ? Buffer.from(body) : Buffer.from(await new Response(body).arrayBuffer());
+    // Like R2: the If-None-Match check and the write happen together, so racing creates cannot both win.
+    if (opts?.onlyIf?.get?.('if-none-match') === '*' && this.objects.has(key)) return null;
     this.objects.set(key, bytes);
+    return { size: bytes.length, httpEtag: '"x"' };
   }
   async head(key) { const b = this.objects.get(key); return b ? { size: b.length, httpEtag: '"x"' } : null; }
   async get(key, opts) {
@@ -291,6 +294,11 @@ test('a published stable file never changes: the same bytes again succeed, diffe
   assert.equal((await put(`/stable/windows-x64/${SETUP}`, 'MZ-other')).status, 409);
   assert.equal((await put(`/stable/windows-x64/${SETUP}`, 'MZ-firstX')).status, 409, 'a different size too');
   assert.equal(env.RELEASES.objects.get(`stable/windows-x64/${SETUP}`).toString(), 'MZ-first');
+  // Two uploads racing for a new name: exactly one is stored, the other is refused, and the stored bytes are the winner's.
+  const racing = `/stable/linux-x64/${APPIMAGE}`;
+  const [a, b] = await Promise.all([put(racing, 'AppImage-A'), put(racing, 'AppImage-B')]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+  assert.equal(env.RELEASES.objects.get(`stable/linux-x64/${APPIMAGE}`).toString(), a.status === 200 ? 'AppImage-A' : 'AppImage-B');
   // Feeds may move on, early files and tools may be replaced as before.
   await env.RELEASES.put('early/windows-x64/Aestra-2.zip', 'a');
   assert.equal((await put('/early/windows-x64/Aestra-2.zip', 'b')).status, 200);
