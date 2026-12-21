@@ -60,6 +60,7 @@ This is the canonical map of GitHub Actions workflows for Aestra.
   - publishes nothing: no update feed, no release, no upload to update.aestra.studio
   - each platform installs, checks and uninstalls its own output on a clean runner (Windows also starts the installed app)
   - the `linux-appimage-check` job downloads the artifact on a fresh ubuntu-22.04 runner, runs `--appimage-extract` and checks the contents and that every library resolves, then starts the AppImage (`APPIMAGE_EXTRACT_AND_RUN=1`, no FUSE on runners) under `xvfb-run` on software OpenGL for 25 s; it must still be running and its log must show the window came up (Linux has no "OpenGL core context created" line, that one is Windows-only)
+  - the Windows setup uses Inno Setup's dark wizard (6.6.0 or later; the job upgrades the runner's copy when it is older) with Aestra's banner and corner pictures from `installer/wizard/`, drawn by `installer/wizard/make_images.py` from the logo and Archivo
   - the AppImage is read-only, so testers update by downloading the next one; the tar.gz stays the in-app update package
   - installs per user (Windows `%LOCALAPPDATA%\Programs\Aestra`, Linux `~/.local/share/aestra-app/Aestra`), because the in-app updater swaps the app folder and needs to write beside it
   - signing is optional, never runs for pull requests, and is skipped when `CODESIGN_PFX_BASE64` / `CODESIGN_PFX_PASSWORD` are absent

@@ -1,4 +1,4 @@
-; © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+﻿; © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 ;
 ; Aestra for Windows: the installer (Inno Setup 6).
 ;
@@ -29,6 +29,10 @@
 #endif
 #ifndef OutputDir
   #define OutputDir "..\dist"
+#endif
+
+#if Ver < EncodeVer(6, 6, 0)
+  #error This script needs Inno Setup 6.6.0 or later (dark wizard style).
 #endif
 
 #define AppName       "Aestra"
@@ -67,13 +71,24 @@ RestartApplications=no
 OutputDir={#OutputDir}
 OutputBaseFilename=Aestra-{#AppVersion}-windows-x64-setup
 SetupIconFile=..\Source\aestra.ico
-WizardStyle=modern
+; Dark wizard in the website's grey; the orange and the mark are in the two pictures (installer/wizard, drawn by
+; make_images.py), which Inno shows as drawn. Windows draws the buttons, boxes and progress bar itself.
+WizardStyle=modern dark
+DisableWelcomePage=no
+WizardImageFile=wizard\banner-202x386.png,wizard\banner-269x515.png,wizard\banner-336x643.png,wizard\banner-403x772.png,wizard\banner-430x824.png
+WizardSmallImageFile=wizard\corner-58.png,wizard\corner-77.png,wizard\corner-97.png,wizard\corner-116.png,wizard\corner-124.png
 Compression=lzma2/max
 SolidCompression=yes
 LicenseFile={#SourceDir}\LICENSE
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Messages]
+; A middle dot in place of the dash in the window title, as Aestra writes it.
+SetupWindowTitle=Setup · %1
+WelcomeLabel2=This will install [name/ver] on your computer. It installs just for you, so Windows won't ask for an administrator password.%n%nIt is recommended that you close all other applications before continuing.
+FinishedLabel=Setup has finished installing [name] on your computer. You'll find it in the Start menu.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

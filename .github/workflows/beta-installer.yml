@@ -166,8 +166,12 @@ jobs:
       - name: Build the installer
         shell: pwsh
         run: |
+          # installer.iss uses the dark wizard style, which needs Inno Setup 6.6.0 or later.
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
+          function InnoVersion { if (Test-Path $iscc) { [version](Get-Item $iscc).VersionInfo.ProductVersion } else { [version]"0.0" } }
+          if ((InnoVersion) -lt [version]"6.6.0") { choco upgrade innosetup -y --no-progress; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
+          if ((InnoVersion) -lt [version]"6.6.0") { Write-Error "Inno Setup $(InnoVersion) is older than 6.6.0"; exit 1 }
+          "Inno Setup $(InnoVersion)"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           & $iscc "/DAppVersion=$env:AESTRA_BUILD_VERSION" "/DSourceDir=$PWD\$env:APP_DIR" "/DOutputDir=$PWD\dist" installer\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
