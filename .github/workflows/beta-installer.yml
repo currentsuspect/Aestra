@@ -204,6 +204,18 @@ jobs:
           $app = "$env:LOCALAPPDATA\Programs\Aestra"
           $uninst = "$env:LOCALAPPDATA\Aestra Studios\Uninstall\Aestra\unins000.exe"
           New-Item -ItemType Directory -Force smoke-out | Out-Null
+
+          # Uninstall deletes the whole app folder, so Setup must refuse any other folder: a /DIR= pointing at a
+          # folder of the user's must install nothing there and leave no uninstaller behind.
+          $other = "$env:USERPROFILE\Documents\not-aestra"
+          New-Item -ItemType Directory -Force $other | Out-Null
+          Set-Content "$other\keep-me.txt" "user file"
+          $p = Start-Process -FilePath $env:SETUP -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$other","/LOG=$PWD\smoke-out\install-other-dir.log" -PassThru -Wait
+          if ($p.ExitCode -eq 0) { Write-Error "setup accepted /DIR=$other"; exit 1 }
+          if ((Get-ChildItem $other).Count -ne 1) { Write-Error "setup wrote into $other"; exit 1 }
+          if (Test-Path $uninst) { Write-Error "setup left an uninstaller after refusing $other"; exit 1 }
+          "Setup refused /DIR=$other (exit code $($p.ExitCode)) and wrote nothing there."
+
           $p = Start-Process -FilePath $env:SETUP -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$PWD\smoke-out\install.log" -PassThru -Wait
           if ($p.ExitCode -ne 0) { Write-Error "setup exited with $($p.ExitCode)"; exit 1 }
           foreach ($f in @("Aestra.exe", "AestraPluginHost.exe", "AestraUpdater.exe", "AestraAssets\fonts\Archivo\Archivo-Regular.ttf", "LICENSE")) {
@@ -245,6 +257,7 @@ jobs:
           if (Test-Path $app) { Write-Error "uninstall left $app behind"; exit 1 }
           if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Aestra.lnk") { Write-Error "uninstall left the Start menu shortcut"; exit 1 }
           if (-not (Test-Path "$env:APPDATA\Aestra\keep-me.txt")) { Write-Error "uninstall removed user data"; exit 1 }
+          if (-not (Test-Path "$other\keep-me.txt")) { Write-Error "uninstall touched $other"; exit 1 }
           "Smoke test passed: installed, ran with a core GL context, uninstalled cleanly, user data kept."
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
