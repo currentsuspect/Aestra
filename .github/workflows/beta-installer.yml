@@ -553,7 +553,7 @@ jobs:
             $launched = $false; $accepted = $false
             for ($i = 0; $i -lt 120 -and -not $launched; $i++) {
               Start-Sleep -Seconds 2
-              $w = TopWindow "Setup - Aestra*"
+              $w = TopWindow "Setup*Aestra*"   # the title is "Setup · Aestra"; a wildcard keeps this file plain ASCII
               if (-not $w) { continue }
               $accept = Control $w "I accept the agreement"
               if ($accept -and -not $accepted) { Shot "setup-license"; Press $accept; $accepted = $true; continue }
