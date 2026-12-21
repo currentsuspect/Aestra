@@ -617,12 +617,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # Linux: a fresh Ubuntu 24.04 runner (newer than the 22.04 the build runs on), a virtual screen, and the two ways a
-  # tester starts Aestra: the AppImage (make executable, run) and the tar.gz (install.sh, then the app-menu entry).
+  # Linux: a fresh Ubuntu 22.04 runner (Xvfb on 24.04 offers no GLX visual Aestra can use), a virtual screen, and the
+  # two ways a tester starts Aestra: the AppImage (make executable, run) and the tar.gz (install.sh, then the app-menu entry).
   linux-walkthrough:
     name: Linux tester walkthrough
     needs: [version, linux]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 15
     env:
       AESTRA_BUILD_VERSION: ${{ needs.version.outputs.version }}
@@ -636,14 +636,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb imagemagick desktop-file-utils \
-            libsdl2-2.0-0 libfreetype6 libasound2t64 libsecret-1-0 libgl1-mesa-dri libglx-mesa0
+            libsdl2-2.0-0 libfreetype6 libasound2 libsecret-1-0 libgl1-mesa-dri libglx-mesa0
 
       - name: AppImage and tar.gz, start to finish (screenshots)
         run: |
           set -uo pipefail
           out="$PWD/walkthrough"; mkdir -p "$out"
           echo "### Linux tester walkthrough ($AESTRA_BUILD_VERSION)" >> "$GITHUB_STEP_SUMMARY"
-          Xvfb :99 -screen 0 1920x1080x24 & sleep 2
+          Xvfb :99 -screen 0 1920x1080x24 +extension GLX & sleep 2
           export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe MESA_GL_VERSION_OVERRIDE=4.5 MESA_GLSL_VERSION_OVERRIDE=450
           n=0
           shot() { n=$((n+1)); f=$(printf '%02d-%s.png' "$n" "$1"); import -window root "$out/$f"; echo "- $f" >> "$GITHUB_STEP_SUMMARY"; }
