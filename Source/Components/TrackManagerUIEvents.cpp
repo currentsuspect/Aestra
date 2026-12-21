@@ -1101,6 +1101,12 @@ bool TrackManagerUI::toggleSoloOrArmOfSelectedTracks(bool arm) {
         if (now != *target)
             arm ? track->toggleArmFromKey() : track->toggleSoloFromKey();
     }
+    // A track row and its automation row share a lane, and either can be the selected one: bring every row on those
+    // lanes to the state the model now holds, so the visible buttons agree with what the key just did.
+    for (auto& row : m_trackUIComponents) {
+        if (row && doneLanes.count(row->getLaneId().toString()) != 0)
+            row->updateUI();
+    }
     return true;
 }
 
@@ -1167,10 +1173,13 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         // notes own the letters (S and O are notes then).
         const bool plainKey = !(event.modifiers & (AestraUI::NUIModifiers::Ctrl | AestraUI::NUIModifiers::Alt |
                                                    AestraUI::NUIModifiers::Shift | AestraUI::NUIModifiers::Super));
-        if (plainKey && !(m_letterKeysTaken && m_letterKeysTaken()) &&
-            (event.keyCode == AestraUI::NUIKeyCode::S || event.keyCode == AestraUI::NUIKeyCode::O) &&
-            toggleSoloOrArmOfSelectedTracks(event.keyCode == AestraUI::NUIKeyCode::O)) {
-            return true;
+        const bool letterKey = event.keyCode == AestraUI::NUIKeyCode::S || event.keyCode == AestraUI::NUIKeyCode::O;
+        if (plainKey && letterKey && !(m_letterKeysTaken && m_letterKeysTaken())) {
+            // A held key repeats: the first press already flipped the selection, so a repeat is swallowed, not re-run.
+            if (event.repeat)
+                return !m_selectedTracks.empty();
+            if (toggleSoloOrArmOfSelectedTracks(event.keyCode == AestraUI::NUIKeyCode::O))
+                return true;
         }
 
         // Enter opens the selected clip in its editor (the clip menu's Enter row).

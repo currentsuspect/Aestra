@@ -131,6 +131,25 @@ void testNoteKeysWinWhileComputerKeyboardNotesAreOn() {
     check(f.laneModel()->solo, "S works again once note keys are off");
 }
 
+// A held S or O sends repeats: the first press flips the selection once, and the repeats must not flip it back.
+void testHeldSAndODoNotToggleAgain() {
+    Fixture f;
+    if (!f.lane)
+        return;
+    check(f.ui->onKeyEvent(key(AestraUI::NUIKeyCode::S)), "S is consumed when a track is selected");
+    check(f.laneModel()->solo, "the first S solos the selected track");
+    AestraUI::NUIKeyEvent heldS = key(AestraUI::NUIKeyCode::S);
+    heldS.repeat = true;
+    check(f.ui->onKeyEvent(heldS), "a held S is consumed");
+    check(f.laneModel()->solo, "a held S does not un-solo it");
+    f.ui->onKeyEvent(key(AestraUI::NUIKeyCode::O));
+    check(f.armed(), "the first O arms the selected track");
+    AestraUI::NUIKeyEvent heldO = key(AestraUI::NUIKeyCode::O);
+    heldO.repeat = true;
+    check(f.ui->onKeyEvent(heldO), "a held O is consumed");
+    check(f.armed(), "a held O does not disarm it");
+}
+
 // A held modifier makes it another chord (Ctrl+S saves, Alt/Shift belong to other gestures): not a solo.
 void testModifiedLettersAreNotTrackKeys() {
     Fixture f;
@@ -207,6 +226,7 @@ int main() {
     testSAndOWaitForASelection();
     testNoteKeysWinWhileComputerKeyboardNotesAreOn();
     testModifiedLettersAreNotTrackKeys();
+    testHeldSAndODoNotToggleAgain();
     testEnterOpensTheSelectedClip();
     testRArmsRecordingFromTheTransport();
 
