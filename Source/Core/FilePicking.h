@@ -1,6 +1,8 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "PathText.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
@@ -27,10 +29,11 @@ namespace FilePicking {
 enum class Kind { Audio, Midi, Folder, Project };
 
 struct Entry {
-    std::string name;
-    std::string path;
+    std::string name;   ///< UTF-8, as shown
+    std::string path;   ///< the app's string form of fsPath (PathText::nativeOrUtf8)
     bool folder = false;
     uint64_t bytes = 0;
+    std::filesystem::path fsPath; ///< the entry itself, never round-tripped through a string
 };
 
 struct Place {
@@ -45,17 +48,17 @@ inline std::string lower(std::string s) {
 
 inline bool isAudio(const std::filesystem::path& p) {
     static const char* kExt[] = {".wav", ".flac", ".mp3", ".ogg", ".oga", ".opus", ".aif", ".aiff", ".aifc", ".m4a", ".aac"};
-    const std::string ext = lower(p.extension().string());
+    const std::string ext = lower(PathText::utf8(p.extension()));
     return std::any_of(std::begin(kExt), std::end(kExt), [&](const char* e) { return ext == e; });
 }
 
 inline bool isMidi(const std::filesystem::path& p) {
-    const std::string ext = lower(p.extension().string());
+    const std::string ext = lower(PathText::utf8(p.extension()));
     return ext == ".mid" || ext == ".midi";
 }
 
 inline bool isProject(const std::filesystem::path& p) {
-    const std::string ext = lower(p.extension().string());
+    const std::string ext = lower(PathText::utf8(p.extension()));
     return ext == ".aes" || ext == ".aestra" || ext == ".madproj";
 }
 
@@ -77,11 +80,11 @@ inline std::vector<Entry> list(const std::string& dir, Kind kind) {
     std::vector<Entry> out;
     std::error_code ec;
     for (fs::directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
-        const std::string name = it->path().filename().string();
+        const std::string name = PathText::utf8(it->path().filename());
         if (name.empty() || name[0] == '.') continue;
         std::error_code e2;
-        if (it->is_directory(e2)) out.push_back({name, it->path().string(), true, 0});
-        else if (it->is_regular_file(e2) && offers(kind, it->path())) out.push_back({name, it->path().string(), false, static_cast<uint64_t>(it->file_size(e2))});
+        if (it->is_directory(e2)) out.push_back({name, PathText::nativeOrUtf8(it->path()), true, 0, it->path()});
+        else if (it->is_regular_file(e2) && offers(kind, it->path())) out.push_back({name, PathText::nativeOrUtf8(it->path()), false, static_cast<uint64_t>(it->file_size(e2)), it->path()});
     }
     std::sort(out.begin(), out.end(), [](const Entry& a, const Entry& b) {
         if (a.folder != b.folder) return a.folder;
@@ -117,7 +120,7 @@ inline std::vector<Place> places(const std::string& projectDir, const std::strin
     std::vector<Place> out;
     const auto add = [&](const std::string& name, const fs::path& p) {
         std::error_code ec;
-        if (!p.empty() && fs::is_directory(p, ec) && std::none_of(out.begin(), out.end(), [&](const Place& e) { return e.path == p.string(); })) out.push_back({name, p.string()});
+        if (!p.empty() && fs::is_directory(p, ec) && std::none_of(out.begin(), out.end(), [&](const Place& e) { return e.path == PathText::nativeOrUtf8(p); })) out.push_back({name, PathText::nativeOrUtf8(p)});
     };
     if (!projectDir.empty()) add("Project", projectDir);
     if (!aestraRoot.empty()) add("Aestra", aestraRoot);
@@ -232,12 +235,12 @@ inline std::string saveTarget(const std::string& dir, std::string name, const st
         if (c < 32) return {};
     if (reservedName(name)) return {};
     if (!ext.empty() && !endsInSaveExtension(name, ext)) name += "." + lower(ext);
-    return (std::filesystem::path(dir) / name).string();
+    return PathText::nativeOrUtf8(std::filesystem::path(dir) / name);
 }
 
 /// Saving: what the name field shows for an existing file or a suggested path, without ".@p ext" ("Song.aes" -> "Song").
 inline std::string saveName(const std::string& fileOrPath, const std::string& ext) {
-    std::string name = std::filesystem::path(fileOrPath).filename().string();
+    std::string name = PathText::nativeOrUtf8(std::filesystem::path(fileOrPath).filename());
     const std::string suffix = ext.empty() ? std::string() : "." + lower(ext);
     if (!suffix.empty() && name.size() > suffix.size() && lower(name.substr(name.size() - suffix.size())) == suffix)
         name.resize(name.size() - suffix.size());
@@ -250,7 +253,7 @@ inline std::string saveName(const std::string& fileOrPath, const std::string& ex
 inline std::string withMidiExtension(const std::string& path) {
     if (path.empty()) return path;
     const std::filesystem::path p(path);
-    const std::string name = lower(p.filename().string());
+    const std::string name = lower(PathText::utf8(p.filename()));
     const auto endsWith = [&name](const std::string& tail) {
         return name.size() >= tail.size() && name.compare(name.size() - tail.size(), tail.size(), tail) == 0;
     };

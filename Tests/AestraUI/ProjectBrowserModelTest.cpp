@@ -260,6 +260,40 @@ int main() {
         check(false, "listProjectFolder never throws");
     }
 
+    std::cout << "[5] a folder and project named outside the Windows code page (#1625)\n";
+    try {
+        // "Проекты 音楽" / "音楽 demo.aes", written as UTF-8 bytes so the source file's encoding cannot matter.
+        const std::string folderName = "\xD0\x9F\xD1\x80\xD0\xBE\xD0\xB5\xD0\xBA\xD1\x82\xD1\x8B \xE9\x9F\xB3\xE6\xA5\xBD";
+        const std::string projectStem = "\xE9\x9F\xB3\xE6\xA5\xBD demo";
+        const std::filesystem::path uniFolder = tmp / "uni" / std::filesystem::u8path(folderName);
+        std::error_code uec;
+        std::filesystem::create_directories(uniFolder, uec);
+        const std::filesystem::path uniProject = uniFolder / std::filesystem::u8path(projectStem + ".aes");
+        touch(uniProject);
+
+        std::string uerr;
+        const auto rows = listProjectFolder(uniFolder, uerr);
+        check(uerr.empty() && rows.size() == 1, "the project in that folder is listed");
+        if (rows.size() == 1) {
+            check(rows[0].name == projectStem, "its display name is the UTF-8 name");
+            std::error_code e1;
+            check(!rows[0].fsPath.empty() && std::filesystem::exists(rows[0].fsPath, e1),
+                  "the row keeps the path itself, and it opens");
+        }
+        const auto parentRows = listProjectFolder(tmp / "uni", uerr);
+        check(parentRows.size() == 1 && parentRows[0].isFolder && parentRows[0].name == folderName,
+              "the folder holding it is listed under its UTF-8 name");
+        if (!parentRows.empty()) {
+            std::error_code e2;
+            check(std::filesystem::is_directory(parentRows[0].fsPath, e2), "and its row path is a folder you can enter");
+        }
+        check(locationLabel(uniFolder, tmp).find(folderName) != std::string::npos, "the location label shows it");
+        const auto places = discoverPlaces(tmp / "uni", tmp, {});
+        check(places.size() >= 2, "the places list finds the folder without throwing");
+    } catch (...) {
+        check(false, "listing a name outside the code page never throws");
+    }
+
     std::filesystem::remove_all(tmp, ec);
     std::cout << (g_failures == 0 ? "ALL PASSED\n" : "FAILURES\n");
     return g_failures == 0 ? 0 : 1;
