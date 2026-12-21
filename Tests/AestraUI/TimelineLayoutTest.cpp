@@ -107,9 +107,9 @@ void testRowsMatchLayoutTracks() {
 }
 
 void testRowVisibilityAgainstTheViewport() {
-    // 720 tall: the row viewport runs from y=98 (toolbar 30 + minimap 24 + marker lane and ruler 44) to 720. Scrolled 400 px,
-    // row i starts at 98 - 400 + 38i. Row 9 (40..78) is entirely under the time band; row 10 (78..116)
-    // straddles the band's edge; row 26 (686..724) starts just inside the bottom; row 27 (724) starts below it.
+    // 720 tall: the row viewport runs from y=117 (toolbar 30 + minimap 24 + loop lane, marker lane and ruler 63) to 720.
+    // Scrolled 400 px, row i starts at 117 - 400 + 38i. Row 9 (59..97) is entirely under the time band; row 10 (97..135)
+    // straddles the band's edge; row 26 (705..743) starts just inside the bottom; row 27 (743) starts below it.
     const auto layout = resolveTimelineLayout(1280.0f, 720.0f, kControls);
     const auto rows = arrangeTimelineRows(layout, kRowHeight, 0.0f, 30, 400.0f);
     check(!rows[9].visible, "row 9 has scrolled entirely under the time band");
@@ -134,8 +134,8 @@ void testSlotsMatchTheHandWrittenHitTests() {
         }
     }
     check(timelineRowSlotAt(layout, kRowHeight, 0.0f, 0.0f, 10.0f) == -1, "the time band is above every row");
-    check(timelineRowSlotAt(layout, kRowHeight, 0.0f, 0.0f, 98.0f) == 0, "the first pixel under the band is row 0");
-    check(timelineRowSlotAt(layout, kRowHeight, 0.0f, 0.0f, 98.0f + 38.0f * 50.0f) == 50,
+    check(timelineRowSlotAt(layout, kRowHeight, 0.0f, 0.0f, 117.0f) == 0, "the first pixel under the band is row 0");
+    check(timelineRowSlotAt(layout, kRowHeight, 0.0f, 0.0f, 117.0f + 38.0f * 50.0f) == 50,
           "below the last row the slot keeps counting (drops can target new rows)");
 }
 
@@ -146,8 +146,8 @@ void testScrollRange() {
     check(nearly(timelineRowsContentHeight(kRowHeight, 6.0f, 3), 38.0f * 3.0f + 6.0f * 2.0f),
           "no spacing after the last row");
     check(nearly(timelineRowsContentHeight(kRowHeight, 6.0f, 0), 0.0f), "no rows, no content");
-    check(nearly(timelineMaxVerticalScroll(layout, kRowHeight, 0.0f, 30), 30.0f * 38.0f - 622.0f),
-          "max scroll is the content beyond the 622 px row viewport");
+    check(nearly(timelineMaxVerticalScroll(layout, kRowHeight, 0.0f, 30), 30.0f * 38.0f - 603.0f),
+          "max scroll is the content beyond the 603 px row viewport");
     check(nearly(timelineMaxVerticalScroll(layout, kRowHeight, 0.0f, 5), 0.0f), "content that fits does not scroll");
 }
 

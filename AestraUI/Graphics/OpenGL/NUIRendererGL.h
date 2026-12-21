@@ -3,6 +3,7 @@
 
 #include "../NUIRenderer.h"
 #include "../NUITransformStack.h"
+#include "../PolylineStroke.h"
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include "NUIRenderCache.h"
@@ -309,6 +310,7 @@ private:
     // Vertex batch
     std::vector<Vertex> vertices_;
     std::vector<uint32_t> indices_;
+    std::vector<StrokeColumn> strokeColumns_; // drawPolyline scratch, kept for its capacity
 
     // Index source for the pending batch. While every vertex belongs to a quad
     // emitted in the canonical (0,1,2)(0,2,3) order, no per-quad indices are

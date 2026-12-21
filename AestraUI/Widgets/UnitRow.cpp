@@ -1623,10 +1623,7 @@ DropResult UnitRow::onDrop(const DragData& data, const NUIPoint& position) {
             // Remove extension
             filename = filename.substr(0, filename.find_last_of('.'));
 
-            // Update the display name; sample loading is owned by the panel callback so it can be async and undoable.
-            m_manager.setUnitName(m_unitId, filename);
-
-            // Trigger callback if set
+            // The loader names and enables the unit itself, after noting what to put back if the load fails or is undone.
             if (m_onSampleDropped) {
                 m_onSampleDropped(m_unitId, path);
             }

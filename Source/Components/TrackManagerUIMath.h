@@ -26,13 +26,17 @@ namespace Audio {
 // FD-50 board 7 makes the toolbar the band's first row: labelled tools, the snap value, Follow, Fit song and
 // + Track, across the whole width. Every position below is measured from the component's top edge.
 constexpr float kTimelineToolbarHeight = 30.0f;
-// The ruler is two rows: a marker lane on top, then the bar numbers over the
+// The ruler's lower rows: a marker lane, then the bar numbers over the
 // ticks. Song markers are wide (they carry a name) and a chip drawn over the
 // number row hides the bar it sits on — the one thing you read while placing a
-// section. The lane is the cheap fix: 16 px, and every position below derives
+// section. The lane is the cheap fix: 18 px, and every position below derives
 // from kTimelineTimeBandHeight, so nothing else has to move.
-constexpr float kTimelineMarkerLaneHeight = 16.0f;
-constexpr float kTimelineRulerHeight = 28.0f + kTimelineMarkerLaneHeight;
+constexpr float kTimelineMarkerLaneHeight = 18.0f;
+// Above both, the loop has a lane of its own (owner, 22 Dec 2026). It used to fill the whole ruler behind the markers
+// and the numbers, which put the loudest colour on screen under the smallest text.
+constexpr float kTimelineLoopBarHeight = 13.0f;
+constexpr float kTimelineLoopLaneHeight = kTimelineLoopBarHeight + 4.0f; // 2 px clear above and below
+constexpr float kTimelineRulerHeight = 28.0f + kTimelineMarkerLaneHeight + kTimelineLoopLaneHeight;
 constexpr float kTimelineMinimapHeight = 24.0f;
 constexpr float kTimelineMinimapTop = kTimelineToolbarHeight;
 constexpr float kTimelineRulerTop = kTimelineMinimapTop + kTimelineMinimapHeight;

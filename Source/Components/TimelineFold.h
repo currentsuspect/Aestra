@@ -3,7 +3,8 @@
 
 // V82-T2: which timeline tracks fold into the "N empty tracks · show" row. Only a track nobody has touched: one lane,
 // no clips, no automation points, and still its default "Track N" name. Renaming or using a track keeps it in view,
-// so folding can never hide work.
+// so folding can never hide work. Empty tracks are shown until the producer hides them (owner, 21 Dec 2026: a track
+// you just added must not arrive hidden); the row under the last track then reads "hide empty tracks".
 
 #include "Models/PlaylistModel.h"
 
@@ -23,18 +24,6 @@ inline bool isDefaultTrackName(const std::string& name) {
     return true;
 }
 
-// The number beside a track's name is its place. Only a default "Track N" keeps its own N. A trailing digit in any
-// other name is part of the name: a track named after the sample "kick 3" on the first row is track 1, not 3 (owner,
-// 2026-11-08: a drop into an empty project "sometimes lands on track 1 sometimes even track 3").
-inline unsigned timelineTrackNumber(const std::string& name, size_t laneIndex) {
-    if (isDefaultTrackName(name) && name.size() - 6 < 9) {
-        const unsigned n = static_cast<unsigned>(std::stoul(name.substr(6)));
-        if (n != 0)
-            return n;
-    }
-    return static_cast<unsigned>(laneIndex + 1);
-}
-
 inline bool isUntouchedTrackLane(const PlaylistLane& lane, size_t lanesInItsTrack) {
     if (lanesInItsTrack > 1 || !lane.clips.empty() || !isDefaultTrackName(lane.name))
         return false;
@@ -42,6 +31,19 @@ inline bool isUntouchedTrackLane(const PlaylistLane& lane, size_t lanesInItsTrac
         if (!curve.getPoints().empty())
             return false;
     return true;
+}
+
+/// Empty tracks are in view until the producer hides them.
+inline constexpr bool kShowEmptyTracksByDefault = true;
+
+/// What the row under the last track offers.
+enum class EmptyTracksRow { None, Show, Hide };
+
+/// @p foldable counts the untouched tracks that hiding would fold: never the first row, which always shows.
+inline constexpr EmptyTracksRow emptyTracksRow(bool showing, size_t foldable) {
+    if (foldable == 0)
+        return EmptyTracksRow::None;
+    return showing ? EmptyTracksRow::Hide : EmptyTracksRow::Show;
 }
 
 } // namespace Audio

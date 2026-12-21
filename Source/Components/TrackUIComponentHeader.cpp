@@ -94,9 +94,9 @@ void TrackUIComponent::paintHeaderIdentity(AestraUI::NUIRenderer& renderer,
     const PlaylistLane* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
 
     // Colour bar: the track's colour at full strength, 3 px, full row height.
-    if (lane && !m_isLoading) {
+    if (lane) {
         renderer.fillRect({controlAreaBounds.x, controlAreaBounds.y, 3.0f, controlAreaBounds.height},
-                          ClipPaint::identityFromARGB(lane->colorRGBA));
+                          ClipPaint::laneIdentity(m_trackManager, *lane));
     }
 
     // Level meter: 3 px at the header's right edge, rising from the bottom, in the mixer's meter colours.
@@ -134,7 +134,7 @@ void TrackUIComponent::paintHeaderIdentity(AestraUI::NUIRenderer& renderer,
         if (!line.empty()) {
             const auto name = m_nameLabel->getBounds();
             const float fontSize = theme.getFontSize("xs");
-            const float maxWidth = std::max(0.0f, name.width);
+            const float maxWidth = std::max(0.0f, name.width - 2.0f * AestraUI::NUILabel::kTextInset);
             std::string shown = line;
             if (renderer.measureText(shown, fontSize).width > maxWidth) {
                 // Trim whole UTF-8 characters until the text and an ellipsis fit.
@@ -149,7 +149,7 @@ void TrackUIComponent::paintHeaderIdentity(AestraUI::NUIRenderer& renderer,
                 shown = shown.empty() ? std::string{} : shown + ellipsis;
             }
             renderer.drawText(shown,
-                              AestraUI::NUIPoint(name.x, controlAreaBounds.y + m_headerLayout.sourceLineY), fontSize,
+                              AestraUI::NUIPoint(name.x + AestraUI::NUILabel::kTextInset, controlAreaBounds.y + m_headerLayout.sourceLineY), fontSize,
                               theme.getColor("textSecondary").withAlpha(m_selected ? 0.72f : 0.52f));
         }
     }
@@ -163,7 +163,7 @@ void TrackUIComponent::paintHeaderIdentity(AestraUI::NUIRenderer& renderer,
         const float x = std::min(name.x + textWidth + 9.0f, name.right() - 12.0f);
         const float cy = std::round(name.y + name.height * 0.5f);
         const AestraUI::NUIPoint wave[] = {{x, cy + 3.0f}, {x + 3.0f, cy + 3.0f}, {x + 6.0f, cy - 3.0f}, {x + 9.0f, cy - 3.0f}};
-        renderer.drawPolyline(wave, 4, 1.2f, ClipPaint::identityFromARGB(lane->colorRGBA).withAlpha(0.9f));
+        renderer.drawPolyline(wave, 4, 1.2f, ClipPaint::laneIdentity(m_trackManager, *lane).withAlpha(0.9f));
         m_hiddenAutomationMarkRect = {x - 3.0f, cy - 8.0f, 15.0f, 16.0f};
     }
 }

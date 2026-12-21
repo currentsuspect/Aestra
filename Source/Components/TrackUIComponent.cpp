@@ -32,6 +32,7 @@
 #include "../AestraCore/include/AestraUnifiedProfiler.h"
 #include "../AestraUI/Widgets/TrackColorPalette.h"
 #include "TimelineClipPaint.h"
+#include "TimelineCurvePaint.h"
 #include "TimelineFold.h"
 #include "TrackHeaderText.h"
 #include <algorithm>
@@ -91,15 +92,6 @@ using AestraUI::kLaneStackIconSvg;
 using AestraUI::kChevronUpSvg;
 using AestraUI::kChevronDownSvg;
 
-std::string truncateClipLabel(const std::string& text, float availableWidth, float charWidth, size_t minChars = 4) {
-    if (text.empty() || availableWidth <= 0.0f || charWidth <= 0.0f) return {};
-    const size_t maxChars = static_cast<size_t>(availableWidth / charWidth);
-    if (maxChars < minChars) return {};
-    if (text.length() <= maxChars) return text;
-    if (maxChars <= 2) return {};
-    return text.substr(0, maxChars - 2) + "..";
-}
-
 // Display gain so moderate-level audio fills the clip height rather than a thin
 // band; clamped so it never overshoots the lane. Lives at file scope so the
 // AESTRA_WAVE_TRACE span assertion maps peaks exactly like drawChannelWaveform().
@@ -146,7 +138,7 @@ WaveformInk deriveWaveformInk(const AestraUI::NUIColor& base) {
     // contract has one authority (see TrackColorPalette.h). Light, not deep:
     // spec 2 §1 makes every clip foreground read as one white-ish family
     // regardless of which channel the clip routes to.
-    const AestraUI::NUIColor lifted = AestraUI::liftClipInk(base, AestraUI::kClipContentInkLift);
+    const AestraUI::NUIColor lifted = AestraUI::waveformInkTone(base, false, AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 1);
     WaveformInk ink;
     ink.rms = lifted.withAlpha(0.95f);
     // Envelope well below the body so peaks read as reach, not as more body. The
@@ -512,55 +504,45 @@ void TrackUIComponent::drawClipFades(AestraUI::NUIRenderer& renderer, const Aest
         return;
     }
 
-    auto& themeManager = AestraUI::NUIThemeManager::getInstance();
-
-    // Same centreline and half-height drawChannelWaveform uses, so the guide
-    // sits exactly on the tapered waveform's outer edge rather than near it.
-    const float centerY = waveformRect.y + waveformRect.height * 0.5f;
-    const float halfH = std::max(1.0f, waveformRect.height * 0.5f - 2.0f);
+    // One ramp per fade, from the clip's floor to its top, with a soft shade over what the fade takes away and a round
+    // grip where full level is reached. A crossfade draws both clips' ramps across the overlap: the X. The ramps bend
+    // the way playback bends them (a smooth crossfade used to be drawn straight).
+    const PlaylistLane* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
+    const AestraUI::NUIColor identity = lane ? ClipPaint::laneIdentity(m_trackManager, *lane) : AestraUI::NUIColor::white();
+    const AestraUI::NUIColor line = AestraUI::NUIColor::lerp(identity, AestraUI::NUIColor::white(), 0.72f).withAlpha(hot ? 1.0f : 0.8f);
+    const AestraUI::NUIColor shade = AestraUI::NUIColor::black().withAlpha(0.34f);
+    const float floorY = waveformRect.bottom() - 2.0f;
+    const float topY = std::min(std::max(waveformRect.y + 6.0f, clipBounds.y + FADE_BODY_TOP_INSET + 2.0f), floorY - 4.0f);
     const float clipLeft = clipBounds.x;
     const float clipRight = clipBounds.x + clipBounds.width;
-
-    // The waveform itself now tapers (it is drawn through the fade gain), so the
-    // guide only has to state the shape: a thin mirrored envelope opening from
-    // the centreline. Under a linear-amplitude fade on a linear, centred
-    // waveform that envelope IS straight — drawing a curve here would show a
-    // shape the engine does not apply.
-    const auto guide = themeManager.getColor("textPrimary").withAlpha(hot ? 0.80f : 0.45f);
-    if (fadeInPx > 0.0f) {
-        const AestraUI::NUIPoint apex(clipLeft, centerY);
-        renderer.drawLine(apex, AestraUI::NUIPoint(clipLeft + fadeInPx, centerY - halfH), 1.25f, guide);
-        renderer.drawLine(apex, AestraUI::NUIPoint(clipLeft + fadeInPx, centerY + halfH), 1.25f, guide);
-        if (fades.fadeInIsCrossfade) { // the earlier clip's ramp runs the other way under this one: together, the X
-            const AestraUI::NUIPoint end(clipLeft + fadeInPx, centerY);
-            renderer.drawLine(AestraUI::NUIPoint(clipLeft, centerY - halfH), end, 1.25f, guide);
-            renderer.drawLine(AestraUI::NUIPoint(clipLeft, centerY + halfH), end, 1.25f, guide);
-        }
-    }
-    if (fadeOutPx > 0.0f) {
-        const AestraUI::NUIPoint apex(clipRight, centerY);
-        renderer.drawLine(AestraUI::NUIPoint(clipRight - fadeOutPx, centerY - halfH), apex, 1.25f, guide);
-        renderer.drawLine(AestraUI::NUIPoint(clipRight - fadeOutPx, centerY + halfH), apex, 1.25f, guide);
-    }
-
-    // Grip visibility follows the DATA, not the pointer: an existing fade always
-    // shows its handle so you can see and re-grab what you made; an unset fade's
-    // phantom handle appears only on hover. Grips sit on the centreline, the
-    // middle of the grab band, where they are easiest to hit.
-    const auto drawGrip = [&](float x, float fadePx) {
-        const float alpha = fadePx > 0.0f ? (hot ? 1.0f : 0.72f) : (hot ? 0.85f : 0.0f);
-        if (alpha <= 0.0f) {
-            return;
-        }
-        const float r = FADE_HANDLE_SIZE * 0.5f;
-        renderer.fillCircle(AestraUI::NUIPoint(x, centerY), r + 1.5f, AestraUI::NUIColor(0.0f, 0.0f, 0.0f, alpha * 0.55f));
-        renderer.fillCircle(AestraUI::NUIPoint(x, centerY), r,
-                            themeManager.getColor("textPrimary").withAlpha(alpha));
+    const auto ramp = [&](float xSilent, float xFull, FadeShape shape, bool shaded) {
+        const auto points = CurvePaint::rampPoints(xSilent, xFull, topY, floorY, shape == FadeShape::EqualPower);
+        if (shaded) CurvePaint::shadeAbove(renderer, points, waveformRect.y, shade);
+        renderer.drawPolyline(points.data(), static_cast<int>(points.size()), CurvePaint::kLine, line);
     };
-    if (!fades.fadeInIsCrossfade)
-        drawGrip(clipLeft + fadeInPx, fadeInPx);
-    if (!fades.fadeOutIsCrossfade)
-        drawGrip(clipRight - fadeOutPx, fadeOutPx);
+    if (fadeInPx > 0.0f) {
+        ramp(clipLeft, clipLeft + fadeInPx, fades.fadeInShape, !fades.fadeInIsCrossfade);
+        if (fades.fadeInIsCrossfade) ramp(clipLeft + fadeInPx, clipLeft, fades.fadeInShape, false); // the earlier clip's
+    }
+    if (fadeOutPx > 0.0f) ramp(clipRight, clipRight - fadeOutPx, fades.fadeOutShape, !fades.fadeOutIsCrossfade);
+
+    // An existing fade always shows its grip, so you can re-grab what you made. An unset fade's grip appears on hover,
+    // in the top corner where a press starts a fade, clear of the strip that trims.
+    const AestraUI::NUIColor ground = AestraUI::clipBodyTone(identity, false, AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 1).withAlpha(0.95f);
+    const auto drawGrip = [&](float edge, float inward, float fadePx, FadeHandle handle) {
+        if (fadePx <= 0.0f && !hot) return;
+        const bool pointed = hot && (m_hoverFadeHandle == handle || m_fadeDragHandle == handle);
+        const float x = edge + inward * (fadePx > 0.0f ? fadePx : TRIM_EDGE_WIDTH + 5.0f);
+        CurvePaint::grip(renderer, {x, topY}, pointed ? CurvePaint::kGripRadiusHot : CurvePaint::kGripRadius, line, ground);
+    };
+    if (!fades.fadeInIsCrossfade) drawGrip(clipLeft, 1.0f, fadeInPx, FadeHandle::In);
+    if (!fades.fadeOutIsCrossfade) drawGrip(clipRight, -1.0f, fadeOutPx, FadeHandle::Out);
+
+    // The edge a press would trim: a rounded bar inside it, where the pointer already is.
+    if (m_hoveredClipId == clip.id && m_hoverTrimEdge != TrimEdge::None) {
+        const float x = m_hoverTrimEdge == TrimEdge::Left ? clipLeft + 2.0f : clipRight - 5.0f;
+        renderer.fillRoundedRect({x, waveformRect.y + 4.0f, 3.0f, std::max(4.0f, waveformRect.height - 8.0f)}, 1.5f, line);
+    }
 }
 
 double TrackUIComponent::getSnapGridSizeBeats() const {
@@ -1263,7 +1245,7 @@ AestraUI::NUIColor TrackUIComponent::resolveClipDisplayColor(const ClipInstance&
     // mixer channel and its Arsenal row. A clip outside any lane keeps its own colour.
     if (m_trackManager) {
         if (const PlaylistLane* lane = m_trackManager->getPlaylistModel().getLane(m_laneId)) {
-            return ClipPaint::identityFromARGB(lane->colorRGBA);
+            return ClipPaint::laneIdentity(m_trackManager, *lane);
         }
     }
     return ClipPaint::identityFromARGB(clip.colorRGBA);
@@ -1276,6 +1258,16 @@ void TrackUIComponent::drawSampleClipForClip(AestraUI::NUIRenderer& renderer, co
     ClipPaint::paintBody(renderer, clipBounds, resolveClipDisplayColor(clip), isClipHighlighted(clip.id));
 }
 
+float TrackUIComponent::clipLabelRight(const ClipInstance& clip) const {
+    const auto full = m_allClipBounds.find(clip.id);
+    const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
+    if (full == m_allClipBounds.end() || !lane) return std::numeric_limits<float>::max();
+    double covered = clip.endBeat();
+    for (const auto& other : lane->clips)
+        if (other.id != clip.id && other.startBeat > clip.startBeat) covered = std::min(covered, other.startBeat);
+    return full->second.x + static_cast<float>((covered - clip.startBeat) * m_pixelsPerBeat);
+}
+
 // The header band and the file name, drawn after the waveform.
 void TrackUIComponent::drawSampleClipHeader(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& clipBounds,
                                             const ClipInstance& clip, bool, bool) {
@@ -1286,7 +1278,7 @@ void TrackUIComponent::drawSampleClipHeader(AestraUI::NUIRenderer& renderer, con
     }
     const float fontSize = AestraUI::NUIThemeManager::getInstance().getFontSize("micro");
     ClipPaint::paintHeaderBand(renderer, clipBounds, resolveClipDisplayColor(clip),
-                               truncateClipLabel(sampleName, clipBounds.width - 8.0f, 6.0f, 2), fontSize);
+                               sampleName, fontSize, clipLabelRight(clip));
 }
 
 void TrackUIComponent::drawSampleClip(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& clipBounds) {
@@ -1480,7 +1472,7 @@ void TrackUIComponent::drawPatternClipForClip(AestraUI::NUIRenderer& renderer, c
         const std::string& clipName = !clip.name.empty() ? clip.name : (pattern ? pattern->name : clip.name);
         constexpr float kClipLabelFontSize = 9.5f;
         ClipPaint::paintHeaderBand(renderer, clipBounds, identity,
-                                   truncateClipLabel(clipName, clipBounds.width - 8.0f, 5.6f, 2), kClipLabelFontSize);
+                                   clipName, kClipLabelFontSize, clipLabelRight(clip));
     }
     if (!pattern || !pattern->isMidi()) return;
 
@@ -1489,7 +1481,7 @@ void TrackUIComponent::drawPatternClipForClip(AestraUI::NUIRenderer& renderer, c
     ClipPaint::paintMiniPianoRoll(renderer, clipBounds, fullClipBounds, headerHeight, m_pixelsPerBeat,
                                   std::get<MidiPayload>(pattern->payload).notes, pattern->lengthBeats,
                                   clip.sourceOffset, clip.durationBeats,
-                                  AestraUI::waveformInkTone(identity, isSelected));
+                                  AestraUI::waveformInkTone(identity, isSelected, AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 1));
 }
 
 
@@ -1578,13 +1570,7 @@ void TrackUIComponent::renderStatic(AestraUI::NUIRenderer& renderer) {
         
         // Lane color strip (identity)
         if (lane) {
-            uint32_t argb = lane->colorRGBA;
-            float a = ((argb >> 24) & 0xFF) / 255.0f;
-            float r = ((argb >> 16) & 0xFF) / 255.0f;
-            float g = ((argb >> 8) & 0xFF) / 255.0f;
-            float b = (argb & 0xFF) / 255.0f;
-            AestraUI::NUIColor stripColor(r, g, b, a > 0.0f ? a : 1.0f);
-            
+            const AestraUI::NUIColor stripColor = ClipPaint::laneIdentity(m_trackManager, *lane);
             const float stripWidth = 3.0f;
             const float stripAlpha = (m_selected || lane->solo) ? 0.82f : 0.40f;
             const auto stripBright = AestraUI::restrainLaneIdentityColor(stripColor, stripAlpha);
@@ -1649,7 +1635,10 @@ void TrackUIComponent::renderDynamic(AestraUI::NUIRenderer& renderer) {
         if (lane && lane->muted) dimAlpha = std::max(dimAlpha, 0.40f);
 
         if (dimAlpha > 0.0f) {
-            renderer.fillRect(gridArea, AestraUI::NUIColor(0.0f, 0.0f, 0.0f, dimAlpha));
+            // Silent means receding. On a light theme that is fading into the bed: black over it made a grey slab.
+            const auto& theme = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
+            renderer.fillRect(gridArea, theme.mode == 1 ? theme.backgroundPrimary.withAlpha(dimAlpha * 1.5f)
+                                                        : AestraUI::NUIColor(0.0f, 0.0f, 0.0f, dimAlpha));
         }
     }
 }
@@ -1689,35 +1678,6 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
     highlightRect.height = 1.0f;
     renderer.fillRect(highlightRect, themeManager.getColor("textPrimary").withAlpha(0.025f));
 
-    // Holographic Loading Feedback (Tech Aesthetic)
-    if (m_isLoading) {
-        auto cyan = themeManager.getColor("accentCyan");
-        float time = static_cast<float>(Aestra::Platform::getUtils()->getTime());
-        
-        // Background Glow
-        renderer.fillRect(controlAreaBounds, cyan.withAlpha(0.05f));
-        
-        // Scanning Bar
-        float scanProgress = std::fmod(time * 1.2f, 1.0f);
-        float scanX = controlAreaBounds.x + (controlAreaBounds.width * scanProgress);
-        renderer.drawLine(AestraUI::NUIPoint(scanX, controlAreaBounds.y), 
-                         AestraUI::NUIPoint(scanX, controlAreaBounds.bottom()), 
-                         2.0f, cyan.withAlpha(0.3f * (1.0f - std::abs(scanProgress - 0.5f) * 2.0f)));
-
-        // Animated "IMPORTING..." Text
-        std::string loadingText = "IMPORTING";
-        int dots = (int)(time * 3.0f) % 4;
-        for(int i=0; i<dots; ++i) loadingText += ".";
-        
-        // Center text in control area
-        float fontSize = themeManager.getFontSize("s");
-        auto textSize = renderer.measureText(loadingText, fontSize);
-        renderer.drawText(loadingText, 
-                         AestraUI::NUIPoint(controlAreaBounds.x + (controlAreaBounds.width - textSize.width) * 0.5f, 
-                                          controlAreaBounds.y + controlAreaBounds.height - 12.0f), 
-                         fontSize, cyan.withAlpha(0.8f));
-    }
-
     const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
 
     // Apply highlight overlay (Selection / Solo / Mute)
@@ -1740,14 +1700,6 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
 
     // Colour bar, level meter and the source line (FD-50 board 8): TrackUIComponentHeader.cpp.
     paintHeaderIdentity(renderer, controlAreaBounds);
-    if (lane && m_isLoading) { // the import strip pulses in the accent and fills with progress
-        const float pulse = std::sin(static_cast<float>(Aestra::Platform::getUtils()->getTime()) * 8.0f) * 0.5f + 0.5f;
-        renderer.fillRect(AestraUI::NUIRect(bounds.x, bounds.y, 3.0f, bounds.height),
-                          themeManager.getColor("accentCyan").withAlpha(0.6f + pulse * 0.4f));
-        const float progressHeight = bounds.height * std::clamp(m_loadProgress, 0.0f, 1.0f);
-        renderer.fillRect(AestraUI::NUIRect(bounds.x, bounds.bottom() - progressHeight, 3.0f, progressHeight),
-                          themeManager.getColor("textPrimary").withAlpha(0.75f));
-    }
 
     // A single quiet bottom rule separates rows without boxing every header.
     //
@@ -1854,7 +1806,7 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
         } else {
             // The number beside a track's name is its place among tracks — NOT the
             // global lane index (nested lanes would push it up; FD-14 track vs lane).
-            numberText = std::to_string(timelineTrackNumber(m_nameLabel->getText(), trackNumberForLane()));
+            numberText = std::to_string(trackNumberForLane() + 1);
         }
         // Centred on the name's row by cap height (SPEC 3 §3.2), not `nameBounds.y + 2` (1.5 px low).
         const float numberFontSize = themeManager.getFontSize("xs");
@@ -2297,8 +2249,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             double beat =
                 timelineGridOffsetToBeat(event.position.x - gridStartX, m_timelineScrollOffset, m_pixelsPerBeat);
             // Height in the lane, 0 bottom … 1 top; each curve reads it on its own range (V8-A2).
-            const double heightFraction =
-                1.0 - std::clamp((static_cast<double>(event.position.y) - bounds.y) / bounds.height, 0.0, 1.0);
+            const double heightFraction = automationFractionAtY(event.position.y, bounds.y, bounds.height);
             
             auto& playlist = m_trackManager->getPlaylistModel();
             auto lane = playlist.getLane(m_laneId);
@@ -2321,7 +2272,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                     const auto target = lane->automationCurves[static_cast<size_t>(c)].getAutomationTarget();
                     return std::pair<float, float>{
                         gridStartX + (static_cast<float>(p.beat) * m_pixelsPerBeat) - m_timelineScrollOffset,
-                        bounds.y + (1.0f - static_cast<float>(automationHeightOfValue(target, p.value))) * bounds.height};
+                        automationYOfValue(target, p.value, bounds.y, bounds.height)};
                 };
                 const AutomationPointHit hit =
                     event.pressed ? hitAutomationPoint(lane->automationCurves,

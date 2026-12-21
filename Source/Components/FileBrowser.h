@@ -544,8 +544,9 @@ public:
         std::string createUntitledCollection();
         void finishCollectionRename(bool accept);
         NUIColor collectionColor(const std::string& name) const;
+        void dropRetiredDefaultCollection();
         void applyThemeColors(); ///< reads every cached colour from the active theme (FileBrowserTheme.cpp)
-        std::vector<std::string> collections_{"Purple", "Drums", "Instruments", "Vocals"};
+        std::vector<std::string> collections_{"Drums", "Instruments", "Vocals"};
         std::function<std::vector<std::string>()> projectFilesProvider_;
         // Inline collection-name editor. A finished editor is parked in
         // retiredNavEditors_ and dropped on the next onRender(): it must never

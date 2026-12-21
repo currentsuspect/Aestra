@@ -35,7 +35,7 @@ void check(bool condition, const std::string& message) {
     }
 }
 
-/** @brief Untouched "Track N" tracks: the first in view, the rest folded away (a new project has just the one). */
+/** @brief Untouched "Track N" tracks, all in view until hidden (a new project has just the one). */
 struct Fixture {
     std::shared_ptr<TrackManager> trackManager;
     std::shared_ptr<AestraUI::NUIComponent> root;
@@ -89,6 +89,27 @@ struct Fixture {
         return {x, -1.0f};
     }
 
+    size_t rowsInView() {
+        size_t rows = 0;
+        for (const auto& child : manager->getChildren())
+            if (std::dynamic_pointer_cast<TrackUIComponent>(child))
+                ++rows;
+        return rows;
+    }
+
+    /** @brief Click the words in the row under the last track ("Hide 2 empty tracks" / "Show 2 empty tracks"). */
+    bool clickFoldRow(float x) {
+        float below = 0.0f;
+        for (const auto& child : manager->getChildren())
+            if (auto row = std::dynamic_pointer_cast<TrackUIComponent>(child))
+                below = std::max(below, row->getBounds().bottom());
+        AestraUI::NUIMouseEvent click;
+        click.position = {x, below + 24.0f};
+        click.button = AestraUI::NUIMouseButton::Left;
+        click.pressed = true;
+        return manager->onMouseEvent(click);
+    }
+
     // Which track (by its position, 1-based) holds clips, or 0 if none / several.
     int usedTrackNumber() {
         auto& playlist = trackManager->getPlaylistModel();
@@ -106,18 +127,39 @@ struct Fixture {
     size_t laneCount() { return trackManager->getPlaylistModel().getLaneCount(); }
 };
 
-void testFirstDropLandsOnTrackOneAndTheNextOnTrackTwo() {
+// Owner, 2026-12-21: "when I add a new track, it shows up as hidden ... make it that it's shown by default. Then you can
+// hide by clicking the button yourself".
+void testAnAddedTrackIsInViewUntilHidden() {
+    Fixture f;
+    f.build(1);
+    check(f.rowsInView() == 1, "a new project shows its one track");
+    f.manager->addTrack();
+    f.manager->addTrack();
+    check(f.rowsInView() == 3, "added tracks are in view straight away, got " + std::to_string(f.rowsInView()));
+
+    f.clickFoldRow(44.0f); // on "Hide 2 empty tracks"
+    check(f.rowsInView() == 1, "hide folds the empty tracks away, got " + std::to_string(f.rowsInView()));
+    check(f.laneCount() == 3, "and deletes nothing");
+
+    f.manager->addTrack();
+    check(f.rowsInView() == 4, "adding a track while they are hidden brings it into view, got " + std::to_string(f.rowsInView()));
+}
+
+void testFirstDropLandsOnTrackOneAndTheNextOnTrackTwo(bool hidden) {
     Fixture f;
     f.build(5);
+    if (hidden)
+        f.clickFoldRow(44.0f);
+    check(f.rowsInView() == (hidden ? 1u : 5u), "the empty tracks are in the state this case is about");
     const AestraUI::NUIPoint at = f.foldRowPoint();
-    check(at.y >= 0.0f, "the folded row accepts a drop");
+    check(at.y >= 0.0f, "the row under the last track accepts a drop");
 
     const auto first = f.manager->onDrop(f.patternDrag(), at);
     check(first.accepted, "the first drop is accepted");
-    check(f.laneCount() == 5, "no new track is made while untouched ones are folded away");
+    check(f.laneCount() == 5, "no new track is made while untouched ones are left");
     check(f.usedTrackNumber() == 1, "the first drop lands on Track 1");
 
-    // Track 1 is now in view; the fold row moved down one. Dropping on it uses the next empty track.
+    // Dropping under the last track again uses the next empty track.
     f.manager->refreshTracks();
     const auto second = f.manager->onDrop(f.patternDrag(), f.foldRowPoint());
     check(second.accepted, "the second drop is accepted");
@@ -125,10 +167,21 @@ void testFirstDropLandsOnTrackOneAndTheNextOnTrackTwo() {
     auto& playlist = f.trackManager->getPlaylistModel();
     check(!playlist.getLane(playlist.getLaneId(1))->clips.empty(), "the second drop lands on Track 2");
 
-    // One undo takes the clip back off Track 2, and it folds away again.
+    // One undo takes the clip back off Track 2.
     f.trackManager->getCommandHistory().undo();
     check(playlist.getLane(playlist.getLaneId(1))->clips.empty(), "undo takes the clip off Track 2");
     check(f.laneCount() == 5, "and leaves no track behind");
+}
+
+// Found while checking the owner's 2026-12-22 note: the preview was shown anywhere below the tracks, but a drop more than
+// one row's height down was refused.
+void testADropFarBelowTheLastTrackStillLands() {
+    Fixture f;
+    f.build(2);
+    const AestraUI::NUIPoint far{f.foldRowPoint().x, 560.0f};
+    check(f.manager->onDragOver(f.patternDrag(), far) == AestraUI::DropFeedback::Copy, "the preview accepts it");
+    check(f.manager->onDrop(f.patternDrag(), far).accepted, "and so does the drop");
+    check(f.usedTrackNumber() == 1 && f.laneCount() == 2, "it fills Track 1");
 }
 
 void testWithNoEmptyTrackLeftADropMakesANewOne() {
@@ -141,19 +194,26 @@ void testWithNoEmptyTrackLeftADropMakesANewOne() {
     check(f.laneCount() == 2, "and makes a new track");
 }
 
-void testTheNumberIsTheTracksPlaceNotADigitInTheSampleName() {
-    check(timelineTrackNumber("Track 7", 2) == 7, "a default \"Track N\" keeps its number");
-    check(timelineTrackNumber("kick 3", 0) == 1, "a sample-named track on the first row is 1, not 3");
-    check(timelineTrackNumber("808 Sub 01", 4) == 5, "a trailing digit in a sample name is not a track number");
-    check(timelineTrackNumber("Vocals", 9) == 10, "a named track shows its place");
+// Owner, 2026-12-22: "use the position for track numbers". A default "Track 2" third in the list read 2, beside another 2.
+void testTheNumberIsTheTracksPlace() {
+    Fixture f;
+    f.build(3);
+    size_t place = 0;
+    for (const auto& child : f.manager->getChildren())
+        if (auto row = std::dynamic_pointer_cast<TrackUIComponent>(child))
+            check(row->trackNumberForLane() == place++, "row " + std::to_string(place) + " is numbered by its place");
+    check(place == 3, "three rows were numbered");
 }
 
 } // namespace
 
 int main() {
-    testFirstDropLandsOnTrackOneAndTheNextOnTrackTwo();
+    testAnAddedTrackIsInViewUntilHidden();
+    testFirstDropLandsOnTrackOneAndTheNextOnTrackTwo(false);
+    testFirstDropLandsOnTrackOneAndTheNextOnTrackTwo(true);
+    testADropFarBelowTheLastTrackStillLands();
     testWithNoEmptyTrackLeftADropMakesANewOne();
-    testTheNumberIsTheTracksPlaceNotADigitInTheSampleName();
+    testTheNumberIsTheTracksPlace();
     if (g_failures == 0) {
         std::cout << "[PASS] drops into an empty project fill Track 1, then 2; numbers are the track's place\n";
         return 0;

@@ -187,8 +187,13 @@ void UIMixerHeader::onRender(NUIRenderer& renderer)
 
     NUIRect nameRect{textRect.x, stackY, textRect.width, TRACK_NAME_H};
     const std::string shown = fitText(renderer, m_name, nameFont, nameRect.width);
-    renderer.drawTextCentered(shown, nameRect, nameFont, ink);
-    renderer.drawTextCentered(shown, {nameRect.x + 0.5f, nameRect.y, nameRect.width, nameRect.height}, nameFont, ink); // 700 weight: the renderer has one weight, so it is struck twice
+    // 700 weight: the renderer has one weight, so the name is struck twice, half a pixel apart. Both strikes share one
+    // snapped origin: drawTextCentered() rounds x, so centring each on its own moved the second by 0 or 1 px and
+    // neighbouring strips came out thin or smeared depending on the name's width.
+    const NUIPoint at{std::round(nameRect.x + (nameRect.width - renderer.measureText(shown, nameFont).width) * 0.5f),
+                      std::round(renderer.calculateTextY(nameRect, nameFont))};
+    renderer.drawText(shown, at, nameFont, ink);
+    renderer.drawText(shown, {at.x + 0.5f, at.y}, nameFont, ink);
 
     if (!m_route.empty()) {
         NUIRect routeRect{textRect.x, stackY + TRACK_NAME_H + TRACK_GAP, textRect.width, TRACK_ROUTE_H};

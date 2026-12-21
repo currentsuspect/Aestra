@@ -1,10 +1,10 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 //
-// V82-T2 (canvas-2 board 7): a project can hold a run of untouched numbered tracks (a new project has one; older
-// saved ones have forty or fifty). All but the first fold into one row under the last track, "31 empty tracks ·
-// show", and the header counts them. That row is where a drop makes a new
-// track (TrackManagerUIDragDrop), so dragging onto it still works. Only tracks nobody has touched fold: no clips, no
-// automation, the default "Track N" name, one lane. A renamed or used track always shows.
+// V82-T2 (canvas-2 board 7): a project can hold a run of untouched numbered tracks (older saved ones have forty or
+// fifty). They are in view until the producer presses "hide empty tracks" under the last track; then all but the first
+// fold into that row, "31 empty tracks · show", and the header counts them. Adding a track brings them back into view.
+// Only tracks nobody has touched fold: no clips, no automation, the default "Track N" name, one lane. A renamed or
+// used track always shows.
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "TimelineFold.h"
@@ -37,36 +37,40 @@ PlaylistLaneID TrackManagerUI::firstFoldedEmptyLane() const {
     return {};
 }
 
-void TrackManagerUI::renderFoldedEmptyRow(AestraUI::NUIRenderer& renderer) {
-    m_foldedToggleRect = {};
-    if (m_foldedEmptyTracks == 0 && !m_showEmptyTracks)
-        return;
-    if (m_foldedRowRect.isEmpty())
+// Below the last track the timeline ends: the ground drops, the grid stops and nothing looks like a row. The button for
+// the empty tracks used to sit in a row shaped like a track, so a producer looking only at the grid would drop a clip on
+// it (owner, 2026-12-22). A drop here is still taken, and renderDropPreview shows the track it will land on.
+void TrackManagerUI::renderTracksEnd(AestraUI::NUIRenderer& renderer, float viewportBottom) {
+    if (m_foldedRowRect.isEmpty() || m_foldedRowRect.y >= viewportBottom)
         return;
     auto& theme = AestraUI::NUIThemeManager::getInstance();
-    const float controlsW = theme.getLayoutDimensions().trackControlsWidth;
-    const AestraUI::NUIRect header(m_foldedRowRect.x, m_foldedRowRect.y, controlsW, m_foldedRowRect.height);
-    renderer.drawLine({m_foldedRowRect.x, m_foldedRowRect.bottom() - 0.5f},
-                      {m_foldedRowRect.right(), m_foldedRowRect.bottom() - 0.5f}, 1.0f,
-                      theme.getColor("border").withAlpha(0.5f));
+    const bool light = theme.getColor("timelineBed").g > 0.5f;
+    // On a light theme the ground is the theme's own deeper paper and its brown shade: black over cream turned it a cool grey.
+    const AestraUI::NUIColor shadow = light ? theme.getColor("shadow") : AestraUI::NUIColor::black();
+    const float width = getBounds().right() - m_foldedRowRect.x;
+    const AestraUI::NUIRect ground(m_foldedRowRect.x, m_foldedRowRect.y, width, viewportBottom - m_foldedRowRect.y);
+    renderer.fillRect(ground, theme.getColor(light ? "surfaceTertiary" : "timelineBed"));
+    if (!light) renderer.fillRect(ground, shadow.withAlpha(0.24f));
+    renderer.fillRectGradient({ground.x, ground.y, ground.width, std::min(10.0f, ground.height)},
+                              shadow.withAlpha(light ? 0.10f : 0.30f), shadow.withAlpha(0.0f), true);
 
-    const float font = 12.5f;
-    const float x = header.x + 34.0f;
-    const float y = renderer.calculateTextY(header, font);
-    std::string lead;
-    std::string action;
-    if (m_showEmptyTracks) {
-        action = "hide empty tracks";
-    } else {
-        lead = std::to_string(m_foldedEmptyTracks) + (m_foldedEmptyTracks == 1 ? " empty track" : " empty tracks") +
-               " \xc2\xb7 ";
-        action = "show";
-    }
-    renderer.drawText(lead, {x, y}, font, theme.getColor("textMuted"));
-    const float actionX = x + renderer.measureText(lead, font).width;
-    const float actionW = renderer.measureText(action, font).width;
-    renderer.drawText(action, {actionX, y}, font, theme.getColor("textSecondary"));
-    m_foldedToggleRect = {actionX - 4.0f, header.y, actionW + 8.0f, header.height};
+    if (m_foldedToggleRect.isEmpty())
+        return;
+    const bool hide = emptyTracksRow(m_showEmptyTracks, m_foldableEmptyTracks) == EmptyTracksRow::Hide;
+    const std::string label = std::string(hide ? "Hide " : "Show ") + std::to_string(m_foldableEmptyTracks) +
+                              (m_foldableEmptyTracks == 1 ? " empty track" : " empty tracks");
+    renderer.fillRoundedRect(m_foldedToggleRect, m_foldedToggleRect.height * 0.5f,
+                             theme.getColor(light ? "backgroundSecondary" : "surfaceTertiary"));
+    renderer.drawTextCentered(label, m_foldedToggleRect, theme.getFontSize("s"), theme.getColor("textSecondary"));
+}
+
+void TrackManagerUI::layoutFoldButton() {
+    m_foldedToggleRect = {};
+    if (m_foldedRowRect.isEmpty() || emptyTracksRow(m_showEmptyTracks, m_foldableEmptyTracks) == EmptyTracksRow::None)
+        return;
+    const float controlsW = AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth;
+    constexpr float kMargin = 12.0f, kHeight = 24.0f;
+    m_foldedToggleRect = {m_foldedRowRect.x + kMargin, m_foldedRowRect.y + kMargin, std::max(0.0f, controlsW - 2.0f * kMargin), kHeight};
 }
 
 bool TrackManagerUI::handleFoldedRowMouse(const AestraUI::NUIMouseEvent& event) {

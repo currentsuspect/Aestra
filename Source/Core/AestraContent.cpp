@@ -495,10 +495,10 @@ AestraContent::AestraContent()
     m_viewToggle->setOnSelectionChanged([this](size_t index) {
         ViewFocus newFocus = WorkspaceFocusModel::focusForSegmentIndex(index);
 
-        // What the producer can see at the moment of the click, before the switch moves anything: the request is
-        // about the panels on screen, not about remembered-open flags a hidden workspace (Audition) left behind.
-        const bool pianoRollOpen = isViewOpen(Audio::ViewType::PianoRoll);
-        const bool arsenalOpen = isViewOpen(Audio::ViewType::Sequencer);
+        // Read before the switch moves anything (WorkspaceFocusModel::panelOpenForTabClick has the rule).
+        const auto open = [this, newFocus](Audio::ViewType view) { const auto state = getViewOpenState(view); return WorkspaceFocusModel::panelOpenForTabClick(newFocus, state.visible, state.requestedOpen); };
+        const bool pianoRollOpen = open(Audio::ViewType::PianoRoll);
+        const bool arsenalOpen = open(Audio::ViewType::Sequencer);
 
         // This callback is the user's click: setViewFocus() mirrors programmatic switches into the tabs with
         // syncSelectedIndex(), which does not land here, so a mode change alone never opens a panel.
@@ -587,6 +587,7 @@ void AestraContent::setupTrackManagerUI() {
     });
 
     // Wire up TrackManagerUI internal toggles to centralized authority (v3.1)
+    m_trackManagerUI->setOnImportFailed([this](const std::string& message) { showToast(message); });
     m_trackManagerUI->setOnToggleMixer([this]() { toggleView(Audio::ViewType::Mixer); });
     m_trackManagerUI->setOnTogglePianoRoll([this]() { toggleView(Audio::ViewType::PianoRoll); });
     m_trackManagerUI->setOnOpenPatternInPianoRoll(
@@ -4028,9 +4029,7 @@ void AestraContent::showActionToast(AestraUI::ActionToastSpec spec) {
 }
 
 void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& samplePath, bool openEditorWhenReady) {
-    if (!m_trackManager || unitId == 0 || samplePath.empty()) {
-        return;
-    }
+    if (!m_trackManager || unitId == 0 || samplePath.empty()) return;
 
     uint64_t generation = 0;
     {
@@ -4057,6 +4056,7 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
     if (m_sequencerPanel) {
         m_sequencerPanel->setSelectedUnit(unitId);
         m_sequencerPanel->refreshUnits();
+        m_sequencerPanel->noteUnitLoading(unitId);
     }
 
     std::thread([weakSelf, generation, unitId, samplePath, previousSamplePath, previousUnitName, previousUnitEnabled, openEditorWhenReady]() {
@@ -4089,9 +4089,7 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
         }
 
         auto self = std::dynamic_pointer_cast<AestraContent>(weakSelf.lock());
-        if (!self) {
-            return;
-        }
+        if (!self) return;
 
         self->enqueueMainThreadTask([weakSelf, generation, unitId, samplePath, previousSamplePath, previousUnitName, previousUnitEnabled, openEditorWhenReady, decoded,
                                      decodedData = std::move(decodedData), sampleRate, numChannels,
@@ -4115,7 +4113,7 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
                                                          numChannels, std::move(previewWaveform), durationSeconds)) {
                 unitManager.setUnitName(unitId, previousUnitName);
                 unitManager.setUnitEnabled(unitId, previousUnitEnabled);
-                if (self->m_sequencerPanel) self->m_sequencerPanel->refreshUnits();
+                if (self->m_sequencerPanel) { self->m_sequencerPanel->refreshUnits(); self->m_sequencerPanel->noteUnitLoaded(unitId, false); }
                 AESTRA_LOG_ERROR("Failed to load sample into Unit " + std::to_string(unitId) + ": " + samplePath);
                 self->showToast("Could not load " + std::filesystem::path(samplePath).filename().string());
                 return;
@@ -4132,6 +4130,7 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
             if (self->m_sequencerPanel) {
                 // no reselect here: the load gesture selected the unit; anything picked or cleared while decoding stands
                 self->m_sequencerPanel->refreshUnits();
+                self->m_sequencerPanel->noteUnitLoaded(unitId, true);
             }
             if (openEditorWhenReady) {
                 self->m_sampleEditorUnitId = unitId;

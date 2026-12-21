@@ -33,6 +33,9 @@ DEPTH_BY_KEY = {
                  "glassHi": "#f3e5d61a", "glassEdge": "#f3e5d626", "glassShade": "#060302b3"},
     "solace-dark": {"neuHi": "#f3e5d626", "neuLo": "#050301d9", "neuEdge": "#00000000",
                  "glassHi": "#f3e5d61a", "glassEdge": "#f3e5d626", "glassShade": "#050301b3"},
+    # Ink light: brown shade for depth, as its text is warm brown-black, never neutral black on cream (owner, 22 Dec 2026).
+    "ink-light": {"neuHi": "#ffffffe6", "neuLo": "#4a321c2b", "neuEdge": "#00000000",
+                 "glassHi": "#ffffffa6", "glassEdge": "#ffffffd9", "glassShade": "#4a321c24"},
     "ink-dark": {"neuHi": "#e8d8c826", "neuLo": "#0a0604d9", "neuEdge": "#00000000",
                  "glassHi": "#e8d8c81a", "glassEdge": "#e8d8c826", "glassShade": "#0a0604b3"},
 }

@@ -1119,7 +1119,7 @@ void AestraWindowManager::render() {
     const bool probe = AestraUI::PerfProbe::enabled();
     const auto treeStart = std::chrono::steady_clock::now();
     m_rootComponent->onRender(*m_renderer);
-    NUIDragDropManager::getInstance().renderDragGhost(*m_renderer);
+    m_dragChip.render(*m_renderer, m_rootComponent->getBounds());
 
     // Render RecoveryDialog on top of everything if visible
     // This ensures the modal dialog blocks interaction with main UI

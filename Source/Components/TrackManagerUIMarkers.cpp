@@ -13,7 +13,7 @@
 // on where a chip is, and two of those three run without a renderer (hit-test
 // and the headless tests). A measured width would make a click land where the
 // chip was drawn last frame, which is the class of bug that makes a UI feel
-// haunted. The label is truncated to the chip instead.
+// haunted. The label is measured at paint and shortened to the chip instead.
 
 #include "TrackManagerUI.h"
 #include "TrackManagerUIInternal.h"
@@ -22,6 +22,7 @@
 #include "NUIRenderer.h"
 #include "NUITextInput.h"
 #include "NUIThemeSystem.h"
+#include "TextFit.h"
 
 #include <algorithm>
 #include <cmath>
@@ -31,14 +32,14 @@ namespace Aestra {
 namespace Audio {
 namespace {
 
-constexpr float kChipHeight = 14.0f;
+constexpr float kChipHeight = 16.0f;
 constexpr float kChipTop = 1.0f;      // inside the marker lane: 1 px above and below
 constexpr float kChipPadX = 6.0f;
-constexpr float kCharWidth = 6.0f;    // a 10 px label's advance, for a width both paint and hit-test compute
+constexpr float kCharWidth = 6.4f;    // an 11 px label's advance, for a width both paint and hit-test compute
 constexpr float kChipGap = 4.0f;      // a chip never covers the next marker's chip
-constexpr float kLabelFontSize = 10.0f;
+constexpr float kLabelFontSize = 11.0f;
 constexpr float kMinChipWidth = 3.0f; // a squeezed chip stays a visible, clickable stub
-constexpr float kHitSlopX = 2.0f;     // a 10 px chip stays clickable
+constexpr float kHitSlopX = 2.0f;     // a small chip stays clickable
 constexpr float kRenameMinWidth = 120.0f;
 constexpr float kRenameMinHeight = 20.0f;
 
@@ -56,22 +57,6 @@ RulerGeometry rulerGeometry(float componentWidth) {
     const float trackWidth = componentWidth - kTimelineScrollbarWidth;
     const float gridWidth = std::max(0.0f, trackWidth - layout.trackControlsWidth - 10.0f);
     return {gridStartX, gridStartX + gridWidth};
-}
-
-std::string labelThatFits(const std::string& name, float chipWidth) {
-    const float inner = std::max(0.0f, chipWidth - kChipPadX * 2.0f);
-    const size_t fits = static_cast<size_t>(inner / kCharWidth);
-    if (name.size() <= fits) {
-        return name;
-    }
-    if (fits <= 2) {
-        return {};
-    }
-    size_t cut = fits - 2;
-    while (cut > 0 && (static_cast<unsigned char>(name[cut]) & 0xC0) == 0x80) {
-        --cut; // an ellipsis never follows half of a multi-byte character
-    }
-    return name.substr(0, cut) + "..";
 }
 
 } // namespace
@@ -109,7 +94,7 @@ std::string labelThatFits(const std::string& name, float chipWidth) {
     width = std::min(width, geo.gridEndX - x);
     width = std::max(0.0f, width);
 
-    return {x, kTimelineRulerTop + kChipTop, width, kChipHeight};
+    return {x, kTimelineRulerTop + kTimelineLoopLaneHeight + kChipTop, width, kChipHeight};
 }
 
 ::AestraUI::NUIRect TrackManagerUI::markerChipWindowRect(const Marker& marker) const {
@@ -160,7 +145,6 @@ void TrackManagerUI::renderSongMarkers(::AestraUI::NUIRenderer& renderer,
     const ::AestraUI::NUIColor accent = theme.getColor("selected");
     const ::AestraUI::NUIColor labelInk = theme.getColor("textPrimary");
     const ::AestraUI::NUIColor chipFill = theme.getColor("surfaceRaised");
-    const ::AestraUI::NUIColor chipEdge = theme.getColor("borderStrong");
     const ::AestraUI::NUIColor selectedInk = theme.getColor("selectedText");
     const float tickBottom = rulerBounds.bottom();
 
@@ -182,17 +166,17 @@ void TrackManagerUI::renderSongMarkers(::AestraUI::NUIRenderer& renderer,
         // The tick is the marker's actual beat: a chip that is clamped short by
         // its neighbour must still point at the right bar.
         const float tickX = std::round(chip.x) + 0.5f;
-        renderer.drawLine({tickX, chip.y + kChipHeight}, {tickX, tickBottom}, selected ? 1.5f : 1.0f,
-                          selected ? theme.getColor("selectionEdge") : theme.getColor("controlGuide"));
+        renderer.drawLine({tickX, chip.y + 4.0f}, {tickX, tickBottom}, 1.0f,
+                          selected ? theme.getColor("selectionEdge") : theme.getColor("textSecondary"));
 
-        renderer.fillRoundedRect(chip, 3.0f, selected ? accent : chipFill);
-        // In the light theme the raised surface sits a hair above the ruler bed,
-        // so an unselected chip needs its own edge to read as a distinct object.
-        if (!selected) {
-            renderer.strokeRoundedRect(chip, 3.0f, 1.0f, chipEdge);
-        }
+        // A flag on its pole: the left edge is square and sits on the tick, the free end is rounded. A solid fill, no
+        // outline; the text on it is the theme's own full-strength ink.
+        const ::AestraUI::NUIColor fill = selected ? accent : chipFill;
+        renderer.fillRoundedRect(chip, 4.0f, fill);
+        renderer.fillRect({chip.x, chip.y, std::min(4.0f, chip.width), chip.height}, fill);
 
-        const std::string label = labelThatFits(marker.name, chip.width);
+        const std::string label = ::AestraUI::ellipsizeEnd(renderer, marker.name, kLabelFontSize,
+                                                           std::max(0.0f, chip.width - kChipPadX * 2.0f));
         if (!label.empty()) {
             const float textY = std::round(renderer.calculateTextY(chip, kLabelFontSize));
             renderer.drawText(label, {chip.x + kChipPadX, textY}, kLabelFontSize,
@@ -220,8 +204,8 @@ bool TrackManagerUI::handleMarkerPress(const ::AestraUI::NUIMouseEvent& event,
     }
     // The toolbar's corner cell and the scrollbar gutter are not the timeline,
     // so the caller's isInRuler is the gate (it already excludes both).
-    if (!isInRuler) {
-        return false;
+    if (!isInRuler || localPos.y < kTimelineRulerTop + kTimelineLoopLaneHeight) {
+        return false; // the loop lane above the chips is not theirs
     }
 
     const uint64_t id = markerAtX(localPos.x);

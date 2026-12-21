@@ -9,7 +9,9 @@
 
 #include "AutomationLaneEditing.h"
 #include "NUIContextMenu.h"
+#include "../AestraUI/Core/NUICanvasBed.h"
 #include "TimelineClipPaint.h"
+#include "TimelineCurvePaint.h"
 #include "TrackManager.h"
 #include "TrackManagerUI.h"
 #include "TrackManagerUIMath.h"
@@ -61,7 +63,7 @@ void TrackUIComponent::renderAutomationRowHeader(AestraUI::NUIRenderer& renderer
     auto& theme = AestraUI::NUIThemeManager::getInstance();
     const PlaylistLane* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
     if (!lane) return;
-    const AestraUI::NUIColor ink = ClipPaint::identityFromARGB(lane->colorRGBA);
+    const AestraUI::NUIColor ink = ClipPaint::laneIdentity(m_trackManager, *lane);
 
     // One step lighter than the track's chrome, with the track's colour bar, so it reads as part of the track.
     renderer.fillRect(controlArea, theme.getColor("trackChrome"));
@@ -104,7 +106,7 @@ void TrackUIComponent::renderAutomationRowHeader(AestraUI::NUIRenderer& renderer
         makeAutomationCurve(m_editedAutomationTarget).getDefaultValue(), beat);
     const std::string valueText = automationValueLabel(m_editedAutomationTarget, readout.value);
     const float valueSize = theme.getFontSize("xs");
-    const float markerWidth = readout.isNode ? 9.0f : 0.0f; // a node's value wears the node's square
+    const float markerWidth = readout.isNode ? 9.0f : 0.0f; // a node's value wears the node's dot
     // With a neighbour to compare against, the node's level sits above and how far it is from that neighbour below;
     // otherwise the single readout stays centred, as at the playhead.
     const bool twoLines = readout.isNode && !readout.delta.empty();
@@ -114,7 +116,7 @@ void TrackUIComponent::renderAutomationRowHeader(AestraUI::NUIRenderer& renderer
     const float lineShift = twoLines ? 6.0f : 0.0f;
     const float valueY = std::round(renderer.calculateTextY(controlArea, valueSize)) - lineShift;
     if (readout.isNode) {
-        renderer.fillRect({valueX, std::round(cy - lineShift) - 2.5f, 5.0f, 5.0f}, AestraUI::NUIColor::white());
+        renderer.fillCircle({valueX + 2.5f, std::round(cy - lineShift)}, 2.5f, theme.getColor("textPrimary"));
     }
     renderer.drawText(valueText, {valueX + markerWidth, valueY}, valueSize, ink);
     if (twoLines) renderer.drawText(readout.delta, {valueX, valueY + 13.0f}, valueSize, ink.withAlpha(0.62f));
@@ -178,8 +180,8 @@ void TrackUIComponent::renderAutomationLayer(AestraUI::NUIRenderer& renderer, co
     if (!lane) return;
 
     auto& theme = AestraUI::NUIThemeManager::getInstance();
-    // FD-50 board 8: the curve is the track's colour, points small squares.
-    const AestraUI::NUIColor ink = ClipPaint::identityFromARGB(lane->colorRGBA);
+    // FD-50 board 8: the curve is the track's colour.
+    const AestraUI::NUIColor ink = ClipPaint::laneIdentity(m_trackManager, *lane);
     
     // Automation Area bounds (exclude controls)
     AestraUI::NUIRect gridArea(gridStartX, bounds.y, bounds.width - (gridStartX - bounds.x), bounds.height);
@@ -195,7 +197,7 @@ void TrackUIComponent::renderAutomationLayer(AestraUI::NUIRenderer& renderer, co
         const bool edited = static_cast<int>(ci) == editedIndex;
         const AutomationTarget target = curve.getAutomationTarget();
         auto yOf = [&](double v) {
-            return gridArea.y + (1.0f - static_cast<float>(automationHeightOfValue(target, v))) * gridArea.height;
+            return automationYOfValue(target, v, gridArea.y, gridArea.height);
         };
 
         const auto& points = curve.getPoints();
@@ -232,9 +234,12 @@ void TrackUIComponent::renderAutomationLayer(AestraUI::NUIRenderer& renderer, co
             if (span.empty()) continue; // wholly left or right of the lane
             const float t0 = span.t0, t1 = span.t1;
 
-            // Adaptive subdivision based on the visible screen length: one vertex per pixel.
+            // A straight segment inside the row's range is its two ends. A bent one, or one that runs into the top or
+            // bottom of the range, gets a vertex every two pixels.
+            const auto inRange = [&](double v) { return automationValueAtHeight(target, automationHeightOfValue(target, v)) == v; };
+            const bool straight = p1.curve == 0.0f && inRange(p1.value) && inRange(p2.value);
             const float dist = std::hypot((sx2 - sx1) * (t1 - t0), (sy2 - sy1) * (t1 - t0));
-            const int steps = std::clamp(static_cast<int>(dist), 4, 512);
+            const int steps = straight ? 1 : std::clamp(static_cast<int>(dist * 0.5f), 8, 512);
 
             for (int s = 0; s <= steps; ++s) {
                  const double t = static_cast<double>(t0) + static_cast<double>(t1 - t0) * (static_cast<double>(s) / static_cast<double>(steps));
@@ -248,49 +253,29 @@ void TrackUIComponent::renderAutomationLayer(AestraUI::NUIRenderer& renderer, co
             }
         }
         
-        if (polyPoints.size() >= 2) {
-            // Use thick 2px capsules - high subdivision minimizes angle between segments so joints are invisible
-            renderer.drawPolyline(polyPoints.data(), static_cast<int>(polyPoints.size()), 2.0f, curveColor);
-        }
-            
-        
-        // Draw endpoints before/after first/last point if they are within view
-        if (!points.empty()) {
-            const auto& first = points.front();
-            float fx = gridStartX + (static_cast<float>(first.beat) * m_pixelsPerBeat) - m_timelineScrollOffset;
-            float fy = yOf(first.value);
-            if (fx > gridArea.x) {
-                renderer.drawLine(AestraUI::NUIPoint(gridArea.x, fy), AestraUI::NUIPoint(fx, fy), 1.5f, curveColor.withAlpha(0.5f));
-            }
-            
-            const auto& last = points.back();
-            float lx = gridStartX + (static_cast<float>(last.beat) * m_pixelsPerBeat) - m_timelineScrollOffset;
-            float ly = yOf(last.value);
-            if (lx < gridArea.right()) {
-                renderer.drawLine(AestraUI::NUIPoint(lx, ly), AestraUI::NUIPoint(gridArea.right(), ly), 1.5f, curveColor.withAlpha(0.5f));
-            }
-        }
+        // The level held before the first point and after the last, quieter than the curve you drew.
+        const auto xOf = [&](double beat) { return gridStartX + static_cast<float>(beat) * m_pixelsPerBeat - m_timelineScrollOffset; };
+        const float fx = xOf(points.front().beat), fy = yOf(points.front().value);
+        const float lx = xOf(points.back().beat), ly = yOf(points.back().value);
+        if (fx > gridArea.x)
+            renderer.drawLine({gridArea.x, fy}, {fx, fy}, CurvePaint::kLine, curveColor.withAlpha(curveColor.a * 0.45f));
+        if (lx < gridArea.right())
+            renderer.drawLine({lx, ly}, {gridArea.right(), ly}, CurvePaint::kLine, curveColor.withAlpha(curveColor.a * 0.45f));
 
-        // Draw point handles
+        if (edited) CurvePaint::fillBelow(renderer, polyPoints, gridArea.bottom(), ink);
+        if (polyPoints.size() >= 2)
+            renderer.drawPolyline(polyPoints.data(), static_cast<int>(polyPoints.size()), CurvePaint::kLine, curveColor);
+
+        // Points: round, like every other grip. A selected one is larger and white with a violet ring.
+        const AestraUI::NUIColor ground = AestraUI::canvasBed();
         for (const auto& p : points) {
-            float x = gridStartX + (static_cast<float>(p.beat) * m_pixelsPerBeat) - m_timelineScrollOffset;
-            float y = yOf(p.value);
-
-            if (x < gridArea.x || x > gridArea.right()) continue;
-            
+            const AestraUI::NUIPoint at(xOf(p.beat), yOf(p.value));
+            if (at.x < gridArea.x || at.x > gridArea.right()) continue;
             if (p.selected) {
-                // Prompt 1 G: 1.5 px larger in radius, white fill kept, with a
-                // primary outline ring so the selection reads at a glance.
-                const AestraUI::NUIRect selectedBox(std::round(x) - kAutomationSelectedPointSize * 0.5f,
-                                                    std::round(y) - kAutomationSelectedPointSize * 0.5f,
-                                                    kAutomationSelectedPointSize, kAutomationSelectedPointSize);
-                renderer.fillRect(selectedBox, AestraUI::NUIColor::white());
-                renderer.strokeRect(selectedBox, 1.0f, theme.getColor("primary"));
+                CurvePaint::grip(renderer, at, kAutomationSelectedPointRadius, theme.getColor("primary"), ground);
+                renderer.fillCircle(at, kAutomationSelectedPointRadius - 1.5f, AestraUI::NUIColor::white());
             } else {
-                renderer.fillRect(AestraUI::NUIRect(std::round(x) - kAutomationPointSize * 0.5f,
-                                                    std::round(y) - kAutomationPointSize * 0.5f, kAutomationPointSize,
-                                                    kAutomationPointSize),
-                                  curveColor);
+                CurvePaint::grip(renderer, at, kAutomationPointRadius, curveColor, ground);
             }
         }
     }
@@ -325,11 +310,8 @@ bool TrackUIComponent::handleAutomationMarqueeMouse(const AestraUI::NUIMouseEven
             timelineGridOffsetToBeat(m_marqueeRect.x - gridStartX, m_timelineScrollOffset, m_pixelsPerBeat);
         const double beatB =
             timelineGridOffsetToBeat(m_marqueeRect.right() - gridStartX, m_timelineScrollOffset, m_pixelsPerBeat);
-        const double fracBottom = 1.0 - std::clamp(
-                                          (static_cast<double>(m_marqueeRect.bottom()) - bounds.y) / bounds.height,
-                                          0.0, 1.0);
-        const double fracTop =
-            1.0 - std::clamp((static_cast<double>(m_marqueeRect.y) - bounds.y) / bounds.height, 0.0, 1.0);
+        const double fracBottom = automationFractionAtY(m_marqueeRect.bottom(), bounds.y, bounds.height);
+        const double fracTop = automationFractionAtY(m_marqueeRect.y, bounds.y, bounds.height);
         for (auto& targetCurve : lane.automationCurves) {
             const auto target = targetCurve.getAutomationTarget();
             const auto rect = makeAutomationMarqueeRect(beatA, automationValueAtHeight(target, fracBottom), beatB,

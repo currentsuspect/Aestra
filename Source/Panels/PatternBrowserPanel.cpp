@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "PatternBrowserPanel.h"
+#include "../Components/TextFit.h"
 #include "../AestraUI/Core/NUIWheel.h"
 #include "TrackManager.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
@@ -718,8 +719,9 @@ void PatternBrowserPanel::renderPatternItem(AestraUI::NUIRenderer& renderer, con
     }
 
     // Name
-    renderer.drawText(entry.name, AestraUI::NUIPoint(cardRect.x + 34.0f, cardRect.y + 8.5f),
-                      themeProps.fontSizeXS, theme.getColor("textPrimary").withAlpha(0.90f));
+    const float nameRoom = cardRect.width - 34.0f - 56.0f - 8.0f; // up to the length, with a gap
+    renderer.drawText(AestraUI::ellipsizeEnd(renderer, entry.name, themeProps.fontSizeXS, nameRoom),
+                      AestraUI::NUIPoint(cardRect.x + 34.0f, cardRect.y + 8.5f), themeProps.fontSizeXS, theme.getColor("textPrimary").withAlpha(0.90f));
 
     std::stringstream ss;
     ss << std::fixed << std::setprecision(1) << entry.lengthBeats << "b";

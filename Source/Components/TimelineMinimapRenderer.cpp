@@ -187,27 +187,9 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
                 [](const TimelineSummaryBucket& bk) { return std::max(0.0f, bk.energySum); });
             maxValue = std::max(1.0f, s->maxEnergySum);
             tint = colors.densityTint;
-        } else {
-            const float audio = aggregateValue(
-                buckets, a, b, model.aggregation,
-                [](const TimelineSummaryBucket& bk) { return bucketValueClamped(bk.audioCount); });
-            const float midi = aggregateValue(
-                buckets, a, b, model.aggregation,
-                [](const TimelineSummaryBucket& bk) { return bucketValueClamped(bk.midiCount); });
-
-            value = std::max(audio, midi);
-            const float maxAudio = static_cast<float>(std::max<uint32_t>(1u, s->maxAudio));
-            const float maxMidi = static_cast<float>(std::max<uint32_t>(1u, s->maxMidi));
-            maxValue = std::max(maxAudio, maxMidi);
-
-            // The band says how busy the arrangement is, in neutral ink. It used to be tinted by
-            // clip TYPE (amber audio, cyan MIDI), and every span was typed Audio, so the whole
-            // minimap wore an amber band that named no clip's colour (owner: the beige/orange
-            // "stack" and "false colour advertisement"). Lane colour lives on the lines below.
-            const float na = logNorm(audio, maxAudio);
-            const float nm = logNorm(midi, maxMidi);
-            tint = (na <= 0.0f && nm <= 0.0f) ? colors.baseline : colors.densityTint;
         }
+        // Clips mode draws no band: a grey block behind the lane lines said how many clips overlap, which the lines
+        // already show, and read as a slab (owner, 22 Dec 2026).
 
         const float x = map.x + static_cast<float>(px);
         const float normValue = (maxValue > 0.0f) ? std::clamp(value / maxValue, 0.0f, 1.0f) : 0.0f;

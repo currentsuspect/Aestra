@@ -32,6 +32,7 @@
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraCore/include/AestraLog.h"
 #include <cstdio>
+#include <filesystem>
 #include <limits>
 
 using namespace AestraUI;
@@ -427,9 +428,6 @@ void ArsenalPanel::refreshUnits() {
         });
 
         row->setOnSampleDropped([this](UnitID unitId, const std::string& samplePath) {
-            if (m_trackManager) {
-                m_trackManager->getUnitManager().setUnitEnabled(unitId, true);
-            }
             if (m_onSampleDroppedToUnit) {
                 m_onSampleDroppedToUnit(unitId, samplePath);
             }
@@ -737,10 +735,9 @@ void ArsenalPanel::renderContent(NUIRenderer& renderer) {
     if (m_listContainer && isOnScreen()) { if (m_trackManager) m_kitCard.refreshOffer(m_trackManager->getUnitManager(), m_unitRows); m_kitCard.draw(renderer); }
     if (m_listContainer && isOnScreen()) m_lanes.draw(renderer, m_rack, m_unitRows, m_trackManager.get(), m_activePatternID, m_listViewportRect);
 
-    renderDragPreview(renderer); // the drag-hover ghost draws above the panel surfaces
-
     // The custom header surfaces are drawn after WindowPanel's child pass.
     if (m_addUnitBtn) m_addUnitBtn->onRender(renderer);
+    renderDragPreview(renderer); // what is arriving draws above the panel surfaces
 
     if (m_showUnitTypePicker) {
         drawUnitTypePicker(renderer);
@@ -1229,19 +1226,10 @@ AestraUI::DropFeedback ArsenalPanel::onDragEnter(const AestraUI::DragData& data,
 }
 
 AestraUI::DropFeedback ArsenalPanel::onDragOver(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) {
-    // Drag-hover ghost state: a sample over empty Arsenal space previews the
-    // new unit it would create.
+    // A sample over open Arsenal floor previews the row it would make. Over a row, that row takes the drag itself.
+    (void)position;
     m_dragPreviewActive = isAudioFileDrag(data);
-    m_dragPreviewPos = position;
-    if (isAudioFileDrag(data)) {
-        const auto lastSlash = data.filePath.find_last_of("/\\");
-        std::string filename = data.filePath.substr(lastSlash + 1);
-        const auto lastDot = filename.find_last_of('.');
-        if (lastDot != std::string::npos) {
-            filename = filename.substr(0, lastDot);
-        }
-        m_dragPreviewName = filename;
-    }
+    if (m_dragPreviewActive) m_dragPreviewName = std::filesystem::path(data.filePath).stem().string();
     repaint();
     if (isInstrumentPluginDrag(data) || isAudioFileDrag(data)) {
         return AestraUI::DropFeedback::Copy;
@@ -1255,20 +1243,17 @@ void ArsenalPanel::onDragLeave() {
 }
 
 void ArsenalPanel::renderDragPreview(AestraUI::NUIRenderer& renderer) {
-    if (!m_dragPreviewActive) {
-        return;
+    if (!m_listContainer || !isOnScreen()) return;
+    if (m_arrivals.draw(renderer, m_unitRows, m_listViewportRect)) repaint();
+    if (m_isDragging && m_dropTargetIndex >= 0) {
+        for (const auto& row : m_unitRows) // the row in hand steps back, so the line is what the eye follows
+            if (row && row->getUnitId() == m_draggedUnitId)
+                renderer.fillRoundedRect(row->getBounds(), 6.0f, NUIThemeManager::getInstance().getColor("backgroundPrimary").withAlpha(0.55f));
+        Aestra::drawArsenalInsertLine(renderer, m_listViewportRect, m_progressHeaderRect.bottom() + 8.0f - m_scrollY + m_dropLineY);
     }
-    // Suppress the ghost where an existing unit row would receive the drop
-    // (replacement target — rows show their own feedback).
-    for (const auto& row : m_unitRows) {
-        if (row && row->isVisible() && row->getBounds().contains(m_dragPreviewPos)) {
-            return;
-        }
-    }
-
-    const float ghostW = std::max(160.0f, getBounds().width - 48.0f);
-    Aestra::drawArsenalDropGhost(renderer, NUIRect(m_dragPreviewPos.x - 8.0f, m_dragPreviewPos.y - 24.0f, ghostW, 52.0f),
-                                 "+ New Sampler Unit: " + m_dragPreviewName);
+    if (m_dragPreviewActive)
+        Aestra::drawArsenalLandingSlot(renderer, Aestra::arsenalLandingSlot(m_listViewportRect, m_addUnitButtonRect.bottom()),
+                                       m_dragPreviewName, unitGroupForSample(UnitType::Sampler, m_dragPreviewName));
 }
 
 AestraUI::DropResult ArsenalPanel::onDrop(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) {
@@ -1616,10 +1601,9 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
         const int dropIndex = static_cast<int>(m_rack.insertIndexForSlot(m_rack.dropSlotForY(event.position.y - rackTop), m_unitRows.size()));
         m_dropGroup = m_rack.groupAtY(event.position.y - rackTop); // under another group's header: it joins that group
 
-        if (dropIndex != m_dropTargetIndex) {
-            m_dropTargetIndex = dropIndex;
-            repaint();
-        }
+        const float lineY = m_rack.dropLineY(event.position.y - rackTop);
+        if (dropIndex != m_dropTargetIndex || lineY != m_dropLineY) repaint();
+        m_dropTargetIndex = dropIndex; m_dropLineY = lineY;
         
         // Release to drop
         if (!event.pressed && event.button == NUIMouseButton::Left) {

@@ -1,8 +1,10 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "TimelineClipPaint.h"
+#include "TextFit.h"
 
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Widgets/TrackColorPalette.h"
+#include "Models/TrackManager.h"
 
 #include <algorithm>
 #include <cmath>
@@ -26,9 +28,28 @@ AestraUI::NUIColor identityFromARGB(uint32_t argb) {
     const float mx = std::max({color.r, color.g, color.b});
     const float mn = std::min({color.r, color.g, color.b});
     if (mx - mn < 0.06f) {
-        return AestraUI::NUIThemeManager::getInstance().getColor("selected");
+        return AestraUI::NUIColor::fromARGB(AestraUI::paletteIndexToARGB(-1));
     }
     return color.withAlpha(1.0f);
+}
+
+AestraUI::NUIColor laneIdentity(TrackManager* trackManager, const PlaylistLane& lane) {
+    if (!trackManager || !AestraUI::isUnsetTrackColor(lane.colorRGBA)) return identityFromARGB(lane.colorRGBA);
+    // The channel's slot is its position in the mixer, as the strips and the Arsenal's route chips count it.
+    int channelIndex = -1;
+    uint32_t channelArgb = 0;
+    size_t slot = static_cast<size_t>(std::max(0, lane.index));
+    if (const uint32_t channelId = trackManager->resolveLaneChannelId(lane.id); channelId != 0) {
+        for (size_t i = 0; i < trackManager->getChannelCount(); ++i) {
+            const auto* channel = trackManager->getChannel(i);
+            if (!channel || channel->getChannelId() != channelId) continue;
+            channelIndex = channel->getTrackColorIndex();
+            channelArgb = channel->getColor();
+            slot = i;
+            break;
+        }
+    }
+    return identityFromARGB(AestraUI::laneIdentityARGB(lane.colorRGBA, channelIndex, channelArgb, slot));
 }
 
 AestraUI::NUIColor headerBandColor(const AestraUI::NUIColor& identity) {
@@ -54,14 +75,18 @@ AestraUI::NUIRect menuSlot(const AestraUI::NUIRect& visible) {
 }
 
 void paintHeaderBand(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible,
-                     const AestraUI::NUIColor& identity, const std::string& label, float fontSize) {
+                     const AestraUI::NUIColor& identity, const std::string& label, float fontSize,
+                     float labelRight) {
     const float bandHeight = headerBandHeight(visible.height);
     const AestraUI::NUIRect band(visible.x, visible.y, visible.width, bandHeight);
     renderer.fillRect(band, headerBandColor(identity));
     if (label.empty()) return;
     const float slot = menuSlot(visible).width;
-    renderer.drawText(label, AestraUI::NUIPoint(band.x + (slot > 0.0f ? slot + 2.0f : 4.0f),
-                                                renderer.calculateTextY(band, fontSize)),
+    const float x = band.x + (slot > 0.0f ? slot + 2.0f : 4.0f);
+    const std::string shown = AestraUI::ellipsizeEnd(renderer, label, fontSize, std::min(band.right(), labelRight) - 4.0f - x);
+    // A name cut to nothing but its dots, or a letter and dots, says nothing: a narrow clip goes without.
+    if (shown.empty() || (shown != label && label.compare(0, 2, shown, 0, 2) != 0)) return;
+    renderer.drawText(shown, AestraUI::NUIPoint(x, renderer.calculateTextY(band, fontSize)),
                       fontSize, headerLabelInk());
 }
 

@@ -267,15 +267,6 @@ public:
     /** @brief The colour this row paints @p clip in (its routed channel's colour, or its own). */
     AestraUI::NUIColor resolveClipDisplayColor(const ClipInstance& clip) const;
 
-    // Loading state for visual feedback
-    void setLoading(bool loading, float progress = 0.0f) { 
-        if (m_isLoading != loading || std::abs(m_loadProgress - progress) > 0.01f) {
-            m_isLoading = loading; 
-            m_loadProgress = progress; 
-            setDirty(true); 
-        } 
-    }
-
     // UI state update (public so parent can refresh after clearing solos)
     void updateUI();
     void renderControlOverlay(AestraUI::NUIRenderer& renderer);
@@ -318,8 +309,6 @@ private:
     Aestra::Audio::TrackHeader::HeaderRowLayout m_headerLayout; // last computed header geometry
     std::function<void()> m_onExpandToggled;
     bool m_anyPlaylistLaneSoloed = false;
-    bool m_isLoading = false;
-    float m_loadProgress = 0.0f;
 
     
     // Callbacks
@@ -573,6 +562,8 @@ private:
                                 const AestraUI::NUIRect& fullClipBounds, const ClipInstance& clip,
                                 bool seamLeft, bool seamRight);
     // Header scrim + label, drawn AFTER the waveform so it stays readable over it.
+    /// Where a clip's name must end (window x): its own end, or where a clip that overlaps it begins.
+    float clipLabelRight(const ClipInstance& clip) const;
     void drawSampleClipHeader(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& clipBounds,
                               const ClipInstance& clip, bool seamLeft, bool seamRight);
 

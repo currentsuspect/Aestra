@@ -240,6 +240,9 @@ bool FileBrowser::handleDragInitiation(const NUIMouseEvent& event, const std::ve
 	                }
 	                dragData.filePath = dragFile->path;
 	                dragData.displayName = dragFile->name;
+	                dragData.contentSeconds = dragFile->durationSec; // the timeline draws the clip at its real length
+	                if (BrowserLibrary::AudioInfo info; dragData.contentSeconds <= 0.0 && BrowserLibrary::readAudioInfo(dragFile->path, info))
+	                    dragData.contentSeconds = info.durationSec;
 	                dragData.accentColor = NUIThemeManager::getInstance().getColor("accentPrimary");
                 dragData.previewWidth = 150.0f;
                 dragData.previewHeight = 30.0f;

@@ -187,8 +187,27 @@ void testSelectAllClearAndTension() {
     clearAutomationPointSelection(curves);
     check(selectedAutomationPointCount(curves) == 0, "Escape's clear empties the point selection");
 
-    check(kAutomationSelectedPointSize == kAutomationPointSize + 3.0f,
+    check(kAutomationSelectedPointRadius == kAutomationPointRadius + 1.5f,
           "a selected point draws 1.5 px larger in radius than an unselected one");
+}
+
+// A point at either end of the range used to sit on the row's edge, half of it cut off.
+void testRowPositionsLeaveRoomAndRoundTrip() {
+    for (const float height : {46.0f, 120.0f, 12.0f}) {
+        const float top = 200.0f;
+        const float high = automationYOfValue(AutomationTarget::Volume, 1.0, top, height);
+        const float low = automationYOfValue(AutomationTarget::Volume, 0.0, top, height);
+        check(high > top && low < top + height && high < low, "both ends of the range sit inside the row");
+        if (height >= 46.0f)
+            check(high - top >= kAutomationSelectedPointRadius && top + height - low >= kAutomationSelectedPointRadius,
+                  "with room for a whole selected point");
+        for (const double v : {0.0, 0.25, 0.5, 1.0}) {
+            const float y = automationYOfValue(AutomationTarget::Volume, v, top, height);
+            check(near(automationFractionAtY(y, top, height), v), "a press on a drawn point reads that point's value");
+        }
+        check(near(automationFractionAtY(top - 50.0f, top, height), 1.0), "above the row is the top value");
+        check(near(automationFractionAtY(top + height + 50.0f, top, height), 0.0), "below it the bottom value");
+    }
 }
 
 void testGroupMove() {
@@ -335,6 +354,7 @@ int main() {
     testMarqueeSelect();
     testDeleteSelectedPoints();
     testSelectAllClearAndTension();
+    testRowPositionsLeaveRoomAndRoundTrip();
     testGroupMove();
     if (g_failures == 0) {
         std::cout << "AutomationLaneEditingTest: all passed\n";

@@ -1190,6 +1190,12 @@ add_executable(ArsenalPatternPickTest AestraUI/ArsenalPatternPickTest.cpp)
 target_include_directories(ArsenalPatternPickTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME ArsenalPatternPickTest COMMAND ArsenalPatternPickTest)
 set_tests_properties(ArsenalPatternPickTest PROPERTIES LABELS "ui;arsenal;regression;contract:application")
+# Corners of a stroked line are round, never spiked (owner, 22 Dec 2026).
+add_executable(PolylineStrokeTest AestraUI/PolylineStrokeTest.cpp)
+target_include_directories(PolylineStrokeTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraUI ${CMAKE_SOURCE_DIR}/AestraUI/Core ${CMAKE_SOURCE_DIR}/AestraCore/include)
+add_test(NAME PolylineStrokeTest COMMAND PolylineStrokeTest)
+set_tests_properties(PolylineStrokeTest PROPERTIES LABELS "ui;rendering;regression;contract:application")
+
 add_executable(TimelineFoldTest AestraUI/TimelineFoldTest.cpp)
 target_link_libraries(TimelineFoldTest PRIVATE AestraAudioCore)
 target_include_directories(TimelineFoldTest PRIVATE ${CMAKE_SOURCE_DIR}/Source ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraCore/include)
@@ -4996,6 +5002,12 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME ArsenalRackLayoutTest COMMAND ArsenalRackLayoutTest)
     set_tests_properties(ArsenalRackLayoutTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
+
+    # How a clip arrives on the timeline, and who draws what the pointer holds (owner, 22 Dec 2026).
+    add_executable(TimelineLandingTest AestraUI/TimelineLandingTest.cpp)
+    target_link_libraries(TimelineLandingTest PRIVATE AestraUI_Core)
+    add_test(NAME TimelineLandingTest COMMAND TimelineLandingTest)
+    set_tests_properties(TimelineLandingTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
 endif()
 
 # The inspector rack must follow the LAST-bound chain: bindEffectRack() used
@@ -6329,6 +6341,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         UIMixerInspectorColumnTest
         UIRoutingMapGraphTest
         ArsenalRackLayoutTest
+        TimelineLandingTest
         ArsenalSceneStripTest
         ArsenalKeyTickContrastTest
         ArsenalStepLanesTest

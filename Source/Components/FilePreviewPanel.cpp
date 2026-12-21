@@ -352,17 +352,18 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
                       NUIPoint(nameX, std::round(renderer.calculateTextY(labelRow, s))), s,
                       theme.getColor("textPrimary"));
 
+    const bool light = theme.getCurrentTheme().mode == 1;
     // Waveform: the whole sound, teal while it plays, a white playhead line.
     const NUIRect wave(bounds.x + padX, bounds.y + 28.0f, laneW, 30.0f);
     scrubberBounds_ = wave;
-    renderer.fillRect(wave, theme.getColor("backgroundPrimary").darkened(0.35f));
+    renderer.fillRect(wave, theme.getColor(light ? "backgroundPrimary" : "editorWell"));
     {
         std::lock_guard<std::mutex> lock(waveformMutex_);
         if (!waveformData_.empty() && wave.width > 0.0f) {
             const float midY = wave.y + wave.height * 0.5f;
             const float maxAmp = wave.height * 0.44f;
             const float perPx = static_cast<float>(waveformData_.size()) / wave.width;
-            const NUIColor rest = muted.withAlpha(0.42f);
+            const NUIColor rest = muted.withAlpha(light ? 0.65f : 0.42f);
             for (float x = 0.0f; x < wave.width; x += 2.0f) {
                 int a = std::clamp(static_cast<int>(x * perPx), 0, static_cast<int>(waveformData_.size()) - 1);
                 int b = std::clamp(static_cast<int>((x + 2.0f) * perPx), a + 1, static_cast<int>(waveformData_.size()));
@@ -370,7 +371,7 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
                 for (int i = a; i < b; ++i) amp = std::max(amp, waveformData_[static_cast<size_t>(i)]);
                 const float h = std::max(1.0f, amp * maxAmp * 2.0f);
                 renderer.drawLine(NUIPoint(wave.x + x, midY - h * 0.5f), NUIPoint(wave.x + x, midY + h * 0.5f), 1.0f,
-                                  isPlaying_ ? live.withAlpha(0.85f) : rest);
+                                  isPlaying_ ? live.withAlpha(light ? 1.0f : 0.85f) : rest);
             }
         }
     }
