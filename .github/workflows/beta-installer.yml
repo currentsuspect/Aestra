@@ -527,10 +527,27 @@ jobs:
           }
           $AE = [System.Windows.Automation.AutomationElement]
           $TS = [System.Windows.Automation.TreeScope]
+          # The window with that title that has something in it. A Delphi program like Setup also owns a hidden,
+          # zero-size window that can carry the same title, so a match by name alone can pick the empty one.
           function TopWindow([string]$like) {
             $all = $AE::RootElement.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)
-            foreach ($w in $all) { if ($w.Current.Name -like $like) { return $w } }
-            return $null
+            $best = $null
+            foreach ($w in $all) {
+              if ($w.Current.Name -notlike $like) { continue }
+              $r = $w.Current.BoundingRectangle
+              if ($r.Width -gt 50 -and $r.Height -gt 50) { return $w }
+              if (-not $best) { $best = $w }
+            }
+            return $best
+          }
+          function Windows([string]$like) {
+            $all = $AE::RootElement.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)
+            $parts = foreach ($w in $all) {
+              if ($w.Current.Name -notlike $like) { continue }
+              $r = $w.Current.BoundingRectangle
+              "'{0}' {1}x{2} class {3}" -f $w.Current.Name, $r.Width, $r.Height, $w.Current.ClassName
+            }
+            return ($parts -join "; ")
           }
           function Control($win, [string]$name) {
             if (-not $win) { return $null }
@@ -561,9 +578,10 @@ jobs:
             $parts = foreach ($c in $win.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
               $t = $c.Current.ControlType
               if ($t -ne $types::Button -and $t -ne $types::RadioButton -and $t -ne $types::CheckBox) { continue }
-              if ($c.Current.IsOffscreen -or -not $c.Current.Name) { continue }
-              $c.Current.Name + $(if ($c.Current.IsEnabled) { "" } else { " (off)" })
+              if (-not $c.Current.Name) { continue }
+              $c.Current.Name + $(if ($c.Current.IsEnabled) { "" } else { " (off)" }) + $(if ($c.Current.IsOffscreen) { " (hidden)" } else { "" })
             }
+            if (-not $parts) { return "(nothing to press in '$($win.Current.Name)')" }
             return ($parts -join " | ")
           }
 
@@ -579,7 +597,7 @@ jobs:
               Start-Sleep -Seconds 2
               $w = TopWindow "Setup*Aestra*"   # the title has a middle dot; a wildcard keeps this file plain ASCII
               $now = Describe $w
-              if ($now -ne $seen) { Write-Output "wizard: $now"; $seen = $now }
+              if ($now -ne $seen) { Write-Output "wizard: $now"; Write-Output "  windows: $(Windows '*Aestra*')"; $seen = $now }
               if (-not $w) { continue }
               $accept = Control $w "I accept the agreement"
               if ($accept -and -not (Selected $accept) -and $tries -lt 3) {
