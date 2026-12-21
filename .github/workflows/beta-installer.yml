@@ -552,10 +552,11 @@ jobs:
             foreach ($h in [Win]::Tops()) { if ([Win]::IsWindowVisible($h) -and [Win]::Text($h) -like $like) { return $h } }
             return $none
           }
-          function Control([IntPtr]$win, [string]$text) {
+          # Any of the given captions: Inno's own wording changes between versions ("Next >" became "Next").
+          function Control([IntPtr]$win, [string[]]$text) {
             if ($win -eq $none) { return $none }
             foreach ($h in [Win]::Children($win)) {
-              if ([Win]::IsWindowVisible($h) -and [Win]::IsWindowEnabled($h) -and [Win]::Text($h) -eq $text) { return $h }
+              if ([Win]::IsWindowVisible($h) -and [Win]::IsWindowEnabled($h) -and ([Win]::Text($h) -in $text)) { return $h }
             }
             return $none
           }
@@ -605,7 +606,7 @@ jobs:
                 Shot "setup-finished"
                 Press $e; $launched = $true; continue
               }
-              if (($e = Control $w "Next >") -ne $none) { Shot "setup-next"; Press $e; continue }
+              if (($e = Control $w "Next >", "Next") -ne $none) { Shot "setup-next"; Press $e; continue }
               if ($i % 4 -eq 0) { Shot "setup-working" }
             }
             if (-not $launched) {
