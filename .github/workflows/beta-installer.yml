@@ -251,7 +251,16 @@ jobs:
           # A stand-in for the producer's own files: uninstalling must leave them alone.
           New-Item -ItemType Directory -Force "$env:APPDATA\Aestra" | Out-Null
           Set-Content "$env:APPDATA\Aestra\keep-me.txt" "user data"
-          Start-Process -FilePath $uninst -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          # While an update is running (AestraUpdater.exe, here a renamed ping.exe that lives about 20 s), the
+          # uninstaller must wait before it removes anything.
+          Copy-Item "$env:WINDIR\System32\PING.EXE" "$env:RUNNER_TEMP\AestraUpdater.exe"
+          $updater = Start-Process "$env:RUNNER_TEMP\AestraUpdater.exe" -ArgumentList '-n','20','127.0.0.1' -WindowStyle Hidden -PassThru
+          Start-Sleep -Seconds 1
+          Start-Process -FilePath $uninst -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'
+          Start-Sleep -Seconds 8
+          if (-not (Test-Path $app)) { Write-Error "uninstall removed $app while an update was running"; exit 1 }
+          "Uninstall is waiting for the running update, as it should."
+          $updater.WaitForExit()
           # The uninstaller hands off to a copy of itself and returns early; give it time to finish.
           for ($i = 0; $i -lt 60 -and (Test-Path $app); $i++) { Start-Sleep -Seconds 1 }
           if (Test-Path $app) { Write-Error "uninstall left $app behind"; exit 1 }
