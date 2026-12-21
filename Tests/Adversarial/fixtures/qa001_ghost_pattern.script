@@ -1,0 +1,7 @@
+# QA-001 over Muse, for MuseStateFuzzTest --script FILE --bootstrap: prints SERIALIZE FAILED and exits 1 while QA-001 is open.
+{"verb":"clone_pattern","args":{"pattern":2}}
+{"verb":"add_notes","args":{"pattern":3,"unit":1,"notes":"0,62,1"}}
+{"verb":"undo","args":{}}
+{"verb":"undo","args":{}}
+{"verb":"redo","args":{}}
+{"verb":"redo","args":{}}

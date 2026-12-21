@@ -56,6 +56,7 @@ private:
     void goUp();
     void activateSelected();
     void openProject(const std::string& path);
+    void openProject(const ProjectBrowserRow& row);
     void moveSelection(int delta);
     void ensureSelectionVisible();
     void clampSelection();

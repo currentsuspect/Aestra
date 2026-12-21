@@ -211,11 +211,11 @@ void testShiftRightClickOnClipOpensMenu() {
     // TrackManagerUI, which is why the fixture builds the true hierarchy.
     const auto labels = itemLabels(*menu);
     const int before = g_failures;
-    check(hasLabel(labels, "Delete Clip"), "the clip menu offers Delete Clip");
+    check(hasLabel(labels, "Delete clip"), "the clip menu offers Delete Clip");
     check(hasLabel(labels, "Cut"), "the clip menu offers Cut");
     check(hasLabel(labels, "Copy"), "the clip menu offers Copy");
     check(hasLabel(labels, "Duplicate"), "the clip menu offers Duplicate");
-    check(hasLabel(labels, "Open in Piano Roll"), "a MIDI clip's menu offers Open in Piano Roll");
+    check(hasLabel(labels, "Open in piano roll"), "a MIDI clip's menu offers Open in Piano Roll");
     if (g_failures != before) {
         reportLabels(labels);
     }
@@ -383,7 +383,7 @@ void testAutomationPointRightClickOpensMenu() {
     const auto labels = itemLabels(*menu);
     const int before = g_failures;
     check(hasLabel(labels, "Delete Point"), "point menu offers Delete Point");
-    check(hasLabel(labels, "Select All Points"), "point menu offers Select All Points");
+    check(hasLabel(labels, "Select all points"), "point menu offers Select All Points");
     check(hasLabel(labels, "Straight"), "point menu offers Straight (tension field exists)");
     check(hasLabel(labels, "Smooth"), "point menu offers Smooth (tension field exists)");
     if (g_failures != before)

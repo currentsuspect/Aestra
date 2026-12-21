@@ -5,10 +5,20 @@
 #include "AestraJSON.h"
 #include "UpdateInstall.h"
 
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <shellapi.h>
+#else
+#include <unistd.h>
+#endif
 
 #ifndef AESTRA_UPDATE_VERSION_STRING
 #define AESTRA_UPDATE_VERSION_STRING "0.0.0"
@@ -43,7 +53,39 @@ void writeFileAtomically(const std::string& path, const std::string& text) {
     if (ec) Log::warning("[Update] could not save " + path + ": " + ec.message());
 }
 
+// The swap renames the app folder beside itself, so what matters is whether its parent folder can be written to.
+bool appFolderParentWritable(const std::string& exePath) {
+    if (exePath.empty()) return true; // the swap reports "cannot tell where it is installed" itself
+    const std::filesystem::path parent = std::filesystem::path(exePath).parent_path().parent_path();
+    std::error_code ec;
+    if (parent.empty() || !std::filesystem::is_directory(parent, ec)) return true;
+#ifdef _WIN32
+    return true;
+#else
+    return ::access(parent.c_str(), W_OK) == 0;
+#endif
+}
+
 } // namespace
+
+UpdateInstallMode UpdateNotifier::installMode() const {
+    static const UpdateInstallMode mode = chooseInstallMode(std::getenv("APPIMAGE"), appFolderParentWritable(currentExecutablePath()));
+    return mode;
+}
+
+void UpdateNotifier::openDownloadPage() {
+    const std::string url = manualDownloadUrl();
+    Log::info("[Update] manual download: opening " + url);
+#ifdef _WIN32
+    ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#elif defined(__APPLE__)
+    if (std::system(("open '" + url + "' >/dev/null 2>&1 &").c_str()) != 0) Log::warning("[Update] could not open the browser");
+#else
+    // The AppImage runtime puts its own folders first on the library path; the browser must not inherit them.
+    if (std::system(("env -u LD_LIBRARY_PATH xdg-open '" + url + "' >/dev/null 2>&1 &").c_str()) != 0)
+        Log::warning("[Update] could not open the browser");
+#endif
+}
 
 std::string UpdateNotifier::currentVersion() { return AESTRA_UPDATE_VERSION_STRING; }
 
@@ -175,6 +217,10 @@ UpdateLayout UpdateNotifier::makeLayout(std::string* error) const {
 void UpdateNotifier::startInstall() {
     const UpdateCheckResult result = lastResult();
     if (result.status != UpdateCheckStatus::Available) return;
+    if (installMode() == UpdateInstallMode::ManualDownload) { // nothing can be swapped here: send them to the website
+        openDownloadPage();
+        return;
+    }
     m_localFailure.clear();
     std::string error;
     const UpdateLayout layout = makeLayout(&error);
@@ -249,7 +295,12 @@ void UpdateNotifier::onResult(const UpdateCheckResult& result) {
         if (!shouldAnnounceUpdate(UpdateCheckStatus::Available, version, s)) return; // announced meanwhile
         s.lastNotified = version;
         setSettings(s);
-        if (m_hooks.showMessage) m_hooks.showMessage("Aestra " + version + " is available. Settings > Updates has the details.");
+        if (m_hooks.showMessage) {
+            if (installMode() == UpdateInstallMode::ManualDownload)
+                m_hooks.showMessage("Aestra " + version + " is available. Settings > Updates has the download.");
+            else
+                m_hooks.showMessage("Aestra " + version + " is available. Settings > Updates has the details.");
+        }
     });
 }
 

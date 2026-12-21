@@ -350,7 +350,7 @@ void PluginBrowserPanel::renderScanProgress(NUIRenderer& renderer) {
     renderer.fillRoundedRect({barX, barY, barWidth, 6}, 3.0f, Colors::pillInactiveBg());
     renderer.fillRoundedRect({barX, barY, std::max(6.0f, barWidth * m_scanProgress), 6}, 3.0f, Colors::accentPrimary());
 
-    std::string status = m_scanStatus.empty() ? "Scanning plugins\xe2\x80\xa6" : m_scanStatus;
+    std::string status = m_scanStatus.empty() ? "Scanning plugins..." : m_scanStatus;
     status = fitText(renderer, status, 12.0f, barWidth);
     renderer.drawText(status, {barX, barY - 22}, 12.0f, Colors::textPrimary().withAlpha(0.9f));
 }

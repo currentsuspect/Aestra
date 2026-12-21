@@ -327,7 +327,7 @@ void testSendToAuditionAfterLaneVectorMoves() {
 
     std::function<void()> send;
     for (const auto& item : menu->getItems())
-        if (item && item->getText() == "Send Track to Audition")
+        if (item && item->getText() == "Send track to Audition")
             send = item->getOnClick();
     check(static_cast<bool>(send), "the track menu offers Send Track to Audition");
     if (!send)

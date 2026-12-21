@@ -25,7 +25,7 @@ inline void addPluginMenuItems(NUIContextMenu& menu, const PanelModeMenuActions&
     if (actions.resetToDefault)
         menu.addItem("Reset to Default", actions.resetToDefault);
     if (actions.setKeepMix)
-        menu.addCheckbox("Keep My Mix While Browsing", actions.keepMix, actions.setKeepMix);
+        menu.addCheckbox("Keep my mix while browsing", actions.keepMix, actions.setKeepMix);
 }
 
 /// The panel's own menu: Dock Panel / Float Panel, Keep Open / Make Contextual, Reset Position.
@@ -49,7 +49,7 @@ inline std::shared_ptr<NUIContextMenu> buildPanelModeMenu(PanelMode current, Pan
             actions.setMode(next);
     });
     menu->addSeparator();
-    menu->addItem("Reset Position", [actions]() {
+    menu->addItem("Reset position", [actions]() {
         if (actions.resetPosition)
             actions.resetPosition();
     });

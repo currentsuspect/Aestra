@@ -244,7 +244,7 @@ struct DenoiseService::State : std::enable_shared_from_this<DenoiseService::Stat
                         if (!input) {
                             outcome.error = "There is no audio in this clip to clean up.";
                         } else {
-                            self->board.setFraction(key, 0.0f, "Denoising\xE2\x80\xA6");
+                            self->board.setFraction(key, 0.0f, "Denoising...");
                             DenoiseOptions options;
                             options.attenuationDb = attenuationDb;
                             options.helperPath = helper;
@@ -253,7 +253,7 @@ struct DenoiseService::State : std::enable_shared_from_this<DenoiseService::Stat
                             options.progress = [self, key](float f, bool real) {
                                 self->board.setFraction(
                                     key, f, real ? "Denoising " + std::to_string(static_cast<int>(f * 100.0f)) + "%"
-                                                 : std::string("Denoising\xE2\x80\xA6"));
+                                                 : std::string("Denoising..."));
                             };
                             if (self->hooks.denoiseScratchRoot.size())
                                 options.scratchRoot = self->hooks.denoiseScratchRoot;
@@ -352,7 +352,7 @@ void DenoiseService::request(ClipInstanceID clip, float attenuationDb, Done done
             baseName = renderedName(region.name.empty() ? clipPtr->name : region.name, "Denoised", false);
         }
     }
-    state->board.setFraction(key, 0.0f, "Denoising\xE2\x80\xA6");
+    state->board.setFraction(key, 0.0f, "Denoising...");
 
     // The one-time download is asked about once, before anything is fetched. A developer override or a helper that is
     // already stored (same size as the pin) needs no question.

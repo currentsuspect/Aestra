@@ -1,0 +1,3 @@
+# Replay self-test: the first step edits the clip that --bootstrap created, by its $IDP id.
+# MuseStateFuzzReplayBootstrapTest passes only if the trim changes the clip.
+{"verb":"trim_clip","args":{"id":"$IDP0000000000000004","start":0,"end":2}}

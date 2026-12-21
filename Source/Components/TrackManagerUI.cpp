@@ -913,7 +913,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
                      : nullptr;
     if (lane && selectedTrack) {
         const PlaylistLaneID laneId = lane->id;
-        menu->addCheckbox("Mute Track", lane->muted, [this, laneId](bool muted) {
+        menu->addCheckbox("Mute track", lane->muted, [this, laneId](bool muted) {
             if (auto* target = m_trackManager->getPlaylistModel().getLane(laneId)) {
                 target->muted = muted;
                 m_trackManager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
@@ -924,7 +924,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
                 invalidateCache();
             }
         });
-        menu->addCheckbox("Solo Track", lane->solo, [this, laneId](bool soloed) {
+        menu->addCheckbox("Solo track", lane->solo, [this, laneId](bool soloed) {
             if (auto* target = m_trackManager->getPlaylistModel().getLane(laneId)) {
                 target->solo = soloed;
                 m_trackManager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
@@ -997,19 +997,19 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
         const auto* owningTrack = owningTrackId != 0 ? m_trackManager->getTrack(owningTrackId) : nullptr;
         const bool deletable = owningTrack == nullptr || owningTrack->laneIds.size() > 1;
         if (owningTrack) routingChannel = owningTrack->channelId;
-        deleteLaneItem = std::make_shared<AestraUI::NUIContextMenuItem>("Delete Lane");
+        deleteLaneItem = std::make_shared<AestraUI::NUIContextMenuItem>("Delete lane");
         deleteLaneItem->setDestructive(true);
         deleteLaneItem->setIconObject(AestraUI::MenuIcons::trash());
         deleteLaneItem->setEnabled(deletable);
         deleteLaneItem->setOnClick([this, laneId]() { deleteLane(laneId); });
-        deleteTrackItem = std::make_shared<AestraUI::NUIContextMenuItem>("Delete Track");
+        deleteTrackItem = std::make_shared<AestraUI::NUIContextMenuItem>("Delete track");
         deleteTrackItem->setDestructive(true);
         deleteTrackItem->setIconObject(AestraUI::MenuIcons::trash());
         deleteTrackItem->setOnClick([this, laneId]() { deleteTrack(laneId); });
     }
 
     {
-        auto send = std::make_shared<AestraUI::NUIContextMenuItem>("Send Track to Audition");
+        auto send = std::make_shared<AestraUI::NUIContextMenuItem>("Send track to Audition");
         send->setIconObject(AestraUI::MenuIcons::listen());
         send->setOnClick([onSendToAudition]() {
             if (onSendToAudition)
@@ -1026,7 +1026,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
         menu->addItem(show);
     }
     menu->addSeparator();
-    auto selectAllItem = std::make_shared<AestraUI::NUIContextMenuItem>("Select All Clips");
+    auto selectAllItem = std::make_shared<AestraUI::NUIContextMenuItem>("Select all clips");
     selectAllItem->setShortcut("Ctrl+A");
     selectAllItem->setIconObject(AestraUI::MenuIcons::selectAll());
     // Same command as the Ctrl+A keybinding (#848): selects all clips, with
@@ -1044,7 +1044,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
 
 void TrackManagerUI::addSendSelectionToAudition(AestraUI::NUIContextMenu& menu) {
     if (!m_hasRulerSelection || !m_onSendSelectionToAudition) return;
-    menu.addItem("Send Selection to Audition", [this]() {
+    menu.addItem("Send selection to Audition", [this]() {
         if (m_onSendSelectionToAudition) m_onSendSelectionToAudition(m_loopStartBeat, m_loopEndBeat);
     });
 }

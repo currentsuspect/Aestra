@@ -106,9 +106,9 @@ void AudioClipEditorPanel::buildPiecesUI() {
             b->setTooltip(tip);
         return b;
     };
-    m_selectToolButton = quiet("Select", "Select (V) picks pieces and drags them into a new order");
+    m_selectToolButton = quiet("Select", "Select: pick pieces and drag them into a new order (V)");
     m_selectToolButton->setOnClick([this]() { setToolSlice(false); });
-    m_sliceToolButton = quiet("Slice", "Slice (C) cuts the clip where you click; click a boundary to remove its cut");
+    m_sliceToolButton = quiet("Slice", "Slice: cut the clip where you click, click a cut to remove it (C)");
     m_sliceToolButton->setOnClick([this]() { setToolSlice(true); });
     m_zoomOutButton = quiet("\xE2\x88\x92", "Zoom out");
     m_zoomOutButton->setOnClick([this]() { m_piecesView->zoomStep(-1); });
@@ -132,9 +132,9 @@ void AudioClipEditorPanel::buildPiecesUI() {
     m_snapButton->setTrailingChevron(true);
     m_snapButton->setOnClick([this]() { showMenu(buildSnapMenu(), m_snapButton); });
 
-    m_pieceButtons.push_back(makeIconKey(std::make_shared<NUIIcon>(kReverseGlyph), "Reverse   R"));
-    m_pieceButtons.push_back(makeIconKey(NUIIcon::createCopyIcon(), "Duplicate   D"));
-    m_pieceButtons.push_back(makeIconKey(NUIIcon::createTrashIcon(), "Remove   Del"));
+    m_pieceButtons.push_back(makeIconKey(std::make_shared<NUIIcon>(kReverseGlyph), "Reverse (R)"));
+    m_pieceButtons.push_back(makeIconKey(NUIIcon::createCopyIcon(), "Duplicate (D)"));
+    m_pieceButtons.push_back(makeIconKey(NUIIcon::createTrashIcon(), "Remove (Delete)"));
     m_pieceButtons.push_back(makeIconKey(std::make_shared<NUIIcon>(kMoreGlyph), "Shuffle, back to source order"));
     m_pieceButtons[3]->setOpensMenu(true);
     for (int i = 0; i < 3; ++i)
@@ -525,7 +525,7 @@ void AudioClipEditorPanel::sendToArsenal() {
     const std::string base = clip->name.empty() ? std::string("Clip") : clip->name;
     m_sendClip = m_clipId;
     m_sendGeneration = m_trackManager->getPlaylistModel().contentGeneration();
-    m_sendButton->setText("Sending\xE2\x80\xA6");
+    m_sendButton->setText("Sending...");
     m_sendButton->setEnabled(false);
     m_sendJob = std::async(std::launch::async, [buffer, list, edits, dir, base]() {
         std::vector<std::pair<std::string, std::string>> pads;
@@ -592,7 +592,7 @@ void AudioClipEditorPanel::sliceByHits(int sensitivity) {
     const auto rule = static_cast<AudioPieces::HitSensitivity>(std::clamp(sensitivity, 0, 2));
     m_hitsPattern = m_patternId; // the cuts belong to this pattern, in this project (pollHits checks both)
     m_hitsGeneration = m_trackManager->getPlaylistModel().contentGeneration();
-    m_sliceByText = "Finding hits\xE2\x80\xA6";
+    m_sliceByText = "Finding hits...";
     m_sliceByButton->setEnabled(false);
     syncToolButtons();
     m_hitsJob = std::async(std::launch::async, [buffer, rule]() {

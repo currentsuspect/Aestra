@@ -4,7 +4,7 @@
 // should have the option Open in Piano Roll." The item was offered only for Instrument units, and
 // the row menu opened only from the name label. A loaded one-shot is a Sampler unit.
 //
-// Pins: Sampler and 808 units offer "Open in Piano Roll" and it calls the open-pattern callback with
+// Pins: Sampler and 808 units offer "Open in piano roll" and it calls the open-pattern callback with
 // the unit's pattern; an Audio unit does not; a right-press on the step grid is still the erase gesture
 // and opens no menu; the menu opens from the row outside the grid, not only from the name label.
 
@@ -90,7 +90,7 @@ int main() {
         r.row->onMouseEvent(rightPress(kNameX, kRowY));
         auto menu = r.visibleMenu();
         check(menu != nullptr, "a right-click on a loaded one-shot's row opens the row menu");
-        const int idx = menu ? Rig::indexOf(menu, "Open in Piano Roll") : -1;
+        const int idx = menu ? Rig::indexOf(menu, "Open in piano roll") : -1;
         check(idx >= 0, "a Sampler unit offers 'Open in Piano Roll'");
         if (menu && idx >= 0) {
             if (auto cb = menu->getItem(idx)->getOnClick()) cb();
@@ -116,13 +116,13 @@ int main() {
         Rig r(Aestra::Audio::UnitType::PitchedSampler);
         r.row->onMouseEvent(rightPress(kNameX, kRowY));
         auto menu = r.visibleMenu();
-        check(menu && Rig::indexOf(menu, "Open in Piano Roll") >= 0, "an 808 (pitched sampler) unit offers it too");
+        check(menu && Rig::indexOf(menu, "Open in piano roll") >= 0, "an 808 (pitched sampler) unit offers it too");
     }
     {
         Rig r(Aestra::Audio::UnitType::Audio);
         r.row->onMouseEvent(rightPress(kNameX, kRowY));
         auto menu = r.visibleMenu();
-        check(!menu || Rig::indexOf(menu, "Open in Piano Roll") < 0, "an Audio unit has no pattern to open, so no item");
+        check(!menu || Rig::indexOf(menu, "Open in piano roll") < 0, "an Audio unit has no pattern to open, so no item");
     }
     {
         Rig r(Aestra::Audio::UnitType::Sampler);

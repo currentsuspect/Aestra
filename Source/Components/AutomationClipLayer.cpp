@@ -291,7 +291,7 @@ void AutomationClipLayer::showCreateMenu(TrackManager& tm, PlaylistLaneID laneId
         auto trial = lane->automationCurves;
         allowed = build(trial);
     }
-    auto item = std::make_shared<AestraUI::NUIContextMenuItem>("Create Automation Clip");
+    auto item = std::make_shared<AestraUI::NUIContextMenuItem>("Create automation clip");
     item->setEnabled(allowed);
     item->setOnClick([manager, laneId, hooks, this, build]() {
         auto* lane = manager->getPlaylistModel().getLane(laneId);
@@ -331,7 +331,7 @@ void AutomationClipLayer::showMenu(TrackManager& tm, PlaylistLaneID laneId, Hit 
         commit(*manager, laneId, std::move(before), name, hooks);
     };
 
-    m_menu->addItem("Duplicate Clip", [edit, hit]() {
+    m_menu->addItem("Duplicate clip", [edit, hit]() {
         edit("Duplicate Automation Clip", [&](AutomationCurve& curve) {
             R::materialize(curve);
             const auto* region = R::find(curve, hit.region);
@@ -344,11 +344,11 @@ void AutomationClipLayer::showMenu(TrackManager& tm, PlaylistLaneID laneId, Hit 
                     return;
         });
     });
-    m_menu->addItem("Split Here", [edit, hit, beat]() {
+    m_menu->addItem("Split here", [edit, hit, beat]() {
         edit("Split Automation Clip", [&](AutomationCurve& curve) { R::split(curve, hit.region, beat); });
     });
     m_menu->addSeparator();
-    m_menu->addItem("Delete Clip", [edit, hit, this]() {
+    m_menu->addItem("Delete clip", [edit, hit, this]() {
         edit("Delete Automation Clip", [&](AutomationCurve& curve) { R::remove(curve, hit.region); });
         m_selectedCurve = -1;
         m_selectedRegion = 0;

@@ -163,6 +163,7 @@ private:
     std::string m_bounceReplaced; ///< the badge a click was about to replace, for the line after
     std::string m_openBadge; ///< "v1" when the open version has a bounce, else empty (read in refresh)
     std::function<void()> m_onPlayRequest;
+    void requestPlay(); ///< asks the app to silence other previews before the hub starts a track
     std::string m_libraryFile;
     std::vector<AuditionLibrary::Item> m_versions, m_references;
     std::string m_projectName;

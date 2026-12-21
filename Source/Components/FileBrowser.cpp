@@ -1059,7 +1059,7 @@ void FileBrowser::addTaggingSubmenus(const std::string& path) {
         collectionsMenu->addCheckbox(name, hasTag(path, name), [this, path, name](bool) { toggleTag(path, name); });
     }
     if (!collections_.empty()) collectionsMenu->addSeparator();
-    collectionsMenu->addItem("New Collection...", [this, path]() {
+    collectionsMenu->addItem("New collection...", [this, path]() {
         const std::string name = createUntitledCollection();
         toggleTag(path, name);
         beginCollectionRename(name);
@@ -1516,7 +1516,7 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
         } else if (isFilterActive()) {
             drawListEmptyState(renderer, listClip, unknownFileIcon_, "No matches",
                                isLibraryIndexing() && searchWholeLibrary_
-                                   ? "Still indexing your library \xe2\x80\x94 results appear as it finds them"
+                                   ? "Still indexing your library. Results appear as it finds them"
                                    : "Press Esc to clear the search and filters");
         } else if (listingKind_ == ListingKind::Favorites) {
             drawListEmptyState(renderer, listClip, folderIcon_, "No favorites yet",
@@ -1733,7 +1733,7 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
     if (!scanError_.empty()) {
         NUIRect warnRect(listClip.x, listClip.y, listClip.width, 20.0f);
         renderer.fillRect(warnRect, themeManager.getColor("warning").withAlpha(0.16f));
-        renderer.drawTextCentered("Some items couldn't be read \xe2\x80\x94 press F5 to retry", warnRect,
+        renderer.drawTextCentered("Some items couldn't be read. Press F5 to retry", warnRect,
                                   themeManager.getFontSize("s"), themeManager.getColor("warning").withAlpha(0.90f));
     }
 
@@ -1850,7 +1850,7 @@ void FileBrowser::renderSearchBox(NUIRenderer& renderer) {
 		        }
 
 		        popupMenu_->addSeparator();
-		        popupMenu_->addItem("Clear Favorites", [this]() {
+		        popupMenu_->addItem("Clear favorites", [this]() {
 		            favoritesPaths_.clear();
 		            persistState();
 		            if (listingKind_ == ListingKind::Favorites) reissueListing();
@@ -1926,7 +1926,7 @@ void FileBrowser::showQuickFilterMenu() {
 			    popupMenuTargetIsDirectory_ = false;
 
                 if (isFilterActive()) {
-                    popupMenu_->addItem("Clear Search and Filters", [this]() { clearActiveFilters(); });
+                    popupMenu_->addItem("Clear search and filters", [this]() { clearActiveFilters(); });
                     popupMenu_->addSeparator();
                 }
 
@@ -2039,7 +2039,7 @@ void FileBrowser::showItemContextMenu(const FileItem& item, const NUIPoint& posi
 		                            });
         addTaggingSubmenus(item.path);
         popupMenu_->addSeparator();
-        popupMenu_->addItem("Copy Path", [path = item.path, copyToClipboard]() { copyToClipboard(path); });
+        popupMenu_->addItem("Copy path", [path = item.path, copyToClipboard]() { copyToClipboard(path); });
     } else {
 	        // Navigate to containing folder
 	        popupMenu_->addItem("Show in Enclosing Folder", [this, path = item.path]() {
@@ -2073,7 +2073,7 @@ void FileBrowser::showItemContextMenu(const FileItem& item, const NUIPoint& posi
         addTaggingSubmenus(item.path);
 
 		        popupMenu_->addSeparator();
-		        popupMenu_->addItem("Copy Path", [path = item.path, copyToClipboard]() { copyToClipboard(path); });
+		        popupMenu_->addItem("Copy path", [path = item.path, copyToClipboard]() { copyToClipboard(path); });
 		    }
 
 	    attachAndShowPopupMenu(this, popupMenu_, position);

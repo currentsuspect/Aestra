@@ -711,6 +711,31 @@ set_tests_properties(PresetProjectRoundTripTest PROPERTIES
     LABELS "integration;serialization;presets;contract:durability"
     TIMEOUT 120)
 
+# ProjectIdentityTest: a project's lasting id survives save and load and follows the save rules (albums, FD-109).
+add_executable(ProjectIdentityTest
+    Integration/ProjectIdentityTest.cpp
+    ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+)
+target_link_libraries(ProjectIdentityTest PRIVATE AestraAudio)
+target_include_directories(ProjectIdentityTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Source
+)
+add_test(NAME ProjectIdentityTest COMMAND ProjectIdentityTest)
+set_tests_properties(ProjectIdentityTest PROPERTIES
+    LABELS "integration;serialization;albums;contract:durability"
+    TIMEOUT 120)
+
 # MarkerModelTest: markers (song sections) stay ordered, id-stable and bounded.
 add_executable(MarkerModelTest
     AestraAudio/MarkerModelTest.cpp

@@ -205,7 +205,7 @@ TransportBar::TransportBar()
     m_musicalTypingLabel->setBorderWidth(1.0f);
     m_musicalTypingLabel->setBorderColor(
         AestraUI::NUIThemeManager::getInstance().getColor("border").withAlpha(0.52f));
-    m_musicalTypingLabel->setTooltip("Computer keys: Caps Lock toggles, Up/Down shifts octave");
+    m_musicalTypingLabel->setTooltip("Computer keys play notes: Caps Lock toggles, Up / Down shifts the octave");
     addChild(m_musicalTypingLabel);
 
     // Wire up BPM change callback from arrows
@@ -399,7 +399,7 @@ void TransportBar::createButtons() {
     };
 
     createBtn(m_playButton, [this]() { togglePlayPause(); });
-    m_playButton->setTooltip("Play/Pause");
+    m_playButton->setTooltip("Play (Space)");
 
     createBtn(m_stopButton, [this]() { stop(); });
     m_stopButton->setTooltip("Stop (Space)");
@@ -433,7 +433,7 @@ void TransportBar::createButtons() {
         if (m_onLoopRecordToggle) m_onLoopRecordToggle(m_loopRecordActive);
         setDirty(true);
     });
-    m_loopRecordButton->setTooltip("Loop Record");
+    m_loopRecordButton->setTooltip("Loop record");
 
     // View Toggles
     auto createViewButton = [&](std::shared_ptr<AestraUI::NUIButton>& btn, std::function<void()> onClick) {
@@ -455,7 +455,7 @@ void TransportBar::createButtons() {
     }
 
     createViewButton(m_pianoRollButton, [this]() { if (m_onToggleView) m_onToggleView(Audio::ViewType::PianoRoll); });
-    if(m_pianoRollButton) m_pianoRollButton->setTooltip("Piano Roll (F7)");
+    if(m_pianoRollButton) m_pianoRollButton->setTooltip("Piano roll (F7)");
 
     // No Playlist button: it only toggled the same Timeline workspace the
     // title-bar Timeline tab already owns. Duplicate navigation is worse than
@@ -500,6 +500,24 @@ void TransportBar::pause() {
             m_onPause();
         }
     }
+}
+
+bool TransportBar::toggleRecord() {
+    if (!m_recordButton || !m_recordButton->isEnabled())
+        return false;
+    const bool armed = !m_recordButton->isToggled();
+    m_recordButton->setToggled(armed);
+    if (m_onRecord)
+        m_onRecord(armed);
+    return true;
+}
+
+bool TransportBar::handleShortcutKey(const AestraUI::NUIKeyEvent& event) {
+    const auto kHeld = AestraUI::NUIModifiers::Ctrl | AestraUI::NUIModifiers::Alt | AestraUI::NUIModifiers::Shift |
+                           AestraUI::NUIModifiers::Super;
+    if (!event.pressed || event.repeat || (event.modifiers & kHeld) || event.keyCode != AestraUI::NUIKeyCode::R)
+        return false;
+    return toggleRecord();
 }
 
 void TransportBar::stop() {
@@ -1192,17 +1210,17 @@ bool TransportBar::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     };
 
     const std::pair<std::shared_ptr<AestraUI::NUIButton>, const char*> tooltipButtons[] = {
-        {m_playButton, "Play / Pause"},
-        {m_stopButton, "Stop"},
-        {m_recordButton, "Record"},
+        {m_playButton, "Play (Space)"},
+        {m_stopButton, "Stop (Space)"},
+        {m_recordButton, "Record (R)"},
         {m_metronomeButton, "Metronome"},
         // Labelled controls: the word on the button already says what it is, so
         // the tooltip confirms and adds the shortcut instead of translating.
         {m_countInButton, "Count in"},
-        {m_loopRecordButton, "Loop Record"},
+        {m_loopRecordButton, "Loop record"},
         {m_mixerButton, "Mixer (F3)"},
         {m_sequencerButton, "Arsenal (F6)"},
-        {m_pianoRollButton, "Piano Roll (F7)"}
+        {m_pianoRollButton, "Piano roll (F7)"}
     };
 
     for (const auto& [button, text] : tooltipButtons) {

@@ -221,7 +221,7 @@ TrackUIComponent::TrackUIComponent(PlaylistLaneID laneId, std::shared_ptr<MixerC
     configureFlatTrackButton(m_muteButton);
     m_muteButton->setToggleable(true);
     m_muteButton->setOnToggle([this](bool) { onMuteToggled(); });
-    m_muteButton->setTooltip("Mute Track (M)");
+    m_muteButton->setTooltip("Mute track");
     addChild(m_muteButton);
 
     // Create solo button
@@ -230,7 +230,7 @@ TrackUIComponent::TrackUIComponent(PlaylistLaneID laneId, std::shared_ptr<MixerC
     configureFlatTrackButton(m_soloButton);
     m_soloButton->setToggleable(true);
     m_soloButton->setOnToggle([this](bool) { onSoloToggled(); });
-    m_soloButton->setTooltip("Solo Track (S)");
+    m_soloButton->setTooltip("Solo track (S)");
     addChild(m_soloButton);
 
     // FD-14 #6: record arm lives on the Track (setTrackArmed). The button is
@@ -297,12 +297,12 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
     };
 
     if (pattern && pattern->isMidi() && m_onPatternClipOpenRequested) {
-        addAction("Open in Piano Roll", "Enter",
+        addAction("Open in piano roll", "Enter",
                   [this, patternId = pattern->id, clipStartBeat = clip ? clip->startBeat : -1.0]() {
                       m_onPatternClipOpenRequested(patternId, clipStartBeat);
                   });
     } else if (pattern && pattern->isAudio() && m_onAudioClipOpenRequested) {
-        addAction("Open in Audio Editor", "Enter", [this, clipId]() { m_onAudioClipOpenRequested(clipId); });
+        addAction("Open in audio editor", "Enter", [this, clipId]() { m_onAudioClipOpenRequested(clipId); });
     }
 
     if (auto* parentManager = dynamic_cast<TrackManagerUI*>(getParent())) {
@@ -315,7 +315,7 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
         if (pattern && pattern->isAudio()) parentManager->addDeleteSilenceMenu(*m_clipRoutingMenu, clipId); // Ctrl+Shift+X
         if (pattern && m_trackManager) {
             // Break shared pattern identity for this clip only (duplicate → make unique).
-            addAction("Make Unique", "", [this, clipId]() {
+            addAction("Make unique", "", [this, clipId]() {
                 if (!m_trackManager)
                     return;
                 auto cmd = std::make_shared<Aestra::Audio::MakeClipPatternUniqueCommand>(*m_trackManager, clipId);
@@ -351,11 +351,11 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
                 addDestination(channel->getChannelId(), std::to_string(i + 1) + "  " + channel->getName());
             }
         }
-        m_clipRoutingMenu->addSubmenu("Route Linked Clips", routingMenu);
+        m_clipRoutingMenu->addSubmenu("Route linked clips", routingMenu);
     }
 
     m_clipRoutingMenu->addSeparator();
-    auto deleteItem = std::make_shared<AestraUI::NUIContextMenuItem>("Delete Clip");
+    auto deleteItem = std::make_shared<AestraUI::NUIContextMenuItem>("Delete clip");
     deleteItem->setShortcut("Delete");
     deleteItem->setOnClick([this, clipId, position]() {
         if (m_onClipDeletedCallback) {
@@ -703,9 +703,9 @@ MixerChannel* TrackUIComponent::resolveMonitorChannel() const {
 std::string TrackUIComponent::recordButtonTooltipText() const {
     if (auto* channel = resolveMonitorChannel()) {
         const char* monitorText = channel->isMonitoringEnabled() ? "On" : "Off";
-        return std::string("Arm for Recording (O) • Right-click: Input Monitoring: ") + monitorText;
+        return std::string("Arm for recording. Right-click: input monitoring is ") + monitorText + " (O)";
     }
-    return "Arm for Recording (O)";
+    return "Arm for recording (O)";
 }
 
 void TrackUIComponent::updateRecordTooltip() {
@@ -2189,12 +2189,12 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             if (m_muteButton && m_muteButton->getBounds().contains(event.position)) {
                 const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
                 const std::string tooltip =
-                    lane && lane->muted && lane->solo ? "Muted • Solo is held (M)" : "Mute Track (M)";
+                    lane && lane->muted && lane->solo ? "Muted while a solo is held" : "Mute track";
                 AestraUI::NUIComponent::showRemoteTooltip(tooltip, event.position, this);
             } else if (m_soloButton && m_soloButton->getBounds().contains(event.position)) {
                 const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
                 const std::string tooltip =
-                    lane && lane->muted && lane->solo ? "Solo held • Track is muted (S)" : "Solo Track (S)";
+                    lane && lane->muted && lane->solo ? "Solo held while the track is muted (S)" : "Solo track (S)";
                 AestraUI::NUIComponent::showRemoteTooltip(tooltip, event.position, this);
             } else if (m_recordButton && m_recordButton->getBounds().contains(event.position)) {
                 AestraUI::NUIComponent::showRemoteTooltip(recordButtonTooltipText(), event.position, this);
