@@ -1268,7 +1268,7 @@ void ArsenalPanel::renderDragPreview(AestraUI::NUIRenderer& renderer) {
 
     const float ghostW = std::max(160.0f, getBounds().width - 48.0f);
     Aestra::drawArsenalDropGhost(renderer, NUIRect(m_dragPreviewPos.x - 8.0f, m_dragPreviewPos.y - 24.0f, ghostW, 52.0f),
-                                 "+ New Sampler Unit — " + m_dragPreviewName);
+                                 "+ New Sampler Unit: " + m_dragPreviewName);
 }
 
 AestraUI::DropResult ArsenalPanel::onDrop(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) {

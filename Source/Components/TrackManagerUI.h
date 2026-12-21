@@ -207,6 +207,12 @@ public:
     void setOnOpenAudioClipEditor(std::function<void(ClipInstanceID)> cb) {
         m_onOpenAudioClipEditor = std::move(cb);
     }
+    /** @brief True while computer-keyboard notes own the letter keys (Caps Lock typing, or the piano roll open: S and O are notes then), so the track keys wait. */
+    void setLetterKeysTaken(std::function<bool()> taken) { m_letterKeysTaken = std::move(taken); }
+    /** @brief Enter: open the one selected clip in its editor, as its menu row and a double-click do. */
+    bool openSelectedClipInEditor();
+    /** @brief S / O: solo or arm every selected track, the same toggle and undo step as the header buttons. */
+    bool toggleSoloOrArmOfSelectedTracks(bool arm);
     /** @brief V8-W5: the owner renders and replaces the clips, and tells the user if it refuses. */
     void setOnBounceInPlace(std::function<void(const std::vector<ClipInstanceID>&)> cb) {
         m_onBounceInPlace = std::move(cb);
@@ -870,6 +876,7 @@ private:
     std::function<void()> m_onTogglePlaylist;
     std::function<void(PatternID, double)> m_onOpenPatternInPianoRoll;
     std::function<void(ClipInstanceID)> m_onOpenAudioClipEditor;
+    std::function<bool()> m_letterKeysTaken;
     std::function<void(const std::vector<ClipInstanceID>&)> m_onBounceInPlace;
     ClipJobUiHooks m_clipJobs;
     std::function<void(int)> m_onLoopPresetChanged;        // Called when loop preset dropdown changes

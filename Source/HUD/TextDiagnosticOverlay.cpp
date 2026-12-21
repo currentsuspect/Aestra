@@ -97,17 +97,17 @@ void TextDiagnosticOverlay::renderState(NUIRenderer& renderer, const NUIRenderer
     }
     keyValue(renderer, "textContrast_", f(d.textContrast), y);
     keyValue(renderer, "caller alpha",
-             d.alphaPreserved ? "preserved — multiplied, never reshaped"
-                              : "RESHAPED — see section B",
+             d.alphaPreserved ? "preserved: multiplied, never reshaped"
+                              : "RESHAPED, see section B",
              y, true, !d.alphaPreserved);
     keyValue(renderer, "blend space",
-             d.framebufferSRGB ? "LINEAR — split from the cache, see F3"
-                               : "gamma (sRGB) — cached and direct agree",
+             d.framebufferSRGB ? "LINEAR: split from the cache, see F3"
+                               : "gamma (sRGB): cached and direct agree",
              y, true, d.framebufferSRGB);
 }
 
 void TextDiagnosticOverlay::renderTierTable(NUIRenderer& renderer, const NUIRenderer::TextDiagnostics& d, float& y) {
-    sectionRule(renderer, "RESOLVED UNIFORMS — what the shader will use", y);
+    sectionRule(renderer, "RESOLVED UNIFORMS: what the shader will use", y);
     const float x = getBounds().x + PADDING;
     const float cols[] = {0.0f, 70.0f, 150.0f, 240.0f, 320.0f};
 
@@ -140,7 +140,7 @@ void TextDiagnosticOverlay::renderTierTable(NUIRenderer& renderer, const NUIRend
 }
 
 void TextDiagnosticOverlay::renderAtlasTierSamples(NUIRenderer& renderer, float& y) {
-    sectionRule(renderer, "A · ATLAS TIER — one string, five sizes", y);
+    sectionRule(renderer, "A · ATLAS TIER: one string, five sizes", y);
     const float x = getBounds().x + PADDING;
     // Sizes straddle every threshold in selectAtlas(), so consecutive rows that
     // look different in kind rather than degree are crossing a tier boundary.
@@ -153,7 +153,7 @@ void TextDiagnosticOverlay::renderAtlasTierSamples(NUIRenderer& renderer, float&
 }
 
 void TextDiagnosticOverlay::renderAlphaRamp(NUIRenderer& renderer, const NUIRenderer::TextDiagnostics& d, float& y) {
-    sectionRule(renderer, "B · ALPHA RAMP — caller alpha must survive the pipeline", y);
+    sectionRule(renderer, "B · ALPHA RAMP: caller alpha must survive the pipeline", y);
     const float x = getBounds().x + PADDING;
 
     // This section used to predict a distortion. It now asserts its absence,
@@ -212,13 +212,13 @@ void TextDiagnosticOverlay::renderAlphaRamp(NUIRenderer& renderer, const NUIRend
     // have the same shape.
     renderer.drawText(d.alphaPreserved
                           ? "both columns must fade in step with a; a flat column = renderer overriding alpha"
-                          : "FAIL — the renderer reports it is reshaping caller alpha (F7 regression)",
+                          : "FAIL: the renderer reports it is reshaping caller alpha (F7 regression)",
                       NUIPoint(x + 48.0f, y), kLabelSize, d.alphaPreserved ? kGood : kBad);
     y += LINE;
 }
 
 void TextDiagnosticOverlay::renderPolarity(NUIRenderer& renderer, const NUIRenderer::TextDiagnostics& d, float& y) {
-    sectionRule(renderer, "C · POLARITY x COMPENSATION — 2x2, one variable per axis", y);
+    sectionRule(renderer, "C · POLARITY x COMPENSATION: 2x2, one variable per axis", y);
     const float x = getBounds().x + PADDING;
 
     // A 2x2 and not two rows, deliberately. Ground polarity and textContrast_
@@ -269,7 +269,7 @@ void TextDiagnosticOverlay::renderPolarity(NUIRenderer& renderer, const NUIRende
 }
 
 void TextDiagnosticOverlay::renderCacheSplit(NUIRenderer& renderer, float& y) {
-    sectionRule(renderer, "D · RENDER CACHE — same blend space as direct since F3", y);
+    sectionRule(renderer, "D · RENDER CACHE: same blend space as direct since F3", y);
     const float x = getBounds().x + PADDING;
 
     renderer.drawText("direct", NUIPoint(x, y), kLabelSize, kLabel);
@@ -289,7 +289,7 @@ void TextDiagnosticOverlay::renderCacheSplit(NUIRenderer& renderer, float& y) {
     }
 
     renderer.drawText("cached", NUIPoint(x, y), kLabelSize, kLabel);
-    renderer.drawText("enabled — compare against 'direct' above", NUIPoint(x + 60.0f, y), kValueSize, kGood);
+    renderer.drawText("enabled, compare against 'direct' above", NUIPoint(x + 60.0f, y), kValueSize, kGood);
     y += LINE + 2.0f;
 }
 

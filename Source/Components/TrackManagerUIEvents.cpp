@@ -335,15 +335,15 @@ void TrackManagerUI::updateToolbarHover(const AestraUI::NUIMouseEvent& event) {
             else if (m_selectToolHovered && !oldSelectHovered)
                 tooltipText = "Select (1)";
             else if (m_splitToolHovered && !oldSplitHovered)
-                tooltipText = "Split (3): click a clip to cut it at the line";
+                tooltipText = "Split: click a clip to cut it at the line (3)";
             else if (m_muteToolHovered && !oldMuteHovered)
-                tooltipText = "Mute (4): click a clip to silence it (drag to sweep); Alt+click works with any tool";
+                tooltipText = "Mute: click a clip to silence it, drag to sweep; Alt+Click does it with any tool (4)";
             else if (m_multiSelectToolHovered && !oldMultiSelectHovered)
-                tooltipText = "Multi-Select Tool";
+                tooltipText = "Multi-select tool";
             else if (m_paintToolHovered && !oldPaintHovered)
-                tooltipText = "Draw (2): click empty grid to stamp the copied clip";
+                tooltipText = "Draw: click empty grid to stamp the copied clip (2)";
             else if (m_followPlayheadHovered && !oldFollowHovered)
-                tooltipText = "Follow Playhead";
+                tooltipText = "Follow playhead";
             if (!tooltipText.empty()) {
                 AestraUI::NUIComponent::showRemoteTooltip(tooltipText, event.position, this);
             }
@@ -1083,6 +1083,54 @@ bool TrackManagerUI::clearSelectedAutomationPointSelection() {
     return any;
 }
 
+bool TrackManagerUI::toggleSoloOrArmOfSelectedTracks(bool arm) {
+    if (m_selectedTracks.empty())
+        return false;
+    // A solo can refresh the rows, so walk a copy and skip any row that is no longer selected. A track and its
+    // automation row share one lane: touch each lane once, and take the first row's flip as the target so a mixed
+    // selection ends up all the same.
+    const std::vector<TrackUIComponent*> picked(m_selectedTracks.begin(), m_selectedTracks.end());
+    std::unordered_set<std::string> doneLanes;
+    std::optional<bool> target;
+    for (TrackUIComponent* track : picked) {
+        if (m_selectedTracks.count(track) == 0 || !doneLanes.insert(track->getLaneId().toString()).second)
+            continue;
+        const bool now = arm ? track->isArmToggled() : track->isSoloToggled();
+        if (!target)
+            target = !now;
+        if (now != *target)
+            arm ? track->toggleArmFromKey() : track->toggleSoloFromKey();
+    }
+    // A track row and its automation row share a lane, and either can be the selected one: bring every row on those
+    // lanes to the state the model now holds, so the visible buttons agree with what the key just did.
+    for (auto& row : m_trackUIComponents) {
+        if (row && doneLanes.count(row->getLaneId().toString()) != 0)
+            row->updateUI();
+    }
+    return true;
+}
+
+bool TrackManagerUI::openSelectedClipInEditor() {
+    ClipInstanceID clipId = m_selectedClipId;
+    if (!clipId.isValid() && m_clipSelection.size() == 1)
+        clipId = m_clipSelection.anchor();
+    if (!clipId.isValid() || !m_trackManager)
+        return false;
+    const ClipInstance* clip = m_trackManager->getPlaylistModel().getClip(clipId);
+    const auto* pattern = clip ? m_trackManager->getPatternManager().getPattern(clip->patternId) : nullptr;
+    if (!pattern)
+        return false;
+    if (pattern->isMidi() && m_onOpenPatternInPianoRoll) {
+        m_onOpenPatternInPianoRoll(clip->patternId, clip->startBeat);
+        return true;
+    }
+    if (pattern->isAudio() && m_onOpenAudioClipEditor) {
+        m_onOpenAudioClipEditor(clipId);
+        return true;
+    }
+    return false;
+}
+
 bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
     if (event.pressed) {
         // Hotkey 'A' opens or closes the selected tracks' automation rows (V82-T1)
@@ -1118,6 +1166,24 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         if ((event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace) &&
             m_selectedMarkerId != 0 && !m_selectedClipId.isValid() && m_clipSelection.empty()) {
             deleteMarker(m_selectedMarkerId);
+            return true;
+        }
+
+        // S solos and O arms the selected tracks, as their header buttons do. Alone, and not while computer-keyboard
+        // notes own the letters (S and O are notes then).
+        const bool plainKey = !(event.modifiers & (AestraUI::NUIModifiers::Ctrl | AestraUI::NUIModifiers::Alt |
+                                                   AestraUI::NUIModifiers::Shift | AestraUI::NUIModifiers::Super));
+        const bool letterKey = event.keyCode == AestraUI::NUIKeyCode::S || event.keyCode == AestraUI::NUIKeyCode::O;
+        if (plainKey && letterKey && !(m_letterKeysTaken && m_letterKeysTaken())) {
+            // A held key repeats: the first press already flipped the selection, so a repeat is swallowed, not re-run.
+            if (event.repeat)
+                return !m_selectedTracks.empty();
+            if (toggleSoloOrArmOfSelectedTracks(event.keyCode == AestraUI::NUIKeyCode::O))
+                return true;
+        }
+
+        // Enter opens the selected clip in its editor (the clip menu's Enter row).
+        if (plainKey && event.keyCode == AestraUI::NUIKeyCode::Enter && openSelectedClipInEditor()) {
             return true;
         }
 

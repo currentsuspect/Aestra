@@ -122,7 +122,7 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
         keys.push_back(key);
     }
     for (const auto& k : keys)
-        state->board.setFraction(k, 0.0f, "Bouncing\xE2\x80\xA6");
+        state->board.setFraction(k, 0.0f, "Bouncing...");
 
     // The edit counter the result must still match, taken with the snapshot (same moment, same thread).
     const uint64_t revision = tm->getCommandHistory().mutationCount();

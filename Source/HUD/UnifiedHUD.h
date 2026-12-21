@@ -404,7 +404,7 @@ private:
                 oss << "RT: DEGRADED (normal priority";
                 if (rtErrno != 0)
                     oss << ", err " << rtErrno << " (" << std::strerror(rtErrno) << ")";
-                oss << ") — check rtprio limits";
+                oss << "), check rtprio limits";
                 statusColor = "error";
             }
             renderer.drawText(oss.str(), AestraUI::NUIPoint(x, y), 9.0f, theme.getColor(statusColor));

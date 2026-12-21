@@ -497,7 +497,7 @@ void UIRoutingMap::openSendMenu(const NUIPoint& at, uint32_t channelId, uint64_t
     }
     m_menu->addSubmenu("Set level", level);
     m_menu->addSeparator();
-    m_menu->addItem("Delete Send", [this, channelId, sendId]() {
+    m_menu->addItem("Delete send", [this, channelId, sendId]() {
         if (m_onRemoveSend) m_onRemoveSend(channelId, sendId);
         m_signature = 0;
     });
@@ -514,7 +514,7 @@ void UIRoutingMap::openNodeMenu(const NUIPoint& at, uint32_t channelId) {
         if (m_onNodeMuteToggle) m_onNodeMuteToggle(channelId);
     });
     m_menu->addSeparator();
-    m_menu->addItem("Route Output to...", [this, channelId, at]() { openOutputMenu(at, channelId); });
+    m_menu->addItem("Route output to...", [this, channelId, at]() { openOutputMenu(at, channelId); });
     m_menu->addItem("Add a Send...", [this, channelId, at]() { openAddSendMenu(at, channelId); });
     showMenu(at);
 }

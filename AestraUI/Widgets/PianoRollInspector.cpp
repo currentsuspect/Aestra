@@ -205,11 +205,11 @@ void PianoRollInspector::onRender(NUIRenderer& renderer) {
             for (const auto& seg : PianoRollLook::chanceStripes(filled, 7.0f))
                 renderer.drawLine(seg.a, seg.b, 2.5f, PianoRollLook::chanceStripe(unit));
     };
-    const std::string velocity = !any ? std::string("\xE2\x80\x94")
+    const std::string velocity = !any ? std::string("\xE2\x80\x93")
                                  : s.velocityMixed ? std::string("Mixed")
                                                    : std::to_string(static_cast<int>(std::lround(s.velocity * 127.0f)));
     valueRow(velocityBar(), "Velocity", velocity, s.velocity, false);
-    const std::string chance = !any ? std::string("\xE2\x80\x94")
+    const std::string chance = !any ? std::string("\xE2\x80\x93")
                                : s.chanceMixed ? std::string("Mixed")
                                                : std::to_string(static_cast<int>(std::lround(s.chance * 100.0f))) + "%";
     valueRow(chanceBar(), "Chance", chance, s.chance, true);
@@ -256,7 +256,7 @@ void PianoRollInspector::onRender(NUIRenderer& renderer) {
                 renderer.drawText("Listening to: " + listeningTo_, NUIPoint(x, y), 12.0f, muted);
                 y += 20.0f;
             }
-            renderer.drawText(previewed_ < 0 ? "Press Tab to see the first" : "Tab keeps it \xC2\xB7 \xE2\x87\xA7Tab next \xC2\xB7 Esc",
+            renderer.drawText(previewed_ < 0 ? "Tab shows the first idea" : "Tab keeps \xC2\xB7 Shift+Tab next \xC2\xB7 Esc closes",
                               NUIPoint(x, y), 12.0f, muted);
         }
     }

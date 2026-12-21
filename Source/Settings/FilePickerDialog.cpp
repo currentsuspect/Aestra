@@ -55,9 +55,9 @@ std::string hintFor(const FilePickerRequest& r) {
     if (!r.hint.empty()) return r.hint;
     switch (r.kind) {
     case FilePicking::Kind::Audio: return "Click a sound to hear it from the start. It is used only when you press " + mainLabel(r) + ".";
-    case FilePicking::Kind::Midi: return "Double click a MIDI file, or choose it and press the button.";
+    case FilePicking::Kind::Midi: return "Double-click a MIDI file, or choose it and press the button.";
     case FilePicking::Kind::Folder: return "Open a folder to look inside, or choose it and press the button.";
-    case FilePicking::Kind::Project: return "Double click a project, or choose it and press the button.";
+    case FilePicking::Kind::Project: return "Double-click a project, or choose it and press the button.";
     }
     return "";
 }
@@ -327,7 +327,7 @@ void FilePickerDialog::calculateLayout() {
     const std::string main = mainLabel(m_request);
     std::vector<HS::Answer> answers{{main, HS::ButtonKind::Primary}};
     if (!m_request.soundLabel.empty()) answers.push_back({m_request.soundLabel, HS::ButtonKind::Secondary});
-    if (m_request.onBrowse) answers.push_back({"Browse\xE2\x80\xA6", HS::ButtonKind::Secondary});
+    if (m_request.onBrowse) answers.push_back({"Browse...", HS::ButtonKind::Secondary});
     m_footerH = std::max(FOOTER_H, HS::answersHeight(dialogW, answers) + (FOOTER_H - 36.0f));
 
     const float bodyY = m_dialogRect.y + HEADER_H, bodyBottom = m_dialogRect.bottom() - m_footerH;
@@ -496,7 +496,7 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
     } else if (!where.empty() && pathRight > m_dialogRect.x + 60.0f)
         renderer.drawText(ellipsizeMiddle(renderer, where, 11.0f, pathRight - (m_dialogRect.x + 24.0f)),
                           {m_dialogRect.x + 24.0f, std::round(renderer.calculateTextY(m_mainRect, 11.0f))}, 11.0f, theme.textMuted);
-    if (m_request.onBrowse) HS::drawButton(renderer, m_browseRect, "Browse\xE2\x80\xA6", HS::ButtonKind::Secondary, m_hoveredBrowse, false);
+    if (m_request.onBrowse) HS::drawButton(renderer, m_browseRect, "Browse...", HS::ButtonKind::Secondary, m_hoveredBrowse, false);
     if (!m_request.soundLabel.empty()) {
         // Hands back the chosen sound instead of the folder; quiet until a sound is chosen.
         const bool soundChosen = chosen && isSound(m_request, *chosen);
@@ -624,7 +624,7 @@ bool FilePickerDialog::onCharacter(unsigned int codepoint, AestraUI::NUIModifier
     if (codepoint > 126) {
         // The fields hold plain letters only for now: say so, rather than drop an accented letter without a word.
         if (typing == m_name.get()) {
-            m_saveNote = m_request.onBrowse ? "Accented letters can't be typed here yet. Browse\xE2\x80\xA6 saves with any name."
+            m_saveNote = m_request.onBrowse ? "Accented letters can't be typed here yet. Browse... saves with any name."
                                             : "Accented letters can't be typed here yet.";
             setDirty(true);
         }

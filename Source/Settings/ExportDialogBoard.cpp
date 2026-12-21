@@ -175,12 +175,12 @@ std::string ExportDialog::summaryText() const {
         if (beats > 0.0)
             seconds = beats * 60.0 / bpm + m_tailSeconds;
     }
-    char length[32] = "\xe2\x80\x94"; // em dash: the selection's length is not known here
+    char length[32] = "\xe2\x80\x93"; // en dash: the selection's length is not known here
     if (seconds > 0.0) {
         const int s = static_cast<int>(std::lround(seconds));
         std::snprintf(length, sizeof(length), "%d:%02d", s / 60, s % 60);
     }
-    std::string size = "\xe2\x80\x94";
+    std::string size = "\xe2\x80\x93";
     if (seconds > 0.0 && !m_stems) {
         const double rate = kSampleRates[std::clamp(m_selectedSampleRate, 0, 3)];
         const std::string& option = m_bitDepthOptions[static_cast<size_t>(
