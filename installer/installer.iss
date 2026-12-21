@@ -150,8 +150,8 @@ begin
   Result := UpdaterState() = 1;
 end;
 
-// Waits up to two minutes (by the clock, however slow each look is) for a running update to finish. False if it is
-// still running.
+// Waits about two minutes, by the clock, for a running update to finish. The limit is checked between looks: a single
+// WMI look that is slow to answer can run past it. False if the update is still running.
 function WaitForUpdater(): Boolean;
 var
   Start: Cardinal;
