@@ -106,8 +106,7 @@ Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Description: "{cm:LaunchPr
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"; Check: IsDefaultAppDir
-Type: filesandordirs; Name: "{app}.new"; Check: IsDefaultAppDir
-Type: filesandordirs; Name: "{app}.old"; Check: IsDefaultAppDir
+; {app}.new and {app}.old (an update's stage and backup) are removed in CurUninstallStepChanged, once no update runs.
 
 [Code]
 // The uninstaller deletes the whole app folder (point 3 at the top), so that folder must be Aestra's own.
@@ -124,32 +123,43 @@ end;
 // AestraUpdater runs from a temporary copy (AestraLicense/src/UpdateInstall.cpp). After it swaps a new version in, it
 // watches that version start and keeps {app}.old as the way back, so Setup and the uninstaller must not touch the app
 // folders until it has finished.
-function UpdaterRunning(): Boolean;
+// 0: no updater running. 1: one is running. 2: Windows would not say (WMI unavailable or failed).
+function UpdaterState(): Integer;
 var
   Locator, Service, Found: Variant;
 begin
-  Result := False;
+  Result := 2;
   try
     Locator := CreateOleObject('WbemScripting.SWbemLocator');
-    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    // 128 = wbemConnectFlagUseMaxWait: give up on a WMI service that does not answer, instead of waiting for ever.
+    Service := Locator.ConnectServer('.', 'root\CIMV2', '', '', '', '', 128);
     Found := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''AestraUpdater.exe''');
-    Result := Found.Count > 0;
+    if Found.Count > 0 then Result := 1 else Result := 0;
   except
-    Result := False;  // if Windows will not say, go on as before
+    Result := 2;
   end;
 end;
 
-// Waits up to two minutes for a running update to finish. False if it is still running.
+function UpdaterRunning(): Boolean;
+begin
+  Result := UpdaterState() = 1;
+end;
+
+// Waits up to two minutes (by the clock, however slow each look is) for a running update to finish. False if it is
+// still running.
 function WaitForUpdater(): Boolean;
 var
-  I: Integer;
+  Start: Cardinal;
 begin
   Result := True;
-  for I := 1 to 120 do begin
-    if not UpdaterRunning() then exit;
+  Start := GetTickCount();
+  while UpdaterRunning() do begin
+    if GetTickCount() - Start > 120000 then begin
+      Result := False;
+      exit;
+    end;
     Sleep(1000);
   end;
-  Result := not UpdaterRunning();
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -167,4 +177,17 @@ begin
   if not Result then
     SuppressibleMsgBox('{#AppName} is still finishing an update. Uninstall it again once {#AppName} has started.',
       mbInformation, MB_OK, IDOK);
+end;
+
+// Looks again once the uninstall is confirmed, since an update can start while the confirmation is open. The update's
+// own folders ({app}.new, {app}.old) are removed last, and only when Windows says no updater is running: the backup is
+// the updater's way back, and a folder left behind costs only disk space.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    WaitForUpdater();
+  if (CurUninstallStep = usPostUninstall) and IsDefaultAppDir() and (UpdaterState() = 0) then begin
+    DelTree(ExpandConstant('{app}') + '.new', True, True, True);
+    DelTree(ExpandConstant('{app}') + '.old', True, True, True);
+  end;
 end;
