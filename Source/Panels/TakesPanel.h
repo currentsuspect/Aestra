@@ -2,11 +2,13 @@
 #pragma once
 
 #include "WindowPanel.h"
+#include "../Core/SelectionModel.h"
 #include "../Core/TakeManager.h"
 #include "../Core/VersionEdits.h"
 #include "../Core/VersionBounce.h"
 #include "BringOverCard.h"
 #include "VersionsTimeline.h"
+#include "VersionsDock.h"
 
 #include <chrono>
 #include <functional>
@@ -124,8 +126,23 @@ public:
     void setBouncePlayingProvider(std::function<bool(const std::string&)> provider) { m_bouncePlaying = std::move(provider); }
     /// The bounce card shown in the dock for the version in view, when it has one.
     const BounceCard* getDockBounce() const;
-    /// Where the card's play button is, for the version in view (false when it has no bounce).
+    /// Where the card's play button is, for the version in view (false when it has no bounce or it is scrolled away).
     bool getBouncePlayCenter(AestraUI::NUIPoint& out) const;
+
+    /// The dock's parts as laid out now (window space, scrolled): one column, top to bottom, that never overlaps.
+    struct DockParts {
+        AestraUI::NUIRect dock;
+        AestraUI::NUIRect header, bounce, actions, detail, rescued;  ///< empty when the part is not there
+        float scroll{0.0f};
+        float maxScroll{0.0f};
+    };
+    DockParts getDockParts() const;
+    /// Scroll the dock's column by @p pixels (down is positive); the wheel over the dock does the same.
+    void scrollDock(float pixels);
+    /// Where a dock button is (by id: "save", "newbranch", "bounce", "open"...); false when absent or scrolled away.
+    bool getDockButtonCenter(const std::string& id, AestraUI::NUIPoint& out) const;
+    /// Centre of a rescued-session row; false when absent or scrolled away.
+    bool getSnapshotRowCenter(int index, AestraUI::NUIPoint& out) const;
 
     /// Bring over: the card for an older version (what it has that could come across), or nothing when it cannot be read.
     void setBringOverProvider(std::function<std::optional<BringOverCard>(const std::string& takeId)> provider) { m_bringProvider = std::move(provider); }
@@ -180,6 +197,12 @@ public:
     /** @brief Window-space centre of a version's node on the timeline; false when it is not laid out. */
     bool getTimelineNodeCenter(int row, AestraUI::NUIPoint& out) const;
 
+    /** @brief Join the one selection (Selection System Spec slice 3): a version or snapshot picked here is the
+     *  active selection, and selecting in any other surface clears this panel's. Null leaves the panel standalone. */
+    void setSelectionModel(SelectionModel* model);
+    /** @brief The model id of a version row (by take id) and of a snapshot row (by path). */
+    static uint64_t takeSelectionKey(const std::string& takeId);
+    static uint64_t snapshotSelectionKey(const std::string& path);
     /** @brief Select a version (clears any snapshot selection). -1 clears. */
     void selectTake(int index);
     /** @brief Select a snapshot row (clears any version selection). -1 clears. */
@@ -236,9 +259,10 @@ private:
         AestraUI::NUIRect timeline;
         AestraUI::NUIRect legend;
         AestraUI::NUIRect dock;
-        AestraUI::NUIRect bounceCard;     ///< the version's bounce, at the top of the dock (empty when it has none)
+        VersionsDock::Result column;      ///< the dock's parts, stacked and scrolled (VersionsDock)
+        AestraUI::NUIRect bounceCard;     ///< the version's bounce, under its name (empty when it has none)
         AestraUI::NUIRect bouncePlay;
-        AestraUI::NUIRect stepsList;      ///< the open version's steps, inside the dock
+        AestraUI::NUIRect stepsList;      ///< the open version's step rows, inside the detail part
         bool showSteps{false};            ///< the steps list is on screen (clicks only land on rows you can see)
         bool unsavedTimeline{false};      ///< never saved: the history is the unsaved timeline, not an empty panel
         AestraUI::NUIRect snapshotHeader;
@@ -252,6 +276,26 @@ private:
     void rebuildRows();
     int snapshotRowAt(const AestraUI::NUIPoint& point, const Layout& layout) const;
     int stepRowAt(const AestraUI::NUIPoint& point, const Layout& layout) const;
+    /// The dock part that holds the version's details: the steps, an older version's notes and log, or an autosave's note.
+    enum class DetailKind { None, Steps, OlderVersion, Autosave };
+    DetailKind detailKind() const;
+    /// The wrapped copy of the detail part and the steps' note, measured with the renderer each frame so the
+    /// column knows their real height (computeLayout falls back to an estimate before the first frame).
+    struct DetailText {
+        std::vector<std::string> notes;     ///< an older version's notes, one per line
+        std::vector<std::string> logLines;  ///< its read-only log, wrapped
+        std::vector<std::string> forkLines; ///< the alts that started from it, wrapped
+        std::vector<std::string> body;      ///< the autosave's note, wrapped
+        std::vector<std::string> hint;      ///< the steps' note, wrapped
+    };
+    DetailText buildDetailText(AestraUI::NUIRenderer* renderer, float width) const;
+    /// Closing the panel stops the bounce it started, so nothing plays on with no panel to say where it comes from.
+    void onClosed() override;
+    /// Plays or stops a bounce through the app, and remembers it as the one this panel started.
+    void toggleBounce(const std::string& path);
+
+    float detailHeight(const DetailText& text, DetailKind kind) const;
+    std::string measureKey(DetailKind kind, float width) const;
     bool runDockAction(const std::string& id);
     void setStatus(const std::string& text);
     bool invokeAction(const std::function<bool()>& action, const char* failureMessage);
@@ -262,6 +306,7 @@ private:
     StepsProvider m_stepsProvider;
     std::function<std::optional<BounceCard>(const TakeManager::TakeEntry&)> m_bounceProvider;
     std::function<bool(const std::string&)> m_onToggleBounce;
+    std::string m_startedBounce; ///< the bounce this panel last started playing; closing stops it if it still plays
     std::function<bool(const std::string&)> m_onBounce;
     std::function<void()> m_onRefreshed;
     std::function<std::optional<BringOverCard>(const std::string&)> m_bringProvider;
@@ -299,10 +344,17 @@ private:
 
     int m_selectedTake{-1};
     int m_selectedSnapshot{-1};
+    SelectionModel* m_selectionModel{nullptr};
+    Subscription m_selectionSub;
+    bool m_pushingSelection{false};
+    void pushSelection(Reason reason);
+    void onSelectionModelChanged();
     int m_hoveredStep{-1};
     int m_hoveredSnapshot{-1};
     std::string m_hoveredButton;
-    float m_stepScroll{0.0f};
+    float m_dockScroll{0.0f};          ///< the dock column's scroll (VersionsDock clamps it)
+    mutable float m_measuredDetail{-1.0f};  ///< the detail part's height as last measured with the renderer
+    mutable std::string m_measuredFor;      ///< what that measurement was of (kind, version and width)
     std::string m_statusText;
 
     bool m_renameActive{false};

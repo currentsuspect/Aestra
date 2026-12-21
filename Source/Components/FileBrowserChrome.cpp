@@ -27,6 +27,12 @@ bool isUnder(const std::string& path, const std::string& base) {
     return p.rfind(b, 0) == 0;
 }
 
+// One spacing for every dropdown chip in the browser (polish pass): the label, 6 px, the chevron (6 px wide), then
+// 9 px to the chip's end. Each chip used its own numbers, which left "Library" with 2 px before its chevron and
+// "Everywhere" with 4.
+constexpr float kChevronGap = 6.0f, kChevronW = 6.0f, kChevronEnd = 9.0f;
+constexpr float kChevronTail = kChevronGap + kChevronW + kChevronEnd; // label end -> chip end
+
 void drawDownChevron(NUIRenderer& renderer, float cx, float cy, const NUIColor& color) {
     renderer.drawLine({cx - 3.0f, cy - 1.5f}, {cx, cy + 1.5f}, 1.3f, color);
     renderer.drawLine({cx, cy + 1.5f}, {cx + 3.0f, cy - 1.5f}, 1.3f, color);
@@ -108,12 +114,14 @@ void FileBrowser::renderSearchScope(NUIRenderer& renderer, const BrowserLayout& 
     if (kindOf(activeNavAction_) != 0) return; // Patterns and Plugins search their own list
 
     const std::string label = searchWholeLibrary_ ? "Everywhere" : "Here";
-    const float w = renderer.measureText(label, props.fontSizeXS).width + 22.0f;
+    constexpr float kLead = 10.0f;
+    const float w = kLead + renderer.measureText(label, props.fontSizeXS).width + kChevronTail;
     const NUIRect chip(field.right() - w - 4.0f, field.y + (field.height - 20.0f) * 0.5f, w, 20.0f);
     renderer.fillRoundedRect(chip, Depth::Radius::pill(chip.height), theme.getColor("surfaceRaised")); // a quiet tile in the well
-    renderer.drawText(label, {chip.x + 7.0f, std::round(renderer.calculateTextY(chip, props.fontSizeXS))}, props.fontSizeXS,
+    renderer.drawText(label, {chip.x + kLead, std::round(renderer.calculateTextY(chip, props.fontSizeXS))}, props.fontSizeXS,
                       theme.getColor("textSecondary"));
-    drawDownChevron(renderer, chip.right() - 8.0f, chip.y + chip.height * 0.5f, theme.getColor("textSecondary"));
+    drawDownChevron(renderer, chip.right() - kChevronEnd - kChevronW * 0.5f, chip.y + chip.height * 0.5f,
+                    theme.getColor("textSecondary"));
     ChromeHit hit;
     hit.bounds = chip;
     hit.scopeChip = true;
@@ -142,22 +150,26 @@ void FileBrowser::renderLocationRow(NUIRenderer& renderer, const BrowserLayout& 
     std::string placePath;
     const std::string place = currentPlaceLabel(&placePath);
     const NUIRect& area = layout.pathLabel;
+    // Dot at 10 (its middle), the label 6 px past the dot's edge, then the shared chevron tail.
+    constexpr float kDotX = 10.0f, kTextX = 19.0f;
     const float maxChip = std::max(60.0f, area.width * 0.55f);
-    const std::string chipText = ellipsizeEnd(renderer, place, font, maxChip - 30.0f);
-    const float chipW = renderer.measureText(chipText, font).width + 30.0f;
+    const std::string chipText = ellipsizeEnd(renderer, place, font, maxChip - kTextX - kChevronTail);
+    const float chipW = kTextX + renderer.measureText(chipText, font).width + kChevronTail;
     const NUIRect chip(area.x, area.y, chipW, kChipH);
-    if (placesOpen_) renderer.fillRoundedRect(chip, 3.0f, theme.getColor("selectionFill"));
-    renderer.strokeRoundedRect(chip, 3.0f, 1.0f, theme.getColor("border").withAlpha(0.75f));
+    // A tonal pill like the search scope chip, no hairline outline (Design Spec: outlines on chips read cheap).
+    renderer.fillRoundedRect(chip, Depth::Radius::pill(chip.height),
+                             placesOpen_ ? theme.getColor("selectionFill") : theme.getColor("surfaceRaised"));
     const bool favourite = !placePath.empty() &&
                            std::find(favoritesPaths_.begin(), favoritesPaths_.end(), placePath) != favoritesPaths_.end();
-    renderer.fillCircle({chip.x + 9.0f, chip.y + chip.height * 0.5f}, 3.0f,
+    renderer.fillCircle({chip.x + kDotX, chip.y + chip.height * 0.5f}, 3.0f,
                         favourite ? theme.getColor("warning") : theme.getColor("accentText"));
-    renderer.drawText(chipText, {chip.x + 17.0f, std::round(renderer.calculateTextY(chip, font))}, font, text);
-    drawDownChevron(renderer, chip.right() - 8.0f, chip.y + chip.height * 0.5f, muted);
+    renderer.drawText(chipText, {chip.x + kTextX, std::round(renderer.calculateTextY(chip, font))}, font, text);
+    drawDownChevron(renderer, chip.right() - kChevronEnd - kChevronW * 0.5f, chip.y + chip.height * 0.5f, muted);
     {
         ChromeHit hit;
         hit.bounds = chip;
         hit.placeChip = true;
+        hit.hoverRadius = Depth::Radius::pill(chip.height); // the hover matches the pill
         chromeHits_.push_back(hit);
     }
 

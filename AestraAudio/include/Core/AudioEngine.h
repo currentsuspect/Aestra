@@ -128,6 +128,7 @@ public:
      * loop. Throttled internally so frequent calls stay cheap.
      */
     void performNonRealtimeMaintenance();
+    void refillNoteSchedule(); // its note lookahead refill alone; NoteScheduleKeeper runs it for a parked main loop
 
     /**
      * @brief Non-real-time shutdown drain for deferred resources.
@@ -1326,7 +1327,6 @@ private:
     bool holdStartForScheduleRt(bool transportRestart, float* output, uint32_t numFrames, uint32_t channels);
     ScheduleLoop m_lastRefillLoop; // maintenance thread: the loop and epoch the last refill planned under
     uint16_t m_lastRefillEpoch{0};
-    void refillNoteSchedule(); // performNonRealtimeMaintenance, AudioEngineScheduling.cpp
     uint64_t applyTempoKeepingBeatRt(float bpm, float previousBpm, uint64_t position); // audio thread
     // Audio thread: the loop this block's notes are planned across (AudioEngineScheduling.cpp).
     ScheduleLoop resolveScheduleLoopRt(bool patternMode, uint64_t loopStart, uint64_t loopEnd, uint64_t position,

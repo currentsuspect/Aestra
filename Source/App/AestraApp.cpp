@@ -1692,6 +1692,7 @@ void AestraApp::setupCallbacks() {
 
 void AestraApp::run() {
     m_windowManager->render(); // Initial render — window visible NOW
+    m_noteScheduleKeeper->start(); // queues notes while the loop below is parked in a present or a frame sleep
 
     // The stream opens while the window already answers; finalizeAudioSetup() completes it when the open lands.
     m_audioController->beginDeferredOpen(nullptr); // nullptr: the controller is the callback's userData
@@ -1805,9 +1806,11 @@ void AestraApp::run() {
         // happen before frame pacing so it doesn't eat into the sleep budget.
         if (m_audioController && m_audioController->getEngine()) {
             m_audioController->getEngine()->performNonRealtimeMaintenance();
+            m_noteScheduleKeeper->noteRefilled();
         }
 
         double sleepTime = m_windowManager->endFrame();
+        m_noteScheduleKeeper->park(); // present + sleep touch no project state; a hidden-workspace present blocks ~1 s
         if (presentThisFrame) {
             m_windowManager->swapBuffers();
             m_lastPresentedFrame = std::chrono::steady_clock::now();
@@ -1820,6 +1823,7 @@ void AestraApp::run() {
                  std::this_thread::sleep_for(std::chrono::duration<double>(sleepTime));
              }
          }
+        m_noteScheduleKeeper->unpark(); // waits out a refill in flight before the loop touches the project
 
         UnifiedProfiler::getInstance().endFrame();
         AestraUI::PerfProbe::frameWorkBegin();
@@ -1966,6 +1970,7 @@ void AestraApp::cleanupUnreferencedRecordings(const std::string& keeperProjectPa
 }
 
 void AestraApp::shutdown() {
+    if (m_noteScheduleKeeper) m_noteScheduleKeeper->stop(); // before the engine and the patterns it reads go
     stopUpdateChecks(); stopBounceWorker(); stopProjectOpenWorker(); Log::info("[SHUTDOWN] Entering shutdown function...");
     if (m_denoise) m_denoise->shutdown(); if (m_bounce) m_bounce->shutdown(); if (m_museRenderOffload) m_museRenderOffload->shutdown(); // kill any helper (denoise, snapshot render), join the workers
     Aestra::AppLifecycle::instance().transitionTo(Aestra::AppState::ShuttingDown);

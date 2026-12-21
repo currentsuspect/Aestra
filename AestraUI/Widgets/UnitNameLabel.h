@@ -28,6 +28,8 @@ public:
     void setRole(const Aestra::Audio::MusicalRole& role) { if (role != m_role) { m_role = role; repaint(); } }
     /** @brief The colours the row (UnitRowLook) wants the name and type line drawn in: on a lit row they are ink, not light text. */
     void setInk(const NUIColor& name, const NUIColor& kind, const NUIColor& kindGuess) { m_ink = {name, kind, kindGuess, true}; }
+    /** @brief Y of the middle of the name's capitals, so the row can centre its status dot on the name line. */
+    float nameCapCentreY(const NUIRenderer& renderer) const;
     /** @brief True while an inline rename is active (row key handling must not steal Delete/Backspace). */
     bool isRenaming() const { return m_isRenaming; }
 
@@ -45,6 +47,10 @@ public:
     bool onKeyEvent(const NUIKeyEvent& event) override;
 
 private:
+    static constexpr float kNameSize = 13.0f;
+    static constexpr float kTypeSize = 10.0f;
+    static constexpr float kLineStep = 16.0f; ///< top of the name line to the top of the type line
+    float nameLineTop(const NUIRenderer& renderer) const;
     void commitRename();
     void cancelRename();
 

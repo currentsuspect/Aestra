@@ -647,6 +647,7 @@ void FileBrowser::onRender(NUIRenderer& renderer) {
 }
 
 void FileBrowser::onUpdate(double deltaTime) {
+    reconcileSelectionWithModel();  // a folder load or rescan may have picked rows by itself (spec slice 3)
     if (libraryIndex_ && libraryIndex_->revision() != seenIndexRevision_) {
         indexRefreshCooldown_ -= deltaTime;
         if (indexRefreshCooldown_ <= 0.0) {
@@ -995,11 +996,6 @@ void FileBrowser::selectFile(const std::string& path) {
             lastShiftSelectIndex_ = i;
             selectedFile_ = view[i];
             updateScrollPosition();
-
-            if (selectedFile_ && !selectedFile_->isDirectory) {
-                // Waveform generation moved to FilePreviewPanel
-            }
-
             if (onFileSelected_) {
                 onFileSelected_(*selectedFile_);
             }

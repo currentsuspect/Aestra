@@ -224,6 +224,8 @@ void WindowPanel::setVisible(bool visible) {
         m_motionLast = {};
     }
     AestraUI::NUIComponent::setVisible(visible);
+    if (!visible && was)
+        onClosed();
 }
 
 float WindowPanel::motionStep() {

@@ -8,6 +8,7 @@
 #include "../AestraUI/Widgets/HistorySheet.h"
 #include "../Components/TextFit.h"
 #include "../Core/AuditionFiles.h"
+#include "../Core/PathText.h"
 #include "ProjectBrowserModel.h"
 
 #include <algorithm>
@@ -167,7 +168,7 @@ void FilePickerDialog::setFolder(const std::string& dir) {
     stopAudition();  // a sound from the folder you left stops with it
     std::error_code ec;
     const auto resolved = std::filesystem::weakly_canonical(dir, ec);
-    m_dir = ec ? dir : resolved.string();
+    m_dir = ec ? dir : PathText::nativeOrUtf8(resolved);
     // A "press again to replace" answers for the folder it was asked in; another folder asks again.
     m_saveNote.clear();
     m_replaceTarget.clear();
@@ -188,9 +189,9 @@ void FilePickerDialog::rebuild() {
 
 void FilePickerDialog::goUp() {
     const auto parent = std::filesystem::path(m_dir).parent_path();
-    if (parent.empty() || parent.string() == m_dir) return;
+    if (parent.empty() || parent == std::filesystem::path(m_dir)) return;
     const std::string from = m_dir;
-    setFolder(parent.string());
+    setFolder(PathText::nativeOrUtf8(parent));
     // Land on the folder you came out of, so Up then Enter goes back in.
     for (size_t i = 0; i < m_rows.size(); ++i)
         if (m_rows[i].path == from) { m_selected = static_cast<int>(i); ensureSelectionVisible(); break; }
@@ -210,7 +211,7 @@ void FilePickerDialog::select(int row, bool playIt) {
         // Choosing a file that is already here takes its name (Save then asks before replacing it).
         // Save goes to that exact file ("Song.AES", "Old.madproj") while the name is left as shown.
         if (!e.folder) {
-            m_name->setText(FilePicking::saveName(e.name, m_request.saveExtension));
+            m_name->setText(FilePicking::saveName(e.path, m_request.saveExtension));
             m_chosenFile = e.path;
             m_chosenShown = typedName();
         }
@@ -278,7 +279,7 @@ void FilePickerDialog::pressSave() {
         m_replaceTarget = target;  // asked once; the same name and Save again replaces it
         // What to do comes first, so a long name is what gets cut short, never the way to replace it.
         m_saveNote = "Press " + (m_request.actionLabel.empty() ? std::string("Save") : m_request.actionLabel) +
-                     " again to replace \"" + std::filesystem::path(target).filename().string() + "\"";
+                     " again to replace \"" + PathText::utf8(std::filesystem::path(target).filename()) + "\"";
         setDirty(true);
         return;
     }

@@ -6,6 +6,7 @@
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "../AestraUI/Widgets/HistorySheet.h"
 #include "../Components/TextFit.h"
+#include "../Core/PathText.h"
 #include "../Core/Preferences.h"
 
 #include <algorithm>
@@ -180,7 +181,7 @@ void ProjectBrowserDialog::rebuild() {
         std::vector<ProjectBrowserRow> unique;
         for (auto& row : all) {
             bool dup = false;
-            for (const auto& u : unique) if (u.path == row.path) { dup = true; break; }
+            for (const auto& u : unique) if (u.location() == row.location()) { dup = true; break; }
             if (!dup) unique.push_back(std::move(row));
         }
         m_rows = filterRows(unique, m_query);
@@ -248,10 +249,14 @@ void ProjectBrowserDialog::activateSelected() {
         return;
     const ProjectBrowserRow row = m_rows[static_cast<std::size_t>(m_selected)];
     if (row.isFolder) {
-        enterFolder(row.path);
+        enterFolder(row.location());
     } else {
-        openProject(row.path);
+        openProject(row);
     }
+}
+
+void ProjectBrowserDialog::openProject(const ProjectBrowserRow& row) {
+    openProject(PathText::nativeOrUtf8(row.location()));
 }
 
 void ProjectBrowserDialog::openProject(const std::string& path) {
@@ -455,7 +460,7 @@ void ProjectBrowserDialog::onRender(AestraUI::NUIRenderer& renderer) {
         if (row.isFolder) {
             sub = std::to_string(row.projectCount) + (row.projectCount == 1 ? " project" : " projects");
         } else {
-            sub = row.where + "  \xC2\xB7  " +
+            sub = row.where + " \xC2\xB7 " +
                   (row.versions == 0 ? std::string("no versions yet")
                                      : std::to_string(row.versions) + (row.versions == 1 ? " version" : " versions"));
         }
@@ -472,8 +477,8 @@ void ProjectBrowserDialog::onRender(AestraUI::NUIRenderer& renderer) {
     // --- Footer: where the chosen project lives, then Browse… and Open.
     const bool canOpen = m_selected >= 0 && static_cast<size_t>(m_selected) < m_rows.size() &&
                          isProjectRow(m_rows[static_cast<size_t>(m_selected)]);
-    const std::string where = canOpen ? m_rows[static_cast<size_t>(m_selected)].path
-                              : m_view == View::Folder ? m_currentFolder.string() : std::string();
+    const std::string where = canOpen ? PathText::utf8(m_rows[static_cast<size_t>(m_selected)].location())
+                              : m_view == View::Folder ? PathText::utf8(m_currentFolder) : std::string();
     const float pathRight = std::min(m_browseRect.x, m_openRect.x) - 16.0f;
     if (!where.empty() && pathRight > m_dialogRect.x + 60.0f && m_openRect.y == m_browseRect.y)
         renderer.drawText(ellipsizeMiddle(renderer, where, 11.0f, pathRight - (m_dialogRect.x + 24.0f)),
@@ -554,7 +559,7 @@ bool ProjectBrowserDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 m_lastClickedRow = -1;
                 // m_openRect press: open selected project.
                 const ProjectBrowserRow row = m_rows[static_cast<std::size_t>(m_selected)];
-                openProject(row.path);
+                openProject(row);
             }
             return true;
         }

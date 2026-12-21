@@ -91,7 +91,7 @@ void testAllKitThemes() {
         check(t.neuLo.a > 0.0f && t.neuHi.a > 0.0f, key + " has depth light and shade");
         check(t.glassEdge.a > 0.0f, key + " has a glass edge");
         if (k.mode != 1)
-            check(same(t.timelineBed, key == "ember-dark" ? NUIColor::fromHex(0x171412) : key == "obsidian-moss-dark" ? NUIColor::fromHex(0x141816) : key == "solace-dark" ? NUIColor::fromHex(0x1d1712) : key == "monolith-dark" ? NUIColor::fromHex(0x161616) : t.backgroundPrimary), key + " keeps its outer bed at the panel gray (FD-112)");
+            check(same(t.timelineBed, key == "ember-dark" ? NUIColor::fromHex(0x1c1715) : key == "obsidian-moss-dark" ? NUIColor::fromHex(0x141816) : key == "solace-dark" ? NUIColor::fromHex(0x1b1715) : key == "monolith-dark" ? NUIColor::fromHex(0x161616) : t.backgroundPrimary), key + " keeps its outer bed at the panel gray (FD-112)");
         if (k.mode == 2)
             check(t.neuEdge.a > 0.0f, key + " keeps an inner edge on controls");
         else
@@ -200,11 +200,19 @@ void testInk() {
     check(hc.mode == 2 && same(hc.timelineBed, NUIColor::black()), "Ink high contrast is a high-contrast theme");
     check(same(hc.primary, NUIThemePresets::createKitTheme("ember-hc").primary), "Ink high contrast copies Ember's");
 
-    // Ember: the primary ground lifted to gray with the bed (FD-112); the thin selection wash stays.
+    // Ember dark is pick A "Hearth" (owner, 19 Dec 2026): a clean warm floor that is also the bed (FD-112), cards
+    // lifted above it, and Ink's violet family copied exactly, solid selection included.
     const auto ember = NUIThemePresets::createKitTheme("ember-dark");
-    check(same(ember.primary, hex(0x8a3ff0)) && same(ember.backgroundPrimary, hex(0x171412)),
-          "Ember dark primary ground is the panel gray (FD-112)");
-    check(ember.selected.a < 0.5f, "Ember dark keeps its alpha selection");
+    const auto inkDark = NUIThemePresets::createKitTheme("ink-dark");
+    check(same(ember.backgroundPrimary, hex(0x1c1715)) && same(ember.timelineBed, ember.backgroundPrimary),
+          "Ember dark's floor is its bed (FD-112)");
+    check(same(ember.primary, inkDark.primary) && same(ember.selected, inkDark.selected) &&
+              same(ember.selectionFill, inkDark.selectionFill) && same(ember.accentText, inkDark.accentText),
+          "Ember dark carries Ink's violet family");
+    check(ember.backgroundSecondary.r > ember.backgroundPrimary.r, "Ember dark's cards sit above the floor");
+    // Solace dark keeps its orange but its selection is a wash that lifts neutral-warm: dark orange is brown.
+    const auto solace = NUIThemePresets::createKitTheme("solace-dark");
+    check(same(solace.primary, hex(0xff8a4c)) && solace.selected.a < 0.5f, "Solace dark keeps its orange and a wash selection");
 }
 
 // The selection family: every theme states it, all opaque, and each pairing meets its floor.

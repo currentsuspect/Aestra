@@ -59,7 +59,7 @@ void AppearanceSettingsPage::onShow() {
     m_pendingTheme = m_originalTheme;
     m_dirty = false;
     m_syncingSelection = true;
-    m_themeDropdown->setSelectedIndex(indexForTheme(m_pendingTheme));
+    m_themeDropdown->syncSelectedIndex(indexForTheme(m_pendingTheme));
     m_syncingSelection = false;
 }
 
@@ -83,7 +83,7 @@ void AppearanceSettingsPage::cancelChanges() {
     AestraUI::NUIThemeManager::getInstance().setActiveTheme(m_originalTheme);
     m_pendingTheme = m_originalTheme;
     m_syncingSelection = true;
-    m_themeDropdown->setSelectedIndex(indexForTheme(m_pendingTheme));
+    m_themeDropdown->syncSelectedIndex(indexForTheme(m_pendingTheme));
     m_syncingSelection = false;
     m_dirty = false;
 }

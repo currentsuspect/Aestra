@@ -4,6 +4,7 @@
 #include "ArsenalRackLayout.h"
 #include "ArsenalKit.h"
 #include "AestraFileDialog.h"
+#include "../Core/SelectionModel.h"
 #include "../Settings/InAppFilePicker.h"
 #include "../AestraUI/Widgets/NUIPianoRollWidgets.h"
 #include "ArsenalRowLanes.h"
@@ -69,13 +70,9 @@ public:
     /** @brief Rebuild the UI rows from the current UnitManager state. */
     void refreshUnits();
     /// File > New Project: the project was emptied; recreate Pattern 1 and Sampler 1 and drop selections.
-    void resetToDefault() {
-        m_selectedUnitId = m_selectionUnitId = 0;
-        m_selectedSteps.clear();
-        ensureDefaultPattern();
-        if (m_trackManager) ensureDefaultUnit();
-        refreshUnits();
-    }
+    void resetToDefault();
+    /// The one selection model (Selection System Spec 2.1). Null restores the panel's own model.
+    void setSelectionModel(SelectionModel* model);
     
     /** @brief Bind the pattern browser used for bidirectional pattern sync. */
     void setPatternBrowser(class PatternBrowserPanel* browser) { m_patternBrowser = browser; }
@@ -155,7 +152,7 @@ public:
     void setOnPlaceInTimeline(std::function<void(PatternID)> cb) { m_onPlaceInTimeline = std::move(cb); }
     void setOnActivePatternChanged(std::function<void(PatternID)> cb) { m_onActivePatternChanged = std::move(cb); }
     /** @brief Get the currently selected unit identifier. */
-    UnitID getSelectedUnitId() const { return m_selectedUnitId; }
+    UnitID getSelectedUnitId() const;
 
     void setOnPreferredHeightChanged(std::function<void(float)> callback) {
         m_onPreferredHeightChanged = std::move(callback);
@@ -247,16 +244,33 @@ private:
         UnitID sourceUnitId;
     };
     std::optional<PatternClipboard> m_clipboard;
-    UnitID m_selectedUnitId = 0; // Primary selected unit for editing/copy/paste
-    std::vector<UnitID> m_selectedUnitIds; // Desktop-style multi-selection
     UnitID m_unitSelectionAnchor = 0;
-    std::vector<uint64_t> m_selectedPatternIds; // Desktop-style pattern multi-selection
     uint64_t m_patternSelectionAnchor = 0;
     enum class SelectionKind { None, Units, Patterns };
-    SelectionKind m_selectionKind{SelectionKind::None};
-    UnitID m_selectionUnitId = 0; // Unit owning the current step selection (survives row rebuilds)
-    std::vector<int> m_selectedSteps; // Selected step indices for m_selectionUnitId
     ConfirmDialogRequest m_onConfirmDelete;
+
+    // Selection System: the model owns what is selected; rows and scenes only mirror it.
+    SelectionModel m_localSelection;
+    SelectionModel* m_selectionModel{&m_localSelection};
+    Subscription m_selectionSub;
+    UnitID m_notifiedUnit{0};
+    void onSelectionChanged(const SelectionChange& change);
+    bool ownsSelectionSurface(SelectionSurface surface) const;
+    const std::vector<uint64_t>& selectedUnitIds() const;
+    const std::vector<uint64_t>& selectedPatternIds() const;
+    UnitID primaryUnit() const;
+    UnitID stepOwner() const;
+    UnitID editingUnitId() const;
+    std::vector<int> selectedSteps(UnitID unitId) const;
+    SelectionKind selectionKind() const;
+    void selectUnits(const std::vector<uint64_t>& ids, Reason reason);
+    void selectPatterns(const std::vector<uint64_t>& ids, Reason reason);
+    void recordStepSelection(UnitID unitId, const std::vector<int>& steps);
+    void pruneSelection();
+    void syncFromSelection();
+    std::vector<UnitID> selectionContextUnits() const;
+    static uint64_t stepSelectionId(UnitID unitId, int step);
+    static bool decodeStepSelectionId(uint64_t id, UnitID& unitId, int& step);
 
     void onAddUnit();
     bool removeSelectedUnit();

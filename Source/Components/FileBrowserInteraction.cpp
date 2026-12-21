@@ -4,6 +4,7 @@
 // Split out of FileBrowser.cpp so no one file has to hold the whole browser;
 // see Tests/Guards/file_size_ratchet.cmake.
 #include "FileBrowserInternal.h"
+#include "../Core/SelectionId.h"
 
 using namespace Aestra;
 
@@ -12,6 +13,7 @@ namespace AestraUI {
 using namespace FileBrowserInternal;
 
 bool FileBrowser::onMouseEvent(const NUIMouseEvent& event) {
+    const SelectionGesture gesture(*this, Aestra::Reason::Click);
     lastMousePos_ = event.position;
     NUIRect bounds = getBounds();
     const auto& view = getActiveView();
@@ -556,6 +558,7 @@ bool FileBrowser::handleListMouse(const NUIMouseEvent& event, const std::vector<
 
 bool FileBrowser::onKeyEvent(const NUIKeyEvent& event) {
     if (!isVisible() || !isEnabled()) return false;
+    const SelectionGesture gesture(*this, Aestra::Reason::Key);
 
     // DOMINANT ROUTING: If search is focused, give it the event and STOP.
     // Do NOT let NUIComponent::onKeyEvent run if search handles it, to prevent double-handling or parent overrides.
@@ -769,5 +772,91 @@ void FileBrowser::onMouseLeave() {
     NUIComponent::onMouseLeave();
 }
 
+
+// Selection System Spec slice 3: the browser's rows are one surface of the one selection. Rows are keyed by path,
+// never by row index, so a re-sort or a filter names the same files. Clearing the rows never touches the audition
+// preview: playback follows activePlaybackPath_, not the selection.
+uint64_t FileBrowser::rowSelectionKey(const std::string& path) { return Aestra::selectionIdFromString(path, 'B'); }
+
+void FileBrowser::setSelectionModel(Aestra::SelectionModel* model) {
+    if (model == selectionModel_) return;
+    selectionSub_.reset();
+    selectionModel_ = model;
+    syncedRows_ = rowSelectionState();
+    if (!selectionModel_) return;
+    selectionSub_ = selectionModel_->subscribe([this](const Aestra::SelectionChange&) { onSelectionModelChanged(); });
+    onSelectionModelChanged();
+}
+
+bool FileBrowser::isLiveItem(const FileItem* item) const {
+    if (!item) return false;
+    std::function<bool(const std::vector<FileItem>&)> in = [&](const std::vector<FileItem>& items) {
+        for (const auto& it : items) if (&it == item || in(it.children)) return true;
+        return false;
+    };
+    return in(rootItems_) || in(searchResults_);
+}
+
+FileBrowser::RowSelectionState FileBrowser::rowSelectionState() const {
+    RowSelectionState st{selectedIndices_, selectedIndex_, selectedFile_, {}};
+    const auto& view = getActiveView();
+    for (int i : selectedIndices_)
+        if (i >= 0 && i < static_cast<int>(view.size()) && view[static_cast<size_t>(i)]) st.paths.push_back(view[static_cast<size_t>(i)]->path);
+    if (selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(view.size()) && view[static_cast<size_t>(selectedIndex_)])
+        st.paths.push_back(view[static_cast<size_t>(selectedIndex_)]->path);  // the focused row's file, last
+    if (isLiveItem(selectedFile_)) st.paths.push_back(selectedFile_->path);
+    return st;
+}
+
+void FileBrowser::pushRowSelection(Aestra::Reason reason) {
+    syncedRows_ = rowSelectionState();
+    if (!selectionModel_) return;
+    const auto& view = getActiveView();
+    std::vector<uint64_t> ids;
+    for (int i : selectedIndices_)
+        if (i >= 0 && i < static_cast<int>(view.size()) && view[static_cast<size_t>(i)]) ids.push_back(rowSelectionKey(view[static_cast<size_t>(i)]->path));
+    if (ids.empty() && isLiveItem(selectedFile_)) {
+        // Picked but filtered out of view: still the selection. A file that IS in view with no row selected was
+        // deselected on purpose (Ctrl-click on the last row), so it is not republished.
+        const bool inView = std::find(view.begin(), view.end(), selectedFile_) != view.end();
+        if (!inView) ids.push_back(rowSelectionKey(selectedFile_->path));
+    }
+    // Replace makes the last id primary: the focused row goes last, if it is still selected.
+    const bool focusSelected = selectedIndices_.empty() ||
+                               std::find(selectedIndices_.begin(), selectedIndices_.end(), selectedIndex_) != selectedIndices_.end();
+    if (focusSelected && selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(view.size()) && view[static_cast<size_t>(selectedIndex_)]) {
+        const uint64_t primary = rowSelectionKey(view[static_cast<size_t>(selectedIndex_)]->path);
+        ids.erase(std::remove(ids.begin(), ids.end(), primary), ids.end());
+        ids.push_back(primary);
+    }
+    const auto& active = selectionModel_->active();
+    pushingSelection_ = true;
+    if (!ids.empty()) selectionModel_->select(Aestra::SelectionSurface::BrowserRows, ids, Aestra::SelectMode::Replace, reason);
+    else if (active && active->surface == Aestra::SelectionSurface::BrowserRows) selectionModel_->clear(reason);
+    pushingSelection_ = false;
+}
+
+void FileBrowser::reconcileSelectionWithModel() {
+    if (!selectionModel_ || rowSelectionState() == syncedRows_) return;
+    const auto& active = selectionModel_->active();
+    if (!active || active->surface == Aestra::SelectionSurface::BrowserRows) {
+        pushRowSelection(Aestra::Reason::Programmatic);
+        return;
+    }
+    clearSelection();  // another surface holds the one selection: the browser's own pick does not take it
+    syncedRows_ = rowSelectionState();
+    invalidateCache();
+}
+
+void FileBrowser::onSelectionModelChanged() {
+    if (pushingSelection_ || !selectionModel_) return;
+    const auto& active = selectionModel_->active();
+    if (active && active->surface == Aestra::SelectionSurface::BrowserRows) return;  // ours; the rows show it
+    // Another surface took the selection, or it was cleared: no row stays selected (decision 1).
+    if (selectedIndices_.empty() && selectedIndex_ < 0 && !selectedFile_) return;
+    clearSelection();
+    syncedRows_ = rowSelectionState();
+    invalidateCache();
+}
 
 } // namespace AestraUI

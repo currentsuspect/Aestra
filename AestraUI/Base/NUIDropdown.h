@@ -88,6 +88,9 @@ public:
     void closeOpenPopup() { closeDropdown(); }
     size_t getItemCount() const { return items_.size(); }
     void setSelectedIndex(int index);
+    /// Display-only sync: shows `index` (or nothing, -1) without running the selection callbacks. Use it whenever the
+    /// dropdown is catching up with a value that lives elsewhere; setSelectedIndex is the user-pick path and writes.
+    void syncSelectedIndex(int index);
 
     // Event callbacks
     void setOnOpen(std::function<void()> callback) { onOpen_ = callback; }

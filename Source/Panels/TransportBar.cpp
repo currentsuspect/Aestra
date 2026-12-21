@@ -855,8 +855,10 @@ void TransportBar::layoutComponents() {
     const auto modules =
         arrangeLeadingRow(NUILocalRect(0.0f, 0.0f, bounds.width, bounds.height), moduleWidths, bounds.height, 0.0f,
                           0.0f, trace);
-    for (const auto& module : modules) {
-        m_dividers.push_back(module.right());
+    // A hairline between modules only: after the last one comes open space and then the output region's own
+    // hairline, and a second line there fenced the space off as an empty module.
+    for (std::size_t m = 0; m + 1 < modules.size(); ++m) {
+        m_dividers.push_back(modules[m].right());
     }
     std::size_t next = 2; // modules[0] transport, [1] position | tempo, then the optional ones in order
 
@@ -972,17 +974,23 @@ void TransportBar::onRender(AestraUI::NUIRenderer& renderer) {
         const AestraUI::NUIRect nameRect = abs(m_keyNameRect);
         const AestraUI::NUIColor ink = keyed ? theme.getColor("textPrimary") : theme.getColor("textMuted");
         const float nameW = renderer.measureText(name, KEY_VALUE_SIZE).width;
-        renderer.drawText(name, {nameRect.x + 4.0f, renderer.calculateTextY(nameRect, KEY_VALUE_SIZE)}, KEY_VALUE_SIZE, ink);
+        // The key and the typing root stand on the row's shared value baseline (like position and tempo), and the
+        // key is centred between its − and + so the two steps sit evenly around it; left-aligned, "No key" hugged
+        // the − and left a wide gap before the +.
+        const float valueTop = TM::readingTop(renderer, TM::contentRect(nameRect.x, nameRect.width, bounds.y), KEY_VALUE_SIZE);
+        const float movedW = moved.empty() ? 0.0f : 6.0f + renderer.measureText(moved, KEY_VALUE_SIZE).width;
+        const float nameX = std::round(nameRect.x + std::max(0.0f, (nameRect.width - nameW - movedW) * 0.5f));
+        renderer.drawText(name, {nameX, valueTop}, KEY_VALUE_SIZE, ink);
         if (!moved.empty())
-            renderer.drawText(moved, {nameRect.x + 4.0f + nameW + 6.0f, renderer.calculateTextY(nameRect, KEY_VALUE_SIZE)},
-                              KEY_VALUE_SIZE, theme.getColor("accentText"));
+            renderer.drawText(moved, {nameX + nameW + 6.0f, valueTop}, KEY_VALUE_SIZE, theme.getColor("accentText"));
         // The typing keyboard's root (right-click this module to change it): C3, or Off.
         const AestraUI::NUIRect typing = abs(m_keyTypingRect);
         const std::string root = m_keysEnabled ? "C" + std::to_string(m_keysOctave) : "Off";
-        renderer.drawText(root, {typing.x + 8.0f, renderer.calculateTextY(typing, KEY_VALUE_SIZE)}, KEY_VALUE_SIZE,
+        renderer.drawText(root, {typing.x + 8.0f, valueTop}, KEY_VALUE_SIZE,
                           m_keysEnabled ? theme.getColor("accentText") : theme.getColor("textMuted"));
         const AestraUI::NUIColor stepInk = theme.getColor("textSecondary");
-        const std::pair<AestraUI::NUIRect, const char*> steps[] = {{m_keyMinusRect, "-"}, {m_keyPlusRect, "+"}};
+        // A true minus (U+2212), the same width as "+", as the Arsenal steppers draw it; a hyphen sat narrow and low.
+        const std::pair<AestraUI::NUIRect, const char*> steps[] = {{m_keyMinusRect, "\xE2\x88\x92"}, {m_keyPlusRect, "+"}};
         for (const auto& [rect, glyph] : steps) {
             const AestraUI::NUIRect r = abs(rect);
             const float gw = renderer.measureText(glyph, KEY_VALUE_SIZE + 2.0f).width;

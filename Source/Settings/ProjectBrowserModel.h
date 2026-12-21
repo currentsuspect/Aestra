@@ -15,12 +15,17 @@ namespace Aestra {
 
 /// One row in the project browser: a folder that holds projects, or a project.
 struct ProjectBrowserRow {
-    std::string name, path;
+    std::string name;       ///< UTF-8, as shown
+    std::string path;       ///< the app's string form of fsPath (PathText::nativeOrUtf8); for display and comparing rows
     bool isFolder{false};
     std::filesystem::file_time_type modified{};
     int versions{0};        ///< projects: saved versions in X.takes/manifest.json (0 when it has none)
     int projectCount{0};    ///< folders: projects directly inside
     std::string where;      ///< projects: the folder it lives in, as a person reads it ("Documents › Aestra")
+    std::filesystem::path fsPath; ///< the file or folder itself: what to open or enter (never round-tripped through a string)
+
+    /// Where this row is: fsPath, or (a row built from a string alone) that string read back as a path.
+    std::filesystem::path location() const { return fsPath.empty() ? std::filesystem::path(path) : fsPath; }
 };
 
 /// A place the dialog lists on its left: Recent, or a folder that holds projects.

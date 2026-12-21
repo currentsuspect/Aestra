@@ -17,11 +17,12 @@ inline void drawArsenalGroupHeader(AestraUI::NUIRenderer& renderer, const Aestra
     std::string text = label;
     for (auto& c : text) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
     const float y = rect.y + rect.height - 20.0f;
-    renderer.drawText(text, {rect.x + 8.0f, y}, 10.0f, muted.withAlpha(0.8f));
+    constexpr float kInset = 16.0f; // the Arsenal's one content edge: pattern cards, length stepper, "+ Add a sound"
+    renderer.drawText(text, {rect.x + kInset, y}, 10.0f, muted.withAlpha(0.8f));
     const float tw = renderer.measureText(text, 10.0f).width;
     const std::string n = std::to_string(count);
-    renderer.drawText(n, {rect.x + 8.0f + tw + 10.0f, y}, 10.0f, muted.withAlpha(0.5f));
-    const float lx = rect.x + 8.0f + tw + 10.0f + renderer.measureText(n, 10.0f).width + 10.0f;
+    renderer.drawText(n, {rect.x + kInset + tw + 10.0f, y}, 10.0f, muted.withAlpha(0.5f));
+    const float lx = rect.x + kInset + tw + 10.0f + renderer.measureText(n, 10.0f).width + 10.0f;
     renderer.fillRect(AestraUI::NUIRect{lx, y + 6.0f, std::max(0.0f, rect.right() - lx), 1.0f}, theme.getColor("border").withAlpha(0.35f));
 }
 
