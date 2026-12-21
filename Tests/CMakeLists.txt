@@ -73,6 +73,12 @@ target_link_libraries(TestTempDirectoryStressTest PRIVATE Threads::Threads)
 add_test(NAME TestTempDirectoryStressTest COMMAND TestTempDirectoryStressTest)
 set_tests_properties(TestTempDirectoryStressTest PROPERTIES LABELS "support;infrastructure;contract:core")
 
+# #1625: path text never throws on a name outside the Windows ANSI code page; headless, so the MSVC lane runs it.
+add_executable(PathTextTest Support/PathTextTest.cpp)
+target_include_directories(PathTextTest PRIVATE ${CMAKE_SOURCE_DIR}/Tests/Support)
+add_test(NAME PathTextTest COMMAND PathTextTest)
+set_tests_properties(PathTextTest PROPERTIES LABELS "support;regression;contract:core")
+
 # Project RoundTrip Test
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/AutomationLifecycleTest.cpp")
     add_executable(AutomationLifecycleTest
