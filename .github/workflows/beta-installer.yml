@@ -505,10 +505,10 @@ jobs:
           7z x mesa.7z -omesa -y | Out-Null
 
       - name: Install with the wizard, open, close, uninstall (screenshots)
-        shell: powershell   # Windows PowerShell: UI Automation drives the wizard's buttons
+        shell: powershell   # Windows PowerShell; the wizard's buttons are pressed through user32
         run: |
           $ErrorActionPreference = 'Stop'
-          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $out = "$PWD\walkthrough"; New-Item -ItemType Directory -Force $out | Out-Null
           $app = "$env:LOCALAPPDATA\Programs\Aestra"
           $uninst = "$env:LOCALAPPDATA\Aestra Studios\Uninstall\Aestra\unins000.exe"
@@ -525,63 +525,52 @@ jobs:
             Add-Content $env:GITHUB_STEP_SUMMARY "- $file"
             Write-Output "screenshot $file"
           }
-          $AE = [System.Windows.Automation.AutomationElement]
-          $TS = [System.Windows.Automation.TreeScope]
-          # The window with that title that has something in it. A Delphi program like Setup also owns a hidden,
-          # zero-size window that can carry the same title, so a match by name alone can pick the empty one.
+          # Setup's dark style draws its own buttons, and UI Automation doesn't see them. So find the controls as plain
+          # Windows windows by their text, and press them with the message a mouse click sends (BM_CLICK).
+          Add-Type -TypeDefinition @"
+          using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+          public static class Win {
+            delegate bool EnumProc(IntPtr h, IntPtr l);
+            [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+            [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, EnumProc f, IntPtr l);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+            [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            public static string Text(IntPtr h) { var s = new StringBuilder(512); GetWindowText(h, s, 512); return s.ToString().Replace("&", ""); }
+            public static string Class(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
+            public static List<IntPtr> Tops() { var r = new List<IntPtr>(); EnumWindows((h, l) => { r.Add(h); return true; }, IntPtr.Zero); return r; }
+            public static List<IntPtr> Children(IntPtr p) { var r = new List<IntPtr>(); EnumChildWindows(p, (h, l) => { r.Add(h); return true; }, IntPtr.Zero); return r; }
+          }
+          "@
+          $none = [IntPtr]::Zero
+          # The visible top-level window whose title matches (Setup also owns a hidden window with the same title).
           function TopWindow([string]$like) {
-            $all = $AE::RootElement.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)
-            $best = $null
-            foreach ($w in $all) {
-              if ($w.Current.Name -notlike $like) { continue }
-              $r = $w.Current.BoundingRectangle
-              if ($r.Width -gt 50 -and $r.Height -gt 50) { return $w }
-              if (-not $best) { $best = $w }
+            foreach ($h in [Win]::Tops()) { if ([Win]::IsWindowVisible($h) -and [Win]::Text($h) -like $like) { return $h } }
+            return $none
+          }
+          function Control([IntPtr]$win, [string]$text) {
+            if ($win -eq $none) { return $none }
+            foreach ($h in [Win]::Children($win)) {
+              if ([Win]::IsWindowVisible($h) -and [Win]::IsWindowEnabled($h) -and [Win]::Text($h) -eq $text) { return $h }
             }
-            return $best
+            return $none
           }
-          function Windows([string]$like) {
-            $all = $AE::RootElement.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)
-            $parts = foreach ($w in $all) {
-              if ($w.Current.Name -notlike $like) { continue }
-              $r = $w.Current.BoundingRectangle
-              "'{0}' {1}x{2} class {3}" -f $w.Current.Name, $r.Width, $r.Height, $w.Current.ClassName
+          function Press([IntPtr]$h) { [void][Win]::PostMessage($h, 0x00F5, $none, $none) }               # BM_CLICK
+          function Selected([IntPtr]$h) { return [Win]::SendMessage($h, 0x00F0, $none, $none).ToInt32() -eq 1 }   # BM_GETCHECK
+          # What the window shows that can be pressed, with "(off)" for disabled ones. Logged on each change, so a failed
+          # run says which page it stopped on even when the screenshots can't be opened.
+          function Describe([IntPtr]$win) {
+            if ($win -eq $none) { return "(no window)" }
+            $parts = foreach ($h in [Win]::Children($win)) {
+              if (-not [Win]::IsWindowVisible($h) -or [Win]::Class($h) -notmatch 'Button|Check|Radio') { continue }
+              $t = [Win]::Text($h); if (-not $t) { continue }
+              $t + $(if ([Win]::IsWindowEnabled($h)) { "" } else { " (off)" })
             }
-            return ($parts -join "; ")
-          }
-          function Control($win, [string]$name) {
-            if (-not $win) { return $null }
-            $c = New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $name)
-            $e = $win.FindFirst($TS::Descendants, $c)
-            if ($e -and $e.Current.IsEnabled -and -not $e.Current.IsOffscreen) { return $e }
-            return $null
-          }
-          # Inno's own controls don't all offer the same UI Automation patterns: try each, then a key press.
-          function Press($e) {
-            $o = $null
-            if ($e.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$o)) { $o.Invoke(); return }
-            if ($e.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$o)) { $o.Select(); return }
-            if ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$o)) { $o.Toggle(); return }
-            $e.SetFocus(); [System.Windows.Forms.SendKeys]::SendWait(" ")
-          }
-          function Selected($e) {
-            $o = $null
-            if ($e.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$o)) { return $o.Current.IsSelected }
-            if ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$o)) { return $o.Current.ToggleState -eq 'On' }
-            return $false
-          }
-          # What the wizard shows: its buttons, choices and boxes, with "(off)" for disabled ones. Logged on each change,
-          # so a failed run says which page it stopped on even when the screenshots can't be opened.
-          function Describe($win) {
-            if (-not $win) { return "(no setup window)" }
-            $types = [System.Windows.Automation.ControlType]
-            $parts = foreach ($c in $win.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-              $t = $c.Current.ControlType
-              if ($t -ne $types::Button -and $t -ne $types::RadioButton -and $t -ne $types::CheckBox) { continue }
-              if (-not $c.Current.Name) { continue }
-              $c.Current.Name + $(if ($c.Current.IsEnabled) { "" } else { " (off)" }) + $(if ($c.Current.IsOffscreen) { " (hidden)" } else { "" })
-            }
-            if (-not $parts) { return "(nothing to press in '$($win.Current.Name)')" }
+            if (-not $parts) { return "(nothing to press in '$([Win]::Text($win))')" }
             return ($parts -join " | ")
           }
 
@@ -597,26 +586,26 @@ jobs:
               Start-Sleep -Seconds 2
               $w = TopWindow "Setup*Aestra*"   # the title has a middle dot; a wildcard keeps this file plain ASCII
               $now = Describe $w
-              if ($now -ne $seen) { Write-Output "wizard: $now"; Write-Output "  windows: $(Windows '*Aestra*')"; $seen = $now }
-              if (-not $w) { continue }
+              if ($now -ne $seen) { Write-Output "wizard: $now"; $seen = $now }
+              if ($w -eq $none) { continue }
               $accept = Control $w "I accept the agreement"
-              if ($accept -and -not (Selected $accept) -and $tries -lt 3) {
+              if ($accept -ne $none -and -not (Selected $accept) -and $tries -lt 3) {
                 $tries++
                 Shot "setup-license"; Press $accept; Start-Sleep -Milliseconds 500
                 if (-not (Selected $accept)) {
-                  # The choice didn't take from UI Automation; use its keyboard shortcut (Alt+A), as a person could.
-                  $w.SetFocus(); [System.Windows.Forms.SendKeys]::SendWait("%a")
+                  # The click didn't take; use the choice's keyboard shortcut (Alt+A), as a person could.
+                  [void][Win]::SetForegroundWindow($w); [System.Windows.Forms.SendKeys]::SendWait("%a")
                 }
                 continue
               }
-              if ($e = Control $w "Install") { Shot "setup-ready-to-install"; Press $e; continue }
-              if ($e = Control $w "Finish") {
+              if (($e = Control $w "Install") -ne $none) { Shot "setup-ready-to-install"; Press $e; continue }
+              if (($e = Control $w "Finish") -ne $none) {
                 # Installed. Give the runner software OpenGL, then Finish with "Launch Aestra" ticked, as a tester would.
                 Copy-Item mesa\x64\*.dll $app\
                 Shot "setup-finished"
                 Press $e; $launched = $true; continue
               }
-              if ($e = Control $w "Next >") { Shot "setup-next"; Press $e; continue }
+              if (($e = Control $w "Next >") -ne $none) { Shot "setup-next"; Press $e; continue }
               if ($i % 4 -eq 0) { Shot "setup-working" }
             }
             if (-not $launched) {
@@ -650,15 +639,24 @@ jobs:
             New-Item -ItemType Directory -Force "$env:APPDATA\Aestra" | Out-Null
             Set-Content "$env:APPDATA\Aestra\keep-me.txt" "user data"
             Start-Process $uninst | Out-Null
-            $done = $false
+            $done = $false; $stuck = 0; $enters = 0
             for ($i = 0; $i -lt 60 -and -not $done; $i++) {
               Start-Sleep -Seconds 2
               $w = TopWindow "Aestra Uninstall*"
-              if (-not $w) { continue }
-              if ($e = Control $w "Yes") { Shot "uninstall-confirm"; Press $e; continue }
-              if ($e = Control $w "OK")  { Shot "uninstall-done"; Press $e; $done = $true; continue }
+              if ($w -eq $none) { continue }
+              $now = Describe $w
+              if ($now -ne $seen) { Write-Output "uninstall: $now"; $seen = $now }
+              if (($e = Control $w "Yes") -ne $none) { Shot "uninstall-confirm"; Press $e; continue }
+              if (($e = Control $w "OK") -ne $none)  { Shot "uninstall-done"; Press $e; $done = $true; continue }
+              # A message box drawn without its own button windows: Enter takes its default (Yes, then OK).
+              $stuck++
+              if ($stuck -ge 3) {
+                Shot "uninstall-prompt"; [void][Win]::SetForegroundWindow($w); [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+                $stuck = 0; $enters++
+                if ($enters -ge 2) { $done = $true }
+              }
             }
-            if (-not $done) { throw "the uninstaller never said it was done" }
+            if (-not $done) { throw "the uninstaller never said it was done (last seen: $seen)" }
             for ($i = 0; $i -lt 30 -and (Test-Path $app); $i++) { Start-Sleep -Seconds 1 }
             if (Test-Path $app) { throw "uninstall left $app behind" }
             if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Aestra.lnk") { throw "uninstall left the Start menu shortcut" }
