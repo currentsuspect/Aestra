@@ -59,18 +59,8 @@ set_tests_properties(UntrustedInputFuzzTest PROPERTIES
     ENVIRONMENT "AESTRA_HEADLESS=1"
     TIMEOUT 600)
 
-# QA-001 regression: undo/redo of a note edit on a pattern that no longer exists must not leave an
-# unserializable "ghost" pattern (std::bad_variant_access on every save).
-add_executable(QaGhostPatternRegressionTest
-    Adversarial/QaGhostPatternRegressionTest.cpp
-    ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp)
-target_link_libraries(QaGhostPatternRegressionTest PRIVATE AestraAudio)
-target_include_directories(QaGhostPatternRegressionTest PRIVATE $<TARGET_PROPERTY:MuseStateFuzzTest,INCLUDE_DIRECTORIES>)
-add_test(NAME QaGhostPatternRegressionTest COMMAND QaGhostPatternRegressionTest)
-set_tests_properties(QaGhostPatternRegressionTest PROPERTIES
-    LABELS "adversarial;regression;commands;serialization;contract:durability"
-    ENVIRONMENT "AESTRA_HEADLESS=1"
-    TIMEOUT 120)
+# QA-001 (ghost pattern on save) is fixed on develop by PR 1621; its regression test is
+# Tests/Commands/QaGhostPatternRegressionTest.cpp, registered in Tests/cmake/CommandsTests.cmake.
 
 # QA-004 regression: a path ending in '.' must not read past the path string in the decoder
 # (heap over-read in vendored miniaudio's ma_path_extension; visible under ASan).
@@ -138,10 +128,10 @@ set_tests_properties(QaAutomationStepOrderRegressionTest PROPERTIES
 # the suite stays green; each fix PR removes its test from this list in the same change.
 #   MuseStateFuzzTest            QA-001/002/003/005/006/007 (any finding fails the run)
 #   UntrustedInputFuzzTest       QA-016, QA-017 (unstable project round trips)
-#   QaGhostPatternRegressionTest QA-001     QaTrailingDotPathRegressionTest   QA-004
+#   QaTrailingDotPathRegressionTest QA-004
 #   QaMuseStateRegressionTest    QA-002/003/005/006/007
 #   QaJournalMissingFolderRegressionTest QA-010   QaAutomationStepOrderRegressionTest QA-016
 set_tests_properties(
-    MuseStateFuzzTest UntrustedInputFuzzTest QaGhostPatternRegressionTest QaTrailingDotPathRegressionTest
+    MuseStateFuzzTest UntrustedInputFuzzTest QaTrailingDotPathRegressionTest
     QaMuseStateRegressionTest QaJournalMissingFolderRegressionTest QaAutomationStepOrderRegressionTest
     PROPERTIES DISABLED TRUE)

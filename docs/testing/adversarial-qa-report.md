@@ -70,7 +70,7 @@ P3 incorrect behaviour with a workaround; P4 cosmetic.
 
 ### QA-001 (P0) Save crashes after undoing a note edit on a deleted pattern
 
-- **Subsystem:** patterns, undo, serialization. **Status:** confirmed. **Frequency:** 3/3 by mouse, 3/3 over Muse.
+- **Subsystem:** patterns, undo, serialization. **Status:** fixed on develop by PR 1621. **Frequency:** 3/3 by mouse, 3/3 over Muse.
 - **Steps (real app, fresh profile):** Patterns tab, double-click Pattern 1, draw one note in the piano roll, press the
   Pattern Browser's Delete (bin) on Pattern 1, Ctrl+Z, Ctrl+S, type a name, Save.
 - **Expected:** the project saves.
@@ -80,7 +80,7 @@ P3 incorrect behaviour with a workaround; P4 cosmetic.
 - **Control:** the same steps without Ctrl+Z save fine.
 - **Cause (confirmed):** `PatternManager::applyPatch` → `getOrCreatePattern` mints a payload-less pattern; `serialize`
   calls `std::get<MidiPayload>` on it; nothing on the Save path catches the exception.
-- **Regression test:** `Tests/Adversarial/QaGhostPatternRegressionTest.cpp` (fails 4/4 on develop).
+- **Regression test:** `Tests/Commands/QaGhostPatternRegressionTest.cpp` (failed 4/4 on develop before PR 1621, passes after).
 
 ### QA-013 (P1) Undoing a new track wipes the redo history
 

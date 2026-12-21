@@ -14,7 +14,7 @@
       "id": "QA-001",
       "severity": "P0",
       "subsystem": "Patterns / undo / serialization",
-      "status": "confirmed",
+      "status": "fixed",
       "preconditions": "Fresh profile, default layout.",
       "steps": [
         "Patterns tab, double-click Pattern 1 to open the piano roll",
@@ -28,7 +28,8 @@
       "frequency": "UI route 3/3, Muse route (clone_pattern, add_notes on clone, undo x2, redo x2, Save) 3/3; controls without the undo save fine.",
       "evidence": "evidence/app/qa001_*.log, qa001_ui_*.log, tools/qa001_ui.sh, tools/qa001_app.sh",
       "cause": "Confirmed: PatternManager::applyPatch -> getOrCreatePattern mints an empty pattern; ProjectSerializer::serialize calls std::get<MidiPayload> on it; the exception is not caught on the Save path.",
-      "regression_test": "Tests/Adversarial/QaGhostPatternRegressionTest.cpp (model level, fails 4/4 on develop)"
+      "regression_test": "Tests/Commands/QaGhostPatternRegressionTest.cpp (fails 4/4 on develop before the fix, passes after)",
+      "fix": "PR 1621, merged to develop 2026-12-21"
     },
     {
       "id": "QA-013",
