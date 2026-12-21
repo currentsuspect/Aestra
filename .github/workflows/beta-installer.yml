@@ -530,7 +530,14 @@ jobs:
             if ($e -and $e.Current.IsEnabled -and -not $e.Current.IsOffscreen) { return $e }
             return $null
           }
-          function Press($e) { $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+          # Inno's own controls don't all offer the same UI Automation patterns: try each, then a key press.
+          function Press($e) {
+            $o = $null
+            if ($e.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$o)) { $o.Invoke(); return }
+            if ($e.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$o)) { $o.Select(); return }
+            if ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$o)) { $o.Toggle(); return }
+            $e.SetFocus(); [System.Windows.Forms.SendKeys]::SendWait(" ")
+          }
 
           try {
             # 1. Run the downloaded setup the way a tester does: double-click, no switches.
@@ -539,17 +546,13 @@ jobs:
             if (-not $setup) { throw "the download has no setup.exe" }
             Start-Process $setup.FullName -ArgumentList "/LOG=$out\install.log" | Out-Null
 
-            $launched = $false
+            $launched = $false; $accepted = $false
             for ($i = 0; $i -lt 120 -and -not $launched; $i++) {
               Start-Sleep -Seconds 2
               $w = TopWindow "Setup - Aestra*"
               if (-not $w) { continue }
               $accept = Control $w "I accept the agreement"
-              if ($accept -and -not $accept.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected) {
-                Shot "setup-license"
-                $accept.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
-                continue
-              }
+              if ($accept -and -not $accepted) { Shot "setup-license"; Press $accept; $accepted = $true; continue }
               if ($e = Control $w "Install") { Shot "setup-ready-to-install"; Press $e; continue }
               if ($e = Control $w "Finish") {
                 # Installed. Give the runner software OpenGL, then Finish with "Launch Aestra" ticked, as a tester would.
