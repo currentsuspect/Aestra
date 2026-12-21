@@ -1,6 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, generateKeyPairSync, sign as edSign } from 'node:crypto';
 import test from 'node:test';
 import worker, { parseDownloadRoute, parseRoute, parseToolRoute } from '../src/index.mjs';
 
@@ -42,8 +42,13 @@ class FakeKV {
 const FOUNDER = 'aef_0123456789abcdef0123456789abcdef';
 const hash = (t) => createHash('sha256').update(t).digest('hex');
 
+// A stand-in for the update signing key (the real one lives only in CI).
+const SIGNING = generateKeyPairSync('ed25519');
+const PUBLIC_HEX = SIGNING.publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('hex');
+const OTHER = generateKeyPairSync('ed25519');
+
 function setup() {
-  const env = { RELEASES: new FakeR2(), FOUNDERS: new FakeKV(), UPLOAD_KEY: 'upload-secret-upload-secret' };
+  const env = { RELEASES: new FakeR2(), FOUNDERS: new FakeKV(), UPLOAD_KEY: 'upload-secret-upload-secret', UPDATE_PUBLIC_KEY: PUBLIC_HEX };
   env.FOUNDERS.map.set(hash(FOUNDER), JSON.stringify({ name: 'test' }));
   return env;
 }
@@ -217,7 +222,13 @@ test('only the owner can put a tool, and it never touches the update feeds', asy
 
 const SETUP = 'Aestra-0.9.0-beta.1-windows-x64-setup.exe';
 const APPIMAGE = 'Aestra-0.9.0-beta.1-linux-x64.AppImage';
-const pointer = (file, size, version = '0.9.0-beta.1', sum = sha('MZ!')) => JSON.stringify({ schema: 1, version, file, size, sha256: sum });
+// installer.json as publish_installer.sh sends it: the pointer as a payload string, signed.
+const signed = (doc, key = SIGNING.privateKey) => {
+  const payload = JSON.stringify(doc);
+  return JSON.stringify({ payload, signature: edSign(null, Buffer.from(payload), key).toString('hex') });
+};
+const pointer = (file, size, version = '0.9.0-beta.1', sum = sha('MZ!'), extra = {}) =>
+  signed({ schema: 1, kind: 'installer', platform: 'windows-x64', version, file, size, sha256: sum, ...extra });
 
 test('download routes are /download/<windows|linux> and nothing else', () => {
   assert.equal(parseDownloadRoute('/download/windows'), 'windows-x64');
@@ -249,6 +260,19 @@ test('CI names the newest installer, and the download link follows it', async ()
   assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, 'beta.1'))).status, 400);
   assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, undefined, 'c'.repeat(64)))).status, 409, 'the SHA-256 must be the stored file\'s');
   assert.equal((await put('/stable/windows-x64/installer.json', 'not json')).status, 400);
+  // Only the update signing key can name an installer: not another key, not an unsigned or altered pointer, and not
+  // a pointer signed for the other platform or without its kind (so no feed signature fits either).
+  const good = { schema: 1, kind: 'installer', platform: 'windows-x64', version: '0.9.0-beta.1', file: SETUP, size: 3, sha256: sha('MZ!') };
+  assert.equal((await put('/stable/windows-x64/installer.json', signed(good, OTHER.privateKey))).status, 403);
+  assert.equal((await put('/stable/windows-x64/installer.json', JSON.stringify({ payload: JSON.stringify(good), signature: 'a'.repeat(128) }))).status, 403);
+  const altered = JSON.parse(signed(good));
+  altered.payload = altered.payload.replace('"size":3', '"size":4');
+  assert.equal((await put('/stable/windows-x64/installer.json', JSON.stringify(altered))).status, 403);
+  assert.equal((await put('/stable/windows-x64/installer.json', signed({ ...good, platform: 'linux-x64' }))).status, 400);
+  assert.equal((await put('/stable/windows-x64/installer.json', signed({ ...good, kind: undefined }))).status, 400);
+  const noKey = setup();
+  noKey.UPDATE_PUBLIC_KEY = '';
+  assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/installer.json', up, signed(good)), noKey)).status, 403, 'no key configured: refused');
   assert.equal((await put('/early/windows-x64/installer.json', pointer(SETUP, 3))).status, 409, 'never on early');
   assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/installer.json', {}, pointer(SETUP, 3)), env)).status, 401);
   assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3))).status, 200);
@@ -273,7 +297,10 @@ test('CI names the newest installer, and the download link follows it', async ()
   const p = await worker.fetch(req('GET', '/stable/windows-x64/installer.json'), env);
   assert.match(p.headers.get('cache-control'), /max-age=300/);
   assert.equal(p.headers.get('content-disposition'), null);
-  assert.equal(JSON.parse(await p.text()).file, SETUP);
+  const stored = JSON.parse(await p.text());
+  assert.equal(stored.file, SETUP);
+  assert.equal(stored.version, '0.9.0-beta.1');
+  assert.match(stored.signature, /^[0-9a-f]{128}$/, 'the signed envelope is kept for anyone to check');
   const f = await worker.fetch(req('GET', `/stable/windows-x64/${SETUP}`), env);
   assert.equal(f.status, 200);
   assert.match(f.headers.get('cache-control'), /immutable/);

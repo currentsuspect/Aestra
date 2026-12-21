@@ -19,4 +19,10 @@ bucket_name = "aestra-releases"
 binding = "FOUNDERS"
 id = "9bb181babcf04721aff480469be036d4"
 
+# The update signing key's PUBLIC half (AestraLicense/update_public_key.hex, built into the app too). The Worker checks
+# with it that installer.json was signed in the release workflow, so the upload key alone cannot change what the
+# website's download buttons give people.
+[vars]
+UPDATE_PUBLIC_KEY = "8607d73af647b6d289c56d567fe40787ebfde329aeaaf8e96fe1f1e9e6f616d4"
+
 # Secret (never in the repo): UPLOAD_KEY, set with `wrangler secret put UPLOAD_KEY`.

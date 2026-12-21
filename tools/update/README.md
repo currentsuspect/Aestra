@@ -37,6 +37,10 @@ Settings when you say so. The feed is signed; the app trusts the signature, not 
   bytes against it as they stream in, and the name is created atomically. Uploading the same file again succeeds;
   different bytes under a name already there are refused (HTTP 409), since the edge may already serve the first copy.
   A changed build needs a new version. If a publish stops part-way, re-run it to finish.
+- `installer.json` is signed with the update signing key, like the feed (`{payload, signature}`, payload carrying
+  `kind: "installer"` and the platform). The Worker checks it with `UPDATE_PUBLIC_KEY` (wrangler.toml, the public half
+  in `AestraLicense/update_public_key.hex`), so the upload key alone cannot change what the website's buttons give
+  people; only a build signed in the release workflow can. `publish_installer.sh` needs `AESTRA_UPDATE_SIGNING_KEY`.
 - `installer.json` must name the stored file's SHA-256, and is refused when it would move the links to an older version
   than the live one (a stale re-run). To roll back on purpose: `AESTRA_ROLLBACK=1 publish_installer.sh ...`.
 

@@ -11,8 +11,9 @@
 //   PUT      /tools/<tool>/<version>/<file>           the owner uploads one (tools/update/publish_tool.sh), with the UPLOAD_KEY
 //   GET|HEAD /download/<windows|linux>                PUBLIC. Redirects to the newest installer on `stable` (the website's
 //                                                     download buttons point here, so a new build needs no site change)
-//   PUT      /stable/<platform>/installer.json        CI names the newest installer (tools/update/publish_installer.sh); the
-//                                                     file it names must already be here with the size it claims
+//   PUT      /stable/<platform>/installer.json        CI names the newest installer (tools/update/publish_installer.sh),
+//                                                     signed with the update signing key; the file it names must already
+//                                                     be here with the size and SHA-256 it claims
 //
 // Public `stable` packages and installers are kept in Cloudflare's cache in each data center that serves them, so after
 // the first download in a city the rest come from that city, not from the bucket. They are stored once: the same name
@@ -278,15 +279,39 @@ function installerName(platform, version) {
 }
 
 /** CI names the newest installer. Only on `stable`, only an installer's name, only once the file is here at that size. */
+/** True when `signatureHex` is the update signing key's Ed25519 signature over `payload` (UPDATE_PUBLIC_KEY, hex). */
+export async function signedByUpdateKey(env, payload, signatureHex) {
+  const pub = String(env.UPDATE_PUBLIC_KEY ?? '').trim();
+  if (!/^[0-9a-f]{64}$/.test(pub) || !/^[0-9a-f]{128}$/.test(signatureHex ?? '')) return false;
+  const bytes = (h) => new Uint8Array(h.match(/../g).map((b) => parseInt(b, 16)));
+  try {
+    const key = await crypto.subtle.importKey('raw', bytes(pub), { name: 'Ed25519' }, false, ['verify']);
+    return await crypto.subtle.verify({ name: 'Ed25519' }, key, bytes(signatureHex), new TextEncoder().encode(payload));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * CI names the newest installer. The body is signed like the update feed: { payload, signature }, where payload is
+ * the pointer as JSON and signature is the update signing key's Ed25519 signature over it (publish_installer.sh). So
+ * the upload key alone cannot choose what the website's buttons download: only a build signed in the release workflow
+ * can. Only on `stable`, only an installer's own name, only once the file is here with that size and SHA-256.
+ */
 async function putInstallerPointer(req, env, route) {
   if (route.channel !== 'stable' || !INSTALLER_FILE[route.platform]) return json({ error: 'wrong place' }, 409);
+  let envelope;
   let doc;
   try {
-    doc = JSON.parse(await req.text());
+    envelope = JSON.parse(await req.text());
+    doc = JSON.parse(envelope?.payload);
   } catch {
     return json({ error: 'json' }, 400);
   }
-  const ok = doc && doc.schema === 1 && typeof doc.version === 'string' && typeof doc.file === 'string' &&
+  if (!(await signedByUpdateKey(env, envelope.payload, envelope.signature))) return json({ error: 'signature' }, 403);
+  // `kind` and `platform` are signed too, so neither a feed's signature nor another platform's pointer fits here.
+  const ok = doc && doc.schema === 1 && doc.kind === 'installer' && doc.platform === route.platform &&
+    typeof doc.version === 'string' && typeof doc.file === 'string' &&
     INSTALLER_FILE[route.platform].test(doc.file) && doc.file === installerName(route.platform, doc.version) &&
     Number.isSafeInteger(doc.size) && doc.size > 0 && SHA256.test(doc.sha256 ?? '');
   if (!ok) return json({ error: 'shape' }, 400);
@@ -306,7 +331,11 @@ async function putInstallerPointer(req, env, route) {
     if (live && typeof live.version === 'string' && compareVersions(doc.version, live.version) < 0)
       return json({ error: `the download links are on ${live.version}, newer than ${doc.version}; send x-aestra-rollback: 1 to go back` }, 409);
   }
-  const body = JSON.stringify({ schema: 1, version: doc.version, file: doc.file, size: doc.size, sha256: doc.sha256 });
+  // Kept flat for readers (the website reads version and size), with the signed envelope so anyone can check it.
+  const body = JSON.stringify({
+    schema: 1, version: doc.version, file: doc.file, size: doc.size, sha256: doc.sha256,
+    payload: envelope.payload, signature: envelope.signature,
+  });
   await env.RELEASES.put(route.key, body, { httpMetadata: { contentType: 'application/json' } });
   return json({ ok: true });
 }
