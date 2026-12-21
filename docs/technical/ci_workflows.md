@@ -54,10 +54,10 @@ This is the canonical map of GitHub Actions workflows for Aestra.
   - signing is optional and skipped when secrets are absent
 
 ### 9) `beta-installer.yml` — **Beta Installer**
-- Triggers: pull requests that touch `installer/**` or the workflow, pushes to `release/**`, manual (`workflow_dispatch`, optional `version`)
+- Triggers: pull requests that touch `installer/**` or the workflow, pushes to `release/**`, manual (`workflow_dispatch`, optional `version`, `publish`: `no` or `stable`)
 - Purpose: the Windows installer (`Aestra-<version>-windows-x64-setup.exe`, from `installer/installer.iss`) the Linux download (`Aestra-<version>-linux-x64.AppImage`, built from the same app folder with a hash-pinned appimagetool 1.9.1 and type2-runtime 20251108; 256 px icon and `.aes` MIME type included), the Linux package (`Aestra-<version>-linux-x64.tar.gz` with `installer/linux/install.sh`; the update feed uses it), plus the Windows zip, as workflow artifacts kept 14 days
 - Notes:
-  - publishes nothing: no update feed, no release, no upload to update.aestra.studio
+  - publishes nothing unless run by hand with `publish: stable` from `develop`, `main` or `release/**`; then, after every smoke test passes, the `publish` job puts the zip and tar.gz on update.aestra.studio's public stable channel (`tools/update/publish.sh`, signed feed) and the setup.exe and AppImage behind `update.aestra.studio/download/<windows|linux>` (`tools/update/publish_installer.sh`), then checks both links answer. Needs the `AESTRA_UPDATE_SIGNING_KEY` and `AESTRA_UPDATE_UPLOAD_KEY` secrets (the same ones `early-access.yml` uses)
   - each platform installs, checks and uninstalls its own output on a clean runner (Windows also starts the installed app)
   - the `linux-appimage-check` job downloads the artifact on a fresh ubuntu-22.04 runner, runs `--appimage-extract` and checks the contents and that every library resolves, then starts the AppImage (`APPIMAGE_EXTRACT_AND_RUN=1`, no FUSE on runners) under `xvfb-run` on software OpenGL for 25 s; it must still be running and its log must show the window came up (Linux has no "OpenGL core context created" line, that one is Windows-only)
   - the Windows setup uses Inno Setup's dark wizard (6.6.0 or later; the job upgrades the runner's copy when it is older) with Aestra's banner and corner pictures from `installer/wizard/`, drawn by `installer/wizard/make_images.py` from the logo and Archivo

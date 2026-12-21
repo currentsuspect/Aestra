@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import worker, { parseRoute, parseToolRoute } from '../src/index.mjs';
+import worker, { parseDownloadRoute, parseRoute, parseToolRoute } from '../src/index.mjs';
 
 class FakeR2 {
   constructor() { this.objects = new Map(); }
@@ -196,4 +196,120 @@ test('only the owner can put a tool, and it never touches the update feeds', asy
   assert.equal([...env.RELEASES.objects.keys()].join(), 'tools/deep-filter/0.5.6/deep-filter-0.5.6-x86_64-unknown-linux-musl');
   assert.equal((await worker.fetch(req('POST', path), env)).status, 405);
   assert.equal((await worker.fetch(req('PUT', '/tools/deep-filter/latest/x', up, 'ELF'), env)).status, 404);
+});
+
+// ── Public downloads (the website's buttons) and the edge cache ──────────────────────────────────────────────────────
+
+const SETUP = 'Aestra-0.9.0-beta.1-windows-x64-setup.exe';
+const APPIMAGE = 'Aestra-0.9.0-beta.1-linux-x64.AppImage';
+const pointer = (file, size, version = '0.9.0-beta.1') => JSON.stringify({ schema: 1, version, file, size, sha256: 'c'.repeat(64) });
+
+test('download routes are /download/<windows|linux> and nothing else', () => {
+  assert.equal(parseDownloadRoute('/download/windows'), 'windows-x64');
+  assert.equal(parseDownloadRoute('/download/linux'), 'linux-x64');
+  assert.equal(parseDownloadRoute('/download/linux-x64'), 'linux-x64');
+  for (const bad of ['/download', '/download/macos', '/download/toString', '/download/__proto__', '/download/windows/x', '/downloads/windows'])
+    assert.equal(parseDownloadRoute(bad), null, bad);
+});
+
+test('before an installer is named, the download link says so', async () => {
+  const env = setup();
+  const r = await worker.fetch(req('GET', '/download/windows'), env);
+  assert.equal(r.status, 404);
+  assert.equal((await worker.fetch(req('POST', '/download/windows'), env)).status, 405);
+});
+
+test('CI names the newest installer, and the download link follows it', async () => {
+  const env = setup();
+  const put = (path, body) => worker.fetch(req('PUT', path, up, body), env);
+  // The installer must be there first, at the size the pointer claims.
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3))).status, 409, 'installer missing');
+  assert.equal((await put(`/stable/windows-x64/${SETUP}`, 'MZ!')).status, 200);
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 99))).status, 409, 'size differs');
+  // Only an installer's own name, for this platform, with its version in it.
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer('Aestra-0.9.0-beta.1-windows-x64.zip', 3))).status, 400);
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(APPIMAGE, 3))).status, 400);
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, '1.0.0'))).status, 400);
+  assert.equal((await put('/stable/windows-x64/installer.json', 'not json')).status, 400);
+  assert.equal((await put('/early/windows-x64/installer.json', pointer(SETUP, 3))).status, 409, 'never on early');
+  assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/installer.json', {}, pointer(SETUP, 3)), env)).status, 401);
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3))).status, 200);
+
+  const r = await worker.fetch(req('GET', '/download/windows'), env);
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get('location'), `/stable/windows-x64/${SETUP}`);
+  assert.match(r.headers.get('cache-control'), /max-age=300/);
+  assert.equal((await worker.fetch(req('GET', '/download/linux'), env)).status, 404, 'Linux has none yet');
+
+  // The pointer is public and short-lived; the installer is public, immutable and arrives under its own name.
+  const p = await worker.fetch(req('GET', '/stable/windows-x64/installer.json'), env);
+  assert.match(p.headers.get('cache-control'), /max-age=300/);
+  assert.equal(p.headers.get('content-disposition'), null);
+  assert.equal(JSON.parse(await p.text()).file, SETUP);
+  const f = await worker.fetch(req('GET', `/stable/windows-x64/${SETUP}`), env);
+  assert.equal(f.status, 200);
+  assert.match(f.headers.get('cache-control'), /immutable/);
+  assert.equal(f.headers.get('content-disposition'), `attachment; filename="${SETUP}"`);
+});
+
+class FakeCache {
+  constructor() { this.entries = new Map(); this.puts = 0; }
+  async match(request) {
+    const hit = this.entries.get(new URL(request.url).toString());
+    if (!hit) return undefined;
+    const res = new Response(hit.body, { status: 200, headers: hit.headers });
+    res.headers.set('cf-cache-status', 'HIT');
+    return res;
+  }
+  async put(request, response) {
+    assert.equal([...request.headers.keys()].length, 0, 'what is stored carries no request headers');
+    this.puts += 1;
+    this.entries.set(new URL(request.url).toString(), { body: await response.arrayBuffer(), headers: new Headers(response.headers) });
+  }
+}
+
+async function withCache(fn) {
+  const before = globalThis.caches;
+  const cache = new FakeCache();
+  globalThis.caches = { default: cache };
+  try { await fn(cache); } finally { globalThis.caches = before; }
+}
+
+function ctx() {
+  const waits = [];
+  return { waitUntil: (p) => waits.push(p), done: () => Promise.all(waits) };
+}
+
+test('public files are kept in the edge cache; founder files, feeds and pointers never are', async () => {
+  await withCache(async (cache) => {
+    const env = setup();
+    await env.RELEASES.put(`stable/windows-x64/${SETUP}`, 'MZ-setup');
+    await env.RELEASES.put('stable/windows-x64/latest.json', '{}');
+    await env.RELEASES.put('early/windows-x64/Aestra-2.zip', 'PKearly');
+
+    // First download: from the bucket, then stored. Second: from the cache, the bucket is not read.
+    let c = ctx();
+    const first = await worker.fetch(req('GET', `/stable/windows-x64/${SETUP}?utm=x`), env, c);
+    assert.equal(await first.text(), 'MZ-setup');
+    await c.done();
+    assert.equal(cache.puts, 1);
+    env.RELEASES.get = async () => { throw new Error('the bucket should not be read on a hit'); };
+    const second = await worker.fetch(req('GET', `/stable/windows-x64/${SETUP}`), env, ctx());
+    assert.equal(second.headers.get('cf-cache-status'), 'HIT');
+    assert.equal(await second.text(), 'MZ-setup');
+
+    // Nothing else is stored.
+    const env2 = setup();
+    await env2.RELEASES.put('stable/windows-x64/latest.json', '{}');
+    await env2.RELEASES.put('early/windows-x64/Aestra-2.zip', 'PKearly');
+    await env2.RELEASES.put(`stable/linux-x64/${APPIMAGE}`, '0123456789');
+    c = ctx();
+    await worker.fetch(req('GET', '/stable/windows-x64/latest.json'), env2, c);
+    await worker.fetch(req('GET', '/early/windows-x64/Aestra-2.zip', { authorization: `Bearer ${FOUNDER}` }), env2, c);
+    const part = await worker.fetch(req('GET', `/stable/linux-x64/${APPIMAGE}`, { range: 'bytes=2-' }), env2, c);
+    assert.equal(part.status, 206, 'a first Range request is answered from the bucket');
+    await worker.fetch(req('HEAD', `/stable/linux-x64/${APPIMAGE}`), env2, c);
+    await c.done();
+    assert.equal(cache.puts, 1, 'no feed, founder file, partial or HEAD response was stored');
+  });
 });

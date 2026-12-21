@@ -8,6 +8,7 @@ Settings when you say so. The feed is signed; the app trusts the signature, not 
 | Feed format, signature check, version order | `AestraLicense/include/UpdateFeed.h` |
 | Make a signed feed for a build | `tools/update/make_feed.py` |
 | Publish a build (feed + package) | `tools/update/publish.sh` |
+| Publish the installer people download from the website (setup.exe, AppImage) | `tools/update/publish_installer.sh` |
 | Upload a helper program Aestra downloads on first use (FD-105: `deep-filter`), public at `/tools/<tool>/<version>/<file>`; the app pins its hash | `tools/update/publish_tool.sh` |
 | Download size budget (FD-77): `publish.sh` refuses a package over its row | `tools/update/size_budget.txt`, `check_package_size.py` |
 | The host (Cloudflare Worker + R2 bucket `aestra-releases`) | `tools/update/worker/` |
@@ -20,6 +21,18 @@ Settings when you say so. The feed is signed; the app trusts the signature, not 
 - Counting testers: each founder read notes, at most once a day, the day, the platform and the last package that key
   fetched (`seen:<key hash>` in the same namespace). No IP address and no machine id; the app sends nothing extra.
   `founders.py list` shows it. The tester READ ME says so in one line.
+
+## Public downloads (the website's buttons)
+- `update.aestra.studio/download/windows` and `/download/linux` redirect (cached 5 minutes) to the installer that
+  `stable/<platform>/installer.json` names: `Aestra-<version>-windows-x64-setup.exe` or `Aestra-<version>-linux-x64.AppImage`.
+  The website links there, so a new build needs no site change.
+- `publish_installer.sh` uploads the installer first, then the pointer; the Worker refuses a pointer whose file is not
+  there at that size, or that names anything but an installer for that platform. Only on `stable`.
+- The Beta Installer workflow runs both scripts when started by hand with `publish: stable` (see `docs/technical/ci_workflows.md`).
+- Public files (stable packages and installers, tools) are kept in Cloudflare's cache in each data center that serves them
+  (Workers Cache API), so after the first download in a city the rest come from there, not from the bucket in Western
+  Europe. Feeds, pointers and everything on `early` are never cached at the edge. Downloads arrive under their own file
+  name (`Content-Disposition`).
 
 ## Keys (none are in the repo)
 - **Signing key** (Ed25519): private half is the CI secret `AESTRA_UPDATE_SIGNING_KEY`, backed up in

@@ -11,6 +11,12 @@ name: Beta Installer
 # update.aestra.studio. The files are workflow artifacts for the owner to try; releasing them is a separate,
 # deliberate step.
 #
+# Publishing is a separate, deliberate step: run this workflow by hand with "publish" set to stable. Only then, and only
+# after every smoke test below has passed, the publish job puts the build on update.aestra.studio's PUBLIC stable
+# channel: the signed in-app update (zip / tar.gz, tools/update/publish.sh) and the installers people download from
+# the website (setup.exe / AppImage, tools/update/publish_installer.sh). The website's buttons point at
+# update.aestra.studio/download/<windows|linux>, which follows the newest installer, so the site needs no change.
+#
 # Each platform proves its installer on a clean runner: Windows installs silently, starts the INSTALLED app on
 # software OpenGL until it logs a core GL context, then uninstalls and checks the app is gone and user data is not.
 # Linux installs the tar.gz into a throwaway home, checks every library resolves, then uninstalls; the AppImage is
@@ -29,6 +35,11 @@ on:
         description: 'Version the build reports (e.g. 0.9.0-beta.1). Empty = <CMake project version>-rc.<run number>'
         required: false
         default: ''
+      publish:
+        description: 'Publish to the public stable channel (update.aestra.studio and the website download buttons)?'
+        type: choice
+        options: ['no', 'stable']
+        default: 'no'
 
 permissions:
   contents: read
@@ -499,3 +510,80 @@ jobs:
           path: smoke-out
           if-no-files-found: ignore
           retention-days: 14
+
+  # Puts the build on the public stable channel. Runs only when the owner asks for it by hand, from develop, main or a
+  # release branch, and only after both installers passed their smoke tests. The update package goes first, then the
+  # installers: a failure part-way leaves the website on the previous installer, never on a missing one.
+  publish:
+    name: Publish to the stable channel
+    needs: [version, windows, linux, linux-appimage-check]
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.publish == 'stable' &&
+      (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: publish-stable
+      cancel-in-progress: false
+    env:
+      AESTRA_BUILD_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: Aestra-${{ needs.version.outputs.version }}-*
+          path: artifacts
+
+      - name: Find the files
+        run: |
+          set -euo pipefail
+          v="$AESTRA_BUILD_VERSION"
+          one() { # exactly one file with this name under artifacts/ (errors go to stderr: stdout is the answer)
+            local hits; hits=$(find artifacts -type f -name "$1")
+            [ "$(printf '%s\n' "$hits" | grep -c .)" = 1 ] || { echo "::error::expected one $1, found: ${hits:-none}" >&2; exit 1; }
+            printf '%s' "$hits"
+          }
+          # Plain assignments, so a missing file stops the step (set -e does not see a failure inside echo's arguments).
+          win_zip=$(one "Aestra-$v-windows-x64.zip")
+          win_setup=$(one "Aestra-$v-windows-x64-setup.exe")
+          linux_tgz=$(one "Aestra-$v-linux-x64.tar.gz")
+          linux_appimage=$(one "Aestra-$v-linux-x64.AppImage")
+          {
+            echo "WIN_ZIP=$win_zip"
+            echo "WIN_SETUP=$win_setup"
+            echo "LINUX_TGZ=$linux_tgz"
+            echo "LINUX_APPIMAGE=$linux_appimage"
+          } >> "$GITHUB_ENV"
+          find artifacts -type f -exec ls -l {} +
+
+      - name: Publish (update.aestra.studio, stable channel)
+        env:
+          AESTRA_UPDATE_SIGNING_KEY: ${{ secrets.AESTRA_UPDATE_SIGNING_KEY }}
+          AESTRA_UPDATE_UPLOAD_KEY: ${{ secrets.AESTRA_UPDATE_UPLOAD_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$AESTRA_UPDATE_SIGNING_KEY" ] || [ -z "$AESTRA_UPDATE_UPLOAD_KEY" ]; then
+            echo "::error::AESTRA_UPDATE_SIGNING_KEY and AESTRA_UPDATE_UPLOAD_KEY must be set to publish"; exit 1
+          fi
+          export AESTRA_UPDATE_PUBLIC_KEY="$(tr -d ' \n' < AestraLicense/update_public_key.hex)"
+          pip install --quiet cryptography
+          v="$AESTRA_BUILD_VERSION"
+          printf 'Aestra %s (%s)\n' "$v" "$(git log -1 --format=%s)" > notes.txt
+          tools/update/publish.sh stable windows-x64 "$v" "$WIN_ZIP" notes.txt
+          tools/update/publish.sh stable linux-x64 "$v" "$LINUX_TGZ" notes.txt
+          tools/update/publish_installer.sh windows-x64 "$v" "$WIN_SETUP"
+          tools/update/publish_installer.sh linux-x64 "$v" "$LINUX_APPIMAGE"
+
+      - name: Check the public links
+        run: |
+          set -euo pipefail
+          for p in windows linux; do
+            url=$(curl -sS -o /dev/null -w '%{redirect_url}' "https://update.aestra.studio/download/$p")
+            case "$url" in *"$AESTRA_BUILD_VERSION"*) echo "$p -> $url" ;; *) echo "::error::/download/$p points at '$url'"; exit 1 ;; esac
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -I "$url")
+            [ "$code" = 200 ] || { echo "::error::$url answers HTTP $code"; exit 1; }
+          done

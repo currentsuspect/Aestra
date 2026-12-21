@@ -9,6 +9,13 @@
 //                                                     deep-filter). PUBLIC and read-only: no founder key, nothing noted. The app
 //                                                     pins each file's SHA-256 in its own code, so this host cannot swap one.
 //   PUT      /tools/<tool>/<version>/<file>           the owner uploads one (tools/update/publish_tool.sh), with the UPLOAD_KEY
+//   GET|HEAD /download/<windows|linux>                PUBLIC. Redirects to the newest installer on `stable` (the website's
+//                                                     download buttons point here, so a new build needs no site change)
+//   PUT      /stable/<platform>/installer.json        CI names the newest installer (tools/update/publish_installer.sh); the
+//                                                     file it names must already be here with the size it claims
+//
+// Public files (`stable` packages and installers, tools) are kept in Cloudflare's cache in each data center that serves
+// them, so after the first download in a city the rest come from that city, not from the bucket. Founder files never are.
 //
 // Channels: `stable` is public. `early` is for founders: every read needs `Authorization: Bearer <founder key>`; the key
 // is hashed here and looked up in the FOUNDERS KV namespace (only hashes are stored, so reading the namespace does not
@@ -22,6 +29,15 @@ const CHANNELS = new Set(['stable', 'early']);
 const PLATFORMS = new Set(['windows-x64', 'linux-x64', 'macos-arm64']);
 const FILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
+const INSTALLER_POINTER = 'installer.json';
+// What a person downloads from the website: the Windows setup and the Linux AppImage. Update packages (.zip, .tar.gz)
+// stay what the app fetches.
+const INSTALLER_FILE = {
+  'windows-x64': /^Aestra-[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?-windows-x64-setup\.exe$/,
+  'linux-x64': /^Aestra-[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?-linux-x64\.AppImage$/,
+};
+// Short names for the website's links; the full platform names work too.
+const DOWNLOAD_PLATFORM = { windows: 'windows-x64', linux: 'linux-x64', 'windows-x64': 'windows-x64', 'linux-x64': 'linux-x64' };
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -44,6 +60,13 @@ export function parseToolRoute(pathname) {
   const [, tool, version, file] = parts;
   if (!TOOL.test(tool) || !VERSION.test(version) || !FILE.test(file) || file.includes('..')) return null;
   return { tool, version, file, isTool: true, key: `tools/${tool}/${version}/${file}` };
+}
+
+/** /download/<windows|linux> -> the platform, or null. */
+export function parseDownloadRoute(pathname) {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts.length !== 2 || parts[0] !== 'download') return null;
+  return Object.hasOwn(DOWNLOAD_PLATFORM, parts[1]) ? DOWNLOAD_PLATFORM[parts[1]] : null;
 }
 
 function bearer(req) {
@@ -108,8 +131,39 @@ function isUploader(req, env) {
   return Boolean(env.UPLOAD_KEY) && sameBytes(bearer(req), env.UPLOAD_KEY);
 }
 
-async function serve(req, env, route) {
-  const isFeed = route.file === 'latest.json';
+/** A public file the edge may keep: a stable package or installer, or a tool. Never a feed or a pointer, never `early`. */
+function edgeCacheable(route) {
+  if (route.isTool) return true;
+  return route.channel === 'stable' && !route.file.endsWith('.json');
+}
+
+async function serve(req, env, route, ctx) {
+  const cache = req.method === 'GET' && edgeCacheable(route) ? globalThis.caches?.default : undefined;
+  if (cache) {
+    // The cache answers Range and If-None-Match itself from the whole file it holds.
+    const hit = await cache.match(cacheKey(req, true));
+    if (hit) return hit;
+  }
+  const response = await fromBucket(req, env, route);
+  // Keep only whole files (a 206 cannot be stored); the next Range request for it is then answered from the cache.
+  if (cache && response.status === 200 && ctx?.waitUntil) ctx.waitUntil(cache.put(cacheKey(req), response.clone()).catch(() => {}));
+  return response;
+}
+
+/**
+ * The cache key: the URL without its query, so a query string cannot split or bypass the entry. A lookup carries the
+ * request's Range and validators, which the cache answers itself; what is stored carries no request headers at all.
+ */
+function cacheKey(req, forLookup = false) {
+  const url = new URL(req.url);
+  url.search = '';
+  const headers = new Headers();
+  if (forLookup) for (const h of ['range', 'if-none-match', 'if-modified-since']) if (req.headers.has(h)) headers.set(h, req.headers.get(h));
+  return new Request(url.toString(), { method: 'GET', headers });
+}
+
+async function fromBucket(req, env, route) {
+  const isFeed = route.file.endsWith('.json'); // the signed feed or the installer pointer: small, and they change
   const range = req.headers.get('range') ? req.headers : undefined;
   const object = req.method === 'HEAD' ? await env.RELEASES.head(route.key) : await env.RELEASES.get(route.key, range ? { range } : undefined);
   if (!object) return json({ error: 'none' }, 404);
@@ -121,6 +175,8 @@ async function serve(req, env, route) {
   if (route.channel === 'early') headers.set('cache-control', 'private, no-store');
   else headers.set('cache-control', isFeed ? 'public, max-age=300' : 'public, max-age=31536000, immutable');
   headers.set('content-length', String(object.size));
+  // Downloads arrive under their own name (a browser ignores the page's download attribute across sites).
+  if (!route.file.endsWith('.json')) headers.set('content-disposition', `attachment; filename="${route.file}"`);
   if (req.method === 'HEAD') return new Response(null, { headers });
 
   let status = 200;
@@ -134,12 +190,54 @@ async function serve(req, env, route) {
   return new Response(object.body, { status, headers });
 }
 
+/**
+ * Reads stable/<platform>/installer.json and redirects to the installer it names. The redirect is cached for five
+ * minutes, so a newly published build reaches the website's buttons within that time; the file itself never changes.
+ */
+async function redirectToInstaller(env, platform) {
+  const pointer = await env.RELEASES.get(`stable/${platform}/${INSTALLER_POINTER}`);
+  let doc = null;
+  try {
+    doc = pointer ? JSON.parse(await new Response(pointer.body).text()) : null;
+  } catch {
+    doc = null;
+  }
+  if (!doc || !INSTALLER_FILE[platform].test(doc.file ?? '')) return json({ error: 'no public build yet' }, 404);
+  return new Response(null, {
+    status: 302,
+    headers: {
+      location: `/stable/${platform}/${doc.file}`,
+      'cache-control': 'public, max-age=300',
+    },
+  });
+}
+
+/** CI names the newest installer. Only on `stable`, only an installer's name, only once the file is here at that size. */
+async function putInstallerPointer(req, env, route) {
+  if (route.channel !== 'stable' || !INSTALLER_FILE[route.platform]) return json({ error: 'wrong place' }, 409);
+  let doc;
+  try {
+    doc = JSON.parse(await req.text());
+  } catch {
+    return json({ error: 'json' }, 400);
+  }
+  const ok = doc && doc.schema === 1 && typeof doc.version === 'string' && typeof doc.file === 'string' &&
+    INSTALLER_FILE[route.platform].test(doc.file) && doc.file.includes(`-${doc.version}-`) &&
+    Number.isSafeInteger(doc.size) && doc.size > 0 && /^[0-9a-f]{64}$/.test(doc.sha256 ?? '');
+  if (!ok) return json({ error: 'shape' }, 400);
+  const file = await env.RELEASES.head(`stable/${route.platform}/${doc.file}`);
+  if (!file || file.size !== doc.size) return json({ error: 'installer missing or size differs' }, 409);
+  const body = JSON.stringify({ schema: 1, version: doc.version, file: doc.file, size: doc.size, sha256: doc.sha256 });
+  await env.RELEASES.put(route.key, body, { httpMetadata: { contentType: 'application/json' } });
+  return json({ ok: true });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const pathname = new URL(req.url).pathname;
     const tool = parseToolRoute(pathname);
     if (tool) {
-      if (req.method === 'GET' || req.method === 'HEAD') return serve(req, env, tool);
+      if (req.method === 'GET' || req.method === 'HEAD') return serve(req, env, tool, ctx);
       if (req.method === 'PUT') {
         if (!isUploader(req, env)) return json({ error: 'auth' }, 401);
         const length = Number(req.headers.get('content-length') ?? 0);
@@ -149,6 +247,11 @@ export default {
         return json({ ok: true });
       }
       return json({ error: 'method' }, 405);
+    }
+    const download = parseDownloadRoute(pathname);
+    if (download) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return json({ error: 'method' }, 405);
+      return redirectToInstaller(env, download);
     }
     const route = parseRoute(pathname);
     if (!route) return json({ error: 'none' }, 404);
@@ -161,7 +264,7 @@ export default {
         if (ctx?.waitUntil) ctx.waitUntil(noted);
         else await noted;
       }
-      return serve(req, env, route);
+      return serve(req, env, route, ctx);
     }
 
     if (req.method === 'PUT') {
@@ -169,6 +272,7 @@ export default {
       const length = Number(req.headers.get('content-length') ?? 0);
       if (!req.body || !(length > 0)) return json({ error: 'body' }, 400);
       if (length > MAX_UPLOAD_BYTES) return json({ error: 'too large' }, 413);
+      if (route.file === INSTALLER_POINTER) return putInstallerPointer(req, env, route);
       if (route.file === 'latest.json') {
         // The feed is small: check it is the envelope the app expects before it can replace the live one.
         const text = await req.text();
