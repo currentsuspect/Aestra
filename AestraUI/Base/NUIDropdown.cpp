@@ -192,6 +192,15 @@ void NUIDropdown::setSelectedIndex(int index) {
     }
 }
 
+void NUIDropdown::syncSelectedIndex(int index) {
+    if (selectedIndex_ == index)
+        return;
+    if (index >= -1 && index < static_cast<int>(items_.size()) && (index == -1 || items_[index].visible)) {
+        selectedIndex_ = index;
+        setDirty(true);
+    }
+}
+
 void NUIDropdown::setSelectedByValue(int value) {
     for (int i = 0; i < static_cast<int>(items_.size()); ++i) {
         if (items_[i].visible && items_[i].value == value) {
