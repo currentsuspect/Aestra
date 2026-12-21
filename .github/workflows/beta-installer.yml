@@ -232,6 +232,9 @@ jobs:
 
           $ver = "26.2.4"
           Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$ver/mesa3d-$ver-release-msvc.7z" -OutFile mesa.7z
+          # Pinned: the DLLs are loaded into Aestra on the runner, so only these exact bytes are used.
+          $sha = "351fc8c8b695878ffb3eaa044b3ead08672a48b1a045e3c3e3975811df0f6695"
+          if ((Get-FileHash mesa.7z -Algorithm SHA256).Hash -ne $sha) { Write-Error "mesa.7z does not match its pinned SHA-256"; exit 1 }
           7z x mesa.7z -omesa -y | Out-Null
           Copy-Item mesa\x64\*.dll $app\
           $env:GALLIUM_DRIVER = "llvmpipe"
@@ -530,6 +533,9 @@ jobs:
         run: |
           $ver = "26.2.4"
           Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$ver/mesa3d-$ver-release-msvc.7z" -OutFile mesa.7z
+          # Pinned: the DLLs are loaded into Aestra on the runner, so only these exact bytes are used.
+          $sha = "351fc8c8b695878ffb3eaa044b3ead08672a48b1a045e3c3e3975811df0f6695"
+          if ((Get-FileHash mesa.7z -Algorithm SHA256).Hash -ne $sha) { Write-Error "mesa.7z does not match its pinned SHA-256"; exit 1 }
           7z x mesa.7z -omesa -y | Out-Null
 
       - name: Install with the wizard, open, close, uninstall (screenshots)
