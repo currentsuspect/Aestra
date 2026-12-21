@@ -863,7 +863,8 @@ void UIMixerInspector::onUpdate(double deltaTime)
             }
 
             const int currentChannelIndex = ch->inputChannelIndex;
-            int targetIndex = 0; // Default to "None".
+            // A value the list does not contain shows as nothing selected; the sync never writes a fallback back.
+            int targetIndex = -1;
             for (size_t i = 0; i < deviceIds.size(); ++i) {
                 if (deviceIds[i] == currentChannelIndex) {
                     targetIndex = static_cast<int>(i);
@@ -871,10 +872,8 @@ void UIMixerInspector::onUpdate(double deltaTime)
                 }
             }
 
-            if (targetIndex >= 0 && static_cast<size_t>(targetIndex) < itemCount) {
-                if (m_ioInputDropdown->getSelectedIndex() != targetIndex) {
-                    m_ioInputDropdown->setSelectedIndex(targetIndex);
-                }
+            if (m_ioInputDropdown->getSelectedIndex() != targetIndex) {
+                m_ioInputDropdown->syncSelectedIndex(targetIndex);
             }
         } else {
             setDropdownVisible(m_ioInputDropdown, false);
@@ -914,17 +913,15 @@ void UIMixerInspector::onUpdate(double deltaTime)
             }
 
             const uint32_t currentOutputId = ch->mainOutputId;
-            int targetIndex = 0;
+            int targetIndex = -1;
             for (size_t i = 0; i < outputIds.size(); ++i) {
                 if (static_cast<uint32_t>(outputIds[i]) == currentOutputId) {
                     targetIndex = static_cast<int>(i);
                     break;
                 }
             }
-            if (targetIndex >= 0 && static_cast<size_t>(targetIndex) < outputItemCount) {
-                if (m_mainOutputDropdown->getSelectedIndex() != targetIndex) {
-                    m_mainOutputDropdown->setSelectedIndex(targetIndex);
-                }
+            if (m_mainOutputDropdown->getSelectedIndex() != targetIndex) {
+                m_mainOutputDropdown->syncSelectedIndex(targetIndex);
             }
         } else {
             setDropdownVisible(m_mainOutputDropdown, false);
