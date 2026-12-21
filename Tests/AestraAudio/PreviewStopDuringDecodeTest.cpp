@@ -1,6 +1,7 @@
 // A preview stopped while its file is still decoding makes no sound afterwards (PR #1604 review): the decode used
 // to finish, publish its buffer and play its first 50 ms under the stop's fade, after the file picker had closed.
 // The second part forces the tightest case: the stop lands after the decode's last check, just before it publishes.
+// The cancelled decode also lets go of its buffer.
 // The third stops the voice at the instant it becomes playable: a stop made while isBufferReady() still said no
 // must leave no sound, and one made after it said yes may fade a voice that was already playable.
 #include "Playback/PreviewEngine.h"
@@ -131,6 +132,10 @@ int main() {
         }
         if (raced.isPlaying() || raced.isBufferReady() || peak != 0.0f) {
             std::cerr << "[FAIL] a stop just before the decode published still let it play (peak " << peak << ")\n";
+            return 1;
+        }
+        if (raced.activeVoiceHoldsBufferForTesting()) {
+            std::cerr << "[FAIL] a decode the stop cancelled still holds its buffer\n";
             return 1;
         }
         raced.setBeforePublishHookForTesting({});

@@ -29,6 +29,7 @@ namespace Aestra {
     class MissingAssetsDialog;
     class ProjectBrowserDialog;
     class ModalSheet;
+    class ProjectLoadingOverlay;
 }
 class UnifiedHUD;
 class TextDiagnosticOverlay;
@@ -99,6 +100,9 @@ public:
     void setConfirmationDialog(std::shared_ptr<Aestra::ConfirmationDialog> dialog);
 
     void setAboutPanel(std::shared_ptr<Aestra::AboutPanel> dialog);
+    /// The dimmed screen and animated mark shown while a project opens; drawn over everything. Input during the
+    /// load is held through setInputHold, not routed here.
+    void setProjectLoadingOverlay(std::shared_ptr<Aestra::ProjectLoadingOverlay> overlay) { m_projectLoadingOverlay = std::move(overlay); }
     /** @brief Attach the recovery dialog. */
     void setRecoveryDialog(std::shared_ptr<Aestra::RecoveryDialog> dialog);
     /** @brief Attach the missing-assets dialog (T-7 relink/recovery). */
@@ -235,6 +239,7 @@ private:
     std::shared_ptr<Aestra::ConfirmationDialog> m_confirmationDialog;
 
     std::shared_ptr<Aestra::AboutPanel> m_aboutPanel;
+    std::shared_ptr<Aestra::ProjectLoadingOverlay> m_projectLoadingOverlay;
     bool m_confirmationDialogRaised{false};
     std::shared_ptr<Aestra::RecoveryDialog> m_recoveryDialog;
     std::shared_ptr<Aestra::MissingAssetsDialog> m_missingAssetsDialog;

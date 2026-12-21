@@ -29,7 +29,8 @@ void NUIButton::setStyle(Style style) {
             break;
             
         case Style::Secondary:
-            borderEnabled_ = true;
+            // A tonal pill, no outline (owner, 19 Dec 2026: thin outlines on buttons read cheap; Design Spec rule).
+            borderEnabled_ = false;
             break;
             
         case Style::Text:
@@ -230,13 +231,21 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
     // Create render rect for background
     // If background relies on flat design logic, we should be careful.
     const float pop = motion_.hover(); // colour pop: eased in and out, the same for every group
-    const bool themeHover = !hasCustomBg_ && !active && !hasCustomHover_ && style_ != Style::Primary;
-    bool shouldDrawBackground = hovered || active || hasCustomBg_ || style_ == Style::Primary || (themeHover && pop > 0.0f);
+    // Secondary is a tonal pill: its surface fill is drawn at rest too, easing one step lighter with the hover.
+    const bool tonalPill = style_ == Style::Secondary && !hasCustomBg_ && !hasCustomHover_ && !active;
+    const bool themeHover = !hasCustomBg_ && !active && !hasCustomHover_ && style_ != Style::Primary && !tonalPill;
+    bool shouldDrawBackground = hovered || active || hasCustomBg_ || style_ == Style::Primary || tonalPill ||
+                                (themeHover && pop > 0.0f);
     
     if (shouldDrawBackground) {
         NUIColor drawColor = backgroundColor;
         
-        if (themeHover) {
+        if (tonalPill) {
+            const NUIColor& rest = themeProps.surfaceTertiary;
+            const NUIColor& lit = themeProps.surfaceRaised;
+            drawColor = NUIColor(rest.r + (lit.r - rest.r) * pop, rest.g + (lit.g - rest.g) * pop,
+                                 rest.b + (lit.b - rest.b) * pop, rest.a + (lit.a - rest.a) * pop);
+        } else if (themeHover) {
             // The theme's hover fill eases in and out instead of switching, so a button fading out is not
             // cut off. (A button with its own colours keeps them exactly, as before.)
             const NUIColor hover = hovered ? backgroundColor : themeProps.hover;
@@ -389,8 +398,10 @@ NUIColor NUIButton::getCurrentBackgroundColor() const {
     if (hasCustomBg_) return backgroundColor_;
     
     // Default Style Behavior
-    // Text, Icon and Secondary styles should be transparent by default unless hovered/pressed state overrides
-    if (style_ == Style::Text || style_ == Style::Icon || style_ == Style::Secondary) {
+    // Text and Icon styles are transparent at rest unless hovered/pressed. Secondary is a tonal pill: a quiet surface
+    // fill at rest and one step lighter on hover, with no outline (it was transparent with a 1px border).
+    if (style_ == Style::Secondary && !active) return hovered ? themeProps.surfaceRaised : themeProps.surfaceTertiary;
+    if (style_ == Style::Text || style_ == Style::Icon) {
        if (!active && !hovered) {
            return NUIColor::transparent();
        }
@@ -405,7 +416,7 @@ NUIColor NUIButton::getCurrentBackgroundColor() const {
             if (hovered) return themeProps.primaryHover;
             return themeProps.primary;
         }
-        if ((style_ == Style::Text || style_ == Style::Icon || style_ == Style::Secondary) && !active && !hovered) {
+        if ((style_ == Style::Text || style_ == Style::Icon) && !active && !hovered) {
             return NUIColor::transparent();
         }
         return colors.background;

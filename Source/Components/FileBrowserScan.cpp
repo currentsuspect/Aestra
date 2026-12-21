@@ -3,6 +3,7 @@
 // background scan worker, and folding its results back into the tree.
 // Split out of FileBrowser.cpp so no one file has to hold the whole browser;
 // see Tests/Guards/file_size_ratchet.cmake.
+#include <unordered_map>
 #include "FileBrowserInternal.h"
 
 using namespace Aestra;
@@ -257,7 +258,26 @@ void FileBrowser::processScanResults() {
 
         if (result.kind == ScanKind::Folder) {
             if (FileItem* folder = findItemByPath(result.path)) {
+                // The new children replace the old ones in place, so a selectedFile_ pointing into them would dangle
+                // (keyboard handling reads it): re-point it at the same file in the new list, or clear it if it is gone.
+                std::function<bool(const std::vector<FileItem>&)> holds = [&](const std::vector<FileItem>& items) {
+                    for (const auto& it : items) if (&it == selectedFile_ || holds(it.children)) return true;
+                    return false;
+                };
+                const std::string keptPath = (selectedFile_ && holds(folder->children)) ? selectedFile_->path : std::string{};
+                // The selected rows are row numbers in the flattened list; the rebuild below can shift them, so they
+                // are remembered as files and mapped back after it.
+                std::vector<std::string> rowPaths;
+                std::string focusPath;
+                {
+                    const auto& view = getActiveView();
+                    for (int i : selectedIndices_)
+                        if (i >= 0 && i < static_cast<int>(view.size()) && view[static_cast<size_t>(i)]) rowPaths.push_back(view[static_cast<size_t>(i)]->path);
+                    if (selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(view.size()) && view[static_cast<size_t>(selectedIndex_)])
+                        focusPath = view[static_cast<size_t>(selectedIndex_)]->path;
+                }
                 folder->children = std::move(result.items);
+                if (!keptPath.empty()) selectedFile_ = nullptr; // re-pointed after the last change to the list, below
                 folder->hasLoadedChildren = result.error.empty();
                 folder->isLoadingChildren = false;
 
@@ -271,6 +291,8 @@ void FileBrowser::processScanResults() {
 
                 std::stable_sort(folder->children.begin(), folder->children.end(),
                                  [this](const FileItem& a, const FileItem& b) { return compareFileItems(a, b); });
+                if (!keptPath.empty())                          // the list is final now (placeholder, sort): re-point
+                    for (auto& child : folder->children) if (child.path == keptPath) { selectedFile_ = &child; break; }
 
                 updateDisplayList();
                 if (isFilterActive()) {
@@ -278,6 +300,18 @@ void FileBrowser::processScanResults() {
                 } else {
                     updateScrollbarVisibility();
                     invalidateCache();
+                }
+                if (!rowPaths.empty() || !focusPath.empty()) {   // selected rows follow their files to their new rows
+                    const auto& view = getActiveView();            // one index of the final view: no per-file scans
+                    std::unordered_map<std::string, int> rowOfPath;
+                    rowOfPath.reserve(view.size());
+                    for (size_t i = 0; i < view.size(); ++i) if (view[i]) rowOfPath.emplace(view[i]->path, static_cast<int>(i));
+                    const auto rowOf = [&](const std::string& path) { const auto it = rowOfPath.find(path); return it == rowOfPath.end() ? -1 : it->second; };
+                    selectedIndices_.clear();
+                    for (const auto& path : rowPaths) if (const int r = rowOf(path); r >= 0) selectedIndices_.push_back(r);
+                    if (!focusPath.empty()) selectedIndex_ = rowOf(focusPath);
+                    // applyFilter() clears selectedFile_: restore it from the final view's focused row
+                    if (selectedIndex_ >= 0 && view[static_cast<size_t>(selectedIndex_)]) selectedFile_ = view[static_cast<size_t>(selectedIndex_)];
                 }
                 didUpdate = true;
             }

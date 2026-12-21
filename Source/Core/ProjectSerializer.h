@@ -8,12 +8,17 @@
 #include "TrackManager.h"
 
 #include <chrono>
+#include <functional>
+#include <future>
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
 namespace Aestra {
+namespace Audio {
+class DecodedProjectAssets; // IO/ProjectAssetDecode.h
+}
 
 enum class LoadIssueSeverity {
     Warning,
@@ -207,12 +212,32 @@ public:
     // final snapshot so the values cannot go stale across the async hops.
     using TempoPlayheadSampler = std::function<std::pair<double, double>()>;
 
+    // Polled while waiting on a main-thread hop; true means stop waiting now.
+    using AbandonCheck = std::function<bool()>;
+
     static SerializeResult
     serializeWithAsyncPluginCapture(const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager, double tempo,
                                     double playheadSeconds, int indentSpaces = 2, const UIState* uiState = nullptr,
                                     const MainThreadPoster& postToMain = {},
                                     std::chrono::seconds hopTimeout = std::chrono::seconds(10),
-                                    const TempoPlayheadSampler& tempoPlayheadSampler = {});
+                                    const TempoPlayheadSampler& tempoPlayheadSampler = {},
+                                    const AbandonCheck& shouldAbandon = {});
+
+    // Wait for a hop to the main thread, giving up early once shouldAbandon()
+    // says the caller is shutting down. The caller's owner may be shutting down
+    // on that very main thread, so the hop can never run; waiting out the full
+    // timeout there froze every project open for ~10 s (Dylan's log, 17 Dec 2026).
+    template <typename T>
+    static bool waitForHop(std::future<T>& future, std::chrono::seconds timeout, const AbandonCheck& shouldAbandon) {
+        if (!shouldAbandon)
+            return future.wait_for(timeout) == std::future_status::ready;
+        const auto deadline = std::chrono::steady_clock::now() + timeout;
+        while (future.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready) {
+            if (shouldAbandon() || std::chrono::steady_clock::now() >= deadline)
+                return false;
+        }
+        return true;
+    }
 
     // Write file using a temp file + replace to reduce corruption risk.
     static bool writeAtomically(const std::string& path, const std::string& contents);
@@ -231,9 +256,12 @@ public:
 
     // Load with explicit asset base path (used for rollback loads where the
     // file is in a temp directory but assets are relative to the original project).
+    // @p predecoded: audio the caller already decoded (the app's opener decodes it on a background thread
+    // while the loading animation runs); a file it lacks, or that changed since, is decoded here.
     static LoadResult load(const std::string& path,
                            const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager,
-                           const std::string& assetBasePath);
+                           const std::string& assetBasePath,
+                           const Aestra::Audio::DecodedProjectAssets* predecoded = nullptr);
 
     // Recovery files are ordered newest-first. Try them without requiring the
     // application layer to replicate serializer failure handling.

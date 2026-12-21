@@ -455,7 +455,7 @@ void ProjectBrowserDialog::onRender(AestraUI::NUIRenderer& renderer) {
         if (row.isFolder) {
             sub = std::to_string(row.projectCount) + (row.projectCount == 1 ? " project" : " projects");
         } else {
-            sub = row.where + "  \xC2\xB7  " +
+            sub = row.where + " \xC2\xB7 " +
                   (row.versions == 0 ? std::string("no versions yet")
                                      : std::to_string(row.versions) + (row.versions == 1 ? " version" : " versions"));
         }

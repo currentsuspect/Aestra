@@ -169,7 +169,6 @@ TrackUIComponent::TrackUIComponent(PlaylistLaneID laneId, std::shared_ptr<MixerC
     , m_channel(channel)
     , m_trackManager(trackManager)
 {
-    // Log::info("TrackUIComponent ctor: " + m_laneId.toString());
     // Create track name label
     m_nameLabel = std::make_shared<AestraUI::NUILabel>();
     
@@ -258,10 +257,11 @@ TrackUIComponent::TrackUIComponent(PlaylistLaneID laneId, std::shared_ptr<MixerC
     addChild(m_expandButton);
 
     updateUI();
+    ++s_liveRows; // counted once built: a throwing constructor never reaches the destructor's decrement
 }
 
-
 TrackUIComponent::~TrackUIComponent() {
+    --s_liveRows;
     // Torn down mid-drag: cancel the capture so the bridge never routes to a
     // dangling owner and the cursor is never stranded hidden.
     if (m_platformBridge && m_platformBridge->isCursorCaptureOwner(this)) {
@@ -1603,7 +1603,7 @@ void TrackUIComponent::renderStatic(AestraUI::NUIRenderer& renderer) {
     m_allClipBounds.clear();
     m_clipMenuGlyphRects.clear();
     // Use stored modId for caching check if needed later, but here we just draw
-    if (m_isAutomationRow) return; // V82-T1: the automation lane draws its curve, not the track's clips
+    if (m_isAutomationRow || !lane) return; // V82-T1: automation rows draw a curve; no lane: removed before a rebuild (#994)
     for (const auto& clip : lane->clips) {
         drawClipAtPosition(renderer, clip, bounds, controlAreaWidth);
     }

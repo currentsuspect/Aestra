@@ -5,6 +5,7 @@
 #include "Models/TrackManager.h"
 #include "Music/ScaleContext.h"
 #include "PianoRollPanel.h"
+#include "../../Source/Core/SelectionModel.h"
 
 #include <algorithm>
 #include <cmath>
@@ -459,6 +460,65 @@ void testPanelShellMatchesOtherPanels() {
     expect(!editor.isFullWindow(), "the piano roll is not a full-window editor");
 }
 
+// New notes are never written under a unit the rack no longer has (missing-unit warnings on every load).
+void testEditingUnitIsAlwaysALiveUnit() {
+    auto trackManager = std::make_shared<TrackManager>();
+    auto& units = trackManager->getUnitManager();
+    const UnitID keys = units.createUnit("Keys", UnitType::Sampler);
+    PianoRollPanel editor(trackManager);
+    editor.setEditingUnit(keys);
+    expect(editor.getEditingUnitId() == keys, "control: a unit in the rack is the editing unit");
+    editor.setEditingUnit(keys + 41);
+    expect(editor.getEditingUnitId() == 0, "a unit id that names nothing in the rack is not taken as the editing unit");
+}
+
+// Selection System Spec slice 4 (decision 7): selected notes are the one selection. Picking notes clears the Arsenal's
+// highlight but not the unit the panel edits; another surface's selection clears the notes.
+void testNotesAreOneSelection() {
+    auto trackManager = std::make_shared<TrackManager>();
+    MidiPayload payload;
+    Aestra::Audio::MidiNote n1;
+    n1.pitch = 60; n1.startBeat = 0.0; n1.durationBeats = 1.0; n1.velocity = 0.8f;
+    Aestra::Audio::MidiNote n2;
+    n2.pitch = 64; n2.startBeat = 2.0; n2.durationBeats = 1.0; n2.velocity = 0.8f;
+    payload.notes = {n1, n2};
+    const PatternID patternId = trackManager->getPatternManager().createMidiPattern("Selection model", 8.0, payload);
+    PianoRollPanel editor(trackManager);
+    editor.loadPattern(patternId);
+    Aestra::SelectionModel model;
+    editor.setSelectionModel(&model);
+    model.select(Aestra::SelectionSurface::ArsenalUnits, {5}, Aestra::SelectMode::Replace, Aestra::Reason::Click);
+    const auto unitBefore = editor.getEditingUnitId();
+
+    AestraUI::NUIKeyEvent ctrlA;
+    ctrlA.keyCode = AestraUI::NUIKeyCode::A;
+    ctrlA.modifiers = AestraUI::NUIModifiers::Ctrl;
+    ctrlA.pressed = true;
+    editor.handleKeyEvent(ctrlA);
+    editor.syncNoteSelection();  // what the next update does
+    expect(model.active() && model.active()->surface == Aestra::SelectionSurface::PianoRollNotes &&
+               model.active()->ids.size() == 2,
+           "Ctrl+A makes both notes the one selection, replacing the Arsenal's unit");
+    expect(editor.getEditingUnitId() == unitBefore, "the panel still edits the same unit (a target, not a selection)");
+
+    // A committed edit moves the notes: the same selection, re-keyed.
+    AestraUI::NUIKeyEvent right;
+    right.keyCode = AestraUI::NUIKeyCode::Right;
+    right.pressed = true;
+    editor.handleKeyEvent(right);
+    editor.syncNoteSelection();
+    expect(model.active() && model.active()->surface == Aestra::SelectionSurface::PianoRollNotes &&
+               model.active()->ids.size() == 2,
+           "moved notes stay the one selection");
+
+    model.select(Aestra::SelectionSurface::TimelineClips, {11}, Aestra::SelectMode::Replace, Aestra::Reason::Click);
+    const auto& notes = editor.getNotes();
+    expect(notes.size() == 2 && !notes[0].selected && !notes[1].selected, "another surface's selection clears the notes");
+    editor.syncNoteSelection();
+    expect(model.active() && model.active()->surface == Aestra::SelectionSurface::TimelineClips,
+           "and the cleared notes do not take it back");
+}
+
 int main() {
     testPanelShellMatchesOtherPanels();
     testDuplicateKeepsChanceAndRatchet();
@@ -468,7 +528,9 @@ int main() {
     testClearedLoopZoneDoesNotPinTheStoppedPlayhead();
     testHarmonyContextRoundtripThroughPanel();
     testSelectionSurvivesCommittedEditRoundTrip();
+    testNotesAreOneSelection();
     testNoteEditsSizeThePatternToItsNotes();
+    testEditingUnitIsAlwaysALiveUnit();
     if (failures == 0) {
         std::cout << "PianoRollPanelPersistenceTest passed\n";
         return EXIT_SUCCESS;

@@ -310,8 +310,10 @@ void AestraApp::wireAudition() {
         return job;
     };
     m_content->setAuditionHooks(std::move(hooks));
-    // Input is held only while a bounce is rendering the live song (and released on the frame its result lands).
-    if (m_windowManager) m_windowManager->setInputHold([this]() { return m_bounceJob && !m_bounceJob->finished; });
+    // Input is held while a bounce is rendering the live song (and released on the frame its result lands), and while a
+    // project opens behind the loading screen (openProjectWithProgress).
+    if (m_windowManager)
+        m_windowManager->setInputHold([this]() { return (m_bounceJob && !m_bounceJob->finished) || isProjectOpenInFlight(); });
 }
 
 void AestraApp::stopBounceWorker() {

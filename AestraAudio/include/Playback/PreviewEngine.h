@@ -76,6 +76,8 @@ public:
     /// Runs once the decode has tried to make its sound playable: @p published is true when it did, false when a stop
     /// had already cancelled it.
     void setAfterPublishAttemptHookForTesting(std::function<void(bool published)> hook);
+    /// Tests only: whether the current voice still holds a decoded buffer.
+    bool activeVoiceHoldsBufferForTesting() const;
     void setOnComplete(std::function<void(const std::string& path)> callback);
     void setGlobalPreviewVolume(float gainDb);
     float getGlobalPreviewVolume() const;

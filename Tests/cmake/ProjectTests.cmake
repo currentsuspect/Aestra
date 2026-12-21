@@ -138,6 +138,19 @@ set_tests_properties(ProjectLoadReportLifecycleGuardTest PROPERTIES
     LABELS "app;project;muse;recovery;guard;contract:durability"
 )
 
+# Source guard (#1607): Muse requests wait while a project open decodes, so the
+# open cannot replace an agent edit made in between. The main loop has no
+# headless harness, so the gate is pinned in the source.
+add_test(
+    NAME MuseWaitsForProjectOpenGuardTest
+    COMMAND ${CMAKE_COMMAND}
+        -DAESTRA_SOURCE_ROOT=${CMAKE_SOURCE_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/Guards/verify_muse_waits_for_project_open.cmake
+)
+set_tests_properties(MuseWaitsForProjectOpenGuardTest PROPERTIES
+    LABELS "app;project;muse;guard;contract:durability"
+)
+
 # Source guard (#1514): the first-run plugin scan runs through AestraContent::scanPlugins(), whose completion
 # republishes every finder. Same reason as above for a guard rather than a unit test.
 add_test(

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "WindowPanel.h"
+#include "../Core/SelectionModel.h"
 #include "../Core/TakeManager.h"
 #include "../Core/VersionEdits.h"
 #include "../Core/VersionBounce.h"
@@ -196,6 +197,12 @@ public:
     /** @brief Window-space centre of a version's node on the timeline; false when it is not laid out. */
     bool getTimelineNodeCenter(int row, AestraUI::NUIPoint& out) const;
 
+    /** @brief Join the one selection (Selection System Spec slice 3): a version or snapshot picked here is the
+     *  active selection, and selecting in any other surface clears this panel's. Null leaves the panel standalone. */
+    void setSelectionModel(SelectionModel* model);
+    /** @brief The model id of a version row (by take id) and of a snapshot row (by path). */
+    static uint64_t takeSelectionKey(const std::string& takeId);
+    static uint64_t snapshotSelectionKey(const std::string& path);
     /** @brief Select a version (clears any snapshot selection). -1 clears. */
     void selectTake(int index);
     /** @brief Select a snapshot row (clears any version selection). -1 clears. */
@@ -337,6 +344,11 @@ private:
 
     int m_selectedTake{-1};
     int m_selectedSnapshot{-1};
+    SelectionModel* m_selectionModel{nullptr};
+    Subscription m_selectionSub;
+    bool m_pushingSelection{false};
+    void pushSelection(Reason reason);
+    void onSelectionModelChanged();
     int m_hoveredStep{-1};
     int m_hoveredSnapshot{-1};
     std::string m_hoveredButton;

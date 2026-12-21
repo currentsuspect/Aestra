@@ -27,6 +27,12 @@ DEPTH = {
 # Ink dark is a warm charcoal family: its depth and glass tokens use the same warm light and warm black as its washes, so no
 # neutral or cool grey is left in it (owner pick "clay charcoal", 23 Nov 2026; it replaced the cool slate of pick S).
 DEPTH_BY_KEY = {
+    # Ember dark is pick A "Hearth" and Solace dark keeps its orange on the same clean ladder (owner, 19 Dec 2026):
+    # warm light and warm black for depth and glass too, as in Ink.
+    "ember-dark": {"neuHi": "#f3e5d626", "neuLo": "#060302d9", "neuEdge": "#00000000",
+                 "glassHi": "#f3e5d61a", "glassEdge": "#f3e5d626", "glassShade": "#060302b3"},
+    "solace-dark": {"neuHi": "#f3e5d626", "neuLo": "#050301d9", "neuEdge": "#00000000",
+                 "glassHi": "#f3e5d61a", "glassEdge": "#f3e5d626", "glassShade": "#050301b3"},
     "ink-dark": {"neuHi": "#e8d8c826", "neuLo": "#0a0604d9", "neuEdge": "#00000000",
                  "glassHi": "#e8d8c81a", "glassEdge": "#e8d8c826", "glassShade": "#0a0604b3"},
 }

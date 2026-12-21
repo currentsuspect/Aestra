@@ -511,7 +511,7 @@ void AestraApp::initializeContent() {
     m_content = std::make_shared<AestraContent>();
     m_content->setPlatformBridge(m_windowManager->getWindow());
     m_content->onOpenProjectRequested = [this](const std::string& path) {
-        confirmLeaveProject("opening another project", [this, path]() { openProjectFromPath(path); });
+        confirmLeaveProject("opening another project", [this, path]() { openProjectWithProgress(path); });
     };
     m_content->setAudioStatus(m_audioController->isInitialized());
     if (m_audioController->getEngine()) {
@@ -584,8 +584,8 @@ std::chrono::seconds AestraApp::resolveAutosaveInterval() {
     return std::chrono::seconds(seconds);
 }
 
-Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer() {
-    return [this](std::string& outData) -> bool {
+Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer(std::function<bool()> stopping) {
+    return [this, stopping](std::string& outData) -> bool {
         if (!m_content || !m_content->getTrackManager())
             return false;
         // Tempo/playhead are sampled on the model thread inside the final
@@ -604,7 +604,7 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer
         auto ser = ProjectSerializer::serializeWithAsyncPluginCapture(
             m_content->getTrackManager(), 120.0, 0.0, 0, nullptr,
             [this](std::function<void()> task) { return enqueueMainThreadTask(std::move(task)); },
-            std::chrono::seconds(10), sampler);
+            std::chrono::seconds(10), sampler, stopping); // stopping: the owner's shutdown runs on the main thread
         if (!ser.ok || ser.pluginStateCaptureFailed)
             return false;
         outData = std::move(ser.contents);
@@ -651,7 +651,7 @@ std::string AestraApp::journalPathForDocument() const {
 
 void AestraApp::initializeJournal(bool enabled) {
     Aestra::Audio::JournalManager::Config config;
-    config.serializer = makeAutosaveSerializer();
+    config.serializer = makeAutosaveSerializer([this] { return m_journalManager.isStopRequested(); });
     config.journalPath = journalPathForDocument();
     config.enabled = enabled;
     const std::string canonicalProjectPath = m_documentState.canonicalPath();
@@ -675,7 +675,7 @@ void AestraApp::initializeAutosave(bool enabled) {
     config.onAutosaveCommitted = [this, canonicalProjectPath](const std::string& autosavePath) {
         writeRecoveryMarkerForAutosave(autosavePath, canonicalProjectPath);
     };
-    config.serializer = makeAutosaveSerializer();
+    config.serializer = makeAutosaveSerializer([this] { return m_autoSaveManager.isStopRequested(); });
     config.syncSerializer = makeSyncAutosaveSerializer();
     m_autoSaveManager.initialize(m_documentState.canonicalPath(), std::move(config));
     initializeJournal(enabled);
@@ -1764,9 +1764,9 @@ void AestraApp::run() {
                 }
             }
 
-            // Muse socket: execute agent requests on the main thread, exactly
-            // like user edits (shared undo history, shared command system).
-            if (m_museSocketServer && m_museService) {
+            // Muse socket: execute agent requests on the main thread, exactly like user edits (shared undo history,
+            // shared command system). They wait while a project open decodes, or the open would replace their edits.
+            if (m_museSocketServer && m_museService && !isProjectOpenInFlight()) {
                 if (m_museSocketServer->processPending(*m_museService) > 0) {
                     // Defeat idle frame elision so agent edits show up.
                     if (auto* root = m_windowManager->getRootComponent()) {
@@ -1965,7 +1965,7 @@ void AestraApp::cleanupUnreferencedRecordings(const std::string& keeperProjectPa
 }
 
 void AestraApp::shutdown() {
-    stopUpdateChecks(); stopBounceWorker(); Log::info("[SHUTDOWN] Entering shutdown function...");
+    stopUpdateChecks(); stopBounceWorker(); stopProjectOpenWorker(); Log::info("[SHUTDOWN] Entering shutdown function...");
     if (m_denoise) m_denoise->shutdown(); if (m_bounce) m_bounce->shutdown(); if (m_museRenderOffload) m_museRenderOffload->shutdown(); // kill any helper (denoise, snapshot render), join the workers
     Aestra::AppLifecycle::instance().transitionTo(Aestra::AppState::ShuttingDown);
 
@@ -2247,7 +2247,7 @@ ProjectSerializer::LoadResult AestraApp::loadProjectFromPath(const std::string& 
 
     const std::string assetBasePath =
         source == ProjectLoadSource::Canonical || canonicalPath.empty() ? path : canonicalPath;
-    result = ProjectSerializer::load(path, m_content ? m_content->getTrackManager() : nullptr, assetBasePath);
+    result = ProjectSerializer::load(path, m_content ? m_content->getTrackManager() : nullptr, assetBasePath, m_predecodedAssets);
     recordProjectLoadAttempt(result, source);
     if (!result.ok) {
         Log::error("Failed to load project: " + path + " (" + result.errorMessage + ")");
@@ -2851,7 +2851,7 @@ void AestraApp::reinitAutosaveManager() {
     config.onAutosaveCommitted = [this, canonicalProjectPath](const std::string& autosavePath) {
         writeRecoveryMarkerForAutosave(autosavePath, canonicalProjectPath);
     };
-    config.serializer = makeAutosaveSerializer();
+    config.serializer = makeAutosaveSerializer([this] { return m_autoSaveManager.isStopRequested(); });
     config.syncSerializer = makeSyncAutosaveSerializer();
     m_autoSaveManager.initialize(m_documentState.canonicalPath(), std::move(config));
     initializeJournal(m_autoSaveManager.isEnabled());

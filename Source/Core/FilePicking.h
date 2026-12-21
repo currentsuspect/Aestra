@@ -140,11 +140,30 @@ struct Activation {
 
 /// Enter on a folder goes into it, except that a folder picker with nothing chosen picks the folder you are in.
 /// Enter on a file picks it. A file picker with nothing chosen does nothing: there is no file to hand back.
-inline Activation activate(Kind kind, const Entry* selected, const std::string& currentDir) {
+/// @p withSounds: a folder picker that also lists sounds (the Arsenal's "Browse a folder"); Enter on a sound picks it.
+inline Activation activate(Kind kind, const Entry* selected, const std::string& currentDir, bool withSounds = false) {
     if (selected && selected->folder) return {Activation::Action::Enter, selected->path};
-    if (selected && !selected->folder && kind != Kind::Folder) return {Activation::Action::Pick, selected->path};
+    if (selected && !selected->folder && (kind != Kind::Folder || withSounds)) return {Activation::Action::Pick, selected->path};
     if (kind == Kind::Folder && !currentDir.empty()) return {Activation::Action::Pick, currentDir};
     return {};
+}
+
+/// What a picker lists: a folder picker that also offers sounds lists the way a sound picker does (folders, then sounds).
+inline Kind listKind(Kind kind, bool withSounds) { return kind == Kind::Folder && withSounds ? Kind::Audio : kind; }
+
+/// A row that is a sound you can hear in this picker.
+inline bool isSoundRow(Kind kind, bool withSounds, const Entry& e) { return !e.folder && listKind(kind, withSounds) == Kind::Audio; }
+
+/// What a click on a row does (owner, 16 Dec 2026: "every time you click, it starts again"). A click on a sound, single
+/// or double, plays it again from the start and never picks it: only the picker's buttons (or Enter) do. A double
+/// click on a folder goes into it, and on any other file picks it, as before.
+struct Click {
+    bool play = false;      ///< play the row's sound from its start
+    bool activate = false;  ///< what Enter does on the row
+};
+inline Click click(Kind kind, bool withSounds, bool saving, const Entry& e, bool doubleClick) {
+    if (!saving && isSoundRow(kind, withSounds, e)) return {true, false};
+    return {false, doubleClick};
 }
 
 /// The main button's choice for a folder picker: the folder you chose in the list, or else the one you are in.
@@ -184,8 +203,24 @@ inline bool reservedName(const std::string& name) {
            stem[3] <= '9';
 }
 
-/// Saving: the file a name typed in @p dir saves to, with ".@p ext" added when the name doesn't already end in it
-/// (any case). Empty when the name can't be a file name here: blank, "." or "..", holding a folder separator or a
+/// Saving: whether a name already ends in ".@p ext" or another ending that kind of file keeps (any case): a project
+/// may be ".aestra" or ".madproj" too, a MIDI file ".midi" (PR #1604 review: saving over "song.aestra" wrote
+/// "song.aestra.aes" beside it). A name that is only the ending counts, so ".aes" is not doubled.
+inline bool endsInSaveExtension(const std::string& name, const std::string& ext) {
+    const std::string e = lower(ext);
+    std::vector<std::string> endings{e};
+    if (e == "aes") { endings.push_back("aestra"); endings.push_back("madproj"); }
+    if (e == "mid") endings.push_back("midi");
+    const std::string n = lower(name);
+    for (const auto& ending : endings) {
+        const std::string suffix = "." + ending;
+        if (n.size() >= suffix.size() && n.compare(n.size() - suffix.size(), suffix.size(), suffix) == 0) return true;
+    }
+    return false;
+}
+
+/// Saving: the file a name typed in @p dir saves to, with ".@p ext" added when the name doesn't already end in it or
+/// another ending that kind keeps (any case). Empty when the name can't be a file name here: blank, "." or "..", holding a folder separator or a
 /// character Windows refuses, or a name Windows keeps for a device, so the sheet can say so before anything is written.
 inline std::string saveTarget(const std::string& dir, std::string name, const std::string& ext) {
     const auto notSpace = [](unsigned char c) { return !std::isspace(c); };
@@ -196,9 +231,7 @@ inline std::string saveTarget(const std::string& dir, std::string name, const st
     for (unsigned char c : name)
         if (c < 32) return {};
     if (reservedName(name)) return {};
-    const std::string suffix = ext.empty() ? std::string() : "." + lower(ext);
-    if (!suffix.empty() && (name.size() < suffix.size() || lower(name.substr(name.size() - suffix.size())) != suffix))
-        name += suffix;
+    if (!ext.empty() && !endsInSaveExtension(name, ext)) name += "." + lower(ext);
     return (std::filesystem::path(dir) / name).string();
 }
 

@@ -53,6 +53,10 @@ public:
     TrackUIComponent(PlaylistLaneID laneId, std::shared_ptr<MixerChannel> channel, TrackManager* trackManager = nullptr);
     ~TrackUIComponent() override;
 
+    /// Rows alive right now, across every manager (#673: a rebuild must leave no orphaned generation behind).
+    /// Rows are built and freed on the UI thread only.
+    static int liveInstanceCount() { return s_liveRows; }
+
     PlaylistLaneID getLaneId() const { return m_laneId; }
     /// Where the header draws the track's name (the timeline lays its rename field there).
     AestraUI::NUIRect getNameBounds() const { return m_nameLabel ? m_nameLabel->getBounds() : AestraUI::NUIRect{}; }
@@ -327,6 +331,7 @@ private:
     std::function<ClipJobStatus(ClipInstanceID)> m_clipJobStatus;
     std::function<void(TrackUIComponent*, TrackSelectionIntent)> m_onTrackSelectedCallback;
     std::function<void()> m_onSendToAuditionCallback;
+    static inline int s_liveRows = 0; // #673 counter, see liveInstanceCount()
 
     
     

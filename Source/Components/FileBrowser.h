@@ -6,6 +6,7 @@
 #include "NUIIcon.h"
 #include "../AestraUI/Core/NUIDragDrop.h"
 #include "BrowserLibrary.h"
+#include "../Core/SelectionModel.h"
 #include "AestraFileDialog.h"
 #include "../Settings/InAppFilePicker.h"
 #include <string>
@@ -191,6 +192,16 @@ public:
     bool isLoadingPlayback() const { return isLoadingPlayback_; }
     void setActivePlaybackPath(const std::string& path);
     
+    /// Join the one selection (Selection System Spec slice 3): rows picked here are the active selection, keyed by
+    /// path; selecting in any other surface clears them. The audition preview is untouched either way.
+    void setSelectionModel(Aestra::SelectionModel* model);
+    static uint64_t rowSelectionKey(const std::string& path);
+    /// Settle a selection the browser made by itself (a folder load picking its first row, a restore after a
+    /// rescan): it joins the model when no other surface holds the selection, and is dropped when one does.
+    void reconcileSelectionWithModel();
+    /// A command that reveals a file here ("Show in File Browser") makes its row the one selection.
+    void claimRowSelection() { pushRowSelection(Aestra::Reason::Command); }
+
     // Multi-select
     void toggleFileSelection(int index, bool ctrlPressed, bool shiftPressed);
     void clearSelection();
@@ -574,6 +585,34 @@ public:
     int selectedIndex_;
     std::vector<int> selectedIndices_;     // Multi-select support
     int lastShiftSelectIndex_;             // For shift-select range
+
+    // The one selection (spec slice 3). A gesture (mouse, key) that changes the rows pushes them; the browser's own
+    // changes are settled by reconcileSelectionWithModel() each update.
+    struct RowSelectionState {
+        std::vector<int> indices;
+        int index = -1;
+        const FileItem* file = nullptr;
+        std::vector<std::string> paths;  // identity: a re-sort can keep the indices and the item address but move the files
+        bool operator==(const RowSelectionState& o) const {
+            return indices == o.indices && index == o.index && file == o.file && paths == o.paths;
+        }
+        bool operator!=(const RowSelectionState& o) const { return !(*this == o); }
+    };
+    RowSelectionState rowSelectionState() const;
+    bool isLiveItem(const FileItem* item) const; // still one of this browser's items (pointer compare, no read)
+    struct SelectionGesture {  // RAII: pushes the rows if the gesture changed them
+        FileBrowser& browser;
+        Aestra::Reason reason;
+        RowSelectionState before;
+        SelectionGesture(FileBrowser& b, Aestra::Reason r) : browser(b), reason(r), before(b.rowSelectionState()) {}
+        ~SelectionGesture() { if (browser.rowSelectionState() != before) browser.pushRowSelection(reason); }
+    };
+    void pushRowSelection(Aestra::Reason reason);
+    void onSelectionModelChanged();
+    Aestra::SelectionModel* selectionModel_ = nullptr;
+    Aestra::Subscription selectionSub_;
+    RowSelectionState syncedRows_;
+    bool pushingSelection_ = false;
     
     // UI state
     float scrollOffset_;          // Current rendered scroll position

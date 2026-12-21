@@ -2,9 +2,14 @@
 // FilePickerDialogTest: Aestra's own file picker (owner, 16 Dec 2026: opening a MIDI file or picking a sound should
 // stay inside Aestra). Sounds play as you click or arrow onto them; Enter picks; Esc cancels; Browse… hands over to
 // the system picker without also cancelling; a folder picker's main button uses the folder you are in; no text
-// escapes the sheet; and a PendingFileDialog gets the answer when Aestra's picker is installed.
+// escapes the sheet; and a PendingFileDialog gets the answer when Aestra's picker is installed. Every click on a sound,
+// a double click too, plays it again from the start and picks nothing (owner, 16 Dec 2026: "restarts, restarts,
+// restarts until you click Load this sound or Load this folder"). Also the PR #1604 review follow-ups: a cancel that
+// opens the picker again, the replace question per folder, the exact file a click chose, a held Space, and an
+// accented letter in the name field.
 
 #include "NUIComponent.h"
+#include "NUIIcon.h"
 #include "NUITextInput.h"
 
 #include <algorithm>
@@ -20,6 +25,7 @@
 #undef private
 
 #include "../../Tests/Support/NullRenderer.h"
+#include "../../Tests/Support/TestTempDirectory.h"
 
 using namespace Aestra;
 using namespace AestraUI;
@@ -45,6 +51,8 @@ public:
     void drawText(const std::string& text, const NUIPoint& position, float fontSize, const NUIColor&) override {
         texts.push_back(RecordedText{text, position, fontSize, clipping, clip});
     }
+    int polylines = 0;  ///< lines drawn by hand; the play mark is an SVG now
+    void drawPolyline(const NUIPoint*, int, float, const NUIColor&) override { ++polylines; }
 };
 
 void touch(const fs::path& p) { std::ofstream(p, std::ios::binary) << "x"; }
@@ -74,9 +82,11 @@ std::string canon(const fs::path& p) {
 } // namespace
 
 int main() {
-    const auto root = fs::temp_directory_path() / "aestra-file-picker-dialog";
+    // A folder of its own for each run, removed when the test ends however it ends (PR #1604 review: a fixed name in
+    // the shared temp folder could be another run's, or left behind).
+    const Aestra::Tests::ScopedTempDirectory scratch("aestra-file-picker-dialog");
+    const fs::path root = scratch.path();
     std::error_code ec;
-    fs::remove_all(root, ec);
     fs::create_directories(root / "Drums", ec);
     touch(root / "kick.wav");
     touch(root / "snare.WAV");
@@ -113,6 +123,12 @@ int main() {
         check(dialog.auditioning().empty() && stops == 1, "Space stops the sound");
         dialog.onKeyEvent(key(NUIKeyCode::Space));
         check(dialog.auditioning() == canon(root / "kick.wav") && played.size() == 2, "Space plays it again");
+        NUIKeyEvent heldSpace = key(NUIKeyCode::Space);
+        heldSpace.repeat = true;
+        dialog.onKeyEvent(heldSpace);
+        dialog.onKeyEvent(heldSpace);
+        check(dialog.auditioning() == canon(root / "kick.wav") && played.size() == 2 && stops == 1,
+              "holding Space down neither stops nor restarts the sound");
         check(dialog.onCharacter(' '), "the space does not go into the search field");
         dialog.onKeyEvent(key(NUIKeyCode::Enter));
         check(picked == canon(root / "kick.wav"), "Enter picks the chosen sound");
@@ -132,6 +148,13 @@ int main() {
         dialog.onMouseEvent(click(at));
         check(dialog.selectedRow() == 2 && played.size() == 1 && played.back() == canon(root / "snare.WAV"),
               "a click chooses the sound and plays it");
+        {
+            auto again = click(at);
+            again.doubleClick = true;
+            dialog.onMouseEvent(again);
+            check(dialog.isDialogVisible() && played.size() == 2 && played.back() == canon(root / "snare.WAV"),
+                  "a double click on a sound plays it again from the start and picks nothing");
+        }
         check(dialog.getRowCenter(0, at), "the folder has a row on screen");
         auto dbl = click(at);
         dbl.doubleClick = true;
@@ -183,6 +206,66 @@ int main() {
         check(picked == canon(root / "Drums"), "a chosen folder: that folder");
     }
 
+    std::cout << "A sound's play mark is a filled triangle drawn from an SVG, not lines drawn by hand\n";
+    {
+        dialog.open({"Add a reference", FilePicking::Kind::Audio, "Add reference", root.string(), {}, {}, {}});
+        RecordingRenderer renderer;
+        dialog.onRender(renderer);
+        check(dialog.rows().size() == 3, "a folder and two sounds are listed, each sound with its play mark");
+        check(dialog.m_playIcon != nullptr, "the play mark is an SVG icon");
+        check(renderer.polylines == 0, "no outline triangle is drawn by hand");
+        dialog.cancel();
+    }
+
+    std::cout << "A folder picker that also lists sounds: clicks only play; two buttons say what loads\n";
+    {
+        played.clear();
+        std::string picked;
+        int picks = 0;
+        FilePickerRequest r{"Load sounds into Sampler", FilePicking::Kind::Folder, "Load this folder", root.string(),
+                            [&](const std::string& p) { picked = p; ++picks; }, {}, {}};
+        r.soundLabel = "Load this sound";
+        r.hint = "Click a sound to hear it. Nothing loads until you press Load this folder or Load this sound.";
+        dialog.open(r);
+        check(dialog.rows().size() == 3, "the folder and its sounds are listed");
+        RecordingRenderer renderer;
+        dialog.onRender(renderer);
+        check(dialog.m_soundRect.width > 0.0f, "a Load this sound button is shown");
+        bool hintShown = false;
+        for (const auto& t : renderer.texts) hintShown = hintShown || t.text.rfind("Click a sound to hear it", 0) == 0;
+        check(hintShown, "the line under the list says a click only plays");
+        dialog.onMouseEvent(click(centre(dialog.m_soundRect)));
+        check(picks == 0 && dialog.isDialogVisible(), "Load this sound does nothing with no sound chosen");
+        NUIPoint at;
+        check(dialog.getRowCenter(1, at), "the first sound has a row on screen");
+        dialog.onMouseEvent(click(at));
+        auto dbl = click(at);
+        dbl.doubleClick = true;
+        dialog.onMouseEvent(dbl);
+        check(picks == 0 && played.size() == 2 && dialog.isDialogVisible(), "clicks and double clicks only play the sound");
+        dialog.onRender(renderer);
+        dialog.onMouseEvent(click(centre(dialog.m_soundRect)));
+        check(picks == 1 && picked == canon(root / "kick.wav"), "Load this sound hands back the chosen sound");
+
+        dialog.open(r);
+        dialog.onRender(renderer);
+        dialog.onMouseEvent(click(centre(dialog.m_mainRect)));
+        check(picks == 2 && picked == canon(root), "Load this folder hands back the folder you are in");
+
+        // A narrow window stacks the three buttons; the footer grows so none covers a row.
+        r.onBrowse = []() {};
+        dialog.setBounds({0.0f, 0.0f, 400.0f, 500.0f});
+        dialog.open(r);
+        dialog.onRender(renderer);
+        check(dialog.m_soundRect.y > dialog.m_mainRect.y, "the buttons stack on a narrow window");
+        const float buttonsTop = std::min({dialog.m_mainRect.y, dialog.m_soundRect.y, dialog.m_browseRect.y});
+        bool covered = false;
+        for (const auto& row : dialog.m_rowRects) covered = covered || row.bottom() > buttonsTop;
+        check(!dialog.m_rowRects.empty() && !covered, "no button covers a row");
+        dialog.cancel();
+        dialog.setBounds({0.0f, 0.0f, 1366.0f, 768.0f});
+    }
+
     std::cout << "A new request cancels the one before\n";
     {
         int firstCancels = 0;
@@ -191,6 +274,19 @@ int main() {
         check(firstCancels == 1, "the first request hears a cancel");
         check(dialog.isDialogVisible() && dialog.m_request.title == "Second", "the second one is up");
         dialog.cancel();
+
+        // The cancel of the request being replaced opens the picker again (PR #1604 review): every request still
+        // hears an answer, and the one that opened last is the one up.
+        int secondCancels = 0, thirdCancels = 0;
+        dialog.open({"First", FilePicking::Kind::Audio, "Open", root.string(), {},
+                     [&]() { dialog.open({"Third", FilePicking::Kind::Folder, "Use", root.string(), {},
+                                          [&]() { ++thirdCancels; }, {}}); }, {}});
+        dialog.open({"Second", FilePicking::Kind::Midi, "Import", root.string(), {}, [&]() { ++secondCancels; }, {}});
+        check(secondCancels == 1 && thirdCancels == 0, "a cancel that opens the picker again replaces the second request, which hears a cancel");
+        check(dialog.isDialogVisible() && dialog.m_request.title == "Third" && dialog.rows().size() == 1 && dialog.rows()[0].folder,
+              "the request opened last is up, listing what it asked for");
+        dialog.cancel();
+        check(thirdCancels == 1 && !dialog.isDialogVisible(), "and it hears its own cancel");
     }
 
     std::cout << "No text escapes the sheet, with a very long name in a deep folder\n";
@@ -198,8 +294,13 @@ int main() {
         auto deep = root;
         for (int i = 0; i < 10; ++i) deep /= ("a-very-long-folder-name-" + std::to_string(i));
         fs::create_directories(deep, ec);
-        touch(deep / (std::string(120, 'N') + ".wav"));
+        const std::string longName = std::string(120, 'N') + ".wav";
+        touch(deep / longName);
+        // The test means something only if the long folder and name are really there and on screen (PR #1604 review).
+        check(fs::is_directory(deep, ec) && fs::is_regular_file(deep / longName, ec), "the deep folder and the long-named sound exist");
         dialog.open({"Find the missing sound", FilePicking::Kind::Audio, "Relink", deep.string(), {}, {}, [] {}});
+        check(dialog.currentFolder() == canon(deep), "the picker opened the deep folder");
+        check(dialog.rows().size() == 1 && dialog.rows()[0].name == longName, "and lists the long-named sound");
         RecordingRenderer renderer;
         dialog.onRender(renderer);
         check(!renderer.texts.empty(), "the sheet drew text");
@@ -260,8 +361,9 @@ int main() {
         dialog.onMouseEvent(click(at));
         check(dialog.typedName() == "Old song" && played.empty(), "clicking a project takes its name and plays nothing");
         dialog.onMouseEvent(click(centre(dialog.m_mainRect)));
-        check(saved.size() == 1 && dialog.isDialogVisible() && dialog.saveNote().find("already here") != std::string::npos,
-              "Save on a name that is already here asks first");
+        check(saved.size() == 1 && dialog.isDialogVisible() && dialog.saveNote().rfind("Press Save again to replace", 0) == 0 &&
+                  dialog.saveNote().find("Old song.aes") != std::string::npos,
+              "Save on a name that is already here asks first, with what to do before the long part");
         dialog.onMouseEvent(click(centre(dialog.m_mainRect)));
         check(saved.size() == 2 && saved.back() == (fs::path(dialog.m_dir) / "Old song.aes").string() && !dialog.isDialogVisible(),
               "a second Save replaces it");
@@ -270,7 +372,7 @@ int main() {
         dialog.open(r);
         dialog.m_name->setText("Old song");
         dialog.onKeyEvent(key(NUIKeyCode::Enter));
-        check(saved.size() == 2 && dialog.saveNote().find("already here") != std::string::npos, "Enter on a name that is already here asks first");
+        check(saved.size() == 2 && dialog.saveNote().find("again to replace") != std::string::npos, "Enter on a name that is already here asks first");
         NUIKeyEvent held = key(NUIKeyCode::Enter);
         held.repeat = true;
         dialog.onKeyEvent(held);
@@ -287,6 +389,26 @@ int main() {
         dialog.m_name->setText(" Old song");  // the same file, but the name was edited after the question
         dialog.pressSave();
         check(saved.size() == 2 && dialog.isDialogVisible(), "changing the name asks again before replacing");
+
+        // The question answers for the folder it was asked in (PR #1604 review): go to another folder and back, and
+        // Save asks again rather than replacing.
+        dialog.m_name->setText("Old song");
+        dialog.pressSave();
+        check(!dialog.saveNote().empty() && !dialog.m_replaceTarget.empty(), "asked about replacing");
+        dialog.setFolder((root / "Drums").string());
+        check(dialog.saveNote().empty() && dialog.m_replaceTarget.empty(), "another folder puts the question away");
+        dialog.setFolder(root.string());
+        dialog.m_name->setText("Old song");
+        dialog.pressSave();
+        check(saved.size() == 2 && dialog.isDialogVisible() && dialog.saveNote().find("again to replace") != std::string::npos,
+              "back in the first folder, Save asks again before replacing");
+
+        // A typed letter past plain ASCII says it can't be taken yet, rather than vanish (PR #1604 review).
+        dialog.m_name->setText("Caf");
+        dialog.onCharacter(0xE9);
+        check(dialog.typedName() == "Caf" && dialog.saveNote().find("Accented letters") != std::string::npos,
+              "an accented letter in the name says it can't be typed yet");
+        check(dialog.saveNote().find("Browse") != std::string::npos, "and points to Browse");
 
         dialog.m_name->setText(std::string(200, 'L'));
         renderer.texts.clear();
@@ -306,6 +428,25 @@ int main() {
         dialog.onKeyEvent(key(NUIKeyCode::Escape));
         check(cancels == 1 && !dialog.m_name->isVisible(), "Esc cancels and puts the name field away");
         fs::remove(root / "Old song.aes", ec);
+
+        // Clicking a file and saving replaces that exact file, whatever case or ending it has (PR #1604 review: the
+        // ".AES" project was left and a new "Song.aes" written beside it on a case-sensitive disk).
+        for (const std::string file : {std::string("Song.AES"), std::string("Old.madproj")}) {
+            touch(root / file);
+            dialog.open(r);
+            dialog.onRender(renderer);
+            int row = -1;
+            for (size_t i = 0; i < dialog.rows().size(); ++i)
+                if (dialog.rows()[i].name == file) row = static_cast<int>(i);
+            check(row >= 0 && dialog.getRowCenter(row, at), file + " has a row on screen");
+            dialog.onMouseEvent(click(at));
+            dialog.pressSave();
+            dialog.pressSave();
+            check(saved.size() == 3 && fs::path(saved.back()).filename() == file && !dialog.isDialogVisible(),
+                  "two Saves after clicking " + file + " replace that file");
+            if (saved.size() == 3) saved.pop_back();
+            fs::remove(root / file, ec);
+        }
     }
 
     std::cout << "Playing: a sound that ends by itself; Space after choosing a folder; leaving the folder\n";
@@ -328,9 +469,15 @@ int main() {
         dialog.m_lastClickedRow = -1;  // a later click, not the second half of a double click
         dialog.onMouseEvent(click(at));
         check(played.size() == 2 && stops == 0, "the next click on it plays it again");
+        dialog.m_lastClickedRow = -1;
+        dialog.onMouseEvent(click(at));  // still playing: a click starts it again, as in a browser
+        check(played.size() == 3 && stops == 0 && dialog.auditioning() == canon(root / "kick.wav"),
+              "a click on the sound that is playing starts it again from the start");
+        dialog.onMouseEvent(click(at));  // the second half of a double click
+        check(played.size() == 4 && dialog.isDialogVisible(), "so does every click after it, double clicks included");
         engineSaysPlaying = false;
         dialog.onKeyEvent(key(NUIKeyCode::Space));
-        check(played.size() == 3 && stops == 0, "and so does Space, once it has ended");
+        check(played.size() == 5 && stops == 0, "and so does Space, once it has ended");
         engineSaysPlaying = true;
 
         dialog.onKeyEvent(key(NUIKeyCode::Up));  // onto the Drums folder: the sound keeps playing
@@ -412,7 +559,6 @@ int main() {
         InAppFilePicker::install({});
     }
 
-    fs::remove_all(root, ec);
     if (g_failures) {
         std::cout << g_failures << " check(s) failed\n";
         return 1;

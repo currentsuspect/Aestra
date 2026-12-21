@@ -135,6 +135,22 @@ public:
         return id;
     }
 
+    /**
+     * @brief Put back a pattern that was removed, under its own ID when that ID is free.
+     *
+     * Undo/redo uses this to bring a pattern back exactly as it was, so later
+     * history entries that name it by ID still find it.
+     * @param snapshot Copy of the pattern taken before it was removed.
+     * @return Identifier the pattern now has.
+     */
+    PatternID restorePattern(const PatternSource& snapshot) {
+        const PatternID id = claimId(snapshot.id);
+        auto pattern = std::make_unique<PatternSource>(snapshot);
+        pattern->id = id;
+        m_patterns[id.value] = std::move(pattern);
+        return id;
+    }
+
     /** Route an audio pattern to a stable mixer channel ID (0 means Master). */
     bool setPatternMixerChannel(PatternID id, uint32_t channelId) {
         auto* pattern = getPattern(id);
@@ -270,15 +286,22 @@ public:
     }
 
     /**
-     * @brief Apply a mutation lambda to a pattern, creating it on demand.
+     * @brief Apply a mutation lambda to an existing pattern.
+     *
+     * A pattern that is gone (deleted outside the undo history, say from the
+     * Pattern Browser) is left gone: creating it here minted a payload-less
+     * "ghost" that made every later save throw (QA-001).
      * @tparam PatchFn Callable that mutates a PatternSource.
      * @param id Pattern identifier to mutate.
      * @param fn Mutation function invoked with the target pattern.
+     * @return true if the pattern existed and was patched.
      */
-    template <typename PatchFn> void applyPatch(PatternID id, PatchFn&& fn) {
-        auto* pattern = getOrCreatePattern(id);
-        if (pattern)
-            fn(*pattern);
+    template <typename PatchFn> bool applyPatch(PatternID id, PatchFn&& fn) {
+        auto* pattern = getPattern(id);
+        if (!pattern)
+            return false;
+        fn(*pattern);
+        return true;
     }
 
     /**

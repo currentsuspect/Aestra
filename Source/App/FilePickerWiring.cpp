@@ -100,10 +100,27 @@ void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEnt
     const std::filesystem::path stored(entry.storedPath);
     if (!entry.storedPath.empty() && std::filesystem::is_directory(stored.parent_path(), ec))
         request.startFolder = stored.parent_path().string(); // where it was, when that folder is still there
-    request.onPick = [this, entry](const std::string& path) { relinkMissingAssetFrom(entry, path); };
+    // This request answers for the project and the Missing audio list it was opened from. Another project opened
+    // meanwhile starts its own list, where the same source number can be a different sound, so a late answer here
+    // changes nothing (PR #1604 review: it relinked the other project's source).
+    const uint64_t documentAtOpen = m_documentGeneration.load(std::memory_order_relaxed);
+    const uint64_t listAtOpen = dialog ? dialog->generation() : 0;
+    const auto stillCurrent = [this, dialog, documentAtOpen, listAtOpen]() {
+        const bool current = dialog && dialog->generation() == listAtOpen &&
+                             m_documentGeneration.load(std::memory_order_relaxed) == documentAtOpen;
+        if (!current) Aestra::Log::info("[MissingAssets] Dropping a relink answer for a project that is no longer open");
+        return current;
+    };
+    request.onPick = [this, entry, stillCurrent](const std::string& path) {
+        if (stillCurrent()) relinkMissingAssetFrom(entry, path);
+    };
     // A cancel puts the row back the way the system picker's cancel did.
-    request.onCancel = [dialog, stored = entry.storedPath]() { if (dialog) dialog->markRelinkFailed(stored); };
-    request.onBrowse = [this, entry]() { relinkMissingAssetFrom(entry, {}); };
+    request.onCancel = [dialog, stored = entry.storedPath, stillCurrent]() {
+        if (stillCurrent()) dialog->markRelinkFailed(stored);
+    };
+    request.onBrowse = [this, entry, stillCurrent]() {
+        if (stillCurrent()) relinkMissingAssetFrom(entry, {});
+    };
     Aestra::InAppFilePicker::openOrBrowse(std::move(request));
 }
 
