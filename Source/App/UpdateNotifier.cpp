@@ -146,6 +146,18 @@ void UpdateNotifier::handleLastUpdate() {
     std::error_code ec;
     if (fs::exists(dir / own, ec) || fs::exists(dir / ownSeen, ec)) {
         handleUpdateNote(dir / own, dir / ownSeen, appDir);
+        // A shared "seen" note of this install's is from an older update than its own note, so it must never later
+        // clear a newer backup: retire it without acting on it.
+        const fs::path legacySeen = dir / "last-update.seen.json";
+        if (fs::exists(legacySeen, ec)) {
+            std::string noteAppDir;
+            try {
+                const JSON j = JSON::parse(readFile(legacySeen.string()));
+                if (j["appDir"].isString()) noteAppDir = j["appDir"].asString();
+            } catch (...) {
+            }
+            if (updateResultIsForApp(noteAppDir, appDir.string())) fs::remove(legacySeen, ec);
+        }
         return;
     }
     handleUpdateNote(dir / "last-update.json", dir / "last-update.seen.json", appDir);
