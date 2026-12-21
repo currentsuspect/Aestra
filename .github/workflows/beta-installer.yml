@@ -15,6 +15,11 @@ name: Beta Installer
 # software OpenGL until it logs a core GL context, then uninstalls and checks the app is gone and user data is not.
 # Linux installs the tar.gz into a throwaway home, checks every library resolves, then uninstalls; the AppImage is
 # unpacked and started under Xvfb on a second clean runner.
+#
+# Tester walkthrough (two more jobs): a fresh runner downloads the finished files and does what a tester does, with a
+# screenshot at each stage. Windows clicks through the setup wizard, lets it open Aestra, closes the window and runs
+# the uninstaller; Linux runs the AppImage and the tar.gz (install.sh, then the app-menu entry). The screenshots are
+# uploaded as Aestra-<version>-windows-walkthrough and Aestra-<version>-linux-walkthrough.
 
 on:
   pull_request:
@@ -227,6 +232,9 @@ jobs:
 
           $ver = "26.2.4"
           Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$ver/mesa3d-$ver-release-msvc.7z" -OutFile mesa.7z
+          # Pinned: the DLLs are loaded into Aestra on the runner, so only these exact bytes are used.
+          $sha = "351fc8c8b695878ffb3eaa044b3ead08672a48b1a045e3c3e3975811df0f6695"
+          if ((Get-FileHash mesa.7z -Algorithm SHA256).Hash -ne $sha) { Write-Error "mesa.7z does not match its pinned SHA-256"; exit 1 }
           7z x mesa.7z -omesa -y | Out-Null
           Copy-Item mesa\x64\*.dll $app\
           $env:GALLIUM_DRIVER = "llvmpipe"
@@ -497,5 +505,298 @@ jobs:
         with:
           name: linux-appimage-smoke-test
           path: smoke-out
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # Tester walkthrough: what a tester does with the download, on a fresh runner that never saw the build, with a
+  # screenshot at every stage (uploaded as Aestra-<version>-<platform>-walkthrough). Windows clicks through the real
+  # setup wizard (license, Install, Finish with "Launch Aestra" ticked), lets the wizard start the app, closes the
+  # window, then runs the uninstaller and answers its prompts. Runners have no GPU, so a software OpenGL driver
+  # (Mesa llvmpipe) is copied into the installed folder before the wizard launches the app; a tester's PC uses its own.
+  # ---------------------------------------------------------------------------------------------------------------
+  windows-walkthrough:
+    name: Windows tester walkthrough
+    needs: [version, windows]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      AESTRA_BUILD_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Aestra-${{ needs.version.outputs.version }}-windows-x64
+          path: dl
+
+      - name: Fetch software OpenGL for the runner (a tester's PC has a GPU)
+        shell: pwsh
+        run: |
+          $ver = "26.2.4"
+          Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$ver/mesa3d-$ver-release-msvc.7z" -OutFile mesa.7z
+          # Pinned: the DLLs are loaded into Aestra on the runner, so only these exact bytes are used.
+          $sha = "351fc8c8b695878ffb3eaa044b3ead08672a48b1a045e3c3e3975811df0f6695"
+          if ((Get-FileHash mesa.7z -Algorithm SHA256).Hash -ne $sha) { Write-Error "mesa.7z does not match its pinned SHA-256"; exit 1 }
+          7z x mesa.7z -omesa -y | Out-Null
+
+      - name: Install with the wizard, open, close, uninstall (screenshots)
+        shell: powershell   # Windows PowerShell; the wizard's buttons are pressed through user32
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $out = "$PWD\walkthrough"; New-Item -ItemType Directory -Force $out | Out-Null
+          $app = "$env:LOCALAPPDATA\Programs\Aestra"
+          $uninst = "$env:LOCALAPPDATA\Aestra Studios\Uninstall\Aestra\unins000.exe"
+          Add-Content $env:GITHUB_STEP_SUMMARY "### Windows tester walkthrough ($env:AESTRA_BUILD_VERSION)`n"
+          $script:n = 0
+          function Shot([string]$what) {
+            $script:n++
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $file = "{0:D2}-{1}.png" -f $script:n, $what
+            $bmp.Save("$out\$file"); $g.Dispose(); $bmp.Dispose()
+            Add-Content $env:GITHUB_STEP_SUMMARY "- $file"
+            Write-Output "screenshot $file"
+          }
+          # Setup's dark style draws its own buttons, and UI Automation doesn't see them. So find the controls as plain
+          # Windows windows by their text, and press them with the message a mouse click sends (BM_CLICK).
+          Add-Type -TypeDefinition @"
+          using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+          public static class Win {
+            delegate bool EnumProc(IntPtr h, IntPtr l);
+            [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+            [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, EnumProc f, IntPtr l);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+            [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            public static string Text(IntPtr h) { var s = new StringBuilder(512); GetWindowText(h, s, 512); return s.ToString().Replace("&", ""); }
+            public static string Class(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
+            public static List<IntPtr> Tops() { var r = new List<IntPtr>(); EnumWindows((h, l) => { r.Add(h); return true; }, IntPtr.Zero); return r; }
+            public static List<IntPtr> Children(IntPtr p) { var r = new List<IntPtr>(); EnumChildWindows(p, (h, l) => { r.Add(h); return true; }, IntPtr.Zero); return r; }
+          }
+          "@
+          $none = [IntPtr]::Zero
+          # The visible top-level window whose title matches (Setup also owns a hidden window with the same title).
+          function TopWindow([string]$like) {
+            foreach ($h in [Win]::Tops()) { if ([Win]::IsWindowVisible($h) -and [Win]::Text($h) -like $like) { return $h } }
+            return $none
+          }
+          # Any of the given captions: Inno's own wording changes between versions ("Next >" became "Next").
+          function Control([IntPtr]$win, [string[]]$text) {
+            if ($win -eq $none) { return $none }
+            foreach ($h in [Win]::Children($win)) {
+              if ([Win]::IsWindowVisible($h) -and [Win]::IsWindowEnabled($h) -and ([Win]::Text($h) -in $text)) { return $h }
+            }
+            return $none
+          }
+          function Press([IntPtr]$h) { [void][Win]::PostMessage($h, 0x00F5, $none, $none) }               # BM_CLICK
+          function Selected([IntPtr]$h) { return [Win]::SendMessage($h, 0x00F0, $none, $none).ToInt32() -eq 1 }   # BM_GETCHECK
+          # What the window shows that can be pressed, with "(off)" for disabled ones. Logged on each change, so a failed
+          # run says which page it stopped on even when the screenshots can't be opened.
+          function Describe([IntPtr]$win) {
+            if ($win -eq $none) { return "(no window)" }
+            $parts = foreach ($h in [Win]::Children($win)) {
+              if (-not [Win]::IsWindowVisible($h) -or [Win]::Class($h) -notmatch 'Button|Check|Radio') { continue }
+              $t = [Win]::Text($h); if (-not $t) { continue }
+              $t + $(if ([Win]::IsWindowEnabled($h)) { "" } else { " (off)" })
+            }
+            if (-not $parts) { return "(nothing to press in '$([Win]::Text($win))')" }
+            return ($parts -join " | ")
+          }
+
+          try {
+            # 1. Run the downloaded setup the way a tester does: double-click, no switches.
+            $env:GALLIUM_DRIVER = "llvmpipe"   # inherited by the app the wizard starts
+            $setup = Get-ChildItem dl -Recurse -Filter "*-setup.exe" | Select-Object -First 1   # the artifact keeps it under dist\
+            if (-not $setup) { throw "the download has no setup.exe" }
+            Start-Process $setup.FullName -ArgumentList "/LOG=$out\install.log" | Out-Null
+
+            $launched = $false; $seen = ""; $tries = 0
+            for ($i = 0; $i -lt 120 -and -not $launched; $i++) {
+              Start-Sleep -Seconds 2
+              $w = TopWindow "Setup*Aestra*"   # the title has a middle dot; a wildcard keeps this file plain ASCII
+              $now = Describe $w
+              if ($now -ne $seen) { Write-Output "wizard: $now"; $seen = $now }
+              if ($w -eq $none) { continue }
+              $accept = Control $w "I accept the agreement"
+              if ($accept -ne $none -and -not (Selected $accept) -and $tries -lt 3) {
+                $tries++
+                Shot "setup-license"; Press $accept; Start-Sleep -Milliseconds 500
+                if (-not (Selected $accept)) {
+                  # The click didn't take; use the choice's keyboard shortcut (Alt+A), as a person could.
+                  [void][Win]::SetForegroundWindow($w); [System.Windows.Forms.SendKeys]::SendWait("%a")
+                }
+                continue
+              }
+              if (($e = Control $w "Install") -ne $none) { Shot "setup-ready-to-install"; Press $e; continue }
+              if (($e = Control $w "Finish") -ne $none) {
+                # Installed. Give the runner software OpenGL, then Finish with "Launch Aestra" ticked, as a tester would.
+                Copy-Item mesa\x64\*.dll $app\
+                Shot "setup-finished"
+                Press $e; $launched = $true; continue
+              }
+              if (($e = Control $w "Next >", "Next") -ne $none) { Shot "setup-next"; Press $e; continue }
+              if ($i % 4 -eq 0) { Shot "setup-working" }
+            }
+            if (-not $launched) {
+              if (Test-Path "$out\install.log") { Write-Output "--- end of install.log"; Get-Content "$out\install.log" -Tail 25 }
+              throw "the setup wizard never reached its Finish page (last seen: $seen)"
+            }
+
+            # 2. The wizard starts Aestra. Watch it open.
+            $proc = $null
+            for ($i = 0; $i -lt 30 -and -not $proc; $i++) { Start-Sleep -Seconds 1; $proc = Get-Process Aestra -ErrorAction SilentlyContinue | Select-Object -First 1 }
+            if (-not $proc) { throw "Finish did not start Aestra" }
+            Start-Sleep -Seconds 5;  Shot "app-starting"
+            Start-Sleep -Seconds 10; Shot "app-open"
+            Start-Sleep -Seconds 15; Shot "app-after-30s"
+            if ($proc.HasExited) { throw "Aestra stopped by itself (exit code $($proc.ExitCode))" }
+
+            # 3. Close the window like a tester (the X button), not by killing it.
+            $null = $proc.CloseMainWindow()
+            for ($i = 0; $i -lt 20 -and -not $proc.HasExited; $i++) { Start-Sleep -Seconds 1 }
+            Shot "app-closed"
+            if (-not $proc.HasExited) {
+              Write-Output "::warning::Aestra was still running 20 s after its window was asked to close; see app-closed.png"
+              Stop-Process -Id $proc.Id -Force; Start-Sleep -Seconds 3
+            }
+            $run = Get-ChildItem "$env:LOCALAPPDATA\Aestra\logs" -Filter "aestra-*.log" -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+            if (-not $run) { throw "no run log in $env:LOCALAPPDATA\Aestra\logs" }
+            Copy-Item $run.FullName $out\
+            if ((Get-Content $run.FullName -Raw) -notmatch "OpenGL core context created") { throw "no core OpenGL context in the log" }
+
+            # 4. Uninstall the way Windows does it (Settings > Apps runs this same uninstaller) and answer its prompts.
+            New-Item -ItemType Directory -Force "$env:APPDATA\Aestra" | Out-Null
+            Set-Content "$env:APPDATA\Aestra\keep-me.txt" "user data"
+            Start-Process $uninst | Out-Null
+            $done = $false; $stuck = 0; $enters = 0
+            for ($i = 0; $i -lt 60 -and -not $done; $i++) {
+              Start-Sleep -Seconds 2
+              $w = TopWindow "Aestra Uninstall*"
+              if ($w -eq $none) { continue }
+              $now = Describe $w
+              if ($now -ne $seen) { Write-Output "uninstall: $now"; $seen = $now }
+              if (($e = Control $w "Yes") -ne $none) { Shot "uninstall-confirm"; Press $e; continue }
+              if (($e = Control $w "OK") -ne $none)  { Shot "uninstall-done"; Press $e; $done = $true; continue }
+              # A message box drawn without its own button windows: Enter takes its default (Yes, then OK).
+              $stuck++
+              if ($stuck -ge 3) {
+                Shot "uninstall-prompt"; [void][Win]::SetForegroundWindow($w); [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+                $stuck = 0; $enters++
+                if ($enters -ge 2) { $done = $true }
+              }
+            }
+            if (-not $done) { throw "the uninstaller never said it was done (last seen: $seen)" }
+            for ($i = 0; $i -lt 30 -and (Test-Path $app); $i++) { Start-Sleep -Seconds 1 }
+            if (Test-Path $app) { throw "uninstall left $app behind" }
+            if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Aestra.lnk") { throw "uninstall left the Start menu shortcut" }
+            if (-not (Test-Path "$env:APPDATA\Aestra\keep-me.txt")) { throw "uninstall removed user data" }
+            Add-Content $env:GITHUB_STEP_SUMMARY "`nPassed: installed with the wizard, opened, closed, uninstalled; user data kept."
+          } catch {
+            Shot "failure"
+            Add-Content $env:GITHUB_STEP_SUMMARY "`nFailed: $($_.Exception.Message)"
+            Write-Output "::error::$($_.Exception.Message)"
+            exit 1
+          }
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: Aestra-${{ needs.version.outputs.version }}-windows-walkthrough
+          path: walkthrough
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Linux: a fresh Ubuntu 22.04 runner (Xvfb on 24.04 offers no GLX visual Aestra can use), a virtual screen, and the
+  # two ways a tester starts Aestra: the AppImage (make executable, run) and the tar.gz (install.sh, then the app-menu entry).
+  linux-walkthrough:
+    name: Linux tester walkthrough
+    needs: [version, linux]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      AESTRA_BUILD_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Aestra-${{ needs.version.outputs.version }}-linux-x64
+          path: dl
+
+      - name: A desktop's runtime libraries, a virtual screen and a screenshot tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb imagemagick desktop-file-utils \
+            libsdl2-2.0-0 libfreetype6 libasound2 libsecret-1-0 libgl1-mesa-dri libglx-mesa0
+
+      - name: AppImage and tar.gz, start to finish (screenshots)
+        run: |
+          set -uo pipefail
+          out="$PWD/walkthrough"; mkdir -p "$out"
+          echo "### Linux tester walkthrough ($AESTRA_BUILD_VERSION)" >> "$GITHUB_STEP_SUMMARY"
+          Xvfb :99 -screen 0 1920x1080x24 +extension GLX & sleep 2
+          export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe MESA_GL_VERSION_OVERRIDE=4.5 MESA_GLSL_VERSION_OVERRIDE=450
+          n=0
+          shot() { n=$((n+1)); f=$(printf '%02d-%s.png' "$n" "$1"); import -window root "$out/$f"; echo "- $f" >> "$GITHUB_STEP_SUMMARY"; }
+          fail() { shot failure; echo "Failed: $1" >> "$GITHUB_STEP_SUMMARY"; echo "::error::$1"; exit 1; }
+          # Start a program, screenshot it opening, check it is still up and its window came up, then close it.
+          # It runs in a process group of its own: the AppImage runtime forks Aestra and does not pass SIGTERM on, so
+          # the whole group is checked and closed, and nothing is left on the screen for the next walkthrough.
+          watch_app() {  # $1 = label, $2 = home used, rest = command
+            label=$1; h=$2; shift 2
+            ( cd "${APP_CWD:-$PWD}" && exec setsid "$@" ) > "$out/$label.out" 2>&1 & pid=$!
+            sleep 5;  shot "$label-starting"
+            sleep 10; shot "$label-open"
+            sleep 10; shot "$label-after-25s"
+            kill -0 -- "-$pid" 2>/dev/null || { cat "$out/$label.out"; fail "$label: Aestra stopped by itself"; }
+            kill -TERM -- "-$pid"; for i in $(seq 20); do kill -0 -- "-$pid" 2>/dev/null || break; sleep 1; done
+            kill -0 -- "-$pid" 2>/dev/null && { echo "::warning::$label: Aestra still running 20 s after SIGTERM"; kill -KILL -- "-$pid"; }
+            wait "$pid" 2>/dev/null || true
+            log=$(ls -t "$h"/.local/state/aestra/aestra-*.log 2>/dev/null | head -1)
+            [ -n "$log" ] || fail "$label: no run log written"
+            cp "$log" "$out/$label-$(basename "$log")"
+            grep -q "\[UIState\] Applied window state" "$log" || fail "$label: the window never came up"
+          }
+
+          # 1. AppImage: download, make executable, run it. Runners have no FUSE, so the runtime unpacks instead of mounting.
+          export HOME="$RUNNER_TEMP/home-appimage"; mkdir -p "$HOME/Downloads"
+          cp dl/Aestra-*-linux-x64.AppImage "$HOME/Downloads/"
+          img=$(ls "$HOME"/Downloads/Aestra-*-linux-x64.AppImage)
+          chmod +x "$img"
+          APPIMAGE_EXTRACT_AND_RUN=1 APP_CWD="$HOME/Downloads" watch_app appimage "$HOME" "$img"
+
+          # 2. tar.gz: extract, run install.sh, start Aestra with the command its app-menu entry gives, uninstall.
+          export HOME="$RUNNER_TEMP/home-tarball"; mkdir -p "$HOME/Downloads"
+          tar -xzf dl/Aestra-*-linux-x64.tar.gz -C "$HOME/Downloads"
+          inst=$(find "$HOME/Downloads" -name install.sh | head -1)
+          [ -n "$inst" ] || fail "the tar.gz has no install.sh"
+          sh "$inst" > "$out/install.out" 2>&1 || { cat "$out/install.out"; fail "install.sh failed"; }
+          cat "$out/install.out"
+          entry="$HOME/.local/share/applications/studio.aestra.Aestra.desktop"
+          desktop-file-validate "$entry" || fail "the app-menu entry does not validate"
+          cp "$entry" "$out/"
+          exec_line=$(sed -n 's/^Exec=//p' "$entry" | sed 's/ %f$//; s/%%/%/g')
+          eval "set -- $exec_line"
+          APP_CWD=$(sed -n 's/^Path=//p' "$entry") watch_app menu-entry "$HOME" "$@"
+          # Aestra keeps preferences in ~/.local/share/Aestra and the plugin cache in ~/.local/share/AESTRA.
+          for d in Aestra AESTRA; do mkdir -p "$HOME/.local/share/$d"; echo data > "$HOME/.local/share/$d/keep-me.txt"; done
+          sh "$HOME/.local/share/aestra-app/Aestra/install.sh" --uninstall > "$out/uninstall.out" 2>&1 || fail "install.sh --uninstall failed"
+          cat "$out/uninstall.out"
+          [ ! -e "$HOME/.local/share/aestra-app/Aestra" ] || fail "uninstall left the app folder"
+          [ ! -e "$entry" ] || fail "uninstall left the app-menu entry"
+          for d in Aestra AESTRA; do [ -e "$HOME/.local/share/$d/keep-me.txt" ] || fail "uninstall removed user data in ~/.local/share/$d"; done
+          [ -e "$HOME/.local/state/aestra" ] || fail "uninstall removed the run logs"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Passed: the AppImage ran; the tar.gz installed, its app-menu entry validated and its command opened Aestra, and it uninstalled." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: Aestra-${{ needs.version.outputs.version }}-linux-walkthrough
+          path: walkthrough
           if-no-files-found: ignore
           retention-days: 14
