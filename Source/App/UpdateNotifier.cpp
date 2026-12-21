@@ -141,30 +141,19 @@ void UpdateNotifier::handleLastUpdate() {
     const fs::path appDir = exe.empty() ? fs::path() : fs::path(exe).parent_path();
     const std::string own = updateResultFileName(appDir.string());
     const std::string ownSeen = own.substr(0, own.size() - 5) + ".seen.json";
-    // This install's own note first. The shared name is only read when this install has none: an update started by
-    // an older Aestra (whose updater wrote the shared name) still gets reported and cleaned up.
+    // This install's own note first. The shared name is only read when this install has none (an update started by an
+    // older Aestra, whose updater wrote the shared name): it is still reported, but it never clears a backup, since
+    // an older note can't say which install or which update it was for. A backup left that way costs only disk space.
     std::error_code ec;
     if (fs::exists(dir / own, ec) || fs::exists(dir / ownSeen, ec)) {
-        handleUpdateNote(dir / own, dir / ownSeen, appDir);
-        // A shared "seen" note of this install's is from an older update than its own note, so it must never later
-        // clear a newer backup: retire it without acting on it.
-        const fs::path legacySeen = dir / "last-update.seen.json";
-        if (fs::exists(legacySeen, ec)) {
-            std::string noteAppDir;
-            try {
-                const JSON j = JSON::parse(readFile(legacySeen.string()));
-                if (j["appDir"].isString()) noteAppDir = j["appDir"].asString();
-            } catch (...) {
-            }
-            if (updateResultIsForApp(noteAppDir, appDir.string())) fs::remove(legacySeen, ec);
-        }
+        handleUpdateNote(dir / own, dir / ownSeen, appDir, true);
         return;
     }
-    handleUpdateNote(dir / "last-update.json", dir / "last-update.seen.json", appDir);
+    handleUpdateNote(dir / "last-update.json", dir / "last-update.seen.json", appDir, false);
 }
 
 void UpdateNotifier::handleUpdateNote(const std::filesystem::path& fresh, const std::filesystem::path& seen,
-                                      const std::filesystem::path& appDir) {
+                                      const std::filesystem::path& appDir, bool mayClearBackup) {
     namespace fs = std::filesystem;
     std::error_code ec;
     if (fs::exists(fresh, ec)) {
@@ -205,7 +194,7 @@ void UpdateNotifier::handleUpdateNote(const std::filesystem::path& fresh, const 
         } catch (...) {
         }
         if (!updateResultIsForApp(noteAppDir, appDir.string())) return;
-        if (ok) fs::remove_all(appDir.string() + ".old", ec);
+        if (ok && mayClearBackup) fs::remove_all(appDir.string() + ".old", ec);
         fs::remove(seen, ec);
     }
 }
