@@ -586,7 +586,7 @@ void UIRoutingMap::drawPatch(NUIRenderer& r, const Geometry& g) {
                 }());
         hint = srcName + " \xE2\x86\x92 " + targetName + (current == targetName ? "" : "  (replaces \xE2\x86\x92 " + current + ")");
     }
-    const std::string keys = "Alt send \xC2\xB7 Shift sidechain \xC2\xB7 Esc cancel";
+    const std::string keys = "Alt adds a send \xC2\xB7 Shift sidechains \xC2\xB7 Esc cancels";
     const float w1 = r.measureText(hint, 11.0f).width, w2 = r.measureText(keys, 10.5f).width;
     const float w = w1 + w2 + 48.0f;
     const NUIRect bar{g.canvas.x + (g.canvas.width - w) * 0.5f, g.canvas.bottom() - 60.0f, w, 36.0f};

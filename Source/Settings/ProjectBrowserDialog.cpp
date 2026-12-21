@@ -346,7 +346,7 @@ void ProjectBrowserDialog::calculateLayout() {
     // Footer: the chosen project's path on the left, Browse… and Open on the right (stacked when too narrow).
     float answersH = 0.0f;
     const auto rects = HS::layoutAnswers(m_dialogRect, m_dialogRect.bottom() - 20.0f,
-                                         {{"Open", HS::ButtonKind::Primary}, {"Browse\xE2\x80\xA6", HS::ButtonKind::Secondary}}, answersH);
+                                         {{"Open", HS::ButtonKind::Primary}, {"Browse...", HS::ButtonKind::Secondary}}, answersH);
     m_openRect = rects[0];
     m_browseRect = rects[1];
     m_cancelRect = AestraUI::NUIRect{};  // the close cross is the way out (every sheet has one, top right)
@@ -483,7 +483,7 @@ void ProjectBrowserDialog::onRender(AestraUI::NUIRenderer& renderer) {
     if (!where.empty() && pathRight > m_dialogRect.x + 60.0f && m_openRect.y == m_browseRect.y)
         renderer.drawText(ellipsizeMiddle(renderer, where, 11.0f, pathRight - (m_dialogRect.x + 24.0f)),
                           {m_dialogRect.x + 24.0f, std::round(renderer.calculateTextY(m_openRect, 11.0f))}, 11.0f, theme.textMuted);
-    HS::drawButton(renderer, m_browseRect, "Browse\xE2\x80\xA6", HS::ButtonKind::Secondary, m_hoveredBrowse, false);
+    HS::drawButton(renderer, m_browseRect, "Browse...", HS::ButtonKind::Secondary, m_hoveredBrowse, false);
     HS::drawButton(renderer, m_openRect, "Open", canOpen ? HS::ButtonKind::Primary : HS::ButtonKind::Secondary, canOpen && m_hoveredOpen, false);
 
     if (m_search && m_search->isVisible())

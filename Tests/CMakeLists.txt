@@ -2904,6 +2904,25 @@ add_test(NAME NoRtThreadCpuDetectionGuardSelfTest
         -P ${CMAKE_SOURCE_DIR}/Tests/Guards/no_rt_thread_cpu_detection_selftest.cmake)
 set_tests_properties(NoRtThreadCpuDetectionGuardSelfTest PROPERTIES LABELS "guard;architecture;realtime;contract:core" TIMEOUT 120)
 
+# User-facing text style: no em dash in a string the user reads, and every key name in a tooltip
+# badge or a menu shortcut column spelled one way (Ctrl, Shift, Alt, Delete, F1..F12, Ctrl+Z / Ctrl+Y).
+# Owner request 21 Dec 2026 after shortcuts were found that the app described but did not have.
+# cmake -P only, so it runs under AESTRA_CI=ON with the other guards.
+add_test(NAME UserTextStyleGuard
+    COMMAND ${CMAKE_COMMAND}
+        -DREPO_ROOT=${CMAKE_SOURCE_DIR}
+        -P ${CMAKE_SOURCE_DIR}/Tests/Guards/user_text_style.cmake)
+set_tests_properties(UserTextStyleGuard PROPERTIES LABELS "guard;ui;contract:application" TIMEOUT 300)
+
+# Self-test: the guard must actually catch each defect (typed and escaped em dashes, a non-canonical badge,
+# a non-canonical shortcut column) and must pass comments, log calls and ordinary parentheticals.
+add_test(NAME UserTextStyleGuardSelfTest
+    COMMAND ${CMAKE_COMMAND}
+        -DGUARD_SCRIPT=${CMAKE_SOURCE_DIR}/Tests/Guards/user_text_style.cmake
+        -DWORK_DIR=${CMAKE_BINARY_DIR}/guard_selftest_user_text
+        -P ${CMAKE_SOURCE_DIR}/Tests/Guards/user_text_style_selftest.cmake)
+set_tests_properties(UserTextStyleGuardSelfTest PROPERTIES LABELS "guard;ui;contract:application" TIMEOUT 300)
+
 # V8-C14 step 4 surface-resolution ratchet: today's known R2/R4/R5/R6 violations
 # are pinned as a baseline table; the build fails if any count rises, if a pattern
 # spreads to a file outside the table, or if a count falls without the table being
@@ -6050,6 +6069,66 @@ if(AESTRA_ENABLE_UI)
         LABELS "ui;timeline;markers;regression;contract:application")
 endif()
 
+# Shortcuts tell the truth (owner request 21 Dec 2026): the keys the app names in tooltips and menus (R Record, S Solo,
+# O Arm, Enter Open) are driven through the real key entry points, on a real timeline and a real transport bar.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(ShortcutTruthTest AestraUI_Core AestraUI_Platform AestraUI_OpenGL)
+    add_executable(ShortcutTruthTest
+        AestraUI/ShortcutTruthTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/TransportBar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TransportInfoContainer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponent.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationClips.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/AutomationClipLayer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUI.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUISelection.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipOps.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipJobs.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIDragDrop.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIEvents.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIRender.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIMarkers.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIToolbar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapRenderer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineSummaryCache.cpp
+    )
+    target_link_libraries(ShortcutTruthTest PRIVATE
+        AestraUI_Core AestraUI_Platform AestraUI_OpenGL AestraAudio AestraCore)
+    target_include_directories(ShortcutTruthTest PRIVATE
+        ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Components
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI/Helpers
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ShortcutTruthTest COMMAND ShortcutTruthTest)
+    set_tests_properties(ShortcutTruthTest PROPERTIES
+        LABELS "ui;timeline;transport;shortcuts;regression;contract:application")
+endif()
+
 # Ownership contract tests (contract:ownership). Registration and the
 # WILL_FAIL/guards rules live in one file so rebases touch one place. Included
 # before the required-UI-test check below, which verifies its UI targets exist.
@@ -6165,6 +6244,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         TimelineFollowPreferenceTest
         TimelineGridSelectionTest
         MarkerRulerTest
+        ShortcutTruthTest
         ModalDialogInteractionTest
         PianoRollInteractionTest
         PianoRollChordLabelsTest

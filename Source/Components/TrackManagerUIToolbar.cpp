@@ -133,7 +133,7 @@ void TrackManagerUI::createToolIcons() {
         m_addTrackBtn = std::make_shared<AestraUI::NUIButton>("");
         m_addTrackBtn->setBackgroundColor(AestraUI::NUIColor::transparent());
         m_addTrackBtn->setBorderEnabled(false);
-        m_addTrackBtn->setTooltip("Add Track");
+        m_addTrackBtn->setTooltip("Add track");
         m_addTrackBtn->setOnClick([this]() {
             addTrack();
         });
@@ -735,7 +735,7 @@ bool TrackManagerUI::handleToolbarClick(const AestraUI::NUIPoint& position) {
 
         // === AUDITION MODE ===
         menu->addSeparator();
-        menu->addItem("Send Track to Audition", [this]() {
+        menu->addItem("Send track to Audition", [this]() {
             // Get selected track or first track
             if (m_onSendToAudition && m_trackManager) {
                 auto& playlist = m_trackManager->getPlaylistModel();

@@ -552,7 +552,7 @@ void TrackUIComponent::showAutomationPointMenu(const AestraUI::NUIPoint& at, int
             deleteSelectedAutomationPoints(curves, -1);
         });
     });
-    m_automationPointMenu->addItem("Select All Points", [manager, laneId, curveIndex, weakSelf = weak_from_this()]() {
+    m_automationPointMenu->addItem("Select all points", [manager, laneId, curveIndex, weakSelf = weak_from_this()]() {
         auto self = std::static_pointer_cast<TrackUIComponent>(weakSelf.lock());
         if (!self)
             return;

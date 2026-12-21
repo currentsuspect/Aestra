@@ -758,7 +758,7 @@ TakeManager::Result TakeManager::deleteTake(const std::string& projectPath, cons
         return makeResult(false, "Take not found: " + takeId, manifest);
     }
     if (sanitizedId == manifest.activeTakeId) {
-        return makeResult(false, "Cannot delete the active take — switch to another take first", manifest, *target);
+        return makeResult(false, "Cannot delete the active take. Switch to another take first", manifest, *target);
     }
 
     TakeEntry deleted = *target;

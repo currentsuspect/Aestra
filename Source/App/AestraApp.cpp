@@ -936,7 +936,7 @@ void AestraApp::buildMenuBar() {
         // The menu system (owner-approved 12 Dec): named groups, keys as caps, the way out last.
         menu->addHeader("Project");
         menu->addItem("New project", [this]() { confirmLeaveProject("starting a new project", [this]() { createNewProject(); }); });
-        menu->addItem("Open\xE2\x80\xA6", [this]() {
+        menu->addItem("Open...", [this]() {
             confirmLeaveProject("opening another project", [this]() {
                 m_windowManager->showProjectBrowserDialog();
             });
@@ -947,8 +947,8 @@ void AestraApp::buildMenuBar() {
         auto saveItem = std::make_shared<AestraUI::NUIContextMenuItem>("Save");
         saveItem->setShortcut("Ctrl+S"); saveItem->setOnClick([this]() { saveCurrentProject(); }); menu->addItem(saveItem);
 
-        menu->addItem("Save as\xE2\x80\xA6", [this]() { saveProjectAs(); });
-        menu->addItem("Save a copy\xE2\x80\xA6", [this]() { saveProjectCopy(); }); // ProjectLifecycle.cpp
+        menu->addItem("Save as...", [this]() { saveProjectAs(); });
+        menu->addItem("Save a copy...", [this]() { saveProjectCopy(); }); // ProjectLifecycle.cpp
 
         // Versions = every saved state of the song and the steps inside it (Takes and History, merged: V81-V1).
         auto versionsItem = std::make_shared<AestraUI::NUIContextMenuItem>("Versions");
@@ -957,7 +957,7 @@ void AestraApp::buildMenuBar() {
         menu->addHeader("Share");
         addImportExportMenu(*menu); // MidiFileMenu.cpp: Import and Export, each a submenu
         menu->addSeparator();
-        menu->addItem("Settings\xE2\x80\xA6", [this]() { openSettings(); });
+        menu->addItem("Settings...", [this]() { openSettings(); });
         menu->addItem("Exit", [this]() { requestClose(); });
 
         m_windowManager->showDropdownMenu(menu, 10.0f);
@@ -1016,7 +1016,7 @@ void AestraApp::buildMenuBar() {
             if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->pasteClipboardAtCursor();
         });
         menu->addSeparator();
-        keyed("Delete", "Del", [this]() {
+        keyed("Delete", "Delete", [this]() {
             if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->deleteSelectedClip();
         })->setDestructive(true); // rule 7: last, alone, red
 

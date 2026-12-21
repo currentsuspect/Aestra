@@ -603,7 +603,7 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     if (!unitHasContent && m_isHovered) {
         std::string emptyLabel = "Drop a sample or open Step Editor";
         if (m_type == Aestra::Audio::UnitType::PitchedSampler) {
-            emptyLabel = "Drop a sample - pitch and slide per step";
+            emptyLabel = "Drop a sample: pitch and slide per step";
         } else if (m_type == Aestra::Audio::UnitType::Instrument) {
             emptyLabel = "Open Piano Roll to add notes";
         } else if (m_type == Aestra::Audio::UnitType::Audio) {
@@ -1763,7 +1763,7 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
 
     // Every pattern unit can open in the piano roll, a loaded one-shot included (it was Instrument-only).
     if (hasPattern && type != Aestra::Audio::UnitType::Audio) {
-        m_rowContextMenu->addItem("Open in Piano Roll", [this]() {
+        m_rowContextMenu->addItem("Open in piano roll", [this]() {
             // Verify unit still exists (defensive check against use-after-free)
             if (!m_manager.getUnit(m_unitId))
                 return;
@@ -1778,14 +1778,14 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
             hasSample = !unit->audioClipPath.empty();
 
         if (hasSample) {
-            m_rowContextMenu->addItem("Replace Sample", [this]() {
+            m_rowContextMenu->addItem("Replace sample...", [this]() {
                 if (!m_manager.getUnit(m_unitId))
                     return;
                 if (m_onLoadUnitSample)
                     m_onLoadUnitSample(m_unitId);
             });
         } else {
-            m_rowContextMenu->addItem("Load Sample", [this]() {
+            m_rowContextMenu->addItem("Load sample...", [this]() {
                 if (!m_manager.getUnit(m_unitId))
                     return;
                 if (m_onLoadUnitSample)
@@ -1794,7 +1794,7 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
         }
     }
     if (type == Aestra::Audio::UnitType::Audio) {
-        m_rowContextMenu->addItem("Load Audio Clip", [this]() {
+        m_rowContextMenu->addItem("Load audio clip...", [this]() {
             if (!m_manager.getUnit(m_unitId))
                 return;
             if (m_onLoadUnitSample)
@@ -1940,7 +1940,7 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
     addUnitGroupMoveItem(*m_rowContextMenu, m_trackManager.get(), m_unitId, m_onGroupChanged); // the first group was a guess
 
     m_rowContextMenu->addSeparator();
-    m_rowContextMenu->addItem(selectedCount > 1 ? "Delete Selected Units" : "Delete Unit", [this, pos]() {
+    m_rowContextMenu->addItem(selectedCount > 1 ? "Delete selected units" : "Delete unit", [this, pos]() {
         if (!m_manager.getUnit(m_unitId))
             return;
         showDeleteConfirmation(pos);
@@ -1952,7 +1952,7 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
 void UnitRow::showDeleteConfirmation(const NUIPoint& pos) {
     auto confirm = std::make_shared<NUIContextMenu>();
     const size_t selectedCount = m_getSelectedUnitIds ? m_getSelectedUnitIds().size() : 1;
-    confirm->addItem(selectedCount > 1 ? "Confirm Delete " + std::to_string(selectedCount) + " Units" : "Confirm Delete",
+    confirm->addItem(selectedCount > 1 ? "Confirm delete " + std::to_string(selectedCount) + " units" : "Confirm delete",
       [this]() {
         // Verify unit still exists (defensive check against use-after-free)
         if (!m_manager.getUnit(m_unitId))

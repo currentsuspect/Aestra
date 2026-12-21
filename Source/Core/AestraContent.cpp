@@ -592,6 +592,7 @@ void AestraContent::setupTrackManagerUI() {
     m_trackManagerUI->setOnOpenPatternInPianoRoll(
         [this](PatternID patternId, double openedFromBeat) { openPatternInPianoRoll(patternId, 0, openedFromBeat); });
     m_trackManagerUI->setOnOpenAudioClipEditor([this](ClipInstanceID clipId) { openAudioClipEditor(clipId); });
+    m_trackManagerUI->setLetterKeysTaken([this]() { return m_musicalTyping.isEnabled() || (m_pianoRollPanel && m_pianoRollPanel->isVisible()); }); // S, O are notes then
     m_trackManagerUI->setOnBounceInPlace([this](const std::vector<ClipInstanceID>& ids) { bounceClipsInPlace(ids); });
     m_trackManagerUI->setOnToggleSequencer([this]() { toggleView(Audio::ViewType::Sequencer); });
     m_trackManagerUI->setOnTogglePlaylist([this]() { toggleView(Audio::ViewType::Playlist); });
@@ -743,9 +744,9 @@ void AestraContent::setupTransportBar() {
         // track to capture, so a later press on a new track would toggle it back off instead of recording.
         if (recording && !m_trackManager->hasArmedTracks()) {
             if (m_trackManager->getTrackCount() == 0) {
-                showToast("No tracks — there is nothing to record onto. Add a track and arm it.");
+                showToast("No tracks: there is nothing to record onto. Add a track and arm it.");
             } else {
-                showToast("No armed tracks — recording will capture nothing. Arm a track in the playlist.");
+                showToast("No armed tracks: recording will capture nothing. Arm a track in the playlist.");
             }
             return;
         }
@@ -4807,11 +4808,10 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         }
     }
 
-    // Standard text inputs own letter keys. Most dispatch paths already give
-    // focused widgets first refusal; this explicit guard also protects the
-    // root-component path, which routes global shortcuts before focus.
-    if (dynamic_cast<AestraUI::NUITextInput*>(AestraUI::NUIComponent::getFocusedComponent()) == nullptr &&
-        m_musicalTyping.handleKeyEvent(event)) {
+    // Standard text inputs own letter keys (the guard also covers the root path, which routes shortcuts before focus).
+    const bool typingInField = dynamic_cast<AestraUI::NUITextInput*>(AestraUI::NUIComponent::getFocusedComponent()) != nullptr;
+    if (!typingInField && m_transportBar && m_transportBar->handleShortcutKey(event)) return true; // R: Record
+    if (!typingInField && m_musicalTyping.handleKeyEvent(event)) {
         if (m_transportBar) {
             m_transportBar->setMusicalTypingStatus(m_musicalTyping.isEnabled(), m_musicalTyping.displayOctave());
         }

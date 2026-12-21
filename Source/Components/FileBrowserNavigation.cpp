@@ -109,7 +109,7 @@ void FileBrowser::renderNavigationPane(NUIRenderer& renderer, const BrowserLayou
     renderer.drawText("Places", {navHeader.x + 12.0f, std::round(renderer.calculateTextY(navHeader, themeProps.fontSizeS))},
                       themeProps.fontSizeS, themeManager.getColor("textPrimary"));
     {
-        const std::string hint = "Esc to close";
+        const std::string hint = "Esc closes";
         const auto hintSize = renderer.measureText(hint, themeProps.fontSizeXS);
         renderer.drawText(hint, {navHeader.right() - hintSize.width - 12.0f,
                                  std::round(renderer.calculateTextY(navHeader, themeProps.fontSizeXS))},
@@ -447,7 +447,7 @@ void FileBrowser::showPlaceContextMenu(const BrowserNavHit& hit, const NUIPoint&
         popupMenu_->addItem("Remove from Places", [this, path]() { removePlace(path); });
     }
     popupMenu_->addSeparator();
-    popupMenu_->addItem("Copy Path", [path]() {
+    popupMenu_->addItem("Copy path", [path]() {
         if (auto* utils = Aestra::Platform::getUtils()) utils->setClipboardText(path);
     });
 

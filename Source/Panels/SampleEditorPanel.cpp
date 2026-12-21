@@ -719,7 +719,7 @@ void SampleEditorPanel::buildUI() {
     styleModeButton(m_polyModeBtn);
     styleModeButton(m_cutSelfModeBtn);
     styleModeButton(m_keepLengthBtn);
-    m_waveformHintLabel = makeLabel("Scroll to zoom  |  drag the tabs to trim");
+    m_waveformHintLabel = makeLabel("Wheel zooms \xC2\xB7 Drag the tabs to trim");
     m_waveformHintLabel->setTextColor(theme.getColor("textSecondary").withAlpha(0.56f));
     m_waveformHintLabel->setAlignment(NUILabel::Alignment::Left);
     m_modeLabel = makeLabel("PLAY");

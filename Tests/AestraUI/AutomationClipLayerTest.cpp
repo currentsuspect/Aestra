@@ -135,7 +135,7 @@ int main() {
         // Empty lane, Volume edited. Right-click at beat 3 (x = 100 + 3*40 = 220), mid-lane.
         const bool took = layer2.onMouse(mouse(NUIMouseEventType::Down, 220, 40, NUIMouseButton::Right), tm2, lane2, g, hooks, edited2);
         auto menu = findMenu();
-        auto create = itemNamed(menu, "Create Automation Clip");
+        auto create = itemNamed(menu, "Create automation clip");
         check(took && menu && create && create->isEnabled(), "empty space offers 'Create Automation Clip'");
         check(curves2().empty(), "and opening the menu changes nothing");
         if (create && create->getOnClick())
@@ -162,7 +162,7 @@ int main() {
         // therefore gone from this spot by design, not by regression.
         layer2.onMouse(mouse(NUIMouseEventType::Down, 240, 40, NUIMouseButton::Right), tm2, lane2, g, hooks, edited2);
         auto menu2 = findMenu();
-        check(menu2 && itemNamed(menu2, "Duplicate Clip") && itemNamed(menu2, "Delete Clip"),
+        check(menu2 && itemNamed(menu2, "Duplicate clip") && itemNamed(menu2, "Delete clip"),
               "inside an existing clip's span the clip menu opens (Prompt 1 E)");
 
         // A point under the pointer is point editing's (right-click deletes it), never the layer's.
@@ -213,12 +213,12 @@ int main() {
         // The clip spans beats 0..4 (x 100..260); the header strip is y 0..12.
         const bool tookBody = layer4.onMouse(mouse(NUIMouseEventType::Down, 180, 64, NUIMouseButton::Right), tm4, lane4, g, hooks, edited4);
         auto bodyMenu = findMenu4();
-        check(tookBody && bodyMenu && itemNamed4(bodyMenu, "Duplicate Clip") && itemNamed4(bodyMenu, "Split Here") &&
-                  itemNamed4(bodyMenu, "Delete Clip"),
+        check(tookBody && bodyMenu && itemNamed4(bodyMenu, "Duplicate clip") && itemNamed4(bodyMenu, "Split here") &&
+                  itemNamed4(bodyMenu, "Delete clip"),
               "right-click on the clip body opens Duplicate/Split/Delete");
         check(automationCurvesEqual(curves4(), curves4Before), "opening the body menu changes nothing");
 
-        auto del = itemNamed4(bodyMenu, "Delete Clip");
+        auto del = itemNamed4(bodyMenu, "Delete clip");
         if (del && del->getOnClick())
             del->getOnClick()();
         check(curves4().size() == 1 && curves4()[0].points.empty(), "Delete Clip from the body menu removes the clip's points");
@@ -228,7 +228,7 @@ int main() {
         // Empty space outside any clip still offers Create (the pre-existing branch).
         const bool tookEmpty = layer4.onMouse(mouse(NUIMouseEventType::Down, 500, 64, NUIMouseButton::Right), tm4, lane4, g, hooks, edited4);
         auto emptyMenu = findMenu4();
-        check(tookEmpty && emptyMenu && itemNamed4(emptyMenu, "Create Automation Clip"),
+        check(tookEmpty && emptyMenu && itemNamed4(emptyMenu, "Create automation clip"),
               "right-click on empty space still offers Create Automation Clip");
     }
 

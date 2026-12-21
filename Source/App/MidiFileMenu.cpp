@@ -13,7 +13,7 @@
 void AestraApp::addImportExportMenu(AestraUI::NUIContextMenu& menu) {
     auto importMenu = std::make_shared<AestraUI::NUIContextMenu>();
     auto exportMenu = std::make_shared<AestraUI::NUIContextMenu>();
-    importMenu->addItem("MIDI file\xE2\x80\xA6", [this]() {
+    importMenu->addItem("MIDI file...", [this]() {
         // Import and export wait while a system window is open, as they did when they used it: an Open still pending
         // there could switch the project before this picker answers.
         if (systemPickerOpen()) {
@@ -38,8 +38,8 @@ void AestraApp::addImportExportMenu(AestraUI::NUIContextMenu& menu) {
         };
         Aestra::InAppFilePicker::openOrBrowse(std::move(request));
     });
-    exportMenu->addItem("Audio\xE2\x80\xA6", [this]() { startExport(); });
-    exportMenu->addItem("Selected pattern as MIDI\xE2\x80\xA6", [this]() {
+    exportMenu->addItem("Audio...", [this]() { startExport(); });
+    exportMenu->addItem("Selected pattern as MIDI...", [this]() {
         if (!m_content) return;
         if (systemPickerOpen()) {
             Aestra::Log::warning("Cannot export MIDI: a file picker is already open");
