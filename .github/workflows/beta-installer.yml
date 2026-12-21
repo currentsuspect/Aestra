@@ -535,7 +535,7 @@ jobs:
           try {
             # 1. Run the downloaded setup the way a tester does: double-click, no switches.
             $env:GALLIUM_DRIVER = "llvmpipe"   # inherited by the app the wizard starts
-            $setup = Get-ChildItem dl -Filter "*-setup.exe" | Select-Object -First 1
+            $setup = Get-ChildItem dl -Recurse -Filter "*-setup.exe" | Select-Object -First 1   # the artifact keeps it under dist\
             if (-not $setup) { throw "the download has no setup.exe" }
             Start-Process $setup.FullName -ArgumentList "/LOG=$out\install.log" | Out-Null
 
