@@ -60,9 +60,13 @@ AestraUI::NUIColor headerLabelInk(float alpha) {
     return kTextOnTrack.withAlpha(alpha);
 }
 
+AestraUI::NUIRect paintedRect(const AestraUI::NUIRect& visible) {
+    return {visible.x + 1.0f, visible.y, std::max(0.0f, visible.width - 1.0f), visible.height};
+}
+
 void paintBody(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible, const AestraUI::NUIColor& identity,
                bool selected) {
-    renderer.fillRect(visible, AestraUI::clipBodyTone(identity, selected,
+    renderer.fillRect(paintedRect(visible), AestraUI::clipBodyTone(identity, selected,
                                                AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 1));
     // Split clips meet at a 1px seam of the bed, so butted clips never merge into one slab.
     renderer.fillRect({visible.x, visible.y, 1.0f, visible.height}, timelineBed());
@@ -71,14 +75,15 @@ void paintBody(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible
 AestraUI::NUIRect menuSlot(const AestraUI::NUIRect& visible) {
     if (!showsHeaderBand(visible) || visible.width <= 40.0f) return {visible.x, visible.y, 0.0f, 0.0f};
     const float side = headerBandHeight(visible.height);
-    return {std::round(visible.x), std::round(visible.y), side, side};
+    return {std::round(paintedRect(visible).x), std::round(visible.y), side, side};
 }
 
 void paintHeaderBand(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible,
                      const AestraUI::NUIColor& identity, const std::string& label, float fontSize,
                      float labelRight) {
     const float bandHeight = headerBandHeight(visible.height);
-    const AestraUI::NUIRect band(visible.x, visible.y, visible.width, bandHeight);
+    const AestraUI::NUIRect painted = paintedRect(visible);
+    const AestraUI::NUIRect band(painted.x, painted.y, painted.width, bandHeight);
     renderer.fillRect(band, headerBandColor(identity));
     if (label.empty()) return;
     const float slot = menuSlot(visible).width;

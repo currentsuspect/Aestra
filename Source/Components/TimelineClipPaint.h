@@ -46,6 +46,10 @@ AestraUI::NUIColor headerBandColor(const AestraUI::NUIColor& identity);
 /// The label and glyph colour on the header band: near-black, so it reads on every palette hue.
 AestraUI::NUIColor headerLabelInk(float alpha = 0.9f);
 
+/// The part of a clip that takes colour: everything after the 1 px seam at its left edge. The bar and the body both use
+/// it, so their edges line up.
+AestraUI::NUIRect paintedRect(const AestraUI::NUIRect& visible);
+
 void paintBody(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible, const AestraUI::NUIColor& identity,
                bool selected);
 

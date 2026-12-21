@@ -76,12 +76,8 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
     const NUIRect& b = layout.bounds;
     if (b.isEmpty()) return;
 
-    // Glass shell — flat dark base. The old lightened top half was a frosty
-    // highlight that fought the neutral black/grey material language.
-    renderer.fillRoundedRect(b, 7.0f, colors.glassFill);
-    if (colors.glassBorder.a > 0.0f) {
-        renderer.strokeRoundedRect(b, 7.0f, 1.0f, colors.glassBorder);
-    }
+    // A row of the time band like the ones around it: edge to edge, no box of its own (owner, 22 Dec 2026).
+    renderer.fillRect(b, colors.glassFill);
 
     // Corner separator (matches the ruler corner boundary).
     if (!layout.cornerRect.isEmpty() && colors.cornerSeparator.a > 0.0f) {
@@ -108,10 +104,6 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
     const NUIRect map = layout.mapRect;
     if (map.isEmpty()) return;
 
-    // "Loaded baseline" so empty looks different from not-loaded.
-    renderer.drawLine(NUIPoint(map.x, map.bottom() - 1.0f), NUIPoint(map.right(), map.bottom() - 1.0f), 1.0f,
-                      colors.baseline);
-
     NUIRect viewportRect;
     bool hasViewportRect = false;
     if (model.view.isValid()) {
@@ -121,7 +113,6 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
         const float vw = std::max(1.0f, std::abs(x1 - x0));
         viewportRect = NUIRect(vx, map.y, vw, map.height);
         hasViewportRect = true;
-        renderer.fillRoundedRect(viewportRect, 5.0f, colors.viewFill);
     }
 
     const int N = static_cast<int>(s->bucketCount);
@@ -130,8 +121,8 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
     const auto* buckets = s->buckets.data();
 
     // Histogram bars: one column per pixel (resampling via MAX or SUM).
-    const float barTop = map.y + 1.0f;
-    const float barBottom = map.bottom() - 1.0f;
+    const float barTop = map.y + 2.0f;
+    const float barBottom = map.bottom() - 2.0f;
     const float barHeight = std::max(0.0f, barBottom - barTop);
     const float minH = 1.0f;
     const float maxH = std::max(minH, barHeight);
@@ -287,23 +278,28 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
     // part of the song: with the whole song in view the frame spanned the band and read as a selection that was
     // not there (owner, 19 Dec 2026).
     if (hasViewportRect && viewportRect.width < map.width * 0.98f) {
-        renderer.strokeRoundedRect(viewportRect, 5.0f, 1.0f, colors.viewOutline);
-        const float handleH = std::min(10.0f, std::max(4.0f, viewportRect.height - 4.0f));
-        const float handleY = viewportRect.y + (viewportRect.height - handleH) * 0.5f;
-        renderer.fillRoundedRect(NUIRect(viewportRect.x + 2.0f, handleY, 2.0f, handleH), 1.0f,
-                                 colors.viewHandle);
-        renderer.fillRoundedRect(NUIRect(viewportRect.right() - 4.0f, handleY, 2.0f, handleH), 1.0f,
-                                 colors.viewHandle);
+        drawViewFrame(renderer, b, viewportRect.x, viewportRect.right(), colors, colors.viewHandle, colors.viewHandle);
     }
 
-    // Playhead: collision-free outline (dark underlay + bright center).
+    // Playhead: one crisp pixel, the row's full height.
     if (model.showPlayhead) {
         const float phX = timeToX(model.playheadBeat, map, domainStart, domainEnd);
         if (phX >= map.x - 1.0f && phX <= map.right() + 1.0f) {
-            renderer.drawLine(NUIPoint(phX, map.y), NUIPoint(phX, map.bottom()), 2.0f, colors.playheadDark);
-            renderer.drawLine(NUIPoint(phX, map.y), NUIPoint(phX, map.bottom()), 1.0f, colors.playheadBright);
+            renderer.fillRect(NUIRect(std::round(phX), b.y, 1.0f, b.height), colors.playheadBright);
         }
     }
+}
+
+void TimelineMinimapRenderer::drawViewFrame(NUIRenderer& renderer, const NUIRect& row, float left, float right,
+                                            const TimelineMinimapRenderColors& colors, const NUIColor& leftSide,
+                                            const NUIColor& rightSide)
+{
+    const float x0 = std::round(left);
+    const float x1 = std::max(x0 + 5.0f, std::round(right));
+    renderer.fillRect(NUIRect(x0, row.y, x1 - x0, 1.0f), colors.viewOutline);
+    renderer.fillRect(NUIRect(x0, row.bottom() - 1.0f, x1 - x0, 1.0f), colors.viewOutline);
+    renderer.fillRect(NUIRect(x0, row.y, 2.0f, row.height), leftSide);
+    renderer.fillRect(NUIRect(x1 - 2.0f, row.y, 2.0f, row.height), rightSide);
 }
 
 float TimelineMinimapRenderer::timeToX(double beat, const NUIRect& mapRect, double domainStartBeat, double domainEndBeat)

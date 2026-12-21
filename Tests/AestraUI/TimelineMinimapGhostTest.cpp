@@ -128,14 +128,11 @@ TimelineMinimapRenderColors makeColors() {
     c.audioTint = NUIColor(0.5f, 0.5f, 0.5f, 1.0f);
     c.midiTint = NUIColor(0.5f, 0.5f, 0.5f, 1.0f);
     c.automationTint = NUIColor(0.5f, 0.5f, 0.5f, 1.0f);
-    c.baseline = NUIColor(0.3f, 0.3f, 0.3f, 1.0f);
     c.densityTint = NUIColor(0.4f, 0.4f, 0.4f, 1.0f);
-    c.viewFill = NUIColor(1.0f, 1.0f, 1.0f, 0.1f);
     c.viewOutline = NUIColor(1.0f, 1.0f, 1.0f, 0.5f);
     c.viewHandle = NUIColor(1.0f, 1.0f, 1.0f, 0.8f);
     c.selectionFill = NUIColor(1.0f, 1.0f, 1.0f, 0.1f);
     c.loopFill = NUIColor(1.0f, 1.0f, 1.0f, 0.1f);
-    c.playheadDark = NUIColor(0.0f, 0.0f, 0.0f, 1.0f);
     c.playheadBright = NUIColor(1.0f, 1.0f, 1.0f, 1.0f);
     c.text = NUIColor(1.0f, 1.0f, 1.0f, 1.0f);
     return c;

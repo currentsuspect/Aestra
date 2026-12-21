@@ -5008,6 +5008,12 @@ if(AESTRA_ENABLE_UI)
     target_link_libraries(TimelineLandingTest PRIVATE AestraUI_Core)
     add_test(NAME TimelineLandingTest COMMAND TimelineLandingTest)
     set_tests_properties(TimelineLandingTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
+    # The preview draws the seconds that play, and a clip's bar and body share an edge (owner, 22 Dec 2026).
+    add_executable(PreviewWindowTest AestraUI/PreviewWindowTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp)
+    target_link_libraries(PreviewWindowTest PRIVATE AestraUI_Core AestraAudioCore)
+    add_test(NAME PreviewWindowTest COMMAND PreviewWindowTest)
+    set_tests_properties(PreviewWindowTest PROPERTIES LABELS "ui;regression;contract:application")
     add_executable(PianoRollLookTest AestraUI/PianoRollLookTest.cpp)
     target_link_libraries(PianoRollLookTest PRIVATE AestraUI_Core)
     add_test(NAME PianoRollLookTest COMMAND PianoRollLookTest)
@@ -6346,6 +6352,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         UIRoutingMapGraphTest
         ArsenalRackLayoutTest
         TimelineLandingTest
+        PreviewWindowTest
         PianoRollLookTest
         ArsenalSceneStripTest
         ArsenalKeyTickContrastTest

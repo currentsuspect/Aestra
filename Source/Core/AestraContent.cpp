@@ -550,7 +550,7 @@ AestraContent::AestraContent()
         m_audioEngine->setPreviewEngine(m_previewEngine.get());
     }
     m_previewIsPlaying = false;
-    m_previewDuration = 8.0;
+    m_previewDuration = AestraUI::PreviewWindow::kSpanSeconds;
 
     // Add Transport Bar LAST to ensure it renders on top of sidebars (Z-Order Fix)
     if (m_transportBar) {
@@ -3929,7 +3929,7 @@ void AestraContent::playSoundPreview(const AestraUI::FileItem& file) {
     // now, and its voice is replaced by the play below.
     m_previewOwnership.claim(PreviewOwner::BrowserPreview);
 
-    m_previewDuration = 8.0;
+    m_previewDuration = AestraUI::PreviewWindow::kSpanSeconds;
     auto result = m_previewEngine->play(file.path, 0.0f, m_previewDuration);
 
     if (result == PreviewResult::Success || result == PreviewResult::Pending) {

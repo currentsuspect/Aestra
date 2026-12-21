@@ -15,34 +15,6 @@ namespace AestraUI {
 
 namespace {
 
-std::vector<float> generateWaveformFromAudio(const std::vector<float>& samples,
-                                             uint32_t numChannels,
-                                             size_t targetSize = 256) {
-    std::vector<float> waveform(targetSize, 0.0f);
-    if (samples.empty() || numChannels == 0) return waveform;
-
-    size_t totalFrames = samples.size() / numChannels;
-    float framesPerBin = static_cast<float>(totalFrames) / targetSize;
-
-    for (size_t bin = 0; bin < targetSize; ++bin) {
-        size_t startFrame = static_cast<size_t>(bin * framesPerBin);
-        size_t endFrame = static_cast<size_t>((bin + 1) * framesPerBin);
-        endFrame = std::min(endFrame, totalFrames);
-
-        float maxAmp = 0.0f;
-        for (size_t frame = startFrame; frame < endFrame; ++frame) {
-            float sum = 0.0f;
-            for (uint32_t ch = 0; ch < numChannels; ++ch) {
-                sum += std::abs(samples[frame * numChannels + ch]);
-            }
-            maxAmp = std::max(maxAmp, sum / numChannels);
-        }
-        waveform[bin] = std::min(1.0f, maxAmp);
-    }
-
-    return waveform;
-}
-
 std::string truncateToWidth(NUIRenderer& renderer, const std::string& text, float fontSize, float maxWidth) {
     if (maxWidth <= 0.0f) return "";
     if (renderer.measureText(text, fontSize).width <= maxWidth) {
@@ -107,6 +79,9 @@ void FilePreviewPanel::setFile(const FileItem* file) {
         std::lock_guard<std::mutex> lock(waveformMutex_);
         waveformData_.clear();
     }
+
+    playheadPosition_ = 0.0;
+    duration_ = 0.0; // the engine reports the new sound's; the last one's must not size its picture
 
     currentGeneration_++;
 
@@ -233,9 +208,8 @@ void FilePreviewPanel::waveformWorker(const std::string& path, uint64_t generati
     uint32_t sampleRate = 0;
     uint32_t numChannels = 0;
 
-    constexpr uint64_t kPreviewMaxFrames = 48000 * 24;
-    constexpr double kPreviewMaxSeconds = static_cast<double>(kPreviewMaxFrames) / 48000.0;
-    bool success = Aestra::Audio::decodeAudioPreview(path, audioData, sampleRate, numChannels, kPreviewMaxSeconds);
+    bool success = Aestra::Audio::decodeAudioPreview(path, audioData, sampleRate, numChannels,
+                                                    PreviewWindow::kDecodeSeconds);
 
     if (generation != currentGeneration_.load(std::memory_order_acquire)) {
         finishStale();
@@ -243,7 +217,7 @@ void FilePreviewPanel::waveformWorker(const std::string& path, uint64_t generati
     }
 
     if (success && !audioData.empty()) {
-        std::vector<float> waveform = generateWaveformFromAudio(audioData, numChannels, 1024);
+        std::vector<float> waveform = PreviewWindow::levels(audioData, numChannels, sampleRate);
 
         std::lock_guard<std::mutex> lock(waveformMutex_);
         if (generation == currentGeneration_.load(std::memory_order_acquire)) {
@@ -335,11 +309,6 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
     const float xs = theme.getFontSize("xs");
     const float s = theme.getFontSize("s");
 
-    float progress = 0.0f;
-    if (duration_ > 0.0) {
-        progress = std::clamp(static_cast<float>(playheadPosition_ / duration_), 0.0f, 1.0f);
-    }
-
     // Label and name
     const NUIRect labelRow(bounds.x + padX, bounds.y + 8.0f, laneW, 16.0f);
     const std::string label = isPlaying_ ? "PLAYING" : "PREVIEW";
@@ -353,31 +322,42 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
                       theme.getColor("textPrimary"));
 
     const bool light = theme.getCurrentTheme().mode == 1;
-    // Waveform: the whole sound, teal while it plays, a white playhead line.
+    // Waveform: the seconds that are playing, teal while they play, with the playhead over the moment being heard.
     const NUIRect wave(bounds.x + padX, bounds.y + 28.0f, laneW, 30.0f);
     scrubberBounds_ = wave;
     renderer.fillRect(wave, theme.getColor(light ? "backgroundPrimary" : "editorWell"));
     {
         std::lock_guard<std::mutex> lock(waveformMutex_);
-        if (!waveformData_.empty() && wave.width > 0.0f) {
+        const double decoded = static_cast<double>(waveformData_.size()) / PreviewWindow::kLevelsPerSecond;
+        if (!isSeekDragging_) { // a scrub moves through a picture that holds still
+            const auto w = PreviewWindow::at(playheadPosition_,
+                                             duration_ > 0.0 ? duration_ : std::min(decoded, PreviewWindow::kSpanSeconds));
+            windowStart_ = w.start;
+            windowSpan_ = w.span;
+        }
+        if (!waveformData_.empty() && wave.width > 0.0f && windowSpan_ > 0.0) {
             const float midY = wave.y + wave.height * 0.5f;
             const float maxAmp = wave.height * 0.44f;
-            const float perPx = static_cast<float>(waveformData_.size()) / wave.width;
-            const NUIColor rest = muted.withAlpha(light ? 0.65f : 0.42f);
-            for (float x = 0.0f; x < wave.width; x += 2.0f) {
-                int a = std::clamp(static_cast<int>(x * perPx), 0, static_cast<int>(waveformData_.size()) - 1);
-                int b = std::clamp(static_cast<int>((x + 2.0f) * perPx), a + 1, static_cast<int>(waveformData_.size()));
-                float amp = 0.0f;
-                for (int i = a; i < b; ++i) amp = std::max(amp, waveformData_[static_cast<size_t>(i)]);
-                const float h = std::max(1.0f, amp * maxAmp * 2.0f);
-                renderer.drawLine(NUIPoint(wave.x + x, midY - h * 0.5f), NUIPoint(wave.x + x, midY + h * 0.5f), 1.0f,
-                                  isPlaying_ ? live.withAlpha(light ? 1.0f : 0.85f) : rest);
+            const NUIColor ink = isPlaying_ ? live.withAlpha(light ? 1.0f : 0.85f) : muted.withAlpha(light ? 0.65f : 0.42f);
+            // Bars belong to moments, not to pixels, so they travel with the sound instead of flickering in place.
+            constexpr float kBarStep = 2.0f;
+            const double barSeconds = windowSpan_ * kBarStep / wave.width;
+            const double first = std::floor(windowStart_ / barSeconds);
+            const float shift = std::round(static_cast<float>((first - windowStart_ / barSeconds) * kBarStep));
+            for (int k = 0;; ++k) {
+                const float x = shift + static_cast<float>(k) * kBarStep;
+                if (x >= wave.width) break;
+                if (x < 0.0f) continue;
+                const double from = (first + k) * barSeconds;
+                const float h = std::max(1.0f, PreviewWindow::peak(waveformData_, from, from + barSeconds) * maxAmp * 2.0f);
+                renderer.drawLine(NUIPoint(wave.x + x, midY - h * 0.5f), NUIPoint(wave.x + x, midY + h * 0.5f), 1.0f, ink);
             }
         }
     }
-    if (duration_ > 0.0 && (isPlaying_ || progress > 0.0f)) {
-        const float px = wave.x + wave.width * progress;
-        renderer.drawLine(NUIPoint(px, wave.y), NUIPoint(px, wave.bottom()), 1.0f, theme.getColor("textPrimary"));
+    if (duration_ > 0.0 && windowSpan_ > 0.0 && (isPlaying_ || playheadPosition_ > 0.0)) {
+        const auto at = std::clamp((playheadPosition_ - windowStart_) / windowSpan_, 0.0, 1.0);
+        const float px = std::round(wave.x + (wave.width - 1.0f) * static_cast<float>(at));
+        renderer.fillRect(NUIRect(px, wave.y, 1.0f, wave.height), theme.getColor("textPrimary"));
     }
 
     // Facts: what the header told us.
@@ -468,8 +448,7 @@ bool FilePreviewPanel::onMouseEvent(const NUIMouseEvent& event) {
     auto seekFromPosition = [&](const NUIPoint& pos) {
         if (duration_ <= 0.0 || scrubberBounds_.width <= 0.0f) return;
         float relativeX = pos.x - scrubberBounds_.x;
-        float progress = std::clamp(relativeX / scrubberBounds_.width, 0.0f, 1.0f);
-        double seekTime = progress * duration_;
+        const double seekTime = PreviewWindow::Window{windowStart_, windowSpan_}.timeAt(relativeX / scrubberBounds_.width);
         if (onSeek_) onSeek_(seekTime);
     };
 
