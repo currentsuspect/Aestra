@@ -738,15 +738,18 @@ jobs:
           shot() { n=$((n+1)); f=$(printf '%02d-%s.png' "$n" "$1"); import -window root "$out/$f"; echo "- $f" >> "$GITHUB_STEP_SUMMARY"; }
           fail() { shot failure; echo "Failed: $1" >> "$GITHUB_STEP_SUMMARY"; echo "::error::$1"; exit 1; }
           # Start a program, screenshot it opening, check it is still up and its window came up, then close it.
+          # It runs in a process group of its own: the AppImage runtime forks Aestra and does not pass SIGTERM on, so
+          # the whole group is checked and closed, and nothing is left on the screen for the next walkthrough.
           watch_app() {  # $1 = label, $2 = home used, rest = command
             label=$1; h=$2; shift 2
-            ( cd "${APP_CWD:-$PWD}" && exec "$@" ) > "$out/$label.out" 2>&1 & pid=$!
+            ( cd "${APP_CWD:-$PWD}" && exec setsid "$@" ) > "$out/$label.out" 2>&1 & pid=$!
             sleep 5;  shot "$label-starting"
             sleep 10; shot "$label-open"
             sleep 10; shot "$label-after-25s"
-            kill -0 "$pid" 2>/dev/null || { cat "$out/$label.out"; fail "$label: Aestra stopped by itself"; }
-            kill -TERM "$pid"; for i in $(seq 20); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
-            kill -0 "$pid" 2>/dev/null && { echo "::warning::$label: Aestra still running 20 s after SIGTERM"; kill -KILL "$pid"; }
+            kill -0 -- "-$pid" 2>/dev/null || { cat "$out/$label.out"; fail "$label: Aestra stopped by itself"; }
+            kill -TERM -- "-$pid"; for i in $(seq 20); do kill -0 -- "-$pid" 2>/dev/null || break; sleep 1; done
+            kill -0 -- "-$pid" 2>/dev/null && { echo "::warning::$label: Aestra still running 20 s after SIGTERM"; kill -KILL -- "-$pid"; }
+            wait "$pid" 2>/dev/null || true
             log=$(ls -t "$h"/.local/state/aestra/aestra-*.log 2>/dev/null | head -1)
             [ -n "$log" ] || fail "$label: no run log written"
             cp "$log" "$out/$label-$(basename "$log")"
@@ -760,7 +763,7 @@ jobs:
           chmod +x "$img"
           APPIMAGE_EXTRACT_AND_RUN=1 APP_CWD="$HOME/Downloads" watch_app appimage "$HOME" "$img"
 
-          # 2. tar.gz: extract, run install.sh, start Aestra from the app-menu entry it wrote, uninstall.
+          # 2. tar.gz: extract, run install.sh, start Aestra with the command its app-menu entry gives, uninstall.
           export HOME="$RUNNER_TEMP/home-tarball"; mkdir -p "$HOME/Downloads"
           tar -xzf dl/Aestra-*-linux-x64.tar.gz -C "$HOME/Downloads"
           inst=$(find "$HOME/Downloads" -name install.sh | head -1)
@@ -773,15 +776,16 @@ jobs:
           exec_line=$(sed -n 's/^Exec=//p' "$entry" | sed 's/ %f$//; s/%%/%/g')
           eval "set -- $exec_line"
           APP_CWD=$(sed -n 's/^Path=//p' "$entry") watch_app menu-entry "$HOME" "$@"
-          mkdir -p "$HOME/.local/share/aestra-keep"; echo data > "$HOME/.local/share/aestra-keep/keep-me.txt"
+          # Aestra keeps preferences in ~/.local/share/Aestra and the plugin cache in ~/.local/share/AESTRA.
+          for d in Aestra AESTRA; do mkdir -p "$HOME/.local/share/$d"; echo data > "$HOME/.local/share/$d/keep-me.txt"; done
           sh "$HOME/.local/share/aestra-app/Aestra/install.sh" --uninstall > "$out/uninstall.out" 2>&1 || fail "install.sh --uninstall failed"
           cat "$out/uninstall.out"
           [ ! -e "$HOME/.local/share/aestra-app/Aestra" ] || fail "uninstall left the app folder"
           [ ! -e "$entry" ] || fail "uninstall left the app-menu entry"
-          [ -e "$HOME/.local/share/aestra-keep/keep-me.txt" ] || fail "uninstall removed user data"
+          for d in Aestra AESTRA; do [ -e "$HOME/.local/share/$d/keep-me.txt" ] || fail "uninstall removed user data in ~/.local/share/$d"; done
           [ -e "$HOME/.local/state/aestra" ] || fail "uninstall removed the run logs"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Passed: the AppImage ran; the tar.gz installed, opened from its menu entry, and uninstalled." >> "$GITHUB_STEP_SUMMARY"
+          echo "Passed: the AppImage ran; the tar.gz installed, its app-menu entry validated and its command opened Aestra, and it uninstalled." >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
