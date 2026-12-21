@@ -76,8 +76,19 @@ public:
     /** @brief Returns the full snapshot file path for a specific take. */
     static std::string resolveSnapshotPath(const std::string& projectPath, const TakeEntry& take);
 
+    /** @brief The largest manifest that loadManifest reads; a larger one is refused. */
+    static constexpr uintmax_t kMaxManifestBytes = 4ull * 1024ull * 1024ull;
+
     /** @brief Loads the manifest from disk. Returns ok=false if missing or corrupt. */
     static Manifest loadManifest(const std::string& projectPath);
+
+    /**
+     * @brief Reads a manifest's text by the rules loadManifest applies once it has read the file (version, take count,
+     *        ids). Lets another reader that opens the file its own way accept exactly the manifests Versions opens.
+     * @param projectPath Path to the project the manifest belongs to.
+     * @param contents    The manifest file's text, no larger than kMaxManifestBytes.
+     */
+    static Manifest parseManifest(const std::string& projectPath, const std::string& contents);
 
     /**
      * @brief Ensures a manifest exists, creating one with an initial take if needed.

@@ -14,6 +14,7 @@
 #include "PluginManager.h"
 #include "ProjectAssetPaths.h"
 #include "ProjectMigrations.h"
+#include "ProjectIdentity.h"
 #include "ProjectPresetsJson.h"
 #include "ProjectUpgradeCopy.h"
 #include "TrackHeightsJson.h"
@@ -633,6 +634,11 @@ namespace {
 
         return true;
     }
+}
+
+bool Aestra::ProjectIdentity::hasProjectStructure(const JSON& root) {
+    std::string error; // the loader's own check, so a file read for its id is one it opens
+    return validateProjectStructure(root, error);
 }
 
 static bool writeAtomicallyImpl(const std::string& path, const std::string& contents,
@@ -1267,6 +1273,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         result.pluginStateCaptureFailed = true;
     saveMarkers(root, trackManager->markers()); // only when the project has some (MarkerJson.h)
     if (!trackManager->projectPresets().empty()) root.set("presets", projectPresetsToJson(trackManager->projectPresets()));
+    if (ProjectIdentity::isValid(trackManager->projectId())) root.set(ProjectIdentity::kKey, JSON(trackManager->projectId()));
 
     // 5. Optional UI state (panels, dialog, etc.)
     if (uiState) {
@@ -1526,10 +1533,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
     }
 
     // Version check
-    int fileVersion = 0;
-    if (root.has("version") && root["version"].isNumber() && std::isfinite(root["version"].asNumber())) {
-        fileVersion = root["version"].asInt();
-    }
+    const int fileVersion = ProjectVersion::of(root); // the one rule, shared with album links
 
     result.sourceSchemaVersion = fileVersion;
     result.resultingSchemaVersion = fileVersion;
@@ -1953,6 +1957,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         loadMarkers(root, trackManager->markers()); // a file with no markers loads with none (MarkerJson.h)
         // 5. Load Arsenal Units (must load before patterns - patterns reference unitId in MIDI note data)
         if (root.has("presets")) trackManager->projectPresets() = projectPresetsFromJson(root["presets"]); // FD-72
+        trackManager->projectId() = ProjectIdentity::fromJson(root); // "" when the file has none or a malformed one
         if (root.has("arsenal")) {
             trackManager->getUnitManager().loadFromJSON(root["arsenal"]);
         }

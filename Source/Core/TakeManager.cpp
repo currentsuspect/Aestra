@@ -22,7 +22,7 @@ constexpr int TAKE_MANIFEST_VERSION = 1;
 constexpr size_t TAKE_MAX_ENTRIES = 256;
 constexpr size_t TAKE_MAX_STEPS = 4096;
 constexpr size_t TAKE_MAX_STRING_BYTES = 4096;
-constexpr uintmax_t TAKE_MAX_MANIFEST_BYTES = 4ull * 1024ull * 1024ull;
+constexpr uintmax_t TAKE_MAX_MANIFEST_BYTES = TakeManager::kMaxManifestBytes;
 
 std::atomic<uint64_t> g_takeIdCounter{1};
 
@@ -321,6 +321,13 @@ TakeManager::Manifest TakeManager::loadManifest(const std::string& projectPath) 
     }
 
     const std::string contents((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    return parseManifest(projectPath, contents);
+}
+
+TakeManager::Manifest TakeManager::parseManifest(const std::string& projectPath, const std::string& contents) {
+    Manifest manifest;
+    manifest.projectPath = projectPath;
+
     Aestra::JSON root = Aestra::JSON::parse(contents);
     if (!root.isObject()) {
         return makeErrorManifest(projectPath, "Takes manifest is not valid JSON");
