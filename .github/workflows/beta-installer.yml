@@ -327,6 +327,10 @@ jobs:
           cat > "$appdir/AppRun" <<'RUN'
           #!/bin/sh
           here=$(dirname "$(readlink -f "$0")")
+          # The app reads argv[1] as the project; keep a relative path valid after the cd below.
+          if [ $# -gt 0 ] && [ -e "$1" ]; then
+            first=$(readlink -f -- "$1"); shift; set -- "$first" "$@"
+          fi
           cd "$here/app" || exit 1
           exec ./Aestra "$@"
           RUN

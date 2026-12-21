@@ -67,13 +67,16 @@ rm -rf -- "$app.old"
 
 cp -- "$app/aestra-256.png" "$icon"
 cp -- "$app/aestra-project.xml" "$mime"
+# Exec is a quoted argument in a desktop entry: escape " ` $ \ inside the quotes, then double every backslash for
+# the string value, then write a literal % as %%, so an install path with any of these still launches.
+exec_path=$(printf '%s' "$app/Aestra" | sed -e 's/[\\"`$]/\\&/g' -e 's/\\/\\\\/g' -e 's/%/%%/g')
 cat > "$desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=Aestra
 GenericName=Digital Audio Workstation
 Comment=Make music
-Exec="$app/Aestra" %f
+Exec="$exec_path" %f
 Path=$app
 Icon=studio.aestra.Aestra
 Terminal=false
