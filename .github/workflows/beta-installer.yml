@@ -813,8 +813,10 @@ jobs:
           retention-days: 14
 
   # Puts the build on the public stable channel. Runs only when the owner asks for it by hand, from develop, main or a
-  # release branch, and only after both installers passed their smoke tests and tester walkthroughs. The update package goes first, then the
-  # installers: a failure part-way leaves the website on the previous installer, never on a missing one.
+  # release branch, and only after both installers passed their smoke tests and tester walkthroughs. Each file is uploaded
+  # before the feed or link that names it, so nothing ever points at a missing file. A failure part-way can leave one
+  # platform on the new build and the other on the previous one: re-run this job to finish (uploading the same files
+  # again succeeds; the Worker refuses only different bytes under a published name).
   publish:
     name: Publish to the stable channel
     needs: [version, windows, linux, linux-appimage-check, windows-walkthrough, linux-walkthrough]

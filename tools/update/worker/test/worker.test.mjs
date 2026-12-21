@@ -230,6 +230,8 @@ test('CI names the newest installer, and the download link follows it', async ()
   assert.equal((await put('/stable/windows-x64/installer.json', pointer('Aestra-0.9.0-beta.1-windows-x64.zip', 3))).status, 400);
   assert.equal((await put('/stable/windows-x64/installer.json', pointer(APPIMAGE, 3))).status, 400);
   assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, '1.0.0'))).status, 400);
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, '0.9.0'))).status, 400, 'the whole version, not a part of it');
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, 'beta.1'))).status, 400);
   assert.equal((await put('/stable/windows-x64/installer.json', 'not json')).status, 400);
   assert.equal((await put('/early/windows-x64/installer.json', pointer(SETUP, 3))).status, 409, 'never on early');
   assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/installer.json', {}, pointer(SETUP, 3)), env)).status, 401);
@@ -280,6 +282,23 @@ function ctx() {
   return { waitUntil: (p) => waits.push(p), done: () => Promise.all(waits) };
 }
 
+test('a published stable file never changes: the same bytes again succeed, different bytes are refused', async () => {
+  const env = setup();
+  const put = (path, body) => worker.fetch(req('PUT', path, up, body), env);
+  assert.equal((await put(`/stable/windows-x64/${SETUP}`, 'MZ-first')).status, 200);
+  const again = await put(`/stable/windows-x64/${SETUP}`, 'MZ-first');
+  assert.equal(again.status, 200, 'a re-run of the publish job can finish a part-way release');
+  assert.equal((await put(`/stable/windows-x64/${SETUP}`, 'MZ-other')).status, 409);
+  assert.equal((await put(`/stable/windows-x64/${SETUP}`, 'MZ-firstX')).status, 409, 'a different size too');
+  assert.equal(env.RELEASES.objects.get(`stable/windows-x64/${SETUP}`).toString(), 'MZ-first');
+  // Feeds may move on, early files and tools may be replaced as before.
+  await env.RELEASES.put('early/windows-x64/Aestra-2.zip', 'a');
+  assert.equal((await put('/early/windows-x64/Aestra-2.zip', 'b')).status, 200);
+  const tool = '/tools/deep-filter/0.5.6/deep-filter-0.5.6-x86_64-unknown-linux-musl';
+  assert.equal((await put(tool, 'ELF1')).status, 200);
+  assert.equal((await put(tool, 'ELF2')).status, 200);
+});
+
 test('public files are kept in the edge cache; founder files, feeds and pointers never are', async () => {
   await withCache(async (cache) => {
     const env = setup();
@@ -303,13 +322,15 @@ test('public files are kept in the edge cache; founder files, feeds and pointers
     await env2.RELEASES.put('stable/windows-x64/latest.json', '{}');
     await env2.RELEASES.put('early/windows-x64/Aestra-2.zip', 'PKearly');
     await env2.RELEASES.put(`stable/linux-x64/${APPIMAGE}`, '0123456789');
+    await env2.RELEASES.put('tools/deep-filter/0.5.6/deep-filter-0.5.6-x86_64-unknown-linux-musl', 'ELF');
     c = ctx();
+    await worker.fetch(req('GET', '/tools/deep-filter/0.5.6/deep-filter-0.5.6-x86_64-unknown-linux-musl'), env2, c);
     await worker.fetch(req('GET', '/stable/windows-x64/latest.json'), env2, c);
     await worker.fetch(req('GET', '/early/windows-x64/Aestra-2.zip', { authorization: `Bearer ${FOUNDER}` }), env2, c);
     const part = await worker.fetch(req('GET', `/stable/linux-x64/${APPIMAGE}`, { range: 'bytes=2-' }), env2, c);
     assert.equal(part.status, 206, 'a first Range request is answered from the bucket');
     await worker.fetch(req('HEAD', `/stable/linux-x64/${APPIMAGE}`), env2, c);
     await c.done();
-    assert.equal(cache.puts, 1, 'no feed, founder file, partial or HEAD response was stored');
+    assert.equal(cache.puts, 1, 'no feed, founder file, tool, partial or HEAD response was stored');
   });
 });

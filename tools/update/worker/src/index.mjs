@@ -14,8 +14,9 @@
 //   PUT      /stable/<platform>/installer.json        CI names the newest installer (tools/update/publish_installer.sh); the
 //                                                     file it names must already be here with the size it claims
 //
-// Public files (`stable` packages and installers, tools) are kept in Cloudflare's cache in each data center that serves
-// them, so after the first download in a city the rest come from that city, not from the bucket. Founder files never are.
+// Public `stable` packages and installers are kept in Cloudflare's cache in each data center that serves them, so after
+// the first download in a city the rest come from that city, not from the bucket. They are stored once: the same name
+// never gets different bytes. Founder files, feeds, pointers and tools are never cached.
 //
 // Channels: `stable` is public. `early` is for founders: every read needs `Authorization: Bearer <founder key>`; the key
 // is hashed here and looked up in the FOUNDERS KV namespace (only hashes are stored, so reading the namespace does not
@@ -131,10 +132,32 @@ function isUploader(req, env) {
   return Boolean(env.UPLOAD_KEY) && sameBytes(bearer(req), env.UPLOAD_KEY);
 }
 
-/** A public file the edge may keep: a stable package or installer, or a tool. Never a feed or a pointer, never `early`. */
+/**
+ * A file the edge may keep: a stable package or installer. These never change once published (see putOnce), so a
+ * cached copy is always the published one. Never a feed or a pointer, never `early`, and never a tool: a tool can be
+ * corrected in place at its pinned URL (publish_tool.sh), which a cached copy would hide.
+ */
 function edgeCacheable(route) {
-  if (route.isTool) return true;
-  return route.channel === 'stable' && !route.file.endsWith('.json');
+  return !route.isTool && route.channel === 'stable' && !route.file.endsWith('.json');
+}
+
+/**
+ * Stores a stable package or installer once. Uploading the same bytes again succeeds (so a publish job can be re-run
+ * to finish a part-way release); different bytes under a name already published are refused, because Cloudflare's
+ * edge may already be serving the first copy. A changed build needs a new version, hence a new file name.
+ */
+async function putOnce(req, env, key) {
+  const existing = await env.RELEASES.get(key);
+  if (!existing) {
+    await env.RELEASES.put(key, req.body, { httpMetadata: { contentType: 'application/octet-stream' } });
+    return json({ ok: true });
+  }
+  const incoming = new Uint8Array(await req.arrayBuffer());
+  const current = existing.size === incoming.length ? new Uint8Array(await new Response(existing.body).arrayBuffer()) : null;
+  let same = current !== null;
+  for (let i = 0; same && i < incoming.length; i++) same = incoming[i] === current[i];
+  if (same) return json({ ok: true, unchanged: true });
+  return json({ error: 'already published with different bytes: a changed build needs a new version' }, 409);
 }
 
 async function serve(req, env, route, ctx) {
@@ -212,6 +235,11 @@ async function redirectToInstaller(env, platform) {
   });
 }
 
+/** The one file name an installer of this version may have, so the pointer's version is exactly the file's. */
+function installerName(platform, version) {
+  return platform === 'windows-x64' ? `Aestra-${version}-windows-x64-setup.exe` : `Aestra-${version}-linux-x64.AppImage`;
+}
+
 /** CI names the newest installer. Only on `stable`, only an installer's name, only once the file is here at that size. */
 async function putInstallerPointer(req, env, route) {
   if (route.channel !== 'stable' || !INSTALLER_FILE[route.platform]) return json({ error: 'wrong place' }, 409);
@@ -222,7 +250,7 @@ async function putInstallerPointer(req, env, route) {
     return json({ error: 'json' }, 400);
   }
   const ok = doc && doc.schema === 1 && typeof doc.version === 'string' && typeof doc.file === 'string' &&
-    INSTALLER_FILE[route.platform].test(doc.file) && doc.file.includes(`-${doc.version}-`) &&
+    INSTALLER_FILE[route.platform].test(doc.file) && doc.file === installerName(route.platform, doc.version) &&
     Number.isSafeInteger(doc.size) && doc.size > 0 && /^[0-9a-f]{64}$/.test(doc.sha256 ?? '');
   if (!ok) return json({ error: 'shape' }, 400);
   const file = await env.RELEASES.head(`stable/${route.platform}/${doc.file}`);
@@ -297,6 +325,7 @@ export default {
         await env.RELEASES.put(route.key, text, { httpMetadata: { contentType: 'application/json' } });
         return json({ ok: true });
       }
+      if (route.channel === 'stable') return putOnce(req, env, route.key);
       await env.RELEASES.put(route.key, req.body, { httpMetadata: { contentType: 'application/octet-stream' } });
       return json({ ok: true });
     }

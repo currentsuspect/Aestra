@@ -29,10 +29,13 @@ Settings when you say so. The feed is signed; the app trusts the signature, not 
 - `publish_installer.sh` uploads the installer first, then the pointer; the Worker refuses a pointer whose file is not
   there at that size, or that names anything but an installer for that platform. Only on `stable`.
 - The Beta Installer workflow runs both scripts when started by hand with `publish: stable` (see `docs/technical/ci_workflows.md`).
-- Public files (stable packages and installers, tools) are kept in Cloudflare's cache in each data center that serves them
-  (Workers Cache API), so after the first download in a city the rest come from there, not from the bucket in Western
-  Europe. Feeds, pointers and everything on `early` are never cached at the edge. Downloads arrive under their own file
-  name (`Content-Disposition`).
+- Stable packages and installers are kept in Cloudflare's cache in each data center that serves them (Workers Cache
+  API), so after the first download in a city the rest come from there, not from the bucket in Western Europe. Feeds,
+  pointers, tools and everything on `early` are never cached at the edge. Downloads arrive under their own file name
+  (`Content-Disposition`).
+- A stable package or installer is published once: uploading the same bytes again succeeds, different bytes under a
+  name already there are refused (HTTP 409), since the edge may already serve the first copy. A changed build needs a
+  new version. If a publish stops part-way, re-run it to finish.
 
 ## Keys (none are in the repo)
 - **Signing key** (Ed25519): private half is the CI secret `AESTRA_UPDATE_SIGNING_KEY`, backed up in
