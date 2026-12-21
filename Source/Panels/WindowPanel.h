@@ -142,6 +142,8 @@ protected:
     /// What the panel draws: the frame and children by default. Panels that draw more override this (not onRender)
     /// and call WindowPanel::renderContent first.
     virtual void renderContent(AestraUI::NUIRenderer& renderer) { renderPanel(renderer); }
+    /// Runs once when setVisible(false) closes an open panel, whatever asked for the close (its X, a menu, a key).
+    virtual void onClosed() {}
 
 private:
     void renderPanel(AestraUI::NUIRenderer& renderer); // the panel itself, no motion

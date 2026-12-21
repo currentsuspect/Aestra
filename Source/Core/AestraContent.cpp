@@ -3484,7 +3484,7 @@ void AestraContent::playFromCurrentFocus() {
     if (focus == ViewFocus::Audition) {
         if (m_auditionEngine) {
             if (!m_auditionEngine->isPlaying()) {
-                stopSoundPreview();
+                stopPreviewsForAudition(); // the browser's preview, and a bounce or clip loop on the preview voice
             }
             m_auditionEngine->togglePlayPause();
         }
@@ -3520,7 +3520,7 @@ void AestraContent::stopFromCurrentFocus(bool hardStop) {
     if (m_patternClipPreviewActive && focus != ViewFocus::Arsenal) {
         stopPatternClipPreview(true);
     }
-
+    stopVersionPreview(); // every Stop, in any view, silences a version's bounce started from the Versions dock
     if (focus == ViewFocus::Audition) {
         if (m_auditionEngine) {
             m_auditionEngine->stop();
