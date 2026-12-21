@@ -13,6 +13,7 @@
 //     reading the playhead and stamping events cannot revive stale notes.
 #include "AudioEngine.h"
 #include "Playback/PatternPlaybackEngine.h"
+#include "RealtimeThreadGuard.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,6 +23,9 @@ namespace Aestra {
 namespace Audio {
 
 void AudioEngine::refillNoteSchedule() {
+    if (reportRealtimeMisuse("AudioEngine::refillNoteSchedule")) {
+        return;
+    }
     auto* scheduler = m_patternEngine.load(std::memory_order_acquire);
     if (!scheduler || !m_transportPlaying.load(std::memory_order_relaxed)) {
         return;

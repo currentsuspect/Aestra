@@ -1849,6 +1849,19 @@ target_include_directories(AestraTransportEdgesTest PRIVATE
 add_test(NAME AestraTransportEdgesTest COMMAND AestraTransportEdgesTest)
 set_tests_properties(AestraTransportEdgesTest PROPERTIES LABELS "audio;transport;playback;regression;contract:audio" TIMEOUT 120)
 
+# Notes keep being queued while the main loop is stuck in a present (a hidden desktop workspace)
+add_executable(AestraNoteScheduleKeeperTest AestraAudio/NoteScheduleKeeperTest.cpp)
+target_link_libraries(AestraNoteScheduleKeeperTest PRIVATE AestraAudio)
+target_include_directories(AestraNoteScheduleKeeperTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Tests
+)
+add_test(NAME AestraNoteScheduleKeeperTest COMMAND AestraNoteScheduleKeeperTest)
+set_tests_properties(AestraNoteScheduleKeeperTest PROPERTIES LABELS "audio;playback;regression;contract:audio" TIMEOUT 120)
+
 # A stop releases every sampler unit, including ones added after the engine was wired
 add_executable(AestraStopReleasesLateSamplerTest AestraAudio/StopReleasesLateSamplerTest.cpp)
 target_link_libraries(AestraStopReleasesLateSamplerTest PRIVATE AestraAudio)
