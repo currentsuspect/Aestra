@@ -595,20 +595,7 @@ void TrackManagerUI::onUpdate(double deltaTime) {
         m_activeContextMenu = nullptr;
     }
 
-    if (m_loopPreset == TimelineLoopPreset::Project && m_trackManager) {
-        double projectEndBeat = m_trackManager->getPlaylistModel().getTotalDurationBeats();
-        projectEndBeat = resolveProjectLoopEndBeat(projectEndBeat, m_beatsPerBar);
-
-        if (std::abs(projectEndBeat - m_lastProjectLoopExtentBeats) > 1e-3) {
-            m_lastProjectLoopExtentBeats = projectEndBeat;
-            setLoopRegion(0.0, projectEndBeat, true);
-            if (m_onLoopRegionUpdate) {
-                m_onLoopRegionUpdate(0.0, projectEndBeat);
-            }
-        }
-    } else {
-        m_lastProjectLoopExtentBeats = -1.0;
-    }
+    followSongWithLoop();
 
     // Animate Menu Icon Rotation
     float targetRot = m_activeContextMenu ? 90.0f : 0.0f;

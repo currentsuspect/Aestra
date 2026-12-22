@@ -448,8 +448,32 @@ void testNewProjectViewShowsSixteenBarsFromTheStart() {
           "shown again: 16 bars from bar 1 at the width it is seen at");
 }
 
+// Opening a project shows its own loop, or the whole song when it has none; never the last project's (owner, 22 Dec 2026).
+void testOpeningAProjectReplacesTheLoop() {
+    Fixture f;
+    double heardStart = -1.0, heardEnd = -1.0;
+    f.ui->setOnLoopRegionUpdate([&](double a, double b) { heardStart = a; heardEnd = b; });
+    f.ui->selectLoopRange(40.0, 48.0); // the last project's
+    const int selection = f.ui->getLoopPreset();
+    f.ui->restoreLoop(6, 0.0, 0.0);
+    const double songEnd = f.ui->getLoopEndBeat();
+    check(f.ui->isLoopEnabled() && f.ui->getLoopStartBeat() == 0.0 && songEnd != 48.0, "no saved loop: the whole song");
+    check(heardStart == 0.0 && heardEnd == songEnd, "and playback loops what is shown");
+    f.ui->restoreLoop(selection, 8.0, 24.0);
+    check(f.ui->getLoopStartBeat() == 8.0 && f.ui->getLoopEndBeat() == 24.0 && heardStart == 8.0 && heardEnd == 24.0,
+          "a saved loop comes back, shown and played");
+    f.ui->onUpdate(1.0 / 60.0);
+    check(f.ui->getLoopEndBeat() == 24.0, "and stays");
+    f.ui->restoreLoop(0, 0.0, 0.0);
+    check(!f.ui->isLoopEnabled(), "a project saved with the loop off opens with it off");
+    f.ui->selectLoopRange(40.0, 48.0);
+    f.ui->showStartOfNewProject();
+    check(f.ui->getLoopStartBeat() == 0.0 && f.ui->getLoopEndBeat() == songEnd, "a new project starts with the default");
+}
+
 int main() {
     std::cout << "MarkerRulerTest: song markers on the ruler\n";
+    testOpeningAProjectReplacesTheLoop();
     testMAddsAMarkerAtThePlayhead();
     testClickingAChipGoesThere();
     testDraggingAChipMovesItAsOneUndoStep();

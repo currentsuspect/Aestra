@@ -6,6 +6,7 @@
 #include "Plugin/PluginHost.h"
 #include "ProjectMigrations.h"
 #include "ProjectVersion.h"
+#include "TrackHeightsJson.h"
 #include "TrackManager.h"
 
 #include <chrono>
@@ -90,6 +91,7 @@ public:
         // Timeline track heights (TrackHeightsJson.h): the shared height (0 = not saved) and the resized rows.
         float trackHeight{0.0f};
         std::vector<std::pair<std::string, float>> trackHeights;
+        Aestra::TimelineLoopState loop; ///< each project keeps its own; a file without one loops the whole song
     };
 
     /**

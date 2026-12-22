@@ -272,12 +272,14 @@ void AestraApp::captureTimelineView(ProjectSerializer::UIState& state) const {
     auto timeline = m_content ? m_content->getTrackManagerUI() : nullptr;
     if (!timeline) return;
     state.trackHeight = timeline->defaultTrackHeight();
+    state.loop = {timeline->getLoopPreset(), timeline->getLoopStartBeat(), timeline->getLoopEndBeat()};
     state.trackHeights.assign(timeline->rowHeightOverrides().begin(), timeline->rowHeightOverrides().end());
 }
 
 void AestraApp::applyTimelineView(const ProjectSerializer::UIState& state) {
     auto timeline = m_content ? m_content->getTrackManagerUI() : nullptr;
     if (!timeline) return;
+    timeline->restoreLoop(state.loop.preset, state.loop.startBeat, state.loop.endBeat);
     if (state.trackHeight <= 0.0f) { // a file saved without heights opens at the default, not the last project's
         timeline->restoreTrackHeights(Aestra::Audio::TrackManagerUI::kDefaultTrackHeight, {});
         return;

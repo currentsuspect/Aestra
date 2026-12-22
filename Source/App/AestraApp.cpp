@@ -2379,9 +2379,8 @@ ProjectSerializer::LoadResult AestraApp::applyLoadedProject(const std::string& p
 
     syncRecordingProjectPath(m_content, m_documentState.canonicalPath());
     reinitAutosaveManager();
-    if (result.ui) {
-        applyUIState(*result.ui);
-    }
+    if (result.ui) applyUIState(*result.ui);
+    else applyTimelineView({}); // never the last project's loop or heights
     // Loading may change the project (and its takes manifest) out from under
     // an open Takes panel — re-pull the providers.
     if (m_content) {
