@@ -1617,6 +1617,16 @@ target_include_directories(AestraEffectChainSnapshotTest PRIVATE
 add_test(NAME AestraEffectChainSnapshotTest COMMAND AestraEffectChainSnapshotTest)
 set_tests_properties(AestraEffectChainSnapshotTest PROPERTIES LABELS "audio;plugin;contract:plugins")
 
+# An insert's dry/wet knob and on/off switch: no cancelled frequencies, no clicks, no old echoes.
+add_executable(EffectChainDryWetTest AestraAudio/EffectChainDryWetTest.cpp)
+target_link_libraries(EffectChainDryWetTest PRIVATE AestraAudio)
+target_include_directories(EffectChainDryWetTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME EffectChainDryWetTest COMMAND EffectChainDryWetTest)
+set_tests_properties(EffectChainDryWetTest PROPERTIES LABELS "audio;plugin;contract:plugins")
+
 # Stretch-to-Target (V8-W1, SPEC-001): the generator and ranker, checked against hand-worked rankings.
 add_executable(StretchTargetsTest AestraAudio/StretchTargetsTest.cpp)
 target_include_directories(StretchTargetsTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
