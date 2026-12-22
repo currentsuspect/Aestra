@@ -68,6 +68,8 @@ void AestraTransientEditor::followHit() {
     const float fall = std::exp(-1.0f / 9.0f); // hold a peak across a bass cycle, so the outline is not its wave
     const uint64_t fresh = std::min<uint64_t>(m_history.count() - m_seen, m_history.size());
     m_seen = m_history.count();
+    if (m_gaps != m_history.gaps()) m_heldAt = kHeld; // part of this hit was missed: wait for the next
+    m_gaps = m_history.gaps();
     for (uint64_t age = fresh; age-- > 0;) {
         const auto& column = m_history.at(static_cast<size_t>(age));
         m_followIn = std::max(column.inPeak(), m_followIn * fall);
@@ -84,10 +86,11 @@ void AestraTransientEditor::followHit() {
         const auto peakDb = [&](const std::array<float, kHeld>& h) {
             return levelDb(*std::max_element(h.begin(), h.begin() + kAttackEnds));
         };
+        const size_t end = EditorKit::tailEnd(m_heldIn.data(), 80, 300);
         const auto tailDb = [&](const std::array<float, kHeld>& h) {
             float power = 0.0f;
-            for (size_t i = 80; i < 300; ++i) power += h[i] * h[i];
-            return 10.0f * std::log10(std::max(1.0e-12f, power / 220.0f));
+            for (size_t i = 80; i < end; ++i) power += h[i] * h[i];
+            return 10.0f * std::log10(std::max(1.0e-12f, power / static_cast<float>(end - 80)));
         };
         m_hitDb = peakDb(m_heldOut) - peakDb(m_heldIn);
         m_tailDb = tailDb(m_heldOut) - tailDb(m_heldIn);
@@ -123,7 +126,7 @@ void AestraTransientEditor::drawPicture(NUIRenderer& renderer, bool bypassed) {
         renderer.drawPolyline(in.data(), kN, 1.0f, c.inkSoft.withAlpha(0.7f));
     }
     renderer.drawPolyline(out.data(), kN, 2.0f, bypassed ? c.inkOff : c.ink);
-    if (m_heldAt < kHeld) renderer.fillRect(NUIRect(std::round(tx(m_heldAt)), p.y, 1.0f, p.height), c.inkSoft);
+    if (m_heldAt < kHeld) renderer.fillRect(NUIRect(std::round(tx(m_heldAt)), p.y + 20.0f, 1.0f, p.height - 20.0f), c.inkSoft);
 
     char head[64];
     std::snprintf(head, sizeof(head), "Hit %+.1f dB   Tail %+.1f dB", bypassed ? 0.0 : static_cast<double>(m_hitDb),

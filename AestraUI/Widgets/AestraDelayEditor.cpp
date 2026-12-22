@@ -140,13 +140,16 @@ void AestraDelayEditor::drawPicture(NUIRenderer& renderer, bool bypassed) {
         bar(column.in, bypassed ? c.inkOff : c.inkSoft);
     }
 
-    // Each hit skips forward like a stone; every landing is a repeat.
-    const auto skip = [&](const Hit& hit, float periodMs, float side, bool alternate) {
+    // Each hit skips forward like a stone; every landing is a repeat. In ping-pong it crosses over and back, and the two
+    // landings of a pair are equally loud.
+    const auto skip = [&](const Hit& hit, float firstMs, float secondMs, float side, bool alternate) {
         const double age = static_cast<double>(m_history.count() - 1 - hit.column) * m_history.columnSeconds();
-        const double period = periodMs * 0.001;
+        const auto landing = [&](int n) { return ((n + 1) / 2 * firstMs + n / 2 * secondMs) * 0.001; };
         for (int n = 1; n <= kMostHops; ++n) {
-            const double from = age - (n - 1) * period, to = age - n * period; // seconds ago
-            const float level = std::min(1.0f, hit.level / m_scale) * std::pow(fb, static_cast<float>(n - 1));
+            const double from = age - landing(n - 1), to = age - landing(n); // seconds ago
+            const double period = from - to;
+            const int fades = alternate ? (n - 1) / 2 * 2 : n - 1;
+            const float level = std::min(1.0f, hit.level / m_scale) * std::pow(fb, static_cast<float>(fades));
             if (from <= 0.0 || level < 0.03f) break;
             if (from > kShownSeconds) continue;
             const float flown = to >= 0.0 ? 1.0f : static_cast<float>(from / period);
@@ -164,10 +167,10 @@ void AestraDelayEditor::drawPicture(NUIRenderer& renderer, bool bypassed) {
     if (!bypassed) {
         for (const Hit& hit : m_hits) {
             if (pingPong) {
-                skip(hit, (tL + tR) * 0.5f, 1.0f, true);
+                skip(hit, tL, tR, 1.0f, true);
             } else {
-                skip(hit, tL, 1.0f, false);
-                if (std::fabs(off) > 0.5f) skip(hit, tR, -1.0f, false);
+                skip(hit, tL, tL, 1.0f, false);
+                if (std::fabs(off) > 0.5f) skip(hit, tR, tR, -1.0f, false);
             }
         }
     }
@@ -182,7 +185,7 @@ void AestraDelayEditor::drawPicture(NUIRenderer& renderer, bool bypassed) {
     }
     EditorKit::drawTextRight(renderer, head, w.right() - 12.0f, w.y + 16.0f, 14.0f, c.ink);
     char sub[64];
-    if (pingPong) std::snprintf(sub, sizeof(sub), "Ping-pong, alternating");
+    if (pingPong) std::snprintf(sub, sizeof(sub), "Ping-pong, left then right");
     else if (std::fabs(off) > 0.5f)
         std::snprintf(sub, sizeof(sub), "L %d ms - R %d ms", static_cast<int>(std::lround(tL)), static_cast<int>(std::lround(tR)));
     else std::snprintf(sub, sizeof(sub), "L and R together");

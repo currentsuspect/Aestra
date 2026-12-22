@@ -63,9 +63,12 @@ void floatingCard(NUIRenderer& renderer, const NUIRect& rect, float radius, cons
 /// The one outline everywhere: 2px of focusRing, 2px off the control, on keyboard focus only.
 void focusRing(NUIRenderer& renderer, const NUIRect& rect, float radius, float gap = 2.0f);
 
-/// The fixed pane of glass over a read-only display (graphs, VU faces, scopes). Draw it after the display.
+/// The fixed pane of glass over a read-only display (graphs, VU faces, scopes).
 /// Never over a control, the timeline, clips or the mixer's bar meters.
-void glass(NUIRenderer& renderer, const NUIRect& rect, float radius);
+/// Two halves: draw the reflection before what is behind the glass and the rim after it. On light themes the reflection
+/// is nearly opaque white, and drawn over text it hides it.
+void glassReflection(NUIRenderer& renderer, const NUIRect& rect, float radius);
+void glassRim(NUIRenderer& renderer, const NUIRect& rect, float radius);
 
 /// Design Spec, Slider (locked): a fader on its side. A 6px sunk slot across @p track (centred vertically), the
 /// travelled part in primary from the left, or from @p origin for a bipolar value (pan, width), with a 1px centre tick.

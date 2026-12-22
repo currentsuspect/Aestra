@@ -294,8 +294,23 @@ void testHistoryHoldsPeaksAndEmpties() {
     play(limit, 1.0, 0.5f, false, [&] { history.update(0.01); });
     check(std::abs(history.at(20).inPeak() - 0.5f) < 0.02f, "a column holds the true peak that went in");
     check(history.count() >= 95 && history.count() <= 101, "one second is a hundred 10 ms columns");
+    check(history.gaps() == 0, "nothing was missed");
     for (int i = 0; i < 300; ++i) history.update(0.01);
     check(history.at(0).inPeak() == 0.0f, "a stopped plugin's history runs on into silence");
+}
+
+void testAStalledWindowSaysWhatItMissed() {
+    for (double stall : {0.3, 1.5}) {
+        auto limit = ready<Aestra::Audio::Plugins::AestraLimit>();
+        EditorKit::PictureHistory history(limit, 200, 0.01);
+        history.update(0.01);
+        play(limit, stall, 0.5f, false, [] {});
+        history.update(stall);
+        if (stall < 0.5)
+            check(history.gaps() == 0 && history.count() >= 25, "a third of a second's stall loses nothing");
+        else
+            check(history.gaps() == 1, "a longer stall is known to have lost sound");
+    }
 }
 
 void testHitsAreCountedOnce() {
@@ -307,6 +322,14 @@ void testHitsAreCountedOnce() {
     int extra = 0;
     for (int c = 0; c < 200; ++c) extra += steady.isHit(0.5f, 0.01, 0.06) && c > 0;
     check(extra == 0, "a held sound is not a row of hits");
+}
+
+void testATailEndsWhereTheNextSoundBegins() {
+    std::vector<float> levels(300);
+    for (size_t i = 0; i < levels.size(); ++i) levels[i] = 0.5f * std::exp(-static_cast<float>(i) * 0.02f);
+    check(EditorKit::tailEnd(levels.data(), 80, 300) == 300, "a lone tail runs to the end");
+    for (size_t i = 250; i < levels.size(); ++i) levels[i] += 0.03f; // a quiet hat over the end of a kick
+    check(EditorKit::tailEnd(levels.data(), 80, 300) == 250, "a quiet hat over a kick's tail ends the tail");
 }
 
 template <class Editor, class Plugin> void opensAndDraws(const std::string& name) {
@@ -343,7 +366,9 @@ int main() {
     testNotesAreFoundWhereTheySound();
     testAddedSoundIsOnlyWhatWasNotThere();
     testHistoryHoldsPeaksAndEmpties();
+    testAStalledWindowSaysWhatItMissed();
     testHitsAreCountedOnce();
+    testATailEndsWhereTheNextSoundBegins();
     testEveryEditorDraws();
     testSpectrumReadsTrueLevels();
     testTheRoomHoldsWhatArrived();

@@ -22,7 +22,7 @@ class PluginPictureFeed {
 public:
     enum Lane : uint32_t { InLeft, InRight, OutLeft, OutRight, kLanes };
 
-    static constexpr uint32_t kFrames = 1u << 14;      ///< ring length: 0.34 s at 48 kHz
+    static constexpr uint32_t kFrames = 1u << 15;      ///< ring length: 0.68 s at 48 kHz
     static constexpr uint32_t kMaxCapture = 1u << 12;  ///< most frames one block may add; a longer block keeps its end
     static constexpr uint32_t kMaxRead = kFrames - 2 * kMaxCapture;
 

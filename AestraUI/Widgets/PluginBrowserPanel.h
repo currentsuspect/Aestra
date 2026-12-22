@@ -439,7 +439,7 @@ private:
     float m_scrollOffset = 0.0f;
 
     // Double-click detection
-    std::chrono::steady_clock::time_point m_lastClickTime{};
+    NUIDoubleClickTracker m_rowClickTracker;
     int m_lastClickSlot = -1;
 
     // Drag Interaction State

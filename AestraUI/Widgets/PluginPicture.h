@@ -91,7 +91,7 @@ public:
     double sampleRate() const;
 
 private:
-    void matchLevel();
+    void matchLevel(double sampleRate);
 
     std::shared_ptr<Aestra::Audio::IPluginInstance> m_instance;
     PictureWatch m_watch;
@@ -102,6 +102,9 @@ private:
     float m_added = 0.0f;
     bool m_matched = false;
 };
+
+/// Where the tail in @p levels[from..to) ends: at @p to, or where a later sound comes in on top of it, however quiet.
+size_t tailEnd(const float* levels, size_t from, size_t to);
 
 /// How loud each side was over time: one column of peaks for every @p columnSeconds of sound, newest first.
 class PictureHistory {
@@ -121,6 +124,8 @@ public:
     size_t size() const { return m_columns.size(); }
     uint64_t count() const { return m_count; } ///< columns finished since the editor opened
     double columnSeconds() const { return m_columnSeconds; }
+    /// How often sound was missed because the window stalled for longer than the feed holds.
+    uint64_t gaps() const { return m_gaps; }
 
 private:
     void push(const Column& column);
@@ -135,6 +140,7 @@ private:
     double m_carry = 0.0;   ///< fraction of a frame owed to the next column
     uint64_t m_read = 0;
     uint64_t m_count = 0;
+    uint64_t m_gaps = 0;
     size_t m_next = 0;
 };
 

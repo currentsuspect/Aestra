@@ -126,7 +126,8 @@ void AestraLimitEditor::drawMeters(NUIRenderer& renderer, bool bypassed) {
         const float cx = m.x + m.width * 0.5f;
         renderer.drawTextCentered(names[i], NUIRect(cx - 14.0f, m.y - 19.0f, 28.0f, 20.0f), 9.0f, c.inkMuted);
         char buf[16];
-        std::snprintf(buf, sizeof(buf), "%.1f", static_cast<double>(values[i]));
+        // Whole numbers from -10 down: with a decimal the two would touch.
+        std::snprintf(buf, sizeof(buf), values[i] > -9.95f ? "%.1f" : "%.0f", static_cast<double>(values[i]));
         renderer.drawTextCentered(buf, NUIRect(cx - 14.0f, m.bottom() + 4.0f, 28.0f, 20.0f), 10.0f, c.ink);
     }
     for (int t : {0, -12, -24, -48}) {

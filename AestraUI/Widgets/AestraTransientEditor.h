@@ -52,6 +52,7 @@ private:
     EditorKit::PictureHistory m_history;
     EditorKit::HitFinder m_finder;
     std::array<float, kHeld> m_heldIn{}, m_heldOut{};
+    uint64_t m_gaps = 0;     ///< the history's, when last looked at
     size_t m_heldAt = kHeld; ///< next column of the hit being drawn; kHeld when it is complete
     uint64_t m_seen = 0;     ///< columns of the history already taken
     float m_followIn = 0.0f, m_followOut = 0.0f;

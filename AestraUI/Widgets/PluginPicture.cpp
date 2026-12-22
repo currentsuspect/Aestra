@@ -6,6 +6,7 @@
 #include "PluginEditorKit.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iterator>
 #include <utility>
@@ -134,9 +135,11 @@ void PictureSides::update(double deltaTime) {
         if (feed->position() == before) break;
     }
     if (held) {
-        if (m_matched) matchLevel();
         m_spectrum.measure(m_inWave.data(), feed->sampleRate(), in);
-        if (m_matched) m_inBins = m_spectrum.magnitudes();
+        if (m_matched) {
+            m_inBins = m_spectrum.magnitudes();
+            matchLevel(feed->sampleRate());
+        }
         m_spectrum.measure(m_outWave.data(), feed->sampleRate(), out);
         if (m_matched) {
             double fresh = 0.0, before = 0.0;
@@ -158,17 +161,23 @@ void PictureSides::update(double deltaTime) {
     }
 }
 
-void PictureSides::matchLevel() {
-    double cross = 0.0, power = 0.0, mean = 0.0;
+void PictureSides::matchLevel(double sampleRate) {
+    double mean = 0.0;
     for (float v : m_outWave) mean += v;
     mean /= static_cast<double>(m_outWave.size());
-    for (size_t i = 0; i < m_inWave.size(); ++i) {
-        cross += static_cast<double>(m_inWave[i]) * (m_outWave[i] - mean);
-        power += static_cast<double>(m_inWave[i]) * m_inWave[i];
+    for (float& v : m_outWave) v -= static_cast<float>(mean);
+    // How much of the input is still in the output, by loudness at each frequency. Comparing the waves themselves would
+    // count a plugin's own small phase shift as sound that is new.
+    PictureSpectrum::Levels unused;
+    m_spectrum.measure(m_outWave.data(), sampleRate, unused);
+    double cross = 0.0, power = 0.0;
+    for (size_t i = 0; i < m_inBins.size(); ++i) {
+        cross += static_cast<double>(m_inBins[i]) * m_spectrum.magnitudes()[i];
+        power += static_cast<double>(m_inBins[i]) * m_inBins[i];
     }
-    const double gain = power > 1.0e-9 ? cross / power : 1.0; // how much of the input is still in the output
+    const double gain = power > 1.0e-9 ? cross / power : 1.0;
     const float scale = gain > 1.0e-3 ? static_cast<float>(1.0 / gain) : 1.0f;
-    for (float& v : m_outWave) v = (v - static_cast<float>(mean)) * scale;
+    for (float& v : m_outWave) v *= scale;
 }
 
 PictureHistory::PictureHistory(std::shared_ptr<Aestra::Audio::IPluginInstance> instance, size_t columns,
@@ -193,7 +202,10 @@ void PictureHistory::update(double deltaTime) {
     m_silence = 0.0;
     const uint32_t late = std::min(m_instance->getLatencySamples(), Feed::kMaxRead / 2);
     const uint64_t newest = feed->position();
-    if (newest - m_read > Feed::kMaxRead / 2) m_read = newest - Feed::kMaxRead / 2; // the window stalled
+    if (newest - m_read > Feed::kMaxRead - late) { // the window stalled
+        m_read = newest - (Feed::kMaxRead - late);
+        ++m_gaps;
+    }
     for (;;) {
         const double exact = m_columnSeconds * feed->sampleRate() + m_carry;
         const uint32_t frames = std::max(1u, static_cast<uint32_t>(exact));
@@ -311,10 +323,11 @@ void resetParameter(Aestra::Audio::IPluginInstance& instance, uint32_t id) {
 
 std::vector<PictureNote> notesIn(const std::vector<float>& magnitudes, double sampleRate) {
     constexpr size_t kMost = 3;
-    constexpr float kQuietest = 0.002f, kUnderLoudest = 0.16f, kAboveAround = 4.0f;
+    constexpr float kQuietest = 0.002f, kUnderLoudest = 0.16f, kAboveAround = 5.0f;
+    constexpr size_t kAround = 20;
     const double hzPerBin = sampleRate / PictureSpectrum::kFft;
     const auto first = static_cast<size_t>(std::max(4.0, 55.0 / hzPerBin));
-    const auto last = std::min(magnitudes.size() - 9, static_cast<size_t>(2000.0 / hzPerBin));
+    const auto last = std::min(magnitudes.size() - kAround - 1, static_cast<size_t>(2000.0 / hzPerBin));
     struct Peak {
         double hz;
         float level;
@@ -323,9 +336,13 @@ std::vector<PictureNote> notesIn(const std::vector<float>& magnitudes, double sa
     for (size_t i = first; i < last; ++i) {
         const float here = magnitudes[i];
         if (here < kQuietest || here < magnitudes[i - 1] || here <= magnitudes[i + 1]) continue;
-        float around = 0.0f; // a note stands clear of what lies beside it; noise does not
-        for (size_t d = 3; d <= 4; ++d) around += magnitudes[i - d] + magnitudes[i + d];
-        if (here < kAboveAround * around * 0.25f) continue;
+        // A note stands clear of the usual level around it; noise does not. The middle value, so the other notes of a
+        // chord do not count as surroundings.
+        std::array<float, 2 * kAround + 1> around{};
+        const size_t from = i > kAround ? i - kAround : 0;
+        std::copy_n(magnitudes.begin() + static_cast<std::ptrdiff_t>(from), around.size(), around.begin());
+        std::nth_element(around.begin(), around.begin() + kAround, around.end());
+        if (here < kAboveAround * around[kAround]) continue;
         const float a = std::log(magnitudes[i - 1] + 1e-9f), b = std::log(here), c = std::log(magnitudes[i + 1] + 1e-9f);
         const float bend = a - 2.0f * b + c;
         const float offset = bend < 0.0f ? 0.5f * (a - c) / bend : 0.0f; // the top of the parabola through three bins
@@ -345,6 +362,15 @@ std::vector<PictureNote> notesIn(const std::vector<float>& magnitudes, double sa
     for (const Peak& peak : kept)
         notes.push_back({static_cast<float>(69.0 + 12.0 * std::log2(peak.hz / 440.0)), 20.0f * std::log10(peak.level)});
     return notes;
+}
+
+size_t tailEnd(const float* levels, size_t from, size_t to) {
+    float lowest = from < to ? levels[from] : 0.0f;
+    for (size_t i = from; i < to; ++i) {
+        if (levels[i] > 2.0f * lowest + 1.0e-4f) return i;
+        lowest = std::min(lowest, levels[i]);
+    }
+    return to;
 }
 
 bool HitFinder::isHit(float level, double columnSeconds, double gapSeconds) {
