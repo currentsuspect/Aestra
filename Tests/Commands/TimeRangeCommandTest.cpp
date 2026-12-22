@@ -128,18 +128,18 @@ void testAutomation() {
     curve.addPoint(16.0, 1.0f, 1.0);
     lane->automationCurves.push_back(curve);
     const auto at = [&](double beat) { return s.tm->getPlaylistModel().getLane(s.lane(0))->automationCurves[0].getValueAtBeat(beat); };
-    const auto near = [](float a, float b) { return std::fabs(a - b) < 1e-4f; };
+    const auto closeTo = [](float a, float b) { return std::fabs(a - b) < 1e-4f; };
     const std::string original = s.state();
 
     s.edit(TimeEdit::Add, 4.0, 8.0);
-    check(near(at(2.0), 0.125f) && near(at(4.0), 0.25f), "add: the ramp before the stretch is as it was");
-    check(near(at(6.0), 0.25f), "add: the added time holds the value");
-    check(near(at(12.0), 0.5f) && near(at(20.0), 1.0f), "add: and the ramp goes on after it");
+    check(closeTo(at(2.0), 0.125f) && closeTo(at(4.0), 0.25f), "add: the ramp before the stretch is as it was");
+    check(closeTo(at(6.0), 0.25f), "add: the added time holds the value");
+    check(closeTo(at(12.0), 0.5f) && closeTo(at(20.0), 1.0f), "add: and the ramp goes on after it");
     s.tm->getCommandHistory().undo();
     check(s.state() == original, "add: undo gives the curve back");
 
     s.edit(TimeEdit::Delete, 4.0, 8.0);
-    check(near(at(2.0), 0.125f) && near(at(4.0), 0.5f) && near(at(8.0), 0.75f) && near(at(12.0), 1.0f),
+    check(closeTo(at(2.0), 0.125f) && closeTo(at(4.0), 0.5f) && closeTo(at(8.0), 0.75f) && closeTo(at(12.0), 1.0f),
           "delete: each side keeps its own values");
     s.tm->getCommandHistory().undo();
     check(s.state() == original, "delete: undo gives the curve back");

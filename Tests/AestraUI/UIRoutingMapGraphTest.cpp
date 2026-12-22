@@ -386,35 +386,35 @@ int main() {
             rig.mouse(AestraUI::NUIMouseEventType::Up, b.x, b.y, button, false, true);
             rig.frame();
         };
-        const auto near = [](float a, float b, float d = 6.0f) { return std::abs(a - b) <= d; };
+        const auto closeTo = [](float a, float b, float d = 6.0f) { return std::abs(a - b) <= d; };
 
         const auto kick0 = rig.map->boxRect(kick), bus0 = rig.map->boxRect(bus);
         drag({700, 480}, {760, 440});
-        check(near(rig.map->boxRect(kick).x, kick0.x + 60, 1) && near(rig.map->boxRect(kick).y, kick0.y - 40, 1) &&
-                  near(rig.map->boxRect(bus).x, bus0.x + 60, 1),
+        check(closeTo(rig.map->boxRect(kick).x, kick0.x + 60, 1) && closeTo(rig.map->boxRect(kick).y, kick0.y - 40, 1) &&
+                  closeTo(rig.map->boxRect(bus).x, bus0.x + 60, 1),
               "dragging the background moves everything together");
         const auto at = centre(kick);
         drag(at, {at.x - 60, at.y + 40}, NUIMouseButton::Middle);
-        check(near(rig.map->boxRect(kick).x, kick0.x, 1) && !rig.map->arranged(), "the middle button moves the view even from a box");
+        check(closeTo(rig.map->boxRect(kick).x, kick0.x, 1) && !rig.map->arranged(), "the middle button moves the view even from a box");
         rig.mouse(AestraUI::NUIMouseEventType::Scroll, 700, 480, NUIMouseButton::None, false, false, AestraUI::NUIModifiers::Shift, 1.0f);
-        check(!near(rig.map->boxRect(kick).x, kick0.x, 1) && near(rig.map->boxRect(kick).y, kick0.y, 1), "Shift and wheel goes sideways");
+        check(!closeTo(rig.map->boxRect(kick).x, kick0.x, 1) && closeTo(rig.map->boxRect(kick).y, kick0.y, 1), "Shift and wheel goes sideways");
         const float before = rig.map->boxRect(kick).x;
         rig.map->setBounds({0, 40, 1300, 690});
         rig.map->onResize(1300, 690);
         rig.frame();
-        check(near(rig.map->boxRect(kick).x, before, 1), "a resize keeps the view the user chose");
+        check(closeTo(rig.map->boxRect(kick).x, before, 1), "a resize keeps the view the user chose");
         rig.map->setBounds({0, 40, 1366, 700});
         rig.map->onResize(1366, 700);
 
         const auto k = centre(kick);
         const auto snare0 = rig.map->boxRect(snare);
         drag(k, {k.x + 90, k.y + 260});
-        check(near(centre(kick).x, k.x + 90) && near(centre(kick).y, k.y + 260), "a dragged box stays where it is let go");
-        check(near(rig.map->boxRect(snare).x, snare0.x, 1) && near(rig.map->boxRect(snare).y, snare0.y, 1), "and the others stay put");
+        check(closeTo(centre(kick).x, k.x + 90) && closeTo(centre(kick).y, k.y + 260), "a dragged box stays where it is let go");
+        check(closeTo(rig.map->boxRect(snare).x, snare0.x, 1) && closeTo(rig.map->boxRect(snare).y, snare0.y, 1), "and the others stay put");
         check(rig.map->arranged() && rig.tm.getChannelById(kick)->routingPosition().has_value(), "its place is kept with the project");
         rig.tm.getChannelById(lead)->setMainOutputId(bus); // a new route would have reshuffled the automatic layout
         rig.frame();
-        check(near(centre(kick).x, k.x + 90) && near(rig.map->boxRect(snare).y, snare0.y, 1), "new routing does not move placed boxes");
+        check(closeTo(centre(kick).x, k.x + 90) && closeTo(rig.map->boxRect(snare).y, snare0.y, 1), "new routing does not move placed boxes");
         bool clear = !rig.map->boxRect(lead).isEmpty();
         for (uint32_t id : {kick, snare, bus, verb}) {
             const auto a = rig.map->boxRect(lead), b = rig.map->boxRect(id);
@@ -432,7 +432,7 @@ int main() {
         rig.map->onKeyEvent(esc);
         rig.release(held.x + 50, held.y - 70);
         rig.frame();
-        check(near(centre(kick).x, held.x, 1) && near(centre(kick).y, held.y, 1), "Escape puts a held box back");
+        check(closeTo(centre(kick).x, held.x, 1) && closeTo(centre(kick).y, held.y, 1), "Escape puts a held box back");
 
         check(rig.map->isFocused(), "a press gives the map the keyboard, so F and Escape reach it");
 
@@ -445,7 +445,7 @@ int main() {
         rig.frame();
         rig.move(c.x, 735);
         for (int i = 0; i < 20; ++i) rig.frame();
-        check(rig.map->boxRect(bus).y < others - 40 && near(centre(kick).y, 735, 12), "holding a box at the edge scrolls");
+        check(rig.map->boxRect(bus).y < others - 40 && closeTo(centre(kick).y, 735, 12), "holding a box at the edge scrolls");
         rig.release(c.x, 735);
         rig.frame();
 
