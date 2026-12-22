@@ -177,6 +177,10 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/AestraPanelWindow.h
     Widgets/AestraPanelWindow.cpp
     Widgets/PluginEditorKit.cpp
+    Widgets/PluginPicture.h
+    Widgets/PluginPicture.cpp
+    Widgets/VerbPicture.h
+    Widgets/VerbPicture.cpp
     Widgets/EmberControls.cpp
     Widgets/AestraDialogChrome.cpp
     Widgets/GenericPluginEditor.h

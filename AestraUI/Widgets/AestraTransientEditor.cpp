@@ -19,7 +19,7 @@ float smooth(float current, float target) { return current + (target - current) 
 } // namespace
 
 AestraTransientEditor::AestraTransientEditor(std::shared_ptr<Aestra::Audio::IPluginInstance> instance)
-    : m_instance(std::move(instance)) {
+    : m_instance(std::move(instance)), m_history(m_instance, 512, 0.001) {
     setId("AestraTransientEditor");
     setPanelTitle("Transient");
     setTwoRowHeader(true);
@@ -35,15 +35,15 @@ void AestraTransientEditor::setPlatformBridge(NUIPlatformBridge* bridge) {
 void AestraTransientEditor::layoutControls() {
     const auto b = getBounds();
     const float ox = b.x, oy = b.y + headerHeight();
-    m_sketchRect = NUIRect(ox + 12.0f, oy + 12.0f, 452.0f, 148.0f);
-    m_meterRects[0] = NUIRect(ox + 478.0f, oy + 28.0f, 10.0f, 132.0f);
-    m_meterRects[1] = NUIRect(ox + 496.0f, oy + 28.0f, 10.0f, 132.0f);
+    m_well = NUIRect(ox + 12.0f, oy + 32.0f, 532.0f, 200.0f);
+    m_meterRects[0] = NUIRect(ox + 562.0f, oy + 32.0f, 10.0f, 200.0f);
+    m_meterRects[1] = NUIRect(ox + 580.0f, oy + 32.0f, 10.0f, 200.0f);
 
     using K = EditorKit::EmberKnobBoard;
     constexpr auto kLarge = EditorKit::KnobSize::Large;
     constexpr auto kMedium = EditorKit::KnobSize::Medium;
     m_board.clear();
-    m_board.layoutRow({ox + 12.0f, oy + 172.0f}, 496.0f,
+    m_board.layoutRow({ox + 12.0f, oy + 244.0f}, 576.0f,
                       {K::Group{"Shape", {{kAttack, "Attack", kLarge, true}, {kSustain, "Sustain", kLarge, true}}},
                        K::Group{"Output", {{kOutput, "Output", kMedium, true}, {kMix, "Mix", kMedium, false}}}});
 }
@@ -52,6 +52,8 @@ void AestraTransientEditor::onUpdate(double deltaTime) {
     AestraPanelWindow::onUpdate(deltaTime);
     m_meterTimer += deltaTime;
     if (m_meterTimer < 1.0 / 30.0) return;
+    m_history.update(m_meterTimer);
+    followHit();
     m_meterTimer = 0.0;
     if (auto t = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraTransient>(m_instance)) {
         m_inputDisplay = smooth(m_inputDisplay, std::clamp(t->getInputLevel(), 0.0f, 16.0f));
@@ -60,37 +62,78 @@ void AestraTransientEditor::onUpdate(double deltaTime) {
     repaint();
 }
 
-void AestraTransientEditor::drawEnvelopeSketch(NUIRenderer& renderer, bool bypassed) {
-    const auto c = EditorKit::emberColors();
-    const NUIRect& w = m_sketchRect;
-    EditorKit::drawWell(renderer, w);
-    const float gx0 = w.x + 12.0f, gw = w.width - 24.0f, gy0 = w.y + 14.0f, gh = w.height - 36.0f;
-    const float atk = m_instance->getParameter(kAttack) * 2.0f - 1.0f;
-    const float sus = m_instance->getParameter(kSustain) * 2.0f - 1.0f;
-    auto env = [](float t) { return t < 6.0f ? t / 6.0f : std::exp(-(t - 6.0f) / 70.0f); };
-    auto proc = [&](float t) {
-        const float e = env(t);
-        const float onset = t < 18.0f ? 1.0f + atk * 0.9f * (1.0f - t / 18.0f) : 1.0f;
-        const float tail = t > 18.0f ? std::pow(e, 1.0f - sus * 0.5f) / e : 1.0f;
-        return std::clamp(e * onset * tail, 0.0f, 1.9f);
-    };
-    auto tx = [&](float t) { return gx0 + t / 300.0f * gw; };
-    auto ty = [&](float y) { return gy0 + gh - y / 1.9f * gh; };
-
-    renderer.fillRect(NUIRect(std::round(tx(18.0f)), gy0, 1.0f, gh), c.gridMinor);
-    EditorKit::drawCaps(renderer, "Attack", tx(9.0f) - 18.0f, w.bottom() - 10.0f, 9.0f, c.inkMuted);
-    EditorKit::drawCaps(renderer, "Sustain", tx(160.0f) - 20.0f, w.bottom() - 10.0f, 9.0f, c.inkMuted);
-
-    constexpr int kSteps = 300;
-    static NUIPoint dry[kSteps + 1], wet[kSteps + 1];
-    for (int i = 0; i <= kSteps; ++i) {
-        dry[i] = {tx(static_cast<float>(i)), ty(env(static_cast<float>(i)))};
-        wet[i] = {tx(static_cast<float>(i)), ty(proc(static_cast<float>(i)))};
+void AestraTransientEditor::followHit() {
+    constexpr size_t kLead = 6;         // milliseconds kept from before the hit
+    constexpr size_t kAttackEnds = 40;  // where the hit is over and the tail begins
+    const float fall = std::exp(-1.0f / 9.0f); // hold a peak across a bass cycle, so the outline is not its wave
+    const uint64_t fresh = std::min<uint64_t>(m_history.count() - m_seen, m_history.size());
+    m_seen = m_history.count();
+    if (m_gaps != m_history.gaps()) m_heldAt = kHeld; // part of this hit was missed: wait for the next
+    m_gaps = m_history.gaps();
+    for (uint64_t age = fresh; age-- > 0;) {
+        const auto& column = m_history.at(static_cast<size_t>(age));
+        m_followIn = std::max(column.inPeak(), m_followIn * fall);
+        m_followOut = std::max(column.outPeak(), m_followOut * fall);
+        if (m_finder.isHit(column.inPeak(), m_history.columnSeconds(), 0.2)) {
+            m_heldAt = kLead; // the sweep starts again; the last hit stays up ahead of it
+            m_scale = 0.02f;
+        }
+        if (m_heldAt >= kHeld) continue;
+        m_heldIn[m_heldAt] = m_followIn;
+        m_heldOut[m_heldAt] = m_followOut;
+        m_scale = std::max({m_scale, m_followIn, m_followOut * 0.6f});
+        if (++m_heldAt < kHeld) continue;
+        const auto peakDb = [&](const std::array<float, kHeld>& h) {
+            return levelDb(*std::max_element(h.begin(), h.begin() + kAttackEnds));
+        };
+        const size_t end = EditorKit::tailEnd(m_heldIn.data(), 80, 300);
+        const auto tailDb = [&](const std::array<float, kHeld>& h) {
+            float power = 0.0f;
+            for (size_t i = 80; i < end; ++i) power += h[i] * h[i];
+            return 10.0f * std::log10(std::max(1.0e-12f, power / static_cast<float>(end - 80)));
+        };
+        m_hitDb = peakDb(m_heldOut) - peakDb(m_heldIn);
+        m_tailDb = tailDb(m_heldOut) - tailDb(m_heldIn);
     }
-    renderer.drawPolyline(dry, kSteps + 1, 1.0f, c.inkOff);
-    renderer.drawPolyline(wet, kSteps + 1, 2.0f, bypassed ? c.inkOff : c.secondary);
-    EditorKit::drawTextRight(renderer, "Sketch from Attack and Sustain; not measured", w.right() - 10.0f, w.y + 12.0f,
-                             10.0f, c.inkMuted);
+}
+
+void AestraTransientEditor::drawPicture(NUIRenderer& renderer, bool bypassed) {
+    const auto c = EditorKit::emberColors();
+    const NUIRect& w = m_well;
+    EditorKit::drawWell(renderer, w);
+    const NUIRect p(w.x + 12.0f, w.y + 12.0f, w.width - 24.0f, w.height - 34.0f);
+    const auto tx = [&](size_t i) { return p.x + p.width * static_cast<float>(i) / static_cast<float>(kHeld - 1); };
+    renderer.fillRect(NUIRect(p.x, p.y, tx(40) - p.x, p.height), c.gridMinor);
+    renderer.fillRect(NUIRect(p.x, p.bottom(), p.width, 1.0f), c.gridMajor);
+    EditorKit::drawTextLeft(renderer, "Attack", p.x + 2.0f, w.bottom() - 11.0f, 10.0f, c.inkMuted);
+    EditorKit::drawTextLeft(renderer, "Sustain", tx(150), w.bottom() - 11.0f, 10.0f, c.inkMuted);
+
+    std::array<NUIPoint, kHeld> in, out, lower, upper, base;
+    for (size_t i = 0; i < kHeld; ++i) {
+        const auto y = [&](float level) { return p.bottom() - std::min(1.0f, level / m_scale * 0.6f) * p.height; };
+        const float x = tx(i);
+        in[i] = {x, y(m_heldIn[i])};
+        out[i] = {x, y(m_heldOut[i])};
+        lower[i] = {x, std::max(in[i].y, out[i].y)};
+        upper[i] = {x, std::min(in[i].y, out[i].y)};
+        base[i] = {x, p.bottom()};
+    }
+    constexpr int kN = static_cast<int>(kHeld);
+    renderer.fillWaveform(lower.data(), base.data(), kN, c.inkSoft.withAlpha(0.3f));
+    if (!bypassed) {
+        renderer.fillWaveform(upper.data(), in.data(), kN, c.meter.withAlpha(0.6f));
+        renderer.fillWaveform(in.data(), lower.data(), kN, c.warn.withAlpha(0.55f));
+        renderer.drawPolyline(in.data(), kN, 1.0f, c.inkSoft.withAlpha(0.7f));
+    }
+    renderer.drawPolyline(out.data(), kN, 2.0f, bypassed ? c.inkOff : c.ink);
+    if (m_heldAt < kHeld) renderer.fillRect(NUIRect(std::round(tx(m_heldAt)), p.y + 20.0f, 1.0f, p.height - 20.0f), c.inkSoft);
+
+    char head[64];
+    std::snprintf(head, sizeof(head), "Hit %+.1f dB   Tail %+.1f dB", bypassed ? 0.0 : static_cast<double>(m_hitDb),
+                  bypassed ? 0.0 : static_cast<double>(m_tailDb));
+    EditorKit::drawTextRight(renderer, head, p.right(), p.y + 8.0f, 13.0f, c.ink);
+    EditorKit::drawLegend(renderer, w.right(), w.y - 14.0f,
+                          {{c.inkSoft, "Your sound"}, {c.meter, "Added"}, {c.warn, "Taken away"}});
 }
 
 void AestraTransientEditor::drawMeters(NUIRenderer& renderer, bool bypassed) {
@@ -115,7 +158,7 @@ void AestraTransientEditor::drawContent(NUIRenderer& renderer, const NUIRect& co
     if (!m_instance) return;
     layoutControls();
     const bool bypassed = EditorKit::isBypassed(*m_instance, kBypass);
-    drawEnvelopeSketch(renderer, bypassed);
+    drawPicture(renderer, bypassed);
     drawMeters(renderer, bypassed);
     m_board.draw(renderer, *m_instance, hoverPoint(), knobDragParam(), bypassed);
 }

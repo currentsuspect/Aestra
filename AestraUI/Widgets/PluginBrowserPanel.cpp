@@ -1149,12 +1149,9 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
                  }
 
                  // Non-empty slot: double-click opens it; single press starts drag.
-                 auto now = std::chrono::steady_clock::now();
-                 auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - m_lastClickTime).count();
-                 bool isDoubleClick = (slotIdx == m_lastClickSlot && elapsed < 300);
-
-                  m_lastClickTime = now;
-                  m_lastClickSlot = slotIdx;
+                 // The tracker alone cannot tell rows apart, so both presses must land on the same one.
+                 const bool isDoubleClick = m_rowClickTracker.registerPress() && slotIdx == m_lastClickSlot;
+                 m_lastClickSlot = slotIdx;
 
                   if (isDoubleClick) {
                      if (m_onSlotClicked) m_onSlotClicked(slotIdx);

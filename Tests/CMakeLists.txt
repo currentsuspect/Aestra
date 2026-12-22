@@ -1627,6 +1627,17 @@ target_include_directories(EffectChainDryWetTest PRIVATE
 add_test(NAME EffectChainDryWetTest COMMAND EffectChainDryWetTest)
 set_tests_properties(EffectChainDryWetTest PROPERTIES LABELS "audio;plugin;contract:plugins")
 
+# The sound an open plugin editor draws: captured by the chain, read by the UI without locks
+add_executable(PluginPictureFeedTest AestraAudio/PluginPictureFeedTest.cpp)
+target_link_libraries(PluginPictureFeedTest PRIVATE AestraAudio)
+target_include_directories(PluginPictureFeedTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME PluginPictureFeedTest COMMAND PluginPictureFeedTest)
+set_tests_properties(PluginPictureFeedTest PROPERTIES LABELS "audio;plugin;contract:plugins")
+
 # Stretch-to-Target (V8-W1, SPEC-001): the generator and ranker, checked against hand-worked rankings.
 add_executable(StretchTargetsTest AestraAudio/StretchTargetsTest.cpp)
 target_include_directories(StretchTargetsTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
@@ -5208,6 +5219,21 @@ if(AESTRA_ENABLE_UI)
 endif()
 
 if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(PluginPictureTest AestraUI_Core AestraUI_Platform)
+    add_executable(PluginPictureTest AestraUI/PluginPictureTest.cpp)
+    target_link_libraries(PluginPictureTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(PluginPictureTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    )
+    add_test(NAME PluginPictureTest COMMAND PluginPictureTest)
+    set_tests_properties(PluginPictureTest PROPERTIES LABELS "ui;plugins;contract:application")
+endif()
+
+if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(InsertRackClipTest AestraUI_Core AestraUI_Platform)
     add_executable(InsertRackClipTest AestraUI/InsertRackClipTest.cpp)
     target_link_libraries(InsertRackClipTest PRIVATE AestraUI_Core AestraUI_Platform)
@@ -6393,6 +6419,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         TakesHistoryPanelTest
         PluginBrowserSelectionTest
         InsertRackReplaceAndResetTest
+        PluginPictureTest
         UIMixerInsertHitAreaTest
         InsertRackClipTest
         DividerLayeringTest

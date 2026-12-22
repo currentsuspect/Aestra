@@ -5,6 +5,7 @@
 #include "EmberControls.h"
 #include "NUITypes.h"
 #include "PluginHost.h"
+#include "PluginPicture.h"
 
 #include <memory>
 #include <string>
@@ -24,18 +25,21 @@ public:
 
 private:
     void layoutControls();
-    void drawResponse(NUIRenderer& renderer, bool bypassed);
+    void drawPicture(NUIRenderer& renderer, bool bypassed);
 
     std::shared_ptr<Aestra::Audio::IPluginInstance> m_instance;
+    EditorKit::PictureSides m_sides;
+    EditorKit::PictureHandle m_handle; ///< on the curve at Cutoff: across sets it, up and down sets Resonance
     EditorKit::EmberKnobBoard m_board;
     EditorKit::EmberSegments m_type;
 
     NUIRect m_well;
+    NUIRect m_plot; ///< the log-frequency area inside the well
     float m_envLevel = 0.0f; // 0..1, the envelope follower
     double m_meterTimer = 0.0;
 
     static constexpr float kWinW = 600.0f;
-    static constexpr float kContentH = 334.0f;
+    static constexpr float kContentH = 402.0f;
     static constexpr float kWinH = kContentH + 2.0f * AestraPanelWindow::TITLE_BAR_H; // two-row header
 };
 

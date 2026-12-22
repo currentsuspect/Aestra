@@ -5,7 +5,9 @@
 #include "EmberControls.h"
 #include "NUITypes.h"
 #include "PluginHost.h"
+#include "PluginPicture.h"
 
+#include <array>
 #include <memory>
 #include <string>
 
@@ -14,8 +16,7 @@ namespace AestraUI {
 /// Aestra Transient editor — dedicated UI for com.Aestrastudios.transient.
 ///
 /// Attack and Sustain are bipolar (centre = neutral), so they draw as bidirectional arcs; Output is bipolar
-/// too. The well sketches an envelope bent by the two amounts so the surface says "shape this envelope"
-/// without an audio-thread tap. It is a sketch, not a measurement, and says so; the In and Out meters are measured.
+/// too. The well holds the last hit, large and measured, as it came in and as it left.
 class AestraTransientEditor : public AestraPanelWindow {
 public:
     explicit AestraTransientEditor(std::shared_ptr<Aestra::Audio::IPluginInstance> instance);
@@ -36,18 +37,30 @@ private:
     static constexpr uint32_t kMix = 3;
     static constexpr uint32_t kBypass = 4;
 
-    static constexpr float kWinW = 520.0f;
-    static constexpr float kContentH = 298.0f;
+    static constexpr float kWinW = 600.0f;
+    static constexpr float kContentH = 370.0f;
     static constexpr float kWinH = kContentH + 2.0f * AestraPanelWindow::TITLE_BAR_H; // two-row header
 
     void layoutControls();
-    void drawEnvelopeSketch(NUIRenderer& renderer, bool bypassed);
+    void drawPicture(NUIRenderer& renderer, bool bypassed);
     void drawMeters(NUIRenderer& renderer, bool bypassed);
 
+    void followHit(); ///< takes the columns that arrived since the last frame into the held hit
+
     std::shared_ptr<Aestra::Audio::IPluginInstance> m_instance;
+    static constexpr size_t kHeld = 420; ///< columns of a millisecond
+    EditorKit::PictureHistory m_history;
+    EditorKit::HitFinder m_finder;
+    std::array<float, kHeld> m_heldIn{}, m_heldOut{};
+    uint64_t m_gaps = 0;     ///< the history's, when last looked at
+    size_t m_heldAt = kHeld; ///< next column of the hit being drawn; kHeld when it is complete
+    uint64_t m_seen = 0;     ///< columns of the history already taken
+    float m_followIn = 0.0f, m_followOut = 0.0f;
+    float m_scale = 1.0f; ///< loudest level of the held hit
+    float m_hitDb = 0.0f, m_tailDb = 0.0f; ///< measured change of the last whole hit
     EditorKit::EmberKnobBoard m_board;
 
-    NUIRect m_sketchRect;
+    NUIRect m_well;
     NUIRect m_meterRects[2]; // In, Out
     float m_inputDisplay = 0.0f;
     float m_outputDisplay = 0.0f;
