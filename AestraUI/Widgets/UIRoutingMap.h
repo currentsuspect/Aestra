@@ -108,6 +108,9 @@ public:
     std::optional<NUIPoint> wireMiddle(uint32_t source, uint32_t target) const;
     /// True once a box was placed by hand.
     bool arranged() const { return m_arranged; }
+    /// Escape while something is held, and every key while the search is open, are the map's before the app's.
+    bool wantsKeyFirst(bool escape) const { return escape || m_searchOpen; }
+    void letGo(); ///< the map is closing: drop what is held and close the search
     /// Every box back to the automatic layout, and the view fitted to it.
     void tidyUp();
 

@@ -443,6 +443,15 @@ void UIRoutingMap::commitMove() {
     repaint();
 }
 
+void UIRoutingMap::letGo() {
+    if (m_moving) cancelMove();
+    m_patching = m_panning = m_searchOpen = false;
+    m_patchWire.reset();
+    m_patchRefused.clear();
+    m_search.clear();
+    setFocused(false);
+}
+
 void UIRoutingMap::cancelMove() {
     for (auto& n : m_nodes)
         if (n.id == m_pressId) n.x = m_moveStart.x, n.y = m_moveStart.y;
@@ -1062,6 +1071,8 @@ bool UIRoutingMap::onKeyEvent(const NUIKeyEvent& event) {
             repaint();
             return true;
         }
+        // The letter itself arrives as a character. Its key must not go on to the app: R records, Space plays.
+        return !(event.modifiers & NUIModifiers::Ctrl);
     }
 
     if (event.keyCode == NUIKeyCode::Escape) {

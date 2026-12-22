@@ -2835,7 +2835,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
             if (isRoutingMap) {
                 m_routingMapPanel->setVisible(true);
             } else if (previousFocus == ViewFocus::RoutingMap) {
-                m_routingMapPanel->setVisible(false); m_routingMapPanel->setFocused(false);
+                m_routingMapPanel->setVisible(false); m_routingMapPanel->letGo();
             }
         }
 
@@ -4585,6 +4585,10 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         return true;
     }
 
+    // Routing map: Escape puts back a held box or wire, then clears the pick, then closes. Its search owns every key.
+    if (m_viewFocus == ViewFocus::RoutingMap && m_routingMapPanel &&
+        m_routingMapPanel->wantsKeyFirst(event.keyCode == AestraUI::NUIKeyCode::Escape) &&
+        m_routingMapPanel->onKeyEvent(event)) return true;
     if (m_sequencerPanel && m_sequencerPanel->isVisible() && m_sequencerPanel->handleDrawerKey(event)) return true; // sound drawer typing
     if ((event.modifiers & AestraUI::NUIModifiers::Ctrl) &&
         (event.keyCode == AestraUI::NUIKeyCode::Z || event.keyCode == AestraUI::NUIKeyCode::Y)) {
@@ -4720,14 +4724,6 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         m_spaceShortcutLatched = true;
         AESTRA_LOG_DEBUG("[AestraContent] Spacebar pressed. ViewFocus: " +
                          std::to_string(static_cast<int>(m_viewFocus)));
-    }
-
-    // Escape closes the routing map overlay if it's open
-    if (event.keyCode == AestraUI::NUIKeyCode::Escape) {
-        if (m_viewFocus == ViewFocus::RoutingMap) {
-            setViewFocus(m_previousViewFocus);
-            return true;
-        }
     }
 
     // Spacebar follows the top-level selected mode first. Overlay/panel focus can

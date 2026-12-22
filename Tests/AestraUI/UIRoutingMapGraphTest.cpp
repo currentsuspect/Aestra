@@ -436,6 +436,36 @@ int main() {
 
         check(rig.map->isFocused(), "a press gives the map the keyboard, so F and Escape reach it");
 
+        // Closing the map with a box in hand: it goes back, and does not stick to the pointer on the way in again.
+        rig.move(held.x, held.y);
+        rig.press(held.x, held.y);
+        rig.move(held.x + 50, held.y - 70);
+        rig.map->letGo();
+        rig.move(held.x + 120, held.y - 90);
+        rig.frame();
+        check(closeTo(centre(kick).x, held.x, 1) && closeTo(centre(kick).y, held.y, 1), "closing the map drops a held box where it was");
+        rig.release(held.x, held.y);
+
+        // The search: R must not record and Space must not play while a name is typed.
+        check(rig.map->wantsKeyFirst(true) && !rig.map->wantsKeyFirst(false), "only Escape is the map's before the app's");
+        const auto& bounds = rig.map->getBounds();
+        const AestraUI::NUIPoint glass{bounds.right() - 60, bounds.y + 24};
+        rig.move(glass.x, glass.y);
+        rig.press(glass.x, glass.y);
+        rig.release(glass.x, glass.y);
+        check(rig.map->wantsKeyFirst(false), "an open search has every key first");
+        AestraUI::NUIKeyEvent typed;
+        typed.pressed = true;
+        typed.keyCode = AestraUI::NUIKeyCode::R;
+        check(rig.map->onKeyEvent(typed), "R stays in the search");
+        typed.keyCode = AestraUI::NUIKeyCode::Space;
+        check(rig.map->onKeyEvent(typed), "so does Space");
+        typed.modifiers = AestraUI::NUIModifiers::Ctrl;
+        typed.keyCode = AestraUI::NUIKeyCode::Z;
+        check(!rig.map->onKeyEvent(typed), "Ctrl+Z is still the app's");
+        rig.map->onKeyEvent(esc);
+        check(!rig.map->wantsKeyFirst(false), "Escape closes the search");
+
         // A box held at the edge scrolls the ground under it.
         const auto c = centre(kick);
         const float others = rig.map->boxRect(bus).y;
