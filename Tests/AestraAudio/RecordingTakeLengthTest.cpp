@@ -184,6 +184,7 @@ void testLongTakeKeepsEverySecond() {
         return;
     }
     const auto& clip = lane->clips.front();
+    check(clip.name == "Take 1", "a recording is called Take 1, not by its file name (got " + clip.name + ")");
     const double clipSeconds = clip.durationBeats * 60.0 / kBpm;
     check(std::abs(clipSeconds - kTakeSeconds) < 0.05, "clip is 40 s long (got " + std::to_string(clipSeconds) + " s)");
     check(clip.startBeat < 0.05,

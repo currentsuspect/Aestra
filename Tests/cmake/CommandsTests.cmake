@@ -505,6 +505,19 @@ if(NOT WIN32 AND TARGET AestraAudioCore AND TARGET AestraLicense)
     set_tests_properties(ClipJobServicesTest PROPERTIES LABELS "commands;audio;denoise;bounce;contract:application" TIMEOUT 180)
 endif()
 
+# The demo song is fetched on request, never shipped (owner, 22 Dec 2026)
+if(TARGET AestraLicense AND TARGET AestraCore)
+    add_executable(ContentPackTest Commands/ContentPackTest.cpp ${CMAKE_SOURCE_DIR}/Source/App/ContentPack.cpp)
+    target_link_libraries(ContentPackTest PRIVATE AestraCore AestraLicense)
+    target_include_directories(ContentPackTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/App
+        ${CMAKE_SOURCE_DIR}/AestraLicense/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ContentPackTest COMMAND ContentPackTest)
+    set_tests_properties(ContentPackTest PROPERTIES LABELS "commands;packs;contract:application" TIMEOUT 60)
+endif()
+
 # Delete Silence (founder request 2026-11-07): detector on synthetic speech, then the one-undo-step command
 foreach(_ds_test SilenceDetectorTest DeleteSilenceCommandTest TimeRangeCommandTest)
     if(TARGET AestraAudioCore AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Commands/${_ds_test}.cpp")

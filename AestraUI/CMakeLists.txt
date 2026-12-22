@@ -173,6 +173,7 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/PluginUIController.h
     Widgets/PluginUIController.cpp
     Widgets/PluginPresetBar.cpp
+    Widgets/PluginEditRecorder.cpp
     Widgets/PluginEditorRegistry.cpp
     Widgets/AestraPanelWindow.h
     Widgets/AestraPanelWindow.cpp

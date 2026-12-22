@@ -238,6 +238,24 @@ test('only the owner can put a tool, and it never touches the update feeds', asy
   assert.equal((await worker.fetch(req('PUT', '/tools/deep-filter/latest/x', up, 'ELF'), env)).status, 404);
 });
 
+test('a content pack is public, resumable, and published once by the owner', async () => {
+  const env = setup();
+  const path = '/packs/demo-song/1.0.0/demo-song-1.0.0.tar.gz';
+  const sha = async (t) => Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))).toString('hex');
+  const put = async (body, headers = up) => (await worker.fetch(req('PUT', path, { ...headers, 'x-aestra-sha256': await sha(body) }, body), env)).status;
+  assert.equal(await put('songs', {}), 401);
+  assert.equal((await worker.fetch(req('PUT', path, up, 'songs'), env)).status, 400);
+  assert.equal(await put('songs'), 200);
+  assert.equal(await put('songs'), 200);
+  assert.equal(await put('other'), 409);
+  const got = await worker.fetch(req('GET', path), env);
+  assert.equal(await got.text(), 'songs');
+  assert.match(got.headers.get('cache-control'), /immutable/);
+  assert.equal((await worker.fetch(req('GET', path, { range: 'bytes=2-' }), env)).status, 206);
+  for (const bad of ['/packs/demo-song/latest/a', '/packs/demo-song/1.0.0/../a', '/packs/demo-song/1.0.0/a.json', '/packs/demo-song'])
+    assert.equal((await worker.fetch(req('GET', bad), env)).status, 404, bad);
+});
+
 // ── Public downloads (the website's buttons) and the edge cache ──────────────────────────────────────────────────────
 
 const SETUP = 'Aestra-0.9.0-beta.1-windows-x64-setup.exe';

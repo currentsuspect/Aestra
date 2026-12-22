@@ -146,6 +146,9 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
     m_header->onRenameRequested = [this]() {
         if (onRenameRequested && m_header) onRenameRequested(m_channelId, m_header->getBounds());
     };
+    m_header->onDeleteRequested = [this]() {
+        if (onDeleteRequested) onDeleteRequested(m_channelId);
+    };
     m_header->onColorChanged = [this](int index) {
         if (!m_viewModel) return;
         auto* channel = m_viewModel->getChannelById(m_channelId);
@@ -929,6 +932,12 @@ bool UIMixerStrip::onMouseEvent(const NUIMouseEvent& event)
     }
 
     const bool handledByChildren = NUIComponent::onMouseEvent(event);
+    // A right-click no control wanted is on the channel itself: its menu, wherever on the strip it lands.
+    if (!handledByChildren && m_header && event.pressed && event.button == NUIMouseButton::Right &&
+        getBounds().contains(event.position)) {
+        m_header->showMenu(event.position);
+        return true;
+    }
     return handledSelection || handledByChildren;
 }
 

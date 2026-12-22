@@ -2,6 +2,7 @@
 #pragma once
 
 #include "AestraJSON.h"
+#include "FirstRun.h"
 #include <string>
 #include <vector>
 #include <filesystem>
@@ -72,6 +73,10 @@ public:
     // Ask before Arsenal paste replaces a unit's pads. "Don't ask me again" in that question turns it off;
     // Settings > General turns it back on.
     bool confirmArsenalPaste = true;
+
+    // What someone told Muse the first time Aestra opened, and what it set (SPEC-021). LIVE: read at startup, by
+    // FirstRunSetup.cpp.
+    FirstRunAnswers firstRun;
 
     // --- Recent files ----------------------------------------------------------
     // Filled by AestraApp::rememberRecentProject (a project opened, or saved as the

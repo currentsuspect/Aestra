@@ -77,6 +77,26 @@ int main() {
     expect(vmMaster->inserts.size() == 13, "the master chain follows its own size too");
     expect(!vmMaster->inserts[12].isEmpty, "the master's plugin past the tenth appears");
 
+    // Dry/wet and bypass from the mixer undo and redo (22 Dec 2026). A drag is many values and one step.
+    {
+        auto& history = tm.getCommandHistory();
+        vm.setTrackManager(&tm);
+        vm.setCommandHistory(&history);
+        auto& chain = grown->getEffectChain();
+        const size_t steps = history.getUndoStack().size();
+        for (const float mix : {0.9f, 0.7f, 0.5f, 0.25f}) vm.setInsertMix(grownId, 11, mix);
+        vm.finishInsertMix();
+        expect(history.getUndoStack().size() == steps + 1, "a dry/wet drag is one step");
+        expect(history.undo() && chain.getSlotDryWetMix(11) == 1.0f, "undo goes back to where the drag began");
+        expect(history.redo() && chain.getSlotDryWetMix(11) == 0.25f, "redo goes to where it ended");
+        vm.finishInsertMix();
+        expect(history.getUndoStack().size() == steps + 1, "letting go of an unmoved knob records nothing");
+        vm.setInsertBypass(grownId, 11, true);
+        expect(chain.isSlotBypassed(11) && history.undo() && !chain.isSlotBypassed(11), "bypass undoes");
+        expect(history.redo() && chain.isSlotBypassed(11), "and redoes");
+        history.undo();
+    }
+
     // The chain only ever shrinks through a project load; the view follows that too.
     std::vector<uint8_t> plainState = plain->getEffectChain().saveState();
     auto& manager = Audio::PluginManager::getInstance();

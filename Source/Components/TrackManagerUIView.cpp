@@ -504,6 +504,29 @@ void TrackManagerUI::clearLoopRange() {
     }
 }
 
+void TrackManagerUI::restoreLoop(int preset, double startBeat, double endBeat) {
+    m_loopMove.reset();
+    clearLoopRange(); // also the highlighted range, which belonged to the last project
+    m_loopPreset = timelineLoopPresetFromId(preset);
+    m_lastProjectLoopExtentBeats = -1.0;
+    if (m_loopPreset == TimelineLoopPreset::Off) return;
+    if (m_loopPreset == TimelineLoopPreset::Project) return followSongWithLoop();
+    setLoopRegion(startBeat, endBeat, true);
+    if (m_onLoopRegionUpdate) m_onLoopRegionUpdate(startBeat, endBeat);
+}
+
+void TrackManagerUI::followSongWithLoop() {
+    if (m_loopPreset != TimelineLoopPreset::Project || !m_trackManager) {
+        m_lastProjectLoopExtentBeats = -1.0;
+        return;
+    }
+    const double end = resolveProjectLoopEndBeat(m_trackManager->getPlaylistModel().getTotalDurationBeats(), m_beatsPerBar);
+    if (std::abs(end - m_lastProjectLoopExtentBeats) <= 1e-3) return;
+    m_lastProjectLoopExtentBeats = end;
+    setLoopRegion(0.0, end, true);
+    if (m_onLoopRegionUpdate) m_onLoopRegionUpdate(0.0, end);
+}
+
 void TrackManagerUI::scrollTracksUnderDrag(double deltaTime) {
     if (!m_isDraggingClipInstant) return;
     const AestraUI::NUIRect bounds = getBounds();

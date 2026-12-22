@@ -10,6 +10,7 @@
 #include "ProjectPresetsJson.h"
 
 #include <algorithm>
+#include <thread>
 
 using namespace Aestra;
 
@@ -50,6 +51,27 @@ std::string whereFor(const Audio::TrackManager& tm, const Audio::IPluginInstance
     return slot > 0 ? name + " \xC2\xB7 Insert " + std::to_string(slot) : name; // the one separator style (polish pass)
 }
 
+/// The parameters of @p plugin that an automation curve moves.
+std::vector<uint32_t> automatedParams(Audio::TrackManager& tm, const Audio::IPluginInstance* plugin) {
+    std::vector<uint32_t> ids;
+    uint64_t instance = 0;
+    auto look = [&](const Audio::MixerChannel* ch) {
+        if (!ch || !plugin) return;
+        const auto& chain = ch->getEffectChain();
+        for (size_t i = 0; i < chain.slotCount(); ++i)
+            if (chain.getPlugin(i).get() == plugin) instance = chain.getSlotInstanceId(i);
+    };
+    for (size_t i = 0; i < tm.getChannelCount() && instance == 0; ++i) look(tm.getChannel(i));
+    if (instance == 0) look(tm.getMasterChannel());
+    if (instance == 0) return ids;
+    auto& playlist = tm.getPlaylistModel();
+    for (const auto& laneId : playlist.getLaneIDs())
+        if (const auto* lane = playlist.getLane(laneId))
+            for (const auto& curve : lane->automationCurves)
+                if (curve.deviceInstanceId == instance) ids.push_back(curve.paramId);
+    return ids;
+}
+
 } // namespace
 
 void AestraContent::wirePluginPresets() {
@@ -62,8 +84,23 @@ void AestraContent::wirePluginPresets() {
             context.trackName = trackNameFor(*m_trackManager, plugin.get());
             context.where = whereFor(*m_trackManager, plugin.get(), context.trackName);
             std::weak_ptr<Audio::TrackManager> weakTm = m_trackManager;
+            // Set here because the project does not exist yet when this wiring runs.
+            m_trackManager->getCommandHistory().setOnBeforeChange(
+                [weak = std::weak_ptr<AestraUI::PluginUIController>(m_pluginController),
+                 ui = std::this_thread::get_id()](bool stepping) {
+                    if (std::this_thread::get_id() != ui) return;
+                    if (auto controller = weak.lock()) controller->recordPendingEdits(!stepping);
+                });
             context.record = [weakTm](std::shared_ptr<Audio::ICommand> command) {
                 if (auto tm = weakTm.lock()) tm->getCommandHistory().pushExecuted(std::move(command));
+            };
+            context.historyVersion = [weakTm]() -> uint64_t {
+                auto tm = weakTm.lock();
+                return tm ? tm->getCommandHistory().mutationCount() : 0;
+            };
+            context.automated = [weakTm, weakPlugin = std::weak_ptr<Audio::IPluginInstance>(plugin)] {
+                auto tm = weakTm.lock();
+                return tm ? automatedParams(*tm, weakPlugin.lock().get()) : std::vector<uint32_t>{};
             };
             // "This project only": kept on the project model and written into the project file (FD-72).
             context.projectPresets = [weakTm](const std::string& pluginId) {

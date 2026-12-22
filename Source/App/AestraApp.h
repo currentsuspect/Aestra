@@ -54,6 +54,10 @@ class SettingsDialog;
 class AboutPanel;
 class ProjectLoadingOverlay;
 struct ProjectOpenJob;
+struct DemoSongDownload;
+struct FirstRunAnswers;
+class FirstRunCard;
+struct ContentPackResult;
 namespace Audio { class TakesPanel; class DecodedProjectAssets; }
 }
 namespace AestraUI { class NUIContextMenu; }
@@ -145,6 +149,10 @@ private:
     void buildRecoveryDialog(); // lightweight — needed during startup
     void buildMissingAssetsDialog(); // lightweight — needed before the first project load (T-7)
     void buildProjectBrowserDialog(); // File > Open Project: Aestra project browser (#19, slice 1)
+    void buildFirstRunCard();   // Muse's greeting, once (FirstRunSetup.cpp, SPEC-021)
+    void offerFirstRun();       // waits for recovery and any other question to be answered first
+    void applyFirstRun(const Aestra::FirstRunAnswers& answers);
+    std::shared_ptr<Aestra::FirstRunCard> m_firstRunCard;
     void buildFilePicker(); // Aestra's own file picker, for every open/import that used the system picker (FilePickerWiring.cpp)
     /// Relink in Aestra's picker (Browse… = the system picker); falls back to the system picker without one.
     void relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEntry& entry);
@@ -194,6 +202,10 @@ private:
     /// File > Open Recent listing them (newest first, missing files left out).
     void rememberRecentProject(const std::string& path);
     void addOpenRecentMenu(AestraUI::NUIContextMenu& menu);
+    void addDemoSongItem(AestraUI::NUIContextMenu& menu); // DemoSong.cpp
+    void openDemoSong(); ///< fetches it first when it is not on this computer yet
+    void demoSongArrived(const Aestra::ContentPackResult& result);
+    void stopDemoSongDownload();
     /// File > Import MIDI File..., Export Audio..., Export Selected Pattern as MIDI... (MidiFileMenu.cpp).
     void addImportExportMenu(AestraUI::NUIContextMenu& menu);
     /// The timeline's view in the project's UI state: track heights (ProjectLifecycle.cpp).
@@ -202,6 +214,8 @@ private:
     /// Wired at startup; the dialog itself is built on first use (it lived in the lazy builder, so until Settings or
     /// Export had been opened such deletes ran unasked).
     void wireTimelineConfirmations();
+    Aestra::ConfirmationDialog* askFirst(const std::string& title, const std::string& message,
+                                         const std::string& confirmLabel, std::function<void(bool)> onResult);
     void wireArsenalConfirmations();
     void applyTimelineView(const ProjectSerializer::UIState& state);
     void requestClose();
@@ -283,6 +297,7 @@ private:
     std::shared_ptr<Aestra::BounceJob> m_bounceJob;
     std::shared_ptr<Aestra::ProjectOpenJob> m_projectOpen; ///< an open whose audio is decoding (openProjectWithProgress)
     std::thread m_projectOpenThread;
+    std::shared_ptr<Aestra::DemoSongDownload> m_demoSongDownload; ///< set while the demo song is coming down
     std::shared_ptr<Aestra::ProjectLoadingOverlay> m_projectLoadingOverlay;
     const Aestra::Audio::DecodedProjectAssets* m_predecodedAssets = nullptr; ///< set only around that open's final load
     Aestra::RecoveryInfo::Info recoveryInfoFor(const std::string& originalProjectPath, const std::vector<std::string>& candidates);

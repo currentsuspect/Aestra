@@ -16,7 +16,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/aestra-core/cmake/AestraCoreMode.cmake")
 	include(${CMAKE_SOURCE_DIR}/aestra-core/cmake/AestraCoreMode.cmake)
 endif()
 
-project(AESTRA VERSION 0.8.3 LANGUAGES C CXX)
+project(AESTRA VERSION 0.9.0 LANGUAGES C CXX)
 
 # The version, once, where the build can see it.
 #
@@ -28,8 +28,8 @@ project(AESTRA VERSION 0.8.3 LANGUAGES C CXX)
 # is the one place the answer has to be.
 add_compile_definitions(AESTRA_VERSION_STRING="${PROJECT_VERSION}")
 # What this build tells the updater it is. A release is its PROJECT_VERSION; an early-access build is "0.8.2-preview.16"
-# (CI passes -DAESTRA_UPDATE_VERSION=...), so a build is never offered itself as an update. Defined for one source
-# file only (Source/CMakeLists.txt), so changing it does not rebuild the world.
+# (CI passes -DAESTRA_UPDATE_VERSION=...), so a build is never offered itself as an update. Defined for two source
+# files only (Source/CMakeLists.txt), so changing it does not rebuild the world.
 set(AESTRA_UPDATE_VERSION "" CACHE STRING "Version this build reports to the update service (empty = PROJECT_VERSION)")
 if(AESTRA_UPDATE_VERSION STREQUAL "")
     set(AESTRA_UPDATE_VERSION "${PROJECT_VERSION}")

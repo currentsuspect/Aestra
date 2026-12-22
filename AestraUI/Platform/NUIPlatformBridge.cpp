@@ -486,6 +486,12 @@ void NUIPlatformBridge::swapBuffers() {
     if (m_window) m_window->swapBuffers();
 }
 
+void NUIPlatformBridge::waitForRefresh(bool wait) {
+    if (!m_window || wait == m_waitsForRefresh || !m_window->presentsWithoutTearing()) return;
+    m_waitsForRefresh = wait;
+    m_window->setVSync(wait);
+}
+
 // =============================================================================
 // Window Properties
 // =============================================================================

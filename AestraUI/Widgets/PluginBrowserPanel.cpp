@@ -1026,6 +1026,7 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
                     static_cast<int>(slotRect.y + 14.0f));
             }
             m_activeKnobSlot = -1;
+            if (m_onSlotMixFinished) m_onSlotMixFinished();
             return true;
         }
 
@@ -1113,6 +1114,7 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
                      if (m_slots[slotIdx].dryWet != kDefaultDryWet) {
                          m_slots[slotIdx].dryWet = kDefaultDryWet;
                          if (m_onSlotMixChanged) m_onSlotMixChanged(slotIdx, kDefaultDryWet);
+                         if (m_onSlotMixFinished) m_onSlotMixFinished();
                      }
                      repaint();
                      return true;

@@ -2,6 +2,7 @@
 // SPEC 3 section 1.1: each floating panel is Floating or Docked, and Contextual or Keep Open.
 // Kept out of AestraContent.cpp, which is at its size pin.
 #include "AestraContent.h"
+#include "TakesPanel.h"
 
 #include "../AestraUI/Widgets/PanelModeMenu.h"
 #include "../AestraUI/Widgets/PluginUIController.h"
@@ -27,6 +28,19 @@ const Content::FloatingPanelGeometry* specFor(Audio::ViewType view) {
 AestraUI::PanelMode AestraContent::panelMode(Audio::ViewType view) const {
     const auto* spec = specFor(view);
     return spec ? readPanelMode(surfaceStore(), spec->storeKey, /*isPluginEditor=*/false) : defaultPanelMode(false);
+}
+
+void AestraContent::toggleTakesPanel() {
+    if (!m_takesPanel)
+        return;
+    bool show = !m_takesPanel->isVisible();
+    m_takesPanel->setVisible(show);
+    if (show) {
+        applyPanelPreference(Audio::ViewType::Takes);
+        m_takesPanel->bringToFrontPriority();
+        m_takesPanel->refreshTakes();
+    }
+    onResize(static_cast<int>(getBounds().width), static_cast<int>(getBounds().height));
 }
 
 void AestraContent::applyPanelMode(Audio::ViewType view) {

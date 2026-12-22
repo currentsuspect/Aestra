@@ -300,6 +300,8 @@ public:
     bool isPreviewFilePlaying(const std::string& path) const;
     /** @brief Get the Takes panel (for app-level action wiring). */
     std::shared_ptr<Aestra::Audio::TakesPanel> getTakesPanel() const { return m_takesPanel; }
+    std::shared_ptr<Aestra::Audio::MixerPanel> getMixerPanel() const { return m_mixerPanel; }
+    std::shared_ptr<Aestra::Audio::PianoRollPanel> getPianoRollPanel() const { return m_pianoRollPanel; }
 
     /** @brief Compute the safe workspace rectangle after chrome and sidebars. */
     AestraUI::NUIRect computeSafeRect() const;

@@ -13,6 +13,7 @@
 #include <X11/cursorfont.h>
 #include "InputFocusPolicy.h"
 #include "XErrorGuard.h"
+#include "XFullscreen.h"
 #include "XInputFocus.h"
 #endif
 #include "AestraInputTrace.h"
@@ -85,18 +86,16 @@ bool PlatformWindowLinux::create(const WindowDesc& desc) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    // Smooth edges where the graphics driver has them. A virtual machine or an old card may offer neither, and asking anyway made
+    // No multisampling, as on Windows: the renderer softens its own lines, shapes and text, and on an HD 4000 it cost a fifth of
+    // every frame to blur whole-pixel lines. A virtual machine or an old card may not offer sRGB either, and asking anyway made
     // the window, and so the app, fail to open (QA-009): ask for less until it does. The renderer never turns sRGB writes on.
-    struct SurfaceWish {
-        int srgb, samples;
-    };
-    for (const SurfaceWish wish : {SurfaceWish{1, 4}, SurfaceWish{0, 4}, SurfaceWish{0, 0}}) {
-        SDL_GL_SetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, wish.srgb);
-        SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, wish.samples > 0 ? 1 : 0);
-        SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, wish.samples);
+    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 0);
+    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 0);
+    for (const int srgb : {1, 0}) {
+        SDL_GL_SetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, srgb);
         m_window = SDL_CreateWindow(desc.title.c_str(), x, y, desc.width, desc.height, flags);
         if (m_window) break;
-        std::cerr << "No window with sRGB " << wish.srgb << " and " << wish.samples << "x smoothing: " << SDL_GetError() << std::endl;
+        std::cerr << "No window with sRGB " << srgb << ": " << SDL_GetError() << std::endl;
     }
 
     if (!m_window) {
@@ -104,7 +103,6 @@ bool PlatformWindowLinux::create(const WindowDesc& desc) {
         return false;
     }
 
-    m_isFullscreen = desc.startFullscreen;
     m_isWindowVisible = true;
     m_isWindowMapped = true;
     m_maximized = desc.startMaximized;
@@ -445,7 +443,7 @@ void PlatformWindowLinux::rememberRestoreBoundsIfNormal() {
         return;
     const bool flagMaximized = (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MAXIMIZED) != 0;
     if (!Aestra::WindowMaximize::shouldRememberRestoreBounds(m_maximized, m_maximizeHeldBack, flagMaximized,
-                                                             m_isFullscreen))
+                                                             isFullscreen()))
         return;
     int w = 0, h = 0, x = 0, y = 0;
     SDL_GetWindowSize(m_window, &w, &h);
@@ -474,12 +472,27 @@ void PlatformWindowLinux::requestClose() {
 void PlatformWindowLinux::setFullscreen(bool fullscreen) {
     if (m_window) {
         SDL_SetWindowFullscreen(m_window, fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
-        m_isFullscreen = fullscreen;
+#if defined(SDL_VIDEO_DRIVER_X11)
+        Display* display = nullptr;
+        ::Window x11Window = 0;
+        if (getX11WindowInfo(m_window, display, x11Window) && XFullscreen::managed(display) &&
+            XFullscreen::isFullscreen(display, x11Window) != fullscreen)
+            XFullscreen::request(display, x11Window, fullscreen);
+#endif
     }
 }
 
 bool PlatformWindowLinux::isFullscreen() const {
-    return m_isFullscreen;
+    if (!m_window)
+        return false;
+#if defined(SDL_VIDEO_DRIVER_X11)
+    // The desktop's own shortcut changes this without going through Aestra, so ask, never remember.
+    Display* display = nullptr;
+    ::Window x11Window = 0;
+    if (getX11WindowInfo(m_window, display, x11Window) && XFullscreen::managed(display))
+        return XFullscreen::isFullscreen(display, x11Window);
+#endif
+    return (SDL_GetWindowFlags(m_window) & SDL_WINDOW_FULLSCREEN) != 0;
 }
 
 bool PlatformWindowLinux::createGLContext() {
@@ -501,6 +514,11 @@ bool PlatformWindowLinux::makeContextCurrent() {
 
 void PlatformWindowLinux::setVSync(bool enabled) {
     SDL_GL_SetSwapInterval(enabled ? 1 : 0);
+}
+
+bool PlatformWindowLinux::presentsWithoutTearing() const {
+    static const bool wayland = runningInWaylandSession();
+    return wayland;
 }
 
 void* PlatformWindowLinux::getNativeHandle() const {

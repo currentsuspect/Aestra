@@ -100,6 +100,18 @@ float NUIContextMenu::shortcutWidth(NUIRenderer& renderer, const std::string& sh
 }
 
 // Rule 4: a shortcut is its keys, each on its own small cap, against the row's right edge.
+float NUIContextMenu::noteWidth(NUIRenderer& renderer, const std::string& note) const
+{
+    return std::ceil(renderer.measureText(note, NUIThemeManager::getInstance().getCurrentTheme().fontSizeXS).width);
+}
+
+void NUIContextMenu::drawNote(NUIRenderer& renderer, const std::string& note, const NUIRect& row, const NUIColor& ink)
+{
+    const float fs = NUIThemeManager::getInstance().getCurrentTheme().fontSizeXS;
+    const float x = std::round(row.right() - itemPadding_ - noteWidth(renderer, note));
+    renderer.drawText(note, NUIPoint(x, std::round(renderer.calculateTextY(row, fs))), fs, ink);
+}
+
 void NUIContextMenu::drawShortcut(NUIRenderer& renderer, const std::string& shortcut, const NUIRect& row,
                                   const NUIColor& ink)
 {

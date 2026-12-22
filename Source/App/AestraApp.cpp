@@ -470,7 +470,7 @@ bool AestraApp::transitionToInitializing() {
 
 bool AestraApp::initializePlatformAndWindow(const UIState& uiState) {
     AestraWindowManager::WindowConfig winConfig;
-    winConfig.title = "Aestra v1.0";
+    winConfig.title = "Aestra";
     winConfig.width = uiState.windowWidth;
     winConfig.height = uiState.windowHeight;
     winConfig.fullscreen = false;
@@ -928,7 +928,7 @@ void AestraApp::openSettings(const std::string& pageId) {
 void AestraApp::buildMenuBar() {
     auto menuBar = std::make_shared<AestraUI::NUIMenuBar>();
 
-    buildProjectBrowserDialog(); buildFilePicker(); // File > Open Project browser (#19, slice 1); Aestra's file picker
+    buildProjectBrowserDialog(); buildFilePicker(); buildFirstRunCard(); // File > Open Project browser (#19, slice 1); Aestra's file picker
 
     // File Menu
     menuBar->addItem("File", [this]() {
@@ -1036,7 +1036,7 @@ void AestraApp::buildMenuBar() {
         menu->addItem("Gather panels", [this]() { if (m_content) m_content->gatherPanels(); });
         menu->addItem("Reset panel positions", [this]() { if (m_content) m_content->resetPanelPositions(); });
         menu->addHeader("Window");
-        menu->addItem("Full screen", [this]() {
+        menu->addItem(m_windowManager && m_windowManager->isFullScreen() ? "Exit full screen" : "Full screen", [this]() {
             if (m_windowManager) m_windowManager->toggleFullScreen();
         });
         menu->addItem("Performance stats", [this]() {
@@ -1811,7 +1811,7 @@ void AestraApp::run() {
         double sleepTime = m_windowManager->endFrame();
         m_noteScheduleKeeper->park(); // present + sleep touch no project state; a hidden-workspace present blocks ~1 s
         if (presentThisFrame) {
-            m_windowManager->swapBuffers();
+            sleepTime = AestraUI::NUIAdaptiveFPS::restAfterPresent(sleepTime, m_windowManager->swapBuffers());
             m_lastPresentedFrame = std::chrono::steady_clock::now();
         }
         AestraUI::PerfProbe::frameWorkEnd(presentThisFrame); // AESTRA_FRAME_STATS report (NUIPerfProbe.h)
@@ -2379,9 +2379,8 @@ ProjectSerializer::LoadResult AestraApp::applyLoadedProject(const std::string& p
 
     syncRecordingProjectPath(m_content, m_documentState.canonicalPath());
     reinitAutosaveManager();
-    if (result.ui) {
-        applyUIState(*result.ui);
-    }
+    if (result.ui) applyUIState(*result.ui);
+    else applyTimelineView({}); // never the last project's loop or heights
     // Loading may change the project (and its takes manifest) out from under
     // an open Takes panel — re-pull the providers.
     if (m_content) {

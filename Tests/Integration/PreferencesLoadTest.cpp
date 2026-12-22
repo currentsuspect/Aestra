@@ -96,6 +96,22 @@ int main() {
         writePreferences(R"({"audio":{"bufferSize":1e100}})");
         expectDefaults(preferences, "out-of-range buffer size");
 
+        // Muse's greeting is asked once: the answers must come back, and a file without them means not asked yet.
+        writePreferences(R"({"autoSave":{"intervalSeconds":120}})");
+        preferences.firstRun = {};
+        preferences.load();
+        require(!preferences.firstRun.asked(), "a file from before the greeting: not asked yet");
+        preferences.firstRun.version = FirstRunAnswers::kVersion;
+        preferences.firstRun.experience = "little";
+        preferences.firstRun.completedAt = "2026-12-22T17:00:00Z";
+        preferences.save();
+        preferences.firstRun = {};
+        preferences.load();
+        require(preferences.firstRun.asked() && preferences.firstRun.experience == "little" &&
+                    preferences.firstRun.makeFirst == "none" && preferences.firstRun.snapsToScale() &&
+                    preferences.firstRun.completedAt == "2026-12-22T17:00:00Z",
+                "the answers come back, a skipped one as none");
+
         std::cout << "All Preferences load checks passed.\n";
         return 0;
     } catch (const std::exception& exception) {

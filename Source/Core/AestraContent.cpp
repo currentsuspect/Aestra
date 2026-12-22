@@ -2422,6 +2422,11 @@ void AestraContent::setViewOpen(Audio::ViewType view, bool open) {
             changed = true;
         }
         break;
+    case Audio::ViewType::Takes: // was missing: "Open versions..." and Muse's "versions" view did nothing
+        if (isViewOpen(view) != open) toggleTakesPanel();
+        return;
+    case Audio::ViewType::Count:
+        break; // a sentinel, not a view
     }
 
     if (changed) {
@@ -4536,19 +4541,6 @@ void AestraContent::refreshAfterHistoryChange() {
     // graph snapshot, pattern clips from the scheduler set taken at play().
     m_trackManager->requestAudioGraphRebuild(Aestra::Audio::GraphDirtyReason::TimelineChanged);
     m_trackManager->refreshTimelinePatternInstances();
-}
-
-void AestraContent::toggleTakesPanel() {
-    if (!m_takesPanel)
-        return;
-    bool show = !m_takesPanel->isVisible();
-    m_takesPanel->setVisible(show);
-    if (show) {
-        applyPanelPreference(Audio::ViewType::Takes);
-        m_takesPanel->bringToFrontPriority();
-        m_takesPanel->refreshTakes();
-    }
-    onResize(static_cast<int>(getBounds().width), static_cast<int>(getBounds().height));
 }
 
 // Global Shortcuts

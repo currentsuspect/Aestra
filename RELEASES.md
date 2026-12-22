@@ -30,11 +30,16 @@ v1.0.0                  — initial public release
 | `v0.8.0-alpha`       | Superseded | 2026-10-11 | Automation clips and an authoring surface, Bounce in Place, stems export, panel Docked/Floating and Contextual/Keep Open, compact PCM sources (-43% audio memory in a 12-track session), UI tests that fail CI, 39 scoped items |
 | `v0.8.1-alpha`       | Superseded | 2026-10-19 | The revamp: the Arsenal as a rack you play, a meters-first mixer, the routing graph, Audition, Versions, the v0.8.1 look, 88 PRs merged |
 | `v0.8.2-alpha`       | Superseded | 2026-10-31 | Plugins in the sandbox with their own windows on Linux and Windows, FLAC and MP3 export, in-app updates, the whole piano roll and Arsenal through Muse, and the everyday fixes, 106 merges |
-| `v0.8.3-alpha`       | Current   | 2026-12-05 | The Ink look in dark and light, presets in every built-in plugin, the EQ and the Verb rebuilt, Rumble's own screen, comping and loop record, a calmer piano roll that knows your harmony, and the polish pass, about 160 merges |
+| `v0.8.3-alpha`       | Superseded | 2026-12-05 | The Ink look in dark and light, presets in every built-in plugin, the EQ and the Verb rebuilt, Rumble's own screen, comping and loop record, a calmer piano roll that knows your harmony, and the polish pass, about 160 merges |
+| `v0.9.0-beta.1`      | Current   | 2026-12-25 | Aestra 0.9 Beta, the first public beta: first-run card, demo song, undo inside plugins, one selection, crash recovery, over 90 merges |
 
 ---
 
 ## Milestone History
+
+### v0.9.0-beta.1: Aestra 0.9 Beta (Dec 2026)
+
+The first public beta (FD-109, FD-113). Finish what is there, make it safe to use, and make the first five minutes easy. Fixes follow as beta.2, beta.3 and so on, then 0.9.0. The full list is in `CHANGELOG.md`.
 
 ### v0.8.3-alpha — The Ink look, presets, Rumble, and the instrument polish (Dec 2026)
 

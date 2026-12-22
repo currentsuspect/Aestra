@@ -150,12 +150,16 @@ public:
         /// Where it sits, for the header's context text: "Channel 1 · Insert 2". Empty shows nothing.
         std::string where;
         std::function<void(std::shared_ptr<Aestra::Audio::ICommand>)> record;
+        std::function<uint64_t()> historyVersion; ///< CommandHistory::mutationCount
+        std::function<std::vector<uint32_t>()> automated; ///< parameters of this plugin that automation drives
         Aestra::Audio::Presets::PresetSession::ProjectPresets projectPresets;
         Aestra::Audio::Presets::PresetSession::SaveToProject saveToProject;
     };
     using PresetContextProvider =
         std::function<std::optional<PresetContext>(const std::shared_ptr<Aestra::Audio::IPluginInstance>&)>;
     void setPresetContextProvider(PresetContextProvider provider) { m_presetContext = std::move(provider); }
+    /// Records a scroll or key edit still waiting to end, in every open plugin window (CommandHistory::setOnBeforeChange).
+    void recordPendingEdits(bool asLastSeen);
     /// Keys for an open preset browser or Save form; true when one took the key.
     bool routeKeyToPresetBar(const NUIKeyEvent& event);
 

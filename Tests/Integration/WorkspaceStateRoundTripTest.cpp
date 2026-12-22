@@ -121,6 +121,24 @@ int main() {
                 "legacy file must keep overlays closed");
     }
 
+    // --- Each project keeps its own timeline loop; a damaged one falls back to the whole song.
+    {
+        ProjectSerializer::UIState ui;
+        ui.loop = {5, 8.0, 24.0};
+        const std::string contents = serializeWithUI(makeManager(), ui);
+        const auto path = tempDir / "loop.aes";
+        require(ProjectSerializer::writeAtomically(path.string(), contents), "atomic write failed");
+        const auto result = ProjectSerializer::load(path.string(), makeManager());
+        require(result.ok && result.ui.has_value(), "load failed for loop file");
+        require(result.ui->loop.preset == 5 && result.ui->loop.startBeat == 8.0 && result.ui->loop.endBeat == 24.0,
+                "the loop did not roundtrip");
+
+        Aestra::JSON damaged = Aestra::JSON::object();
+        Aestra::timelineLoopToJson(damaged, {5, 24.0, 8.0});
+        require(Aestra::timelineLoopFromJson(damaged).preset == 6, "a backwards loop must open as the whole song");
+        require(Aestra::timelineLoopFromJson(Aestra::JSON::object()).preset == 6, "a file without a loop must open as the whole song");
+    }
+
     // --- Legacy phase-3 file: viewFocus "pianoRoll" must degrade, not resurrect.
     {
         // Serialize with the phase-3 protocol string, which the loader no

@@ -2,6 +2,7 @@
 
 #include "PluginUIController.h"
 #include "PluginPresetBar.h"
+#include "PluginEditRecorder.h"
 
 #include "PluginEditorRegistry.h"
 #include "EditorSurfacePlacement.h"
@@ -24,6 +25,7 @@
 #include "AestraTransientEditor.h"
 
 #include "Models/TrackManager.h"
+#include "Commands/EffectCommands.h"
 #include "Core/MixerChannel.h"
 
 #include "../../AestraCore/include/AestraLog.h"
@@ -381,14 +383,13 @@ void PluginUIController::bindEffectRack(EffectChainRack* rack,
     rack->setOnSlotBypassToggled([this, rack](int slot, bool bypassed) {
         auto* chain = resolveBoundChain(rack);
         if (!chain) return;
-        chain->setSlotBypassed(slot, bypassed);
-        if (!bypassed) {
-            if (auto plugin = chain->getPlugin(static_cast<size_t>(slot))) {
-                plugin->resetWatchdog();
-                if (!plugin->isActive()) {
-                    plugin->activate();
-                }
-            }
+        for (const auto& binding : m_rackBindings) {
+            if (binding.rack != rack || !binding.trackManager) continue;
+            auto& tm = *binding.trackManager;
+            if (auto* channel = binding.channelId == 0 ? tm.getMasterChannel() : tm.getChannelById(binding.channelId))
+                tm.getCommandHistory().pushAndExecute(std::make_shared<Aestra::Audio::SetEffectBypassCommand>(
+                    tm, *channel, static_cast<size_t>(slot), bypassed));
+            break;
         }
         effectChainChanged.emit();
     });
@@ -1313,6 +1314,29 @@ void PluginUIController::attachPresetBar(const std::shared_ptr<AestraPanelWindow
     bar->setHeaderActions(std::move(actions));
     editor->setTitleAccessory(bar);
     editor->setPanelContext(context->where);
+
+    // Aestra's own plugins. Another maker's plugin can move its parameters by itself (its own LFO, a meter), which would
+    // read as edits.
+    if (instance->getInfo().format != Aestra::Audio::PluginFormat::Internal) return;
+    PluginEditRecorder::Hooks hooks;
+    hooks.record = context->record;
+    hooks.historyVersion = context->historyVersion;
+    hooks.automated = context->automated;
+    std::weak_ptr<PluginPresetBar> weakBar = bar;
+    hooks.presetBusy = [weakBar] {
+        auto b = weakBar.lock();
+        return b && (b->session().browsing() || b->session().comparing());
+    };
+    hooks.onWritten = [weak] {
+        if (auto e = weak.lock()) e->setDirty(true);
+    };
+    editor->setEditRecorder(std::make_shared<PluginEditRecorder>(instance, std::move(hooks)));
+}
+
+void PluginUIController::recordPendingEdits(bool asLastSeen) {
+    for (const auto& component : m_activeEditors)
+        if (auto* editor = dynamic_cast<AestraPanelWindow*>(component.get()); editor && editor->editRecorder())
+            editor->editRecorder()->recordPending(asLastSeen);
 }
 
 bool PluginUIController::routeKeyToPresetBar(const NUIKeyEvent& event) {

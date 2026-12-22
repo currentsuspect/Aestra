@@ -4,6 +4,8 @@
 // with its id; a channel another track plays through stays.
 
 #include "Commands/RemoveTrackCommand.h"
+#include "Commands/AddChannelCommand.h"
+#include "Commands/DeleteChannelCommand.h"
 #include "Models/TrackManager.h"
 
 #include <iostream>
@@ -79,6 +81,41 @@ int main() {
     tm.getCommandHistory().pushAndExecute(shared);
     check(!shared->deletesChannel() && tm.getChannelById(drumsChId) != nullptr, "the shared channel is kept");
     check(tm.getTrack(drumsTrack) == nullptr, "the track itself is deleted");
+
+    std::cout << "[4] a channel deleted from the mixer (22 Dec 2026)\n";
+    {
+        TrackManager mixer;
+        auto& history = mixer.getCommandHistory();
+        auto add = std::make_shared<AddChannelCommand>(mixer, "Channel 1");
+        history.pushAndExecute(add);
+        const uint32_t fresh = add->getCreatedChannelId();
+        check(!DeleteChannelCommand::usesOf(mixer, fresh).any(), "a channel just added has nothing to warn about");
+        history.pushAndExecute(std::make_shared<DeleteChannelCommand>(mixer, fresh));
+        check(!mixer.getChannelById(fresh), "it is deleted");
+        check(history.undo() && mixer.getChannelById(fresh), "undo brings it back with its id");
+        check(history.redo() && !mixer.getChannelById(fresh), "redo deletes it again");
+        history.undo();
+
+        const auto lane = mixer.getPlaylistModel().createLane("Vox");
+        const uint64_t vox = mixer.createTrack(lane, "Vox", fresh);
+        const uint32_t other = mixer.addChannel("Pad")->getChannelId();
+        mixer.getChannelById(other)->setMainOutputId(fresh);
+        const auto uses = DeleteChannelCommand::usesOf(mixer, fresh);
+        check(uses.tracks == 1 && uses.channels == 1 && uses.effects == 0, "what plays through it is counted");
+        check(DeleteChannelCommand::describe(uses) ==
+                  "1 track and 1 channel that used it go to the Master instead. This can be undone.",
+              "and said: " + DeleteChannelCommand::describe(uses));
+        history.pushAndExecute(std::make_shared<DeleteChannelCommand>(mixer, fresh));
+        check(mixer.getTrack(vox) && mixer.getTrack(vox)->channelId == MASTER_MIXER_CHANNEL_ID,
+              "its track stays and plays into the Master");
+        check(mixer.getChannelById(other)->getMainOutputId() != fresh, "nothing is left routed into a channel that is gone");
+        history.undo();
+        check(mixer.getTrack(vox)->channelId == fresh && mixer.getChannelById(other)->getMainOutputId() == fresh,
+              "undo routes both back");
+        const size_t before = history.getUndoStack().size();
+        history.pushAndExecute(std::make_shared<DeleteChannelCommand>(mixer, 987654u));
+        check(history.getUndoStack().size() == before, "a channel that is not there adds no step");
+    }
 
     if (g_failures) {
         std::cerr << g_failures << " failure(s)\n";

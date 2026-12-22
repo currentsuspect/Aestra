@@ -878,7 +878,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
         renderer.drawText(started.empty() ? std::string("Started") : "Started " + started, {x0 - 6.0f, unsavedLaneY + 14.0f}, 10.0f, quiet);
         renderer.fillCircle({hereX, unsavedLaneY}, 7.0f, theme.getColor("primary"));
         const float hw = renderer.measureText("You are here", 10.0f).width;
-        renderer.drawText("You are here", {hereX - hw * 0.5f, unsavedLaneY - 26.0f}, 10.0f, theme.getColor("accentText"));
+        renderer.drawText("You are here", {std::max(layout.timeline.x + kLaneColumn + 6.0f, hereX - hw * 0.5f), unsavedLaneY - 26.0f}, 10.0f, theme.getColor("accentText"));
         drawWrapped(renderer, "Everything you do is kept here, even before the first save. Save to make it your first version.",
                     x0, layout.legend.y - 44.0f, std::max(120.0f, layout.timeline.right() - x0 - kPad), 11.0f, quiet);
     } else if (m_takeRows.empty()) {

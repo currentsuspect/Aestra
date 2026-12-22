@@ -425,6 +425,10 @@ public:
     void selectLoopRange(double startBeat, double endBeat);
     /// What a ruler click without a drag does: clear the range and turn the loop off.
     void clearLoopRange();
+    /// The loop of the project just opened (or the default, the whole song), replacing the last project's.
+    void restoreLoop(int preset, double startBeat, double endBeat);
+    /// The Project preset: keeps the loop on the whole song as it grows and shrinks.
+    void followSongWithLoop();
     bool isLoopEnabled() const { return m_loopEnabled; }
     double getLoopStartBeat() const { return m_loopStartBeat; }
     double getLoopEndBeat() const { return m_loopEndBeat; }

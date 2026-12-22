@@ -69,10 +69,7 @@ public:
         return edge;
     }
     /// Show @p name (a rename, or its undo). Empty shows "Track", as a new row does.
-    void syncName(const std::string& name) {
-        const std::string shown = name.empty() ? "Track" : name;
-        if (m_nameLabel && m_nameLabel->getText() != shown) { m_nameLabel->setText(shown); repaint(); }
-    }
+    void syncName(const std::string& name); ///< a lane under a track shows which take it is
     std::shared_ptr<MixerChannel> getMixerChannel() const { return m_channel; }
     
     // Legacy mapping (for easier refactoring transition)
@@ -667,6 +664,7 @@ private:
     bool handleMuteTool(const AestraUI::NUIMouseEvent& event);
     // Comping (TrackUIComponentComp.cpp, SPEC-022 CT-3): swipe a take onto the comp; the unused part of a take dims.
     bool isCompTakeLane() const;
+    bool silencedByComp() const;
     bool handleCompSwipe(const AestraUI::NUIMouseEvent& event);
     /// A held fade grip hears every event first, until the button comes up, wherever the pointer is.
     bool handleFadeDrag(const AestraUI::NUIMouseEvent& event);

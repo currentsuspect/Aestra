@@ -91,7 +91,7 @@ AestraWindowManager::AestraWindowManager() {
     fpsConfig.fps30 = 30.0;
     fpsConfig.fps60 = 60.0;
     fpsConfig.idleTimeout = 2.0;                // 2 seconds idle before lowering FPS
-    fpsConfig.performanceThreshold = 0.018;     // 18ms max frame time for 60 FPS
+    fpsConfig.performanceThreshold = 0.033;     // only a frame that is already at 30 stops aiming for 60
     fpsConfig.performanceSampleCount = 10;      // Average over 10 frames
     fpsConfig.transitionSpeed = 0.05;           // Smooth transition
     fpsConfig.enableLogging = false;            // Disable by default (can be toggled)
@@ -266,6 +266,10 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     // must remain consumed too.
     m_window->setRootInputBlockedCallback([this]() { return visibleSheet() != nullptr || textlessModalVisible(); });
 
+    m_window->setMouseWheelCallback([this](float) { // scrolling with the pointer still counts as hands on
+        if (m_adaptiveFPS)
+            m_adaptiveFPS->signalActivity(AestraUI::NUIAdaptiveFPS::ActivityType::Scroll);
+    });
     m_window->setModalWheelCallback([this](float wheelDelta) {
         Aestra::ModalSheet* sheet = visibleSheet();
         if (!sheet)
@@ -1046,13 +1050,17 @@ bool AestraWindowManager::isFullScreen() const {
     return m_customWindow && m_customWindow->isFullScreen();
 }
 
-void AestraWindowManager::swapBuffers() {
+double AestraWindowManager::swapBuffers() {
     const auto swapStart = std::chrono::steady_clock::now();
-    if (m_window) m_window->swapBuffers();
-    if (AestraUI::PerfProbe::enabled()) {
-        AestraUI::PerfProbe::recordPhase(AestraUI::PerfProbe::Phase::Swap,
-            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - swapStart).count());
+    if (m_window) {
+        // Under the hands, show the picture when it is ready: waiting for the next refresh turns a 19 ms frame into 33.
+        m_window->waitForRefresh(!(m_adaptiveFPS && m_adaptiveFPS->handsOn()));
+        m_window->swapBuffers();
     }
+    const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - swapStart).count();
+    if (AestraUI::PerfProbe::enabled())
+        AestraUI::PerfProbe::recordPhase(AestraUI::PerfProbe::Phase::Swap, seconds * 1000.0);
+    return seconds;
 }
 
 void AestraWindowManager::beginFrame() {

@@ -133,7 +133,7 @@ void GeneralSettingsPage::layoutComponents() {
     m_form.row("Aestra folder", m_projectsPathInput, "", kPathWidth);
     m_form.row("Auto-save", m_autoSaveToggle, m_autoSaveDetail->getText(), 40.0f);
     m_form.section("ARSENAL");
-    m_form.row("Ask before paste replaces pads", m_askPasteToggle, "", 40.0f);
+    m_form.row("Paste over pads", m_askPasteToggle, "Ask before replacing what is there", 40.0f);
     m_form.layout(getBounds());
 
     // Browse sits beside the folder path, in the same row.

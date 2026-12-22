@@ -146,17 +146,27 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
     const float availableHeight = barBottom - barTop;
     const float minTrackH = 1.0f;
     const float maxTrackH = 3.0f;
-    const float gap = 0.0f;
 
     float trackH = maxTrackH;
     float rowH = maxTrackH;
     if (numTracksToShow > 0) {
         rowH = availableHeight / static_cast<float>(numTracksToShow);
-        trackH = std::max(minTrackH, std::min(maxTrackH, rowH - gap));
+        // Whole pixels, with a gap when there is room: lanes on fractions of a pixel ran together into one bar.
+        trackH = std::clamp(std::floor(rowH) - 1.0f, minTrackH, maxTrackH);
     }
 
     std::vector<char> prevPresent(TimelineSummaryBucket::kTrackLaneCount, 0);
     std::vector<uint32_t> runLen(TimelineSummaryBucket::kTrackLaneCount, 0); // contiguous occupied columns per lane
+
+    // A solid lane is drawn as one rectangle per run of columns, not one per column: the same pixels, but this strip
+    // was a fifth of the main thread's work in every frame.
+    struct SolidRun { float x = 0.0f, y = 0.0f; int columns = 0; NUIColor tint; };
+    std::vector<SolidRun> solid(TimelineSummaryBucket::kTrackLaneCount);
+    const auto endRun = [&](uint32_t lane) {
+        SolidRun& run = solid[lane];
+        if (run.columns > 0) renderer.fillRect(NUIRect(run.x, run.y, static_cast<float>(run.columns), trackH), run.tint);
+        run.columns = 0;
+    };
 
     for (int px = 0; px < W; ++px) {
         const int a = std::clamp(static_cast<int>((static_cast<int64_t>(px) * N) / W), 0, N - 1);
@@ -205,11 +215,17 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
                  const bool runStart = (prevPresent[i] == 0);
                  const uint32_t runPos = runStart ? 0u : runLen[i]; // dash phase relative to the run's first column
                  prevPresent[i] = 1;
-                 float currentY = barTop + (static_cast<float>(i) * rowH);
+                 float currentY = std::round(barTop + (static_cast<float>(i) * rowH));
                  
                  // Stop drawing if out of bounds (culling)
                  if (currentY + trackH > barBottom) break; 
-                 
+
+                 if (solid[i].columns > 0) { // the run goes on: same lane, same colour
+                     ++solid[i].columns;
+                     runLen[i] = runPos + 1;
+                     continue;
+                 }
+
                  // Shared TRACK_PALETTE, same modulo as the track-color fallback.
                  // Restrained through the same helper the timeline's lane strips
                  // use: raw palette hues here read as a second, louder colour
@@ -244,14 +260,19 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
                  }
                  runLen[i] = runPos + 1;
 
-                 NUIRect lineRect(x, tickY, 1.0f, tickH);
-                 renderer.fillRect(lineRect, lineTint);
+                 if (hidden)
+                     renderer.fillRect(NUIRect(x, tickY, 1.0f, tickH), lineTint);
+                 else
+                     solid[i] = {x, tickY, 1, lineTint};
              } else {
+                 endRun(i);
                  prevPresent[i] = 0;
                  runLen[i] = 0;
              }
         }
     }
+
+    for (uint32_t i = 0; i < TimelineSummaryBucket::kTrackLaneCount; ++i) endRun(i);
 
     // Overlays: selection + loop under viewport.
     if (model.showLoop && model.loop.isValid()) {

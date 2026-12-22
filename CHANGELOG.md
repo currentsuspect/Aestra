@@ -282,6 +282,11 @@ family: the UI told you one thing and the engine did another.
 - Removed an unreachable `MixerChannel` processing path that allocated scratch
   buffers per channel for a function nothing called.
 
+### Speed
+
+- **Moving panels is smooth:** 60 frames a second on a 2012 laptop graphics chip, up from 30.
+- **The EQ needs less than half the processing** it did, with exactly the same sound.
+
 ### Known gaps
 
 - The intermittent resize failure (P0) has no reliable reproduction and remains
@@ -664,7 +669,55 @@ loop record. The piano roll is calmer and knows your harmony. A polish pass smoo
 - A lost audio device falls back and comes back. (#1320)
 - Linux says why there is no sound when the audio driver is missing. (#1491)
 
-v0.8.3-alpha was cut on 2026-12-05. v0.8.4 work lands here.
+## v0.9.0-beta.1: Aestra 0.9 Beta (2026-12-25, draft)
+
+The first public beta. Over 90 merges since v0.8.3-alpha: less that is new, more that you can trust.
+
+### Your first five minutes
+
+- **Muse says hello.** Two questions, once, and the project is set up for what you want to make. You can skip it.
+- **A demo song,** Red Sunflower, made in Aestra. It downloads once (13 MB) when you ask for it.
+- **Aestra's own file picker** for opening, importing, auditioning and saving. Projects open when dropped on the window.
+
+### Undo and safety
+
+- **Knobs, nodes and switches in Aestra's own plugins undo and redo,** as do bypass, dry/wet, mute, solo and Arsenal renames.
+- **After a crash,** unfinished takes come back, and so do your last edits.
+- Saves are checked before they replace the old file. Each project has its own autosave.
+- Aestra asks before it loads a third-party plugin for the first time.
+
+### Selection
+
+- **One selection across the app.** A track and its mixer channel are selected together, and Escape clears it.
+- **A stretch of time is a tool:** grab it to move it, right-click to add or delete time.
+- Shift+click takes a range of tracks. Ctrl+click takes one more.
+
+### Recording and takes
+
+- Takes are called Take 1, 2, 3 everywhere, and a comp keeps its track's name.
+- The Record button says plainly whether it is armed.
+
+### Sound
+
+- **The clip editor:** slice by drum hits, move the pieces, set gain and pitch for each, and send them to the Arsenal as pads.
+- **Denoise and Bounce in Place** run while you keep working.
+- Dry/wet, bypass and effect switches no longer click, drop out or bring back old echoes.
+- Drift shifts pitch smoothly when no grain is asked for.
+
+### Arsenal
+
+- Browse a folder loads a whole kit. Copy and paste pads between units.
+
+### The look
+
+- Clearer colours, text that lines up, a quieter mixer, and full screen that follows your desktop.
+
+### Known gaps
+
+- Denoise is on Linux only for now.
+- Undo does not reach knobs inside third-party plugin windows.
+- After Loop record, every pass plays at once until you choose one.
+
 
 ## Unfiled — shipped before v0.7.0, never assigned to a release
 

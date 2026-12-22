@@ -44,7 +44,7 @@ struct FileBrowserLocalLayout {
     Layout::NUILocalRect sort, filter;          //!< Header controls from the right.
     Layout::NUILocalRect list;                  //!< Rows: below the header, above the preview dock.
     Layout::NUILocalRect body;                  //!< Everything under the search band (embedded views fill it).
-    Layout::NUILocalRect navPane;               //!< Places overlay: from the location band's foot to the bottom.
+    Layout::NUILocalRect navPane;               //!< Places overlay: from the location band's foot to the preview dock, or the bottom.
     Layout::NUILocalRect navHeader;             //!< The overlay's title band.
     Layout::NUILocalRect navViewport;           //!< The overlay's rows: drawn, clipped and clicked alike.
 };
@@ -108,9 +108,10 @@ inline FileBrowserLocalLayout resolveFileBrowserLayout(float width, float height
     l.list = list.leading;
     l.body = search.trailing;
 
-    // Places drops over everything under the location band.
+    // Places drops over everything under the location band, but not over the preview dock: that draws on top, and
+    // hid the last rows with no way to scroll to them (owner, 22 Dec 2026).
     const float overlayTop = location.leading.bottom();
-    l.navPane = NUILocalRect(0.0f, overlayTop, width, std::max(0.0f, height - overlayTop));
+    l.navPane = NUILocalRect(0.0f, overlayTop, width, std::max(0.0f, height - bands.preview - overlayTop));
     const float navHeaderH = std::min(l.navPane.height, 34.0f);
     l.navHeader = NUILocalRect(0.0f, overlayTop, width, navHeaderH);
     l.navViewport = NUILocalRect(0.0f, overlayTop + navHeaderH, width, std::max(0.0f, l.navPane.height - navHeaderH));

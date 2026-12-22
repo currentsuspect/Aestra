@@ -116,6 +116,8 @@ public:
     Aestra::ModalSheet* visibleSheet() const;
     /** @brief Recovery, missing audio, confirm or About is up: they block the root and have no field to type in. */
     bool textlessModalVisible() const;
+    /** @brief Any dialog, sheet or loading cover is up. */
+    bool isModalDialogOpen() const;
     /** @brief Attach the unified HUD overlay. */
     void setUnifiedHUD(std::shared_ptr<UnifiedHUD> hud);
     void setTextDiagnostics(std::shared_ptr<TextDiagnosticOverlay> overlay);
@@ -159,7 +161,7 @@ public:
     /** @brief Check whether the native window is fullscreen. */
     bool isFullScreen() const;
     /** @brief Swap the renderer backbuffer to screen. */
-    void swapBuffers();
+    double swapBuffers(); ///< Presents the frame; returns the seconds it waited.
 
     /** @brief Update the title-bar export progress indicator. */
     void setExportProgress(float progress);  // 0-1, -1 for indeterminate
@@ -236,8 +238,6 @@ private:
     bool m_modalWasOpen = false; // for the one-time cursor hand-back when a modal opens
     bool m_popupWasOpen = false; // likewise for a menu/dropdown (File menu over a panel edge)
     std::function<bool()> m_inputHold; // setInputHold: a bounce rendering the live song
-    /** True while any modal dialog covers the content (it then owns the cursor, not the content). */
-    bool isModalDialogOpen() const;
     std::shared_ptr<Aestra::ConfirmationDialog> m_confirmationDialog;
 
     std::shared_ptr<Aestra::AboutPanel> m_aboutPanel;

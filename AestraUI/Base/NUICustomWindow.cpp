@@ -14,7 +14,6 @@ NUICustomWindow::NUICustomWindow()
     : NUIComponent()
     , content_(nullptr)
     , windowHandle_(nullptr)
-    , isFullScreen_(false)
 {
     // Create title bar
     titleBar_ = std::make_shared<NUICustomTitleBar>();
@@ -35,7 +34,7 @@ void NUICustomWindow::setTitle(const std::string& title) {
 }
 
 void NUICustomWindow::toggleFullScreen() {
-    if (isFullScreen_) {
+    if (isFullScreen()) {
         exitFullScreen();
     } else {
         enterFullScreen();
@@ -43,28 +42,21 @@ void NUICustomWindow::toggleFullScreen() {
 }
 
 bool NUICustomWindow::isFullScreen() const {
-    return isFullScreen_;
+    return windowHandle_ && windowHandle_->isFullScreen(); // asked each time: the desktop can change it too
 }
 
 void NUICustomWindow::enterFullScreen() {
-    if (isFullScreen_ || !windowHandle_) return;
+    if (!windowHandle_ || isFullScreen()) return;
     
-    isFullScreen_ = true;
     windowHandle_->enterFullScreen();
-    
-    // Hide title bar in full screen
-    titleBar_->setVisible(false);
+    // The title bar stays: the menus and the way back out are on it (owner, 22 Dec 2026).
     updateContentArea();
 }
 
 void NUICustomWindow::exitFullScreen() {
-    if (!isFullScreen_ || !windowHandle_) return;
+    if (!isFullScreen()) return;
     
-    isFullScreen_ = false;
     windowHandle_->exitFullScreen();
-    
-    // Show title bar when exiting full screen
-    titleBar_->setVisible(true);
     
     // Force title bar to update its bounds and visibility
     titleBar_->setBounds(NUIRect(0, 0, getBounds().width, titleBar_->getHeight()));
@@ -117,8 +109,7 @@ void NUICustomWindow::onResize(int width, int height) {
     // Update our bounds
     setBounds(NUIRect(0, 0, width, height));
     
-    // Update title bar size (only if not in full screen)
-    if (titleBar_ && !isFullScreen_) {
+    if (titleBar_) {
         titleBar_->setBounds(NUIRect(0, 0, width, titleBar_->getHeight()));
         titleBar_->onResize(width, static_cast<int>(titleBar_->getHeight()));
     }
@@ -169,15 +160,9 @@ bool NUICustomWindow::onKeyEvent(const NUIKeyEvent& event) {
 void NUICustomWindow::updateContentArea() {
     NUIRect bounds = getBounds();
     
-    if (isFullScreen_) {
-        // In full screen, content takes up entire area
-        contentArea_ = bounds;
-    } else {
-        // In windowed mode, content area is below title bar
-        float titleHeight = titleBar_->getHeight();
-        contentArea_ = NUIRect(0, titleHeight, 
-                              bounds.width, bounds.height - titleHeight);
-    }
+    // Content is below the title bar, windowed or full screen.
+    const float titleHeight = titleBar_->getHeight();
+    contentArea_ = NUIRect(0, titleHeight, bounds.width, bounds.height - titleHeight);
     
     // Update content component bounds
     if (content_) {

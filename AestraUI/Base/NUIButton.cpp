@@ -445,7 +445,7 @@ NUIColor NUIButton::getCurrentTextColor() const {
     if (!theme) {
         const auto& props = NUIThemeManager::getInstance().getCurrentTheme();
         if (!isEnabled()) return props.textDisabled;
-        return style_ == Style::Primary ? props.buttonTextActive : props.buttonTextDefault;
+        return style_ == Style::Primary ? props.textOnPrimary : props.buttonTextDefault;
     }
     if (!isEnabled()) return theme->getColor("textDisabled", NUIColor::fromHex(0x888888));
     

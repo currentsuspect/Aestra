@@ -201,64 +201,50 @@ void AestraApp::addOpenRecentMenu(AestraUI::NUIContextMenu& menu) {
         });
     }
     menu.addSubmenu("Open recent", recent);
+    addDemoSongItem(menu);
 }
 
 // --- Timeline confirmations --------------------------------------------------
 
+/// The app's one way to ask before something destructive. Fails closed: with no dialog to ask in, the answer is no.
+Aestra::ConfirmationDialog* AestraApp::askFirst(const std::string& title, const std::string& message,
+                                                const std::string& confirmLabel, std::function<void(bool)> onResult) {
+    if (!onResult) return nullptr;
+    if (m_windowManager) ensureSettingsAndDialogs(); // the confirmation dialog is built with the others
+    auto dialog = m_windowManager ? m_windowManager->getConfirmationDialog() : nullptr;
+    if (!dialog) {
+        onResult(false);
+        return nullptr;
+    }
+    if (auto* root = m_windowManager->getRootComponent()) { // over everything, as requestClose's dialog is
+        dialog->setBounds(root->getBounds());
+        root->removeChild(dialog);
+        root->addChild(dialog);
+    }
+    dialog->showConfirm(title, message, confirmLabel,
+                        [onResult](Aestra::DialogResponse response) { onResult(response == Aestra::DialogResponse::Confirm); });
+    return dialog.get();
+}
+
 void AestraApp::wireTimelineConfirmations() {
-    auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr;
-    if (!tmUI) return;
-    tmUI->setOnConfirmDialogRequest([this](const std::string& title, const std::string& message,
-                                           const std::string& confirmLabel, std::function<void(bool)> onResult) {
-        if (!onResult) return;
-        if (m_windowManager) ensureSettingsAndDialogs(); // the confirmation dialog is built with the others
-        auto dialog = m_windowManager ? m_windowManager->getConfirmationDialog() : nullptr;
-        if (!dialog) {
-            onResult(false); // fail closed: a destructive action must not run without its confirmation surface
-            return;
-        }
-        if (auto* root = m_windowManager->getRootComponent()) { // over everything, as requestClose's dialog is
-            dialog->setBounds(root->getBounds());
-            root->removeChild(dialog);
-            root->addChild(dialog);
-        }
-        dialog->showConfirm(title, message, confirmLabel,
-                            [onResult](Aestra::DialogResponse response) { onResult(response == Aestra::DialogResponse::Confirm); });
-    });
+    const auto ask = [this](const std::string& title, const std::string& message, const std::string& confirmLabel,
+                            std::function<void(bool)> onResult) { askFirst(title, message, confirmLabel, std::move(onResult)); };
+    if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->setOnConfirmDialogRequest(ask);
+    if (auto mixer = m_content ? m_content->getMixerPanel() : nullptr) mixer->setOnConfirmDelete(ask);
 }
 
 void AestraApp::wireArsenalConfirmations() {
     auto panelBase = m_content ? m_content->sequencerWindowFor() : nullptr;
     auto panel = std::dynamic_pointer_cast<Aestra::Audio::ArsenalPanel>(panelBase);
     if (!panel) return;
-    panel->setOnConfirmDelete([this](const std::string& title, const std::string& message,
-                                     const std::string& confirmLabel, std::function<void(bool)> onResult) {
-        if (!onResult) return;
-        if (m_windowManager) ensureSettingsAndDialogs();
-        auto dialog = m_windowManager ? m_windowManager->getConfirmationDialog() : nullptr;
-        if (!dialog) { onResult(false); return; }
-        if (auto* root = m_windowManager->getRootComponent()) {
-            dialog->setBounds(root->getBounds());
-            root->removeChild(dialog);
-            root->addChild(dialog);
-        }
-        dialog->showConfirm(title, message, confirmLabel,
-            [onResult](Aestra::DialogResponse response) { onResult(response == Aestra::DialogResponse::Confirm); });
-    });
+    panel->setOnConfirmDelete([this](const std::string& title, const std::string& message, const std::string& confirmLabel,
+                                     std::function<void(bool)> onResult) { askFirst(title, message, confirmLabel, std::move(onResult)); });
     panel->setOnConfirmPaste([this](const std::string& title, const std::string& message,
                                     const std::string& confirmLabel, std::function<void(bool)> onResult) {
         if (!onResult) return;
         if (!Preferences::instance().confirmArsenalPaste) { onResult(true); return; }
-        if (m_windowManager) ensureSettingsAndDialogs();
-        auto dialog = m_windowManager ? m_windowManager->getConfirmationDialog() : nullptr;
-        if (!dialog) { onResult(false); return; }
-        if (auto* root = m_windowManager->getRootComponent()) {
-            dialog->setBounds(root->getBounds());
-            root->removeChild(dialog);
-            root->addChild(dialog);
-        }
-        dialog->showConfirm(title, message, confirmLabel,
-            [onResult](Aestra::DialogResponse response) { onResult(response == Aestra::DialogResponse::Confirm); });
+        auto* dialog = askFirst(title, message, confirmLabel, std::move(onResult));
+        if (!dialog) return;
         dialog->offerDontAskAgain([]() {
             Preferences::instance().confirmArsenalPaste = false;
             Preferences::instance().save();
@@ -272,12 +258,14 @@ void AestraApp::captureTimelineView(ProjectSerializer::UIState& state) const {
     auto timeline = m_content ? m_content->getTrackManagerUI() : nullptr;
     if (!timeline) return;
     state.trackHeight = timeline->defaultTrackHeight();
+    state.loop = {timeline->getLoopPreset(), timeline->getLoopStartBeat(), timeline->getLoopEndBeat()};
     state.trackHeights.assign(timeline->rowHeightOverrides().begin(), timeline->rowHeightOverrides().end());
 }
 
 void AestraApp::applyTimelineView(const ProjectSerializer::UIState& state) {
     auto timeline = m_content ? m_content->getTrackManagerUI() : nullptr;
     if (!timeline) return;
+    timeline->restoreLoop(state.loop.preset, state.loop.startBeat, state.loop.endBeat);
     if (state.trackHeight <= 0.0f) { // a file saved without heights opens at the default, not the last project's
         timeline->restoreTrackHeights(Aestra::Audio::TrackManagerUI::kDefaultTrackHeight, {});
         return;

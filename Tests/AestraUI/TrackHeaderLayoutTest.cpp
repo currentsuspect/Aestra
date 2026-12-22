@@ -147,7 +147,7 @@ void testCounterYieldsBeforeTheName() {
     expect(narrow.chevronDrawn, "chevron kept: it is how the hidden lanes are reached");
     expect(narrow.labelW >= kMinNameWidth, "name keeps its floor when the counter goes");
 
-    // Nested rows indent their name by the "Lane N" prefix and carry two buttons; the chevron is never theirs.
+    // Nested rows indent their name under the track's and carry two buttons; the chevron is never theirs.
     const HeaderRowLayout nested = computeRow(row(46.0f, 236.0f, true, false, false));
     expect(nested.labelX > wide.labelX, "nested name is indented");
     expect(!nested.chevronDrawn, "nested rows have no chevron slot");

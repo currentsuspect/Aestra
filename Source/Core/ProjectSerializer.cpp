@@ -1291,7 +1291,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         }
         ui.set("pianoRollOpen", JSON(uiState->pianoRollOpen));
         ui.set("sequencerOpen", JSON(uiState->sequencerOpen));
-        trackHeightsToJson(ui, uiState->trackHeight, uiState->trackHeights);
+        timelineViewToJson(ui, *uiState);
 
         ui.set("panels", uiPanelsToJson(uiState->panels)); // ProjectPresetsJson.h
 
@@ -1788,7 +1788,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         }
         if (ui.has("pianoRollOpen") && ui["pianoRollOpen"].isBool()) uiState.pianoRollOpen = ui["pianoRollOpen"].asBool();
         if (ui.has("sequencerOpen") && ui["sequencerOpen"].isBool()) uiState.sequencerOpen = ui["sequencerOpen"].asBool();
-        trackHeightsFromJson(ui, uiState.trackHeight, uiState.trackHeights);
+        timelineViewFromJson(ui, uiState);
 
         if (ui.has("panels") && ui["panels"].isArray()) {
             const JSON& panels = ui["panels"];

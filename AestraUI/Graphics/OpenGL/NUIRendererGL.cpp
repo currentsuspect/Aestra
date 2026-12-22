@@ -839,7 +839,7 @@ void NUIRendererGL::setOpacity(float opacity) {
 
 void NUIRendererGL::fillRect(const NUIRect& rect, const NUIColor& color) {
     ensureBasicPrimitive();
-    addQuad(rect, color);
+    addQuad(rect, color, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 5.0f); // solid: never samples, so it batches with text
 }
 
 void NUIRendererGL::fillRoundedRect(const NUIRect& rect, float radius, const NUIColor& color) {
@@ -936,11 +936,7 @@ void NUIRendererGL::strokeCircle(const NUIPoint& center, float radius, float thi
 void NUIRendererGL::drawLine(const NUIPoint& start, const NUIPoint& end, float thickness, const NUIColor& color) {
     ensureBasicPrimitive();
 
-    // Ensure we are not using a texture (batch breaking)
-    if (currentTextureId_ != 0) {
-        flush();
-        currentTextureId_ = 0;
-    }
+    // Solid geometry (type 5) never samples a texture, so it joins whatever batch is open, text included.
 
     // Simple line as thin quad
     float dx = end.x - start.x;
@@ -1023,11 +1019,7 @@ void NUIRendererGL::drawPolyline(const NUIPoint* points, int count, float thickn
 
     if (count < 2) return;
 
-    // Ensure we are not using a texture (batch breaking)
-    if (currentTextureId_ != 0) {
-        flush();
-        currentTextureId_ = 0;
-    }
+    // Solid geometry (type 5) never samples a texture, so it joins whatever batch is open, text included.
 
     if (count == 2) {
         drawLine(points[0], points[1], thickness, color);
@@ -1063,11 +1055,7 @@ void NUIRendererGL::fillWaveform(const NUIPoint* topPoints, const NUIPoint* bott
     
     ensureBasicPrimitive();
 
-    // Ensure we are not using a texture (batch breaking)
-    if (currentTextureId_ != 0) {
-        flush();
-        currentTextureId_ = 0;
-    }
+    // Solid geometry (type 5) never samples a texture, so it joins whatever batch is open, text included.
     
     // Build triangle strip: top[0], bottom[0], top[1], bottom[1], ...
     // This creates a filled shape between the top and bottom edges
@@ -1109,11 +1097,7 @@ void NUIRendererGL::fillWaveformGradient(const NUIPoint* topPoints, const NUIPoi
 
     if (count < 2) return;
 
-    // Ensure we are not using a texture (batch breaking)
-    if (currentTextureId_ != 0) {
-        flush();
-        currentTextureId_ = 0;
-    }
+    // Solid geometry (type 5) never samples a texture, so it joins whatever batch is open, text included.
     
     // Build triangle strip with gradient colors (bright at top, darker at bottom)
     useExplicitIndices(); // a strip: each column is shared by two quads

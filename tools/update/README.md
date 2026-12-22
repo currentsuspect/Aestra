@@ -10,6 +10,7 @@ Settings when you say so. The feed is signed; the app trusts the signature, not 
 | Publish a build (feed + package) | `tools/update/publish.sh` |
 | Publish the installer people download from the website (setup.exe, AppImage) | `tools/update/publish_installer.sh` |
 | Upload a helper program Aestra downloads on first use (FD-105: `deep-filter`), public at `/tools/<tool>/<version>/<file>`; the app pins its hash | `tools/update/publish_tool.sh` |
+| Make and upload a content pack Aestra fetches when asked (the demo song), public at `/packs/<pack>/<version>/<file>`, published once; the app pins its hash | `tools/content/make_pack.py`, `tools/update/publish_pack.sh` |
 | Download size budget (FD-77): `publish.sh` refuses a package over its row | `tools/update/size_budget.txt`, `check_package_size.py` |
 | The host (Cloudflare Worker + R2 bucket `aestra-releases`) | `tools/update/worker/` |
 | Founder keys for the `early` channel | `tools/update/founders.py` |

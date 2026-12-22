@@ -37,6 +37,10 @@ public:
     std::function<void(int colorIndex)> onColorChanged;
     /// Double-click the name, or "Rename" in the right-click menu: the panel opens the rename field over the plate.
     std::function<void()> onRenameRequested;
+    /// "Delete channel" in the right-click menu. The master has none.
+    std::function<void()> onDeleteRequested;
+    /// The channel's menu (rename, colour, delete); the strip opens it for a right-click on its own background too.
+    void showMenu(const NUIPoint& at);
 
 private:
     std::string m_name;

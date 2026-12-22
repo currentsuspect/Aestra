@@ -38,6 +38,10 @@ set(Aestra_SOURCES
     App/ProjectLifecycle.cpp
     App/ProjectBrowserWiring.cpp
     App/ProjectOpenWithProgress.cpp
+    App/ContentPack.cpp
+    App/ContentPack.h
+    App/DemoSong.cpp
+    App/FirstRunSetup.cpp
     App/MidiFileMenu.cpp
     App/FilePickerWiring.cpp
 	
@@ -146,6 +150,8 @@ set(Aestra_SOURCES
 	Settings/InAppFilePicker.h
 	Settings/FilePickerDialog.h
 	Settings/FilePickerDialog.cpp
+	Settings/FirstRunCard.h
+	Settings/FirstRunCard.cpp
 	Settings/ProjectBrowserModel.h
 	Settings/ProjectBrowserModel.cpp
 	Settings/SettingsDialog.h
@@ -253,7 +259,7 @@ if(AESTRA_ENABLE_TEST_LICENSES)
 	target_compile_definitions(Aestra PRIVATE AESTRA_ENABLE_TEST_LICENSES=1)
 endif()
 
-set_source_files_properties(App/UpdateNotifier.cpp PROPERTIES COMPILE_DEFINITIONS "AESTRA_UPDATE_VERSION_STRING=\"${AESTRA_UPDATE_VERSION}\"")
+set_source_files_properties(App/UpdateNotifier.cpp Settings/SettingsDialog.cpp PROPERTIES COMPILE_DEFINITIONS "AESTRA_UPDATE_VERSION_STRING=\"${AESTRA_UPDATE_VERSION}\"")
 if(TARGET AestraLicense)
 	target_link_libraries(Aestra PRIVATE AestraLicense)
 	target_compile_definitions(Aestra PRIVATE AESTRA_HAS_LICENSE_GATE=1)

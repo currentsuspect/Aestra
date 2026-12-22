@@ -4212,6 +4212,23 @@ if(AESTRA_ENABLE_UI)
     add_test(NAME ProjectBrowserDialogTextFitTest COMMAND ProjectBrowserDialogTextFitTest)
     set_tests_properties(ProjectBrowserDialogTextFitTest PROPERTIES LABELS "ui;project-browser;regression;contract:application")
 
+    # Muse's greeting, shown once (SPEC-021 v1).
+    aestra_require_ui_targets(FirstRunCardTest AestraUI_Core AestraUI_Platform)
+    add_executable(FirstRunCardTest
+        AestraUI/FirstRunCardTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/FirstRunCard.cpp
+    )
+    target_link_libraries(FirstRunCardTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(FirstRunCardTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME FirstRunCardTest COMMAND FirstRunCardTest)
+    set_tests_properties(FirstRunCardTest PROPERTIES LABELS "ui;first-run;contract:application")
+
     # Aestra's own file picker (owner, 16 Dec 2026): opening and auditioning files stays inside Aestra.
     aestra_require_ui_targets(FilePickerDialogTest AestraUI_Core AestraUI_Platform)
     add_executable(FilePickerDialogTest
@@ -5132,6 +5149,23 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME PluginPresetBarTest COMMAND PluginPresetBarTest)
     set_tests_properties(PluginPresetBarTest PROPERTIES LABELS "ui;plugin;presets;contract:application")
+endif()
+
+# Undo in a plugin window (owner, 22 Dec 2026): one step per gesture, never for automation or a preset.
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(PluginEditUndoTest AestraUI_Core AestraUI_Platform)
+    add_executable(PluginEditUndoTest AestraUI/PluginEditUndoTest.cpp)
+    target_link_libraries(PluginEditUndoTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(PluginEditUndoTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME PluginEditUndoTest COMMAND PluginEditUndoTest)
+    set_tests_properties(PluginEditUndoTest PROPERTIES LABELS "ui;plugin;undo;regression;contract:application")
 endif()
 
 # Floating panels must only raise themselves on presses inside their bounds:
@@ -6406,6 +6440,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         ProjectBrowserModelTest
         ProjectBrowserDialogTextFitTest
         FilePickerDialogTest
+        FirstRunCardTest
         ArsenalDropOrderTest
         ExportDialogWidgetsTest
         AutomationClipLayerTest
@@ -6438,6 +6473,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         PluginRackBindingLifecycleTest
         PluginEditorDispatchTest
         PluginPresetBarTest
+        PluginEditUndoTest
         WindowPanelRaiseTest
         TakesHistoryPanelTest
         PluginBrowserSelectionTest

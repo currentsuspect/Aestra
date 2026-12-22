@@ -5,8 +5,10 @@
 #pragma once
 
 #include "RealtimeThreadGuard.h"
+#include "Plugin/AnalyzerDemand.h"
 #include "Plugin/InternalPluginBase.h"
 #include "Plugin/PluginHost.h"
+#include "Plugin/EQBandValues.h"
 #include "Plugin/EQFilters.h"
 #include "Plugin/ParamTextBuiltins.h"
 #include <algorithm>
@@ -16,6 +18,7 @@
 #include <cstring>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Aestra {
@@ -97,7 +100,7 @@ static_assert(sizeof(EQStateBlob) == sizeof(uint32_t) * 3 + sizeof(EQKeyedParam)
 // Aestra EQ V1 — 6-band fixed-type parametric equalizer
 // ============================================================================
 
-class AestraEQ : public InternalPluginBase {
+class AestraEQ : public InternalPluginBase, public IValuesBesideParameters {
 public:
     static constexpr uint32_t kNumBands = 8;         // Legacy state/editor compatibility count
     static constexpr uint32_t kV1BandCount = 6;      // V1 public band count
@@ -372,21 +375,17 @@ public:
             return;
         }
 
-        if (!m_active.load(std::memory_order_relaxed)) {
+        const bool analyze = m_analyzerDemand.take(numFrames); // only while an editor is reading it
+        if (m_analyzerDemand.resumed()) discardOpenAnalyzerWindows();
+
+        if (!m_active.load(std::memory_order_relaxed) || isBypassed()) {
             copyOrSilence(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
-            publishAnalyzerFrame(AnalyzerSource::Pre, inputs, numInputChannels, numFrames);
-            publishAnalyzerFrame(AnalyzerSource::Post, outputs, std::min(numInputChannels, numOutputChannels), numFrames);
+            if (analyze) publishAnalyzerFrame(AnalyzerSource::Pre, inputs, numInputChannels, numFrames);
+            if (analyze) publishAnalyzerFrame(AnalyzerSource::Post, outputs, std::min(numInputChannels, numOutputChannels), numFrames);
             return;
         }
 
-        if (isBypassed()) {
-            copyOrSilence(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
-            publishAnalyzerFrame(AnalyzerSource::Pre, inputs, numInputChannels, numFrames);
-            publishAnalyzerFrame(AnalyzerSource::Post, outputs, std::min(numInputChannels, numOutputChannels), numFrames);
-            return;
-        }
-
-        publishAnalyzerFrame(AnalyzerSource::Pre, inputs, numInputChannels, numFrames);
+        if (analyze) publishAnalyzerFrame(AnalyzerSource::Pre, inputs, numInputChannels, numFrames);
 
         constexpr uint32_t kSupportedProcessChannels = 2;
         const uint32_t channels = std::min(numOutputChannels, kSupportedProcessChannels);
@@ -460,7 +459,7 @@ public:
             sampleOffset = blockEnd;
         }
 
-        publishAnalyzerFrame(AnalyzerSource::Post, outputs, channels, numFrames);
+        if (analyze) publishAnalyzerFrame(AnalyzerSource::Post, outputs, channels, numFrames);
     }
 
     // ---- Parameters (normalized 0-1) ----
@@ -713,11 +712,10 @@ bool loadState(const std::vector<uint8_t>& state) {
         return true;
     }
 
+    std::vector<float> valuesBesideParameters() const override { return EQBandValues::read(*this); }
+    void setValuesBesideParameters(const std::vector<float>& values) override { EQBandValues::write(*this, values); }
 
-    bool hasEditor() const { return true; }
-    bool openEditor(void*) { return false; }
-    void closeEditor() {}
-    bool isEditorOpen() const { return false; }
+    bool hasEditor() const { return true; } bool openEditor(void*) { return false; } void closeEditor() {} bool isEditorOpen() const { return false; }
     std::pair<int, int> getEditorSize() const { return {800, 600}; }
     bool resizeEditor(int, int) { return false; }
 
@@ -784,6 +782,7 @@ bool loadState(const std::vector<uint8_t>& state) {
                            uint64_t* outSerial = nullptr,
                            AnalyzerSource source = AnalyzerSource::Post,
                            StereoMode mode = StereoMode::Stereo) const {
+        m_analyzerDemand.ask();
         const uint32_t sourceIdx = analyzerSourceIndex(source);
         const uint32_t modeIdx = analyzerStereoModeIndex(mode);
         const uint64_t serial = m_publishedAnalyzerSerial[sourceIdx][modeIdx].load(std::memory_order_acquire);
@@ -806,39 +805,6 @@ bool loadState(const std::vector<uint8_t>& state) {
     bool isCrashed() const { return false; }
 
     void setInfo(const PluginInfo& info) { m_info = info; }
-
-    // Legacy accessors for editor compatibility
-    uint32_t getLegacyParameterCount() const { return kLegacyParamCount; }
-
-    float getLegacyParameter(uint32_t id) const {
-        if (id >= kLegacyParamCount) return 0.0f;
-        const uint32_t band = id / kLegacyBandStride;
-        const uint32_t sub = id % kLegacyBandStride;
-        if (band < kV1BandCount) {
-            switch (sub) {
-            case 0: return getParameter(bandV1EnableId(band));
-            case 1: return 0.0f;
-            case 2: return getParameter(bandV1FreqId(band));
-            case 3: return getParameter(bandV1GainId(band));
-            case 4: return getParameter(bandV1QId(band));
-            }
-        }
-        return 0.5f;
-    }
-
-    void setLegacyParameter(uint32_t id, float value) {
-        const uint32_t band = id / kLegacyBandStride;
-        const uint32_t sub = id % kLegacyBandStride;
-        if (band < kV1BandCount) {
-            switch (sub) {
-            case 0: setParameter(bandV1EnableId(band), value); break;
-            case 2: setParameter(bandV1FreqId(band), value); break;
-            case 3: setParameter(bandV1GainId(band), value); break;
-            case 4: setParameter(bandV1QId(band), value); break;
-            default: break;
-            }
-        }
-    }
 
     uint32_t getDynamicBandSlotCount() const { return kMaxDynamicBands; }
 
@@ -1849,6 +1815,10 @@ private:
             }
 
             const float current = m_dynamicEnvelopeAmounts[band];
+            if (targetAmount == 0.0f && current == 0.0f) { // at rest, as most slots are: the maths below gives 0
+                m_dynamicEnvelopeMeters[band].store(0.0f, std::memory_order_relaxed);
+                continue;
+            }
             const float norm = targetAmount > current
                                    ? m_dynamicBandAttacks[band].load(std::memory_order_relaxed)
                                    : m_dynamicBandReleases[band].load(std::memory_order_relaxed);
@@ -1907,9 +1877,14 @@ private:
         return std::abs(target - current) > 1.0e-4f;
     }
 
-    void applyOutputStage(float* buffer, uint32_t numFrames) const {
+    void applyOutputStage(float* buffer, uint32_t numFrames) {
         if (!buffer || numFrames == 0) return;
-        float gain = outputGainToLinear(m_smoothed[kParamOutputGain].load(std::memory_order_relaxed));
+        const float gainNorm = m_smoothed[kParamOutputGain].load(std::memory_order_relaxed);
+        if (gainNorm != m_outputGainNorm) {
+            m_outputGainNorm = gainNorm;
+            m_outputGainLinear = outputGainToLinear(gainNorm);
+        }
+        float gain = m_outputGainLinear;
         if (m_smoothed[kParamPolarityInvert].load(std::memory_order_relaxed) > 0.5f) {
             gain = -gain;
         }
@@ -2226,6 +2201,11 @@ private:
         }
     }
 
+    void discardOpenAnalyzerWindows() {
+        for (uint32_t s = 0; s < kAnalyzerSourceCount; ++s)
+            for (uint32_t m = 0; m < kAnalyzerStereoModeCount; ++m) m_analyzerDiscard[s][m] = m_analyzerWritePos[s][m] != 0;
+    }
+
     void publishAnalyzerFrame(AnalyzerSource source, const float* const* buffers, uint32_t numChannels, uint32_t numFrames) {
         if (numChannels == 0 || !buffers) return;
 
@@ -2252,11 +2232,12 @@ private:
                 if (m_analyzerWritePos[sourceIdx][mode] >= kAnalyzerWindowSize) {
                     m_analyzerPageSerial[sourceIdx][mode][m_analyzerWritePage[sourceIdx][mode]].fetch_add(
                         1, std::memory_order_release);
+                    m_analyzerWritePos[sourceIdx][mode] = 0;
+                    if (std::exchange(m_analyzerDiscard[sourceIdx][mode], false)) continue;
                     m_publishedAnalyzerPage[sourceIdx][mode].store(m_analyzerWritePage[sourceIdx][mode],
                                                                    std::memory_order_release);
                     m_publishedAnalyzerSerial[sourceIdx][mode].fetch_add(1, std::memory_order_release);
                     m_analyzerWritePage[sourceIdx][mode] = 1u - m_analyzerWritePage[sourceIdx][mode];
-                    m_analyzerWritePos[sourceIdx][mode] = 0;
                 }
             }
         }
@@ -2335,6 +2316,9 @@ private:
         m_analyzerPageSerial{};
     std::array<std::array<uint32_t, kAnalyzerStereoModeCount>, kAnalyzerSourceCount> m_analyzerWritePage{};
     std::array<std::array<uint32_t, kAnalyzerStereoModeCount>, kAnalyzerSourceCount> m_analyzerWritePos{};
+    std::array<std::array<bool, kAnalyzerStereoModeCount>, kAnalyzerSourceCount> m_analyzerDiscard{};
+    AnalyzerDemand m_analyzerDemand;
+    float m_outputGainNorm = -1.0f, m_outputGainLinear = 1.0f; ///< applyOutputStage: the last gain, already worked out
 };
 
 } // namespace Plugins

@@ -56,6 +56,10 @@ public:
     void setShortcut(const std::string& shortcut);
     const std::string& getShortcut() const { return shortcut_; }
 
+    /** @brief A few quiet words at the right ("13 MB download"): plain text, where a shortcut is drawn as keys. */
+    void setNote(const std::string& note) { setShortcut(note); noteNotKeys_ = true; }
+    bool hasNote() const { return noteNotKeys_; }
+
     /** @brief A verb that destroys something (Delete…): drawn in the error colour, listed last behind a divider. */
     /** @brief A 4 px colour swatch before the label (a channel's colour in the route list). */
     void setSwatch(const NUIColor& color) { swatch_ = color; hasSwatch_ = true; }
@@ -124,6 +128,7 @@ private:
     bool hasSwatch_ = false;
     NUIColor swatch_{};
     std::string shortcut_;
+    bool noteNotKeys_ = false;
     std::string iconPath_;
     std::shared_ptr<NUIIcon> icon_;
     std::shared_ptr<NUIContextMenu> submenu_;
@@ -331,6 +336,8 @@ private:
     float labelX(const NUIRect& row) const;          ///< where every label starts: past the fixed state gutter
     float shortcutWidth(NUIRenderer& renderer, const std::string& shortcut) const;
     void drawShortcut(NUIRenderer& renderer, const std::string& shortcut, const NUIRect& row, const NUIColor& ink);
+    float noteWidth(NUIRenderer& renderer, const std::string& note) const;
+    void drawNote(NUIRenderer& renderer, const std::string& note, const NUIRect& row, const NUIColor& ink);
     float choiceWidth(NUIRenderer* renderer, const std::shared_ptr<NUIContextMenuItem>& item) const;
     int hoveredChoice_ = -1;                         ///< the chip under the pointer on the hovered Choice row
     float lastPointerX_ = 0.0f;

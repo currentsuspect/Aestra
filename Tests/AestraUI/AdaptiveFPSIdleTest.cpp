@@ -9,6 +9,7 @@
 #include "Core/NUIAdaptiveFPS.h"
 #include "Core/NUIComponent.h"
 
+#include <cmath>
 #include <chrono>
 #include <iostream>
 #include <thread>
@@ -85,6 +86,29 @@ int main() {
     check(!box.isDirty(), "re-applying the same bounds does not invalidate");
     box.onResize(200, 40);
     check(box.getBounds().width == 200.0f && box.getBounds().height == 40.0f, "a real onResize still resizes");
+
+    // Waiting for the graphics card is part of the frame, not extra to it.
+    using Fps = AestraUI::NUIAdaptiveFPS;
+    check(std::abs(Fps::restAfterPresent(0.010, 0.004) - 0.006) < 1e-9, "the wait for the graphics card shortens the rest");
+    check(Fps::restAfterPresent(0.010, 0.012) == 0.0, "a present longer than the rest leaves none, never a negative one");
+    check(Fps::restAfterPresent(0.010, 0.0) == 0.010, "a present that did not wait leaves the whole rest");
+
+    // A frame a little over one 60 Hz refresh keeps aiming for 60, so it runs as fast as it can; it is not cut to 30.
+    {
+        Fps busy;
+        busy.signalActivity(Fps::ActivityType::MouseMove);
+        check(!Fps().handsOn(), "nobody has touched a new app");
+        for (int i = 0; i < 14; ++i) {
+            const auto start = busy.beginFrame();
+            std::this_thread::sleep_for(20ms);
+            busy.endFrame(start, 0.020);
+        }
+        check(busy.canSustain60FPS(), "a 20 ms frame is not cut down to 30 fps");
+        check(busy.handsOn(), "moving the mouse counts as hands on");
+        Fps playing;
+        playing.setAudioVisualizationActive(true);
+        check(!playing.handsOn(), "playback alone does not");
+    }
 
     if (g_failures == 0) {
         std::cout << "Adaptive FPS idle tests passed\n";

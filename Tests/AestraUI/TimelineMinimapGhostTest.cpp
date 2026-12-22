@@ -147,15 +147,19 @@ struct Run {
     RecordingRenderer renderer;
 };
 
-// Lane tick calls only: 1 px wide, at most a full lane height tall. Filters out the glass shell,
-// the density band (full map height) and the viewport overlays.
+// Lane ink, one entry per pixel column it covers (a solid lane is painted as one rectangle per run), at most a full
+// lane height tall. Filters out the glass shell, the density band (full map height) and the viewport overlays.
 std::vector<PaintCall> laneTicks(const RecordingRenderer& r) {
     std::vector<PaintCall> out;
     for (const auto& c : r.calls) {
         if (c.kind != "fillRect") continue;
-        if (std::fabs(c.rect.width - 1.0f) > 1e-4f) continue;
         if (c.rect.height > 3.5f) continue;
-        out.push_back(c);
+        for (int column = 0; column < static_cast<int>(std::lround(c.rect.width)); ++column) {
+            PaintCall tick = c;
+            tick.rect.x += static_cast<float>(column);
+            tick.rect.width = 1.0f;
+            out.push_back(tick);
+        }
     }
     return out;
 }
@@ -280,9 +284,39 @@ void testUnhiddenLaneWithFlagsIsSolid() {
     }
 }
 
+// A solid lane costs one rectangle, not one per column; and lanes in a crowded map sit on whole pixels with a gap,
+// so four takes read as four lines and not as one bar.
+void testCrowdedLanesStayApartAndCheap() {
+    TimelineSummary summary = makeSummary();
+    for (auto& b : summary.buckets)
+        for (int lane = 0; lane < 5; ++lane) b.trackCounts[lane] = 1;
+    TimelineSummarySnapshot snapshot;
+    snapshot.summary = &summary;
+    snapshot.version = summary.version;
+    TimelineMinimapModel model;
+    model.summary = &snapshot;
+    model.showSelection = model.showLoop = model.showMarkers = model.showDiagnostics = model.showPlayhead = false;
+    TimelineMinimapLayout layout;
+    layout.bounds = layout.mapRect = NUIRect(0.0f, 0.0f, kMapWidth, 22.0f); // five lanes in 18 px: 3.6 px each
+    RecordingRenderer renderer;
+    TimelineMinimapRenderer().render(renderer, layout, model, makeColors());
+
+    std::vector<NUIRect> lanes;
+    for (const auto& c : renderer.calls)
+        if (c.kind == "fillRect" && c.rect.height <= 3.5f) lanes.push_back(c.rect);
+    expect(lanes.size() == 5, "one rectangle per solid lane (got " + std::to_string(lanes.size()) + ")");
+    std::sort(lanes.begin(), lanes.end(), [](const NUIRect& a, const NUIRect& b) { return a.y < b.y; });
+    for (size_t i = 0; i < lanes.size(); ++i) {
+        expectNear(lanes[i].y, std::round(lanes[i].y), 1e-4f, "a lane starts on a whole pixel");
+        expectNear(lanes[i].height, std::round(lanes[i].height), 1e-4f, "a lane is whole pixels tall");
+        if (i > 0) expect(lanes[i].y - lanes[i - 1].bottom() >= 1.0f, "neighbouring lanes keep a gap");
+    }
+}
+
 } // namespace
 
 int main() {
+    testCrowdedLanesStayApartAndCheap();
     testGhostLaneIsDashedHalfHeightAndDesaturated();
     testNoFlagsKeepsEveryLaneSolid();
     testUnhiddenLaneWithFlagsIsSolid();

@@ -389,6 +389,7 @@ void TrackManagerUI::showStartOfNewProject() {
     // from Audition the hidden timeline is laid out wider than it will be (CodeRabbit, #1571).
     m_pendingStartView = true;
     applyPendingStartView();
+    restoreLoop(timelineLoopPresetId(TimelineLoopPreset::Project), 0.0, 0.0); // nor its loop
 }
 
 void TrackManagerUI::applyPendingStartView() {

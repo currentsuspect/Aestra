@@ -383,6 +383,8 @@ public:
     void setOnSlotReplaceRequested(std::function<void(int slot)> callback);
     void setOnAddPluginRequested(std::function<void(int slot)> callback);
     void setOnSlotMixChanged(std::function<void(int slot, float mix)> callback);
+    /// The dry/wet knob was let go, or reset with a double-click.
+    void setOnSlotMixFinished(std::function<void()> callback) { m_onSlotMixFinished = std::move(callback); }
     void setOnSlotMoveRequested(std::function<void(int from, int to)> callback);
 
     /**
@@ -456,6 +458,7 @@ private:
     std::function<void(int)> m_onSlotReplaceRequested;
     std::function<void(int)> m_onAddPluginRequested;
     std::function<void(int, float)> m_onSlotMixChanged;
+    std::function<void()> m_onSlotMixFinished;
     std::function<void(int, int)> m_onSlotMoveRequested; // from, to
 
     // Drag Reorder State
