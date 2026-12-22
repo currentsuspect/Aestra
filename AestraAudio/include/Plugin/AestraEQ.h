@@ -7,6 +7,7 @@
 #include "RealtimeThreadGuard.h"
 #include "Plugin/InternalPluginBase.h"
 #include "Plugin/PluginHost.h"
+#include "Plugin/EQBandValues.h"
 #include "Plugin/EQFilters.h"
 #include "Plugin/ParamTextBuiltins.h"
 #include <algorithm>
@@ -97,7 +98,7 @@ static_assert(sizeof(EQStateBlob) == sizeof(uint32_t) * 3 + sizeof(EQKeyedParam)
 // Aestra EQ V1 — 6-band fixed-type parametric equalizer
 // ============================================================================
 
-class AestraEQ : public InternalPluginBase {
+class AestraEQ : public InternalPluginBase, public IValuesBesideParameters {
 public:
     static constexpr uint32_t kNumBands = 8;         // Legacy state/editor compatibility count
     static constexpr uint32_t kV1BandCount = 6;      // V1 public band count
@@ -713,11 +714,10 @@ bool loadState(const std::vector<uint8_t>& state) {
         return true;
     }
 
+    std::vector<float> valuesBesideParameters() const override { return EQBandValues::read(*this); }
+    void setValuesBesideParameters(const std::vector<float>& values) override { EQBandValues::write(*this, values); }
 
-    bool hasEditor() const { return true; }
-    bool openEditor(void*) { return false; }
-    void closeEditor() {}
-    bool isEditorOpen() const { return false; }
+    bool hasEditor() const { return true; } bool openEditor(void*) { return false; } void closeEditor() {} bool isEditorOpen() const { return false; }
     std::pair<int, int> getEditorSize() const { return {800, 600}; }
     bool resizeEditor(int, int) { return false; }
 

@@ -11,6 +11,7 @@
 
 #include "Commands/EffectCommands.h"
 #include "Models/TrackManager.h"
+#include "Plugin/AestraEQ.h"
 #include "Plugin/BuiltInPlugins.h"
 #include "Plugin/InternalPluginRegistry.h"
 
@@ -76,6 +77,8 @@ struct Rig {
     Values values() {
         Values v;
         for (const auto& p : eq->getParameters()) v.push_back(eq->getParameter(p.id));
+        for (const float beside : std::dynamic_pointer_cast<Plugins::AestraEQ>(eq)->valuesBesideParameters())
+            v.push_back(beside); // the nodes a person adds
         return v;
     }
     void frame(int n = 1) {
@@ -102,7 +105,7 @@ struct Rig {
         mouse({from.x + dx, from.y + dy}, false, true);
         frame(3);
     }
-    /// A place in the window where a drag changes the sound: an EQ node.
+    /// A place in the window where a drag changes the sound: the curve, where a press adds a node and the drag moves it.
     static std::optional<NUIPoint> findNode() {
         Rig scout;
         scout.paint = false; // a frame per probe takes minutes
@@ -121,6 +124,36 @@ struct Rig {
         return std::nullopt;
     }
 };
+
+/// The nodes a person adds are not parameters: they need undo of their own (22 Dec: this test found they had none).
+void testAddedNode() {
+    std::cout << "a node added in the EQ\n";
+    Rig rig;
+    auto eq = std::dynamic_pointer_cast<Plugins::AestraEQ>(rig.eq);
+    const Values empty = rig.values();
+    const size_t steps = rig.steps();
+    const int32_t slot = eq->createDynamicBandAtGraphPoint(0.4f, 0.7f);
+    rig.frame(40);
+    const Values added = rig.values();
+    check(slot >= 0 && added != empty && rig.steps() == steps + 1, "adding one is one step");
+    auto moved = eq->dynamicBandSlotDefaults(static_cast<uint32_t>(slot));
+    moved.enabled = true;
+    moved.frequencyNorm = 0.8f;
+    moved.gainNorm = 0.2f;
+    eq->setDynamicBandSlot(static_cast<uint32_t>(slot), moved);
+    rig.frame(40);
+    const Values after = rig.values();
+    check(rig.steps() == steps + 2, "moving it is another");
+    eq->clearDynamicBandSlot(static_cast<uint32_t>(slot));
+    rig.frame(40);
+    check(rig.steps() == steps + 3, "deleting it is a third");
+    check(rig.history().undo() && rig.values() == after, "undo brings the deleted node back as it was");
+    check(rig.history().undo() && rig.values() == added, "then puts it where it was added");
+    check(rig.history().undo() && rig.values() == empty && !eq->isDynamicBandSlotEnabled(static_cast<uint32_t>(slot)),
+          "then takes it away");
+    rig.frame(40);
+    check(rig.history().redo() && rig.history().redo() && rig.values() == after, "redo adds and moves it again");
+}
 
 void testNodeDrag() {
     std::cout << "a node dragged in the EQ\n";
@@ -160,6 +193,8 @@ void testScroll() {
 
     rig.eq->setParameter(id, start);
     check(rig.history().undo() && rig.eq->getParameter(id) == scrolled, "Ctrl+Z at once undoes the change just made");
+
+    rig.frame();
 
     // An edit still in progress is recorded before the next thing done, so undo goes back in order.
     rig.eq->setParameter(id, start);
@@ -239,6 +274,7 @@ void testMixerBypass() {
 
 int main() {
     testNodeDrag();
+    testAddedNode();
     testScroll();
     testNotEdits();
     testMixerBypass();

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Commands/ICommand.h"
+#include "Plugin/IValuesBesideParameters.h"
 #include "Plugin/PluginHost.h"
 
 #include <functional>
@@ -22,9 +23,10 @@ namespace Audio {
 class EditPluginParamsCommand : public ICommand {
 public:
     struct Change {
-        uint32_t id = 0;
+        uint32_t id = 0; ///< a parameter, or a place in valuesBesideParameters()
         float before = 0.0f;
         float after = 0.0f;
+        bool beside = false;
     };
 
     EditPluginParamsCommand(std::weak_ptr<IPluginInstance> plugin, std::vector<Change> changes, std::string label,
@@ -46,7 +48,20 @@ private:
     void write(bool after) {
         auto plugin = m_plugin.lock();
         if (!plugin) return;
-        for (const auto& c : m_changes) plugin->setParameter(c.id, after ? c.after : c.before);
+        auto* extra = dynamic_cast<IValuesBesideParameters*>(plugin.get());
+        std::vector<float> beside = extra ? extra->valuesBesideParameters() : std::vector<float>{};
+        bool besideChanged = false;
+        for (const auto& c : m_changes) {
+            const float value = after ? c.after : c.before;
+            if (!c.beside) {
+                plugin->setParameter(c.id, value);
+                continue;
+            }
+            if (c.id >= beside.size()) continue;
+            beside[c.id] = value;
+            besideChanged = true;
+        }
+        if (besideChanged) extra->setValuesBesideParameters(beside);
         if (m_onWritten) m_onWritten();
     }
 

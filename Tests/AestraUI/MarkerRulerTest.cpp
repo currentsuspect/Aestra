@@ -462,7 +462,7 @@ void testOpeningAProjectReplacesTheLoop() {
     f.ui->restoreLoop(selection, 8.0, 24.0);
     check(f.ui->getLoopStartBeat() == 8.0 && f.ui->getLoopEndBeat() == 24.0 && heardStart == 8.0 && heardEnd == 24.0,
           "a saved loop comes back, shown and played");
-    f.ui->onUpdate(1.0 / 60.0);
+    static_cast<AestraUI::NUIComponent&>(*f.ui).onUpdate(1.0 / 60.0);
     check(f.ui->getLoopEndBeat() == 24.0, "and stays");
     f.ui->restoreLoop(0, 0.0, 0.0);
     check(!f.ui->isLoopEnabled(), "a project saved with the loop off opens with it off");

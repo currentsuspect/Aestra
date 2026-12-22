@@ -30,6 +30,10 @@ bool PluginEditRecorder::read(std::vector<float>& into) {
             }
     into.resize(m_ids.size());
     for (size_t i = 0; i < m_ids.size(); ++i) into[i] = plugin->getParameterApproximate(m_ids[i]);
+    if (const auto* extra = dynamic_cast<const Aestra::Audio::IValuesBesideParameters*>(plugin.get())) {
+        const std::vector<float> beside = extra->valuesBesideParameters(); // after the parameters, in their own order
+        into.insert(into.end(), beside.begin(), beside.end());
+    }
     return !into.empty();
 }
 
@@ -62,13 +66,10 @@ void PluginEditRecorder::update(double deltaTime, bool buttonHeld) {
     if (busy && !std::exchange(m_wasBusy, busy)) recordPending(true); // an edit made just before the browse began
     m_wasBusy = busy;
     if (historyMoved() || busy || m_start.size() != m_now.size()) return startFrom(m_now);
-    if (m_now != m_last) {
-        passOverAutomated();
-        if (m_now != m_last) m_quietFor = 0.0;
-        m_last = m_now;
-    } else {
-        m_quietFor += deltaTime;
-    }
+    if (m_now != m_last) passOverAutomated();
+    // Automation alone is quiet: a knob turned while it plays is still recorded once the knob stops.
+    m_quietFor = m_now != m_last ? 0.0 : m_quietFor + deltaTime;
+    m_last = m_now;
     if (!buttonHeld && (released || m_quietFor >= kQuiet)) recordUpTo(m_now);
 }
 
@@ -83,10 +84,11 @@ void PluginEditRecorder::recordPending(bool asLastSeen) {
 void PluginEditRecorder::recordUpTo(const std::vector<float>& values) {
     std::vector<EditPluginParamsCommand::Change> changes;
     std::string only;
-    for (size_t i = 0; i < m_ids.size(); ++i) {
+    for (size_t i = 0; i < values.size(); ++i) {
         if (std::fabs(values[i] - m_start[i]) <= 1.0e-6f) continue;
-        changes.push_back({m_ids[i], m_start[i], values[i]});
-        only = m_names[i];
+        const bool beside = i >= m_ids.size();
+        changes.push_back({beside ? static_cast<uint32_t>(i - m_ids.size()) : m_ids[i], m_start[i], values[i], beside});
+        only = beside ? std::string() : m_names[i];
     }
     if (changes.empty()) return;
     auto plugin = m_plugin.lock();
