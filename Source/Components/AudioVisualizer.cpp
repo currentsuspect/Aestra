@@ -761,8 +761,8 @@ void AudioVisualizer::renderOscilloscope(NUIRenderer& renderer) {
 }
 
 void AudioVisualizer::renderCompactMeter(NUIRenderer& renderer) {
-    // The mixer's stepped LEDs laid on their side (owner, 22 Dec 2026): left over right, the same scale, colour zones and
-    // peak line, so the master reads the same in both places. The two fat blocks it replaces showed a level but no scale.
+    // The mixer's stepped LEDs laid on their side (owner, 22 Dec 2026): left over right, the same scale and
+    // peak line, with its own orange zone (OutputMeter::zoneOf). The two fat blocks it replaces showed a level but no scale.
     const auto& theme = NUIThemeManager::getInstance().getCurrentTheme();
     const auto rows = OutputMeter::layout(getBounds());
     const auto toDb = [](float linear) { return linear > 1e-6f ? 20.0f * std::log10(linear) : -120.0f; };
@@ -771,12 +771,11 @@ void AudioVisualizer::renderCompactMeter(NUIRenderer& renderer) {
         const int body = MeterLeds::litCount(MixerScale::norm(toDb(rms)), count);
         const int reach = MeterLeds::litCount(MixerScale::norm(toDb(peak)), count);
         for (int i = 0; i < count; ++i) {
-            const auto zone = MeterZones::meterZone(MeterLeds::ledFraction(i, count));
+            const auto zone = OutputMeter::zoneOf(i, count);
             const NUIColor ink = zone == MeterZones::Zone::Red     ? theme.meterCrit
                                  : zone == MeterZones::Zone::Amber ? theme.meterWarn
                                                                    : theme.meterSafe;
-            // Body solid, the peak's reach a ghost above it; the rest stay faintly there, so silence still reads as a meter.
-            renderer.fillRect(OutputMeter::led(lane, i), i < body ? ink : ink.withAlpha(i < reach ? 0.40f : 0.12f));
+            renderer.fillRect(OutputMeter::led(lane, i), ink.withAlpha(OutputMeter::inkAlpha(i, count, body, reach)));
         }
         const float holdNorm = MixerScale::norm(toDb(hold));
         if (holdNorm > 0.0f)

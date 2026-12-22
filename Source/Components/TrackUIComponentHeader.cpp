@@ -104,7 +104,8 @@ void TrackUIComponent::paintHeaderIdentity(AestraUI::NUIRenderer& renderer,
     }
 
     // Level meter: 3 px at the header's right edge, rising from the bottom, in the mixer's meter colours.
-    (void)headerSourceLine(); // refreshes m_headerMeterChannelId
+    // Also refreshes m_headerMeterChannelId. A first clip (or the last one gone) moves the name: two lines, or one.
+    if (headerSourceLine().empty() == m_headerLayout.hasSourceText) layoutHeaderControls();
     auto meterChannel = (m_trackManager && m_headerMeterChannelId != 0)
                             ? m_trackManager->getChannelById(m_headerMeterChannelId)
                             : nullptr;

@@ -70,16 +70,16 @@ inline NUIColor rowShadeFill(RowShade shade) {
     return NUIColor(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-/// The scale degree a key plays (FD-63): "1", "2", "♭3"… for a key in the scale, empty off it or with no scale set.
-/// Degrees are named against the major scale, so D minor reads 1 2 ♭3 4 5 ♭6 ♭7. The tritone is ♭5 in the scales built
+/// The scale degree a key plays (FD-63): "1", "2", "b3"… for a key in the scale, empty off it or with no scale set.
+/// Degrees are named against the major scale, so D minor reads 1 2 b3 4 5 b6 b7. The tritone is b5 in the scales built
 /// on it (Locrian, Blues) and ♯4 elsewhere (Lydian).
 inline std::string scaleDegreeLabel(int pitch, int rootKey, ScaleType scale) {
     if (scale == ScaleType::Chromatic || !MusicTheory::isNoteInScale(pitch, rootKey, scale)) return {};
-    static const char* const kNames[12] = {"1",  "\xE2\x99\xAD" "2", "2", "\xE2\x99\xAD" "3", "3", "4", "",
-                                           "5",  "\xE2\x99\xAD" "6", "6", "\xE2\x99\xAD" "7", "7"};
+    static const char* const kNames[12] = {"1",  "b2", "2", "b3", "3", "4", "",
+                                           "5",  "b6", "6", "b7", "7"};
     const int interval = (((pitch - rootKey) % 12) + 12) % 12;
     if (interval == 6)
-        return (scale == ScaleType::Locrian || scale == ScaleType::Blues) ? "\xE2\x99\xAD" "5" : "\xE2\x99\xAF" "4";
+        return (scale == ScaleType::Locrian || scale == ScaleType::Blues) ? "b5" : "#4";
     return kNames[interval];
 }
 

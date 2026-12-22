@@ -162,9 +162,22 @@ void testSymmetryIsOrdered() {
     expect(l.buttonsX > l.laneCountX + l.laneCountW, "buttons right of the counter");
 }
 
+// Owner, 2026-12-22: "the M and S are not centered". An empty track kept room for a second line it does not have.
+void testALoneNameIsLevelWithItsButtons() {
+    using Aestra::Audio::TrackHeader::HeaderMetrics::kButton;
+    for (float height = 24.0f; height <= 160.0f; height += 2.0f) {
+        HeaderRowInput in = row(height, 236.0f, false, false, false);
+        in.hasSourceText = false;
+        const HeaderRowLayout l = computeRow(in);
+        expect(!l.sourceLineDrawn && std::fabs(l.nameCentreY - (l.buttonsY + kButton * 0.5f)) <= 1.0f,
+               "a name with nothing under it is level with M S R at row height " + std::to_string(height));
+    }
+}
+
 } // namespace
 
 int main() {
+    testALoneNameIsLevelWithItsButtons();
     std::cout << "[1] no region ever overlaps another\n";
     testRegionsNeverOverlap();
     std::cout << "[2] the shipped width leaves the name room\n";

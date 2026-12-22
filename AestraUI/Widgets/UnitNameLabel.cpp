@@ -78,7 +78,11 @@ void UnitNameLabel::onRender(NUIRenderer& renderer) {
     const std::string displayName = fitText(renderer, m_unitName.empty() ? "Unit" : m_unitName,
                                             13.0f, std::max(0.0f, bounds.width - 20.0f));
 
-    renderer.setClipRect(bounds);
+    NUIRect clip = bounds;
+    clip.y = std::max(bounds.y, m_bandTop);
+    clip.height = std::min(bounds.bottom(), m_bandBottom) - clip.y;
+    if (clip.height <= 0.0f) return;
+    renderer.setClipRect(clip);
 
     const float nameTop = nameLineTop(renderer);
     const float typeTop = nameTop + kLineStep;

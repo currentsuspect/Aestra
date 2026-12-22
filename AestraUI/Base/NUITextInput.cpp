@@ -236,7 +236,7 @@ bool NUITextInput::onKeyEvent(const NUIKeyEvent& event)
         handleKeyInput(event);
         if (shared && alive.expired()) return true; // a Return, Escape, Tab or arrow callback freed this field
         if (text_ != before.text) {
-            m_undoEdits.push_back(before);
+            m_undoEdits.push_back(before); blinkStartTime_ = std::chrono::steady_clock::now(); // the caret stays lit while typing
             if (m_undoEdits.size() > 256) m_undoEdits.erase(m_undoEdits.begin());
             m_redoEdits.clear();
         }
@@ -1551,11 +1551,11 @@ void NUITextInput::drawAnimatedCaret(NUIRenderer& renderer)
 
     // Slim caret with subtle glow
     NUIRect glowRect(caretX - 0.5f, caretY - 1, 2, caretHeight + 2);
-    renderer.fillRoundedRect(glowRect, 1.0f, focusedBorderColor_.withAlpha(0.22f));
+    renderer.fillRoundedRect(glowRect, 1.0f, caretColor_.withAlpha(0.22f));
 
     // Main caret
     NUIRect caretRect(caretX, caretY, 1.5f, caretHeight);
-    renderer.fillRoundedRect(caretRect, 1.0f, focusedBorderColor_);
+    renderer.fillRoundedRect(caretRect, 1.0f, caretColor_); // the text's own ink: violet on a dark field was hard to find
 }
 
 } // namespace AestraUI

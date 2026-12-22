@@ -849,7 +849,7 @@ std::string chordToneRole(int pitch, const PianoRollChord& chord) {
     case 2: return "9th";
     case 3: case 4: return "3rd";
     case 5: return "4th";
-    case 6: return "\xE2\x99\xAD" "5th";
+    case 6: return "b5th";
     case 7: return "5th";
     case 8: return "\xE2\x99\xAF" "5th";
     case 9: return "6th";
@@ -863,7 +863,16 @@ void PianoRollView::setHarmony(std::vector<PianoRollChord> chords, const PianoRo
     if (m_ruler) m_ruler->setChords(&m_chords);
     if (m_grid) m_grid->setChords(&m_chords);
     if (m_toolbar) m_toolbar->setDetectedKey(key);
+    syncChordReadout();
     repaint();
+}
+
+// The header names the chord under the playhead, so it can be read without finding it on the ruler.
+void PianoRollView::syncChordReadout() {
+    if (!m_toolbar) return;
+    for (const auto& c : m_chords)
+        if (m_playheadBeat >= c.startBeat && m_playheadBeat < c.endBeat) return m_toolbar->setChord(c.name, c.userSet);
+    m_toolbar->setChord({}, false);
 }
 
 void PianoRollView::setMuseIdeas(double barStartBeat, std::vector<PianoRollIdea> ideas) {
@@ -1127,6 +1136,7 @@ void PianoRollView::renderStatusLine(NUIRenderer& renderer) {
 
 void PianoRollView::setPlayheadBeat(double beat, bool follow) {
     m_playheadBeat = std::max(0.0, beat);
+    syncChordReadout();
     if (m_keys) {
         m_keys->setPlayingPitches(m_playbackKeysActive && m_notes ? pitchesUnderBeat(m_notes->getNotes(), m_playheadBeat)
                                                                   : std::array<bool, 128>{});

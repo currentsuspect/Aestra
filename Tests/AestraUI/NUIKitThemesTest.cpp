@@ -4,6 +4,7 @@
 // Ink theme, 21 Nov 2026; Ember stays in the menu), and the depth helper draws the Design Spec's three depths with
 // the theme's own light and shade.
 
+#include "../../AestraUI/Core/GuessInk.h"
 #include "../Support/NullRenderer.h"
 #include "NUIDepth.h"
 #include "NUIThemeSystem.h"
@@ -97,6 +98,20 @@ void testAllKitThemes() {
         else
             check(t.neuEdge.a == 0.0f, key + " has no control outline");
         check(same(t.buttonBgActive, t.primary.withAlpha(0.30f)), key + " restates legacy fields from its tokens");
+    }
+}
+
+// Owner, 22 Dec 2026: a guessed key is orange. It must stay orange, and be readable, in every theme.
+void testGuessInk() {
+    std::cout << "a guess\n";
+    for (const auto& k : NUIThemePresets::kitThemes()) {
+        const std::string key = k.key;
+        const auto t = NUIThemePresets::createKitTheme(key);
+        const NUIColor ink = guessInk(t);
+        for (const NUIColor& ground : {t.backgroundPrimary, t.backgroundSecondary, t.surfaceTertiary})
+            check(contrast(ink, ground) >= 4.5f, key + " guess reads as text");
+        check(ink.r > ink.g && ink.g > ink.b && ink.r - ink.b > 0.3f, key + " guess is still orange");
+        if (k.mode != 1) check(same(ink, t.warning), key + " guess is the theme's own orange");
     }
 }
 
@@ -441,6 +456,7 @@ void testKitSpacing() {
 int main() {
     testAllKitThemes();
     testInk();
+    testGuessInk();
     testSelectionFamily();
     testCanonicalKeyBeatsAlias();
     testAliases();

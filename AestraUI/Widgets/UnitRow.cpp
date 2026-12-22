@@ -13,6 +13,7 @@
 #include "Commands/SetUnitSoloCommand.h"
 #include "UnitGroupMenu.h"
 #include "NUIRenderer.h"
+#include "NoteStrip.h"
 #include "NUIThemeSystem.h"
 #include "PluginBrowserPanel.h"
 #include "TrackColorPalette.h"
@@ -189,8 +190,8 @@ void UnitRow::onRender(NUIRenderer& renderer) {
 
     // Render dynamic children (Input Widget, Context Menu) on top
     // Push UnitRow position so children (relative coords) draw correctly
-    if (hasViewport)
-        renderer.setClipRect(m_viewport);
+    if (hasViewport) renderer.setClipRect(m_viewport);
+    if (hasViewport && m_nameLabel) m_nameLabel->setVisibleBand(m_viewport.y - bounds.y, m_viewport.bottom() - bounds.y);
     renderer.pushTransform(bounds.x, bounds.y);
     renderChildren(renderer);
     renderer.popTransform();
@@ -552,37 +553,21 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
                               theme.getColor("border").withAlpha(0.07f));
         }
 
-        int minPitch = noteSpans.empty() ? 60 : noteSpans[0].pitch;
-        int maxPitch = noteSpans.empty() ? 72 : noteSpans[0].pitch;
-        for (const auto& span : noteSpans) {
-            minPitch = std::min(minPitch, span.pitch);
-            maxPitch = std::max(maxPitch, span.pitch);
-        }
-        minPitch = std::max(0, minPitch - 2);
-        maxPitch = std::min(127, maxPitch + 2);
-        const int pitchRange = std::max(12, maxPitch - minPitch);
-        const NUIColor noteFill = pads.active;
-        const NUIColor noteStroke = theme.getColor("border").withAlpha(0.10f);
-        const float noteHeight = 4.0f;
+        std::vector<NoteStrip::Note> strip;
+        strip.reserve(noteSpans.size());
+        for (const auto& span : noteSpans) strip.push_back({span.startBeat, span.endBeat, span.pitch});
+        const auto rows = NoteStrip::layout(strip, timelineStrip.y + 2.0f, timelineStrip.height - 4.0f);
 
         for (const auto& span : noteSpans) {
-            const float startX = timelineStrip.x +
-                                 static_cast<float>(span.startBeat / visibleLengthBeats) * totalWidth + 1.5f -
-                                 m_scrollX;
-            const float endX =
-                timelineStrip.x + static_cast<float>(span.endBeat / visibleLengthBeats) * totalWidth - 1.5f - m_scrollX;
-            const float width = std::max(6.0f, endX - startX);
+            const float startX = std::round(timelineStrip.x + static_cast<float>(span.startBeat / visibleLengthBeats) * totalWidth - m_scrollX) + 1.0f;
+            const float endX = std::round(timelineStrip.x + static_cast<float>(span.endBeat / visibleLengthBeats) * totalWidth - m_scrollX) - 1.0f;
+            const float width = std::max(3.0f, endX - startX);
             if (startX + width < timelineStrip.x || startX > timelineStrip.right()) {
                 continue;
             }
 
-            float normalizedPitch = static_cast<float>(span.pitch - minPitch) / static_cast<float>(pitchRange);
-            float noteY = timelineStrip.bottom() - 2.0f -
-                          (normalizedPitch * (timelineStrip.height - noteHeight - 4.0f)) - noteHeight;
-            NUIRect noteRect(startX, noteY, width, noteHeight);
             const bool isPlaying = (playBeat >= 0.0 && playBeat >= span.startBeat && playBeat < span.endBeat);
-            renderer.fillRoundedRect(noteRect, 2.0f, isPlaying ? pads.playheadFill : noteFill);
-            renderer.strokeRoundedRect(noteRect, 2.0f, 1.0f, isPlaying ? pads.playhead : noteStroke);
+            renderer.fillRect(NUIRect(startX, rows.y(span.pitch), width, rows.height), isPlaying ? pads.playheadFill : pads.active);
         }
     } else if (m_type == Aestra::Audio::UnitType::Audio) {
         if (!m_audioPreviewWaveform.empty()) {
@@ -1563,13 +1548,13 @@ DropFeedback UnitRow::onDragEnter(const DragData& data, const NUIPoint& position
     }
 
     // Accept file drags (audio files)
-    if (data.type == DragDataType::File) {
+    if (data.type == DragDataType::File || data.type == DragDataType::MidiClip) {
         // Check if it's an audio file
         std::string path = data.filePath;
         std::string ext = path.substr(path.find_last_of('.') + 1);
         std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
 
-        if (ext == "wav" || ext == "mp3" || ext == "flac" || ext == "ogg" || ext == "aiff") {
+        if (ext == "wav" || ext == "mp3" || ext == "flac" || ext == "ogg" || ext == "aiff" || ext == "mid" || ext == "midi") {
             return markAccepted();
         }
     }
@@ -1612,12 +1597,12 @@ DropResult UnitRow::onDrop(const DragData& data, const NUIPoint& position) {
         return result;
     }
 
-    if (data.type == DragDataType::File) {
+    if (data.type == DragDataType::File || data.type == DragDataType::MidiClip) {
         std::string path = data.filePath;
         std::string ext = path.substr(path.find_last_of('.') + 1);
         std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
 
-        if (ext == "wav" || ext == "mp3" || ext == "flac" || ext == "ogg" || ext == "aiff") {
+        if (ext == "wav" || ext == "mp3" || ext == "flac" || ext == "ogg" || ext == "aiff" || ext == "mid" || ext == "midi") {
             // Extract filename for unit name
             std::string filename = path.substr(path.find_last_of("/\\") + 1);
             // Remove extension
@@ -1632,7 +1617,7 @@ DropResult UnitRow::onDrop(const DragData& data, const NUIPoint& position) {
             invalidateVisuals();
 
             result.accepted = true;
-            result.message = "Sample loaded: " + filename;
+            result.message = (data.type == DragDataType::MidiClip ? "Notes added: " : "Sample loaded: ") + filename;
             Aestra::Log::info("[UnitRow] Sample dropped: " + filename);
         }
     }

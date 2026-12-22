@@ -383,15 +383,15 @@ int main() {
         check(Look::expressionTag(0.4f, 2) == "40% \xC3\x97" "2", "both, chance first");
 
         // D minor reads 1 2 b3 4 5 b6 b7 (the board), off-scale keys and chromatic rolls read nothing.
-        const char* dMinor[7] = {"1", "2", "\xE2\x99\xAD" "3", "4", "5", "\xE2\x99\xAD" "6", "\xE2\x99\xAD" "7"};
+        const char* dMinor[7] = {"1", "2", "b3", "4", "5", "b6", "b7"};
         const int dMinorPitches[7] = {62, 64, 65, 67, 69, 70, 72};
         bool degreesOk = true;
         for (int i = 0; i < 7; ++i) degreesOk = degreesOk && Look::scaleDegreeLabel(dMinorPitches[i], 2, ScaleType::Minor) == dMinor[i];
         check(degreesOk, "D minor's keys read 1 2 b3 4 5 b6 b7");
         check(Look::scaleDegreeLabel(63, 2, ScaleType::Minor).empty(), "an off-scale key reads nothing");
         check(Look::scaleDegreeLabel(60, 0, ScaleType::Chromatic).empty(), "a chromatic roll has no degrees");
-        check(Look::scaleDegreeLabel(66, 0, ScaleType::Lydian) == "\xE2\x99\xAF" "4", "Lydian's tritone is #4");
-        check(Look::scaleDegreeLabel(66, 0, ScaleType::Locrian) == "\xE2\x99\xAD" "5", "Locrian's tritone is b5");
+        check(Look::scaleDegreeLabel(66, 0, ScaleType::Lydian) == "#4", "Lydian's tritone is #4");
+        check(Look::scaleDegreeLabel(66, 0, ScaleType::Locrian) == "b5", "Locrian's tritone is b5");
         check(Look::scaleDegreeLabel(50, 2, ScaleType::Minor) == "1", "every octave of the root is 1");
     }
 

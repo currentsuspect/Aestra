@@ -6,6 +6,7 @@
 
 #include "ContrastRatio.h"
 #include "NUIThemeSystem.h"
+#include "NoteStrip.h"
 #include "UnitRowLook.h"
 
 #include <cmath>
@@ -32,9 +33,28 @@ void expectRatio(const NUIColor& fg, const NUIColor& bg, float floor, const std:
         ++g_failures;
     }
 }
+
+// Owner, 2026-12-22: a row's chords looked smeared. The owner's own first bar, in a strip the size it is on screen: two
+// notes that sound together always have clear space between them, on whole pixels, inside the strip.
+void testChordNotesStayApart() {
+    const std::vector<NoteStrip::Note> song = {{0, 2, 62}, {0, 2, 66}, {0, 2, 69}, {1, 1.333, 73}, {2, 2.667, 64}, {2, 2.667, 69},
+                                               {2, 2.667, 71}, {2.667, 4, 66}, {2.667, 4, 69}, {2.667, 4, 71}, {3, 3.333, 76}, {8, 10, 58}};
+    const auto l = NoteStrip::layout(song, 300.5f, 30.0f);
+    check(l.height >= 2.0f, "the notes stay thick enough to see: " + std::to_string(l.height));
+    for (const auto& a : song) {
+        const float y = l.y(a.pitch);
+        check(y == std::floor(y) && y >= 300.0f && y + l.height <= 331.0f, "on whole pixels, inside the strip");
+        for (const auto& b : song)
+            if (a.pitch > b.pitch && a.start < b.end && b.start < a.end)
+                check(l.y(b.pitch) - (y + l.height) >= 1.0f, std::to_string(a.pitch) + " and " + std::to_string(b.pitch) + " are apart");
+    }
+    const auto line = NoteStrip::layout({{0, 4, 62}, {4, 8, 66}}, 0.0f, 30.0f);
+    check(line.height == 4.0f && line.y(66) > 5.0f && line.y(62) < 25.0f, "a simple line stays slim and sits in the middle");
+}
 } // namespace
 
 int main() {
+    testChordNotesStayApart();
     constexpr float kText = 4.5f, kPart = 3.0f;
     const NUIColor identity = NUIColor::fromHex(0x06c49d); // a unit's own colour (teal)
     for (const auto& kit : NUIThemePresets::kitThemes()) {

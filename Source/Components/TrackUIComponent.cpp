@@ -1900,7 +1900,7 @@ void TrackUIComponent::layoutHeaderControls() {
     Aestra::Audio::TrackHeader::HeaderRowInput input;
     input.rowHeight = bounds.height;
     input.controlsWidth = controlAreaWidth;
-    input.nested = m_isNestedLane;
+    input.nested = m_isNestedLane; input.hasSourceText = !m_headerSourceLine.empty();
     input.showChevron = m_expandButton && m_expandButton->isVisible();
     input.showLaneCount = m_laneCountLabel && m_laneCountLabel->isVisible();
     input.nameLineHeight = std::max(14.0f, layout.trackLabelHeight - 2.0f);

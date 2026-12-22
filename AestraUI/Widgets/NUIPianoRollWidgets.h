@@ -392,13 +392,13 @@ private:
     std::shared_ptr<NUIButton> m_followBtn;
     std::shared_ptr<NUIButton> m_centerBtn;
     std::shared_ptr<NUIButton> m_scaleBtn;   // Key value: opens the root/scale/snap-to-scale menu
-    // FD-63 header (board A + C): the pattern and unit as a breadcrumb, Snap as a value box. Each opens a menu.
+    // FD-63 header (board A + C): the pattern and unit as a breadcrumb; each opens a menu.
     std::shared_ptr<NUIButton> m_patternCrumbBtn;
     std::shared_ptr<NUIButton> m_unitCrumbBtn;
-    std::shared_ptr<NUIButton> m_snapBtn;
+    std::string m_chord;         // the chord at the playhead ("Dadd9"), empty between chords
+    bool m_chordSet = false;     // the producer named it, so it is not a guess
     void openChoiceMenu(const NUIRect& anchor, const std::vector<PatternChoice>& choices, int selected,
                         const std::string& group, std::function<void(int)> onPick);
-    void openSnapMenu();
     // FD-66 Smart Snap: on by default; the view reports every zoom, and the snap follows it until the producer picks
     // a fixed snap from the menu. Picking Smart again hands it back to the zoom.
     bool m_smartSnap = true;
@@ -422,6 +422,10 @@ public:
     void setOnMuseModeChanged(std::function<void(MuseMode)> cb) { onMuseModeChanged_ = std::move(cb); }
     /** @brief The key the notes suggest; shown, and used for the rows and degrees, while no key is set (FD-67). */
     void setDetectedKey(const PianoRollKeyGuess& key);
+    /** @brief The chord at the playhead; @p set when the producer named it. Empty = none. Takes Snap's old place (owner, 22 Dec 2026). */
+    void setChord(const std::string& name, bool set);
+    /** @brief What the header shows for the chord: "Dadd9?" while it is Aestra's reading, "Dadd9" once named. */
+    std::string chordText() const { return m_chord.empty() ? "None" : m_chordSet ? m_chord : m_chord + "?"; }
     /** @brief A fixed snap, as if picked from the menu: Smart Snap steps aside. */
     void chooseSnap(SnapGrid snap) { applySnap(snap); }
 private:
@@ -1110,6 +1114,7 @@ public:
     void setPixelsPerBeat(float ppb);
     /** @brief Muse's next-bar ideas (FD-63 Quiet): a dot on the ruler; Tab previews, Tab keeps, ⇧Tab next, Esc drops. */
     void setMuseIdeas(double barStartBeat, std::vector<PianoRollIdea> ideas);
+    void syncChordReadout(); ///< the header's chord follows the playhead
     void clearMuseIdeas();
     const std::vector<PianoRollIdea>& getMuseIdeas() const { return m_ideas; }
     int getPreviewedIdea() const { return m_previewIdea; }

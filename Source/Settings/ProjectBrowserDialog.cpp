@@ -2,6 +2,7 @@
 #include "ProjectBrowserDialog.h"
 
 #include "../AestraUI/Base/NUITextInput.h"
+#include "../AestraUI/Graphics/NUIDepth.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "../AestraUI/Widgets/HistorySheet.h"
@@ -370,7 +371,7 @@ void ProjectBrowserDialog::onRender(AestraUI::NUIRenderer& renderer) {
     renderer.drawText(ellipsizeEnd(renderer, "Open a project", 16.0f, 140.0f), {m_dialogRect.x + 24.0f, m_dialogRect.y + 27.0f}, 16.0f, theme.textPrimary);
 
     // Search: a filled field with its glass, the text input inside.
-    renderer.fillRoundedRect(m_searchRect, 5.0f, theme.surfaceTertiary);
+    AestraUI::Depth::bed(renderer, m_searchRect, AestraUI::Depth::Radius::button(m_searchRect.height), AestraUI::Depth::Cut::Shallow);
     const float gx = m_searchRect.x + 14.0f, gy = m_searchRect.y + m_searchRect.height * 0.5f - 1.0f;
     renderer.strokeCircle({gx, gy}, 4.0f, 1.4f, theme.textMuted);
     renderer.drawLine({gx + 3.0f, gy + 3.0f}, {gx + 6.5f, gy + 6.5f}, 1.4f, theme.textMuted);

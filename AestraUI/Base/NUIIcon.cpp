@@ -236,6 +236,18 @@ std::shared_ptr<NUIIcon> NUIIcon::createChevronRightIcon() {
     return icon;
 }
 
+std::shared_ptr<NUIIcon> NUIIcon::createChevronLeftIcon() {
+    const char* svg = R"(
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"/>
+        </svg>
+    )";
+
+    auto icon = std::make_shared<NUIIcon>(svg);
+    icon->setColorFromTheme("textSecondary");
+    return icon;
+}
+
 std::shared_ptr<NUIIcon> NUIIcon::createChevronDownIcon() {
     const char* svg = R"(
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

@@ -28,6 +28,9 @@ public:
     void setRole(const Aestra::Audio::MusicalRole& role) { if (role != m_role) { m_role = role; repaint(); } }
     /** @brief The colours the row (UnitRowLook) wants the name and type line drawn in: on a lit row they are ink, not light text. */
     void setInk(const NUIColor& name, const NUIColor& kind, const NUIColor& kindGuess) { m_ink = {name, kind, kindGuess, true}; }
+    /** @brief The part of the row its panel shows, in the row's own space. The label clips itself, which replaces the clip it
+     *  is drawn under, so without this a row half scrolled away wrote its name below the panel (owner, 22 Dec 2026). */
+    void setVisibleBand(float top, float bottom) { m_bandTop = top; m_bandBottom = bottom; }
     /** @brief Y of the middle of the name's capitals, so the row can centre its status dot on the name line. */
     float nameCapCentreY(const NUIRenderer& renderer) const;
     /** @brief True while an inline rename is active (row key handling must not steal Delete/Backspace). */
@@ -60,6 +63,7 @@ private:
     struct Ink { NUIColor name, kind, kindGuess; bool set = false; } m_ink;
     bool m_isRenaming = false;
     bool m_compact = false;
+    float m_bandTop = -1.0e6f, m_bandBottom = 1.0e6f;
     long long m_lastClickTimeMs = 0;
 
     std::shared_ptr<NUITextInput> m_textInput;

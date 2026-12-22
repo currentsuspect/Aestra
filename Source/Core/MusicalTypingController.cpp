@@ -113,7 +113,10 @@ bool MusicalTypingController::handleKeyEvent(const AestraUI::NUIKeyEvent& event)
         return false;
     }
 
+    // Shift+Up / Shift+Down moves the root an octave. The plain arrows belong to whatever list, clip or browser is in use:
+    // global keys are read first, so taking them here moved C3 whenever the producer walked a list.
     if (event.keyCode == Key::Up || event.keyCode == Key::Down) {
+        if (!(event.modifiers & AestraUI::NUIModifiers::Shift)) return false;
         if (event.pressed && !event.repeat) {
             shiftOctave(event.keyCode == Key::Up ? 12 : -12);
         }

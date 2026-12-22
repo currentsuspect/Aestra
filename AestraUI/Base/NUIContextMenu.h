@@ -169,6 +169,8 @@ public:
     void addCheckbox(const std::string& text, bool checked, std::function<void(bool)> callback = nullptr);
     void addRadioItem(const std::string& text, const std::string& group, bool selected, std::function<void()> callback = nullptr);
     /// Menu rule 1: a quiet name over the group that follows (a group of two or more rows).
+    /** @brief True when the submenu at @p index opens on the left (no room on the right): its chevron points there. */
+    bool submenuOpensLeft(int index) const;
     void addHeader(const std::string& text);
     /// Menu rule 2: steps of one thing in one row, @p chosen lit (-1 for none); picking one calls @p onChoose and closes.
     std::shared_ptr<NUIContextMenuItem> addChoiceRow(const std::string& label, std::vector<std::string> choices,
@@ -312,6 +314,7 @@ private:
     void updateSize();
     void showSubmenu(int itemIndex);
     void hideSubmenu();
+    std::optional<NUIRect> windowBounds() const;     ///< the window this menu lives in, when known
     void triggerItemClick(std::shared_ptr<NUIContextMenuItem> item);
     void triggerShow();
     void triggerHide();
