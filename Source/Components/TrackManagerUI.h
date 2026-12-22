@@ -52,6 +52,7 @@ class NUITextInput;
 
 namespace Aestra {
 namespace Audio {
+class ImportMidiPatternsCommand;
 
 /**
  * @brief Tool modes for playlist editing
@@ -400,6 +401,12 @@ public:
     bool drawsLandingPreview() const override { return true; }
     /// An Aestra project dropped anywhere on the timeline: open it.
     void setOnProjectDropped(std::function<void(const std::string&)> cb) { m_onProjectDropped = std::move(cb); }
+    /// A MIDI file dropped on display row @p row at @p beat: the app reads it and gives its patterns to
+    /// placeImportedPatterns(). False when the file made nothing (the app has said why).
+    void setOnMidiDropped(std::function<bool(const std::string& path, int row, double beat)> cb) { m_onMidiDropped = std::move(cb); }
+    /// Make the import's patterns and put each on a track, the first on @p row, as ONE undo step. A file with several
+    /// parts takes the empty tracks below, and new ones when there are none, so it never covers a clip further down.
+    bool placeImportedPatterns(const std::shared_ptr<ImportMidiPatternsCommand>& import, int row, double beat);
     /// A dropped file that turned out not to load, with what to tell the producer.
     void setOnImportFailed(std::function<void(const std::string&)> cb) { m_onImportFailed = std::move(cb); }
 
@@ -1080,6 +1087,7 @@ private:
     std::vector<LandedClip> m_landedClips;
     std::function<void(const std::string&)> m_onImportFailed;
     std::function<void(const std::string&)> m_onProjectDropped;
+    std::function<bool(const std::string&, int, double)> m_onMidiDropped;
     void renderLandedClips(AestraUI::NUIRenderer& renderer);
     void noteClipLanded(const PlaylistLaneID& lane, double startBeat, double durationBeats);
     /// The dragged content's length on this timeline, 0 when it is not known before decoding.

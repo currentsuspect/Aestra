@@ -54,6 +54,28 @@ void testCopy() {
     require(message({}).empty(), "nothing to say about no units");
 }
 
+void testSilentPlayInArsenalMode() {
+    // Owner, 22 Dec 2026: a clip on the timeline, an empty and closed Arsenal, Arsenal mode, Play: silence, and no reason given.
+    const auto trap = silentPlay({false, true, false, false});
+    require(trap.text.find("Arsenal mode") != std::string::npos, "it says which mode is silencing the timeline");
+    require(trap.primary == PlayAction::PlayTimeline, "the first button plays what the user expected to hear");
+    require(trap.secondary == PlayAction::OpenArsenal, "a closed Arsenal can be opened from it");
+    require(silentPlay({true, true, false, true}).text.empty(), "a pattern that sounds is never interrupted");
+    require(silentPlay({true, false, true, true}).text.empty(), "nor when the timeline is empty");
+    require(silentPlay({false, true, true, false}).secondary == PlayAction::AddSound, "an open, empty Arsenal offers a sound");
+    require(silentPlay({false, true, true, true}).secondary == PlayAction::None, "sounds but no notes: nothing to add");
+    const auto empty = silentPlay({false, false, true, false});
+    require(empty.primary == PlayAction::AddSound && empty.secondary == PlayAction::None, "nothing anywhere: add a sound");
+    require(!silentPlay({false, false, true, true}).text.empty(), "sounds without notes are explained too");
+    for (const bool clips : {false, true})
+        for (const bool open : {false, true})
+            for (const bool units : {false, true}) {
+                const auto s = silentPlay({false, clips, open, units});
+                require(!s.text.empty(), "silence is always explained");
+                require(s.primary != PlayAction::PlayTimeline || clips, "the timeline is only offered when it has clips");
+            }
+}
+
 void testOncePerUnitPerSession() {
     Tracker t;
     const auto always = [](uint64_t) { return true; };
@@ -130,6 +152,7 @@ void testRoomForTheToast() {
 int main() {
     testEmptyPerUnitType();
     testCopy();
+    testSilentPlayInArsenalMode();
     testOncePerUnitPerSession();
     testWaitsWhileRecording();
     testDropsWhatIsNoLongerRelevant();

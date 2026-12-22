@@ -8,6 +8,7 @@
 // a track name was read from a trailing digit in the name: "kick 3" showed as track 3, "snare 1" as track 1.
 
 #include "../Support/NullRenderer.h"
+#include "Commands/ImportMidiPatternsCommand.h"
 #include "NUIComponent.h"
 #include "NUIThemeSystem.h"
 #include "PatternManager.h"
@@ -224,9 +225,68 @@ void testAProjectDroppedOnTheTimelineOpens() {
     }
 }
 
+// Owner, 2026-12-22: "I can't drag and drop MIDI". Every part of the file lands at the drop, the first on the track under
+// the pointer, and one undo takes all of it back.
+void testAMidiFileLandsWhereItIsDropped() {
+    Fixture f;
+    f.build(2);
+    auto& playlist = f.trackManager->getPlaylistModel();
+    auto& patterns = f.trackManager->getPatternManager();
+    auto& history = f.trackManager->getCommandHistory();
+    const auto clips = [&] {
+        size_t n = 0;
+        for (const auto& id : playlist.getLaneIDs()) n += playlist.getLane(id)->clips.size();
+        return n;
+    };
+    // Something already on the second track: the file's second part must not land on it.
+    ClipInstance busy;
+    busy.id = ClipInstanceID::generate();
+    busy.durationBeats = 4.0;
+    busy.patternId = f.pattern;
+    playlist.addClip(playlist.getLaneId(1), busy);
+
+    std::string dropped;
+    int row = -1;
+    double beat = -1.0;
+    std::shared_ptr<ImportMidiPatternsCommand> import;
+    f.manager->setOnMidiDropped([&](const std::string& path, int r, double b) {
+        dropped = path; row = r; beat = b;
+        std::vector<Midi::ImportedPattern> plan(2);
+        plan[0].name = "Keys"; plan[0].lengthBeats = 16.0; plan[0].notes.push_back(MidiNote{});
+        plan[1].name = "Bass"; plan[1].lengthBeats = 8.0; plan[1].notes.push_back(MidiNote{});
+        import = std::make_shared<ImportMidiPatternsCommand>(patterns, std::move(plan));
+        return f.manager->placeImportedPatterns(import, r, b);
+    });
+    AestraUI::DragData data;
+    data.type = AestraUI::DragDataType::MidiClip;
+    data.filePath = "/songs/Flow Test.mid";
+    const float x = AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth + 300.0f;
+    const AestraUI::NUIPoint at{x, f.manager->getChildren().empty() ? 100.0f : [&] {
+        for (const auto& child : f.manager->getChildren())
+            if (auto track = std::dynamic_pointer_cast<TrackUIComponent>(child)) return track->getBounds().y + 10.0f;
+        return 100.0f;
+    }()};
+    check(f.manager->onDragEnter(data, at) == AestraUI::DropFeedback::Copy, "the timeline says yes to a MIDI file");
+    check(f.manager->onDrop(data, at).accepted && dropped == data.filePath && row == 0 && beat > 0.0, "it lands on the track under the pointer");
+    const auto& first = playlist.getLane(playlist.getLaneId(0))->clips;
+    check(first.size() == 1 && first[0].startBeat == beat && first[0].durationBeats == 16.0 &&
+              first[0].patternId == import->createdIds()[0], "at the beat it was dropped on, at its full length");
+    check(playlist.getLane(playlist.getLaneId(1))->clips.size() == 1, "the second part leaves the busy track below alone");
+    check(f.laneCount() == 3 && clips() == 3, "and gets a track of its own");
+    const PatternID keys = import->createdIds()[0];
+    history.undo();
+    check(clips() == 1 && f.laneCount() == 2 && !patterns.getPattern(keys), "one undo takes back clips, track and patterns");
+    history.redo();
+    check(clips() == 3 && f.laneCount() == 3 && patterns.getPattern(keys), "and one redo brings them all back");
+
+    f.manager->setOnMidiDropped([](const std::string&, int, double) { return false; });
+    check(!f.manager->onDrop(data, at).accepted && clips() == 3, "a file with nothing in it is refused and leaves nothing");
+}
+
 } // namespace
 
 int main() {
+    testAMidiFileLandsWhereItIsDropped();
     testAProjectDroppedOnTheTimelineOpens();
     testAnAddedTrackIsInViewUntilHidden();
     testFirstDropLandsOnTrackOneAndTheNextOnTrackTwo(false);

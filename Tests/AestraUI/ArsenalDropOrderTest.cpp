@@ -107,6 +107,25 @@ void testArsenalOpensUnderStillPointer() {
     check(rig.loadedPath == rig.data.filePath, "B: it loads into Arsenal");
 }
 
+// Owner, 2026-12-22: "I can't drag and drop MIDI". A .mid lands in Arsenal like a sound does, on a row or on the floor.
+void testMidiDropsIntoArsenal() {
+    Rig rig;
+    rig.data.type = DragDataType::MidiClip;
+    rig.data.filePath = "/tmp/Flow Test - keys.mid";
+    auto& dnd = NUIDragDropManager::getInstance();
+    dnd.beginDrag(rig.data, {150.0f, 464.0f}, nullptr);
+    dnd.updateDrag({800.0f, 600.0f});
+    check(dnd.getCurrentFeedback() == DropFeedback::Copy, "M: Arsenal says yes to a MIDI file");
+    dnd.endDrag({800.0f, 600.0f});
+    check(!rig.timeline->dropped && rig.loadedPath == rig.data.filePath, "M: and takes it");
+
+    UnitRow row(rig.tm, rig.tm->getUnitManager(), 7, Aestra::Audio::PatternID{});
+    Aestra::Audio::UnitID onto = 0;
+    row.setOnSampleDropped([&](Aestra::Audio::UnitID unit, const std::string&) { onto = unit; });
+    check(row.onDragEnter(rig.data, {}) == DropFeedback::Copy && row.onDrop(rig.data, {}).accepted && onto == 7,
+          "M: a row takes it for its own unit");
+}
+
 // A plugin dropped on Arsenal is only accepted once the load worked; a failed load refuses the drop and says why.
 void testPluginDropResult() {
     Rig rig;
@@ -163,6 +182,7 @@ int main() {
     std::cout << "ArsenalDropOrderTest\n";
     testMoveOverArsenal();
     testArsenalOpensUnderStillPointer();
+    testMidiDropsIntoArsenal();
     testPluginDropResult();
     testReplacingASoundLeavesTheUnitToTheLoader();
     return g_failures == 0 ? 0 : 1;

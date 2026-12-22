@@ -1231,7 +1231,7 @@ AestraUI::DropFeedback ArsenalPanel::onDragOver(const AestraUI::DragData& data, 
     m_dragPreviewActive = isAudioFileDrag(data);
     if (m_dragPreviewActive) m_dragPreviewName = std::filesystem::path(data.filePath).stem().string();
     repaint();
-    if (isInstrumentPluginDrag(data) || isAudioFileDrag(data)) {
+    if (isInstrumentPluginDrag(data) || isAudioFileDrag(data) || data.type == AestraUI::DragDataType::MidiClip) {
         return AestraUI::DropFeedback::Copy;
     }
     return AestraUI::DropFeedback::None;
@@ -1257,7 +1257,7 @@ void ArsenalPanel::renderDragPreview(AestraUI::NUIRenderer& renderer) {
 }
 
 AestraUI::DropResult ArsenalPanel::onDrop(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) {
-    (void)position;
+    if (data.type == AestraUI::DragDataType::MidiClip) return dropMidiFile(data);
     AestraUI::DropResult result;
 
     UnitID targetUnit = 0;
@@ -1326,7 +1326,7 @@ AestraUI::DropResult ArsenalPanel::onDrop(const AestraUI::DragData& data, const 
 
     if (!isInstrumentPluginDrag(data)) {
         result.accepted = false;
-        result.message = "Arsenal accepts instrument plugins and audio files";
+        result.message = "Arsenal accepts instrument plugins, audio and MIDI files";
         return result;
     }
 
