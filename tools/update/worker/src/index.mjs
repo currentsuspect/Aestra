@@ -393,6 +393,10 @@ async function putInstallerPointer(req, env, route) {
   } catch {
     live = null;
   }
+  // A pointer that is there but cannot be verified (written by anything else) hides the release history the checks
+  // below rely on, so nothing is written over it: someone with Cloudflare account access removes it first.
+  if (current && !live)
+    return json({ error: 'the live pointer is not signed; remove stable/<platform>/installer.json in R2 before publishing' }, 409);
   // The same pointer again (a retried upload) changes nothing. Any other must be signed later than the live one, so
   // no pointer, forward or rollback, can be sent a second time once the links have moved past it.
   if (live && envelope.signature === liveSignature) return json({ ok: true, unchanged: true });

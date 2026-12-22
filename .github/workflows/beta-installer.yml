@@ -814,9 +814,11 @@ jobs:
 
   # Puts the build on the public stable channel. Runs only when the owner asks for it by hand, from develop, main or a
   # release branch, and only after both installers passed their smoke tests and tester walkthroughs. Each file is uploaded
-  # before the feed or link that names it, so nothing ever points at a missing file. A failure part-way can leave one
-  # platform on the new build and the other on the previous one: re-run this job to finish (uploading the same files
-  # again succeeds; the Worker refuses only different bytes under a published name).
+  # before the feed or link that names it, so nothing ever points at a missing file. The installers go first: the
+  # Worker refuses an installer pointer older than the live one, so a stale re-run of an older build stops there,
+  # before it can touch the in-app update feeds. A failure part-way can leave one platform on the new build and the
+  # other on the previous one: re-run this job to finish (uploading the same files again succeeds; the Worker refuses
+  # only different bytes under a published name).
   publish:
     name: Publish to the stable channel
     needs: [version, windows, linux, linux-appimage-check, windows-walkthrough, linux-walkthrough]
@@ -876,10 +878,11 @@ jobs:
           pip install --quiet cryptography
           v="$AESTRA_BUILD_VERSION"
           printf 'Aestra %s (%s)\n' "$v" "$(git log -1 --format=%s)" > notes.txt
-          tools/update/publish.sh stable windows-x64 "$v" "$WIN_ZIP" notes.txt
-          tools/update/publish.sh stable linux-x64 "$v" "$LINUX_TGZ" notes.txt
+          # Installers first: a stale (older) run is refused here, before the feeds are written.
           tools/update/publish_installer.sh windows-x64 "$v" "$WIN_SETUP"
           tools/update/publish_installer.sh linux-x64 "$v" "$LINUX_APPIMAGE"
+          tools/update/publish.sh stable windows-x64 "$v" "$WIN_ZIP" notes.txt
+          tools/update/publish.sh stable linux-x64 "$v" "$LINUX_TGZ" notes.txt
 
       - name: Check the public links
         run: |

@@ -40,22 +40,30 @@ size=$(wc -c < "$installer" | tr -d ' ')
 sha256=$(sha256sum "$installer" | cut -d' ' -f1)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-rollback_from=""; rollback_sig=""
+rollback_from=""; rollback_sig=""; live_signed_at=0
+# The live pointer, if any: the new one must be signed later than it (the Worker refuses an earlier signed_at).
+live_code=$(curl -sS --retry 3 --max-time 60 -o "$work/live.json" -w '%{http_code}' "$base/stable/$platform/installer.json")
+case "$live_code" in
+  200) live_signed_at=$(python3 -c 'import json,sys; print(int(json.loads(json.load(open(sys.argv[1]))["payload"]).get("signed_at", 0)))' "$work/live.json") ;;
+  404) : ;;
+  *) echo "could not read the live pointer: HTTP $live_code" >&2; exit 1 ;;
+esac
 if [ "${AESTRA_ROLLBACK:-}" = 1 ]; then
   # The version the links are on now, read from the live pointer's signed payload.
-  curl -sS --fail --retry 3 --max-time 60 -o "$work/live.json" "$base/stable/$platform/installer.json" ||
-    { echo "AESTRA_ROLLBACK=1 but no live pointer to go back from" >&2; exit 1; }
+  [ "$live_code" = 200 ] || { echo "AESTRA_ROLLBACK=1 but no live pointer to go back from" >&2; exit 1; }
   rollback_from=$(python3 -c 'import json,sys; print(json.loads(json.load(open(sys.argv[1]))["payload"])["version"])' "$work/live.json")
   rollback_sig=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["signature"])' "$work/live.json")
   echo "rolling the $platform download back from $rollback_from to $version"
 fi
 # The pointer, signed with the update signing key (as make_feed.py signs the feed): { payload, signature }.
-python3 - "$platform" "$version" "$name" "$size" "$sha256" "$work/installer.json" "$rollback_from" "$rollback_sig" <<'PY'
+python3 - "$platform" "$version" "$name" "$size" "$sha256" "$work/installer.json" "$rollback_from" "$rollback_sig" "$live_signed_at" <<'PY'
 import json, os, sys, time
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
-platform, version, name, size, sha256, out, rollback_from, rollback_sig = sys.argv[1:]
+platform, version, name, size, sha256, out, rollback_from, rollback_sig, live_signed_at = sys.argv[1:]
+# Later than the live pointer even if two publishes fall in one second or this clock is a little behind.
+signed_at = max(int(time.time()), int(live_signed_at) + 1)
 doc = {"schema": 1, "kind": "installer", "platform": platform, "version": version,
-       "file": name, "size": int(size), "sha256": sha256, "signed_at": int(time.time())}
+       "file": name, "size": int(size), "sha256": sha256, "signed_at": signed_at}
 if rollback_from:
     doc.update(rollback_from=rollback_from, rollback_from_signature=rollback_sig)
 payload = json.dumps(doc, separators=(",", ":"))

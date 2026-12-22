@@ -286,7 +286,7 @@ test('CI names the newest installer, and the download link follows it', async ()
   assert.equal((await put('/stable/windows-x64/installer.json', 'not json')).status, 400);
   // Only the update signing key can name an installer: not another key, not an unsigned or altered pointer, and not
   // a pointer signed for the other platform or without its kind (so no feed signature fits either).
-  const good = { schema: 1, kind: 'installer', platform: 'windows-x64', version: '0.9.0-beta.1', file: SETUP, size: 3, sha256: sha('MZ!') };
+  const good = { schema: 1, kind: 'installer', platform: 'windows-x64', version: '0.9.0-beta.1', file: SETUP, size: 3, sha256: sha('MZ!'), signed_at: ++clock };
   assert.equal((await put('/stable/windows-x64/installer.json', signed(good, OTHER.privateKey))).status, 403);
   assert.equal((await put('/stable/windows-x64/installer.json', JSON.stringify({ payload: JSON.stringify(good), signature: 'a'.repeat(128) }))).status, 403);
   const altered = JSON.parse(signed(good));
@@ -320,7 +320,6 @@ test('CI names the newest installer, and the download link follows it', async ()
   assert.equal((await put('/stable/windows-x64/installer.json', older, { 'x-aestra-rollback': '1' })).status, 409, 'an unsigned rollback header does nothing');
   assert.equal((await put('/stable/windows-x64/installer.json', back({ rollback_from: '0.9.0-beta.2', rollback_from_signature: liveSig, signed_at: now }))).status, 409, 'signed over another version');
   assert.equal((await put('/stable/windows-x64/installer.json', back({ rollback_from: '0.9.0-beta.1', rollback_from_signature: 'f'.repeat(128), signed_at: now }))).status, 409, 'signed over another pointer');
-  assert.equal((await put('/stable/windows-x64/installer.json', back({ rollback_from: '0.9.0-beta.1', rollback_from_signature: liveSig, signed_at: now - 7200 }))).status, 409, 'signed too long ago');
   assert.equal(await link(), `/stable/windows-x64/${SETUP}`);
   const original = JSON.stringify(JSON.parse(env.RELEASES.objects.get('stable/windows-x64/installer.json').toString()));
   const originalEnvelope = JSON.stringify((({ payload, signature }) => ({ payload, signature }))(JSON.parse(original)));
@@ -483,8 +482,10 @@ test('the download link follows only a signed pointer, to the file its signature
   // Signed for the other platform: ignored.
   await env.RELEASES.put('stable/linux-x64/installer.json', pointer(SETUP, 3));
   assert.equal((await worker.fetch(req('GET', '/download/linux'), env)).status, 404);
-  // A legacy unsigned pointer does not hold back the first signed one.
+  // Nothing is written over a pointer that cannot be verified (its history is lost); once removed, publishing works.
   await env.RELEASES.put('stable/windows-x64/installer.json', JSON.stringify({ schema: 1, version: '9.9.9', file: 'x', size: 1 }));
+  assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/installer.json', up, pointer(SETUP, 3)), env)).status, 409);
+  env.RELEASES.objects.delete('stable/windows-x64/installer.json');
   assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/installer.json', up, pointer(SETUP, 3)), env)).status, 200);
 });
 
@@ -523,4 +524,19 @@ test('the download link stops if the installer no longer matches its signed poin
   assert.equal((await worker.fetch(req('GET', '/download/windows'), env)).status, 503);
   await env.RELEASES.put(`stable/windows-x64/${SETUP}`, 'MZ?'); // and without a stored checksum
   assert.equal((await worker.fetch(req('GET', '/download/windows'), env)).status, 503);
+});
+
+test('a signed rollback expires after an hour', async () => {
+  const env = setup();
+  const OLD = 'Aestra-0.9.0-beta.0-windows-x64-setup.exe';
+  await env.RELEASES.put(`stable/windows-x64/${SETUP}`, 'MZ!', { sha256: sha('MZ!') });
+  await env.RELEASES.put(`stable/windows-x64/${OLD}`, 'MZ0', { sha256: sha('MZ0') });
+  const now = Math.floor(Date.now() / 1000);
+  const send = (body) => worker.fetch(req('PUT', '/stable/windows-x64/installer.json', up, body), env);
+  // The live pointer was signed three hours ago, so only the age of the rollback can refuse it.
+  assert.equal((await send(pointer(SETUP, 3, '0.9.0-beta.1', sha('MZ!'), { signed_at: now - 10800 }))).status, 200);
+  const liveSig = await liveSignature(env);
+  const rollback = (at) => pointer(OLD, 3, '0.9.0-beta.0', sha('MZ0'), { rollback_from: '0.9.0-beta.1', rollback_from_signature: liveSig, signed_at: at });
+  assert.equal((await send(rollback(now - 7200))).status, 409, 'signed two hours ago');
+  assert.equal((await send(rollback(now - 60))).status, 200, 'signed a minute ago');
 });

@@ -58,7 +58,12 @@ Settings when you say so. The feed is signed; the app trusts the signature, not 
   and `rollback_from_signature`) into the payload; the Worker takes it only over that exact pointer and within an hour
   of `signed_at`. Every pointer carries its own `signed_at`, and the Worker takes a pointer only if it was signed later
   than the live one (sending the live pointer again is a no-op retry). So no saved pointer, forward or rollback, can be
-  sent again once the links have moved past it: the upload key alone cannot roll back or replay one. Each pointer is written only over the one
+  sent again once the links have moved past it: the upload key alone cannot roll back or replay one.
+  `publish_installer.sh` reads the live pointer and signs a `signed_at` later than it. If the live pointer is not
+  signed (left by anything else), the Worker refuses to write over it, since its history is lost: someone with
+  Cloudflare account access removes it (`wrangler r2 object delete aestra-releases/stable/<platform>/installer.json
+  --remote`) and then publishes. The Beta Installer workflow publishes the installers before the in-app feeds, so a
+  stale re-run of an older build is refused before it can change the feeds. Each pointer is written only over the one
   its check read (R2 conditional put), so two publishes at once cannot leave the older one live; the loser gets 409.
 
 ## Keys (none are in the repo)
