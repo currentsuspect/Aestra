@@ -143,6 +143,72 @@ bool testPingPongSustainedInputDoesNotAccumulateLeft() {
     return true;
 }
 
+// Owner's pick, 22 Dec 2026: "even pairs". The first echo is on the left wherever the hit falls (it used to depend on a
+// clock that ran on its own), the second on the right at the same level, and the next pair is quieter.
+bool testPingPongPairsStartLeftWheneverTheHitFalls() {
+    for (const size_t at : {size_t{0}, size_t{300}, size_t{500}, size_t{777}, size_t{1300}}) {
+        AestraDelay delay;
+        delay.initialize(48000.0, 512);
+        delay.setParameter(AestraDelay::kTime, 0.0f); // 480 samples
+        delay.setParameter(AestraDelay::kFeedback, 0.5f);
+        delay.setParameter(AestraDelay::kDamping, 0.0f);
+        delay.setParameter(AestraDelay::kStereoMode, 1.0f);
+        delay.setParameter(AestraDelay::kMix, 1.0f);
+        delay.activate();
+        std::vector<float> in(4096, 0.0f);
+        in[at] = 1.0f;
+        const auto out = processStereo(delay, in, in);
+        const float first = out.left[at + 480], second = out.right[at + 960], third = out.left[at + 1440];
+        if (first < 0.7f || first < 3.0f * out.right[at + 480] || second < 3.0f * out.left[at + 960] ||
+            std::abs(second - first) > 0.05f * first || std::abs(third / first - 0.475f * 0.475f) > 0.02f) {
+            std::cerr << "Ping-pong hit at " << at << ": first " << first << ", second " << second << ", third " << third
+                      << "\n";
+            return false;
+        }
+    }
+    return true;
+}
+
+bool testPingPongDoesNotCutHeldNotes() {
+    AestraDelay delay;
+    delay.initialize(48000.0, 512);
+    delay.setParameter(AestraDelay::kTime, 0.1f);
+    delay.setParameter(AestraDelay::kFeedback, 0.0f);
+    delay.setParameter(AestraDelay::kStereoMode, 1.0f);
+    delay.setParameter(AestraDelay::kMix, 1.0f);
+    delay.activate();
+    std::vector<float> in(48000 * 2);
+    constexpr float step = 2.0f * 3.14159265358979323846f * 210.0f / 48000.0f;
+    for (size_t i = 0; i < in.size(); ++i)
+        in[i] = 0.5f * std::sin(static_cast<float>(i) * step);
+    const auto out = processStereo(delay, in, in);
+    float jump = 0.0f;
+    for (size_t i = 24001; i < in.size(); ++i)
+        jump = std::max({jump, std::abs(out.left[i] - out.left[i - 1]), std::abs(out.right[i] - out.right[i - 1])});
+    if (jump > 0.5f * step * 1.2f) { // 1.2: the two sides overlap through the bleed
+        std::cerr << "A held note jumps by " << jump << ", its own steepest step is " << 0.5f * step << "\n";
+        return false;
+    }
+    return true;
+}
+
+bool testTailCoversTheFirstEcho() {
+    for (const float pingPong : {0.0f, 1.0f}) {
+        AestraDelay delay;
+        delay.initialize(48000.0, 512);
+        delay.setParameter(AestraDelay::kTime, 0.0f);
+        delay.setParameter(AestraDelay::kFeedback, 0.0f);
+        delay.setParameter(AestraDelay::kStereoMode, pingPong);
+        delay.activate();
+        const uint32_t needed = pingPong > 0.5f ? 960u : 480u;
+        if (delay.getTailSamples() < needed) {
+            std::cerr << "Tail " << delay.getTailSamples() << " ends before the echo at " << needed << "\n";
+            return false;
+        }
+    }
+    return true;
+}
+
 bool testHighFeedbackStaysFinite() {
     AestraDelay delay;
     delay.initialize(48000.0, 512);
@@ -509,6 +575,12 @@ int main() {
     if (!testPingPongAlternates())
         return 1;
     if (!testPingPongSustainedInputDoesNotAccumulateLeft())
+        return 1;
+    if (!testPingPongPairsStartLeftWheneverTheHitFalls())
+        return 1;
+    if (!testPingPongDoesNotCutHeldNotes())
+        return 1;
+    if (!testTailCoversTheFirstEcho())
         return 1;
     if (!testHighFeedbackStaysFinite())
         return 1;
