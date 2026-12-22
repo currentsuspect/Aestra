@@ -2,9 +2,17 @@
 //
 // An insert effect's dry/wet knob and on/off switch, through both ways a chain plays: the live chain and the snapshot
 // the engine renders.
+#include "Plugin/AestraComp.h"
 #include "Plugin/AestraDelay.h"
+#include "Plugin/AestraDrift.h"
+#include "Plugin/AestraEQ.h"
 #include "Plugin/AestraFilter.h"
+#include "Plugin/AestraLFO.h"
+#include "Plugin/AestraLimit.h"
+#include "Plugin/AestraOTT.h"
 #include "Plugin/AestraSat.h"
+#include "Plugin/AestraTransient.h"
+#include "Plugin/AestraVerb.h"
 #include "Plugin/EffectChain.h"
 
 #include <algorithm>
@@ -31,19 +39,20 @@ struct Rig {
     EffectChain chain;
     bool live;
     std::vector<float> dry = std::vector<float>(kBlock * 2);
-    explicit Rig(bool useLive) : live(useLive) { chain.prepare(kRate, kBlock); }
+    uint32_t block;
+    explicit Rig(bool useLive, uint32_t size = kBlock) : live(useLive), block(size) { chain.prepare(kRate, block); }
 
     // Plays input[i] for i in 0..blocks*kBlock and returns the left side.
     template <class Input> std::vector<float> play(int blocks, Input input) {
         std::vector<float> out;
         for (int b = 0; b < blocks; ++b) {
-            std::vector<float> l(kBlock), r(kBlock);
-            for (uint32_t i = 0; i < kBlock; ++i) l[i] = r[i] = input(m_now++);
+            std::vector<float> l(block), r(block);
+            for (uint32_t i = 0; i < block; ++i) l[i] = r[i] = input(m_now++);
             float* channels[2] = {l.data(), r.data()};
             if (live)
-                chain.process(channels, 2, kBlock);
+                chain.process(channels, 2, block);
             else
-                chain.getSnapshot()->process(channels, 2, kBlock, nullptr, 0, dry.data());
+                chain.getSnapshot()->process(channels, 2, block, nullptr, 0, dry.data());
             out.insert(out.end(), l.begin(), l.end());
         }
         return out;
@@ -127,6 +136,45 @@ void testTheSwitchDoesNotClick(bool live, const char* path) {
     check(sharpest(heard) < 0.003, std::string(path) + ": switching an effect off and on does not click", sharpest(heard));
 }
 
+// The power button in a plugin's own window, on every built-in effect that has one.
+template <class Plugin> void testOwnBypassDoesNotClick(bool live, const char* path, const char* name) {
+    const auto play = [&](uint32_t block, bool press) {
+        Rig rig(live, block);
+        auto plugin = std::make_shared<Plugin>();
+        rig.chain.insertPlugin(0, plugin);
+        uint32_t bypass = 0;
+        for (const auto& p : plugin->getParameters()) {
+            if (p.isBypass) bypass = p.id;
+            // Well away from its defaults, so on and off differ.
+            else if (std::string(p.name) == "Drive" || std::string(p.name) == "Feedback" || std::string(p.name) == "Depth")
+                plugin->setParameter(p.id, 0.8f);
+            else if (std::string(p.name) == "Cutoff" || std::string(p.name) == "Threshold" || std::string(p.name) == "Ceiling")
+                plugin->setParameter(p.id, 0.3f);
+            else if (std::string(p.name).rfind("Output", 0) == 0 || std::string(p.name) == "Pitch")
+                plugin->setParameter(p.id, 0.75f);
+        }
+        const auto tone = [](size_t i) { return sine(i, 200.0) * std::min(1.0f, static_cast<float>(i) / 9600.0f); };
+        rig.play(static_cast<int>(24000 / block), tone);
+        std::vector<float> heard;
+        for (float off : {1.0f, 0.0f, 1.0f, 0.0f}) {
+            if (press) plugin->setParameter(bypass, off);
+            const auto part = rig.play(static_cast<int>(2304 / block), tone);
+            heard.insert(heard.end(), part.begin(), part.end());
+        }
+        return heard;
+    };
+    for (uint32_t block : {64u, 256u}) {
+        const auto on = play(block, false), switching = play(block, true);
+        double differs = 0.0;
+        for (size_t i = 0; i < on.size(); ++i) differs = std::max(differs, std::fabs(double(on[i]) - switching[i]));
+        check(differs > 0.02, std::string(path) + ": " + name + " is heard to go off and on", differs);
+        const double pressed = sharpest(switching), steady = sharpest(on);
+        check(pressed < steady + 0.006, std::string(path) + ": " + name + "'s own bypass does not click, blocks of " +
+                                            std::to_string(block) + ", steady " + std::to_string(steady),
+              pressed);
+    }
+}
+
 void testOldEchoesDoNotComeBack(bool live, const char* path) {
     Rig rig(live);
     auto delay = std::make_shared<AestraDelay>();
@@ -189,6 +237,17 @@ int main() {
         testTurningTheKnobDoesNotClick(live, path);
         testTheSwitchDoesNotClick(live, path);
         testOldEchoesDoNotComeBack(live, path);
+        testOwnBypassDoesNotClick<AestraComp>(live, path, "Comp");
+        testOwnBypassDoesNotClick<AestraDelay>(live, path, "Delay");
+        testOwnBypassDoesNotClick<AestraDrift>(live, path, "Drift");
+        testOwnBypassDoesNotClick<AestraEQ>(live, path, "EQ");
+        testOwnBypassDoesNotClick<AestraFilter>(live, path, "Filter");
+        testOwnBypassDoesNotClick<AestraLFO>(live, path, "LFO");
+        testOwnBypassDoesNotClick<AestraLimit>(live, path, "Limit");
+        testOwnBypassDoesNotClick<AestraOTT>(live, path, "OTT");
+        testOwnBypassDoesNotClick<AestraSat>(live, path, "Sat");
+        testOwnBypassDoesNotClick<AestraTransient>(live, path, "Transient");
+        testOwnBypassDoesNotClick<AestraVerb>(live, path, "Verb");
         testARenderStartsAsTheProjectIs(live, path);
         testFullyWetIsUntouched(live, path);
     }
