@@ -19,8 +19,8 @@ void AestraApp::showAudioNotice(const AudioDeviceNotice& notice) {
     AestraUI::ActionToastSpec spec;
     spec.text = notice.text;
     spec.dotRgb = 0xfcab00; // the kit's warning
-    spec.primaryLabel = "Audio settings";
-    spec.onPrimary = [this]() { openSettings("audio"); };
+    spec.primaryLabel = notice.needsRestart ? "OK" : "Audio settings";
+    if (!notice.needsRestart) spec.onPrimary = [this]() { openSettings("audio"); };
     spec.stays = true;
     m_content->showActionToast(std::move(spec));
 }
@@ -57,6 +57,6 @@ void AestraApp::announceAudioUnavailableAtStart(bool streamOpened) {
                  (streamOpened ? "running on the silent driver" : "the stream did not open") + ")" +
                  (cause.empty() ? std::string() : ": " + cause));
 
-    const AudioDeviceNotice notice = m_audioDeviceNotice.onUnavailableAtStart();
+    const AudioDeviceNotice notice = m_audioDeviceNotice.onUnavailableAtStart(streamOpened && cause.empty());
     showAudioNotice(notice);
 }

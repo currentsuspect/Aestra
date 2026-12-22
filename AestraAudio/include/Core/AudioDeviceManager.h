@@ -483,6 +483,9 @@ private:
     // Locked helpers: caller must hold m_mutex. These do NOT touch the health
     // monitor thread and do NOT fire callbacks (see synchronization policy).
     std::vector<AudioDeviceInfo> getDevicesLocked() const;
+    bool onSafetyDriverLocked() const; // the silent driver is what is running
+    // The user picked a device while on the silent driver: report the return of sound, as an automatic restore does.
+    void captureSoundIsBackLocked(PendingModeChange& outPending);
     bool isStreamRunningLocked() const;
     bool openStreamLocked(const AudioStreamConfig& config, AudioCallback callback, void* userData);
     void closeStreamLocked();

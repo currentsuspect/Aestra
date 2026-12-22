@@ -68,6 +68,7 @@ public:
     // opened; Device B (say, the laptop's own output) stays.
     std::atomic<bool> m_devicePresent{true};
     std::atomic<int> m_openCount{0};
+    std::atomic<bool> m_silentOnly{false}; // lists one made-up output, as the real silent driver does
     // When non-zero, getStreamBufferSize() reports this value instead of the
     // requested config — simulates a backend granting a different buffer size.
     std::atomic<uint32_t> m_grantedBufferSize{0};
@@ -120,6 +121,9 @@ public:
                 m_barrierCv.notify_all();
                 m_barrierCv.wait(l, [this] { return !m_barrierArmed; });
             }
+        }
+        if (m_silentOnly.load()) {
+            return {makeDevice(0, "Dummy Output", true)};
         }
         if (!m_devicePresent.load()) {
             return {makeDevice(kDeviceB, "Device B", false)};
@@ -899,6 +903,38 @@ void testRestoreThroughMonitor() {
     h->mgr.shutdown();
 }
 
+// 21. On the silent driver the settings must offer something that can be heard, and picking it must bring the sound
+//     back and say so, whether the interface was lost or never opened at startup.
+void testPickingADeviceWhileSilent(bool atStartup) {
+    auto h = makeHarness();
+    std::atomic<int> back{0};
+    h->mgr.setDriverModeChangeCallback([&](AudioDriverType, AudioDriverType actual, const std::string&) {
+        if (actual != AudioDriverType::DUMMY) back.fetch_add(1);
+    });
+    h->dummy->m_silentOnly.store(true);
+    h->primary->m_openShouldFail.store(atStartup); // something else holds it
+    h->mgr.openStream(baseConfig(), silentCallback, nullptr);
+    h->mgr.startStream();
+    h->mgr.stopHealthMonitor();
+    if (!atStartup) {
+        h->primary->m_devicePresent.store(false);
+        h->mgr.switchToSafetyDriver();
+    }
+    const std::string when = atStartup ? " (startup)" : " (lost)";
+    check(h->mgr.getActiveDriverType() == AudioDriverType::DUMMY, "setup: on the silent driver" + when);
+    const auto devices = h->mgr.getDevices();
+    check(!devices.empty() && devices.back().name == "Device B", "the list holds real outputs, not the silent one" + when);
+
+    h->primary->m_openShouldFail.store(false);
+    // At startup the device to pick is the one already in the config: it is not "the same, nothing to do".
+    const uint32_t pick = atStartup ? kDeviceA : kDeviceB;
+    check(h->mgr.switchDevice(pick), "picking one works" + when);
+    check(h->mgr.getActiveDriverType() == AudioDriverType::WASAPI_SHARED && h->mgr.isStreamRunning(), "there is sound" + when);
+    check(h->mgr.getPreferredDeviceName() == (atStartup ? "Device A" : "Device B"), "on that device" + when);
+    check(back.load() == 1, "said once" + when);
+    h->mgr.shutdown();
+}
+
 int main() {
     std::cout << "=== AudioDeviceManager race/coherence tests (#391) ===\n";
     testEnumerationBarrierVsTransition();
@@ -921,6 +957,8 @@ int main() {
     testRestoreRetriesAfterFailedReopen();
     testRestoreWaitsForGuard();
     testRestoreThroughMonitor();
+    testPickingADeviceWhileSilent(true);
+    testPickingADeviceWhileSilent(false);
 
     std::cout << (g_failures == 0 ? "ALL PASSED\n" : "FAILURES: " + std::to_string(g_failures) + "\n");
     return g_failures == 0 ? 0 : 1;

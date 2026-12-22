@@ -3948,7 +3948,7 @@ if(AESTRA_ENABLE_UI)
     target_include_directories(NotificationToastTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraUI ${CMAKE_SOURCE_DIR}/AestraUI/Core
         ${CMAKE_SOURCE_DIR}/AestraUI/Widgets)
     add_test(NAME NotificationToastTest COMMAND NotificationToastTest)
-    set_tests_properties(NotificationToastTest PROPERTIES LABELS "unit;ui;contract:ui")
+    set_tests_properties(NotificationToastTest PROPERTIES LABELS "unit;ui;contract:application")
 
     aestra_require_ui_targets(ClipEditorPanelTest AestraUI_Core AestraUI_Platform)
     add_executable(ClipEditorPanelTest

@@ -106,13 +106,43 @@ void AudioDeviceManager::shutdown() {
 // Device enumeration
 // ---------------------------------------------------------------------------
 
+bool AudioDeviceManager::onSafetyDriverLocked() const {
+    return m_activeDriver && m_activeDriver->getDriverType() == AudioDriverType::DUMMY;
+}
+
+void AudioDeviceManager::captureSoundIsBackLocked(PendingModeChange& outPending) {
+    if (!isStreamRunningLocked() || onSafetyDriverLocked()) {
+        return;
+    }
+    m_fallbackReason.clear();
+    outPending.valid = static_cast<bool>(m_driverModeChangeCallback);
+    outPending.preferred = m_preferredDriverType;
+    outPending.actual = m_activeDriver->getDriverType();
+    outPending.reason = "Audio device chosen";
+}
+
 std::vector<AudioDeviceInfo> AudioDeviceManager::getDevicesLocked() const {
     if (!m_initialized) {
         return {};
     }
     // Prefer the active driver; otherwise the first available one, matching the
     // historical priority (active -> exclusive -> shared -> rtaudio by reg order).
+    if (m_activeDriver && !onSafetyDriverLocked()) {
+        return m_activeDriver->getDevices();
+    }
+    // On the silent safety driver its one made-up output is no use to anybody: list what could be heard instead, so
+    // the settings offer a real device to pick (and picking it opens it).
     if (m_activeDriver) {
+        for (const auto& driver : m_drivers) {
+            if (!driver || driver->getDriverType() == AudioDriverType::DUMMY || !driver->isAvailable()) {
+                continue;
+            }
+            auto devices = driver->getDevices();
+            if (std::any_of(devices.begin(), devices.end(),
+                            [](const AudioDeviceInfo& device) { return device.maxOutputChannels > 0; })) {
+                return devices;
+            }
+        }
         return m_activeDriver->getDevices();
     }
     for (const auto& driver : m_drivers) {
@@ -409,11 +439,13 @@ AudioStreamConfig AudioDeviceManager::getCurrentConfig() const {
 bool AudioDeviceManager::switchDevice(uint32_t deviceId) {
     stopHealthMonitor();
     bool result;
+    PendingModeChange pending;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
+        const bool wasSilent = onSafetyDriverLocked();
         if (!m_initialized) {
             result = false;
-        } else if (m_currentConfig.deviceId == deviceId) {
+        } else if (m_currentConfig.deviceId == deviceId && !wasSilent) {
             result = true;
         } else if (!validateDeviceConfigLocked(deviceId, m_currentConfig.sampleRate)) {
             result = false;
@@ -445,7 +477,11 @@ bool AudioDeviceManager::switchDevice(uint32_t deviceId) {
                 result = (!m_wasRunning) || startStreamLocked();
             }
         }
+        if (wasSilent) {
+            captureSoundIsBackLocked(pending);
+        }
     }
+    fireModeChange(pending);
     if (isStreamRunning()) {
         startHealthMonitorIfStopped();
     }
@@ -753,8 +789,10 @@ DriverStatistics AudioDeviceManager::getDriverStatistics() const {
 bool AudioDeviceManager::setPreferredDriverType(AudioDriverType type) {
     stopHealthMonitor();
     bool result;
+    PendingModeChange pending;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
+        const bool wasSilent = onSafetyDriverLocked();
         if (!m_initialized) {
             AESTRA_LOG_ERROR("Cannot set driver type: not initialized");
             result = false;
@@ -796,7 +834,11 @@ bool AudioDeviceManager::setPreferredDriverType(AudioDriverType type) {
                 result = true;
             }
         }
+        if (wasSilent) {
+            captureSoundIsBackLocked(pending);
+        }
     }
+    fireModeChange(pending);
     if (isStreamRunning()) {
         startHealthMonitorIfStopped();
     }
