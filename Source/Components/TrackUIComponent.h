@@ -167,6 +167,16 @@ public:
     
     // Selection state
     void setSelected(bool selected) { m_selected = selected; }
+    /// Draws inside `rect`, never outside the visible rows, and gives the rows' own clip back afterwards. The renderer
+    /// keeps one clip, not a stack: just clearing it let the rest of a half-scrolled row paint over the ruler.
+    struct RowsClip {
+        RowsClip(const TrackUIComponent& row, AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& rect);
+        ~RowsClip();
+        RowsClip(const RowsClip&) = delete;
+        RowsClip& operator=(const RowsClip&) = delete;
+        AestraUI::NUIRenderer& renderer;
+        AestraUI::NUIRect rows{}; ///< empty when the row stands alone (no timeline around it)
+    };
     bool isSelected() const { return m_selected; }
     /// The S and O keys: flip the header button and run what its click runs, so the undo step is the same one.
     bool isSoloToggled() const { return m_soloButton && m_soloButton->isToggled(); }

@@ -165,12 +165,13 @@ void testLoopEndsAreGrabbedInTheirLane() {
 void testEscClearsALoneRulerZone() {
     Fixture f;
     f.makeRulerZone();
-    check(f.ui->hasRulerSelection(), "zone made");
+    check(f.ui->hasRulerSelection() && f.ui->minimapShowsSelection(), "zone made, on the grid and the overview");
     AestraUI::NUIKeyEvent esc;
     esc.keyCode = AestraUI::NUIKeyCode::Escape;
     esc.pressed = true;
     check(f.ui->onKeyEvent(esc), "Esc with only a ruler zone is handled");
     check(!f.ui->hasRulerSelection(), "Esc clears the ruler zone");
+    check(!f.ui->minimapShowsSelection(), "and the overview's highlight with it");
 }
 
 // Several selected tracks go with one Delete and come back with one undo (owner, 22 Dec 2026).
@@ -256,6 +257,29 @@ void testBarMovesTheLoop() {
     check(f.ui->getLoopStartBeat() == 0.0 && f.ui->getLoopEndBeat() == end - start, "it stops at the song's start at full length");
 }
 
+// A row scrolled half under the ruler: what it clips for itself stays inside the rows, and the rows' clip is back after.
+void testARowNeverUnclipsTheRuler() {
+    struct Recorder : Aestra::Testing::NullRenderer {
+        AestraUI::NUIRect rect{};
+        void setClipRect(const AestraUI::NUIRect& r) override { rect = r; }
+        void clearClipRect() override { rect = {}; }
+    } recorder;
+    Fixture f;
+    f.trackManager->getCommandHistory().pushAndExecute(std::make_shared<CreateTrackWithLaneCommand>(*f.trackManager, "Drums"));
+    f.ui->refreshTracks();
+    std::shared_ptr<TrackUIComponent> row;
+    for (const auto& child : f.ui->getChildren())
+        if (auto r = std::dynamic_pointer_cast<TrackUIComponent>(child)) row = r;
+    check(row != nullptr, "a row to draw");
+    if (!row) return;
+    const float top = kTimelineTimeBandHeight;
+    {
+        const TrackUIComponent::RowsClip clip(*row, recorder, {f.gridX, top - 20.0f, 100.0f, 46.0f});
+        check(recorder.rect.y == top && recorder.rect.height == 26.0f, "the part under the ruler is cut off");
+    }
+    check(recorder.rect.y == top && recorder.rect.width > 1000.0f, "and the rows' own clip is back afterwards");
+}
+
 // A right-click in the selection asks about the time; it neither drops the selection nor deletes a clip.
 void testRightClickInTheSelectionKeepsIt() {
     using T = AestraUI::NUIMouseEventType;
@@ -284,6 +308,7 @@ int main() {
     testDeleteTakesEverySelectedTrack();
     testTimelineFollowsTracksMadeElsewhere();
     testBarMovesTheLoop();
+    testARowNeverUnclipsTheRuler();
     testRightClickInTheSelectionKeepsIt();
     if (g_failures == 0) {
         std::cout << "Timeline grid selection tests passed\n";

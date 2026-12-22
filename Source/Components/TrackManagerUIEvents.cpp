@@ -596,6 +596,7 @@ void TrackManagerUI::clearRulerSelection() {
     // selection must not quietly change what plays.
     m_hasRulerSelection = false;
     m_isDraggingRulerSelection = false;
+    m_minimapSelectionBeatRange = {}; // the overview shows a highlight exactly when the grid does
     invalidateCache();
 }
 

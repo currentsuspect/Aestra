@@ -6,6 +6,8 @@
 #include "Models/AudioPieces.h"
 #include "NUIRenderer.h"
 #include "TrackManager.h"
+#include "TrackManagerUI.h"
+#include "TrackManagerUIMath.h"
 #include "TrackUIComponent.h"
 #include "WaveformCache.h"
 
@@ -14,6 +16,21 @@
 
 namespace Aestra {
 namespace Audio {
+
+TrackUIComponent::RowsClip::RowsClip(const TrackUIComponent& row, AestraUI::NUIRenderer& r, const AestraUI::NUIRect& rect)
+    : renderer(r) {
+    if (const auto* timeline = dynamic_cast<const TrackManagerUI*>(row.getParent())) {
+        rows = timeline->getBounds();
+        rows.y += kTimelineTimeBandHeight;
+        rows.height = std::max(0.0f, rows.height - kTimelineTimeBandHeight);
+    }
+    renderer.setClipRect(rows.isEmpty() ? rect : AestraUI::intersectRects(rect, rows));
+}
+
+TrackUIComponent::RowsClip::~RowsClip() {
+    if (rows.isEmpty()) renderer.clearClipRect();
+    else renderer.setClipRect(rows);
+}
 
 bool TrackUIComponent::pressFadeHandle(const ClipInstanceID& clipId, const AestraUI::NUIRect& clipBounds,
                                        const AestraUI::NUIMouseEvent& event) {

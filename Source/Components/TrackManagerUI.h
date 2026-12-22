@@ -453,6 +453,8 @@ public:
 
     // Selection query for looping
     std::pair<double, double> getSelectionBeatRange() const;
+    /// Whether the overview shows a highlight; it must agree with hasRulerSelection().
+    bool minimapShowsSelection() const { return m_minimapSelectionBeatRange.end > m_minimapSelectionBeatRange.start; }
     bool isContextMenuOpen() const { return m_activeContextMenu && m_activeContextMenu->isVisible(); }
     void closeContextMenu() { if (m_activeContextMenu) m_activeContextMenu->hide(); }
 
