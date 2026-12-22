@@ -438,12 +438,18 @@ protected:
     float paramValue(uint32_t id) const AESTRA_RT_NONBLOCKING { return m_params[id].load(std::memory_order_relaxed); }
 
     /// The bypass knob, read the way every plugin reads it.
-    bool isBypassed() const AESTRA_RT_NONBLOCKING {
+    bool isBypassed() const AESTRA_RT_NONBLOCKING { return !m_playOnWhileOff && isSwitchedOff(); }
+
+public:
+    bool isSwitchedOff() const noexcept AESTRA_RT_NONBLOCKING override {
         const ParamSpec* spec = findBypassSpec();
         return spec ? m_params[spec->id].load(std::memory_order_relaxed) > 0.5f : false;
     }
+    void playOnWhileOff(bool on) noexcept AESTRA_RT_NONBLOCKING override { m_playOnWhileOff = on; }
 
 private:
+    bool m_playOnWhileOff = false; // audio thread only
+
     const ParamSpec* specsBegin() const AESTRA_RT_NONBLOCKING { return paramSpecs(); }
     const ParamSpec* specsEnd() const AESTRA_RT_NONBLOCKING { return paramSpecs() + paramSpecCount(); }
 

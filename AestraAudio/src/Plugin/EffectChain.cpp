@@ -114,9 +114,16 @@ void markNonFiniteOutputFault(const std::shared_ptr<EffectSlotFaultState>& fault
 void processSlot(IPluginInstance& plugin, const std::shared_ptr<EffectSlotFaultState>& state, bool on, float dryWet,
                  float** buffer, uint32_t numChannels, uint32_t numFrames, const float* const* sidechainInputs,
                  uint32_t numSidechainChannels) noexcept {
+    // The plugin's own power button glides to the dry sound. The plugin keeps listening, so it does not come back with
+    // old sound in its memory; the slot's own switch is the one that saves its work.
+    const bool switchedOff = plugin.isSwitchedOff();
+    if (switchedOff) {
+        dryWet = 0.0f;
+    }
     if (state && !state->blend.begin(buffer, numChannels, numFrames, dryWet, on)) {
         return; // off, and faded out
     }
+    plugin.playOnWhileOff(state != nullptr);
 
     const PluginInfo& pluginInfo = plugin.getInfo();
     const bool isBuiltInComp = (pluginInfo.id == "com.Aestrastudios.comp");

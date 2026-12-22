@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -99,8 +100,10 @@ public:
         const auto fadeAfter = [&](uint32_t played) {
             return std::clamp(m_fade + fadeStep * static_cast<float>(played - std::min(played, wait)), 0.0f, 1.0f);
         };
+        // Across the block, or over the fade's time if the block is shorter than that.
+        const float most = m_fadeStep.load(std::memory_order_relaxed);
+        const float mixStep = std::clamp((mix - m_mix) / static_cast<float>(std::max(1u, frames)), -most, most);
         if (!plain && fits) {
-            const float mixStep = (mix - m_mix) / static_cast<float>(std::max(1u, frames));
             for (uint32_t ch = 0; ch < std::min(channels, kChannels); ++ch) {
                 if (!buffer[ch])
                     continue;
@@ -117,7 +120,8 @@ public:
                 }
             }
         }
-        m_mix = mix;
+        const float reached = m_mix + mixStep * static_cast<float>(frames);
+        m_mix = std::fabs(mix - reached) < 1.0e-6f ? mix : reached;
         m_fade = fadeAfter(frames);
         m_position += frames;
         m_held = std::min<uint64_t>(m_held + frames, uint64_t{1} << 40);

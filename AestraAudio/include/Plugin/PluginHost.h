@@ -252,6 +252,11 @@ public:
      */
     virtual void applyAutomation(uint32_t /*id*/, float /*normalizedValue*/) noexcept {}
 
+    /// The power button in the plugin's own window is off. The chain glides to the dry sound; see playOnWhileOff().
+    virtual bool isSwitchedOff() const noexcept { return false; }
+    /// Audio thread. While @p on, process() plays as if switched on: the chain mixes its sound out.
+    virtual void playOnWhileOff(bool /*on*/) noexcept {}
+
     virtual bool isOutOfProcess() const noexcept { return false; }
 
     /**
