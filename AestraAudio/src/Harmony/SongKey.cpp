@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <bitset>
 #include <cmath>
+#include <iterator>
 
 namespace Aestra {
 namespace Audio {
@@ -48,22 +49,30 @@ void gatherAudio(TrackManager& tracks, std::vector<SongKeyAudio>& out) {
             if (same != out.end())
                 same->beats += clip.durationBeats;
             else
-                out.push_back({source->getID(), source->getContentRevision(), source->getSharedBuffer(),
-                               clip.durationBeats, semitones});
+                out.push_back({source->getID(), source->getSharedBuffer(), clip.durationBeats, semitones});
         }
     }
 }
 
+bool nothingArranged(TrackManager& tracks) {
+    PlaylistModel& playlist = tracks.getPlaylistModel();
+    for (size_t i = 0; i < playlist.getLaneCount(); ++i)
+        if (const PlaylistLane* lane = playlist.getLane(playlist.getLaneId(i)); lane && !lane->clips.empty())
+            return false;
+    return true;
+}
+
 const AudioKeyResult& listen(const SongKeyAudio& audio, AudioKeyCache& cache) {
-    const auto id = std::make_pair(audio.source.value, audio.revision);
-    const auto known = cache.find(id);
+    for (auto it = cache.begin(); it != cache.end();) // audio nobody holds any more is never asked about again
+        it = it->first.expired() ? cache.erase(it) : std::next(it);
+    const auto known = cache.find(audio.buffer);
     if (known != cache.end())
         return known->second;
     const AudioBufferData& b = *audio.buffer;
     const uint64_t frames = std::min<uint64_t>(b.numFrames, static_cast<uint64_t>(kListenSeconds * b.sampleRate));
     std::vector<float> samples(static_cast<size_t>(frames * b.numChannels));
     b.copyFloats(0, samples.size(), samples.data());
-    return cache[id] = detectAudioKey(samples.data(), frames, b.numChannels, b.sampleRate);
+    return cache[audio.buffer] = detectAudioKey(samples.data(), frames, b.numChannels, b.sampleRate);
 }
 
 } // namespace
@@ -81,7 +90,7 @@ SongKeyEvidence gatherSongKeyEvidence(TrackManager& tracks) {
     };
     out.notes = gatherArrangementNotes(tracks, 0.0, 0.0, speaks);
     gatherAudio(tracks, out.audio);
-    if (out.notes.empty() && out.audio.empty()) {
+    if (nothingArranged(tracks)) {
         double at = 0.0; // nothing arranged: the patterns one after another
         for (const auto& pattern : tracks.getPatternManager().getAllPatterns()) {
             if (!pattern || !pattern->isMidi())
@@ -132,9 +141,6 @@ SongKeyWatch::~SongKeyWatch() {
 }
 
 const Key& SongKeyWatch::update(TrackManager& tracks, std::chrono::steady_clock::time_point now) {
-    if (m_work.valid() && m_work.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
-        m_guess = m_work.get();
-
     const ProjectHarmony harmony = tracks.getUnitManager().harmony();
     const Seen seen{tracks.editRevision(), tracks.getPlaylistModel().contentGeneration(),
                     tracks.getSourceManager().getRevision(), harmony.transposeSemitones};
@@ -142,6 +148,11 @@ const Key& SongKeyWatch::update(TrackManager& tracks, std::chrono::steady_clock:
         m_seen = seen;
         m_changedAt = now;
         m_stale = true;
+    }
+    if (m_work.valid() && m_work.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        const Key heard = m_work.get();
+        if (!m_stale) // the song has been edited since: this answer is about the old one
+            m_guess = heard;
     }
     // A named key needs no guess; the song is read again if the name is ever taken away.
     if (!m_stale || harmony.hasKey() || m_work.valid() || now - m_changedAt < kSettle)

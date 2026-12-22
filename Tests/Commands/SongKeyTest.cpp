@@ -138,6 +138,39 @@ int main() {
         check(s.cache.size() == 1, "and then no audio needs listening to");
     }
     {
+        Song one, two; // two songs, opened one after the other, whose first files share an id
+        one.place(one.audio(kFMinor));
+        two.place(two.audio(kDMajor));
+        const std::string first = one.key();
+        two.cache = one.cache;
+        check(first == "F minor" && two.key() == "D major", "a second song is heard for itself (" + two.key() + ")");
+    }
+    {
+        Song s;
+        s.pl.getClip(s.place(s.midi(s.unit(UnitType::Instrument), kFMinor)))->edits.muted = true;
+        check(s.key().empty(), "the only part muted, nothing is offered (" + s.key() + ")");
+    }
+    {
+        Song s; // eight files take a while to listen to; the song is transposed meanwhile
+        for (int i = 0; i < 8; ++i)
+            s.place(s.audio(kFMinor));
+        SongKeyWatch watch;
+        auto now = std::chrono::steady_clock::now();
+        watch.update(s.tm, now);
+        now += SongKeyWatch::kSettle + std::chrono::milliseconds(1);
+        watch.update(s.tm, now); // the listening starts
+        ProjectHarmony up;
+        up.transposeSemitones = 2;
+        s.tm.getUnitManager().setHarmony(up);
+        bool old = false;
+        const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(4);
+        while (std::chrono::steady_clock::now() < limit && !old) {
+            old = watch.update(s.tm, now).valid();
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        check(!old, "an answer about the song as it was before an edit is dropped");
+    }
+    {
         Song s;
         s.place(s.midi(s.unit(UnitType::Instrument), kFMinor));
         SongKeyWatch watch;
