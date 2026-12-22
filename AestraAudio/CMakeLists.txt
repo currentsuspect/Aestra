@@ -296,6 +296,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Harmony/HarmonyAnalysis.cpp
     src/Harmony/AudioKeyDetect.cpp
     src/Harmony/HarmonyGather.cpp
+    src/Harmony/SongKey.cpp
     src/Muse/MuseIdeas.cpp
     src/Presets/Preset.cpp
     src/Presets/PresetLibrary.cpp

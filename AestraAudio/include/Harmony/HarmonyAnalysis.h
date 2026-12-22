@@ -92,10 +92,16 @@ Key detectKey(const std::vector<HarmonyNote>& notes);
 
 /**
  * The key of a pitch-class weighting (index 0 = C): how much of each pitch class the music holds, in any unit.
- * This is the scorer detectKey uses; audio key detection (Harmony/AudioKeyDetect.h) feeds it a chroma vector.
+ * This is the scorer detectKey uses.
  * All zero gives the invalid key.
  */
 Key keyFromPitchClassWeights(const std::array<double, 12>& weights);
+
+/**
+ * The same question for what a recording holds, where overtones, drums and one loud bass note blur the picture: the
+ * weights are evened out and compared with the scale and its home chord instead of the listening-test profiles.
+ */
+Key keyFromAudioChroma(const std::array<double, 12>& weights);
 
 /** Parse a chord name such as "Dm7", "F/A", "Bbmaj7". False when it is not a chord. */
 bool parseChordName(const std::string& text, int& root, ChordQuality& quality, int& bass);

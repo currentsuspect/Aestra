@@ -106,6 +106,11 @@ const std::array<std::array<double, 12>, kQualityCount>& templates() {
 
 constexpr double kMajorProfile[12] = {6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88};
 constexpr double kMinorProfile[12] = {6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17};
+// For audio: the home chord first, the rest of its scale after it, nothing outside it. On 169 labelled samples, loops
+// and songs this named 90 keys against 66 for the profiles above (RES-006, 22 Dec 2026).
+constexpr double kMajorSoundProfile[12] = {4, 0, 1.5, 0, 3, 1.5, 0, 3, 0, 1.5, 0, 1};
+constexpr double kMinorSoundProfile[12] = {4, 0, 1.5, 3, 0, 1.5, 0, 3, 1, 0, 1.5, 0.3};
+constexpr double kChromaEvening = 50.0; // 20 to 100 score alike
 
 double velocityWeight(float v) { return 0.3 + 0.7 * std::min(1.0f, std::max(0.0f, v)); }
 
@@ -256,7 +261,8 @@ std::array<double, 12> pitchClassHistogram(const std::vector<HarmonyNote>& notes
 
 } // namespace
 
-Key keyFromPitchClassWeights(const std::array<double, 12>& h) {
+namespace {
+Key bestKey(const std::array<double, 12>& h, const double (&majorProfile)[12], const double (&minorProfile)[12]) {
     double total = 0;
     for (double v : h)
         total += v;
@@ -270,7 +276,7 @@ Key keyFromPitchClassWeights(const std::array<double, 12>& h) {
             double rotated[12];
             for (int i = 0; i < 12; ++i)
                 rotated[i] = h[(tonic + i) % 12];
-            const double r = correlation(rotated, mode == 0 ? kMajorProfile : kMinorProfile);
+            const double r = correlation(rotated, mode == 0 ? majorProfile : minorProfile);
             if (r > best) {
                 second = best;
                 best = r;
@@ -289,6 +295,22 @@ Key keyFromPitchClassWeights(const std::array<double, 12>& h) {
     if (k.confidence <= 0.0)
         k.confidence = 1e-3; // a key was chosen; "no key" is tonic -1
     return k;
+}
+
+} // namespace
+
+Key keyFromPitchClassWeights(const std::array<double, 12>& h) { return bestKey(h, kMajorProfile, kMinorProfile); }
+
+Key keyFromAudioChroma(const std::array<double, 12>& weights) {
+    double total = 0;
+    for (double v : weights)
+        total += v;
+    if (total <= 0)
+        return {};
+    std::array<double, 12> even{};
+    for (size_t i = 0; i < 12; ++i)
+        even[i] = std::log1p(kChromaEvening * weights[i] / total);
+    return bestKey(even, kMajorSoundProfile, kMinorSoundProfile);
 }
 
 Key detectKey(const std::vector<HarmonyNote>& notes) { return keyFromPitchClassWeights(pitchClassHistogram(notes)); }

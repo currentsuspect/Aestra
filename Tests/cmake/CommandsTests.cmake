@@ -626,6 +626,16 @@ target_include_directories(HarmonyChordNamesTest PRIVATE
 add_test(NAME HarmonyChordNamesTest COMMAND HarmonyChordNamesTest)
 set_tests_properties(HarmonyChordNamesTest PROPERTIES TIMEOUT 60 LABELS "commands;contract:application")
 
+# The key offered in the transport bar: notes first, audio when they do not say, drums never.
+add_executable(SongKeyTest Commands/SongKeyTest.cpp)
+target_link_libraries(SongKeyTest PRIVATE AestraAudioCore)
+target_include_directories(SongKeyTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME SongKeyTest COMMAND SongKeyTest)
+set_tests_properties(SongKeyTest PROPERTIES TIMEOUT 60 LABELS "commands;harmony;contract:application")
+
 # V83-KEY1 (FD-76): the harmony service guesses the key of audio (a sample, a loop, a recording).
 add_executable(AudioKeyDetectTest Commands/AudioKeyDetectTest.cpp)
 target_link_libraries(AudioKeyDetectTest PRIVATE AestraAudioCore)
