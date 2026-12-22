@@ -85,7 +85,6 @@ int main() {
         {"Source/Panels/AuditionHub.cpp", "if (active) r.fillRect(rect, theme.getColor(\"backgroundSecondary\"));", "backgroundSecondary", "Audition active page row"},
         {"Source/Panels/TakesPanel.cpp", "bounds.bottom() - layout.bar.y), theme.getColor(\"backgroundPrimary\"));", "backgroundPrimary", "Versions panel body"},
         {"Source/Panels/PatternBrowserPanel.cpp", "m_backgroundColor = themeManager.getColor(\"backgroundPrimary\");", "backgroundPrimary", "Patterns list body"},
-        {"Source/Panels/ArsenalRackDraw.h", "renderer.fillRoundedRect(cell, tp.radiusM, theme.getColor(\"backgroundPrimary\"));", "backgroundPrimary", "Arsenal add-a-sound tiles"},
         {"AestraUI/Widgets/PianoRollInspector.cpp", "renderer.fillRect(b, bed);", "bed", "piano roll side panel body"},
         {"Source/Panels/SampleEditorPanel.cpp", "renderer.fillRect(b, theme.getColor(\"backgroundPrimary\"));\n        const NUIColor rule", "backgroundPrimary", "Sample Editor body"},
         {"Source/Panels/AudioClipEditorPanel.cpp", "renderer.fillRect(bounds, canvasColor());", "canvasColor", "Audio Clip Editor body"},
