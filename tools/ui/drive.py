@@ -13,6 +13,7 @@ Commands run in order:
     hold X0 Y0 X1 Y1     like drag but keep the button down (finish with: release)
     release              let go of the left button
     key NAME             a key by X keysym name: Return, Escape, Left, a, F7, ctrl+c ...
+    down/up MODIFIER     hold or let go of ctrl, shift or alt (down shift click X Y up shift)
     type TEXT            type plain text
     wait SECONDS         pause
     shot FILE.png        screenshot of the whole display
@@ -101,6 +102,9 @@ def main(argv):
         a = argv[i + 1:]
         if cmd == "click":
             move(a[0], a[1]); time.sleep(0.1); button(True); time.sleep(0.05); button(False); i += 3
+        elif cmd in ("down", "up"):  # a modifier held across clicks: down shift click X Y up shift
+            code = d.keysym_to_keycode(XK.string_to_keysym({"ctrl": "Control_L", "shift": "Shift_L", "alt": "Alt_L"}[a[0]]))
+            xtest.fake_input(d, X.KeyPress if cmd == "down" else X.KeyRelease, code); d.sync(); time.sleep(0.05); i += 2
         elif cmd == "rclick":
             move(a[0], a[1]); time.sleep(0.1); button(True, 3); time.sleep(0.05); button(False, 3); i += 3
         elif cmd == "dblclick":
