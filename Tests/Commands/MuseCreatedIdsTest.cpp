@@ -191,7 +191,8 @@ int main() {
           "add_lane reports the lane id as a UUID string");
     const std::string laneId = r["result"]["createdId"].asString();
     JSON lanes = call(service, "{\"id\": 42, \"verb\": \"list_clips\"}");
-    check(lanes["result"]["lanes"].size() >= 1 && lanes["result"]["lanes"][0]["id"].asString() == laneId,
+    // Row 0 is the track added above: adding a track makes its row too.
+    check(lanes["result"]["lanes"].size() == 2 && lanes["result"]["lanes"][1]["id"].asString() == laneId,
           "the created lane id is the one list_clips shows");
 
     // --- add_clip, duplicate_clip ------------------------------------------------

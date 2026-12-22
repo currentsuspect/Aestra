@@ -1090,7 +1090,8 @@ int main() {
         check(status(r) == "ok", "arrange_pattern ok");
 
         r = call(service, "{\"id\": 112, \"verb\": \"list_clips\"}");
-        check(r["result"]["lanes"].size() > lanesBefore, "arrange created the missing lane");
+        // add_track gave track 0 its row; an empty project still gets one made (MuseTrackAddressingTest).
+        check(r["result"]["lanes"].size() == lanesBefore, "arrange uses the row track 0 has");
         check(r["result"]["lanes"][0]["clips"].size() == 1, "lane carries one clip");
         check(r["result"]["lanes"][0]["clips"][0]["pattern"].asNumber() == kickPattern,
               "clip is bound to the pattern");
@@ -1119,12 +1120,12 @@ int main() {
         check(r["result"]["units"][0]["mixerChannelId"].asNumber() == mixerChannelBefore,
               "cross-lane arrangement preserves the mixer destination");
 
-        // Undo unwinds the three arrangement gestures and their created lanes.
+        // Undo unwinds the three arrangement gestures.
         trackManager->getCommandHistory().undo();
         trackManager->getCommandHistory().undo();
         trackManager->getCommandHistory().undo();
         r = call(service, "{\"id\": 116, \"verb\": \"list_clips\"}");
-        check(r["result"]["lanes"].size() == lanesBefore, "undo removes the created lane");
+        check(r["result"]["lanes"].size() == lanesBefore, "undo leaves the rows as they were");
         r = call(service, "{\"id\": 117, \"verb\": \"list_units\"}");
         check(r["result"]["units"][0]["mixerChannelId"].asNumber() == mixerChannelBefore,
               "undo preserves the unit's mixer destination");

@@ -28,7 +28,12 @@ static const std::vector<CommandSchema> s_schemas = {
     {"add_track", CommandCategory::Track, {
         {"name", FlagType::String, false}
     },
-     "Add a mixer track (channel). Tracks are addressed by index in later commands."},
+     "Add a track, as the + Track button does: a row on the timeline with its own mixer channel. Later commands take "
+     "its `track` handle from list_tracks."},
+    {"add_channel", CommandCategory::Track, {
+        {"name", FlagType::String, false}
+    },
+     "Add a mixer channel with no row on the timeline: a bus or a return to send to."},
     {"delete_track", CommandCategory::Track, {
         {"track", FlagType::Int, true}
     },
@@ -65,7 +70,7 @@ static const std::vector<CommandSchema> s_schemas = {
     {"add_lane", CommandCategory::Clip, {
         {"name", FlagType::String, false}
     },
-     "Create a playlist lane. Clips live on lanes, so a blank project needs one before add_clip."},
+     "Create a playlist lane. For a track to put clips on, use add_track."},
     {"add_clip", CommandCategory::Clip, {
         {"track", FlagType::Int, true},
         {"file", FlagType::String, true},
@@ -81,7 +86,7 @@ static const std::vector<CommandSchema> s_schemas = {
         {"track", FlagType::Int, true},
         {"start", FlagType::Float, true}
     },
-     "Move a clip to a track and start beat."},
+     "Move a clip to a track (its `track` handle) and start beat."},
     {"duplicate_clip", CommandCategory::Clip, {
         {"id", FlagType::Id, true},
         {"bar", FlagType::Int, true, 1.0}

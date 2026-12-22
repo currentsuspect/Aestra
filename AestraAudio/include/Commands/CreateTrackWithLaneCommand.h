@@ -4,10 +4,15 @@
 #include "AestraUUID.h"
 #include "Commands/ICommand.h"
 #include "Models/PlaylistModel.h"
+#include "Models/UnitManager.h" // MASTER_MIXER_CHANNEL_ID, which Track.h uses
+#include "Models/Track.h"
+
+#include <memory>
 
 namespace Aestra {
 namespace Audio {
 
+class AddChannelCommand;
 class TrackManager;
 
 /**
@@ -23,9 +28,10 @@ class TrackManager;
  *
  * execute() creates the lane — identity-stable via createLaneWithId, same
  * semantics as CreateLaneCommand — then its Track. undo() removes the Track
- * first (detaching owned lanes), then the lane. redo() recreates both: the
- * lane id is restored (transaction members still hold it), the track id is
- * fresh (nothing references tracks by stable id from within a transaction).
+ * first (detaching owned lanes), then the lane. redo() puts the same three
+ * back: the lane and track with their ids, and the very same mixer channel.
+ * Later steps in the history hold all of them (a fader move keeps the channel
+ * itself), so a rebuilt channel left them writing through freed memory.
  */
 class CreateTrackWithLaneCommand : public ICommand {
 public:
@@ -45,6 +51,7 @@ public:
 
     PlaylistLaneID getLaneId() const { return m_laneId; }
     uint64_t getTrackId() const { return m_trackId; }
+    uint32_t getChannelId() const { return m_executed ? m_channelId : 0; }
 
 private:
     TrackManager& m_trackManager;
@@ -52,7 +59,9 @@ private:
     std::string m_name;
     PlaylistLaneID m_laneId;
     uint64_t m_trackId{0};
-    uint32_t m_channelId{0}; // MASTER_MIXER_CHANNEL_ID; own channel created in execute()/redo()
+    uint32_t m_channelId{0}; // MASTER_MIXER_CHANNEL_ID; own channel created in execute()
+    std::shared_ptr<AddChannelCommand> m_addChannel; // keeps the channel while the track is undone
+    Track m_track;                                   // the track as undo found it
     bool m_executed = false;
 };
 
