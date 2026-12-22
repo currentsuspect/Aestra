@@ -90,6 +90,7 @@ void UpdateNotifier::openDownloadPage() {
 std::string UpdateNotifier::currentVersion() { return AESTRA_UPDATE_VERSION_STRING; }
 
 UpdateNotifier::UpdateNotifier(Hooks hooks) : m_hooks(std::move(hooks)) {
+    Aestra::Log::info("Build: Aestra " + currentVersion()); // which beta, exactly: AestraApp logs only the release
     if (!m_hooks.settingsPath.empty()) m_settings = parseUpdateSettings(readFile(m_hooks.settingsPath));
 
     auto transport = createDefaultHttpTransport();

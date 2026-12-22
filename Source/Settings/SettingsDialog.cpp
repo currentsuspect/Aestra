@@ -8,6 +8,11 @@
 
 #include <algorithm>
 
+// The exact build ("0.9.0-beta.2"), not just the release it leads to: it is what a bug report quotes.
+#ifndef AESTRA_UPDATE_VERSION_STRING
+#define AESTRA_UPDATE_VERSION_STRING AESTRA_VERSION_STRING
+#endif
+
 namespace Aestra {
 
 SettingsDialog::SettingsDialog()
@@ -294,7 +299,7 @@ void SettingsDialog::onRender(AestraUI::NUIRenderer& renderer) {
     }
     const AestraUI::NUIRect versionRow(m_sidebarBounds.x + 18.0f, m_sidebarBounds.bottom() - 30.0f,
                                        m_sidebarBounds.width - 26.0f, 20.0f);
-    renderer.drawText(std::string("Aestra ") + AESTRA_VERSION_STRING,
+    renderer.drawText(std::string("Aestra ") + AESTRA_UPDATE_VERSION_STRING,
                       {versionRow.x, renderer.calculateTextY(versionRow, 11.0f)}, 11.0f,
                       theme.getColor("textDisabled"));
 

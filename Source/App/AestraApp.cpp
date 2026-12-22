@@ -470,7 +470,7 @@ bool AestraApp::transitionToInitializing() {
 
 bool AestraApp::initializePlatformAndWindow(const UIState& uiState) {
     AestraWindowManager::WindowConfig winConfig;
-    winConfig.title = "Aestra v1.0";
+    winConfig.title = "Aestra";
     winConfig.width = uiState.windowWidth;
     winConfig.height = uiState.windowHeight;
     winConfig.fullscreen = false;

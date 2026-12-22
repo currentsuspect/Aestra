@@ -259,7 +259,7 @@ if(AESTRA_ENABLE_TEST_LICENSES)
 	target_compile_definitions(Aestra PRIVATE AESTRA_ENABLE_TEST_LICENSES=1)
 endif()
 
-set_source_files_properties(App/UpdateNotifier.cpp PROPERTIES COMPILE_DEFINITIONS "AESTRA_UPDATE_VERSION_STRING=\"${AESTRA_UPDATE_VERSION}\"")
+set_source_files_properties(App/UpdateNotifier.cpp Settings/SettingsDialog.cpp PROPERTIES COMPILE_DEFINITIONS "AESTRA_UPDATE_VERSION_STRING=\"${AESTRA_UPDATE_VERSION}\"")
 if(TARGET AestraLicense)
 	target_link_libraries(Aestra PRIVATE AestraLicense)
 	target_compile_definitions(Aestra PRIVATE AESTRA_HAS_LICENSE_GATE=1)
