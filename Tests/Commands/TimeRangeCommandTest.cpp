@@ -4,7 +4,9 @@
 
 #include "Commands/CommandHistory.h"
 #include "Commands/CompSync.h"
+#include "Commands/CreateLaneCommand.h"
 #include "Commands/CreateTrackWithLaneCommand.h"
+#include "Commands/SetCompRangeCommand.h"
 #include "Commands/TimeRangeCommand.h"
 #include "Models/TrackManager.h"
 
@@ -143,6 +145,56 @@ void testAutomation() {
     check(s.state() == original, "delete: undo gives the curve back");
 }
 
+// A comped recording: the takes move with the song and the comp still plays the same take, from the same moment in it.
+void testComp() {
+    Song s(1);
+    auto& pl = s.tm->getPlaylistModel();
+    const uint64_t trackId = pl.getLane(s.lane(0))->trackId;
+    const auto track = [&]() -> Track& { return *s.tm->getTrack(trackId); };
+    CreateLaneCommand second(pl, "Take 2");
+    second.execute();
+    const PlaylistLaneID takes[2] = {s.lane(0), second.getLaneId()};
+    s.tm->attachLaneToTrack(trackId, takes[1]);
+    for (int i = 0; i < 2; ++i) {
+        ClipInstance take;
+        take.id = ClipInstanceID::generate();
+        take.durationBeats = 16.0;
+        take.durationSeconds = 8.0; // 120 BPM
+        take.sourceId = static_cast<uint64_t>(101 + i);
+        pl.addClip(takes[i], take);
+    }
+    SetCompRangeCommand(*s.tm, trackId, 0.0, 6.0, takes[0]).execute();
+    SetCompRangeCommand(*s.tm, trackId, 6.0, 16.0, takes[1]).execute();
+
+    // What plays at a beat: the take, and how many beats into it.
+    const auto plays = [&](double beat) {
+        std::string out = "-";
+        for (const auto& c : pl.getLane(track().compLaneId)->clips) {
+            if (beat < c.startBeat - 1e-6 || beat >= c.endBeat() - 1e-6) continue;
+            std::ostringstream o;
+            o << c.sourceId << "@" << c.sourceOffset + beat - c.startBeat;
+            out = o.str();
+        }
+        return out;
+    };
+    const std::string first = plays(2.0), late = plays(12.0), original = s.state();
+    check(first != "-" && late != "-" && first != late, "the comp plays both takes: " + first + ", " + late);
+
+    s.edit(TimeEdit::Add, 4.0, 8.0);
+    check(plays(2.0) == first && plays(6.0) == "-" && plays(16.0) == late, "add: silence in the new time, the same music after it: " + plays(16.0));
+    const std::string added = s.state();
+    s.tm->getCommandHistory().undo();
+    check(s.state() == original && plays(12.0) == late, "add: one undo gives the comp back");
+    s.tm->getCommandHistory().redo();
+    check(s.state() == added, "add: redo repeats it");
+    s.tm->getCommandHistory().undo();
+
+    s.edit(TimeEdit::Delete, 4.0, 8.0);
+    check(plays(2.0) == first && plays(8.0) == late, "delete: the take after the cut moves up: " + plays(8.0));
+    s.tm->getCommandHistory().undo();
+    check(s.state() == original, "delete: one undo gives the comp back");
+}
+
 // Random songs and stretches: whatever happens, undo is exact, redo repeats, and a clip's total time adds up.
 void testRandom() {
     for (unsigned seed = 1; seed <= 60; ++seed) {
@@ -180,6 +232,7 @@ void testRandom() {
 int main() {
     testClipsAndMarkers();
     testAutomation();
+    testComp();
     testRandom();
     std::printf(g_failures ? "%d failure(s)\n" : "Time range tests passed\n", g_failures);
     return g_failures ? 1 : 0;
