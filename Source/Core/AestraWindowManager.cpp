@@ -1046,13 +1046,13 @@ bool AestraWindowManager::isFullScreen() const {
     return m_customWindow && m_customWindow->isFullScreen();
 }
 
-void AestraWindowManager::swapBuffers() {
+double AestraWindowManager::swapBuffers() {
     const auto swapStart = std::chrono::steady_clock::now();
     if (m_window) m_window->swapBuffers();
-    if (AestraUI::PerfProbe::enabled()) {
-        AestraUI::PerfProbe::recordPhase(AestraUI::PerfProbe::Phase::Swap,
-            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - swapStart).count());
-    }
+    const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - swapStart).count();
+    if (AestraUI::PerfProbe::enabled())
+        AestraUI::PerfProbe::recordPhase(AestraUI::PerfProbe::Phase::Swap, seconds * 1000.0);
+    return seconds;
 }
 
 void AestraWindowManager::beginFrame() {

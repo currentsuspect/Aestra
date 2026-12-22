@@ -134,6 +134,16 @@ public:
     double endFrame(const std::chrono::high_resolution_clock::time_point& frameStart, double deltaTime);
 
     /**
+     * @brief What is left of endFrame()'s rest once the frame has been presented.
+     *
+     * endFrame() plans the rest before the present, and a present waits for the graphics card. That wait is part of
+     * the frame: resting in full after it made a 17 ms frame take 28 ms, so moving any panel ran at 35 fps.
+     */
+    static double restAfterPresent(double plannedRest, double presentSeconds) {
+        return presentSeconds < plannedRest ? plannedRest - presentSeconds : 0.0;
+    }
+
+    /**
      * @brief Sleep for the calculated duration
      * @param sleepDuration Duration in seconds
      */

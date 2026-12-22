@@ -9,6 +9,7 @@
 #include "Core/NUIAdaptiveFPS.h"
 #include "Core/NUIComponent.h"
 
+#include <cmath>
 #include <chrono>
 #include <iostream>
 #include <thread>
@@ -85,6 +86,12 @@ int main() {
     check(!box.isDirty(), "re-applying the same bounds does not invalidate");
     box.onResize(200, 40);
     check(box.getBounds().width == 200.0f && box.getBounds().height == 40.0f, "a real onResize still resizes");
+
+    // Waiting for the graphics card is part of the frame, not extra to it.
+    using Fps = AestraUI::NUIAdaptiveFPS;
+    check(std::abs(Fps::restAfterPresent(0.010, 0.004) - 0.006) < 1e-9, "the wait for the graphics card shortens the rest");
+    check(Fps::restAfterPresent(0.010, 0.012) == 0.0, "a present longer than the rest leaves none, never a negative one");
+    check(Fps::restAfterPresent(0.010, 0.0) == 0.010, "a present that did not wait leaves the whole rest");
 
     if (g_failures == 0) {
         std::cout << "Adaptive FPS idle tests passed\n";

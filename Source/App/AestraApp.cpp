@@ -1811,7 +1811,7 @@ void AestraApp::run() {
         double sleepTime = m_windowManager->endFrame();
         m_noteScheduleKeeper->park(); // present + sleep touch no project state; a hidden-workspace present blocks ~1 s
         if (presentThisFrame) {
-            m_windowManager->swapBuffers();
+            sleepTime = AestraUI::NUIAdaptiveFPS::restAfterPresent(sleepTime, m_windowManager->swapBuffers());
             m_lastPresentedFrame = std::chrono::steady_clock::now();
         }
         AestraUI::PerfProbe::frameWorkEnd(presentThisFrame); // AESTRA_FRAME_STATS report (NUIPerfProbe.h)

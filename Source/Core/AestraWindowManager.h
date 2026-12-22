@@ -161,7 +161,7 @@ public:
     /** @brief Check whether the native window is fullscreen. */
     bool isFullScreen() const;
     /** @brief Swap the renderer backbuffer to screen. */
-    void swapBuffers();
+    double swapBuffers(); ///< Presents the frame; returns the seconds it waited.
 
     /** @brief Update the title-bar export progress indicator. */
     void setExportProgress(float progress);  // 0-1, -1 for indeterminate
