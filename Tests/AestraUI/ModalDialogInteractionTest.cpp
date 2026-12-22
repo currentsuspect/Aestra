@@ -77,6 +77,39 @@ void testConfirmationReleaseCannotEscapeModal() {
           "confirmation consumes the full click and activates Don't Save once");
 }
 
+// "Don't ask me again" is remembered only with the confirm, never with Cancel, and never carried to the next question.
+void testDontAskAgain() {
+    ConfirmationDialog dialog;
+    dialog.setBounds({0.0f, 0.0f, 800.0f, 600.0f});
+    int remembered = 0, confirmed = 0;
+    const auto click = [&](const NUIRect& r) {
+        dialog.onMouseEvent(leftButton(r.x + r.width * 0.5f, r.y + r.height * 0.5f, true));
+        dialog.onMouseEvent(leftButton(r.x + r.width * 0.5f, r.y + r.height * 0.5f, false));
+    };
+    const auto ask = [&](bool offer) {
+        dialog.showConfirm("Replace Hat's pads?", "Pasting replaces it.", "OK",
+                           [&](DialogResponse r) { confirmed += r == DialogResponse::Confirm ? 1 : 0; });
+        if (offer) dialog.offerDontAskAgain([&] { ++remembered; });
+    };
+    ask(true);
+    const NUIRect box = dialog.dontAskAgainRect(), ok = dialog.buttonRect(DialogResponse::Confirm);
+    check(box.width > 0.0f && box.bottom() <= ok.y, "the box sits above the answers");
+    click(box);
+    check(dialog.isDialogVisible() && dialog.dontAskAgainTicked(), "ticking the box answers nothing");
+    click(dialog.buttonRect(DialogResponse::Cancel));
+    check(remembered == 0 && confirmed == 0, "Cancel remembers nothing");
+    ask(true);
+    check(!dialog.dontAskAgainTicked(), "the next question starts unticked");
+    click(dialog.buttonRect(DialogResponse::Confirm));
+    check(remembered == 0 && confirmed == 1, "OK without the tick keeps asking");
+    ask(true);
+    click(dialog.dontAskAgainRect());
+    click(dialog.buttonRect(DialogResponse::Confirm));
+    check(remembered == 1 && confirmed == 2, "OK with the tick is remembered once");
+    ask(false);
+    check(dialog.dontAskAgainRect().width == 0.0f, "other questions have no such box");
+}
+
 bool overlaps(const NUIRect& a, const NUIRect& b) {
     return a.x < b.right() && b.x < a.right() && a.y < b.bottom() && b.y < a.bottom();
 }
@@ -377,6 +410,7 @@ void testFailedDeleteKeepsItsRow() {
 int main() {
     testRecoveryRequiresMatchingPressAndRelease();
     testConfirmationReleaseCannotEscapeModal();
+    testDontAskAgain();
     testNarrowWindowAnswersNeverOverlap();
     testUnfinishedRecordingPlaysOnTheCard();
     testShortWindowHistoryNeverReachesTheAnswers();

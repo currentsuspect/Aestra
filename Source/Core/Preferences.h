@@ -68,6 +68,11 @@ public:
     // per-project autosave) or "project" (opt-in, <project>.history/).
     std::string journalLocation = "appdata";
 
+    // --- Questions: LIVE ------------------------------------------------------
+    // Ask before Arsenal paste replaces a unit's pads. "Don't ask me again" in that question turns it off;
+    // Settings > General turns it back on.
+    bool confirmArsenalPaste = true;
+
     // --- Recent files ----------------------------------------------------------
     // Filled by AestraApp::rememberRecentProject (a project opened, or saved as the
     // document) and listed by File > Open Recent (ProjectLifecycle.cpp).

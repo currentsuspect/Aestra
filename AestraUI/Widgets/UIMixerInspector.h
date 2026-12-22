@@ -52,6 +52,8 @@ public:
     std::function<void(uint32_t channelId, float width)> onWidthEdited;
     /// "Show in routing graph →": open the full routing graph focused on this channel.
     std::function<void(uint32_t channelId)> onShowRoutingGraph;
+    /// "New return" in the Add a send list: make a channel and send @p channelId to it as one undo step. True when done.
+    std::function<bool(uint32_t channelId)> onSendToNewReturn;
     /// Input monitoring switched On/Off (the strip's IN key and the track header's Input Monitoring; not record arm).
     std::function<void(uint32_t channelId, bool monitored)> onMonitorEdited;
 
@@ -73,7 +75,9 @@ public:
     bool trimBarVisible() const { return m_trimBar && m_trimBar->isVisible(); }
     size_t sendRowCount() const { return m_sendRowRects.size(); }
     NUIRect sendRowRect(size_t i) const { return i < m_sendRowRects.size() ? m_sendRowRects[i] : NUIRect{}; }
-    int expandedSend() const { return m_expandedSend; }
+    int expandedSend() const; ///< row of the open send, -1 when none is open
+    const std::shared_ptr<class UISendCard>& sendCard() const { return m_sendCard; }
+    NUIRect addSidechainRect() const { return m_addSidechainRect; }
     bool sendCardVisible(size_t i) const;
 
 private:
@@ -115,8 +119,13 @@ private:
     std::vector<int> m_cachedOutputIds;
 
     // Sends
-    std::vector<std::shared_ptr<class UIMixerSend>> m_sendWidgets;
-    void rebuildSendWidgets(const Aestra::ChannelViewModel* channel);
+    std::shared_ptr<class UISendCard> m_sendCard; ///< the open send's controls
+    uint64_t m_expandedSendId{0};                 ///< the open send, by its own id (rows shift, ids do not); 0 = none
+    std::shared_ptr<class NUIContextMenu> m_menu;
+    void openSend(uint64_t sendId);
+    void openAddSendMenu(const NUIRect& from, bool sidechain);
+    void showMenu(const std::shared_ptr<class NUIContextMenu>& menu, const NUIRect& from);
+    NUIColor destinationColor(uint32_t channelId) const;
     void rebuildInsertRack(const Aestra::ChannelViewModel* channel);
 
     // Channel block: the controls you rarely touch, moved off every strip (V81-R2, FD-28 point 6).
@@ -136,7 +145,6 @@ private:
     size_t m_cachedInsertsCount{0};
     int m_cachedFxCount{0};
 
-    std::vector<std::function<void()>> m_deferredActions; // Added m_deferredActions
     float m_scrollOffset{0.0f};
     float m_targetScrollOffset{0.0f};
     float m_maxScrollOffset{0.0f};
@@ -166,7 +174,6 @@ private:
     bool m_linkHovered{false};
     // Sends as one-line rows; the open one unfolds into the full send card in place (board 8, "Editing a send").
     std::vector<NUIRect> m_sendRowRects;
-    int m_expandedSend{-1};
     int m_hoveredSendRow{-1};
     void computeColumn(const Aestra::ChannelViewModel* channel);
 

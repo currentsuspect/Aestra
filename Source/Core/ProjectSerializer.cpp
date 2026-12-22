@@ -17,6 +17,7 @@
 #include "ProjectIdentity.h"
 #include "ProjectPresetsJson.h"
 #include "ProjectUpgradeCopy.h"
+#include "RoutingPositionJson.h"
 #include "TrackHeightsJson.h"
 #include "WorkspaceFocus.h"
 
@@ -1057,7 +1058,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
             sjs.set("sendId", JSON(std::to_string(send.sendId)));
             sendsJson.push(sjs);
         }
-        routingJson.set("sends", sendsJson);
+        routingJson.set("sends", sendsJson); routingPositionToJson(routingJson, *channel);
         mjs.set("routing", routingJson);
 
         const auto effectChainState = channel->getEffectChain().saveState(capturer);
@@ -2169,8 +2170,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                 channel->setInputChannelIndex(
                     static_cast<int>(finiteNumberOr(channels[i], "inputChannelIndex", -1.0, -2.0, 1024.0)));
                 channel->setWidth(static_cast<float>(finiteNumberOr(channels[i], "width", 1.0, 0.0, 4.0)));
-                channel->setTrimDb(
-                    static_cast<float>(finiteNumberOr(channels[i], "trim", 0.0, -24.0, 24.0)));
+                channel->setTrimDb(static_cast<float>(finiteNumberOr(channels[i], "trim", 0.0, -24.0, 24.0)));
                 channel->setTrackColorIndex(
                     static_cast<int>(finiteNumberOr(channels[i], "trackColorIndex", -1.0, -1.0, 1024.0)));
                 if (channels[i].has("frozen") && channels[i]["frozen"].isString())
@@ -2180,7 +2180,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     const JSON& routing = channels[i]["routing"];
                     const uint32_t mainOutputId = static_cast<uint32_t>(
                         finiteNumberOr(routing, "mainOutputId", 0.0, 0.0, static_cast<double>(UINT32_MAX)));
-                    channel->setMainOutputId(mainOutputId == 0 ? 0xFFFFFFFFu : mainOutputId);
+                    channel->setMainOutputId(mainOutputId == 0 ? 0xFFFFFFFFu : mainOutputId); routingPositionFromJson(routing, *channel);
                     if (routing.has("sends") && routing["sends"].isArray()) {
                         const JSON& sends = routing["sends"];
                         for (size_t s = 0; s < sends.size(); ++s) {

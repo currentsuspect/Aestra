@@ -489,11 +489,7 @@ void TrackUIComponent::drawClipFades(AestraUI::NUIRenderer& renderer, const Aest
     // label bar above, and a clip scrolled partly off-screen cannot paint its
     // envelope across the track header. Geometry is still anchored on the FULL
     // clip bounds, because that is where the engine anchors the fade.
-    renderer.setClipRect(waveformRect);
-    struct ClipRectGuard {
-        AestraUI::NUIRenderer& r;
-        ~ClipRectGuard() { r.clearClipRect(); }
-    } clipGuard{renderer};
+    const RowsClip clipGuard(*this, renderer, waveformRect);
 
     const bool hot = m_hoveredClipId == clip.id || isClipHighlighted(clip.id) ||
                      (m_fadeDragHandle != FadeHandle::None && m_fadeDragClipId == clip.id);
@@ -2168,8 +2164,8 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
 
         // === TRACK CONTEXT MENU (Right Click on Header/Control Area) ===
         if (event.pressed && event.button == AestraUI::NUIMouseButton::Right && event.position.x <= controlAreaEndX) {
-            // Select track on right-click too
-            if (m_onTrackSelectedCallback) {
+            // Select track on right-click too (one of several selected keeps them: the menu acts on them all)
+            if (m_onTrackSelectedCallback && !isSelected()) {
                 m_onTrackSelectedCallback(this, TrackSelectionIntent::Replace);
             }
             if (m_onClipSelectedCallback) m_onClipSelectedCallback(this, ClipInstanceID{});
@@ -2965,8 +2961,7 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
     const double peakStartX = endX - (static_cast<double>(ringSamples) / samplesPerPixel);
 
     // Clip to the timeline grid only: don't spill over the track-name column, don't drop growing samples.
-    // (clip drawing uses renderer.setClipRect; restore `bounds` so the parent's clip isn't cleared.)
-    renderer.setClipRect(AestraUI::NUIRect(gridStartX, bounds.y, bounds.right() - gridStartX, bounds.height));
+    const RowsClip clipGuard(*this, renderer, {gridStartX, bounds.y, bounds.right() - gridStartX, bounds.height});
     for (size_t b = 0; b < bucketCount; ++b) {
         const size_t spanStart = b * bucketStride;
         const size_t spanEnd = std::min(spanStart + bucketStride, ringSamples);
@@ -3010,7 +3005,6 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
         lastCenterX = xR;
         drewAny = true;
     }
-    renderer.setClipRect(bounds); // restore track bounds inside parent's clip
 
     if (drewAny) {
         renderer.drawLine(

@@ -270,6 +270,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Commands/SplitClipCommand.cpp
     src/Commands/RenderAudioClipCommand.cpp
     src/Commands/DeleteSilenceCommand.cpp
+    src/Commands/TimeRangeCommand.cpp
     src/Commands/BounceInPlaceCommand.cpp
     src/Commands/ThawTrackCommand.cpp
     src/Commands/ImportAudioClipCommand.cpp

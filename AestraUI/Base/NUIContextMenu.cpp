@@ -1184,9 +1184,10 @@ void NUIContextMenu::measureAndFit(NUIRenderer& renderer)
         if (!item || !item->isVisible()) continue;
         if (item->getType() == NUIContextMenuItem::Type::Separator) continue;
 
-        float row = renderer.measureText(item->getText(),
-                                         item->getType() == NUIContextMenuItem::Type::Header ? props.fontSizeXS
-                                                                                             : props.fontSizeM).width;
+        // A header is drawn in capitals, which are wider than the text it was given.
+        const bool header = item->getType() == NUIContextMenuItem::Type::Header;
+        float row = renderer.measureText(header ? headerCaps(item->getText()) : item->getText(),
+                                         header ? props.fontSizeXS : props.fontSizeM).width;
         if (!item->getShortcut().empty()) {
             row += kMenuShortcutGap + shortcutWidth(renderer, item->getShortcut());
         }

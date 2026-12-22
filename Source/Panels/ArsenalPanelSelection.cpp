@@ -6,6 +6,7 @@
 #include "PatternBrowserPanel.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/DeleteUnitCommand.h"
+#include "Commands/EditPatternNotesCommand.h"
 #include "Commands/PatternMenuCommands.h"
 #include "../AestraCore/include/AestraLog.h"
 
@@ -21,6 +22,13 @@ namespace {
 const std::vector<uint64_t>& noIds() {
     static const std::vector<uint64_t> empty;
     return empty;
+}
+bool samePads(const std::vector<MidiNote>& a, const std::vector<MidiNote>& b) {
+    return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](const MidiNote& x, const MidiNote& y) {
+        return x.pitch == y.pitch && x.startBeat == y.startBeat && x.durationBeats == y.durationBeats &&
+               x.velocity == y.velocity && x.pan == y.pan && x.unitId == y.unitId && x.pitchOffset == y.pitchOffset &&
+               x.gate == y.gate && x.slide == y.slide && x.chance == y.chance && x.ratchet == y.ratchet;
+    });
 }
 } // namespace
 
@@ -536,6 +544,67 @@ void ArsenalPanel::setSelectedUnit(UnitID unitId) {
     m_patternSelectionAnchor = 0;
     selectUnits({unitId}, Reason::Programmatic);
     repaint();
+}
+
+void ArsenalPanel::copySelectedPattern() {
+    const UnitID unitId = primaryUnit();
+    if (!m_trackManager || unitId == 0 || !m_activePatternID.isValid()) return;
+    const auto* pattern = m_trackManager->getPatternManager().getPattern(m_activePatternID);
+    if (!pattern || !pattern->isMidi()) return;
+
+    PatternClipboard clip;
+    clip.sourceUnitId = unitId;
+    for (const auto& note : std::get<MidiPayload>(pattern->payload).notes)
+        if (note.unitId == unitId || note.unitId == 0) clip.notes.push_back(note);
+    m_clipboard = std::move(clip);
+}
+
+void ArsenalPanel::pastePattern() {
+    const UnitID unitId = primaryUnit();
+    // Copying a unit with no pads leaves nothing to paste; it never empties the unit pasted onto.
+    if (!m_trackManager || !m_clipboard || m_clipboard->notes.empty() || unitId == 0 || !m_activePatternID.isValid())
+        return;
+    const auto* unit = m_trackManager->getUnitManager().getUnit(unitId);
+    const auto* pattern = m_trackManager->getPatternManager().getPattern(m_activePatternID);
+    if (!unit || !pattern || !pattern->isMidi()) return;
+
+    std::vector<MidiNote> incoming = m_clipboard->notes;
+    for (auto& note : incoming) note.unitId = unitId;
+    std::vector<MidiNote> present;
+    for (const auto& note : std::get<MidiPayload>(pattern->payload).notes)
+        if (note.unitId == unitId) present.push_back(note);
+    if (samePads(present, incoming)) return; // already has exactly these pads
+
+    const PatternID patternId = m_activePatternID;
+    if (present.empty()) {
+        replaceUnitNotes(patternId, unitId, incoming);
+        return;
+    }
+    if (!m_onConfirmPaste) return; // nobody to ask: keep what is there
+    m_onConfirmPaste("Replace " + unit->name + "'s pads?",
+                     unit->name + " already has something in this pattern. Pasting replaces it. This can be undone.",
+                     "OK", [this, patternId, unitId, incoming = std::move(incoming)](bool confirmed) {
+                         if (confirmed) replaceUnitNotes(patternId, unitId, incoming);
+                     });
+}
+
+void ArsenalPanel::replaceUnitNotes(PatternID patternId, UnitID unitId, const std::vector<MidiNote>& notes) {
+    // The answer can come after the unit or the pattern went away.
+    if (!m_trackManager || !m_trackManager->getUnitManager().getUnit(unitId)) return;
+    auto& pm = m_trackManager->getPatternManager();
+    const auto* pattern = pm.getPattern(patternId);
+    if (!pattern || !pattern->isMidi()) return;
+    const std::vector<MidiNote> before = std::get<MidiPayload>(pattern->payload).notes;
+    std::vector<MidiNote> after;
+    for (const auto& note : before)
+        if (note.unitId != unitId) after.push_back(note);
+    after.insert(after.end(), notes.begin(), notes.end());
+    // This command records an edit that is already made, so make it first.
+    pm.applyPatch(patternId, [&after](PatternSource& p) { std::get<MidiPayload>(p.payload).notes = after; });
+    m_trackManager->getCommandHistory().pushAndExecute(
+        std::make_shared<EditPatternNotesCommand>(pm, patternId, before, std::move(after), "Paste Pads"));
+    refreshUnits();
+    if (m_onPatternEdited) m_onPatternEdited(patternId);
 }
 
 } // namespace Audio

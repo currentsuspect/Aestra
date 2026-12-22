@@ -7,7 +7,7 @@
 #include "UnitGroupMenu.h"
 #include "ArsenalGridScroll.h"
 #include "ArsenalScrollIntoView.h"
-#include "ArsenalUnitNaming.h"
+#include "Models/ArsenalUnitNaming.h"
 #include "ArsenalPlayhead.h"
 #include "../AestraUI/Core/NUIWheel.h"
 #include "ArsenalRackDraw.h"
@@ -1381,70 +1381,6 @@ void ArsenalPanel::showColorPicker(UnitID unitId, NUIPoint position) {
         m_colorPicker->showAt(position);
         repaint();
     }
-}
-
-// === Copy/Paste Operations ===
-
-void ArsenalPanel::copySelectedPattern() {
-    const UnitID unitId = primaryUnit();
-    if (!m_trackManager || unitId == 0 || !m_activePatternID.isValid()) return;
-    
-    auto* pattern = m_trackManager->getPatternManager().getPattern(m_activePatternID);
-    if (!pattern || !pattern->isMidi()) return;
-    
-    auto& midi = std::get<MidiPayload>(pattern->payload);
-    
-    PatternClipboard clip;
-    clip.sourceUnitId = unitId;
-    
-    // Copy notes belonging to selected unit
-    for (const auto& note : midi.notes) {
-        if (note.unitId == unitId || note.unitId == 0) {
-            clip.notes.push_back(note);
-        }
-    }
-    
-    m_clipboard = clip;
-    Log::info("[Arsenal] Copied " + std::to_string(clip.notes.size()) + " notes from Unit " + std::to_string(unitId));
-}
-
-void ArsenalPanel::pastePattern() {
-    const UnitID unitId = primaryUnit();
-    if (!m_trackManager || !m_clipboard.has_value() || unitId == 0 || !m_activePatternID.isValid()) return;
-    
-    auto& pm = m_trackManager->getPatternManager();
-    
-    std::vector<MidiNote> notesBefore;
-    if (const auto* pattern = pm.getPattern(m_activePatternID)) {
-        if (pattern->isMidi())
-            notesBefore = std::get<MidiPayload>(pattern->payload).notes;
-    }
-
-    pm.applyPatch(m_activePatternID, [this, unitId](PatternSource& p) {
-        if (!p.isMidi()) return;
-        auto& midi = std::get<MidiPayload>(p.payload);
-        
-        // Paste notes with remapped unitId
-        for (auto note : m_clipboard->notes) {
-            note.unitId = unitId;
-            midi.notes.push_back(note);
-        }
-    });
-
-    std::vector<MidiNote> notesAfter;
-    if (const auto* pattern = pm.getPattern(m_activePatternID)) {
-        if (pattern->isMidi())
-            notesAfter = std::get<MidiPayload>(pattern->payload).notes;
-    }
-    auto command = std::make_shared<EditPatternNotesCommand>(pm, m_activePatternID, std::move(notesBefore),
-                                                             std::move(notesAfter), "Paste Notes");
-    m_trackManager->getCommandHistory().pushExecuted(command);
-
-    refreshUnits();
-    if (m_onPatternEdited) {
-        m_onPatternEdited(m_activePatternID);
-    }
-    Log::info("[Arsenal] Pasted " + std::to_string(m_clipboard->notes.size()) + " notes to Unit " + std::to_string(unitId));
 }
 
 // === Event Handlers ===

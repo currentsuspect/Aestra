@@ -59,6 +59,11 @@ public:
      */
     void showConfirm(const std::string& title, const std::string& message, const std::string& confirmLabel,
                      ResponseCallback callback);
+    /// Adds a "Don't ask me again" box to the confirm being shown (call right after showConfirm). @p remember runs
+    /// when the user confirms with the box ticked; cancelling remembers nothing. Space ticks it too.
+    void offerDontAskAgain(std::function<void()> remember);
+    AestraUI::NUIRect dontAskAgainRect() { calculateLayout(); return m_dontAskRect; }
+    bool dontAskAgainTicked() const { return m_dontAskTicked; }
 
     /**
      * @brief Show the four-answer version switch prompt (SPEC-017 scope 5)
@@ -129,6 +134,11 @@ private:
     /// prose list must not run under the answers; the count itself is already in the message.
     size_t m_visibleRecent{0};
     bool m_closeHovered{false};
+    std::function<void()> m_rememberAnswer; ///< set only while a "Don't ask me again" box is offered
+    bool m_dontAskTicked{false};
+    bool m_dontAskHovered{false};
+    bool m_dontAskPressed{false};
+    AestraUI::NUIRect m_dontAskRect;
     bool m_keyboardFocus{false};  ///< the focus ring shows only after Left/Right, never as a resting outline
 
     // Button hover states

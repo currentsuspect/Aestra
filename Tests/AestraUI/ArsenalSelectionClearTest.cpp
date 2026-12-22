@@ -24,7 +24,82 @@ void check(bool ok, const std::string& what) {
 }
 } // namespace
 
+namespace {
+using namespace Aestra::Audio;
+AestraUI::NUIKeyEvent ctrl(AestraUI::NUIKeyCode key) {
+    AestraUI::NUIKeyEvent e;
+    e.keyCode = key;
+    e.modifiers = AestraUI::NUIModifiers::Ctrl;
+    e.pressed = true;
+    return e;
+}
+size_t pads(TrackManager& tm, PatternID pattern, UnitID unit) {
+    size_t n = 0;
+    for (const auto& note : std::get<MidiPayload>(tm.getPatternManager().getPattern(pattern)->payload).notes)
+        n += note.unitId == unit ? 1 : 0;
+    return n;
+}
+
+// Ctrl+C on one unit, Ctrl+V on another (owner, 22 Dec 2026).
+void testPastePads() {
+    auto tm = std::make_shared<TrackManager>();
+    const UnitID kick = tm->getUnitManager().createUnit("Kick", UnitType::Sampler);
+    const UnitID snare = tm->getUnitManager().createUnit("Snare", UnitType::Sampler);
+    const UnitID hat = tm->getUnitManager().createUnit("Hat", UnitType::Sampler);
+    const auto note = [](UnitID unit, double beat) {
+        MidiNote n;
+        n.pitch = 60;
+        n.startBeat = beat;
+        n.durationBeats = 0.25;
+        n.velocity = 0.8f;
+        n.unitId = unit;
+        return n;
+    };
+    MidiPayload payload;
+    payload.notes = {note(kick, 0.0), note(kick, 1.0), note(kick, 2.0), note(hat, 0.5)};
+    const PatternID pattern = tm->getPatternManager().createMidiPattern("Beat", 4.0, payload);
+    auto arsenal = std::make_shared<ArsenalPanel>(tm);
+    arsenal->setBounds({260.0f, 90.0f, 1100.0f, 670.0f});
+    arsenal->setVisible(true);
+    arsenal->setActivePattern(pattern);
+    arsenal->refreshUnits();
+    int asked = 0;
+    bool answer = false;
+    arsenal->setOnConfirmPaste([&](const std::string&, const std::string&, const std::string&,
+                                   std::function<void(bool)> reply) { ++asked; reply(answer); });
+    using K = AestraUI::NUIKeyCode;
+    check(ArsenalPanel::takesCtrlKey(K::C) && ArsenalPanel::takesCtrlKey(K::V), "the app hands the panel Ctrl+C and Ctrl+V");
+
+    arsenal->setSelectedUnit(kick);
+    arsenal->onKeyEvent(ctrl(K::C));
+    arsenal->setSelectedUnit(snare);
+    arsenal->onKeyEvent(ctrl(K::V));
+    check(pads(*tm, pattern, snare) == 3 && asked == 0, "an empty unit gets the pads without a question");
+    arsenal->onKeyEvent(ctrl(K::V));
+    check(pads(*tm, pattern, snare) == 3 && asked == 0, "pasting the same pads again changes and asks nothing");
+
+    arsenal->setSelectedUnit(hat);
+    arsenal->onKeyEvent(ctrl(K::V));
+    check(asked == 1 && pads(*tm, pattern, hat) == 1, "a unit with pads asks, and Cancel keeps them");
+    answer = true;
+    arsenal->onKeyEvent(ctrl(K::V));
+    check(asked == 2 && pads(*tm, pattern, hat) == 3, "OK replaces them, it does not add to them");
+    check(pads(*tm, pattern, kick) == 3, "the copied unit keeps its own");
+    tm->getCommandHistory().undo();
+    check(pads(*tm, pattern, hat) == 1, "one undo brings the old pads back");
+
+    const UnitID empty = tm->getUnitManager().createUnit("Empty", UnitType::Sampler);
+    arsenal->refreshUnits();
+    arsenal->setSelectedUnit(empty);
+    arsenal->onKeyEvent(ctrl(K::C));
+    arsenal->setSelectedUnit(kick);
+    arsenal->onKeyEvent(ctrl(K::V));
+    check(pads(*tm, pattern, kick) == 3 && asked == 2, "a copy of an empty unit wipes nothing");
+}
+} // namespace
+
 int main() {
+    testPastePads();
     using namespace Aestra::Audio;
 
     {

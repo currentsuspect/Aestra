@@ -160,6 +160,7 @@ void TrackManagerUI::addTrack(const std::string& name) {
 
 void TrackManagerUI::refreshTracks() {
     m_needsTrackRefresh = false; // Clear lazy-init flag if we got here directly
+    m_builtTrackListKey = trackListKey();
 
     if (!m_trackManager) {
         Log::error("refreshTracks: m_trackManager is null!");
@@ -172,6 +173,7 @@ void TrackManagerUI::refreshTracks() {
     // v3.0 logic: iterate over PlaylistModel lanes instead of Mixer channels
     auto& playlist = m_trackManager->getPlaylistModel();
     size_t laneCount = playlist.getLaneCount();
+    m_builtLaneCount = laneCount;
     Log::info("refreshTracks: looping over " + std::to_string(laneCount) + " lanes");
 
     // Stable lane IDs own selection. Raw pointers only describe the current
@@ -314,7 +316,7 @@ void TrackManagerUI::refreshTracks() {
         });
 
         trackUI->setOnTrackSelected([this](TrackUIComponent* trackComp, TrackSelectionIntent intent) {
-            this->selectTrack(trackComp, intent);
+            this->clickTrack(trackComp, intent);
         });
 
         trackUI->setOnSendToAudition([this, i, laneId]() {
@@ -1008,10 +1010,16 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
         deleteLaneItem->setIconObject(AestraUI::MenuIcons::trash());
         deleteLaneItem->setEnabled(deletable);
         deleteLaneItem->setOnClick([this, laneId]() { deleteLane(laneId); });
-        deleteTrackItem = std::make_shared<AestraUI::NUIContextMenuItem>("Delete track");
+        // On one of several selected tracks the menu takes them all, as Delete does.
+        const size_t picked = m_trackSelection.contains(laneId) ? selectedTrackRows().size() : 0;
+        deleteTrackItem = std::make_shared<AestraUI::NUIContextMenuItem>(
+            picked > 1 ? "Delete " + std::to_string(picked) + " tracks" : "Delete track");
         deleteTrackItem->setDestructive(true);
         deleteTrackItem->setIconObject(AestraUI::MenuIcons::trash());
-        deleteTrackItem->setOnClick([this, laneId]() { deleteTrack(laneId); });
+        deleteTrackItem->setOnClick([this, laneId, picked]() {
+            if (picked > 1) deleteSelectedTracks();
+            else deleteTrack(laneId);
+        });
     }
 
     {
@@ -1075,28 +1083,6 @@ void TrackManagerUI::beginTrackRename(TrackUIComponent* row) {
         refreshTracks();
         invalidateCache();
     }, [this]() { repaint(); });
-}
-
-void TrackManagerUI::deleteTrack(PlaylistLaneID rowLane) {
-    if (!m_trackManager) return;
-    const auto executeDelete = [this, rowLane]() {
-        m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<RemoveTrackCommand>(*m_trackManager, rowLane));
-        refreshTracks();
-        invalidateCache();
-        scheduleTimelineMinimapRebuild();
-    };
-    // A track that still holds clips is asked about first, as a lane is; an empty one just goes.
-    const size_t clips = RemoveTrackCommand::clipCount(*m_trackManager, rowLane);
-    if (clips > 0 && m_onConfirmDialogRequest) {
-        m_onConfirmDialogRequest("Delete Track",
-                                 "This track holds " + std::to_string(clips) + (clips == 1 ? " clip" : " clips") +
-                                     ". Deleting it removes them, its lanes and its mixer channel. This can be undone.",
-                                 "Delete Track", [executeDelete](bool confirmed) {
-                                     if (confirmed) executeDelete();
-                                 });
-        return;
-    }
-    executeDelete();
 }
 
 void TrackManagerUI::deleteLane(PlaylistLaneID laneId) {

@@ -768,7 +768,6 @@ void AestraEQEditor::syncBandsFromPlugin() {
         const uint32_t hoveredSlot = slotForBandIndex(m_hoveredBand);
         const uint32_t typeMenuSlot = slotForBandIndex(m_typeMenuBand);
         const uint32_t stereoMenuSlot = slotForBandIndex(m_stereoMenuBand);
-        const uint32_t contextMenuSlot = slotForBandIndex(m_bandContextMenuBand);
         const uint32_t numericEditSlot = slotForBandIndex(m_numericEditBand);
         const uint32_t graphDragSlot = slotForBandIndex(m_draggingGraphBand);
         const uint32_t detectorDragSlot = slotForBandIndex(m_draggingDetectorBand);
@@ -799,10 +798,6 @@ void AestraEQEditor::syncBandsFromPlugin() {
             m_stereoMenuFromNodeQuickAction = false;
             m_hoveredStereoOption = -1;
         }
-        m_bandContextMenuBand = bandIndexForSlot(contextMenuSlot);
-        if (contextMenuSlot != kInvalidBandSlot && m_bandContextMenuBand < 0)
-            closeBandContextMenu();
-
         if (m_numericEditActive) {
             m_numericEditBand = bandIndexForSlot(numericEditSlot);
             if (m_numericEditBand < 0)
@@ -1192,7 +1187,7 @@ void AestraEQEditor::drawNodeHoverTooltip(NUIRenderer& renderer, const NUIRect& 
     if (!m_hoveredBandFromGraph || m_hoveredBand < 0 || m_hoveredBand >= static_cast<int>(m_bands.size()))
         return;
     if (m_draggingGraphBand >= 0 || m_draggingCardBand >= 0 || m_numericEditActive || m_typeMenuBand >= 0 ||
-        m_stereoMenuBand >= 0 || m_bandContextMenuBand >= 0) {
+        m_stereoMenuBand >= 0 || bandMenuOpen()) {
         return;
     }
 
@@ -1258,100 +1253,6 @@ void AestraEQEditor::drawDynamicDetectorHandle(NUIRenderer& renderer, const NUIR
                       c.withAlpha(0.76f));
     renderer.drawText(freqBuf, {chip.x + 31.0f, std::round(renderer.calculateTextY(chip, 7.4f))}, 7.4f,
                       NUIThemeManager::getInstance().getColor("textSecondary").withAlpha(0.76f));
-}
-
-void AestraEQEditor::drawBandContextMenu(NUIRenderer& renderer) {
-    if (m_bandContextMenuBand < 0 || m_bandContextMenuBand >= static_cast<int>(m_bands.size()))
-        return;
-
-    auto& theme = NUIThemeManager::getInstance();
-    const auto& bd = m_bands[static_cast<size_t>(m_bandContextMenuBand)];
-    const NUIColor band = bandColor(bd.slotIndex);
-    const std::string bandId = bd.name.empty() ? bandIdLabel(static_cast<size_t>(m_bandContextMenuBand)) : bd.name;
-    const std::string typeLabel = bandTypeSuffix(bd.typeName);
-    renderer.fillRoundedRect(m_bandContextMenuRect, 8.0f, editorNeutral(0.031f, 0.96f));
-    renderer.strokeRoundedRect(m_bandContextMenuRect, 8.0f, 1.0f, band.withAlpha(0.34f));
-    renderer.drawText(bandId, {m_bandContextMenuRect.x + 10.0f, m_bandContextMenuRect.y + 10.0f}, 9.5f,
-                      band.withAlpha(0.96f));
-    renderer.drawText(typeLabel, {m_bandContextMenuRect.x + 44.0f, m_bandContextMenuRect.y + 10.0f}, 9.0f,
-                      theme.getColor("textSecondary").withAlpha(0.70f));
-    renderer.drawLine({m_bandContextMenuRect.x + 8.0f, m_bandContextMenuRect.y + 29.0f},
-                      {m_bandContextMenuRect.right() - 8.0f, m_bandContextMenuRect.y + 29.0f}, 1.0f,
-                      editorInk(0.060f));
-
-    static constexpr BandMenuAction kActions[] = {
-        BandMenuAction::Reset,   BandMenuAction::InvertGain, BandMenuAction::ToggleDynamic, BandMenuAction::SplitLR,
-        BandMenuAction::SplitMS, BandMenuAction::Copy,       BandMenuAction::Paste,         BandMenuAction::Duplicate,
-        BandMenuAction::Delete,  BandMenuAction::ClearAll};
-    static constexpr const char* kLabels[] = {"Reset band", "Invert gain",    "Dynamic EQ", "Split L/R",
-                                              "Split M/S",  "Copy",           "Paste",      "Duplicate",
-                                              "Delete",     "Clear all bands"};
-    static constexpr const char* kShortcuts[] = {"Home", "Ctrl+I", "", "", "", "Ctrl+C", "Ctrl+V", "Ctrl+D", "Delete", ""};
-    static_assert(std::size(kActions) == std::tuple_size_v<decltype(m_bandContextOptionRects)>,
-                  "Band context draw actions must match option rows");
-    static_assert(std::size(kLabels) == std::size(kActions), "Band context labels must match actions");
-    static_assert(std::size(kShortcuts) == std::size(kActions), "Band context shortcuts must match actions");
-    const auto contextIcon = [](BandMenuAction action) -> std::shared_ptr<NUIIcon> {
-        switch (action) {
-        case BandMenuAction::Reset:
-            return resetIcon();
-        case BandMenuAction::InvertGain:
-            return invertIcon();
-        case BandMenuAction::ToggleDynamic:
-            return dynamicIcon();
-        case BandMenuAction::SplitLR:
-            return splitLRIcon();
-        case BandMenuAction::SplitMS:
-            return splitMSIcon();
-        case BandMenuAction::Copy:
-            return copyIcon();
-        case BandMenuAction::Paste:
-            return pasteIcon();
-        case BandMenuAction::Duplicate:
-            return duplicateIcon();
-        case BandMenuAction::Delete:
-            return removeIcon();
-        case BandMenuAction::ClearAll:
-            return clearAllIcon();
-        }
-        return nullptr;
-    };
-    for (size_t i = 0; i < m_bandContextOptionRects.size(); ++i) {
-        const auto r = m_bandContextOptionRects[i];
-        const bool hovered = static_cast<int>(i) == m_hoveredBandContextOption;
-        const bool enabled = canApplyBandContextAction(kActions[i]);
-        const bool dynamic = kActions[i] == BandMenuAction::ToggleDynamic;
-        const bool dynamicOn = dynamic && bd.dynamicEnabled;
-        const bool destructive = kActions[i] == BandMenuAction::Delete || kActions[i] == BandMenuAction::ClearAll;
-        const bool clipboard = kActions[i] == BandMenuAction::Copy || kActions[i] == BandMenuAction::Paste ||
-                               kActions[i] == BandMenuAction::Duplicate;
-        if (i == 3 || i == 5 || i == 8 || i == 9) {
-            renderer.drawLine({m_bandContextMenuRect.x + 10.0f, r.y - 5.0f},
-                              {m_bandContextMenuRect.right() - 10.0f, r.y - 5.0f}, 1.0f,
-                              editorInk(destructive ? 0.070f : 0.052f));
-        }
-        if ((hovered && enabled) || dynamicOn) {
-            renderer.fillRoundedRect(r, 5.0f,
-                                     destructive ? NUIColor(0.973f, 0.443f, 0.443f, 0.095f)
-                                                 : band.withAlpha(dynamicOn ? 0.18f : (clipboard ? 0.16f : 0.14f)));
-            renderer.strokeRoundedRect(r, 5.0f, 1.0f,
-                                       destructive ? NUIColor(0.973f, 0.443f, 0.443f, 0.34f)
-                                                   : band.withAlpha(dynamicOn ? 0.36f : 0.24f));
-        }
-        const NUIColor textColor = destructive
-                                       ? NUIColor(0.973f, 0.443f, 0.443f, enabled ? (hovered ? 0.95f : 0.62f) : 0.22f)
-                                       : (dynamicOn ? band.withAlpha(0.96f)
-                                                    : (enabled ? theme.getColor("textSecondary").withAlpha(0.88f)
-                                                               : theme.getColor("textSecondary").withAlpha(0.32f)));
-        drawSvgIcon(renderer, contextIcon(kActions[i]), {r.x + 8.0f, r.y + 4.0f, 14.0f, 14.0f}, textColor, 12.5f);
-        renderer.drawText(kLabels[i], {r.x + 28.0f, std::round(renderer.calculateTextY(r, 9.0f))}, 9.0f, textColor);
-        if (kShortcuts[i][0] != '\0') {
-            renderer.drawText(kShortcuts[i], {r.right() - 44.0f, std::round(renderer.calculateTextY(r, 8.2f))}, 8.2f,
-                              destructive ? NUIColor(0.973f, 0.443f, 0.443f, enabled ? 0.40f : 0.14f)
-                                          : (enabled ? theme.getColor("textSecondary").withAlpha(0.44f)
-                                                     : theme.getColor("textSecondary").withAlpha(0.18f)));
-        }
-    }
 }
 
 void AestraEQEditor::drawNumericEditBox(NUIRenderer& renderer) {
@@ -2160,50 +2061,70 @@ int AestraEQEditor::adjacentGraphBand(int direction) const {
 void AestraEQEditor::openBandContextMenu(int bandIdx, const NUIPoint& position) {
     if (bandIdx < 0 || bandIdx >= static_cast<int>(m_bands.size()))
         return;
-    m_bandContextMenuBand = bandIdx;
-    m_hoveredBandContextOption = -1;
     m_typeMenuBand = -1;
     m_hoveredTypeOption = -1;
     m_stereoMenuBand = -1;
     m_hoveredStereoOption = -1;
     m_selectedBand = bandIdx;
 
-    constexpr float kMenuW = 162.0f;
-    constexpr float kMenuH = 300.0f;
-    const auto root = getBounds();
-    const float x = std::clamp(position.x, root.x + kPad, root.right() - kPad - kMenuW);
-    const float y =
-        std::clamp(position.y, root.y + AestraPanelWindow::TITLE_BAR_H + 6.0f, root.bottom() - kPad - kMenuH);
-    m_bandContextMenuRect = {x, y, kMenuW, kMenuH};
-    float optionY = y + 34.0f;
-    for (size_t i = 0; i < m_bandContextOptionRects.size(); ++i) {
-        if (i == 3 || i == 5) {
-            optionY += 6.0f;
-        } else if (i == 8 || i == 9) {
-            optionY += 8.0f;
-        }
-        m_bandContextOptionRects[i] = {x + 8.0f, optionY, kMenuW - 16.0f, 20.0f};
-        optionY += 23.0f;
-    }
+    const auto& band = m_bands[static_cast<size_t>(bandIdx)];
+    const uint32_t slot = band.slotIndex;
+    const auto bandOfSlot = [this, slot]() { // the bands can change under an open menu (undo, a preset)
+        for (size_t i = 0; i < m_bands.size(); ++i)
+            if (m_bands[i].slotIndex == slot) return static_cast<int>(i);
+        return -1;
+    };
+
+    auto menu = std::make_shared<NUIContextMenu>();
+    menu->setCloseOnSelection(true);
+    menu->addHeader((band.name.empty() ? bandIdLabel(static_cast<size_t>(bandIdx)) : band.name) + "  " +
+                    bandTypeSuffix(band.typeName));
+    const auto add = [&](const char* label, BandMenuAction action, std::shared_ptr<NUIIcon> icon, const char* shortcut = "") {
+        auto item = std::make_shared<NUIContextMenuItem>(label);
+        item->setIconObject(std::move(icon));
+        item->setShortcut(shortcut);
+        item->setEnabled(canApplyBandContextAction(action, bandIdx));
+        item->setDestructive(action == BandMenuAction::Delete || action == BandMenuAction::ClearAll);
+        item->setOnClick([this, bandOfSlot, action]() { applyBandContextAction(action, bandOfSlot()); });
+        menu->addItem(item);
+    };
+    add("Reset band", BandMenuAction::Reset, resetIcon(), "Home");
+    add("Invert gain", BandMenuAction::InvertGain, invertIcon(), "Ctrl+I");
+    add(band.dynamicEnabled ? "Make static" : "Make dynamic", BandMenuAction::ToggleDynamic, dynamicIcon());
+    menu->addSeparator();
+    add("Split left / right", BandMenuAction::SplitLR, splitLRIcon());
+    add("Split mid / side", BandMenuAction::SplitMS, splitMSIcon());
+    menu->addSeparator();
+    add("Copy", BandMenuAction::Copy, copyIcon(), "Ctrl+C");
+    add("Paste", BandMenuAction::Paste, pasteIcon(), "Ctrl+V");
+    add("Duplicate", BandMenuAction::Duplicate, duplicateIcon(), "Ctrl+D");
+    menu->addSeparator();
+    add("Delete band", BandMenuAction::Delete, removeIcon(), "Delete");
+    add("Clear all bands", BandMenuAction::ClearAll, clearAllIcon());
+
+    closeBandContextMenu();
+    m_bandMenu = menu;
+    NUIContextMenu::attachAndShow(this, m_bandMenu, position);
     setDirty(true);
 }
+
+bool AestraEQEditor::bandMenuOpen() const { return m_bandMenu && m_bandMenu->isVisible(); }
 
 void AestraEQEditor::closeBandContextMenu() {
-    m_bandContextMenuBand = -1;
-    m_hoveredBandContextOption = -1;
-    m_bandContextMenuRect = NUIRect();
-    for (auto& r : m_bandContextOptionRects) {
-        r = NUIRect();
-    }
+    if (!m_bandMenu)
+        return;
+    m_bandMenu->hide();
+    NUIContextMenu::detach(m_bandMenu);
+    m_bandMenu.reset();
     setDirty(true);
 }
 
-bool AestraEQEditor::canApplyBandContextAction(BandMenuAction action) const {
+bool AestraEQEditor::canApplyBandContextAction(BandMenuAction action, int bandIdx) const {
     if (action == BandMenuAction::ClearAll)
         return m_instance != nullptr;
-    if (m_bandContextMenuBand < 0 || m_bandContextMenuBand >= static_cast<int>(m_bands.size()))
+    if (bandIdx < 0 || bandIdx >= static_cast<int>(m_bands.size()))
         return false;
-    const auto& bd = m_bands[static_cast<size_t>(m_bandContextMenuBand)];
+    const auto& bd = m_bands[static_cast<size_t>(bandIdx)];
     switch (action) {
     case BandMenuAction::Reset:
     case BandMenuAction::Duplicate:
@@ -2223,7 +2144,7 @@ bool AestraEQEditor::canApplyBandContextAction(BandMenuAction action) const {
         if (eq) {
             return eq->findNextAvailableDynamicBandSlot(bd.slotIndex) >= 0;
         }
-        return findDuplicateTargetBand(m_bandContextMenuBand) >= 0;
+        return findDuplicateTargetBand(bandIdx) >= 0;
     }
     case BandMenuAction::Paste:
         return m_bandClipboard.valid;
@@ -2487,10 +2408,13 @@ bool AestraEQEditor::splitBandStereoPair(int idx, float sourceStereoNorm, float 
     return true;
 }
 
-void AestraEQEditor::applyBandContextAction(BandMenuAction action) {
-    if (!canApplyBandContextAction(action))
+void AestraEQEditor::applyBandContextAction(BandMenuAction action, int idx) {
+    if (!canApplyBandContextAction(action, idx))
         return;
-    const int idx = m_bandContextMenuBand;
+    if (action == BandMenuAction::ClearAll) {
+        clearAllBands();
+        return;
+    }
     auto& bd = m_bands[static_cast<size_t>(idx)];
     switch (action) {
     case BandMenuAction::Reset:
@@ -2540,10 +2464,8 @@ void AestraEQEditor::applyBandContextAction(BandMenuAction action) {
         pasteClipboardToBand(idx);
         break;
     case BandMenuAction::ClearAll:
-        clearAllBands();
-        break;
+        break; // needs no band: done above
     }
-    closeBandContextMenu();
 }
 
 bool AestraEQEditor::nudgeSelectedBand(const NUIKeyEvent& event) {
@@ -2759,10 +2681,6 @@ bool AestraEQEditor::onKeyEvent(const NUIKeyEvent& event) {
         setDirty(true);
         return true;
     }
-    if (m_bandContextMenuBand >= 0 && event.pressed && event.keyCode == NUIKeyCode::Escape) {
-        closeBandContextMenu();
-        return true;
-    }
     const bool command = (event.modifiers & NUIModifiers::Ctrl) || (event.modifiers & NUIModifiers::Super);
     const int selectedIdx =
         (m_selectedBand >= 0 && m_selectedBand < static_cast<int>(m_bands.size())) ? m_selectedBand : -1;
@@ -2775,53 +2693,6 @@ bool AestraEQEditor::onKeyEvent(const NUIKeyEvent& event) {
         m_hoveredStereoOption = -1;
         closeBandContextMenu();
     };
-    if (event.pressed && !command && m_bandContextMenuBand >= 0) {
-        bool matched = true;
-        BandMenuAction action = BandMenuAction::Reset;
-        switch (event.keyCode) {
-        case NUIKeyCode::Home:
-        case NUIKeyCode::R:
-            action = BandMenuAction::Reset;
-            break;
-        case NUIKeyCode::I:
-            action = BandMenuAction::InvertGain;
-            break;
-        case NUIKeyCode::E:
-            action = BandMenuAction::ToggleDynamic;
-            break;
-        case NUIKeyCode::L:
-            action = BandMenuAction::SplitLR;
-            break;
-        case NUIKeyCode::M:
-            action = BandMenuAction::SplitMS;
-            break;
-        case NUIKeyCode::C:
-            action = BandMenuAction::Copy;
-            break;
-        case NUIKeyCode::V:
-            action = BandMenuAction::Paste;
-            break;
-        case NUIKeyCode::D:
-            action = BandMenuAction::Duplicate;
-            break;
-        case NUIKeyCode::Delete:
-        case NUIKeyCode::Backspace:
-            action = BandMenuAction::Delete;
-            break;
-        case NUIKeyCode::X:
-            action = BandMenuAction::ClearAll;
-            break;
-        default:
-            matched = false;
-            break;
-        }
-        if (matched) {
-            if (canApplyBandContextAction(action)) {
-                applyBandContextAction(action);
-            }
-            return true;
-        }
-    }
     if (event.pressed && !command) {
         if (event.keyCode == NUIKeyCode::B) {
             setBypassed(!isBypassed());
@@ -3044,10 +2915,6 @@ void AestraEQEditor::layoutControls() {
         m_lookMenuRect = menuUnder(m_curveScaleRect, 4, m_curveScaleRect.width, b);
     else if (m_lookMenu == LookMenu::Slope)
         m_lookMenuRect = menuUnder(anchorOf(Knob::Slope), 7, 128.0f, b);
-    if (m_bandContextMenuBand < 0 || m_bandContextMenuBand >= static_cast<int>(m_bands.size())) {
-        m_bandContextMenuRect = NUIRect();
-        for (auto& option : m_bandContextOptionRects) option = NUIRect();
-    }
 }
 
 void AestraEQEditor::layoutInspector(float x, float y, float width) {
@@ -3482,7 +3349,6 @@ void AestraEQEditor::drawOverlay(NUIRenderer& renderer) {
                                 static_cast<int>(std::lround(quantizeStereoNorm(norm) * 4.0f)), mouse);
     }
     if (m_lookMenu != LookMenu::None) EditorKit::drawMenuCard(renderer, m_lookMenuRect, lookMenuLabels(), lookMenuCurrent(), mouse);
-    drawBandContextMenu(renderer);
     drawNumericEditBox(renderer);
 }
 

@@ -345,7 +345,7 @@ set_tests_properties(SelectionSurfaceTest PROPERTIES LABELS "unit;selection;cont
 # Arsenal unit naming: pure header, no libraries. A new unit takes the lowest free number for its kind.
 add_executable(ArsenalUnitNamingTest Integration/ArsenalUnitNamingTest.cpp)
 target_include_directories(ArsenalUnitNamingTest PRIVATE
-    ${CMAKE_SOURCE_DIR}/Source/Panels
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
 )
 add_test(NAME ArsenalUnitNamingTest COMMAND ArsenalUnitNamingTest)
 set_tests_properties(ArsenalUnitNamingTest PROPERTIES LABELS "unit;arsenal;naming;contract:core")

@@ -504,6 +504,78 @@ void TrackManagerUI::clearLoopRange() {
     }
 }
 
+void TrackManagerUI::scrollTracksUnderDrag(double deltaTime) {
+    if (!m_isDraggingClipInstant) return;
+    const AestraUI::NUIRect bounds = getBounds();
+    const float top = timelineTrackAreaTopY(bounds.y), bottom = bounds.bottom();
+    constexpr float kZone = 32.0f, kSlow = 160.0f, kFast = 1100.0f; // px, px/s
+    const float y = m_lastMousePos.y;
+    const float into = y < top + kZone ? (y - top) / kZone - 1.0f : y > bottom - kZone ? 1.0f - (bottom - y) / kZone : 0.0f;
+    if (into == 0.0f) return;
+    const float depth = std::min(1.0f, std::abs(into));
+    const float step = (kSlow + (kFast - kSlow) * depth * depth) * static_cast<float>(std::min(deltaTime, 0.05));
+    const float maxScroll = timelineMaxVerticalScroll(currentTimelineLayout(), rowHeights(), static_cast<float>(m_trackSpacing),
+                                                      m_trackUIComponents.size());
+    const float next = std::clamp(m_scrollOffset + (into < 0.0f ? -step : step), 0.0f, maxScroll);
+    if (next == m_scrollOffset) return;
+    m_scrollOffset = m_targetScrollOffset = next;
+    layoutTracks();
+    updateInstantClipDrag(m_lastMousePos); // the clip goes to the row now under the pointer
+    invalidateCache();
+    setDirty(true);
+}
+
+bool TrackManagerUI::openTimeMenu(const AestraUI::NUIPoint& windowPos) {
+    if (!m_hasRulerSelection || !m_playlistVisible || !m_trackManager) return false;
+    const auto [start, end] = getSelectionBeatRange();
+    const float gridStartX = timelineGridStartX(getBounds().x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
+    if (windowPos.x < gridStartX) return false;
+    const double beat = gridOffsetToBeat(windowPos.x - gridStartX);
+    if (beat < start || beat > end) return false;
+    if (m_activeContextMenu) detachContextMenu(m_activeContextMenu);
+    m_activeContextMenu = std::make_shared<AestraUI::NUIContextMenu>();
+    auto menu = m_activeContextMenu;
+    const bool idle = !m_trackManager->isRecording(); // a take is being written at the old time
+    const double bars = (end - start) / std::max(1, m_beatsPerBar);
+    const std::string much = std::abs(bars - std::round(bars)) > 1e-6 ? ""
+                             : bars < 1.5                            ? " (1 bar)"
+                                                                     : " (" + std::to_string(std::lround(bars)) + " bars)";
+    const auto add = [&](const std::string& label, TimeEdit edit) {
+        auto item = std::make_shared<AestraUI::NUIContextMenuItem>(label);
+        item->setEnabled(idle);
+        item->setOnClick([this, edit]() { editSelectedTime(edit); });
+        menu->addItem(item);
+        return item;
+    };
+    add("Add time" + much, TimeEdit::Add);
+    add("Clear clips here", TimeEdit::Clear);
+    menu->addSeparator();
+    add("Delete time" + much, TimeEdit::Delete)->setDestructive(true);
+    attachAndShowContextMenu(this, menu, windowPos);
+    return true;
+}
+
+void TrackManagerUI::editSelectedTime(TimeEdit edit) {
+    if (!m_hasRulerSelection || !m_trackManager || m_trackManager->isRecording()) return;
+    const auto [start, end] = getSelectionBeatRange();
+    m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<TimeRangeCommand>(*m_trackManager, edit, start, end));
+    refreshTracks();
+    invalidateCache();
+    scheduleTimelineMinimapRebuild();
+}
+
+void TrackManagerUI::moveLoopTo(float gridX) {
+    // Its length stays; its start lands on the grid, never before the song.
+    const double pointerBeat = (gridX + m_timelineScrollOffset) / m_pixelsPerBeat;
+    const double length = m_loopMove->endBeat - m_loopMove->startBeat;
+    const double travelled = pointerBeat - m_loopMove->pressBeat;
+    if (std::abs(travelled) * m_pixelsPerBeat < 3.0 && m_loopStartBeat == m_loopMove->startBeat) return; // still a click
+    const double start = std::max(0.0, snapBeatToGrid(m_loopMove->startBeat + travelled));
+    if (start == m_loopStartBeat) return;
+    updateSelectionLoopRegion(start, start + length);
+    invalidateCache();
+}
+
 void TrackManagerUI::updateSelectionLoopRegion(double startBeat, double endBeat) {
     setLoopRegion(startBeat, endBeat, true);
     m_rulerSelectionStartBeat = startBeat;

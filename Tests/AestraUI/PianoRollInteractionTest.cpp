@@ -702,6 +702,25 @@ static void test_ruler_draws_and_clears_a_loop_zone() {
     view.setTotalDurationBeats(8.0);
     ASSERT(!view.getLoopZone() && notifications == 2 && !last.has_value(),
            "a zone wholly past the new end is cleared");
+
+    // The bar in the ruler's top lane is the same tool as on the timeline: its middle moves the zone, its end resizes it.
+    view.setTotalDurationBeats(16.0);
+    view.setLoopZone(std::make_pair(4.0, 8.0));
+    notifications = 0;
+    const float lane = view.getRulerBounds().y + 8.0f;
+    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(6.0), lane));
+    view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, xAt(8.0), lane));
+    ASSERT(view.getLoopZone() && std::abs(view.getLoopZone()->first - 6.0) < 1e-6 && notifications == 0,
+           "the zone follows the pointer before the release");
+    view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, xAt(40.0), lane));
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(40.0), lane));
+    ASSERT(view.getLoopZone() && std::abs(view.getLoopZone()->first - 12.0) < 1e-6 &&
+               std::abs(view.getLoopZone()->second - 16.0) < 1e-6 && notifications == 1,
+           "it stops at the pattern's end at full length, and playback hears it once");
+    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(12.0), lane));
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(10.0), lane));
+    ASSERT(view.getLoopZone() && std::abs(view.getLoopZone()->first - 10.0) < 1e-6 &&
+               std::abs(view.getLoopZone()->second - 16.0) < 1e-6, "its end resizes it");
     PASS("the ruler makes a loop zone; Esc and an empty-grid click clear it");
 }
 

@@ -12,6 +12,11 @@
 #include "TrackManager.h"
 #include "TrackManagerUI.h"
 
+#include <functional>
+#include <string>
+
+#include <functional>
+#include <functional>
 #include <string>
 
 namespace Aestra {
@@ -85,6 +90,29 @@ bool TrackManagerUI::handleFoldedRowMouse(const AestraUI::NUIMouseEvent& event) 
     invalidateCache();
     setDirty(true);
     return true;
+}
+
+size_t TrackManagerUI::trackListKey() const {
+    if (!m_trackManager) return 0;
+    size_t key = 1469598103934665603ull;
+    const auto mix = [&key](size_t v) { key = (key ^ v) * 1099511628211ull; };
+    m_trackManager->getPlaylistModel().withLanes([&](const std::vector<PlaylistLane>& lanes) {
+        for (const auto& lane : lanes) {
+            mix(static_cast<size_t>(lane.id.low));
+            mix(static_cast<size_t>(lane.id.high));
+            mix(static_cast<size_t>(lane.trackId));
+            mix(std::hash<std::string>{}(lane.name));
+        }
+        return 0;
+    });
+    return key;
+}
+
+void TrackManagerUI::refreshTracksIfChanged() {
+    if (m_needsTrackRefresh || !m_trackManager || trackListKey() == m_builtTrackListKey) return;
+    // A track that just arrived is empty: show it rather than add it to the folded row, as + Track does.
+    if (m_trackManager->getPlaylistModel().getLaneCount() > m_builtLaneCount) m_showEmptyTracks = true;
+    m_needsTrackRefresh = true;
 }
 
 } // namespace Audio

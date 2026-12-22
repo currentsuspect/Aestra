@@ -94,10 +94,15 @@ public:
     /** @brief Get the visible step count for Arsenal rows. */
     int getStepCount() const { return m_stepCount; }
     
-    /** @brief Copy notes from the selected unit into the local clipboard. */
+    /** @brief Copy the selected unit's pads in the open pattern. */
     void copySelectedPattern();
-    /** @brief Paste clipboard notes into the selected unit. */
+    /** @brief Give the selected unit the copied pads. Pads it already has are replaced, and asked about first. */
     void pastePattern();
+    void setOnConfirmPaste(ConfirmDialogRequest callback) { m_onConfirmPaste = std::move(callback); }
+    /// The Ctrl keys the panel answers when no text field is being typed in.
+    static bool takesCtrlKey(::AestraUI::NUIKeyCode key) {
+        return key == ::AestraUI::NUIKeyCode::A || key == ::AestraUI::NUIKeyCode::C || key == ::AestraUI::NUIKeyCode::V;
+    }
     
     /** @brief Set the callback used to open a unit editor. */
     void setOnRequestEditor(std::function<void(UnitID)> cb) { m_onRequestEditor = cb; }
@@ -254,6 +259,8 @@ private:
     uint64_t m_patternSelectionAnchor = 0;
     enum class SelectionKind { None, Units, Patterns };
     ConfirmDialogRequest m_onConfirmDelete;
+    ConfirmDialogRequest m_onConfirmPaste;
+    void replaceUnitNotes(PatternID patternId, UnitID unitId, const std::vector<MidiNote>& notes);
 
     // Selection System: the model owns what is selected; rows and scenes only mirror it.
     SelectionModel m_localSelection;

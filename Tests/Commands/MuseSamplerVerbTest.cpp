@@ -240,6 +240,18 @@ int main() {
     a.set("release", JSON(0.1));
     check(status(call(service, req(12, "set_sampler", a))) != "ok", "refuses a unit that does not exist");
 
+    // A file that is not audio is refused, and the unit keeps the sound it had.
+    const std::string junk = (std::filesystem::temp_directory_path() / "muse_sampler_junk.wav").string();
+    std::ofstream(junk) << "not audio";
+    for (const std::string& bad : {junk, std::filesystem::temp_directory_path().string()}) {
+        a = args();
+        a.set("unit", JSON(1.0));
+        a.set("file", JSON(bad));
+        check(status(call(service, req(13, "load_sample", a))) != "ok", "refuses to load what is not audio");
+    }
+    check(trackManager->getUnitManager().getUnit(1)->audioClipPath == sample, "and the unit keeps its sample");
+    std::filesystem::remove(junk);
+
     std::filesystem::remove(out);
     std::filesystem::remove(sample);
     if (g_failures) {

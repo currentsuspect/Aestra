@@ -506,7 +506,7 @@ if(NOT WIN32 AND TARGET AestraAudioCore AND TARGET AestraLicense)
 endif()
 
 # Delete Silence (founder request 2026-11-07): detector on synthetic speech, then the one-undo-step command
-foreach(_ds_test SilenceDetectorTest DeleteSilenceCommandTest)
+foreach(_ds_test SilenceDetectorTest DeleteSilenceCommandTest TimeRangeCommandTest)
     if(TARGET AestraAudioCore AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Commands/${_ds_test}.cpp")
         add_executable(${_ds_test} Commands/${_ds_test}.cpp)
         target_link_libraries(${_ds_test} PRIVATE AestraAudioCore)

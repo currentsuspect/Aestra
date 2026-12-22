@@ -9,9 +9,11 @@ Commands run in order:
     dblclick X Y         a real double-click (30 ms press, 60 ms gap)
     move X Y             move the pointer
     drag X0 Y0 X1 Y1     press at X0 Y0, move there in small steps, release (what drag and drop needs)
+    rdrag X0 Y0 X1 Y1    drag with the right button (a selection on the ruler)
     hold X0 Y0 X1 Y1     like drag but keep the button down (finish with: release)
     release              let go of the left button
-    key NAME             a key by X keysym name: Return, Escape, Left, a, F7 ...
+    key NAME             a key by X keysym name: Return, Escape, Left, a, F7, ctrl+c ...
+    down/up MODIFIER     hold or let go of ctrl, shift or alt (down shift click X Y up shift)
     type TEXT            type plain text
     wait SECONDS         pause
     shot FILE.png        screenshot of the whole display
@@ -53,6 +55,16 @@ def main(argv):
             time.sleep(0.02)
 
     def key(name):
+        if len(name) > 1 and "+" in name:  # ctrl+c, ctrl+shift+z
+            *held, name = name.split("+")
+            codes = [d.keysym_to_keycode(XK.string_to_keysym(m.capitalize().replace("Ctrl", "Control") + "_L")) for m in held]
+            for code in codes:
+                xtest.fake_input(d, X.KeyPress, code)
+            key(name)
+            for code in codes:
+                xtest.fake_input(d, X.KeyRelease, code)
+            d.sync()
+            return
         sym = XK.string_to_keysym(name)
         if sym == 0 and len(name) == 1:
             sym = ord(name)
@@ -90,6 +102,9 @@ def main(argv):
         a = argv[i + 1:]
         if cmd == "click":
             move(a[0], a[1]); time.sleep(0.1); button(True); time.sleep(0.05); button(False); i += 3
+        elif cmd in ("down", "up"):  # a modifier held across clicks: down shift click X Y up shift
+            code = d.keysym_to_keycode(XK.string_to_keysym({"ctrl": "Control_L", "shift": "Shift_L", "alt": "Alt_L"}[a[0]]))
+            xtest.fake_input(d, X.KeyPress if cmd == "down" else X.KeyRelease, code); d.sync(); time.sleep(0.05); i += 2
         elif cmd == "rclick":
             move(a[0], a[1]); time.sleep(0.1); button(True, 3); time.sleep(0.05); button(False, 3); i += 3
         elif cmd == "dblclick":
@@ -99,12 +114,13 @@ def main(argv):
             i += 3
         elif cmd == "move":
             move(a[0], a[1]); i += 3
-        elif cmd in ("drag", "hold"):
+        elif cmd in ("drag", "rdrag", "hold"):
             x0, y0, x1, y1 = map(int, a[:4])
-            move(x0, y0); time.sleep(0.15); button(True); time.sleep(0.1)
+            which = 3 if cmd == "rdrag" else 1
+            move(x0, y0); time.sleep(0.15); button(True, which); time.sleep(0.1)
             glide(x0, y0, x1, y1); time.sleep(0.3)
-            if cmd == "drag":
-                button(False); time.sleep(0.2)
+            if cmd != "hold":
+                button(False, which); time.sleep(0.2)
             i += 5
         elif cmd == "release":
             button(False); i += 1

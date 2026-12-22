@@ -25,7 +25,7 @@ namespace AestraUI {
 // are 30px, which 42 clears; the ruler and minimap are text and a strip.
 constexpr float kToolbarHeight = 42.0f;
 constexpr float kMinimapHeight = 22.0f;
-constexpr float kRulerHeight = 44.0f; // FD-63: the chord ruler, a bar number over its chord
+constexpr float kRulerHeight = 44.0f + SpanTool::kLaneHeight; // FD-63: the chord ruler, a bar number over its chord
 constexpr float kStatusHeight = 24.0f; // FD-63: the status line under the lanes
 constexpr float kMinimapGap = 0.0f; // FD-63: the overview sits on the ruler, one band
 
@@ -134,6 +134,8 @@ PianoRollView::PianoRollView()
         const int bars = PianoRollDuplicate::barsToGrow(endBeat, m_patternLengthBeats, static_cast<double>(m_beatsPerBar));
         if (bars > 0 && m_toolbar) m_toolbar->requestPatternBars(bars);
     });
+    m_ruler->onLoopZonePreview = [this](double start, double end) { applyLoopZone(std::make_pair(start, end), false); };
+    m_ruler->zoneLimitBeat = [this]() { return m_totalDurationBeats; };
     m_ruler->onLoopZoneCleared = [this]() {
         if (m_loopZone) applyLoopZone(std::nullopt, true);
     };

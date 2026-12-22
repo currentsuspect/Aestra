@@ -10,6 +10,8 @@
 
 #include "TrackManagerUI.h"
 #include "AutomationLaneEditing.h"
+#include "Commands/MacroCommand.h"
+#include "Commands/RemoveTrackCommand.h"
 
 #include <algorithm>
 #include <cmath>
@@ -46,6 +48,32 @@ void TrackManagerUI::setSelectionModel(SelectionModel* model) {
     if (!m_clipSelection.empty()) pushClipSelection(Reason::Programmatic);
     else if (!m_trackSelection.empty()) pushTrackSelection(Reason::Programmatic);
     else onSelectionModelChanged();
+}
+
+void TrackManagerUI::clickTrack(TrackUIComponent* track, TrackSelectionIntent intent) {
+    if (!track) return;
+    if (intent == TrackSelectionIntent::Add && m_trackSelection.contains(m_trackRangeStart)) {
+        std::vector<const TrackUIComponent*> rows; // the rows on screen, top to bottom; folded ones are not picked unseen
+        for (const auto& row : m_trackUIComponents)
+            if (row && row->isVisible() && row->isPrimaryForLane()) rows.push_back(row.get());
+        std::stable_sort(rows.begin(), rows.end(), [](const auto* a, const auto* b) { return a->getBounds().y < b->getBounds().y; });
+        const auto at = [&](const PlaylistLaneID& id) {
+            return std::find_if(rows.begin(), rows.end(), [&](const auto* row) { return row->getLaneId() == id; });
+        };
+        auto first = at(m_trackRangeStart), last = at(track->getLaneId());
+        if (first != rows.end() && last != rows.end()) {
+            if (last < first) std::swap(first, last);
+            std::vector<PlaylistLaneID> lanes;
+            for (auto it = first; it <= last; ++it) lanes.push_back((*it)->getLaneId());
+            m_trackSelection.selectAll(lanes);
+            syncTrackSelectionView();
+            pushTrackSelection(Reason::Click);
+            invalidateCache();
+            return;
+        }
+    }
+    selectTrack(track, intent);
+    m_trackRangeStart = track->getLaneId();
 }
 
 void TrackManagerUI::pushTrackSelection(Reason reason) {
@@ -192,6 +220,60 @@ void TrackManagerUI::syncAutomationSelection() {
         m_selectionModel->clear(Reason::Click);
     m_pushingSelection = false;
     onSelectionModelChanged();  // the tracks and clips give way to the points
+}
+
+std::vector<PlaylistLaneID> TrackManagerUI::selectedTrackRows() const {
+    std::vector<PlaylistLaneID> rows;
+    if (!m_trackManager) return rows;
+    std::unordered_set<uint64_t> tracks;
+    for (const auto& row : m_trackUIComponents) {
+        if (!row || !m_trackSelection.contains(row->getLaneId())) continue;
+        const auto* lane = m_trackManager->getPlaylistModel().getLane(row->getLaneId());
+        if (!lane) continue;
+        const bool isNew = lane->trackId != 0 ? tracks.insert(lane->trackId).second
+                                              : std::find(rows.begin(), rows.end(), row->getLaneId()) == rows.end();
+        if (isNew) rows.push_back(row->getLaneId());
+    }
+    return rows;
+}
+
+void TrackManagerUI::deleteTrack(PlaylistLaneID rowLane) { deleteTracks({rowLane}); }
+
+bool TrackManagerUI::deleteSelectedTracks() {
+    const auto rows = selectedTrackRows();
+    if (rows.empty()) return false;
+    deleteTracks(rows);
+    return true;
+}
+
+void TrackManagerUI::deleteTracks(const std::vector<PlaylistLaneID>& rows) {
+    if (!m_trackManager || rows.empty()) return;
+    const bool one = rows.size() == 1;
+    const std::string what = one ? "Delete Track" : "Delete " + std::to_string(rows.size()) + " Tracks";
+    const auto executeDelete = [this, rows, what]() {
+        auto all = std::make_shared<MacroCommand>(what);
+        for (const auto& row : rows) all->addCommand(std::make_shared<RemoveTrackCommand>(*m_trackManager, row));
+        m_trackManager->getCommandHistory().pushAndExecute(all);
+        refreshTracks();
+        invalidateCache();
+        scheduleTimelineMinimapRebuild();
+    };
+    // Tracks that still hold clips are asked about first, as a lane is; empty ones just go.
+    size_t clips = 0;
+    for (const auto& row : rows) clips += RemoveTrackCommand::clipCount(*m_trackManager, row);
+    if (clips > 0 && m_onConfirmDialogRequest) {
+        const std::string held = std::to_string(clips) + (clips == 1 ? " clip" : " clips");
+        m_onConfirmDialogRequest(what,
+                                 one ? "This track holds " + held +
+                                           ". Deleting it removes them, its lanes and its mixer channel. This can be undone."
+                                     : "These tracks hold " + held +
+                                           ". Deleting them removes the clips, their lanes and their mixer channels. This can be undone.",
+                                 what, [executeDelete](bool confirmed) {
+                                     if (confirmed) executeDelete();
+                                 });
+        return;
+    }
+    executeDelete();
 }
 
 } // namespace Audio

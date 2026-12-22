@@ -218,6 +218,7 @@ void Preferences::createDefaults() {
     autoSaveEnabled = true;
     autoSaveIntervalSeconds = 30;
     journalLocation = "appdata";
+    confirmArsenalPaste = true;
     recentFiles.clear();
 }
 
@@ -260,6 +261,10 @@ JSON Preferences::toJson() const {
     autoSave.set("intervalSeconds", JSON(static_cast<double>(autoSaveIntervalSeconds)));
     autoSave.set("journalLocation", JSON(journalLocation));
     root.set("autoSave", autoSave);
+
+    JSON questions = JSON::object();
+    questions.set("arsenalPaste", JSON(confirmArsenalPaste));
+    root.set("questions", questions);
     
     return root;
 }
@@ -312,6 +317,11 @@ void Preferences::fromJson(const JSON& json) {
             const std::string& loc = autoSave["journalLocation"].asString();
             journalLocation = (loc == "project") ? "project" : "appdata";
         }
+    }
+    if (json.has("questions") && json["questions"].isObject()) {
+        const JSON& questions = json["questions"];
+        if (questions.has("arsenalPaste") && questions["arsenalPaste"].isBool())
+            confirmArsenalPaste = questions["arsenalPaste"].asBool();
     }
 }
 

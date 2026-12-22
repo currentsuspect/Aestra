@@ -6,6 +6,7 @@
 #include "ClipInstance.h"
 #include "Commands/CompStateCommand.h"
 #include "Commands/DeleteSilenceCommand.h"
+#include "Commands/TimeRangeCommand.h"
 #include "MixerPanel.h"
 #include "PianoRollPanel.h"
 #include "PlaylistModel.h"
@@ -31,6 +32,7 @@
 #include "../Core/SelectionId.h"
 #include "../Core/SelectionModel.h"
 #include "../AestraUI/Widgets/InlineRename.h"
+#include "../AestraUI/Widgets/SpanTool.h"
 #include "TrackManagerUILayout.h"
 #include "TrackManagerUIMath.h"
 #include "WaveformCache.h"
@@ -275,6 +277,9 @@ public:
     // === MULTI-SELECTION ===
     void selectTrack(TrackUIComponent* track, bool addToSelection = false);
     void selectTrack(TrackUIComponent* track, TrackSelectionIntent intent);
+    /// A click on a track's header. With Shift it takes every row from the last one clicked to this one, as in a file
+    /// manager (owner, 22 Dec 2026); Ctrl still picks one at a time.
+    void clickTrack(TrackUIComponent* track, TrackSelectionIntent intent);
     void deselectTrack(TrackUIComponent* track);
     void selectAllTracks();
     void clearSelection();
@@ -292,6 +297,10 @@ public:
     void deleteLane(PlaylistLaneID laneId);
     /// Delete the row's whole track (lanes, track, its own channel), asking first when it holds clips; one undo step.
     void deleteTrack(PlaylistLaneID rowLane);
+    /// Delete every selected track the same way, as one undo step with one question. False when none is selected.
+    bool deleteSelectedTracks();
+    /// One lane for each selected track, top to bottom (a track with several lanes counts once).
+    std::vector<PlaylistLaneID> selectedTrackRows() const;
     /// Rename the track on @p row in place (header double-click, or "Rename Track" in its menu); one undo step.
     void beginTrackRename(TrackUIComponent* row);
     bool isRenamingTrack() const { return m_trackRename.active(); }
@@ -447,6 +456,10 @@ public:
 
     // Selection query for looping
     std::pair<double, double> getSelectionBeatRange() const;
+    /// Whether the overview shows a highlight; it must agree with hasRulerSelection().
+    bool minimapShowsSelection() const { return m_minimapSelectionBeatRange.end > m_minimapSelectionBeatRange.start; }
+    bool isContextMenuOpen() const { return m_activeContextMenu && m_activeContextMenu->isVisible(); }
+    void closeContextMenu() { if (m_activeContextMenu) m_activeContextMenu->hide(); }
 
     /**
      * @brief A left press on empty grid in the Select tool (SPEC 3 §1.2): the default marquee.
@@ -551,6 +564,12 @@ protected:
 private:
     std::shared_ptr<TrackManager> m_trackManager;
     std::vector<std::shared_ptr<TrackUIComponent>> m_trackUIComponents;
+    /// Rebuild the rows when the project's tracks are no longer the ones they were built from: a track added, removed,
+    /// renamed or moved by Muse (or anything else that does not call refreshTracks itself).
+    void refreshTracksIfChanged();
+    size_t trackListKey() const;
+    size_t m_builtTrackListKey = 0;
+    size_t m_builtLaneCount = 0;
     bool m_needsTrackRefresh = true; // Lazy-init: defer refreshTracks() from ctor to first render
     uint64_t m_refreshCount = 0;      // full row rebuilds, for the refreshTracks log line
     bool m_renderOccluded = false;   // an opaque panel covers the whole timeline: draw nothing
@@ -755,6 +774,20 @@ private:
     bool m_loopEnabled = false; // Default OFF - no loop until user makes selection
     double m_loopStartBeat = 0.0;
     double m_loopEndBeat = 4.0;
+    /// The whole loop being moved by its bar: where it was taken hold of and where it was then.
+    struct LoopMove {
+        double pressBeat, startBeat, endBeat;
+    };
+    std::optional<LoopMove> m_loopMove;
+    bool m_hoveringLoopBody = false;
+    void moveLoopTo(float gridX);
+    /// The selected stretch of time, for a right-click on it: add, delete or clear it. True when the menu opened.
+    bool openTimeMenu(const ::AestraUI::NUIPoint& windowPos);
+    void editSelectedTime(TimeEdit edit);
+    PlaylistLaneID m_trackRangeStart; ///< where a Shift+click range begins: the last header clicked without Shift
+    std::optional<std::pair<double, double>> m_selectionBeforePress; ///< what a right press in the ruler may put back
+    /// A clip dragged against the top or bottom of the tracks scrolls them.
+    void scrollTracksUnderDrag(double deltaTime);
     bool m_isDraggingLoopStart = false;
     bool m_isDraggingLoopEnd = false;
     bool m_hoveringLoopStart = false;
@@ -895,6 +928,7 @@ private:
     std::function<void(double, double)>
         m_onLoopRegionUpdate; // Called when loop region needs update (Project auto-update)
     std::function<void(uint32_t, const std::string&)> m_onSendToAudition; // Called for "Send to Audition"
+    void deleteTracks(const std::vector<PlaylistLaneID>& rows);
     ConfirmDialogRequest m_onConfirmDialogRequest;
     std::function<void(double, double)> m_onSendSelectionToAudition;      // Called for "Send Selection to Audition"
     std::function<void()> m_onClipLibraryChanged;
@@ -1001,7 +1035,7 @@ private:
     bool handleSelectionBoxMouse(const ::AestraUI::NUIMouseEvent& event, const ::AestraUI::NUIPoint& localPos);
     bool handleTimelineWheel(const ::AestraUI::NUIMouseEvent& event, const ::AestraUI::NUIPoint& localPos,
                              bool isInRuler, bool isInTrackArea);
-    bool hitLoopHandle(const ::AestraUI::NUIPoint& localPos, float gridStartX, bool& hitStart) const;
+    bool hitLoopHandle(const ::AestraUI::NUIPoint& localPos, float gridStartX, bool& hitStart, bool& onBody) const;
     void updateLoopHandleHover(const ::AestraUI::NUIPoint& localPos, float gridStartX);
     bool tryBeginLoopHandleDrag(const ::AestraUI::NUIMouseEvent& event, const ::AestraUI::NUIPoint& localPos);
     bool handleRulerPress(const ::AestraUI::NUIMouseEvent& event, const ::AestraUI::NUIPoint& localPos,

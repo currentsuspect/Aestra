@@ -49,6 +49,7 @@ void TrackManagerUI::onRender(AestraUI::NUIRenderer& renderer) {
     rmt_ScopedCPUSample(TrackMgrUI_Render, 0);
 
     // Lazy-init track UIs on first render for instant startup
+    refreshTracksIfChanged();
     if (m_needsTrackRefresh) {
         m_needsTrackRefresh = false;
         refreshTracks();
@@ -435,46 +436,18 @@ void TrackManagerUI::renderTrackManagerDynamic(AestraUI::NUIRenderer& renderer) 
     renderPendingImports(renderer);
     renderLandedClips(renderer);
 
-    // === GRID SELECTION HIGHLIGHT ===
-    if ((m_isDraggingRulerSelection || m_hasRulerSelection) && m_playlistVisible) {
-        double selStartBeat = std::min(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
-        double selEndBeat = std::max(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
-
-        float controlAreaWidth = layout.trackControlsWidth;
-        float gridStartX = bounds.x + controlAreaWidth + kTimelineGridInsetX;
-
-        float selStartX = gridStartX + static_cast<float>(selStartBeat * m_pixelsPerBeat) - m_timelineScrollOffset;
-        float selEndX = gridStartX + static_cast<float>(selEndBeat * m_pixelsPerBeat) - m_timelineScrollOffset;
-
-        float trackAreaTop = bounds.y + kTimelineTimeBandHeight;
-        float trackAreaHeight = bounds.height - kTimelineTimeBandHeight;
-
-        float scrollbarWidth = kTimelineScrollbarWidth;
-        float gridWidth = bounds.width - controlAreaWidth - scrollbarWidth - 5.0f;
-        float gridEndX = gridStartX + gridWidth;
-
-        if (selEndX >= gridStartX && selStartX <= gridEndX) {
-            float visibleStartX = std::max(selStartX, gridStartX);
-            float visibleEndX = std::min(selEndX, gridEndX);
-            float selectionWidth = visibleEndX - visibleStartX;
-
-            if (selectionWidth > 0.0f) {
-                AestraUI::NUIRect selectionRect(visibleStartX, trackAreaTop, selectionWidth, trackAreaHeight);
-                // The span is marked by its two edges over the lanes: a fill here would be drawn over the clips. The
-                // opaque fill lives in the ruler, where nothing but the ruler is under it.
-                // A quiet guide, not a second highlight: the ruler already carries the span at full strength.
-                const auto accentColor = themeManager.getColor("selectionEdge").withAlpha(0.35f);
-
-                if (selStartX >= gridStartX && selStartX <= gridEndX) {
-                    renderer.drawLine(AestraUI::NUIPoint(selStartX, trackAreaTop),
-                                      AestraUI::NUIPoint(selStartX, trackAreaTop + trackAreaHeight), 1.0f, accentColor);
-                }
-                if (selEndX >= gridStartX && selEndX <= gridEndX) {
-                    renderer.drawLine(AestraUI::NUIPoint(selEndX, trackAreaTop),
-                                      AestraUI::NUIPoint(selEndX, trackAreaTop + trackAreaHeight), 1.0f, accentColor);
-                }
-            }
-        }
+    // === LOOP AND SELECTION OVER THE LANES === (SpanTool: the piano roll draws the same)
+    const bool zone = m_isDraggingRulerSelection || m_hasRulerSelection;
+    const bool loopRuns = m_loopEnabled && m_loopEndBeat > m_loopStartBeat;
+    if (m_playlistVisible && (zone || loopRuns)) {
+        const double startBeat = zone ? std::min(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat) : m_loopStartBeat;
+        const double endBeat = zone ? std::max(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat) : m_loopEndBeat;
+        const float gridStartX = bounds.x + layout.trackControlsWidth + kTimelineGridInsetX;
+        const float gridWidth = bounds.width - layout.trackControlsWidth - kTimelineScrollbarWidth - 5.0f;
+        const auto at = [&](double beat) { return gridStartX + static_cast<float>(beat * m_pixelsPerBeat) - m_timelineScrollOffset; };
+        AestraUI::SpanTool::drawSpan(renderer,
+                                     {gridStartX, bounds.y + kTimelineTimeBandHeight, gridWidth, bounds.height - kTimelineTimeBandHeight},
+                                     at(startBeat), at(endBeat), zone);
     }
 }
 
@@ -702,7 +675,7 @@ void TrackManagerUI::onUpdate(double deltaTime) {
     // === Follow Playhead Logic (Page & Continuous) ===
     if (isFollowActive() && m_trackManager && m_trackManager->isPlaying()) {
         if (!AestraUI::NUIDragDropManager::getInstance().isDragging() && !m_isDraggingPlayhead &&
-            !m_isDraggingRulerSelection && !m_isDraggingLoopStart && !m_isDraggingLoopEnd) {
+            !m_isDraggingRulerSelection && !m_isDraggingLoopStart && !m_isDraggingLoopEnd && !m_loopMove) {
             double currentBeat = secondsToBeats(m_trackManager->getUIPosition());
             float gridWidth = getTimelineGridWidthPixels();
 
@@ -743,10 +716,12 @@ void TrackManagerUI::onUpdate(double deltaTime) {
     for (auto& clip : m_landedClips) clip.age += m_landingDt;
     if (!m_pendingImports.empty() || !m_landedClips.empty()) setDirty(true);
 
+    scrollTracksUnderDrag(deltaTime);
+
     // === EDGE-SCROLLING DURING TIMELINE DRAG OPERATIONS ===
     // Keep the timeline moving while dragging clips, selections, loop markers, or the playhead near edges.
     const bool needsEdgeScroll = m_isDraggingClipInstant || m_marquee.active() || m_isDraggingRulerSelection ||
-                                 m_isDraggingLoopStart || m_isDraggingLoopEnd || m_isDraggingPlayhead;
+                                 m_isDraggingLoopStart || m_isDraggingLoopEnd || m_isDraggingPlayhead || m_loopMove;
 
     if (needsEdgeScroll && m_pixelsPerBeat > 0) {
         auto& themeManager = AestraUI::NUIThemeManager::getInstance();
@@ -815,6 +790,8 @@ void TrackManagerUI::onUpdate(double deltaTime) {
                     m_hasRulerSelection = true;
                 }
                 invalidateCache();
+            } else if (m_loopMove) {
+                moveLoopTo(m_lastMousePos.x - gridStartX);
             } else if (m_isDraggingLoopStart || m_isDraggingLoopEnd) {
                 const float localMouseX = m_lastMousePos.x - gridStartX + m_timelineScrollOffset;
                 double positionInBeats = std::max(0.0, snapBeatToGrid(localMouseX / m_pixelsPerBeat));
@@ -911,23 +888,8 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
     const auto spanX = [&](double beat) {
         return gridStartX + static_cast<float>(beat * m_pixelsPerBeat) - m_timelineScrollOffset;
     };
-    const float barTop = rulerBounds.y + 2.0f;
-    const auto drawBar = [&](double startBeat, double endBeat, const AestraUI::NUIColor& color) {
-        // Cut near the view before rounding: a long loop at a close zoom is wider than the renderer's coordinates like.
-        const float left = std::max(std::round(spanX(startBeat)), gridStartX - 20.0f);
-        const float right = std::min(std::round(spanX(endBeat)), gridStartX + gridWidth + 20.0f);
-        if (right > left) renderer.fillRoundedRect({left, barTop, right - left, kTimelineLoopBarHeight}, 4.0f, color);
-    };
-    const auto drawGrip = [&](double beat, float inward, bool lit) {
-        const float x = std::round(spanX(beat));
-        if (lit) {
-            const auto glow = themeManager.getColor("hoverSelected");
-            renderer.fillRoundedRect({inward > 0.0f ? x : x - 9.0f, barTop, 9.0f, kTimelineLoopBarHeight}, 4.0f, glow);
-            renderer.drawLine({x + 0.5f, barTop + 4.0f}, {x + 0.5f, rulerBounds.bottom()}, 1.0f, glow);
-        }
-        renderer.fillRoundedRect({x + inward * 4.5f - 1.0f, barTop + 3.0f, 2.0f, kTimelineLoopBarHeight - 6.0f}, 1.0f,
-                                 themeManager.getColor("selectedText").withAlpha(lit ? 1.0f : 0.75f));
-    };
+    using AestraUI::SpanTool::Part;
+    const AestraUI::NUIRect loopLane(gridStartX, rulerBounds.y, gridWidth, kTimelineLoopLaneHeight);
     const bool loopShown = m_loopEnabled && m_loopEndBeat > m_loopStartBeat;
     // A ruler zone that matches the loop is not a second span; only the loop is drawn.
     double selStartBeat = 0.0;
@@ -940,13 +902,19 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
                                 std::abs(selEndBeat - m_loopEndBeat) < 1e-3;
         zoneShown = !sameAsLoop;
     }
-    if (zoneShown) drawBar(selStartBeat, selEndBeat, themeManager.getColor("textMuted").withAlpha(0.55f));
+    if (zoneShown)
+        AestraUI::SpanTool::drawBar(renderer, loopLane, spanX(selStartBeat), spanX(selEndBeat),
+                                    themeManager.getColor("textMuted").withAlpha(0.55f), Part::None, false);
     if (loopShown) {
-        drawBar(m_loopStartBeat, m_loopEndBeat, themeManager.getColor("primary"));
-        if (spanX(m_loopEndBeat) - spanX(m_loopStartBeat) >= 20.0f) { // narrower than that, two grips would be one blot
-            drawGrip(m_loopStartBeat, 1.0f, m_hoveringLoopStart || m_isDraggingLoopStart);
-            drawGrip(m_loopEndBeat, -1.0f, m_hoveringLoopEnd || m_isDraggingLoopEnd);
-        }
+        const Part lit = m_hoveringLoopStart || m_isDraggingLoopStart ? Part::Start
+                         : m_hoveringLoopEnd || m_isDraggingLoopEnd   ? Part::End
+                         : m_hoveringLoopBody || m_loopMove           ? Part::Body
+                                                                      : Part::None;
+        // The end lines start at the bar, so its beats can be read off the numbers on their way down.
+        const AestraUI::NUIRect under(gridStartX, loopLane.bottom() - 2.0f, gridWidth, rulerBounds.bottom() - loopLane.bottom() + 2.0f);
+        AestraUI::SpanTool::drawSpan(renderer, under, spanX(m_loopStartBeat), spanX(m_loopEndBeat), false);
+        AestraUI::SpanTool::drawBar(renderer, loopLane, spanX(m_loopStartBeat), spanX(m_loopEndBeat),
+                                    themeManager.getColor("primary"), lit, true);
     }
 
     // Grid spacing - DYNAMIC based on zoom level

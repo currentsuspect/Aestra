@@ -1038,51 +1038,30 @@ void AestraContent::setupMixerPanels() {
     m_routingMapPanel->setOnCollapse([this]() {
         setViewFocus(m_previousViewFocus);
     });
-    m_routingMapPanel->setOnRerouteMain([this](uint32_t sourceId, uint32_t targetId) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                vm->setMainOutputDestination(sourceId, targetId);
-            }
-        }
+    // Every edit goes through the mixer's view model: undoable, and checked against loops.
+    const auto mixer = [this]() { return m_mixerPanel ? m_mixerPanel->getViewModel() : nullptr; };
+    m_routingMapPanel->setOnRerouteMain([mixer](uint32_t sourceId, uint32_t targetId) {
+        if (auto vm = mixer()) vm->setMainOutputDestination(sourceId, targetId);
     });
-    m_routingMapPanel->setOnAddSend([this](uint32_t sourceId, uint32_t targetId, bool sidechainOnly) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                // sidechainOnly is part of the route itself now (Contract D2) —
-                // no post-append positional flip.
-                vm->addSend(sourceId, targetId, sidechainOnly);
-            }
-        }
+    m_routingMapPanel->setOnAddSend([mixer](uint32_t sourceId, uint32_t targetId, bool sidechainOnly) {
+        if (auto vm = mixer()) vm->addSend(sourceId, targetId, sidechainOnly); // sidechainOnly is part of the route (Contract D2)
     });
-    m_routingMapPanel->setOnNodeMuteToggle([this](uint32_t channelId) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                vm->toggleMute(channelId);
-            }
-        }
+    m_routingMapPanel->setOnRetargetSend([mixer](uint32_t channelId, uint64_t sendId, uint32_t targetId) {
+        if (auto vm = mixer()) vm->setSendDestination(channelId, sendId, targetId);
     });
-    m_routingMapPanel->setOnNodeSoloToggle([this](uint32_t channelId) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                vm->toggleSolo(channelId);
-            }
-        }
+    m_routingMapPanel->setOnNodeMuteToggle([mixer](uint32_t channelId) {
+        if (auto vm = mixer()) vm->toggleMute(channelId);
     });
-    m_routingMapPanel->setOnRemoveSend([this](uint32_t channelId, uint64_t sendId) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                vm->removeSend(channelId, sendId);
-            }
-        }
+    m_routingMapPanel->setOnNodeSoloToggle([mixer](uint32_t channelId) {
+        if (auto vm = mixer()) vm->toggleSolo(channelId);
     });
-    m_routingMapPanel->setOnEditSendLevel([this](uint32_t channelId, uint64_t sendId, float newDb) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                float linearGain = (newDb <= -144.0f) ? 0.0f : std::pow(10.0f, newDb / 20.0f);
-                vm->setSendLevel(channelId, sendId, linearGain);
-            }
-        }
+    m_routingMapPanel->setOnRemoveSend([mixer](uint32_t channelId, uint64_t sendId) {
+        if (auto vm = mixer()) vm->removeSend(channelId, sendId);
     });
+    m_routingMapPanel->setOnEditSendLevel([mixer](uint32_t channelId, uint64_t sendId, float newDb) {
+        if (auto vm = mixer()) vm->setSendLevel(channelId, sendId, newDb <= -144.0f ? 0.0f : std::pow(10.0f, newDb / 20.0f));
+    });
+    m_routingMapPanel->setPlatformBridge(m_platformBridge);
     m_overlayLayer->addChild(m_routingMapPanel);
 
     // The inspector's "Show in routing graph" link opens the full routing map (the minimap that used to do this is gone).
@@ -2835,7 +2814,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
                 AestraUI::NUIRect allowed = computePlacementRegion();
                 m_routingMapPanel->setBounds(allowed);
                 m_routingMapPanel->setVisible(true);
-                m_routingMapPanel->bringToFrontPriority();
+                m_routingMapPanel->bringToFrontPriority(); m_routingMapPanel->setFocused(true);
                 m_routingMapPanel->setDirty(true);
             }
             // Keep mixer visible so user still sees context. The centralized
@@ -2856,7 +2835,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
             if (isRoutingMap) {
                 m_routingMapPanel->setVisible(true);
             } else if (previousFocus == ViewFocus::RoutingMap) {
-                m_routingMapPanel->setVisible(false);
+                m_routingMapPanel->setVisible(false); m_routingMapPanel->letGo();
             }
         }
 
@@ -3665,6 +3644,7 @@ void AestraContent::setPlatformBridge(AestraUI::NUIPlatformBridge* bridge) {
     }
     if (m_mixerPanel) {
         m_mixerPanel->setPlatformBridge(bridge);
+        if (m_routingMapPanel) m_routingMapPanel->setPlatformBridge(bridge);
     }
     if (m_pianoRollPanel) {
         m_pianoRollPanel->setPlatformBridge(bridge);
@@ -4605,6 +4585,10 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         return true;
     }
 
+    // Routing map: Escape puts back a held box or wire, then clears the pick, then closes. Its search owns every key.
+    if (m_viewFocus == ViewFocus::RoutingMap && m_routingMapPanel &&
+        m_routingMapPanel->wantsKeyFirst(event.keyCode == AestraUI::NUIKeyCode::Escape) &&
+        m_routingMapPanel->onKeyEvent(event)) return true;
     if (m_sequencerPanel && m_sequencerPanel->isVisible() && m_sequencerPanel->handleDrawerKey(event)) return true; // sound drawer typing
     if ((event.modifiers & AestraUI::NUIModifiers::Ctrl) &&
         (event.keyCode == AestraUI::NUIKeyCode::Z || event.keyCode == AestraUI::NUIKeyCode::Y)) {
@@ -4656,7 +4640,7 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
     const bool arsenalPanelKey = event.keyCode == AestraUI::NUIKeyCode::Escape ||
         event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace ||
         event.keyCode == AestraUI::NUIKeyCode::F2 ||
-        ((event.modifiers & AestraUI::NUIModifiers::Ctrl) && event.keyCode == AestraUI::NUIKeyCode::A);
+        ((event.modifiers & AestraUI::NUIModifiers::Ctrl) && ArsenalPanel::takesCtrlKey(event.keyCode));
     const bool pianoRollShown = m_pianoRollPanel && m_pianoRollPanel->isVisible();
     if (arsenalPanelKey && WorkspaceFocusModel::arsenalOwnsSelectionKeys(m_viewFocus, pianoRollShown, m_keySurface) &&
         m_sequencerPanel &&
@@ -4740,14 +4724,6 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         m_spaceShortcutLatched = true;
         AESTRA_LOG_DEBUG("[AestraContent] Spacebar pressed. ViewFocus: " +
                          std::to_string(static_cast<int>(m_viewFocus)));
-    }
-
-    // Escape closes the routing map overlay if it's open
-    if (event.keyCode == AestraUI::NUIKeyCode::Escape) {
-        if (m_viewFocus == ViewFocus::RoutingMap) {
-            setViewFocus(m_previousViewFocus);
-            return true;
-        }
     }
 
     // Spacebar follows the top-level selected mode first. Overlay/panel focus can
