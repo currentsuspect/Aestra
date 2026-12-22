@@ -329,9 +329,7 @@ public:
     uint64_t readCalls() const { return m_readCalls.load(std::memory_order_relaxed); }
 
 private:
-    // Matches the POSIX and Windows runaway-line caps; a line this long means the
-    // child is malfunctioning, not that a reply is merely large.
-    static constexpr size_t kMaxLineBytes = 16ull * 1024ull * 1024ull;
+    static constexpr size_t kMaxLineBytes = 128ull << 20; // one saved state in hex; longer: a broken child
 
     std::string m_executablePath;
     bool m_framingLost = false;
@@ -685,12 +683,13 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
         return false;
     }
     line.clear();
+    size_t scanned = 0; // a long line is searched once, not again with every read
     const auto waitStart = std::chrono::steady_clock::now();
     const auto deadline = waitStart + timeout;
     for (;;) {
-        // Drained before touching the pipe: a bulk read can cross a response
-        // boundary, so the newline this call needs may already be in hand.
-        const size_t newline = m_readCarry.find('\n');
+        // Drained before touching the pipe: a bulk read can cross a response boundary.
+        const size_t newline = m_readCarry.find('\n', scanned);
+        scanned = m_readCarry.size();
         if (newline != std::string::npos) {
             line.assign(m_readCarry, 0, newline);
             m_readCarry.erase(0, newline + 1);
@@ -754,11 +753,12 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
         return false;
     }
     line.clear();
+    size_t scanned = 0; // a long line is searched once, not again with every read
     const auto deadline = std::chrono::steady_clock::now() + timeout;
     for (;;) {
-        // Drained before touching the pipe: a bulk read can cross a response boundary, so the newline this call
-        // needs may already be in hand.
-        const size_t newline = m_readCarry.find('\n');
+        // Drained before touching the pipe: a bulk read can cross a response boundary.
+        const size_t newline = m_readCarry.find('\n', scanned);
+        scanned = m_readCarry.size();
         if (newline != std::string::npos) {
             line.assign(m_readCarry, 0, newline);
             m_readCarry.erase(0, newline + 1);
