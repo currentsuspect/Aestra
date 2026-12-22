@@ -143,25 +143,6 @@ bool AestraEQEditor::handleOpenMenusClick(const NUIMouseEvent& event) {
         setDirty(true);
         return true; // a press outside an open list only closes it
     }
-    if (m_bandContextMenuBand >= 0 && event.pressed && event.button == NUIMouseButton::Left) {
-        static constexpr BandMenuAction kActions[] = {BandMenuAction::Reset,         BandMenuAction::InvertGain,
-                                                      BandMenuAction::ToggleDynamic, BandMenuAction::SplitLR,
-                                                      BandMenuAction::SplitMS,       BandMenuAction::Copy,
-                                                      BandMenuAction::Paste,         BandMenuAction::Duplicate,
-                                                      BandMenuAction::Delete,        BandMenuAction::ClearAll};
-        static_assert(std::size(kActions) == std::tuple_size_v<decltype(m_bandContextOptionRects)>,
-                      "Band context click actions must match rendered option rows");
-        for (size_t i = 0; i < m_bandContextOptionRects.size(); ++i) {
-            if (m_bandContextOptionRects[i].contains(event.position)) {
-                applyBandContextAction(kActions[i]);
-                return true;
-            }
-        }
-        if (!m_bandContextMenuRect.contains(event.position)) {
-            closeBandContextMenu();
-        }
-    }
-
     if (m_typeMenuBand >= 0 && event.pressed && event.button == NUIMouseButton::Left) {
         for (size_t i = 0; i < m_typeOptionRects.size(); ++i) {
             if (m_typeOptionRects[i].contains(event.position)) {
@@ -403,7 +384,7 @@ void AestraEQEditor::handleHoverUpdate(const NUIMouseEvent& event) {
     const int graphIdx = detectorIdx >= 0 ? -1 : hitTestGraphNode(event.position.x, event.position.y);
     const auto inner = graphInnerBounds(m_graphBounds);
     const bool menuOpen = m_lookMenu != LookMenu::None || m_typeMenuBand >= 0 || m_stereoMenuBand >= 0 ||
-                          m_bandContextMenuBand >= 0;
+                          bandMenuOpen();
     m_graphCursorVisible = !menuOpen && inner.contains(event.position) && graphIdx < 0 && detectorIdx < 0;
     m_graphCursorPoint = event.position;
     m_hoveredBand = graphIdx;
@@ -415,7 +396,6 @@ void AestraEQEditor::handleHoverUpdate(const NUIMouseEvent& event) {
     };
     m_hoveredTypeOption = m_typeMenuBand >= 0 ? rowUnder(m_typeOptionRects) : -1;
     m_hoveredStereoOption = m_stereoMenuBand >= 0 ? rowUnder(m_stereoOptionRects) : -1;
-    m_hoveredBandContextOption = m_bandContextMenuBand >= 0 ? rowUnder(m_bandContextOptionRects) : -1;
 }
 
 } // namespace AestraUI

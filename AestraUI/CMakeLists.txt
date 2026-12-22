@@ -137,6 +137,8 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/UIParamBar.cpp
     Widgets/UIMixerSendList.h
     Widgets/UIMixerSendList.cpp
+    Widgets/UISendCard.cpp
+    Widgets/RoutingDestinationMenu.cpp
     Widgets/UIMixerToolbar.h
     Widgets/UIMixerToolbar.cpp
     Widgets/MixerDensity.h
@@ -165,8 +167,6 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/UnitNameLabel.cpp
     Widgets/UnitColorPicker.h
     Widgets/UnitColorPicker.cpp
-    Widgets/UIItemSelector.h
-    Widgets/UIItemSelector.cpp
     Widgets/PluginBrowserPanel.h
     Widgets/PluginBrowserPanel.cpp
     Widgets/PluginBrowserFavorites.cpp

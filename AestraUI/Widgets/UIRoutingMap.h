@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../Core/NUIHoverCursorClaim.h"
 #include "NUIComponent.h"
 #include "NUIContextMenu.h"
 #include "NUIRenderer.h"
@@ -9,7 +10,9 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Aestra {
@@ -18,6 +21,8 @@ struct ChannelViewModel;
 } // namespace Aestra
 
 namespace AestraUI {
+
+class NUIPlatformBridge;
 
 /**
  * @brief The routing graph (V81-R1, FD-25): opt-in, exceptions only.
@@ -28,6 +33,11 @@ namespace AestraUI {
  * with level, and wires move only when "Signal flow" is on. Selecting a channel traces its chain and opens a
  * detail strip (output, sends, inserts). Dragging an output patches it: drop to route, Alt to send, Shift to
  * sidechain; channels that would loop refuse the drop and say why.
+ *
+ * Getting around: drag the background (or hold the middle button anywhere) to move, wheel to zoom at the pointer, Shift and
+ * wheel to go sideways, F to fit. Drag a box to put it where you want it: from then on every box stays where it is, the
+ * places are saved with the project, and "Tidy up" on the background's menu hands them back to the automatic layout. Pull a
+ * wire off its box and drop it on another to move that route. A box or a wire held at the edge scrolls the graph.
  */
 class UIRoutingMap : public NUIComponent {
 public:
@@ -40,6 +50,7 @@ public:
     }
     void onUpdate(double deltaTime) override;
     void onResize(int width, int height) override;
+    void onMouseLeave() override;
     bool onMouseEvent(const NUIMouseEvent& event) override;
     bool onKeyEvent(const NUIKeyEvent& event) override;
 
@@ -83,6 +94,23 @@ public:
         m_onEditSendLevel = std::move(cb);
     }
 
+    /// Callback fired when a send's wire is dropped on another channel.
+    void setOnRetargetSend(std::function<void(uint32_t channelId, uint64_t sendId, uint32_t targetId)> cb) {
+        m_onRetargetSend = std::move(cb);
+    }
+
+    /// For the open and closed hand over the graph. Null: no cursor changes.
+    void setPlatformBridge(NUIPlatformBridge* bridge) { m_platformBridge = bridge; }
+
+    /// Where a channel's box is on screen (empty when it is not drawn).
+    NUIRect boxRect(uint32_t channelId) const;
+    /// A point on the wire between two channels (@p target 0 = Master), or nullopt when there is none.
+    std::optional<NUIPoint> wireMiddle(uint32_t source, uint32_t target) const;
+    /// True once a box was placed by hand.
+    bool arranged() const { return m_arranged; }
+    /// Every box back to the automatic layout, and the view fitted to it.
+    void tidyUp();
+
     /// Refresh live state (mute/solo/levels) from the bound view model. Cheap; call per frame.
     void refreshLiveState();
 
@@ -96,6 +124,7 @@ private:
         uint32_t color{0xFF808080};
         int column{0};
         float x{0}, y{0}; // world, top-left
+        bool placed{false}; // by the user, not by the layout
         bool muted{false};
         bool soloed{false};
         float peakDb{-144.0f};
@@ -136,7 +165,9 @@ private:
     float m_cameraY{64.0f};
     float m_zoom{1.0f};
     bool m_fitPending{true};
+    bool m_viewMoved{false}; ///< the user chose this view: a resize keeps it
     bool m_panning{false};
+    NUIMouseButton m_panButton{NUIMouseButton::Left};
     NUIPoint m_panStart{0, 0};
     float m_panCamX{0}, m_panCamY{0};
     float m_listScroll{0.0f};
@@ -160,6 +191,18 @@ private:
     bool m_pressOnNode{false};
     uint32_t m_pressId{0}; // the channel under the press, 0 = none
     NUIPoint m_pressPos{0, 0};
+
+    std::optional<Edge> m_pressWire; ///< the wire under the press
+    std::optional<Edge> m_patchWire; ///< the wire being moved; empty when a new one is being drawn
+
+    // Arranging: dragging a box
+    bool m_moving{false};
+    NUIPoint m_moveGrab{0, 0};  ///< world, from the box's corner to where it is held
+    NUIPoint m_moveStart{0, 0}; ///< world, where the box was
+    NUIPoint m_dragMouse{0, 0}; ///< the pointer during a box or wire drag
+    bool m_edgeArmed{false};    ///< the drag has been inside the graph, so its edge may scroll
+    bool m_arranged{false};
+    std::vector<std::pair<uint32_t, NUIPoint>> m_beforeTidy; ///< the arrangement "Tidy up" replaced
 
     // Search
     bool m_searchOpen{false};
@@ -188,6 +231,17 @@ private:
     void rebuildGraph();
     void fitToView();
     void clampCamera();
+    /// Extent of every box, in world units.
+    NUIRect worldBounds() const;
+    void reveal(uint32_t id);
+    void beginMove(const NUIPoint& p);
+    void updateMove(const NUIPoint& p);
+    void commitMove();
+    void cancelMove();
+    void scrollAtEdge(float seconds);
+    void updateCursor(const NUIPoint& p);
+    void openBackgroundMenu(const NUIPoint& at);
+    std::vector<std::pair<uint32_t, NUIPoint>> placedBoxes() const;
     Geometry geometry() const;
     void showMenu(const NUIPoint& at);
     void selectChannel(uint32_t id);
@@ -204,6 +258,11 @@ private:
     int hitOutputPort(const NUIPoint& p) const;
     int hitDirect(const NUIPoint& p) const;
     int hitEdge(const NUIPoint& p) const;
+    /// The two ends of a wire on screen; false when either is not drawn.
+    bool wireEnds(const Edge& e, NUIPoint& a, NUIPoint& b) const;
+    bool sameWire(const Edge& a, const Edge& b) const {
+        return a.source == b.source && a.type == b.type && a.sendId == b.sendId;
+    }
     bool overRail(const NUIPoint& p) const;
     bool refuses(uint32_t id) const;
 
@@ -222,6 +281,7 @@ private:
     // Drawing (UIRoutingMapDraw.cpp)
     void drawHeader(NUIRenderer& r, const Geometry& g);
     void drawDirectList(NUIRenderer& r, const Geometry& g);
+    void drawGround(NUIRenderer& r, const Geometry& g);
     void drawColumnHeadings(NUIRenderer& r, const Geometry& g);
     void drawEdges(NUIRenderer& r, const Geometry& g);
     void drawNodes(NUIRenderer& r, const Geometry& g);
@@ -242,6 +302,9 @@ private:
     std::function<void(uint32_t)> m_onNodeSoloToggle;
     std::function<void(uint32_t, uint64_t)> m_onRemoveSend;
     std::function<void(uint32_t, uint64_t, float)> m_onEditSendLevel;
+    std::function<void(uint32_t, uint64_t, uint32_t)> m_onRetargetSend;
+    NUIPlatformBridge* m_platformBridge{nullptr};
+    NUIHoverCursorClaim m_cursorClaim;
 };
 
 } // namespace AestraUI

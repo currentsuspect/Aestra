@@ -108,6 +108,7 @@ struct Rig {
         map->setOnAddSend([this](uint32_t s, uint32_t t, bool sc) { expectAlive(s); expectAlive(t); vm.addSend(s, t, sc); });
         map->setOnNodeMuteToggle([this](uint32_t id) { vm.toggleMute(id); });
         map->setOnNodeSoloToggle([this](uint32_t id) { vm.toggleSolo(id); });
+        map->setOnRetargetSend([this](uint32_t id, uint64_t send, uint32_t t) { expectAlive(id); expectAlive(t); vm.setSendDestination(id, send, t); });
         map->setOnRemoveSend([this](uint32_t id, uint64_t send) { vm.removeSend(id, send); });
         map->setOnEditSendLevel([this](uint32_t id, uint64_t send, float db) { vm.setSendLevel(id, send, db / 100.0f + 2.0f); });
     }
@@ -344,7 +345,10 @@ int main() {
                 rig.move(x, y);
                 rig.press(x, y, AestraUI::NUIMouseButton::Right);
             }
-        check(rig.root->getChildren().size() == resting, "empty canvas opens no menu where the strip was");
+        bool stripMenu = false;
+        if (const auto* open = rig.menu())
+            for (const auto& item : open->getItems()) stripMenu = stripMenu || item->getText() == "Delete send";
+        check(!stripMenu && rig.root->getChildren().size() <= resting + 1, "no send menu opens where the strip was");
 
         rig.map->setShowAllTracks(true);
         rig.frame();
@@ -355,6 +359,121 @@ int main() {
                 most = std::max(most, rig.root->getChildren().size());
             }
         check(most > resting && most <= resting + 1, "one menu at a time (" + std::to_string(most - resting) + ")");
+    }
+
+    std::cout << "[12] moving around and arranging\n";
+    {
+        using AestraUI::NUIMouseButton;
+        Rig rig;
+        const uint32_t kick = rig.add("Kick"), snare = rig.add("Snare"), bus = rig.add("Bus"), verb = rig.add("Verb"),
+                       lead = rig.add("Lead"), pad = rig.add("Pad");
+        rig.tm.getChannelById(kick)->setMainOutputId(bus);
+        rig.tm.getChannelById(snare)->setMainOutputId(bus);
+        Audio::AudioRoute to;
+        to.targetChannelId = verb;
+        rig.tm.getChannelById(snare)->addSend(to);
+        rig.map->setOnRetargetSend([&](uint32_t id, uint64_t send, uint32_t t) { rig.vm.setSendDestination(id, send, t); });
+        rig.frame();
+        rig.frame();
+        const auto centre = [&](uint32_t id) {
+            const auto r = rig.map->boxRect(id);
+            return AestraUI::NUIPoint{r.x + r.width * 0.5f, r.y + r.height * 0.5f};
+        };
+        const auto drag = [&](AestraUI::NUIPoint a, AestraUI::NUIPoint b, NUIMouseButton button = NUIMouseButton::Left) {
+            rig.move(a.x, a.y);
+            rig.press(a.x, a.y, button);
+            for (int i = 1; i <= 8; ++i) rig.move(a.x + (b.x - a.x) * i / 8.0f, a.y + (b.y - a.y) * i / 8.0f);
+            rig.mouse(AestraUI::NUIMouseEventType::Up, b.x, b.y, button, false, true);
+            rig.frame();
+        };
+        const auto near = [](float a, float b, float d = 6.0f) { return std::abs(a - b) <= d; };
+
+        const auto kick0 = rig.map->boxRect(kick), bus0 = rig.map->boxRect(bus);
+        drag({700, 480}, {760, 440});
+        check(near(rig.map->boxRect(kick).x, kick0.x + 60, 1) && near(rig.map->boxRect(kick).y, kick0.y - 40, 1) &&
+                  near(rig.map->boxRect(bus).x, bus0.x + 60, 1),
+              "dragging the background moves everything together");
+        const auto at = centre(kick);
+        drag(at, {at.x - 60, at.y + 40}, NUIMouseButton::Middle);
+        check(near(rig.map->boxRect(kick).x, kick0.x, 1) && !rig.map->arranged(), "the middle button moves the view even from a box");
+        rig.mouse(AestraUI::NUIMouseEventType::Scroll, 700, 480, NUIMouseButton::None, false, false, AestraUI::NUIModifiers::Shift, 1.0f);
+        check(!near(rig.map->boxRect(kick).x, kick0.x, 1) && near(rig.map->boxRect(kick).y, kick0.y, 1), "Shift and wheel goes sideways");
+        const float before = rig.map->boxRect(kick).x;
+        rig.map->setBounds({0, 40, 1300, 690});
+        rig.map->onResize(1300, 690);
+        rig.frame();
+        check(near(rig.map->boxRect(kick).x, before, 1), "a resize keeps the view the user chose");
+        rig.map->setBounds({0, 40, 1366, 700});
+        rig.map->onResize(1366, 700);
+
+        const auto k = centre(kick);
+        const auto snare0 = rig.map->boxRect(snare);
+        drag(k, {k.x + 90, k.y + 260});
+        check(near(centre(kick).x, k.x + 90) && near(centre(kick).y, k.y + 260), "a dragged box stays where it is let go");
+        check(near(rig.map->boxRect(snare).x, snare0.x, 1) && near(rig.map->boxRect(snare).y, snare0.y, 1), "and the others stay put");
+        check(rig.map->arranged() && rig.tm.getChannelById(kick)->routingPosition().has_value(), "its place is kept with the project");
+        rig.tm.getChannelById(lead)->setMainOutputId(bus); // a new route would have reshuffled the automatic layout
+        rig.frame();
+        check(near(centre(kick).x, k.x + 90) && near(rig.map->boxRect(snare).y, snare0.y, 1), "new routing does not move placed boxes");
+        bool clear = !rig.map->boxRect(lead).isEmpty();
+        for (uint32_t id : {kick, snare, bus, verb}) {
+            const auto a = rig.map->boxRect(lead), b = rig.map->boxRect(id);
+            clear = clear && (a.right() <= b.x || b.right() <= a.x || a.bottom() <= b.y || b.bottom() <= a.y);
+        }
+        check(clear, "and the new box lands on a free place");
+
+        const auto held = centre(kick);
+        rig.move(held.x, held.y);
+        rig.press(held.x, held.y);
+        rig.move(held.x + 50, held.y - 70);
+        AestraUI::NUIKeyEvent esc;
+        esc.keyCode = AestraUI::NUIKeyCode::Escape;
+        esc.pressed = true;
+        rig.map->onKeyEvent(esc);
+        rig.release(held.x + 50, held.y - 70);
+        rig.frame();
+        check(near(centre(kick).x, held.x, 1) && near(centre(kick).y, held.y, 1), "Escape puts a held box back");
+
+        // A box held at the edge scrolls the ground under it.
+        const auto c = centre(kick);
+        const float others = rig.map->boxRect(bus).y;
+        rig.move(c.x, c.y);
+        rig.press(c.x, c.y);
+        rig.move(c.x, 400);
+        rig.frame();
+        rig.move(c.x, 735);
+        for (int i = 0; i < 20; ++i) rig.frame();
+        check(rig.map->boxRect(bus).y < others - 40 && near(centre(kick).y, 735, 12), "holding a box at the edge scrolls");
+        rig.release(c.x, 735);
+        rig.frame();
+
+        rig.map->tidyUp();
+        rig.frame();
+        check(!rig.map->arranged() && !rig.tm.getChannelById(kick)->routingPosition(), "Tidy up hands the boxes back to the layout");
+
+        // Wires.
+        const auto send = rig.map->wireMiddle(snare, verb);
+        check(send.has_value(), "the send has a wire");
+        if (send) drag(*send, centre(lead));
+        const auto sends = rig.tm.getChannelById(snare)->getSends();
+        check(sends.size() == 1 && sends[0].targetChannelId == lead, "a send's wire dropped on another box goes there");
+        const auto out = rig.map->wireMiddle(kick, bus);
+        const auto busBox = rig.map->boxRect(bus);
+        if (out) drag(*out, {busBox.x + 60, 560});
+        check(rig.tm.getChannelById(kick)->getMainOutputId() == bus, "a wire let go on empty ground stays as it was");
+        if (const auto wire = rig.map->wireMiddle(kick, bus)) drag(*wire, {1310, 300});
+        const uint32_t now = rig.tm.getChannelById(kick)->getMainOutputId();
+        check(now == 0 || now == 0xFFFFFFFFu, "an output's wire dropped on the rail goes to Master");
+        if (const auto wire = rig.map->wireMiddle(snare, lead)) drag(*wire, {1310, 300});
+        check(rig.tm.getChannelById(snare)->getSends().size() == 1 &&
+                  rig.tm.getChannelById(snare)->getSends()[0].targetChannelId == lead, "a send refuses the rail");
+
+        // The list on the left takes a drop too, as its text says.
+        const float ky = listRowY(rig, kick), py = listRowY(rig, pad);
+        check(ky > 0 && py > 0, "Kick and Pad are listed");
+        drag({60, ky}, {60, py});
+        check(rig.tm.getChannelById(kick)->getMainOutputId() == pad, "a listed track dropped on another is routed into it");
+        check(rig.dead == 0, "no dead track named");
     }
 
     std::cout << "[11] torture: random hands on a project that keeps changing\n";

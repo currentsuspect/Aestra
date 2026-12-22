@@ -2,6 +2,7 @@
 #include "MixerPanel.h"
 
 #include "Commands/AddChannelCommand.h"
+#include "Commands/SendToNewReturnCommand.h"
 
 #include "MixerViewModel.h"
 #include "Events/Connection.h"
@@ -56,6 +57,23 @@ MixerPanel::MixerPanel(std::shared_ptr<TrackManager> trackManager)
             std::make_shared<Aestra::Audio::AddChannelCommand>(*m_trackManager, name));
         refreshChannels();
     };
+    if (auto* inspector = m_newMixer->getInspector())
+        inspector->onSendToNewReturn = [this](uint32_t channelId) {
+            if (!m_trackManager) return false;
+            // "Return 1", or the first number no channel has yet.
+            int number = 1;
+            const auto taken = [this](const std::string& name) {
+                for (const auto& channel : m_trackManager->getChannelsSnapshot())
+                    if (channel && channel->getName() == name) return true;
+                return false;
+            };
+            while (taken("Return " + std::to_string(number))) ++number;
+            const auto command = std::make_shared<Aestra::Audio::SendToNewReturnCommand>(
+                *m_trackManager, channelId, "Return " + std::to_string(number), 0.25f);
+            m_trackManager->getCommandHistory().pushAndExecute(command);
+            refreshChannels();
+            return command->getCreatedChannelId() != 0;
+        };
 
     refreshChannels();
 }

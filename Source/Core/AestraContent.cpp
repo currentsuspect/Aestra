@@ -1038,51 +1038,30 @@ void AestraContent::setupMixerPanels() {
     m_routingMapPanel->setOnCollapse([this]() {
         setViewFocus(m_previousViewFocus);
     });
-    m_routingMapPanel->setOnRerouteMain([this](uint32_t sourceId, uint32_t targetId) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                vm->setMainOutputDestination(sourceId, targetId);
-            }
-        }
+    // Every edit goes through the mixer's view model: undoable, and checked against loops.
+    const auto mixer = [this]() { return m_mixerPanel ? m_mixerPanel->getViewModel() : nullptr; };
+    m_routingMapPanel->setOnRerouteMain([mixer](uint32_t sourceId, uint32_t targetId) {
+        if (auto vm = mixer()) vm->setMainOutputDestination(sourceId, targetId);
     });
-    m_routingMapPanel->setOnAddSend([this](uint32_t sourceId, uint32_t targetId, bool sidechainOnly) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                // sidechainOnly is part of the route itself now (Contract D2) —
-                // no post-append positional flip.
-                vm->addSend(sourceId, targetId, sidechainOnly);
-            }
-        }
+    m_routingMapPanel->setOnAddSend([mixer](uint32_t sourceId, uint32_t targetId, bool sidechainOnly) {
+        if (auto vm = mixer()) vm->addSend(sourceId, targetId, sidechainOnly); // sidechainOnly is part of the route (Contract D2)
     });
-    m_routingMapPanel->setOnNodeMuteToggle([this](uint32_t channelId) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                vm->toggleMute(channelId);
-            }
-        }
+    m_routingMapPanel->setOnRetargetSend([mixer](uint32_t channelId, uint64_t sendId, uint32_t targetId) {
+        if (auto vm = mixer()) vm->setSendDestination(channelId, sendId, targetId);
     });
-    m_routingMapPanel->setOnNodeSoloToggle([this](uint32_t channelId) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                vm->toggleSolo(channelId);
-            }
-        }
+    m_routingMapPanel->setOnNodeMuteToggle([mixer](uint32_t channelId) {
+        if (auto vm = mixer()) vm->toggleMute(channelId);
     });
-    m_routingMapPanel->setOnRemoveSend([this](uint32_t channelId, uint64_t sendId) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                vm->removeSend(channelId, sendId);
-            }
-        }
+    m_routingMapPanel->setOnNodeSoloToggle([mixer](uint32_t channelId) {
+        if (auto vm = mixer()) vm->toggleSolo(channelId);
     });
-    m_routingMapPanel->setOnEditSendLevel([this](uint32_t channelId, uint64_t sendId, float newDb) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                float linearGain = (newDb <= -144.0f) ? 0.0f : std::pow(10.0f, newDb / 20.0f);
-                vm->setSendLevel(channelId, sendId, linearGain);
-            }
-        }
+    m_routingMapPanel->setOnRemoveSend([mixer](uint32_t channelId, uint64_t sendId) {
+        if (auto vm = mixer()) vm->removeSend(channelId, sendId);
     });
+    m_routingMapPanel->setOnEditSendLevel([mixer](uint32_t channelId, uint64_t sendId, float newDb) {
+        if (auto vm = mixer()) vm->setSendLevel(channelId, sendId, newDb <= -144.0f ? 0.0f : std::pow(10.0f, newDb / 20.0f));
+    });
+    m_routingMapPanel->setPlatformBridge(m_platformBridge);
     m_overlayLayer->addChild(m_routingMapPanel);
 
     // The inspector's "Show in routing graph" link opens the full routing map (the minimap that used to do this is gone).
@@ -3665,6 +3644,7 @@ void AestraContent::setPlatformBridge(AestraUI::NUIPlatformBridge* bridge) {
     }
     if (m_mixerPanel) {
         m_mixerPanel->setPlatformBridge(bridge);
+        if (m_routingMapPanel) m_routingMapPanel->setPlatformBridge(bridge);
     }
     if (m_pianoRollPanel) {
         m_pianoRollPanel->setPlatformBridge(bridge);

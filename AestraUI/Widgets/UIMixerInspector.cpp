@@ -11,7 +11,8 @@
 #include "../Graphics/NUIDepth.h"
 #include "../../AestraCore/include/AestraLog.h"
 #include "NUIRenderer.h"
-#include "NUIMixerWidgets.h"
+#include "RoutingDestinationMenu.h"
+#include "UISendCard.h"
 #include "PluginBrowserPanel.h"
 #include "MixerViewModel.h"
 #include "TrackColorPalette.h"
@@ -234,7 +235,16 @@ void UIMixerInspector::onResize(int width, int height)
 
 bool UIMixerInspector::sendCardVisible(size_t i) const
 {
-    return i < m_sendWidgets.size() && m_sendWidgets[i]->isVisible();
+    return m_sendCard && m_sendCard->isVisible() && static_cast<int>(i) == expandedSend();
+}
+
+int UIMixerInspector::expandedSend() const
+{
+    const auto* channel = m_viewModel ? m_viewModel->getSelectedChannel() : nullptr;
+    if (channel && m_expandedSendId != 0)
+        for (size_t i = 0; i < channel->sends.size(); ++i)
+            if (channel->sends[i].sendId == m_expandedSendId) return static_cast<int>(i);
+    return -1;
 }
 
 void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
@@ -258,7 +268,7 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
     auto hide = [](const std::shared_ptr<NUIComponent>& c) { if (c) c->setVisible(false); };
     if (!channel) {
         hide(m_trimBar); hide(m_widthBar); hide(m_effectRack); hide(m_mainOutputDropdown); hide(m_ioInputDropdown);
-        for (auto& wdg : m_sendWidgets) wdg->setVisible(false);
+        hide(m_sendCard);
         m_maxScrollOffset = 0.0f;
         return;
     }
@@ -342,15 +352,17 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
         }
         // One 32 px row per send; the open one unfolds into its full card right below.
         constexpr float sendRowH = 32.0f;
-        constexpr float sendCardH = 124.0f;
         m_sendRowRects.clear();
-        if (m_expandedSend >= static_cast<int>(m_sendWidgets.size())) m_expandedSend = -1;
-        for (size_t i = 0; i < m_sendWidgets.size(); ++i) {
+        const int open = expandedSend();
+        for (size_t i = 0; i < channel->sends.size(); ++i) {
             m_sendRowRects.push_back(NUIRect{x, y, w, sendRowH});
             y += sendRowH;
-            if (static_cast<int>(i) == m_expandedSend) {
-                m_sendWidgets[i]->setBounds({x, y, w, sendCardH});
-                y += sendCardH + 4.0f;
+            if (static_cast<int>(i) == open && m_sendCard) {
+                const auto& send = channel->sends[i];
+                const float cardH = UISendCard::heightFor(send.sidechainOnly);
+                m_sendCard->setBounds({x, y, w, cardH});
+                m_sendCard->setState({send.targetName, destinationColor(send.targetId), send.gain, send.postFader, send.sidechainOnly});
+                y += cardH + 4.0f;
             }
         }
         // Adding is a quiet row each, as "Add an effect" is.
@@ -387,9 +399,7 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
     if (m_effectRack) m_effectRack->setVisible(inView(m_rackRect));
     if (m_mainOutputDropdown) setDropdownVisible(m_mainOutputDropdown, !master && inView(m_outputRowRect));
     if (m_ioInputDropdown) setDropdownVisible(m_ioInputDropdown, !master && inView(m_inputRowRect));
-    for (size_t i = 0; i < m_sendWidgets.size(); ++i) {
-        m_sendWidgets[i]->setVisible(!master && static_cast<int>(i) == m_expandedSend && inView(m_sendWidgets[i]->getBounds()));
-    }
+    if (m_sendCard) m_sendCard->setVisible(!master && expandedSend() >= 0 && inView(m_sendCard->getBounds()));
 }
 
 void UIMixerInspector::updateHeaderCache(const Aestra::ChannelViewModel* channel)
@@ -457,7 +467,6 @@ void UIMixerInspector::updateHeaderCache(const Aestra::ChannelViewModel* channel
         }
     }
 
-    rebuildSendWidgets(channel);
     rebuildInsertRack(channel); // Sync inserts
 }
 
@@ -504,75 +513,99 @@ void UIMixerInspector::rebuildInsertRack(const Aestra::ChannelViewModel* channel
     }
 }
 
-void UIMixerInspector::rebuildSendWidgets(const Aestra::ChannelViewModel* channel)
+NUIColor UIMixerInspector::destinationColor(uint32_t channelId) const
 {
-    // Remove old widgets
-    for (auto& w : m_sendWidgets) {
-        removeChild(w);
-    }
-    m_sendWidgets.clear();
-    m_expandedSend = -1;
+    const auto* target = m_viewModel ? m_viewModel->getChannelById(channelId) : nullptr;
+    const uint32_t argb = target && target->trackColorIndex >= 0 ? paletteIndexToARGB(target->trackColorIndex) : 0xFF808080u;
+    return NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f);
+}
 
+void UIMixerInspector::openSend(uint64_t sendId)
+{
+    m_expandedSendId = sendId;
+    if (m_sendCard) removeChild(m_sendCard);
+    m_sendCard.reset();
+    const auto* channel = m_viewModel ? m_viewModel->getSelectedChannel() : nullptr;
+    if (sendId == 0 || !channel) return;
+    // A fresh card per send: a level drag still held when its send went away can never move the next one.
+    m_sendCard = std::make_shared<UISendCard>();
+    const uint32_t cid = channel->id;
+    m_sendCard->onPickDestination = [this, cid, sendId](const NUIRect& field) {
+        const auto* ch = m_viewModel ? m_viewModel->getChannelById(cid) : nullptr;
+        if (!ch) return;
+        RoutingDestinationMenu list;
+        list.source = cid;
+        for (const auto& send : ch->sends)
+            if (send.sendId == sendId) list.current = send.targetId;
+        list.onPick = [this, cid, sendId](uint32_t target) {
+            if (m_viewModel) m_viewModel->setSendDestination(cid, sendId, target);
+            repaint();
+        };
+        showMenu(list.build(*m_viewModel), field);
+    };
+    m_sendCard->onLevel = [this, cid, sendId](float gain, bool commit) {
+        if (!m_viewModel) return;
+        if (commit) m_viewModel->setSendLevel(cid, sendId, gain);
+        else m_viewModel->previewSendLevel(cid, sendId, gain);
+    };
+    m_sendCard->onTap = [this, cid, sendId](bool post) {
+        if (m_viewModel) m_viewModel->setSendPostFader(cid, sendId, post);
+    };
+    m_sendCard->onKind = [this, cid, sendId](bool sidechain) {
+        if (m_viewModel) m_viewModel->setSendSidechainOnly(cid, sendId, sidechain);
+    };
+    m_sendCard->onRemove = [this, cid, sendId]() {
+        // The card stays until the next one opens: this runs inside its own mouse handler.
+        m_expandedSendId = 0;
+        if (m_viewModel) m_viewModel->removeSend(cid, sendId);
+        layoutHitRects();
+        repaint();
+    };
+    addChild(m_sendCard);
+}
+
+void UIMixerInspector::showMenu(const std::shared_ptr<NUIContextMenu>& menu, const NUIRect& from)
+{
+    if (m_menu) m_menu->hide();
+    NUIContextMenu::detach(m_menu);
+    m_menu = menu;
+    NUIContextMenu::attachAndShow(this, m_menu, {from.x, from.bottom() + 4.0f}, from);
+}
+
+void UIMixerInspector::openAddSendMenu(const NUIRect& from, bool sidechain)
+{
+    const auto* channel = m_viewModel ? m_viewModel->getSelectedChannel() : nullptr;
     if (!channel) return;
-
-    // Create new widgets
-    for (size_t i = 0; i < channel->sends.size(); ++i) {
-        auto& sendData = channel->sends[i];
-        auto widget = std::make_shared<UIMixerSend>();
-        widget->setAccentColor(NUIThemeManager::getInstance().getColor("selected"));
-        
-        widget->setSendIndex(static_cast<int>(i));
-        widget->setLevel(sendData.gain);
-        widget->setPostFader(sendData.postFader);
-        widget->setSidechainOnly(sendData.sidechainOnly);
-        widget->setMuted(sendData.muted);
-
-        // Bind Callbacks
-        uint32_t cid = channel->id;
-        int sIdx = static_cast<int>(i);
-
-        widget->setOnLevelChanged([this, cid, sIdx](float val) {
-            if (m_viewModel) m_viewModel->setSendLevel(cid, sIdx, val);
-        });
-
-        widget->setOnDestinationChanged([this, cid, sIdx](uint32_t dest) {
-            if (m_viewModel) m_viewModel->setSendDestination(cid, sIdx, dest);
-        });
-
-        widget->setOnPostFaderChanged([this, cid, sIdx](bool post) {
-            if (m_viewModel) m_viewModel->setSendPostFader(cid, sIdx, post);
-        });
-
-        widget->setOnSidechainModeChanged([this, cid, sIdx](bool sidechainOnly) {
-            if (m_viewModel) m_viewModel->setSendSidechainOnly(cid, sIdx, sidechainOnly);
-        });
-
-        // Set available destinations FIRST explicitly
-        if (m_viewModel) {
-            auto dests = m_viewModel->getAvailableDestinations(channel->id);
-            std::vector<std::pair<uint32_t, std::string>> uiDests;
-            for (const auto& d : dests) uiDests.push_back({d.id, d.name});
-            widget->setAvailableDestinations(uiDests);
-        }
-
-        widget->setOnDelete([this, cid, sIdx]() {
-            m_deferredActions.push_back([this, cid, sIdx]() {
-                if (m_viewModel) {
-                    m_viewModel->removeSend(cid, sIdx);
-                    // Refresh UI immediately
-                    Aestra::ChannelViewModel* ch = m_viewModel->getChannelById(cid);
-                    rebuildSendWidgets(ch);
-                    repaint();
-                }
-            });
-        });
-        
-        // NOW set current destination (requires items to be present)
-        widget->setDestination(sendData.targetId, sendData.targetName);
-
-        addChild(widget);
-        m_sendWidgets.push_back(widget);
+    const uint32_t cid = channel->id;
+    const auto opened = [this, cid]() { // the new send opens, ready to set
+        const auto* ch = m_viewModel ? m_viewModel->getChannelById(cid) : nullptr;
+        if (ch && ch == m_viewModel->getSelectedChannel() && !ch->sends.empty()) openSend(ch->sends.back().sendId);
+        layoutHitRects();
+        repaint();
+    };
+    RoutingDestinationMenu list;
+    list.source = cid;
+    list.onPick = [this, cid, sidechain, opened](uint32_t target) {
+        if (!m_viewModel) return;
+        const auto* ch = m_viewModel->getChannelById(cid);
+        const size_t before = ch ? ch->sends.size() : 0;
+        m_viewModel->addSend(cid, target, sidechain, sidechain ? 1.0f : 0.25f); // -12 dB: headroom for a parallel path
+        ch = m_viewModel->getChannelById(cid);
+        if (ch && ch->sends.size() > before) opened();
+    };
+    if (!sidechain && onSendToNewReturn) {
+        list.newLabel = "New return";
+        list.onNew = [this, cid, opened]() {
+            if (onSendToNewReturn && onSendToNewReturn(cid)) opened();
+        };
     }
+    auto menu = list.build(*m_viewModel);
+    if (menu->getItemCount() == 0) {
+        auto none = std::make_shared<NUIContextMenuItem>("No other channel to listen to it");
+        none->setEnabled(false);
+        menu->addItem(none);
+    }
+    showMenu(menu, from);
 }
 
 void UIMixerInspector::onRender(NUIRenderer& renderer)
@@ -711,10 +744,11 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
                               {m_warningRect.x, m_warningRect.y + 2.0f}, 10.0f, themeManager.getColor("warning"));
         }
         // The sends, one line each: destination, level, and how it is tapped.
+        const int openSendRow = expandedSend();
         for (size_t i = 0; i < m_sendRowRects.size() && i < channel->sends.size(); ++i) {
             const auto& send = channel->sends[i];
             const auto& r = m_sendRowRects[i];
-            const bool open = static_cast<int>(i) == m_expandedSend;
+            const bool open = static_cast<int>(i) == openSendRow;
             if (open || static_cast<int>(i) == m_hoveredSendRow) {
                 renderer.fillRoundedRect(r, 6.0f, open ? th.surfaceRaised : th.surfaceTertiary);
             }
@@ -727,13 +761,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
                 renderer.drawLine({r.x + 12.0f, cy + 4.0f}, {r.x + 8.0f, cy}, 1.4f, amber.withAlpha(alpha));
                 renderer.drawLine({r.x + 8.0f, cy}, {r.x + 12.0f, cy - 4.0f}, 1.4f, amber.withAlpha(alpha));
             } else {
-                const auto* target = m_viewModel ? m_viewModel->getChannelById(send.targetId) : nullptr;
-                NUIColor swatch = accent;
-                if (target && target->trackColorIndex >= 0) {
-                    const uint32_t argb = paletteIndexToARGB(target->trackColorIndex);
-                    swatch = NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f);
-                }
-                renderer.fillRoundedRect(NUIRect{r.x + 8.0f, cy - 4.0f, 8.0f, 8.0f}, 4.0f, m_text.withAlpha(alpha)); // neutral: the name is beside it
+                renderer.fillRoundedRect(NUIRect{r.x + 8.0f, cy - 4.0f, 8.0f, 8.0f}, 2.0f, destinationColor(send.targetId).withAlpha(alpha));
             }
             renderer.drawText(fitText(renderer, send.targetName, 11.0f, 64.0f), {r.x + 22.0f, SlotText::slotTextY(renderer, r, 11.0f)}, 11.0f,
                               m_text.withAlpha(alpha));
@@ -794,9 +822,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
         m_effectRack->setOuterClip(m_viewportRect); // the rack nests its clip inside the column's
         m_effectRack->onRender(renderer);
     }
-    for (auto& wdg : m_sendWidgets) {
-        if (wdg->isVisible()) wdg->onRender(renderer);
-    }
+    if (m_sendCard && m_sendCard->isVisible()) m_sendCard->onRender(renderer);
     renderer.clearClipRect();
 
     // Dropdowns draw their open list outside their own rect, so they render after the clip is gone.
@@ -806,15 +832,6 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
 
 void UIMixerInspector::onUpdate(double deltaTime)
 {
-    // Process deferred actions (like deletions)
-    if (!m_deferredActions.empty()) {
-        auto actions = std::move(m_deferredActions);
-        m_deferredActions.clear();
-        for (auto& action : actions) {
-            action();
-        }
-    }
-
     if (std::abs(m_targetScrollOffset - m_scrollOffset) > 0.1f) {
         const float ease = 1.0f - std::exp(-static_cast<float>(deltaTime) * 18.0f);
         m_scrollOffset += (m_targetScrollOffset - m_scrollOffset) * ease;
@@ -949,7 +966,7 @@ bool UIMixerInspector::onMouseEvent(const NUIMouseEvent& event)
         return true;
     }
 
-    // 1. Allow children (UIMixerSend widgets, EffectChainRack) to handle events
+    // 1. Allow children (the send card, EffectChainRack) to handle events
     // We manually iterate children to ensure the EffectRack gets events even if slightly out of bounds
     // (Standard NUIComponent::onMouseEvent transforms coordinates and enforces strict bounds, which was failing here)
     const auto& kids = getChildren();
@@ -999,7 +1016,10 @@ bool UIMixerInspector::onMouseEvent(const NUIMouseEvent& event)
     if (event.pressed && event.button == NUIMouseButton::Left) {
         for (size_t i = 0; i < m_sendRowRects.size(); ++i) {
             if (m_sendRowRects[i].contains(event.position) && m_viewportRect.contains(event.position)) {
-                m_expandedSend = (m_expandedSend == static_cast<int>(i)) ? -1 : static_cast<int>(i);
+                const auto* ch = m_viewModel ? m_viewModel->getSelectedChannel() : nullptr;
+                if (!ch || i >= ch->sends.size()) return true;
+                openSend(m_expandedSendId == ch->sends[i].sendId ? 0 : ch->sends[i].sendId);
+                layoutHitRects();
                 repaint();
                 return true;
             }
@@ -1038,23 +1058,13 @@ bool UIMixerInspector::onMouseEvent(const NUIMouseEvent& event)
         if (m_addPressed) {
             m_addPressed = false;
             repaint();
-            
-            if (m_viewModel && m_viewModel->getSelectedChannel()) {
-                m_viewModel->addSend(m_viewModel->getSelectedChannel()->id);
-                // Rebuild UI immediately (optimistic)
-                rebuildSendWidgets(m_viewModel->getSelectedChannel());
-                repaint();
-            }
+            if (m_addFxRect.contains(event.position)) openAddSendMenu(m_addFxRect, false);
             return true;
         }
         if (m_addSidechainPressed) {
             m_addSidechainPressed = false;
             repaint();
-            if (m_viewModel && m_viewModel->getSelectedChannel()) {
-                m_viewModel->addSidechain(m_viewModel->getSelectedChannel()->id);
-                rebuildSendWidgets(m_viewModel->getSelectedChannel());
-                repaint();
-            }
+            if (m_addSidechainRect.contains(event.position)) openAddSendMenu(m_addSidechainRect, true);
             return true;
         }
     }

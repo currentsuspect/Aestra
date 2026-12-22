@@ -4,7 +4,10 @@
 
 #include "ChannelDisplayName.h"
 #include "MixerViewModel.h"
+#include "../Platform/NUIPlatformBridge.h"
 #include "NUIThemeSystem.h"
+#include "RoutingDestinationMenu.h"
+#include "RoutingWire.h"
 #include "TrackColorPalette.h"
 
 #include <algorithm>
@@ -30,6 +33,12 @@ constexpr float kRowPitch = 56.0f;
 constexpr float kOriginX = 40.0f;
 constexpr float kOriginY = 64.0f;
 constexpr float kPortHit = 8.0f;
+constexpr float kWireHit = 6.0f;
+constexpr float kDragStart = 5.0f;   // a press that travels less is a click
+constexpr float kSnap = 8.0f;        // boxes settle on an 8 unit grid (rows and columns are multiples of it)
+constexpr float kWorldLimit = 8000.0f;
+constexpr float kEdgeZone = 36.0f;   // a drag this close to the edge scrolls
+constexpr float kEdgeSpeed = 900.0f; // px per second at the very edge
 constexpr uint32_t kNoOutput = 0xFFFFFFFFu;
 
 float gainToDb(float g) { return g <= 0.0f ? -144.0f : 20.0f * std::log10(g); }
@@ -44,14 +53,6 @@ RoutingGraph::Role roleOf(const Aestra::ChannelViewModel& ch) {
 std::string lower(std::string s) {
     for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return s;
-}
-
-NUIPoint bezierAt(NUIPoint a, NUIPoint b, float t) {
-    const float dx = std::max(40.0f, std::abs(b.x - a.x) * 0.5f);
-    const NUIPoint c1{a.x + dx, a.y}, c2{b.x - dx, b.y};
-    const float u = 1.0f - t;
-    return {u * u * u * a.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * b.x,
-            u * u * u * a.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * b.y};
 }
 } // namespace
 
@@ -112,6 +113,10 @@ size_t UIRoutingMap::routingSignature() const {
         mix(static_cast<size_t>(ch->trackColorIndex + 7));
         mix(std::hash<std::string>{}(ch->name));
         mix(static_cast<size_t>(ch->fxCount));
+        if (ch->routingPosition) {
+            mix(static_cast<size_t>(std::lround(ch->routingPosition->x) + 100000));
+            mix(static_cast<size_t>(std::lround(ch->routingPosition->y) + 300000));
+        }
         for (const auto& s : ch->sends) {
             mix(s.sendId);
             mix(s.targetId);
@@ -157,6 +162,11 @@ void UIRoutingMap::rebuildGraph() {
         n.column = p.column;
         n.x = static_cast<float>(p.column) * kColStride;
         n.y = p.row * kRowPitch;
+        if (ch->routingPosition) {
+            n.x = ch->routingPosition->x;
+            n.y = ch->routingPosition->y;
+            n.placed = true;
+        }
         n.muted = ch->muted;
         n.soloed = ch->soloed;
         n.peakDb = std::max(ch->smoothedPeakL, ch->smoothedPeakR);
@@ -179,10 +189,37 @@ void UIRoutingMap::rebuildGraph() {
         const auto* ch = byId[id];
         m_direct.push_back({id, channelDisplayName(ch->id, ch->name), paletteIndexToARGB(ch->trackColorIndex)});
     }
+    // A box the layout places never lands on one the user placed: it goes to the first free row below.
+    m_arranged = std::any_of(m_nodes.begin(), m_nodes.end(), [](const Node& n) { return n.placed; });
+    if (m_arranged) {
+        std::vector<const Node*> settled;
+        for (const auto& n : m_nodes)
+            if (n.placed) settled.push_back(&n);
+        for (auto& n : m_nodes) {
+            if (n.placed) continue;
+            const auto taken = [&] {
+                return std::any_of(settled.begin(), settled.end(), [&](const Node* o) {
+                    return std::abs(o->x - n.x) < kNodeW + 16.0f && std::abs(o->y - n.y) < kNodeH + 12.0f;
+                });
+            };
+            for (int tries = 0; tries < 512 && taken(); ++tries) n.y += kRowPitch;
+            settled.push_back(&n);
+        }
+    }
+    if (m_moving) { // the routing changed under a held box: it stays in the hand
+        if (byId.count(m_pressId) && nodeById(m_pressId)) updateMove(m_dragMouse);
+        else m_moving = false, m_pressId = 0;
+    }
+    if (m_nodes.empty()) m_viewMoved = false;
     if (m_selectedId != 0 && !byId.count(m_selectedId)) m_selectedId = 0;
     // The project can change under a held button (undo, Muse, a load): a press or wire on a track that went away ends.
     if (m_pressId != 0 && !byId.count(m_pressId)) m_pressId = 0;
     if (m_patching && !byId.count(m_patchSource)) m_patching = false;
+    const auto gone = [&](const std::optional<Edge>& w) {
+        return w && std::none_of(m_edges.begin(), m_edges.end(), [&](const Edge& e) { return sameWire(e, *w); });
+    };
+    if (gone(m_pressWire)) m_pressWire.reset();
+    if (gone(m_patchWire)) m_patchWire.reset(), m_patching = false;
     if (m_patching) findRefused();
     else m_patchRefused.clear();
     m_trace = m_selectedId ? RoutingGraph::trace(m_channels, m_selectedId) : RoutingGraph::Trace{};
@@ -211,6 +248,7 @@ void UIRoutingMap::onUpdate(double deltaTime) {
         selectChannel(vmSel > 0 ? static_cast<uint32_t>(vmSel) : 0);
     }
     refreshLiveState();
+    scrollAtEdge(static_cast<float>(deltaTime));
 
     if (m_signalFlow) {
         bool any = false;
@@ -270,39 +308,211 @@ UIRoutingMap::Geometry UIRoutingMap::geometry() const {
     return g;
 }
 
+NUIRect UIRoutingMap::worldBounds() const {
+    if (m_nodes.empty()) return {0.0f, 0.0f, kNodeW, kNodeH};
+    float x0 = m_nodes[0].x, y0 = m_nodes[0].y, x1 = x0, y1 = y0;
+    for (const auto& n : m_nodes) {
+        x0 = std::min(x0, n.x);
+        y0 = std::min(y0, n.y);
+        x1 = std::max(x1, n.x);
+        y1 = std::max(y1, n.y);
+    }
+    return {x0, y0, x1 - x0 + kNodeW, y1 - y0 + kNodeH};
+}
+
 void UIRoutingMap::fitToView() {
     m_fitPending = false;
+    m_viewMoved = false;
     const Geometry g = geometry();
     m_cameraX = kOriginX;
     m_cameraY = kOriginY;
     m_zoom = 1.0f;
     if (m_nodes.empty()) return;
-    float maxX = 0.0f, maxY = 0.0f;
-    for (const auto& n : m_nodes) {
-        maxX = std::max(maxX, n.x + kNodeW);
-        maxY = std::max(maxY, n.y + kNodeH);
-    }
+    const NUIRect w = worldBounds();
     const float availW = g.rail.x - g.canvas.x - kOriginX - 64.0f;
     const float availH = g.canvas.height - kOriginY - 48.0f;
     // Never below 65 %: names stay readable and the rest pans.
-    if (availW > 0 && availH > 0) m_zoom = std::clamp(std::min({1.0f, availW / maxX, availH / maxY}), 0.65f, 1.0f);
+    if (availW > 0 && availH > 0)
+        m_zoom = std::clamp(std::min({1.0f, availW / w.width, availH / w.height}), 0.65f, 1.0f);
+    m_cameraX = kOriginX - w.x * m_zoom;
+    m_cameraY = kOriginY - w.y * m_zoom;
 }
 
 void UIRoutingMap::clampCamera() {
     const Geometry g = geometry();
-    float maxX = kNodeW, maxY = kNodeH;
-    for (const auto& n : m_nodes) {
-        maxX = std::max(maxX, n.x + kNodeW);
-        maxY = std::max(maxY, n.y + kNodeH);
-    }
+    const NUIRect w = worldBounds();
     // Keep at least 80 px of the graph on screen in each direction.
-    m_cameraX = std::clamp(m_cameraX, 80.0f - maxX * m_zoom, std::max(80.0f, g.canvas.width - 80.0f));
-    m_cameraY = std::clamp(m_cameraY, 80.0f - maxY * m_zoom, std::max(80.0f, g.canvas.height - 80.0f));
+    const auto keep = [](float camera, float first, float last, float view, float zoom) {
+        const float lo = 80.0f - last * zoom;
+        return std::clamp(camera, lo, std::max(lo, std::max(80.0f, view - 80.0f) - first * zoom));
+    };
+    m_cameraX = keep(m_cameraX, w.x, w.right(), g.canvas.width, m_zoom);
+    m_cameraY = keep(m_cameraY, w.y, w.bottom(), g.canvas.height, m_zoom);
+}
+
+void UIRoutingMap::reveal(uint32_t id) {
+    const Node* n = nodeById(id);
+    if (!n) return;
+    const Geometry g = geometry();
+    const NUIRect r = nodeRect(*n);
+    const float left = g.canvas.x + 16.0f, right = g.rail.x - 24.0f, top = g.canvas.y + 16.0f, bottom = g.canvas.bottom() - 16.0f;
+    const float dx = r.right() > right ? right - r.right() : 0.0f, dy = r.bottom() > bottom ? bottom - r.bottom() : 0.0f;
+    m_cameraX += r.x + dx < left ? left - r.x : dx;
+    m_cameraY += r.y + dy < top ? top - r.y : dy;
+    repaint();
 }
 
 void UIRoutingMap::onResize(int width, int height) {
     NUIComponent::onResize(width, height);
+    // A view the user moved to stays; one nobody touched is fitted to the new size.
+    if (m_viewMoved) clampCamera();
+    else m_fitPending = true;
+}
+
+NUIRect UIRoutingMap::boxRect(uint32_t channelId) const {
+    const Node* n = nodeById(channelId);
+    return n ? nodeRect(*n) : NUIRect{0, 0, 0, 0};
+}
+
+bool UIRoutingMap::wireEnds(const Edge& e, NUIPoint& a, NUIPoint& b) const {
+    const Node* s = nodeById(e.source);
+    if (!s) return false;
+    a = outputPort(*s);
+    if (e.target == RoutingGraph::kMaster) {
+        b = {geometry().rail.x, railPortY(a.y)};
+        return true;
+    }
+    const Node* t = nodeById(e.target);
+    if (!t) return false;
+    b = e.type == Edge::Sidechain ? sidechainPort(*t) : inputPort(*t);
+    return true;
+}
+
+std::optional<NUIPoint> UIRoutingMap::wireMiddle(uint32_t source, uint32_t target) const {
+    NUIPoint a, b;
+    for (const auto& e : m_edges)
+        if (e.source == source && e.target == target && wireEnds(e, a, b))
+            return wirePoints(a, b, e.type == Edge::Sidechain)[kWireSteps / 2];
+    return std::nullopt;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Arranging
+
+void UIRoutingMap::beginMove(const NUIPoint& p) {
+    const auto it = std::find_if(m_nodes.begin(), m_nodes.end(), [this](const Node& n) { return n.id == m_pressId; });
+    if (it == m_nodes.end()) return;
+    const Geometry g = geometry();
+    m_moving = true;
+    m_edgeArmed = false;
+    m_moveStart = {it->x, it->y};
+    m_moveGrab = {(m_pressPos.x - g.canvas.x - m_cameraX) / m_zoom - it->x, (m_pressPos.y - g.canvas.y - m_cameraY) / m_zoom - it->y};
+    // The held box is drawn over the others.
+    m_lit.resize(m_nodes.size(), false);
+    const auto i = it - m_nodes.begin();
+    std::rotate(it, it + 1, m_nodes.end());
+    std::rotate(m_lit.begin() + i, m_lit.begin() + i + 1, m_lit.end());
+    m_hoverNode = static_cast<int>(m_nodes.size()) - 1;
+    updateMove(p);
+}
+
+void UIRoutingMap::updateMove(const NUIPoint& p) {
+    m_dragMouse = p;
+    const Geometry g = geometry();
+    const auto settle = [](float v) { return std::clamp(std::round(v / kSnap) * kSnap, -kWorldLimit, kWorldLimit); };
+    for (auto& n : m_nodes)
+        if (n.id == m_pressId) {
+            n.x = settle((p.x - g.canvas.x - m_cameraX) / m_zoom - m_moveGrab.x);
+            n.y = settle((p.y - g.canvas.y - m_cameraY) / m_zoom - m_moveGrab.y);
+        }
+    repaint();
+}
+
+void UIRoutingMap::commitMove() {
+    m_moving = false;
+    m_viewMoved = true;
+    m_beforeTidy.clear();
+    if (!m_viewModel) return;
+    // Placing one box settles them all: from here on, nothing on the graph moves unless the user moves it.
+    std::vector<Aestra::MixerViewModel::RoutingPlacement> boxes;
+    for (const auto& n : m_nodes) boxes.push_back({n.id, Aestra::Audio::MixerChannel::RoutingPosition{n.x, n.y}});
+    m_viewModel->arrangeRouting(boxes);
+    m_signature = 0;
+    repaint();
+}
+
+void UIRoutingMap::cancelMove() {
+    for (auto& n : m_nodes)
+        if (n.id == m_pressId) n.x = m_moveStart.x, n.y = m_moveStart.y;
+    m_moving = false;
+    m_pressId = 0;
+    repaint();
+}
+
+std::vector<std::pair<uint32_t, NUIPoint>> UIRoutingMap::placedBoxes() const {
+    std::vector<std::pair<uint32_t, NUIPoint>> boxes;
+    if (!m_viewModel) return boxes;
+    for (size_t i = 0; i < m_viewModel->getChannelCount(); ++i)
+        if (const auto* ch = m_viewModel->getChannelByIndex(i); ch && ch->routingPosition)
+            boxes.push_back({ch->id, {ch->routingPosition->x, ch->routingPosition->y}});
+    return boxes;
+}
+
+void UIRoutingMap::tidyUp() {
+    auto placed = placedBoxes();
+    if (placed.empty() || !m_viewModel) return;
+    std::vector<Aestra::MixerViewModel::RoutingPlacement> boxes;
+    for (const auto& box : placed) boxes.push_back({box.first, std::nullopt});
+    m_viewModel->arrangeRouting(boxes);
+    m_beforeTidy = std::move(placed);
+    m_signature = 0;
     m_fitPending = true;
+    repaint();
+}
+
+void UIRoutingMap::scrollAtEdge(float seconds) {
+    if (!m_moving && !m_patching) {
+        m_edgeArmed = false;
+        return;
+    }
+    const NUIRect c = geometry().canvas;
+    const NUIPoint p = m_dragMouse;
+    const NUIRect inner{c.x + kEdgeZone, c.y + kEdgeZone, c.width - 2 * kEdgeZone, c.height - 2 * kEdgeZone};
+    if (inner.contains(p)) {
+        m_edgeArmed = true; // a drag that starts at the edge does not run off before it has gone anywhere
+        return;
+    }
+    if (!m_edgeArmed || inner.width <= 0 || inner.height <= 0) return;
+    if (m_patching && (!c.contains(p) || overRail(p))) return; // over the list or the rail the wire has arrived
+    const auto push = [](float before, float after) {
+        return (std::clamp(before, 0.0f, kEdgeZone) - std::clamp(after, 0.0f, kEdgeZone)) / kEdgeZone;
+    };
+    const float x0 = m_cameraX, y0 = m_cameraY;
+    m_cameraX += push(inner.x - p.x, p.x - inner.right()) * kEdgeSpeed * seconds;
+    m_cameraY += push(inner.y - p.y, p.y - inner.bottom()) * kEdgeSpeed * seconds;
+    clampCamera();
+    if (m_cameraX == x0 && m_cameraY == y0) return;
+    m_viewMoved = true;
+    if (m_moving) updateMove(p);
+    else if (const Node* s = nodeById(m_patchSource)) m_patchStartScreen = outputPort(*s);
+    repaint();
+}
+
+void UIRoutingMap::updateCursor(const NUIPoint& p) {
+    if (!m_platformBridge) return;
+    const Geometry g = geometry();
+    std::optional<NUICursorStyle> style;
+    if (m_moving || m_panning || m_patching) style = m_cursorClaim.inside(NUICursorStyle::Grabbing);
+    else if (g.canvas.contains(p) && !overRail(p))
+        style = m_cursorClaim.inside(hitOutputPort(p) >= 0 ? NUICursorStyle::Crosshair : NUICursorStyle::Grab);
+    else style = m_cursorClaim.outside();
+    if (style) m_platformBridge->setCursorStyle(*style);
+}
+
+void UIRoutingMap::onMouseLeave() {
+    if (m_platformBridge && !m_moving && !m_panning && !m_patching)
+        if (const auto style = m_cursorClaim.outside()) m_platformBridge->setCursorStyle(*style);
+    NUIComponent::onMouseLeave();
 }
 
 const UIRoutingMap::Node* UIRoutingMap::nodeById(uint32_t id) const {
@@ -365,20 +575,18 @@ int UIRoutingMap::hitDirect(const NUIPoint& p) const {
 int UIRoutingMap::hitEdge(const NUIPoint& p) const {
     const Geometry g = geometry();
     if (!g.canvas.contains(p)) return -1;
+    int best = -1;
+    float nearest = kWireHit;
+    NUIPoint a, b;
     for (int i = 0; i < static_cast<int>(m_edges.size()); ++i) {
-        const Edge& e = m_edges[i];
-        if (e.type == Edge::Output) continue; // only sends carry a menu
-        const Node* s = nodeById(e.source);
-        const Node* t = nodeById(e.target);
-        if (!s || !t) continue;
-        const NUIPoint a = outputPort(*s);
-        const NUIPoint b = e.type == Edge::Sidechain ? sidechainPort(*t) : inputPort(*t);
-        for (int k = 0; k <= 24; ++k) {
-            const NUIPoint q = bezierAt(a, b, static_cast<float>(k) / 24.0f);
-            if (std::abs(q.x - p.x) < 5.0f && std::abs(q.y - p.y) < 5.0f) return i;
+        if (!wireEnds(m_edges[i], a, b)) continue;
+        const float d = wireDistance(wirePoints(a, b, m_edges[i].type == Edge::Sidechain), p);
+        if (d < nearest) {
+            nearest = d;
+            best = i;
         }
     }
-    return -1;
+    return best;
 }
 
 bool UIRoutingMap::overRail(const NUIPoint& p) const {
@@ -397,7 +605,8 @@ void UIRoutingMap::beginPatch(uint32_t source, const NUIPoint& from, const NUIPo
     m_patching = true;
     m_patchSource = source;
     m_patchStartScreen = from;
-    m_patchMouse = mouse;
+    m_patchMouse = m_dragMouse = mouse;
+    m_edgeArmed = false;
     findRefused();
     repaint();
 }
@@ -415,9 +624,10 @@ void UIRoutingMap::findRefused() {
 uint32_t UIRoutingMap::patchTarget(const NUIPoint& mouse, bool& isMaster) const {
     isMaster = overRail(mouse);
     if (isMaster) return RoutingGraph::kMaster;
-    const int i = hitNode(mouse);
-    if (i < 0 || m_nodes[i].id == m_patchSource) return kNoOutput;
-    return m_nodes[i].id;
+    uint32_t id = 0;
+    if (const int i = hitNode(mouse); i >= 0) id = m_nodes[static_cast<size_t>(i)].id;
+    else if (const int row = hitDirect(mouse); row >= 0) id = m_direct[static_cast<size_t>(row)].id;
+    return id == 0 || id == m_patchSource ? kNoOutput : id;
 }
 
 void UIRoutingMap::finishPatch(const NUIPoint& mouse) {
@@ -426,10 +636,17 @@ void UIRoutingMap::finishPatch(const NUIPoint& mouse) {
     const uint32_t source = m_patchSource;
     const bool alt = (static_cast<int>(m_patchMods) & static_cast<int>(NUIModifiers::Alt)) != 0;
     const bool shift = (static_cast<int>(m_patchMods) & static_cast<int>(NUIModifiers::Shift)) != 0;
+    const auto moved = std::exchange(m_patchWire, std::nullopt);
     m_patching = false;
     m_patchSource = 0;
     if (target != kNoOutput && !(target != RoutingGraph::kMaster && refuses(target))) {
-        if (isMaster || (!alt && !shift)) {
+        if (moved) { // an existing wire goes to its new box; a send may not go to Master
+            if (moved->type == Edge::Output) {
+                if (target != moved->target && m_onRerouteMain) m_onRerouteMain(source, target);
+            } else if (!isMaster && target != moved->target && m_onRetargetSend) {
+                m_onRetargetSend(source, moved->sendId, target);
+            }
+        } else if (isMaster || (!alt && !shift)) {
             if (m_onRerouteMain) m_onRerouteMain(source, target);
         } else if (m_onAddSend) {
             m_onAddSend(source, target, shift);
@@ -455,41 +672,60 @@ void UIRoutingMap::showMenu(const NUIPoint& at) {
 
 void UIRoutingMap::openOutputMenu(const NUIPoint& at, uint32_t channelId) {
     if (!m_viewModel) return;
-    m_menu = std::make_shared<NUIContextMenu>();
-    m_menu->setCloseOnSelection(true);
     const auto* ch = m_viewModel->getChannelById(channelId);
-    const uint32_t current = ch ? (ch->mainOutputId == kNoOutput ? 0 : ch->mainOutputId) : 0;
-    auto add = [&](uint32_t target, const std::string& name) {
-        m_menu->addItem((target == current ? "\xE2\x80\xA2 " : "   ") + name, [this, channelId, target]() {
-            if (m_onRerouteMain) m_onRerouteMain(channelId, target);
-            m_signature = 0;
-        });
+    RoutingDestinationMenu list;
+    list.source = channelId;
+    list.offerMaster = true;
+    list.current = ch && ch->mainOutputId != kNoOutput ? ch->mainOutputId : RoutingGraph::kMaster;
+    list.onPick = [this, channelId](uint32_t target) {
+        if (m_onRerouteMain) m_onRerouteMain(channelId, target);
+        m_signature = 0;
     };
-    for (const auto& d : m_viewModel->getAvailableDestinations(channelId))
-        add(d.id, d.id == RoutingGraph::kMaster ? std::string("Master") : channelDisplayName(d.id, d.name));
+    m_menu = list.build(*m_viewModel);
     showMenu(at);
 }
 
 void UIRoutingMap::openAddSendMenu(const NUIPoint& at, uint32_t channelId) {
     if (!m_viewModel) return;
+    const auto to = [&](bool sidechain) {
+        RoutingDestinationMenu list;
+        list.source = channelId;
+        list.onPick = [this, channelId, sidechain](uint32_t target) {
+            if (m_onAddSend) m_onAddSend(channelId, target, sidechain);
+            m_signature = 0;
+        };
+        return list.build(*m_viewModel);
+    };
+    m_menu = to(false);
+    m_menu->addSeparator();
+    m_menu->addSubmenu("Sidechain into", to(true));
+    showMenu(at);
+}
+
+void UIRoutingMap::openBackgroundMenu(const NUIPoint& at) {
     m_menu = std::make_shared<NUIContextMenu>();
     m_menu->setCloseOnSelection(true);
-    auto sidechain = std::make_shared<NUIContextMenu>();
-    for (const auto& d : m_viewModel->getAvailableDestinations(channelId)) {
-        if (d.id == RoutingGraph::kMaster) continue;
-        const uint32_t target = d.id;
-        const std::string name = channelDisplayName(d.id, d.name);
-        m_menu->addItem(name, [this, channelId, target]() {
-            if (m_onAddSend) m_onAddSend(channelId, target, false);
+    auto fit = std::make_shared<NUIContextMenuItem>("Fit to view");
+    fit->setShortcut("F");
+    fit->setOnClick([this]() {
+        m_fitPending = true;
+        repaint();
+    });
+    m_menu->addItem(fit);
+    auto tidy = std::make_shared<NUIContextMenuItem>("Tidy up");
+    tidy->setEnabled(!placedBoxes().empty());
+    tidy->setOnClick([this]() { tidyUp(); });
+    m_menu->addItem(tidy);
+    if (!m_beforeTidy.empty())
+        m_menu->addItem("Put my layout back", [this]() {
+            std::vector<Aestra::MixerViewModel::RoutingPlacement> boxes;
+            for (const auto& [id, p] : m_beforeTidy) boxes.push_back({id, Aestra::Audio::MixerChannel::RoutingPosition{p.x, p.y}});
+            m_beforeTidy.clear();
+            if (m_viewModel) m_viewModel->arrangeRouting(boxes);
             m_signature = 0;
+            m_fitPending = true;
+            repaint();
         });
-        sidechain->addItem(name, [this, channelId, target]() {
-            if (m_onAddSend) m_onAddSend(channelId, target, true);
-            m_signature = 0;
-        });
-    }
-    m_menu->addSeparator();
-    m_menu->addSubmenu("Sidechain into", sidechain);
     showMenu(at);
 }
 
@@ -508,10 +744,13 @@ void UIRoutingMap::openSendMenu(const NUIPoint& at, uint32_t channelId, uint64_t
     }
     m_menu->addSubmenu("Set level", level);
     m_menu->addSeparator();
-    m_menu->addItem("Delete send", [this, channelId, sendId]() {
+    auto remove = std::make_shared<NUIContextMenuItem>("Delete send");
+    remove->setDestructive(true);
+    remove->setOnClick([this, channelId, sendId]() {
         if (m_onRemoveSend) m_onRemoveSend(channelId, sendId);
         m_signature = 0;
     });
+    m_menu->addItem(remove);
     showMenu(at);
 }
 
@@ -535,11 +774,11 @@ void UIRoutingMap::openNodeMenu(const NUIPoint& at, uint32_t channelId) {
 
 bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
     const NUIPoint& p = event.position;
-    if (!getBounds().contains(p) && !m_patching && !m_panning && m_pressId == 0) return false; // a press owns its release
+    if (!getBounds().contains(p) && !m_patching && !m_panning && m_pressId == 0 && !m_pressWire) return false; // a press owns its release
     const Geometry g = geometry();
     const bool left = event.button == NUIMouseButton::Left;
 
-    if (event.type == NUIMouseEventType::Move || event.pressed) {
+    if ((event.type == NUIMouseEventType::Move && !m_moving && !m_panning) || event.pressed) {
         const int hn = hitNode(p);
         const int hd = hitDirect(p);
         const int he = hn < 0 ? hitEdge(p) : -1;
@@ -556,15 +795,36 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
     }
 
     if (event.type == NUIMouseEventType::Move) {
+        updateCursor(p);
         if (m_patching) {
-            m_patchMouse = p;
+            m_patchMouse = m_dragMouse = p;
             m_patchMods = event.modifiers;
             repaint();
             return true;
         }
+        if (m_moving) {
+            updateMove(p);
+            return true;
+        }
+        const bool travelled = std::abs(p.x - m_pressPos.x) + std::abs(p.y - m_pressPos.y) > kDragStart;
+        if (m_pressId != 0 && m_pressOnNode) {
+            if (travelled) beginMove(p);
+            return true;
+        }
+        if (m_pressWire) {
+            if (travelled) { // pull the wire off its box
+                const Edge wire = *m_pressWire;
+                m_pressWire.reset();
+                if (const Node* from = nodeById(wire.source)) {
+                    m_patchWire = wire;
+                    beginPatch(wire.source, outputPort(*from), p);
+                }
+            }
+            return true;
+        }
         if (m_pressId != 0 && !m_pressOnNode) {
             // A press on a Direct row turns into a patch once it moves.
-            if (std::abs(p.x - m_pressPos.x) + std::abs(p.y - m_pressPos.y) > 5.0f) {
+            if (travelled) {
                 const uint32_t id = m_pressId;
                 m_pressId = 0;
                 beginPatch(id, {g.list.right() - 8.0f, m_pressPos.y}, p);
@@ -575,6 +835,7 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
         if (m_panning) {
             m_cameraX = m_panCamX + (p.x - m_panStart.x);
             m_cameraY = m_panCamY + (p.y - m_panStart.y);
+            m_viewMoved = true;
             clampCamera();
             repaint();
             return true;
@@ -590,7 +851,15 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
             repaint();
             return true;
         }
+        if (g.canvas.contains(p) && (static_cast<int>(event.modifiers) & static_cast<int>(NUIModifiers::Shift)) != 0) {
+            m_cameraX += event.wheelDelta * kWheelNotchPx;
+            m_viewMoved = true;
+            clampCamera();
+            repaint();
+            return true;
+        }
         if (g.canvas.contains(p)) {
+            m_viewMoved = true;
             const float old = m_zoom;
             m_zoom = std::clamp(m_zoom * (1.0f + event.wheelDelta * 0.08f), 0.35f, 2.0f);
             const float wx = (p.x - g.canvas.x - m_cameraX) / old;
@@ -605,8 +874,13 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
     }
 
     if (event.pressed && event.button == NUIMouseButton::Right) {
+        if (m_moving) {
+            cancelMove();
+            return true;
+        }
         if (m_patching) {
             m_patching = false;
+            m_patchWire.reset();
             m_patchRefused.clear();
             repaint();
             return true;
@@ -622,9 +896,29 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
         }
         if (m_hoverEdge >= 0) {
             const Edge& e = m_edges[m_hoverEdge];
-            openSendMenu(p, e.source, e.sendId);
+            if (e.type == Edge::Output) openOutputMenu(p, e.source);
+            else openSendMenu(p, e.source, e.sendId);
             return true;
         }
+        if (g.canvas.contains(p) && !overRail(p)) openBackgroundMenu(p);
+        return true;
+    }
+
+    const auto startPan = [&](NUIMouseButton button) {
+        m_panning = true;
+        m_panButton = button;
+        m_panStart = p;
+        m_panCamX = m_cameraX;
+        m_panCamY = m_cameraY;
+        updateCursor(p);
+    };
+    if (event.pressed && event.button == NUIMouseButton::Middle) {
+        if (g.canvas.contains(p) && !m_moving && !m_patching && !m_panning) startPan(NUIMouseButton::Middle);
+        return true;
+    }
+    if (event.released && event.button == NUIMouseButton::Middle && m_panning && m_panButton == NUIMouseButton::Middle) {
+        m_panning = false;
+        updateCursor(p);
         return true;
     }
 
@@ -675,13 +969,12 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
             m_pressPos = p;
             return true;
         }
-        if (g.canvas.contains(p)) {
-            m_panning = true;
-            m_panStart = p;
-            m_panCamX = m_cameraX;
-            m_panCamY = m_cameraY;
+        if (m_hoverEdge >= 0 && !overRail(p)) {
+            m_pressWire = m_edges[static_cast<size_t>(m_hoverEdge)];
+            m_pressPos = p;
             return true;
         }
+        if (g.canvas.contains(p) && !m_panning) startPan(NUIMouseButton::Left);
         return true;
     }
 
@@ -689,6 +982,21 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
         if (m_patching) {
             m_patchMods = event.modifiers;
             finishPatch(p);
+            updateCursor(p);
+            return true;
+        }
+        if (m_moving) {
+            m_pressId = 0;
+            commitMove();
+            updateCursor(p);
+            return true;
+        }
+        if (m_pressWire) { // a click on a wire picks the channel it leaves
+            const uint32_t id = m_pressWire->source;
+            m_pressWire.reset();
+            if (!getBounds().contains(p)) return true;
+            selectChannel(id);
+            if (m_onNodeSelected) m_onNodeSelected(id);
             return true;
         }
         if (m_pressId != 0) {
@@ -696,11 +1004,13 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
             m_pressId = 0;
             if (!getBounds().contains(p)) return true; // let go somewhere else: not a pick
             selectChannel(id);
+            reveal(id); // the strip that opens at the bottom must not cover what was picked
             if (m_onNodeSelected) m_onNodeSelected(id);
             return true;
         }
-        if (m_panning) {
+        if (m_panning && m_panButton == NUIMouseButton::Left) {
             m_panning = false;
+            updateCursor(p);
             if (std::abs(p.x - m_panStart.x) + std::abs(p.y - m_panStart.y) < 4.0f) selectChannel(0);
             return true;
         }
@@ -732,8 +1042,11 @@ bool UIRoutingMap::onKeyEvent(const NUIKeyEvent& event) {
             const std::string q = lower(m_search);
             for (const auto& n : m_nodes)
                 if (!q.empty() && lower(n.label).find(q) != std::string::npos) {
-                    selectChannel(n.id);
-                    if (m_onNodeSelected) m_onNodeSelected(n.id);
+                    const uint32_t id = n.id;
+                    selectChannel(id);
+                    reveal(id);
+                    m_viewMoved = true;
+                    if (m_onNodeSelected) m_onNodeSelected(id);
                     break;
                 }
             m_searchOpen = false;
@@ -749,8 +1062,13 @@ bool UIRoutingMap::onKeyEvent(const NUIKeyEvent& event) {
     }
 
     if (event.keyCode == NUIKeyCode::Escape) {
+        if (m_moving) {
+            cancelMove();
+            return true;
+        }
         if (m_patching) {
             m_patching = false;
+            m_patchWire.reset();
             m_patchRefused.clear();
             repaint();
             return true;

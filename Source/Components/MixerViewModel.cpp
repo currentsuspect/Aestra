@@ -11,6 +11,7 @@
 #include "../../AestraUI/Widgets/TrackColorPalette.h"
 #include "Models/AutomationPresence.h"
 #include <algorithm>
+#include <utility>
 #include <cstdio>
 #include <unordered_set>
 #include <unordered_map>
@@ -338,6 +339,7 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
         // Sync Sends from Engine (Persistence Fix)
         if (auto* ch = newChannels.back().get()) {
             if (auto* mc = ch->channel) {
+               ch->routingPosition = mc->routingPosition();
                auto engineSends = mc->getSends();
                ch->sends.clear();
                for (const auto& route : engineSends) {
@@ -690,104 +692,7 @@ std::vector<MixerViewModel::Destination> MixerViewModel::getAvailableDestination
     return dests;
 }
 
-void MixerViewModel::addSend(uint32_t channelId) {
-    auto* ch = getChannelById(channelId);
-    if (!ch) return;
-    
-    // Auto-select a meaningful destination (Avoid Master if it's already the main Output)
-    uint32_t defaultTarget = 0; // Fallback to Master
-    std::string defaultName = "Master";
-    
-    auto available = getAvailableDestinations(channelId);
-    for (const auto& dest : available) {
-        // Pick the first available Send that isn't Master (0).
-        // e.g., a Reverb Bus or Group Channel
-        if (dest.id != 0) {
-            defaultTarget = dest.id;
-            defaultName = dest.name;
-            break;
-        }
-    }
-    // Contract D4: sends to master are illegal. No non-master destination
-    // means no send — do not fall back to a master edge.
-    if (defaultTarget == 0) {
-        m_blockedRoutingWarnings[channelId] = "No send destinations available";
-        return;
-    }
-
-    Audio::AudioRoute route{};
-    route.targetChannelId = defaultTarget;
-    route.gain = 0.25f; // -12 dB leaves headroom when adding a parallel path
-    route.sidechainOnly = false;
-
-    // Update Local Model
-    ChannelViewModel::SendViewModel send{};
-    send.targetId = defaultTarget;
-    send.targetName = defaultName;
-    send.gain = 0.25f;
-    send.sidechainOnly = false;
-    ch->sends.push_back(send);
-
-    // Update Engine through the command seam (undoable, validated)
-    if (auto mc = ch->channel) {
-        if (m_commandHistory && m_trackManager) {
-            m_commandHistory->pushAndExecute(std::make_shared<Audio::AddSendCommand>(*m_trackManager, channelId, route));
-        } else {
-            mc->addSend(route);
-        }
-        refreshLocalSendId(ch, mc);
-
-        graphDirty.emit();
-        projectModified.emit();
-    }
-}
-
-void MixerViewModel::addSidechain(uint32_t channelId) {
-    auto* ch = getChannelById(channelId);
-    if (!ch) return;
-
-    uint32_t defaultTarget = 0;
-    std::string defaultName = "Master";
-    auto available = getAvailableDestinations(channelId);
-    for (const auto& dest : available) {
-        if (dest.id != 0) {
-            defaultTarget = dest.id;
-            defaultName = dest.name;
-            break;
-        }
-    }
-    // Contract D4: sends (incl. sidechain) to master are illegal.
-    if (defaultTarget == 0) {
-        m_blockedRoutingWarnings[channelId] = "No send destinations available";
-        return;
-    }
-
-    Audio::AudioRoute route{};
-    route.targetChannelId = defaultTarget;
-    route.gain = 1.0f;
-    route.sidechainOnly = true;
-
-    ChannelViewModel::SendViewModel send{};
-    send.targetId = defaultTarget;
-    send.targetName = defaultName;
-    send.gain = 1.0f;
-    send.sidechainOnly = true;
-    ch->sends.push_back(send);
-
-    if (auto mc = ch->channel) {
-        if (m_commandHistory && m_trackManager) {
-            m_commandHistory->pushAndExecute(std::make_shared<Audio::AddSendCommand>(*m_trackManager, channelId, route));
-        } else {
-            mc->addSend(route);
-        }
-        refreshLocalSendId(ch, mc);
-
-        graphDirty.emit();
-        projectModified.emit();
-    }
-}
-
-void MixerViewModel::addSend(uint32_t channelId, uint32_t targetId, bool sidechainOnly) {
+void MixerViewModel::addSend(uint32_t channelId, uint32_t targetId, bool sidechainOnly, float gain) {
     auto* ch = getChannelById(channelId);
     if (!ch) return;
     if (targetId == 0) {
@@ -808,14 +713,14 @@ void MixerViewModel::addSend(uint32_t channelId, uint32_t targetId, bool sidecha
     } else {
         send.targetName = "Unknown";
     }
-    send.gain = 1.0f;
+    send.gain = gain;
     send.sidechainOnly = sidechainOnly;
     ch->sends.push_back(send);
 
     if (auto mc = ch->channel) {
         Audio::AudioRoute route{};
         route.targetChannelId = (targetId == 0) ? 0xFFFFFFFFu : targetId;
-        route.gain = 1.0f;
+        route.gain = gain;
         route.sidechainOnly = sidechainOnly;
         if (m_commandHistory && m_trackManager) {
             m_commandHistory->pushAndExecute(std::make_shared<Audio::AddSendCommand>(*m_trackManager, channelId, route));
@@ -872,8 +777,34 @@ void MixerViewModel::removeSend(uint32_t channelId, uint64_t sendId) {
     }
 }
 
+void MixerViewModel::previewSendLevel(uint32_t channelId, uint64_t sendId, float linearGain) {
+    auto* ch = getChannelById(channelId);
+    if (!ch || !ch->channel) return;
+    const int localIndex = findLocalSendIndex(*ch, sendId);
+    Audio::AudioRoute route;
+    if (localIndex < 0 || !tryGetEngineRoute(ch->channel, sendId, route)) return;
+    if (!m_sendDrag || m_sendDrag->channelId != channelId || m_sendDrag->sendId != sendId)
+        m_sendDrag = SendDrag{channelId, sendId, route.gain};
+    route.gain = std::isfinite(linearGain) ? std::clamp(linearGain, 0.0f, 4.0f) : 0.0f;
+    ch->sends[static_cast<size_t>(localIndex)].gain = route.gain;
+    ch->channel->setSend(sendId, route);
+    graphDirty.emit();
+}
+
+void MixerViewModel::arrangeRouting(const std::vector<RoutingPlacement>& boxes) {
+    for (const auto& [id, at] : boxes) {
+        auto* ch = getChannelById(id);
+        if (!ch || !ch->channel) continue;
+        ch->channel->setRoutingPosition(at);
+        ch->routingPosition = at;
+    }
+    if (!boxes.empty()) projectModified.emit();
+}
+
 void MixerViewModel::setSendLevel(uint32_t channelId, uint64_t sendId, float linearGain) {
     auto* ch = getChannelById(channelId);
+    // The end of a drag: the undo step goes back to where the drag began, not to its last preview.
+    const auto drag = std::exchange(m_sendDrag, std::nullopt);
     if (!ch) return;
     const int localIndex = findLocalSendIndex(*ch, sendId);
     if (localIndex < 0) return;
@@ -886,6 +817,10 @@ void MixerViewModel::setSendLevel(uint32_t channelId, uint64_t sendId, float lin
         Audio::AudioRoute route;
         if (!tryGetEngineRoute(mc, sendId, route)) {
             return;
+        }
+        if (drag && drag->channelId == channelId && drag->sendId == sendId) {
+            route.gain = drag->startGain;
+            mc->setSend(sendId, route);
         }
         route.gain = linearGain;
         if (m_commandHistory && m_trackManager) {

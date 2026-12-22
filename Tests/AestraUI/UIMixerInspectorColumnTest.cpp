@@ -7,6 +7,9 @@
 #include "MixerViewModel.h"
 #include "UIMixerInspector.h"
 #include "PluginBrowserPanel.h"
+#include "NUIContextMenu.h"
+#include "UISendCard.h"
+#include "Commands/SendToNewReturnCommand.h"
 
 #include "Core/AudioGraph.h"
 #include "Core/ChannelSlotMap.h"
@@ -155,6 +158,135 @@ int main() {
         check(rows >= 12, "the rack has a row for each of the 12 inserts");
         check(std::fabs(rack->getBounds().height - AestraUI::EffectChainRack::heightForRows(rows)) < 0.5f,
               "the rack is as tall as all its rows: no inner scroll the column's wheel would swallow");
+    }
+
+    std::cout << "[10] each send's card edits that send, and only that send (22 Dec: rows were taken for send ids)\n";
+    {
+        Audio::TrackManager project;
+        const uint32_t src = project.addChannel("Vocal")->getChannelId();
+        const uint32_t hall = project.addChannel("Hall")->getChannelId();
+        const uint32_t echo = project.addChannel("Echo")->getChannelId();
+        const uint32_t pad = project.addChannel("Pad")->getChannelId();
+        MixerViewModel model;
+        model.setTrackManager(&project);
+        model.setCommandHistory(&project.getCommandHistory());
+        auto root = std::make_shared<AestraUI::NUIComponent>();
+        root->setBounds({0, 0, 1366, 900});
+        auto panel = std::make_shared<AestraUI::UIMixerInspector>(&model);
+        root->addChild(panel);
+        const auto sync = [&]() {
+            project.buildAndShareSlotMap();
+            model.syncFromEngine(project, *project.getChannelSlotMapShared());
+            panel->setBounds({1000, 20, 236, 860});
+            panel->onResize(236, 860);
+        };
+        sync();
+        model.setSelectedChannelId(static_cast<int32_t>(src));
+        sync();
+
+        const auto click = [&](const AestraUI::NUIRect& r) {
+            auto e = press(r);
+            panel->onMouseEvent(e);
+            e.type = AestraUI::NUIMouseEventType::Up;
+            e.pressed = false;
+            e.released = true;
+            panel->onMouseEvent(e);
+        };
+        const auto menu = [&]() -> AestraUI::NUIContextMenu* {
+            for (const auto& c : root->getChildren())
+                if (auto* m = dynamic_cast<AestraUI::NUIContextMenu*>(c.get()); m && m->isVisible()) return m;
+            return nullptr;
+        };
+        const auto choose = [&](const std::string& text) {
+            auto* m = menu();
+            if (!m) return false;
+            for (const auto& item : m->getItems())
+                if (item->getText() == text && item->isEnabled() && item->getOnClick()) {
+                    const auto pick = item->getOnClick();
+                    m->hide();
+                    pick();
+                    return true;
+                }
+            return false;
+        };
+        const auto sends = [&]() { return project.getChannelById(src)->getSends(); };
+
+        click(panel->addSendRect());
+        check(menu() != nullptr && sends().empty(), "Add a send asks where to, and adds nothing until told");
+        check(choose("Echo") && sends().size() == 1 && sends()[0].targetChannelId == echo, "the send goes to the channel picked");
+        check(std::fabs(sends()[0].gain - 0.25f) < 1e-4f, "at -12 dB");
+        check(panel->expandedSend() == 0 && panel->sendCard(), "and opens, ready to set");
+        sync();
+        click(panel->addSendRect());
+        choose("Hall");
+        sync();
+        check(sends().size() == 2 && sends()[1].targetChannelId == hall && panel->expandedSend() == 1, "a second send, to Hall");
+
+        // The second send's card: only the second changes.
+        click(AestraUI::NUIRect{panel->sendCard()->tapRect().x, panel->sendCard()->tapRect().y, 20, 20});
+        check(sends()[0].postFader && !sends()[1].postFader, "Pre on the second card changes the second send");
+        // The first send's card: only the first changes.
+        click(panel->sendRowRect(0));
+        check(panel->expandedSend() == 0, "the first row opens the first send");
+        const auto kind = panel->sendCard()->kindRect();
+        click({kind.right() - 20, kind.y, 20, kind.height});
+        check(sends()[0].sidechainOnly && !sends()[1].sidechainOnly, "Sidechain on the first card changes the first send");
+        project.getCommandHistory().undo();
+        sync();
+        check(!sends()[0].sidechainOnly, "one undo puts it back");
+
+        // A level drag: heard on the way, one undo step.
+        const auto level = panel->sendCard()->levelRect();
+        const size_t steps = project.getCommandHistory().getUndoStack().size();
+        auto e = press(level);
+        panel->onMouseEvent(e);
+        e.type = AestraUI::NUIMouseEventType::Move;
+        e.button = AestraUI::NUIMouseButton::None;
+        e.pressed = false;
+        for (int i = 0; i < 10; ++i) {
+            e.position.x += 1.0f;
+            panel->onMouseEvent(e);
+        }
+        const float heard = sends()[0].gain;
+        check(heard > 0.3f, "the drag is heard while it moves (" + std::to_string(heard) + ")");
+        e.type = AestraUI::NUIMouseEventType::Up;
+        e.button = AestraUI::NUIMouseButton::Left;
+        e.released = true;
+        panel->onMouseEvent(e);
+        check(std::fabs(sends()[0].gain - heard) < 1e-4f, "and stays where it was let go");
+        check(project.getCommandHistory().getUndoStack().size() == steps + 1, "one undo step for the whole drag");
+        project.getCommandHistory().undo();
+        sync();
+        check(std::fabs(sends()[0].gain - 0.25f) < 1e-4f, "undo goes back to where the drag began");
+
+        click(panel->sendCard()->destinationRect());
+        check(choose("Pad") && sends()[0].targetChannelId == pad && sends()[1].targetChannelId == hall, "the destination list moves this send");
+        click(panel->sendCard()->removeRect());
+        sync();
+        check(sends().size() == 1 && sends()[0].targetChannelId == hall && panel->expandedSend() == -1, "Remove send removes this one");
+
+        click(panel->addSidechainRect());
+        choose("Pad");
+        sync();
+        check(sends().size() == 2 && sends()[1].sidechainOnly && sends()[1].targetChannelId == pad, "Add a sidechain asks too");
+    }
+
+    std::cout << "[11] a send to a new return is one undo step\n";
+    {
+        Audio::TrackManager project;
+        const uint32_t src = project.addChannel("Vocal")->getChannelId();
+        const auto make = std::make_shared<Audio::SendToNewReturnCommand>(project, src, "Return 1", 0.25f);
+        const size_t channels = project.getChannelCount();
+        project.getCommandHistory().pushAndExecute(make);
+        const uint32_t made = make->getCreatedChannelId();
+        const auto sends = [&]() { return project.getChannelById(src)->getSends(); };
+        check(made != 0 && project.getChannelCount() == channels + 1 && sends().size() == 1 && sends()[0].targetChannelId == made,
+              "the channel and the send into it");
+        project.getCommandHistory().undo();
+        check(project.getChannelCount() == channels && sends().empty(), "one undo takes both away");
+        project.getCommandHistory().redo();
+        check(project.getChannelCount() == channels + 1 && sends().size() == 1 && sends()[0].targetChannelId == made,
+              "redo brings back the same channel");
     }
 
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");

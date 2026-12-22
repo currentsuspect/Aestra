@@ -10,6 +10,7 @@
 #include "Commands/CommandHistory.h"
 #include "Commands/PluginCommands.h"
 #include <memory>
+#include <optional>
 #include <vector>
 #include <string>
 #include <unordered_map>
@@ -111,6 +112,7 @@ struct ChannelViewModel {
         bool sidechainOnly{false};
     };
     std::vector<SendViewModel> sends;
+    std::optional<Audio::MixerChannel::RoutingPosition> routingPosition; ///< the user's place for its box in the routing graph
 
     /// What the channel is to the others (V81-M1): a Bus when other channels route their main output into it,
     /// a Return when other channels send to it, else a plain Track. A bus that also receives sends stays a Bus.
@@ -315,16 +317,22 @@ public:
     std::vector<Destination> getAvailableDestinations(uint32_t excludeId) const;
 
     // Send Management
-    void addSend(uint32_t channelId);
-    void addSidechain(uint32_t channelId);
-    void addSend(uint32_t channelId, uint32_t targetId, bool sidechainOnly = false);
+    /// @p gain is linear; a send added from the mixer starts at -12 dB (0.25), which leaves headroom.
+    void addSend(uint32_t channelId, uint32_t targetId, bool sidechainOnly = false, float gain = 1.0f);
     void removeSend(uint32_t channelId, uint64_t sendId);
+    /// One undo step. After previewSendLevel() calls for the same send, that step goes back to before the first of them.
     void setSendLevel(uint32_t channelId, uint64_t sendId, float linearGain);
+    /// Heard at once, no undo step: every move of a drag. End the drag with setSendLevel().
+    void previewSendLevel(uint32_t channelId, uint64_t sendId, float linearGain);
     void setSendDestination(uint32_t channelId, uint64_t sendId, uint32_t targetId);
     void setSendPostFader(uint32_t channelId, uint64_t sendId, bool postFader);
     void setSendSidechainOnly(uint32_t channelId, uint64_t sendId, bool sidechainOnly);
     void setMainOutputDestination(uint32_t channelId, uint32_t targetId);
     std::string getRoutingWarning(uint32_t channelId) const;
+
+    /// Boxes the user placed in the routing graph (an empty position hands the box back to the automatic layout).
+    using RoutingPlacement = std::pair<uint32_t, std::optional<Audio::MixerChannel::RoutingPosition>>;
+    void arrangeRouting(const std::vector<RoutingPlacement>& boxes);
 
     // Mute / Solo
     void toggleMute(uint32_t channelId);
@@ -342,6 +350,12 @@ public:
 
 private:
     std::unordered_map<uint32_t, std::string> m_blockedRoutingWarnings;
+    struct SendDrag {
+        uint32_t channelId;
+        uint64_t sendId;
+        float startGain;
+    };
+    std::optional<SendDrag> m_sendDrag; ///< a send level being dragged
 
     /// Stable storage - pointers remain valid across add/remove
     std::vector<std::unique_ptr<ChannelViewModel>> m_channels;

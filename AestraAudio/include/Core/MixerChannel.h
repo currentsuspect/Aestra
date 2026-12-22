@@ -14,6 +14,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include "AestraAtomicSharedPtr.h"
 #include <string>
 #include <vector>
@@ -194,6 +195,14 @@ public:
     FrozenTrackState& frozenTrack() { return m_frozenTrack; }
     const FrozenTrackState& frozenTrack() const { return m_frozenTrack; }
 
+    /// Where the user put this channel's box in the routing graph (graph units). Empty: the graph places it. Saved with
+    /// the project, never read by the audio thread.
+    struct RoutingPosition {
+        float x{0.0f}, y{0.0f};
+    };
+    const std::optional<RoutingPosition>& routingPosition() const { return m_routingPosition; }
+    void setRoutingPosition(std::optional<RoutingPosition> position) { m_routingPosition = position; }
+
     // processAudio() and its prepareProcessingBuffers() companion were removed
     // in the v0.7.1 dead-code pass. A channel does not render itself: the graph
     // does. AudioGraphBuilder reads getEffectChainSnapshot() into the track
@@ -309,6 +318,7 @@ private:
     std::atomic<bool> m_monitorInput{false};
     std::atomic<int> m_inputChannelIndex{-2}; // -2 = Auto mono, -1 = None, 0 = Input 1, 1 = Input 2, ...
     FrozenTrackState m_frozenTrack;
+    std::optional<RoutingPosition> m_routingPosition;
 
     // Mixer integration
     std::unique_ptr<MixerBus> m_mixerBus;

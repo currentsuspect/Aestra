@@ -2,8 +2,12 @@
 // Drawing for the routing graph (V81-R1). Layout, state and input live in UIRoutingMap.cpp.
 #include "UIRoutingMap.h"
 
+#include "../Graphics/NUIDepth.h"
 #include "ChannelDisplayName.h"
 #include "MixerViewModel.h"
+#include "NUISegmentedControl.h"
+#include "RoutingWire.h"
+#include "SlotText.h"
 #include "TrackColorPalette.h"
 
 #include <algorithm>
@@ -17,6 +21,7 @@ namespace {
 constexpr float kListHeadH = 76.0f;
 constexpr float kListRowH = 30.0f;
 constexpr uint32_t kNoOutput = 0xFFFFFFFFu;
+constexpr float kBoxRadius = 8.0f; // at 100 %
 
 NUIColor argb(uint32_t c) {
     return NUIColor(((c >> 16) & 0xFF) / 255.0f, ((c >> 8) & 0xFF) / 255.0f, (c & 0xFF) / 255.0f, 1.0f);
@@ -66,29 +71,18 @@ void dashedRect(NUIRenderer& r, const NUIRect& rc, const NUIColor& c) {
 
 void UIRoutingMap::drawWire(NUIRenderer& r, NUIPoint a, NUIPoint b, float thickness, const NUIColor& c, bool dashed,
                             bool vertical) {
-    // Horizontal tangents for outputs and sends; a sidechain drops onto the top of its node, so it ends vertical.
-    const float dx = std::max(40.0f, std::abs(b.x - a.x) * 0.5f);
-    const NUIPoint c1{a.x + dx, a.y};
-    const NUIPoint c2 = vertical ? NUIPoint{b.x, b.y - std::max(60.0f, std::abs(b.y - a.y) * 0.6f)}
-                                 : NUIPoint{b.x - dx, b.y};
-    constexpr int kSteps = 40;
-    NUIPoint pts[kSteps + 1];
-    for (int i = 0; i <= kSteps; ++i) {
-        const float t = static_cast<float>(i) / kSteps, u = 1.0f - t;
-        pts[i] = {u * u * u * a.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * b.x,
-                  u * u * u * a.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * b.y};
-    }
-    if (std::abs(a.y - b.y) < 0.5f && !vertical) {
+    const WirePoints pts = wirePoints(a, b, vertical);
+    if (std::abs(a.y - b.y) < 0.5f && !vertical && b.x > a.x) {
         if (!dashed) {
             r.drawLine(a, b, thickness, c);
             return;
         }
     }
     if (!dashed) {
-        r.drawPolyline(pts, kSteps + 1, thickness, c);
+        r.drawPolyline(pts.data(), kWireSteps + 1, thickness, c);
         return;
     }
-    for (int i = 0; i < kSteps; i += 2) r.drawLine(pts[i], pts[i + 1], thickness, c);
+    for (size_t i = 0; i + 1 < pts.size(); i += 2) r.drawLine(pts[i], pts[i + 1], thickness, c);
 }
 
 void UIRoutingMap::onRender(NUIRenderer& r) {
@@ -98,6 +92,7 @@ void UIRoutingMap::onRender(NUIRenderer& r) {
     r.fillRect(b, m_bg);
 
     r.setClipRect(g.canvas);
+    drawGround(r, g);
     drawColumnHeadings(r, g);
     drawEdges(r, g);
     drawNodes(r, g);
@@ -126,9 +121,9 @@ void UIRoutingMap::drawHeader(NUIRenderer& r, const Geometry& g) {
     const float flowLabelW = r.measureText("Signal flow", 11.0f).width;
     m_buttons[2] = {m_buttons[3].x - 24.0f - (32.0f + flowLabelW), h.y + 10.0f, 32.0f + flowLabelW, 28.0f};
     const float segW1 = r.measureText("Custom routes", 11.0f).width + 28.0f;
-    const float segW2 = r.measureText("All tracks", 11.0f).width + 28.0f;
+    const float segW2 = std::max(segW1, r.measureText("All tracks", 11.0f).width + 28.0f); // the switch has equal halves
     m_buttons[1] = {m_buttons[2].x - 24.0f - segW2, h.y + 11.0f, segW2, 26.0f};
-    m_buttons[0] = {m_buttons[1].x - segW1, h.y + 11.0f, segW1, 26.0f};
+    m_buttons[0] = {m_buttons[1].x - segW2, h.y + 11.0f, segW2, 26.0f};
 
     // Close and search glyphs
     {
@@ -156,12 +151,8 @@ void UIRoutingMap::drawHeader(NUIRenderer& r, const Geometry& g) {
     // Segment
     {
         const NUIRect seg{m_buttons[0].x, m_buttons[0].y, m_buttons[0].width + m_buttons[1].width, 26.0f};
-        r.fillRoundedRect(seg, 2.0f, m_bg);
-        r.strokeRoundedRect(seg, 2.0f, 1.0f, m_border);
-        const NUIRect on = m_allTracks ? m_buttons[1] : m_buttons[0];
-        r.fillRoundedRect({on.x + 2, on.y + 2, on.width - 4, on.height - 4}, 2.0f, m_raised);
-        r.drawTextCentered("Custom routes", m_buttons[0], 11.0f, m_allTracks ? m_textSecondary : m_text);
-        r.drawTextCentered("All tracks", m_buttons[1], 11.0f, m_allTracks ? m_text : m_textSecondary);
+        NUISegmentedControl::paintPill(r, seg, {"Custom routes", "All tracks"}, m_allTracks ? 1.0f : 0.0f, m_allTracks ? 1 : 0,
+                                       m_hoverButton == 0 || m_hoverButton == 1 ? m_hoverButton : -1);
     }
 
     // Summary, or the search field
@@ -247,8 +238,22 @@ void UIRoutingMap::drawDirectList(NUIRenderer& r, const Geometry& g) {
     r.clearClipRect();
 }
 
+void UIRoutingMap::drawGround(NUIRenderer& r, const Geometry& g) {
+    // Dots that ride with the graph: they show that the background is a surface you can take hold of, and how far it moved.
+    if (m_nodes.empty()) return;
+    float step = 32.0f * m_zoom;
+    while (step < 22.0f) step *= 2.0f;
+    const auto first = [step](float origin) { return std::fmod(std::fmod(origin, step) + step, step); };
+    const float dot = m_zoom >= 1.0f ? 2.0f : 1.5f;
+    const NUIColor c = m_text.withAlpha(0.10f); // 1.2:1 on the canvas: seen when you look for it, under everything else
+    for (float y = g.canvas.y + first(m_cameraY); y < g.canvas.bottom(); y += step)
+        for (float x = g.canvas.x + first(m_cameraX); x < g.canvas.right(); x += step)
+            r.fillRect({x - dot * 0.5f, y - dot * 0.5f, dot, dot}, c);
+}
+
 void UIRoutingMap::drawColumnHeadings(NUIRenderer& r, const Geometry& g) {
-    if (m_zoom < 0.5f) return;
+    // The headings name the columns of the automatic layout; boxes the user placed are in no column.
+    if (m_zoom < 0.5f || m_arranged || m_moving) return;
     for (int c = 0; c < m_plan.columns; ++c) {
         const float x = g.canvas.x + m_cameraX + static_cast<float>(c) * 288.0f * m_zoom;
         // Headings ride with the graph (40 world units above the first row), so nodes never slide under them.
@@ -264,10 +269,12 @@ void UIRoutingMap::drawEdges(NUIRenderer& r, const Geometry& g) {
         const Node* s = nodeById(e.source);
         if (!s) continue;
         const Node* t = e.target == RoutingGraph::kMaster ? nullptr : nodeById(e.target);
-        if (e.target != RoutingGraph::kMaster && !t) continue;
-        const NUIPoint a = outputPort(*s);
-        NUIPoint bpt = t ? (e.type == Edge::Sidechain ? sidechainPort(*t) : inputPort(*t))
-                         : NUIPoint{g.rail.x, railPortY(a.y)};
+        NUIPoint a, bpt;
+        if (!wireEnds(e, a, bpt)) continue;
+        if (m_patching && m_patchWire && sameWire(e, *m_patchWire)) continue; // it is in the hand
+        const bool grabbed = !m_patching && !m_moving && !m_panning &&
+                             ((m_hoverEdge >= 0 && &e == &m_edges[static_cast<size_t>(m_hoverEdge)]) ||
+                              (m_pressWire && sameWire(e, *m_pressWire)));
 
         bool inChain = false;
         if (tracing) {
@@ -289,6 +296,10 @@ void UIRoutingMap::drawEdges(NUIRenderer& r, const Geometry& g) {
             }
         }
         if (m_patching) c = c.withAlpha(c.a * 0.5f);
+        if (grabbed) {
+            c = e.type == Edge::Sidechain ? m_sidechain : m_text;
+            th = 2.2f;
+        }
         drawWire(r, a, bpt, th, c, e.type == Edge::Sidechain, e.type == Edge::Sidechain);
 
         if (inChain && e.type == Edge::Send && m_zoom >= 0.5f) {
@@ -333,8 +344,15 @@ void UIRoutingMap::drawNodes(NUIRenderer& r, const Geometry&) {
             continue;
         }
         const bool refused = m_patching && refuses(n.id);
-        r.fillRoundedRect(rc, 2.0f, m_node);
-        r.strokeRoundedRect(rc, 2.0f, 1.0f, static_cast<int>(i) == m_hoverNode && !m_patching ? m_textMuted : m_border);
+        // A box is an object on the ground: it brightens under the pointer and lifts while it is held.
+        const bool held = m_moving && n.id == m_pressId;
+        const float radius = kBoxRadius * std::min(1.0f, m_zoom);
+        Depth::ObjectLook look;
+        look.base = held || (static_cast<int>(i) == m_hoverNode && !m_patching && !m_panning) ? m_raised : m_node;
+        look.held = held;
+        look.lightTop = 0.06f;
+        look.shadeBottom = 0.08f;
+        Depth::object(r, rc, radius, look);
         if (refused) {
             // Hatched: this one would loop.
             r.setClipRect(rc);
@@ -382,15 +400,15 @@ void UIRoutingMap::drawNodes(NUIRenderer& r, const Geometry&) {
             r.drawLine({d.x - s, d.y}, {d.x, d.y - s}, 1.2f, m_sidechain);
         }
 
-        if (tracing && !m_trace.contains(n.id)) r.fillRoundedRect(rc, 2.0f, m_bg.withAlpha(0.62f));
-        if (refused) r.fillRoundedRect(rc, 2.0f, m_bg.withAlpha(0.4f));
+        if (tracing && !m_trace.contains(n.id)) r.fillRoundedRect(rc, radius, m_bg.withAlpha(0.62f));
+        if (refused) r.fillRoundedRect(rc, radius, m_bg.withAlpha(0.4f));
         if (n.id == m_selectedId && !m_patching)
-            r.strokeRoundedRect({rc.x - 1, rc.y - 1, rc.width + 2, rc.height + 2}, 2.0f, 1.5f, m_accent);
+            r.strokeRoundedRect({rc.x - 1, rc.y - 1, rc.width + 2, rc.height + 2}, radius + 1.0f, 1.5f, m_accent);
         if (m_patching && n.id == m_patchSource)
-            r.strokeRoundedRect({rc.x - 1, rc.y - 1, rc.width + 2, rc.height + 2}, 2.0f, 1.5f, m_accent);
-        if (m_patching && n.id == patchTo && !refused) r.strokeRoundedRect(rc, 2.0f, 1.5f, m_text);
+            r.strokeRoundedRect({rc.x - 1, rc.y - 1, rc.width + 2, rc.height + 2}, radius + 1.0f, 1.5f, m_accent);
+        if (m_patching && n.id == patchTo && !refused) r.strokeRoundedRect(rc, radius, 1.5f, m_text);
         if (!q.empty() && lower(n.label).find(q) != std::string::npos)
-            r.strokeRoundedRect({rc.x - 4, rc.y - 4, rc.width + 8, rc.height + 8}, 3.0f, 1.5f, m_accent.withAlpha(0.7f));
+            r.strokeRoundedRect({rc.x - 4, rc.y - 4, rc.width + 8, rc.height + 8}, radius + 4.0f, 1.5f, m_accent.withAlpha(0.7f));
     }
     // Near (from 140 %): the selected node opens into its chain, drawn over its neighbours.
     if (m_zoom >= 1.4f && !m_patching)
@@ -453,8 +471,8 @@ void UIRoutingMap::drawRail(NUIRenderer& r, const Geometry& g) {
         patchTarget(m_patchMouse, isMaster);
         toMaster = isMaster;
     }
-    r.fillRoundedRect(rail, 2.0f, m_panel);
-    r.strokeRoundedRect(rail, 2.0f, toMaster ? 1.5f : 1.0f, toMaster ? m_text : m_border);
+    Depth::restingPanel(r, rail, kBoxRadius, m_node);
+    if (toMaster) r.strokeRoundedRect(rail, kBoxRadius, 1.5f, m_text);
     // "MASTER", one letter under the other.
     const char* word = "MASTER";
     for (int i = 0; word[i]; ++i) {
@@ -477,7 +495,7 @@ void UIRoutingMap::drawRail(NUIRenderer& r, const Geometry& g) {
     if (rail.height > 160.0f) {
         const float top = rail.bottom() - 12.0f - mh;
         auto bar = [&](float x, float db) {
-            r.fillRect({x, top, 6.0f, mh}, m_node);
+            r.fillRect({x, top, 6.0f, mh}, m_bg);
             const float f = std::clamp((db + 60.0f) / 60.0f, 0.0f, 1.0f);
             if (f > 0) r.fillRect({x, top + mh * (1.0f - f), 6.0f, mh * f}, m_live);
         };
@@ -490,7 +508,9 @@ void UIRoutingMap::drawPatch(NUIRenderer& r, const Geometry& g) {
     const bool alt = hasMod(m_patchMods, NUIModifiers::Alt);
     const bool shift = hasMod(m_patchMods, NUIModifiers::Shift);
     const NUIColor wire = shift ? m_sidechain : (alt ? m_textSecondary : m_text);
-    drawWire(r, m_patchStartScreen, m_patchMouse, 1.6f, wire, true);
+    const bool moving = m_patchWire.has_value(); // an existing wire in the hand; the keys mean nothing to it
+    const bool sendInHand = moving && m_patchWire->type != Edge::Output;
+    drawWire(r, m_patchStartScreen, m_patchMouse, moving ? 2.2f : 1.6f, moving ? m_text : wire, !moving);
 
     std::string srcName;
     if (const Node* s = nodeById(m_patchSource)) srcName = s->label;
@@ -499,7 +519,7 @@ void UIRoutingMap::drawPatch(NUIRenderer& r, const Geometry& g) {
 
     bool isMaster = false;
     const uint32_t target = patchTarget(m_patchMouse, isMaster);
-    const bool refused = target != kNoOutput && !isMaster && refuses(target);
+    const bool refused = target != kNoOutput && (isMaster ? sendInHand : refuses(target));
     std::string targetName;
     NUIRect anchor{0, 0, 0, 0};
     if (isMaster) {
@@ -524,18 +544,17 @@ void UIRoutingMap::drawPatch(NUIRenderer& r, const Geometry& g) {
             const char* key;
             bool active;
         };
-        std::vector<Row> rows{{"Route output here", "drop", isMaster || (!alt && !shift)}};
-        if (!isMaster) {
+        std::vector<Row> rows{{moving ? "Move the wire here" : "Route output here", "drop", moving || isMaster || (!alt && !shift)}};
+        if (!isMaster && !moving) {
             rows.push_back({"Add a send", "Alt", alt && !shift});
             rows.push_back({"Sidechain into", "Shift", shift});
         }
         const NUIRect card{anchor.x, anchor.bottom() + 8.0f, std::max(184.0f, anchor.width),
                            static_cast<float>(rows.size()) * 28.0f};
-        r.fillRect(card, m_node);
-        r.strokeRect(card, 1.0f, m_border);
+        Depth::floatingCard(r, card, kBoxRadius, m_node);
         for (size_t i = 0; i < rows.size(); ++i) {
             const NUIRect row{card.x, card.y + i * 28.0f, card.width, 28.0f};
-            if (rows[i].active) r.fillRect(row, m_accent);
+            if (rows[i].active) r.fillRoundedRect({row.x + 2.0f, row.y + 2.0f, row.width - 4.0f, row.height - 4.0f}, 6.0f, m_accent);
             const NUIColor tc = rows[i].active ? NUIColor::white() : m_textSecondary;
             r.drawText(rows[i].what, {row.x + 10.0f, row.y + 8.0f}, 11.0f, tc);
             r.drawText(rows[i].key, {row.right() - 10.0f - r.measureText(rows[i].key, 10.0f).width, row.y + 9.0f},
@@ -572,9 +591,11 @@ void UIRoutingMap::drawPatch(NUIRenderer& r, const Geometry& g) {
     // Hint bar
     std::string hint;
     if (target == kNoOutput) hint = srcName + " \xE2\x86\x92 drop on a channel or Master";
+    else if (refused && isMaster) hint = "A send cannot go to Master. Move the output there instead.";
     else if (refused) hint = srcName + " \xE2\x86\x92 " + targetName + " would loop";
-    else if (shift && !isMaster) hint = srcName + " sidechains " + targetName;
-    else if (alt && !isMaster) hint = srcName + " \xE2\x86\x92 " + targetName + " as a send";
+    else if (sendInHand) hint = srcName + " \xE2\x86\x92 " + targetName + (m_patchWire->type == Edge::Sidechain ? " as its sidechain" : " as its send");
+    else if (shift && !isMaster && !moving) hint = srcName + " sidechains " + targetName;
+    else if (alt && !isMaster && !moving) hint = srcName + " \xE2\x86\x92 " + targetName + " as a send";
     else {
         std::string current = "Master";
         if (m_viewModel)
@@ -586,12 +607,11 @@ void UIRoutingMap::drawPatch(NUIRenderer& r, const Geometry& g) {
                 }());
         hint = srcName + " \xE2\x86\x92 " + targetName + (current == targetName ? "" : "  (replaces \xE2\x86\x92 " + current + ")");
     }
-    const std::string keys = "Alt adds a send \xC2\xB7 Shift sidechains \xC2\xB7 Esc cancels";
+    const std::string keys = moving ? "Let go on empty ground to leave it \xC2\xB7 Esc cancels" : "Alt adds a send \xC2\xB7 Shift sidechains \xC2\xB7 Esc cancels";
     const float w1 = r.measureText(hint, 11.0f).width, w2 = r.measureText(keys, 10.5f).width;
     const float w = w1 + w2 + 48.0f;
     const NUIRect bar{g.canvas.x + (g.canvas.width - w) * 0.5f, g.canvas.bottom() - 60.0f, w, 36.0f};
-    r.fillRect(bar, m_node);
-    r.strokeRect(bar, 1.0f, m_border);
+    Depth::floatingCard(r, bar, kBoxRadius, m_node);
     r.drawText(hint, {bar.x + 16.0f, bar.y + 11.0f}, 11.0f, refused ? m_refuse : m_text);
     r.drawText(keys, {bar.x + 32.0f + w1, bar.y + 12.0f}, 10.5f, m_textMuted);
 }
@@ -624,8 +644,7 @@ void UIRoutingMap::drawDetail(NUIRenderer& r, const Geometry& g) {
     if (ch->mainOutputId != 0 && ch->mainOutputId != kNoOutput)
         if (const auto* t = m_viewModel->getChannelById(ch->mainOutputId)) out = channelDisplayName(t->id, t->name);
     if (ch->mainOutputId == 0 && !ch->masterSendEnabled) out = "Off";
-    r.fillRect(m_outputBox, m_node);
-    r.strokeRect(m_outputBox, 1.0f, m_border);
+    Depth::bed(r, m_outputBox, buttonRadius(m_outputBox.height));
     r.drawText(fit(r, out, 11.0f, 160.0f), {m_outputBox.x + 10.0f, m_outputBox.y + 8.0f}, 11.0f, m_text);
     const float ax = m_outputBox.right() - 16.0f, ay = m_outputBox.y + 13.0f;
     r.drawLine({ax - 3, ay - 1}, {ax, ay + 2}, 1.2f, m_textMuted);
@@ -702,8 +721,9 @@ void UIRoutingMap::drawLegend(NUIRenderer& r, const Geometry& g) {
     item("Output", m_textSecondary.withAlpha(0.7f), false);
     item("Send", m_textMuted.withAlpha(0.55f), false);
     item("Sidechain", m_sidechain.withAlpha(0.85f), true);
-    const char* note = m_signalFlow ? "Signal flow is on: wires move while audio plays."
-                                    : "Idle graph is a still image. Ports light with level; nothing moves.";
+    const char* note = m_moving ? "Let go to place it \xC2\xB7 Esc puts it back"
+                       : m_nodes.empty() ? ""
+                                         : "Drag a box to arrange \xC2\xB7 drag the background to move \xC2\xB7 wheel zooms \xC2\xB7 F fits";
     if (x + r.measureText(note, 10.0f).width < g.rail.x - 16.0f) r.drawText(note, {x, y}, 10.0f, m_textMuted.withAlpha(0.8f));
 }
 
