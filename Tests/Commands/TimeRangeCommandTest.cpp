@@ -160,7 +160,6 @@ void testComp() {
         take.id = ClipInstanceID::generate();
         take.durationBeats = 16.0;
         take.durationSeconds = 8.0; // 120 BPM
-        take.sourceId = static_cast<uint64_t>(101 + i);
         pl.addClip(takes[i], take);
     }
     SetCompRangeCommand(*s.tm, trackId, 0.0, 6.0, takes[0]).execute();
@@ -172,13 +171,13 @@ void testComp() {
         for (const auto& c : pl.getLane(track().compLaneId)->clips) {
             if (beat < c.startBeat - 1e-6 || beat >= c.endBeat() - 1e-6) continue;
             std::ostringstream o;
-            o << c.sourceId << "@" << c.sourceOffset + beat - c.startBeat;
+            o << c.name << " @" << c.sourceOffset + beat - c.startBeat;
             out = o.str();
         }
         return out;
     };
     const std::string first = plays(2.0), late = plays(12.0), original = s.state();
-    check(first != "-" && late != "-" && first != late, "the comp plays both takes: " + first + ", " + late);
+    check(first == "Take 1 @2" && late == "Take 2 @12", "the comp plays both takes: " + first + ", " + late);
 
     s.edit(TimeEdit::Add, 4.0, 8.0);
     check(plays(2.0) == first && plays(6.0) == "-" && plays(16.0) == late, "add: silence in the new time, the same music after it: " + plays(16.0));
