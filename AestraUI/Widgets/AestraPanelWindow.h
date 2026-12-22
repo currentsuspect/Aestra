@@ -20,6 +20,7 @@ namespace AestraUI {
 
 // Forward declaration
 class NUIPlatformBridge;
+class PluginEditRecorder;
 
 // ---------------------------------------------------------------------------
 // Shared modal-dialog chrome
@@ -117,6 +118,9 @@ public:
     /// The two-row header (FD-73): row one is the title, the context text and close; row two belongs to the
     /// accessory (preset controls, menu, power). Plugin editors turn it on; every other panel keeps one row.
     void setTwoRowHeader(bool twoRow);
+    /// Undo for the plugin this window edits: one step per gesture.
+    void setEditRecorder(std::shared_ptr<PluginEditRecorder> recorder) { m_editRecorder = std::move(recorder); }
+    PluginEditRecorder* editRecorder() const { return m_editRecorder.get(); }
     bool hasTwoRowHeader() const { return m_twoRowHeader; }
     /// Where the plugin sits ("Channel 1 · Insert 1"), drawn after the title in the two-row header.
     void setPanelContext(const std::string& text);
@@ -250,6 +254,7 @@ private:
     std::string m_contextText;
     bool m_twoRowHeader = false;
     std::shared_ptr<PanelTitleAccessory> m_accessory;
+    std::shared_ptr<PluginEditRecorder> m_editRecorder; ///< after the accessory: it asks the preset bar before it goes
     std::function<void()> m_onClose;
     std::function<void()> m_onWindowDragEnd;
     bool m_closeOnOutsideClick = true;

@@ -102,6 +102,10 @@ UIMixerInspector::UIMixerInspector(Aestra::MixerViewModel* viewModel)
         }
     });
 
+    m_effectRack->setOnSlotMixFinished([this] {
+        if (m_viewModel) m_viewModel->finishInsertMix();
+    });
+
     m_effectRack->setOnSlotMoveRequested([this](int from, int to) {
         if (m_viewModel) {
              auto* ch = m_viewModel->getSelectedChannel();

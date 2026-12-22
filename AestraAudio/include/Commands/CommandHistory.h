@@ -5,6 +5,7 @@
 #include "ICommand.h"
 #include "CommandTransaction.h"
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -174,6 +175,14 @@ public:
      */
     void addOnStateChanged(StateChangedCallback cb);
 
+    /**
+     * @brief Called just before a step joins the history or an undo/redo runs, on the calling thread and off the locks.
+     *
+     * For an edit still in progress (a scroll on a plugin knob) to be recorded first, in the order it was made. @p
+     * stepping is true for undo and redo. What it pushes does not call it again.
+     */
+    void setOnBeforeChange(std::function<void(bool stepping)> cb) { m_onBeforeChange = std::move(cb); }
+
 private:
     std::vector<std::shared_ptr<ICommand>> m_undoStack;
     std::vector<std::shared_ptr<ICommand>> m_redoStack;
@@ -189,6 +198,10 @@ private:
     mutable std::mutex m_mutex;
     mutable std::mutex m_operationMutex;
     std::vector<StateChangedCallback> m_onStateChangedCallbacks;
+
+    std::function<void(bool)> m_onBeforeChange;
+    std::atomic<bool> m_inBeforeChange{false};
+    void beforeChange(bool stepping);
 
     void trimHistory();
     void trimHistoryByMemory();

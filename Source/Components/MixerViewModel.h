@@ -340,7 +340,8 @@ public:
 
     // Insert Management
     void setInsertBypass(uint32_t channelId, int slotIndex, bool bypassed);
-    void setInsertMix(uint32_t channelId, int slotIndex, float mix);
+    void setInsertMix(uint32_t channelId, int slotIndex, float mix); ///< heard at once; finishInsertMix records it
+    void finishInsertMix(); ///< the dry/wet knob was let go: one undo step back to where the drag began
     void moveInsert(uint32_t channelId, int fromSlot, int toSlot);
     void removeInsert(uint32_t channelId, int slot);
 
@@ -355,6 +356,12 @@ private:
         uint64_t sendId;
         float startGain;
     };
+    struct MixDrag {
+        uint32_t channelId;
+        int slot;
+        float startMix;
+    };
+    std::optional<MixDrag> m_mixDrag; ///< an insert's dry/wet being dragged
     std::optional<SendDrag> m_sendDrag; ///< a send level being dragged
 
     /// Stable storage - pointers remain valid across add/remove

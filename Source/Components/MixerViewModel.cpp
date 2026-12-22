@@ -1120,14 +1120,11 @@ void MixerViewModel::setInsertBypass(uint32_t channelId, int slotIndex, bool byp
 
     // Update Engine
     if (auto mc = ch->channel) {
-        mc->getEffectChain().setSlotBypassed(slotIndex, bypassed);
-        if (!bypassed) {
-            if (auto plugin = mc->getEffectChain().getPlugin(static_cast<size_t>(slotIndex))) {
-                plugin->resetWatchdog();
-                if (!plugin->isActive()) {
-                    plugin->activate();
-                }
-            }
+        if (m_trackManager && m_commandHistory) {
+            m_commandHistory->pushAndExecute(std::make_shared<Audio::SetEffectBypassCommand>(
+                *m_trackManager, *mc, static_cast<size_t>(slotIndex), bypassed));
+        } else {
+            mc->getEffectChain().setSlotBypassed(slotIndex, bypassed);
         }
         graphDirty.emit();
         projectModified.emit();
@@ -1143,11 +1140,27 @@ void MixerViewModel::setInsertMix(uint32_t channelId, int slotIndex, float mix) 
 
     // Update Engine
     if (auto mc = ch->channel) {
-        mc->getEffectChain().setSlotDryWetMix(slotIndex, mix);
+        auto& chain = mc->getEffectChain();
+        if (!m_mixDrag || m_mixDrag->channelId != channelId || m_mixDrag->slot != slotIndex) {
+            finishInsertMix();
+            m_mixDrag = MixDrag{channelId, slotIndex, chain.getSlotDryWetMix(static_cast<size_t>(slotIndex))};
+        }
+        chain.setSlotDryWetMix(slotIndex, mix);
         graphDirty.emit();
          // Often mix changes don't need project dirty flag every frame, 
          // but for now we can trigger it or handle throttling elsewhere.
     }
+}
+
+void MixerViewModel::finishInsertMix() {
+    const auto drag = std::exchange(m_mixDrag, std::nullopt);
+    auto* ch = drag ? getChannelById(drag->channelId) : nullptr;
+    if (!ch || !ch->channel || !m_commandHistory || !m_trackManager) return;
+    const auto slot = static_cast<size_t>(drag->slot);
+    const float now = ch->channel->getEffectChain().getSlotDryWetMix(slot);
+    if (now == drag->startMix) return;
+    m_commandHistory->pushExecuted(
+        std::make_shared<Audio::SetEffectMixCommand>(*m_trackManager, *ch->channel, slot, drag->startMix, now));
 }
 
 void MixerViewModel::moveInsert(uint32_t channelId, int fromSlot, int toSlot) {

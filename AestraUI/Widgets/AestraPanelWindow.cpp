@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraPanelWindow.h"
+#include "PluginEditRecorder.h"
 #include "../Graphics/ButtonShape.h"
 #include "Helpers/PanelReach.h"
 #include "Plugin/PluginHost.h"
@@ -415,6 +416,7 @@ void AestraPanelWindow::onUpdate(double deltaTime)
     NUIComponent::onUpdate(deltaTime);
 
     if (m_accessory && m_accessory->onUpdate(deltaTime)) repaint();
+    if (m_editRecorder) m_editRecorder->update(deltaTime, isPointerButtonHeld() || isCursorCaptureActive());
     if (EditorKit::segmentsSliding()) repaint(); // a plugin's segment thumb is on its way to its new cell
 
     if (!m_enforceParentBounds || isDraggingWindow()) return;
