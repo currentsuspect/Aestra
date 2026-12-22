@@ -76,6 +76,7 @@ public:
     std::function<void(Handle handle, uint64_t start, uint64_t end)> onTrimCommit;
 
     // --- geometry the panel and tests read -----------------------------------------------------------------------------
+    bool hasOverview() const; ///< false in a short panel: the hero takes all of it
     AestraUI::NUIRect overviewRect() const;
     AestraUI::NUIRect heroRect() const;
     float heroXOfFrame(double outputFrame) const; ///< x on screen of an output frame (outside the hero when off-window)

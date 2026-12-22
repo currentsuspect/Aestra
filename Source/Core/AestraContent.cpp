@@ -1357,7 +1357,7 @@ void AestraContent::setupArsenalPanels() {
         setDirty(true);
     });
     m_audioClipEditorPanel->setOnDragEnd([this]() { m_sampleEditorDragging = false; });
-    m_audioClipEditorPanel->setMinimumPanelSize(660.0f, 600.0f);
+    m_audioClipEditorPanel->setMinimumPanelSize(480.0f, 320.0f); // the sample editor's: they share one size
     m_audioClipEditorPanel->setOnResizeMove([this](const AestraUI::NUIRect& proposed) {
         m_sampleEditorRect = clampRectToAllowed(proposed, computePlacementRegion());
         if (m_audioClipEditorPanel)
@@ -2192,8 +2192,8 @@ void AestraContent::onResize(int width, int height) {
     if ((m_sampleEditorPanel && m_sampleEditorPanel->isVisible()) ||
         (m_audioClipEditorPanel && m_audioClipEditorPanel->isVisible())) {
         if (m_sampleEditorRect.x == 0.0f && m_sampleEditorRect.y == 0.0f) {
-            m_sampleEditorRect.width = std::min(760.0f, region.width);
-            m_sampleEditorRect.height = std::min(620.0f, region.height);
+            m_sampleEditorRect.width = std::min(760.0f, std::max(480.0f, region.width * 0.8f)); // clear of the edges
+            m_sampleEditorRect.height = std::min(620.0f, std::max(320.0f, region.height * 0.8f));
             m_sampleEditorRect.x = region.x + (region.width - m_sampleEditorRect.width) * 0.5f;
             m_sampleEditorRect.y = region.y + (region.height - m_sampleEditorRect.height) * 0.5f;
         }

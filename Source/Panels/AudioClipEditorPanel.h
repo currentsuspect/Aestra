@@ -177,6 +177,10 @@ private:
     void buildPiecesUI();
     void layoutHeaderLine(AestraUI::NUIRenderer& renderer); ///< the facts, "plays on", the output and the copies note, end to end
     void layoutPiecesUI(float x, float toolY, float width, float viewTop, float viewBottom, float knobY, float groupsRight);
+    void syncPieceRoom();           ///< who shows in a narrow panel: Edges and Trim, or the picked piece
+    void placePieceTurn();          ///< the end of a layout: takes the bounds from whichever is away
+    bool m_pieceHasRoom{false};     ///< which of the two this layout was made for
+    bool m_piecesTakeTurns{false};  ///< too narrow for the piece's controls beside the groups
     void commitTrim(int handle, uint64_t startFrame, uint64_t endFrame); ///< one undo step
     void previewTrim(uint64_t startFrame, uint64_t endFrame);
     void syncTrimKnobs();

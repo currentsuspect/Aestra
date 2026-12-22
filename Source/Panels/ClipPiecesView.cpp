@@ -18,6 +18,7 @@ namespace Audio {
 
 namespace {
 constexpr float kSideMargin = 4.0f;    // with the panel's 16 px: the 20 px the strips sit in from the edge
+constexpr float kHeroFirst = 60.0f; // the hero gets at least this before the overview gets any
 constexpr float kOverviewH = 34.0f;
 constexpr float kOverviewGap = 10.0f;
 constexpr float kBoundaryHitPx = 5.0f; // a click this close to a piece boundary acts on it
@@ -164,14 +165,18 @@ void ClipPiecesView::zoomStep(int direction) {
     setZoom(M::stepZoom(m_zoom, direction));
 }
 
+bool ClipPiecesView::hasOverview() const {
+    return getBounds().height >= kOverviewH + kOverviewGap + kHeroFirst;
+}
+
 NUIRect ClipPiecesView::overviewRect() const {
     const auto b = getBounds();
-    return {b.x + kSideMargin, b.y, std::max(0.0f, b.width - kSideMargin * 2.0f), kOverviewH};
+    return {b.x + kSideMargin, b.y, std::max(0.0f, b.width - kSideMargin * 2.0f), hasOverview() ? kOverviewH : 0.0f};
 }
 
 NUIRect ClipPiecesView::heroRect() const {
     const auto b = getBounds();
-    const float top = b.y + kOverviewH + kOverviewGap;
+    const float top = hasOverview() ? b.y + kOverviewH + kOverviewGap : b.y;
     return {b.x + kSideMargin, top, std::max(0.0f, b.width - kSideMargin * 2.0f), std::max(0.0f, b.bottom() - top)};
 }
 
@@ -230,6 +235,8 @@ void ClipPiecesView::drawPeaks(NUIRenderer& renderer, const NUIRect& rect, uint6
 }
 
 void ClipPiecesView::drawOverview(NUIRenderer& renderer) {
+    if (!hasOverview())
+        return;
     const NUIRect strip = overviewRect();
     renderer.fillRect(strip, themed("timelineBed"));
     drawPeaks(renderer, strip, 0, m_sourceFrames, false, themed("textMuted"));

@@ -341,6 +341,70 @@ public:
     }
 };
 
+// The panel shares its size with the sample editor, which goes down to 480 x 320. At that size the clip editor used to hide the
+// waveform and run its tools into each other, so it kept a minimum of 660 x 600: too tall to shrink on a laptop.
+void testSmallSizes() {
+    std::cout << "the sample editor's sizes\n";
+    for (const NUIRect size : {NUIRect{0.0f, 0.0f, 480.0f, 320.0f}, NUIRect{0.0f, 0.0f, 480.0f, 620.0f}, NUIRect{0.0f, 0.0f, 600.0f, 420.0f},
+                               NUIRect{0.0f, 0.0f, 760.0f, 320.0f}, NUIRect{0.0f, 0.0f, 760.0f, 620.0f}}) {
+        const std::string at = " at " + std::to_string(int(size.width)) + " x " + std::to_string(int(size.height));
+        Rig rig;
+        AudioClipEditorPanel panel(rig.tm);
+        panel.setBounds(size);
+        Hooks hooks;
+        wireHooks(panel, hooks);
+        panel.openClip(rig.first);
+        const auto view = panel.piecesView();
+        for (const bool picked : {false, true}) {
+            if (picked) {
+                const NUIRect hero = view->heroRect();
+                view->onMouseEvent(mouse({hero.x + 30.0f, hero.y + hero.height * 0.5f}, true, false));
+                view->onMouseEvent(mouse({hero.x + 30.0f, hero.y + hero.height * 0.5f}, false, true));
+            }
+            check((view->selected() >= 0) == picked, std::string(picked ? "a piece is picked" : "no piece is picked") + at);
+            check(view->isVisible() && view->heroRect().height >= 40.0f, "the waveform shows" + at);
+            struct Box {
+                std::string name;
+                NUIRect r;
+            };
+            std::vector<Box> boxes{{"waveform", view->getBounds()}};
+            size_t knobs = 0;
+            for (const auto& b : findAll<NUIButton>(panel))
+                if (b->isVisible()) boxes.push_back({"button " + b->getText(), b->getBounds()});
+            for (const auto& k : findAll<ClipKnob>(panel))
+                if (k->isVisible()) boxes.push_back({"knob " + std::to_string(++knobs), k->getBounds()});
+            for (const auto& s : findAll<ClipSwitch>(panel)) boxes.push_back({"switch", s->getBounds()});
+            bool inside = true, apart = true;
+            for (size_t i = 0; i < boxes.size(); ++i) {
+                const auto& a = boxes[i].r;
+                if (a.x < 0.0f || a.y < 0.0f || a.right() > size.width || a.bottom() > size.height) {
+                    inside = false;
+                    std::cout << "    outside: " << boxes[i].name << "\n";
+                }
+                for (size_t j = i + 1; j < boxes.size(); ++j) {
+                    const auto& b = boxes[j].r;
+                    if (a.x + 0.5f < b.right() && b.x + 0.5f < a.right() && a.y + 0.5f < b.bottom() && b.y + 0.5f < a.bottom()) {
+                        apart = false;
+                        std::cout << "    overlap: " << boxes[i].name << " and " << boxes[j].name << "\n";
+                    }
+                }
+            }
+            check(inside, "every control is inside the panel" + at);
+            check(apart, "no control sits on another" + at);
+            check(knobs >= (picked ? 6u : 8u), "the knobs show" + at);
+            RecordingRenderer renderer;
+            panel.onRender(renderer);
+            bool fits = true;
+            for (const auto& r : renderer.texts)
+                if (r.right > size.width + 0.5f || r.left < -0.5f || (r.centred && r.right - r.left > r.boxWidth + 0.5f)) {
+                    fits = false;
+                    std::cout << "    does not fit: \"" << r.text << "\"\n";
+                }
+            check(fits, "all text fits" + at);
+        }
+    }
+}
+
 void testHierarchyAndTextFit() {
     std::cout << "one accent action; text fits at the narrowest\n";
     Rig rig;
@@ -423,6 +487,7 @@ int main() {
     testTrim();
     testZoomAndSlice();
     testHierarchyAndTextFit();
+    testSmallSizes();
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");
     return g_failures == 0 ? 0 : 1;
 }
