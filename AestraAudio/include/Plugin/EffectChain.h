@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "EffectSlotBlend.h"
 #include "PluginHost.h"
 
 #include <array>
@@ -20,11 +21,12 @@ class PluginManager;
 class EffectChainSnapshot;
 
 /**
- * @brief RT-visible automatic bypass state for unsafe plugin output.
+ * @brief What the audio thread shares with the control thread about one slot's occupant. It moves with the plugin.
  */
 struct EffectSlotFaultState {
-    std::atomic<bool> bypassedByNonFiniteOutput{false};
+    std::atomic<bool> bypassedByNonFiniteOutput{false}; ///< Automatic bypass for unsafe plugin output
     std::atomic<uint64_t> nonFiniteOutputCount{0};
+    EffectSlotBlend blend; ///< Dry/wet and the on/off fade
 };
 
 /**
@@ -537,8 +539,6 @@ private:
     mutable bool m_lastCaptureFailed{false};
     void announceLatency();
 
-    // Pre-allocated buffers for dry/wet mixing
-    std::vector<float> m_dryBuffer;
     uint32_t m_maxBlockSize = 0;
     double m_sampleRate = 44100.0;
 
@@ -547,6 +547,7 @@ private:
     // ==============================
 
     void publishSnapshot();
+    void prepareBlends(); ///< Room for each effect's dry sound, at its present latency
 };
 
 /**
@@ -646,7 +647,7 @@ public:
      * @param numFrames Number of frames to process
      * @param sidechainInputs Optional sidechain input channels
      * @param numSidechainChannels Number of sidechain channels
-     * @param dryBuffer Pre-allocated buffer for dry/wet mixing (stereo, numFrames * 2 size required)
+     * @param dryBuffer Unused: each slot now keeps its own dry sound (EffectSlotBlend)
      */
     void process(float** buffer, uint32_t numChannels, uint32_t numFrames,
                  const float* const* sidechainInputs, uint32_t numSidechainChannels,
