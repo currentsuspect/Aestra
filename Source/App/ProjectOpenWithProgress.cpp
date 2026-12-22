@@ -93,6 +93,7 @@ void AestraApp::finishProjectOpen(const std::shared_ptr<Aestra::ProjectOpenJob>&
 }
 
 void AestraApp::stopProjectOpenWorker() {
+    stopDemoSongDownload();
     if (m_projectOpen)
         m_projectOpen->progress->cancel.store(true);
     if (m_projectOpenThread.joinable())

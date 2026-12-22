@@ -54,6 +54,8 @@ class SettingsDialog;
 class AboutPanel;
 class ProjectLoadingOverlay;
 struct ProjectOpenJob;
+struct DemoSongDownload;
+struct ContentPackResult;
 namespace Audio { class TakesPanel; class DecodedProjectAssets; }
 }
 namespace AestraUI { class NUIContextMenu; }
@@ -194,6 +196,10 @@ private:
     /// File > Open Recent listing them (newest first, missing files left out).
     void rememberRecentProject(const std::string& path);
     void addOpenRecentMenu(AestraUI::NUIContextMenu& menu);
+    void addDemoSongItem(AestraUI::NUIContextMenu& menu); // DemoSong.cpp
+    void openDemoSong(); ///< fetches it first when it is not on this computer yet
+    void demoSongArrived(const Aestra::ContentPackResult& result);
+    void stopDemoSongDownload();
     /// File > Import MIDI File..., Export Audio..., Export Selected Pattern as MIDI... (MidiFileMenu.cpp).
     void addImportExportMenu(AestraUI::NUIContextMenu& menu);
     /// The timeline's view in the project's UI state: track heights (ProjectLifecycle.cpp).
@@ -285,6 +291,7 @@ private:
     std::shared_ptr<Aestra::BounceJob> m_bounceJob;
     std::shared_ptr<Aestra::ProjectOpenJob> m_projectOpen; ///< an open whose audio is decoding (openProjectWithProgress)
     std::thread m_projectOpenThread;
+    std::shared_ptr<Aestra::DemoSongDownload> m_demoSongDownload; ///< set while the demo song is coming down
     std::shared_ptr<Aestra::ProjectLoadingOverlay> m_projectLoadingOverlay;
     const Aestra::Audio::DecodedProjectAssets* m_predecodedAssets = nullptr; ///< set only around that open's final load
     Aestra::RecoveryInfo::Info recoveryInfoFor(const std::string& originalProjectPath, const std::vector<std::string>& candidates);

@@ -9,6 +9,8 @@
 //                                                     deep-filter). PUBLIC and read-only: no founder key, nothing noted. The app
 //                                                     pins each file's SHA-256 in its own code, so this host cannot swap one.
 //   PUT      /tools/<tool>/<version>/<file>           the owner uploads one (tools/update/publish_tool.sh), with the UPLOAD_KEY
+//   GET|HEAD /packs/<pack>/<version>/<file>           PUBLIC. Sounds and projects fetched on request (the demo song);
+//   PUT      /packs/<pack>/<version>/<file>           published once with the UPLOAD_KEY (tools/update/publish_pack.sh)
 //   GET|HEAD /download/<windows|linux>                PUBLIC. Redirects to the newest installer on `stable` (the website's
 //                                                     download buttons point here, so a new build needs no site change)
 //   PUT      /stable/<platform>/installer.json        CI names the newest installer (tools/update/publish_installer.sh),
@@ -62,6 +64,15 @@ export function parseToolRoute(pathname) {
   const [, tool, version, file] = parts;
   if (!TOOL.test(tool) || !VERSION.test(version) || !FILE.test(file) || file.includes('..')) return null;
   return { tool, version, file, isTool: true, key: `tools/${tool}/${version}/${file}` };
+}
+
+/** /packs/<pack>/<version>/<file>: sounds and projects the app offers but does not ship. Published once, like a build. */
+export function parsePackRoute(pathname) {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts.length !== 4 || parts[0] !== 'packs') return null;
+  const [, pack, version, file] = parts;
+  if (!TOOL.test(pack) || !VERSION.test(version) || !FILE.test(file) || file.includes('..') || file.endsWith('.json')) return null;
+  return { pack, version, file, isPack: true, key: `packs/${pack}/${version}/${file}` };
 }
 
 /** /download/<windows|linux> -> the platform, or null. */
@@ -139,6 +150,7 @@ function isUploader(req, env) {
  * corrected in place at its pinned URL (publish_tool.sh), which a cached copy would hide.
  */
 function edgeCacheable(route) {
+  if (route.isPack) return true;
   return !route.isTool && route.channel === 'stable' && !route.file.endsWith('.json');
 }
 
@@ -437,6 +449,16 @@ export default {
         return json({ ok: true });
       }
       return json({ error: 'method' }, 405);
+    }
+    const pack = parsePackRoute(pathname);
+    if (pack) {
+      if (req.method === 'GET' || req.method === 'HEAD') return serve(req, env, pack, ctx);
+      if (req.method !== 'PUT') return json({ error: 'method' }, 405);
+      if (!isUploader(req, env)) return json({ error: 'auth' }, 401);
+      const length = Number(req.headers.get('content-length') ?? 0);
+      if (!req.body || !(length > 0)) return json({ error: 'body' }, 400);
+      if (length > MAX_UPLOAD_BYTES) return json({ error: 'too large' }, 413);
+      return putOnce(req, env, pack.key, length);
     }
     const download = parseDownloadRoute(pathname);
     if (download) {

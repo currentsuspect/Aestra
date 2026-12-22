@@ -201,6 +201,7 @@ void AestraApp::addOpenRecentMenu(AestraUI::NUIContextMenu& menu) {
         });
     }
     menu.addSubmenu("Open recent", recent);
+    addDemoSongItem(menu);
 }
 
 // --- Timeline confirmations --------------------------------------------------

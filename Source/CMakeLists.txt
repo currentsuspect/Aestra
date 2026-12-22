@@ -38,6 +38,9 @@ set(Aestra_SOURCES
     App/ProjectLifecycle.cpp
     App/ProjectBrowserWiring.cpp
     App/ProjectOpenWithProgress.cpp
+    App/ContentPack.cpp
+    App/ContentPack.h
+    App/DemoSong.cpp
     App/MidiFileMenu.cpp
     App/FilePickerWiring.cpp
 	
