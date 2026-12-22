@@ -37,6 +37,9 @@ enum class ChordQuality {
     Major, Minor, Diminished, Augmented, Sus2, Sus4,
     Dominant7, Major7, Minor7, HalfDiminished7, Diminished7,
     Major6, Minor6, Add9,
+    Power, MinorAdd9, MinorMajor7, Dominant7Sus4,
+    Dominant9, Major9, Minor9, Dominant7Flat9, Dominant7Sharp9,
+    Dominant11, Minor11, Dominant13, Major13, Minor13,
     Count
 };
 
