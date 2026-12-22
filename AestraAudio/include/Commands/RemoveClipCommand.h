@@ -26,6 +26,7 @@ public:
 
         m_clipState = *clip;
         m_laneId = m_model.findClipLane(m_clipId);
+        m_index = m_model.clipIndex(m_clipId);
 
         // Remove the clip
         m_model.removeClip(m_clipId);
@@ -38,7 +39,7 @@ public:
             return;
 
         // Re-add the clip with its original state
-        m_model.addClip(m_laneId, m_clipState);
+        m_model.addClip(m_laneId, m_clipState, m_index);
 
         m_executed = false;
     }
@@ -63,6 +64,7 @@ private:
     // State for undo
     ClipInstance m_clipState;
     PlaylistLaneID m_laneId;
+    size_t m_index = 0;
     bool m_executed = false;
 };
 

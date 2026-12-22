@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <limits>
 #include <mutex>
@@ -372,9 +373,11 @@ public:
      * @brief Add a clip to a lane
      * @param laneId Target lane
      * @param clip Clip to add (ID will be generated if invalid)
+     * @param at Place among the lane's clips; past the end adds it last. Later clips draw over earlier ones, so undoing
+     *           a delete gives the place clipIndex() read, or the clip comes back on top of the ones that covered it.
      * @return The clip's ID
      */
-    ClipInstanceID addClip(const PlaylistLaneID& laneId, const ClipInstance& clip) {
+    ClipInstanceID addClip(const PlaylistLaneID& laneId, const ClipInstance& clip, size_t at = SIZE_MAX) {
         std::unique_lock<std::shared_mutex> lock(m_mutex);
 
         auto it = m_laneMap.find(laneId);
@@ -386,11 +389,24 @@ public:
             newClip.id = ClipInstanceID::generate();
         }
 
-        m_lanes[it->second].clips.push_back(newClip);
+        auto& clips = m_lanes[it->second].clips;
+        clips.insert(clips.begin() + static_cast<std::ptrdiff_t>(std::min(at, clips.size())), newClip);
         m_clipLaneMap[newClip.id] = laneId;
 
         notifyClipChanged(newClip.id);
         return newClip.id;
+    }
+
+    /** @brief The clip's place among its lane's clips, SIZE_MAX if it is not there. */
+    size_t clipIndex(const ClipInstanceID& clipId) const {
+        std::shared_lock<std::shared_mutex> lock(m_mutex);
+        const auto laneIt = m_clipLaneMap.find(clipId);
+        const auto idx = laneIt == m_clipLaneMap.end() ? m_laneMap.end() : m_laneMap.find(laneIt->second);
+        if (idx == m_laneMap.end()) return SIZE_MAX;
+        const auto& clips = m_lanes[idx->second].clips;
+        for (size_t i = 0; i < clips.size(); ++i)
+            if (clips[i].id == clipId) return i;
+        return SIZE_MAX;
     }
 
     /**

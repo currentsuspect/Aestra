@@ -89,8 +89,11 @@ add_executable(QaMuseStateRegressionTest
     ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp)
 target_link_libraries(QaMuseStateRegressionTest PRIVATE AestraAudio)
 target_include_directories(QaMuseStateRegressionTest PRIVATE $<TARGET_PROPERTY:MuseStateFuzzTest,INCLUDE_DIRECTORIES>)
-add_test(NAME QaMuseStateRegressionTest COMMAND QaMuseStateRegressionTest)
-set_tests_properties(QaMuseStateRegressionTest PROPERTIES
+foreach(qa_case QA-002 QA-003 QA-005 QA-006 QA-007)
+    add_test(NAME QaMuseStateRegressionTest_${qa_case} COMMAND QaMuseStateRegressionTest ${qa_case})
+    list(APPEND qa_muse_state_tests QaMuseStateRegressionTest_${qa_case})
+endforeach()
+set_tests_properties(${qa_muse_state_tests} PROPERTIES
     LABELS "adversarial;regression;commands;serialization;contract:durability"
     ENVIRONMENT "AESTRA_HEADLESS=1"
     TIMEOUT 120)
@@ -135,9 +138,9 @@ set_tests_properties(QaAutomationStepOrderRegressionTest PROPERTIES
 
 # These tests reproduce open findings and fail on develop today (Dec 2026). They are registered but disabled so
 # the suite stays green; each fix PR removes its test from this list in the same change.
-#   MuseStateFuzzTest            QA-001/002/003/005/006/007 (any finding fails the run)
+#   MuseStateFuzzTest            QA-001/003 and unused sources after undo (any finding fails the run)
 #   UntrustedInputFuzzTest       QA-017 (unstable project round trips)
-#   QaMuseStateRegressionTest    QA-002/003/005/006/007
+#   QaMuseStateRegressionTest    QA-003
 set_tests_properties(
-    MuseStateFuzzTest UntrustedInputFuzzTest QaMuseStateRegressionTest
+    MuseStateFuzzTest UntrustedInputFuzzTest QaMuseStateRegressionTest_QA-003
     PROPERTIES DISABLED TRUE)
