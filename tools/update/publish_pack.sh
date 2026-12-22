@@ -9,7 +9,7 @@
 # Environment: AESTRA_UPDATE_UPLOAD_KEY (the Worker's UPLOAD_KEY). AESTRA_UPDATE_BASE overrides the host (tests only).
 set -euo pipefail
 
-pack=${1:?pack, e.g. demo-song}; version=${2:?version, e.g. 1.0.0}; file=${3:?file}; want=${4:?expected sha256}
+pack=${1:?pack, e.g. red-sunflower}; version=${2:?version, e.g. 1.0.0}; file=${3:?file}; want=${4:?expected sha256}
 base=${AESTRA_UPDATE_BASE:-https://update.aestra.studio}
 : "${AESTRA_UPDATE_UPLOAD_KEY:?set AESTRA_UPDATE_UPLOAD_KEY}"
 

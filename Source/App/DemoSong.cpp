@@ -27,7 +27,7 @@ struct DemoSongDownload {
 using namespace Aestra;
 
 void AestraApp::addDemoSongItem(AestraUI::NUIContextMenu& menu) {
-    auto item = std::make_shared<AestraUI::NUIContextMenuItem>("Demo song");
+    auto item = std::make_shared<AestraUI::NUIContextMenuItem>("Demo song: " + demoSongPack().title);
     if (m_demoSongDownload) {
         item->setShortcut("Downloading " + std::to_string(m_demoSongDownload->percent.load()) + "%");
         item->setEnabled(false);

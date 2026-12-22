@@ -21,7 +21,7 @@
 namespace Aestra {
 
 struct ContentPack {
-    std::string id;      ///< "demo-song"
+    std::string id;      ///< "red-sunflower"
     std::string version; ///< "1.0.0"
     std::string title;   ///< the folder and project name people see
     std::string sha256;  ///< lower-case hex, pinned

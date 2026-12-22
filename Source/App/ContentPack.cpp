@@ -47,7 +47,7 @@ std::string jsonEscaped(const std::string& text) {
 } // namespace
 
 const ContentPack& demoSongPack() {
-    static const ContentPack pack{"demo-song", "1.0.0", "Aestra Demo Song", "8e85076d8ceca98d20a4e9f17e8f0d9f7a8553387367b4128995bfa5fae69704", 12677060};
+    static const ContentPack pack{"red-sunflower", "1.0.0", "Red Sunflower", "8e85076d8ceca98d20a4e9f17e8f0d9f7a8553387367b4128995bfa5fae69704", 12677060};
     return pack;
 }
 
