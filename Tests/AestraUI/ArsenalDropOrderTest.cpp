@@ -18,6 +18,7 @@
 #include "NUIDragDrop.h"
 #include "UnitRow.h"
 
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -133,6 +134,29 @@ void testPluginDropResult() {
     check(accepted.accepted, "D: a good load accepts the drop");
 }
 
+// The loader remembers the sound a unit had, so a failed load and an undo can put it back. It can only do that if
+// nothing has touched the unit before it runs: the row used to rename and enable it first (owner's pass, 22 Dec 2026).
+void testReplacingASoundLeavesTheUnitToTheLoader() {
+    Rig rig;
+    auto& units = rig.tm->getUnitManager();
+    const auto id = units.createUnit("Kick - Deep");
+    units.setUnitEnabled(id, false);
+    rig.arsenal->refreshUnits();
+    std::string nameAtLoad;
+    bool enabledAtLoad = true;
+    rig.arsenal->setOnSampleDroppedToUnit([&](Aestra::Audio::UnitID unit, const std::string&) {
+        nameAtLoad = units.getUnit(unit)->name;
+        enabledAtLoad = units.getUnit(unit)->isEnabled;
+    });
+    const std::function<void(NUIComponent&)> dropOnRow = [&](NUIComponent& node) {
+        if (auto* row = dynamic_cast<UnitRow*>(&node); row && row->getUnitId() == id) row->onDrop(rig.data, {800.0f, 300.0f});
+        else for (const auto& child : std::vector<std::shared_ptr<NUIComponent>>(node.getChildren())) dropOnRow(*child);
+    };
+    dropOnRow(*rig.arsenal);
+    check(nameAtLoad == "Kick - Deep", "E: the loader sees the unit's own name");
+    check(!enabledAtLoad, "E: and whether it was on");
+}
+
 } // namespace
 
 int main() {
@@ -140,5 +164,6 @@ int main() {
     testMoveOverArsenal();
     testArsenalOpensUnderStillPointer();
     testPluginDropResult();
+    testReplacingASoundLeavesTheUnitToTheLoader();
     return g_failures == 0 ? 0 : 1;
 }

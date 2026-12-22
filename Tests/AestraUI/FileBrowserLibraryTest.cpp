@@ -265,6 +265,28 @@ void testFavoritesListAcrossFolders() {
     CHECK(browser->getCurrentPath() == startPath, "and returns to the folder underneath");
 }
 
+// Owner, 2026-12-22: remove the default "Purple" collection.
+void testRetiredPurpleCollectionGoesOnlyWhenUnused() {
+    Sandbox box("purple");
+    const auto has = [](const FileBrowser& b, const char* name) {
+        const auto& c = b.getCollections();
+        return std::find(c.begin(), c.end(), name) != c.end();
+    };
+    CHECK(!has(*makeBrowser(), "Purple") && has(*makeBrowser(), "Drums"), "a new library starts without it");
+
+    const auto loaded = [&](const std::string& json) {
+        const std::string path = (box.home / "library.json").string();
+        std::ofstream(path) << json;
+        auto browser = makeBrowser();
+        CHECK(browser->loadState(path), "state loads");
+        return browser;
+    };
+    CHECK(!has(*loaded(R"({"version":3,"collections":["Purple","Drums"]})"), "Purple"), "an unused one is dropped");
+    CHECK(has(*loaded(R"({"version":3,"collections":["Purple","Drums"],"tagsByPath":{"/a/b.wav":["Purple"]}})"), "Purple"),
+          "one with sounds in it stays");
+    CHECK(has(*loaded(R"({"version":4,"collections":["Drums","Purple"]})"), "Purple"), "one you make yourself later stays");
+}
+
 void testCollectionListsTaggedItemsAnywhere() {
     Sandbox box("collection");
     auto browser = makeBrowser();
@@ -272,13 +294,13 @@ void testCollectionListsTaggedItemsAnywhere() {
 
     // Tagged item lives outside the folder on screen: the old tag filter only
     // searched the current tree, so it could never appear.
-    browser->toggleTag((box.home / "Music" / "pad.wav").string(), "Purple");
-    CHECK(clickNav(*browser, FileBrowser::BrowserNavAction::Collection, "Purple"), "Purple row is shown");
+    browser->toggleTag((box.home / "Music" / "pad.wav").string(), "Drums");
+    CHECK(clickNav(*browser, FileBrowser::BrowserNavAction::Collection, "Drums"), "Drums row is shown");
     CHECK(waitForScan(*browser), "collection listing finishes");
-    CHECK(browser->isShowingListing() && browser->getListingTitle() == "Purple", "Purple collection is open");
+    CHECK(browser->isShowingListing() && browser->getListingTitle() == "Drums", "Drums collection is open");
     CHECK(listedNames(*browser) == std::vector<std::string>{"pad.wav"}, "tagged file from another folder is listed");
 
-    browser->toggleTag((box.home / "Music" / "pad.wav").string(), "Purple");
+    browser->toggleTag((box.home / "Music" / "pad.wav").string(), "Drums");
     CHECK(waitForScan(*browser), "collection refresh finishes");
     CHECK(listedNames(*browser).empty(), "untagging removes it from the open collection");
 }
@@ -380,7 +402,7 @@ void testUserCollections() {
         browser->toggleTag(kick, "Kicks");
         CHECK(browser->renameCollection("Kicks", " 808s "), "rename");
         CHECK(browser->hasTag(kick, "808s") && !browser->hasTag(kick, "Kicks"), "members follow a rename");
-        CHECK(!browser->renameCollection("808s", "Purple"), "rename onto an existing name refused");
+        CHECK(!browser->renameCollection("808s", "Drums"), "rename onto an existing name refused");
     }
     auto restored = makeBrowser();
     CHECK(waitForScan(*restored), "initial scan finishes");
@@ -850,6 +872,7 @@ int main() {
     testBrowsesOutsideLibraryRoot();
     testSystemPlaceRowNavigates();
     testFavoritesListAcrossFolders();
+    testRetiredPurpleCollectionGoesOnlyWhenUnused();
     testCollectionListsTaggedItemsAnywhere();
     testCategoryFolderShowsUntaggedFiles();
     testLibraryStateRoundTrip();

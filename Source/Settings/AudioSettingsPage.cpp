@@ -254,7 +254,6 @@ void AudioSettingsPage::createUI() {
     m_latencyLabel = createLabel("Est. Latency: -- ms");
     m_qualityPresetLabel = createLabel("Quality Preset:");
     m_resamplingLabel = createLabel("Resampling:");
-    m_ditheringLabel = createLabel("Dithering:");
     m_dcRemovalLabel = createLabel("DC Removal:");
     m_softClippingLabel = createLabel("Master Limiter:");
     m_previewDuckingLabel = createLabel("Preview Ducking:");
@@ -388,12 +387,6 @@ void AudioSettingsPage::createUI() {
     m_resamplingDropdown->addItem("Standard (Cubic)", 2);
     m_resamplingDropdown->addItem("High (Sinc64)", 3);
     
-    m_ditheringDropdown = createDropdown([this](int idx) { m_dirty = true; });
-    m_ditheringDropdown->addItem("None", (int)DitheringMode::None);
-    m_ditheringDropdown->addItem("Triangular (TPDF)", (int)DitheringMode::Triangular);
-    m_ditheringDropdown->addItem("High Pass", (int)DitheringMode::HighPass);
-    m_ditheringDropdown->addItem("Noise Shaped", (int)DitheringMode::NoiseShaped);
-
     m_previewDuckingDropdown = createDropdown([this](int idx) {
         (void)idx;
         m_dirty = true;
@@ -405,7 +398,7 @@ void AudioSettingsPage::createUI() {
     m_previewDuckingDropdown->setSelectedByValue(6);
     
     // The preset's callback is muted while the page is built, so fill its dependents directly: before this the
-    // Resampling and Dithering boxes opened on "Select an option...".
+    // Resampling box opened on "Select an option...".
     m_qualityPresetDropdown->setSelectedByValue(2);
     applyQualityPreset(2);
     
@@ -530,13 +523,6 @@ void AudioSettingsPage::applyEngineSettings() {
         m_audioEngine->setInterpolationQuality(engineQ);
     }
 
-    // 2. Dithering
-    int ditherIdx = m_ditheringDropdown->getSelectedIndex();
-    if (m_audioEngine && ditherIdx >= 0) {
-        DitheringMode mode = (DitheringMode)m_ditheringDropdown->getSelectedValue();
-        m_audioEngine->setDitheringMode(mode);
-    }
-    
     // Toggles
     if (m_audioEngine) {
         m_audioEngine->setDCRemovalEnabled(m_dcRemovalToggle->isOn());
@@ -610,7 +596,7 @@ void AudioSettingsPage::layoutComponents() {
     // The form draws every label itself; the old label components stay only as state.
     for (auto* label :
          {&m_driverLabel, &m_deviceLabel, &m_inputDeviceLabel, &m_sampleRateLabel, &m_bufferSizeLabel, &m_latencyLabel,
-          &m_qualityPresetLabel, &m_resamplingLabel, &m_ditheringLabel, &m_dcRemovalLabel, &m_softClippingLabel,
+          &m_qualityPresetLabel, &m_resamplingLabel, &m_dcRemovalLabel, &m_softClippingLabel,
           &m_previewDuckingLabel, &m_stopCutsSoundLabel, &m_multiThreadingLabel, &m_threadCountLabel}) {
         if (*label)
             (*label)->setVisible(false);
@@ -632,7 +618,6 @@ void AudioSettingsPage::layoutComponents() {
     m_form.section("QUALITY");
     m_form.row("Preset", m_qualityPresetDropdown);
     m_form.row("Resampling", m_resamplingDropdown, presetHint);
-    m_form.row("Dithering", m_ditheringDropdown, presetHint);
     m_form.section("PLAYBACK");
     m_form.row("Master limiter", m_softClippingToggle, "", kToggle);
     m_form.row("Remove DC offset", m_dcRemovalToggle, "", kToggle);
@@ -653,10 +638,8 @@ void AudioSettingsPage::layoutComponents() {
 void AudioSettingsPage::applyQualityPreset(int preset) {
     if (preset == 0) { // Eco
         m_resamplingDropdown->setSelectedByValue(0); // Fast
-        m_ditheringDropdown->setSelectedByValue((int)DitheringMode::None);
     } else { // High Quality
         m_resamplingDropdown->setSelectedByValue(3); // Sinc64
-        m_ditheringDropdown->setSelectedByValue((int)DitheringMode::Triangular);
     }
 }
 
@@ -759,7 +742,6 @@ bool AudioSettingsPage::saveSettings() {
         file << "buffersize=" << m_bufferSizeDropdown->getSelectedValue() << "\n";
         file << "quality_preset=" << m_qualityPresetDropdown->getSelectedValue() << "\n";
         file << "resampling=" << m_resamplingDropdown->getSelectedValue() << "\n";
-        file << "dithering=" << m_ditheringDropdown->getSelectedValue() << "\n";
         file << "threads=" << m_threadCountInput->getValue() << "\n";
         file << "dc_removal=" << (m_dcRemovalToggle->isOn() ? "1" : "0") << "\n";
         file << "master_limiter=" << (m_softClippingToggle->isOn() ? "1" : "0") << "\n";
@@ -857,9 +839,6 @@ void AudioSettingsPage::loadSettings() {
         }
         else if (key == "resampling") {
             m_resamplingDropdown->setSelectedByValue(val);
-        }
-        else if (key == "dithering") {
-            m_ditheringDropdown->setSelectedByValue(val);
         }
         else if (key == "threads") {
             m_threadCountInput->setValue(val);

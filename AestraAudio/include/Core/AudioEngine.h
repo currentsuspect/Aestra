@@ -124,11 +124,11 @@ public:
     /**
      * @brief Non-real-time maintenance hook for deferred resource reclamation.
      *
-     * Safe to call from the UI loop, idle tick, export loop, or headless render
-     * loop. Throttled internally so frequent calls stay cheap.
+     * Safe to call from the UI, idle, export or headless render loop. Throttled internally, so calls stay cheap.
      */
     void performNonRealtimeMaintenance();
     void refillNoteSchedule(); // its note lookahead refill alone; NoteScheduleKeeper runs it for a parked main loop
+    void primeOfflineStart(); // offline render: apply the transport start and queue its notes before the first block
 
     /**
      * @brief Non-real-time shutdown drain for deferred resources.

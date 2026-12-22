@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "PreviewWindow.h"
 #include "NUIComponent.h"
 #include "NUIIcon.h"
 #include "FileBrowser.h" // For FileItem definition
@@ -64,6 +65,8 @@ private:
     float loadingAnimationTime_ = 0.0f;
     double playheadPosition_ = 0.0;
     double duration_ = 0.0;
+    double windowStart_ = 0.0; ///< the seconds the picture shows (PreviewWindow.h)
+    double windowSpan_ = 0.0;
     
     // Async control
     std::atomic<uint64_t> currentGeneration_{0};

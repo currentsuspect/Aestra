@@ -12,6 +12,7 @@
 #include "WaveformCache.h"
 #include "AutomationClipLayer.h"
 
+#include "../../AestraUI/Graphics/ButtonShape.h"
 #include "NUIComponent.h"
 #include "NUIContextMenu.h"
 #include "MusicHelpers.h"
@@ -238,6 +239,7 @@ public:
     void setLoopRegion(double startBeat, double endBeat) { m_loopStartBeat = startBeat; m_loopEndBeat = endBeat; }
     
     // Automation State Query for Parent (Global Drag Handling)
+    bool isDraggingFade() const { return m_fadeDragHandle != FadeHandle::None; }
     bool isDraggingAutomation() const { return m_isDraggingPoint || m_clipLayer.isDragging(); }
     
     // Trim Edge Hover Query (for cursor icon)
@@ -266,15 +268,6 @@ public:
     ClipInstanceID splitTargetAt(const AestraUI::NUIPoint& point) const;
     /** @brief The colour this row paints @p clip in (its routed channel's colour, or its own). */
     AestraUI::NUIColor resolveClipDisplayColor(const ClipInstance& clip) const;
-
-    // Loading state for visual feedback
-    void setLoading(bool loading, float progress = 0.0f) { 
-        if (m_isLoading != loading || std::abs(m_loadProgress - progress) > 0.01f) {
-            m_isLoading = loading; 
-            m_loadProgress = progress; 
-            setDirty(true); 
-        } 
-    }
 
     // UI state update (public so parent can refresh after clearing solos)
     void updateUI();
@@ -318,8 +311,6 @@ private:
     Aestra::Audio::TrackHeader::HeaderRowLayout m_headerLayout; // last computed header geometry
     std::function<void()> m_onExpandToggled;
     bool m_anyPlaylistLaneSoloed = false;
-    bool m_isLoading = false;
-    float m_loadProgress = 0.0f;
 
     
     // Callbacks
@@ -489,6 +480,7 @@ private:
     AutomationTarget m_editedAutomationTarget = AutomationTarget::Volume;
     bool m_automationTargetChosen = false; // until then, a lane edits the curve it already has
     bool m_isDraggingPoint = false;
+    bool m_pressAddedPoint = false; ///< the last single press added a point, so its pair is not a reset
     int m_draggedPointIndex = -1;
     int m_draggedCurveIndex = -1;
     // Point position at drag start; a release that never moved the point
@@ -573,6 +565,8 @@ private:
                                 const AestraUI::NUIRect& fullClipBounds, const ClipInstance& clip,
                                 bool seamLeft, bool seamRight);
     // Header scrim + label, drawn AFTER the waveform so it stays readable over it.
+    /// Where a clip's name must end (window x): its own end, or where a clip that overlaps it begins.
+    float clipLabelRight(const ClipInstance& clip) const;
     void drawSampleClipHeader(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& clipBounds,
                               const ClipInstance& clip, bool seamLeft, bool seamRight);
 
@@ -637,6 +631,9 @@ private:
     bool handleAutomationMarqueeMouse(const AestraUI::NUIMouseEvent& event, PlaylistLane& lane,
                                       const AestraUI::NUIRect& bounds, float gridStartX, bool pointHit);
     bool dragAutomationPoint(AutomationCurve& curve, double snappedBeat, float value);
+    /// Double-click on a point: back to its target's neutral level (0 dB, centre pan), one undo step. False when the
+    /// first press of the pair is what made the point.
+    bool resetAutomationPoint(PlaylistLane& lane, int curveIndex, int pointIndex);
     /// Ends any in-flight point drag/marquee without committing it (CR round
     /// 1: a Delete mid-drag must not let the next move edit a shifted index).
     void cancelAutomationPointDrag();
@@ -661,6 +658,11 @@ private:
     // Comping (TrackUIComponentComp.cpp, SPEC-022 CT-3): swipe a take onto the comp; the unused part of a take dims.
     bool isCompTakeLane() const;
     bool handleCompSwipe(const AestraUI::NUIMouseEvent& event);
+    /// A held fade grip hears every event first, until the button comes up, wherever the pointer is.
+    bool handleFadeDrag(const AestraUI::NUIMouseEvent& event);
+    /// A press on a fade handle: takes the drag, or on a double-click clears a set fade. False when no handle is there.
+    bool pressFadeHandle(const ClipInstanceID& clipId, const AestraUI::NUIRect& clipBounds, const AestraUI::NUIMouseEvent& event);
+    AestraUI::NUIColor headerInk(float alpha) const; ///< text on a selected header (its fill is the primary)
     double beatAtX(float x) const;
     bool compSpanForClick(double beat, bool wholeTake, double& start, double& end) const;
     void commitCompSpan(double start, double end);

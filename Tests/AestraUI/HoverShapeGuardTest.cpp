@@ -83,7 +83,6 @@ const std::map<std::string, std::string>& allowlist() {
         {"AestraUI/Widgets/PluginPresetBar.cpp", "2 px dots of the more-menu glyph"},
         {"AestraUI/Widgets/UIInsertRoutePicker.cpp", "sharp trigger and list rows (Design Spec: dropdown lists are radius none)"},
         {"AestraUI/Widgets/UIRoutingMapDraw.cpp", "routing list rows are full-width sharp rows"},
-        {"Source/Components/TrackManagerUIRender.cpp", "a lit loop-span edge on the ruler is a 2 px line"},
         {"Source/Components/TrackUIComponent.cpp", "a track header is a full-width lane row"},
         {"Source/Panels/AuditionFilesPage.cpp", "the Audition pages draw sharp rectangular buttons and rows"},
         {"Source/Panels/AuditionHub.cpp", "the Audition pages draw sharp rectangular buttons, nav rows and cover art"},

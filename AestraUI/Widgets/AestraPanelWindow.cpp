@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraPanelWindow.h"
+#include "../Graphics/ButtonShape.h"
 #include "Helpers/PanelReach.h"
 #include "Plugin/PluginHost.h"
 #include "../Platform/NUIPlatformBridge.h"
@@ -244,7 +245,7 @@ void AestraPanelWindow::drawTitleBar(NUIRenderer& renderer)
     // Close button — right-aligned at x=width-28
     NUIRect closeBtn{b.right() - 28.0f, b.y + 4.0f, 24.0f, 24.0f};
     if (m_closeHovered || m_closePressed) {
-        renderer.fillRoundedRect(closeBtn, 6.0f, m_closeHover.withAlpha(m_closePressed ? 0.35f : 0.22f));
+        renderer.fillRoundedRect(closeBtn, buttonRadius(closeBtn.height), m_closeHover.withAlpha(m_closePressed ? 0.35f : 0.22f));
     }
     float cx = closeBtn.x + closeBtn.width * 0.5f;
     float cy = closeBtn.y + closeBtn.height * 0.5f;

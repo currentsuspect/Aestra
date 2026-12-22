@@ -109,6 +109,15 @@ int main() {
         check(synthHeaderY > 0.0f && two.groupAtY(synthHeaderY + 1.0f) == UnitGroup::Synth, "under the Synth header: Synth");
         check(two.groupAtY(two.contentHeight + 200.0f) == UnitGroup::Synth, "below the last row: the last group");
         check(ArsenalRackLayout::compute({}).groupAtY(10.0f) == UnitGroup::Unknown, "an empty rack has no group");
+        // The insert line sits where the row will: inside the group it joins, never across the next group's header.
+        const float first = two.rowY(0), second = two.rowY(1);
+        check(two.dropLineY(first + 1.0f) < first, "top half of a row: the line is above it");
+        check(two.dropLineY(first + ArsenalRackLayout::kRowH - 1.0f) > first + ArsenalRackLayout::kRowH - 0.01f &&
+              two.dropLineY(first + ArsenalRackLayout::kRowH - 1.0f) < second, "bottom half: in the gap under it");
+        const float drumsEnd = two.dropLineY(synthHeaderY - 1.0f);
+        check(drumsEnd > second + ArsenalRackLayout::kRowH - 0.01f && drumsEnd <= synthHeaderY, "end of the drums: above the Synth header");
+        check(two.dropLineY(synthHeaderY + 1.0f) > synthHeaderY, "under the Synth header: below it");
+        check(two.dropLineY(two.contentHeight + 200.0f) <= two.contentHeight, "far below: under the last row");
     }
 
     std::cout << "[8] a wheel notch lands on a bar line, and reversing never skips one\n";

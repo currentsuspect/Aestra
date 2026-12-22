@@ -412,7 +412,7 @@ void PluginUIController::unbindEffectRack(EffectChainRack* rack) {
     rack->setOnAddPluginRequested(nullptr);
     rack->setOnSlotReplaceRequested(nullptr);
     rack->setOnSlotBypassToggled(nullptr);
-    rack->setOnSlotRemoveRequested(nullptr);
+    // Delete stays: the inspector owns that callback and sets it once (see bindEffectRack).
     
     // Remove from bindings
     m_rackBindings.erase(

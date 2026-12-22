@@ -658,6 +658,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
                 if (m_unifiedHUD && m_unifiedHUD->isVisible())
                     m_unifiedHUD->setVisible(false);
                 this->hideActiveMenu();
+                if (m_content) m_content->clearMixerSelection(); // nothing else wanted it
             }
 
             // Shortcuts (Undo/Redo) — fallback only: AestraContent consumes these
@@ -1119,7 +1120,7 @@ void AestraWindowManager::render() {
     const bool probe = AestraUI::PerfProbe::enabled();
     const auto treeStart = std::chrono::steady_clock::now();
     m_rootComponent->onRender(*m_renderer);
-    NUIDragDropManager::getInstance().renderDragGhost(*m_renderer);
+    m_dragChip.render(*m_renderer, m_rootComponent->getBounds());
 
     // Render RecoveryDialog on top of everything if visible
     // This ensures the modal dialog blocks interaction with main UI

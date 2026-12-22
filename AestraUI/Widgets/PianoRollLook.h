@@ -15,6 +15,7 @@
 #include "../Core/NUICanvasBed.h"
 #include "../Core/NUIThemeSystem.h"
 #include "../Core/NUITypes.h"
+#include "TrackColorPalette.h"
 
 #include <algorithm>
 #include <cmath>
@@ -82,18 +83,35 @@ inline std::string scaleDegreeLabel(int pitch, int rootKey, ScaleType scale) {
     return kNames[interval];
 }
 
-/// A row's fill on the bed (FD-63, board A + C): the root's row warm, the scale's rows a step off the bed, the rest
-/// the bed itself. With no scale set, the naturals take the scale's step, like a keyboard's white keys. Mixed from
-/// theme tokens (timelineBed, textPrimary, warning), so the board's look follows every theme; on Ember dark these
-/// land on the board's values (#000, #0b0a09, #14100c).
+inline bool lightTheme() { return NUIThemeManager::getInstance().getCurrentTheme().mode == 1; }
+
+/// The unit's colour as the roll paints it. On a light theme that is the clip's rich mid-tone, so a note and its clip
+/// match and both read: the raw colour stood only 1.9:1 off the paper (owner, 22 Dec 2026: "very washed out").
+inline NUIColor noteBody(const NUIColor& unit) { return lightTheme() ? lightClipBody(unit) : unit.withAlpha(1.0f); }
+
+/// The keyboard (FD-63 D, "In the bed"): naturals and accidentals far enough apart to read as a keyboard at a glance.
+inline NUIColor naturalKey() {
+    const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
+    return lightTheme() ? t.backgroundSecondary : NUIColor::lerp(t.surfaceRaised, t.textPrimary, 0.15f).withAlpha(1.0f);
+}
+inline NUIColor accidentalKey() {
+    const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
+    return lightTheme() ? NUIColor::lerp(t.backgroundPrimary, t.textPrimary, 0.80f).withAlpha(1.0f) : t.backgroundPrimary;
+}
+
+/// A row's fill (FD-63, board A + C): the root's row warm, the scale's rows a step off the rest. With no scale set, the
+/// naturals take the scale's step, like a keyboard's white keys. Mixed from theme tokens, so the look follows every
+/// theme. On light the step is up to the card's paper with the rest shaded, on dark it is up from the bed.
 inline NUIColor rowFill(int pitch, int rootKey, ScaleType scale) {
     const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
     const NUIColor bed = canvasBed(); // the timeline's canvas, so the two editors sit in the same light
-    const NUIColor step = NUIColor::lerp(bed, t.textPrimary, 0.04f).withAlpha(1.0f);
+    const bool light = lightTheme();
+    const NUIColor step = light ? t.backgroundSecondary : NUIColor::lerp(bed, t.textPrimary, 0.085f).withAlpha(1.0f);
+    const NUIColor rest = light ? t.surfaceTertiary : bed; // the theme's own deeper paper: ink mixed into it went grey
     const int pc = ((pitch % 12) + 12) % 12;
-    if (scale == ScaleType::Chromatic) return isAccidental(pitch) ? bed : step;
-    if (pc == ((rootKey % 12) + 12) % 12) return NUIColor::lerp(bed, t.warning, 0.08f).withAlpha(1.0f);
-    return MusicTheory::isNoteInScale(pitch, rootKey, scale) ? step : bed;
+    if (scale == ScaleType::Chromatic) return isAccidental(pitch) ? rest : step;
+    if (pc == ((rootKey % 12) + 12) % 12) return NUIColor::lerp(step, t.warning, 0.14f).withAlpha(1.0f);
+    return MusicTheory::isNoteInScale(pitch, rootKey, scale) ? step : rest;
 }
 
 /// The line under a row: brighter under every C so the octaves can be counted (from tokens, as rowFill).
@@ -116,6 +134,10 @@ struct NoteState {
 inline NUIColor noteFill(const NUIColor& unit, const NoteState& state) {
     NUIColor c = unit;
     c.a = 1.0f;
+    if (lightTheme()) { // on paper, standing out means going deeper
+        const float deeper = state.sounding ? 0.45f : state.selected ? 0.28f : state.hovered ? 0.12f : 0.0f;
+        return NUIColor(c.r * (1.0f - deeper), c.g * (1.0f - deeper), c.b * (1.0f - deeper), 1.0f);
+    }
     if (state.sounding) return c.lightened(0.34f);
     if (state.selected) return c.lightened(0.20f);
     if (state.hovered) return c.lightened(0.09f);
@@ -128,8 +150,10 @@ inline NUIColor noteFill(const NUIColor& unit, const NoteState& state) {
 // ratchet is drawn as ticks where its hits split the note.
 
 /// The unit's colour at a velocity: 45% of it at velocity 0, all of it at full velocity. Always opaque.
+/// A quiet note recedes: toward black on dark, toward the paper on light, where darker would mean louder.
 inline NUIColor velocityFill(const NUIColor& unit, float velocity) {
     const float k = 0.45f + 0.55f * std::clamp(velocity, 0.0f, 1.0f);
+    if (lightTheme()) return NUIColor::lerp(canvasBed(), noteBody(unit), k).withAlpha(1.0f);
     return NUIColor(unit.r * k, unit.g * k, unit.b * k, 1.0f);
 }
 
@@ -178,7 +202,8 @@ inline std::string expressionTag(float chance, int ratchet) {
 
 /// Black or white text on a note, whichever reads against its fill.
 inline NUIColor noteLabelColor(const NUIColor& fill) {
-    return fill.luminance() > 0.55f ? NUIColor(0.06f, 0.06f, 0.08f, 0.92f) : NUIColor(1.0f, 1.0f, 1.0f, 0.92f);
+    // By contrast, not brightness: against 0.18 relative luminance the two inks are level; above it the dark one wins.
+    return clipRelativeLuminance(fill) > 0.18f ? NUIColor(0.06f, 0.06f, 0.08f, 0.92f) : NUIColor(1.0f, 1.0f, 1.0f, 0.92f);
 }
 
 } // namespace PianoRollLook

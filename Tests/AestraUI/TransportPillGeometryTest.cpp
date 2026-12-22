@@ -46,7 +46,7 @@ int main() {
         check(std::fabs((t.x - pill.x) - TP::kInset) < 1e-4f && std::fabs((pill.right() - t.right()) - TP::kInset) < 1e-4f &&
                   std::fabs((t.y - pill.y) - TP::kInset) < 1e-4f && std::fabs((pill.bottom() - t.bottom()) - TP::kInset) < 1e-4f,
               "the thumb is inset equally on all four sides");
-        check(std::fabs(TP::radius(t) - t.height * 0.5f) < 1e-4f && std::fabs(TP::radius(pill) - pill.height * 0.5f) < 1e-4f,
+        check(std::fabs(TP::radius(t) - AestraUI::buttonRadius(t.height)) < 1e-4f && std::fabs(TP::radius(pill) - AestraUI::buttonRadius(pill.height)) < 1e-4f,
               "pill and thumb are capsules");
     }
     // A chip's content is centred: the same space to the left and right of the lamp + word, whatever the chip's width.

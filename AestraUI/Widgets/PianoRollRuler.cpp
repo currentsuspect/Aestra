@@ -156,7 +156,7 @@ void PianoRollRuler::onRender(NUIRenderer& renderer) {
     for (int bar = startBar; bar <= endBar; bar += barStride) {
         const float x = snapVerticalLineX(bounds.x + bar * pixelsPerBar - scrollX_);
         renderer.drawLine(NUIPoint(x, showBeatNumbers_ ? bounds.bottom() - 9.0f : bounds.y), NUIPoint(x, bounds.bottom()), 1.0f, rule);
-        renderer.drawText(std::to_string(bar + 1), NUIPoint(x + barGap, barTop), kBarSize, showBeatNumbers_ ? theme.getColor("textPrimary") : number);
+        renderer.drawText(std::to_string(bar + 1), NUIPoint(x + barGap, barTop), kBarSize, theme.getColor("textPrimary"));
         // Every beat named, quieter than the bar, with a short tick, so a step has an address (Design Spec, Arsenal).
         if (showBeatNumbers_ && barStride == 1 && pixelsPerBeat_ >= 16.0f) {
             for (int b = 1; b < beatsPerBar; ++b) {
@@ -173,7 +173,7 @@ void PianoRollRuler::onRender(NUIRenderer& renderer) {
     // a chord the producer named is underlined, and a chord that starts mid-bar gets a short tick (board A + C). Which
     // chords are named follows the zoom like the grid does: every chord up close, the progression's backbone far out.
     if (chords_) {
-        const auto lit = NUIColor::fromHex(0xf2a35e);
+        const auto lit = theme.getColor("warning");
         const auto name = theme.getColor("textPrimary");
         float lastRight = -1e9f; // a name never runs into the one before it
         for (const auto& l : ChordLabels::labels(*chords_, pixelsPerBeat_, beatsPerBar_)) {

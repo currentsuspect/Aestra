@@ -126,6 +126,39 @@ void testDrawIsTheDefaultAndFallsBackToTheBandWhenItHasNothingToStamp() {
     check(g.ui->beginGridMarquee(g.gridPress()), "and Select still does");
 }
 
+// The loop has its own lane, with a grip at each end. A loop that is drawn can be grabbed, also after a click on the grid
+// has cleared the zone; and only in the lane, so the bar numbers beside a loop end still move the playhead.
+void testLoopEndsAreGrabbedInTheirLane() {
+    using T = AestraUI::NUIMouseEventType;
+    const auto left = AestraUI::NUIMouseButton::Left;
+    const float lane = kTimelineRulerTop + kTimelineLoopLaneHeight * 0.5f;
+    const float numbers = kTimelineTimeBandHeight - 6.0f;
+    const auto drag = [&](Fixture& f, float y) {
+        const float endX = f.gridX + static_cast<float>(f.ui->getLoopEndBeat() * f.ui->getHorizontalZoom());
+        f.ui->onMouseEvent(mouse(T::Down, left, endX, y));
+        f.ui->onMouseEvent(mouse(T::Move, left, endX + 200.0f, y));
+        f.ui->onMouseEvent(mouse(T::Up, left, endX + 200.0f, y));
+    };
+    Fixture f;
+    f.makeRulerZone();
+    f.ui->beginGridMarquee(f.gridPress());
+    auto release = f.gridPress();
+    release.type = T::Up;
+    release.pressed = false;
+    release.released = true;
+    f.ui->onMouseEvent(release);
+    check(f.ui->isLoopEnabled() && !f.ui->hasRulerSelection(), "the loop outlives the zone it came from");
+    const double before = f.ui->getLoopEndBeat();
+    drag(f, lane);
+    check(f.ui->getLoopEndBeat() > before, "its end can still be dragged in the loop lane");
+
+    Fixture g;
+    g.makeRulerZone();
+    const double end = g.ui->getLoopEndBeat();
+    drag(g, numbers);
+    check(g.ui->getLoopEndBeat() == end, "a press on the bar numbers beside a loop end does not move the loop");
+}
+
 // Esc is the other exit. It used to require a clip or lane selection, so a lone zone survived it.
 void testEscClearsALoneRulerZone() {
     Fixture f;
@@ -145,6 +178,7 @@ int main() {
     testModifiedPressKeepsTheZone();
     testOtherToolsDoNotStartTheGridMarquee();
     testDrawIsTheDefaultAndFallsBackToTheBandWhenItHasNothingToStamp();
+    testLoopEndsAreGrabbedInTheirLane();
     testEscClearsALoneRulerZone();
     if (g_failures == 0) {
         std::cout << "Timeline grid selection tests passed\n";

@@ -53,7 +53,7 @@ void NUILabel::onRender(NUIRenderer& renderer)
         NUISize displaySize = cachedTextSize_;
 
         // Single-line ellipsis truncation to avoid text bleeding into adjacent UI.
-        const float pad = 4.0f;
+        const float pad = kTextInset;
         const float availableWidth = std::max(0.0f, bounds.width - pad * 2.0f);
         if (ellipsize_ && !multiline_ && availableWidth > 0.0f && cachedTextSize_.width > availableWidth) {
             const std::string ellipsis = "...";

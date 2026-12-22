@@ -262,13 +262,13 @@ void ExportDialog::paintSettingsBoard(AestraUI::NUIRenderer& renderer) {
     const auto segmented = [&](const auto& segments, const char* const* labels, int chosen) {
         const AestraUI::NUIRect all(segments.front().x, segments.front().y,
                                     segments.back().right() - segments.front().x, segments.front().height);
-        AestraUI::Depth::bed(renderer, all, all.height * 0.5f, AestraUI::Depth::Cut::Shallow);
+        AestraUI::Depth::bed(renderer, all, AestraUI::buttonRadius(all.height), AestraUI::Depth::Cut::Shallow);
         for (size_t i = 0; i < segments.size(); ++i) {
             const auto& s = segments[i];
             const bool on = static_cast<int>(i) == chosen;
             if (on) {
                 const AestraUI::NUIRect thumb{s.x + 3.0f, s.y + 3.0f, s.width - 6.0f, s.height - 6.0f};
-                AestraUI::Depth::object(renderer, thumb, thumb.height * 0.5f);
+                AestraUI::Depth::object(renderer, thumb, AestraUI::buttonRadius(thumb.height));
             }
             renderer.drawTextCentered(labels[i], s, 13.0f, theme.getColor(on ? "textPrimary" : "textMuted"));
         }

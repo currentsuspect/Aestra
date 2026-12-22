@@ -3,6 +3,7 @@
 
 #include "ArsenalRackLayout.h"
 #include "ArsenalKit.h"
+#include "ArsenalArrivals.h"
 #include "AestraFileDialog.h"
 #include "../Core/SelectionModel.h"
 #include "../Settings/InAppFilePicker.h"
@@ -42,6 +43,9 @@ public:
     /** @brief Drag-hover ghost: dashed "new unit" outline while dragging a
      *  sample over empty Arsenal space. */
     void renderDragPreview(AestraUI::NUIRenderer& renderer);
+    /// A sound is on its way into @p unitId, and how that ended (the row shows it while it loads and as it lands).
+    void noteUnitLoading(UnitID unitId) { m_arrivals.loading(unitId); repaint(); }
+    void noteUnitLoaded(UnitID unitId, bool ok) { m_arrivals.loaded(unitId, ok); repaint(); }
     /** @brief Relayout the panel after a resize. */
     void onResize(int width, int height) override;
     /** @brief Advance Arsenal playback state and UI sync. */
@@ -188,15 +192,16 @@ private:
     bool m_isDragging = false;
     UnitID m_draggedUnitId = 0;
     int m_dropTargetIndex = -1;
+    float m_dropLineY = 0.0f; ///< the insert line under a dragged row, from the rack's top
+    Aestra::ArsenalArrivals m_arrivals; ///< rows loading a sound or just given one
     
     // Layout & Scrolling
     float m_scrollY = 0.0f;
     float m_targetScrollY = 0.0f;
     float m_gridScrollX = 0.0f; // Shared horizontal step-grid scroll (header + all rows)
     bool m_gridFollowSuspended = false; // User scrolled away while playing; stop chasing them
-    // Drag-hover ghost state (sample over empty Arsenal space → new-unit outline)
+    // A sample held over open Arsenal floor: the row it would make
     bool m_dragPreviewActive = false;
-    AestraUI::NUIPoint m_dragPreviewPos;
     std::string m_dragPreviewName;
     bool m_fitToWidth = true; // Fit whole loop to width vs readable-min + scroll
     int m_stepCount = 16; // Default step count
@@ -211,7 +216,7 @@ private:
     void followGridPlayhead(); // Keep the playing bar in view unless the user scrolled away
     
     // Pattern Progress Visualization
-    static constexpr float COMMAND_HEADER_HEIGHT = 64.0f;
+    static constexpr float COMMAND_HEADER_HEIGHT = 52.0f;
     static constexpr float PROGRESS_HEADER_HEIGHT = 34.0f;
     void drawProgressHeader(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds);
     void drawCommandHeader(AestraUI::NUIRenderer& renderer);

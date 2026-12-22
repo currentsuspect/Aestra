@@ -1,5 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "PatternBrowserPanel.h"
+#include "../../AestraUI/Graphics/ButtonShape.h"
+#include "../Components/TextFit.h"
 #include "../AestraUI/Core/NUIWheel.h"
 #include "TrackManager.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
@@ -718,8 +720,9 @@ void PatternBrowserPanel::renderPatternItem(AestraUI::NUIRenderer& renderer, con
     }
 
     // Name
-    renderer.drawText(entry.name, AestraUI::NUIPoint(cardRect.x + 34.0f, cardRect.y + 8.5f),
-                      themeProps.fontSizeXS, theme.getColor("textPrimary").withAlpha(0.90f));
+    const float nameRoom = cardRect.width - 34.0f - 56.0f - 8.0f; // up to the length, with a gap
+    renderer.drawText(AestraUI::ellipsizeEnd(renderer, entry.name, themeProps.fontSizeXS, nameRoom),
+                      AestraUI::NUIPoint(cardRect.x + 34.0f, cardRect.y + 8.5f), themeProps.fontSizeXS, theme.getColor("textPrimary").withAlpha(0.90f));
 
     std::stringstream ss;
     ss << std::fixed << std::setprecision(1) << entry.lengthBeats << "b";
@@ -734,8 +737,8 @@ void PatternBrowserPanel::renderPatternItem(AestraUI::NUIRenderer& renderer, con
 
     if (hovered && m_playIcon) {
         const AestraUI::NUIRect playButton = computePlayButtonRect(cardRect);
-        renderer.fillRoundedRect(playButton, themeProps.radiusM, theme.getColor("controlBackground").withAlpha(0.80f));
-        renderer.strokeRoundedRect(playButton, themeProps.radiusM, 1.0f, theme.getColor("borderSubtle").withAlpha(0.38f));
+        renderer.fillRoundedRect(playButton, AestraUI::buttonRadius(playButton.height), theme.getColor("controlBackground").withAlpha(0.80f));
+        renderer.strokeRoundedRect(playButton, AestraUI::buttonRadius(playButton.height), 1.0f, theme.getColor("borderSubtle").withAlpha(0.38f));
         m_playIcon->setBounds(AestraUI::NUIRect(playButton.x + 3.5f, playButton.y + 3.0f, 10.0f, 10.0f));
         m_playIcon->setColor(theme.getColor("textPrimary").withAlpha(0.92f));
         m_playIcon->onRender(renderer);
@@ -1026,8 +1029,8 @@ void PatternBrowserPanel::renderClipItem(AestraUI::NUIRenderer& renderer, const 
 
     if (hovered && m_playIcon) {
         const AestraUI::NUIRect playButton = computePlayButtonRect(cardRect);
-        renderer.fillRoundedRect(playButton, themeProps.radiusM, theme.getColor("controlBackground").withAlpha(0.80f));
-        renderer.strokeRoundedRect(playButton, themeProps.radiusM, 1.0f, theme.getColor("borderSubtle").withAlpha(0.38f));
+        renderer.fillRoundedRect(playButton, AestraUI::buttonRadius(playButton.height), theme.getColor("controlBackground").withAlpha(0.80f));
+        renderer.strokeRoundedRect(playButton, AestraUI::buttonRadius(playButton.height), 1.0f, theme.getColor("borderSubtle").withAlpha(0.38f));
         m_playIcon->setBounds(AestraUI::NUIRect(playButton.x + 3.5f, playButton.y + 3.0f, 10.0f, 10.0f));
         m_playIcon->setColor(theme.getColor("textPrimary").withAlpha(0.92f));
         m_playIcon->onRender(renderer);

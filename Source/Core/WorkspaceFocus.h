@@ -325,6 +325,17 @@ inline constexpr TabPanelRequest panelRequestForTabClick(ViewFocus target, bool 
 }
 
 /**
+ * @brief Whether a tab click counts an Arsenal panel as open.
+ *
+ * Audition hides the panels but remembers them. A click on the Timeline tab counts a remembered panel, or it would
+ * come straight back and cover the arrangement the click asked for. A click on the Arsenal tab counts only what is
+ * on screen: a remembered piano roll must not stop the rack from opening.
+ */
+inline constexpr bool panelOpenForTabClick(ViewFocus target, bool visible, bool remembered) {
+    return visible || (target == ViewFocus::Timeline && remembered);
+}
+
+/**
  * @brief How a panel's switch shows it: closed, open under another panel, or open in front.
  *
  * Front is an action over the open state (raise), not a third open flag, so a closed panel is Closed however the

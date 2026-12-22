@@ -470,7 +470,9 @@ void AuditionHub::renderPlayer(NUIRenderer& r, const AuditionHubLayout::Frame& f
     } else if (m_engine) {
         if (const auto item = m_engine->getCurrentItem()) { title = item->title.empty() ? std::filesystem::path(item->filePath).stem().string() : item->title; sub = item->artist; seed = AuditionLibrary::seedOf(title); fallbackSeconds = item->durationSeconds; }
     }
-    drawCover(r, f.cover, seed);
+    // A generated cover belongs to a song. With nothing loaded the slot is plain, not somebody's artwork.
+    if (m_hasNow || seed != 0) drawCover(r, f.cover, seed);
+    else r.fillRect(f.cover, theme.getColor("surfaceTertiary"));
     r.drawText(fitText(r, title, 13.0f, f.transportPrev.x - 20.0f - (f.cover.right() + 14.0f)), {f.cover.right() + 14.0f, f.cover.y + 8.0f}, 13.0f, text);
     float x = f.cover.right() + 14.0f;
     if (!badge.empty()) {

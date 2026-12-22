@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../Graphics/ButtonShape.h"
 #include "NUIComponent.h"
 #include "NUITypes.h"
 #include <chrono>

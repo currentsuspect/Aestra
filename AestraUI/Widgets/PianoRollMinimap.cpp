@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
 #include "NUIPianoRollWidgets.h"
+#include "PianoRollLook.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
 #include "../Platform/NUIPlatformBridge.h"
@@ -122,7 +123,7 @@ void PianoRollMinimap::onRender(NUIRenderer& renderer) {
     const int pitchSpan = std::max(1, maxPitch - minPitch + 1);
     const float laneHeight = noteAreaH / static_cast<float>(pitchSpan);
     const float visibleNoteH = std::max(3.0f, std::min(5.0f, laneHeight * 0.95f));
-    const auto noteFill = noteColor_.withAlpha(1.0f);
+    const auto noteFill = PianoRollLook::noteBody(noteColor_);
 
     for (const auto& note : notes_) {
         if (note.isDeleted || note.durationBeats <= 0.0) continue;
@@ -142,7 +143,7 @@ void PianoRollMinimap::onRender(NUIRenderer& renderer) {
     const auto dim = theme.getColor("backgroundPrimary").withAlpha(0.62f);
     if (viewRect.x > b.x) renderer.fillRect(NUIRect(b.x, b.y, viewRect.x - b.x, b.height - 1.0f), dim);
     if (viewRect.right() < b.right()) renderer.fillRect(NUIRect(viewRect.right(), b.y, b.right() - viewRect.right(), b.height - 1.0f), dim);
-    renderer.strokeRect(viewRect, 1.0f, viewOutline);
+    renderer.strokeRoundedRect(viewRect, 3.0f, 1.0f, viewOutline);
     renderer.clearClipRect();
 
     // The grid's playhead: 1 px in the text colour.

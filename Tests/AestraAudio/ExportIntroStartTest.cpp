@@ -122,6 +122,14 @@ int main() {
             const double expected = kind == 2 ? 500.0 : 0.0; // beat 2 at 120 bpm is half a second in
             check(ms >= expected && ms < expected + 10.0, std::string(names[kind]) + " is heard at its own time at " + std::to_string(rate) + " Hz");
         }
+    // The same sampler note on beat 1 and on beat 2 must sit at the same place inside its beat, to the frame: a first
+    // beat that is even 3 ms late is a groove change against every other hit in the bounce (#1442).
+    for (uint32_t rate : {48000u, 44100u}) {
+        const double first = startMs(root, 0, rate);
+        const double second = startMs(root, 2, rate) - 500.0;
+        std::printf("beat 1 against beat 2 at %u Hz: %.3f ms against %.3f ms\n", rate, first, second);
+        check(std::fabs(first - second) < 1500.0 / rate, "beat 1 is placed like beat 2, to the frame, at " + std::to_string(rate) + " Hz");
+    }
     std::filesystem::remove_all(root);
     if (g_failures) { std::printf("%d check(s) failed\n", g_failures); return 1; }
     std::printf("ExportIntroStartTest: all checks passed\n");

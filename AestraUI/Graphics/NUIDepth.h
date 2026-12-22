@@ -1,6 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "ButtonShape.h"
 #include "NUITypes.h"
 
 namespace AestraUI {
@@ -93,10 +94,12 @@ void knobCap(NUIRenderer& renderer, const NUIPoint& centre, float radius, float 
 /// The radius scale (Design Spec rule 4). Clips, the timeline and plugin windows are sharp.
 namespace Radius {
 inline constexpr float sharp = 0.0f;
-inline constexpr float small = 3.0f;   ///< fader caps, key tags, M / S / R
+inline constexpr float small = 3.0f;   ///< fader caps, key tags
 inline constexpr float medium = 8.0f;  ///< transport keys, strips, rows inside a card
 inline constexpr float large = 12.0f;  ///< floating cards
-/// A pill on a rect of height @p h.
+/// Every control you press: see ButtonShape.h.
+inline constexpr float button(float h) { return buttonRadius(h); }
+/// A pill on a rect of height @p h: slider grooves, toggles, lamps. Not buttons.
 inline float pill(float h) { return h * 0.5f; }
 } // namespace Radius
 

@@ -286,6 +286,18 @@ void testTabClickPanelRequest() {
             "Audition tab asks nothing of the rack (Audition hides overlays itself)");
     require(panelRequestForTabClick(ViewFocus::RoutingMap, true, true) == TabPanelRequest::None,
             "RoutingMap has no tab and asks nothing");
+
+    // Audition hides the panels but remembers them. Arsenal, Audition, Timeline must end on the timeline.
+    using WorkspaceFocusModel::panelOpenForTabClick;
+    require(panelRequestForTabClick(ViewFocus::Timeline, false,
+                                    panelOpenForTabClick(ViewFocus::Timeline, false, true)) ==
+                TabPanelRequest::HideArsenalPanels,
+            "Timeline tab from Audition clears a remembered rack");
+    require(panelRequestForTabClick(ViewFocus::Arsenal, panelOpenForTabClick(ViewFocus::Arsenal, false, true),
+                                    false) == TabPanelRequest::ShowArsenal,
+            "Arsenal tab from Audition shows the rack even with a remembered piano roll");
+    require(panelOpenForTabClick(ViewFocus::Timeline, true, false) && panelOpenForTabClick(ViewFocus::Arsenal, true, false),
+            "a panel on screen always counts");
 }
 
 void testPanelPresence() {

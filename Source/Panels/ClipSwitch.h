@@ -5,6 +5,7 @@
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
 #include "TextFit.h"
+#include "../../AestraUI/Graphics/ButtonShape.h"
 
 #include <algorithm>
 #include <functional>
@@ -56,12 +57,12 @@ public:
             return;
         auto& theme = AestraUI::NUIThemeManager::getInstance();
         const auto b = getBounds();
-        renderer.fillRoundedRect(b, b.height * 0.5f, theme.getColor("surfaceTertiary"));
+        renderer.fillRoundedRect(b, AestraUI::buttonRadius(b.height), theme.getColor("surfaceTertiary"));
         for (size_t i = 0; i < m_options.size(); ++i) {
             const auto cell = cellRect(i);
             const bool on = i == m_selected;
             if (on)
-                renderer.fillRoundedRect(cell, cell.height * 0.5f, theme.getColor("surfaceRaised"));
+                renderer.fillRoundedRect(cell, AestraUI::buttonRadius(cell.height), theme.getColor("surfaceRaised"));
             const std::string text = AestraUI::ellipsizeEnd(renderer, m_options[i], 12.0f, std::max(0.0f, cell.width - 8.0f));
             renderer.drawTextCentered(text, cell, 12.0f, theme.getColor(on ? "textPrimary" : "textSecondary"));
         }

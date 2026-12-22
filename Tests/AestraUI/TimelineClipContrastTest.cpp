@@ -272,15 +272,32 @@ void testUnsetChannelColourResolvesLikeTheMixer() {
     check(AestraUI::resolveTrackColorIndex(AestraUI::PALETTE_SIZE, 0, 4) == AestraUI::assignablePaletteIndex(4), "a stale out-of-range index is not used");
 }
 
-// Light mode (FD-112 extension): bodies lift to the light ceiling so they read as deep tints on the
-// light canvas instead of black slabs. The contract direction and floors are unchanged: ink stays
-// meaningfully LIGHTER than the body, at the same 3:1 / 4.5:1 floors as dark mode.
+// A new track's lane is white until someone colours it. It takes its mixer channel's colour; it used to take the theme's
+// selection violet, so the track looked selected and its clip names (dark ink) could not be read on it.
+void testUncolouredLaneTakesItsChannelsColour() {
+    constexpr uint32_t kWhite = 0xFFFFFFFFu, kTeal = 0xFF06C49Du;
+    check(AestraUI::laneIdentityARGB(kTeal, 5, 0, 5) == kTeal, "a lane with its own colour keeps it");
+    check(AestraUI::laneIdentityARGB(kWhite, 4, 0, 0) == AestraUI::paletteIndexToARGB(4), "a white lane takes its channel's saved colour");
+    check(AestraUI::laneIdentityARGB(kWhite, -1, 0, 2) ==
+              AestraUI::paletteIndexToARGB(AestraUI::resolveTrackColorIndex(-1, 0, 2)),
+          "before the mixer has opened, it takes the colour the strip will pick");
+    // The clip header writes near-black (#12100e) on the raw hue: every colour an uncoloured lane can get must carry it.
+    const NUIColor ink(18.0f / 255.0f, 16.0f / 255.0f, 14.0f / 255.0f, 1.0f);
+    for (size_t slot = 0; slot < static_cast<size_t>(AestraUI::ASSIGNABLE_COUNT); ++slot) {
+        const NUIColor band = NUIColor::fromARGB(AestraUI::laneIdentityARGB(kWhite, -1, 0, slot));
+        check(contrastRatio(ink, band) >= 4.5f, "slot " + std::to_string(slot) + ": the clip name reads on its header band");
+    }
+}
+
+// Light mode (owner pick "Strong", 22 Dec 2026): bodies are the track's colour in a rich mid-tone. Ink stays LIGHTER than
+// the body at the same floors as dark mode, and the colour itself must not go dull: a body holds at least the spread
+// between channels that plain scaling toward black would leave it, for every hue, and clearly more for the warm ones.
 void testLightBodiesStayLegible() {
     for (int i = 0; i < identityCount(); ++i) {
         const NUIColor identity = identityAt(i);
         for (const bool selected : {false, true}) {
             const NUIColor body = clipBodyTone(identity, selected, true);
-            const NUIColor ink = waveformInkTone(identity, selected);
+            const NUIColor ink = waveformInkTone(identity, selected, true);
             const std::string where =
                 "lane " + std::to_string(i) + (selected ? " (selected, light)" : " (unselected, light)");
             check(relativeLuminance(ink) > relativeLuminance(body), where + ": waveform ink must stay lighter than the light body");
@@ -289,8 +306,13 @@ void testLightBodiesStayLegible() {
             check(contrastRatio(label, body) >= kMinLabelContrast, where + ": label contrast fell below the floor");
         }
         const NUIColor raw = identityAt(i);
-        check(saturation(clipBodyTone(raw, false, true)) >= saturation(raw) * 0.95f,
-              "lane " + std::to_string(i) + ": light body saturation drifted below the palette hue");
+        const auto spread = [](const NUIColor& c) { return std::max({c.r, c.g, c.b}) - std::min({c.r, c.g, c.b}); };
+        const NUIColor body = clipBodyTone(raw, false, true);
+        check(spread(body) >= spread(AestraUI::capClipLuminance(raw, relativeLuminance(body))) - 0.01f,
+              "lane " + std::to_string(i) + ": the light body is duller than scaling the hue would make it");
+        check(relativeLuminance(body) > 0.10f, "lane " + std::to_string(i) + ": the light body is a dark slab again");
+        check(relativeLuminance(clipBodyTone(raw, true, true)) < relativeLuminance(body),
+              "lane " + std::to_string(i) + ": selecting a clip on light deepens it");
     }
 }
 
@@ -304,6 +326,7 @@ int main() {
     testLuminanceCapDarkensWithoutShiftingHue();
     testLaneIdentityRestraintIsNotAnIdentityFunction();
     testUnsetChannelColourResolvesLikeTheMixer();
+    testUncolouredLaneTakesItsChannelsColour();
     testLightBodiesStayLegible();
 
     if (failures > 0) {

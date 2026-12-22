@@ -74,6 +74,17 @@ inline SegmentSpan visibleSegmentSpan(float x1, float x2, float left, float righ
     return span;
 }
 
+/// Where the level held before the first point and after the last is drawn, inside the lane [left, right]. Either is
+/// empty (from >= to) when none of it shows. Without the clamp a last point scrolled off to the left drew its level
+/// across the track's name and buttons (owner, 22 Dec 2026).
+struct HeldLevel {
+    float from{0.0f};
+    float to{0.0f};
+    bool empty() const { return from >= to; }
+};
+inline HeldLevel heldBefore(float firstX, float left, float right) { return {left, std::min(firstX, right)}; }
+inline HeldLevel heldAfter(float lastX, float left, float right) { return {std::max(lastX, left), right}; }
+
 /**
  * @brief How an automation lane reads and draws its curves (V8-A2).
  *
@@ -103,6 +114,22 @@ inline double automationValueAtHeight(AutomationTarget target, double fraction) 
 inline double automationHeightOfValue(AutomationTarget target, double value) {
     const auto r = automationValueRange(target);
     return std::clamp((value - r.min) / (r.max - r.min), 0.0, 1.0);
+}
+
+/// Room kept above the highest and below the lowest value of an automation row, so a point at either end is drawn whole.
+inline constexpr float kAutomationRowPad = 7.0f;
+inline float automationRowPad(float height) { return std::min(kAutomationRowPad, height * 0.25f); }
+
+/// Screen y of @p value in a row at @p top. Drawing, hit-testing and the marquee all read this.
+inline float automationYOfValue(AutomationTarget target, double value, float top, float height) {
+    const float pad = automationRowPad(height);
+    return top + pad + (1.0f - static_cast<float>(automationHeightOfValue(target, value))) * (height - 2.0f * pad);
+}
+
+/// Its inverse: the height fraction (0 bottom, 1 top) under a pointer at @p y.
+inline double automationFractionAtY(float y, float top, float height) {
+    const double pad = automationRowPad(height);
+    return height <= 0.0f ? 0.0 : 1.0 - std::clamp((static_cast<double>(y) - top - pad) / (height - 2.0 * pad), 0.0, 1.0);
 }
 
 /// Index of the lane's curve for @p target, or -1 when it has none.
@@ -181,11 +208,9 @@ inline int selectedAutomationPointCount(const std::vector<AutomationCurve>& curv
     return n;
 }
 
-/// Drawn point sizes (Prompt 1 G): a selected point is 1.5 px larger in radius
-/// than an unselected one, so selection reads at a glance. The lane drawing
-/// loop is the one consumer; these constants keep the two sizes in step.
-inline constexpr float kAutomationPointSize = 5.0f;
-inline constexpr float kAutomationSelectedPointSize = 8.0f;
+/// Drawn point radii: a selected point is larger, so selection reads at a glance.
+inline constexpr float kAutomationPointRadius = 3.0f;
+inline constexpr float kAutomationSelectedPointRadius = 4.5f;
 
 /// Tension presets for the point menu (Prompt 1 A). Straight is linear (0).
 /// Smooth is 0.5: the value the lane's own add-point path originally called

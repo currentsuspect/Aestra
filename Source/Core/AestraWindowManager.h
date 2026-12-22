@@ -12,6 +12,7 @@
 #include "../AestraUI/Core/NUIComponent.h"
 #include "NUICustomWindow.h"
 #include "HeldKeys.h"
+#include "../Components/DragChip.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Core/NUIAdaptiveFPS.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
@@ -221,6 +222,7 @@ public:
 private:
     std::unique_ptr<AestraUI::NUIPlatformBridge> m_window;
     std::unique_ptr<AestraUI::NUIRenderer> m_renderer;
+    Aestra::DragChip m_dragChip; ///< what the pointer carries during a drag
 
     std::shared_ptr<AestraRootComponent> m_rootComponent;
     std::shared_ptr<AestraUI::NUICustomWindow> m_customWindow;

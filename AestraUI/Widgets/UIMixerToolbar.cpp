@@ -87,11 +87,11 @@ void UIMixerToolbar::onRender(NUIRenderer& renderer) {
     const auto seg = NUIRect{densityRect(MixerDensity::Wide).x, densityRect(MixerDensity::Wide).y, segW() * 3.0f, kH};
     // Design Spec, Segment switch (locked): a sunk pill track, the choice on a lit thumb that slides
     // (NUISlidingIndicator + kIndicatorSpeed, as every segmented switch), flat text, quiet hover.
-    Depth::bed(renderer, seg, seg.height * 0.5f, Depth::Cut::Shallow);
+    Depth::bed(renderer, seg, buttonRadius(seg.height), Depth::Cut::Shallow);
     const float segCount = 3.0f;
     const float segWf = seg.width / segCount;
     const NUIRect thumb{seg.x + 2.0f + m_densityIndicator.position() * segWf, seg.y + 2.0f, segWf - 4.0f, seg.height - 4.0f};
-    Depth::object(renderer, thumb, thumb.height * 0.5f);
+    Depth::object(renderer, thumb, buttonRadius(thumb.height));
     for (int i = 0; i < 3; ++i) {
         const auto r = densityRect(static_cast<MixerDensity>(i));
         const bool on = static_cast<int>(m_density) == i;
@@ -112,7 +112,7 @@ void UIMixerToolbar::onRender(NUIRenderer& renderer) {
         const float s = motion.scale();
         if (s != 1.0f) renderer.pushTransform((r.x + r.width * 0.5f) * (1.0f - s), (r.y + r.height * 0.5f) * (1.0f - s), s);
         const float e = motion.hover();
-        renderer.fillRoundedRect(r, r.height * 0.5f,
+        renderer.fillRoundedRect(r, buttonRadius(r.height),
                                  NUIColor::lerp(theme.getColor("surfaceTertiary"), theme.getColor("surfaceRaised"), e));
         renderer.drawTextCentered(label, r, kFont, NUIColor::lerp(muted, text, e));
         if (s != 1.0f) renderer.popTransform();

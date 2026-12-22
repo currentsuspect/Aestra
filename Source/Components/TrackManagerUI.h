@@ -26,6 +26,7 @@
 #include "TimelineMinimapModel.h"
 #include "TimelineSummaryCache.h"
 #include "TimelineInteractionPolicy.h"
+#include "TimelineFold.h"
 #include "TimelineMarquee.h"
 #include "../Core/SelectionId.h"
 #include "../Core/SelectionModel.h"
@@ -396,6 +397,9 @@ public:
     ::AestraUI::DropResult onDrop(const ::AestraUI::DragData& data, const ::AestraUI::NUIPoint& position) override;
     ::AestraUI::DropResult placeDrop(const ::AestraUI::DragData& data, const ::AestraUI::NUIPoint& position);
     ::AestraUI::NUIRect getDropBounds() const override { return getBounds(); }
+    bool drawsLandingPreview() const override { return true; }
+    /// A dropped file that turned out not to load, with what to tell the producer.
+    void setOnImportFailed(std::function<void(const std::string&)> cb) { m_onImportFailed = std::move(cb); }
 
     // Loop markers (Visual feedback)
     void setLoopRegion(double startBeat, double endBeat, bool enabled);
@@ -596,6 +600,8 @@ private:
     // until the worker publishes that exact rebuild (m_minimapLaneColorsGeneration).
     bool m_minimapLaneColorsPending{false};
     uint64_t m_minimapLaneColorsGeneration{0};
+    uint64_t m_minimapLaneColorsHash{0};
+    uint64_t m_minimapLaneFlagsHash{0};
     ::AestraUI::TimelineRange m_minimapSelectionBeatRange{};
 
     // Tool icons (toolbar)
@@ -791,14 +797,16 @@ private:
 
     // Playlist View State
     bool m_playlistVisible{true};
-    // V82-T2 (TrackManagerUIFold.cpp): untouched tracks fold into one row under the last track; "show" unfolds them.
-    bool m_showEmptyTracks{false};
-    size_t m_foldedEmptyTracks{0};
+    // V82-T2 (TrackManagerUIFold.cpp): untouched tracks can be folded into one row under the last track.
+    bool m_showEmptyTracks{kShowEmptyTracksByDefault};
+    size_t m_foldableEmptyTracks{0}; // what "hide" would fold, shown or not
+    size_t m_foldedEmptyTracks{0};   // folded right now
     AestraUI::NUIRect m_foldedRowRect{};
     AestraUI::NUIRect m_foldedToggleRect{};
     bool isFoldableEmptyLane(const Audio::PlaylistLane& lane, size_t laneCountOfItsTrack) const;
     PlaylistLaneID firstFoldedEmptyLane() const; // the lane a drop on the folded row fills
-    void renderFoldedEmptyRow(AestraUI::NUIRenderer& renderer);
+    void renderTracksEnd(AestraUI::NUIRenderer& renderer, float viewportBottom);
+    void layoutFoldButton();
     bool handleFoldedRowMouse(const AestraUI::NUIMouseEvent& event);
 
     // ⚡ MULTI-LAYER CACHING SYSTEM for 60+ FPS
@@ -830,7 +838,6 @@ private:
     bool m_showDropPreview = false;        // True when drag is over timeline
     int m_dropTargetTrack = -1;            // Track index for drop preview
     double m_dropTargetTime = 0.0;         // Time position for drop preview
-    ::AestraUI::NUIRect m_dropPreviewRect; // Visual preview rectangle
 
     // === SNAP-TO-GRID ===
 
@@ -1059,12 +1066,30 @@ private:
         std::string displayName;
         PlaylistLaneID laneId;
         double startBeat;
-        double estimatedDurationBeats = 16.0; // Default placeholder width
+        double durationBeats = 0.0; // 0 until decoded, when the file's header does not tell it
         float animationTime = 0.0f;
-        float progress = 0.0f; // 0.0 to 1.0
+        float progress = 0.0f;      // 0.0 to 1.0, as the decoder reports it
+        float shownProgress = 0.0f; // what is drawn: it flows between the decoder's steps
     };
     std::vector<PendingImport> m_pendingImports;
     void renderPendingImports(AestraUI::NUIRenderer& renderer);
+
+    /// A clip that has just landed: it keeps a light for a moment, so the eye finds it (TimelineLanding.h).
+    struct LandedClip {
+        PlaylistLaneID laneId;
+        double startBeat = 0.0;
+        double durationBeats = 0.0;
+        float age = 0.0f;
+    };
+    std::vector<LandedClip> m_landedClips;
+    std::function<void(const std::string&)> m_onImportFailed;
+    void renderLandedClips(AestraUI::NUIRenderer& renderer);
+    void noteClipLanded(const PlaylistLaneID& lane, double startBeat, double durationBeats);
+    /// The dragged content's length on this timeline, 0 when it is not known before decoding.
+    double draggedLengthBeats(const AestraUI::DragData& data) const;
+    float m_dropPreviewX = 0.0f; ///< where the held clip is drawn: it glides between snap positions
+    int m_dropPreviewRow = -1;   ///< the row it was last drawn on; -1 = not shown
+    float m_landingDt = 0.0f;    ///< this frame's step, from onUpdate
 
     // (Duplicate methods removed)
 };

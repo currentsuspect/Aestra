@@ -194,12 +194,10 @@ void TimelineMinimapBar::cacheThemeColors_()
     colors_.audioTint = theme.getColor("accentAmber");
     colors_.midiTint = theme.getColor("accentCyan");
     colors_.automationTint = theme.getColor("accentPrimary");
-    colors_.baseline = theme.getColor("textSecondary").withAlpha(0.10f);
     colors_.densityTint = theme.getColor("textSecondary");
 
     // The viewport is navigation chrome, not a loop or selection. Keep it
     // neutral; semantic purple is reserved for actual musical ranges.
-    colors_.viewFill = NUIColor::transparent();
     colors_.viewOutline = theme.getColor("borderStrong");
     // Was (0.62,0.64,0.68) — near-white grab handles on a near-black shell, the
     // brightest chrome on screen and answering to nothing. textSecondary puts
@@ -212,7 +210,6 @@ void TimelineMinimapBar::cacheThemeColors_()
     // overview look like a second loop/selection control.
     colors_.loopFill = NUIColor::transparent();
 
-    colors_.playheadDark = theme.getColor("shadow").withAlpha(0.75f);
     colors_.playheadBright = theme.getColor("textPrimary").withAlpha(0.85f);
 
     colors_.text = theme.getColor("textPrimary");
@@ -355,35 +352,15 @@ void TimelineMinimapBar::onRender(NUIRenderer& renderer)
                 TimelineMinimapRenderer::timeToX(model_.view.start, layout.mapRect, s->domainStartBeat, s->domainEndBeat);
             const float x1 =
                 TimelineMinimapRenderer::timeToX(model_.view.end, layout.mapRect, s->domainStartBeat, s->domainEndBeat);
-            const float vx = std::min(x0, x1);
-            const float vw = std::max(1.0f, std::abs(x1 - x0));
-            const NUIRect vr(vx, layout.mapRect.y, vw, layout.mapRect.height);
-
-            if (dragKind_ != DragKind::None) {
-                const NUIColor active = colors_.viewHandle;
-                renderer.strokeRoundedRect(vr, 5.0f, 1.0f, active);
-            }
-
             const bool leftHot = (hoverOnResizeEdge_ && hoverResizeEdge_ == TimelineMinimapResizeEdge::Left) ||
                                  (dragKind_ == DragKind::ResizeLeft);
             const bool rightHot = (hoverOnResizeEdge_ && hoverResizeEdge_ == TimelineMinimapResizeEdge::Right) ||
                                   (dragKind_ == DragKind::ResizeRight);
-            if (leftHot || rightHot) {
-                const NUIColor handleFill = colors_.viewHandle.withAlpha(0.46f);
-                const NUIColor handleStroke = colors_.viewOutline.withAlpha(0.95f);
-                constexpr float handleW = 4.0f;
-                const float handleH = std::max(8.0f, vr.height - 8.0f);
-
-                if (leftHot) {
-                    NUIRect r(vr.x + 2.0f, vr.y + 4.0f, handleW, handleH);
-                    renderer.fillRoundedRect(r, 3.0f, handleFill);
-                    renderer.strokeRoundedRect(r, 3.0f, 1.0f, handleStroke);
-                }
-                if (rightHot) {
-                    NUIRect r(vr.right() - handleW - 2.0f, vr.y + 4.0f, handleW, handleH);
-                    renderer.fillRoundedRect(r, 3.0f, handleFill);
-                    renderer.strokeRoundedRect(r, 3.0f, 1.0f, handleStroke);
-                }
+            if (leftHot || rightHot || dragKind_ != DragKind::None) {
+                const bool moving = dragKind_ == DragKind::Viewport;
+                TimelineMinimapRenderer::drawViewFrame(renderer, layout.bounds, std::min(x0, x1), std::max(x0, x1), colors_,
+                                                       leftHot || moving ? colors_.text : colors_.viewHandle,
+                                                       rightHot || moving ? colors_.text : colors_.viewHandle);
             }
         }
     }

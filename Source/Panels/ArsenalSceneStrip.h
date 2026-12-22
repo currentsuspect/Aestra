@@ -28,11 +28,12 @@ namespace Aestra {
  * pointer, so the panel file stays out of this rule.
  */
 class ArsenalSceneStrip {
+    static constexpr float tileRadius = AestraUI::buttonRadius(32.0f); // the button corner at kHeight
 public:
-    static constexpr float kHeight = 44.0f;  ///< a scene card (the mock: 132 x 44)
+    static constexpr float kHeight = 32.0f;  ///< every control in the bar: cards, "+", swing, button, Fit | Scroll (owner, 22 Dec 2026)
     static constexpr float kCardW = 132.0f;
     static constexpr float kGap = 8.0f;
-    static constexpr float kAddW = 44.0f;
+    static constexpr float kAddW = 32.0f;
     static constexpr float kSwingW = 132.0f; ///< bounded 0–100% swing slider, one scene card wide
     static constexpr float kPlaceW = 156.0f; ///< the "Place in timeline" button at the right end
     static constexpr float kRightW = kSwingW + kGap + kPlaceW; ///< the right end at full width; it gives way as the strip narrows (ArsenalResponsive.h)
@@ -193,7 +194,7 @@ public:
         AestraUI::NUIRect divider; ///< a 1 px rule between the swing group and the button
         AestraUI::NUIRect place;   ///< "Place in timeline"
     };
-    static constexpr float kControlH = 30.0f; ///< the slider and the button
+    static constexpr float kControlH = kHeight; ///< the slider and the button
     static constexpr float kLabelW = 40.0f;
     static constexpr float kLabelGap = 6.0f;
     static HeaderLayout headerLayout(const AestraUI::NUIRect& strip) {
@@ -263,7 +264,6 @@ public:
         renderer.setClipRect(view);
         for (const auto& p : m_placed) {
             const auto r = chipRect(p);
-            const float tileRadius = 8.0f; // the board's pattern tile
             const auto& scene = m_scenes[p.index];
             const bool selected = std::find(m_selectedPatterns.begin(), m_selectedPatterns.end(), scene.id) != m_selectedPatterns.end();
             const bool hovered = !selected && m_hover.kind == Hit::Kind::Scene && m_hover.id == scene.id; // the unit rows' hover: raised fill, faint accent line
@@ -271,11 +271,11 @@ public:
             renderer.fillRoundedRect(r, tileRadius, look.fill);
             renderer.strokeRoundedRect(r, tileRadius, 1.0f, look.edge);
             renderer.setClipRect(AestraUI::intersectRects(view, r));
-            renderer.drawText(fitName(renderer, scene.name, tp.fontSizeXS + 1.0f, r.width - 24.0f), {r.x + 12.0f, r.y + 8.0f}, tp.fontSizeXS + 1.0f, look.label);
-            const float tw = r.width - 24.0f, bw = tw / static_cast<float>(kThumbBars), maxH = 8.0f;
+            renderer.drawText(fitName(renderer, scene.name, tp.fontSizeXS + 1.0f, r.width - 24.0f), {r.x + 12.0f, r.y + 4.0f}, tp.fontSizeXS + 1.0f, look.label);
+            const float tw = r.width - 24.0f, bw = tw / static_cast<float>(kThumbBars), maxH = 6.0f;
             for (size_t i = 0; i < scene.thumb.size(); ++i) {
                 const float h = scene.thumb[i] > 0.0f ? std::max(1.0f, maxH * scene.thumb[i]) : 1.0f;
-                renderer.fillRect({r.x + 12.0f + static_cast<float>(i) * bw, r.bottom() - 9.0f - h, std::max(1.0f, bw - 1.0f), h},
+                renderer.fillRect({r.x + 12.0f + static_cast<float>(i) * bw, r.bottom() - 6.0f - h, std::max(1.0f, bw - 1.0f), h},
                                   scene.thumb[i] > 0.0f ? look.thumbOn : look.thumbOff.withAlpha(0.6f));
             }
             renderer.setClipRect(view);
@@ -283,11 +283,10 @@ public:
         renderer.clearClipRect();
         const auto add = addRect();
         const bool addHot = m_hover.kind == Hit::Kind::Add;
-        renderer.fillRoundedRect(add, tp.radiusXS, addHot ? theme.getColor("surfaceRaised") : theme.getColor("backgroundPrimary"));
-        renderer.strokeRoundedRect(add, tp.radiusXS, 1.0f, theme.getColor("borderSubtle").withAlpha(0.7f));
+        renderer.fillRoundedRect(add, tileRadius, theme.getColor(addHot ? "surfaceRaised" : "surfaceTertiary"));
         // A drawn plus, so both arms are the same length and weight and sit dead centre (a font "+" sat off-centre and thin).
         const AestraUI::NUIColor plus = theme.getColor(addHot ? "textPrimary" : "textSecondary").withAlpha(0.9f);
-        const float cx = add.x + add.width * 0.5f, cy = add.y + add.height * 0.5f, arm = 6.0f;
+        const float cx = add.x + add.width * 0.5f, cy = add.y + add.height * 0.5f, arm = 5.0f;
         renderer.drawLine({cx - arm, cy}, {cx + arm, cy}, 1.5f, plus);
         renderer.drawLine({cx, cy - arm}, {cx, cy + arm}, 1.5f, plus);
         const auto lay = headerLayout(m_rect);
@@ -297,19 +296,18 @@ public:
         // The label, level with the slider and the button.
         if (lay.label.width > 0.0f) renderer.drawText("Swing", {lay.label.x, lineTop(lay.label)}, font, theme.getColor("textSecondary"));
         if (track.width > 0.0f) { // the slider is the first control to go when there is no room (ArsenalResponsive.h)
-        // The slider: a card-coloured capsule (the panel body is the bed, so a sunk bed would vanish on it), its fill a thumb in the
-        // selection colour, the value centred over both.
-        renderer.fillRoundedRect(track, track.height * 0.5f, theme.getColor("backgroundSecondary"));
+        // The slider: the same sunk bed as Fit | Scroll, its fill a thumb in the selection colour, the value centred over both.
+        AestraUI::Depth::bed(renderer, track, AestraUI::buttonRadius(track.height), AestraUI::Depth::Cut::Shallow);
         constexpr float inset = 3.0f; // the pill inset (TransportPillLook / the switcher's pad)
         const float full = std::max(0.0f, track.width - inset * 2.0f);
         const float fillW = full * std::clamp(m_swing, 0.0f, 1.0f);
         if (fillW > 0.0f) {
             const AestraUI::NUIRect fill(track.x + inset, track.y + inset, std::max(track.height - inset * 2.0f, fillW), track.height - inset * 2.0f);
             renderer.setClipRect(AestraUI::intersectRects(track, {fill.x, fill.y, std::min(fillW, full), fill.height}));
-            renderer.fillRoundedRect(fill, fill.height * 0.5f, theme.getColor(m_hover.kind == Hit::Kind::Swing || m_swingDrag ? "hoverSelected" : "selected"));
+            renderer.fillRoundedRect(fill, AestraUI::buttonRadius(fill.height), theme.getColor(m_hover.kind == Hit::Kind::Swing || m_swingDrag ? "hoverSelected" : "selected"));
             renderer.clearClipRect();
         } else if (m_hover.kind == Hit::Kind::Swing) {
-            renderer.fillRoundedRect({track.x + inset, track.y + inset, track.width - inset * 2.0f, track.height - inset * 2.0f}, (track.height - inset * 2.0f) * 0.5f, theme.getColor("surfaceTertiary"));
+            renderer.fillRoundedRect({track.x + inset, track.y + inset, track.width - inset * 2.0f, track.height - inset * 2.0f}, AestraUI::buttonRadius(track.height - inset * 2.0f), theme.getColor("surfaceTertiary"));
         }
         const bool onFill = fillW > track.width * 0.5f - inset;
         renderer.drawTextCentered(m_swingMixed ? "MIX" : (std::to_string(swingPercent(m_swing)) + "%"), track, font,
@@ -319,7 +317,7 @@ public:
         // The one primary button: the selection colour, one step lighter under the pointer.
         const auto& pl = lay.place;
         const bool placeHot = m_hover.kind == Hit::Kind::Place;
-        renderer.fillRoundedRect(pl, pl.height * 0.5f, theme.getColor(placeHot ? "hoverSelected" : "selected"));
+        renderer.fillRoundedRect(pl, AestraUI::buttonRadius(pl.height), theme.getColor(placeHot ? "hoverSelected" : "selected"));
         const auto buttonText = theme.getColor("selectedText");
         const auto mode = ArsenalResponsive::rightFor(m_rect.width, kAddW + kGap).place;
         const char* word = mode == ArsenalResponsive::PlaceLabel::Full ? "Place in timeline" : mode == ArsenalResponsive::PlaceLabel::Short ? "Place" : "";

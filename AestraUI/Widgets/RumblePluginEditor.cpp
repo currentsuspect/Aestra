@@ -69,7 +69,7 @@ void label(NUIRenderer& r, const std::string& text, const NUIRect& rect) {
 
 // A pill button in the dense-row style: quiet hover, sunk when engaged.
 void pill(NUIRenderer& r, const NUIRect& rect, const std::string& text, bool hovered, bool engaged, bool quiet = false) {
-    const float radius = Depth::Radius::pill(rect.height);
+    const float radius = Depth::Radius::button(rect.height);
     if (engaged) {
         Depth::bed(r, rect, radius);
     } else if (!quiet || hovered) {
@@ -527,14 +527,14 @@ void RumblePluginEditor::drawRow(NUIRenderer& r) {
 void RumblePluginEditor::drawActions(NUIRenderer& r) {
     // More like this: the one accent action.
     const bool moreHover = m_more.contains(m_hover);
-    r.fillRoundedRect(m_more, Depth::Radius::pill(m_more.height), token(moreHover ? "primaryHover" : "primary"));
+    r.fillRoundedRect(m_more, Depth::Radius::button(m_more.height), token(moreHover ? "primaryHover" : "primary"));
     r.drawTextCentered("More like this", m_more, 11.0f, token("textOnPrimary"));
 
     // Distance: a segment switch, a lit thumb in a sunk track.
     const NUIRect track{m_distance[0].x - 3.0f, m_distance[0].y - 3.0f, m_distance.back().right() - m_distance[0].x + 6.0f, 28.0f};
-    Depth::bed(r, track, Depth::Radius::pill(track.height));
+    Depth::bed(r, track, Depth::Radius::button(track.height));
     const size_t chosen = static_cast<size_t>(m_session->distance());
-    Depth::object(r, m_distance[chosen], Depth::Radius::pill(m_distance[chosen].height));
+    Depth::object(r, m_distance[chosen], Depth::Radius::button(m_distance[chosen].height));
     for (size_t i = 0; i < m_distance.size(); ++i) {
         const bool on = i == chosen;
         r.drawTextCentered(kDistanceNames[i], m_distance[i], 11.0f,
@@ -546,7 +546,7 @@ void RumblePluginEditor::drawActions(NUIRenderer& r) {
         const bool held = m_session->held(static_cast<Variation::Quality>(i));
         const NUIRect& chip = m_holds[i];
         if (held) {
-            Depth::bed(r, chip, Depth::Radius::pill(chip.height));
+            Depth::bed(r, chip, Depth::Radius::button(chip.height));
             drawLock(r, {chip.x + 11.0f, chip.y + chip.height * 0.5f}, token("secondary"));
             r.drawTextCentered(kHoldNames[i], {chip.x + 8.0f, chip.y, chip.width - 6.0f, chip.height}, 11.0f, token("textPrimary"));
         } else {

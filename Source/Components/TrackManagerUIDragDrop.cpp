@@ -1,11 +1,12 @@
 // © 2025 Aestra Studios All Rights Reserved. Licensed for personal & educational use only.
-// TrackManagerUI — drop target (IDropTarget) and drop preview/delete animations.
+// TrackManagerUI — drop target (IDropTarget) and how a clip arrives: held, loading, landed. Also the delete animation.
 // Split out of the former monolithic TrackManagerUI.cpp — bodies moved verbatim.
 #include "TrackManagerUI.h"
 
 #include "../AestraCore/include/AestraLog.h"
 #include "../AestraCore/include/AestraUnifiedProfiler.h"
 #include "../AestraUI/Core/NUIDragDrop.h"
+#include "../AestraUI/Widgets/TrackColorPalette.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "../AestraUI/Platform/NUIPlatformBridge.h"
@@ -13,6 +14,7 @@
 #include "ClipSource.h"
 #include "Commands/AddChannelCommand.h"
 #include "Commands/AddClipCommand.h"
+#include "Commands/ClipFollowsTrackCommand.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/CreateTrackWithLaneCommand.h"
 #include "Commands/DuplicateClipCommand.h"
@@ -22,6 +24,8 @@
 #include "MiniAudioDecoder.h"
 #include "MixerChannel.h"
 #include "PluginManager.h"
+#include "TimelineClipPaint.h"
+#include "TimelineLanding.h"
 #include "TrackManager.h"
 
 #include <algorithm>
@@ -182,11 +186,14 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
 
     auto& playlist = m_trackManager->getPlaylistModel();
     const int displayRows = static_cast<int>(m_trackUIComponents.size());
+    // Anywhere below the last track is "under the last track", as onDragOver previews it. Only the first row's height of
+    // that space used to count here, so a drop further down showed where it would land and then placed nothing.
+    laneIndex = std::min(laneIndex, displayRows);
 
     Log::info("[TrackManagerUI] onDrop: position.y=" + std::to_string(position.y) +
               ", laneIndex=" + std::to_string(laneIndex) + ", displayRows=" + std::to_string(displayRows));
 
-    if (laneIndex < 0 || laneIndex > displayRows) {
+    if (laneIndex < 0) {
         result.accepted = false;
         result.message = "Invalid track position";
         clearDropPreview();
@@ -235,10 +242,10 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
     // an empty orphan lane the user never asked for and cannot undo away.
     PlaylistLaneID targetLaneId;
     std::shared_ptr<CreateTrackWithLaneCommand> laneCommand;
-    if (laneIndex == displayRows && !m_showEmptyTracks) {
-        // The folded row stands for the untouched tracks: a drop on it fills the first of them, so a new project's
-        // first drop lands on Track 1 and the next on Track 2 (owner, 2026-11-08). It appended a track after all of
-        // them before. Undo takes the clip off and the track folds away again; there is nothing else to roll back.
+    if (laneIndex == displayRows) {
+        // A drop under the last track fills the first untouched one, shown or folded, so a new project's first drop
+        // lands on Track 1 and the next on Track 2 (owner, 2026-11-08). It appended a track after all of them before.
+        // Undo takes the clip off; there is nothing else to roll back.
         targetLaneId = firstFoldedEmptyLane();
     }
     if (targetLaneId.isValid()) {
@@ -350,6 +357,7 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
                 refreshTracks();
                 invalidateCache();
                 scheduleTimelineMinimapRebuild();
+                noteClipLanded(targetLaneId, timePositionBeats, duration);
             } else {
                 rollbackLane();
                 result.accepted = false;
@@ -420,12 +428,16 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
                 // Same one-undo-step contract as the synchronous paths: the lane the
                 // import had to append belongs to the import, so it is adopted into the
                 // transaction alongside the clip rather than left outside history.
-                auto commitImport = [&](const std::shared_ptr<ICommand>& clipCommand) {
+                auto commitImport = [&](const std::shared_ptr<ICommand>& clipCommand, const ClipInstanceID& clipId) {
                     auto transaction = std::make_shared<CommandTransaction>("Import Audio Clip");
                     if (laneCommand) {
                         transaction->add(laneCommand);
                     }
                     transaction->add(clipCommand);
+                    auto follow = std::make_shared<ClipFollowsTrackCommand>(
+                        *self->m_trackManager, std::vector<ClipFollowsTrackCommand::Landed>{{clipId, {}}});
+                    follow->execute();
+                    transaction->add(follow);
                     transaction->markExecuted();
                     self->m_trackManager->getCommandHistory().pushExecuted(transaction);
                 };
@@ -483,11 +495,12 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
                         return false;
                     }
 
-                    commitImport(cmd);
+                    commitImport(cmd, clip.id);
 
                     self->refreshTracks();
                     self->invalidateCache();
                     self->scheduleTimelineMinimapRebuild();
+                    self->noteClipLanded(targetLaneId, timePositionBeats, durationBeats);
                     Log::info("[TrackManagerUI] Clip added successfully via command");
                     return true;
                 }
@@ -505,6 +518,7 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
                 pending.displayName = data.displayName;
                 pending.laneId = targetLaneId;
                 pending.startBeat = timePositionBeats;
+                pending.durationBeats = draggedLengthBeats(data);
                 m_pendingImports.push_back(pending);
                 setDirty(true);
 
@@ -629,8 +643,10 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
                                 Log::error("[TrackManagerUI] Failed to decode file async: " + filePath);
                                 // Queue cleanup to main thread
                                 std::lock_guard<std::mutex> lock(self->m_pendingTasksMutex);
-                                self->m_pendingTasks.push_back([createClipFromSource]() {
+                                self->m_pendingTasks.push_back([weakSelf, displayName, createClipFromSource]() {
                                     createClipFromSource(); // Cleanup UI
+                                    auto ui = std::dynamic_pointer_cast<TrackManagerUI>(weakSelf.lock());
+                                    if (ui && ui->m_onImportFailed) ui->m_onImportFailed("Could not load " + displayName);
                                 });
                             }
                         });
@@ -669,6 +685,7 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
 
 void TrackManagerUI::clearDropPreview() {
     m_showDropPreview = false;
+    m_dropPreviewRow = -1;
     m_dropTargetTrack = -1;
     m_dropTargetTime = 0.0;
 }
@@ -750,80 +767,142 @@ double TrackManagerUI::getTimeAtPosition(float x) const {
     return seconds;
 }
 
+double TrackManagerUI::draggedLengthBeats(const AestraUI::DragData& data) const {
+    if (!m_trackManager) return 0.0;
+    if (data.type == AestraUI::DragDataType::Pattern) {
+        const auto* id = std::any_cast<PatternID>(&data.customData);
+        const auto pattern = id ? m_trackManager->getPatternManager().getPattern(*id) : nullptr;
+        return pattern ? pattern->lengthBeats : 0.0;
+    }
+    return data.contentSeconds > 0.0 ? m_trackManager->getPlaylistModel().secondsToBeats(data.contentSeconds) : 0.0;
+}
+
+namespace {
+/// A clip on its way in, painted as the clip it becomes (TimelineClipPaint). @p filled is how much has loaded, 0..1.
+void paintArrivingClip(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& full, const AestraUI::NUIRect& grid,
+                       const AestraUI::NUIColor& identity, const std::string& name, float filled, float waiting) {
+    const float left = std::max(full.x, grid.x), right = std::min(full.right(), grid.right());
+    if (right <= left) return;
+    const AestraUI::NUIRect visible(left, full.y, right - left, full.height);
+    const float edge = std::clamp(full.x + full.width * filled, left, right);
+    if (edge < right) {
+        renderer.setOpacity(waiting);
+        ClipPaint::paintBody(renderer, visible, identity, false);
+        renderer.setOpacity(1.0f);
+    }
+    if (edge > left) ClipPaint::paintBody(renderer, {left, full.y, edge - left, full.height}, identity, false);
+    if (!ClipPaint::showsHeaderBand(visible)) return;
+    const float font = AestraUI::NUIThemeManager::getInstance().getFontSize("xs");
+    ClipPaint::paintHeaderBand(renderer, visible, identity, name, font);
+}
+} // namespace
+
 void TrackManagerUI::renderDropPreview(AestraUI::NUIRenderer& renderer) {
-    if (!m_showDropPreview || m_dropTargetTrack < 0) {
-        return;
+    // A clip already on the timeline moves itself (issue #50): there is nothing to stand in for.
+    if (!m_showDropPreview || m_dropTargetTrack < 0 || m_isDraggingClipInstant) return;
+    auto& dragManager = AestraUI::NUIDragDropManager::getInstance();
+    if (!dragManager.isDragging()) return;
+
+    const AestraUI::NUIRect bounds = getBounds();
+    const float controlAreaWidth = AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth;
+    const float gridStartX = bounds.x + controlAreaWidth + kTimelineGridInsetX;
+    const float gridTop = bounds.y + kTimelineTimeBandHeight;
+    const AestraUI::NUIRect grid(gridStartX, gridTop, bounds.right() - kTimelineScrollbarWidth - gridStartX,
+                                 bounds.bottom() - gridTop);
+
+    // The row the clip will land on. Under the last track that is the first empty track when one is in view (placeDrop's
+    // rule), so the preview never promises a spot the clip will not take.
+    int row = m_dropTargetTrack;
+    if (row == static_cast<int>(m_trackUIComponents.size())) {
+        const PlaylistLaneID landing = firstFoldedEmptyLane();
+        for (size_t i = 0; landing.isValid() && i < m_trackUIComponents.size(); ++i)
+            if (m_trackUIComponents[i] && m_trackUIComponents[i]->getLaneId() == landing) row = static_cast<int>(i);
     }
-
-    // Issue #50: Don't show skeleton preview for existing clip drags
-    // Instant clip drag provides real-time visual feedback by moving the actual clip
-    if (m_isDraggingClipInstant) {
-        return;
-    }
-
-    AestraUI::NUIRect bounds = getBounds();
-    auto& themeManager = AestraUI::NUIThemeManager::getInstance();
-
-    // Calculate grid area
-    float controlAreaWidth = themeManager.getLayoutDimensions().trackControlsWidth;
-    float gridStartX = bounds.x + controlAreaWidth + kTimelineGridInsetX;
-
-    // The target row's top, from the same layout layoutTracks() places rows with.
+    // Its top, from the same layout layoutTracks() places rows with.
     const TimelineRowHeights heights = rowHeights();
-    const float rowH = heights.at(static_cast<size_t>(m_dropTargetTrack));
-    float trackY = bounds.y + timelineRowTopY(currentTimelineLayout(), heights, static_cast<float>(m_trackSpacing),
-                                              m_dropTargetTrack, m_scrollOffset);
+    const float rowH = heights.at(static_cast<size_t>(row));
+    const float trackY = bounds.y + timelineRowTopY(currentTimelineLayout(), heights,
+                                                    static_cast<float>(m_trackSpacing), row, m_scrollOffset);
 
-    // Calculate X position from time
-    double bpm = m_trackManager->getPlaylistModel().getBPM();
-    double beats = (m_dropTargetTime * bpm) / 60.0;
-    float timeX = gridStartX + static_cast<float>(beats * m_pixelsPerBeat) - m_timelineScrollOffset;
+    // The track's own colour; a track that does not exist yet has none, so the next palette slot stands in.
+    const PlaylistLane* lane = nullptr;
+    if (row < static_cast<int>(m_trackUIComponents.size()) && m_trackUIComponents[row])
+        lane = m_trackManager->getPlaylistModel().getLane(m_trackUIComponents[row]->getLaneId());
+    const AestraUI::NUIColor identity =
+        lane ? ClipPaint::laneIdentity(m_trackManager.get(), *lane)
+             : ClipPaint::identityFromARGB(AestraUI::laneIdentityARGB(0, -1, 0, static_cast<size_t>(row)));
 
-    // Draw subtle track highlight (just a hint)
-    AestraUI::NUIRect trackHighlight(gridStartX, trackY, bounds.width - controlAreaWidth - 20, rowH);
-    AestraUI::NUIColor highlightColor(0.733f, 0.525f, 0.988f, 0.08f); // Very subtle
-    renderer.fillRect(trackHighlight, highlightColor);
+    const double beats = m_trackManager->getPlaylistModel().secondsToBeats(m_dropTargetTime);
+    const float targetX = gridStartX + static_cast<float>(beats * m_pixelsPerBeat) - m_timelineScrollOffset;
+    // Along a row it glides from one snap position to the next; onto another row it is simply there.
+    m_dropPreviewX = m_dropPreviewRow == row ? TimelineLanding::glide(m_dropPreviewX, targetX, m_landingDt) : targetX;
+    m_dropPreviewRow = row;
+    if (m_dropPreviewX != targetX) setDirty(true);
 
-    // Draw clip preview using the same visual language as placed timeline clips.
-    if (timeX >= gridStartX && timeX <= bounds.right() - 20) {
-        float previewWidth = 150.0f; // Reasonable preview width
+    const auto& data = dragManager.getDragData();
+    const AestraUI::NUIRect clip(m_dropPreviewX, trackY + 2.0f, // where TrackUIComponent draws a clip in its row
+                                 TimelineLanding::widthFor(draggedLengthBeats(data), m_pixelsPerBeat), rowH - 4.0f);
+    renderer.setClipRect(grid);
+    renderer.fillRect({grid.x, trackY, grid.width, rowH}, identity.withAlpha(0.07f));
+    // Held just above the row until it is let go.
+    renderer.drawShadow(clip, 0.0f, 4.0f, 8.0f, AestraUI::NUIThemeManager::getInstance().getCurrentTheme().shadow);
+    paintArrivingClip(renderer, clip, grid, identity, data.displayName, 1.0f, 1.0f);
+    renderer.clearClipRect();
+}
 
-        AestraUI::NUIRect clipPreview(timeX,
-                                      trackY + 2, // Same as real clip: bounds.y + 2
-                                      previewWidth,
-                                      rowH - 4 // Same as real clip: bounds.height - 4
-        );
+void TrackManagerUI::renderPendingImports(AestraUI::NUIRenderer& renderer) {
+    if (m_pendingImports.empty() || !m_playlistVisible) return;
+    const AestraUI::NUIRect bounds = getBounds();
+    const float gridX = bounds.x + AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth +
+                        kTimelineGridInsetX;
+    const float gridTop = bounds.y + kTimelineTimeBandHeight;
+    const AestraUI::NUIRect grid(gridX, gridTop, bounds.right() - kTimelineScrollbarWidth - gridX, bounds.bottom() - gridTop);
+    renderer.setClipRect(grid);
+    for (auto& item : m_pendingImports) {
+        item.shownProgress = TimelineLanding::glide(item.shownProgress, std::clamp(item.progress, 0.0f, 1.0f),
+                                                    m_landingDt, 14.0f, 0.002f);
+        const PlaylistLane* lane = m_trackManager->getPlaylistModel().getLane(item.laneId);
+        const auto row = std::find_if(m_trackUIComponents.begin(), m_trackUIComponents.end(),
+                                      [&](const auto& t) { return t && t->getLaneId() == item.laneId; });
+        if (!lane || row == m_trackUIComponents.end()) continue;
+        const AestraUI::NUIRect rowBounds = (*row)->getBounds();
+        const AestraUI::NUIRect clip(gridX + static_cast<float>(item.startBeat * m_pixelsPerBeat) - m_timelineScrollOffset,
+                                     rowBounds.y + 2.0f, TimelineLanding::widthFor(item.durationBeats, m_pixelsPerBeat),
+                                     rowBounds.height - 4.0f);
+        // What has not loaded yet breathes slowly, so a decoder that reports nothing still reads as working.
+        const float waiting = 0.42f + 0.08f * std::sin(item.animationTime * 4.0f);
+        paintArrivingClip(renderer, clip, grid, ClipPaint::laneIdentity(m_trackManager.get(), *lane), item.displayName,
+                          item.shownProgress, waiting);
+    }
+    renderer.clearClipRect();
+}
 
-        const float clipRadius = 6.0f;
-        const float labelBarHeight = 14.0f;
-        // The clip about to land is opaque, as the real clip will be: the selection family, no alpha.
-        const auto clipFill = themeManager.getColor("selectionFill");
-        const auto clipBorder = themeManager.getColor("selectionEdge");
-        renderer.fillRoundedRect(clipPreview, clipRadius, clipFill);
-        renderer.strokeRoundedRect(clipPreview, clipRadius, 1.0f, clipBorder);
-        renderer.fillRoundedRect(
-            {clipPreview.x + 1.5f, clipPreview.y + 1.5f, 4.0f, std::max(0.0f, clipPreview.height - 3.0f)}, 2.0f,
-            themeManager.getColor("hoverSelected"));
+void TrackManagerUI::noteClipLanded(const PlaylistLaneID& lane, double startBeat, double durationBeats) {
+    m_landedClips.push_back({lane, startBeat, durationBeats, 0.0f});
+    setDirty(true);
+}
 
-        const float headerH = std::min(labelBarHeight, std::max(0.0f, clipPreview.height - 2.0f));
-        const AestraUI::NUIRect headerRect(clipPreview.x + 1.0f, clipPreview.y + 1.0f,
-                                           std::max(0.0f, clipPreview.width - 2.0f), headerH);
-        renderer.fillRoundedRect(headerRect, clipRadius - 1.5f, themeManager.getColor("selected"));
-
-        // Get drag data for display name
-        auto& dragManager = AestraUI::NUIDragDropManager::getInstance();
-        if (dragManager.isDragging()) {
-            const auto& dragData = dragManager.getDragData();
-            std::string displayName = dragData.displayName;
-            if (displayName.length() > 18) {
-                displayName = displayName.substr(0, 15) + "...";
-            }
-            const float clipLabelFont = themeManager.getFontSize("xs");
-            const float labelTextY = headerRect.y + std::max(0.0f, (headerRect.height - clipLabelFont) * 0.5f);
-            AestraUI::NUIPoint textPos(clipPreview.x + 6.0f, labelTextY);
-            renderer.drawText(displayName, textPos, clipLabelFont, AestraUI::NUIThemeManager::getInstance().getCurrentTheme().textPrimary);
+void TrackManagerUI::renderLandedClips(AestraUI::NUIRenderer& renderer) {
+    m_landedClips.erase(std::remove_if(m_landedClips.begin(), m_landedClips.end(),
+                                       [](const LandedClip& c) { return TimelineLanding::settleLight(c.age) <= 0.0f; }),
+                        m_landedClips.end());
+    if (m_landedClips.empty() || !m_playlistVisible) return;
+    const AestraUI::NUIRect bounds = getBounds();
+    const float gridX = bounds.x + AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth +
+                        kTimelineGridInsetX;
+    const float gridTop = bounds.y + kTimelineTimeBandHeight;
+    renderer.setClipRect({gridX, gridTop, bounds.right() - kTimelineScrollbarWidth - gridX, bounds.bottom() - gridTop});
+    for (const auto& c : m_landedClips) {
+        for (const auto& row : m_trackUIComponents) {
+            if (!row || row->getLaneId() != c.laneId) continue;
+            const AestraUI::NUIRect r = row->getBounds();
+            renderer.fillRect({gridX + static_cast<float>(c.startBeat * m_pixelsPerBeat) - m_timelineScrollOffset, r.y + 2.0f,
+                               TimelineLanding::widthFor(c.durationBeats, m_pixelsPerBeat), r.height - 4.0f},
+                              AestraUI::NUIColor(1.0f, 1.0f, 1.0f, TimelineLanding::settleLight(c.age)));
+            break;
         }
     }
+    renderer.clearClipRect();
 }
 
 void TrackManagerUI::renderDeleteAnimations(AestraUI::NUIRenderer& renderer) {

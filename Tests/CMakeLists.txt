@@ -276,6 +276,13 @@ target_include_directories(MeterLedsTest PRIVATE
 add_test(NAME MeterLedsTest COMMAND MeterLedsTest)
 set_tests_properties(MeterLedsTest PROPERTIES LABELS "unit;mixer;meter;contract:core")
 
+add_executable(OutputMeterLayoutTest AestraUI/OutputMeterLayoutTest.cpp)
+target_include_directories(OutputMeterLayoutTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+)
+add_test(NAME OutputMeterLayoutTest COMMAND OutputMeterLayoutTest)
+set_tests_properties(OutputMeterLayoutTest PROPERTIES LABELS "unit;mixer;meter;contract:core")
+
 # Mixer rework slice 2: the fader slot's groove (3px plain + 1px lighter bands). Pure header.
 add_executable(SlotGrooveTest AestraUI/SlotGrooveTest.cpp)
 target_include_directories(SlotGrooveTest PRIVATE
@@ -1190,6 +1197,12 @@ add_executable(ArsenalPatternPickTest AestraUI/ArsenalPatternPickTest.cpp)
 target_include_directories(ArsenalPatternPickTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME ArsenalPatternPickTest COMMAND ArsenalPatternPickTest)
 set_tests_properties(ArsenalPatternPickTest PROPERTIES LABELS "ui;arsenal;regression;contract:application")
+# Corners of a stroked line are round, never spiked (owner, 22 Dec 2026).
+add_executable(PolylineStrokeTest AestraUI/PolylineStrokeTest.cpp)
+target_include_directories(PolylineStrokeTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraUI ${CMAKE_SOURCE_DIR}/AestraUI/Core ${CMAKE_SOURCE_DIR}/AestraCore/include)
+add_test(NAME PolylineStrokeTest COMMAND PolylineStrokeTest)
+set_tests_properties(PolylineStrokeTest PROPERTIES LABELS "ui;rendering;regression;contract:application")
+
 add_executable(TimelineFoldTest AestraUI/TimelineFoldTest.cpp)
 target_link_libraries(TimelineFoldTest PRIVATE AestraAudioCore)
 target_include_directories(TimelineFoldTest PRIVATE ${CMAKE_SOURCE_DIR}/Source ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraCore/include)
@@ -4996,6 +5009,26 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME ArsenalRackLayoutTest COMMAND ArsenalRackLayoutTest)
     set_tests_properties(ArsenalRackLayoutTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
+
+    # How a clip arrives on the timeline, and who draws what the pointer holds (owner, 22 Dec 2026).
+    add_executable(TimelineLandingTest AestraUI/TimelineLandingTest.cpp)
+    target_link_libraries(TimelineLandingTest PRIVATE AestraUI_Core)
+    add_test(NAME TimelineLandingTest COMMAND TimelineLandingTest)
+    set_tests_properties(TimelineLandingTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
+    # The preview draws the seconds that play, and a clip's bar and body share an edge (owner, 22 Dec 2026).
+    add_executable(PreviewWindowTest AestraUI/PreviewWindowTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp)
+    target_link_libraries(PreviewWindowTest PRIVATE AestraUI_Core AestraAudioCore)
+    add_test(NAME PreviewWindowTest COMMAND PreviewWindowTest)
+    set_tests_properties(PreviewWindowTest PROPERTIES LABELS "ui;regression;contract:application")
+    # Letters keep their gaps wherever a line starts (owner, 22 Dec 2026: "not well spaced out and clashes").
+    add_executable(TextSpacingTest AestraUI/TextSpacingTest.cpp)
+    add_test(NAME TextSpacingTest COMMAND TextSpacingTest)
+    set_tests_properties(TextSpacingTest PROPERTIES LABELS "ui;regression;contract:application")
+    add_executable(PianoRollLookTest AestraUI/PianoRollLookTest.cpp)
+    target_link_libraries(PianoRollLookTest PRIVATE AestraUI_Core)
+    add_test(NAME PianoRollLookTest COMMAND PianoRollLookTest)
+    set_tests_properties(PianoRollLookTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
 endif()
 
 # The inspector rack must follow the LAST-bound chain: bindEffectRack() used
@@ -6329,6 +6362,10 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         UIMixerInspectorColumnTest
         UIRoutingMapGraphTest
         ArsenalRackLayoutTest
+        TimelineLandingTest
+        PreviewWindowTest
+        TextSpacingTest
+        PianoRollLookTest
         ArsenalSceneStripTest
         ArsenalKeyTickContrastTest
         ArsenalStepLanesTest

@@ -80,7 +80,7 @@ void chevron(NUIRenderer& r, const NUIRect& box, bool left, const NUIColor& c) {
 // its fold is open. Hover lightens the part under the pointer.
 void pickerPill(NUIRenderer& r, const NUIRect& prev, const NUIRect& name, const NUIRect& next, bool open, int hover) {
     const NUIRect pill{prev.x, prev.y, next.right() - prev.x, prev.height};
-    const float rad = Depth::Radius::pill(pill.height);
+    const float rad = Depth::Radius::button(pill.height);
     if (open)
         Depth::bed(r, pill, rad, Depth::Cut::Deep);
     else
@@ -339,7 +339,7 @@ void PluginPresetBar::render(NUIRenderer& r, const NUIRect& titleBar) {
     // Save
     // Save: a soft pill that sinks while its card is open (Design Spec, Button); no outline.
     if (m_popover == Popover::Save)
-        Depth::bed(r, l.save, Depth::Radius::pill(l.save.height), Depth::Cut::Deep);
+        Depth::bed(r, l.save, Depth::Radius::button(l.save.height), Depth::Cut::Deep);
     else
         EditorKit::drawPushButton(r, l.save, std::string(), m_hoverControl == 3);
     r.drawTextCentered("Save", l.save, 11.5f, c.text);
@@ -360,7 +360,7 @@ void PluginPresetBar::renderTwoRow(NUIRenderer& r, const NUIRect&) {
     // Save and ··· are soft pills (Design Spec, Button); Save sinks while its card is open, like the picker.
     auto button = [&](const NUIRect& rc, bool hover, bool open) {
         if (open)
-            Depth::bed(r, rc, Depth::Radius::pill(rc.height), Depth::Cut::Deep);
+            Depth::bed(r, rc, Depth::Radius::button(rc.height), Depth::Cut::Deep);
         else
             EditorKit::drawPushButton(r, rc, std::string(), hover);
     };
@@ -440,7 +440,7 @@ void PluginPresetBar::renderOverlay(NUIRenderer& r, const NUIRect& window) {
 
         // search
         const NUIRect search{p.x + kPad, p.y + kPad, p.width - 2.0f * kPad, kSearchH};
-        Depth::bed(r, search, Depth::Radius::pill(search.height), Depth::Cut::Shallow);
+        Depth::bed(r, search, Depth::Radius::button(search.height), Depth::Cut::Shallow);
         const float sy = r.calculateTextY(search, 12.0f);
         const auto rows = visibleRows();
         if (m_search.empty())
@@ -455,7 +455,7 @@ void PluginPresetBar::renderOverlay(NUIRenderer& r, const NUIRect& window) {
         for (int i = 0; i < chipCount(); ++i) {
             const NUIRect chip = filterChipRect(p, i);
             const bool on = m_filter == i;
-            if (on) r.fillRoundedRect(chip, kChipH * 0.5f, NUIThemeManager::getInstance().getColor("selected"));
+            if (on) r.fillRoundedRect(chip, Depth::Radius::button(kChipH), NUIThemeManager::getInstance().getColor("selected"));
             r.drawTextCentered(kFilterNames[i], chip, 11.0f, on ? labelOnSelected(c.text) : c.text2);
         }
 
@@ -524,7 +524,7 @@ void PluginPresetBar::renderOverlay(NUIRenderer& r, const NUIRect& window) {
     Depth::floatingCard(r, p, kCardRadius, NUIThemeManager::getInstance().getColor("surfaceTertiary"));
     r.drawText("NAME", {p.x + kPad, p.y + kPad + 4.0f}, 10.0f, c.text2);
     const NUIRect field{p.x + kPad, p.y + kPad + 20.0f, p.width - 2.0f * kPad, 30.0f};
-    Depth::bed(r, field, Depth::Radius::pill(field.height), Depth::Cut::Shallow); // a Field: sunk, no outline
+    Depth::bed(r, field, Depth::Radius::button(field.height), Depth::Cut::Shallow); // a Field: sunk, no outline
     const float fy = r.calculateTextY(field, 13.0f);
     if (m_saveNameFresh && !m_saveName.empty()) {
         const float w = r.measureText(m_saveName, 13.0f).width;

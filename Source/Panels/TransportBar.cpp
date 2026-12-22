@@ -391,7 +391,6 @@ void TransportBar::createButtons() {
         btn->setHoverColor(AestraUI::NUIColor::transparent());
         btn->setPressedColor(AestraUI::NUIColor::transparent());
         btn->setBorderEnabled(false);
-        btn->setCornerRadius(6.0f);
         btn->setGlowEnabled(false);
         
         btn->setOnClick(cb);

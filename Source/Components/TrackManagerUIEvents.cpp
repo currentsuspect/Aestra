@@ -81,14 +81,14 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     if (handleFoldedRowMouse(event))
         return true; // V82-T2: "show" / "hide" on the folded empty tracks
 
-    // Fix for "Sticky Drag": Route events to any track that is currently dragging automation
+    // Fix for "Sticky Drag": Route events to any track that is currently dragging automation or a fade
     // regardless of whether the mouse is inside its bounds.
     for (auto& track : m_trackUIComponents) {
         if (!track || !track->isVisible())
             continue;
 
-        // If track is in the middle of an automation drag operation, force-feed it the event
-        if (track->isDraggingAutomation()) {
+        // If track is in the middle of such a drag, force-feed it the event
+        if (track->isDraggingAutomation() || track->isDraggingFade()) {
             // Pass event with global coordinates since TrackUIComponent expects global coords
             if (track->onMouseEvent(event))
                 return true;
@@ -123,6 +123,8 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     updateToolbarBounds();
 
     updateToolbarHover(event);
+    updateLoopHandleHover(localPos, timelineGridStartX(
+        0.0f, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth));
 
     if (m_addTrackBtn && m_addTrackBtn->onMouseEvent(event)) {
         return true;
@@ -721,7 +723,7 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
     // scrub, selection, and click-seek remain confined to right of that edge.
     const bool inRulerRow =
         localPos.y >= kTimelineRulerTop && localPos.y < kTimelineTimeBandHeight;
-    if (isInRuler || (inRulerRow && m_hasRulerSelection)) {
+    if (isInRuler || (inRulerRow && m_loopEnabled)) {
         auto& themeManager = AestraUI::NUIThemeManager::getInstance();
         const auto& layout = themeManager.getLayoutDimensions();
         float controlAreaWidth = layout.trackControlsWidth;
@@ -730,11 +732,9 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
         // === LOOP MARKER INTERACTION (highest priority) ===
         // Hover tracking lives in tryBeginLoopHandleDrag so the pre-toolbar
         // dispatch path and this path share one hit-test/grab contract.
-        if (m_hasRulerSelection) {
-            updateLoopHandleHover(localPos, gridStartX);
-            if (tryBeginLoopHandleDrag(event, localPos)) {
-                return true;
-            }
+        updateLoopHandleHover(localPos, gridStartX);
+        if (tryBeginLoopHandleDrag(event, localPos)) {
+            return true;
         }
         // Corner dead zone: only marker hover/grab (handled above) is allowed
         // here — a click in the toolbar cell's empty remainder must never seek.
@@ -805,7 +805,14 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
 
 // Shared loop-handle hit test. Returns true when localPos sits inside a
 // handle's grab zone; hitStart reports which one. Pure — no state mutation.
+// A handle is live exactly where and when it is drawn: in the loop lane, while a loop shows. It used to answer over the
+// whole ruler, so a press on a bar number beside a loop end moved the loop, and to go dead once the ruler zone was
+// cleared, though the loop still ran.
 bool TrackManagerUI::hitLoopHandle(const AestraUI::NUIPoint& localPos, float gridStartX, bool& hitStart) const {
+    if (!m_loopEnabled || m_loopEndBeat <= m_loopStartBeat || localPos.y < kTimelineRulerTop ||
+        localPos.y >= kTimelineRulerTop + kTimelineLoopLaneHeight) {
+        return false;
+    }
     const float loopStartX =
         gridStartX + (static_cast<float>(m_loopStartBeat) * m_pixelsPerBeat) - m_timelineScrollOffset;
     const float loopEndX =
@@ -840,10 +847,7 @@ bool TrackManagerUI::tryBeginLoopHandleDrag(const AestraUI::NUIMouseEvent& event
     if (!event.pressed || event.button != AestraUI::NUIMouseButton::Left) {
         return false;
     }
-    if (!m_playlistVisible || !m_hasRulerSelection) {
-        return false;
-    }
-    if (localPos.y < kTimelineRulerTop || localPos.y >= kTimelineTimeBandHeight) {
+    if (!m_playlistVisible) {
         return false;
     }
 

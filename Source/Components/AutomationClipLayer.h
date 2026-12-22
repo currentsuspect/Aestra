@@ -44,6 +44,7 @@ public:
         float pixelsPerBeat = 40.0f;
         float scrollOffset = 0.0f;
         AutomationTarget editedTarget = AutomationTarget::Volume; ///< what a new clip automates (the lane's edited curve)
+        AestraUI::NUIColor identity = AestraUI::NUIColor::white(); ///< the track's colour (ClipPaint::laneIdentity)
     };
     struct Hooks {
         std::function<double(double)> snapBeat;      ///< timeline snap

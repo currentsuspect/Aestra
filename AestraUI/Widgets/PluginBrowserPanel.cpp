@@ -142,7 +142,7 @@ void PluginBrowserPanel::renderHeaderBar(NUIRenderer& renderer) {
 
     // Scan control — accent pill, consistent with the filter pills.
     NUIRect scanBtn = getScanButtonRect();
-    const float scanRadius = 2.0f;
+    const float scanRadius = buttonRadius(scanBtn.height);
     if (m_scanning) {
         renderer.fillRoundedRect(scanBtn, scanRadius, NUIThemeManager::getInstance().getColor("selectionTint"));
         auto dots = renderer.measureText("\xe2\x80\xa6", 11.0f); // ellipsis glyph
@@ -180,7 +180,7 @@ void PluginBrowserPanel::renderFilterBar(NUIRenderer& renderer) {
                         int columns = 3) {
         const float w = std::max(24.0f, (availW - (columns - 1) * gap) / static_cast<float>(columns));
         NUIRect rect = {startX + col * (w + gap), y, w, pillH};
-        renderer.fillRoundedRect(rect, 2.0f, active ? Colors::pillActiveBg() : Colors::pillInactiveBg());
+        renderer.fillRoundedRect(rect, buttonRadius(rect.height), active ? Colors::pillActiveBg() : Colors::pillInactiveBg());
 
         NUIColor textColor = active ? Colors::pillActiveText() : Colors::pillInactiveText();
         auto measured = renderer.measureText(label, 10.0f);
@@ -905,7 +905,7 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
 
     const bool on = !slot.bypassed;
     const NUIRect key = powerKeyRect(slotRect);
-    renderer.fillRoundedRect(key, 3.0f, on ? theme.primary : theme.surfaceRaised);
+    renderer.fillRoundedRect(key, buttonRadius(key.height), on ? theme.primary : theme.surfaceRaised);
     {
         const NUIColor glyph = on ? theme.textOnPrimary : muted;
         const NUIPoint c = key.center();

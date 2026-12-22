@@ -24,9 +24,7 @@ void UIMixerHeader::cacheThemeColors()
     auto& theme = NUIThemeManager::getInstance();
     m_text = theme.getColor("textPrimary");
     m_textSecondary = theme.getColor("textSecondary");
-    m_selectedText = theme.getColor("accentText"); // a selected strip says so in its name (owner, 13 Dec 2026)
-    m_selectedBg = theme.getColor("selectionTint");
-    m_selectedBorder = theme.getColor("selectionEdge");
+    m_selectedText = theme.getColor("textOnPrimary"); // on the solid name plate (owner, 22 Dec 2026)
 }
 
 NUIColor UIMixerHeader::colorFromARGB(uint32_t argb)
@@ -108,14 +106,12 @@ void UIMixerHeader::onRender(NUIRenderer& renderer)
     // Safety check for invalid bounds
     if (bounds.width <= 0 || bounds.height <= 0) return;
 
-    // Selection belongs to the strip, not this label. Keeping it out of the
-    // header prevents the selected channel from acquiring a second card and a
-    // second border inside the selected strip.
+    // The selected strip's name plate is the solid highlight every list uses; the strip draws it edge to edge.
 
     // Design Spec, Mixer (board p-mixer2, locked): no plate. The name is textPrimary, centred, on the strip's Wash
     // (the track's colour fading down from the top); the tag under it is muted.
-    const NUIColor ink = (m_selected && !m_isMaster && !m_muted) ? m_selectedText : m_text;
-    const NUIColor routeInk = NUIThemeManager::getInstance().getColor("textMuted");
+    const NUIColor ink = m_selected ? m_selectedText : m_text;
+    const NUIColor routeInk = m_selected ? m_selectedText.withAlpha(0.85f) : NUIThemeManager::getInstance().getColor("textMuted");
 
     NUIRect textRect{
         bounds.x + (m_compact ? 1.0f : PAD_X),
@@ -187,8 +183,13 @@ void UIMixerHeader::onRender(NUIRenderer& renderer)
 
     NUIRect nameRect{textRect.x, stackY, textRect.width, TRACK_NAME_H};
     const std::string shown = fitText(renderer, m_name, nameFont, nameRect.width);
-    renderer.drawTextCentered(shown, nameRect, nameFont, ink);
-    renderer.drawTextCentered(shown, {nameRect.x + 0.5f, nameRect.y, nameRect.width, nameRect.height}, nameFont, ink); // 700 weight: the renderer has one weight, so it is struck twice
+    // 700 weight: the renderer has one weight, so the name is struck twice, half a pixel apart. Both strikes share one
+    // snapped origin: drawTextCentered() rounds x, so centring each on its own moved the second by 0 or 1 px and
+    // neighbouring strips came out thin or smeared depending on the name's width.
+    const NUIPoint at{std::round(nameRect.x + (nameRect.width - renderer.measureText(shown, nameFont).width) * 0.5f),
+                      std::round(renderer.calculateTextY(nameRect, nameFont))};
+    renderer.drawText(shown, at, nameFont, ink);
+    renderer.drawText(shown, {at.x + 0.5f, at.y}, nameFont, ink);
 
     if (!m_route.empty()) {
         NUIRect routeRect{textRect.x, stackY + TRACK_NAME_H + TRACK_GAP, textRect.width, TRACK_ROUTE_H};

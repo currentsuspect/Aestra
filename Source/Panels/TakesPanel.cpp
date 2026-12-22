@@ -769,7 +769,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
         // The open lane as a field: a sunk pill with the lane's dot.
         const float bw = renderer.measureText(laneLabel(branch), 12.0f).width + 36.0f;
         const NUIRect chip{cx, barMid - 14.0f, bw, 28.0f};
-        Depth::bed(renderer, chip, Depth::Radius::pill(chip.height));
+        Depth::bed(renderer, chip, Depth::Radius::button(chip.height));
         const int lane = static_cast<int>(std::find(layout.nodes.lanes.begin(), layout.nodes.lanes.end(), branch) - layout.nodes.lanes.begin());
         renderer.fillCircle({chip.x + 16.0f, barMid}, 4.0f, laneColor(lane));
         renderer.drawText(laneLabel(branch), {chip.x + 26.0f, barMid - 12.0f * 0.62f}, 12.0f, text);
@@ -778,7 +778,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
         // Soft pills; Save version is the panel's one accent action.
         const NUIColor fill = primary ? theme.getColor(hot ? "hoverSelected" : "selected")
                                       : theme.getColor(hot ? "surfaceRaised" : "surfaceTertiary");
-        renderer.fillRoundedRect(r, Depth::Radius::pill(r.height), fill);
+        renderer.fillRoundedRect(r, Depth::Radius::button(r.height), fill);
         const float tw = renderer.measureText(label, 12.0f).width;
         renderer.drawText(label, {r.x + (r.width - tw) * 0.5f, std::round(renderer.calculateTextY(r, 12.0f))}, 12.0f,
                           primary ? theme.getColor("textOnPrimary") : danger ? theme.getColor("error") : text);
@@ -839,7 +839,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
                 historyDash(renderer, {n.x + 14.0f, n.y}, tailEnd, theme.getColor("warning"));
                 renderer.fillCircle(tailEnd, 6.0f, theme.getColor("primary")); // you are here
                 const NUIRect chip{std::round(place.chipX), place.chipY, chipW, 28.0f};
-                renderer.fillRoundedRect(chip, Depth::Radius::pill(chip.height), theme.getColor("surfaceTertiary"));
+                renderer.fillRoundedRect(chip, Depth::Radius::button(chip.height), theme.getColor("surfaceTertiary"));
                 renderer.fillCircle({chip.x + 14.0f, chip.y + 14.0f}, 3.5f, theme.getColor("warning"));
                 renderer.drawText(label, {chip.x + 24.0f, chip.y + 8.0f}, 11.0f, text);
             } else {

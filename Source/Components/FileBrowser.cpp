@@ -2864,7 +2864,7 @@ bool FileBrowser::saveState(const std::string& filePath) const {
     if (filePath.empty()) return false;
 
     Aestra::JSON j = Aestra::JSON::object();
-    j.set("version", Aestra::JSON(3.0));
+    j.set("version", Aestra::JSON(4.0));
     j.set("rootPath", Aestra::JSON(rootPath_));
     j.set("sortMode", Aestra::JSON(static_cast<double>(sortMode_)));
     j.set("sortAscending", Aestra::JSON(sortAscending_));
@@ -2971,7 +2971,7 @@ bool FileBrowser::loadState(const std::string& filePath) {
             if (!tags.empty()) tagsByPath_[mapKeyForPath(pathKey)] = std::move(tags);
         }
     }
-
+    if (!j.has("version") || !j["version"].isNumber() || j["version"].asNumber() < 4.0) dropRetiredDefaultCollection();
     if (j.has("sortMode") && j["sortMode"].isNumber()) {
         const int mode = j["sortMode"].asInt();
         if (mode >= static_cast<int>(SortMode::Name) && mode <= static_cast<int>(SortMode::Bpm)) {

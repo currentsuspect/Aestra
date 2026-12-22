@@ -277,7 +277,7 @@ void drawSegmented(NUIRenderer& renderer, const NUIRect& rect, const std::string
     // a lit thumb. Unchosen labels are muted; the chosen one and the one under the pointer are full ink. Hover is
     // quiet: no fill. The thumb slides: position (segment-index space, e.g. NUISlidingIndicator) when >= 0,
     // otherwise it snaps to selected.
-    Depth::bed(renderer, rect, Depth::Radius::pill(rect.height), Depth::Cut::Shallow);
+    Depth::bed(renderer, rect, Depth::Radius::button(rect.height), Depth::Cut::Shallow);
     constexpr float kPad = 3.0f;
     const float cellW = rect.width / static_cast<float>(count);
     const float pos = position >= 0.0f ? std::clamp(position, 0.0f, static_cast<float>(count - 1)) : static_cast<float>(selected);
@@ -292,7 +292,7 @@ void drawSegmented(NUIRenderer& renderer, const NUIRect& rect, const std::string
         const NUIRect thumb(tx0, rect.y + kPad, thumbW, rect.height - kPad * 2.0f);
         Depth::ObjectLook look;
         look.base = bypassed ? c.control : c.raised;
-        Depth::object(renderer, thumb, Depth::Radius::pill(thumb.height), look);
+        Depth::object(renderer, thumb, Depth::Radius::button(thumb.height), look);
     }
     for (int i = 0; i < count; ++i) {
         const float x0 = std::round(rect.x + cellW * static_cast<float>(i));
@@ -317,9 +317,9 @@ void drawToggleButton(NUIRenderer& renderer, const NUIRect& rect, const std::str
     const auto c = emberColors();
     // A key (Design Spec, Key toggle): flat at rest, sunk while engaged; never an outline.
     if (on)
-        Depth::bed(renderer, rect, Depth::Radius::small, Depth::Cut::Deep);
+        Depth::bed(renderer, rect, Depth::Radius::button(rect.height), Depth::Cut::Deep);
     else
-        Depth::hoverFill(renderer, rect, Depth::Radius::small, hovered ? c.raised : c.body); // the same 3 px shape as the sunk state
+        Depth::hoverFill(renderer, rect, Depth::Radius::button(rect.height), hovered ? c.raised : c.body); // the same shape as the sunk state
     const NUIRect mark(rect.x + 8.0f, rect.y + rect.height * 0.5f - 3.0f, 6.0f, 6.0f);
     if (on) renderer.fillRect(mark, bypassed ? c.inkOff : c.primary);
     else renderer.strokeRect(mark, 1.0f, c.inkMuted);
@@ -330,7 +330,7 @@ void drawPushButton(NUIRenderer& renderer, const NUIRect& rect, const std::strin
     const auto c = emberColors();
     // A soft pill in a dense row (Design Spec, Button): surfaceTertiary, lightening one step on hover, no edge.
     auto& tm = NUIThemeManager::getInstance();
-    renderer.fillRoundedRect(rect, Depth::Radius::pill(rect.height),
+    renderer.fillRoundedRect(rect, Depth::Radius::button(rect.height),
                              hovered ? tm.getColor("surfaceRaised") : tm.getColor("surfaceTertiary"));
     renderer.drawTextCentered(label, rect, 12.0f, hovered ? c.ink : c.inkSoft);
 }

@@ -94,14 +94,14 @@ struct Fixture {
     void clickChip(uint64_t id) {
         const AestraUI::NUIRect chip = ui->markerChipRect(id);
         const float x = windowX(chip.x + 2.0f);
-        const float y = windowY(kTimelineRulerTop + 10.0f);
+        const float y = windowY(kTimelineRulerTop + kTimelineLoopLaneHeight + 9.0f);
         ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Down, AestraUI::NUIMouseButton::Left, x, y));
         ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Up, AestraUI::NUIMouseButton::Left, x, y));
     }
 
     void dragChip(uint64_t id, float toX) {
         const AestraUI::NUIRect chip = ui->markerChipRect(id);
-        const float y = windowY(kTimelineRulerTop + 10.0f);
+        const float y = windowY(kTimelineRulerTop + kTimelineLoopLaneHeight + 9.0f);
         toX = windowX(toX);
         ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Down, AestraUI::NUIMouseButton::Left, windowX(chip.x + 2.0f), y));
         ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Move, AestraUI::NUIMouseButton::Left, toX, y));
@@ -147,7 +147,7 @@ void testClickingAChipGoesThere() {
 
     const AestraUI::NUIRect chip = f.ui->markerChipRect(id);
     check(chip.width > 0.0f, "the chip has a width to click");
-    const float y = f.windowY(kTimelineRulerTop + 10.0f);
+    const float y = f.windowY(kTimelineRulerTop + kTimelineLoopLaneHeight + 9.0f);
     const float x = f.windowX(chip.right() - 1.0f);
     f.ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Down, AestraUI::NUIMouseButton::Left, x, y));
 
@@ -275,7 +275,7 @@ void testEmptyRulerStillScrubs() {
     f.ui->addMarkerAtPlayhead();
 
     const float x = f.windowX(f.xForBeat(16.0));
-    const float y = f.windowY(kTimelineRulerTop + 10.0f);
+    const float y = f.windowY(kTimelineRulerTop + kTimelineLoopLaneHeight + 9.0f);
     f.ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Down, AestraUI::NUIMouseButton::Left, x, y));
     check(std::abs(f.playheadBeat() - 16.0) < 0.6, "a press on empty ruler still puts the playhead where it was pressed");
     f.ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Up, AestraUI::NUIMouseButton::Left, x, y));
@@ -411,7 +411,7 @@ void testEscMidDragCancelsTheMove() {
     f.setPlayheadBeat(4.0);
     const uint64_t id = f.ui->addMarkerAtPlayhead();
     const AestraUI::NUIRect chip = f.ui->markerChipRect(id);
-    const float y = f.windowY(kTimelineRulerTop + 10.0f);
+    const float y = f.windowY(kTimelineRulerTop + kTimelineLoopLaneHeight + 9.0f);
     f.ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Down, AestraUI::NUIMouseButton::Left, f.windowX(chip.x + 2.0f), y));
     f.ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Move, AestraUI::NUIMouseButton::Left, f.windowX(f.xForBeat(12.0)), y));
     f.ui->onKeyEvent(key(AestraUI::NUIKeyCode::Escape));

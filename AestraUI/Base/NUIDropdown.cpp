@@ -240,7 +240,7 @@ void NUIDropdown::onRender(NUIRenderer& renderer) {
     auto bounds = getBounds();
     // Closed, a dropdown is a Field (Design Spec): a sunk pill well with no outline. It sinks deeper while its
     // list is open, as the preset picker does with its fold; hover lightens it one step.
-    const float cornerRadius = bounds.height * 0.5f;
+    const float cornerRadius = buttonRadius(bounds.height);
     const bool hovered = isEnabled() && isHovered();
     Depth::bed(renderer, bounds, cornerRadius, isOpen_ ? Depth::Cut::Deep : Depth::Cut::Shallow);
     if (!isOpen_ && headerMotion_.hover() > 0.0f) {

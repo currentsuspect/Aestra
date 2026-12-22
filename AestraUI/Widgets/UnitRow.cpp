@@ -276,7 +276,7 @@ void UnitRow::drawDragHandle(NUIRenderer& renderer, const NUIRect& bounds) {
 static void drawKey(NUIRenderer& renderer, const NUIRect& bounds, const char* label, bool active, const UnitRowLook::Row& look, const char* activeToken) {
     auto& theme = NUIThemeManager::getInstance();
     const NUIColor on = theme.getColor(activeToken);
-    const float radius = theme.getRadius("xs");
+    const float radius = buttonRadius(bounds.height);
     if (active) renderer.fillRoundedRect(bounds, radius, on);
     else renderer.fillRoundedRect(bounds, radius, look.keyFill);
     renderer.drawTextCentered(label, bounds, 10.0f, active ? theme.getContrastColor(on) : look.keyLabel);
@@ -321,8 +321,8 @@ void UnitRow::drawControlBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     const NUIRect& muteRect = pills[1];
     const NUIRect& soloRect = pills[2];
     // The output chip: a flat 1 px outline with the channel's colour square and its name (the mock).
-    renderer.fillRoundedRect(routeRect, routeRect.height * 0.5f, theme.getColor("backgroundPrimary")); // the board's pill, not an outline
-    if (m_mixerRouteShortLabel == "!") renderer.strokeRoundedRect(routeRect, routeRect.height * 0.5f, 1.0f, theme.getColor("error").withAlpha(0.75f));
+    renderer.fillRoundedRect(routeRect, buttonRadius(routeRect.height), theme.getColor("backgroundPrimary")); // the board's pill, not an outline
+    if (m_mixerRouteShortLabel == "!") renderer.strokeRoundedRect(routeRect, buttonRadius(routeRect.height), 1.0f, theme.getColor("error").withAlpha(0.75f));
     const NUIColor routeText = theme.getColor("textSecondary");
     if (m_density == Density::Minimal) {
         renderer.drawTextCentered(m_mixerRouteShortLabel, routeRect, 7.5f, routeText);
@@ -1623,10 +1623,7 @@ DropResult UnitRow::onDrop(const DragData& data, const NUIPoint& position) {
             // Remove extension
             filename = filename.substr(0, filename.find_last_of('.'));
 
-            // Update the display name; sample loading is owned by the panel callback so it can be async and undoable.
-            m_manager.setUnitName(m_unitId, filename);
-
-            // Trigger callback if set
+            // The loader names and enables the unit itself, after noting what to put back if the load fails or is undone.
             if (m_onSampleDropped) {
                 m_onSampleDropped(m_unitId, path);
             }

@@ -33,6 +33,7 @@ if [ -z "$bin" ]; then
     done
 fi
 [ -x "$bin" ] || { echo "run.sh: no Aestra binary (pass its path)" >&2; exit 1; }
+bin="$(realpath "$bin")" # the app starts from its own state folder, so a relative path would not resolve there
 command -v Xvfb >/dev/null || { echo "run.sh: Xvfb is not installed" >&2; exit 1; }
 command -v bwrap >/dev/null || { echo "run.sh: bubblewrap (bwrap) is needed to keep the test instance silent" >&2; exit 1; }
 

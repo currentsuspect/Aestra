@@ -106,6 +106,7 @@ public:
             const float inL = sanitizeSample(readInput(inputs, numInputChannels, 0, i));
             const float inR = hasRightInput ? sanitizeSample(readInput(inputs, numInputChannels, 1, i)) : inL;
             float outL = 0.0f, outR = 0.0f;
+            m_silentFrames = 0; // not counted while bypassed: re-enabling glides, as it always has
             pushLookaheadBypass(inL, inR, stereoOut, outL, outR);
             if (outputs[0]) outputs[0][i] = outL;
             if (stereoOut && outputs[1]) outputs[1][i] = outR;
@@ -142,9 +143,15 @@ public:
             const float inL = sanitizeSample(readInput(inputs, numInputChannels, 0, i));
             const float inR = stereo ? sanitizeSample(readInput(inputs, numInputChannels, 1, i)) : inL;
 
-            // Update smoothed params
+            // Update smoothed params. The glide hides the click of a change under sounding audio. While the lookahead
+            // holds only silence there is nothing to click, and gliding would limit the next hit to the old ceiling.
             const float targetCeil = getParameter(kCeiling);
             const float targetRel = getParameter(kRelease);
+            if (m_silentFrames >= m_lookaheadSamples) {
+                m_ceilingSmoothed = targetCeil;
+                m_releaseSmoothed = targetRel;
+            }
+            m_silentFrames = (inL == 0.0f && inR == 0.0f) ? std::min(m_silentFrames + 1u, kMaxLookaheadSamples) : 0u;
             m_ceilingSmoothed += (targetCeil - m_ceilingSmoothed) * m_smoothCoeff;
             m_releaseSmoothed += (targetRel - m_releaseSmoothed) * m_smoothCoeff;
             if (autoRelease)
@@ -392,6 +399,7 @@ private:
         m_oneOverSampleRateMs = 1.0f / (0.001f * sr);
         m_clipLevel = dbToLinear(-kCeilingMarginDb);
         m_appliedGainDb = 0.0f;
+        m_silentFrames = kMaxLookaheadSamples; // the ring is cleared below
         m_autoReleaseMs = 100.0f;
         m_writeCursor = 0;
         std::fill_n(m_lookaheadBuf[0].begin(), m_lookaheadSize, 0.0f);
@@ -492,6 +500,8 @@ private:
     // Smoothed parameters
     float m_ceilingSmoothed = 0.9958f;
     float m_releaseSmoothed = 0.1837f;
+
+    uint32_t m_silentFrames = kMaxLookaheadSamples; // silent input frames in a row, capped at the ring's size
 
     // Metering
     std::atomic<float> m_gainReduction{0.0f};

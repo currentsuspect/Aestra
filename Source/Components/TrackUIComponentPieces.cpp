@@ -1,6 +1,8 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 // A sliced audio clip on the timeline (CE-2, FD-107): each piece drawn from its own stretch of the recording, where
 // and how it plays (a reversed piece mirrored), so the clip shows what the engine plays (AudioPieces::layout).
+// Also the fade drag, which has nothing to do with pieces and lives here because TrackUIComponent.cpp is full.
+#include "Commands/SetClipEditsCommand.h"
 #include "Models/AudioPieces.h"
 #include "NUIRenderer.h"
 #include "TrackManager.h"
@@ -12,6 +14,71 @@
 
 namespace Aestra {
 namespace Audio {
+
+bool TrackUIComponent::pressFadeHandle(const ClipInstanceID& clipId, const AestraUI::NUIRect& clipBounds,
+                                       const AestraUI::NUIMouseEvent& event) {
+    ClipInstance* clip = m_trackManager ? m_trackManager->getPlaylistModel().getClip(clipId) : nullptr;
+    const FadeHandle handle = clip ? fadeHandleAt(clipBounds, *clip, event.position) : FadeHandle::None;
+    if (handle == FadeHandle::None) return false;
+    float& fade = handle == FadeHandle::In ? clip->edits.fadeInBeats : clip->edits.fadeOutBeats;
+    if (event.doubleClick && !(fade > 0.0f)) return false; // nothing to clear: the double-click opens the clip
+    m_fadeDragHandle = handle;
+    m_fadeDragClipId = clipId;
+    m_fadeOriginalEdits = clip->edits; // the undo "before"
+    m_activeClipId = clipId;
+    // No mouse capture, unlike trim: m_fadeDragHandle is in isActiveOperation, which already keeps the gesture alive
+    // off the row, and capture would warp the pointer.
+    if (!event.doubleClick) return true;
+    fade = 0.0f;
+    AestraUI::NUIMouseEvent release = event; // finish as a drag to zero would: one undo step, one rebuild
+    release.pressed = false;
+    release.released = true;
+    return handleFadeDrag(release);
+}
+
+bool TrackUIComponent::handleFadeDrag(const AestraUI::NUIMouseEvent& event) {
+    if (m_fadeDragHandle == FadeHandle::None) return false;
+    ClipInstance* clip = m_trackManager ? m_trackManager->getPlaylistModel().getClip(m_fadeDragClipId) : nullptr;
+
+    if (!event.pressed && event.button == AestraUI::NUIMouseButton::Left) {
+        // A press that never moved is not an undo step, matching the trim and automation gestures.
+        if (clip && (clip->edits.fadeInBeats != m_fadeOriginalEdits.fadeInBeats ||
+                     clip->edits.fadeOutBeats != m_fadeOriginalEdits.fadeOutBeats)) {
+            const ClipEdits newEdits = clip->edits;
+            m_trackManager->getCommandHistory().pushAndExecute(
+                std::make_shared<SetClipEditsCommand>(m_trackManager->getPlaylistModel(), m_fadeDragClipId,
+                                                      m_fadeOriginalEdits, newEdits, /*alreadyExecuted=*/true));
+            // Fades are applied by ClipRenderKernel from the runtime snapshot: inaudible until a rebuild.
+            m_trackManager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
+            m_trackManager->markModified();
+        }
+        m_fadeDragHandle = FadeHandle::None;
+        m_fadeDragClipId = ClipInstanceID{};
+        m_activeClipId = ClipInstanceID{};
+        if (!getBounds().contains(event.position)) clearPointerHover();
+        repaint();
+        if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
+        return true;
+    }
+
+    // The model is changed live, like a trim, so the ramp follows the pointer; the undo step is pushed once at release.
+    const auto bounds = m_allClipBounds.find(m_fadeDragClipId);
+    if (!clip || bounds == m_allClipBounds.end() || !(m_pixelsPerBeat > 0.0f)) return true;
+    const auto& cb = bounds->second;
+    const bool in = m_fadeDragHandle == FadeHandle::In;
+    const float fromEdge = in ? event.position.x - cb.x : cb.right() - event.position.x;
+    // The far edge is zero, and so is the strip beside it: a fade that ended there would sit under the trim strip,
+    // where its grip cannot be picked up again.
+    double beats = fromEdge <= TRIM_EDGE_WIDTH ? 0.0 : static_cast<double>(fromEdge) / m_pixelsPerBeat;
+    // The two ramps can meet but never cross: the render path cannot express an overlap.
+    const double partner = in ? clip->edits.fadeOutBeats : clip->edits.fadeInBeats;
+    beats = std::min(beats, std::max(0.0, clip->durationBeats - partner));
+    (in ? clip->edits.fadeInBeats : clip->edits.fadeOutBeats) = static_cast<float>(beats);
+    setDirty(true);
+    repaint();
+    if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
+    return true;
+}
 
 bool TrackUIComponent::drawPiecesForClip(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds,
                                          const ClipInstance& clip, const ClipSource& source,

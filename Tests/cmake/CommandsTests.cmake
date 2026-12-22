@@ -744,3 +744,15 @@ add_test(NAME QaGhostPatternRegressionTest COMMAND QaGhostPatternRegressionTest)
 set_tests_properties(QaGhostPatternRegressionTest PROPERTIES
     TIMEOUT 120 ENVIRONMENT "AESTRA_HEADLESS=1"
     LABELS "commands;regression;serialization;contract:durability")
+
+# An audio clip plays through the track it is on, unless it was routed elsewhere; linked clips, undo and redo.
+if(TARGET AestraAudioCore)
+    add_executable(ClipFollowsTrackTest AestraAudio/ClipFollowsTrackTest.cpp)
+    target_link_libraries(ClipFollowsTrackTest PRIVATE AestraAudioCore)
+    target_include_directories(ClipFollowsTrackTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ClipFollowsTrackTest COMMAND ClipFollowsTrackTest)
+    set_tests_properties(ClipFollowsTrackTest PROPERTIES LABELS "commands;routing;regression;contract:audio")
+endif()

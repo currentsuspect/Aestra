@@ -202,8 +202,9 @@ void PianoRollControlPanel::onRender(NUIRenderer& renderer) {
     for (int i = 0; i < kLaneCount; ++i) {
         const NUIRect cell = laneSegmentCell(b, sidebarW, i);
         const bool active = static_cast<int>(field) == i;
-        renderer.drawText(kLaneNames[i], NUIPoint(cell.x + 4.0f, renderer.calculateTextY(cell, labelSize)), labelSize,
-                          themeManager.getColor(active ? "textPrimary" : "textMuted"));
+        if (active) renderer.fillRoundedRect(cell, 4.0f, themeManager.getColor("surfaceRaised"));
+        renderer.drawText(kLaneNames[i], NUIPoint(cell.x + 6.0f, renderer.calculateTextY(cell, labelSize)), labelSize,
+                          themeManager.getColor(active ? "textPrimary" : "textSecondary"));
     }
 
     auto layer = noteLayer_.lock();
@@ -219,11 +220,17 @@ void PianoRollControlPanel::onRender(NUIRenderer& renderer) {
         renderer.drawLine(NUIPoint(contentRect.x, centerY), NUIPoint(contentRect.right(), centerY), 1.0f,
                           themeManager.getColor("border"));
 
-    // Each note: a 2 px stem from the floor (from the centre line for pan) and an 8 px square at its value, in the unit's
-    // colour at 70%; the selected ones in the text colour.
+    else // full and half, so a height can be judged against something
+        for (const float v : {1.0f, 0.5f})
+            renderer.drawLine(NUIPoint(contentRect.x, std::round(bottomY - availH * v) + 0.5f),
+                              NUIPoint(contentRect.right(), std::round(bottomY - availH * v) + 0.5f), 1.0f,
+                              themeManager.getColor("gridMinor"));
+
+    // Each note: a stem from the floor (from the centre line for pan) with a round head at its value, in the note's own
+    // colour, so a stem and the note above it are plainly the same thing; the selected ones in the text colour.
     const auto& notes = layer->getNotes();
     const NUIColor unit = layer->getNoteColor();
-    const NUIColor stemColor(unit.r * 0.7f, unit.g * 0.7f, unit.b * 0.7f, 1.0f);
+    const NUIColor stemColor = PianoRollLook::noteBody(unit);
     const NUIColor selectedColor = themeManager.getColor("textPrimary");
 
     for (size_t noteIndex = 0; noteIndex < notes.size(); ++noteIndex) {
@@ -252,7 +259,7 @@ void PianoRollControlPanel::onRender(NUIRenderer& renderer) {
         }
         const NUIColor col = n.selected ? selectedColor : stemColor;
         renderer.fillRect(NUIRect(std::round(x + 3.0f), stemTop, 2.0f, stemH), col);
-        renderer.fillRect(NUIRect(std::round(x), std::round(y - 4.0f), 8.0f, 8.0f), col);
+        renderer.fillCircle(NUIPoint(std::round(x + 3.0f) + 1.0f, std::round(y)), 4.5f, col);
 
         if (isDragging_ && static_cast<int>(noteIndex) == hoveringNoteIndex_) {
             std::string value;
@@ -270,8 +277,7 @@ void PianoRollControlPanel::onRender(NUIRenderer& renderer) {
             const float fontSize = 10.0f;
             const auto textSize = renderer.measureText(value, fontSize);
             const NUIRect bubble(x + 12.0f, (y - 18.0f >= contentRect.y ? y - 18.0f : y + 8.0f), textSize.width + 10.0f, 16.0f);
-            renderer.fillRect(bubble, themeManager.getColor("backgroundSecondary"));
-            renderer.strokeRect(bubble, 1.0f, themeManager.getColor("border"));
+            renderer.fillRoundedRect(bubble, 4.0f, themeManager.getColor("surfaceRaised"));
             renderer.drawText(value, NUIPoint(bubble.x + 5.0f, bubble.y + (bubble.height - textSize.height) * 0.5f), fontSize,
                               selectedColor);
         }

@@ -128,14 +128,11 @@ TimelineMinimapRenderColors makeColors() {
     c.audioTint = NUIColor(0.5f, 0.5f, 0.5f, 1.0f);
     c.midiTint = NUIColor(0.5f, 0.5f, 0.5f, 1.0f);
     c.automationTint = NUIColor(0.5f, 0.5f, 0.5f, 1.0f);
-    c.baseline = NUIColor(0.3f, 0.3f, 0.3f, 1.0f);
     c.densityTint = NUIColor(0.4f, 0.4f, 0.4f, 1.0f);
-    c.viewFill = NUIColor(1.0f, 1.0f, 1.0f, 0.1f);
     c.viewOutline = NUIColor(1.0f, 1.0f, 1.0f, 0.5f);
     c.viewHandle = NUIColor(1.0f, 1.0f, 1.0f, 0.8f);
     c.selectionFill = NUIColor(1.0f, 1.0f, 1.0f, 0.1f);
     c.loopFill = NUIColor(1.0f, 1.0f, 1.0f, 0.1f);
-    c.playheadDark = NUIColor(0.0f, 0.0f, 0.0f, 1.0f);
     c.playheadBright = NUIColor(1.0f, 1.0f, 1.0f, 1.0f);
     c.text = NUIColor(1.0f, 1.0f, 1.0f, 1.0f);
     return c;
@@ -218,8 +215,8 @@ void testGhostLaneIsDashedHalfHeightAndDesaturated() {
     const auto ticks = laneTicks(run.renderer);
 
     // Two lanes share the map: 0 is visible (top row), 1 is the ghost (next row). 30 px tall map,
-    // 2 rows -> rowH 14, lane height 3, row 0 at y = 1, row 1 at y = 15.
-    const auto visible = ticksAt(ticks, 1.0f);
+    // 2 px kept clear at the top and bottom for the view frame, 2 rows -> rowH 13, lane height 3, row 0 at y = 2, row 1 at y = 15.
+    const auto visible = ticksAt(ticks, 2.0f);
     const auto ghost = ticksAt(ticks, 15.0f) ;         // full-height ticks would sit here
     const auto ghostCentred = ticksAt(ticks, 15.5f);   // half-height ticks centre here
 

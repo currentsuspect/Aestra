@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "NUIRendererGL.h"
+#include "../TextSpacing.h"
 #include "NUIFallbackFaces.h"
+#include "SquircleGlsl.h"
 #include <cassert>
 #include <cstring>
 #include <cmath>
@@ -259,20 +261,7 @@ uniform vec2 uTextTexelSize;
 uniform float uTextSharpen;
 uniform float uTextGamma;
 
-// Squircle SDF Implementation
-// Based on "sdContinuousRect" logic but optimized for GLSL 3.3
-float sdSquircle(vec2 p, vec2 b, float r) {
-    // Effectively a higher order distance metric for the corner
-    // For standard performance, we use a modified rounded rect with
-    // a curvature adjustment.
-    
-    // Standard SDF component
-    vec2 d = abs(p) - b + vec2(r);
-    float dist = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
-    
-    return dist;
-}
-
+)" AESTRA_SQUIRCLE_GLSL R"(
 float sdCircle(vec2 p, float r) {
     return length(p) - r;
 }
@@ -992,8 +981,11 @@ void NUIRendererGL::drawLine(const NUIPoint& start, const NUIPoint& end, float t
     len = std::sqrt(dx * dx + dy * dy);
     if (len < 0.001f) return;
 
-    const float halfThickness = thickness * 0.5f;
-    const float featherWidth = std::max(0.55f, thickness * 0.55f);
+    // Axis-aligned lines sit on the pixel grid and stay crisp; a sloped one needs the full-pixel soft edge.
+    const bool sloped = std::abs(dx) >= kSnapThreshold && std::abs(dy) >= kSnapThreshold;
+    const StrokeProfile profile = strokeProfile(thickness);
+    const float halfThickness = sloped ? profile.core : thickness * 0.5f;
+    const float featherWidth = sloped ? profile.feather : std::max(0.55f, thickness * 0.55f);
     const float innerNx = -dy / len * halfThickness;
     const float innerNy = dx / len * halfThickness;
     const float outerNx = -dy / len * (halfThickness + featherWidth);
@@ -1042,98 +1034,24 @@ void NUIRendererGL::drawPolyline(const NUIPoint* points, int count, float thickn
         return;
     }
 
-    const float halfThickness = thickness * 0.5f;
-    const float featherWidth = std::max(0.55f, thickness * 0.55f);
-    useExplicitIndices(); // each column of vertices is shared by two segments
-    const uint32_t baseIndex = static_cast<uint32_t>(vertices_.size());
+    buildPolylineStroke(points, count, strokeProfile(thickness), strokeColumns_);
+    useExplicitIndices(); // each column of vertices is shared by two quads
+    const uint32_t base = static_cast<uint32_t>(vertices_.size());
     const NUIColor transparent(color.r, color.g, color.b, 0.0f);
-
-    auto normalize = [](float x, float y) {
-        const float len = std::sqrt(x * x + y * y);
-        if (len < 1.0e-4f) {
-            return std::pair<float, float>{0.0f, 0.0f};
-        }
-        return std::pair<float, float>{x / len, y / len};
+    const auto vertex = [this](const NUIPoint& p, const NUIColor& c) {
+        addVertex(p.x, p.y, 0.0f, 0.0f, c, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 5.0f);
     };
-
-    for (int i = 0; i < count; ++i) {
-        const NUIPoint& curr = points[i];
-        const NUIPoint& prev = (i > 0) ? points[i - 1] : points[i];
-        const NUIPoint& next = (i + 1 < count) ? points[i + 1] : points[i];
-
-        const auto [prevDirX, prevDirY] = normalize(curr.x - prev.x, curr.y - prev.y);
-        const auto [nextDirX, nextDirY] = normalize(next.x - curr.x, next.y - curr.y);
-
-        float nx = 0.0f;
-        float ny = 0.0f;
-
-        if (i == 0) {
-            nx = -nextDirY;
-            ny = nextDirX;
-        } else if (i == count - 1) {
-            nx = -prevDirY;
-            ny = prevDirX;
-        } else {
-            const float prevNx = -prevDirY;
-            const float prevNy = prevDirX;
-            const float nextNx = -nextDirY;
-            const float nextNy = nextDirX;
-
-            const float miterX = prevNx + nextNx;
-            const float miterY = prevNy + nextNy;
-            const auto [miterNormX, miterNormY] = normalize(miterX, miterY);
-
-            if (std::abs(miterNormX) < 1.0e-4f && std::abs(miterNormY) < 1.0e-4f) {
-                nx = nextNx;
-                ny = nextNy;
-            } else {
-                // TODO(renderer): When the miter limit is exceeded, switch this join
-                // to bevel/round geometry instead of clamping the miter scale. The
-                // current clamp avoids extreme spikes, but a real join fallback is the
-                // correct long-term fix for acute polyline corners.
-                const float dot = std::max(0.25f, miterNormX * nextNx + miterNormY * nextNy);
-                const float miterScale = std::min(3.0f, 1.0f / dot);
-                nx = miterNormX * miterScale;
-                ny = miterNormY * miterScale;
-            }
-        }
-
-        addVertex(curr.x + nx * (halfThickness + featherWidth), curr.y + ny * (halfThickness + featherWidth),
-                  0.0f, 0.0f, transparent, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 5.0f);
-        addVertex(curr.x + nx * halfThickness, curr.y + ny * halfThickness,
-                  0.0f, 0.0f, color, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 5.0f);
-        addVertex(curr.x - nx * halfThickness, curr.y - ny * halfThickness,
-                  0.0f, 0.0f, color, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 5.0f);
-        addVertex(curr.x - nx * (halfThickness + featherWidth), curr.y - ny * (halfThickness + featherWidth),
-                  0.0f, 0.0f, transparent, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 5.0f);
+    for (const StrokeColumn& column : strokeColumns_) {
+        vertex(column.softLeft, transparent);
+        vertex(column.coreLeft, color);
+        vertex(column.coreRight, color);
+        vertex(column.softRight, transparent);
     }
-
-    for (int i = 0; i < count - 1; ++i) {
-        const uint32_t col0 = baseIndex + static_cast<uint32_t>(i * 4);
-        const uint32_t col1 = col0 + 4;
-
-        const uint32_t outerLeft0 = col0 + 0;
-        const uint32_t innerLeft0 = col0 + 1;
-        const uint32_t innerRight0 = col0 + 2;
-        const uint32_t outerRight0 = col0 + 3;
-
-        const uint32_t outerLeft1 = col1 + 0;
-        const uint32_t innerLeft1 = col1 + 1;
-        const uint32_t innerRight1 = col1 + 2;
-        const uint32_t outerRight1 = col1 + 3;
-
-        auto addQuadIndices = [this](uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
-            indices_.push_back(a);
-            indices_.push_back(b);
-            indices_.push_back(c);
-            indices_.push_back(c);
-            indices_.push_back(b);
-            indices_.push_back(d);
-        };
-
-        addQuadIndices(outerLeft0, innerLeft0, outerLeft1, innerLeft1);
-        addQuadIndices(innerLeft0, innerRight0, innerLeft1, innerRight1);
-        addQuadIndices(innerRight0, outerRight0, innerRight1, outerRight1);
+    for (size_t i = 0; i + 1 < strokeColumns_.size(); ++i) {
+        for (uint32_t strip = 0; strip < 3; ++strip) { // soft edge, core, soft edge
+            const uint32_t a = base + static_cast<uint32_t>(i) * 4 + strip;
+            for (const uint32_t index : {a, a + 1, a + 4, a + 4, a + 1, a + 5}) indices_.push_back(index);
+        }
     }
 }
 
@@ -2192,7 +2110,7 @@ NUISize NUIRendererGL::measureText(const std::string& text, float fontSize) {
                         totalWidth += (getKerningUnits(glyph.face, previousGlyph, glyph.glyphIndex) / 64.0f) * scale;
                     }
 
-                    totalWidth += (glyph.advance / 64.0f) * scale;
+                    totalWidth += (glyph.advance / 64.0f) * scale + TextSpacing::tracking(fontSize);
                     previousGlyph = glyph.glyphIndex;
                     previousFace = glyph.face;
                 }
@@ -2281,17 +2199,9 @@ bool NUIRendererGL::loadFont(const std::string& fontPath) {
         glGenTextures(1, &atlasTextureId);
         glBindTexture(GL_TEXTURE_2D, atlasTextureId);
 
-        glTexImage2D(
-            GL_TEXTURE_2D,
-            0,
-            GL_RGBA,
-            fontAtlasWidth_,
-            fontAtlasHeight_,
-            0,
-            GL_RGBA,
-            GL_UNSIGNED_BYTE,
-            nullptr
-        );
+        // Cleared, not left undefined: drawing samples the empty texel on each side of a letter.
+        const std::vector<unsigned char> clear(static_cast<size_t>(fontAtlasWidth_) * fontAtlasHeight_ * 4, 0);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, fontAtlasWidth_, fontAtlasHeight_, 0, GL_RGBA, GL_UNSIGNED_BYTE, clear.data());
 
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
@@ -2794,32 +2704,26 @@ void NUIRendererGL::renderTextWithFont(const std::string& text, const NUIPoint& 
         previousFace = ch.face;
         
         // Scale glyph metrics from the atlas to the target size
-        float scaledBearingX = ch.bearingX * scale;
         float scaledBearingY = ch.bearingY * scale;
-        float w = ch.width * scale;
         float h = ch.height * scale;
         
-        // Snap the glyph quad to the pixel grid so the bitmap atlas samples
-        // 1:1 — subpixel placement smears the tiny 9-12px labels into a jagged
-        // blur. Only the pen start was snapped before, so every glyph after the
-        // first drifted off-grid. All four edges are rounded from their true
-        // positions (not width-rounded), so each glyph spans whole pixels
-        // without accumulating drift; the pen advance keeps fractional width so
-        // kerning/spacing stay accurate.
-        const float gx = x + scaledBearingX;
+        // Top and bottom snap to whole pixels, so every letter of a line stands on the same crisp baseline. Left and
+        // right do not: snapped one letter at a time they closed the gaps between letters (TextSpacing.h).
+        const TextSpacing::Span span = TextSpacing::place(x, static_cast<float>(ch.bearingX), static_cast<float>(ch.width), scale);
         const float gy = baseline - scaledBearingY; // Top of glyph
-        const float xpos = std::round(gx);
+        const float xpos = span.left;
+        const float xposR = span.right;
         const float ypos = std::round(gy);
-        float xposR = std::round(gx + w);
         float yposB = std::round(gy + h);
+        const float u0 = ch.u0 + span.texLeft / static_cast<float>(fontAtlasWidth_);
+        const float u1 = ch.u0 + span.texRight / static_cast<float>(fontAtlasWidth_);
 
-        // Rounding all four edges collapses glyphs that are only about a pixel
+        // Rounding top and bottom collapses glyphs that are only about a pixel
         // thick: the hyphen-minus rasterises to 7x1 at the small atlases, so
         // round(gy) == round(gy + h) produced a zero-height quad and the glyph
         // silently disappeared — taking the sign off every negative number
         // whose baseline happened to land on the wrong side of .5. Keep at
         // least one pixel whenever the source glyph has real coverage.
-        if (ch.width > 0 && xposR <= xpos) xposR = xpos + 1.0f;
         if (ch.height > 0 && yposB <= ypos) yposB = ypos + 1.0f;
 
         minX = std::min(minX, xpos);
@@ -2829,17 +2733,17 @@ void NUIRendererGL::renderTextWithFont(const std::string& text, const NUIPoint& 
 
         // Draw textured quad for character
         // Type 4 = Bitmap Text
-        addVertex(xpos,  yposB, ch.u0, ch.v1, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
-        addVertex(xposR, yposB, ch.u1, ch.v1, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
-        addVertex(xposR, ypos,  ch.u1, ch.v0, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
-        addVertex(xpos,  ypos,  ch.u0, ch.v0, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
+        addVertex(xpos,  yposB, u0, ch.v1, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
+        addVertex(xposR, yposB, u1, ch.v1, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
+        addVertex(xposR, ypos,  u1, ch.v0, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
+        addVertex(xpos,  ypos,  u0, ch.v0, glyphColor, 0,0,0,0, 0,0,0, 4.0f);
         
         // Add indices for quad
         uint32_t base = static_cast<uint32_t>(vertices_.size()) - 4;
         pushQuadIndices(base);
         
         // Advance cursor with sub-pixel precision to match measurement
-        x += (ch.advance / 64.0f) * scale;
+        x += (ch.advance / 64.0f) * scale + TextSpacing::tracking(fontSize);
     }
 
     if (debugTextBounds_) {

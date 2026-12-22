@@ -148,6 +148,7 @@ void TrackManagerUI::addTrack(const std::string& name) {
     m_trackManager->getCommandHistory().pushAndExecute(laneCmd);
 
     if (laneCmd->getLaneId().isValid()) {
+        m_showEmptyTracks = true; // the track just asked for is empty: never add it into the folded row, out of sight
         // Rebuild UI from model state
         refreshTracks();
         layoutTracks();
@@ -191,6 +192,7 @@ void TrackManagerUI::refreshTracks() {
     // row first, then (when expanded) the track's owned lanes nested directly
     // under it. Collapsed tracks show only the primary row; unowned lanes
     // stay in playlist order.
+    m_foldableEmptyTracks = 0;
     m_foldedEmptyTracks = 0;
     std::vector<PlaylistLaneID> orderedLaneIds;
     orderedLaneIds.reserve(laneCount);
@@ -215,9 +217,12 @@ void TrackManagerUI::refreshTracks() {
         seenTracks.insert(track->trackId);
         // The first row always shows, so a project is never an empty timeline behind "show". (A new project
         // has just the one track; a saved one with a run of untouched tracks keeps the first and folds the rest.)
-        if (!m_showEmptyTracks && !orderedLaneIds.empty() && isFoldableEmptyLane(*lane, track->laneIds.size())) {
-            ++m_foldedEmptyTracks; // V82-T2: folded into the last row
-            continue;
+        if (!orderedLaneIds.empty() && isFoldableEmptyLane(*lane, track->laneIds.size())) {
+            ++m_foldableEmptyTracks;
+            if (!m_showEmptyTracks) {
+                ++m_foldedEmptyTracks; // V82-T2: folded into the last row
+                continue;
+            }
         }
         // A comped track leads with its comp (master) lane and lists the takes under it, newest first (FD-70, FD-71).
         const PlaylistLaneID primary = track->primaryLaneId();
@@ -654,6 +659,7 @@ void TrackManagerUI::layoutTracks() {
             arrangeTimelineRows(layout, rowHeights(), static_cast<float>(m_trackSpacing),
                                 m_trackUIComponents.size() + 1, m_scrollOffset);
         m_foldedRowRect = withFold.empty() ? AestraUI::NUIRect{} : toWindow(withFold.back().rect);
+        layoutFoldButton();
     }
     for (size_t i = 0; i < m_trackUIComponents.size(); ++i) {
         auto trackUI = m_trackUIComponents[i];
