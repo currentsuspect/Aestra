@@ -13,6 +13,7 @@
 #include <X11/cursorfont.h>
 #include "InputFocusPolicy.h"
 #include "XErrorGuard.h"
+#include "XFullscreen.h"
 #include "XInputFocus.h"
 #endif
 #include "AestraInputTrace.h"
@@ -104,7 +105,6 @@ bool PlatformWindowLinux::create(const WindowDesc& desc) {
         return false;
     }
 
-    m_isFullscreen = desc.startFullscreen;
     m_isWindowVisible = true;
     m_isWindowMapped = true;
     m_maximized = desc.startMaximized;
@@ -445,7 +445,7 @@ void PlatformWindowLinux::rememberRestoreBoundsIfNormal() {
         return;
     const bool flagMaximized = (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MAXIMIZED) != 0;
     if (!Aestra::WindowMaximize::shouldRememberRestoreBounds(m_maximized, m_maximizeHeldBack, flagMaximized,
-                                                             m_isFullscreen))
+                                                             isFullscreen()))
         return;
     int w = 0, h = 0, x = 0, y = 0;
     SDL_GetWindowSize(m_window, &w, &h);
@@ -474,12 +474,27 @@ void PlatformWindowLinux::requestClose() {
 void PlatformWindowLinux::setFullscreen(bool fullscreen) {
     if (m_window) {
         SDL_SetWindowFullscreen(m_window, fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
-        m_isFullscreen = fullscreen;
+#if defined(SDL_VIDEO_DRIVER_X11)
+        Display* display = nullptr;
+        ::Window x11Window = 0;
+        if (getX11WindowInfo(m_window, display, x11Window) && XFullscreen::managed(display) &&
+            XFullscreen::isFullscreen(display, x11Window) != fullscreen)
+            XFullscreen::request(display, x11Window, fullscreen);
+#endif
     }
 }
 
 bool PlatformWindowLinux::isFullscreen() const {
-    return m_isFullscreen;
+    if (!m_window)
+        return false;
+#if defined(SDL_VIDEO_DRIVER_X11)
+    // The desktop's own shortcut changes this without going through Aestra, so ask, never remember.
+    Display* display = nullptr;
+    ::Window x11Window = 0;
+    if (getX11WindowInfo(m_window, display, x11Window) && XFullscreen::managed(display))
+        return XFullscreen::isFullscreen(display, x11Window);
+#endif
+    return (SDL_GetWindowFlags(m_window) & SDL_WINDOW_FULLSCREEN) != 0;
 }
 
 bool PlatformWindowLinux::createGLContext() {

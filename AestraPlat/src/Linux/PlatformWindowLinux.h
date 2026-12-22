@@ -109,7 +109,6 @@ private:
     void releasePointerLock();
     SDL_Window* m_window = nullptr;
     SDL_GLContext m_glContext = nullptr;
-    bool m_isFullscreen = false;
 
     // Restore (non-maximized) geometry, tracked from window events (#655).
     // SDL_GetWindowSize reports the maximized rect while maximized, so the

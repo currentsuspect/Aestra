@@ -14,7 +14,6 @@ NUICustomWindow::NUICustomWindow()
     : NUIComponent()
     , content_(nullptr)
     , windowHandle_(nullptr)
-    , isFullScreen_(false)
 {
     // Create title bar
     titleBar_ = std::make_shared<NUICustomTitleBar>();
@@ -35,7 +34,7 @@ void NUICustomWindow::setTitle(const std::string& title) {
 }
 
 void NUICustomWindow::toggleFullScreen() {
-    if (isFullScreen_) {
+    if (isFullScreen()) {
         exitFullScreen();
     } else {
         enterFullScreen();
@@ -43,22 +42,20 @@ void NUICustomWindow::toggleFullScreen() {
 }
 
 bool NUICustomWindow::isFullScreen() const {
-    return isFullScreen_;
+    return windowHandle_ && windowHandle_->isFullScreen(); // asked each time: the desktop can change it too
 }
 
 void NUICustomWindow::enterFullScreen() {
-    if (isFullScreen_ || !windowHandle_) return;
+    if (!windowHandle_ || isFullScreen()) return;
     
-    isFullScreen_ = true;
     windowHandle_->enterFullScreen();
     // The title bar stays: the menus and the way back out are on it (owner, 22 Dec 2026).
     updateContentArea();
 }
 
 void NUICustomWindow::exitFullScreen() {
-    if (!isFullScreen_ || !windowHandle_) return;
+    if (!isFullScreen()) return;
     
-    isFullScreen_ = false;
     windowHandle_->exitFullScreen();
     
     // Force title bar to update its bounds and visibility
