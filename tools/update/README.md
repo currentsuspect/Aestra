@@ -66,6 +66,15 @@ Settings when you say so. The feed is signed; the app trusts the signature, not 
   stale re-run of an older build is refused before it can change the feeds. Each pointer is written only over the one
   its check read (R2 conditional put), so two publishes at once cannot leave the older one live; the loser gets 409.
 
+## Operating the public downloads
+- After a rollback, do not re-run the publish job of the build you rolled back from: a re-run signs a new pointer and
+  counts as a fresh decision to publish that build again.
+- Once this Worker is live, do not deploy an older one on the same bucket: the older Worker accepts any upload-key
+  write to `installer.json`, including an old signed pointer, and this Worker cannot tell afterwards that it was
+  superseded. Roll forward with a fix instead.
+- If an `installer.json` needs the R2 delete above, the in-app feeds can still go out on their own with
+  `publish.sh stable <platform> <version> <package> notes.txt`; the Beta Installer job publishes both only together.
+
 ## Keys (none are in the repo)
 - **Signing key** (Ed25519): private half is the CI secret `AESTRA_UPDATE_SIGNING_KEY`, backed up in
   `~/.config/aestra-update/signing-seed.hex` (mode 600) on the owner's machine. The public half is built into the app.
