@@ -11,17 +11,22 @@
 // 8-sample control block, transcendental coefficient recomputes (pow/exp/tan)
 // are gated on smoothed-target movement, and the TPT coefficient set is
 // linearly interpolated across the block. The per-sample path is the envelope
-// follower, the drive tanh and the SVF arithmetic.
+// follower and the SVF arithmetic; the drive curve runs a chunk at a time.
 //
 // Signal path (per channel, per sample):
-//   in -> drive (transparent-at-zero tanh blend) -> ZDF SVF (LP/BP/HP)
-//      -> mix with dry (zero latency — no compensation needed)
+//   in -> 30-sample delay + drive's change (tanh blend, computed at 4x) -> ZDF SVF (LP/BP/HP)
+//      -> mix with the delayed dry
+//
+// Only what drive ADDS goes through the oversampler, so at zero drive the sound
+// is the input itself, and the oversampler does no work. The delay is reported
+// for compensation and is the same whatever the settings, bypass included.
 //
 // The envelope is derived from the pre-drive stereo peak so drive changes
 // never re-tune the sweep.
 
 #pragma once
 
+#include "DSP/OversamplerBlock.h"
 #include "Plugin/InternalPluginBase.h"
 #include "RealtimeThreadGuard.h"
 #include "Plugin/PluginHost.h"
@@ -65,6 +70,8 @@ public:
         (void)maxBlockSize;
         m_sampleRate = std::max(1.0, sampleRate);
         seedDefaultsOnce();
+        for (auto& os : m_oversampler)
+            os.prepare();
         resetRuntimeState();
         snapSmoothedParams();
         return true;
@@ -87,7 +94,7 @@ public:
         (void)midiOutput;
 
         if (!m_active.load(std::memory_order_relaxed) || isBypassed()) {
-            copyOrClear(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
+            copyDelayed(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
             m_wasBypassed = true;
             return;
         }
@@ -100,6 +107,7 @@ public:
             snapSmoothedParams();
             m_coeffsDirty = true;
             snapTypeGains();
+            m_driveQuietFrames = kDriveFlushFrames; // the oversampler restarts from the frames in the ring
             m_wasBypassed = false;
         }
 
@@ -108,14 +116,21 @@ public:
         const float sr = static_cast<float>(m_sampleRate);
         const float maxCutoff = 0.45f * sr;
 
+        float delayed[2][kChunk]; // the input, late by the oversampler's latency
+        float added[2][kChunk];   // what drive adds to it
+
         for (uint32_t blockStart = 0; blockStart < numFrames; blockStart += kCtrlInterval) {
+            const uint32_t inChunk = blockStart % kChunk;
+            if (inChunk == 0) {
+                renderDrive(inputs, numInputChannels, channels, blockStart, std::min(kChunk, numFrames - blockStart),
+                            delayed, added);
+            }
             const uint32_t blockEnd = std::min(blockStart + kCtrlInterval, numFrames);
             const uint32_t blockLen = blockEnd - blockStart;
 
             // ── Control block: smooth params, gated coefficient recomputes ──
             m_cutoffSmoothed += (getParameter(kCutoff) - m_cutoffSmoothed) * m_smoothCoeff;
             m_resoSmoothed += (getParameter(kReso) - m_resoSmoothed) * m_smoothCoeff;
-            m_driveSmoothed += (getParameter(kDrive) - m_driveSmoothed) * m_smoothCoeff;
             m_envAmtSmoothed += (getParameter(kEnvAmount) - m_envAmtSmoothed) * m_smoothCoeff;
             m_attackSmoothed += (getParameter(kEnvAttack) - m_attackSmoothed) * m_smoothCoeff;
             m_releaseSmoothed += (getParameter(kEnvRelease) - m_releaseSmoothed) * m_smoothCoeff;
@@ -124,11 +139,6 @@ public:
             if (m_coeffsDirty || std::abs(m_resoSmoothed - m_resoCached) > 1.0e-5f) {
                 m_resoCached = m_resoSmoothed;
                 m_k = 1.0f / qFromNorm(m_resoCached);
-            }
-            if (m_coeffsDirty || std::abs(m_driveSmoothed - m_driveCached) > 1.0e-5f) {
-                m_driveCached = m_driveSmoothed;
-                m_driveGain = dbToLinear(driveDbFromNorm(m_driveCached));
-                m_driveMakeup = 1.0f / std::sqrt(m_driveGain);
             }
             if (m_coeffsDirty || std::abs(m_attackSmoothed - m_attackCached) > 1.0e-4f) {
                 m_attackCached = m_attackSmoothed;
@@ -183,8 +193,9 @@ public:
                 m_a2 += da2;
                 m_a3 += da3;
 
-                const float inL = sanitizeSample(readInput(inputs, numInputChannels, 0, i));
-                const float inR = stereo ? sanitizeSample(readInput(inputs, numInputChannels, 1, i)) : inL;
+                const uint32_t c = i % kChunk;
+                const float inL = delayed[0][c];
+                const float inR = stereo ? delayed[1][c] : inL;
 
                 // ── Envelope follower (pre-drive stereo peak) ──
                 const float peak = std::max(std::abs(inL), std::abs(inR));
@@ -199,9 +210,7 @@ public:
 
                 for (uint32_t ch = 0; ch < channels; ++ch) {
                     const float x = (ch == 0) ? inL : inR;
-                    // Drive: transparent at 0, tanh soft clip as it rises.
-                    // 1/sqrt(G) makeup keeps perceived loudness roughly level.
-                    const float driven = x + m_driveCached * (std::tanh(m_driveGain * x) * m_driveMakeup - x);
+                    const float driven = x + added[ch][c];
 
                     float& ic1 = m_ic1[ch];
                     float& ic2 = m_ic2[ch];
@@ -306,14 +315,14 @@ public:
     std::pair<int, int> getEditorSize() const override { return {700, 420}; }
 
     const PluginInfo& getInfo() const override { return m_info; }
-    uint32_t getLatencySamples() const override { return 0; }
+    uint32_t getLatencySamples() const override { return kLatency; }
     uint32_t getTailSamples() const override {
         // Resonant ring-out is sample-rate-relative: a 2-pole resonator's -60 dB
         // decay is ~ln(1000)*Q/(pi*f0), so the worst case here (20 Hz cutoff,
         // Q 10) rings ~1.1 s. A fixed 4096 samples truncated that ring in
         // offline bounce and drifted with sample rate — report ~1.2 s scaled to
         // the current rate.
-        return static_cast<uint32_t>(m_sampleRate * 1.2);
+        return static_cast<uint32_t>(m_sampleRate * 1.2) + kLatency;
     }
 
     void setInfo(const PluginInfo& info) { m_info = info; }
@@ -354,6 +363,106 @@ public:
 
 private:
     static constexpr uint32_t kCtrlInterval = 8; // control-rate interval for param/coefficient updates
+    static constexpr uint32_t kChunk = DSP::BlockOversampler4x::kMaxFrames;
+    static constexpr uint32_t kLatency = DSP::BlockOversampler4x::kReportedLatency;
+    static constexpr uint32_t kDriveFlushFrames = 2 * kLatency + kCtrlInterval; // what the oversampler can still hold
+    static_assert(kChunk % kCtrlInterval == 0, "a chunk must hold whole control blocks");
+
+    // Delays n input frames and works out what drive adds to them: a tanh soft clip blended in as Drive rises, with
+    // 1/sqrt(G) makeup so the loudness stays roughly level. The curve runs at 4x, so the overtones it makes above what
+    // the sample rate can hold are filtered off instead of folding back as notes that were never played.
+    void renderDrive(const float* const* inputs, uint32_t numInputChannels, uint32_t channels, uint32_t start,
+                     uint32_t n, float (&delayed)[2][kChunk], float (&added)[2][kChunk]) {
+        struct Drive {
+            float amount, gain, makeup;
+        } drive[kChunk / kCtrlInterval];
+        Drive last{m_driveCached, m_driveGain, m_driveMakeup};
+        const float target = getParameter(kDrive);
+        const bool wasQuiet = m_driveQuietFrames >= kDriveFlushFrames;
+        bool driving = false;
+        for (uint32_t b = 0; b * kCtrlInterval < n; ++b) {
+            m_driveSmoothed += (target - m_driveSmoothed) * m_smoothCoeff;
+            if (target == 0.0f && m_driveSmoothed < 1.0e-5f)
+                m_driveSmoothed = 0.0f;
+            if (std::abs(m_driveSmoothed - m_driveCached) > 1.0e-5f || m_driveSmoothed == 0.0f) {
+                m_driveCached = m_driveSmoothed;
+                m_driveGain = m_driveCached == 0.0f ? 1.0f : dbToLinear(driveDbFromNorm(m_driveCached));
+                m_driveMakeup = 1.0f / std::sqrt(m_driveGain);
+            }
+            drive[b] = {m_driveCached, m_driveGain, m_driveMakeup};
+            driving = driving || m_driveCached != 0.0f;
+        }
+        m_driveQuietFrames = driving ? 0 : std::min(kDriveFlushFrames, m_driveQuietFrames + n);
+        const bool run = driving || !wasQuiet;
+
+        for (uint32_t ch = 0; ch < 2; ++ch) {
+            const bool heard = ch < channels;
+            float os[DSP::BlockOversampler4x::kFactor * kChunk];
+            if (run && wasQuiet && heard) {
+                // Starting again: give the oversampler the frames it did not see, which are the ones in the ring.
+                float recent[kLatency];
+                for (uint32_t i = 0; i < kLatency; ++i)
+                    recent[i] = m_dryDelay[ch][(m_dryPos + i) % kLatency];
+                m_oversampler[ch].reset();
+                m_oversampler[ch].upsample(recent, os, kLatency);
+            }
+
+            float in[kChunk];
+            uint32_t pos = m_dryPos;
+            for (uint32_t i = 0; i < n; ++i) {
+                in[i] = sanitizeSample(readInput(inputs, numInputChannels, ch, start + i));
+                delayed[ch][i] = m_dryDelay[ch][pos];
+                m_dryDelay[ch][pos] = in[i];
+                pos = (pos + 1u) % kLatency;
+            }
+            if (!run || !heard) {
+                std::memset(added[ch], 0, n * sizeof(float));
+                continue;
+            }
+            m_oversampler[ch].upsample(in, os, n);
+            constexpr uint32_t kOsInterval = kCtrlInterval * DSP::BlockOversampler4x::kFactor;
+            const uint32_t osFrames = n * DSP::BlockOversampler4x::kFactor;
+            Drive from = last;
+            for (uint32_t b = 0; b * kOsInterval < osFrames; ++b) {
+                // Glide to this block's drive, so turning or automating the knob does not move the sound in stairs.
+                const Drive to = drive[b];
+                const uint32_t first = b * kOsInterval, end = std::min(first + kOsInterval, osFrames);
+                const float step = 1.0f / static_cast<float>(end - first);
+                for (uint32_t k = first; k < end; ++k) {
+                    const float t = static_cast<float>(k - first + 1) * step;
+                    const float amount = from.amount + (to.amount - from.amount) * t;
+                    const float gain = from.gain + (to.gain - from.gain) * t;
+                    const float makeup = from.makeup + (to.makeup - from.makeup) * t;
+                    os[k] = amount * (std::tanh(gain * os[k]) * makeup - os[k]);
+                }
+                from = to;
+            }
+            m_oversampler[ch].downsample(os, added[ch], n);
+        }
+        m_dryPos = (m_dryPos + n) % kLatency;
+    }
+
+    // Bypass is the input late by the reported latency, through the same ring, so the track stays in time.
+    void copyDelayed(const float* const* inputs, float** outputs, uint32_t numInputChannels, uint32_t numOutputChannels,
+                     uint32_t numFrames) {
+        for (uint32_t i = 0; i < numFrames; ++i) {
+            const float in[2] = {readInput(inputs, numInputChannels, 0, i), readInput(inputs, numInputChannels, 1, i)};
+            for (uint32_t ch = 0; ch < 2; ++ch) {
+                if (ch < numOutputChannels && outputs[ch])
+                    outputs[ch][i] = m_dryDelay[ch][m_dryPos];
+                m_dryDelay[ch][m_dryPos] = std::isfinite(in[ch]) ? in[ch] : 0.0f;
+            }
+            m_dryPos = (m_dryPos + 1u) % kLatency;
+        }
+        for (uint32_t ch = 2; ch < numOutputChannels; ++ch) {
+            if (!outputs[ch])
+                continue;
+            if (ch >= numInputChannels || !inputs[ch])
+                std::memset(outputs[ch], 0, numFrames * sizeof(float));
+            else if (outputs[ch] != inputs[ch])
+                std::memcpy(outputs[ch], inputs[ch], numFrames * sizeof(float));
+        }
+    }
 
     // Snap the per-type gains to the current one-hot selection so activation
     // and bypass->active transitions do not morph the filter type.
@@ -367,6 +476,12 @@ private:
         m_ic1[0] = m_ic1[1] = 0.0f;
         m_ic2[0] = m_ic2[1] = 0.0f;
         m_envelope = 0.0f;
+        for (auto& ring : m_dryDelay)
+            ring.fill(0.0f);
+        for (auto& os : m_oversampler)
+            os.reset();
+        m_dryPos = 0;
+        m_driveQuietFrames = kDriveFlushFrames;
         m_wasBypassed = false;
         m_coeffsDirty = true;
         const float sr = static_cast<float>(m_sampleRate);
@@ -381,7 +496,9 @@ private:
     void snapSmoothedParams() {
         m_cutoffSmoothed = getParameter(kCutoff);
         m_resoSmoothed = getParameter(kReso);
-        m_driveSmoothed = getParameter(kDrive);
+        m_driveSmoothed = m_driveCached = getParameter(kDrive);
+        m_driveGain = dbToLinear(driveDbFromNorm(m_driveCached));
+        m_driveMakeup = 1.0f / std::sqrt(m_driveGain);
         m_envAmtSmoothed = getParameter(kEnvAmount);
         m_attackSmoothed = getParameter(kEnvAttack);
         m_releaseSmoothed = getParameter(kEnvRelease);
@@ -390,21 +507,6 @@ private:
     }
 
     // ── Utility ──
-    static void copyOrClear(const float* const* inputs, float** outputs, uint32_t numInputChannels,
-                            uint32_t numOutputChannels, uint32_t numFrames) {
-        for (uint32_t ch = 0; ch < numOutputChannels; ++ch) {
-            if (outputs[ch] && ch < numInputChannels && inputs[ch]) {
-                // Skip the copy when the host renders in place (out == in):
-                // memcpy on aliased buffers is undefined and the data is already
-                // where it needs to be.
-                if (outputs[ch] != inputs[ch])
-                    std::memcpy(outputs[ch], inputs[ch], numFrames * sizeof(float));
-            } else if (outputs[ch]) {
-                std::memset(outputs[ch], 0, numFrames * sizeof(float));
-            }
-        }
-    }
-
     static float readInput(const float* const* inputs, uint32_t channels, uint32_t channel, uint32_t frame) {
         if (channel >= channels || !inputs[channel]) {
             return (channel == 1 && channels > 0 && inputs[0]) ? inputs[0][frame] : 0.0f;
@@ -429,6 +531,12 @@ private:
     float m_ic1[2] = {0.0f, 0.0f};
     float m_ic2[2] = {0.0f, 0.0f};
 
+    // Drive's oversampler, and the ring that keeps everything else in step with it
+    DSP::BlockOversampler4x m_oversampler[2];
+    std::array<std::array<float, kLatency>, 2> m_dryDelay{};
+    uint32_t m_dryPos = 0;
+    uint32_t m_driveQuietFrames = kDriveFlushFrames;
+
     float m_envelope = 0.0f;
     bool m_wasBypassed = false;
 
@@ -445,7 +553,7 @@ private:
     // Cached coefficient inputs (recompute gated on movement)
     bool m_coeffsDirty = true;
     float m_resoCached = -1.0f;
-    float m_driveCached = -1.0f;
+    float m_driveCached = 0.0f;
     float m_attackCached = -1.0f;
     float m_releaseCached = -1.0f;
     float m_cutoffCached = -1.0f;
