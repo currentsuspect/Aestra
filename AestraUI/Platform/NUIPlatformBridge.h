@@ -35,6 +35,8 @@ public:
     // Main loop
     bool processEvents();  // Returns false when window should close
     void swapBuffers();
+    /// Wait for the screen's refresh when presenting (the default). Ignored where not waiting could tear.
+    void waitForRefresh(bool wait);
     bool isWindowInteractive() const;
     
     // Window properties
@@ -195,6 +197,7 @@ private:
 
     // AestraPlat window
     Aestra::IPlatformWindow* m_window;
+    bool m_waitsForRefresh = true; ///< The driver's default at start.
     
     // AestraUI-specific state
     NUIComponent* m_rootComponent;

@@ -60,7 +60,8 @@ public:
         double fps30 = 30.0;                    ///< Target FPS for idle state
         double fps60 = 60.0;                    ///< Target FPS for active state
         double idleTimeout = 2.0;               ///< Seconds of inactivity before lowering to 30 FPS
-        double performanceThreshold = 0.018;    ///< Max frame time (18ms) to sustain 60 FPS
+        double performanceThreshold = 0.033;    ///< Work per frame past which 60 is given up. Below it a 20 ms frame
+                                                ///< runs at 50; a cut at 18 ms rested it down to 30.
         int performanceSampleCount = 10;        ///< Number of frames to average for performance check
         double transitionSpeed = 0.05;          ///< Lerp factor for smooth FPS transitions (0-1)
         bool enableLogging = false;             ///< Enable debug logging
@@ -174,6 +175,12 @@ public:
     bool canSustain60FPS() const;
 
     /**
+     * @brief Someone is using the mouse or keyboard right now (within the idle timeout). Playback and animation do
+     * not count, unlike the "active" state.
+     */
+    bool handsOn() const;
+
+    /**
      * @brief Check if user is currently active
      */
     bool isUserActive() const { return m_userActive; }
@@ -242,6 +249,7 @@ private:
     bool m_animationActive;
     bool m_audioVisualizationActive;
     std::chrono::high_resolution_clock::time_point m_lastActivityTime;
+    std::chrono::high_resolution_clock::time_point m_lastInputTime{}; ///< Last mouse or key input; epoch = never
 
     // Performance tracking
     std::deque<double> m_frameTimeHistory;

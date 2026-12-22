@@ -84,6 +84,8 @@ void NUIAdaptiveFPS::signalActivity(ActivityType type) {
     m_userActive = true;
     m_idleTimer = 0.0;
     m_lastActivityTime = std::chrono::high_resolution_clock::now();
+    if (type != ActivityType::Animation && type != ActivityType::AudioVisualization)
+        m_lastInputTime = m_lastActivityTime;
 
     if (m_config.enableLogging && !m_wasActive) {
         std::cout << "[AdaptiveFPS] Activity detected: ";
@@ -211,6 +213,13 @@ bool NUIAdaptiveFPS::canSustain60FPS() const {
 
     // Check if average frame time is below threshold
     return m_averageFrameTime < m_config.performanceThreshold;
+}
+
+bool NUIAdaptiveFPS::handsOn() const {
+    if (m_lastInputTime.time_since_epoch().count() == 0)
+        return false;
+    const auto since = std::chrono::high_resolution_clock::now() - m_lastInputTime;
+    return std::chrono::duration<double>(since).count() < m_config.idleTimeout;
 }
 
 NUIAdaptiveFPS::Stats NUIAdaptiveFPS::getStats() const {

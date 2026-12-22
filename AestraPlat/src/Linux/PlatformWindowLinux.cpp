@@ -518,6 +518,11 @@ void PlatformWindowLinux::setVSync(bool enabled) {
     SDL_GL_SetSwapInterval(enabled ? 1 : 0);
 }
 
+bool PlatformWindowLinux::presentsWithoutTearing() const {
+    static const bool wayland = runningInWaylandSession();
+    return wayland;
+}
+
 void* PlatformWindowLinux::getNativeHandle() const {
     if (!m_window)
         return nullptr;

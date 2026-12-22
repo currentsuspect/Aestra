@@ -50,6 +50,7 @@ public:
     bool createGLContext() override;
     bool makeContextCurrent() override;
     void setVSync(bool enabled) override;
+    bool presentsWithoutTearing() const override; // a Wayland desktop, XWayland included
 
     // Native handles
     void* getNativeHandle() const override;

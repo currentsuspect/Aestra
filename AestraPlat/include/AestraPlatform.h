@@ -229,6 +229,8 @@ public:
     virtual bool makeContextCurrent() = 0;
     /** @brief Enable or disable swap-interval synchronization. */
     virtual void setVSync(bool enabled) = 0;
+    /** @brief True when the desktop shows whole pictures only, so presenting without vsync cannot tear. */
+    virtual bool presentsWithoutTearing() const { return false; }
 
     /** @brief Retrieve the platform-specific window handle. */
     virtual void* getNativeHandle() const = 0;
