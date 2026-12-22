@@ -77,6 +77,7 @@ void PluginEditRecorder::recordPending(bool asLastSeen) {
     if (m_start.empty()) return;
     if (asLastSeen) return recordUpTo(std::vector<float>(m_last));
     if (presetBusy() || !read(m_now) || m_now.size() != m_start.size()) return;
+    if (historyMoved()) return startFrom(m_now); // a second Ctrl+Z before the next frame: the first is not an edit
     passOverAutomated();
     recordUpTo(m_now);
 }
