@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <initializer_list>
 #include <limits>
 #include <map>
 
@@ -27,11 +28,22 @@ namespace {
 constexpr int kQualityCount = static_cast<int>(ChordQuality::Count);
 
 struct QualityInfo {
-    std::array<int, 5> intervals; // semitones above the root; -1 ends the list
+    std::array<int, 7> intervals; // semitones above the root; -1 ends the list
     const char* suffix;
     double complexity; // subtracted from the score, so a plain triad wins a tie with a coloured chord
     bool minorish;     // lower-case roman numeral
+    // Tones (bit = semitones above the root) that must be struck together or held for this name to be considered, so
+    // a melody passing over a plain chord does not dress it up. 0 = no condition.
+    uint16_t needs = 0;
+    bool rootInBass = false; // elevenths and thirteenths share all their notes with other chords: the bass decides
 };
+
+constexpr uint16_t tones(std::initializer_list<int> semitones) {
+    uint16_t mask = 0;
+    for (int i : semitones)
+        mask = static_cast<uint16_t>(mask | (1u << i));
+    return mask;
+}
 
 // Order must match enum ChordQuality.
 const QualityInfo kQualities[kQualityCount] = {
@@ -49,6 +61,24 @@ const QualityInfo kQualities[kQualityCount] = {
     {{0, 4, 7, 9, -1}, "6", 0.05, false},      // Major6
     {{0, 3, 7, 9, -1}, "m6", 0.07, true},      // Minor6
     {{0, 2, 4, 7, -1}, "add9", 0.05, false},   // Add9
+    {{0, 7, -1}, "5", 0.17, false, tones({0, 7})}, // Power: see Window::power
+    {{0, 2, 3, 7, -1}, "madd9", 0.05, true, tones({0, 2, 3, 7})},
+    {{0, 3, 7, 11, -1}, "m(maj7)", 0.05, true, tones({0, 3, 7, 11})},
+    {{0, 5, 7, 10, -1}, "7sus4", 0.04, false, tones({0, 5, 7, 10})},
+    // The fifth is left out of these as often as not, and so is the ninth of most elevenths and thirteenths (without
+    // it a maj13 is the relative m9). The third of a dominant eleventh clashes with the eleventh and is not played.
+    // That chord without its fifth is note for note the add9 a tone below, and a bare 13 is close to the relative
+    // minor, so over their own root in the bass they start ahead.
+    {{0, 2, 4, 7, 10, -1}, "9", 0.05, false, tones({0, 2, 4, 10})},
+    {{0, 2, 4, 7, 11, -1}, "maj9", 0.05, false, tones({0, 2, 4, 11})},
+    {{0, 2, 3, 7, 10, -1}, "m9", 0.05, true, tones({0, 2, 3, 10})},
+    {{0, 1, 4, 7, 10, -1}, "7b9", 0.05, false, tones({0, 1, 4, 10})},
+    {{0, 3, 4, 7, 10, -1}, "7#9", 0.05, false, tones({0, 3, 4, 10})},
+    {{0, 2, 5, 7, 10, -1}, "11", -0.06, false, tones({0, 2, 5, 10}), true},
+    {{0, 2, 3, 5, 7, 10, -1}, "m11", 0.02, true, tones({0, 3, 5, 10}), true},
+    {{0, 2, 4, 7, 9, 10, -1}, "13", -0.05, false, tones({0, 4, 9, 10}), true},
+    {{0, 2, 4, 7, 9, 11, -1}, "maj13", 0.06, false, tones({0, 2, 4, 9, 11}), true},
+    {{0, 2, 3, 7, 9, 10, -1}, "m13", -0.05, true, tones({0, 3, 9, 10}), true},
 };
 
 // Template weights: the root and the characteristic tones count fully, the fifth a little less (it is often omitted).
@@ -76,6 +106,11 @@ const std::array<std::array<double, 12>, kQualityCount>& templates() {
 
 constexpr double kMajorProfile[12] = {6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88};
 constexpr double kMinorProfile[12] = {6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17};
+// For audio: the home chord first, the rest of its scale after it, nothing outside it. On 169 labelled samples, loops
+// and songs this named 90 keys against 66 for the profiles above (RES-006, 22 Dec 2026).
+constexpr double kMajorSoundProfile[12] = {4, 0, 1.5, 0, 3, 1.5, 0, 3, 0, 1.5, 0, 1};
+constexpr double kMinorSoundProfile[12] = {4, 0, 1.5, 3, 0, 1.5, 0, 3, 1, 0, 1.5, 0.3};
+constexpr double kChromaEvening = 50.0; // 20 to 100 score alike
 
 double velocityWeight(float v) { return 0.3 + 0.7 * std::min(1.0f, std::max(0.0f, v)); }
 
@@ -121,6 +156,21 @@ struct Window {
     int bass = -1;
     uint16_t struck = 0; // pitch classes of a block chord struck in this window (3+ notes starting together)
     int pitchClasses = 0; // how many pitch classes sound in the window at all
+    std::vector<uint16_t> strikes; // the same, one entry for each chord struck
+    uint16_t held = 0;    // pitch classes that sound for most of the window
+    bool power = false;   // exactly two pitch classes, a fifth apart, both held: a power chord
+
+    /** Whether every tone in `needs` (relative to root) was struck as part of the chord, or is held. */
+    bool carries(uint16_t needs, int root) const {
+        const auto has = [&](uint16_t sure) {
+            for (int i = 0; i < 12; ++i)
+                if ((needs >> i & 1) && !(sure >> ((root + i) % 12) & 1))
+                    return false;
+            return true;
+        };
+        return has(held) || std::any_of(strikes.begin(), strikes.end(),
+                                        [&](uint16_t chord) { return has(static_cast<uint16_t>(chord | held)); });
+    }
 };
 
 constexpr double kBassBoost = 0.18;       // added to the bass pitch class (the pcv sums to 1 before it)
@@ -131,10 +181,18 @@ constexpr double kMidBarChangePenalty = 0.30;
 constexpr double kPassingChordMinScore = 0.80; // a beat must read this clearly as its own chord to split a half-bar
 constexpr double kBassMinShare = 0.30;    // a bass note must sound for this share of the window to count
 constexpr double kStruckBonus = 0.08;     // what is struck together is the chord: its notes are all chord tones
+constexpr double kHeldShare = 0.6;        // sounding for this share of the window counts as held
 constexpr double kThinChangePenalty = 0.25; // a window of one or two pitch classes (a melody fragment) rarely
                                             // starts a new chord: changing into one costs this much more
 
+constexpr double kNotThisChord = -10.0;   // below any real score, so the smoothing never picks it
+
 double scoreChord(const Window& w, int root, int q, const Key& key) {
+    const bool isPower = q == static_cast<int>(ChordQuality::Power);
+    if (isPower ? !(w.power && w.carries(kQualities[q].needs, root)) : !w.carries(kQualities[q].needs, root))
+        return kNotThisChord;
+    if (kQualities[q].rootInBass && w.bass != root)
+        return kNotThisChord;
     const auto& tpl = templates()[q];
     double dot = 0, pn = 0;
     for (int i = 0; i < 12; ++i) {
@@ -147,13 +205,13 @@ double scoreChord(const Window& w, int root, int q, const Key& key) {
     if (w.bass == root)
         s += kBassIsRootBonus;
     if (w.struck) {
-        uint16_t tones = 0;
+        uint16_t chord = 0;
         for (int i : kQualities[q].intervals) {
             if (i < 0)
                 break;
-            tones |= static_cast<uint16_t>(1u << ((root + i) % 12));
+            chord |= static_cast<uint16_t>(1u << ((root + i) % 12));
         }
-        if ((w.struck & tones) == w.struck)
+        if ((w.struck & chord) == w.struck)
             s += kStruckBonus;
     }
     s -= kQualities[q].complexity;
@@ -207,7 +265,8 @@ std::array<double, 12> pitchClassHistogram(const std::vector<HarmonyNote>& notes
 
 } // namespace
 
-Key keyFromPitchClassWeights(const std::array<double, 12>& h) {
+namespace {
+Key bestKey(const std::array<double, 12>& h, const double (&majorProfile)[12], const double (&minorProfile)[12]) {
     double total = 0;
     for (double v : h)
         total += v;
@@ -221,7 +280,7 @@ Key keyFromPitchClassWeights(const std::array<double, 12>& h) {
             double rotated[12];
             for (int i = 0; i < 12; ++i)
                 rotated[i] = h[(tonic + i) % 12];
-            const double r = correlation(rotated, mode == 0 ? kMajorProfile : kMinorProfile);
+            const double r = correlation(rotated, mode == 0 ? majorProfile : minorProfile);
             if (r > best) {
                 second = best;
                 best = r;
@@ -240,6 +299,22 @@ Key keyFromPitchClassWeights(const std::array<double, 12>& h) {
     if (k.confidence <= 0.0)
         k.confidence = 1e-3; // a key was chosen; "no key" is tonic -1
     return k;
+}
+
+} // namespace
+
+Key keyFromPitchClassWeights(const std::array<double, 12>& h) { return bestKey(h, kMajorProfile, kMinorProfile); }
+
+Key keyFromAudioChroma(const std::array<double, 12>& weights) {
+    double total = 0;
+    for (double v : weights)
+        total += v;
+    if (total <= 0)
+        return {};
+    std::array<double, 12> even{};
+    for (size_t i = 0; i < 12; ++i)
+        even[i] = std::log1p(kChromaEvening * weights[i] / total);
+    return bestKey(even, kMajorSoundProfile, kMinorSoundProfile);
 }
 
 Key detectKey(const std::vector<HarmonyNote>& notes) { return keyFromPitchClassWeights(pitchClassHistogram(notes)); }
@@ -282,7 +357,14 @@ std::string romanNumeral(const Key& key, int root, ChordQuality quality) {
     case ChordQuality::Major6: case ChordQuality::Minor6: r += "6"; break;
     case ChordQuality::Sus2: r += "sus2"; break;
     case ChordQuality::Sus4: r += "sus4"; break;
-    case ChordQuality::Add9: r += "add9"; break;
+    case ChordQuality::Add9: case ChordQuality::MinorAdd9: r += "add9"; break;
+    case ChordQuality::MinorMajor7: r += "(maj7)"; break;
+    case ChordQuality::Dominant9: case ChordQuality::Minor9: r += "9"; break;
+    case ChordQuality::Dominant11: case ChordQuality::Minor11: r += "11"; break;
+    case ChordQuality::Dominant13: case ChordQuality::Minor13: r += "13"; break;
+    case ChordQuality::Power: case ChordQuality::Dominant7Sus4: case ChordQuality::Major9:
+    case ChordQuality::Dominant7Flat9: case ChordQuality::Dominant7Sharp9: case ChordQuality::Major13:
+        r += qi.suffix; break;
     default: break;
     }
     return r;
@@ -327,6 +409,17 @@ bool parseChordName(const std::string& text, int& root, ChordQuality& quality, i
         {"\xC3\xB8" "7", ChordQuality::HalfDiminished7},
         {"dim7", ChordQuality::Diminished7}, {"o7", ChordQuality::Diminished7},
         {"6", ChordQuality::Major6}, {"m6", ChordQuality::Minor6}, {"add9", ChordQuality::Add9},
+        {"5", ChordQuality::Power}, {"madd9", ChordQuality::MinorAdd9},
+        {"m(maj7)", ChordQuality::MinorMajor7}, {"mM7", ChordQuality::MinorMajor7},
+        {"mmaj7", ChordQuality::MinorMajor7}, {"mMaj7", ChordQuality::MinorMajor7},
+        {"7sus4", ChordQuality::Dominant7Sus4}, {"7sus", ChordQuality::Dominant7Sus4},
+        {"9", ChordQuality::Dominant9}, {"maj9", ChordQuality::Major9}, {"M9", ChordQuality::Major9},
+        {"m9", ChordQuality::Minor9}, {"min9", ChordQuality::Minor9}, {"-9", ChordQuality::Minor9},
+        {"7b9", ChordQuality::Dominant7Flat9}, {"7#9", ChordQuality::Dominant7Sharp9},
+        {"11", ChordQuality::Dominant11}, {"9sus4", ChordQuality::Dominant11},
+        {"m11", ChordQuality::Minor11}, {"min11", ChordQuality::Minor11},
+        {"13", ChordQuality::Dominant13}, {"maj13", ChordQuality::Major13}, {"M13", ChordQuality::Major13},
+        {"m13", ChordQuality::Minor13}, {"min13", ChordQuality::Minor13},
     };
     bool found = false;
     ChordQuality q = ChordQuality::Major;
@@ -410,7 +503,7 @@ std::vector<Window> buildWindows(const std::vector<HarmonyNote>& notes, double w
     for (long k = 0; k < count; ++k)
         windows[static_cast<size_t>(k)].start = (first + k) * windowBeats;
 
-    struct Overlap { double amount; int pitch; };
+    struct Overlap { double amount; int pitch; double from; };
     std::vector<std::vector<Overlap>> perWindow(windows.size());
     for (const auto& n : notes) {
         if (n.durationBeats <= 0 || n.pitch < 0 || n.pitch > 127)
@@ -428,7 +521,7 @@ std::vector<Window> buildWindows(const std::vector<HarmonyNote>& notes, double w
             Window& w = windows[static_cast<size_t>(k)];
             w.pcv[n.pitch % 12] += o * velocityWeight(n.velocity);
             w.empty = false;
-            perWindow[static_cast<size_t>(k)].push_back({o, n.pitch});
+            perWindow[static_cast<size_t>(k)].push_back({o, n.pitch, std::max(ns, ws)});
         }
     }
     for (size_t k = 0; k < windows.size(); ++k) {
@@ -449,8 +542,25 @@ std::vector<Window> buildWindows(const std::vector<HarmonyNote>& notes, double w
                 if (o.amount >= longest - 1e-9)
                     lowest = std::min(lowest, o.pitch);
         w.bass = lowest % 12;
+        // How long each pitch class sounds; its octaves sounding together are one stretch, not two.
+        std::array<double, 12> sounding{}, until{};
+        until.fill(w.start);
+        std::sort(perWindow[k].begin(), perWindow[k].end(),
+                  [](const Overlap& a, const Overlap& b) { return a.from < b.from; });
+        for (const auto& o : perWindow[k]) {
+            const int pc = o.pitch % 12;
+            const double end = o.from + o.amount;
+            sounding[pc] += std::max(0.0, end - std::max(o.from, until[pc]));
+            until[pc] = std::max(until[pc], end);
+        }
+        for (int pc = 0; pc < 12; ++pc)
+            if (sounding[pc] >= kHeldShare * windowBeats)
+                w.held |= static_cast<uint16_t>(1u << pc);
         for (double v : w.pcv)
             w.pitchClasses += v > 1e-9 ? 1 : 0;
+        if (w.pitchClasses == 2)
+            for (int pc = 0; pc < 12; ++pc)
+                w.power = w.power || ((w.held >> pc & 1) && (w.held >> ((pc + 7) % 12) & 1));
         // Compress, so a doubled root (octaves are everywhere) does not outweigh the colour tones.
         double sum = 0;
         for (double& v : w.pcv) {
@@ -479,8 +589,10 @@ std::vector<Window> buildWindows(const std::vector<HarmonyNote>& notes, double w
         if (g.count < 3)
             continue;
         const long k = static_cast<long>(std::floor(static_cast<double>(onset) / 32.0 / windowBeats + 1e-9)) - first;
-        if (k >= 0 && k < count)
+        if (k >= 0 && k < count) {
             windows[static_cast<size_t>(k)].struck |= g.mask;
+            windows[static_cast<size_t>(k)].strikes.push_back(g.mask);
+        }
     }
     // A chord struck on the bar holds for the bar: the second half (windows are half a bar) counts it as struck too,
     // unless something new is struck there. A melody note over it (often the chord's fifth) must not re-name it.
@@ -489,8 +601,10 @@ std::vector<Window> buildWindows(const std::vector<HarmonyNote>& notes, double w
         const Window& prev = windows[k - 1];
         const double barIndex = prev.start / (2.0 * windowBeats);
         const bool prevOnBar = std::fabs(barIndex - std::round(barIndex)) < 1e-6;
-        if (!w.empty && w.struck == 0 && prev.struck != 0 && prevOnBar)
+        if (!w.empty && w.struck == 0 && prev.struck != 0 && prevOnBar) {
             w.struck = prev.struck;
+            w.strikes = prev.strikes;
+        }
     }
     return windows;
 }
@@ -548,7 +662,7 @@ HarmonyTimeline analyzeHarmony(const std::vector<HarmonyNote>& notes, double bea
             const double start = windows[live[t]].start;
             const double bars = start / beatsPerBar;
             const bool barLine = std::fabs(bars - std::round(bars)) < 1e-6;
-            const bool thin = windows[live[t]].pitchClasses < 3;
+            const bool thin = windows[live[t]].pitchClasses < 3 && !windows[live[t]].power;
             const float penalty = static_cast<float>((barLine ? kBarChangePenalty : kMidBarChangePenalty) +
                                                      (thin ? kThinChangePenalty : 0.0));
             int bestPrev = 0;

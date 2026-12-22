@@ -986,10 +986,10 @@ void TransportBar::onRender(AestraUI::NUIRenderer& renderer) {
     if (m_showKey) {
         const auto abs = [&](const AestraUI::NUIRect& r) { return AestraUI::NUIRect(bounds.x + r.x, bounds.y + r.y, r.width, r.height); };
         const bool keyed = m_harmony.hasKey();
-        const std::string name = Audio::keyName(m_harmony);
+        const std::string name = Audio::keyPillText(m_harmony, m_keyGuess);
         const std::string moved = Audio::transposeText(m_harmony);
         const AestraUI::NUIRect nameRect = abs(m_keyNameRect);
-        const AestraUI::NUIColor ink = keyed ? theme.getColor("textPrimary") : theme.getColor("textMuted");
+        const AestraUI::NUIColor ink = theme.getColor(keyed ? "textPrimary" : m_keyGuess.hasKey() ? "textSecondary" : "textMuted");
         const float nameW = renderer.measureText(name, KEY_VALUE_SIZE).width;
         // The key and the typing root stand on the row's shared value baseline (like position and tempo), and the
         // key is centred between its − and + so the two steps sit evenly around it; left-aligned, "No key" hugged
@@ -1079,6 +1079,12 @@ void TransportBar::showKey(const Audio::ProjectHarmony& harmony) {
     repaint();
 }
 
+void TransportBar::showKeyGuess(const Audio::ProjectHarmony& guess) {
+    if (m_keyGuess == guess) return;
+    m_keyGuess = guess;
+    if (!m_harmony.hasKey()) repaint();
+}
+
 void TransportBar::changeKey(const Audio::ProjectHarmony& next, const char* name) {
     if (next == m_harmony) return;
     m_harmony = next; // the owner's command re-confirms it on the next update; undo moves it back
@@ -1140,6 +1146,11 @@ void TransportBar::openKeyMenu() {
         }
         return list;
     };
+    if (!now.hasKey() && m_keyGuess.hasKey()) {
+        const Audio::ProjectHarmony guess = Audio::calledKey(now, m_keyGuess.soundingTonic(), m_keyGuess.minor);
+        m_keyMenu->addItem("Set key to " + Audio::keyName(guess), [this, guess]() { changeKey(guess, "Set Key"); });
+        m_keyMenu->addSeparator();
+    }
     m_keyMenu->addSubmenu("Just call it that", keyList(false));
     m_keyMenu->addSubmenu("Move them there", keyList(true));
     if (now.transposeSemitones != 0)
@@ -1190,7 +1201,9 @@ bool TransportBar::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 return true;
             }
             if (m_platformBridge) m_platformBridge->setCursorStyle(AestraUI::NUICursorStyle::Hand);
-            AestraUI::NUIComponent::showRemoteTooltip(onName ? "Song key: name it, or move the music there"
+            const bool guessed = !m_harmony.hasKey() && m_keyGuess.hasKey();
+            AestraUI::NUIComponent::showRemoteTooltip(onName ? (guessed ? "Aestra's guess from the music: click to confirm or change it"
+                                                                        : "Song key: name it, or move the music there")
                                                               : (onPlus ? "Up a semitone" : "Down a semitone"),
                                                       event.position, this);
             return true;
