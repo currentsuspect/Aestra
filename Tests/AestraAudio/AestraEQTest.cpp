@@ -688,6 +688,9 @@ bool testAnalyzerPublishesDistinctPreAndPostWindows() {
     eq.setParameter(AestraEQ::kParamBypass, 0.0f);
 
     settleSmoothing(eq);
+    // Settling is seconds of audio nobody looked at, so the analyzer is resting. An open editor reads all the time.
+    std::array<float, AestraEQ::kAnalyzerWindowSize> look{};
+    eq.getAnalyzerWindow(look, nullptr, AestraEQ::AnalyzerSource::Pre);
 
     const uint32_t frames = AestraEQ::kAnalyzerWindowSize * 2;
     std::vector<float> input(frames, 0.0f);
