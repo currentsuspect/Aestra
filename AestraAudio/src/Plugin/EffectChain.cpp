@@ -1025,6 +1025,9 @@ void EffectChain::reset() {
     // 2. Reboot each plugin to clear internal buffers (delay lines, etc.)
     for (size_t i_ = 0, n_ = slotCount(); i_ < n_; ++i_) {
         auto& slot = at(i_);
+        if (slot.faultState) {
+            slot.faultState->blend.restart();
+        }
         if (slot.plugin) {
             // Check if active before resetting?
             if (slot.plugin->isActive()) {

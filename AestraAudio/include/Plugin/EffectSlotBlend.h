@@ -47,11 +47,15 @@ public:
         return resting;
     }
 
+    /// Control thread. The next block starts as the slot is set, with no fade or glide left over from before.
+    void restart() noexcept { m_restart.store(true, std::memory_order_release); }
+
     /// Audio thread, before the effect; finish() must follow when it is true. False when the effect is off and silent: leave @p buffer as it is.
     bool begin(const float* const* buffer, uint32_t channels, uint32_t frames, float mix,
                bool on) noexcept AESTRA_RT_NONBLOCKING {
-        if (!m_started) {
-            m_started = true;
+        if (m_restart.load(std::memory_order_acquire)) {
+            m_restart.store(false, std::memory_order_release);
+            m_held = 0;
             m_fade = on ? 1.0f : 0.0f;
             m_mix = mix;
         }
@@ -144,14 +148,13 @@ private:
     std::atomic<Ring*> m_ring{nullptr};
     std::atomic<uint32_t> m_latency{0};
     std::atomic<float> m_fadeStep{1.0f};
-    std::atomic<bool> m_resting{false}, m_inUse{false};
+    std::atomic<bool> m_resting{false}, m_inUse{false}, m_restart{true};
 
     // Audio thread only
     Ring* m_active = nullptr;
     uint64_t m_position = 0, m_start = 0;
     uint64_t m_held = 0; // frames of dry sound in the ring since the effect last started
     float m_fade = 1.0f, m_mix = 1.0f;
-    bool m_started = false;
 };
 
 } // namespace Audio
