@@ -62,6 +62,9 @@ public:
     float markHeight() const;
     /// The channel name's box (the header): what the top tint covers.
     NUIRect nameRect() const;
+    /// The master's readings (empty when a short mixer has no room for them) and its fader.
+    const NUIRect& masterReadingsRect() const { return m_masterMeterReadoutRect; }
+    NUIRect faderBounds() const;
 
     // Platform bridge propagation for cursor warp
     void setPlatformBridge(NUIPlatformBridge* bridge);
@@ -145,6 +148,7 @@ private:
     /// sits under the column that owns it: observed signal vs applied gain.
     int m_trackColorIndex{-1};
     NUIRect m_masterMeterReadoutRect{};
+    int m_masterRows{0};
     NUIRect m_masterGainReadoutRect{};
 
     void cacheThemeColors();

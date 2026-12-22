@@ -152,16 +152,7 @@ private:
     void redoBuilt() {
         if (m_channelCmd) m_channelCmd->redo();
         auto& pl = m_tm.getPlaylistModel();
-        for (const auto& saved : m_savedLanes) {
-            const PlaylistLaneID id = pl.createLaneWithId(saved.lane.id, saved.lane.name);
-            if (auto* lane = pl.getLane(id)) {
-                const int index = lane->index;
-                *lane = saved.lane;
-                lane->index = index;
-                lane->trackId = 0;
-            }
-            if (saved.index >= 0) pl.moveLaneToIndex(id, static_cast<size_t>(saved.index));
-        }
+        for (const auto& saved : m_savedLanes) pl.restoreLane(saved.lane, saved.index);
         m_tm.restoreTrack(m_savedTrack);
         m_tm.requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
         m_done = true;

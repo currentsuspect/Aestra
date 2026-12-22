@@ -327,6 +327,29 @@ public:
     }
 
     /**
+     * @brief Put a removed lane back whole: its id, its clips (each found by id again), its curves, and its place.
+     *
+     * Writing a saved lane over a new one through getLane() leaves its clips unknown to getClip and removeClip.
+     * The lane comes back unowned; restoring its Track claims it.
+     * @param at The place it had, or -1 for last.
+     */
+    PlaylistLaneID restoreLane(const PlaylistLane& saved, int at) {
+        const PlaylistLaneID id = createLaneWithId(saved.id, saved.name);
+        {
+            std::unique_lock<std::shared_mutex> lock(m_mutex);
+            auto& lane = m_lanes[m_laneMap[id]];
+            const int index = lane.index;
+            lane = saved;
+            lane.id = id;
+            lane.index = index;
+            lane.trackId = 0;
+            for (const auto& clip : lane.clips) m_clipLaneMap[clip.id] = id;
+        }
+        if (at >= 0) moveLaneToIndex(id, static_cast<size_t>(at));
+        return id;
+    }
+
+    /**
      * @brief Get a mutable lane by identifier.
      * @param id Lane identifier to look up.
      * @return Pointer to the lane, or nullptr when missing.

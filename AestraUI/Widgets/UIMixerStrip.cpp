@@ -51,7 +51,11 @@ namespace {
     // on the strip's bottom edge and was not drawn at all.
     constexpr float MASTER_ROW_H = 15.0f;
     // Integrated, short-term, true peak, correlation (with its bar), gain: one line each.
-    constexpr float MASTER_READOUT_H = MASTER_ROW_H * 6.0f + 8.0f;
+    constexpr int MASTER_ROWS = 6;
+    constexpr float masterReadoutHeight(int rows) { return rows > 0 ? MASTER_ROW_H * static_cast<float>(rows) + 8.0f : 0.0f; }
+    // A short mixer gives up readings before the master's fader: all six rows, then the two loudnesses and the true
+    // peak, then none (the gain is above the fader too).
+    constexpr float MIN_MASTER_LANE_H = 96.0f;
 
     constexpr float MASTER_LR_LABEL_H = 11.0f; // the master meter's L / R labels (UIMixerMeter LR_LABEL_HEIGHT)
 
@@ -413,7 +417,8 @@ void UIMixerStrip::layoutChildren()
     const int wantedSends = (m_sendList && m_sendList->isVisible()) ? UIMixerSendList::kReservedRows : 0;
     const bool hasInserts = (m_insertList && m_insertList->isVisible() && !narrow);
     const float masterGap = (isMaster && hasInserts) ? 10.0f : 0.0f;
-    const float readoutH = isMaster ? MASTER_READOUT_H : 0.0f;
+    m_masterRows = isMaster ? MASTER_ROWS : 0;
+    float readoutH = masterReadoutHeight(m_masterRows);
 
     int insertRows = m_density == MixerDensity::Wide ? INSERT_ROWS * 2 : INSERT_ROWS;
     int sendRows = wantedSends;
@@ -424,6 +429,11 @@ void UIMixerStrip::layoutChildren()
     };
     while (sendRows > 0 && meterHeightFor(insertRows, sendRows) < MIN_METER_H) --sendRows;
     while (insertRows > 1 && meterHeightFor(insertRows, sendRows) < MIN_METER_H) --insertRows;
+
+    while (m_masterRows > 0 && meterHeightFor(insertRows, sendRows) < MIN_MASTER_LANE_H) {
+        m_masterRows = m_masterRows > 3 ? 3 : 0;
+        readoutH = masterReadoutHeight(m_masterRows);
+    }
 
     y += masterGap;
     if (hasInserts) {
@@ -461,8 +471,7 @@ void UIMixerStrip::layoutChildren()
         if (m_fader) m_fader->setBounds(MixerLane::faderX(gx), meterY, MixerLane::kFaderW, meterH);
         // Readouts sit under the column they describe: observed signal (Peak, LUFS)
         // under the meter, user-controlled gain under the fader.
-        const float readoutY = footerY - MASTER_READOUT_H;
-        m_masterMeterReadoutRect = NUIRect{contentX, readoutY, contentW, MASTER_READOUT_H};
+        m_masterMeterReadoutRect = m_masterRows > 0 ? NUIRect{contentX, footerY - readoutH, contentW, readoutH} : NUIRect{};
         m_masterGainReadoutRect = NUIRect{};
         return;
     }
@@ -554,6 +563,8 @@ void UIMixerStrip::renderMasterReadout(NUIRenderer& renderer,
         tpText = buf;
     }
     line(clipped ? "OVER" : "TRUE PEAK", clipped ? "OVER" : "PEAK", tpText, "dBTP", (clipped || tp > 0.0f) ? clipColor : (tp > -1.0f ? warnColor : valueColor));
+
+    if (m_masterRows < MASTER_ROWS) return;
 
     // Phase correlation: a value and a bar from -1 (out of phase) through 0 to +1 (mono).
     std::snprintf(buf, sizeof(buf), "%+.2f", channel.correlation);
@@ -967,6 +978,8 @@ float UIMixerStrip::markHeight() const
 {
     return StripWash::markHeight(getBounds().height);
 }
+
+NUIRect UIMixerStrip::faderBounds() const { return m_fader ? m_fader->getBounds() : NUIRect{}; }
 
 NUIRect UIMixerStrip::nameRect() const
 {
