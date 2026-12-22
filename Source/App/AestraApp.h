@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../Core/TransportSeek.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "../Core/UIState.h"
 #include "../Core/UISurfaceStore.h"
@@ -369,6 +370,7 @@ private:
     std::shared_ptr<Aestra::ILogger> m_asyncLogger;
 
     bool m_running;
+    Aestra::ScrubSeek m_scrubSeek; ///< turns a playhead drag into seeks
     bool m_pendingClose{false};
     int m_exitSignal{0};                  // the SIGTERM/SIGINT that ended the run loop, or 0
     bool m_keepSessionForRecovery{false}; // signal exit + emergency autosave written: keep the crash flag

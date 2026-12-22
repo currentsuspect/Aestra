@@ -238,7 +238,7 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
 
         m_trackManager->setPosition(positionSeconds);
         m_trackManager->setPlayStartPosition(positionSeconds);
-        if (m_audioEngine) {
+        if (m_audioEngine && !m_trackManager->isPlaying()) { // playing, the app's ScrubSeek moves it
             const uint32_t sampleRate = m_audioEngine->getSampleRate();
             const uint64_t samplePosition = static_cast<uint64_t>(positionSeconds * sampleRate);
             m_audioEngine->setGlobalSamplePos(samplePosition);
@@ -977,21 +977,6 @@ void PianoRollPanel::updateGhostChannels() {
     }
 }
 
-namespace {
-// The service spells flats in ASCII ("Bb", "bVII") for Muse and the verbs; the ruler shows real flat signs ("B♭",
-// "♭VII"). A "b" is a flat after a note letter (names) or before a numeral (romans); "dim", "sus" and "add" stay.
-std::string withFlatSigns(const std::string& s, bool roman) {
-    std::string out;
-    for (size_t i = 0; i < s.size(); ++i) {
-        const bool flat = s[i] == 'b' && (roman ? (i + 1 < s.size() && (s[i + 1] == 'I' || s[i + 1] == 'V' ||
-                                                                         s[i + 1] == 'i' || s[i + 1] == 'v'))
-                                                : (i > 0 && s[i - 1] >= 'A' && s[i - 1] <= 'G'));
-        out += flat ? std::string("\xE2\x99\xAD") : std::string(1, s[i]);
-    }
-    return out;
-}
-} // namespace
-
 // V83-HS1 (FD-63): the harmony of the whole pattern, every unit, re-read after each load and committed edit. The
 // analysis is a few hundred notes of arithmetic, so it runs here on the UI thread; the audio thread never sees it.
 void PianoRollPanel::refreshHarmony() {
@@ -1016,8 +1001,8 @@ void PianoRollPanel::refreshHarmony() {
         AestraUI::PianoRollChord c;
         c.startBeat = span.startBeat;
         c.endBeat = span.endBeat;
-        c.name = withFlatSigns(span.name, false);
-        c.roman = withFlatSigns(span.roman, true);
+        c.name = span.name; // "Bb", in ASCII: no bundled font has the flat sign, and it drew as an empty box
+        c.roman = span.roman;
         c.root = span.root;
         c.userSet = span.userSet;
         for (const int pc : H::chordTones(span.root, span.quality)) c.toneMask |= static_cast<uint16_t>(1u << pc);

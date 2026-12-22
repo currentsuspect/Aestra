@@ -51,8 +51,8 @@ void AudioEngine::refillNoteSchedule() {
     if (snapshot.epoch == m_lastRefillEpoch && snapshot.loop != m_lastRefillLoop) {
         // Same queue, new domain: tempo, sample rate, pattern length or the loop braces
         // changed, or a loop engaged or let go. Everything queued is timed in the old
-        // domain, so rewind; the audio thread republishes under the new epoch next block.
-        scheduler->rewindScheduledInstances();
+        // domain, so re-queue; the audio thread republishes under the new epoch next block.
+        scheduler->retimeScheduledInstances();
         m_lastRefillLoop = snapshot.loop;
         return;
     }
@@ -120,7 +120,7 @@ ScheduleLoop AudioEngine::resolveScheduleLoopRt(bool patternMode, uint64_t loopS
         pass = 0;
         m_patternLoopIteration.store(0, std::memory_order_relaxed);
         if (auto* scheduler = m_patternEngine.load(std::memory_order_relaxed)) {
-            scheduler->rewindScheduledInstances();
+            scheduler->retimeScheduledInstances();
         }
     }
     if (!engagedIn(pass)) {
@@ -173,7 +173,7 @@ double AudioEngine::setTempoKeepingBeat(float bpm) {
                             std::memory_order_relaxed);
     setBPM(bpm);
     if (auto* scheduler = m_patternEngine.load(std::memory_order_acquire)) {
-        scheduler->rewindScheduledInstances();
+        scheduler->retimeScheduledInstances();
     }
     return factor;
 }
@@ -188,7 +188,7 @@ uint64_t AudioEngine::applyTempoKeepingBeatRt(float bpm, float previousBpm, uint
     m_metronomeEngine.setBPM(bpm);
     m_metronomeEngine.reset(rescaled, m_sampleRate.load(std::memory_order_relaxed));
     if (auto* scheduler = m_patternEngine.load(std::memory_order_relaxed)) {
-        scheduler->rewindScheduledInstances(); // queued notes are timed at the old tempo
+        scheduler->retimeScheduledInstances(); // queued notes are timed at the old tempo
     }
     return rescaled;
 }

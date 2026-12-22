@@ -587,7 +587,7 @@ void AestraContent::setupTrackManagerUI() {
     });
 
     // Wire up TrackManagerUI internal toggles to centralized authority (v3.1)
-    m_trackManagerUI->setOnImportFailed([this](const std::string& message) { showToast(message); }); m_trackManagerUI->setOnProjectDropped([this](const std::string& path) { if (onOpenProjectRequested) onOpenProjectRequested(path); });
+    m_trackManagerUI->setOnImportFailed([this](const std::string& message) { showToast(message); }); m_trackManagerUI->setOnProjectDropped([this](const std::string& path) { if (onOpenProjectRequested) onOpenProjectRequested(path); }); wireMidiDrops();
     m_trackManagerUI->setOnToggleMixer([this]() { toggleView(Audio::ViewType::Mixer); });
     m_trackManagerUI->setOnTogglePianoRoll([this]() { toggleView(Audio::ViewType::PianoRoll); });
     m_trackManagerUI->setOnOpenPatternInPianoRoll(
@@ -825,9 +825,9 @@ void AestraContent::setupBrowserPanels() {
         AESTRA_LOG_DEBUG("File opened: " + file.path);
         if (file.type == AestraUI::FileType::ProjectFile) { // a project opens as a project, never as a sample
             if (onOpenProjectRequested) onOpenProjectRequested(file.path);
-            return;
-        }
-        loadSampleIntoSelectedTrack(file.path);
+        } else if (file.type == AestraUI::FileType::MidiFile) {
+            importMidiFile(file.path);
+        } else loadSampleIntoSelectedTrack(file.path);
     });
     m_fileBrowser->setOnSoundPreview([this](const AestraUI::FileItem& file) {
         AESTRA_LOG_DEBUG("Sound preview requested: " + file.path);
@@ -1457,7 +1457,7 @@ void AestraContent::setupArsenalPanels() {
     });
     m_sequencerPanel->setOnPluginDropped([this](const std::string& pluginId) { return loadInstrumentToArsenal(pluginId); });
     m_sequencerPanel->setOnPluginDroppedToUnit([this](UnitID unitId, const std::string& pluginId) { return loadInstrumentIntoArsenalUnit(unitId, pluginId); });
-    m_sequencerPanel->setOnSampleDroppedToUnit([this](UnitID unitId, const std::string& samplePath) { loadSampleIntoUnitAsync(unitId, samplePath, false); });
+    m_sequencerPanel->setOnSampleDroppedToUnit([this](UnitID unitId, const std::string& samplePath) { dropFileOnArsenal(unitId, samplePath); });
     wireArsenalKit(); // Browse a folder (AestraContentKit.cpp)
     wireArsenalSoundSets(*m_sequencerPanel, m_fileBrowser, m_trackManager, [this]() { setDirty(true); });
     m_sequencerPanel->setOnSelectedUnitChanged([this](UnitID unitId) {
@@ -1483,7 +1483,7 @@ void AestraContent::setupArsenalPanels() {
         const double positionSeconds = std::max(0.0, beat * (60.0 / bpm));
         m_trackManager->setPosition(positionSeconds);
         m_trackManager->setPlayStartPosition(positionSeconds);
-        if (m_audioEngine) {
+        if (m_audioEngine && !m_trackManager->isPlaying()) { // playing, the app's ScrubSeek moves it
             m_audioEngine->setGlobalSamplePos(
                 static_cast<uint64_t>(positionSeconds * static_cast<double>(m_audioEngine->getSampleRate())));
         }
@@ -3417,9 +3417,7 @@ void AestraContent::updatePatternLoopLength(PatternID patternId) {
 }
 
 void AestraContent::handleTransportPlayRequest() {
-    if (m_sequencerPanel && m_sequencerPanel->isVisible() && resolveTransportFocus() == ViewFocus::Arsenal) {
-        noteEmptySounds(m_sequencerPanel->emptyUnits(true)); // Play over a silent sampler that has steps
-    }
+    if (resolveTransportFocus() == ViewFocus::Arsenal) noteArsenalPlay(); // a silent Play says why
     if (resolveTransportFocus() != ViewFocus::Timeline || !m_trackManager) {
         playFromCurrentFocus();
         return;

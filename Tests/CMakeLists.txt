@@ -1463,6 +1463,19 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/PatternPlaybackTempoChangeTes
     add_test(NAME PatternPlaybackTempoChangeTest COMMAND PatternPlaybackTempoChangeTest)
     set_tests_properties(PatternPlaybackTempoChangeTest PROPERTIES LABELS "audio;transport;pattern;regression;contract:audio")
 endif()
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/SeekAndRetimeTest.cpp")
+    add_executable(SeekAndRetimeTest AestraAudio/SeekAndRetimeTest.cpp)
+    target_link_libraries(SeekAndRetimeTest PRIVATE AestraAudio)
+    target_include_directories(SeekAndRetimeTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME SeekAndRetimeTest COMMAND SeekAndRetimeTest)
+    set_tests_properties(SeekAndRetimeTest PROPERTIES LABELS "audio;transport;pattern;regression;contract:audio")
+endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/PatternSliceSchedulingTest.cpp")
     add_executable(PatternSliceSchedulingTest AestraAudio/PatternSliceSchedulingTest.cpp)
