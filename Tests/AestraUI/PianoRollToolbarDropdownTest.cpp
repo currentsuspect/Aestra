@@ -1,5 +1,5 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
-// PianoRollToolbarDropdownTest — the piano roll's title-bar Pattern / Unit / Snap controls drop down.
+// PianoRollToolbarDropdownTest — the piano roll's title-bar Pattern / Unit controls drop down, and its chord reading.
 //
 // PianoRollToolbar::onMouseEvent overrides NUIComponent::onMouseEvent; it must still
 // forward to its title-bar controls. Previously it forwarded only a subset (and the
@@ -68,8 +68,14 @@ int main() {
     check(pattern != nullptr, "Pattern crumb button exists");
     auto unit = findButtonByTooltip(toolbar, "Unit");
     check(unit != nullptr, "Unit crumb button exists");
-    auto snap = findButtonByTooltip(toolbar, "Snap");
-    check(snap != nullptr, "Snap button exists");
+    // Owner, 22 Dec 2026: the chord takes Snap's place in the header; Snap is in More.
+    check(findButtonByTooltip(toolbar, "Snap") == nullptr, "Snap left the header");
+    check(toolbar->chordText() == "None", "no chord reads None");
+    toolbar->setChord("Dadd9", false);
+    check(toolbar->chordText() == "Dadd9?", "a chord Aestra worked out carries a question mark");
+    toolbar->setChord("Dadd9", true);
+    check(toolbar->chordText() == "Dadd9", "a chord the producer named does not");
+    for (int i = 0; i < 2; ++i) parent->onRender(rend);
 
     auto dispatchThrough = [&](const std::shared_ptr<NUIComponent>& btn) {
         auto b = btn->getBounds();
@@ -82,6 +88,26 @@ int main() {
     dispatchThrough(pattern);
     dispatchThrough(unit);
     check(countVisibleMenus(parent) >= before + 1, "Unit drops down too");
+
+    // Owner, 22 Dec 2026: in a narrow piano roll "Draw" was printed over the Muse switch.
+    const char* tips[] = {"Pattern", "Unit", "Draw", "Select", "Erase", "Muse listens and puts a dot on the ruler when an idea is ready; Tab shows it",
+                          "Muse off: nothing drawn, nothing computed"};
+    std::string clash;
+    for (float w = 345.0f; w <= 1100.0f && clash.empty(); w += 5.0f) {
+        toolbar->setBounds(NUIRect(100, 100, w, 32));
+        parent->onRender(rend);
+        float right = 100.0f;
+        for (const char* tip : tips) {
+            const auto r = findButtonByTooltip(toolbar, tip)->getBounds();
+            if (r.width <= 0.0f) continue;
+            if (r.x < right || r.right() > 100.0f + w - 28.0f) clash = std::string(tip) + " at width " + std::to_string(w);
+            right = r.right();
+        }
+    }
+    check(clash.empty(), "no control sits on another at any width" + (clash.empty() ? "" : ": " + clash));
+    toolbar->setBounds(NUIRect(100, 100, 360, 32));
+    parent->onRender(rend);
+    check(findButtonByTooltip(toolbar, "Erase")->getBounds().width > 0.0f, "narrow, the tools stay");
 
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");
     return g_failures == 0 ? 0 : 1;

@@ -1084,7 +1084,17 @@ void testWrittenProjectVerifiesAndCorruptionIsRejected() {
 void testSaveRejectsStructurallyInvalidProject() {
     const Aestra::Tests::ScopedTempDirectory dir{"SaveVerifyStructure"};
     auto tm = std::make_shared<Aestra::Audio::TrackManager>();
-    tm->getPlaylistModel().createLane(std::string(4097, 'x'));
+    // A very long name is stored shortened, so it never costs anyone their save.
+    const auto lane = tm->getPlaylistModel().createLane(std::string(4097, 'x'));
+    const std::filesystem::path named = dir.path() / "longname.aes";
+    assert(ProjectSerializer::save(named.string(), tm, 120.0, 0.0));
+    assert(ProjectSerializer::verifyWrittenProject(named.string()));
+
+    // More automation points than the loader reads: the file would not open again, so it must not replace the old one.
+    Aestra::Audio::AutomationCurve curve("Volume", Aestra::Audio::AutomationTarget::Volume);
+    curve.points.resize(100001);
+    for (size_t i = 0; i < curve.points.size(); ++i) curve.points[i].beat = static_cast<double>(i) / 16.0;
+    tm->getPlaylistModel().getLane(lane)->automationCurves.push_back(std::move(curve));
     const std::filesystem::path project = dir.path() / "toolong.aes";
     assert(!ProjectSerializer::save(project.string(), tm, 120.0, 0.0));
     assert(!std::filesystem::exists(project));

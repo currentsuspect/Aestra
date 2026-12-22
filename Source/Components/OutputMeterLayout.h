@@ -7,6 +7,7 @@
 #include "../../AestraUI/Core/NUITypes.h"
 #include "../../AestraUI/Widgets/MeterLeds.h"
 #include "../../AestraUI/Widgets/MeterZones.h"
+#include "../../AestraUI/Widgets/MixerScale.h"
 
 #include <algorithm>
 #include <cmath>
@@ -39,6 +40,25 @@ inline Rows layout(const NUIRect& b) {
 /// LED @p index of a row, 0 at the left (quiet) end.
 inline NUIRect led(const NUIRect& lane, int index) {
     return {lane.x + MeterLeds::kPitch * static_cast<float>(index), lane.y, MeterLeds::kLedH, lane.height};
+}
+
+/// The colour of LED @p index. The mixer's scale, but the master's own bands: orange is the last 6 dB before clipping and red
+/// is over it. The mixer's orange starts at -2 dB, one LED here, so the master went from green straight to the clip lamp.
+inline MeterZones::Zone zoneOf(int index, int count) {
+    const float at = MeterLeds::ledFraction(index, count);
+    return at >= MixerScale::norm(0.0f)    ? MeterZones::Zone::Red
+           : at >= MixerScale::norm(-6.0f) ? MeterZones::Zone::Amber
+                                           : MeterZones::Zone::Green;
+}
+
+/// How strongly LED @p index shows. Green: solid to the average level, a ghost to the peak. Orange and red warn about peaks,
+/// so the peak lights them solid. Unlit LEDs stay faintly there.
+inline float inkAlpha(int index, int count, int averageLit, int peakLit) {
+    if (index < averageLit)
+        return 1.0f;
+    if (index >= peakLit)
+        return 0.12f;
+    return zoneOf(index, count) == MeterZones::Zone::Green ? 0.40f : 1.0f;
 }
 
 } // namespace AestraUI::OutputMeter

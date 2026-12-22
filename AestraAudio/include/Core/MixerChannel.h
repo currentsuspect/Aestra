@@ -332,6 +332,7 @@ private:
     uint64_t m_nextSendId{1}; // Monotonic sendId mint (never reused within a channel)
     /** @brief Positional lookup for a stable sendId; -1 when absent. Caller must hold m_sendMutex. */
     int findSendIndexLocked(uint64_t sendId) const;
+    void identifySendLocked(AudioRoute& route); ///< Gives the route an id no other send here has.
 
     void notifyInputMonitoringStateChanged() {
         std::function<void()> cb;

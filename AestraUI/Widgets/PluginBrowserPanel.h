@@ -291,7 +291,7 @@ private:
     float m_targetScrollOffset = 0.0f;
 
     // Star hit rects (parallel to m_filteredPlugins, rebuilt each render)
-    std::vector<NUIRect> m_starRects;
+    std::vector<NUIRect> m_favoriteRects;
 
     // Scanning
     bool m_scanning = false;
@@ -439,7 +439,7 @@ private:
     float m_scrollOffset = 0.0f;
 
     // Double-click detection
-    std::chrono::steady_clock::time_point m_lastClickTime{};
+    NUIDoubleClickTracker m_rowClickTracker;
     int m_lastClickSlot = -1;
 
     // Drag Interaction State

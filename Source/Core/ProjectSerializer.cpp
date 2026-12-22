@@ -63,7 +63,7 @@ namespace {
 
     std::atomic<size_t> g_historyMaxEntries{PROJECT_HISTORY_DEFAULT_MAX_ENTRIES};
     std::atomic<uintmax_t> g_historyMaxTotalBytes{PROJECT_HISTORY_DEFAULT_MAX_TOTAL_BYTES};
-    constexpr uintmax_t PROJECT_MAX_FILE_BYTES = 64ull * 1024ull * 1024ull;
+    constexpr uintmax_t PROJECT_MAX_FILE_BYTES = ProjectAssets::kMaxProjectFileBytes;
     constexpr size_t PROJECT_MAX_SOURCES = 10000;
     constexpr size_t PROJECT_MAX_PATTERNS = 100000;
     constexpr size_t PROJECT_MAX_LANES = 2048;
@@ -74,9 +74,9 @@ namespace {
     constexpr size_t PROJECT_MAX_AUTOMATION_POINTS_PER_CURVE = 100000;
     constexpr size_t PROJECT_MAX_SENDS_PER_LANE = 256;
     constexpr size_t PROJECT_MAX_UI_PANELS = 256;
-    constexpr size_t PROJECT_MAX_STRING_BYTES = 4096;
+    constexpr size_t PROJECT_MAX_STRING_BYTES = ProjectAssets::kMaxStoredNameBytes;
     constexpr size_t PROJECT_MAX_PATH_BYTES = 32768;
-    constexpr size_t PROJECT_MAX_EFFECT_STATE_HEX_BYTES = 4ull * 1024ull * 1024ull;
+    constexpr size_t PROJECT_MAX_EFFECT_STATE_HEX_BYTES = PROJECT_MAX_FILE_BYTES; // a sampler's state is large
     constexpr size_t PROJECT_LOAD_WARNING_LIMIT_PER_CATEGORY = 64;
     std::atomic<uint64_t> g_projectHistoryCounter{0};
 
@@ -929,7 +929,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
             s.set("id", JSON(static_cast<double>(id.value)));
             // Ensure JSON-safe paths on Windows (avoid unescaped backslashes).
             s.set("path", JSON(std::filesystem::path(source->getFilePath()).generic_string()));
-            s.set("name", JSON(source->getName()));
+            s.set("name", JSON(ProjectAssets::storedName(source->getName())));
             sourcesJson.push(s);
         }
     }
@@ -946,7 +946,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     for (const auto& p : patterns) {
         JSON pjs = JSON::object();
         pjs.set("id", JSON(static_cast<double>(p->id.value)));
-        pjs.set("name", JSON(p->name));
+        pjs.set("name", JSON(ProjectAssets::storedName(p->name)));
         pjs.set("length", JSON(p->lengthBeats));
         pjs.set("explicitLength", JSON(p->explicitLengthBeats));
         pjs.set("mixerChannelId", JSON(static_cast<double>(p->getMixerChannelId())));
@@ -1026,7 +1026,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         }
         JSON mjs = JSON::object();
         mjs.set("id", JSON(static_cast<double>(channel->getChannelId())));
-        mjs.set("name", JSON(channel->getName()));
+        mjs.set("name", JSON(ProjectAssets::storedName(channel->getName())));
         mjs.set("color", JSON(std::to_string(channel->getColor())));
         mjs.set("volume", JSON(static_cast<double>(channel->getVolume())));
         mjs.set("pan", JSON(static_cast<double>(channel->getPan())));
@@ -1089,7 +1089,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         if (const auto* lane = playlist.getLane(laneId)) {
             JSON ljs = JSON::object();
             ljs.set("id", JSON(lane->id.toString()));
-            ljs.set("name", JSON(lane->name));
+            ljs.set("name", JSON(ProjectAssets::storedName(lane->name)));
             // Store colors as strings to avoid scientific notation (AestraJSON parser can't parse exponent form).
             ljs.set("color", JSON(std::to_string(lane->colorRGBA)));
             ljs.set("volume", JSON(lane->volume));
@@ -1203,7 +1203,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                     cjs.set("duration", JSON(clip.durationBeats));
                 }
                 cjs.set("sourceOffset", JSON(clip.sourceOffset));
-                cjs.set("name", JSON(clip.name));
+                cjs.set("name", JSON(ProjectAssets::storedName(clip.name)));
                 cjs.set("color", JSON(std::to_string(clip.colorRGBA)));
 
                 // Edits
@@ -1245,7 +1245,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
             }
             JSON tjs = JSON::object();
             tjs.set("trackId", JSON(static_cast<double>(track->trackId)));
-            tjs.set("name", JSON(track->name));
+            tjs.set("name", JSON(ProjectAssets::storedName(track->name)));
             tjs.set("channelId", JSON(static_cast<double>(track->channelId)));
             tjs.set("armed", JSON(track->armed));
             // Only a role the user chose is saved; a name-given role is read from the name again on load.
@@ -1390,7 +1390,7 @@ bool ProjectSerializer::save(const std::string& path,
     if (!ser.ok) return false;
 
     // Only create backup once we know serialization succeeded
-    if (fs::exists(path)) {
+    if (std::error_code unreadable; fs::exists(path, unreadable)) { // no throw: the write below fails and says so
         // An older schema's file is kept once as Song.vN.aes (ProjectUpgradeCopy.h).
         ProjectUpgradeCopy::keepBeforeSave(path, PROJECT_VERSION_CURRENT);
         fs::path backupPath = path;

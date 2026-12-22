@@ -330,6 +330,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Plugin/PluginHostStatus.cpp
     src/Plugin/OutOfProcessPluginInstance.cpp
     src/Plugin/OutOfProcessPluginInstanceRt.cpp
+    src/Plugin/OutOfProcessPluginRestore.cpp
     src/Plugin/OutOfProcessPluginInstanceQueries.cpp
     src/Plugin/OutOfProcessPluginInstanceDiagnostics.cpp
     src/Plugin/InternalPluginRegistry.cpp

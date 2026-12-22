@@ -887,7 +887,9 @@ JSON UnitManager::saveToJSON(const PluginStateCaptureFn* capturer) const {
         if (!unit->soundFolder.empty()) u.set("soundFolder", JSON(unit->soundFolder)); // additive: absent means no kit folder
         u.set("gain", JSON(static_cast<double>(unit->gain)));
         u.set("audioDurationSeconds", JSON(unit->audioDurationSeconds));
-        u.set("defaultPatternId", JSON(static_cast<double>(unit->defaultPatternId.value)));
+        // A deleted pattern is not a reference: loading drops it, so the file does not carry it.
+        const bool hasPattern = !m_patternManager || m_patternManager->getPattern(unit->defaultPatternId) != nullptr;
+        u.set("defaultPatternId", JSON(static_cast<double>(hasPattern ? unit->defaultPatternId.value : 0)));
         const ArsenalRouteMode resolvedRouteMode = arsenalRouteModeFromRouteId(unit->targetMixerRoute);
         JSON routeMode = JSON::object();
         routeMode.set("id", JSON(static_cast<double>(static_cast<uint8_t>(resolvedRouteMode))));

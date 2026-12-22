@@ -3,6 +3,7 @@
 #include "NUIPianoRollWidgets.h"
 #include "../Helpers/TextFit.h"
 #include "../Graphics/NUIDepth.h"
+#include "GuessInk.h"
 #include "../Helpers/PianoRollInteraction.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
@@ -68,48 +69,59 @@ void PianoRollToolbar::setupUI() {
         m_activeContextMenu = std::static_pointer_cast<NUIComponent>(menu);
         
         // --- SNAP SUBMENU ---
+        // The header shows the chord in Snap's old place, so the row says the snap in use.
+        menu->addHeader("GRID");
         auto snapMenu = std::make_shared<NUIContextMenu>();
-        snapMenu->addItem("Smart (follows the zoom)", [this]() { setSmartSnap(true); });
-        auto snaps = MusicTheory::getSnapOptions();
-        for (auto snap : snaps) {
-            snapMenu->addItem(MusicTheory::getSnapName(snap), [this, snap]() {
-                applySnap(snap);
-            });
+        snapMenu->addRadioItem("Smart (follows the zoom)", "piano-roll-snap", m_smartSnap, [this]() { setSmartSnap(true); });
+        for (auto snap : MusicTheory::getSnapOptions())
+            snapMenu->addRadioItem(MusicTheory::getSnapName(snap), "piano-roll-snap", !m_smartSnap && snap == m_currentSnap,
+                                   [this, snap]() { applySnap(snap); });
+        menu->addSubmenu("Snap: " + (m_smartSnap ? std::string("Smart") : MusicTheory::getSnapName(m_currentSnap)), snapMenu);
+        {
+            const int bars = std::max(1, static_cast<int>(std::lround(m_patternLengthBeats / 4.0)));
+            auto lengthMenu = std::make_shared<NUIContextMenu>();
+            lengthMenu->addItem("Extend by 2 bars", [this]() { if (onAdjustPatternLength_) onAdjustPatternLength_(2); });
+            lengthMenu->addItem("Shorten by 2 bars", [this]() { if (onAdjustPatternLength_) onAdjustPatternLength_(-2); });
+            menu->addSubmenu("Length: " + std::to_string(bars) + (bars == 1 ? " bar" : " bars"), lengthMenu);
         }
-        menu->addSubmenu("Snap", snapMenu);
         
-        // --- ROOT KEY SUBMENU ---
-        auto rootMenu = std::make_shared<NUIContextMenu>();
-        auto roots = MusicTheory::getRootNames();
-        for (size_t i = 0; i < roots.size(); ++i) {
-            rootMenu->addRadioItem(roots[i], "piano-roll-root", m_rootKey == static_cast<int>(i), [this, i]() {
-                applyHarmonyContextEdit(static_cast<int>(i), m_scaleType, m_snapToScale);
-            });
-        }
-        menu->addSubmenu("Root key", rootMenu);
+        // The Key field has these; they are repeated here only while a narrow panel hides it.
+        if (m_scaleBtn->getBounds().width <= 0.0f) {
+            menu->addHeader("KEY");
+            auto rootMenu = std::make_shared<NUIContextMenu>();
+            auto roots = MusicTheory::getRootNames();
+            for (size_t i = 0; i < roots.size(); ++i) {
+                rootMenu->addRadioItem(roots[i], "piano-roll-root", m_rootKey == static_cast<int>(i), [this, i]() {
+                    applyHarmonyContextEdit(static_cast<int>(i), m_scaleType, m_snapToScale);
+                });
+            }
+            menu->addSubmenu("Root key", rootMenu);
         
-        // --- SCALE SUBMENU ---
-        auto scaleMenu = std::make_shared<NUIContextMenu>();
-        auto scales = MusicTheory::getScales();
-        for (size_t i = 0; i < scales.size(); ++i) {
-            scaleMenu->addRadioItem(scales[i].name, "piano-roll-scale",
-                                    m_scaleType == static_cast<ScaleType>(i), [this, i]() {
-                applyHarmonyContextEdit(m_rootKey, static_cast<ScaleType>(i), m_snapToScale);
-            });
-        }
-        menu->addSubmenu("Scale type", scaleMenu);
+            // --- SCALE SUBMENU ---
+            auto scaleMenu = std::make_shared<NUIContextMenu>();
+            auto scales = MusicTheory::getScales();
+            for (size_t i = 0; i < scales.size(); ++i) {
+                scaleMenu->addRadioItem(scales[i].name, "piano-roll-scale",
+                                        m_scaleType == static_cast<ScaleType>(i), [this, i]() {
+                    applyHarmonyContextEdit(m_rootKey, static_cast<ScaleType>(i), m_snapToScale);
+                });
+            }
+            menu->addSubmenu("Scale type", scaleMenu);
 
-        // --- SNAP TO SCALE TOGGLE ---
-        menu->addCheckbox("Snap to Scale", m_snapToScale, [this](bool enabled) {
-            applyHarmonyContextEdit(m_rootKey, m_scaleType, enabled);
-        });
+            // --- SNAP TO SCALE TOGGLE ---
+            menu->addCheckbox("Snap to scale", m_snapToScale, [this](bool enabled) {
+                applyHarmonyContextEdit(m_rootKey, m_scaleType, enabled);
+            });
+        }
+
+        menu->addHeader("NOTES");
 
         // --- CHORD MODE TOGGLE (pencil stamps a diatonic triad) ---
         bool chordModeActive = false;
         if (auto n = notes_.lock()) {
             chordModeActive = n->getChordMode();
         }
-        menu->addCheckbox("Chord (Triad)", chordModeActive, [this](bool) {
+        menu->addCheckbox("Draw chords (triads)", chordModeActive, [this](bool) {
             if (auto n = notes_.lock()) {
                 n->setChordMode(!n->getChordMode());
             }
@@ -138,14 +150,7 @@ void PianoRollToolbar::setupUI() {
             if (auto n = notes_.lock()) n->humanizeSelectedVelocities();
         });
 
-        // The board's header has no room for these, so they live here (FD-63).
-        {
-            const int bars = std::max(1, static_cast<int>(std::lround(m_patternLengthBeats / 4.0)));
-            auto lengthMenu = std::make_shared<NUIContextMenu>();
-            lengthMenu->addItem("Extend by 2 Bars", [this]() { if (onAdjustPatternLength_) onAdjustPatternLength_(2); });
-            lengthMenu->addItem("Shorten by 2 Bars", [this]() { if (onAdjustPatternLength_) onAdjustPatternLength_(-2); });
-            menu->addSubmenu("Length: " + std::to_string(bars) + (bars == 1 ? " Bar" : " Bars"), lengthMenu);
-        }
+        menu->addHeader("VIEW");
         menu->addCheckbox("Follow playhead", m_followPlayhead, [this](bool on) {
             m_followPlayhead = on;
             if (onFollowPlayheadChanged_) onFollowPlayheadChanged_(m_followPlayhead);
@@ -157,7 +162,18 @@ void PianoRollToolbar::setupUI() {
         if (auto notes = notes_.lock())
             menu->addCheckbox("Show other patterns", notes->showOtherPatterns(),
                               [notes](bool on) { notes->setShowOtherPatterns(on); });
-        menu->addItem("Center on Playhead", [this]() {
+        if (m_museQuietBtn->getBounds().width <= 0.0f) { // no room for the switch in the header: it is here instead
+            auto museMenu = std::make_shared<NUIContextMenu>();
+            for (const MuseMode mode : {MuseMode::Quiet, MuseMode::Off})
+                museMenu->addRadioItem(mode == MuseMode::Off ? "Off" : "Quiet", "piano-roll-muse", m_museMode == mode, [this, mode]() {
+                    if (m_museMode == mode) return;
+                    m_museMode = mode;
+                    if (onMuseModeChanged_) onMuseModeChanged_(mode);
+                    repaint();
+                });
+            menu->addSubmenu(std::string("Muse: ") + (m_museMode == MuseMode::Off ? "Off" : "Quiet"), museMenu);
+        }
+        menu->addItem("Center on playhead", [this]() {
             if (onCenterOnPlayhead_) onCenterOnPlayhead_();
         });
 
@@ -293,10 +309,6 @@ void PianoRollToolbar::setupUI() {
         openChoiceMenu(m_unitCrumbBtn->getBounds(), m_appliedUnitChoices, m_appliedUnitSelection, "piano-roll-unit",
                        [this](int v) { if (onUnitChoiceSelected_) onUnitChoiceSelected_(v); });
     });
-    m_snapBtn = std::make_shared<NUIButton>("");
-    m_snapBtn->setOpensMenu(true); // menu rule 8: switching between these menus takes one click
-    m_snapBtn->setTooltip("Snap");
-    m_snapBtn->setOnClick([this]() { openSnapMenu(); });
 
     // FD-63 Muse switch. v0.8.3 has Quiet and Off; On joins when it ships (FD-68: first-timers move to it then).
     m_museQuietBtn = std::make_shared<NUIButton>("");
@@ -324,12 +336,11 @@ void PianoRollToolbar::setupUI() {
     addChild(m_ptrBtn);
     addChild(m_pencilBtn);
     addChild(m_eraserBtn);
-    addChild(m_snapBtn);
     addChild(m_scaleBtn);
 
     // The row draws its own chrome (outline, active fill, glyphs) over these; the buttons only take input, so their own
     // fills must not show through as purple blocks.
-    for (const auto& btn : {m_menuBtn, m_patternCrumbBtn, m_unitCrumbBtn, m_ptrBtn, m_pencilBtn, m_eraserBtn, m_snapBtn,
+    for (const auto& btn : {m_menuBtn, m_patternCrumbBtn, m_unitCrumbBtn, m_ptrBtn, m_pencilBtn, m_eraserBtn,
                             m_scaleBtn, m_lengthDownBtn, m_lengthUpBtn, m_followBtn, m_centerBtn, m_museQuietBtn,
                             m_museOffBtn}) {
         if (!btn) continue;
@@ -365,7 +376,7 @@ void PianoRollToolbar::openScaleMenu() {
         });
     }
     menu->addSubmenu("Scale type", scaleMenu);
-    menu->addCheckbox("Snap to Scale", m_snapToScale, [this](bool enabled) { applyHarmonyContextEdit(m_rootKey, m_scaleType, enabled); });
+    menu->addCheckbox("Snap to scale", m_snapToScale, [this](bool enabled) { applyHarmonyContextEdit(m_rootKey, m_scaleType, enabled); });
     const auto at = m_scaleBtn->getBounds();
     if (auto* parent = getParent()) parent->addChild(m_activeContextMenu);
     else addChild(m_activeContextMenu);
@@ -388,17 +399,6 @@ void PianoRollToolbar::openChoiceMenu(const NUIRect& anchor, const std::vector<P
     if (auto* parent = getParent()) parent->addChild(m_activeContextMenu);
     else addChild(m_activeContextMenu);
     menu->showAt(static_cast<int>(anchor.x), static_cast<int>(anchor.y + anchor.height + 2.0f));
-}
-
-void PianoRollToolbar::openSnapMenu() {
-    static constexpr int kSmart = -1; // static: MSVC will not let the lambda below use a local constexpr uncaptured
-    std::vector<PatternChoice> snaps{{kSmart, "Smart (follows the zoom)"}};
-    for (auto snap : MusicTheory::getSnapOptions()) snaps.push_back({static_cast<int>(snap), MusicTheory::getSnapName(snap)});
-    openChoiceMenu(m_snapBtn->getBounds(), snaps, m_smartSnap ? kSmart : static_cast<int>(m_currentSnap), "piano-roll-snap",
-                   [this](int v) {
-                       if (v == kSmart) setSmartSnap(true);
-                       else applySnap(static_cast<SnapGrid>(v));
-                   });
 }
 
 void PianoRollToolbar::setZoomForSmartSnap(float pixelsPerBeat, int beatsPerBar) {
@@ -498,6 +498,13 @@ void PianoRollToolbar::setHarmonyContext(int rootKey, ScaleType scaleType, bool 
     repaint();
 }
 
+void PianoRollToolbar::setChord(const std::string& name, bool set) {
+    if (name == m_chord && set == m_chordSet) return;
+    m_chord = name;
+    m_chordSet = set;
+    repaint();
+}
+
 void PianoRollToolbar::setDetectedKey(const PianoRollKeyGuess& key) {
     if (key.valid == m_detectedKey.valid && key.tonic == m_detectedKey.tonic && key.minor == m_detectedKey.minor) return;
     m_detectedKey = key;
@@ -531,6 +538,7 @@ void PianoRollToolbar::applyHarmonyContextEdit(int rootKey, ScaleType scaleType,
 
 namespace {
 // Truncate @p text with an ellipsis so its measured width fits @p maxWidth. Nothing is drawn past its slot.
+constexpr float kChordSlot = 66.0f; // "Csus2?": a steady width, so the Key beside it stays put as chords change
 constexpr float kSegmentPad = 16.0f; // a segment's text plus this is its width (24 starved the names beside it)
 std::string truncateToWidth(AestraUI::NUIRenderer& renderer, const std::string& text, float fontSize, float maxWidth) {
     if (maxWidth <= 0.0f) return std::string();
@@ -583,6 +591,10 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
 
     float x = b.x + 14.0f;
     float rightLimit = b.right(); // where the right-aligned Muse switch and More begin (set below)
+    // A narrow window gives things up in order, so nothing is ever drawn over anything else (owner, 22 Dec 2026: "Draw"
+    // sat on top of "Muse"): first the word "Muse", then its switch (it moves into More), then the tools' padding.
+    bool showMuseWord = true, showMuseSwitch = true;
+    float toolPad = kSegmentPad;
     // ---- Breadcrumb: [colour] Pattern / Unit ----
     renderer.fillRoundedRect(NUIRect(x, std::round(y + (hRow - 10.0f) * 0.5f), 10.0f, 10.0f), 5.0f, m_unitColor);
     x += 18.0f;
@@ -592,13 +604,21 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         const float moreReserve = 28.0f + 8.0f; // m_menuBtn + gap
         float museSegW = 6.0f + kSegmentPad * 2.0f + renderer.measureText("Quiet", fsm).width + renderer.measureText("Off", fsm).width;
         const float museLabelW = renderer.measureText("Muse", fsm).width + 10.0f;
-        const float museReserve = 28.0f + 10.0f + museSegW + museLabelW + 8.0f;
+        float toolNames = 0.0f;
+        for (const char* toolName : {"Draw", "Select", "Erase"}) toolNames += renderer.measureText(toolName, fs).width;
+        const float chipsAtLeast = 2.0f * (24.0f + 34.0f + 8.0f) + 12.0f;
+        const float leftAtLeast = (x - b.x) + chipsAtLeast + 6.0f + toolNames + 3.0f * kSegmentPad + 14.0f;
+        const float museSwitchW = 28.0f + 10.0f + museSegW + 8.0f;
+        showMuseWord = leftAtLeast + moreReserve + museSwitchW + museLabelW <= b.width;
+        showMuseSwitch = leftAtLeast + moreReserve + museSwitchW <= b.width;
+        if (leftAtLeast + moreReserve > b.width) toolPad = kSegmentPad * 0.5f;
+        const float museReserve = showMuseSwitch ? museSwitchW + (showMuseWord ? museLabelW : 0.0f) : 0.0f;
         rightLimit = b.right() - (moreReserve + museReserve);
         // The chips also leave room for the Draw | Select | Erase switch that follows them (12 px gap, the switch,
         // 14 px after it). Reserving only Muse and More let long names push the switch under the Muse switch: "Muse"
         // was drawn over "Select" and "Erase" was hidden (QA, 19 Dec 2026). Long names shorten instead.
-        float toolsReserve = 12.0f + 6.0f + 14.0f;
-        for (const char* toolName : {"Draw", "Select", "Erase"}) toolsReserve += renderer.measureText(toolName, fs).width + kSegmentPad;
+        float toolsReserve = 12.0f + 6.0f + 14.0f + kChordSlot; // and the chord after it: names shorten before it goes
+        for (const char* toolName : {"Draw", "Select", "Erase"}) toolsReserve += renderer.measureText(toolName, fs).width + toolPad;
         const float rightReserve = rightLimit - toolsReserve;
         // Each name is a chip with a chevron, so it reads as the dropdown it is (both open their list).
         // The chip's text is truncated to fit its own slot; nothing overflows into the next control.
@@ -651,7 +671,7 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         float segW = 6.0f;
         float widths[3];
         for (int i = 0; i < 3; ++i) {
-            widths[i] = renderer.measureText(tools[i].name, fs).width + kSegmentPad;
+            widths[i] = renderer.measureText(tools[i].name, fs).width + toolPad;
             segW += widths[i];
         }
         const NUIRect seg(x, sy, segW, segH);
@@ -676,20 +696,19 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         segThumb(thumb, false);
         for (int i = 0; i < 3; ++i) {
             const bool active = activeTool_ == tools[i].tool;
-            renderer.drawText(tools[i].name, NUIPoint(cells[i].x + kSegmentPad * 0.5f, textY(cells[i], fs)), fs,
+            renderer.drawText(tools[i].name, NUIPoint(cells[i].x + toolPad * 0.5f, textY(cells[i], fs)), fs,
                               active || tools[i].button->isHovered() ? text : muted);
         }
         x += segW + 14.0f;
     }
 
-    // ---- "Snap" and "Key": a label, then the value in a field dropdown (sunk pill, chevron; Design Spec) ----
-    // Snap and Key must stop short of the Muse switch (polish pass: at a ~800 px panel they ran under it). When tight,
-    // the words "Snap" and "Key" go first (the fields keep their tooltips), then "detected", then the values shorten.
+    // ---- "Chord" and "Key": the chord at the playhead as a plain reading, then the key in a field dropdown (sunk pill,
+    // chevron; Design Spec). Both stop short of the Muse switch: when tight the words go first, then the Key field (it is
+    // in More); the chord stays. What Aestra worked out by itself is orange with a question mark.
     bool showFieldLabels = true;
     float valueCap = 160.0f;
-    bool showDetected = true;
-    bool showSnapField = true;
     bool showKeyField = true;
+    const NUIColor guess = guessInk(themeManager.getCurrentTheme());
     const auto valueBox = [&](const char* label, const std::string& value, const std::shared_ptr<NUIButton>& button,
                               const NUIColor& valueColor) {
         if (showFieldLabels) {
@@ -709,49 +728,40 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         renderer.drawLine({cx, cy + 2.0f}, {cx + 3.5f, cy - 1.5f}, 1.5f, muted);
         x += w + 14.0f;
     };
-    // Smart Snap shows its guess: "Smart · 1/4 Beat" (FD-67: a guess is visible).
-    const std::string snapValue =
-        m_smartSnap ? "Smart \xC2\xB7 " + MusicTheory::getSnapName(m_currentSnap) : MusicTheory::getSnapName(m_currentSnap);
     const bool keyed = m_scaleType != ScaleType::Chromatic;
     const bool detected = !keyed && m_detectedKey.valid;
     const std::string key = keyed ? MusicTheory::getRootNames()[std::clamp(m_rootKey, 0, 11)] + " " +
                                         MusicTheory::getScales()[static_cast<size_t>(m_scaleType)].name
                             : detected ? MusicTheory::getRootNames()[std::clamp(m_detectedKey.tonic, 0, 11)] +
-                                             (m_detectedKey.minor ? " minor" : " major")
+                                             (m_detectedKey.minor ? " minor?" : " major?")
                                        : std::string("None");
+    const std::string chord = chordText();
+    const float chordLabelW = renderer.measureText("Chord", fs).width + 6.0f, keyLabelW = renderer.measureText("Key", fs).width + 6.0f;
+    const float chordW = std::max(kChordSlot, renderer.measureText(chord, 13.0f).width + 14.0f);
     {
-        const auto need = [&](bool labels, bool det, float cap) {
-            const auto field = [&](const char* label, const std::string& value) {
-                return (labels ? renderer.measureText(label, fs).width + 6.0f : 0.0f) +
-                       std::min(renderer.measureText(value, fs).width, cap) + 34.0f + 14.0f;
-            };
-            return field("Snap", snapValue) + field("Key", key) +
-                   (det && detected ? renderer.measureText("detected", fs).width + 6.0f : 0.0f);
-        };
         const float room = rightLimit - x;
-        if (need(true, true, valueCap) > room) showDetected = false;
-        if (need(true, false, valueCap) > room) showFieldLabels = false;
-        if (need(false, false, valueCap) > room)
-            valueCap = std::max(36.0f, (room - 2.0f * (34.0f + 14.0f)) * 0.5f);
-        // Still no room: the fields step aside (Snap, Root Key and Scale Type are all in More), Key first.
-        const float oneField = valueCap + 34.0f + 14.0f;
-        showKeyField = room >= 2.0f * oneField;
-        showSnapField = room >= oneField;
-        if (!showKeyField && showSnapField)
-            valueCap = std::max(36.0f, std::min(160.0f, room - (34.0f + 14.0f)));
+        const float keyW = std::min(renderer.measureText(key, fs).width, valueCap) + 34.0f + 14.0f;
+        if (chordLabelW + chordW + keyLabelW + keyW > room) showFieldLabels = false;
+        if (chordW + keyW > room) valueCap = room - chordW - (34.0f + 14.0f);
+        showKeyField = valueCap >= 48.0f;
+        if (!showKeyField && chordLabelW + chordW <= room) showFieldLabels = true; // room again for the word, without Key
     }
-    if (showSnapField) valueBox("Snap", snapValue, m_snapBtn, text);
-    else park(m_snapBtn);
-    if (showKeyField) valueBox("Key", key, m_scaleBtn, keyed || detected ? text : muted);
+    if (showFieldLabels) {
+        renderer.drawText("Chord", NUIPoint(x, textY(NUIRect(x, y, 1.0f, hRow), fs)), fs, secondary);
+        x += chordLabelW;
+    }
+    if (x + chordW <= rightLimit + 14.0f)
+        renderer.drawText(chord, NUIPoint(x, textY(NUIRect(x, y, 1.0f, hRow), 13.0f)), 13.0f,
+                          m_chord.empty() ? muted : m_chordSet ? text : guess);
+    x += chordW;
+    if (showKeyField) valueBox("Key", key, m_scaleBtn, keyed ? text : detected ? guess : muted);
     else park(m_scaleBtn);
-    if (detected && showDetected && showKeyField) { // the guess says it is one (board A + C: "D minor  detected")
-        x -= 8.0f;
-        renderer.drawText("detected", NUIPoint(x, textY(NUIRect(x, y, 1.0f, hRow), fs)), fs, themeManager.getColor("textDisabled"));
-        x += renderer.measureText("detected", fs).width + 14.0f;
-    }
 
     // ---- Muse switch, left of More (board A + C): "Muse" in violet, then the modes, the active one filled ----
-    {
+    if (!showMuseSwitch) {
+        park(m_museQuietBtn);
+        park(m_museOffBtn);
+    } else {
         const float segH = 28.0f;
         const float sy = std::round(y + (hRow - segH) * 0.5f);
         const char* const names[2] = {"Quiet", "Off"};
@@ -766,7 +776,7 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         }
         // "Muse" names the switch; the switch is the accent kind, so the chosen mode sits on the primary thumb.
         const NUIRect seg(b.right() - 28.0f - 10.0f - segW, sy, segW, segH);
-        renderer.drawText("Muse", NUIPoint(seg.x - labelW, textY(seg, fs)), fs, themeManager.getColor("accentText"));
+        if (showMuseWord) renderer.drawText("Muse", NUIPoint(seg.x - labelW, textY(seg, fs)), fs, themeManager.getColor("accentText"));
         segTrack(seg);
         float mx = seg.x + 3.0f;
         for (int i = 0; i < 2; ++i) {
@@ -842,7 +852,6 @@ bool PianoRollToolbar::onMouseEvent(const NUIMouseEvent& event) {
     // roll's Pattern / Sample / Snap controls unable to open.
     if (m_patternCrumbBtn && m_patternCrumbBtn->onMouseEvent(event)) return true;
     if (m_unitCrumbBtn && m_unitCrumbBtn->onMouseEvent(event)) return true;
-    if (m_snapBtn && m_snapBtn->onMouseEvent(event)) return true;
     if (m_museQuietBtn && m_museQuietBtn->onMouseEvent(event)) return true;
     if (m_museOffBtn && m_museOffBtn->onMouseEvent(event)) return true;
 

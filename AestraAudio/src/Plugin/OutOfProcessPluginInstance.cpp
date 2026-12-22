@@ -300,6 +300,7 @@ private:
 };
 #endif
 
+constexpr std::chrono::milliseconds kLongestRestore = std::chrono::minutes(3); ///< a big sample library on a slow disk
 } // namespace
 
 class PluginHostProcess {
@@ -318,13 +319,9 @@ public:
     // tail of the abandoned response, so every later request/response pair is
     // mismatched. Callers must fail the instance instead of continuing to talk.
     //
-    // KNOWN GAP: this catches a reply cut off mid-line, not one that arrives
-    // complete but late. A command that times out with nothing read leaves the
-    // channel usable, and if the child answers afterwards that reply is returned to
-    // whichever command asks next — the same mismatch, undetectable from the byte
-    // stream alone. Closing it needs a sequence tag per command so a stale reply can
-    // be recognised and discarded instead of the channel being thrown away; that is
-    // a protocol change, deliberately not bundled with this fix.
+    // A reply that arrives complete but late is sendCommandLocked()'s business: the
+    // helper answers every command with one line, in order, so it counts the replies
+    // still owed and drops them before it reads its own.
     bool framingLost() const { return m_framingLost; }
 
     /// How many times the reply pipe was read. A reply costs a read or two however long it is; the test that
@@ -332,9 +329,7 @@ public:
     uint64_t readCalls() const { return m_readCalls.load(std::memory_order_relaxed); }
 
 private:
-    // Matches the POSIX and Windows runaway-line caps; a line this long means the
-    // child is malfunctioning, not that a reply is merely large.
-    static constexpr size_t kMaxLineBytes = 16ull * 1024ull * 1024ull;
+    static constexpr size_t kMaxLineBytes = 128ull << 20; // one saved state in hex; longer: a broken child
 
     std::string m_executablePath;
     bool m_framingLost = false;
@@ -688,12 +683,13 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
         return false;
     }
     line.clear();
+    size_t scanned = 0; // a long line is searched once, not again with every read
     const auto waitStart = std::chrono::steady_clock::now();
     const auto deadline = waitStart + timeout;
     for (;;) {
-        // Drained before touching the pipe: a bulk read can cross a response
-        // boundary, so the newline this call needs may already be in hand.
-        const size_t newline = m_readCarry.find('\n');
+        // Drained before touching the pipe: a bulk read can cross a response boundary.
+        const size_t newline = m_readCarry.find('\n', scanned);
+        scanned = m_readCarry.size();
         if (newline != std::string::npos) {
             line.assign(m_readCarry, 0, newline);
             m_readCarry.erase(0, newline + 1);
@@ -757,11 +753,12 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
         return false;
     }
     line.clear();
+    size_t scanned = 0; // a long line is searched once, not again with every read
     const auto deadline = std::chrono::steady_clock::now() + timeout;
     for (;;) {
-        // Drained before touching the pipe: a bulk read can cross a response boundary, so the newline this call
-        // needs may already be in hand.
-        const size_t newline = m_readCarry.find('\n');
+        // Drained before touching the pipe: a bulk read can cross a response boundary.
+        const size_t newline = m_readCarry.find('\n', scanned);
+        scanned = m_readCarry.size();
         if (newline != std::string::npos) {
             line.assign(m_readCarry, 0, newline);
             m_readCarry.erase(0, newline + 1);
@@ -835,6 +832,7 @@ bool OutOfProcessPluginInstance::load() {
     }
 
     m_process = std::make_unique<PluginHostProcess>(m_hostExecutablePath);
+    m_owedReplies = 0;
     if (!m_process->start()) {
         return fail(PluginHostLoadFailure::StartFailed);
     }
@@ -857,6 +855,9 @@ bool OutOfProcessPluginInstance::load() {
 }
 
 bool OutOfProcessPluginInstance::initialize(double sampleRate, uint32_t maxBlockSize) {
+    if (prepareAfterRestore(sampleRate, maxBlockSize)) {
+        return true;
+    }
     if (!load()) {
         return false;
     }
@@ -868,7 +869,7 @@ bool OutOfProcessPluginInstance::initialize(double sampleRate, uint32_t maxBlock
     std::ostringstream command;
     command << "INIT " << sampleRate << " " << maxBlockSize;
     std::string response;
-    if (!sendCommand(command.str(), &response) || response.find("OK") != 0) {
+    if (!sendCommand(command.str(), &response, std::chrono::seconds(5)) || response.find("OK") != 0) {
         markCrashed();
         return false;
     }
@@ -914,6 +915,7 @@ void OutOfProcessPluginInstance::setupSharedBlock() {
 }
 
 void OutOfProcessPluginInstance::shutdown() {
+    cancelRestore();
     m_active.store(false, std::memory_order_release);
     m_editorOpen.store(false, std::memory_order_release); // the helper closes its window with it
     stopWorker();
@@ -923,24 +925,6 @@ void OutOfProcessPluginInstance::shutdown() {
     }
     m_shm.reset();
     m_loaded.store(false, std::memory_order_release);
-}
-
-void OutOfProcessPluginInstance::activate() {
-    std::string response;
-    if (sendCommand("ACTIVATE", &response) && response.find("OK") == 0) {
-        m_active.store(true, std::memory_order_release);
-        refreshPluginLatency();
-    } else {
-        markCrashed();
-    }
-}
-
-void OutOfProcessPluginInstance::deactivate() {
-    // The flag goes down under the IPC mutex, before DEACTIVATE is sent, so the worker's "active, then send" transaction
-    // (workerLoop) cannot interleave with it.
-    std::lock_guard<std::mutex> lock(m_ipcMutex);
-    m_active.store(false, std::memory_order_release);
-    sendCommandLocked("DEACTIVATE", nullptr);
 }
 
 // process() — the audio-thread side of the hand-over — lives in OutOfProcessPluginInstanceRt.cpp.
@@ -1142,6 +1126,9 @@ std::string OutOfProcessPluginInstance::getParameterDisplay(uint32_t id) const {
 
 bool OutOfProcessPluginInstance::saveStateWithResult(std::vector<uint8_t>& outState) const {
     outState.clear();
+    if (songStateInstead(outState)) {
+        return true; // still restoring, or it failed to: the plugin's own state would overwrite the song's
+    }
     if (!m_process || !m_process->isRunning()) {
         return false;
     }
@@ -1183,19 +1170,6 @@ std::vector<uint8_t> OutOfProcessPluginInstance::saveState() const {
     std::vector<uint8_t> state;
     saveStateWithResult(state);
     return state;
-}
-
-bool OutOfProcessPluginInstance::loadState(const std::vector<uint8_t>& state) {
-    if (state.empty()) {
-        return true;
-    }
-    if (!m_process || !m_process->isRunning()) {
-        return false;
-    }
-    std::ostringstream command;
-    command << "LOADSTATE " << hexEncodeBytes(state.data(), state.size());
-    std::string response;
-    return sendCommand(command.str(), &response, std::chrono::seconds(5)) && response.find("OK") == 0;
 }
 
 bool OutOfProcessPluginInstance::hasEditor() const {
@@ -1316,19 +1290,30 @@ void OutOfProcessPluginInstance::resetWatchdog() {
     // next sendCommand() would re-crash it, so this is a narrow window rather than a
     // lasting wrong state — but the invariant is "once framing is lost, stop
     // talking", and this function is a caller like any other.
-    if (m_process && m_process->isRunning() && !m_process->framingLost()) {
+    if (!busyRestoring() && m_process && m_process->isRunning() && !m_process->framingLost()) {
         m_crashed.store(false, std::memory_order_release);
     }
 }
 
 bool OutOfProcessPluginInstance::sendCommand(const std::string& command, std::string* response,
                                              std::chrono::milliseconds timeout) {
+    if (busyRestoring()) {
+        return false; // the helper is reading samples: nobody waits for that
+    }
     std::lock_guard<std::mutex> lock(m_ipcMutex);
     return sendCommandLocked(command, response, timeout);
 }
 
+bool OutOfProcessPluginInstance::sendRestoreCommand(const std::vector<uint8_t>& state) {
+    std::lock_guard<std::mutex> lock(m_ipcMutex);
+    std::string response;
+    const auto cancelled = [this] { return m_restoreCancel.load(std::memory_order_acquire); };
+    return sendCommandLocked("LOADSTATE " + hexEncodeBytes(state.data(), state.size()), &response, kLongestRestore, cancelled) &&
+           response.find("OK") == 0;
+}
+
 bool OutOfProcessPluginInstance::sendCommandLocked(const std::string& command, std::string* response,
-                                                   std::chrono::milliseconds timeout) {
+                                                   std::chrono::milliseconds timeout, const std::function<bool()>& cancelled) {
     if (!m_process || !m_process->isRunning()) {
         return false;
     }
@@ -1346,12 +1331,25 @@ bool OutOfProcessPluginInstance::sendCommandLocked(const std::string& command, s
         }
         return false;
     }
+    // Replies to commands that timed out come first; they are nobody's answer any more.
+    ++m_owedReplies;
     std::string localResponse;
-    if (!m_process->readLine(localResponse, timeout)) {
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    while (m_owedReplies > 0) {
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
+        const auto slice = cancelled ? std::min(left, std::chrono::milliseconds(100)) : left;
+        if (m_process->readLine(localResponse, std::max(slice, std::chrono::milliseconds(0)))) {
+            --m_owedReplies;
+            continue;
+        }
         if (m_process->framingLost()) {
             markCrashed();
+            return false;
         }
-        return false;
+        const bool expired = std::chrono::steady_clock::now() >= deadline;
+        if (expired || !cancelled || cancelled() || !m_process->isRunning()) {
+            return false;
+        }
     }
     if (response) {
         *response = std::move(localResponse);
@@ -1388,7 +1386,7 @@ void OutOfProcessPluginInstance::stopWorker() {
 void OutOfProcessPluginInstance::workerLoop() {
     while (!m_workerStop.load(std::memory_order_acquire)) {
         reportLostBlocks();
-        if (m_crashed.load(std::memory_order_acquire)) {
+        if (m_crashed.load(std::memory_order_acquire) || m_restoring.load(std::memory_order_acquire)) {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }

@@ -350,8 +350,8 @@ void testChordsReachTheRulerAndFollowEdits() {
         return "";
     };
     expect(!chords.empty(), "a pattern of triads gives the ruler chords");
-    expect(nameAt(1.0) == "Dm" && nameAt(5.0) == "B\xE2\x99\xAD" && nameAt(9.0) == "F" && nameAt(13.0) == "Gm",
-           "bars 1-4 read Dm, B\xE2\x99\xAD, F, Gm (the ruler spells flats with the flat sign)");
+    expect(nameAt(1.0) == "Dm" && nameAt(5.0) == "Bb" && nameAt(9.0) == "F" && nameAt(13.0) == "Gm",
+           "bars 1-4 read Dm, Bb, F, Gm (in ASCII: no bundled font has the flat sign)");
     bool romanOk = false;
     for (const auto& c : chords)
         if (c.name == "Dm") romanOk = c.roman == "i";

@@ -847,3 +847,5 @@ if(NOT WIN32 AND TARGET MuseRepl)
         TIMEOUT 300
     )
 endif()
+
+include(${CMAKE_SOURCE_DIR}/Tests/cmake/ThrowawayHome.cmake) # keep last: covers every test registered above

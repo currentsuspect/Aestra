@@ -12,6 +12,7 @@
 #include "../AestraUI/Platform/NUIPlatformBridge.h"
 #include "../Components/TransportModuleStyle.h"
 #include "../AestraUI/Graphics/NUIDepth.h"
+#include "../AestraUI/Core/GuessInk.h"
 #include "DspLoadReadout.h"
 #include "TransportPillLook.h"
 #include "Commands/SetProjectKeyCommand.h"
@@ -205,7 +206,7 @@ TransportBar::TransportBar()
     m_musicalTypingLabel->setBorderWidth(1.0f);
     m_musicalTypingLabel->setBorderColor(
         AestraUI::NUIThemeManager::getInstance().getColor("border").withAlpha(0.52f));
-    m_musicalTypingLabel->setTooltip("Computer keys play notes: Caps Lock toggles, Up / Down shifts the octave");
+    m_musicalTypingLabel->setTooltip("Computer keys play notes: Caps Lock toggles, Shift+Up / Shift+Down shifts the octave");
     addChild(m_musicalTypingLabel);
 
     // Wire up BPM change callback from arrows
@@ -989,7 +990,8 @@ void TransportBar::onRender(AestraUI::NUIRenderer& renderer) {
         const std::string name = Audio::keyPillText(m_harmony, m_keyGuess);
         const std::string moved = Audio::transposeText(m_harmony);
         const AestraUI::NUIRect nameRect = abs(m_keyNameRect);
-        const AestraUI::NUIColor ink = theme.getColor(keyed ? "textPrimary" : m_keyGuess.hasKey() ? "textSecondary" : "textMuted");
+        const AestraUI::NUIColor ink = keyed || !m_keyGuess.hasKey() ? theme.getColor(keyed ? "textPrimary" : "textMuted")
+                                                                       : AestraUI::guessInk(theme.getCurrentTheme()); // "F min?"
         const float nameW = renderer.measureText(name, KEY_VALUE_SIZE).width;
         // The key and the typing root stand on the row's shared value baseline (like position and tempo), and the
         // key is centred between its − and + so the two steps sit evenly around it; left-aligned, "No key" hugged
@@ -1004,7 +1006,7 @@ void TransportBar::onRender(AestraUI::NUIRenderer& renderer) {
         const AestraUI::NUIRect typing = abs(m_keyTypingRect);
         const std::string root = m_keysEnabled ? "C" + std::to_string(m_keysOctave) : "Off";
         renderer.drawText(root, {typing.x + 8.0f, valueTop}, KEY_VALUE_SIZE,
-                          m_keysEnabled ? theme.getColor("accentText") : theme.getColor("textMuted"));
+                          theme.getColor(m_keysEnabled ? "textPrimary" : "textMuted")); // a reading, not a selection: never violet
         const AestraUI::NUIColor stepInk = theme.getColor("textSecondary");
         // A true minus (U+2212), the same width as "+", as the Arsenal steppers draw it; a hyphen sat narrow and low.
         const std::pair<AestraUI::NUIRect, const char*> steps[] = {{m_keyMinusRect, "\xE2\x88\x92"}, {m_keyPlusRect, "+"}};
@@ -1191,7 +1193,7 @@ bool TransportBar::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         }
         if (onTyping) {
             if (m_platformBridge) m_platformBridge->setCursorStyle(AestraUI::NUICursorStyle::Hand);
-            AestraUI::NUIComponent::showRemoteTooltip("Computer keyboard root (right-click the key to change)", event.position, this);
+            AestraUI::NUIComponent::showRemoteTooltip("Computer keyboard root: click to change it, or Shift+Up / Shift+Down", event.position, this);
             return true;
         }
         if (onMinus || onPlus || onName) {

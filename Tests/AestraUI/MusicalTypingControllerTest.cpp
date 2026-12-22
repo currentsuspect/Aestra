@@ -33,6 +33,12 @@ AestraUI::NUIKeyEvent press(AestraUI::NUIKeyCode key, AestraUI::NUIModifiers mod
     return event;
 }
 
+AestraUI::NUIKeyEvent shifted(AestraUI::NUIKeyCode key) {
+    auto event = press(key);
+    event.modifiers = AestraUI::NUIModifiers::Shift;
+    return event;
+}
+
 AestraUI::NUIKeyEvent release(AestraUI::NUIKeyCode key) {
     AestraUI::NUIKeyEvent event;
     event.keyCode = key;
@@ -65,8 +71,14 @@ int main() {
     require(events.back().unitId == 7 && events.back().status == 0x80 && events.back().note == 72,
             "target changes must release held notes on their original unit");
 
-    typing.handleKeyEvent(press(AestraUI::NUIKeyCode::Up));
-    require(typing.displayOctave() == 4, "Up should shift the base octave by one");
+    // Owner, 22 Dec 2026: the plain arrows belong to lists, clips and the browser; typing used to take them and move C3.
+    for (const auto arrow : {AestraUI::NUIKeyCode::Up, AestraUI::NUIKeyCode::Down}) {
+        require(!typing.handleKeyEvent(press(arrow)), "a plain arrow is left for the list or clip under it");
+        require(!typing.handleKeyEvent(release(arrow)), "and so is its release");
+        require(typing.displayOctave() == 3, "a plain arrow leaves the root alone");
+    }
+    require(typing.handleKeyEvent(shifted(AestraUI::NUIKeyCode::Up)), "Shift+Up belongs to the typing keyboard");
+    require(typing.displayOctave() == 4, "Shift+Up should shift the base octave by one");
     typing.handleKeyEvent(press(AestraUI::NUIKeyCode::M));
     require(events.back().unitId == 9 && events.back().note == 83, "M should follow selected unit and shifted octave");
     typing.releaseAllNotes();
@@ -89,13 +101,13 @@ int main() {
     require(typing.isEnabled(), "Caps Lock should re-enable musical typing");
 
     for (int i = 0; i < 20; ++i) {
-        typing.handleKeyEvent(press(AestraUI::NUIKeyCode::Up));
+        typing.handleKeyEvent(shifted(AestraUI::NUIKeyCode::Up));
         typing.handleKeyEvent(release(AestraUI::NUIKeyCode::Up));
     }
     require(typing.baseMidiNote() == 96, "octave shift must clamp below MIDI 127 for upper row");
 
     for (int i = 0; i < 20; ++i) {
-        typing.handleKeyEvent(press(AestraUI::NUIKeyCode::Down));
+        typing.handleKeyEvent(shifted(AestraUI::NUIKeyCode::Down));
         typing.handleKeyEvent(release(AestraUI::NUIKeyCode::Down));
     }
     require(typing.baseMidiNote() == 0, "octave shift must clamp at MIDI 0 for the lower row");

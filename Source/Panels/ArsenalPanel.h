@@ -134,6 +134,7 @@ public:
     /// Sound sets (V81-AR2): the collections a row's drawer can walk, a collection's members, and a unit's choice.
     void setSoundSetProviders(std::function<std::vector<std::string>()> names, std::function<std::vector<std::string>(const std::string&)> members,
                               std::function<void(UnitID, const std::string&)> chosen) { m_lanes.setSoundSetProviders(std::move(names), std::move(members), std::move(chosen)); }
+    /// Also handed a MIDI file: its notes go to that unit, or with unit 0 (dropped on the floor) to the one being edited.
     void setOnSampleDroppedToUnit(std::function<void(UnitID, const std::string&)> cb) { m_onSampleDroppedToUnit = cb; }
     /** @brief Open a selected kit folder in the File Browser without creating Arsenal state. */
     /// Browse a folder chose a folder of sounds (@p folder true) or one sound to load into @p unit (ArsenalPanelKit.cpp).
@@ -309,6 +310,12 @@ private:
     std::function<AestraUI::PluginLoadResult(UnitID, const std::string&)> m_onPluginDroppedToUnit;
     std::function<void(const std::string&)> m_onNotify;
     std::function<void(UnitID, const std::string&)> m_onSampleDroppedToUnit;
+    AestraUI::DropResult dropMidiFile(const AestraUI::DragData& data) {
+        AestraUI::DropResult result;
+        result.accepted = m_onSampleDroppedToUnit && !data.filePath.empty();
+        if (result.accepted) m_onSampleDroppedToUnit(0, data.filePath);
+        return result;
+    }
     std::function<void(UnitID, const std::string&, bool)> m_onLoadIntoUnit;
     std::function<void(UnitID)> m_onSelectedUnitChanged;
     std::function<void(double beat, bool active)> m_onPositionScrubbed;

@@ -23,7 +23,7 @@
 
 #include "../AestraUI/Graphics/OpenGL/NUIRendererGL.h"
 #include "../AestraUI/Core/NUIDragDrop.h"
-#include "../AestraUI/Core/NUICursorRegistry.h"
+#include "../AestraUI/Core/NUICursorInk.h"
 #include "../AestraUI/Core/NUIPerfProbe.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "../../AestraPlat/include/WindowMaximizePolicy.h"
@@ -665,7 +665,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             // chords (and refreshes) when the history actually changed.
             bool ctrl = (currentMods & static_cast<int>(NM::Ctrl));
             if (ctrl) {
-                if (key == static_cast<int>(Aestra::KeyCode::Z) && m_content && m_content->getTrackManager()) { // Z
+                if (key == static_cast<int>(Aestra::KeyCode::Z) && !(currentMods & static_cast<int>(NM::Shift)) && m_content && m_content->getTrackManager()) { // Z
                     if (m_content->getTrackManager()->getCommandHistory().undo())
                         m_content->refreshAfterHistoryChange();
                 }
@@ -1325,26 +1325,7 @@ void AestraWindowManager::resolveActiveCursorStyle() {
 }
 
 void AestraWindowManager::initializeCustomCursors() {
-    // Glyphs are built for the current surface polarity (inverted on dark themes, see
-    // nuiCursorSvgForSurface); renderCustomCursor rebuilds them if the theme flips.
-    m_cursorsBuiltForDark = !AestraUI::editorLightUi();
-    const bool dark = m_cursorsBuiltForDark;
-    const auto mk = [dark](AestraUI::NUICursorStyle style) {
-        return std::make_shared<AestraUI::NUIIcon>(AestraUI::nuiCursorSvgForSurface(style, dark));
-    };
-
-    // Canonical cursor artwork comes from NUICursorRegistry — the single
-    // source for every interaction cursor, so resize in one editor uses the
-    // same asset as resize anywhere else. Every style with a glyph gets one;
-    // a hand-kept list here once left Crosshair out, so the pencil drew the arrow.
-    for (int i = 0; i < AestraUI::kNUICursorStyleCount; ++i) {
-        const auto style = static_cast<AestraUI::NUICursorStyle>(i);
-        if (AestraUI::nuiCursorSvg(style) != nullptr) {
-            m_cursorIcons[static_cast<size_t>(i)] = mk(style);
-        }
-    }
-
-    Log::info("Custom cursor icons initialized");
+    Log::info("Custom cursors on");
     m_useCustomCursor = true;
     if (m_window) m_window->setCursorVisible(false);
 }
@@ -1357,42 +1338,11 @@ void AestraWindowManager::renderCustomCursor() {
         return;
     }
 
-    // The theme can flip polarity at runtime (Settings > Appearance): rebuild the glyphs then.
-    if (m_cursorsBuiltForDark == AestraUI::editorLightUi()) {
-        initializeCustomCursors();
-    }
-
-    // Each glyph is offset so its hotspot (NUICursorRegistry) sits on the pointer.
-    constexpr float size = 24.0f;
-    auto style = m_activeCursorStyle;
-    const int index = static_cast<int>(style);
-    std::shared_ptr<AestraUI::NUIIcon> cursorIcon;
-    if (index >= 0 && index < AestraUI::kNUICursorStyleCount) {
-        cursorIcon = m_cursorIcons[static_cast<size_t>(index)];
-    }
-    if (!cursorIcon) {
-        style = AestraUI::NUICursorStyle::Arrow;
-        cursorIcon = m_cursorIcons[static_cast<size_t>(AestraUI::NUICursorStyle::Arrow)];
-    }
-    const auto hotspot = AestraUI::nuiCursorHotspot(style);
-    const float offsetX = -hotspot.x;
-    const float offsetY = -hotspot.y;
-
-    if (cursorIcon) {
-        // Use authoritative platform cursor position rather than cached event coords.
-        // This prevents stale-position renders after programmatic warps (e.g. slider drag-end).
-        float cursorX = static_cast<float>(m_lastMouseX);
-        float cursorY = static_cast<float>(m_lastMouseY);
-        if (m_window) {
-            auto pos = m_window->getCursorPosition();
-            cursorX = pos.x;
-            cursorY = pos.y;
-        }
-        float x = cursorX + offsetX;
-        float y = cursorY + offsetY;
-        cursorIcon->setBounds(AestraUI::NUIRect(x, y, size, size));
-        cursorIcon->onRender(*m_renderer);
-    }
+    // The authoritative platform position rather than cached event coordinates: this prevents a stale draw after a
+    // programmatic warp (e.g. slider drag-end).
+    AestraUI::NUIPoint at(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
+    if (m_window) at = m_window->getCursorPosition();
+    AestraUI::drawNuiCursor(*m_renderer, m_activeCursorStyle, at);
 }
 
 // updateCursorState removed — was dead code, never called.

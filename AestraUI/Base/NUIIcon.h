@@ -72,6 +72,7 @@ public:
     static std::shared_ptr<NUIIcon> createMaximizeIcon();
     static std::shared_ptr<NUIIcon> createCheckIcon();
     static std::shared_ptr<NUIIcon> createChevronRightIcon();
+    static std::shared_ptr<NUIIcon> createChevronLeftIcon();
     static std::shared_ptr<NUIIcon> createChevronDownIcon();
     static std::shared_ptr<NUIIcon> createTrashIcon();
     

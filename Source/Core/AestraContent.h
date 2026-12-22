@@ -75,6 +75,7 @@ namespace Aestra::Audio {
     class AudioEngine;
     class MidiInputService;
     class PlaybackContextController;
+    class ImportMidiPatternsCommand;
     class TrackManager;
     class TrackManagerUI;
     class PreviewEngine;
@@ -454,7 +455,13 @@ public:
     /** @brief Propagate transport tempo to tempo-aware internal plugins. */
     void setPluginTempo(float bpm);
     /** @brief File > Import MIDI File: one pattern per MIDI track, one undo step (AestraContentMidiFile.cpp). */
-    bool importMidiFile(const std::string& path);
+    /// @p unit plays the notes (0: the unit being edited). @p place runs the import when it does more than add patterns.
+    using MidiImportPlacer = std::function<bool(const std::shared_ptr<Aestra::Audio::ImportMidiPatternsCommand>&)>;
+    bool importMidiFile(const std::string& path, Aestra::Audio::UnitID unit = 0, const MidiImportPlacer& place = {});
+    /** @brief A sound or a MIDI file dropped on an Arsenal row, or on its floor (@p unit 0). */
+    void dropFileOnArsenal(Aestra::Audio::UnitID unit, const std::string& path);
+    /** @brief Files opened or dropped that hold notes: timeline drops place them, the browser's open imports them. */
+    void wireMidiDrops();
     /** @brief File > Export Selected Pattern as MIDI: the active pattern to a .mid, written atomically. */
     bool exportActivePatternAsMidi(const std::string& path);
     /** @brief Get the playback graph controller for canonical graph invalidation. */
@@ -536,8 +543,10 @@ public:
     void showToast(const std::string& message); // one wait time for every toast (ToastStack.h)
     /// A toast with buttons, in the same bottom slot (the "no sound yet" notice; AestraContentEmptyNotice.cpp).
     void showActionToast(AestraUI::ActionToastSpec spec);
+    void dismissLastingToast() { if (m_notificationToast) m_notificationToast->dismissLasting(); }
     /// Queues silent units for the "no sound yet" toast; it shows when the rules allow (once per unit, never while recording).
     void noteEmptySounds(const std::vector<Aestra::Audio::UnitID>& units);
+    void noteArsenalPlay();
     void updateEmptySoundNotice();
     void wireEmptySoundNotice();
     Aestra::ArsenalEmptyNotice::Tracker m_emptyNotice;

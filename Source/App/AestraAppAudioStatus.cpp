@@ -9,6 +9,22 @@
 
 using namespace Aestra;
 
+// Running without sound is a state, not an event: it stays on screen, says what to do about it, and goes when the sound is back.
+void AestraApp::showAudioNotice(const AudioDeviceNotice& notice) {
+    if (!notice.show || !m_content) return;
+    if (!notice.lasting) {
+        m_content->showToast(notice.text);
+        return;
+    }
+    AestraUI::ActionToastSpec spec;
+    spec.text = notice.text;
+    spec.dotRgb = 0xfcab00; // the kit's warning
+    spec.primaryLabel = notice.needsRestart ? "OK" : "Audio settings";
+    if (!notice.needsRestart) spec.onPrimary = [this]() { openSettings("audio"); };
+    spec.stays = true;
+    m_content->showActionToast(std::move(spec));
+}
+
 void AestraApp::watchAudioDevice() {
     if (!m_audioController) return;
     auto* manager = m_audioController->getDeviceManager();
@@ -21,7 +37,8 @@ void AestraApp::watchAudioDevice() {
             std::string name = lost ? std::string() : manager->getPreferredDeviceName();
             enqueueMainThreadTask([this, lost, name = std::move(name)]() {
                 const AudioDeviceNotice notice = lost ? m_audioDeviceNotice.onLost() : m_audioDeviceNotice.onRestored(name);
-                if (notice.show && m_content) m_content->showToast(notice.text);
+                if (!lost && m_content) m_content->dismissLastingToast(); // there is sound again, however it came back
+                showAudioNotice(notice);
             });
         });
 }
@@ -40,6 +57,6 @@ void AestraApp::announceAudioUnavailableAtStart(bool streamOpened) {
                  (streamOpened ? "running on the silent driver" : "the stream did not open") + ")" +
                  (cause.empty() ? std::string() : ": " + cause));
 
-    const AudioDeviceNotice notice = m_audioDeviceNotice.onUnavailableAtStart();
-    if (notice.show && m_content) m_content->showToast(notice.text);
+    const AudioDeviceNotice notice = m_audioDeviceNotice.onUnavailableAtStart(streamOpened && cause.empty());
+    showAudioNotice(notice);
 }

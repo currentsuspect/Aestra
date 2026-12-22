@@ -444,6 +444,25 @@ bool testNonFiniteAudioIsContained() {
     return true;
 }
 
+// Owner, 2026-12-22: "moving time shifts the whole thing that I'm trying to delay instead of creating a copy". A new Delay
+// started at 100% Mix, which is the echo without the sound. A fresh one must leave the sound where it is, loudest.
+bool testAFreshDelayAddsACopy() {
+    AestraDelay delay;
+    delay.initialize(48000.0, 512);
+    delay.setParameter(AestraDelay::kTime, 0.05f); // ~110 ms
+    delay.activate();
+    std::vector<float> in(24000, 0.0f);
+    in[0] = 1.0f;
+    const auto out = processStereo(delay, in, in);
+    const float sound = std::abs(out.left[0]);
+    const float echo = std::abs(out.left[peakIndexInRange(out.left, 1000, 24000)]);
+    if (sound < 0.5f || echo < 0.1f || echo >= sound) {
+        std::cerr << "A fresh Delay should keep the sound and add a quieter copy. sound=" << sound << " echo=" << echo << "\n";
+        return false;
+    }
+    return true;
+}
+
 bool testDryPathIsNotSaturatedAtZeroMix() {
     AestraDelay delay;
     delay.initialize(48000.0, 512);
@@ -557,7 +576,7 @@ bool testPreResetStateIsRejected() {
     // And the rejected load must leave the plugin at its declared defaults, not
     // carrying the values that were in the rejected blob.
     if (std::abs(delay.getParameter(AestraDelay::kTime) - 0.25f) > 1.0e-6f ||
-        std::abs(delay.getParameter(AestraDelay::kMix) - 1.0f) > 1.0e-6f) {
+        std::abs(delay.getParameter(AestraDelay::kMix) - 0.3f) > 1.0e-6f) {
         std::cerr << "A rejected blob still mutated parameters. time="
                   << delay.getParameter(AestraDelay::kTime) << " mix=" << delay.getParameter(AestraDelay::kMix)
                   << "\n";
@@ -570,6 +589,8 @@ bool testPreResetStateIsRejected() {
 
 int main() {
     std::cout << "AestraDelay Upgrade Tests\n";
+    if (!testAFreshDelayAddsACopy())
+        return 1;
     if (!testSyncedEighthAt120Bpm())
         return 1;
     if (!testPingPongAlternates())

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "PluginHost.h"
+#include "PluginPictureFeed.h"
 #include "RealtimeThreadGuard.h"
 
 #include <algorithm>
@@ -34,6 +35,7 @@ struct ParamSpec {
     bool isBypass = false;
     bool isReadOnly = false;
     uint32_t stepCount = 0;
+    bool isPerformance = false; ///< see PluginParameter::isPerformance
 };
 
 /// Ceiling on a built-in's parameter count. The base's storage reserves this
@@ -192,7 +194,8 @@ public:
                                              spec.isAutomatable,
                                              spec.isBypass,
                                              spec.isReadOnly,
-                                             spec.stepCount});
+                                             spec.stepCount,
+                                             spec.isPerformance});
         }
         return params;
     }
@@ -395,6 +398,8 @@ public:
     // Stubs — owned here
     // ==================================================================
 
+    PluginPictureFeed* pictureFeed() noexcept override { return &m_pictureFeed; }
+
     bool hasEditor() const override { return false; }
     bool openEditor(void* /*parentWindow*/) override { return false; }
     void closeEditor() override {}
@@ -498,6 +503,7 @@ private:
 
     std::array<std::atomic<float>, kMaxSpecParams> m_params{};
     std::atomic<bool> m_defaultsSeeded{false};
+    PluginPictureFeed m_pictureFeed;
 };
 
 } // namespace Audio

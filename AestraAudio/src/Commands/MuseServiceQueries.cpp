@@ -115,6 +115,11 @@ std::optional<std::string> handleSessionVerbs(const RequestContext& ctx, const R
             laneJson.set("index", JSON(static_cast<double>(i)));
             laneJson.set("id", JSON(laneId.toString())); // full UUID — lossless
             laneJson.set("name", JSON(lane->name));
+            // The `track` handle of the track this row belongs to, for the commands that take one.
+            if (const Track* owner = lane->trackId != 0 ? m_trackManager->getTrack(lane->trackId) : nullptr)
+                for (size_t ch = 0; ch < m_trackManager->getChannelCount(); ++ch)
+                    if (const auto* channel = m_trackManager->getChannel(ch); channel && channel->getChannelId() == owner->channelId)
+                        laneJson.set("track", JSON(static_cast<double>(ch)));
             JSON clips = JSON::array();
             for (const auto& clip : lane->clips) {
                 JSON c = JSON::object();

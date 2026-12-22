@@ -3,6 +3,7 @@
 
 #include "../AestraUI/Base/NUIIcon.h"
 #include "../AestraUI/Base/NUITextInput.h"
+#include "../AestraUI/Graphics/NUIDepth.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "../AestraUI/Widgets/HistorySheet.h"
@@ -396,7 +397,7 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
     HS::drawClose(renderer, m_closeRect, m_hoveredClose);
     renderer.drawText(ellipsizeEnd(renderer, m_request.title, 16.0f, 190.0f), {m_dialogRect.x + 24.0f, m_dialogRect.y + 27.0f}, 16.0f, theme.textPrimary);
 
-    renderer.fillRoundedRect(m_searchRect, 5.0f, theme.surfaceTertiary);
+    AestraUI::Depth::bed(renderer, m_searchRect, AestraUI::Depth::Radius::button(m_searchRect.height), AestraUI::Depth::Cut::Shallow);
     const float gx = m_searchRect.x + 14.0f, gy = m_searchRect.y + m_searchRect.height * 0.5f - 1.0f;
     renderer.strokeCircle({gx, gy}, 4.0f, 1.4f, theme.textMuted);
     renderer.drawLine({gx + 3.0f, gy + 3.0f}, {gx + 6.5f, gy + 6.5f}, 1.4f, theme.textMuted);
@@ -491,7 +492,7 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
     const float pathRight = leftmost - 16.0f;
     if (saving()) {
         renderer.drawText("Name", {m_dialogRect.x + 24.0f, std::round(renderer.calculateTextY(m_nameRect, 12.0f))}, 12.0f, theme.textSecondary);
-        renderer.fillRoundedRect(m_nameRect, 5.0f, theme.surfaceTertiary);
+        AestraUI::Depth::bed(renderer, m_nameRect, AestraUI::Depth::Radius::button(m_nameRect.height), AestraUI::Depth::Cut::Shallow);
         if (m_name && m_name->isVisible()) m_name->onRender(renderer);
     } else if (!where.empty() && pathRight > m_dialogRect.x + 60.0f)
         renderer.drawText(ellipsizeMiddle(renderer, where, 11.0f, pathRight - (m_dialogRect.x + 24.0f)),

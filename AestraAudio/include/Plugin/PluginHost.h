@@ -103,7 +103,12 @@ struct PluginParameter {
     bool isReadOnly = false;   ///< Read-only (output only)
 
     uint32_t stepCount = 0; ///< 0 = continuous, >0 = stepped
+
+    /// Something the player does, not part of the sound (Verb's Freeze): like bypass, a preset never touches it.
+    bool isPerformance = false;
 };
+
+class PluginPictureFeed;
 
 /**
  * @brief Abstract plugin instance interface
@@ -179,6 +184,9 @@ public:
     virtual void process(const float* const* inputs, float** outputs, uint32_t numInputChannels,
                          uint32_t numOutputChannels, uint32_t numFrames, const MidiBuffer* midiInput = nullptr,
                          MidiBuffer* midiOutput = nullptr) = 0;
+
+    /// Where the effect chain leaves this plugin's sound for its editor's picture; null when it draws none.
+    virtual PluginPictureFeed* pictureFeed() noexcept { return nullptr; }
 
     // ==============================
     // Parameters
@@ -258,6 +266,8 @@ public:
     virtual void playOnWhileOff(bool /*on*/) noexcept {}
 
     virtual bool isOutOfProcess() const noexcept { return false; }
+    /// Its saved sound is still loading (a sampler reading samples): it is silent until that is done.
+    virtual bool isStillLoading() const noexcept { return false; }
 
     /**
      * @brief Get parameter value as display string

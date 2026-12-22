@@ -517,6 +517,9 @@ void NUIContextMenu::showAt(const NUIPoint& position)
 void NUIContextMenu::showAt(int x, int y)
 {
     if (closing_) finishClose(); // reopened while fading out: finish that close first
+    // A menu its owner keeps is usually out of the tree while closed, so a theme change never reached it and it opened in
+    // the old theme (the file browser's stayed white, owner 2026-12-22). Every open takes the theme in use.
+    onThemeChanged(NUIThemeManager::getInstance().getCurrentTheme());
     popProgress_ = 0.0f;
     if (!exactPlacement_) { x += 6; y += 6; } // the first row opens clear of the pointer, not under it
     exactPlacement_ = false;
@@ -967,11 +970,12 @@ void NUIContextMenu::drawSubmenuArrow(NUIRenderer& renderer, int index)
 {
     NUIRect itemRect = getItemRect(index);
     float arrowSize = 12.0f;
-    float arrowX = itemRect.x + itemRect.width - itemPadding_ - arrowSize - 4.0f;
+    // The chevron points at the side the submenu opens on, from that side of the row (the state gutter on the left).
+    const bool left = submenuOpensLeft(index);
+    float arrowX = left ? itemRect.x + itemPadding_ : itemRect.x + itemRect.width - itemPadding_ - arrowSize - 4.0f;
     float arrowY = itemRect.y + (itemRect.height - arrowSize) * 0.5f;
     
-    // Use chevron right icon for submenu arrow
-    auto chevronIcon = NUIIcon::createChevronRightIcon();
+    auto chevronIcon = left ? NUIIcon::createChevronLeftIcon() : NUIIcon::createChevronRightIcon();
     chevronIcon->setIconSize(arrowSize, arrowSize);
     const bool litRow = index == submenuItemIndex_ && activeSubmenu_ && activeSubmenu_->isVisible() && index != pressedItemIndex_;
     chevronIcon->setColor(litRow ? labelOnSelected(shortcutColor_) : shortcutColor_);
@@ -1230,6 +1234,23 @@ void NUIContextMenu::fitInsideParent(const NUISize& size)
     clampScrollOffset();
 }
 
+std::optional<NUIRect> NUIContextMenu::windowBounds() const
+{
+    if (auto* owner = getParent()) return owner->getBounds();
+    return viewport_;
+}
+
+bool NUIContextMenu::submenuOpensLeft(int index) const
+{
+    const auto item = getItem(index);
+    const auto window = windowBounds();
+    if (!item || !item->getSubmenu() || !window) return false;
+    const auto& submenu = item->getSubmenu();
+    const NUIRect mine = getBounds();
+    if (submenu == activeSubmenu_ && submenu->isVisible()) return submenu->getBounds().x < mine.x; // where it did open
+    return mine.right() + kSubmenuGap + submenu->getBounds().width > window->right();
+}
+
 void NUIContextMenu::showSubmenu(int itemIndex)
 {
     auto item = getItem(itemIndex);
@@ -1254,9 +1275,7 @@ void NUIContextMenu::showSubmenu(int itemIndex)
     // The window this menu lives in: its parent's bounds for a top-level menu; a submenu has no parent (its owner
     // paints it), so it uses the window it was handed, and hands it on. Without that, a third-level menu was never
     // clamped and opened past the bottom of the window.
-    std::optional<NUIRect> window;
-    if (auto* viewportOwner = getParent()) window = viewportOwner->getBounds();
-    else if (viewport_) window = viewport_;
+    const std::optional<NUIRect> window = windowBounds();
     if (window) {
         activeSubmenu_->viewport_ = window;
         activeSubmenu_->flipsLeft_ = true;

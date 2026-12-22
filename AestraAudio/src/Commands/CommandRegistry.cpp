@@ -43,6 +43,10 @@
 #include "Commands/TrimClipCommand.h"
 #include "Commands/UpdateNoteCommand.h"
 #include "Commands/MuseStubs.h"
+#include "Commands/CreateTrackWithLaneCommand.h"
+#include "Commands/MuseTrackTarget.h"
+#include "Commands/RemoveTrackCommand.h"
+#include "Commands/RenameCommand.h"
 #include "Models/ClipInstance.h"
 #include "Models/TrackManager.h"
 
@@ -204,7 +208,14 @@ void CommandRegistry::initialize() {
         if (!tm) return nullptr;
         auto it = flags.find("name");
         std::string name = (it != flags.end()) ? it->second : "";
-        return std::make_unique<AddChannelCommand>(*tm, name);
+        return std::make_unique<CreateTrackWithLaneCommand>(*tm, name); // what the + Track button does
+    });
+
+    reg.registerCommand("add_channel", [](const auto& flags, const CommandContext& ctx) -> std::unique_ptr<ICommand> {
+        TrackManager* tm = ctx.trackManager;
+        if (!tm) return nullptr;
+        auto it = flags.find("name");
+        return std::make_unique<AddChannelCommand>(*tm, it != flags.end() ? it->second : std::string());
     });
 
     reg.registerCommand("delete_track", [](const auto& flags, const CommandContext& ctx) -> std::unique_ptr<ICommand> {
@@ -216,6 +227,9 @@ void CommandRegistry::initialize() {
         if (!trackOpt) return nullptr;
         if (*trackOpt < 0 || !tm->getChannel(static_cast<size_t>(*trackOpt)))
             return CommandRegistry::fail("no such track: " + std::string(*trackRaw));
+        // A track on the timeline goes as its own menu deletes it: rows, clips and channel. A bus is only a channel.
+        if (const auto lane = laneForTrack(*tm, static_cast<size_t>(*trackOpt)); tm->getTrackForLane(lane))
+            return std::make_unique<RemoveTrackCommand>(*tm, lane);
         return std::make_unique<DeleteTrackCommand>(*tm, *trackOpt);
     });
 
@@ -230,6 +244,11 @@ void CommandRegistry::initialize() {
         if (nameIt == flags.end()) return nullptr;
         if (*trackOpt < 0 || !tm->getChannel(static_cast<size_t>(*trackOpt)))
             return CommandRegistry::fail("no such track: " + std::string(*trackRaw));
+        if (const auto lane = laneForTrack(*tm, static_cast<size_t>(*trackOpt)); tm->getTrackForLane(lane)) {
+            auto step = std::make_unique<MacroCommand>("Rename Track"); // the row, the track and its channel together
+            step->addCommand(RenameCommand::forTrack(*tm, lane, nameIt->second));
+            return step;
+        }
         return std::make_unique<RenameTrackCommand>(*tm, *trackOpt, nameIt->second);
     });
 
@@ -350,7 +369,7 @@ void CommandRegistry::initialize() {
         if (fileIt == flags.end()) return nullptr;
         const std::string& filePath = fileIt->second;
 
-        PlaylistLaneID laneId = pm->getLaneId(static_cast<size_t>(*trackOpt));
+        PlaylistLaneID laneId = laneForTrack(*tm, static_cast<size_t>(*trackOpt));
         if (!laneId.isValid())
             return CommandRegistry::fail("track " + std::string(*trackRaw) + " has no playlist lane");
 
@@ -491,7 +510,7 @@ void CommandRegistry::initialize() {
         if (!startOpt) return nullptr;
 
         ClipInstanceID clipId(*idOpt);
-        PlaylistLaneID laneId = pm->getLaneId(static_cast<size_t>(*trackOpt));
+        PlaylistLaneID laneId = laneForTrack(*ctx.trackManager, static_cast<size_t>(*trackOpt));
         auto step = std::make_unique<MacroCommand>("Move Clip"); // the sound goes with the clip, as in the app
         step->addCommand(std::make_shared<MoveClipCommand>(*pm, clipId, *startOpt, laneId));
         step->addCommand(std::make_shared<ClipFollowsTrackCommand>(
@@ -807,11 +826,13 @@ void CommandRegistry::initialize() {
             return CommandRegistry::fail("no such MIDI pattern: " + std::string(*patternRaw));
         // The target is a Playlist lane. Permit exactly one append position;
         // mixer insert count is intentionally unrelated.
-        if (static_cast<size_t>(*trackOpt) > tm->getPlaylistModel().getLaneCount())
+        const auto row = laneIndexForTrack(*tm, static_cast<size_t>(*trackOpt));
+        if (!row) return CommandRegistry::fail("track " + std::string(*trackRaw) + " has no playlist lane");
+        if (*row > tm->getPlaylistModel().getLaneCount())
             return CommandRegistry::fail("no such playlist lane: " + std::string(*trackRaw));
 
         return std::make_unique<ArrangePatternCommand>(*tm, patternId,
-                                                       static_cast<size_t>(*trackOpt),
+                                                       *row,
                                                        static_cast<double>(*startOpt));
     });
 

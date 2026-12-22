@@ -18,6 +18,7 @@
 #include "Commands/CommandTransaction.h"
 #include "Commands/CreateTrackWithLaneCommand.h"
 #include "Commands/DuplicateClipCommand.h"
+#include "Commands/ImportMidiPatternsCommand.h"
 #include "Commands/MoveClipCommand.h"
 #include "Commands/RemoveClipCommand.h"
 #include "Commands/SplitClipCommand.h"
@@ -50,6 +51,7 @@ AestraUI::DropFeedback TrackManagerUI::onDragEnter(const AestraUI::DragData& dat
     // mixer and never imply a Playlist-lane/mixer-insert association. (Timeline clip
     // moves are an internal mouse drag, not a DragData transfer — see
     // m_draggedClipId.)
+    if (data.type == AestraUI::DragDataType::Project) return AestraUI::DropFeedback::Copy; // opens; it has no place on a track
     if (data.type != AestraUI::DragDataType::File && data.type != AestraUI::DragDataType::MidiClip &&
         data.type != AestraUI::DragDataType::Pattern) {
         return AestraUI::DropFeedback::Invalid;
@@ -87,6 +89,7 @@ AestraUI::DropFeedback TrackManagerUI::onDragOver(const AestraUI::DragData& data
     // Same payload allowlist as onDragEnter. Without it, dragging an effect across
     // the timeline showed Copy feedback for the whole traverse — onDragEnter refused
     // it and onDrop refuses it, but the cursor said it would land.
+    if (data.type == AestraUI::DragDataType::Project) return AestraUI::DropFeedback::Copy;
     if (data.type != AestraUI::DragDataType::File && data.type != AestraUI::DragDataType::MidiClip &&
         data.type != AestraUI::DragDataType::Pattern) {
         if (m_showDropPreview) {
@@ -173,6 +176,13 @@ AestraUI::DropResult TrackManagerUI::onDrop(const AestraUI::DragData& data, cons
 
 AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) {
     AestraUI::DropResult result;
+    if (data.type == AestraUI::DragDataType::Project) {
+        clearDropPreview();
+        result.accepted = static_cast<bool>(m_onProjectDropped);
+        result.message = result.accepted ? "Opening the project" : "Nothing opens projects here";
+        if (result.accepted) m_onProjectDropped(data.filePath);
+        return result;
+    }
 
     // 1. Calculate drop location
     int laneIndex = getTrackAtPosition(position.y);
@@ -211,9 +221,9 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
         return result;
     }
     if (data.type == AestraUI::DragDataType::MidiClip) {
-        result.accepted = false;
-        result.message = "MIDI track creation not yet implemented";
         clearDropPreview();
+        result.accepted = m_onMidiDropped && m_onMidiDropped(data.filePath, laneIndex, timePositionBeats);
+        result.message = result.accepted ? "MIDI added: " + data.displayName : "No notes were added";
         return result;
     }
     if (data.type == AestraUI::DragDataType::File && !AudioFileValidator::isValidAudioFile(data.filePath)) {
@@ -765,6 +775,56 @@ double TrackManagerUI::getTimeAtPosition(float x) const {
     double seconds = (beats / bpm) * 60.0;
 
     return seconds;
+}
+
+bool TrackManagerUI::placeImportedPatterns(const std::shared_ptr<ImportMidiPatternsCommand>& import, int row, double beat) {
+    if (!m_trackManager || !import) return false;
+    import->execute();
+    if (import->createdIds().empty()) return false;
+
+    auto& playlist = m_trackManager->getPlaylistModel();
+    const int rows = static_cast<int>(m_trackUIComponents.size());
+    // Undone last to first: the clips and the tracks made for them go before the patterns they play.
+    auto step = std::make_shared<CommandTransaction>("Add MIDI File");
+    step->add(import);
+    for (size_t i = 0; i < import->createdIds().size(); ++i) {
+        const PatternID id = import->createdIds()[i];
+        const auto* pattern = m_trackManager->getPatternManager().getPattern(id);
+        if (!pattern) continue;
+        PlaylistLaneID laneId;
+        if (const int at = row + static_cast<int>(i); at >= 0 && at < rows && m_trackUIComponents[at]) {
+            laneId = m_trackUIComponents[at]->getLaneId();
+            const auto* lane = playlist.getLane(laneId);
+            if (i > 0 && (!lane || !lane->clips.empty())) laneId = {}; // only the first part goes where it was dropped
+        }
+        if (!laneId.isValid()) laneId = firstFoldedEmptyLane();
+        if (!laneId.isValid()) {
+            auto track = std::make_shared<CreateTrackWithLaneCommand>(
+                *m_trackManager, "Track " + std::to_string(playlist.getLaneCount() + 1));
+            track->execute();
+            laneId = track->getLaneId();
+            if (!laneId.isValid()) continue;
+            step->add(track);
+        }
+        ClipInstance clip;
+        clip.id = ClipInstanceID::generate();
+        clip.startBeat = beat;
+        clip.durationBeats = pattern->lengthBeats;
+        clip.patternId = id;
+        clip.sourceId = id.value;
+        auto add = std::make_shared<AddClipCommand>(playlist, laneId, clip);
+        add->execute();
+        if (!playlist.getClip(clip.id)) continue;
+        step->add(add);
+        noteClipLanded(laneId, beat, clip.durationBeats);
+    }
+    step->markExecuted();
+    m_trackManager->getCommandHistory().pushExecuted(step);
+    m_trackManager->refreshTimelinePatternInstances(); // a drop while playing is heard on this pass
+    refreshTracks();
+    invalidateCache();
+    scheduleTimelineMinimapRebuild();
+    return true;
 }
 
 double TrackManagerUI::draggedLengthBeats(const AestraUI::DragData& data) const {

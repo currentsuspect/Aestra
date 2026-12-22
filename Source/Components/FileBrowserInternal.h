@@ -1,6 +1,8 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../AestraUI/Core/NUIGlyphs.h"
+
 // FileBrowser's private helpers and layout constants, shared by the translation
 // units the class is split across (FileBrowser.cpp, FileBrowserChrome.cpp,
 // FileBrowserInteraction.cpp, FileBrowserLibrary.cpp, FileBrowserNavigation.cpp,

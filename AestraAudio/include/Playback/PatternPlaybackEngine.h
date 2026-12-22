@@ -265,6 +265,15 @@ public:
     void rewindScheduledInstances();
 
     /**
+     * @brief The time axis changed under playing notes (tempo, pattern length, loop braces). Any thread.
+     *
+     * Re-queues like a rewind, but nothing cut the voices, so a note already sounding carries on and gets its note-off
+     * at its new place. A plain rewind struck it a second time on top of itself: duplicating notes in the piano roll
+     * grows the pattern, and every press doubled whatever was playing (owner, 2026-12-22).
+     */
+    void retimeScheduledInstances();
+
+    /**
      * @brief Pattern content changed while playing (RT-safe producer-side flag).
      *
      * Steps placed or removed in the Arsenal / Piano Roll call this instead of
@@ -377,6 +386,11 @@ private:
     // a replan's invalidation): only occurrences below it were really dispatched from the old queue.
     std::atomic<uint64_t> m_dispatchedThroughFrame{0};
     uint64_t m_lastRefillFrame{0}; // Detect loop wraps
+    // End of the last block played while the queue was in step with the plan (audio thread writes). It stands still
+    // from a rewind until the next refill, so it still says, on the old axis, which note-ons were really played.
+    std::atomic<uint64_t> m_playedThroughInPlan{0};
+    // The epoch of the last rewind that cut the voices; a retime leaves it alone (see refillWindow).
+    std::atomic<uint16_t> m_cutEpoch{0};
 
     // Queue epoch. Discarding queued events is a counter bump, never an index
     // reset: each SPSC index keeps exactly one writer (head: the scheduler,
@@ -435,6 +449,8 @@ private:
         uint64_t offFrame;
         uint32_t noteId;    // the id its voice was started with; every note-off for it carries this
         uint32_t currentId; // the id the scheduler computes for the note now (changes when edited)
+        double onBeat = 0.0;  // where the note is written on its instance's axis: the same in any tempo or loop
+        bool carried = false; // sounding across a retime, waiting to find its note again
     };
 
     // Gated-note registry (control thread only; refilled/pruned in refillWindow).

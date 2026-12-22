@@ -15,6 +15,7 @@
 #include "Commands/MuseService.h"
 #include "TrackManagerUI.h"
 #include "Core/AestraContent.h"
+#include "Core/TransportSeek.h"
 #include "Core/AudioEngine.h"
 #include "Core/WorkspaceFocus.h"
 #include "Models/TrackManager.h"
@@ -123,12 +124,7 @@ void seekTo(::AestraContent& content, Audio::TrackManager& tm, Audio::AudioEngin
     tm.setPosition(seconds);
     tm.setPlayStartPosition(seconds);
     if (engine) {
-        // seekRefusal bounds the beat, but a tempo map can still stretch it:
-        // only convert a sample position that fits, never cast past uint64_t.
-        const double samples = seconds * static_cast<double>(engine->getSampleRate());
-        if (std::isfinite(samples) && samples >= 0.0 && samples < 9.0e18) {
-            engine->setGlobalSamplePos(static_cast<uint64_t>(samples));
-        }
+        Aestra::seekTransport(tm, *engine, seconds);
     }
 }
 

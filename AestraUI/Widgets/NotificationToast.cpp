@@ -77,7 +77,7 @@ void NotificationToast::onRender(NUIRenderer& renderer)
 void NotificationToast::onUpdate(double deltaTime)
 {
     if (action_) {
-        if (actionTimer_.update(deltaTime))
+        if (actionTimer_.update(deltaTime) && !action_->stays)
             finishAction(action_->onClose); // its time is up: the same as the x
     }
     if (stack_.empty() && !action_) {
@@ -144,6 +144,8 @@ void NotificationToast::finishAction(const std::function<void()>& callback)
 
 void NotificationToast::showAction(ActionToastSpec spec)
 {
+    if (action_ && action_->stays && !spec.stays)
+        return;
     action_ = std::move(spec);
     actionTimer_ = ActionToastTimer{};
     pill_ = {};
@@ -182,7 +184,7 @@ void NotificationToast::drawAction(NUIRenderer& renderer)
 
     constexpr double kFadeIn = 0.12, kFadeOut = 0.35;
     const double age = actionTimer_.age(); // stands still while the pointer is over the pill, so the pill stays solid
-    const double remaining = kActionToastSeconds - age;
+    const double remaining = action_->stays ? kFadeOut : kActionToastSeconds - age;
     renderer.setOpacity(static_cast<float>(std::clamp(std::min(age / kFadeIn, remaining / kFadeOut), 0.0, 1.0)));
 
     // Design Spec, Toast: a floating card, no outline. The dot is the row's own colour; the primary is a raised cap.

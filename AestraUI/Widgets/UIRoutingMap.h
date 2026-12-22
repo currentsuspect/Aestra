@@ -158,7 +158,7 @@ private:
     NUIModifiers m_patchMods{NUIModifiers::None};
     std::vector<uint32_t> m_patchRefused; // channels that would loop
     bool m_pressOnNode{false};
-    int m_pressNode{-1};
+    uint32_t m_pressId{0}; // the channel under the press, 0 = none
     NUIPoint m_pressPos{0, 0};
 
     // Search
@@ -173,6 +173,7 @@ private:
     NUIRect m_buttons[5]{};
 
     std::shared_ptr<NUIContextMenu> m_menu;
+    std::shared_ptr<NUIContextMenu> m_shownMenu, m_lastMenu;
 
     // Live state that decides whether a frame needs painting
     std::vector<bool> m_lit;
@@ -209,6 +210,7 @@ private:
     // Patching
     void beginPatch(uint32_t source, const NUIPoint& from, const NUIPoint& mouse);
     void finishPatch(const NUIPoint& mouse);
+    void findRefused();
     uint32_t patchTarget(const NUIPoint& mouse, bool& isMaster) const;
 
     // Menus

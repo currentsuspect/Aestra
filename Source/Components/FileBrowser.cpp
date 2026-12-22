@@ -181,9 +181,9 @@ FileBrowser::FileBrowser()
     oggFileIcon_ = lineIcon(notePage.c_str());
     musicFileIcon_ = lineIcon(notePage.c_str());
     unknownFileIcon_ = lineIcon(page);
-    // MIDI: note bars on the page (no waveform: MIDI carries no audio). Project: an arrangement of lanes.
+    // MIDI: note bars on the page (no waveform: MIDI carries no audio). Project: the Aestra mark.
     midiFileIcon_ = lineIcon(R"(<path d="M3 1.5h5.5L11 4v8.5H3z"/><path d="M4.5 7h2.5M6 9h3M4.5 11h2"/>)");
-    projectFileIcon_ = lineIcon(R"(<path d="M1.5 2.5h11v9h-11z"/><path d="M3.5 5h4M5.5 7h5M3.5 9h3"/>)");
+    projectFileIcon_ = std::make_shared<NUIIcon>(Glyphs::kAestraMark); projectFileIcon_->setIconSize(14, 14);
 
     // Chevron Right (Collapsed)
     chevronIcon_ = std::make_shared<NUIIcon>();

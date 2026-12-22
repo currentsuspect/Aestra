@@ -287,7 +287,17 @@ bool JournalCodec::patchTouchesPluginState(const JSON& patch) {
     return false;
 }
 
+namespace {
+// A new song's folder is made by whoever writes there first, and that is often the journal.
+void makeFolderFor(const std::string& path) {
+    std::error_code ec; // if it cannot be made, opening the file fails and is reported
+    if (const auto folder = std::filesystem::path(path).parent_path(); !folder.empty())
+        std::filesystem::create_directories(folder, ec);
+}
+} // namespace
+
 bool JournalCodec::appendFrame(const std::string& path, const Frame& frame) {
+    makeFolderFor(path);
     std::ofstream out(path, std::ios::binary | std::ios::app);
     if (!out)
         return false;
@@ -301,6 +311,7 @@ bool JournalCodec::appendFrame(const std::string& path, const Frame& frame) {
 
 bool JournalCodec::writeFrameFile(const std::string& path, const Frame& frame) {
     const std::string tmpPath = path + ".tmp";
+    makeFolderFor(path);
     {
         std::ofstream out(tmpPath, std::ios::binary | std::ios::trunc);
         if (!out)

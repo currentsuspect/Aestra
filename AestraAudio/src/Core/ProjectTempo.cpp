@@ -22,7 +22,7 @@ void changeProjectTempo(AudioEngine& engine, TrackManager* trackManager, float b
     }
     trackManager->getPlaylistModel().setBPM(bpm);
     trackManager->getTimelineClock().setTempo(bpm);
-    trackManager->getPatternPlaybackEngine().rewindScheduledInstances();
+    trackManager->getPatternPlaybackEngine().retimeScheduledInstances();
     if (keepBeat != 1.0) {
         trackManager->setPosition(trackManager->getPosition() * keepBeat);
         trackManager->setPlayStartPosition(trackManager->getPlayStartPosition() * keepBeat);

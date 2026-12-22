@@ -8,6 +8,7 @@
 #include "Commands/CommandHistory.h"
 #include "Commands/CommandRegistry.h"
 #include "Commands/CreateLaneCommand.h"
+#include "Commands/CreateTrackWithLaneCommand.h"
 #include "Commands/DuplicateClipCommand.h"
 #include "Commands/EffectCommands.h"
 #include "Commands/ImportAudioClipCommand.h"
@@ -437,10 +438,15 @@ bool CommandParser::describeCreated(const ICommand& cmd, CommandResult& out) {
         if (unit == UnitID{0}) return failed("failed to add unit");
         return created(static_cast<uint64_t>(unit), {}, "unit", "added unit " + std::to_string(unit));
     }
+    if (const auto* addTrack = dynamic_cast<const CreateTrackWithLaneCommand*>(&cmd)) {
+        const uint32_t channel = addTrack->getChannelId();
+        if (addTrack->getTrackId() == 0 || channel == 0) return failed("failed to add track");
+        return created(channel, {}, "track", "added track " + std::to_string(channel));
+    }
     if (const auto* addChannel = dynamic_cast<const AddChannelCommand*>(&cmd)) {
         const uint32_t channel = addChannel->getCreatedChannelId();
-        if (channel == 0) return failed("failed to add track");
-        return created(channel, {}, "track", "added track " + std::to_string(channel));
+        if (channel == 0) return failed("failed to add channel");
+        return created(channel, {}, "channel", "added channel " + std::to_string(channel));
     }
     if (const auto* lane = dynamic_cast<const CreateLaneCommand*>(&cmd)) {
         if (!lane->getLaneId().isValid()) return failed("failed to add lane");

@@ -20,6 +20,7 @@ struct ActionToastSpec {
     std::function<void()> onPrimary;
     std::function<void()> onSecondary;
     std::function<void()> onClose; ///< the x, or the time running out
+    bool stays = false; ///< no time limit: for a state that lasts (no sound), until a button, the x or dismissAction()
 };
 
 /**
@@ -48,10 +49,13 @@ public:
 
     const ToastStack& stack() const { return stack_; }
 
-    /** Shows @p spec in the bottom slot for kActionToastSeconds; replaces any action toast showing. */
+    /** Shows @p spec in the bottom slot for kActionToastSeconds; replaces any action toast showing, except that a passing one
+        does not push off one that stays. */
     void showAction(ActionToastSpec spec);
     /** Removes the action toast without calling any of its callbacks. */
     void dismissAction();
+    /** Removes the action toast if it is one that stays: what it was about is over. */
+    void dismissLasting() { if (action_ && action_->stays) dismissAction(); }
     bool actionShowing() const { return action_.has_value(); }
     /** Tells the toast where the pointer is, for every mouse event the app sees (a move may never reach the overlay itself). */
     void trackPointer(const NUIPoint& position);

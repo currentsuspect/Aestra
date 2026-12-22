@@ -32,7 +32,7 @@ const std::vector<std::string>& modeLabels() {
 } // namespace
 
 AestraVerbEditor::AestraVerbEditor(std::shared_ptr<Aestra::Audio::IPluginInstance> instance)
-    : m_instance(std::move(instance)) {
+    : m_instance(std::move(instance)), m_picture(m_instance) {
     setId("AestraVerbEditor");
     setPanelTitle("Verb");
     setTwoRowHeader(true);
@@ -57,25 +57,26 @@ void AestraVerbEditor::layoutControls() {
     const float ox = b.x, oy = b.y + headerHeight();
     m_mode.rect = NUIRect(ox + 12.0f, oy + 12.0f, 180.0f, 24.0f);
     m_freeze = NUIRect(ox + kWinW - 12.0f - kFreezeW, oy + 12.0f, kFreezeW, 24.0f);
-    m_well = NUIRect(ox + 12.0f, oy + 44.0f, 736.0f, 140.0f);
+    m_well = NUIRect(ox + 12.0f, oy + 44.0f, 736.0f, kPictureH);
+    const float below = m_well.bottom() + 12.0f;
 
     using K = EditorKit::EmberKnobBoard;
     constexpr auto kMedium = EditorKit::KnobSize::Medium;
     constexpr auto kLarge = EditorKit::KnobSize::Large;
     m_space.clear();
-    m_space.layoutRow({ox + 12.0f, oy + 196.0f}, 736.0f,
+    m_space.layoutRow({ox + 12.0f, below}, 736.0f,
                       {K::Group{"Space", {{Verb::kDecay, "Decay", kLarge}, {Verb::kSize, "Size"},
                                           {Verb::kPredelayMs, "Predelay"}, {Verb::kWidth, "Width"}}},
                        K::Group{"Tone", {{Verb::kDamping, "Damping"}, {Verb::kDiffusion, "Diffusion"},
                                          {Verb::kLowCut, "Low Cut"}, {Verb::kHighCut, "High Cut"}}}});
     m_motion.clear();
-    m_motion.layoutRow({ox + 12.0f, oy + 322.0f}, 300.0f,
+    m_motion.layoutRow({ox + 12.0f, below + 126.0f}, 300.0f,
                        {K::Group{"Motion", {{Verb::kModRate, "Mod Rate", kMedium}, {Verb::kModDepth, "Mod Depth"}}},
                         K::Group{"Early", {{Verb::kAttack, "Attack"}, {Verb::kShape, "Shape"}}}});
-    m_timingHeader = NUIRect(ox + 332.0f, oy + 322.0f, 416.0f, 12.0f);
-    m_preSync.rect = NUIRect(ox + 400.0f, oy + 342.0f, 200.0f, 24.0f);
-    m_modChar.rect = NUIRect(ox + 400.0f, oy + 378.0f, 228.0f, 24.0f);
-    m_mix.rect = NUIRect(ox + 12.0f, oy + 432.0f, 736.0f, 24.0f);
+    m_timingHeader = NUIRect(ox + 332.0f, below + 126.0f, 416.0f, 12.0f);
+    m_preSync.rect = NUIRect(ox + 400.0f, below + 146.0f, 200.0f, 24.0f);
+    m_modChar.rect = NUIRect(ox + 400.0f, below + 182.0f, 228.0f, 24.0f);
+    m_mix.rect = NUIRect(ox + 12.0f, below + 236.0f, 736.0f, 24.0f);
 }
 
 AestraVerbEditor::DecayView AestraVerbEditor::decayView() const {
@@ -101,77 +102,28 @@ AestraVerbEditor::DecayView AestraVerbEditor::decayView() const {
 void AestraVerbEditor::onUpdate(double deltaTime) {
     AestraPanelWindow::onUpdate(deltaTime);
     m_repaintTimer += deltaTime;
-    if (m_repaintTimer < 1.0 / 20.0) return; // Pre Sync follows the tempo, which can move under the editor
+    m_picture.update(deltaTime);
+    if (m_repaintTimer < 1.0 / 30.0) return;
     m_repaintTimer = 0.0;
     repaint();
 }
 
-void AestraVerbEditor::drawDecay(NUIRenderer& renderer, bool bypassed) {
-    const auto c = EditorKit::emberColors();
-    const NUIRect& w = m_well;
-    EditorKit::drawWell(renderer, w);
-
-    const DecayView dv = decayView();
-    const float t60 = std::max(0.05f, dv.t60Seconds);
-    const float pd = dv.predelayMs / 1000.0f;
-    const float win = std::max(1.0f, (pd + t60) * 1.15f);
-    const float gx0 = w.x + 28.0f, gw = w.width - 40.0f, gy0 = w.y + 10.0f, gh = w.height - 30.0f;
-    auto tx = [&](float t) { return gx0 + t / win * gw; };
-    auto ty = [&](float db) { return gy0 + (-db / 60.0f) * gh; };
-
-    // Time grid, then the level grid (0, -20, -40, -60 dB).
-    const float step = win > 8.0f ? 2.0f : win > 3.0f ? 1.0f : 0.5f;
-    for (float t = step; t < win; t += step) {
-        const float xx = std::round(tx(t));
-        renderer.fillRect(NUIRect(xx, gy0, 1.0f, gh), c.gridMinor);
-        char buf[16];
-        std::snprintf(buf, sizeof(buf), "%g s", static_cast<double>(t));
-        const float tw = renderer.measureText(buf, 9.0f).width;
-        EditorKit::drawTextLeft(renderer, buf, xx - tw * 0.5f, w.bottom() - 9.0f, 9.0f, c.inkMuted);
-    }
-    for (int db : {0, -20, -40, -60}) {
-        const float yy = std::round(ty(static_cast<float>(db)));
-        renderer.fillRect(NUIRect(gx0, yy, gw, 1.0f), db == -60 ? c.border : c.gridMinor);
-        EditorKit::drawTextRight(renderer, std::to_string(db), w.x + 22.0f, yy, 9.0f, c.inkMuted);
-    }
-
-    // Predelay: a flat gap along the floor.
-    const float p0 = tx(pd);
-    if (dv.predelayMs > 0.0f) {
-        renderer.fillRect(NUIRect(gx0, gy0 + gh - 4.0f, p0 - gx0, 4.0f), c.guide);
-        char buf[32];
-        std::snprintf(buf, sizeof(buf), "predelay %d ms", static_cast<int>(std::lround(dv.predelayMs)));
-        // Inside the gap when it fits, otherwise just past the early ticks, so the two never overlap.
-        const float tw = renderer.measureText(buf, 10.0f).width;
-        const float lx = tw + 8.0f < p0 - gx0 ? gx0 + 4.0f : p0 + 4.0f + 9.0f * 7.2f + 8.0f;
-        EditorKit::drawTextLeft(renderer, buf, lx, gy0 + gh - 12.0f, 10.0f, c.inkMuted);
-    }
-
-    const NUIColor ink = bypassed ? c.inkOff : c.secondary;
-    // Early reflections: a sketch. Height follows Attack (the early blend), spacing tightens with Shape.
-    const float er = m_instance->getParameter(Verb::kAttack);
-    const float shape = m_instance->getParameter(Verb::kShape);
-    for (int k = 0; k < 9; ++k) {
-        const float ex = p0 + 4.0f + static_cast<float>(k) * 6.0f * (1.2f - shape * 0.6f);
-        const float eh = (0.25f + 0.75f * er) * (1.0f - static_cast<float>(k) / 12.0f) * gh * 0.55f;
-        renderer.fillRect(NUIRect(std::round(ex), gy0 + gh - eh, 2.0f, eh), ink);
-    }
-
-    // The tail: a straight fall to -60 dB at the reported T60 (dB is linear in time for an exponential decay).
-    if (dv.frozen) {
-        renderer.drawLine({p0, ty(-4.0f)}, {gx0 + gw, ty(-4.0f)}, 2.0f, ink);
-    } else {
-        const float tEnd = std::min(pd + t60, win);
-        const float dbEnd = std::max(-60.0f, -60.0f * (tEnd - pd) / t60);
-        renderer.drawLine({p0, ty(0.0f)}, {std::min(tx(tEnd), gx0 + gw), ty(dbEnd)}, 2.0f, ink);
-    }
-
-    char head[32];
-    std::snprintf(head, sizeof(head), "Decay %.1f s", static_cast<double>(dv.t60Seconds));
-    EditorKit::drawTextRight(renderer, head, w.right() - 12.0f, w.y + (dv.frozen ? 30.0f : 14.0f), 14.0f, c.ink);
-    const std::string sub = dv.frozen ? "Frozen: the tail holds"
-                                      : m_instance->getParameterDisplay(Verb::kMode) + " - mid-band T60";
-    EditorKit::drawTextRight(renderer, sub, w.right() - 12.0f, w.y + (dv.frozen ? 46.0f : 30.0f), 11.0f, c.inkMuted);
+void AestraVerbEditor::drawRoom(NUIRenderer& renderer, bool bypassed) {
+    EditorKit::drawWell(renderer, m_well);
+    const DecayView view = decayView(); // Pre Sync follows the tempo, which can move under the editor
+    VerbPicture::Room room;
+    room.seconds = view.t60Seconds;
+    room.predelaySeconds = view.predelayMs / 1000.0f;
+    room.width = m_instance->getParameter(Verb::kWidth);
+    const float low = m_instance->getParameter(Verb::kLowCut), high = m_instance->getParameter(Verb::kHighCut);
+    if (low > 0.001f) room.lowCutHz = 20.0f * std::pow(100.0f, low); // the DSP's own ranges and off points
+    if (high < 0.999f) room.highCutHz = 200.0f * std::pow(100.0f, high);
+    room.frozen = view.frozen;
+    room.bypassed = bypassed;
+    if (auto verb = std::dynamic_pointer_cast<Verb>(m_instance))
+        room.decaySecondsAt = [verb](float hz) { return verb->decaySecondsAt(hz); };
+    m_picture.setRoom(room);
+    m_picture.draw(renderer, m_well);
 }
 
 void AestraVerbEditor::drawContent(NUIRenderer& renderer, const NUIRect& contentRect) {
@@ -186,7 +138,9 @@ void AestraVerbEditor::drawContent(NUIRenderer& renderer, const NUIRect& content
     m_mode.draw(renderer, *m_instance, mouse, bypassed);
     EditorKit::drawToggleButton(renderer, m_freeze, "Freeze", m_instance->getParameter(Verb::kFreeze) > 0.5f,
                                 mouse && m_freeze.contains(*mouse), bypassed);
-    drawDecay(renderer, bypassed);
+    drawRoom(renderer, bypassed);
+    EditorKit::drawLegend(renderer, m_freeze.x - 16.0f, m_freeze.y + 12.0f,
+                          {{c.inkSoft, "Your sound"}, {c.meter, "The room answering"}});
 
     // A synced predelay greys the free one, which still shows the time in effect.
     m_space.setEnabled(Verb::kPredelayMs, !synced);

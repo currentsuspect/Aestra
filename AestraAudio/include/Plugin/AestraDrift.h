@@ -1,8 +1,10 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
-// AestraDrift V3 — real-time pitch shifter with complementary granular taps.
+// AestraDrift — real-time pitch shifter. With Grain, Texture and Spread at zero it moves every tone by itself
+// (SpectralPitch); any of the three brings in the granular taps.
 
 #pragma once
 
+#include "DSP/SpectralPitch.h"
 #include "Plugin/InternalPluginBase.h"
 #include "RealtimeThreadGuard.h"
 #include "Plugin/PluginHost.h"
@@ -41,11 +43,14 @@ public:
     bool initialize(double sampleRate, uint32_t maxBlockSize) override {
         (void)maxBlockSize;
         m_sampleRate = std::max(1.0, sampleRate);
+        pictureFeed()->setSampleRate(m_sampleRate);
         seedDefaultsOnce();
         const uint32_t maxGrainSamples =
             std::max(8u, static_cast<uint32_t>(std::ceil(kMaxGrainMilliseconds * 0.001 * m_sampleRate)));
-        m_latencySamples = maxGrainSamples / 2u + 4u;
-        const uint32_t requiredSamples = m_latencySamples + maxGrainSamples / 2u + 8u;
+        // One delay for every setting: the host lines tracks up by a single number.
+        m_spectral.prepare(m_sampleRate);
+        m_latencySamples = std::max(m_spectral.latency(), maxGrainSamples / 2u + 4u);
+        const uint32_t requiredSamples = m_latencySamples + maxGrainSamples + 8u;
         uint32_t bufferSize = 1u;
         while (bufferSize < requiredSamples)
             bufferSize <<= 1u;
@@ -114,6 +119,10 @@ public:
             writePos = (writePos + 1) & mask;
         }
         m_writePos = writePos;
+        // Switched back on, it fades out of this and gives the pure shift a fresh run-up.
+        m_runUp = 0;
+        m_restSamples = 0;
+        m_grainLevel = m_dryLevel = 1.0f;
 
         for (uint32_t ch = 2; ch < numOutputChannels; ++ch) {
             if (outputs[ch])
@@ -157,7 +166,7 @@ public:
         // A one-pole only asymptotes, so without this the residual decays into
         // denormal floats — a CPU penalty on the audio thread. 1e-6 is far below
         // the audible resolution of these normalized (0..1) params.
-        constexpr float kSmoothSnapEps = 1.0e-6f;
+        constexpr float kSmoothSnapEps = 2.0e-5f; // above the step where a float near 0.5 stops moving
         const float pitchTarget = paramValue(kPitch);
         const float grainTarget = paramValue(kGrain);
         const float mixTarget = paramValue(kMix);
@@ -176,6 +185,10 @@ public:
         float motionRateSmoothed = m_motionRateSmoothed;
         float outputSmoothed = m_outputSmoothed;
         float textureSmoothed = m_textureSmoothed;
+
+        const bool wantsGrain = grainTarget > 0.001f || textureTarget > 0.001f || spreadTarget > 0.001f;
+        const float fadeStep = 1.0f / (0.020f * static_cast<float>(m_sampleRate));
+        const uint32_t late = m_latencySamples;
 
         for (uint32_t i = 0; i < numFrames; ++i) {
             const float inL = (numInputChannels > 0 && inputs[0]) ? inputs[0][i] : 0.0f;
@@ -216,45 +229,6 @@ public:
                 std::max(8.0f, grainMsFromNorm(grainSmoothed) * 0.001f * static_cast<float>(m_sampleRate));
             const float baseDelay = latencySamples + grainSamples * 0.5f;
 
-            // Complementary Hann taps crossfade at their zero-energy wrap points.
-            // The normalized grain phase makes this behavior sample-rate independent.
-            // When one normalized tap wraps, its window is ~0
-            // and the other tap dominates. No audible discontinuity.
-            float outL = 0.0f;
-            float outR = 0.0f;
-            float winSumL = 0.0f;
-            float winSumR = 0.0f;
-            const float stereoPhaseOffset = spreadSmoothed * 0.0625f;
-            for (size_t t = 0; t < kTapCount; ++t) {
-                float phaseNormL = tapPhase[t] - stereoPhaseOffset;
-                float phaseNormR = tapPhase[t] + stereoPhaseOffset;
-                if (phaseNormL < 0.0f)
-                    phaseNormL += 1.0f;
-                if (phaseNormR >= 1.0f)
-                    phaseNormR -= 1.0f;
-                // Texture OFF raises the Hann window to the sixth power, narrowing
-                // the overlap region where phase interference causes cyclic color.
-                // Texture blends toward the broader Hann overlap for users who want
-                // that motion as an intentional character control.
-                const float baseWinL = 0.5f * (1.0f - std::cos(twoPi * phaseNormL));
-                const float baseWinR = 0.5f * (1.0f - std::cos(twoPi * phaseNormR));
-                const float baseSquaredL = baseWinL * baseWinL;
-                const float baseSquaredR = baseWinR * baseWinR;
-                const float pureWinL = baseSquaredL * baseSquaredL * baseSquaredL;
-                const float pureWinR = baseSquaredR * baseSquaredR * baseSquaredR;
-                const float winL = pureWinL + textureSmoothed * (baseWinL - pureWinL);
-                const float winR = pureWinR + textureSmoothed * (baseWinR - pureWinR);
-                winSumL += winL;
-                winSumR += winR;
-
-                const float readPosL = static_cast<float>(writePos) - baseDelay + phaseNormL * grainSamples;
-                const float readPosR = static_cast<float>(writePos) - baseDelay + phaseNormR * grainSamples;
-                outL += readBuffer(m_buffer, readPosL, bufferMask) * winL;
-                outR += readBuffer(m_bufferR, readPosR, bufferMask) * winR;
-            }
-            outL /= std::max(winSumL, 0.001f);
-            outR /= std::max(winSumR, 0.001f);
-
             const float pitchNorm = pitchSmoothed;
             const float coarseSemitones = -12.0f + pitchNorm * 24.0f;
             const float fineSemitones = fineSmoothed * 2.0f - 1.0f;
@@ -267,7 +241,62 @@ public:
                 coarseSemitones + fineSemitones + std::sin(twoPi * motionPhase) * motionDepthSemitones;
             const float pitchRatio = std::pow(2.0f, pitchSemitones / 12.0f);
             const float delta = pitchRatio - 1.0f;
+            const bool atZero = pitchSemitones == 0.0f && motionDepthSemitones == 0.0f;
 
+            // The pure shift needs a run-up as long as its delay before it can be heard.
+            if (!wantsGrain || m_grainLevel < 1.0f)
+                m_runUp = std::min(m_runUp + 1u, late);
+            else
+                m_runUp = 0;
+            const bool grainWanted = wantsGrain || m_runUp < late;
+            m_grainLevel = std::clamp(m_grainLevel + (grainWanted ? fadeStep : -fadeStep), 0.0f, 1.0f);
+            float pureL = 0.0f, pureR = 0.0f;
+            if (m_runUp > 0) {
+                if (m_runUp == 1)
+                    m_spectral.reset();
+                m_spectral.process(inL, inR, atZero ? 1.0 : static_cast<double>(pitchRatio), pureL, pureR);
+            }
+
+            float grainL = 0.0f, grainR = 0.0f;
+            if (m_grainLevel > 0.0f) {
+                // Complementary Hann taps crossfade at their zero-energy wrap points.
+                // The normalized grain phase makes this behavior sample-rate independent.
+                // When one normalized tap wraps, its window is ~0
+                // and the other tap dominates. No audible discontinuity.
+                float winSumL = 0.0f;
+                float winSumR = 0.0f;
+                const float stereoPhaseOffset = spreadSmoothed * 0.0625f;
+                for (size_t t = 0; t < kTapCount; ++t) {
+                    float phaseNormL = tapPhase[t] - stereoPhaseOffset;
+                    float phaseNormR = tapPhase[t] + stereoPhaseOffset;
+                    if (phaseNormL < 0.0f)
+                        phaseNormL += 1.0f;
+                    if (phaseNormR >= 1.0f)
+                        phaseNormR -= 1.0f;
+                    // Texture OFF raises the Hann window to the sixth power, narrowing
+                    // the overlap region where phase interference causes cyclic color.
+                    // Texture blends toward the broader Hann overlap for users who want
+                    // that motion as an intentional character control.
+                    const float baseWinL = 0.5f * (1.0f - std::cos(twoPi * phaseNormL));
+                    const float baseWinR = 0.5f * (1.0f - std::cos(twoPi * phaseNormR));
+                    const float baseSquaredL = baseWinL * baseWinL;
+                    const float baseSquaredR = baseWinR * baseWinR;
+                    const float pureWinL = baseSquaredL * baseSquaredL * baseSquaredL;
+                    const float pureWinR = baseSquaredR * baseSquaredR * baseSquaredR;
+                    const float winL = pureWinL + textureSmoothed * (baseWinL - pureWinL);
+                    const float winR = pureWinR + textureSmoothed * (baseWinR - pureWinR);
+                    winSumL += winL;
+                    winSumR += winR;
+
+                    const float readPosL = static_cast<float>(writePos) - baseDelay + phaseNormL * grainSamples;
+                    const float readPosR = static_cast<float>(writePos) - baseDelay + phaseNormR * grainSamples;
+                    grainL += readBuffer(m_buffer, readPosL, bufferMask) * winL;
+                    grainR += readBuffer(m_bufferR, readPosR, bufferMask) * winR;
+                }
+                grainL /= std::max(winSumL, 0.001f);
+                grainR /= std::max(winSumR, 0.001f);
+
+            }
             for (size_t t = 0; t < kTapCount; ++t) {
                 tapPhase[t] += delta / grainSamples;
                 // Wrap: when one tap wraps, its Hann window is near 0
@@ -277,12 +306,22 @@ public:
                     tapPhase[t] += 1.0f;
             }
 
-            const float dryL = readBuffer(m_buffer, static_cast<float>(writePos) - latencySamples, bufferMask);
-            const float dryR = readBuffer(m_bufferR, static_cast<float>(writePos) - latencySamples, bufferMask);
-            if (std::fabs(pitchSemitones) < 1.0e-6f) {
-                outL = dryL;
-                outR = dryR;
-            }
+            const auto dryPos = static_cast<size_t>((writePos - static_cast<int>(late)) & bufferMask);
+            const float dryL = m_buffer[dryPos];
+            const float dryR = m_bufferR[dryPos];
+
+            // At rest at zero the sound is the one that came in, faded to once every moved frame has been heard.
+            m_restSamples = atZero ? std::min(m_restSamples + 1u, 2u * late) : 0u;
+            const bool rested = m_restSamples >= (m_grainLevel > 0.0f ? 1u : 2u * late);
+            m_dryLevel = std::clamp(m_dryLevel + (rested ? fadeStep : -fadeStep), 0.0f, 1.0f);
+            if (m_dryLevel == 1.0f && m_restSamples == 2u * late)
+                m_spectral.settle();
+            const auto rounded = [](float x) { return x * x * (3.0f - 2.0f * x); };
+            const float grainShare = rounded(m_grainLevel), dryShare = rounded(m_dryLevel);
+            float outL = pureL + grainShare * (grainL - pureL);
+            float outR = pureR + grainShare * (grainR - pureR);
+            outL += dryShare * (dryL - outL);
+            outR += dryShare * (dryR - outR);
 
             writePos = (writePos + 1) & bufferMask;
 
@@ -304,6 +343,7 @@ public:
         m_writePos = writePos;
         m_tapPhase = tapPhase;
         m_motionPhase = motionPhase;
+        m_shownMotionPhase.store(motionPhase, std::memory_order_relaxed);
         m_pitchSmoothed = pitchSmoothed;
         m_grainSmoothed = grainSmoothed;
         m_mixSmoothed = mixSmoothed;
@@ -404,6 +444,8 @@ public:
     bool resizeEditor(int, int) override { return false; }
 
     const PluginInfo& getInfo() const override { return m_info; }
+    /// Where the Motion wave is in its cycle now, 0..1, for the editor's picture.
+    float getMotionPhase() const { return m_shownMotionPhase.load(std::memory_order_relaxed); }
     uint32_t getLatencySamples() const override { return m_latencySamples; }
     uint32_t getTailSamples() const override { return m_latencySamples * 2u; }
     WatchdogStats getWatchdogStats() const override { return {}; }
@@ -449,6 +491,13 @@ private:
         for (size_t i = 0; i < kTapCount; ++i)
             m_tapPhase[i] = static_cast<float>(i) / static_cast<float>(kTapCount);
         m_motionPhase = 0.0f;
+        m_spectral.reset();
+        const bool grains = paramValue(kGrain) > 0.001f || paramValue(kTexture) > 0.001f || paramValue(kSpread) > 0.001f;
+        const bool atZero = paramValue(kPitch) == 0.5f && paramValue(kFine) == 0.5f && paramValue(kMotion) == 0.0f;
+        m_grainLevel = grains ? 1.0f : 0.0f;
+        m_runUp = grains ? 0u : m_latencySamples;
+        m_dryLevel = atZero ? 1.0f : 0.0f;
+        m_restSamples = atZero ? 2u * m_latencySamples : 0u;
         // Snap smoothers to the current targets so load/activate doesn't glide.
         m_pitchSmoothed = paramValue(kPitch);
         m_grainSmoothed = paramValue(kGrain);
@@ -472,6 +521,12 @@ private:
     int m_writePos = 0;
     std::array<float, kTapCount> m_tapPhase{0.0f, 0.5f};
     float m_motionPhase = 0.0f;
+    SpectralPitch m_spectral;
+    float m_grainLevel = 0.0f;   ///< 1 = all taps, 0 = the pure shift
+    uint32_t m_runUp = 0;        ///< samples the pure shift has been fed, up to its delay
+    float m_dryLevel = 0.0f;     ///< 1 = the sound that came in, at rest at zero
+    uint32_t m_restSamples = 0;  ///< how long the pitch has rested at zero
+    std::atomic<float> m_shownMotionPhase{0.0f};
 
     // Smoothed automatable params. Drift reads Pitch/Grain/Mix per-sample; without
     // smoothing, automating Mix (a dry/wet gain crossfade) or Pitch/Grain zippers.

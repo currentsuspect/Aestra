@@ -969,6 +969,8 @@ void AudioSettingsPage::startAsyncDeviceLoad() {
                     name = "ALSA";
                 else if (types[i] == AudioDriverType::JACK)
                     name = "JACK";
+                else if (types[i] == AudioDriverType::DUMMY)
+                    name = "No sound";
 
                 data.driverTypes.push_back({name, static_cast<int>(types[i])});
             }

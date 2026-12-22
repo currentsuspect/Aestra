@@ -459,6 +459,7 @@ void AudioClipEditorPanel::syncToolButtons() {
     m_pieceButtons[kDuplicate]->setEnabled(picked);
     m_pieceButtons[kRemove]->setEnabled(picked && list.pieces.size() > 1);
     m_pieceButtons[3]->setEnabled(list.pieces.size() > 1);
+    syncPieceRoom();
     repaint();
 }
 

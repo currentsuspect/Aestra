@@ -18,6 +18,7 @@ namespace Audio {
 
 namespace {
 constexpr float kSideMargin = 4.0f;    // with the panel's 16 px: the 20 px the strips sit in from the edge
+constexpr float kHeroFirst = 60.0f; // the hero gets at least this before the overview gets any
 constexpr float kOverviewH = 34.0f;
 constexpr float kOverviewGap = 10.0f;
 constexpr float kBoundaryHitPx = 5.0f; // a click this close to a piece boundary acts on it
@@ -164,14 +165,18 @@ void ClipPiecesView::zoomStep(int direction) {
     setZoom(M::stepZoom(m_zoom, direction));
 }
 
+bool ClipPiecesView::hasOverview() const {
+    return getBounds().height >= kOverviewH + kOverviewGap + kHeroFirst;
+}
+
 NUIRect ClipPiecesView::overviewRect() const {
     const auto b = getBounds();
-    return {b.x + kSideMargin, b.y, std::max(0.0f, b.width - kSideMargin * 2.0f), kOverviewH};
+    return {b.x + kSideMargin, b.y, std::max(0.0f, b.width - kSideMargin * 2.0f), hasOverview() ? kOverviewH : 0.0f};
 }
 
 NUIRect ClipPiecesView::heroRect() const {
     const auto b = getBounds();
-    const float top = b.y + kOverviewH + kOverviewGap;
+    const float top = hasOverview() ? b.y + kOverviewH + kOverviewGap : b.y;
     return {b.x + kSideMargin, top, std::max(0.0f, b.width - kSideMargin * 2.0f), std::max(0.0f, b.bottom() - top)};
 }
 
@@ -230,6 +235,8 @@ void ClipPiecesView::drawPeaks(NUIRenderer& renderer, const NUIRect& rect, uint6
 }
 
 void ClipPiecesView::drawOverview(NUIRenderer& renderer) {
+    if (!hasOverview())
+        return;
     const NUIRect strip = overviewRect();
     renderer.fillRect(strip, themed("timelineBed"));
     drawPeaks(renderer, strip, 0, m_sourceFrames, false, themed("textMuted"));
@@ -267,14 +274,15 @@ void ClipPiecesView::drawGrid(NUIRenderer& renderer, const NUIRect& hero, const 
     const NUIColor muted = themed("textMuted");
     const double step = gridStepSeconds(win.length / m_sourceRate / hero.width);
     const double stepFrames = step * m_sourceRate;
-    const float start0 = heroXOfFrame(static_cast<double>(startFrame()));
+    const float start0 = heroXOfFrame(static_cast<double>(startFrame())), end0 = heroXOfFrame(static_cast<double>(endFrame()));
     for (double f = std::ceil(win.start / stepFrames) * stepFrames; f < win.start + win.length; f += stepFrames) {
         const float x = hero.x + static_cast<float>(M::frameToX(f, win, hero.width));
         renderer.fillRect({std::floor(x), hero.y, 1.0f, hero.height}, muted.withAlpha(0.16f));
         const std::string label = secondsLabel(f / m_sourceRate);
         const float w = renderer.measureText(label, 10.0f).width;
         const NUIRect box{x + 3.0f, hero.y + 2.0f, w, 12.0f};
-        const bool underGrip = (box.right() > start0 - kGripW && box.x < start0 + kGripW) && box.y < hero.y + kGripH;
+        const auto under = [&box](float gripX) { return box.right() > gripX - kGripW - 2.0f && box.x < gripX + kGripW + 2.0f; };
+        const bool underGrip = under(start0) || under(end0);
         if (box.right() <= hero.right() && !underGrip)
             renderer.drawText(label, {box.x, box.y}, 10.0f, muted);
     }
@@ -331,12 +339,15 @@ void ClipPiecesView::drawHero(NUIRenderer& renderer) {
         renderer.fillRect({hero.x, hero.y, std::min(sx, hero.right()) - hero.x, hero.height}, shade);
     if (ex < hero.right())
         renderer.fillRect({std::max(ex, hero.x), hero.y, hero.right() - std::max(ex, hero.x), hero.height}, shade);
-    const auto drawHandle = [&](float x, bool top) {
+    // Both grips sit at the top and point into the clip, like the brackets around what is kept; two notches say they are held.
+    const auto drawHandle = [&](float x, bool isStart) {
         if (x < hero.x - 1.0f || x > hero.right() + 1.0f)
             return;
         renderer.fillRect({x - kBarW * 0.5f, hero.y, kBarW, hero.height}, accent);
-        const float gx = std::clamp(x - kGripW * 0.5f, hero.x, std::max(hero.x, hero.right() - kGripW));
-        renderer.fillRoundedRect({gx, top ? hero.y : hero.bottom() - kGripH, kGripW, kGripH}, 3.0f, accent);
+        const float gx = std::clamp(isStart ? x - kBarW * 0.5f : x + kBarW * 0.5f - kGripW, hero.x, std::max(hero.x, hero.right() - kGripW));
+        renderer.fillRoundedRect({gx, hero.y, kGripW, kGripH}, 3.0f, accent);
+        for (const float notch : {4.0f, 7.0f})
+            renderer.fillRect({gx + notch, hero.y + 5.0f, 1.0f, kGripH - 10.0f}, themed("textOnPrimary").withAlpha(0.75f));
     };
     drawHandle(sx, true);
     drawHandle(ex, false);
@@ -371,8 +382,15 @@ bool ClipPiecesView::trimHandleAt(const NUIPoint& position, Handle& handle) cons
         return false;
     const float sd = std::fabs(position.x - heroXOfFrame(static_cast<double>(startFrame())));
     const float ed = std::fabs(position.x - heroXOfFrame(static_cast<double>(endFrame())));
-    if (std::min(sd, ed) > kHandleHitPx)
-        return false;
+    if (std::min(sd, ed) > kHandleHitPx) {
+        // The grips reach further into the clip than the bars' own reach: anywhere on one takes it.
+        if (position.y > hero.y + kGripH || std::min(sd, ed) > kGripW)
+            return false;
+        const bool inside = position.x > heroXOfFrame(static_cast<double>(startFrame())) &&
+                            position.x < heroXOfFrame(static_cast<double>(endFrame()));
+        if (!inside)
+            return false;
+    }
     handle = sd < ed ? Handle::Start : Handle::End; // both on one spot (a clip squeezed to nothing): the end moves
     return true;
 }

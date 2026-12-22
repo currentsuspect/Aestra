@@ -361,7 +361,8 @@ void NUIDragDropManager::updateCurrentTarget(const NUIPoint& position) {
 
 bool NUIDragDropManager::targetShowsLanding() const {
     const auto target = m_currentTarget.lock();
-    return target && target->drawsLandingPreview() &&
+    // A project opens rather than lands: there is no preview of it, so its card stays by the pointer.
+    return target && target->drawsLandingPreview() && m_dragData.type != DragDataType::Project &&
            (m_currentFeedback == DropFeedback::Copy || m_currentFeedback == DropFeedback::Move);
 }
 

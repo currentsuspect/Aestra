@@ -1,6 +1,7 @@
 #include "EffectChain.h"
 
 #include "PluginManager.h"
+#include "PluginPictureFeed.h"
 #include "RealtimeThreadGuard.h"
 #include "AestraLog.h"
 
@@ -59,8 +60,11 @@ void reserveMintedPluginInstanceId(uint64_t seenId) {
 namespace {
 bool processPluginNoexcept(IPluginInstance& plugin, const float* const* inputs, float** outputs,
                            uint32_t numInputChannels, uint32_t numOutputChannels, uint32_t numFrames) noexcept {
+    PluginPictureFeed* feed = plugin.pictureFeed(); // read by the open editor; idle when there is none
+    const bool watched = feed && feed->captureInput(inputs, numInputChannels, numFrames);
     try {
         plugin.process(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
+        if (watched) feed->captureOutput(outputs, numOutputChannels, numFrames);
         return true;
     } catch (...) {
         return false;
@@ -1042,6 +1046,9 @@ void EffectChain::reset() {
     // 2. Reboot each plugin to clear internal buffers (delay lines, etc.)
     for (size_t i_ = 0, n_ = slotCount(); i_ < n_; ++i_) {
         auto& slot = at(i_);
+        if (slot.faultState) {
+            slot.faultState->blend.restart();
+        }
         if (slot.plugin) {
             // Check if active before resetting?
             if (slot.plugin->isActive()) {

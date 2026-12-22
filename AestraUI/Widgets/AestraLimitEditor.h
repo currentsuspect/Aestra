@@ -5,6 +5,7 @@
 #include "EmberControls.h"
 #include "NUITypes.h"
 #include "PluginHost.h"
+#include "PluginPicture.h"
 
 #include <array>
 #include <memory>
@@ -26,28 +27,26 @@ public:
 
 private:
     void layoutControls();
-    void drawHistory(NUIRenderer& renderer, bool bypassed);
+    void drawPicture(NUIRenderer& renderer, bool bypassed);
     void drawMeters(NUIRenderer& renderer, bool bypassed);
 
     std::shared_ptr<Aestra::Audio::IPluginInstance> m_instance;
+    EditorKit::PictureHistory m_history;
+    EditorKit::PictureHandle m_handle; ///< on the ceiling line: up and down sets Ceiling
     EditorKit::EmberKnobBoard m_board;
     EditorKit::EmberSegments m_releaseMode;
 
-    NUIRect m_historyRect;
+    NUIRect m_well;
     NUIRect m_meterRects[2]; // In, Out
     NUIPoint m_origin;
 
-    // The last ~4 s of gain reduction (positive dB), one bar per sample, newest last.
-    static constexpr int kHistoryBars = 90;
-    std::array<float, kHistoryBars> m_history{};
     float m_grDisplayDb = 0.0f;
     float m_inputDisplay = 0.0f;
     float m_outputDisplay = 0.0f;
     double m_meterTimer = 0.0;
-    double m_historyTimer = 0.0;
 
-    static constexpr float kWinW = 520.0f;
-    static constexpr float kContentH = 334.0f;
+    static constexpr float kWinW = 600.0f;
+    static constexpr float kContentH = 398.0f;
     static constexpr float kWinH = kContentH + 2.0f * AestraPanelWindow::TITLE_BAR_H; // two-row header
 };
 

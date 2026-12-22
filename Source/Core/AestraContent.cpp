@@ -587,7 +587,7 @@ void AestraContent::setupTrackManagerUI() {
     });
 
     // Wire up TrackManagerUI internal toggles to centralized authority (v3.1)
-    m_trackManagerUI->setOnImportFailed([this](const std::string& message) { showToast(message); });
+    m_trackManagerUI->setOnImportFailed([this](const std::string& message) { showToast(message); }); m_trackManagerUI->setOnProjectDropped([this](const std::string& path) { if (onOpenProjectRequested) onOpenProjectRequested(path); }); wireMidiDrops();
     m_trackManagerUI->setOnToggleMixer([this]() { toggleView(Audio::ViewType::Mixer); });
     m_trackManagerUI->setOnTogglePianoRoll([this]() { toggleView(Audio::ViewType::PianoRoll); });
     m_trackManagerUI->setOnOpenPatternInPianoRoll(
@@ -825,9 +825,9 @@ void AestraContent::setupBrowserPanels() {
         AESTRA_LOG_DEBUG("File opened: " + file.path);
         if (file.type == AestraUI::FileType::ProjectFile) { // a project opens as a project, never as a sample
             if (onOpenProjectRequested) onOpenProjectRequested(file.path);
-            return;
-        }
-        loadSampleIntoSelectedTrack(file.path);
+        } else if (file.type == AestraUI::FileType::MidiFile) {
+            importMidiFile(file.path);
+        } else loadSampleIntoSelectedTrack(file.path);
     });
     m_fileBrowser->setOnSoundPreview([this](const AestraUI::FileItem& file) {
         AESTRA_LOG_DEBUG("Sound preview requested: " + file.path);
@@ -1357,7 +1357,7 @@ void AestraContent::setupArsenalPanels() {
         setDirty(true);
     });
     m_audioClipEditorPanel->setOnDragEnd([this]() { m_sampleEditorDragging = false; });
-    m_audioClipEditorPanel->setMinimumPanelSize(660.0f, 600.0f);
+    m_audioClipEditorPanel->setMinimumPanelSize(480.0f, 320.0f); // the sample editor's: they share one size
     m_audioClipEditorPanel->setOnResizeMove([this](const AestraUI::NUIRect& proposed) {
         m_sampleEditorRect = clampRectToAllowed(proposed, computePlacementRegion());
         if (m_audioClipEditorPanel)
@@ -1457,7 +1457,7 @@ void AestraContent::setupArsenalPanels() {
     });
     m_sequencerPanel->setOnPluginDropped([this](const std::string& pluginId) { return loadInstrumentToArsenal(pluginId); });
     m_sequencerPanel->setOnPluginDroppedToUnit([this](UnitID unitId, const std::string& pluginId) { return loadInstrumentIntoArsenalUnit(unitId, pluginId); });
-    m_sequencerPanel->setOnSampleDroppedToUnit([this](UnitID unitId, const std::string& samplePath) { loadSampleIntoUnitAsync(unitId, samplePath, false); });
+    m_sequencerPanel->setOnSampleDroppedToUnit([this](UnitID unitId, const std::string& samplePath) { dropFileOnArsenal(unitId, samplePath); });
     wireArsenalKit(); // Browse a folder (AestraContentKit.cpp)
     wireArsenalSoundSets(*m_sequencerPanel, m_fileBrowser, m_trackManager, [this]() { setDirty(true); });
     m_sequencerPanel->setOnSelectedUnitChanged([this](UnitID unitId) {
@@ -1483,7 +1483,7 @@ void AestraContent::setupArsenalPanels() {
         const double positionSeconds = std::max(0.0, beat * (60.0 / bpm));
         m_trackManager->setPosition(positionSeconds);
         m_trackManager->setPlayStartPosition(positionSeconds);
-        if (m_audioEngine) {
+        if (m_audioEngine && !m_trackManager->isPlaying()) { // playing, the app's ScrubSeek moves it
             m_audioEngine->setGlobalSamplePos(
                 static_cast<uint64_t>(positionSeconds * static_cast<double>(m_audioEngine->getSampleRate())));
         }
@@ -2192,8 +2192,8 @@ void AestraContent::onResize(int width, int height) {
     if ((m_sampleEditorPanel && m_sampleEditorPanel->isVisible()) ||
         (m_audioClipEditorPanel && m_audioClipEditorPanel->isVisible())) {
         if (m_sampleEditorRect.x == 0.0f && m_sampleEditorRect.y == 0.0f) {
-            m_sampleEditorRect.width = std::min(760.0f, region.width);
-            m_sampleEditorRect.height = std::min(620.0f, region.height);
+            m_sampleEditorRect.width = std::min(760.0f, std::max(480.0f, region.width * 0.8f)); // clear of the edges
+            m_sampleEditorRect.height = std::min(620.0f, std::max(320.0f, region.height * 0.8f));
             m_sampleEditorRect.x = region.x + (region.width - m_sampleEditorRect.width) * 0.5f;
             m_sampleEditorRect.y = region.y + (region.height - m_sampleEditorRect.height) * 0.5f;
         }
@@ -3417,9 +3417,7 @@ void AestraContent::updatePatternLoopLength(PatternID patternId) {
 }
 
 void AestraContent::handleTransportPlayRequest() {
-    if (m_sequencerPanel && m_sequencerPanel->isVisible() && resolveTransportFocus() == ViewFocus::Arsenal) {
-        noteEmptySounds(m_sequencerPanel->emptyUnits(true)); // Play over a silent sampler that has steps
-    }
+    if (resolveTransportFocus() == ViewFocus::Arsenal) noteArsenalPlay(); // a silent Play says why
     if (resolveTransportFocus() != ViewFocus::Timeline || !m_trackManager) {
         playFromCurrentFocus();
         return;
@@ -4108,6 +4106,8 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
             }
 
             auto& unitManager = self->m_trackManager->getUnitManager();
+            auto sampleCommand = std::make_shared<Audio::LoadSampleCommand>(unitManager, unitId, samplePath);
+            sampleCommand->capturePrevious();
             if (!decoded ||
                 !unitManager.setUnitAudioClipFromDecoded(unitId, samplePath, std::move(decodedData), sampleRate,
                                                          numChannels, std::move(previewWaveform), durationSeconds)) {
@@ -4121,8 +4121,6 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
             // A new sample invalidates keep-length renders: re-render the notes already written.
             self->m_trackManager->prewarmSamplerKeepLength(false);
 
-            auto sampleCommand = std::make_shared<Audio::LoadSampleCommand>(
-                unitManager, unitId, samplePath);
             sampleCommand->markExecuted(previousSamplePath, previousUnitName, previousUnitEnabled);
             self->applyKitSoundSource(unitId, generation, *sampleCommand); // a kit's folder joins the same undo step
             self->m_trackManager->getCommandHistory().pushExecuted(sampleCommand);

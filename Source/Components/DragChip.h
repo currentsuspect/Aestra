@@ -8,9 +8,11 @@
 
 #include "../AestraUI/Core/NUIDragDrop.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
+#include "../AestraUI/Core/NUIGlyphs.h"
 #include "../AestraUI/Core/PanelMotion.h"
 #include "../AestraUI/Graphics/NUIDepth.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
+#include "../AestraUI/Widgets/PaletteDraw.h"
 #include "TextFit.h"
 
 #include <algorithm>
@@ -98,6 +100,7 @@ private:
             r.fillRoundedRect({b.x + 4.0f, b.y + 5.5f, 6.0f, 3.0f}, 1.5f, ink);
             r.fillRoundedRect({b.x + 8.0f, b.y + 2.0f, 6.0f, 3.0f}, 1.5f, ink);
             break;
+        case DragDataType::Project: PaletteDraw::icon(r, Glyphs::kAestraMark, b, ink); break;
         case DragDataType::Plugin: {
             const NUIPoint c{b.x + kGlyph * 0.5f, b.y + kGlyph * 0.5f};
             r.strokeCircle(c, 5.5f, 1.5f, ink);

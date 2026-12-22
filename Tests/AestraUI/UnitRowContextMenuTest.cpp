@@ -12,10 +12,12 @@
 #include "PatternSource.h"
 #include "TrackManager.h"
 #include "UnitRow.h"
+#include "../../Tests/Support/NullRenderer.h"
 
 #include <iostream>
 #include <memory>
 #include <string>
+#include <vector>
 
 using namespace AestraUI;
 
@@ -82,9 +84,42 @@ constexpr float kRowY = 28.0f;
 constexpr float kNameX = 60.0f;   // inside the control area, left of the pills
 constexpr float kGridX = 450.0f;  // on the step grid (the control block is 330 px wide at this width)
 
+// Owner, 22 Dec 2026: the last row's name was written below the Arsenal panel. A row half scrolled out of the list draws
+// no text outside it: each drawText must be under a clip that ends inside the list.
+struct ClipSpy : Aestra::Testing::NullRenderer {
+    NUIRect list;
+    float dy = 0.0f;
+    bool clipped = false;
+    NUIRect clip;
+    std::string spilled;
+    int drawn = 0;
+    void pushTransform(float, float y, float = 1.0f) override { dy += y; stack.push_back(y); }
+    void popTransform() override { if (!stack.empty()) { dy -= stack.back(); stack.pop_back(); } }
+    void setClipRect(const NUIRect& r) override { clipped = true; clip = NUIRect(r.x, r.y + dy, r.width, r.height); }
+    void clearClipRect() override { clipped = false; }
+    void drawText(const std::string& text, const NUIPoint&, float, const NUIColor&) override {
+        ++drawn;
+        if (!clipped || clip.bottom() > list.bottom() + 0.5f || clip.y < list.y - 0.5f) spilled += "[" + text + "]";
+    }
+    std::vector<float> stack;
+};
+
+void testAHalfScrolledRowStaysInTheList() {
+    for (const float y : {380.0f, 60.0f}) { // cut at the bottom, cut at the top
+        Rig rig(Aestra::Audio::UnitType::Sampler);
+        rig.row->setBounds({0, y, 700, 44});
+        rig.row->setViewport({0, 80, 700, 320});
+        ClipSpy spy;
+        spy.list = {0, 80, 700, 320};
+        rig.row->onRender(spy);
+        check(spy.drawn > 0 && spy.spilled.empty(), "a row cut by the list's edge writes nothing past it " + spy.spilled);
+    }
+}
+
 } // namespace
 
 int main() {
+    testAHalfScrolledRowStaysInTheList();
     {
         Rig r(Aestra::Audio::UnitType::Sampler);
         r.row->onMouseEvent(rightPress(kNameX, kRowY));

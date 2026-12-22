@@ -7,6 +7,7 @@
 #include "PluginEditorKit.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <iterator>
@@ -35,6 +36,9 @@ float waveAt(int wave, float p) {
     }
 }
 
+constexpr double kPastSeconds = 1.9, kComingSeconds = 0.9;
+constexpr size_t kColumns = 112;
+
 // Divisions in beats, in the plugins' index order (AestraDelay / AestraLFO share the table).
 float divisionBeats(int index) {
     static const float kBeats[13] = {4.0f, 2.0f, 1.0f, 0.25f, 0.5f, 0.125f, 3.0f, 1.5f, 0.75f, 0.375f,
@@ -45,7 +49,7 @@ float divisionBeats(int index) {
 } // namespace
 
 AestraLFOEditor::AestraLFOEditor(std::shared_ptr<Aestra::Audio::IPluginInstance> instance)
-    : m_instance(std::move(instance)) {
+    : m_instance(std::move(instance)), m_history(m_instance, kColumns, kPastSeconds / kColumns), m_levels(kColumns, 1.0f) {
     setId("AestraLFOEditor");
     setPanelTitle("LFO");
     setTwoRowHeader(true);
@@ -83,11 +87,11 @@ void AestraLFOEditor::layoutControls() {
     m_target.rect = NUIRect(ox + 12.0f, oy + 12.0f, 240.0f, 24.0f);
     m_sync.rect = NUIRect(ox + 420.0f, oy + 12.0f, 128.0f, 24.0f);
     m_wave.rect = NUIRect(ox + 12.0f, oy + 44.0f, 536.0f, 24.0f);
-    m_well = NUIRect(ox + 12.0f, oy + 76.0f, 536.0f, 100.0f);
+    m_well = NUIRect(ox + 12.0f, oy + 76.0f, 536.0f, 180.0f);
 
     using K = EditorKit::EmberKnobBoard;
     m_board.clear();
-    m_board.layoutRow({ox + 12.0f, oy + 188.0f}, 536.0f,
+    m_board.layoutRow({ox + 12.0f, oy + 268.0f}, 536.0f,
                       {K::Group{"Rate", {{LFO::kRateHz, "Rate"}, K::slot(96.0f)}},
                        K::Group{"Shape", {{LFO::kDepth, "Depth"}, {LFO::kPhase, "Phase"}, {LFO::kSmooth, "Smooth"}}}});
     // The Division menu sits in the slot after the Rate knob: a caption, then the control.
@@ -99,13 +103,21 @@ void AestraLFOEditor::onUpdate(double deltaTime) {
     AestraPanelWindow::onUpdate(deltaTime);
     m_meterTimer += deltaTime;
     if (m_meterTimer < 1.0 / 30.0) return;
+    m_history.update(m_meterTimer);
     m_meterTimer = 0.0;
     if (auto lfo = std::dynamic_pointer_cast<LFO>(m_instance))
-        m_level += (std::clamp(lfo->getLfoLevel(), 0.0f, 1.0f) - m_level) * 0.5f;
+        m_level = std::clamp(lfo->getLfoLevel(), 0.0f, 1.0f);
+    const size_t fresh = static_cast<size_t>(std::min<uint64_t>(m_history.count() - m_seen, kColumns));
+    m_seen = m_history.count();
+    std::rotate(m_levels.begin(), m_levels.begin() + static_cast<std::ptrdiff_t>(fresh), m_levels.end());
+    std::fill(m_levels.end() - static_cast<std::ptrdiff_t>(fresh), m_levels.end(), m_level);
+    float loudest = 0.02f;
+    for (size_t i = 0; i < kColumns; ++i) loudest = std::max(loudest, m_history.at(i).inPeak());
+    m_scale += (loudest - m_scale) * (loudest > m_scale ? 0.5f : 0.03f);
     repaint();
 }
 
-void AestraLFOEditor::drawShape(NUIRenderer& renderer, bool bypassed) {
+void AestraLFOEditor::drawPicture(NUIRenderer& renderer, bool bypassed) {
     const auto c = EditorKit::emberColors();
     const NUIRect& w = m_well;
     EditorKit::drawWell(renderer, w);
@@ -126,38 +138,70 @@ void AestraLFOEditor::drawShape(NUIRenderer& renderer, bool bypassed) {
     const float phase = m_instance->getParameter(LFO::kPhase);
     const float tau = LFO::smoothMsFromNorm(m_instance->getParameter(LFO::kSmooth)) * 0.001f;
 
-    const float gx0 = w.x + 44.0f, gw = w.width - 56.0f, gy0 = w.y + 10.0f, gh = w.height - 28.0f;
+    const float gx0 = w.x + 44.0f, gw = w.width - 56.0f, gy0 = w.y + 14.0f, gh = w.height - 40.0f;
     const char* top[3] = {"100%", "L", "20 kHz"};
     const char* bottom[3] = {"0%", "R", "-6 oct"};
     EditorKit::drawTextRight(renderer, top[target], w.x + 38.0f, gy0 + 2.0f, 9.0f, c.inkMuted);
     EditorKit::drawTextRight(renderer, bottom[target], w.x + 38.0f, gy0 + gh - 2.0f, 9.0f, c.inkMuted);
-    renderer.fillRect(NUIRect(gx0, std::round(gy0 + gh * 0.5f), gw, 1.0f), c.gridMinor);
-    renderer.fillRect(NUIRect(std::round(gx0 + gw * 0.5f), gy0, 1.0f, gh), c.gridMinor);
+    renderer.fillRect(NUIRect(gx0, std::round(target == 1 ? gy0 + gh * 0.5f : gy0 + gh), gw, 1.0f), c.gridMajor);
+    const auto tx = [&](double seconds) { // 0 is now
+        return gx0 + gw * static_cast<float>((seconds + kPastSeconds) / (kPastSeconds + kComingSeconds));
+    };
 
-    // Two cycles: the wave offset by Phase, slewed by Smooth, scaled by Depth. Volume and Cutoff hang down from the
-    // top by (1 - u) x Depth; Pan swings about the middle.
-    constexpr int kSteps = 400;
-    static NUIPoint pts[kSteps + 1];
-    float y = waveAt(wave, phase);
-    for (int i = 0; i <= kSteps; ++i) {
-        const float p = static_cast<float>(i) / kSteps * 2.0f + phase;
-        const float t = waveAt(wave, p);
-        const float dt = period * 2.0f / kSteps;
-        const float a = tau > 0.0f ? 1.0f - std::exp(-dt / tau) : 1.0f;
-        y += (t - y) * a;
-        float out;
-        if (target == 1) out = 0.5f - 0.5f * y * depth;
-        else out = 1.0f - depth * (1.0f - (0.5f + 0.5f * y));
-        pts[i] = {gx0 + static_cast<float>(i) / kSteps * gw, target == 1 ? gy0 + out * gh : gy0 + (1.0f - out) * gh};
+    // The sound that has passed under the shape: as it came (bone) and as it left (teal). Pan shows left up, right down.
+    const float barW = tx(m_history.columnSeconds()) - tx(0.0);
+    const auto tall = [&](float level) { return std::min(1.0f, level / m_scale) * gh * 0.96f; };
+    for (size_t age = 0; age < kColumns; ++age) {
+        const auto& column = m_history.at(age);
+        const float x = tx(-static_cast<double>(age + 1) * m_history.columnSeconds());
+        const auto bar = [&](float left, float right, NUIColor color) {
+            const float up = tall(left) * (target == 1 ? 0.5f : 1.0f), down = target == 1 ? tall(right) * 0.5f : 0.0f;
+            const float floor = target == 1 ? gy0 + gh * 0.5f : gy0 + gh;
+            if (up + down > 0.5f) renderer.fillRect(NUIRect(x, floor - up, barW - 1.0f, up + down), color);
+        };
+        if (target == 1) {
+            bar(column.in[0], column.in[1], c.inkSoft.withAlpha(0.2f));
+            bar(column.out[0], column.out[1], bypassed ? c.inkOff : c.meter.withAlpha(0.8f));
+        } else {
+            bar(column.inPeak(), 0.0f, c.inkSoft.withAlpha(0.2f));
+            bar(column.outPeak(), 0.0f, bypassed ? c.inkOff : c.meter.withAlpha(0.8f));
+        }
     }
-    renderer.drawPolyline(pts, kSteps + 1, 2.0f, bypassed ? c.inkOff : c.secondary);
-    // The live position: a square on the curve, where its height matches the LFO's current level.
-    const float liveOut = target == 1 ? 0.5f - 0.5f * (2.0f * m_level - 1.0f) * depth : 1.0f - depth * (1.0f - m_level);
-    const float liveY = target == 1 ? gy0 + liveOut * gh : gy0 + (1.0f - liveOut) * gh;
-    int best = 0;
-    for (int i = 0; i <= kSteps / 2; ++i)
-        if (std::fabs(pts[i].y - liveY) < std::fabs(pts[best].y - liveY)) best = i;
-    renderer.fillRect(NUIRect(pts[best].x - 3.0f, pts[best].y - 3.0f, 6.0f, 6.0f), bypassed ? c.inkOff : c.meter);
+
+    // The shape itself, from where the plugin says it is now: solid where it has been, thin where it is going.
+    // Volume and Cutoff hang down from the top by (1 - level) x Depth; Pan swings about the middle.
+    const auto yOf = [&](float level) {
+        const float out = target == 1 ? 0.5f - 0.5f * (2.0f * level - 1.0f) * depth : depth * (1.0f - level);
+        return gy0 + out * gh;
+    };
+    constexpr int kPast = 380, kComing = 180;
+    const bool random = wave == 5;
+    const float now = lfo ? lfo->getCyclePhase() : phase;
+    std::array<NUIPoint, kPast + kComing + 1> pts;
+    const double dt = (kPastSeconds + kComingSeconds) / (kPast + kComing);
+    float y = waveAt(wave, now + static_cast<float>(-kPastSeconds / period));
+    if (tau > 0.0f) // let the slew settle before the first point
+        for (int i = -200; i < 0; ++i)
+            y += (waveAt(wave, now + static_cast<float>((-kPastSeconds + i * dt) / period)) - y) *
+                 (1.0f - std::exp(-static_cast<float>(dt) / tau));
+    for (int i = 0; i <= kPast + kComing; ++i) {
+        const double s = -kPastSeconds + i * dt;
+        float level;
+        if (random) { // sample and hold cannot be foretold: draw what was, column by column
+            const auto age = static_cast<size_t>(std::max(0.0, -s) / m_history.columnSeconds());
+            level = m_levels[kColumns - 1 - std::min(age, kColumns - 1)];
+        } else {
+            y += (waveAt(wave, now + static_cast<float>(s / period)) - y) *
+                 (tau > 0.0f ? 1.0f - std::exp(-static_cast<float>(dt) / tau) : 1.0f);
+            level = 0.5f + 0.5f * y;
+        }
+        pts[static_cast<size_t>(i)] = {tx(s), yOf(level)};
+    }
+    renderer.drawPolyline(pts.data(), kPast + 1, 2.0f, bypassed ? c.inkOff : c.ink);
+    if (!random) renderer.drawPolyline(pts.data() + kPast, kComing + 1, 1.2f, c.inkMuted);
+    renderer.fillRect(NUIRect(std::round(tx(0.0)), gy0 - 6.0f, 1.0f, gh + 6.0f), c.inkSoft);
+    renderer.fillCircle({tx(0.0), pts[kPast].y}, 5.0f, bypassed ? c.inkOff : c.ink);
+    EditorKit::drawTextLeft(renderer, "Now", tx(0.0) + 6.0f, w.bottom() - 11.0f, 10.0f, c.inkMuted);
 
     char buf[64];
     const std::string& divName = EditorKit::noteDivisionLabels()[static_cast<size_t>(div)];
@@ -166,8 +210,7 @@ void AestraLFOEditor::drawShape(NUIRenderer& renderer, bool bypassed) {
                       static_cast<int>(std::lround(bpm)));
     else if (synced) std::snprintf(buf, sizeof(buf), "%s", divName.c_str());
     else std::snprintf(buf, sizeof(buf), "%.2f Hz - %.2f s", static_cast<double>(hz), static_cast<double>(period));
-    EditorKit::drawTextRight(renderer, buf, w.right() - 10.0f, w.bottom() - 9.0f, 11.0f, c.inkMuted);
-    EditorKit::drawTextLeft(renderer, "2 cycles", gx0, w.bottom() - 9.0f, 11.0f, c.inkMuted);
+    EditorKit::drawTextLeft(renderer, buf, gx0, w.bottom() - 11.0f, 11.0f, c.inkMuted);
 }
 
 void AestraLFOEditor::drawContent(NUIRenderer& renderer, const NUIRect& contentRect) {
@@ -180,7 +223,7 @@ void AestraLFOEditor::drawContent(NUIRenderer& renderer, const NUIRect& contentR
     m_target.draw(renderer, *m_instance, hoverPoint(), bypassed);
     m_sync.draw(renderer, *m_instance, hoverPoint(), bypassed);
     m_wave.draw(renderer, *m_instance, hoverPoint(), bypassed);
-    drawShape(renderer, bypassed);
+    drawPicture(renderer, bypassed);
 
     m_board.setEnabled(LFO::kRateHz, !synced);
     m_board.setValueText(LFO::kRateHz, synced ? "Sync" : "");

@@ -946,6 +946,10 @@ int runSeed(const Options& opt, uint64_t seed, const fs::path& dir, const std::v
 } // namespace
 
 int main(int argc, char** argv) {
+#ifndef _WIN32
+    // Run by hand too, its bounces must not land in the person's own Documents/Aestra/Renders.
+    ::setenv("HOME", Aestra::Tests::makeUniqueTempDirectory("fuzz_home").string().c_str(), 1);
+#endif
     Options opt;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];

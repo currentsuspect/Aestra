@@ -512,7 +512,7 @@ void AestraApp::initializeContent() {
     m_content = std::make_shared<AestraContent>();
     m_content->setPlatformBridge(m_windowManager->getWindow());
     m_content->onOpenProjectRequested = [this](const std::string& path) {
-        confirmLeaveProject("opening another project", [this, path]() { openProjectWithProgress(path); });
+        enqueueMainThreadTask([this, path] { confirmLeaveProject("opening another project", [this, path]() { openProjectWithProgress(path); }); }); // not inside the click or drop that asked
     };
     m_content->setAudioStatus(m_audioController->isInitialized());
     if (m_audioController->getEngine()) {
@@ -1734,11 +1734,10 @@ void AestraApp::run() {
                 auto engine = m_audioController->getEngine();
                 auto tm = m_content->getTrackManager();
 
-                if (tm->isUserScrubbing()) {
-                    double scrubPos = tm->getPosition();
-                    uint32_t sr = engine->getSampleRate();
-                    if (sr > 0) engine->setGlobalSamplePos(static_cast<uint64_t>(scrubPos * sr));
-                } else if (engine->isTransportPlaying() && tm->isPlaying()) {
+                const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                if (const auto seek = m_scrubSeek.next(tm->isUserScrubbing(), tm->getPosition(), now)) {
+                    Aestra::seekTransport(*tm, *engine, *seek);
+                } else if (!tm->isUserScrubbing() && engine->isTransportPlaying() && tm->isPlaying()) {
                     double realTime = engine->getPositionSeconds();
                     tm->syncPositionFromEngine(realTime);
                 }
@@ -2525,7 +2524,7 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
             takesPanel->refreshTakes();
         }
     }
-    return ok;
+    return ok || sayNotSaved();
 }
 
 bool AestraApp::saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState) {

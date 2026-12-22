@@ -40,6 +40,20 @@ void OutOfProcessPluginInstance::process(const float* const* inputs, float** out
         midiOutput->clear();
     }
 
+    // Still restoring its sound: a render waits for it, live audio passes through. Counted in before the check, so the restore can
+    // tell when no block is using the hand-off buffers it may have to replace.
+    struct InProcess {
+        std::atomic<uint32_t>& calls;
+        explicit InProcess(std::atomic<uint32_t>& c) : calls(c) { calls.fetch_add(1); }
+        ~InProcess() { calls.fetch_sub(1); }
+    };
+    if (OfflineRenderMode::active() && m_restoring.load(std::memory_order_acquire)) waitForRestore();
+    const InProcess inProcess(m_processCalls);
+    if (m_restoreInBackground.load()) {
+        passThrough(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
+        return;
+    }
+
     // A render starting or ending changes what this plugin's hand-off means: its FIFOs, timeline and queued MIDI belong to the
     // other mode, and the plugin may still be ringing. Left alone, live audio leaks into the first samples of a bounce (a click
     // that differs each time) and the render's tail leaks into live playback afterwards (crackle).

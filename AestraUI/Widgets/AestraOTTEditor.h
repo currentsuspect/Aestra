@@ -5,6 +5,7 @@
 #include "EmberControls.h"
 #include "NUITypes.h"
 #include "PluginHost.h"
+#include "PluginPicture.h"
 
 #include <memory>
 #include <string>
@@ -28,6 +29,7 @@ private:
     float crossoverX(int which) const; ///< 0 = low, 1 = high; window coordinates
 
     std::shared_ptr<Aestra::Audio::IPluginInstance> m_instance;
+    EditorKit::PictureSides m_sides;
     EditorKit::EmberKnobBoard m_board;
 
     NUIRect m_well;
@@ -39,7 +41,7 @@ private:
     // 24 px wider than the mock: its nine knobs and two group gaps need 640 px of row, so a 616 px row ran past
     // the window edge. 12 px margins both sides.
     static constexpr float kWinW = 664.0f;
-    static constexpr float kContentH = 294.0f;
+    static constexpr float kContentH = 366.0f;
     static constexpr float kWinH = kContentH + 2.0f * AestraPanelWindow::TITLE_BAR_H; // two-row header
 };
 

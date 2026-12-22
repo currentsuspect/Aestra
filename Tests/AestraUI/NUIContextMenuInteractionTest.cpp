@@ -2,6 +2,7 @@
 
 #include "NUIButton.h"
 #include "NUIContextMenu.h"
+#include "NUIThemeSystem.h"
 #include "../Support/NullRenderer.h"
 
 #include <iostream>
@@ -55,6 +56,29 @@ void testKeyboardNavigationAndFocusRestoration() {
     check(activations == 1, "Enter activates the highlighted action exactly once");
     check(!menu->isVisible(), "choosing an action closes the menu");
     check(NUIComponent::getFocusedComponent() == previous.get(), "closing a menu restores prior focus");
+}
+
+// Owner, 2026-12-22: the browser's right-click menu stayed white after the theme changed. The browser keeps one menu and
+// takes it out of the tree while it is closed, so the theme change never reached it.
+void testAMenuKeptOutOfTheTreeOpensInTheCurrentTheme() {
+    auto& themes = NUIThemeManager::getInstance();
+    const std::string before = themes.getActiveTheme();
+    check(themes.setActiveTheme("Aestra-light"), "the light theme exists");
+    auto kept = std::make_shared<NUIContextMenu>();
+    auto custom = std::make_shared<NUIContextMenu>();
+    custom->setBackgroundColor(NUIColor(1.0f, 0.0f, 0.0f, 1.0f));
+    const NUIColor light = kept->getBackgroundColor();
+    check(themes.setActiveTheme("Aestra-dark"), "the dark theme exists");
+    kept->addItem("Open", []() {});
+    kept->showAt(10, 10);
+    const NUIColor now = kept->getBackgroundColor(), want = themes.getColor("surfaceTertiary");
+    check(light.g != want.g && now.r == want.r && now.g == want.g && now.b == want.b, "a kept menu opens in the current theme");
+    check(kept->getTextColor().g == themes.getColor("textPrimary").g, "and so does its text");
+    custom->showAt(10, 10);
+    check(custom->getBackgroundColor().r == 1.0f && custom->getBackgroundColor().g == 0.0f, "a menu given its own colour keeps it");
+    kept->hide();
+    custom->hide();
+    themes.setActiveTheme(before);
 }
 
 void testSubmenuKeyboardLifecycle() {
@@ -440,7 +464,33 @@ void testNestedSubmenuStaysInsideTheWindow() {
     check(g.x >= w.x && g.right() <= w.right(), "the third-level menu is inside the window, side to side");
 }
 
+// Owner, 22 Dec 2026: "the chevrons are pointing the wrong direction": by the right edge submenus open left, chevrons pointed right.
+void testChevronPointsWhereTheSubmenuOpens() {
+    for (const bool rightEdge : {false, true}) {
+        auto root = std::make_shared<NUIComponent>();
+        root->setBounds(NUIRect(0, 0, 1000, 600));
+        auto menu = std::make_shared<NUIContextMenu>();
+        auto child = std::make_shared<NUIContextMenu>();
+        child->addItem("Smart (follows the zoom)", []() {});
+        menu->addSubmenu("Snap", child);
+        menu->addItem("Plain", []() {});
+        root->addChild(menu);
+        menu->showAt(rightEdge ? 860 : 100, 20);
+        Aestra::Testing::NullRenderer renderer;
+        menu->onRender(renderer);
+        const bool before = menu->submenuOpensLeft(0);
+        check(before == rightEdge, "the closed row already points the right way");
+        check(!menu->submenuOpensLeft(1), "a plain row opens nothing");
+        menu->onKeyEvent(press(NUIKeyCode::Right));
+        menu->onRender(renderer);
+        const bool openedLeft = child->getBounds().x < menu->getBounds().x;
+        check(openedLeft == before && menu->submenuOpensLeft(0) == openedLeft, "and the submenu opens on that side");
+    }
+}
+
 int main() {
+    testAMenuKeptOutOfTheTreeOpensInTheCurrentTheme();
+    testChevronPointsWhereTheSubmenuOpens();
     testDeleteVerbsAreDestructiveAndChecksShareOneLeadingSlot();
     testKeyboardNavigationAndFocusRestoration();
     testSubmenuKeyboardLifecycle();

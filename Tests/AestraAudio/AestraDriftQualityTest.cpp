@@ -9,6 +9,7 @@
 #include <cstring>
 #include <iostream>
 #include <limits>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -241,11 +242,11 @@ bool testSampleRateExtremes() {
 // is exactly "input delayed by the reported latency".
 bool testBypassParity() {
     AestraDrift drift;
-    drift.initialize(48000.0, 2048u);
+    drift.initialize(48000.0, 8192u);
     drift.activate();
     drift.setParameter(AestraDrift::kBypass, 1.0f);
 
-    constexpr uint32_t kFrames = 2048;
+    constexpr uint32_t kFrames = 8192; // longer than the delay it checks
     const std::vector<float> silence(kFrames, 0.0f);
     {
         std::vector<float> outL(kFrames, 0.0f), outR(kFrames, 0.0f);
@@ -314,6 +315,145 @@ bool testTextureIsOptional() {
     ok &= require(textureDifference > 1.0e-3, "Texture does not materially change shifted audio");
     ok &= require(cleanVariation < texturedVariation, "Texture OFF does not reduce cyclic envelope movement");
     ok &= require(texturedMaxDelta < 0.20, "Texture introduced a click-scale discontinuity");
+    return ok;
+}
+
+// Everything in a stretch of sound that is not a steady tone at @p hz, in dB below that tone.
+double restBelowTone(const std::vector<float>& x, size_t start, size_t count, double hz) {
+    double re = 0.0, im = 0.0, weight = 0.0;
+    const auto window = [&](size_t i) { return 0.5 - 0.5 * std::cos(2.0 * kPi * i / count); };
+    for (size_t i = 0; i < count; ++i) {
+        const double p = 2.0 * kPi * hz * i / 48000.0;
+        re += x[start + i] * std::cos(p) * window(i);
+        im += x[start + i] * std::sin(p) * window(i);
+        weight += window(i);
+    }
+    re *= 2.0 / weight;
+    im *= 2.0 / weight;
+    double rest = 0.0, tone = 0.0;
+    for (size_t i = 0; i < count; ++i) {
+        const double p = 2.0 * kPi * hz * i / 48000.0, want = re * std::cos(p) + im * std::sin(p);
+        rest += std::pow((x[start + i] - want) * window(i), 2);
+        tone += std::pow(want * window(i), 2);
+    }
+    return 10.0 * std::log10((rest + 1.0e-20) / (tone + 1.0e-20));
+}
+
+// Drift with only its pitch moved, playing a held tone.
+std::vector<float> playTone(double hz, const std::vector<std::pair<uint32_t, float>>& semitonesFrom, uint32_t frames,
+                            float motion = 0.0f, float grain = 0.0f) {
+    AestraDrift drift;
+    drift.initialize(48000.0, 64);
+    const auto norm = [](float st) { return (st + 12.0f) / 24.0f; };
+    drift.setParameter(AestraDrift::kPitch, norm(semitonesFrom.front().second));
+    drift.setParameter(AestraDrift::kMotion, motion);
+    drift.setParameter(AestraDrift::kGrain, grain);
+    drift.activate();
+    std::vector<float> in(64), l(frames), r(frames);
+    for (uint32_t at = 0; at + 64 <= frames; at += 64) {
+        for (const auto& [from, st] : semitonesFrom)
+            if (at >= from)
+                drift.setParameter(AestraDrift::kPitch, norm(st));
+        for (uint32_t i = 0; i < 64; ++i)
+            in[i] = 0.25f * static_cast<float>(std::sin(2.0 * kPi * hz * (at + i) / 48000.0));
+        const float* inputs[] = {in.data(), in.data()};
+        float* outputs[] = {l.data() + at, r.data() + at};
+        drift.process(inputs, outputs, 2u, 2u, 64u);
+    }
+    return l;
+}
+
+// With no grain a shifted note is that note, and only that note.
+bool testPureShiftIsOneCleanNote() {
+    bool ok = true;
+    for (const double hz : {110.0, 220.0, 880.0}) {
+        for (const float st : {-12.0f, -5.0f, 3.0f, 7.0f, 12.0f}) {
+            const auto out = playTone(hz, {{0, st}}, 48000 * 2);
+            const double rest = restBelowTone(out, 24000, 48000, hz * std::pow(2.0, st / 12.0));
+            if (rest > -50.0) {
+                std::cerr << hz << " Hz moved " << st << " st: everything else is at " << rest << " dB\n";
+                ok = false;
+            }
+        }
+    }
+    return require(ok, "a purely shifted note is not one clean note");
+}
+
+// Leaving zero, coming back to it, and Motion swinging through it are all free of clicks.
+bool testZeroIsReachedWithoutAClick() {
+    constexpr double hz = 220.0;
+    bool ok = true;
+    const auto steepest = [&](const std::vector<float>& x) {
+        double most = 0.0;
+        for (size_t i = 12000; i + 64 < x.size(); ++i) // the bend of the wave, which a jump stands out of
+            most = std::max(most, std::fabs(double(x[i + 1]) - 2.0 * x[i] + x[i - 1]));
+        return most;
+    };
+    const double bend = 0.25 * std::pow(2.0 * kPi * hz * std::pow(2.0, 3.0 / 12.0) / 48000.0, 2);
+    double there = 0.0;
+    for (const float st : {1.3f, 2.1f, 3.0f}) // where the wave has got to by the time it returns differs for each
+        there = std::max(there, steepest(playTone(hz, {{0, 0.0f}, {24000, st}, {72000, 0.0f}}, 48000 * 3)));
+    ok &= require(there < bend * 2.0, "moving the pitch away from zero and back clicks");
+    for (const float grain : {0.0f, 0.5f}) {
+        const double swinging = steepest(playTone(hz, {{0, 0.0f}}, 48000 * 6, 0.3f, grain));
+        std::cout << "Zero crossings: bend " << there / bend << "x moved, " << swinging / bend << "x with Motion, grain "
+                  << grain << '\n';
+        ok &= require(swinging < bend * 2.0, "Motion clicks as it swings through zero");
+    }
+    return ok;
+}
+
+// Back at zero, Drift is the sound that went in, not nearly that sound.
+bool testBackAtZeroIsTheSoundItself() {
+    AestraDrift drift;
+    drift.initialize(48000.0, 64);
+    const uint32_t late = drift.getLatencySamples();
+    bool ok = true;
+    for (const float grain : {0.0f, 0.5f}) {
+        const auto out = playTone(220.0, {{0, 0.0f}, {24000, 2.1f}, {48000, 0.0f}}, 48000 * 3, 0.0f, grain);
+        double worst = 0.0;
+        for (uint32_t i = 48000 * 2; i < out.size(); ++i)
+            worst = std::max(worst, std::fabs(out[i] - 0.25 * std::sin(2.0 * kPi * 220.0 * (i - late) / 48000.0)));
+        ok &= require(worst < 1.0e-5, "back at zero the sound is not the one that went in");
+    }
+    return ok;
+}
+
+// Stopped and started again on a loud sound: nothing left over from before is heard.
+bool testComingBackFromBypass() {
+    AestraDrift drift;
+    drift.initialize(48000.0, 64);
+    drift.setParameter(AestraDrift::kPitch, 0.75f);
+    drift.activate();
+    std::vector<float> in(64), l(64), r(64);
+    double worst = 0.0;
+    for (uint32_t at = 0; at < 48000 * 3; at += 64) {
+        if (at == 48000 - 48000 % 64)
+            drift.setParameter(AestraDrift::kBypass, 1.0f);
+        const bool silent = at >= 60000;
+        if (at == 96000)
+            drift.setParameter(AestraDrift::kBypass, 0.0f);
+        for (uint32_t i = 0; i < 64; ++i)
+            in[i] = silent ? 0.0f : 0.25f * static_cast<float>(std::sin(2.0 * kPi * 220.0 * (at + i) / 48000.0));
+        const float* inputs[] = {in.data(), in.data()};
+        float* outputs[] = {l.data(), r.data()};
+        drift.process(inputs, outputs, 2u, 2u, 64u);
+        if (at >= 96000)
+            for (float x : l)
+                worst = std::max(worst, std::fabs(double(x)));
+    }
+    return require(worst < 1.0e-6, "sound from before the bypass came back");
+}
+
+// The host lines tracks up by one number, so no knob may change it, and no amount of Grain may move the sound.
+bool testEveryModeIsEquallyLate() {
+    bool ok = true;
+    for (const float grain : {0.0f, 0.5f, 1.0f}) {
+        const auto out = render(0.5f, grain, 0.5f, 0.0f, 0.0f, 0.35f, 64u, true, true);
+        const auto peak = std::max_element(out.left.begin(), out.left.end(),
+                                           [](float a, float b) { return std::fabs(a) < std::fabs(b); });
+        ok &= require(static_cast<uint32_t>(peak - out.left.begin()) == out.latency, "a mode is late or early");
+    }
     return ok;
 }
 
@@ -421,6 +561,11 @@ int main() {
     ok &= testBypassParity();
     ok &= testCenteredStereoSpread();
     ok &= testTextureIsOptional();
+    ok &= testPureShiftIsOneCleanNote();
+    ok &= testZeroIsReachedWithoutAClick();
+    ok &= testBackAtZeroIsTheSoundItself();
+    ok &= testComingBackFromBypass();
+    ok &= testEveryModeIsEquallyLate();
     ok &= testStateMigration();
     if (!ok)
         return 1;

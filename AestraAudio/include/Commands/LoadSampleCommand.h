@@ -3,8 +3,11 @@
 
 #include "Commands/ICommand.h"
 #include "Models/UnitManager.h"
+#include "Plugin/SamplerPlugin.h"
 
+#include <memory>
 #include <string>
+#include <vector>
 
 namespace Aestra {
 namespace Audio {
@@ -20,6 +23,24 @@ class LoadSampleCommand : public ICommand {
 public:
     LoadSampleCommand(UnitManager& unitManager, UnitID unitId, const std::string& path)
         : m_unitManager(unitManager), m_unitId(unitId), m_path(path) {}
+
+    /**
+     * Keep the instrument the row plays now, so undo can give it back. Loading a sample puts a sampler on the row: undo
+     * used to leave that sampler, empty, and the synth that was there (with its patch) was gone. Call before the sample
+     * is applied; execute() does it itself.
+     */
+    void capturePrevious() {
+        const UnitInfo* unit = m_unitManager.getUnit(m_unitId);
+        if (!unit) return;
+        m_captured = true;
+        m_previousPluginId = unit->pluginId;
+        m_previousPlugin = unit->plugin;
+        m_previousDuration = unit->audioDurationSeconds;
+        m_previousWaveform = unit->audioPreviewWaveform;
+        m_previousSamplerState.clear(); // a sampler is reused for the new sample, so its settings are kept, not it
+        if (std::dynamic_pointer_cast<Plugins::SamplerPlugin>(unit->plugin))
+            m_previousSamplerState = unit->plugin->saveState();
+    }
 
     /** Record an asynchronously applied load as one undoable command without decoding the sample twice. */
     void markExecuted(const std::string& previousPath, const std::string& previousName, bool previousEnabled) {
@@ -49,6 +70,7 @@ public:
         if (m_executed) return;
         const UnitInfo* unit = m_unitManager.getUnit(m_unitId);
         if (!unit) return;
+        capturePrevious();
         m_previousPath = unit->audioClipPath;
         m_previousName = unit->name;
         m_previousEnabled = unit->isEnabled || unit->enabled;
@@ -64,7 +86,7 @@ public:
 
     void undo() override {
         if (!m_executed) return;
-        m_unitManager.setUnitAudioClip(m_unitId, m_previousPath);
+        restoreSound();
         m_unitManager.setUnitName(m_unitId, m_previousName);
         m_unitManager.setUnitEnabled(m_unitId, m_previousEnabled);
         if (m_changesSource) {
@@ -85,8 +107,29 @@ public:
     bool isUndoable() const override { return m_executed; }
 
 private:
+    void restoreSound() {
+        UnitInfo* unit = m_unitManager.getUnit(m_unitId);
+        if (!unit) return;
+        if (m_captured && unit->plugin != m_previousPlugin) {
+            unit->audioClipPath = m_previousPath;
+            unit->audioDurationSeconds = m_previousDuration;
+            unit->audioPreviewWaveform = m_previousWaveform;
+            m_unitManager.attachPlugin(m_unitId, m_previousPluginId, m_previousPlugin);
+            return;
+        }
+        m_unitManager.setUnitAudioClip(m_unitId, m_previousPath);
+        if (!m_previousPath.empty() && !m_previousSamplerState.empty())
+            m_unitManager.setUnitPluginState(m_unitId, m_previousSamplerState);
+    }
+
     UnitManager& m_unitManager;
     UnitID m_unitId;
+    bool m_captured{false};
+    std::string m_previousPluginId;
+    std::shared_ptr<IPluginInstance> m_previousPlugin;
+    std::vector<uint8_t> m_previousSamplerState;
+    double m_previousDuration{0.0};
+    decltype(UnitInfo::audioPreviewWaveform) m_previousWaveform;
     std::string m_path;
     std::string m_previousPath;
     std::string m_previousName;

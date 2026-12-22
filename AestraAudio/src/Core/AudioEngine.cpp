@@ -694,10 +694,10 @@ void AudioEngine::setPatternPlaybackMode(bool enabled, double lengthBeats) {
     // A loop-length change while playing shifts the monotonic scheduling
     // domain (iteration * loopLen + pos) on both threads at once; already
     // queued events were stamped in the OLD domain and would never come due.
-    // Rewind so the scheduler re-queues everything in the new domain.
+    // Re-queue in the new domain; a length change keeps what is sounding.
     if (enabled && (!wasEnabled || std::abs(oldLength - lengthBeats) > 1e-9)) {
         if (auto* patEng = m_patternEngine.load(std::memory_order_acquire)) {
-            patEng->rewindScheduledInstances();
+            wasEnabled ? patEng->retimeScheduledInstances() : patEng->rewindScheduledInstances();
         }
     }
 }
@@ -712,7 +712,7 @@ void AudioEngine::requestPlaybackContext(bool patternMode, double patternLengthB
     // cannot both skip it.
     if (patternMode && (!m_requestedPatternMode || std::abs(m_requestedPatternLength - patternLengthBeats) > 1e-9)) {
         if (auto* patEng = m_patternEngine.load(std::memory_order_acquire)) {
-            patEng->rewindScheduledInstances();
+            m_requestedPatternMode ? patEng->retimeScheduledInstances() : patEng->rewindScheduledInstances();
         }
     }
     m_requestedPatternMode = patternMode;

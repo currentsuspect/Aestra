@@ -133,7 +133,7 @@ void paintMiniPianoRoll(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect
         reach = std::max(reach, n.startBeat + n.durationBeats);
     }
     const int pitchRange = std::max(1, maxPitch - minPitch);
-    const float rowHeight = std::clamp(noteAreaHeight / static_cast<float>(pitchRange + 1), 1.0f, 2.0f);
+    const float rowHeight = std::floor(std::clamp(noteAreaHeight / static_cast<float>(pitchRange + 1), 1.0f, 2.0f)); // whole pixels: a part of one blurs
     const double ppb = pixelsPerBeat;
 
     // Clip-relative beats of the on-screen part; the pattern starts at -sourceOffset in the same frame.
@@ -158,7 +158,7 @@ void paintMiniPianoRoll(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect
             if (right <= x) right = x + 1.0f;
             if (x >= visible.right()) continue;
             const float t = maxPitch > minPitch ? static_cast<float>(n.pitch - minPitch) / pitchRange : 0.5f;
-            const float y = noteAreaY + (noteAreaHeight - rowHeight) * (1.0f - t);
+            const float y = std::round(noteAreaY + (noteAreaHeight - rowHeight) * (1.0f - t));
             renderer.fillRect(AestraUI::NUIRect(x, y, right - x, rowHeight), ink.withAlpha(0.95f));
         }
     }

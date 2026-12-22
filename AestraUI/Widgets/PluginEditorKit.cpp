@@ -176,12 +176,13 @@ std::vector<NUIRect>& pendingGlass() {
 
 void drawWell(NUIRenderer& renderer, const NUIRect& rect) {
     Depth::bed(renderer, rect, Depth::Radius::sharp, emberColors().well, Depth::Cut::Slot);
+    Depth::glassReflection(renderer, rect, Depth::Radius::sharp);
     pendingGlass().push_back(rect);
 }
 
 void drawPendingGlass(NUIRenderer& renderer) {
     for (const NUIRect& r : pendingGlass())
-        Depth::glass(renderer, r, Depth::Radius::sharp);
+        Depth::glassRim(renderer, r, Depth::Radius::sharp);
     pendingGlass().clear();
 }
 

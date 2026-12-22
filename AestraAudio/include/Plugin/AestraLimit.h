@@ -55,6 +55,7 @@ public:
 
     bool initialize(double sampleRate, uint32_t maxBlockSize) override {
         m_sampleRate = std::max(1.0, sampleRate);
+        pictureFeed()->setSampleRate(m_sampleRate);
         m_maxBlockSize = maxBlockSize;
         seedDefaultsOnce();
         resetRuntimeState();

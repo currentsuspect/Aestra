@@ -145,7 +145,7 @@ void FileBrowser::renderNavigationPane(NUIRenderer& renderer, const BrowserLayou
             // No rule for label-less compact sections. The explicit drawDivider()
             // between groups already separates them; a section rule here doubled the
             // divider at group boundaries and drew a lone line that isolated the
-            // first icon (the star) from the header.
+            // first icon (the heart) from the header.
             return;
         }
         std::string upper = label;
@@ -177,10 +177,7 @@ void FileBrowser::renderNavigationPane(NUIRenderer& renderer, const BrowserLayou
 
         switch (action) {
             case BrowserNavAction::Favorites:
-                // The Aestra spark (the brand's five-point star with its cut), solid:
-                // a thin stroked outline aliased badly at 16px, and a stock star
-                // said nothing about whose favourites these are.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.9L14.65 9.46L22.65 9.64L15.79 13.8Q11.28 18.94 4.93 21.47L7.72 14.49L1.35 9.64L9.35 9.46Z"/><path d="M16.77 15.18L18.58 22.16L10.47 20.56Q13.97 18.37 16.77 15.18Z"/></svg>)");
+                drawSvgIcon(Glyphs::kHeart);
                 break;
             case BrowserNavAction::Collection:
                 renderer.fillRoundedRect({cx - 4.0f, cy - 4.0f, 8.0f, 8.0f}, 4.0f,
@@ -323,7 +320,7 @@ void FileBrowser::renderNavigationPane(NUIRenderer& renderer, const BrowserLayou
     // FD-47 board 4: Favourites, This project, Library, This computer, Collections.
     // Patterns and Plugins are tabs now; Sounds is the tab this list belongs to.
     y += 4.0f;
-    drawSection("Favourites");
+    drawSection("Favorites");
     drawRow(BrowserNavAction::Favorites, "Favorites", static_cast<int>(favoritesPaths_.size()));
     drawSection("This project");
     drawRow(BrowserNavAction::CurrentProject, "Audio in this project");

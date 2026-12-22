@@ -158,7 +158,7 @@ public:
     bool isBypassedByWatchdog() const override { return false; }
     bool isCrashed() const override { return false; }
 
-    const std::vector<uint8_t> blob{0x01, 0x02, 0x03};
+    std::vector<uint8_t> blob{0x01, 0x02, 0x03};
     mutable std::atomic<int> saveCalls{0};
     bool succeeds{true};
     std::atomic<bool>* gate{nullptr};
@@ -695,6 +695,41 @@ int main() {
         std::cout << "[PASS] A control character in a source path round-trips\n";
     }
 #endif
+
+    // Nothing a person can put in a project may stop it from saving. A mixer channel whose plugins hold more than 2 MB
+    // (a sampler, a wavetable synth) and a pasted wall of text for a name both failed the save's own check, so every
+    // save of that song failed (Muse fuzz, 22 Dec).
+    {
+        auto big = std::make_shared<TrackManager>();
+        big->getPlaylistModel().setPatternManager(&big->getPatternManager());
+        std::string longName; // two-byte letters, so a cut in the middle of one would show
+        for (int i = 0; i < 5000; ++i) longName += "\xC3\xA9";
+        big->getPlaylistModel().createLane(longName);
+        auto* channel = big->addChannel(longName);
+        auto plugin = std::make_shared<RoundTripOopPlugin>();
+        plugin->blob.assign(20u * 1024u * 1024u, 0x5A);
+        plugin->blob.back() = 0x11;
+        require(channel->getEffectChain().insertPlugin(0, plugin), "big-state plugin insert failed");
+        const auto path = tempDir / "big.aes";
+        require(ProjectSerializer::save(path.string(), big, 120.0, 0.0),
+                "A project with 20 MB of plugin state and a very long name does not save");
+        auto loaded = std::make_shared<TrackManager>();
+        loaded->getPlaylistModel().setPatternManager(&loaded->getPatternManager());
+        require(ProjectSerializer::load(path.string(), loaded).ok, "The big project does not open again");
+        bool stateBack = false, nameWhole = false;
+        for (const auto& c : loaded->getChannelsSnapshot()) {
+            if (!c) continue;
+            const auto state = c->getEffectChain().saveState();
+            stateBack = stateBack || (state.size() > plugin->blob.size() &&
+                                      std::search(state.begin(), state.end(), plugin->blob.end() - 64,
+                                                  plugin->blob.end()) != state.end());
+            nameWhole = nameWhole || (c->getName().size() > 1000 && c->getName().size() % 2 == 0 &&
+                                      static_cast<unsigned char>(c->getName().back()) == 0xA9);
+        }
+        require(stateBack, "The plugin state did not come back whole");
+        require(nameWhole, "A long name was cut in the middle of a letter");
+        std::cout << "[PASS] Large plugin state and long names save and come back\n";
+    }
 
     std::cout << "[PASS] ProjectRoundTripTest\n";
     return 0;

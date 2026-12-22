@@ -267,11 +267,21 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
     // The ticket predates the caller's playhead read, so a rewind after that read leaves
     // this refill stamping an epoch that is already stale: its events drop unplayed and
     // the next refill replans from the new position.
+    bool retimed = false;
     if (ticket != m_scheduledEpoch) {
         for (auto& inst : m_activeInstances) {
             inst.scheduledThroughFrame = 0;
         }
         m_lastRefillFrame = 0;
+        // Only a retime leaves voices sounding: keep the ones that had really started, and match them to their notes
+        // below. After a cut (play, stop, seek) nothing sounds, so nothing is kept.
+        const bool cut = static_cast<int16_t>(m_cutEpoch.load(std::memory_order_acquire) - m_scheduledEpoch) > 0;
+        const uint64_t played = m_playedThroughInPlan.load(std::memory_order_acquire);
+        m_gatedNotes.erase(std::remove_if(m_gatedNotes.begin(), m_gatedNotes.end(),
+                                          [&](const GatedNote& g) { return cut || g.onFrame >= played || g.offFrame <= played; }),
+                           m_gatedNotes.end());
+        for (auto& g : m_gatedNotes) g.carried = true;
+        retimed = !m_gatedNotes.empty();
         m_scheduledEpoch = ticket;
     }
 
@@ -290,7 +300,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
 
     // Gate records whose note-off already fired are dead weight.
     m_gatedNotes.erase(std::remove_if(m_gatedNotes.begin(), m_gatedNotes.end(),
-                                      [currentFrame](const GatedNote& g) { return g.offFrame < currentFrame; }),
+                                      [currentFrame](const GatedNote& g) { return !g.carried && g.offFrame < currentFrame; }),
                        m_gatedNotes.end());
 
     // Content edit while playing: pull each instance's frontier back to the
@@ -327,6 +337,9 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
         }
         inst.contentFingerprint = print;
     }
+    // Everything is being planned afresh from live data, edits included, and gates are on the old axis: the edit
+    // reconciliation below has nothing to add and could only misread them.
+    if (retimed) contentEdited = patternContentEdited = false;
     struct MatchedOccurrence {
         uint32_t instanceId;
         uint64_t unitId;
@@ -668,6 +681,25 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
 
             uint16_t channelIdx = getChannelForUnit(note.unitId);
 
+            // Still sounding from before a retime: the voice carries on, and only its end moves.
+            constexpr uint64_t kRetimeRounding = 64; // a rescaled playhead can land just before a note already played
+            GatedNote* carried = nullptr;
+            if (retimed && noteFrame < currentFrame + kRetimeRounding && gateThroughFrame > currentFrame) {
+                for (auto& g : m_gatedNotes) {
+                    if (g.carried && g.instanceId == inst.instanceId && g.unitId == note.unitId &&
+                        g.noteNumber == static_cast<uint8_t>(resolvedMidiNote) && std::abs(g.onBeat - noteBeat) < 1e-6) {
+                        carried = &g;
+                        break;
+                    }
+                }
+            }
+            if (carried) {
+                carried->carried = false;
+                carried->onFrame = noteFrame;
+                carried->offFrame = gateThroughFrame;
+                carried->currentId = noteId;
+            }
+
             // Off-centre notes ship their pan as a polyphonic-aftertouch event
             // (0xA0, note, pan) at the same frame with priority 1, so it lands
             // after note-offs but before every note-on of that frame. Keyed by
@@ -678,7 +710,9 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
             const uint8_t panByte =
                 static_cast<uint8_t>(std::clamp<long>(64 + std::lround(note.pan * 64.0f), 1, 127));
 
-            if (noteFrame >= scheduleFromFrame && noteFrame < windowEnd) {
+            if (carried) {
+                // nothing to strike; its note-off is queued below
+            } else if (noteFrame >= scheduleFromFrame && noteFrame < windowEnd) {
                 // Re-queued by a content edit for a frame the old queue already held: played late it
                 // would sound twice (see ScheduledEvent::kReplanned), so processAudio may drop it.
                 const uint8_t replanned = noteFrame < inst.replannedBelowFrame ? ScheduledEvent::kReplanned : 0;
@@ -707,7 +741,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
                 m_scratchEvents.push_back(onEvent);
                 m_gatedNotes.push_back({inst.instanceId, note.unitId,
                                         static_cast<uint8_t>(resolvedMidiNote), channelIdx, noteFrame, gateThroughFrame,
-                                        noteId, noteId});
+                                        noteId, noteId, noteBeat});
             } else if (lateRefill && noteFrame >= previousScheduledThroughFrame && noteFrame < scheduleFromFrame &&
                        offFrame <= scheduleFromFrame) {
                 ++missed; // fell in the gap and already over (the branch below restarts the rest): never sounded
@@ -740,7 +774,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
                 m_scratchEvents.push_back(resumeOnEvent);
                 m_gatedNotes.push_back({inst.instanceId, note.unitId,
                                         static_cast<uint8_t>(resolvedMidiNote), channelIdx, scheduleFromFrame,
-                                        gateThroughFrame, noteId, noteId});
+                                        gateThroughFrame, noteId, noteId, noteBeat});
             }
 
             if (!suppressNoteOff && offFrame >= scheduleFromFrame && offFrame < windowEnd) {
@@ -771,6 +805,22 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
         inst.scheduledThroughFrame = windowEnd;
         inst.replannedBelowFrame = 0;
     }
+    // A voice whose note is not there any more (shortened, moved, deleted) ends now, or it would ring for good.
+    for (const auto& g : m_gatedNotes) {
+        if (!g.carried) continue;
+        ScheduledEvent off{};
+        off.sampleFrame = currentFrame;
+        off.instanceId = g.instanceId;
+        off.unitId = g.unitId;
+        off.channelIdx = g.channelIdx;
+        off.statusByte = 0x80;
+        off.data1 = g.noteNumber;
+        off.noteId = g.noteId;
+        m_scratchEvents.push_back(off);
+    }
+    m_gatedNotes.erase(std::remove_if(m_gatedNotes.begin(), m_gatedNotes.end(), [](const GatedNote& g) { return g.carried; }),
+                       m_gatedNotes.end());
+
     if (anyLate) {
         m_lateRefills.fetch_add(1, std::memory_order_relaxed);
         m_missedNoteOns.fetch_add(missed, std::memory_order_relaxed);
@@ -857,6 +907,8 @@ void PatternPlaybackEngine::processAudio(uint64_t currentFrame, int bufferSize, 
         m_rtQueue.pop();
     }
     m_dispatchedThroughFrame.store(currentFrame + static_cast<uint64_t>(bufferSize), std::memory_order_release);
+    if (epoch == m_plannedEpoch.load(std::memory_order_acquire))
+        m_playedThroughInPlan.store(currentFrame + static_cast<uint64_t>(bufferSize), std::memory_order_release);
 }
 
 std::vector<PatternPlaybackEngine::InstanceSnapshot> PatternPlaybackEngine::snapshotInstances() const {
@@ -958,6 +1010,14 @@ void PatternPlaybackEngine::rewindScheduledInstances() {
     // the next refillWindow() to rewind the scheduling frontiers. It used to reset the
     // queue's write index from here, which made the audio thread a second writer of an
     // index the scheduler owns: a reset racing a push resurrected events it meant to drop.
+    // The cut is written before the bump that announces it, so a refill holding the new ticket always sees it.
+    uint16_t epoch = m_queueEpoch.load(std::memory_order_acquire);
+    do {
+        m_cutEpoch.store(static_cast<uint16_t>(epoch + 1), std::memory_order_release);
+    } while (!m_queueEpoch.compare_exchange_weak(epoch, static_cast<uint16_t>(epoch + 1), std::memory_order_acq_rel));
+}
+
+void PatternPlaybackEngine::retimeScheduledInstances() {
     m_queueEpoch.fetch_add(1, std::memory_order_acq_rel);
 }
 

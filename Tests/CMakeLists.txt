@@ -1463,6 +1463,19 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/PatternPlaybackTempoChangeTes
     add_test(NAME PatternPlaybackTempoChangeTest COMMAND PatternPlaybackTempoChangeTest)
     set_tests_properties(PatternPlaybackTempoChangeTest PROPERTIES LABELS "audio;transport;pattern;regression;contract:audio")
 endif()
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/SeekAndRetimeTest.cpp")
+    add_executable(SeekAndRetimeTest AestraAudio/SeekAndRetimeTest.cpp)
+    target_link_libraries(SeekAndRetimeTest PRIVATE AestraAudio)
+    target_include_directories(SeekAndRetimeTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME SeekAndRetimeTest COMMAND SeekAndRetimeTest)
+    set_tests_properties(SeekAndRetimeTest PROPERTIES LABELS "audio;transport;pattern;regression;contract:audio")
+endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/PatternSliceSchedulingTest.cpp")
     add_executable(PatternSliceSchedulingTest AestraAudio/PatternSliceSchedulingTest.cpp)
@@ -1626,6 +1639,17 @@ target_include_directories(EffectChainDryWetTest PRIVATE
 )
 add_test(NAME EffectChainDryWetTest COMMAND EffectChainDryWetTest)
 set_tests_properties(EffectChainDryWetTest PROPERTIES LABELS "audio;plugin;contract:plugins")
+
+# The sound an open plugin editor draws: captured by the chain, read by the UI without locks
+add_executable(PluginPictureFeedTest AestraAudio/PluginPictureFeedTest.cpp)
+target_link_libraries(PluginPictureFeedTest PRIVATE AestraAudio)
+target_include_directories(PluginPictureFeedTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME PluginPictureFeedTest COMMAND PluginPictureFeedTest)
+set_tests_properties(PluginPictureFeedTest PROPERTIES LABELS "audio;plugin;contract:plugins")
 
 # Stretch-to-Target (V8-W1, SPEC-001): the generator and ranker, checked against hand-worked rankings.
 add_executable(StretchTargetsTest AestraAudio/StretchTargetsTest.cpp)
@@ -3930,6 +3954,15 @@ endif()
 
 # The clip editor's hierarchy, headless: Space plays, the song's playhead, trim, zoom, slicing on the hero, text fit.
 if(AESTRA_ENABLE_UI)
+    # A notice about a state that lasts (no sound) stays until it is answered or over.
+    aestra_require_ui_targets(NotificationToastTest AestraUI_Core AestraUI_Platform)
+    add_executable(NotificationToastTest AestraUI/NotificationToastTest.cpp)
+    target_link_libraries(NotificationToastTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(NotificationToastTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraUI ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets)
+    add_test(NAME NotificationToastTest COMMAND NotificationToastTest)
+    set_tests_properties(NotificationToastTest PROPERTIES LABELS "unit;ui;contract:application")
+
     aestra_require_ui_targets(ClipEditorPanelTest AestraUI_Core AestraUI_Platform)
     add_executable(ClipEditorPanelTest
         AestraUI/ClipEditorPanelTest.cpp
@@ -4641,6 +4674,7 @@ if(AESTRA_ENABLE_UI)
     )
     target_link_libraries(UIRoutingMapGraphTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
     target_include_directories(UIRoutingMapGraphTest PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}/Source
         ${CMAKE_SOURCE_DIR}/Source/Components
         ${CMAKE_SOURCE_DIR}/AestraUI
@@ -5205,6 +5239,21 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME InsertRackReplaceAndResetTest COMMAND InsertRackReplaceAndResetTest)
     set_tests_properties(InsertRackReplaceAndResetTest PROPERTIES LABELS "ui;mixer;inserts;regression;contract:application")
+endif()
+
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(PluginPictureTest AestraUI_Core AestraUI_Platform)
+    add_executable(PluginPictureTest AestraUI/PluginPictureTest.cpp)
+    target_link_libraries(PluginPictureTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
+    target_include_directories(PluginPictureTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    )
+    add_test(NAME PluginPictureTest COMMAND PluginPictureTest)
+    set_tests_properties(PluginPictureTest PROPERTIES LABELS "ui;plugins;contract:application")
 endif()
 
 if(AESTRA_ENABLE_UI)
@@ -6393,6 +6442,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         TakesHistoryPanelTest
         PluginBrowserSelectionTest
         InsertRackReplaceAndResetTest
+        PluginPictureTest
         UIMixerInsertHitAreaTest
         InsertRackClipTest
         DividerLayeringTest
@@ -6434,6 +6484,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         ClipEditorMathTest
         ClipEditorPanelTest
         PanelReachTest
+        NotificationToastTest
     )
     foreach(_t IN LISTS AESTRA_REQUIRED_UI_TESTS)
         if(NOT TARGET ${_t})
@@ -7279,3 +7330,5 @@ add_executable(PreviewOwnershipTest AestraUI/PreviewOwnershipTest.cpp)
 target_include_directories(PreviewOwnershipTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Core)
 add_test(NAME PreviewOwnershipTest COMMAND PreviewOwnershipTest)
 set_tests_properties(PreviewOwnershipTest PROPERTIES LABELS "unit;preview;contract:core")
+
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/ThrowawayHome.cmake) # keep last: covers every test registered above

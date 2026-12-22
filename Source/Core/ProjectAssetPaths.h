@@ -22,8 +22,18 @@
 namespace Aestra {
 namespace ProjectAssets {
 
-inline constexpr uintmax_t kMaxProjectFileBytes = 64ull * 1024ull * 1024ull; // same cap the loader applies
+inline constexpr uintmax_t kMaxProjectFileBytes = 256ull * 1024ull * 1024ull; // same cap the loader applies
 inline constexpr size_t kMaxStoredPathBytes = 32768;
+inline constexpr size_t kMaxStoredNameBytes = 4096;
+
+/// A name as the project file can hold it. A save checks its own file with the loader's limits, so a longer name (a wall
+/// of text pasted into a track) stopped the whole song from saving. It is cut instead, never inside a letter.
+inline std::string storedName(const std::string& name) {
+    if (name.size() <= kMaxStoredNameBytes) return name;
+    size_t end = kMaxStoredNameBytes;
+    while (end > 0 && (static_cast<unsigned char>(name[end]) & 0xC0) == 0x80) --end;
+    return name.substr(0, end);
+}
 
 inline bool hasDecodableAudioExtension(const std::filesystem::path& path) {
     std::string ext = path.extension().string();

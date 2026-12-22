@@ -3,6 +3,7 @@
 #include "NUIPianoRollWidgets.h"
 #include "PianoRollLook.h"
 #include "NUIRenderer.h"
+#include "NoteStrip.h"
 #include "NUIThemeSystem.h"
 #include "../Platform/NUIPlatformBridge.h"
 #include "PianoRollWidgetShared.h"
@@ -103,39 +104,21 @@ void PianoRollMinimap::onRender(NUIRenderer& renderer) {
     const auto viewHandle = theme.getColor("textSecondary");
 
     renderer.setClipRect(b);
-    int minPitch = 127;
-    int maxPitch = 0;
-    for (const auto& note : notes_) {
-        if (note.isDeleted || note.durationBeats <= 0.0) continue;
-        minPitch = std::min(minPitch, std::clamp(note.pitch, 0, 127));
-        maxPitch = std::max(maxPitch, std::clamp(note.pitch, 0, 127));
-    }
-    if (minPitch > maxPitch) {
-        minPitch = 48;
-        maxPitch = 72;
-    } else {
-        minPitch = std::max(0, minPitch - 2);
-        maxPitch = std::min(127, maxPitch + 2);
-    }
-
-    const float noteAreaY = b.y + 4.0f;
-    const float noteAreaH = std::max(8.0f, b.height - 8.0f);
-    const int pitchSpan = std::max(1, maxPitch - minPitch + 1);
-    const float laneHeight = noteAreaH / static_cast<float>(pitchSpan);
-    const float visibleNoteH = std::max(3.0f, std::min(5.0f, laneHeight * 0.95f));
+    std::vector<NoteStrip::Note> strip;
+    strip.reserve(notes_.size());
+    for (const auto& note : notes_)
+        if (!note.isDeleted && note.durationBeats > 0.0)
+            strip.push_back({note.startBeat, note.startBeat + note.durationBeats, std::clamp(note.pitch, 0, 127)});
+    const auto rows = NoteStrip::layout(strip, b.y + 4.0f, std::max(8.0f, b.height - 8.0f));
     const auto noteFill = PianoRollLook::noteBody(noteColor_);
 
     for (const auto& note : notes_) {
         if (note.isDeleted || note.durationBeats <= 0.0) continue;
-        const int clampedPitch = std::clamp(note.pitch, minPitch, maxPitch);
-        const int relativePitch = maxPitch - clampedPitch;
         const float x = std::round(b.x + beatToX(note.startBeat));
-        const float wNote = std::max(4.0f, std::round(beatToX(std::max(0.05, note.durationBeats))));
-        const float laneY = noteAreaY + static_cast<float>(relativePitch) * laneHeight;
-        const float y = std::round(laneY + std::max(0.0f, (laneHeight - visibleNoteH) * 0.5f));
+        const float wNote = std::max(2.0f, std::round(b.x + beatToX(note.startBeat + note.durationBeats)) - x - 1.0f);
         const float maxW = std::max(0.0f, (b.x + b.width - 4.0f) - x);
         if (maxW <= 0.0f) continue;
-        NUIRect noteRect(x, y, std::min(wNote, maxW), visibleNoteH);
+        NUIRect noteRect(x, rows.y(std::clamp(note.pitch, 0, 127)), std::min(wNote, maxW), rows.height);
         renderer.fillRect(noteRect, noteFill);
     }
     // Outside the window fades toward the background, so the window reads as the part you are looking at. A fade,

@@ -132,6 +132,23 @@ void AestraApp::createNewProject() {
     Log::info("New project created");
 }
 
+void AestraApp::sayWhatStillLoads() {
+    if (!m_content) return;
+    std::string first;
+    size_t count = 0;
+    for (const auto& plugin : ProjectSerializer::collectPluginStateTargets(m_content->getTrackManager())) {
+        if (plugin->isStillLoading() && count++ == 0) first = plugin->getInfo().name;
+    }
+    if (count == 1) m_content->showToast(first + " is still loading its sounds. It plays as soon as it is ready.");
+    if (count > 1) m_content->showToast(std::to_string(count) + " plugins are still loading their sounds. They play as soon as they are ready.");
+}
+
+bool AestraApp::sayNotSaved() {
+    m_content->showToast("Not saved. The last saved version is untouched. Check that the disk has room and the folder "
+                         "can be written to, or use Save as.");
+    return false;
+}
+
 ProjectSerializer::LoadResult AestraApp::openProjectFromPath(const std::string& path) {
     // Old session's keeper path: captured BEFORE the load, so discarded-take
     // cleanup (which runs only on a successful switch) keeps exactly the previous
@@ -142,6 +159,7 @@ ProjectSerializer::LoadResult AestraApp::openProjectFromPath(const std::string& 
     if (result.ok) {
         cleanupUnreferencedRecordings(oldKeeperPath);
         rememberRecentProject(path);
+        sayWhatStillLoads();
     } else {
         Log::error("Failed to load project: " + path + " (" + result.errorMessage + ")");
     }

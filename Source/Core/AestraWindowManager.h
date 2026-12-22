@@ -273,10 +273,6 @@ private:
      *  exactly one known state, and a hidden native pointer without a drawn
      *  custom cursor (the invisible-cursor failure) self-heals. */
     void resolveCursorState();
-    // One overlay glyph per cursor style that has artwork in NUICursorRegistry, indexed by the
-    // style. A style without a glyph draws the arrow.
-    std::array<std::shared_ptr<AestraUI::NUIIcon>, AestraUI::kNUICursorStyleCount> m_cursorIcons{};
-    bool m_cursorsBuiltForDark = true; // polarity the cursor glyphs were built for
     /** Combines the pointer position's panel cursor with the widgets' and drag-and-drop's claims,
      *  per frame, after the widgets have handled the latest move (see the mouse-move handler). */
     void resolveActiveCursorStyle();

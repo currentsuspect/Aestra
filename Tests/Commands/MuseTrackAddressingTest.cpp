@@ -71,6 +71,79 @@ int main() {
     const std::string schema = Aestra::Audio::MuseGrammar::schemaToJsonString();
     check(schema.find("transport.play") != std::string::npos, "the play verb points agents at transport.play");
 
+    // "Add a track" adds a track (owner, 22 Dec): the row the + Track button makes, not a mixer channel alone.
+    {
+        auto tm = std::make_shared<TrackManager>();
+        AudioEngine eng;
+        eng.setSampleRate(48000);
+        MuseService::wireHeadlessEngine(tm, eng);
+        MuseService m(tm.get(), &eng);
+        auto& playlist = tm->getPlaylistModel();
+        const auto ok = [&](const std::string& verb, const std::string& args) {
+            return call(m, verb, args)["status"].asString() == "ok";
+        };
+        const auto row = [&](size_t i) { return playlist.getLane(playlist.getLaneId(i)); };
+
+        call(m, "add_track", "\"name\": \"Keys\"");
+        check(playlist.getLaneCount() == 1 && tm->getTracks().size() == 1 && tm->getChannelCount() == 1,
+              "add_track makes one row, one track and one channel");
+        check(row(0) && row(0)->name == "Keys" && tm->getTrackForLane(row(0)->id) &&
+                  tm->getTrackForLane(row(0)->id)->channelId == tm->getChannel(0)->getChannelId(),
+              "the row has the name and plays through its own channel");
+        const JSON bus = call(m, "add_channel", "\"name\": \"Bus\"");
+        check(bus["result"]["createdKind"].asString() == "channel" && playlist.getLaneCount() == 1 && tm->getChannelCount() == 2,
+              "add_channel makes a bus: no row");
+        call(m, "add_track", "\"name\": \"Bass\"");
+
+        // Channels: Keys 0, Bus 1, Bass 2. Rows: Keys 0, Bass 1. Track 2 is Bass for every command.
+        const std::string beat = "\"pattern\": " + std::to_string(tm->getPatternManager().createMidiPattern("Beat", 4.0, {}).value);
+        check(ok("arrange_pattern", beat + ", \"track\": 2, \"start\": 0") && row(1)->clips.size() == 1 && row(0)->clips.empty(),
+              "a clip for track 2 lands on Bass, with a bus in between");
+        check(!ok("arrange_pattern", beat + ", \"track\": 1, \"start\": 0"), "a clip for the bus is refused");
+        check(playlist.getLaneCount() == 2 && row(1)->clips.size() == 1, "and changes nothing");
+        const JSON rows = call(m, "list_clips", "");
+        check(rows["result"]["lanes"][1]["track"].asNumber() == 2, "list_clips says Bass's row is track 2");
+        check(ok("rename_track", "\"track\": 2, \"name\": \"Sub\"") && row(1)->name == "Sub" && tm->getChannel(2)->getName() == "Sub",
+              "a rename shows on the row and the mixer");
+
+        check(ok("delete_track", "\"track\": 0") && playlist.getLaneCount() == 1 && tm->getTracks().size() == 1,
+              "delete_track takes the row with it");
+        call(m, "undo", "");
+        check(playlist.getLaneCount() == 2 && row(0)->name == "Keys" && tm->getTracks().size() == 2, "undo brings the track back in its place");
+    }
+
+    // With no track yet, placing a pattern still makes the row it lands on, and undo takes it away.
+    {
+        auto tm = std::make_shared<TrackManager>();
+        AudioEngine eng;
+        eng.setSampleRate(48000);
+        MuseService::wireHeadlessEngine(tm, eng);
+        MuseService m(tm.get(), &eng);
+        const auto beat = std::to_string(tm->getPatternManager().createMidiPattern("Beat", 4.0, {}).value);
+        call(m, "arrange_pattern", "\"pattern\": " + beat + ", \"track\": 0, \"start\": 0");
+        check(tm->getPlaylistModel().getLaneCount() == 1, "a pattern placed in an empty project makes a row");
+        call(m, "undo", "");
+        check(tm->getPlaylistModel().getLaneCount() == 0, "undo takes the row away");
+    }
+
+    // A fader move keeps the channel it moved. Undoing the new track used to destroy that channel, so redo wrote through
+    // freed memory (the + Track button had this too).
+    {
+        auto tm = std::make_shared<TrackManager>();
+        AudioEngine eng;
+        eng.setSampleRate(48000);
+        MuseService::wireHeadlessEngine(tm, eng);
+        MuseService m(tm.get(), &eng);
+        call(m, "add_track", "\"name\": \"A\"");
+        const auto* channel = tm->getChannel(0);
+        const uint64_t trackId = tm->getTracks()[0]->trackId;
+        call(m, "set_volume", "\"track\": 0, \"value\": 0.25");
+        for (const char* verb : {"undo", "undo", "redo", "redo"}) call(m, verb, "");
+        check(tm->getChannelCount() == 1 && tm->getChannel(0) == channel, "redo gives back the same channel");
+        check(std::abs(tm->getChannel(0)->getVolume() - 0.25f) < 1e-6f, "with the fader where it was put");
+        check(tm->getTracks().size() == 1 && tm->getTracks()[0]->trackId == trackId, "and the same track");
+    }
+
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");
     return g_failures == 0 ? 0 : 1;
 }

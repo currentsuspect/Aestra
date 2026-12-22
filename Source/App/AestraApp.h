@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../Core/TransportSeek.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "../Core/UIState.h"
 #include "../Core/UISurfaceStore.h"
@@ -230,6 +231,8 @@ private:
                                                      ProjectSerializer::LoadResult result);
     ProjectSerializer::LoadResult loadProject();
     bool saveProject();
+    void sayWhatStillLoads(); ///< names the plugins still loading their sound after a song opened
+    bool sayNotSaved(); ///< tells the user a save failed; always false
     bool saveProjectToPath(const std::string& path, bool establishCanonical = false);
     ProjectSerializer::SerializeResult
     serializeCurrentProject(int indentSpaces, const ProjectSerializer::UIState* uiState = nullptr,
@@ -351,6 +354,7 @@ private:
     std::shared_ptr<Aestra::UpdateNotifier> m_updateNotifier;
     // Audio interface lost / back (AestraAppAudioStatus.cpp, #650): tells the user in a toast.
     void watchAudioDevice();
+    void showAudioNotice(const Aestra::AudioDeviceNotice& notice);
     void announceAudioUnavailableAtStart(bool streamOpened); // no real device at startup: say so, once
     Aestra::AudioDeviceNoticeState m_audioDeviceNotice;
 
@@ -366,6 +370,7 @@ private:
     std::shared_ptr<Aestra::ILogger> m_asyncLogger;
 
     bool m_running;
+    Aestra::ScrubSeek m_scrubSeek; ///< turns a playhead drag into seeks
     bool m_pendingClose{false};
     int m_exitSignal{0};                  // the SIGTERM/SIGINT that ended the run loop, or 0
     bool m_keepSessionForRecovery{false}; // signal exit + emergency autosave written: keep the crash flag

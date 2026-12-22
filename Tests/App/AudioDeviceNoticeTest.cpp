@@ -18,28 +18,32 @@ int main() {
         AudioDeviceNoticeState s;
         const auto lost = s.onLost();
         check(lost.show, "a lost interface is announced");
-        check(lost.text == "Your audio interface disconnected. Aestra keeps running without sound until it's back.",
-              "lost wording is plain and says what happens next");
+        check(lost.text == "No sound: your audio interface disconnected", "lost wording is plain and says what it means");
+        check(lost.lasting, "it stays: there is no sound until the interface is back");
         check(!s.onLost().show, "a loss is announced once, not on every report");
         const auto back = s.onRestored("Scarlett 2i2");
-        check(back.show && back.text == "Your audio interface (Scarlett 2i2) is back.", "restore names the device");
+        check(!back.lasting, "the good news passes");
+        check(back.show && back.text == "Sound is back: Scarlett 2i2", "restore names the device");
         check(!s.substituted(), "state is clear after the restore");
     }
     {
         AudioDeviceNoticeState s;
         check(!s.onRestored("X").show, "a restore with nothing announced stays quiet");
         s.onLost();
-        check(s.onRestored("").text == "Your audio interface is back.", "an unnamed device is still reported");
+        check(s.onRestored("").text == "Sound is back", "an unnamed device is still reported");
         check(s.onLost().show, "a second loss after a restore is announced again");
     }
     {
         // Startup with no real device (#1274): said once, in plain words, and apart from the lost/restored pair.
         AudioDeviceNoticeState s;
-        const auto none = s.onUnavailableAtStart();
+        const auto none = s.onUnavailableAtStart(true);
         check(none.show, "no device at startup is announced");
-        check(none.text == "Aestra couldn't open an audio device, so it's running without sound. Check your sound settings, then restart Aestra.",
-              "startup wording says what happened and what to try");
-        check(!s.onUnavailableAtStart().show, "the startup message is said once");
+        check(none.text == "No sound: Aestra couldn't open your audio device", "startup wording says what happened");
+        check(none.lasting && !none.needsRestart, "it stays, with its button to the audio settings");
+        const auto nothing = AudioDeviceNoticeState{}.onUnavailableAtStart(false);
+        check(nothing.text == "No sound: connect an audio device, then restart Aestra" && nothing.needsRestart,
+              "with no audio system at all it says what does help");
+        check(!s.onUnavailableAtStart(true).show, "the startup message is said once");
         check(!s.substituted(), "it does not pretend an interface was lost");
         check(!s.onRestored("X").show, "nothing 'is back' follows a startup that never had a device");
     }
