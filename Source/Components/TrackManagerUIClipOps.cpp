@@ -11,6 +11,7 @@
 #include "../AestraUI/Platform/NUIPlatformBridge.h"
 #include "AudioFileValidator.h"
 #include "ClipSource.h"
+#include "Commands/ClipFollowsTrackCommand.h"
 #include "Commands/AddChannelCommand.h"
 #include "Commands/AddClipCommand.h"
 #include "Commands/CommandTransaction.h"
@@ -318,6 +319,7 @@ bool TrackManagerUI::nudgeSelectedClips(double beats, int laneDelta) {
 
     // One undo step for the whole nudge; the model is already there, so only clips that actually moved get a command.
     auto macro = std::make_shared<Aestra::Audio::MacroCommand>("Nudge Clips");
+    std::vector<ClipFollowsTrackCommand::Landed> landedOn;
     for (const auto& e : origin) {
         const auto* now = playlist.getClip(e.id);
         if (!now) {
@@ -327,11 +329,13 @@ bool TrackManagerUI::nudgeSelectedClips(double beats, int laneDelta) {
         if (now->startBeat != e.startBeat || nowLane != e.lane) {
             macro->addCommand(std::make_shared<MoveClipCommand>(playlist, e.id, e.startBeat, e.lane, now->startBeat,
                                                                 nowLane));
+            if (nowLane != e.lane) landedOn.push_back({e.id, e.lane});
         }
     }
     if (macro->empty()) {
         return true; // clamped at an edge: the key is consumed, nothing moved
     }
+    if (!landedOn.empty()) macro->addCommand(std::make_shared<ClipFollowsTrackCommand>(*m_trackManager, landedOn));
     appendCompStateCommands(compCaptures, *macro);
     m_trackManager->getCommandHistory().pushAndExecute(macro);
     m_trackManager->refreshTimelinePatternInstances();
@@ -545,6 +549,10 @@ bool TrackManagerUI::moveDraggedClipToNewTrack() {
     macro->addCommand(laneCmd);                                        // already executed
     macro->addCommand(std::make_shared<MoveClipCommand>(playlist, clipId, originalStart, originalLane,
                                                         finalStart, newLane));
+    auto follow = std::make_shared<ClipFollowsTrackCommand>(
+        *m_trackManager, std::vector<ClipFollowsTrackCommand::Landed>{{clipId, originalLane}});
+    follow->execute(); // the step below is recorded as already done
+    macro->addCommand(follow);
     // comp change captured against current (post-move) state; restored on undo
     appendCompStateCommands(m_dragCompCaptures, *macro);
     m_trackManager->getCommandHistory().pushExecuted(macro);
@@ -583,6 +591,7 @@ void TrackManagerUI::finishInstantClipDrag(const AestraUI::NUIPoint* releasePos)
         // The whole selection was dragged: one undo step holding a move per clip that actually moved.
         auto& playlist = m_trackManager->getPlaylistModel();
         auto macro = std::make_shared<Aestra::Audio::MacroCommand>("Move Clips");
+        std::vector<ClipFollowsTrackCommand::Landed> landedOn;
         for (const auto& e : m_groupDrag) {
             const auto* now = playlist.getClip(e.id);
             if (!now) {
@@ -592,10 +601,13 @@ void TrackManagerUI::finishInstantClipDrag(const AestraUI::NUIPoint* releasePos)
             if (now->startBeat != e.startBeat || nowLane != e.lane) {
                 macro->addCommand(std::make_shared<MoveClipCommand>(playlist, e.id, e.startBeat, e.lane,
                                                                     now->startBeat, nowLane));
+                if (nowLane != e.lane) landedOn.push_back({e.id, e.lane});
             }
         }
         moved = !macro->empty();
         if (moved) {
+            if (!landedOn.empty())
+                macro->addCommand(std::make_shared<ClipFollowsTrackCommand>(*m_trackManager, landedOn));
             // Landing a clip on another crossfades them, in the same undo step as the move (FD-94).
             std::vector<ClipInstanceID> landed;
             for (const auto& e : m_groupDrag)
@@ -625,11 +637,16 @@ void TrackManagerUI::finishInstantClipDrag(const AestraUI::NUIPoint* releasePos)
             const auto crossfades = autoCrossfadeCommands(playlist, m_trackManager->getPatternManager(), {m_draggedClipId});
             auto macro = std::make_shared<Aestra::Audio::MacroCommand>("Move Clip");
             macro->addCommand(cmd);
+            const bool changedLane = finalLaneId != m_clipOriginalLaneId;
+            if (changedLane)
+                macro->addCommand(std::make_shared<ClipFollowsTrackCommand>(
+                    *m_trackManager,
+                    std::vector<ClipFollowsTrackCommand::Landed>{{m_draggedClipId, m_clipOriginalLaneId}}));
             for (const auto& c : crossfades)
                 macro->addCommand(c);
             const size_t compSteps = appendCompStateCommands(m_dragCompCaptures, *macro);
-            // A lone clip move stays a plain MoveClipCommand, as before; anything else is one named step.
-            if (crossfades.empty() && compSteps == 0) {
+            // A lone clip moved along its lane stays a plain MoveClipCommand; anything else is one named step.
+            if (!changedLane && crossfades.empty() && compSteps == 0) {
                 m_trackManager->getCommandHistory().pushAndExecute(cmd);
             } else {
                 m_trackManager->getCommandHistory().pushAndExecute(macro);

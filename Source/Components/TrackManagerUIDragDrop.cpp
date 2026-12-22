@@ -14,6 +14,7 @@
 #include "ClipSource.h"
 #include "Commands/AddChannelCommand.h"
 #include "Commands/AddClipCommand.h"
+#include "Commands/ClipFollowsTrackCommand.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/CreateTrackWithLaneCommand.h"
 #include "Commands/DuplicateClipCommand.h"
@@ -427,12 +428,16 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
                 // Same one-undo-step contract as the synchronous paths: the lane the
                 // import had to append belongs to the import, so it is adopted into the
                 // transaction alongside the clip rather than left outside history.
-                auto commitImport = [&](const std::shared_ptr<ICommand>& clipCommand) {
+                auto commitImport = [&](const std::shared_ptr<ICommand>& clipCommand, const ClipInstanceID& clipId) {
                     auto transaction = std::make_shared<CommandTransaction>("Import Audio Clip");
                     if (laneCommand) {
                         transaction->add(laneCommand);
                     }
                     transaction->add(clipCommand);
+                    auto follow = std::make_shared<ClipFollowsTrackCommand>(
+                        *self->m_trackManager, std::vector<ClipFollowsTrackCommand::Landed>{{clipId, {}}});
+                    follow->execute();
+                    transaction->add(follow);
                     transaction->markExecuted();
                     self->m_trackManager->getCommandHistory().pushExecuted(transaction);
                 };
@@ -490,7 +495,7 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
                         return false;
                     }
 
-                    commitImport(cmd);
+                    commitImport(cmd, clip.id);
 
                     self->refreshTracks();
                     self->invalidateCache();

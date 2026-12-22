@@ -6,7 +6,7 @@
 // inset by the same 3 px when engaged. Their heights are equal, a glyph sits at the exact centre of its cell, and the
 // thumb is inset equally on every side. Nothing here draws, so TransportPillGeometryTest checks the numbers headless.
 
-#include "../AestraUI/Graphics/ButtonShape.h"
+#include "../../AestraUI/Graphics/ButtonShape.h"
 #include "NUITypes.h"
 
 #include <algorithm>
