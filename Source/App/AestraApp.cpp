@@ -1036,7 +1036,7 @@ void AestraApp::buildMenuBar() {
         menu->addItem("Gather panels", [this]() { if (m_content) m_content->gatherPanels(); });
         menu->addItem("Reset panel positions", [this]() { if (m_content) m_content->resetPanelPositions(); });
         menu->addHeader("Window");
-        menu->addItem("Full screen", [this]() {
+        menu->addItem(m_windowManager && m_windowManager->isFullScreen() ? "Exit full screen" : "Full screen", [this]() {
             if (m_windowManager) m_windowManager->toggleFullScreen();
         });
         menu->addItem("Performance stats", [this]() {

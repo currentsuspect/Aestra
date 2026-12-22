@@ -281,6 +281,7 @@ void UIMixerPanel::refreshChannels()
         };
 
         strip->onRenameRequested = [this](uint32_t channelId, const NUIRect& plate) { beginChannelRename(channelId, plate); };
+        strip->onDeleteRequested = [this](uint32_t channelId) { if (onDeleteChannelRequested) onDeleteChannelRequested(channelId); };
 
         // Wire input monitoring to CommandHistory for undo/redo + dirty parity
         strip->onMonitorToggled = [this, chId](bool monitored) {

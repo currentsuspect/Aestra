@@ -2,6 +2,7 @@
 #include "MixerPanel.h"
 
 #include "Commands/AddChannelCommand.h"
+#include "Commands/DeleteChannelCommand.h"
 #include "Commands/SendToNewReturnCommand.h"
 
 #include "MixerViewModel.h"
@@ -57,6 +58,7 @@ MixerPanel::MixerPanel(std::shared_ptr<TrackManager> trackManager)
             std::make_shared<Aestra::Audio::AddChannelCommand>(*m_trackManager, name));
         refreshChannels();
     };
+    m_newMixer->onDeleteChannelRequested = [this](uint32_t channelId) { deleteChannel(channelId); };
     if (auto* inspector = m_newMixer->getInspector())
         inspector->onSendToNewReturn = [this](uint32_t channelId) {
             if (!m_trackManager) return false;
@@ -76,6 +78,21 @@ MixerPanel::MixerPanel(std::shared_ptr<TrackManager> trackManager)
         };
 
     refreshChannels();
+}
+
+void MixerPanel::deleteChannel(uint32_t channelId)
+{
+    const auto* channel = m_trackManager ? m_trackManager->getChannelById(channelId) : nullptr;
+    if (!channel) return;
+    const auto remove = [this, channelId]() {
+        m_trackManager->getCommandHistory().pushAndExecute(
+            std::make_shared<Aestra::Audio::DeleteChannelCommand>(*m_trackManager, channelId));
+        refreshChannels();
+    };
+    const auto uses = Aestra::Audio::DeleteChannelCommand::usesOf(*m_trackManager, channelId);
+    if (!uses.any() || !m_onConfirmDelete) return remove(); // nothing on it: it just goes, and undo brings it back
+    m_onConfirmDelete("Delete " + channel->getName() + "?", Aestra::Audio::DeleteChannelCommand::describe(uses),
+                      "Delete channel", [remove](bool confirmed) { if (confirmed) remove(); });
 }
 
 void MixerPanel::loadUIPreferences()

@@ -209,36 +209,49 @@ bool UIMixerHeader::onMouseEvent(const NUIMouseEvent& event)
     }
 
     if (event.pressed && event.button == NUIMouseButton::Right) {
-        if (!m_colorMenu) {
-            m_colorMenu = std::make_shared<NUIContextMenu>();
-            m_colorMenu->setCloseOnSelection(true);
-        }
-        m_colorMenu->clear();
-        if (!m_isMaster && onRenameRequested) {
-            m_colorMenu->addItem("Rename", [this]() { if (onRenameRequested) onRenameRequested(); });
-            m_colorMenu->addSeparator();
-        }
-
-        for (int k = 0; k < ASSIGNABLE_COUNT; ++k) {
-            const int i = ASSIGNABLE_ORDER[k]; // the legacy violet slots are not offered
-            const bool selected = (i == m_colorIndex);
-            m_colorMenu->addRadioItem(PALETTE_NAMES[i], "color", selected, [this, i]() {
-                m_colorIndex = i;
-                m_trackColorArgb = paletteIndexToARGB(i);
-                repaint();
-                if (onColorChanged) onColorChanged(i);
-            });
-        }
-
-        NUIComponent* root = this;
-        while (root->getParent()) root = root->getParent();
-        root->addChild(m_colorMenu);
-        m_colorMenu->showAt(event.position);
-        root->repaint();
+        showMenu(event.position);
         return true;
     }
 
     return false;
+}
+
+void UIMixerHeader::showMenu(const NUIPoint& at)
+{
+    if (!m_colorMenu) {
+        m_colorMenu = std::make_shared<NUIContextMenu>();
+        m_colorMenu->setCloseOnSelection(true);
+    }
+    m_colorMenu->clear();
+    if (!m_isMaster && onRenameRequested) {
+        m_colorMenu->addItem("Rename", [this]() { if (onRenameRequested) onRenameRequested(); });
+        m_colorMenu->addSeparator();
+    }
+
+    for (int k = 0; k < ASSIGNABLE_COUNT; ++k) {
+        const int i = ASSIGNABLE_ORDER[k]; // the legacy violet slots are not offered
+        const bool selected = (i == m_colorIndex);
+        m_colorMenu->addRadioItem(PALETTE_NAMES[i], "color", selected, [this, i]() {
+            m_colorIndex = i;
+            m_trackColorArgb = paletteIndexToARGB(i);
+            repaint();
+            if (onColorChanged) onColorChanged(i);
+        });
+    }
+
+    if (!m_isMaster && onDeleteRequested) {
+        m_colorMenu->addSeparator();
+        auto remove = std::make_shared<NUIContextMenuItem>("Delete channel");
+        remove->setDestructive(true);
+        remove->setOnClick([this]() { if (onDeleteRequested) onDeleteRequested(); });
+        m_colorMenu->addItem(remove);
+    }
+
+    NUIComponent* root = this;
+    while (root->getParent()) root = root->getParent();
+    root->addChild(m_colorMenu);
+    m_colorMenu->showAt(at);
+    root->repaint();
 }
 
 } // namespace AestraUI

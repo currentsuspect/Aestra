@@ -92,8 +92,9 @@ struct Rig {
         e.released = released;
         e.wheelDelta = wheel;
         NUIComponent::dispatchMouseEvent(layer.get(), e);
-        frame();
+        if (paint) frame();
     }
+    bool paint = true;
     /// Drags from @p from in several moves, so a step per move would show.
     void drag(NUIPoint from, float dx, float dy) {
         mouse(from, true, false);
@@ -102,12 +103,19 @@ struct Rig {
         frame(3);
     }
     /// A place in the window where a drag changes the sound: an EQ node.
-    std::optional<NUIPoint> dragSomeNode() {
+    static std::optional<NUIPoint> findNode() {
+        Rig scout;
+        scout.paint = false; // a frame per probe takes minutes
+        return scout.window ? scout.search() : std::nullopt;
+    }
+    std::optional<NUIPoint> search() {
         const NUIRect c = window->getContentRect();
         for (float y = c.y + 60; y < c.y + 300; y += 10)
             for (float x = c.x + 20; x < c.x + c.width - 20; x += 10) {
                 const Values was = values();
-                drag({x, y}, 24, -30);
+                mouse({x, y}, true, false);
+                mouse({x + 24, y - 30}, false, false);
+                mouse({x + 24, y - 30}, false, true);
                 if (values() != was) return NUIPoint(x, y);
             }
         return std::nullopt;
@@ -120,7 +128,11 @@ void testNodeDrag() {
     check(rig.window != nullptr, "the EQ window opened");
     const Values before = rig.values();
     const size_t steps = rig.steps();
-    check(rig.dragSomeNode().has_value(), "a drag moved a node");
+    const auto node = Rig::findNode();
+    check(node.has_value(), "there is a node to drag");
+    if (!node) return;
+    rig.drag(*node, 24, -30);
+    check(rig.values() != before, "a drag moved it");
     const Values after = rig.values();
     check(rig.steps() == steps + 1, "the whole drag is one step (" + std::to_string(rig.steps() - steps) + ")");
     check(rig.history().undo() && rig.values() == before, "undo puts the node back");

@@ -241,7 +241,6 @@ private:
     void loadKitFromFolder(const std::string& picked); ///< the picker's answer: a folder or one sound, into a sampler (asks before replacing)
     Aestra::KitFolderLoad::Target kitTarget() const;   ///< which sampler Browse a folder loads into now
     Aestra::PendingFileDialog m_kitPicker; ///< "Choose a folder" runs off the UI thread, so the app never stops responding
-    void drawUnitTypePicker(AestraUI::NUIRenderer& renderer);
 
     // Pattern Management (driven by Pattern Browser)
     PatternID m_activePatternID{}; // The pattern being edited
@@ -285,7 +284,6 @@ private:
     static uint64_t stepSelectionId(UnitID unitId, int step);
     static bool decodeStepSelectionId(uint64_t id, UnitID& unitId, int& step);
 
-    void onAddUnit();
     bool removeSelectedUnit();
     bool removeSelectedUnits();
     bool removeSelectedPatterns();
@@ -333,7 +331,6 @@ private:
     std::function<void(PatternID)> m_onActivePatternChanged;
     std::function<void(PatternID)> m_onPlaceInTimeline;
     bool m_dropTargetRegistered = false;
-    bool m_showUnitTypePicker = false;
     AestraUI::NUIRect m_addUnitButtonRect{};
     AestraUI::NUIRect m_fitToggleRect{};
     AestraUI::NUIRect m_fitModeRect{};
@@ -345,7 +342,7 @@ private:
     AestraUI::NUIRect m_commandHeaderRect{};
     AestraUI::NUIRect m_progressHeaderRect{};
     AestraUI::NUIRect m_listViewportRect{}; // Visible area for unit rows (scroll clip + hit-test)
-    AestraUI::NUIRect m_unitTypePickerRect{};
+    std::shared_ptr<AestraUI::NUIContextMenu> m_addSoundMenu; ///< "+ Add a sound": what kind
     AestraUI::NUIRect m_barsDecrementRect{};
     AestraUI::NUIRect m_barsValueRect{};
     AestraUI::NUIRect m_barsIncrementRect{};

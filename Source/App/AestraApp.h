@@ -202,6 +202,8 @@ private:
     /// Wired at startup; the dialog itself is built on first use (it lived in the lazy builder, so until Settings or
     /// Export had been opened such deletes ran unasked).
     void wireTimelineConfirmations();
+    Aestra::ConfirmationDialog* askFirst(const std::string& title, const std::string& message,
+                                         const std::string& confirmLabel, std::function<void(bool)> onResult);
     void wireArsenalConfirmations();
     void applyTimelineView(const ProjectSerializer::UIState& state);
     void requestClose();

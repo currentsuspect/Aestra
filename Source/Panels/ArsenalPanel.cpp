@@ -500,7 +500,7 @@ void ArsenalPanel::refreshUnits() {
     m_addUnitBtn->setHoverColor(theme.getColor("surfaceTertiary"));
     m_addUnitBtn->setPressedColor(theme.getColor("surfaceRaised")); m_addUnitBtn->setTextColor(theme.getColor("textMuted"));
     m_addUnitBtn->setBorderEnabled(false); m_addUnitBtn->setFontSize(12.0f);
-    m_addUnitBtn->setOnClick([this]() { onAddUnit(); });
+    m_addUnitBtn->setOnClick([this]() { openSoundTypePicker(); });
     m_listContainer->addChild(m_addUnitBtn);
     
     layoutUnits();
@@ -514,12 +514,6 @@ void ArsenalPanel::refreshUnits() {
     }
     if (shouldRestoreDropTargets) registerDropTargets(true);
     if (auto parent = getParent()) parent->repaint();
-}
-
-void ArsenalPanel::onAddUnit() {
-    m_showUnitTypePicker = !m_showUnitTypePicker;
-    if (m_addUnitBtn) m_addUnitBtn->setText(m_showUnitTypePicker ? "CLOSE" : "+ Add a sound");
-    repaint();
 }
 
 void ArsenalPanel::createUnitOfType(UnitType type, const std::string& nameOverride) {
@@ -561,8 +555,6 @@ void ArsenalPanel::createUnitOfType(UnitType type, const std::string& nameOverri
     m_unitSelectionAnchor = created;
     m_patternSelectionAnchor = 0;
     selectUnits({created}, Reason::Command);
-    m_showUnitTypePicker = false;
-    if (m_addUnitBtn) m_addUnitBtn->setText("+ Add a sound");
     refreshUnits();
     scrollUnitIntoView(created); // the new row, and the add line under it, in view
     if (m_onUnitAdded) m_onUnitAdded(created);
@@ -606,12 +598,6 @@ std::vector<UnitID> ArsenalPanel::emptyUnits(bool withStepsOnly) const {
         out.push_back(id);
     }
     return out;
-}
-
-void ArsenalPanel::openSoundTypePicker() {
-    m_showUnitTypePicker = true;
-    if (m_addUnitBtn) m_addUnitBtn->setText("CLOSE");
-    repaint();
 }
 
 void ArsenalPanel::setKeepClear(const NUIRect& rect) {
@@ -739,9 +725,6 @@ void ArsenalPanel::renderContent(NUIRenderer& renderer) {
     if (m_addUnitBtn) m_addUnitBtn->onRender(renderer);
     renderDragPreview(renderer); // what is arriving draws above the panel surfaces
 
-    if (m_showUnitTypePicker) {
-        drawUnitTypePicker(renderer);
-    }
 
     // The color picker is a tree child now: WindowPanel's child pass draws it.
 }
@@ -1201,24 +1184,6 @@ void ArsenalPanel::drawProgressHeader(NUIRenderer& renderer, const NUIRect& boun
     renderer.clearClipRect();
 }
 
-void ArsenalPanel::drawUnitTypePicker(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    const auto& themeProps = theme.getCurrentTheme();
-    if (m_addUnitButtonRect.width <= 0.0f || m_addUnitButtonRect.height <= 0.0f) {
-        return;
-    }
-
-    const float cardWidth = 332.0f;
-    const float cardHeight = 156.0f;
-    const float pickerX = m_listContainer
-                              ? std::max(m_listContainer->getBounds().x + 8.0f,
-                                         m_addUnitButtonRect.right() - cardWidth)
-                              : m_addUnitButtonRect.x;
-    m_unitTypePickerRect = NUIRect(pickerX, m_addUnitButtonRect.bottom() + 8.0f + cardHeight <= getBounds().bottom() ? m_addUnitButtonRect.bottom() + 8.0f : m_addUnitButtonRect.y - cardHeight - 8.0f, cardWidth, cardHeight); // below the button, above when there is no room
-
-    Aestra::drawArsenalUnitTypePicker(renderer, m_unitTypePickerRect);
-}
-
 // === Drag-Drop Callbacks ===
 
 AestraUI::DropFeedback ArsenalPanel::onDragEnter(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) {
@@ -1400,34 +1365,6 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
         if (event.pressed && !m_colorPicker->getBounds().contains(event.position)) {
             m_colorPicker->hide();
             repaint();
-        }
-    }
-
-    if (m_showUnitTypePicker && event.pressed && event.button == NUIMouseButton::Left) {
-        const float padding = 10.0f;
-        const float gap = 8.0f;
-        const float cellWidth = (m_unitTypePickerRect.width - padding * 2.0f - gap) * 0.5f;
-        const float cellHeight = (m_unitTypePickerRect.height - padding * 2.0f - gap) * 0.5f;
-        const UnitType types[4] = {UnitType::Sampler, UnitType::PitchedSampler, UnitType::Instrument, UnitType::Audio};
-
-        if (m_unitTypePickerRect.contains(event.position)) {
-            for (int i = 0; i < 4; ++i) {
-                const int col = i % 2;
-                const int row = i / 2;
-                const NUIRect cell(m_unitTypePickerRect.x + padding + col * (cellWidth + gap),
-                                   m_unitTypePickerRect.y + padding + row * (cellHeight + gap),
-                                   cellWidth,
-                                   cellHeight);
-                if (cell.contains(event.position)) {
-                    createUnitOfType(types[i]);
-                    return true;
-                }
-            }
-        } else if (!m_addUnitButtonRect.contains(event.position)) {
-            m_showUnitTypePicker = false;
-            if (m_addUnitBtn) m_addUnitBtn->setText("+ Add a sound");
-            repaint();
-            return true;
         }
     }
 
