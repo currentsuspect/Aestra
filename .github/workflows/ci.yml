@@ -94,7 +94,7 @@ jobs:
 
       - name: Build
         if: steps.scope.outputs.run == 'true'
-        run: cmake --build build --config ${{env.BUILD_TYPE}}
+        run: cmake --build build --config ${{env.BUILD_TYPE}} --parallel "$(nproc)" # without this, make compiles one file at a time: 62-85 min, and over the limit when cold
 
       # FD-105 / SPEC-030: DenoiseTest's alignment and determinism checks run the real deep-filter. The pinned asset comes
       # from the upstream GitHub release (not the update host, which only the owner uploads to); the hash is checked here
@@ -1151,7 +1151,7 @@ jobs:
 
       - name: Build
         if: steps.scope.outputs.run == 'true'
-        run: cmake --build build-asan --config Debug
+        run: cmake --build build-asan --config Debug --parallel 2 # as the TSan lane: instrumented compiles are large, so not one per core
 
       - name: Test
         if: steps.scope.outputs.run == 'true'
