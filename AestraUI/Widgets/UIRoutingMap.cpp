@@ -180,6 +180,11 @@ void UIRoutingMap::rebuildGraph() {
         m_direct.push_back({id, channelDisplayName(ch->id, ch->name), paletteIndexToARGB(ch->trackColorIndex)});
     }
     if (m_selectedId != 0 && !byId.count(m_selectedId)) m_selectedId = 0;
+    // The project can change under a held button (undo, Muse, a load): a press or wire on a track that went away ends.
+    if (m_pressId != 0 && !byId.count(m_pressId)) m_pressId = 0;
+    if (m_patching && !byId.count(m_patchSource)) m_patching = false;
+    if (m_patching) findRefused();
+    else m_patchRefused.clear();
     m_trace = m_selectedId ? RoutingGraph::trace(m_channels, m_selectedId) : RoutingGraph::Trace{};
     m_lit.assign(m_nodes.size(), false);
     m_hoverNode = m_hoverEdge = m_hoverDirect = -1;
@@ -393,15 +398,18 @@ void UIRoutingMap::beginPatch(uint32_t source, const NUIPoint& from, const NUIPo
     m_patchSource = source;
     m_patchStartScreen = from;
     m_patchMouse = mouse;
-    m_patchRefused.clear();
-    if (m_viewModel) {
-        // Anything not offered as a destination would loop (the view model asks the engine's routing authority).
-        std::unordered_set<uint32_t> ok;
-        for (const auto& d : m_viewModel->getAvailableDestinations(source)) ok.insert(d.id);
-        for (const auto& c : m_channels)
-            if (c.id != source && !ok.count(c.id)) m_patchRefused.push_back(c.id);
-    }
+    findRefused();
     repaint();
+}
+
+void UIRoutingMap::findRefused() {
+    m_patchRefused.clear();
+    if (!m_viewModel) return;
+    // Anything not offered as a destination would loop (the view model asks the engine's routing authority).
+    std::unordered_set<uint32_t> ok;
+    for (const auto& d : m_viewModel->getAvailableDestinations(m_patchSource)) ok.insert(d.id);
+    for (const auto& c : m_channels)
+        if (c.id != m_patchSource && !ok.count(c.id)) m_patchRefused.push_back(c.id);
 }
 
 uint32_t UIRoutingMap::patchTarget(const NUIPoint& mouse, bool& isMaster) const {
@@ -436,10 +444,13 @@ void UIRoutingMap::finishPatch(const NUIPoint& mouse) {
 // Menus
 
 void UIRoutingMap::showMenu(const NUIPoint& at) {
-    NUIComponent* root = getParent();
-    while (root && root->getParent()) root = root->getParent();
-    if (root) root->addChild(m_menu);
-    m_menu->showAt(static_cast<int>(at.x), static_cast<int>(at.y));
+    // One at a time: closed menus do not pile up under the window. The old one is kept until the next, since a choice in
+    // it can be what opens this one ("Route output to...").
+    if (m_shownMenu) m_shownMenu->hide();
+    NUIContextMenu::detach(m_shownMenu);
+    std::swap(m_shownMenu, m_lastMenu);
+    m_shownMenu = m_menu;
+    NUIContextMenu::attachAndShow(this, m_menu, at);
 }
 
 void UIRoutingMap::openOutputMenu(const NUIPoint& at, uint32_t channelId) {
@@ -524,7 +535,7 @@ void UIRoutingMap::openNodeMenu(const NUIPoint& at, uint32_t channelId) {
 
 bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
     const NUIPoint& p = event.position;
-    if (!getBounds().contains(p) && !m_patching && !m_panning) return false;
+    if (!getBounds().contains(p) && !m_patching && !m_panning && m_pressId == 0) return false; // a press owns its release
     const Geometry g = geometry();
     const bool left = event.button == NUIMouseButton::Left;
 
@@ -551,13 +562,12 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
             repaint();
             return true;
         }
-        if (m_pressNode >= 0 && !m_pressOnNode) {
+        if (m_pressId != 0 && !m_pressOnNode) {
             // A press on a Direct row turns into a patch once it moves.
             if (std::abs(p.x - m_pressPos.x) + std::abs(p.y - m_pressPos.y) > 5.0f) {
-                const auto& row = m_direct[static_cast<size_t>(m_pressNode)];
-                const float y = g.list.y + kListHeadH - m_listScroll + m_pressNode * kListRowH + kListRowH * 0.5f;
-                m_pressNode = -1;
-                beginPatch(row.id, {g.list.right() - 8.0f, y}, p);
+                const uint32_t id = m_pressId;
+                m_pressId = 0;
+                beginPatch(id, {g.list.right() - 8.0f, m_pressPos.y}, p);
                 m_patchMods = event.modifiers;
             }
             return true;
@@ -602,7 +612,7 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
             return true;
         }
         for (const auto& [rect, sendId] : m_sendRows)
-            if (rect.contains(p)) {
+            if (g.detail.height > 0 && rect.contains(p)) {
                 openSendMenu(p, m_selectedId, sendId);
                 return true;
             }
@@ -644,7 +654,7 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
             return true;
         }
         if (m_hoverDirect >= 0) {
-            m_pressNode = m_hoverDirect;
+            m_pressId = m_direct[static_cast<size_t>(m_hoverDirect)].id;
             m_pressOnNode = false;
             m_pressPos = p;
             return true;
@@ -660,7 +670,7 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
                 if (m_onNodeSoloToggle) m_onNodeSoloToggle(m_nodes[m_hoverNode].id);
                 return true;
             }
-            m_pressNode = m_hoverNode;
+            m_pressId = m_nodes[static_cast<size_t>(m_hoverNode)].id;
             m_pressOnNode = true;
             m_pressPos = p;
             return true;
@@ -681,10 +691,10 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
             finishPatch(p);
             return true;
         }
-        if (m_pressNode >= 0) {
-            const uint32_t id = m_pressOnNode ? m_nodes[static_cast<size_t>(m_pressNode)].id
-                                              : m_direct[static_cast<size_t>(m_pressNode)].id;
-            m_pressNode = -1;
+        if (m_pressId != 0) {
+            const uint32_t id = m_pressId;
+            m_pressId = 0;
+            if (!getBounds().contains(p)) return true; // let go somewhere else: not a pick
             selectChannel(id);
             if (m_onNodeSelected) m_onNodeSelected(id);
             return true;

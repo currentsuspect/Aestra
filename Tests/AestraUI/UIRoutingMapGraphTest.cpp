@@ -9,11 +9,16 @@
 #include "RoutingGraphLayout.h"
 #include "UIRoutingMap.h"
 
+#include "Support/NullRenderer.h"
+
 #include "Core/AudioGraph.h"
 #include "Core/ChannelSlotMap.h"
 #include "Models/TrackManager.h"
 
+#include <algorithm>
 #include <iostream>
+#include <memory>
+#include <random>
 #include <string>
 #include <utility>
 #include <vector>
@@ -44,6 +49,109 @@ const RG::Placed* find(const RG::Plan& p, uint32_t id) {
         if (n.id == id)
             return &n;
     return nullptr;
+}
+
+
+// A routing map over a real project, wired the way AestraContent wires it. Every callback checks that the channel it
+// names is still there.
+struct Rig {
+    Audio::TrackManager tm;
+    MixerViewModel vm;
+    std::shared_ptr<AestraUI::NUIComponent> root = std::make_shared<AestraUI::NUIComponent>();
+    std::shared_ptr<AestraUI::UIRoutingMap> map = std::make_shared<AestraUI::UIRoutingMap>();
+    Testing::NullRenderer renderer;
+    int dead{0}, reroutes{0}, picked{0};
+    std::vector<uint32_t> ids;
+
+    bool alive(uint32_t id) { return tm.getChannelById(id) != nullptr; }
+    // Between a change and the next frame the map still draws the old project, and the app's model refuses a track that
+    // is gone; from the next frame on, the map may not name one.
+    bool stale{false};
+    void expectAlive(uint32_t id) { dead += !stale && !alive(id); }
+    uint32_t add(const std::string& name) {
+        ids.push_back(tm.addChannel(name)->getChannelId());
+        return ids.back();
+    }
+    void remove(uint32_t id) {
+        tm.removeChannelById(id);
+        stale = true;
+        ids.erase(std::remove(ids.begin(), ids.end(), id), ids.end());
+    }
+    void frame() {
+        tm.buildAndShareSlotMap();
+        vm.syncFromEngine(tm, *tm.getChannelSlotMapShared());
+        map->onUpdate(0.016);
+        map->onRender(renderer);
+        stale = false;
+    }
+    /// The menu the map has open, if any.
+    AestraUI::NUIContextMenu* menu() {
+        for (const auto& c : root->getChildren())
+            if (auto* m = dynamic_cast<AestraUI::NUIContextMenu*>(c.get()); m && m->isVisible()) return m;
+        return nullptr;
+    }
+    Rig() {
+        root->setBounds({0, 0, 1366, 768});
+        root->addChild(map);
+        vm.setTrackManager(&tm); // as the app does: the engine has the last word on what may be routed
+        vm.setCommandHistory(&tm.getCommandHistory());
+        map->setViewModel(&vm);
+        map->setBounds({0, 40, 1366, 700});
+        map->onResize(1366, 700);
+        map->setOnNodeSelected([this](uint32_t id) { ++picked; expectAlive(id); });
+        map->setOnRerouteMain([this](uint32_t s, uint32_t t) {
+            ++reroutes;
+            expectAlive(s);
+            if (t != RG::kMaster) expectAlive(t);
+            vm.setMainOutputDestination(s, t);
+        });
+        map->setOnAddSend([this](uint32_t s, uint32_t t, bool sc) { expectAlive(s); expectAlive(t); vm.addSend(s, t, sc); });
+        map->setOnNodeMuteToggle([this](uint32_t id) { vm.toggleMute(id); });
+        map->setOnNodeSoloToggle([this](uint32_t id) { vm.toggleSolo(id); });
+        map->setOnRemoveSend([this](uint32_t id, uint64_t send) { vm.removeSend(id, send); });
+        map->setOnEditSendLevel([this](uint32_t id, uint64_t send, float db) { vm.setSendLevel(id, send, db / 100.0f + 2.0f); });
+    }
+    bool mouse(AestraUI::NUIMouseEventType type, float x, float y, AestraUI::NUIMouseButton button, bool pressed,
+               bool released, AestraUI::NUIModifiers mods = AestraUI::NUIModifiers::None, float wheel = 0.0f) {
+        AestraUI::NUIMouseEvent e;
+        e.type = type;
+        e.position = {x, y};
+        e.button = button;
+        e.pressed = pressed;
+        e.released = released;
+        e.modifiers = mods;
+        e.wheelDelta = wheel;
+        return map->onMouseEvent(e);
+    }
+    void press(float x, float y, AestraUI::NUIMouseButton b = AestraUI::NUIMouseButton::Left,
+               AestraUI::NUIModifiers m = AestraUI::NUIModifiers::None) {
+        mouse(AestraUI::NUIMouseEventType::Down, x, y, b, true, false, m);
+    }
+    void release(float x, float y, AestraUI::NUIModifiers m = AestraUI::NUIModifiers::None) {
+        mouse(AestraUI::NUIMouseEventType::Up, x, y, AestraUI::NUIMouseButton::Left, false, true, m);
+    }
+    void move(float x, float y, AestraUI::NUIModifiers m = AestraUI::NUIModifiers::None) {
+        mouse(AestraUI::NUIMouseEventType::Move, x, y, AestraUI::NUIMouseButton::None, false, false, m);
+    }
+};
+
+/// Where the "Direct to Master" list shows a row: found by pressing down the left edge, so it does not copy its layout.
+float listRowY(Rig& rig, uint32_t want) {
+    uint32_t got = 0;
+    auto keep = [&](uint32_t id) { got = id; };
+    rig.map->setOnNodeSelected(keep);
+    float found = -1.0f;
+    for (float y = 92.0f; y < 700.0f && found < 0.0f; y += 6.0f) {
+        got = 0;
+        rig.press(60, y);
+        rig.release(60, y);
+        if (got == want) found = y + 6.0f;
+    }
+    rig.map->setOnNodeSelected([&rig](uint32_t id) { ++rig.picked; rig.expectAlive(id); });
+    rig.press(700, 400); // empty canvas: nothing selected
+    rig.release(700, 400);
+    rig.frame();
+    return found;
 }
 
 } // namespace
@@ -179,6 +287,151 @@ int main() {
         map.onUpdate(0.016);
         check(map.nodeCount() == 3, "nothing changed");
     }
+
+    std::cout << "[8] a track that goes away under the pointer\n";
+    {
+        Rig rig;
+        for (int i = 0; i < 6; ++i) rig.add("Track " + std::to_string(i + 1));
+        rig.frame();
+        const float y = listRowY(rig, rig.ids.back());
+        check(y > 0.0f, "the last track is found in the list");
+        rig.press(60, y);
+        rig.remove(rig.ids.back()); // undo, Muse, or a project load while the button is down
+        rig.remove(rig.ids.back());
+        rig.frame();
+        rig.release(60, y);
+        check(rig.dead == 0 && rig.picked == 0, "letting go picks nothing, not a track that is gone");
+
+        const float y2 = listRowY(rig, rig.ids.back());
+        rig.press(60, y2);
+        rig.move(600, 300);
+        const int before = rig.reroutes;
+        rig.remove(rig.ids.back());
+        rig.frame();
+        rig.release(1300, 300);
+        check(rig.dead == 0 && rig.reroutes == before, "a wire whose track is gone lets go of nothing");
+    }
+
+    std::cout << "[9] letting go outside the graph ends the press\n";
+    {
+        Rig rig;
+        for (int i = 0; i < 4; ++i) rig.add("Track");
+        rig.frame();
+        const float y = listRowY(rig, rig.ids[1]);
+        rig.press(60, y);
+        rig.release(60, 10); // above the panel
+        rig.move(700, 300);  // back over it, no button held
+        rig.move(1310, 300);
+        rig.release(1310, 300);
+        check(rig.reroutes == 0, "no wire follows the pointer afterwards");
+    }
+
+    std::cout << "[10] menus: none for a track no longer shown, and none left behind\n";
+    {
+        Rig rig;
+        const uint32_t a = rig.add("Kick"), b = rig.add("Reverb");
+        Audio::AudioRoute to;
+        to.targetChannelId = b;
+        rig.tm.getChannelById(a)->addSend(to);
+        rig.frame();
+        rig.vm.setSelectedChannelId(static_cast<int32_t>(a));
+        rig.frame(); // the strip at the bottom now lists the send
+        rig.vm.setSelectedChannelId(-1);
+        rig.frame();
+        const size_t resting = rig.root->getChildren().size();
+        for (float y = 540.0f; y < 738.0f; y += 8.0f)
+            for (float x = 300.0f; x < 1200.0f; x += 40.0f) {
+                rig.move(x, y);
+                rig.press(x, y, AestraUI::NUIMouseButton::Right);
+            }
+        check(rig.root->getChildren().size() == resting, "empty canvas opens no menu where the strip was");
+
+        rig.map->setShowAllTracks(true);
+        rig.frame();
+        size_t most = 0;
+        for (int round = 0; round < 20; ++round)
+            for (float y = 100.0f; y < 300.0f; y += 20.0f) {
+                rig.press(80, y, AestraUI::NUIMouseButton::Right);
+                most = std::max(most, rig.root->getChildren().size());
+            }
+        check(most > resting && most <= resting + 1, "one menu at a time (" + std::to_string(most - resting) + ")");
+    }
+
+    std::cout << "[11] torture: random hands on a project that keeps changing\n";
+    int chosen = 0;
+    for (unsigned seed = 1; seed <= 12; ++seed) {
+        Rig rig;
+        std::mt19937 rng(seed);
+        auto n = [&](int lo, int hi) { return std::uniform_int_distribution<int>(lo, hi)(rng); };
+        for (int i = 0; i < 8; ++i) rig.add("T" + std::to_string(i));
+        const AestraUI::NUIModifiers mods[] = {AestraUI::NUIModifiers::None, AestraUI::NUIModifiers::None,
+                                               AestraUI::NUIModifiers::Alt, AestraUI::NUIModifiers::Shift};
+        bool complete = true, loops = false;
+        for (int step = 0; step < 4000; ++step) {
+            const float x = static_cast<float>(n(-30, 1400)), y = static_cast<float>(n(0, 760));
+            const auto mod = mods[n(0, 3)];
+            if (auto* menu = rig.menu(); menu && n(0, 2) == 0) { // pick something in it, on whatever project is there now
+                const auto& items = menu->getItems();
+                if (!items.empty()) {
+                    const auto item = items[static_cast<size_t>(n(0, static_cast<int>(items.size()) - 1))];
+                    const auto keep = item->getSubmenu() && !item->getSubmenu()->getItems().empty()
+                                          ? item->getSubmenu()->getItems()[0]
+                                          : item;
+                    if (keep->getOnClick()) {
+                        ++chosen;
+                        rig.stale = true; // a menu may outlive its track; the model answers for that
+                        const auto choose = keep->getOnClick();
+                        choose();
+                        rig.stale = false;
+                    }
+                }
+                continue;
+            }
+            switch (n(0, 13)) {
+            case 0: case 1: case 2: rig.press(x, y, AestraUI::NUIMouseButton::Left, mod); break;
+            case 3: rig.press(x, y, AestraUI::NUIMouseButton::Right); break;
+            case 4: case 5: rig.release(x, y, mod); break;
+            case 6: case 7: rig.move(x, y, mod); break;
+            case 8: rig.mouse(AestraUI::NUIMouseEventType::Scroll, x, y, AestraUI::NUIMouseButton::None, false, false,
+                              AestraUI::NUIModifiers::None, static_cast<float>(n(-5, 5))); break;
+            case 9: if (rig.ids.size() < 24) rig.add(n(0, 9) ? "New" : std::string(300, 'w')); break;
+            case 10: if (rig.ids.size() > 1) rig.remove(rig.ids[static_cast<size_t>(n(0, static_cast<int>(rig.ids.size()) - 1))]); break;
+            case 11: {
+                AestraUI::NUIKeyEvent k;
+                const AestraUI::NUIKeyCode codes[] = {AestraUI::NUIKeyCode::F, AestraUI::NUIKeyCode::Escape,
+                                                      AestraUI::NUIKeyCode::Enter, AestraUI::NUIKeyCode::Backspace};
+                k.keyCode = codes[n(0, 3)];
+                k.character = static_cast<char>(n(0, 127));
+                k.pressed = n(0, 3) != 0;
+                k.released = !k.pressed;
+                k.modifiers = mod;
+                rig.map->onKeyEvent(k);
+                break;
+            }
+            case 12: rig.vm.setSelectedChannelId(n(-1, 1) < 0 ? -1 : static_cast<int32_t>(rig.ids[static_cast<size_t>(n(0, static_cast<int>(rig.ids.size()) - 1))])); break;
+            default: {
+                const float w = static_cast<float>(n(0, 1600)), h = static_cast<float>(n(0, 900));
+                rig.map->setBounds({0, 40, w, h});
+                rig.map->onResize(static_cast<int>(w), static_cast<int>(h));
+            }
+            }
+            if (n(0, 2) == 0) {
+                rig.frame();
+                complete = complete && rig.map->nodeCount() + rig.map->directCount() == rig.ids.size();
+            }
+        }
+        for (uint32_t id : rig.ids) { // follow every output; a loop never reaches the master
+            uint32_t at = id;
+            size_t hops = 0;
+            while (at != 0 && at != RG::kMaster && at != 0xFFFFFFFFu && ++hops <= rig.ids.size())
+                at = rig.tm.getChannelById(at) ? rig.tm.getChannelById(at)->getMainOutputId() : 0;
+            loops = loops || hops > rig.ids.size();
+        }
+        check(rig.dead == 0 && complete && !loops, "seed " + std::to_string(seed) + ": every track shown once, no dead track named (" +
+                                                       std::to_string(rig.dead) + "), no loop");
+    }
+
+    check(chosen > 100, "menu choices were part of it (" + std::to_string(chosen) + ")");
 
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");
     return g_failures == 0 ? 0 : 1;

@@ -498,7 +498,10 @@ ChannelViewModel* MixerViewModel::getChannelById(uint32_t id) {
     if (it == m_idToIndex.end() || it->second >= m_channels.size()) {
         return nullptr;
     }
-    return m_channels[it->second].get();
+    ChannelViewModel* ch = m_channels[it->second].get();
+    // This list is the last frame's. A track deleted since (undo, Muse) must not be reached through the old pointer.
+    if (ch && m_trackManager) ch->channel = m_trackManager->getChannelById(id);
+    return ch;
 }
 
 const ChannelViewModel* MixerViewModel::getChannelById(uint32_t id) const {

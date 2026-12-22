@@ -4674,6 +4674,7 @@ if(AESTRA_ENABLE_UI)
     )
     target_link_libraries(UIRoutingMapGraphTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio)
     target_include_directories(UIRoutingMapGraphTest PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}/Source
         ${CMAKE_SOURCE_DIR}/Source/Components
         ${CMAKE_SOURCE_DIR}/AestraUI
