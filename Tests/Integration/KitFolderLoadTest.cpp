@@ -8,7 +8,11 @@
 #include "../Support/TestTempDirectory.h"
 #include "Commands/LoadSampleCommand.h"
 #include "Models/UnitManager.h"
+#include "Plugin/BuiltInPlugins.h"
+#include "Plugin/PluginManager.h"
+#include "Plugin/SamplerPlugin.h"
 
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -154,6 +158,51 @@ int main() {
         check(u->audioClipPath == before && u->soundFolder.empty(), "Load this sound leaves no kit folder behind");
         single.undo();
         check(units.getUnit(id)->soundFolder == kit.string(), "and its undo brings the kit back");
+    }
+
+    std::cout << "Undo gives back what the row played before\n";
+    {
+        namespace A = Aestra::Audio;
+        auto& plugins = A::PluginManager::getInstance();
+        check(plugins.initialize(), "the plugin list is ready");
+        A::UnitManager units;
+        const auto id = units.createUnit("Lead", A::UnitGroup::Unknown);
+        auto synth = plugins.createInstanceById(A::BuiltInPlugins::driftInfo().id);
+        check(synth && synth->initialize(48000.0, 512), "a synth to put on the row");
+        units.attachPlugin(id, A::BuiltInPlugins::driftInfo().id, synth);
+        synth->setParameter(0, 0.123f); // the patch
+
+        const auto sound = (kit / "Snare 2.wav").string();
+        A::LoadSampleCommand cmd(units, id, sound);
+        cmd.execute();
+        check(units.getUnit(id)->plugin != synth, "a dropped sample puts a sampler there");
+        cmd.undo();
+        check(units.getUnit(id)->plugin == synth && units.getUnit(id)->pluginId == A::BuiltInPlugins::driftInfo().id &&
+                  units.getUnit(id)->audioClipPath.empty(),
+              "undo puts the synth back, with its patch");
+        cmd.redo();
+        check(units.getUnit(id)->audioClipPath == sound, "redo loads the sample again");
+        cmd.undo();
+        check(units.getUnit(id)->plugin == synth, "and undo works twice");
+
+        const auto empty = units.createUnit("New", A::UnitGroup::Unknown);
+        const bool hadNone = !units.getUnit(empty)->plugin;
+        A::LoadSampleCommand first(units, empty, sound);
+        first.execute();
+        first.undo();
+        check(!hadNone || (!units.getUnit(empty)->plugin && units.getUnit(empty)->pluginState.empty()),
+              "a row that had no instrument has none again");
+
+        const auto drum = units.createUnit("Drum", A::UnitGroup::Unknown);
+        units.setUnitAudioClip(drum, sound);
+        auto sampler = std::dynamic_pointer_cast<A::Plugins::SamplerPlugin>(units.getUnit(drum)->plugin);
+        sampler->setParameter(3, 0.777f); // release
+        A::LoadSampleCommand swap(units, drum, KitFolderLoad::sounds(kit.string()).front());
+        swap.execute();
+        sampler->setParameter(3, 0.1f);
+        swap.undo();
+        check(units.getUnit(drum)->audioClipPath == sound && std::abs(sampler->getRelease() - 0.777f) < 1e-3f,
+              "the old sample comes back with its envelope");
     }
 
     if (g_failures) {

@@ -4106,6 +4106,8 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
             }
 
             auto& unitManager = self->m_trackManager->getUnitManager();
+            auto sampleCommand = std::make_shared<Audio::LoadSampleCommand>(unitManager, unitId, samplePath);
+            sampleCommand->capturePrevious();
             if (!decoded ||
                 !unitManager.setUnitAudioClipFromDecoded(unitId, samplePath, std::move(decodedData), sampleRate,
                                                          numChannels, std::move(previewWaveform), durationSeconds)) {
@@ -4119,8 +4121,6 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
             // A new sample invalidates keep-length renders: re-render the notes already written.
             self->m_trackManager->prewarmSamplerKeepLength(false);
 
-            auto sampleCommand = std::make_shared<Audio::LoadSampleCommand>(
-                unitManager, unitId, samplePath);
             sampleCommand->markExecuted(previousSamplePath, previousUnitName, previousUnitEnabled);
             self->applyKitSoundSource(unitId, generation, *sampleCommand); // a kit's folder joins the same undo step
             self->m_trackManager->getCommandHistory().pushExecuted(sampleCommand);
