@@ -28,7 +28,8 @@ std::vector<HarmonyNote> gatherPatternNotes(const PatternSource& pattern) {
     return out;
 }
 
-std::vector<HarmonyNote> gatherArrangementNotes(TrackManager& tracks, double fromBeat, double toBeat) {
+std::vector<HarmonyNote> gatherArrangementNotes(TrackManager& tracks, double fromBeat, double toBeat,
+                                                const std::function<bool(uint64_t)>& speaks) {
     std::vector<HarmonyNote> out;
     const bool ranged = toBeat > fromBeat;
     PlaylistModel& playlist = tracks.getPlaylistModel(); // read-only use; getLane has no const overload
@@ -50,7 +51,7 @@ std::vector<HarmonyNote> gatherArrangementNotes(TrackManager& tracks, double fro
             const int repeats = std::max(1, static_cast<int>(std::ceil((clip.durationBeats + clip.sourceOffset) / period - 1e-9)));
             for (int r = 0; r < repeats; ++r) {
                 for (const MidiNote& n : notes) {
-                    if (n.durationBeats <= 0.0)
+                    if (n.durationBeats <= 0.0 || (speaks && !speaks(n.unitId)))
                         continue;
                     double s = clip.startBeat + r * period + n.startBeat - clip.sourceOffset;
                     double e = s + n.durationBeats;

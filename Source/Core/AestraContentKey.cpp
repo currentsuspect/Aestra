@@ -20,5 +20,10 @@ void AestraContent::wireKeyModule() {
 }
 
 void AestraContent::showKeyModule() {
-    if (m_transportBar && m_trackManager) m_transportBar->showKey(m_trackManager->getUnitManager().harmony());
+    if (!m_transportBar || !m_trackManager) return;
+    const Aestra::Audio::ProjectHarmony harmony = m_trackManager->getUnitManager().harmony();
+    const auto& guess = m_songKeyWatch.update(*m_trackManager);
+    m_transportBar->showKey(harmony);
+    m_transportBar->showKeyGuess(guess.valid() ? Aestra::Audio::calledKey(harmony, guess.tonic, guess.mode == Aestra::Audio::Harmony::KeyMode::Minor)
+                                               : Aestra::Audio::ProjectHarmony{});
 }

@@ -12,6 +12,7 @@
 
 #pragma once
 
+#include "Harmony/SongKey.h"
 #include "../AestraAudio/include/IO/BounceInPlace.h"
 #include "../AestraUI/Widgets/NotificationToast.h"
 #include "../Panels/ArsenalEmptyNotice.h"
@@ -589,6 +590,7 @@ private:
     std::shared_ptr<OverlayLayer> m_overlayLayer;
 
     std::shared_ptr<Aestra::TransportBar> m_transportBar;
+    Aestra::Audio::Harmony::SongKeyWatch m_songKeyWatch; ///< the key offered while the song has none
     
     // View focus toggle (Arsenal/Timeline segmented control)
     std::shared_ptr<AestraUI::NUISegmentedControl> m_viewToggle;

@@ -134,6 +134,8 @@ public:
 
     /** @brief The song key module (V83-KEY3, FD-98): the key as heard, a semitone stepper, and a menu to name or move it. */
     void showKey(const Audio::ProjectHarmony& harmony);
+    /** @brief The key the song seems to be in, shown as "F min?" while it has none; hasKey() false = no guess. */
+    void showKeyGuess(const Audio::ProjectHarmony& guess);
     const Audio::ProjectHarmony& shownKey() const { return m_harmony; }
     /** @brief The user changed the key: the new harmony and the history name. The owner runs it as ONE undoable command. */
     /** @brief The user chose the computer keyboard's root octave, or turned it on/off (right-click the key module). */
@@ -245,6 +247,7 @@ private:
     // Song key module: what is shown, where its three hit areas are (bar-local), and the open menu.
     Audio::ProjectHarmony m_harmony;
     bool m_showKey{true};
+    Audio::ProjectHarmony m_keyGuess;
     AestraUI::NUIRect m_keyMinusRect, m_keyNameRect, m_keyPlusRect, m_keyTypingRect;
     std::shared_ptr<AestraUI::NUIContextMenu> m_keyMenu;
     void openKeyMenu();
