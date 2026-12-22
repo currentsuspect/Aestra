@@ -620,6 +620,14 @@ void CommandRegistry::initialize() {
         std::error_code ec;
         if (!std::filesystem::exists(std::filesystem::path(std::string(*fileRaw)), ec))
             return CommandRegistry::fail("file not found: " + std::string(*fileRaw));
+        // Anything else would replace the unit's sound with silence and answer "ok". The first moment decides; the
+        // full decoder, which knows more formats, is only asked when that fails.
+        std::vector<float> probe;
+        uint32_t rate = 0, channels = 0;
+        const std::string file(*fileRaw);
+        if (!std::filesystem::is_regular_file(std::filesystem::path(file), ec) ||
+            (!decodeAudioPreview(file, probe, rate, channels, 0.05) && !decodeAudioFile(file, probe, rate, channels)))
+            return CommandRegistry::fail("could not read audio from: " + file);
         return std::make_unique<LoadSampleCommand>(tm->getUnitManager(), *unitOpt, std::string(*fileRaw));
     });
 
