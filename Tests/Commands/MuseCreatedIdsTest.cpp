@@ -170,6 +170,12 @@ int main() {
     JSON units = call(service, "{\"id\": 2, \"verb\": \"list_units\"}");
     check(units["result"]["units"][0]["id"].asNumber() == unitId, "the created unit id is the one list_units shows");
 
+    // Without a name it gets one, as in the Arsenal, so no message about it has a hole.
+    call(service, req(20, "add_unit", obj()).toString());
+    units = call(service, "{\"id\": 21, \"verb\": \"list_units\"}");
+    check(units["result"]["units"][1]["name"].asString() == "Sampler 1", "a unit added without a name is named");
+    call(service, "{\"id\": 22, \"verb\": \"undo\"}");
+
     // --- add_track --------------------------------------------------------------
     a = obj();
     a.set("name", JSON("Bus"));

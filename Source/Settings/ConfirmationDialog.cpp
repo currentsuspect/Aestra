@@ -271,8 +271,10 @@ void ConfirmationDialog::onRender(AestraUI::NUIRenderer& renderer) {
     }
     if (m_rememberAnswer) {
         const AestraUI::NUIRect box{m_dontAskRect.x, std::round(m_dontAskRect.y + (kDontAskH - kDontAskBox) * 0.5f), kDontAskBox, kDontAskBox};
-        const auto fill = m_dontAskTicked ? theme.primary : m_dontAskHovered ? theme.buttonBgHover : theme.buttonBgDefault;
-        renderer.fillRoundedRect(box, 4.0f, fill);
+        // The empty box is a ring in the words' own colour, which reads on the dialog; a button's fill did not show.
+        renderer.fillRoundedRect(box, 4.0f, m_dontAskTicked ? theme.primary : m_dontAskHovered ? theme.textPrimary : theme.textSecondary);
+        if (!m_dontAskTicked)
+            renderer.fillRoundedRect({box.x + 1.5f, box.y + 1.5f, box.width - 3.0f, box.height - 3.0f}, 2.5f, theme.backgroundSecondary);
         if (m_dontAskTicked) {
             renderer.drawLine({box.x + 3.5f, box.y + 7.5f}, {box.x + 6.0f, box.y + 10.0f}, 1.6f, theme.textOnPrimary);
             renderer.drawLine({box.x + 6.0f, box.y + 10.0f}, {box.x + 10.5f, box.y + 4.5f}, 1.6f, theme.textOnPrimary);

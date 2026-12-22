@@ -12,7 +12,7 @@ Commands run in order:
     rdrag X0 Y0 X1 Y1    drag with the right button (a selection on the ruler)
     hold X0 Y0 X1 Y1     like drag but keep the button down (finish with: release)
     release              let go of the left button
-    key NAME             a key by X keysym name: Return, Escape, Left, a, F7 ...
+    key NAME             a key by X keysym name: Return, Escape, Left, a, F7, ctrl+c ...
     type TEXT            type plain text
     wait SECONDS         pause
     shot FILE.png        screenshot of the whole display
@@ -54,6 +54,16 @@ def main(argv):
             time.sleep(0.02)
 
     def key(name):
+        if len(name) > 1 and "+" in name:  # ctrl+c, ctrl+shift+z
+            *held, name = name.split("+")
+            codes = [d.keysym_to_keycode(XK.string_to_keysym(m.capitalize().replace("Ctrl", "Control") + "_L")) for m in held]
+            for code in codes:
+                xtest.fake_input(d, X.KeyPress, code)
+            key(name)
+            for code in codes:
+                xtest.fake_input(d, X.KeyRelease, code)
+            d.sync()
+            return
         sym = XK.string_to_keysym(name)
         if sym == 0 and len(name) == 1:
             sym = ord(name)

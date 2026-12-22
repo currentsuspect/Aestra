@@ -34,6 +34,7 @@
 #include "Commands/RenderAudioClipCommand.h"
 #include "Commands/DeleteSilenceCommand.h"
 #include "Denoise/DenoiseProcessor.h"
+#include "Models/ArsenalUnitNaming.h"
 #include "Models/ClipRenderService.h"
 #include "Commands/RemoveNoteCommand.h"
 #include "Commands/SetMuteCommand.h"
@@ -594,6 +595,12 @@ void CommandRegistry::initialize() {
                 return CommandRegistry::fail("unknown unit type: " + typeIt->second +
                                              " (expected sampler or 808)");
             }
+        }
+        if (name.empty()) { // named as the Arsenal names one: a unit without a name leaves holes in messages
+            std::vector<std::string> existing;
+            for (const UnitID id : tm->getUnitManager().getAllUnitIDs())
+                if (const auto* unit = tm->getUnitManager().getUnit(id)) existing.push_back(unit->name);
+            name = ArsenalUnitNaming::nextUnitName(type == UnitType::PitchedSampler ? "808 " : "Sampler ", existing);
         }
         return std::make_unique<AddUnitCommand>(tm->getUnitManager(), name, type);
     });

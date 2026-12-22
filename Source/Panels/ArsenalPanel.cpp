@@ -7,7 +7,7 @@
 #include "UnitGroupMenu.h"
 #include "ArsenalGridScroll.h"
 #include "ArsenalScrollIntoView.h"
-#include "ArsenalUnitNaming.h"
+#include "Models/ArsenalUnitNaming.h"
 #include "ArsenalPlayhead.h"
 #include "../AestraUI/Core/NUIWheel.h"
 #include "ArsenalRackDraw.h"
