@@ -236,6 +236,25 @@ int main() {
         check(std::fabs(master->markHeight() - 2.0f) < 0.01f && master->nameRect().y >= 2.0f, "the master too");
     }
 
+    std::cout << "[10] the master in a short mixer: readings give way before the fader, and never sit on it (22 Dec)\n";
+    {
+        auto master = makeStrip(0);
+        bool apart = true, usable = true;
+        for (int h = 190; h <= 700; h += 5) {
+            master->setBounds({0, 0, 146, static_cast<float>(h)});
+            const auto fader = master->faderBounds();
+            const auto& readings = master->masterReadingsRect();
+            if (readings.height > 0.0f && (fader.bottom() > readings.y || readings.bottom() > static_cast<float>(h))) apart = false;
+            if (fader.height < 80.0f || fader.bottom() > static_cast<float>(h)) usable = false;
+        }
+        check(apart, "the fader ends above the readings at every height");
+        check(usable, "the fader keeps room to move at every height the mixer allows");
+        master->setBounds({0, 0, 146, 196});
+        const float shortest = master->masterReadingsRect().height;
+        master->setBounds({0, 0, 146, 600});
+        check(master->masterReadingsRect().height > shortest && master->masterReadingsRect().height > 90.0f, "a tall mixer shows every reading");
+    }
+
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");
     return g_failures == 0 ? 0 : 1;
 }

@@ -51,6 +51,15 @@ int main() {
             check(contrast(PianoRollLook::noteLabelColor(loud), loud) >= 3.0f, at + ": the tag reads on its note");
         }
     }
+    // The status line (22 Dec): in a narrow piano roll the hints were printed over the bar and key on the left.
+    const auto width = [](const std::string& text) { return static_cast<float>(text.size()) * 6.0f; };
+    const std::string all = PianoRollLook::hintsThatFit(5000.0f, width);
+    check(all.find("Drag places") == 0 && all.find("Ctrl+D duplicates") != std::string::npos, "a wide status line shows every hint");
+    for (float room = -40.0f; room < 700.0f; room += 7.0f) {
+        const std::string hints = PianoRollLook::hintsThatFit(room, width);
+        check(hints.empty() || width(hints) <= room, "the hints stay inside the room they have");
+        check(all.compare(0, hints.size(), hints) == 0, "and the first ones are the ones kept");
+    }
     std::cout << (gFailures ? "PianoRollLookTest FAILED\n" : "PianoRollLookTest passed\n");
     return gFailures ? 1 : 0;
 }

@@ -3,6 +3,7 @@
 #include "NUIPianoRollWidgets.h"
 #include "NUIWheel.h"
 #include "PianoRollInspector.h"
+#include "PianoRollLook.h"
 #include "PlayheadMarker.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
@@ -1129,10 +1130,12 @@ void PianoRollView::renderStatusLine(NUIRenderer& renderer) {
             break;
         }
         renderer.drawText(pitch, NUIPoint(x, renderer.calculateTextY(strip, fs)), fs, ink);
+        x += renderer.measureText(pitch, fs).width;
     }
-    const std::string hints =
-        "Drag places and moves \xC2\xB7 Ctrl+Drag selects \xC2\xB7 Right-drag on the ruler loops \xC2\xB7 Ctrl+D duplicates";
-    const float hw = renderer.measureText(hints, fs).width;
+    // A narrow piano roll keeps the first hints that fit, so they never run into the reading on the left.
+    const auto width = [&](const std::string& text) { return renderer.measureText(text, fs).width; };
+    const std::string hints = PianoRollLook::hintsThatFit(strip.right() - 14.0f - (x + 24.0f), width);
+    const float hw = width(hints);
     renderer.drawText(hints, NUIPoint(strip.right() - 14.0f - hw, renderer.calculateTextY(strip, fs)), fs, ink);
 }
 

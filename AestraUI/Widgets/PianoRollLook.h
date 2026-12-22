@@ -206,5 +206,17 @@ inline NUIColor noteLabelColor(const NUIColor& fill) {
     return clipRelativeLuminance(fill) > 0.18f ? NUIColor(0.06f, 0.06f, 0.08f, 0.92f) : NUIColor(1.0f, 1.0f, 1.0f, 0.92f);
 }
 
+/// The status line's shortcuts, most useful first: as many as fit in `room`, none if not even the first does.
+template <typename Measure>
+std::string hintsThatFit(float room, const Measure& width) {
+    std::string shown;
+    for (const char* hint : {"Drag places and moves", "Ctrl+Drag selects", "Right-drag on the ruler loops", "Ctrl+D duplicates"}) {
+        const std::string longer = shown.empty() ? std::string(hint) : shown + " \xC2\xB7 " + hint;
+        if (width(longer) > room) break;
+        shown = longer;
+    }
+    return shown;
+}
+
 } // namespace PianoRollLook
 } // namespace AestraUI
