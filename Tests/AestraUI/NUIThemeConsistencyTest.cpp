@@ -3,6 +3,8 @@
 #include "NUIThemeSystem.h"
 #include "NUIComponent.h"
 #include "NUIConfigLoader.h"
+#include "NUIButton.h"
+#include "../Support/NullRenderer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -491,7 +493,29 @@ void testControlKitTokens() {
     check(manager.getColor("controlGuide").b > selected.b, "a graph guide is stronger than the selected fill");
 }
 
+// A label nobody can read is a broken button: in the light themes a solid violet button drew the page's dark text (3:1).
+void testPrimaryButtonsAreReadable() {
+    struct LabelInk final : Aestra::Testing::NullRenderer {
+        void drawTextCentered(const std::string&, const NUIRect&, float, const NUIColor& c) override { ink = c; ++drawn; }
+        NUIColor ink;
+        int drawn = 0;
+    };
+    auto& manager = NUIThemeManager::getInstance();
+    for (const auto& kit : NUIThemePresets::kitThemes()) {
+        manager.setActiveTheme(kit.key);
+        NUIButton button("Stable");
+        button.setStyle(NUIButton::Style::Primary);
+        button.setBounds({0, 0, 96, 24});
+        LabelInk renderer;
+        button.onRender(renderer);
+        check(renderer.drawn == 1 && contrastRatio(renderer.ink, manager.getCurrentTheme().primary) >= 4.5f,
+              std::string("a primary button's label reads on its fill in ") + kit.key);
+    }
+    manager.setActiveTheme("Aestra-dark");
+}
+
 int main() {
+    testPrimaryButtonsAreReadable();
     testSemanticDefaults();
     testStatePriorityAndGeometry();
     testDefaultContrast();
