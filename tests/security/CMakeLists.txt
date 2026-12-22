@@ -314,3 +314,5 @@ get_property(_aestra_security_tests DIRECTORY PROPERTY TESTS)
 if(_aestra_security_tests)
     set_tests_properties(${_aestra_security_tests} PROPERTIES LABELS "contract:security")
 endif()
+
+include(${CMAKE_SOURCE_DIR}/Tests/cmake/ThrowawayHome.cmake) # keep last: covers every test registered above

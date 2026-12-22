@@ -944,6 +944,19 @@ add_test(NAME SandboxOfflineRenderTest COMMAND SandboxOfflineRenderTest $<TARGET
 set_tests_properties(SandboxOfflineRenderTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120
     LABELS "audio;plugins;regression;contract:plugins")
 
+# A plugin that takes long to restore its sound (a sampler reading samples) neither freezes the app nor loses that sound.
+add_executable(SandboxSlowRestoreTest AestraAudio/SandboxSlowRestoreTest.cpp)
+target_include_directories(SandboxSlowRestoreTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include)
+target_compile_definitions(SandboxSlowRestoreTest PRIVATE AESTRA_ENABLE_TEST_HOOKS)
+target_link_libraries(SandboxSlowRestoreTest PRIVATE AestraAudio)
+add_dependencies(SandboxSlowRestoreTest AestraPluginHost) # the test drives the real helper
+add_test(NAME SandboxSlowRestoreTest COMMAND SandboxSlowRestoreTest $<TARGET_FILE:AestraPluginHost>)
+set_tests_properties(SandboxSlowRestoreTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 90
+    LABELS "audio;plugins;regression;contract:plugins")
+
 # A slow plugin's reply is read as soon as the helper sends it, not a Windows timer tick later (#1597).
 add_executable(SandboxReplyWakeTest AestraAudio/SandboxReplyWakeTest.cpp)
 target_include_directories(SandboxReplyWakeTest PRIVATE

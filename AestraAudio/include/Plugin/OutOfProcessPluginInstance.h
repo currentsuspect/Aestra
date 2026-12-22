@@ -9,9 +9,12 @@
 
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
+#include <functional>
 #include <memory>
 #include <array>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -59,6 +62,8 @@ public:
 
     std::vector<uint8_t> saveState() const override;
     bool saveStateWithResult(std::vector<uint8_t>& outState) const override;
+    /// A plugin slow to restore (a sampler reading samples) finishes in the background (OutOfProcessPluginRestore.cpp): true then
+    /// means "accepted so far", and a later refusal marks it crashed. saveState() keeps returning @p state until it has worked.
     bool loadState(const std::vector<uint8_t>& state) override;
 
     // The plugin's own window (V82-H3). The helper owns it (Linux, VST3): the app only asks for it to open or close and
@@ -89,6 +94,7 @@ public:
     bool isBypassedByWatchdog() const override;
     bool isCrashed() const override { return m_crashed.load(std::memory_order_acquire); }
     bool isOutOfProcess() const noexcept override { return true; }
+    bool isStillLoading() const noexcept override { return m_restoreInBackground.load(); }
 
     // Number of parameter changes dropped because the queue was full. Non-zero
     // means setParameter outran the worker's drain — surfaced for diagnostics and
@@ -172,7 +178,17 @@ private:
     /// sendCommand() for a caller that already holds m_ipcMutex (std::mutex is not recursive). The worker needs it: "is the
     /// plugin active" and the PROCESS that follows must be one transaction, or deactivate() can slip in between.
     bool sendCommandLocked(const std::string& command, std::string* response = nullptr,
-                           std::chrono::milliseconds timeout = std::chrono::milliseconds(500));
+                           std::chrono::milliseconds timeout = std::chrono::milliseconds(500),
+                           const std::function<bool()>& cancelled = {});
+    // Restoring a saved state (OutOfProcessPluginRestore.cpp).
+    bool busyRestoring() const; ///< a restore is running, and not on the calling thread
+    void restoreLoop(const std::vector<uint8_t>& state);
+    bool sendRestoreCommand(const std::vector<uint8_t>& state);
+    void cancelRestore();
+    void waitForRestore() const;
+    bool songStateInstead(std::vector<uint8_t>& outState) const; ///< the state being restored, or that failed to
+    bool prepareAfterRestore(double sampleRate, uint32_t maxBlockSize);
+    bool switchAfterRestore(bool on);
     void startWorker();
     void stopWorker();
     void workerLoop();
@@ -197,6 +213,23 @@ private:
     std::unique_ptr<SharedAudioBlock> m_shm; ///< null: the block travels hex-encoded over the pipe
     std::unique_ptr<WorkerWake> m_wake;
     mutable std::mutex m_ipcMutex;
+    unsigned m_owedReplies = 0; ///< replies the helper still owes to commands that timed out (under m_ipcMutex)
+
+    struct WantedPrepare {
+        double sampleRate;
+        uint32_t maxBlockSize;
+    };
+    std::thread m_restoreThread;
+    std::atomic<bool> m_restoring{false};
+    std::atomic<bool> m_restoreInBackground{false}; ///< it took longer than loadState() waits: audio passes through
+    std::atomic<bool> m_restoreCancel{false};
+    std::atomic<uint32_t> m_processCalls{0}; ///< process() calls past that check: the hand-off buffers are in use
+    mutable std::mutex m_restoreMutex;       ///< guards the four below
+    mutable std::condition_variable m_restoreDone;
+    std::vector<uint8_t> m_songState;
+    std::optional<bool> m_wantActive;
+    std::optional<WantedPrepare> m_wantPrepare;
+    bool m_restoreFailed = false;
     std::atomic<bool> m_loaded{false};
     std::atomic<bool> m_active{false};
     std::atomic<bool> m_crashed{false};

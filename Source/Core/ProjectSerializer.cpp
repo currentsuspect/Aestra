@@ -1390,7 +1390,7 @@ bool ProjectSerializer::save(const std::string& path,
     if (!ser.ok) return false;
 
     // Only create backup once we know serialization succeeded
-    if (fs::exists(path)) {
+    if (std::error_code unreadable; fs::exists(path, unreadable)) { // no throw: the write below fails and says so
         // An older schema's file is kept once as Song.vN.aes (ProjectUpgradeCopy.h).
         ProjectUpgradeCopy::keepBeforeSave(path, PROJECT_VERSION_CURRENT);
         fs::path backupPath = path;

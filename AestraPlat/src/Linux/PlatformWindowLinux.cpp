@@ -85,11 +85,19 @@ bool PlatformWindowLinux::create(const WindowDesc& desc) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    SDL_GL_SetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, 1);
-    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 1);
-    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 4);
-
-    m_window = SDL_CreateWindow(desc.title.c_str(), x, y, desc.width, desc.height, flags);
+    // Smooth edges where the graphics driver has them. A virtual machine or an old card may offer neither, and asking anyway made
+    // the window, and so the app, fail to open (QA-009): ask for less until it does. The renderer never turns sRGB writes on.
+    struct SurfaceWish {
+        int srgb, samples;
+    };
+    for (const SurfaceWish wish : {SurfaceWish{1, 4}, SurfaceWish{0, 4}, SurfaceWish{0, 0}}) {
+        SDL_GL_SetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, wish.srgb);
+        SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, wish.samples > 0 ? 1 : 0);
+        SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, wish.samples);
+        m_window = SDL_CreateWindow(desc.title.c_str(), x, y, desc.width, desc.height, flags);
+        if (m_window) break;
+        std::cerr << "No window with sRGB " << wish.srgb << " and " << wish.samples << "x smoothing: " << SDL_GetError() << std::endl;
+    }
 
     if (!m_window) {
         std::cerr << "SDL_CreateWindow Error: " << SDL_GetError() << std::endl;

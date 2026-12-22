@@ -2525,7 +2525,7 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
             takesPanel->refreshTakes();
         }
     }
-    return ok;
+    return ok || sayNotSaved();
 }
 
 bool AestraApp::saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState) {

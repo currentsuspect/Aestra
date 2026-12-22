@@ -263,6 +263,8 @@ public:
     virtual void playOnWhileOff(bool /*on*/) noexcept {}
 
     virtual bool isOutOfProcess() const noexcept { return false; }
+    /// Its saved sound is still loading (a sampler reading samples): it is silent until that is done.
+    virtual bool isStillLoading() const noexcept { return false; }
 
     /**
      * @brief Get parameter value as display string

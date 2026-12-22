@@ -7306,3 +7306,5 @@ add_executable(PreviewOwnershipTest AestraUI/PreviewOwnershipTest.cpp)
 target_include_directories(PreviewOwnershipTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Core)
 add_test(NAME PreviewOwnershipTest COMMAND PreviewOwnershipTest)
 set_tests_properties(PreviewOwnershipTest PROPERTIES LABELS "unit;preview;contract:core")
+
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/ThrowawayHome.cmake) # keep last: covers every test registered above

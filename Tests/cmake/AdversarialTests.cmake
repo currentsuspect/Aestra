@@ -72,6 +72,15 @@ set_tests_properties(QaTrailingDotPathRegressionTest PROPERTIES
     LABELS "adversarial;regression;audio;io;contract:durability"
     TIMEOUT 60)
 
+# A WAV whose header claims an impossible channel count is refused; it used to free the same memory twice and crash.
+add_executable(QaDamagedWavRegressionTest Adversarial/QaDamagedWavRegressionTest.cpp)
+target_link_libraries(QaDamagedWavRegressionTest PRIVATE AestraAudio)
+target_include_directories(QaDamagedWavRegressionTest PRIVATE $<TARGET_PROPERTY:MuseStateFuzzTest,INCLUDE_DIRECTORIES>)
+add_test(NAME QaDamagedWavRegressionTest COMMAND QaDamagedWavRegressionTest)
+set_tests_properties(QaDamagedWavRegressionTest PROPERTIES
+    LABELS "adversarial;regression;audio;io;contract:durability"
+    TIMEOUT 60)
+
 # QA-002/003/005/006/007 regressions: the smaller Muse state findings, one case each
 # (redo kept across transport, lane/track round trip, dangling default pattern,
 # refused batch atomicity, name length vs. the save verifier).
@@ -127,11 +136,8 @@ set_tests_properties(QaAutomationStepOrderRegressionTest PROPERTIES
 # These tests reproduce open findings and fail on develop today (Dec 2026). They are registered but disabled so
 # the suite stays green; each fix PR removes its test from this list in the same change.
 #   MuseStateFuzzTest            QA-001/002/003/005/006/007 (any finding fails the run)
-#   UntrustedInputFuzzTest       QA-016, QA-017 (unstable project round trips)
-#   QaTrailingDotPathRegressionTest QA-004
+#   UntrustedInputFuzzTest       QA-017 (unstable project round trips)
 #   QaMuseStateRegressionTest    QA-002/003/005/006/007
-#   QaJournalMissingFolderRegressionTest QA-010   QaAutomationStepOrderRegressionTest QA-016
 set_tests_properties(
-    MuseStateFuzzTest UntrustedInputFuzzTest QaTrailingDotPathRegressionTest
-    QaMuseStateRegressionTest QaJournalMissingFolderRegressionTest QaAutomationStepOrderRegressionTest
+    MuseStateFuzzTest UntrustedInputFuzzTest QaMuseStateRegressionTest
     PROPERTIES DISABLED TRUE)

@@ -665,7 +665,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             // chords (and refreshes) when the history actually changed.
             bool ctrl = (currentMods & static_cast<int>(NM::Ctrl));
             if (ctrl) {
-                if (key == static_cast<int>(Aestra::KeyCode::Z) && m_content && m_content->getTrackManager()) { // Z
+                if (key == static_cast<int>(Aestra::KeyCode::Z) && !(currentMods & static_cast<int>(NM::Shift)) && m_content && m_content->getTrackManager()) { // Z
                     if (m_content->getTrackManager()->getCommandHistory().undo())
                         m_content->refreshAfterHistoryChange();
                 }

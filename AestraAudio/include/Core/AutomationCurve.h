@@ -243,9 +243,10 @@ struct AutomationCurve {
         pt.beat = beat;
         pt.curve = tension;
 
-        // Insert in sorted order (beat domain — see AutomationPoint docs)
+        // Insert in sorted order (beat domain — see AutomationPoint docs), after any point on the same beat: two of
+        // them are a step, and the loader adds points in the order they were saved.
         auto it = points.begin();
-        while (it != points.end() && it->beat < pt.beat) {
+        while (it != points.end() && it->beat <= pt.beat) {
             ++it;
         }
         points.insert(it, pt);
@@ -260,8 +261,8 @@ struct AutomationCurve {
     void sortPoints() {
         // Beat domain: the UI drag path updates beat (not the sample cache),
         // so sorting by sample could scramble order after edits.
-        std::sort(points.begin(), points.end(),
-                  [](const AutomationPoint& a, const AutomationPoint& b) { return a.beat < b.beat; });
+        std::stable_sort(points.begin(), points.end(),
+                         [](const AutomationPoint& a, const AutomationPoint& b) { return a.beat < b.beat; });
     }
 
     bool isVisible() const { return true; }

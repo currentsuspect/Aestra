@@ -672,6 +672,10 @@ std::string buildRichProject(const fs::path& dir) {
 } // namespace
 
 int main(int argc, char** argv) {
+#ifndef _WIN32
+    // Run by hand too, its bounces must not land in the person's own Documents/Aestra/Renders.
+    ::setenv("HOME", Aestra::Tests::makeUniqueTempDirectory("fuzz_home").string().c_str(), 1);
+#endif
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         auto next = [&]() { return i + 1 < argc ? std::string(argv[++i]) : std::string(); };

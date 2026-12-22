@@ -381,6 +381,11 @@ int main(int argc, char** argv) {
     // reply leaves on time on Windows too, where a sleep lasts a whole 15.6 ms timer tick. Set between blocks only (the
     // app sends one command at a time), like echoParams.
     long long echoReplyDelayUs = 0;
+    // TESTSTATE <ms> <OK|ERR>: from then on the echo fake keeps a state, and each LOADSTATE takes that long and ends that
+    // way: a sampler that reads its samples while it restores.
+    long long echoStateMs = -1;
+    bool echoStateOk = true;
+    std::string echoState = "00";
 #endif
     ClapModule clapModule;
 #ifdef AESTRA_HAS_VST3
@@ -1081,6 +1086,18 @@ int main(int argc, char** argv) {
             input >> us;
             echoReplyDelayUs = std::clamp<long long>(us, 0, 100000);
             reply("OK");
+        } else if (command == "TESTSTATE") {
+            std::string outcome;
+            input >> echoStateMs >> outcome;
+            echoStateMs = std::clamp<long long>(echoStateMs, 0, 10000);
+            echoStateOk = outcome != "ERR";
+            reply("OK");
+        } else if (echoStateMs >= 0 && command == "SAVESTATE") {
+            reply("OK " + echoState);
+        } else if (echoStateMs >= 0 && command == "LOADSTATE") {
+            std::this_thread::sleep_for(std::chrono::milliseconds(echoStateMs));
+            if (echoStateOk) input >> echoState;
+            reply(echoStateOk ? "OK STATE" : "ERR state-load-failed");
         } else if (command == "TESTCRLF") {
             // Terminate a reply with CRLF explicitly. This is what Windows' default
             // text-mode stdout did to EVERY reply before _setmode above, and it broke

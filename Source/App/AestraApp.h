@@ -230,6 +230,8 @@ private:
                                                      ProjectSerializer::LoadResult result);
     ProjectSerializer::LoadResult loadProject();
     bool saveProject();
+    void sayWhatStillLoads(); ///< names the plugins still loading their sound after a song opened
+    bool sayNotSaved(); ///< tells the user a save failed; always false
     bool saveProjectToPath(const std::string& path, bool establishCanonical = false);
     ProjectSerializer::SerializeResult
     serializeCurrentProject(int indentSpaces, const ProjectSerializer::UIState* uiState = nullptr,
