@@ -245,6 +245,25 @@ void AestraApp::wireArsenalConfirmations() {
         dialog->showConfirm(title, message, confirmLabel,
             [onResult](Aestra::DialogResponse response) { onResult(response == Aestra::DialogResponse::Confirm); });
     });
+    panel->setOnConfirmPaste([this](const std::string& title, const std::string& message,
+                                    const std::string& confirmLabel, std::function<void(bool)> onResult) {
+        if (!onResult) return;
+        if (!Preferences::instance().confirmArsenalPaste) { onResult(true); return; }
+        if (m_windowManager) ensureSettingsAndDialogs();
+        auto dialog = m_windowManager ? m_windowManager->getConfirmationDialog() : nullptr;
+        if (!dialog) { onResult(false); return; }
+        if (auto* root = m_windowManager->getRootComponent()) {
+            dialog->setBounds(root->getBounds());
+            root->removeChild(dialog);
+            root->addChild(dialog);
+        }
+        dialog->showConfirm(title, message, confirmLabel,
+            [onResult](Aestra::DialogResponse response) { onResult(response == Aestra::DialogResponse::Confirm); });
+        dialog->offerDontAskAgain([]() {
+            Preferences::instance().confirmArsenalPaste = false;
+            Preferences::instance().save();
+        });
+    });
 }
 
 // --- Timeline view in the project --------------------------------------------

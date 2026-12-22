@@ -9,6 +9,7 @@
 #include "ArsenalPanel.h"
 #include "FileBrowser.h"
 #include "KitFolderLoad.h"
+#include "PianoRollPanel.h"
 
 #include <filesystem>
 #include <string>
@@ -99,4 +100,17 @@ void AestraContent::applyKitSoundSource(UnitID unit, uint64_t generation, LoadSa
         }
     }
     m_pendingKitSources.erase(it);
+}
+
+bool AestraContent::arsenalClipboardKey(AestraUI::NUIKeyCode key) {
+    const bool pianoRollShown = m_pianoRollPanel && m_pianoRollPanel->isVisible();
+    if (!m_sequencerPanel || !m_sequencerPanel->isVisible() ||
+        !WorkspaceFocusModel::arsenalOwnsSelectionKeys(m_viewFocus, pianoRollShown, m_keySurface))
+        return false;
+    AestraUI::NUIKeyEvent event;
+    event.keyCode = key;
+    event.modifiers = AestraUI::NUIModifiers::Ctrl;
+    event.pressed = true;
+    m_sequencerPanel->onKeyEvent(event);
+    return true;
 }

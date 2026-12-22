@@ -71,6 +71,22 @@ void GeneralSettingsPage::createUI() {
     addChild(m_autoSaveDetail);
     syncAutoSaveLabel();
     addChild(m_autoSaveToggle);
+
+    m_askPasteToggle = std::make_shared<AestraUI::NUIToggle>();
+    m_askPasteToggle->setAnimated(false);
+    m_askPasteToggle->setOn(Preferences::instance().confirmArsenalPaste);
+    m_askPasteToggle->setOnToggle([](bool ask) {
+        Preferences::instance().confirmArsenalPaste = ask;
+        Preferences::instance().save();
+    });
+    addChild(m_askPasteToggle);
+}
+
+void GeneralSettingsPage::onUpdate(double deltaTime) {
+    // "Don't ask me again" can turn this off after the page was made.
+    if (m_askPasteToggle->isOn() != Preferences::instance().confirmArsenalPaste)
+        m_askPasteToggle->setOn(Preferences::instance().confirmArsenalPaste);
+    AestraUI::NUIComponent::onUpdate(deltaTime);
 }
 
 void GeneralSettingsPage::syncAutoSaveLabel() {
@@ -116,6 +132,8 @@ void GeneralSettingsPage::layoutComponents() {
     m_form.section("PROJECTS");
     m_form.row("Aestra folder", m_projectsPathInput, "", kPathWidth);
     m_form.row("Auto-save", m_autoSaveToggle, m_autoSaveDetail->getText(), 40.0f);
+    m_form.section("ARSENAL");
+    m_form.row("Ask before paste replaces pads", m_askPasteToggle, "", 40.0f);
     m_form.layout(getBounds());
 
     // Browse sits beside the folder path, in the same row.

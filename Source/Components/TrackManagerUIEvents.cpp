@@ -1234,6 +1234,12 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
             return true;
         }
 
+        // Last in line: the selected tracks. A held key must not run on from a clip delete into its track.
+        if ((event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace) &&
+            !event.repeat && deleteSelectedTracks()) {
+            return true;
+        }
+
         // Esc mid-drag cancels the marker's move: the chip goes back and nothing is committed.
         if (event.keyCode == AestraUI::NUIKeyCode::Escape && m_isDraggingMarker) {
             m_isDraggingMarker = false;

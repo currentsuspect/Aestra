@@ -15,6 +15,8 @@ namespace Aestra {
 namespace {
 /// One listed history step's row height. Shared by the layout, the paint and the test accessor.
 constexpr float kHistoryRowH = 28.0f;
+/// The "Don't ask me again" row: the box, its words and the click area around both.
+constexpr float kDontAskH = 20.0f, kDontAskW = 150.0f, kDontAskBox = 14.0f;
 } // namespace
 
 ConfirmationDialog::ConfirmationDialog()
@@ -69,6 +71,10 @@ void ConfirmationDialog::showConfirm(const std::string& title, const std::string
     Log::info("[ConfirmationDialog] Showing (confirm): " + title);
 }
 
+void ConfirmationDialog::offerDontAskAgain(std::function<void()> remember) {
+    if (m_isVisible && m_isConfirmMode) m_rememberAnswer = std::move(remember);
+}
+
 void ConfirmationDialog::showVersionSwitch(const std::string& title, const std::string& message, ResponseCallback callback) {
     m_title = title;
     m_message = message;
@@ -121,6 +127,9 @@ AestraUI::NUIRect ConfirmationDialog::historyRowRect(size_t i) {
 
 void ConfirmationDialog::hide() {
     m_hasHistory = false;
+    m_rememberAnswer = nullptr;
+    m_dontAskTicked = m_dontAskHovered = m_dontAskPressed = false;
+    m_dontAskRect = {};
     m_recent.clear();
     m_titleLines.clear();
     m_messageLines.clear();
@@ -144,8 +153,10 @@ void ConfirmationDialog::handleResponse(DialogResponse response) {
     }
     Log::info("[ConfirmationDialog] User selected: " + responseStr);
     
+    const auto remember = (response == DialogResponse::Confirm && m_dontAskTicked) ? m_rememberAnswer : nullptr;
     hide();
     
+    if (remember) remember();
     if (m_callback) {
         m_callback(response);
     }
@@ -188,6 +199,7 @@ void ConfirmationDialog::calculateLayout() {
     if (m_messageLines.empty()) m_messageLines = wrapMessageLines(m_message, width - kPadX * 2.0f, kBodySize);
     const float titleH = HS::lineHeight(kTitleSize) * static_cast<float>(std::max<size_t>(1, titleLines));
     const float messageH = m_message.empty() ? 0.0f : 6.0f + HS::lineHeight(kBodySize) * static_cast<float>(m_messageLines.size());
+    const float dontAskH = m_rememberAnswer ? 14.0f + kDontAskH : 0.0f;
     const float historyH = m_hasHistory ? 20.0f + HS::kLineBandH + (m_recent.empty() ? 0.0f : 12.0f + kRowH * static_cast<float>(m_recent.size())) : 0.0f;
     std::vector<HS::Answer> answers;
     if (m_isConfirmMode) answers = {{m_confirmLabel, HS::ButtonKind::Primary}, {m_cancelLabel, HS::ButtonKind::Secondary}};
@@ -195,13 +207,15 @@ void ConfirmationDialog::calculateLayout() {
                                          {m_cancelLabel, HS::ButtonKind::Secondary}, {m_dontSaveLabel, HS::ButtonKind::Danger}};
     else answers = {{m_saveLabel, HS::ButtonKind::Primary}, {m_cancelLabel, HS::ButtonKind::Secondary}, {m_dontSaveLabel, HS::ButtonKind::Danger}};
     const float footerH = 24.0f + 16.0f + HS::answersHeight(width, answers) + 20.0f;
-    const float height = std::min(24.0f + titleH + messageH + historyH + footerH, std::max(160.0f, parent.height - 32.0f));
+    const float height = std::min(24.0f + titleH + messageH + dontAskH + historyH + footerH, std::max(160.0f, parent.height - 32.0f));
 
     m_dialogRect = {std::round(parent.x + (parent.width - width) * 0.5f), std::round(parent.y + (parent.height - height) * 0.5f), width, height};
     m_closeRect = HS::closeRect(m_dialogRect);
     m_titleY = m_dialogRect.y + 24.0f;
     m_messageY = m_titleY + titleH + 6.0f;
     const float afterMessage = m_titleY + titleH + messageH;
+    m_dontAskRect = m_rememberAnswer ? AestraUI::NUIRect{m_dialogRect.x + kPadX, std::round(afterMessage + 14.0f), kDontAskW, kDontAskH}
+                                     : AestraUI::NUIRect{};
     m_lineBand = m_hasHistory ? AestraUI::NUIRect{m_dialogRect.x + kPadX, afterMessage + 20.0f, width - kPadX * 2.0f, HS::kLineBandH} : AestraUI::NUIRect{};
     m_listY = m_lineBand.bottom() + 12.0f;
 
@@ -254,6 +268,18 @@ void ConfirmationDialog::onRender(AestraUI::NUIRenderer& renderer) {
     for (const auto& line : m_messageLines) {
         renderer.drawText(line, {m_dialogRect.x + kPadX, std::round(y)}, kBodySize, theme.textSecondary);
         y += HS::lineHeight(kBodySize);
+    }
+    if (m_rememberAnswer) {
+        const AestraUI::NUIRect box{m_dontAskRect.x, std::round(m_dontAskRect.y + (kDontAskH - kDontAskBox) * 0.5f), kDontAskBox, kDontAskBox};
+        const auto fill = m_dontAskTicked ? theme.primary : m_dontAskHovered ? theme.buttonBgHover : theme.buttonBgDefault;
+        renderer.fillRoundedRect(box, 4.0f, fill);
+        if (m_dontAskTicked) {
+            renderer.drawLine({box.x + 3.5f, box.y + 7.5f}, {box.x + 6.0f, box.y + 10.0f}, 1.6f, theme.textOnPrimary);
+            renderer.drawLine({box.x + 6.0f, box.y + 10.0f}, {box.x + 10.5f, box.y + 4.5f}, 1.6f, theme.textOnPrimary);
+        }
+        const AestraUI::NUIRect words{box.right() + 8.0f, m_dontAskRect.y, m_dontAskRect.right() - box.right() - 8.0f, kDontAskH};
+        renderer.drawText("Don't ask me again", {words.x, std::round(renderer.calculateTextY(words, kBodySize))}, kBodySize,
+                          m_dontAskHovered || m_dontAskTicked ? theme.textPrimary : theme.textSecondary);
     }
     if (m_hasHistory) {
         HS::drawLine(renderer, m_lineBand, m_line);
@@ -310,6 +336,7 @@ bool ConfirmationDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     m_dontSaveHovered = !m_isConfirmMode && m_dontSaveButtonRect.contains(mouseX, mouseY);
     m_saveAsBranchHovered = m_isVersionMode && m_saveAsBranchButtonRect.contains(mouseX, mouseY);
     m_saveHovered = m_saveButtonRect.contains(mouseX, mouseY);
+    m_dontAskHovered = m_rememberAnswer && m_dontAskRect.contains(mouseX, mouseY);
     // Hovering moves keyboard focus too (in the row's drawn order), so the two never disagree.
     if (m_isConfirmMode) {
         if (m_cancelHovered) m_focusIndex = 0;
@@ -325,6 +352,7 @@ bool ConfirmationDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     const bool outside = !m_dialogRect.contains(mouseX, mouseY);
     if (event.button == AestraUI::NUIMouseButton::Left) {
         if (event.pressed) {
+            m_dontAskPressed = m_dontAskHovered;
             if (m_saveHovered) m_pressedButton = m_isConfirmMode ? DialogResponse::Confirm : DialogResponse::Save;
             else if (m_saveAsBranchHovered) m_pressedButton = DialogResponse::SaveAsBranch;
             else if (m_dontSaveHovered) m_pressedButton = DialogResponse::DontSave;
@@ -333,6 +361,8 @@ bool ConfirmationDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             return true;
         }
         if (event.released) {
+            if (m_dontAskPressed && m_dontAskHovered) m_dontAskTicked = !m_dontAskTicked;
+            m_dontAskPressed = false;
             const DialogResponse armed = m_pressedButton;
             m_pressedButton = DialogResponse::None;
             const bool overArmed =
@@ -356,6 +386,11 @@ bool ConfirmationDialog::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         // Escape = Cancel (regardless of focus).
         if (event.keyCode == AestraUI::NUIKeyCode::Escape) {
             handleResponse(DialogResponse::Cancel);
+            return true;
+        }
+
+        if (event.keyCode == AestraUI::NUIKeyCode::Space && m_rememberAnswer && !event.repeat) {
+            m_dontAskTicked = !m_dontAskTicked;
             return true;
         }
 

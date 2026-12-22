@@ -1010,11 +1010,11 @@ void AestraApp::buildMenuBar() {
         keyed("Cut", "Ctrl+X", [this]() {
             if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->cutSelectedClip();
         });
-        keyed("Copy", "Ctrl+C", [this]() {
-            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->copySelectedClip();
+        keyed("Copy", "Ctrl+C", [this]() { if (!m_content || m_content->arsenalClipboardKey(AestraUI::NUIKeyCode::C)) return;
+            if (auto tmUI = m_content->getTrackManagerUI()) tmUI->copySelectedClip();
         });
-        keyed("Paste", "Ctrl+V", [this]() {
-            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->pasteClipboardAtCursor();
+        keyed("Paste", "Ctrl+V", [this]() { if (!m_content || m_content->arsenalClipboardKey(AestraUI::NUIKeyCode::V)) return;
+            if (auto tmUI = m_content->getTrackManagerUI()) tmUI->pasteClipboardAtCursor();
         });
         menu->addSeparator();
         keyed("Delete", "Delete", [this]() {

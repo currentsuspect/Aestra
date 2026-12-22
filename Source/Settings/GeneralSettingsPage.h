@@ -25,6 +25,7 @@ public:
     bool hasUnsavedChanges() const override { return m_dirty; }
 
     void onRender(AestraUI::NUIRenderer& renderer) override;
+    void onUpdate(double deltaTime) override;
     void onResize(int width, int height) override;
 
     void setOnAutoSaveToggled(std::function<void(bool)> callback) { m_onAutoSaveToggled = std::move(callback); }
@@ -45,6 +46,8 @@ private:
     std::shared_ptr<AestraUI::NUILabel> m_autoSaveLabel;
     std::shared_ptr<AestraUI::NUIToggle> m_autoSaveToggle;
     std::shared_ptr<AestraUI::NUILabel> m_autoSaveDetail;
+
+    std::shared_ptr<AestraUI::NUIToggle> m_askPasteToggle;
 
     std::function<void(bool)> m_onAutoSaveToggled;
 };

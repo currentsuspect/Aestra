@@ -13,6 +13,7 @@
 // onMouseEvent. Clip hit-rects are only filled while rendering, so the band's clip hit-test
 // is not reachable here; its release rules are pinned headless in TimelineMarqueeTest.
 
+#include "Commands/CreateTrackWithLaneCommand.h"
 #include "PatternManager.h"
 #include "PlaylistModel.h"
 #include "TrackManager.h"
@@ -171,6 +172,49 @@ void testEscClearsALoneRulerZone() {
     check(!f.ui->hasRulerSelection(), "Esc clears the ruler zone");
 }
 
+// Several selected tracks go with one Delete and come back with one undo (owner, 22 Dec 2026).
+void testDeleteTakesEverySelectedTrack() {
+    Fixture f;
+    auto& tm = *f.trackManager;
+    for (const char* name : {"Drums", "Bass", "Keys"})
+        tm.getCommandHistory().pushAndExecute(std::make_shared<CreateTrackWithLaneCommand>(tm, name));
+    f.ui->refreshTracks();
+    const auto rows = [&] { return tm.getPlaylistModel().getLaneCount(); };
+    const size_t all = rows();
+    check(all >= 3, "three tracks made");
+    int asked = 0;
+    bool answer = false;
+    f.ui->setOnConfirmDialogRequest([&](const std::string&, const std::string&, const std::string&,
+                                        std::function<void(bool)> reply) { ++asked; reply(answer); });
+    AestraUI::NUIKeyEvent del;
+    del.keyCode = AestraUI::NUIKeyCode::Delete;
+    del.pressed = true;
+    f.ui->clearSelection();
+    f.ui->onKeyEvent(del);
+    check(rows() == all, "Delete with nothing selected leaves the tracks");
+
+    f.ui->selectAllTracks();
+    del.repeat = true;
+    f.ui->onKeyEvent(del);
+    check(rows() == all, "a held key does not run on into the tracks");
+    del.repeat = false;
+    f.ui->onKeyEvent(del);
+    check(rows() == 0 && tm.getChannelCount() == 0 && asked == 0, "empty tracks go together, with their channels, unasked");
+    tm.getCommandHistory().undo();
+    f.ui->refreshTracks();
+    check(rows() == all && tm.getChannelCount() == all, "one undo brings them all back");
+    check(tm.getPlaylistModel().getLane(tm.getPlaylistModel().getLaneId(0))->name == "Drums", "in their places");
+
+    const auto beat = tm.getPatternManager().createMidiPattern("Beat", 4.0, {});
+    tm.getPlaylistModel().addClipFromPattern(tm.getPlaylistModel().getLaneId(1), beat, 0.0, 4.0);
+    f.ui->selectAllTracks();
+    f.ui->onKeyEvent(del);
+    check(asked == 1 && rows() == all, "tracks holding a clip ask once, and Cancel keeps them all");
+    answer = true;
+    f.ui->onKeyEvent(del);
+    check(asked == 2 && rows() == 0, "and go once confirmed");
+}
+
 } // namespace
 
 int main() {
@@ -180,6 +224,7 @@ int main() {
     testDrawIsTheDefaultAndFallsBackToTheBandWhenItHasNothingToStamp();
     testLoopEndsAreGrabbedInTheirLane();
     testEscClearsALoneRulerZone();
+    testDeleteTakesEverySelectedTrack();
     if (g_failures == 0) {
         std::cout << "Timeline grid selection tests passed\n";
         return 0;

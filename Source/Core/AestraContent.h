@@ -495,6 +495,8 @@ public:
     void refreshProjectViews();
     /// Escape: the open mixer shows no channel selected. False when it had none.
     bool clearMixerSelection();
+    /// Edit > Copy and Paste while the Arsenal owns the keys: hands it that key. False when the timeline should act.
+    bool arsenalClipboardKey(AestraUI::NUIKeyCode key);
 
     /** @brief Start preview playback for a file-browser item. */
     void playSoundPreview(const AestraUI::FileItem& file);
