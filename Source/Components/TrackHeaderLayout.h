@@ -31,8 +31,8 @@ inline constexpr float kLeftPad = 10.0f;
 inline constexpr float kRightPad = 6.0f;
 inline constexpr float kTrackNumberWidth = 14.0f;
 inline constexpr float kNumberNameGap = 5.0f;
-// Width of the "Lane N" prefix a nested row reserves left of its name.
-inline constexpr float kNestedPrefixWidth = 48.0f;
+// How far a lane's name steps in from its track's name.
+inline constexpr float kNestedPrefixWidth = 14.0f;
 inline constexpr float kButton = 24.0f;
 inline constexpr float kButtonGap = 2.0f;
 inline constexpr float kLaneCountWidth = 62.0f;
@@ -89,7 +89,7 @@ struct HeaderRowLayout
     bool hasSourceText = true; // what the row was laid out for
     float sourceLineY = 0.0f;
 
-    /// Optical centre of the name text: what the "Lane N" / track-number marker aligns to (SPEC 3 §3.2).
+    /// Optical centre of the name text: what the track-number marker aligns to (SPEC 3 §3.2).
     float nameCentreY = 0.0f;
 };
 

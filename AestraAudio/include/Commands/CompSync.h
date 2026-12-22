@@ -8,6 +8,7 @@
 #include "Models/TrackManager.h" // first: Track.h needs the mixer channel header ahead of it
 #include "Models/CompRanges.h"
 #include "Models/PlaylistModel.h"
+#include "Models/TakeNames.h"
 #include "Models/Track.h"
 
 #include <algorithm>
@@ -64,8 +65,11 @@ inline void rebuildComp(PlaylistModel& playlist, Track& track) {
         sources.push_back({id, &lane->clips});
     }
     std::vector<ClipInstance> pieces = compClipsFor(track.comp, sources, playlist.getBPM());
-    for (ClipInstance& piece : pieces)
-        piece.name = "Take " + std::to_string(track.laneNumber(track.comp.laneAt(piece.startBeat + kCompEpsilon)));
+    for (ClipInstance& piece : pieces) {
+        if (takeNumberIn(piece.name) > 0) continue; // it already says which take it is
+        if (const PlaylistLane* take = playlist.getLane(track.comp.laneAt(piece.startBeat + kCompEpsilon)))
+            piece.name = takeLaneName(track, *take);
+    }
     setMasterClips(playlist, track.compLaneId, pieces);
 }
 

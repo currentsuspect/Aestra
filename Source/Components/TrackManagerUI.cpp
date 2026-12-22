@@ -252,12 +252,12 @@ void TrackManagerUI::refreshTracks() {
         auto trackUI = std::make_shared<TrackUIComponent>(laneId, nullptr, m_trackManager.get());
 
         // FD-14 §10 nesting: mark owned non-primary rows as nested (no record
-        // arm, indented "Lane N" label) and mirror the track's collapse state
+        // arm, indented name) and mirror the track's collapse state
         // for the chevron glyph. The expansion toggle lives on the primary
         // row of a multi-lane track.
         const auto* owningTrack = lane->trackId != 0 ? m_trackManager->getTrack(lane->trackId) : nullptr;
         const bool isPrimaryRow = owningTrack && !owningTrack->laneIds.empty() && owningTrack->primaryLaneId() == laneId;
-        trackUI->setIsNestedLane(owningTrack != nullptr && !isPrimaryRow);
+        trackUI->setIsNestedLane(owningTrack != nullptr && !isPrimaryRow); trackUI->syncName(lane->name);
         trackUI->setTrackCollapsed(isTrackCollapsed(lane->trackId));
         if (owningTrack && isPrimaryRow && owningTrack->laneIds.size() > 1) {
             trackUI->setOnExpandToggled(

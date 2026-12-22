@@ -183,7 +183,7 @@ bool TrackManager::commitRecordedTake(std::vector<float> samples, Track& track, 
         return false;
     }
 
-    const std::string takeName = std::filesystem::path(takePath).stem().string();
+    const std::string takeName = nextTakeName(m_playlistModel, track);
     ClipSourceID sourceId = m_sourceManager.createRecordedSource(takePath, takeName, buffer);
     if (!sourceId.isValid()) {
         Log::error("[TrackManager] Failed to register recorded source for: " + takePath);

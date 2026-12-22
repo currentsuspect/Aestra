@@ -1621,7 +1621,7 @@ void TrackUIComponent::renderDynamic(AestraUI::NUIRenderer& renderer) {
         // will not be heard, and that belongs where its clips are.
         float dimAlpha = 0.0f;
         if (soloSuppressed) dimAlpha = std::max(dimAlpha, 0.28f);
-        if (lane && lane->muted) dimAlpha = std::max(dimAlpha, 0.40f);
+        if (lane && lane->muted && !silencedByComp()) dimAlpha = std::max(dimAlpha, 0.40f);
 
         if (dimAlpha > 0.0f) {
             // Silent means receding. On a light theme that is fading into the bed: black over it made a grey slab.
@@ -1674,7 +1674,7 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
         const bool soloSuppressed = m_anyPlaylistLaneSoloed && !lane->solo;
 
         if (m_selected) { // the highlight stays one colour; the keys say muted or soloed
-        } else if (lane->muted) {
+        } else if (lane->muted && !silencedByComp()) {
             renderer.fillRect(controlAreaBounds, themeManager.getColor("backgroundSecondary").withAlpha(0.62f));
         } else if (soloSuppressed) { // a soloed lane shows it on its S key, not as a tint over the whole header
             renderer.fillRect(controlAreaBounds, themeManager.getColor("backgroundSecondary").withAlpha(0.44f));
@@ -1728,7 +1728,7 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
         const auto onActive = themeManager.getColor("backgroundPrimary");
 
         const auto drawKey = [&](const std::shared_ptr<AestraUI::NUIButton>& button, const char* letter,
-                                 bool active, AestraUI::NUIColor activeColor) {
+                                 bool active, AestraUI::NUIColor activeColor, bool quiet = false) {
             if (!button || !button->isVisible()) {
                 return;
             }
@@ -1738,12 +1738,13 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
             const AestraUI::NUIRect key(std::round(hit.x + (hit.width - kKeyW) * 0.5f),
                                         std::round(hit.y + (hit.height - kKeyH) * 0.5f), kKeyW, kKeyH);
             const bool hovered = button->isHovered() && button->isEnabled();
-            renderer.fillRoundedRect(key, AestraUI::buttonRadius(kKeyH), active ? activeColor : (hovered ? keyHover : keyRest));
+            renderer.fillRoundedRect(key, AestraUI::buttonRadius(kKeyH), active && !quiet ? activeColor : (hovered ? keyHover : keyRest));
             constexpr float kLetterSize = 9.5f;
-            renderer.drawTextCentered(letter, key, kLetterSize, active ? onActive : (hovered ? keyInkHover : keyInk));
+            renderer.drawTextCentered(letter, key, kLetterSize, active ? (quiet ? activeColor : onActive) : (hovered ? keyInkHover : keyInk));
         };
 
-        drawKey(m_muteButton, "M", lane->muted, themeManager.getColor("muted"));
+        // The comp silences its takes; nobody pressed those mutes, so they do not shout.
+        drawKey(m_muteButton, "M", lane->muted, themeManager.getColor("muted"), silencedByComp());
         drawKey(m_soloButton, "S", lane->solo, themeManager.getColor("soloed"));
         // Record arm is track-exclusive (FD-14): nested lane rows carry M/S only.
         if (!m_isNestedLane) {
@@ -1783,15 +1784,9 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
     if (m_nameLabel && lane) {
         constexpr float stripWidth = 3.0f;
         const auto nameBounds = m_nameLabel->getBounds();
-        std::string numberText;
-        if (m_isNestedLane) {
-            const auto* nestedTrack = m_trackManager ? m_trackManager->getTrack(lane->trackId) : nullptr;
-            numberText = "Lane " + std::to_string(nestedTrack ? std::max(1, nestedTrack->nestedLaneNumber(m_laneId)) : 1);
-        } else {
-            // The number beside a track's name is its place among tracks — NOT the
-            // global lane index (nested lanes would push it up; FD-14 track vs lane).
-            numberText = std::to_string(trackNumberForLane() + 1);
-        }
+        // The number beside a track's name is its place among tracks, NOT the global lane index (FD-14). A lane under
+        // it needs no number: its name says which take it is.
+        const std::string numberText = m_isNestedLane ? std::string() : std::to_string(trackNumberForLane() + 1);
         // Centred on the name's row by cap height (SPEC 3 §3.2), not `nameBounds.y + 2` (1.5 px low).
         const float numberFontSize = themeManager.getFontSize("xs");
         renderer.drawText(numberText,
@@ -2962,6 +2957,7 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
 
     // Clip to the timeline grid only: don't spill over the track-name column, don't drop growing samples.
     const RowsClip clipGuard(*this, renderer, {gridStartX, bounds.y, bounds.right() - gridStartX, bounds.height});
+    renderer.fillRect({startX, bounds.y + 1.0f, std::max(1.0f, endX - startX), bounds.height - 2.0f}, waveColor.withAlpha(0.12f)); // the take's body
     for (size_t b = 0; b < bucketCount; ++b) {
         const size_t spanStart = b * bucketStride;
         const size_t spanEnd = std::min(spanStart + bucketStride, ringSamples);

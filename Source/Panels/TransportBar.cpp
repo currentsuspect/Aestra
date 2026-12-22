@@ -734,10 +734,12 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
         const bool hovered = btn->isHovered() && btn->isEnabled();
         const bool engaged = active || btn->isPressed();
         keyFace(rect, 9.0f, engaged, hovered, true);
-        AestraUI::NUIColor glyph = isRecord ? recordRed : (active ? accentInk : (hovered ? ink : inkQuiet));
+        // Red in every state, but dimmed until armed: sinking alone did not say whether Play would record.
+        AestraUI::NUIColor glyph = isRecord ? (active ? recordRed : recordRed.withAlpha(hovered ? 0.8f : 0.55f)) : (active ? accentInk : (hovered ? ink : inkQuiet));
         if (!btn->isEnabled()) glyph = glyph.withAlpha(0.3f);
         // A held key's glyph dips with it.
-        drawIcon(icon, rect, engaged && !active ? TRANSPORT_PRIMARY_ICON * 0.92f : TRANSPORT_PRIMARY_ICON, glyph);
+        const float pose = isRecord && active ? 1.3f : engaged && !active ? 0.92f : 1.0f;
+        drawIcon(icon, rect, TRANSPORT_PRIMARY_ICON * pose, glyph);
     };
 
     const bool isPlaying = (m_state == TransportState::Playing);

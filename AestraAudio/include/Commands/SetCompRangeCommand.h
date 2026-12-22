@@ -36,7 +36,7 @@ public:
 
         m_before = capture(*track);
         if (!track->compLaneId.isValid()) { // the first swipe makes the master lane
-            m_create = std::make_shared<CreateLaneCommand>(m_tracks.getPlaylistModel(), "Comp");
+            m_create = std::make_shared<CreateLaneCommand>(m_tracks.getPlaylistModel(), rowName(*track));
             m_create->execute();
             m_attach = std::make_shared<AttachLaneToTrackCommand>(m_tracks, m_trackId, m_create->getLaneId());
             m_attach->execute();
@@ -87,6 +87,12 @@ public:
     std::string type() const override { return "set_comp_range"; }
 
 private:
+    /// The comp leads the track's rows, so it carries the name the track already shows.
+    std::string rowName(const Track& track) const {
+        const PlaylistLane* first = m_tracks.getPlaylistModel().getLane(track.primaryLaneId());
+        const bool named = first && !first->name.empty() && takeNumberIn(first->name) == 0 && !isRecordingFileName(first->name);
+        return named ? first->name : track.name.empty() ? "Comp" : track.name;
+    }
     using State = CompSnapshot;
     State capture(const Track& track) { return captureComp(m_tracks.getPlaylistModel(), track); }
     void restore(Track& track, const State& s) { restoreComp(m_tracks.getPlaylistModel(), track, s); }

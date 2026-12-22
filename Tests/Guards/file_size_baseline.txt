@@ -15,7 +15,7 @@
 1949 AestraUI/Widgets/UnitRow.cpp
 2946 Source/App/AestraApp.cpp
 3101 Source/Components/FileBrowser.cpp
-3046 Source/Components/TrackUIComponent.cpp
+3042 Source/Components/TrackUIComponent.cpp
 4823 Source/Core/AestraContent.cpp
 3079 Source/Core/ProjectSerializer.cpp
 1623 Source/Panels/ArsenalPanel.cpp
