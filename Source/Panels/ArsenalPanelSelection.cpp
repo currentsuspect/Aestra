@@ -599,6 +599,8 @@ void ArsenalPanel::replaceUnitNotes(PatternID patternId, UnitID unitId, const st
     for (const auto& note : before)
         if (note.unitId != unitId) after.push_back(note);
     after.insert(after.end(), notes.begin(), notes.end());
+    // This command records an edit that is already made, so make it first.
+    pm.applyPatch(patternId, [&after](PatternSource& p) { std::get<MidiPayload>(p.payload).notes = after; });
     m_trackManager->getCommandHistory().pushAndExecute(
         std::make_shared<EditPatternNotesCommand>(pm, patternId, before, std::move(after), "Paste Pads"));
     refreshUnits();
