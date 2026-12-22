@@ -555,6 +555,12 @@ protected:
 private:
     std::shared_ptr<TrackManager> m_trackManager;
     std::vector<std::shared_ptr<TrackUIComponent>> m_trackUIComponents;
+    /// Rebuild the rows when the project's tracks are no longer the ones they were built from: a track added, removed,
+    /// renamed or moved by Muse (or anything else that does not call refreshTracks itself).
+    void refreshTracksIfChanged();
+    size_t trackListKey() const;
+    size_t m_builtTrackListKey = 0;
+    size_t m_builtLaneCount = 0;
     bool m_needsTrackRefresh = true; // Lazy-init: defer refreshTracks() from ctor to first render
     uint64_t m_refreshCount = 0;      // full row rebuilds, for the refreshTracks log line
     bool m_renderOccluded = false;   // an opaque panel covers the whole timeline: draw nothing

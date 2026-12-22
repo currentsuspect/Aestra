@@ -20,6 +20,7 @@
 #include "TrackManagerUI.h"
 #include "TrackManagerUIMath.h"
 
+#include "../Support/NullRenderer.h"
 #include "NUIThemeSystem.h"
 
 #include <iostream>
@@ -215,6 +216,23 @@ void testDeleteTakesEverySelectedTrack() {
     check(asked == 2 && rows() == 0, "and go once confirmed");
 }
 
+// Muse adds, renames and undoes tracks without telling the timeline; the next paint must show them.
+void testTimelineFollowsTracksMadeElsewhere() {
+    Fixture f;
+    auto& tm = *f.trackManager;
+    Aestra::Testing::NullRenderer renderer;
+    const auto shown = [&] {
+        f.ui->onRender(renderer);
+        f.ui->selectAllTracks();
+        return f.ui->getSelectedTracks().size();
+    };
+    const size_t before = shown();
+    tm.getCommandHistory().pushAndExecute(std::make_shared<CreateTrackWithLaneCommand>(tm, "Keys"));
+    check(shown() == before + 1, "a track made outside the timeline shows on the next paint");
+    tm.getCommandHistory().undo();
+    check(shown() == before, "and its undo takes the row away");
+}
+
 } // namespace
 
 int main() {
@@ -225,6 +243,7 @@ int main() {
     testLoopEndsAreGrabbedInTheirLane();
     testEscClearsALoneRulerZone();
     testDeleteTakesEverySelectedTrack();
+    testTimelineFollowsTracksMadeElsewhere();
     if (g_failures == 0) {
         std::cout << "Timeline grid selection tests passed\n";
         return 0;

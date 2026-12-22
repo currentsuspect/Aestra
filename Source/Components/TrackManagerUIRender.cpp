@@ -49,6 +49,7 @@ void TrackManagerUI::onRender(AestraUI::NUIRenderer& renderer) {
     rmt_ScopedCPUSample(TrackMgrUI_Render, 0);
 
     // Lazy-init track UIs on first render for instant startup
+    refreshTracksIfChanged();
     if (m_needsTrackRefresh) {
         m_needsTrackRefresh = false;
         refreshTracks();

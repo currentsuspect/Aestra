@@ -160,6 +160,7 @@ void TrackManagerUI::addTrack(const std::string& name) {
 
 void TrackManagerUI::refreshTracks() {
     m_needsTrackRefresh = false; // Clear lazy-init flag if we got here directly
+    m_builtTrackListKey = trackListKey();
 
     if (!m_trackManager) {
         Log::error("refreshTracks: m_trackManager is null!");
@@ -172,6 +173,7 @@ void TrackManagerUI::refreshTracks() {
     // v3.0 logic: iterate over PlaylistModel lanes instead of Mixer channels
     auto& playlist = m_trackManager->getPlaylistModel();
     size_t laneCount = playlist.getLaneCount();
+    m_builtLaneCount = laneCount;
     Log::info("refreshTracks: looping over " + std::to_string(laneCount) + " lanes");
 
     // Stable lane IDs own selection. Raw pointers only describe the current
