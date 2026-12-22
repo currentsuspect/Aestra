@@ -277,6 +277,9 @@ public:
     // === MULTI-SELECTION ===
     void selectTrack(TrackUIComponent* track, bool addToSelection = false);
     void selectTrack(TrackUIComponent* track, TrackSelectionIntent intent);
+    /// A click on a track's header. With Shift it takes every row from the last one clicked to this one, as in a file
+    /// manager (owner, 22 Dec 2026); Ctrl still picks one at a time.
+    void clickTrack(TrackUIComponent* track, TrackSelectionIntent intent);
     void deselectTrack(TrackUIComponent* track);
     void selectAllTracks();
     void clearSelection();
@@ -781,6 +784,7 @@ private:
     /// The selected stretch of time, for a right-click on it: add, delete or clear it. True when the menu opened.
     bool openTimeMenu(const ::AestraUI::NUIPoint& windowPos);
     void editSelectedTime(TimeEdit edit);
+    PlaylistLaneID m_trackRangeStart; ///< where a Shift+click range begins: the last header clicked without Shift
     std::optional<std::pair<double, double>> m_selectionBeforePress; ///< what a right press in the ruler may put back
     /// A clip dragged against the top or bottom of the tracks scrolls them.
     void scrollTracksUnderDrag(double deltaTime);

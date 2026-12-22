@@ -280,6 +280,44 @@ void testARowNeverUnclipsTheRuler() {
     check(recorder.rect.y == top && recorder.rect.width > 1000.0f, "and the rows' own clip is back afterwards");
 }
 
+// Shift+click on a header takes the rows from the last click to this one; Ctrl picks one (owner, 22 Dec 2026).
+void testShiftClickTakesARangeOfTracks() {
+    using T = AestraUI::NUIMouseEventType;
+    using M = AestraUI::NUIModifiers;
+    Fixture f;
+    auto& tm = *f.trackManager;
+    for (int i = 0; i < 6; ++i)
+        tm.getCommandHistory().pushAndExecute(std::make_shared<CreateTrackWithLaneCommand>(tm, "T" + std::to_string(i)));
+    f.ui->refreshTracks();
+    std::vector<TrackUIComponent*> rows;
+    for (const auto& child : f.ui->getChildren())
+        if (auto* row = dynamic_cast<TrackUIComponent*>(child.get())) rows.push_back(row);
+    std::sort(rows.begin(), rows.end(), [](auto* a, auto* b) { return a->getBounds().y < b->getBounds().y; });
+    check(rows.size() >= 6, "six rows");
+    if (rows.size() < 6) return;
+    const auto click = [&](size_t i, M modifiers) {
+        const auto b = rows[i]->getBounds();
+        for (const T type : {T::Down, T::Up})
+            f.ui->onMouseEvent(mouse(type, AestraUI::NUIMouseButton::Left, b.x + 60.0f, b.y + b.height * 0.5f, modifiers));
+    };
+    const auto picked = [&] {
+        std::string out;
+        for (size_t i = 0; i < 6; ++i) out += rows[i]->isSelected() ? '1' : '0';
+        return out;
+    };
+    click(1, M::None);
+    click(4, M::Shift);
+    check(picked() == "011110", "Shift takes the range: " + picked());
+    click(2, M::Shift);
+    check(picked() == "011000", "another Shift+click redraws it from the same start: " + picked());
+    click(0, M::Shift);
+    check(picked() == "110000", "and it runs upwards too: " + picked());
+    click(3, M::Ctrl);
+    check(picked() == "110100", "Ctrl adds one: " + picked());
+    click(5, M::Shift);
+    check(picked() == "000111", "and the next range starts there: " + picked());
+}
+
 // A right-click in the selection asks about the time; it neither drops the selection nor deletes a clip.
 void testRightClickInTheSelectionKeepsIt() {
     using T = AestraUI::NUIMouseEventType;
@@ -309,6 +347,7 @@ int main() {
     testTimelineFollowsTracksMadeElsewhere();
     testBarMovesTheLoop();
     testARowNeverUnclipsTheRuler();
+    testShiftClickTakesARangeOfTracks();
     testRightClickInTheSelectionKeepsIt();
     if (g_failures == 0) {
         std::cout << "Timeline grid selection tests passed\n";

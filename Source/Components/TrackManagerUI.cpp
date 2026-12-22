@@ -316,7 +316,7 @@ void TrackManagerUI::refreshTracks() {
         });
 
         trackUI->setOnTrackSelected([this](TrackUIComponent* trackComp, TrackSelectionIntent intent) {
-            this->selectTrack(trackComp, intent);
+            this->clickTrack(trackComp, intent);
         });
 
         trackUI->setOnSendToAudition([this, i, laneId]() {

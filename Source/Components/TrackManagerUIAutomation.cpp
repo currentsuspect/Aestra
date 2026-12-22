@@ -104,7 +104,7 @@ std::shared_ptr<TrackUIComponent> TrackManagerUI::makeAutomationRow(const std::s
     const PlaylistLaneID laneId = trackRow->getLaneId();
     auto row = std::make_shared<TrackUIComponent>(laneId, nullptr, m_trackManager.get());
     row->setOnCacheInvalidationNeeded([this]() { this->invalidateCache(); });
-    row->setOnTrackSelected([this](TrackUIComponent* comp, TrackSelectionIntent intent) { selectTrack(comp, intent); });
+    row->setOnTrackSelected([this](TrackUIComponent* comp, TrackSelectionIntent intent) { clickTrack(comp, intent); });
     // Prompt 1 rounds (CR): an automation gesture takes ownership of the
     // selection keys, so it clears the competing timeline-clip and marker
     // selections (the track row's plain-click path does the clip half; the

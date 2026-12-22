@@ -50,6 +50,32 @@ void TrackManagerUI::setSelectionModel(SelectionModel* model) {
     else onSelectionModelChanged();
 }
 
+void TrackManagerUI::clickTrack(TrackUIComponent* track, TrackSelectionIntent intent) {
+    if (!track) return;
+    if (intent == TrackSelectionIntent::Add && m_trackSelection.contains(m_trackRangeStart)) {
+        std::vector<const TrackUIComponent*> rows; // the rows on screen, top to bottom; folded ones are not picked unseen
+        for (const auto& row : m_trackUIComponents)
+            if (row && row->isVisible() && row->isPrimaryForLane()) rows.push_back(row.get());
+        std::stable_sort(rows.begin(), rows.end(), [](const auto* a, const auto* b) { return a->getBounds().y < b->getBounds().y; });
+        const auto at = [&](const PlaylistLaneID& id) {
+            return std::find_if(rows.begin(), rows.end(), [&](const auto* row) { return row->getLaneId() == id; });
+        };
+        auto first = at(m_trackRangeStart), last = at(track->getLaneId());
+        if (first != rows.end() && last != rows.end()) {
+            if (last < first) std::swap(first, last);
+            std::vector<PlaylistLaneID> lanes;
+            for (auto it = first; it <= last; ++it) lanes.push_back((*it)->getLaneId());
+            m_trackSelection.selectAll(lanes);
+            syncTrackSelectionView();
+            pushTrackSelection(Reason::Click);
+            invalidateCache();
+            return;
+        }
+    }
+    selectTrack(track, intent);
+    m_trackRangeStart = track->getLaneId();
+}
+
 void TrackManagerUI::pushTrackSelection(Reason reason) {
     if (!m_selectionModel) return;
     std::vector<uint64_t> ids;
