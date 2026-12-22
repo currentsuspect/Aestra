@@ -63,6 +63,12 @@ int main() {
     check(pl.getLane(take) && pl.getLane(take)->clips.size() == 1 && pl.getLane(take)->trackId == drumsTrack,
           "the take lane has its clip and its owner");
     check(tm.getChannelById(drumsChId) != nullptr, "the channel is back with its id");
+    // 22 Dec: the clips came back on screen but no longer answered to their ids, so nothing could move or delete them,
+    // and undoing the step that had added one left it behind.
+    check(pl.getClip(clip.id) && pl.findClipLane(clip.id) == take, "its clip can be found by its id");
+    pl.removeClip(clip.id);
+    check(pl.getLane(take)->clips.empty(), "and deleted");
+    pl.addClip(take, clip);
     tm.getCommandHistory().redo();
     check(tm.getTrack(drumsTrack) == nullptr && !tm.getChannelById(drumsChId), "redo deletes it again");
     tm.getCommandHistory().undo();
