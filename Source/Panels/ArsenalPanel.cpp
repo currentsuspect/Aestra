@@ -499,7 +499,7 @@ void ArsenalPanel::refreshUnits() {
     m_addUnitBtn->setStyle(NUIButton::Style::Text); m_addUnitBtn->setBackgroundColor(theme.getColor("surfaceTertiary").withAlpha(0.0f));
     m_addUnitBtn->setHoverColor(theme.getColor("surfaceTertiary"));
     m_addUnitBtn->setPressedColor(theme.getColor("surfaceRaised")); m_addUnitBtn->setTextColor(theme.getColor("textMuted"));
-    m_addUnitBtn->setBorderEnabled(false); m_addUnitBtn->setCornerRadius(6.0f); m_addUnitBtn->setFontSize(12.0f);
+    m_addUnitBtn->setBorderEnabled(false); m_addUnitBtn->setFontSize(12.0f);
     m_addUnitBtn->setOnClick([this]() { onAddUnit(); });
     m_listContainer->addChild(m_addUnitBtn);
     
@@ -768,7 +768,7 @@ void ArsenalPanel::layoutUnits() {
     const float startX = bounds.x + horizontalPadding;
     m_commandHeaderRect = {startX, bounds.y, width, COMMAND_HEADER_HEIGHT};
     const auto fit = Aestra::ArsenalResponsive::fitFor(bounds.width); // 108 wide, or the two minimum hit areas when the panel is narrow
-    constexpr float buttonH = 30.0f; const float fitW = fit.width, fitHalfW = fit.fitHalf;
+    constexpr float buttonH = Aestra::ArsenalSceneStrip::kHeight; const float fitW = fit.width, fitHalfW = fit.fitHalf;
     const float buttonY = m_commandHeaderRect.y + (m_commandHeaderRect.height - buttonH) * 0.5f;
     m_fitToggleRect = {m_commandHeaderRect.right() - 16.0f - fitW, buttonY, fitW, buttonH};
     m_fitModeRect = {m_fitToggleRect.x, m_fitToggleRect.y, fitHalfW, m_fitToggleRect.height}; m_scrollModeRect = {m_fitModeRect.right(), m_fitToggleRect.y, fitW - fitHalfW, m_fitToggleRect.height};

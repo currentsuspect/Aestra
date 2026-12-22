@@ -658,6 +658,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
                 if (m_unifiedHUD && m_unifiedHUD->isVisible())
                     m_unifiedHUD->setVisible(false);
                 this->hideActiveMenu();
+                if (m_content) m_content->clearMixerSelection(); // nothing else wanted it
             }
 
             // Shortcuts (Undo/Redo) — fallback only: AestraContent consumes these

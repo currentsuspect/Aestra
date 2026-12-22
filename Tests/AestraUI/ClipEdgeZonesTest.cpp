@@ -102,8 +102,9 @@ struct Fixture {
 
     AestraUI::NUIRect clip() const { return lane->getAllClipBounds().begin()->second; }
 
-    void mouse(AestraUI::NUIMouseEventType type, float x, float y) {
+    void mouse(AestraUI::NUIMouseEventType type, float x, float y, bool doubleClick = false) {
         AestraUI::NUIMouseEvent e;
+        e.doubleClick = doubleClick; // the platform bridge marks the second press of a pair
         e.type = type;
         e.position = AestraUI::NUIPoint(x, y);
         e.button = type == AestraUI::NUIMouseEventType::Move ? AestraUI::NUIMouseButton::None
@@ -114,6 +115,12 @@ struct Fixture {
         paint();
     }
     void down(float x, float y) { mouse(AestraUI::NUIMouseEventType::Down, x, y); }
+    void doubleClick(float x, float y) {
+        down(x, y);
+        up(x, y);
+        mouse(AestraUI::NUIMouseEventType::Down, x, y, true);
+        up(x, y);
+    }
     void move(float x, float y) { mouse(AestraUI::NUIMouseEventType::Move, x, y); }
     void up(float x, float y) { mouse(AestraUI::NUIMouseEventType::Up, x, y); }
 
@@ -366,11 +373,62 @@ void testMoveOffTheRowClearsTheEdgeHover() {
     check(!f.manager->isTrimCursorShown(), "so the timeline must not paint the trim arrow over the transport");
 }
 
+// A double-click on a fade's handle takes the fade off, in one undo step, and does not open the clip editor.
+void testDoubleClickClearsAFade() {
+    for (const bool in : {true, false}) {
+        Fixture f;
+        if (!f.build()) return;
+        const std::string side = in ? "fade in" : "fade out";
+        auto& playlist = f.trackManager->getPlaylistModel();
+        ClipEdits edits = f.clipModel()->edits;
+        (in ? edits.fadeInBeats : edits.fadeOutBeats) = 2.0f;
+        playlist.setClipEdits(f.clipId, edits);
+        f.paint();
+        int opened = 0;
+        f.lane->setOnAudioClipOpenRequested([&](ClipInstanceID) { ++opened; });
+        const auto c = f.clip();
+        const float px = 2.0f * c.width / 8.0f; // the clip is 8 beats long
+        f.doubleClick(in ? c.x + px : c.right() - px, c.y + 24.0f); // on the grip, in the fade band
+        const auto fade = [&] { return in ? f.clipModel()->edits.fadeInBeats : f.clipModel()->edits.fadeOutBeats; };
+        check(fade() == 0.0f, side + ": a double-click takes it off (got " + std::to_string(fade()) + " beats)");
+        check(opened == 0, side + ": and does not open the clip editor");
+        check(f.trackManager->getCommandHistory().undo() && std::abs(fade() - 2.0f) < 0.01f, side + ": one undo brings it back");
+    }
+}
+
+// A double-click on an automation point puts it back at its neutral level (0 dB for volume), keeping its beat.
+void testDoubleClickResetsAPoint() {
+    Fixture f;
+    if (!f.build()) return;
+    f.lane->setPlaylistMode(PlaylistMode::Automation);
+    f.paint();
+    const auto c = f.clip();
+    const float x = c.x + c.width * 0.5f, y = c.y + c.height * 0.75f;
+    const auto points = [&]() -> std::vector<AutomationPoint> {
+        const auto* l = f.trackManager->getPlaylistModel().getLane(f.laneId);
+        return l->automationCurves.empty() ? std::vector<AutomationPoint>{} : l->automationCurves.front().getPoints();
+    };
+    // Adding a point with a quick double press leaves it where it was put: the pair made it, it did not ask for a reset.
+    f.doubleClick(x, y);
+    check(points().size() == 1, "control: the press added one point");
+    if (points().empty()) return;
+    const auto placed = points().front();
+    check(std::abs(placed.value - 1.0f) > 0.05f, "a point made by a double press stays at the height it was placed");
+    f.doubleClick(x, y);
+    check(points().size() == 1 && std::abs(points().front().value - 1.0f) < 1e-6f,
+          "a double-click on a volume point puts it at 0 dB (got " + std::to_string(points().front().value) + ")");
+    check(points().front().beat == placed.beat, "and leaves its beat alone");
+    check(f.trackManager->getCommandHistory().undo() && points().size() == 1 && std::abs(points().front().value - placed.value) < 1e-6f,
+          "one undo brings its level back");
+}
+
 int main() {
     testEdgeStripResizesInTheBody();
     testTopCornerGrabsFade();
     testDragEndsOverTheTrackHeader();
     testFadeSnapsToZeroAndFollows();
+    testDoubleClickClearsAFade();
+    testDoubleClickResetsAPoint();
     testLowerBodyDoesNotGrabFade();
     testLeftEdgeBesideMenuGlyphResizes();
     testSplitToolSplitsTheBody();

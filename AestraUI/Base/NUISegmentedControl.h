@@ -99,7 +99,7 @@ public:
         auto& theme = NUIThemeManager::getInstance();
         const auto& props = theme.getCurrentTheme();
         const float fontSize = props.fontSizeS;
-        const float radius = bounds.height * 0.5f;
+        const float radius = buttonRadius(bounds.height);
 
         Depth::bed(renderer, bounds, radius, Depth::Cut::Shallow);
         if (labels.empty()) return;
@@ -113,7 +113,7 @@ public:
         look.lightTop = 0.12f;
         look.shadeBottom = 0.14f;
         if (selected < labels.size()) // a menu's choice row before anything is chosen lights none (menu rule 2)
-            Depth::object(renderer, thumb, thumb.height * 0.5f, look);
+            Depth::object(renderer, thumb, buttonRadius(thumb.height), look);
 
         for (size_t i = 0; i < labels.size(); ++i) {
             const NUIRect segmentBounds(bounds.x + kPad + static_cast<float>(i) * segmentWidth, bounds.y, segmentWidth,

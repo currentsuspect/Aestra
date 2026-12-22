@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIPluginPalettePanel.h"
+#include "../Graphics/ButtonShape.h"
 
 #include "Helpers/TextFit.h"
 #include "NUIRenderer.h"
@@ -414,8 +415,8 @@ void UIPluginPalettePanel::renderChips(NUIRenderer& renderer) {
             PaletteDraw::chip(renderer, c.rect, c.label, 12.0f, m_accent, m_accentInk, CHIP_H * 0.5f);
             continue;
         }
-        renderer.fillRoundedRect(c.rect, CHIP_H * 0.5f, m_well);
-        renderer.strokeRoundedRect(c.rect, CHIP_H * 0.5f, 1.0f, m_divider);
+        renderer.fillRoundedRect(c.rect, buttonRadius(CHIP_H), m_well);
+        renderer.strokeRoundedRect(c.rect, buttonRadius(CHIP_H), 1.0f, m_divider);
         renderer.drawTextCentered(c.label, c.rect, 12.0f, m_text2);
     }
     if (!m_makersNote.empty()) {
@@ -543,12 +544,12 @@ void UIPluginPalettePanel::renderDetail(NUIRenderer& renderer) {
     const float by2 = m_detail.bottom() - 18.0f - 34.0f;
     m_starButton = {x + w - 34.0f, by2, 34.0f, 34.0f};
     m_insertButton = {x, by2, w - 42.0f, 34.0f};
-    renderer.fillRoundedRect(m_insertButton, 8.0f, m_accent);
+    renderer.fillRoundedRect(m_insertButton, buttonRadius(m_insertButton.height), m_accent);
     const std::string label = m_target.label.empty() ? "Insert" : m_target.label;
     renderer.drawTextCentered(fit(renderer, label, m_insertButton.width - 16.0f, 13.0f), m_insertButton, 13.0f,
                               m_accentInk);
     const bool fav = Aestra::Components::isFavoriteFamily(*f, m_picks);
-    renderer.fillRoundedRect(m_starButton, 8.0f, m_raised);
+    renderer.fillRoundedRect(m_starButton, buttonRadius(m_starButton.height), m_raised);
     PaletteDraw::icon(renderer, PaletteDraw::kStarSvg, {m_starButton.x + 10.0f, m_starButton.y + 10.0f, 14.0f, 14.0f},
                       fav ? NUIColor::fromHex(0xd8b45a) : m_muted);
 }

@@ -469,18 +469,18 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     renderer.fillRect(row, theme.getColor("backgroundPrimary"));
     renderer.fillRect({row.x, row.bottom() - 1.0f, row.width, 1.0f}, border.withAlpha(0.35f));
 
-    // Design Spec: buttons in a toolbar are soft pills with the quiet hover (one step lighter, no outline).
+    // Design Spec: buttons in a toolbar are soft squircles with the quiet hover (one step lighter, no outline).
     const auto outlined = [&](const AestraUI::NUIRect& r, bool hovered) {
-        renderer.fillRoundedRect(r, r.height * 0.5f, theme.getColor(hovered ? "surfaceRaised" : "surfaceTertiary"));
+        renderer.fillRoundedRect(r, AestraUI::buttonRadius(r.height), theme.getColor(hovered ? "surfaceRaised" : "surfaceTertiary"));
     };
     // Icon buttons (Design Spec): no fill at rest, one step lighter on hover, sunk with an accent glyph when latched.
     const auto iconKey = [&](const AestraUI::NUIRect& r, bool latched, bool hovered) {
-        if (latched) AestraUI::Depth::bed(renderer, r, 8.0f, AestraUI::Depth::Cut::Shallow);
-        else if (hovered) renderer.fillRoundedRect(r, 8.0f, theme.getColor("surfaceTertiary"));
+        if (latched) AestraUI::Depth::bed(renderer, r, AestraUI::buttonRadius(r.height), AestraUI::Depth::Cut::Shallow);
+        else if (hovered) renderer.fillRoundedRect(r, AestraUI::buttonRadius(r.height), theme.getColor("surfaceTertiary"));
     };
 
     // Tools: a segment switch of glyphs (Design Spec): a sunk track, the active tool on a lit thumb, named beside it.
-    AestraUI::Depth::bed(renderer, m_toolbarBounds, m_toolbarBounds.height * 0.5f, AestraUI::Depth::Cut::Shallow);
+    AestraUI::Depth::bed(renderer, m_toolbarBounds, AestraUI::buttonRadius(m_toolbarBounds.height), AestraUI::Depth::Cut::Shallow);
     struct Tool { const AestraUI::NUIRect* r; PlaylistTool tool; const char* label; bool hovered; };
     const Tool tools[] = {
         {&m_selectToolBounds, PlaylistTool::Select, "Select", m_selectToolHovered},
@@ -492,7 +492,7 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     {
         const float thumbX = m_toolbarBounds.x + 3.0f + m_toolIndicator.position() * kToolButtonWidth;
         const AestraUI::NUIRect thumb(thumbX, m_toolbarBounds.y + 3.0f, kToolButtonWidth - 2.0f, m_toolbarBounds.height - 6.0f);
-        AestraUI::Depth::object(renderer, thumb, thumb.height * 0.5f);
+        AestraUI::Depth::object(renderer, thumb, AestraUI::buttonRadius(thumb.height));
     }
     for (const auto& t : tools) {
         const bool active = m_currentTool == t.tool;
@@ -523,7 +523,7 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     }
     {
         const AestraUI::NUIRect& r = m_snapBounds;
-        if (m_snapHovered) renderer.fillRoundedRect(r, 8.0f, theme.getColor("surfaceTertiary"));
+        if (m_snapHovered) renderer.fillRoundedRect(r, AestraUI::buttonRadius(r.height), theme.getColor("surfaceTertiary"));
         const float ty = renderer.calculateTextY(r, smallSize);
         renderer.drawText("SNAP", {r.x + 6.0f, ty}, smallSize, text.withAlpha(0.45f));
         const std::string value = (m_snapEnabled && m_snapSetting != AestraUI::SnapGrid::None)

@@ -46,9 +46,9 @@ inline void drawArsenalFitToggle(AestraUI::NUIRenderer& renderer, const AestraUI
     using namespace AestraUI;
     if (toggle.width <= 0.0f) return;
     auto& theme = NUIThemeManager::getInstance();
-    const float h = std::min(24.0f, toggle.height), y = toggle.y + (toggle.height - h) * 0.5f;
+    const float h = toggle.height, y = toggle.y + (toggle.height - h) * 0.5f;
     // The same sunk bed and lit thumb as the Arsenal | Timeline | Audition switcher, so the two read as one control.
-    Depth::bed(renderer, {toggle.x, y, toggle.width, h}, h * 0.5f, Depth::Cut::Shallow);
+    Depth::bed(renderer, {toggle.x, y, toggle.width, h}, buttonRadius(h), Depth::Cut::Shallow);
     const auto side = [&](const NUIRect& r, const char* text, bool on, bool hot) {
         if (r.width <= 0.0f) return;
         renderer.drawTextCentered(text, {r.x, y + 3.0f, r.width, h - 6.0f}, 11.0f,
@@ -68,12 +68,12 @@ inline void drawArsenalFitToggle(AestraUI::NUIRenderer& renderer, const AestraUI
     look.base = theme.getCurrentTheme().surfaceRaised;
     look.lightTop = 0.12f;
     look.shadeBottom = 0.14f;
-    Depth::object(renderer, thumb, thumb.height * 0.5f, look);
+    Depth::object(renderer, thumb, buttonRadius(thumb.height), look);
     side(fitRect, "Fit", fitToWidth, hover == 0);
     side(scrollRect, "Scroll", !fitToWidth, hover == 1);
 }
 
-/// A length control as the locked board draws it: one sunk pill (fully rounded, no outline) with the value in the
+/// A length control as the locked board draws it: one sunk well (no outline) with the value in the
 /// middle and a quiet minus and plus either side, dimmed when that way is at its limit.
 inline void drawArsenalStepper(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& dec, const AestraUI::NUIRect& value,
                                const AestraUI::NUIRect& inc, const std::string& text, bool decEnabled, bool incEnabled) {
@@ -84,7 +84,7 @@ inline void drawArsenalStepper(AestraUI::NUIRenderer& renderer, const AestraUI::
     const NUIColor off = theme.getColor("textDisabled");
     const float pillH = std::min(24.0f, dec.height), pillY = dec.y + (dec.height - pillH) * 0.5f;
     // The same sunk bed as the Fit | Scroll track beside it: it carries its own edge, so it still reads on the near-black panel body.
-    Depth::bed(renderer, NUIRect(dec.x, pillY, inc.right() - dec.x, pillH), pillH * 0.5f, Depth::Cut::Shallow);
+    Depth::bed(renderer, NUIRect(dec.x, pillY, inc.right() - dec.x, pillH), buttonRadius(pillH), Depth::Cut::Shallow);
     renderer.drawTextCentered("\xE2\x88\x92", dec, tp.fontSizeS, decEnabled ? glyph : off);
     renderer.drawTextCentered(text, value, tp.fontSizeXS, theme.getColor("textPrimary").withAlpha(0.92f));
     renderer.drawTextCentered("+", inc, tp.fontSizeS, incEnabled ? glyph : off);

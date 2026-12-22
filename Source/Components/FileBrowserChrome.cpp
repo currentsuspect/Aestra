@@ -110,14 +110,14 @@ void FileBrowser::renderSearchScope(NUIRenderer& renderer, const BrowserLayout& 
     const NUIRect field(layout.searchBar.x + 10.0f, layout.search.y, std::max(0.0f, layout.searchBar.width - 20.0f),
                         layout.search.height);
     // One sunk well, no outline (polish pass): the field reads by depth, as the kit's fields do.
-    Depth::bed(renderer, field, Depth::Radius::pill(field.height), Depth::Cut::Shallow);
+    Depth::bed(renderer, field, Depth::Radius::button(field.height), Depth::Cut::Shallow);
     if (kindOf(activeNavAction_) != 0) return; // Patterns and Plugins search their own list
 
     const std::string label = searchWholeLibrary_ ? "Everywhere" : "Here";
     constexpr float kLead = 10.0f;
     const float w = kLead + renderer.measureText(label, props.fontSizeXS).width + kChevronTail;
     const NUIRect chip(field.right() - w - 4.0f, field.y + (field.height - 20.0f) * 0.5f, w, 20.0f);
-    renderer.fillRoundedRect(chip, Depth::Radius::pill(chip.height), theme.getColor("surfaceRaised")); // a quiet tile in the well
+    renderer.fillRoundedRect(chip, Depth::Radius::button(chip.height), theme.getColor("surfaceRaised")); // a quiet tile in the well
     renderer.drawText(label, {chip.x + kLead, std::round(renderer.calculateTextY(chip, props.fontSizeXS))}, props.fontSizeXS,
                       theme.getColor("textSecondary"));
     drawDownChevron(renderer, chip.right() - kChevronEnd - kChevronW * 0.5f, chip.y + chip.height * 0.5f,
@@ -125,7 +125,7 @@ void FileBrowser::renderSearchScope(NUIRenderer& renderer, const BrowserLayout& 
     ChromeHit hit;
     hit.bounds = chip;
     hit.scopeChip = true;
-    hit.hoverRadius = Depth::Radius::pill(chip.height);
+    hit.hoverRadius = Depth::Radius::button(chip.height);
     chromeHits_.push_back(hit);
 }
 
@@ -157,7 +157,7 @@ void FileBrowser::renderLocationRow(NUIRenderer& renderer, const BrowserLayout& 
     const float chipW = kTextX + renderer.measureText(chipText, font).width + kChevronTail;
     const NUIRect chip(area.x, area.y, chipW, kChipH);
     // A tonal pill like the search scope chip, no hairline outline (Design Spec: outlines on chips read cheap).
-    renderer.fillRoundedRect(chip, Depth::Radius::pill(chip.height),
+    renderer.fillRoundedRect(chip, Depth::Radius::button(chip.height),
                              placesOpen_ ? theme.getColor("selectionFill") : theme.getColor("surfaceRaised"));
     const bool favourite = !placePath.empty() &&
                            std::find(favoritesPaths_.begin(), favoritesPaths_.end(), placePath) != favoritesPaths_.end();
@@ -169,7 +169,7 @@ void FileBrowser::renderLocationRow(NUIRenderer& renderer, const BrowserLayout& 
         ChromeHit hit;
         hit.bounds = chip;
         hit.placeChip = true;
-        hit.hoverRadius = Depth::Radius::pill(chip.height); // the hover matches the pill
+        hit.hoverRadius = Depth::Radius::button(chip.height); // the hover matches the pill
         chromeHits_.push_back(hit);
     }
 
@@ -242,13 +242,13 @@ void FileBrowser::renderTagChips(NUIRenderer& renderer, const BrowserLayout& lay
         const bool hot = !on && r.contains(lastMousePos_);
         // The segment switch's language (polish pass): a sunk pill at rest, the theme hover fill over it on hover
         // (drawn by the chrome hover pass), and the chosen chip as a raised thumb. No outlines.
-        Depth::bed(renderer, r, 10.0f, Depth::Cut::Shallow);
+        Depth::bed(renderer, r, Depth::Radius::button(r.height), Depth::Cut::Shallow);
         if (on) {
             Depth::ObjectLook look;
             look.base = theme.getColor("surfaceRaised");
             look.lightTop = 0.12f;
             look.shadeBottom = 0.14f;
-            Depth::object(renderer, NUIRect(r.x + 2.0f, r.y + 2.0f, r.width - 4.0f, r.height - 4.0f), 8.0f, look);
+            Depth::object(renderer, NUIRect(r.x + 2.0f, r.y + 2.0f, r.width - 4.0f, r.height - 4.0f), Depth::Radius::button(r.height - 4.0f), look);
         }
         float tx = r.x + 9.0f;
         if (dot) {
@@ -259,7 +259,7 @@ void FileBrowser::renderTagChips(NUIRenderer& renderer, const BrowserLayout& lay
                           on || hot ? theme.getColor("textPrimary") : theme.getColor("textSecondary"));
         ChromeHit hit;
         hit.bounds = r;
-        hit.hoverRadius = 10.0f;
+        hit.hoverRadius = Depth::Radius::button(r.height);
         hit.ownHover = on;
         hit.hasTag = true;
         hit.tag = tag;

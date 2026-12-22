@@ -6,6 +6,7 @@
 // Only tracks nobody has touched fold: no clips, no automation, the default "Track N" name, one lane. A renamed or
 // used track always shows.
 #include "../AestraUI/Core/NUIThemeSystem.h"
+#include "../../AestraUI/Graphics/ButtonShape.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "TimelineFold.h"
 #include "TrackManager.h"
@@ -59,7 +60,7 @@ void TrackManagerUI::renderTracksEnd(AestraUI::NUIRenderer& renderer, float view
     const bool hide = emptyTracksRow(m_showEmptyTracks, m_foldableEmptyTracks) == EmptyTracksRow::Hide;
     const std::string label = std::string(hide ? "Hide " : "Show ") + std::to_string(m_foldableEmptyTracks) +
                               (m_foldableEmptyTracks == 1 ? " empty track" : " empty tracks");
-    renderer.fillRoundedRect(m_foldedToggleRect, m_foldedToggleRect.height * 0.5f,
+    renderer.fillRoundedRect(m_foldedToggleRect, AestraUI::buttonRadius(m_foldedToggleRect.height),
                              theme.getColor(light ? "backgroundSecondary" : "surfaceTertiary"));
     renderer.drawTextCentered(label, m_foldedToggleRect, theme.getFontSize("s"), theme.getColor("textSecondary"));
 }

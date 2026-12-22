@@ -485,6 +485,8 @@ public:
     bool pluginPaletteOpen() const;
     /** @brief Refresh track/pattern/arsenal UI after an external project load. */
     void refreshProjectViews();
+    /// Escape: the open mixer shows no channel selected. False when it had none.
+    bool clearMixerSelection();
 
     /** @brief Start preview playback for a file-browser item. */
     void playSoundPreview(const AestraUI::FileItem& file);

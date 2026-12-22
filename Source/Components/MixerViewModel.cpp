@@ -455,24 +455,9 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
     m_channels = std::move(newChannels);
     rebuildIdMap();
 
-    // Validate or establish startup selection.
+    // Drop a selection whose channel is gone. Nothing is ever selected for the user (owner, 22 Dec 2026).
     if (m_selectedChannelId >= 0 && !getChannelById(static_cast<uint32_t>(m_selectedChannelId))) {
         m_selectedChannelId = -1;
-    }
-
-    // The startup fallback must not re-select a channel when another surface owns the shared selection: the mixer shows
-    // none then (founder decisions 1 and 2), and a refresh is not a gesture.
-    const bool otherSurfaceOwns = m_selectionModel && m_selectionModel->active() &&
-                                  m_selectionModel->active()->surface != Aestra::SelectionSurface::TracksAndChannels;
-    if (m_selectedChannelId < 0 && !m_channels.empty() && !otherSurfaceOwns) {
-        uint32_t fallbackId = m_channels.front()->id;
-        for (const auto& channel : m_channels) {
-            if (channel && channel->fxCount > 0) {
-                fallbackId = channel->id;
-                break;
-            }
-        }
-        m_selectedChannelId = static_cast<int32_t>(fallbackId);
     }
 
     // Roles follow the routing: who feeds whom decides what a channel is.

@@ -66,7 +66,7 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
     const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
     const auto b = getBounds();
     NUIRect r{std::floor(b.x), std::floor(b.y), std::floor(b.width), std::floor(b.height)};
-    const float radius = r.height * 0.5f;
+    const float radius = Depth::Radius::button(r.height);
     const float fontSize = fontSize_ > 0.0f ? fontSize_ : (r.height <= 26.0f ? t.fontSizeS : t.fontSizeM);
 
     // tc: the tone; ton: what reads on it; tt: the tone as text.
@@ -218,7 +218,7 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
     }
     
     auto bounds = getBounds();
-    float radius = cornerRadius_ >= 0.0f ? cornerRadius_ : (theme ? theme->getBorderRadius() : themeProps.radiusM);
+    float radius = cornerRadius_ >= 0.0f ? cornerRadius_ : Depth::Radius::button(bounds.height);
     NUIRect visualRect{
         std::floor(bounds.x) + 0.5f,
         std::floor(bounds.y) + 0.5f,

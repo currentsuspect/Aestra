@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "FilePreviewPanel.h"
+#include "../../AestraUI/Graphics/ButtonShape.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include <algorithm>
@@ -391,7 +392,7 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
     // Actions
     const float rowY = factsRow.bottom() + 6.0f;
     playButtonBounds_ = NUIRect(bounds.x + padX, rowY, 24.0f, 22.0f);
-    renderer.fillRoundedRect(playButtonBounds_, 3.0f, theme.getColor("surfaceRaised"));
+    renderer.fillRoundedRect(playButtonBounds_, buttonRadius(playButtonBounds_.height), theme.getColor("surfaceRaised"));
     if (auto& icon = isPlaying_ ? stopIcon_ : playIcon_) {
         icon->setBounds(NUIRect(playButtonBounds_.x + 6.0f, playButtonBounds_.y + 5.0f, 12.0f, 12.0f));
         icon->setColor(isPlaying_ ? live : theme.getColor("textPrimary"));
@@ -401,19 +402,18 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
         const std::string t = "Auto-play";
         const float w = renderer.measureText(t, xs).width + 24.0f;
         autoPlayBounds_ = NUIRect(playButtonBounds_.right() + 6.0f, rowY, w, 22.0f);
-        renderer.strokeRoundedRect(autoPlayBounds_, 3.0f, 1.0f,
-                                   autoPlay_ ? live.withAlpha(0.55f) : theme.getColor("border").withAlpha(0.75f));
+        renderer.fillRoundedRect(autoPlayBounds_, buttonRadius(autoPlayBounds_.height), theme.getColor("surfaceRaised"));
         renderer.fillCircle(NUIPoint(autoPlayBounds_.x + 9.0f, autoPlayBounds_.y + 11.0f), 3.0f,
                             autoPlay_ ? live : muted.withAlpha(0.45f));
         renderer.drawText(t, NUIPoint(autoPlayBounds_.x + 16.0f, std::round(renderer.calculateTextY(autoPlayBounds_, xs))),
-                          xs, autoPlay_ ? live : muted);
+                          xs, theme.getColor(autoPlay_ ? "textPrimary" : "textMuted"));
     }
     if (onAdd_) {
         const std::string t = addLabel_ ? addLabel_() : "Add to Arsenal";
         const float w = renderer.measureText(t, xs).width + 18.0f;
         addBounds_ = NUIRect(bounds.right() - padX - w, rowY, w, 22.0f);
         if (addBounds_.x > autoPlayBounds_.right() + 6.0f) {
-            renderer.fillRoundedRect(addBounds_, 3.0f, theme.getColor("selected"));
+            renderer.fillRoundedRect(addBounds_, buttonRadius(addBounds_.height), theme.getColor("selected"));
             renderer.drawTextCentered(t, addBounds_, xs, theme.getColor("selectedText"));
         } else {
             addBounds_ = NUIRect();

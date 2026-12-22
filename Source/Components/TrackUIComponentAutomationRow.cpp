@@ -377,6 +377,21 @@ bool TrackUIComponent::handleAutomationMarqueeMouse(const AestraUI::NUIMouseEven
 // absolute move; with several, every selected point on the curve travels
 // together by the pointer's delta from its last position, clamped by
 // moveSelectedAutomationPointsBy. One undo step is pushed at release either way.
+bool TrackUIComponent::resetAutomationPoint(PlaylistLane& lane, int curveIndex, int pointIndex) {
+    if (m_pressAddedPoint) return false;
+    auto& curve = lane.automationCurves[static_cast<size_t>(curveIndex)];
+    selectAutomationPoint(lane.automationCurves, curveIndex, pointIndex, false);
+    curve.getPoints()[static_cast<size_t>(pointIndex)].value =
+        makeAutomationCurve(curve.getAutomationTarget()).getDefaultValue();
+    pushAutomationEditCommand(std::move(m_automationCurvesBefore), "Reset Automation Point");
+    m_trackManager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
+    m_trackManager->markModified();
+    setDirty(true);
+    repaint();
+    if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback();
+    return true;
+}
+
 bool TrackUIComponent::dragAutomationPoint(AutomationCurve& curve, double snappedBeat, float value) {
     auto& pts = curve.getPoints();
     if (m_draggedPointIndex < 0 || m_draggedPointIndex >= static_cast<int>(pts.size()))

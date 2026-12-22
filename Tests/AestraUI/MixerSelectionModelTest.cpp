@@ -36,6 +36,13 @@ int main() {
     const auto kickId = static_cast<int32_t>(kick->getChannelId());
     const auto bassId = static_cast<int32_t>(bass->getChannelId());
 
+    std::cout << "[0] the mixer opens with nothing selected, and a refresh does not pick for the user\n";
+    check(vm.getSelectedChannelId() == -1 && !model.active().has_value(), "nothing is selected at the start");
+    vm.setSelectedChannelId(kickId);
+    vm.setSelectedChannelId(-1);
+    vm.syncFromEngine(tm, *tm.getChannelSlotMapShared());
+    check(vm.getSelectedChannelId() == -1, "a cleared selection stays clear through a refresh");
+
     std::cout << "[1] a mixer pick is the one selection, keyed by channel id\n";
     vm.setSelectedChannelId(kickId);
     check(model.active() && model.active()->surface == SelectionSurface::TracksAndChannels &&

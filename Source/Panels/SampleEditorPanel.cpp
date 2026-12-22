@@ -668,13 +668,11 @@ void SampleEditorPanel::buildUI() {
     auto styleModeButton = [&theme](const std::shared_ptr<NUIButton>& button) {
         button->setStyle(NUIButton::Style::Text);
         button->setFontSize(11.0f);
-        button->setCornerRadius(2.0f);
         button->setGlowEnabled(false);
     };
     auto styleActionButton = [&theme](const std::shared_ptr<NUIButton>& button) {
         button->setStyle(NUIButton::Style::Text);
         button->setFontSize(11.0f);
-        button->setCornerRadius(2.0f);
         button->setGlowEnabled(false);
         button->setBackgroundColor(theme.getColor("surfaceRaised").withAlpha(0.72f));
         button->setHoverColor(theme.getColor("selectionTint"));
@@ -1238,7 +1236,6 @@ void SampleEditorPanel::updateModeButtons() {
         button->setHoverColor(active ? activeBg : hoverBg);
         button->setPressedColor(theme.getColor("selectionFill"));
         button->setTextColor(active ? activeText : inactiveText);
-        button->setCornerRadius(2.0f);
         button->setBorderEnabled(false);
         button->setBorderColor(active ? theme.getColor("selectionEdge") : borderCol);
     };
@@ -1312,7 +1309,6 @@ void SampleEditorPanel::updateMonoPolyControls() {
         button->setHoverColor(active ? activeBg : hoverBg);
         button->setPressedColor(theme.getColor("selectionFill"));
         button->setTextColor(active ? activeText : inactiveText);
-        button->setCornerRadius(2.0f);
         button->setBorderEnabled(false);
         button->setBorderColor(active ? theme.getColor("selectionEdge") : inactiveBorder);
     };

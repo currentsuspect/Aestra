@@ -2,6 +2,9 @@
 #include "AudioVisualizer.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
+#include "../AestraUI/Graphics/NUIDepth.h"
+#include "../AestraUI/Widgets/MixerScale.h"
+#include "OutputMeterLayout.h"
 #include <algorithm>
 #include <cmath>
 #include <numeric>
@@ -63,8 +66,13 @@ void AudioVisualizer::onRender(NUIRenderer& renderer) {
     
     // Render background for all modes. Compact meters still want a defined
     // component area; any glow should be kept inside bounds by callers.
-    renderer.fillRoundedRect(bounds, 8, backgroundColor_);
-    renderer.strokeRoundedRect(bounds, 8, 1, gridColor_);
+    if (mode_ == AudioVisualizationMode::CompactMeter || mode_ == AudioVisualizationMode::CompactWaveform) {
+        // The transport's pair: the mixer meter's sunk well, with no outline.
+        Depth::bed(renderer, bounds, 6.0f, NUIThemeManager::getInstance().getColor("meterBackground"), Depth::Cut::Slot);
+    } else {
+        renderer.fillRoundedRect(bounds, 8, backgroundColor_);
+        renderer.strokeRoundedRect(bounds, 8, 1, gridColor_);
+    }
     
     // Render based on current mode
     switch (mode_) {
@@ -753,54 +761,30 @@ void AudioVisualizer::renderOscilloscope(NUIRenderer& renderer) {
 }
 
 void AudioVisualizer::renderCompactMeter(NUIRenderer& renderer) {
-    NUIRect bounds = getBounds();
+    // The mixer's stepped LEDs laid on their side (owner, 22 Dec 2026): left over right, the same scale, colour zones and
+    // peak line, so the master reads the same in both places. The two fat blocks it replaces showed a level but no scale.
     const auto& theme = NUIThemeManager::getInstance().getCurrentTheme();
-    
-    // Very slim vertical meters - side by side
-    const float padding = 2.0f;
-    const float gap = 2.0f;
-    float meterHeight = bounds.height - padding * 2.0f;
-    float meterWidth = (bounds.width - padding * 2.0f - gap) / 2.0f;
-    
-    // Use smoothed RMS for the body and smoothed peak for the fast overlay line.
-    // This matches the mixer: energy body + responsive peak marker.
-    float leftRMSSmooth = leftRMSSmoothed_.load();
-    float rightRMSSmooth = rightRMSSmoothed_.load();
-    float leftPeakOverlay = leftPeakSmoothed_.load();
-    float rightPeakOverlay = rightPeakSmoothed_.load();
-    
-    // BOTH CHANNELS SHARE ONE COLOUR, AND IT ENCODES LEVEL — NOT CHANNEL INDEX.
-    //
-    // These used to be primaryColor_ (cyan) and secondaryColor_ (accentMagenta,
-    // which was byte-identical to `error`). So the right channel's SAFE zone was
-    // painted in the danger colour and sat there permanently, at silence
-    // included. Red has one job in this UI and it is not "this is the right
-    // one". renderLevelBar already shifts the fill toward meterWarn and
-    // meterCrit as the level crosses -12 and -3 dBFS; feeding it the same base
-    // for both channels is what lets that reading mean something.
-    const NUIColor meterInk = theme.meterSafe;
-
-    NUIRect leftMeter(bounds.x + padding, bounds.y + padding, meterWidth, meterHeight);
-    renderLevelBar(renderer, leftMeter, leftRMSSmooth, leftPeakOverlay, meterInk);
-
-    NUIRect rightMeter(bounds.x + padding + meterWidth + gap, bounds.y + padding, meterWidth, meterHeight);
-    renderLevelBar(renderer, rightMeter, rightRMSSmooth, rightPeakOverlay, meterInk);
-
-    // Clip flash at the top of each meter
-    if (leftClipIndicator_ > 0.02f) {
-        NUIRect clipRect(leftMeter.x, leftMeter.y - 1.0f, leftMeter.width, 3.0f);
-        renderer.fillRoundedRect(clipRect, 1.0f, theme.meterCrit.withAlpha(leftClipIndicator_));
-    }
-    if (rightClipIndicator_ > 0.02f) {
-        NUIRect clipRect(rightMeter.x, rightMeter.y - 1.0f, rightMeter.width, 3.0f);
-        renderer.fillRoundedRect(clipRect, 1.0f, theme.meterCrit.withAlpha(rightClipIndicator_));
-    }
-
-    const float energy = std::max({leftPeakSmoothed_.load(), rightPeakSmoothed_.load(),
-                                   leftRMSSmoothed_.load(), rightRMSSmoothed_.load()});
-    // At silence the empty wells already read as a meter; the transport's
-    // OUTPUT label names it. No placeholder word.
-    (void)energy;
+    const auto rows = OutputMeter::layout(getBounds());
+    const auto toDb = [](float linear) { return linear > 1e-6f ? 20.0f * std::log10(linear) : -120.0f; };
+    const auto drawRow = [&](const NUIRect& lane, const NUIRect& lamp, float rms, float peak, float hold, float clip) {
+        const int count = MeterLeds::ledCount(lane.width);
+        const int body = MeterLeds::litCount(MixerScale::norm(toDb(rms)), count);
+        const int reach = MeterLeds::litCount(MixerScale::norm(toDb(peak)), count);
+        for (int i = 0; i < count; ++i) {
+            const auto zone = MeterZones::meterZone(MeterLeds::ledFraction(i, count));
+            const NUIColor ink = zone == MeterZones::Zone::Red     ? theme.meterCrit
+                                 : zone == MeterZones::Zone::Amber ? theme.meterWarn
+                                                                   : theme.meterSafe;
+            // Body solid, the peak's reach a ghost above it; the rest stay faintly there, so silence still reads as a meter.
+            renderer.fillRect(OutputMeter::led(lane, i), i < body ? ink : ink.withAlpha(i < reach ? 0.40f : 0.12f));
+        }
+        const float holdNorm = MixerScale::norm(toDb(hold));
+        if (holdNorm > 0.0f)
+            renderer.fillRect({std::round(lane.x + (lane.width - 1.0f) * holdNorm), lane.y, 1.0f, lane.height}, theme.textPrimary.withAlpha(0.85f));
+        renderer.fillRect(lamp, theme.meterCrit.withAlpha(std::max(0.12f, clip))); // over 0 dBFS
+    };
+    drawRow(rows.left, rows.leftLamp, leftRMSSmoothed_.load(), leftPeakSmoothed_.load(), leftPeakHold_.load(), leftClipIndicator_);
+    drawRow(rows.right, rows.rightLamp, rightRMSSmoothed_.load(), rightPeakSmoothed_.load(), rightPeakHold_.load(), rightClipIndicator_);
 }
 
 void AudioVisualizer::renderCompactWaveform(NUIRenderer& renderer) {

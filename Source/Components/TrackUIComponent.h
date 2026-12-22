@@ -12,6 +12,7 @@
 #include "WaveformCache.h"
 #include "AutomationClipLayer.h"
 
+#include "../../AestraUI/Graphics/ButtonShape.h"
 #include "NUIComponent.h"
 #include "NUIContextMenu.h"
 #include "MusicHelpers.h"
@@ -479,6 +480,7 @@ private:
     AutomationTarget m_editedAutomationTarget = AutomationTarget::Volume;
     bool m_automationTargetChosen = false; // until then, a lane edits the curve it already has
     bool m_isDraggingPoint = false;
+    bool m_pressAddedPoint = false; ///< the last single press added a point, so its pair is not a reset
     int m_draggedPointIndex = -1;
     int m_draggedCurveIndex = -1;
     // Point position at drag start; a release that never moved the point
@@ -629,6 +631,9 @@ private:
     bool handleAutomationMarqueeMouse(const AestraUI::NUIMouseEvent& event, PlaylistLane& lane,
                                       const AestraUI::NUIRect& bounds, float gridStartX, bool pointHit);
     bool dragAutomationPoint(AutomationCurve& curve, double snappedBeat, float value);
+    /// Double-click on a point: back to its target's neutral level (0 dB, centre pan), one undo step. False when the
+    /// first press of the pair is what made the point.
+    bool resetAutomationPoint(PlaylistLane& lane, int curveIndex, int pointIndex);
     /// Ends any in-flight point drag/marquee without committing it (CR round
     /// 1: a Delete mid-drag must not let the next move edit a shifted index).
     void cancelAutomationPointDrag();
@@ -655,6 +660,9 @@ private:
     bool handleCompSwipe(const AestraUI::NUIMouseEvent& event);
     /// A held fade grip hears every event first, until the button comes up, wherever the pointer is.
     bool handleFadeDrag(const AestraUI::NUIMouseEvent& event);
+    /// A press on a fade handle: takes the drag, or on a double-click clears a set fade. False when no handle is there.
+    bool pressFadeHandle(const ClipInstanceID& clipId, const AestraUI::NUIRect& clipBounds, const AestraUI::NUIMouseEvent& event);
+    AestraUI::NUIColor headerInk(float alpha) const; ///< text on a selected header (its fill is the primary)
     double beatAtX(float x) const;
     bool compSpanForClick(double beat, bool wholeTake, double& start, double& end) const;
     void commitCompSpan(double start, double end);

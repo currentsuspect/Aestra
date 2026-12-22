@@ -78,13 +78,13 @@ void UIMixerFooter::onRender(NUIRenderer& renderer) {
     if (m_compact) {
         if (m_gainEditing)
             return;
-        Depth::bed(renderer, b, b.height * 0.5f, Depth::Cut::Shallow);
+        Depth::bed(renderer, b, buttonRadius(b.height), Depth::Cut::Shallow);
         renderer.drawTextCentered(m_gainText, b, 9.5f, m_text.withAlpha(0.95f));
         return;
     }
     const NUIRect gainPill{b.x, b.y + (b.height - kPillH) * 0.5f, std::min(b.width, std::max(kPillMinW, renderer.measureText(m_gainText, kFont).width + 16.0f)), kPillH};
     if (!m_gainEditing) { // the type-a-gain field covers the pill while it is open
-        Depth::bed(renderer, gainPill, gainPill.height * 0.5f, Depth::Cut::Shallow);
+        Depth::bed(renderer, gainPill, buttonRadius(gainPill.height), Depth::Cut::Shallow);
         const float pillTextY = SlotText::slotTextY(renderer, gainPill, kFont);
         const float textX = std::round(gainPill.x + (gainPill.width - renderer.measureText(m_gainText, kFont).width) * 0.5f);
         renderer.drawText(m_gainText, {textX, pillTextY}, kFont, m_text);

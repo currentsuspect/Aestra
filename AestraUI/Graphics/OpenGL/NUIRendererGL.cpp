@@ -2,6 +2,7 @@
 #include "NUIRendererGL.h"
 #include "../TextSpacing.h"
 #include "NUIFallbackFaces.h"
+#include "SquircleGlsl.h"
 #include <cassert>
 #include <cstring>
 #include <cmath>
@@ -260,20 +261,7 @@ uniform vec2 uTextTexelSize;
 uniform float uTextSharpen;
 uniform float uTextGamma;
 
-// Squircle SDF Implementation
-// Based on "sdContinuousRect" logic but optimized for GLSL 3.3
-float sdSquircle(vec2 p, vec2 b, float r) {
-    // Effectively a higher order distance metric for the corner
-    // For standard performance, we use a modified rounded rect with
-    // a curvature adjustment.
-    
-    // Standard SDF component
-    vec2 d = abs(p) - b + vec2(r);
-    float dist = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
-    
-    return dist;
-}
-
+)" AESTRA_SQUIRCLE_GLSL R"(
 float sdCircle(vec2 p, float r) {
     return length(p) - r;
 }

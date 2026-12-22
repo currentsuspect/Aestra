@@ -6,6 +6,7 @@
 // inset by the same 3 px when engaged. Their heights are equal, a glyph sits at the exact centre of its cell, and the
 // thumb is inset equally on every side. Nothing here draws, so TransportPillGeometryTest checks the numbers headless.
 
+#include "../AestraUI/Graphics/ButtonShape.h"
 #include "NUITypes.h"
 
 #include <algorithm>
@@ -26,8 +27,8 @@ inline AestraUI::NUIRect centredIcon(const AestraUI::NUIRect& cell, float size) 
     return {std::round(cell.x + (cell.width - size) * 0.5f), std::round(cell.y + (cell.height - size) * 0.5f), size, size};
 }
 
-/// A pill's corner radius: a half-height capsule, as the segmented control's.
-inline float radius(const AestraUI::NUIRect& pill) { return pill.height * 0.5f; }
+/// A pill's corner radius: the corner every button has.
+inline float radius(const AestraUI::NUIRect& pill) { return AestraUI::buttonRadius(pill.height); }
 
 /// The icons in the pills draw their glyphs 1 px below the middle of their 15 px box (measured on the real renderer, 21 Nov:
 /// the glyph's pixel bounding box centre sat 1 px under the pill's centre for the mixer, step-grid, piano-roll and

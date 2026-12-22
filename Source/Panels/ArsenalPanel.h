@@ -216,7 +216,7 @@ private:
     void followGridPlayhead(); // Keep the playing bar in view unless the user scrolled away
     
     // Pattern Progress Visualization
-    static constexpr float COMMAND_HEADER_HEIGHT = 64.0f;
+    static constexpr float COMMAND_HEADER_HEIGHT = 52.0f;
     static constexpr float PROGRESS_HEADER_HEIGHT = 34.0f;
     void drawProgressHeader(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds);
     void drawCommandHeader(AestraUI::NUIRenderer& renderer);

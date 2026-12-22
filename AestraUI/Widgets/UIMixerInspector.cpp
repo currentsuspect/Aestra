@@ -633,7 +633,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
         const std::string name = fitText(renderer, m_cachedHeaderTitle, kFs, maxName);
         const float plateW = renderer.measureText(name, kFs).width + 24.0f;
         const NUIRect pr{m_headerRect.x, m_headerRect.y + (m_headerRect.height - kPlateH) * 0.5f, plateW, kPlateH};
-        renderer.fillRoundedRect(pr, kPlateH * 0.5f, plate);
+        renderer.fillRoundedRect(pr, Depth::Radius::button(kPlateH), plate);
         renderer.drawTextCentered(name, pr, kFs, ink);
         const float ty = pr.y + kPlateH * 0.5f - 11.0f * 0.62f;
         const float tx = pr.right() + 8.0f;
@@ -675,7 +675,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
     {
         // "Routing →": a quiet button, lit on hover.
         const bool hot = m_linkHovered;
-        if (hot) renderer.fillRoundedRect(m_linkRect, m_linkRect.height * 0.5f, th.surfaceTertiary);
+        if (hot) renderer.fillRoundedRect(m_linkRect, Depth::Radius::button(m_linkRect.height), th.surfaceTertiary);
         const NUIColor ink = hot ? th.textPrimary : m_textSecondary;
         const float lw = renderer.measureText("Routing", 10.5f).width;
         const float lx = m_linkRect.right() - 10.0f - 12.0f - 4.0f - lw;
@@ -691,7 +691,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
     if (!m_fedChips.empty()) {
         heading(m_fedHeadRect, "Fed by", static_cast<int>(m_fedChips.size()), true);
         for (const auto& chip : m_fedChips) {
-            renderer.fillRoundedRect(chip.rect, chip.rect.height * 0.5f, th.surfaceTertiary);
+            renderer.fillRoundedRect(chip.rect, Depth::Radius::button(chip.rect.height), th.surfaceTertiary);
             renderer.fillRoundedRect(NUIRect{chip.rect.x + 7.0f, chip.rect.y + 6.5f, 7.0f, 7.0f}, 3.5f, chip.color);
             renderer.drawText(fitText(renderer, chip.name, 10.0f, chip.rect.width - 24.0f),
                               {chip.rect.x + 18.0f, chip.rect.y + 4.5f}, 10.0f, m_text);
@@ -765,10 +765,10 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
             renderer.drawText("Monitor", {m_inputMetaRect.x, cy - 10.5f * 0.62f}, 10.5f, m_textSecondary);
             const NUIRect track{m_monitorAutoRect.x - 2.0f, m_monitorAutoRect.y - 2.0f,
                                 m_monitorArmedRect.right() - m_monitorAutoRect.x + 4.0f, m_monitorAutoRect.height + 4.0f};
-            Depth::bed(renderer, track, Depth::Radius::pill(track.height), Depth::Cut::Shallow);
+            Depth::bed(renderer, track, Depth::Radius::button(track.height), Depth::Cut::Shallow);
             const bool autoOn = channel->monitored;
             const NUIRect& thumb = autoOn ? m_monitorAutoRect : m_monitorArmedRect;
-            Depth::object(renderer, thumb, Depth::Radius::pill(thumb.height));
+            Depth::object(renderer, thumb, Depth::Radius::button(thumb.height));
             const char* labels[2] = {"On", "Off"};
             const NUIRect* rects[2] = {&m_monitorAutoRect, &m_monitorArmedRect};
             for (int i = 0; i < 2; ++i) {

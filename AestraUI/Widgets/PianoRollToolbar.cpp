@@ -610,8 +610,8 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
             const float w = tw + 34.0f;
             const NUIRect r(x, std::round(y + (hRow - 26.0f) * 0.5f), w, 26.0f);
             button->setBounds(r);
-            Depth::bed(renderer, r, Depth::Radius::pill(r.height), Depth::Cut::Shallow);
-            if (button->isHovered()) renderer.fillRoundedRect(r, Depth::Radius::pill(r.height), themeManager.getColor("hover"));
+            Depth::bed(renderer, r, Depth::Radius::button(r.height), Depth::Cut::Shallow);
+            if (button->isHovered()) renderer.fillRoundedRect(r, Depth::Radius::button(r.height), themeManager.getColor("hover"));
             renderer.drawText(shown, NUIPoint(r.x + 11.0f, textY(r, labelSize)), labelSize, ink);
             const float cx = r.right() - 13.0f, cy = r.y + r.height * 0.5f;
             renderer.drawLine({cx - 3.5f, cy - 1.5f}, {cx, cy + 2.0f}, 1.5f, muted);
@@ -633,11 +633,11 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
 
     // Design Spec, Segment switch (locked): a sunk pill track with 3px padding, the choice on a lit thumb (the accent
     // thumb where the choice changes what Aestra does on its own: Muse). Unchosen labels muted; hover quiet.
-    const auto segTrack = [&](const NUIRect& seg) { Depth::bed(renderer, seg, Depth::Radius::pill(seg.height), Depth::Cut::Shallow); };
+    const auto segTrack = [&](const NUIRect& seg) { Depth::bed(renderer, seg, Depth::Radius::button(seg.height), Depth::Cut::Shallow); };
     const auto segThumb = [&](const NUIRect& r, bool acc) {
         Depth::ObjectLook look;
         look.base = acc ? themeManager.getColor("primary") : raised;
-        Depth::object(renderer, r, Depth::Radius::pill(r.height), look);
+        Depth::object(renderer, r, Depth::Radius::button(r.height), look);
     };
 
     // ---- Tools: Draw | Select | Erase on the segment switch ----
@@ -701,8 +701,8 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         const float w = std::min(renderer.measureText(shownValue, fs).width, valueCap) + 34.0f;
         const NUIRect r(x, std::round(y + (hRow - 26.0f) * 0.5f), w, 26.0f);
         button->setBounds(r);
-        Depth::bed(renderer, r, Depth::Radius::pill(r.height), Depth::Cut::Shallow);
-        if (button->isHovered()) renderer.fillRoundedRect(r, Depth::Radius::pill(r.height), themeManager.getColor("hover"));
+        Depth::bed(renderer, r, Depth::Radius::button(r.height), Depth::Cut::Shallow);
+        if (button->isHovered()) renderer.fillRoundedRect(r, Depth::Radius::button(r.height), themeManager.getColor("hover"));
         renderer.drawText(shownValue, NUIPoint(r.x + 11.0f, textY(r, fs)), fs, valueColor);
         const float cx = r.right() - 13.0f, cy = r.y + r.height * 0.5f;
         renderer.drawLine({cx - 3.5f, cy - 1.5f}, {cx, cy + 2.0f}, 1.5f, muted);

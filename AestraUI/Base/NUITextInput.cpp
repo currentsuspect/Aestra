@@ -1487,7 +1487,7 @@ void NUITextInput::drawEnhancedBackground(NUIRenderer& renderer)
     NUIRect bounds = getBounds();
     auto& theme = NUIThemeManager::getInstance();
     const auto& props = theme.getCurrentTheme();
-    const float radius = pillShape_ ? bounds.height * 0.5f : borderRadius_;
+    const float radius = pillShape_ ? buttonRadius(bounds.height) : borderRadius_;
     renderer.fillRoundedRect(bounds, radius, isEnabled() ? backgroundColor_ : backgroundColor_.withAlpha(0.55f));
     renderer.drawInnerShadow(bounds, radius, 2.0f, 2.0f, props.neuLo);
     renderer.drawInnerShadow(bounds, radius, -1.0f, 1.5f, props.neuHi);

@@ -17,7 +17,6 @@ namespace {
     constexpr float BTN_IN_W = 30.0f;
     constexpr float BTN_H = 20.0f;
     constexpr float BTN_GAP = 3.0f;
-    constexpr float BTN_RADIUS = 3.0f;  // keys, matching the track-header M / S / R
 
     // Mute / solo / input-monitor render as lettered keys, the same language
     // as the arrangement track headers. FD-14 #6: the strip's third slot is
@@ -156,14 +155,14 @@ void UIMixerButtonRow::onRender(NUIRenderer& renderer)
         // overlay under it and lifts the letter; a key held down sinks; on fills with its state colour.
         NUIColor textColor = theme.getColor("textMuted");
         if (active) {
-            renderer.fillRoundedRect(visualRect, BTN_RADIUS, pressed ? activeBg.withAlpha(0.8f) : activeBg);
+            renderer.fillRoundedRect(visualRect, buttonRadius(visualRect.height), pressed ? activeBg.withAlpha(0.8f) : activeBg);
             textColor = inkOnActive;
         } else if (pressed) {
-            Depth::bed(renderer, visualRect, BTN_RADIUS, Depth::Cut::Shallow);
+            Depth::bed(renderer, visualRect, buttonRadius(visualRect.height), Depth::Cut::Shallow);
             textColor = theme.getColor("textPrimary");
         } else {
             if (hovered) {
-                renderer.fillRoundedRect(visualRect, BTN_RADIUS, theme.getColor("hover"));
+                renderer.fillRoundedRect(visualRect, buttonRadius(visualRect.height), theme.getColor("hover"));
                 textColor = theme.getColor("textPrimary");
             }
         }

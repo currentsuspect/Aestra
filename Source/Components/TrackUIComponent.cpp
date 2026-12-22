@@ -1520,15 +1520,8 @@ void TrackUIComponent::renderStatic(AestraUI::NUIRenderer& renderer) {
     const AestraUI::NUIRect controlColumn(bounds.x, bounds.y, controlAreaWidth, bounds.height);
 
     if (isSelected()) {
-        // An opaque selection fill with a solid edge top and bottom (the header is repainted over it by the
-        // children; nothing washes over the controls).
-        renderer.fillRect(controlColumn, themeManager.getColor("selectionFill"));
-        const auto selectionEdge = themeManager.getColor("selectionEdge");
-        renderer.drawLine({controlColumn.x, controlColumn.y}, {controlColumn.right(), controlColumn.y}, 1.0f,
-                          selectionEdge);
-        renderer.drawLine({controlColumn.x, controlColumn.bottom() - 1.0f},
-                          {controlColumn.right(), controlColumn.bottom() - 1.0f}, 1.0f,
-                          selectionEdge);
+        // The highlight every list and Arsenal row uses: solid primary (owner, 22 Dec 2026).
+        renderer.fillRect(controlColumn, themeManager.getColor("primary"));
     } else if (isHovered()) {
         renderer.fillRect(bounds, themeManager.getCurrentTheme().textPrimary.withAlpha(0.026f));
     }
@@ -1545,7 +1538,7 @@ void TrackUIComponent::renderStatic(AestraUI::NUIRenderer& renderer) {
         // Static Playlist-lane state is independent from mixer insert state.
         if (lane) {
             if (m_selected) {
-                 baseControlColor = themeManager.getColor("selectionFill");
+                 baseControlColor = themeManager.getColor("primary");
             } else if (lane->solo) {
                  baseControlColor = themeManager.getColor("accentCyan").withAlpha(0.10f);
             } else if (lane->muted) {
@@ -1684,18 +1677,13 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
     if (lane) {
         const bool soloSuppressed = m_anyPlaylistLaneSoloed && !lane->solo;
 
-        if (lane->muted) {
+        if (m_selected) { // the highlight stays one colour; the keys say muted or soloed
+        } else if (lane->muted) {
             renderer.fillRect(controlAreaBounds, themeManager.getColor("backgroundSecondary").withAlpha(0.62f));
         } else if (soloSuppressed) { // a soloed lane shows it on its S key, not as a tint over the whole header
             renderer.fillRect(controlAreaBounds, themeManager.getColor("backgroundSecondary").withAlpha(0.44f));
         }
 
-        // SELECTION OVERLAY
-        if (m_selected) {
-            AestraUI::NUIRect selectionBar(controlAreaBounds.x, controlAreaBounds.y, 3.0f, controlAreaBounds.height);
-            renderer.fillRect(selectionBar,
-                              themeManager.getColor("selected"));
-        }
     }
 
     // Colour bar, level meter and the source line (FD-50 board 8): TrackUIComponentHeader.cpp.
@@ -1726,9 +1714,8 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
     // Render the track name directly; track control widgets remain hit targets only.
     // Drawing the button widgets here reintroduces bordered/pill artifacts in cached rows.
     if (m_nameLabel) {
-        m_nameLabel->setTextColor(themeManager.getColor("textPrimary").withAlpha(m_selected ? 0.92f
-                                                                                         : isHovered() ? 0.82f
-                                                                                                       : 0.70f));
+        m_nameLabel->setTextColor(m_selected ? headerInk(1.0f)
+                                             : themeManager.getColor("textPrimary").withAlpha(isHovered() ? 0.82f : 0.70f));
         m_nameLabel->onRender(renderer);
     }
 
@@ -1739,7 +1726,8 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
         // full 24 px button; only the drawn key is smaller.
         const auto keyInk = themeManager.getColor("textSecondary");
         const auto keyInkHover = themeManager.getColor("textPrimary");
-        const auto keyRest = themeManager.getColor("surfaceTertiary"); // Design Spec: flat tile, no edge
+        // Design Spec: flat tile, no edge. On the lit header an off key is a dark chip, as in an Arsenal row.
+        const auto keyRest = themeManager.getColor(m_selected ? "backgroundPrimary" : "surfaceTertiary");
         const auto keyHover = themeManager.getColor("surfaceRaised");
         const auto onActive = themeManager.getColor("backgroundPrimary");
 
@@ -1754,7 +1742,7 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
             const AestraUI::NUIRect key(std::round(hit.x + (hit.width - kKeyW) * 0.5f),
                                         std::round(hit.y + (hit.height - kKeyH) * 0.5f), kKeyW, kKeyH);
             const bool hovered = button->isHovered() && button->isEnabled();
-            renderer.fillRoundedRect(key, 3.0f, active ? activeColor : (hovered ? keyHover : keyRest));
+            renderer.fillRoundedRect(key, AestraUI::buttonRadius(kKeyH), active ? activeColor : (hovered ? keyHover : keyRest));
             constexpr float kLetterSize = 9.5f;
             renderer.drawTextCentered(letter, key, kLetterSize, active ? onActive : (hovered ? keyInkHover : keyInk));
         };
@@ -1781,7 +1769,7 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
                 bounds.y + std::round(m_headerLayout.chevronY + (m_headerLayout.chevronH - iconSize) * 0.5f), iconSize,
                 iconSize);
             AestraUI::NUISVGRenderer::render(renderer, *doc, iconRect,
-                                             themeManager.getColor("textSecondary").withAlpha(0.42f));
+                                             m_selected ? headerInk(0.8f) : themeManager.getColor("textSecondary").withAlpha(0.42f));
         }
     }
 
@@ -1814,7 +1802,7 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
                           AestraUI::NUIPoint(controlAreaBounds.x + stripWidth + 8.0f,
                                              std::round(renderer.calculateOpticalTextY(nameBounds, numberFontSize))),
                           numberFontSize,
-                          themeManager.getColor("textSecondary").withAlpha(m_selected ? 0.58f : 0.36f));
+                          m_selected ? headerInk(0.8f) : themeManager.getColor("textSecondary").withAlpha(0.36f));
     }
 }
 
@@ -2267,6 +2255,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 // A), and a right-click on empty space must not mutate the model.
                 const bool isLeftPress =
                     event.pressed && event.button == AestraUI::NUIMouseButton::Left;
+                if (isLeftPress && !event.doubleClick) m_pressAddedPoint = false;
                 // V8-A2: points of every curve are reachable, the edited curve's first.
                 // A press on another curve's point makes that curve the edited one.
                 auto screenOf = [&](int c, const AutomationPoint& p) {
@@ -2339,6 +2328,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 if (event.pressed && event.button == AestraUI::NUIMouseButton::Left && isInsideBounds) {
                     const int hitIndex = hit.point;
                     if (hitIndex != -1) {
+                        if (event.doubleClick && resetAutomationPoint(*lane, editedIndex, hitIndex)) return true;
                         // Prompt 1 C/D: Ctrl+click toggles like Shift+click did.
                         // A plain press on an already-selected point keeps the
                         // group selection, so the drag below moves every
@@ -2386,6 +2376,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                         double sampleRate = m_trackManager ? m_trackManager->getPlaylistModel().getProjectSampleRate() : 48000.0;
                         double samplesPerBeat = (sampleRate * 60.0) / std::max(bpm, 1.0);
                         curve.addPoint(snappedBeat, value, samplesPerBeat); // linear (V8-A6)
+                        m_pressAddedPoint = true;
                         setDirty(true);
                         repaint(); // Immediate update
                         if (m_onCacheInvalidationCallback) m_onCacheInvalidationCallback(); // Force parent update
@@ -2721,6 +2712,9 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                     }
                 }
 
+                // Before the double-click that opens the clip: a double-click on a set fade's handle clears the fade.
+                if (pressFadeHandle(clickedClipId, clickedClipBounds, event)) return true;
+
                 auto now = std::chrono::steady_clock::now();
                 const long long nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
                 const bool manualDoubleClick =
@@ -2745,29 +2739,6 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                                 }
                                 break;
                             }
-                        }
-                    }
-                }
-
-                // V8-W3: fade handles share the clip's corners with the trim strip. fadeHandleAt
-                // leaves the strip alone (owner 2026-11-07), so the order no longer matters.
-                if (m_trackManager) {
-                    if (const auto* fadeClip = m_trackManager->getPlaylistModel().getClip(clickedClipId)) {
-                        const FadeHandle handle = fadeHandleAt(clickedClipBounds, *fadeClip, event.position);
-                        if (handle != FadeHandle::None) {
-                            m_fadeDragHandle = handle;
-                            m_fadeDragClipId = clickedClipId;
-                            m_fadeOriginalEdits = fadeClip->edits; // the undo "before"
-                            m_activeClipId = clickedClipId;
-                            // Deliberately NO setMouseCapture here, unlike trim.
-                            // Capture exists so a gesture survives the pointer
-                            // leaving the row; m_fadeDragHandle is already in
-                            // isActiveOperation, which does that without warping
-                            // the pointer. Capture also confines and recentres,
-                            // which makes the gesture untestable by synthetic
-                            // absolute moves — the same reason the mixer fader
-                            // cannot be driven.
-                            return true;
                         }
                     }
                 }

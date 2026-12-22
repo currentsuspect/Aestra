@@ -29,6 +29,10 @@ namespace {
 constexpr double kSourceLineRefreshSeconds = 0.5;
 } // namespace
 
+AestraUI::NUIColor TrackUIComponent::headerInk(float alpha) const {
+    return AestraUI::NUIThemeManager::getInstance().getCurrentTheme().textOnPrimary.withAlpha(alpha);
+}
+
 const std::string& TrackUIComponent::headerSourceLine() {
     // The standard clock, not the platform's: headless harnesses (UIScenarioTest) paint lanes with no platform layer.
     const double now =
@@ -150,7 +154,7 @@ void TrackUIComponent::paintHeaderIdentity(AestraUI::NUIRenderer& renderer,
             }
             renderer.drawText(shown,
                               AestraUI::NUIPoint(name.x + AestraUI::NUILabel::kTextInset, controlAreaBounds.y + m_headerLayout.sourceLineY), fontSize,
-                              theme.getColor("textSecondary").withAlpha(m_selected ? 0.72f : 0.52f));
+                              m_selected ? headerInk(0.85f) : theme.getColor("textSecondary").withAlpha(0.52f));
         }
     }
 

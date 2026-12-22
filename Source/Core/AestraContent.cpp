@@ -2111,8 +2111,8 @@ void AestraContent::onResize(int width, int height) {
         // The OUTPUT module: scope + meter on the transport's shared content
         // line, named and divided by the bar like every other module.
         namespace TM = TransportModule;
-        const float meterWidth = 60.0f;
-        const float waveformWidth = 150.0f;
+        const float meterWidth = 112.0f; // 24 LEDs a side: the meter needs the length, the scope does not
+        const float waveformWidth = 98.0f;
         const float gap = 6.0f;
         const float vuY = TM::kContentTop;
         const float visualizerHeight = TM::kContentHeight;
@@ -4516,14 +4516,6 @@ void AestraContent::refreshProjectViews() {
 
     if (m_mixerPanel) {
         m_mixerPanel->refreshChannels();
-        // Select the master channel so the inspector effect rack binds on next update
-        auto viewModel = m_mixerPanel->getViewModel();
-        if (viewModel && viewModel->getSelectedChannelId() < 0) {
-            if (auto* ch = viewModel->getMaster()) {
-                viewModel->setSelectedChannelId(static_cast<int32_t>(ch->id), false); // a display default, not a pick
-                m_lastSelectedChannelId = 0xFFFFFFFFu;
-            }
-        }
     }
 
     if (m_patternBrowser) {

@@ -15,6 +15,27 @@
 namespace Aestra {
 namespace Audio {
 
+bool TrackUIComponent::pressFadeHandle(const ClipInstanceID& clipId, const AestraUI::NUIRect& clipBounds,
+                                       const AestraUI::NUIMouseEvent& event) {
+    ClipInstance* clip = m_trackManager ? m_trackManager->getPlaylistModel().getClip(clipId) : nullptr;
+    const FadeHandle handle = clip ? fadeHandleAt(clipBounds, *clip, event.position) : FadeHandle::None;
+    if (handle == FadeHandle::None) return false;
+    float& fade = handle == FadeHandle::In ? clip->edits.fadeInBeats : clip->edits.fadeOutBeats;
+    if (event.doubleClick && !(fade > 0.0f)) return false; // nothing to clear: the double-click opens the clip
+    m_fadeDragHandle = handle;
+    m_fadeDragClipId = clipId;
+    m_fadeOriginalEdits = clip->edits; // the undo "before"
+    m_activeClipId = clipId;
+    // No mouse capture, unlike trim: m_fadeDragHandle is in isActiveOperation, which already keeps the gesture alive
+    // off the row, and capture would warp the pointer.
+    if (!event.doubleClick) return true;
+    fade = 0.0f;
+    AestraUI::NUIMouseEvent release = event; // finish as a drag to zero would: one undo step, one rebuild
+    release.pressed = false;
+    release.released = true;
+    return handleFadeDrag(release);
+}
+
 bool TrackUIComponent::handleFadeDrag(const AestraUI::NUIMouseEvent& event) {
     if (m_fadeDragHandle == FadeHandle::None) return false;
     ClipInstance* clip = m_trackManager ? m_trackManager->getPlaylistModel().getClip(m_fadeDragClipId) : nullptr;

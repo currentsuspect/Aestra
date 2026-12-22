@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "NUICustomTitleBar.h"
+#include "../Graphics/ButtonShape.h"
 #include "NUIMenuBar.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
@@ -322,11 +323,11 @@ void NUICustomTitleBar::drawWindowControls(NUIRenderer& renderer) {
             float phase = std::sin(exportAnimPhase_) * 0.5f + 0.5f;
             float barWidth = exportButtonRect_.width * 0.4f;
             float barX = exportButtonRect_.x + (exportButtonRect_.width - barWidth) * phase;
-            renderer.fillRoundedRect(exportButtonRect_, 4.0f, exportTrack);
+            renderer.fillRoundedRect(exportButtonRect_, buttonRadius(exportButtonRect_.height), exportTrack);
             renderer.fillRoundedRect(NUIRect(barX, exportButtonRect_.y + 4.0f, barWidth, exportButtonRect_.height - 8.0f), 3.0f, exportColor);
         } else if (exportProgress_ >= 0.0f) {
             // Determinate progress
-            renderer.fillRoundedRect(exportButtonRect_, 4.0f, exportTrack);
+            renderer.fillRoundedRect(exportButtonRect_, buttonRadius(exportButtonRect_.height), exportTrack);
             float filledWidth = std::max(2.0f, exportButtonRect_.width * exportProgress_);
             renderer.fillRoundedRect(NUIRect(exportButtonRect_.x + 2.0f, exportButtonRect_.y + 4.0f,
                                              filledWidth - 4.0f, exportButtonRect_.height - 8.0f), 3.0f, exportColor);
@@ -343,7 +344,7 @@ void NUICustomTitleBar::drawWindowControls(NUIRenderer& renderer) {
     // Draw minimize button
     if (hoveredButton_ == HoverButton::Minimize) {
         // Rounded hover effect
-        renderer.fillRoundedRect(minimizeButtonRect_, 8.0f, hoverBgColor);
+        renderer.fillRoundedRect(minimizeButtonRect_, buttonRadius(minimizeButtonRect_.height), hoverBgColor);
     }
     minimizeIcon_->setColor(iconColor);
     NUIPoint minCenter(minimizeButtonRect_.x + minimizeButtonRect_.width * 0.5f,
@@ -355,7 +356,7 @@ void NUICustomTitleBar::drawWindowControls(NUIRenderer& renderer) {
     // Draw maximize/restore button
     if (hoveredButton_ == HoverButton::Maximize) {
         // Rounded hover effect
-        renderer.fillRoundedRect(maximizeButtonRect_, 8.0f, hoverBgColor);
+        renderer.fillRoundedRect(maximizeButtonRect_, buttonRadius(maximizeButtonRect_.height), hoverBgColor);
     }
     NUIPoint maxCenter(maximizeButtonRect_.x + maximizeButtonRect_.width * 0.5f,
                        maximizeButtonRect_.y + maximizeButtonRect_.height * 0.5f);
@@ -369,7 +370,7 @@ void NUICustomTitleBar::drawWindowControls(NUIRenderer& renderer) {
     // Draw close button with red hover
     if (hoveredButton_ == HoverButton::Close) {
         // Rounded hover effect
-        renderer.fillRoundedRect(closeButtonRect_, 8.0f, closeHoverBg.withAlpha(0.88f));
+        renderer.fillRoundedRect(closeButtonRect_, buttonRadius(closeButtonRect_.height), closeHoverBg.withAlpha(0.88f));
     }
     closeIcon_->setColor(themeManager.getColor("textPrimary").withAlpha(hoveredButton_ == HoverButton::Close ? 1.0f : 0.94f));
     NUIPoint closeCenter(closeButtonRect_.x + closeButtonRect_.width * 0.5f,

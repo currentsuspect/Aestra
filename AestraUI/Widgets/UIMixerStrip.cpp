@@ -338,6 +338,7 @@ void UIMixerStrip::cacheThemeColors()
     auto& theme = NUIThemeManager::getInstance();
     // Selection is a navigation state, not a second channel colour. The
     // inspector and a thin top marker carry it; the strip surface stays calm.
+    // A quiet body in the highlight's own hue; the name plate carries the full colour.
     m_selectedTint = theme.getColor("selectionTint");
     m_selectedOutline = theme.getColor("selectionEdge");
     m_hairline = theme.getColor("borderSubtle");
@@ -790,9 +791,13 @@ void UIMixerStrip::onRender(NUIRenderer& renderer)
     const bool selected = m_viewModel && (m_viewModel->getSelectedChannelId() == static_cast<int32_t>(m_channelId));
 
     // Mixer redesign (owner, 13 Dec 2026): strips are flat and sit edge to edge, set apart by one hairline, not by a
-    // gap, a radius or a shadow. A selected strip's body is the selection tint and its name turns to the accent; the
+    // gap, a radius or a shadow. A selected strip's name plate is the solid highlight over a tinted body; the
     // colour line on top stays the track's, so selection never hides which track it is.
     renderer.fillRect(bounds, selected ? m_selectedTint : m_stripBg);
+    if (selected && m_header) {
+        const auto plate = m_header->getBounds();
+        renderer.fillRect({bounds.x, bounds.y, bounds.width, plate.bottom() - bounds.y}, NUIThemeManager::getInstance().getColor("primary"));
+    }
     renderer.fillRect({bounds.right() - 1.0f, bounds.y, 1.0f, bounds.height}, m_hairline);
     renderWash(renderer, bounds);
 

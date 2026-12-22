@@ -15,3 +15,11 @@ void AestraContent::showRoutingGraph(uint32_t channelId) {
     m_previousViewFocus = m_viewFocus;
     setViewFocus(ViewFocus::RoutingMap);
 }
+
+bool AestraContent::clearMixerSelection() {
+    auto vm = m_mixerPanel && m_mixerPanel->isVisible() ? m_mixerPanel->getViewModel() : nullptr;
+    if (!vm || vm->getSelectedChannelId() < 0) return false;
+    vm->setSelectedChannelId(-1);
+    m_mixerPanel->repaint();
+    return true;
+}

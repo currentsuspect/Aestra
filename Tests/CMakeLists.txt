@@ -276,6 +276,13 @@ target_include_directories(MeterLedsTest PRIVATE
 add_test(NAME MeterLedsTest COMMAND MeterLedsTest)
 set_tests_properties(MeterLedsTest PROPERTIES LABELS "unit;mixer;meter;contract:core")
 
+add_executable(OutputMeterLayoutTest AestraUI/OutputMeterLayoutTest.cpp)
+target_include_directories(OutputMeterLayoutTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+)
+add_test(NAME OutputMeterLayoutTest COMMAND OutputMeterLayoutTest)
+set_tests_properties(OutputMeterLayoutTest PROPERTIES LABELS "unit;mixer;meter;contract:core")
+
 # Mixer rework slice 2: the fader slot's groove (3px plain + 1px lighter bands). Pure header.
 add_executable(SlotGrooveTest AestraUI/SlotGrooveTest.cpp)
 target_include_directories(SlotGrooveTest PRIVATE
