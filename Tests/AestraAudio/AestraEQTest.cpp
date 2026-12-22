@@ -711,6 +711,37 @@ bool testAnalyzerPublishesDistinctPreAndPostWindows() {
                   hasPre && hasPost && preSerial > 0 && postSerial > 0 && diffSum > 0.01);
 }
 
+// The spectrum is recorded only while someone reads it: a closed EQ window cost a fifth of the plugin. After a pause the
+// next window is all new audio, never half of what played before the pause.
+bool testAnalyzerRestsWhenNobodyLooks() {
+    AestraEQ eq;
+    eq.initialize(kSampleRate, kBlockSize);
+    eq.activate();
+    const auto play = [&](float level, uint32_t frames) {
+        std::vector<float> in(frames, level), out(frames, 0.0f);
+        processBlocks(eq, in.data(), out.data(), frames, kBlockSize);
+    };
+    std::array<float, AestraEQ::kAnalyzerWindowSize> window{};
+    uint64_t opened = 0, closed = 0, reopened = 0;
+    const auto pre = AestraEQ::AnalyzerSource::Pre;
+
+    play(0.1f, AestraEQ::kAnalyzerWindowSize * 2);
+    const bool shown = eq.getAnalyzerWindow(window, &opened, pre);
+
+    play(0.1f, 48000 * 3 + 300); // closed for three seconds, leaving a window half filled
+    eq.getAnalyzerWindow(window, &closed, pre);   // reopened: this read asks for data again
+    uint64_t still = closed;
+    play(0.9f, 256);
+    eq.getAnalyzerWindow(window, &still, pre);
+    play(0.9f, AestraEQ::kAnalyzerWindowSize * 3);
+    const bool back = eq.getAnalyzerWindow(window, &reopened, pre);
+    const bool allNew = std::all_of(window.begin(), window.end(), [](float v) { return std::abs(v - 0.9f) < 1.0e-6f; });
+
+    // Three seconds would be about 140 windows; about one second's worth is recorded before it rests.
+    return report("Analyzer rests when nobody looks and comes back clean",
+                  shown && closed - opened < 60 && still == closed && back && reopened > closed && allNew);
+}
+
 bool testAnalyzerPublishesStereoPlacementWindows() {
     AestraEQ eq;
     eq.initialize(kSampleRate, kBlockSize);
@@ -2064,6 +2095,7 @@ int main() {
     testSilenceStability();
     testSmoothingNoDiscontinuity();
     testAnalyzerPublishesDistinctPreAndPostWindows();
+    testAnalyzerRestsWhenNobodyLooks();
     testAnalyzerPublishesStereoPlacementWindows();
     testBandStereoPlacementProcessesOnlySelectedSide();
     testBandStereoPlacementProcessesRightSide();
