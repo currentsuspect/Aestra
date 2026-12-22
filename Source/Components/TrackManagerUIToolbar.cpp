@@ -156,7 +156,7 @@ bool TrackManagerUI::isRulerPointerActive() const {
     }
     // While scrubbing/loop/selection-dragging the grab stays even if the
     // pointer leaves the ruler row (selection drags extend below the ruler).
-    if (m_isDraggingPlayhead || m_isDraggingLoopStart || m_isDraggingLoopEnd || m_isDraggingRulerSelection) {
+    if (m_isDraggingPlayhead || m_isDraggingLoopStart || m_isDraggingLoopEnd || m_isDraggingRulerSelection || m_loopMove) {
         return true;
     }
     const AestraUI::NUIRect bounds = getBounds();
@@ -817,7 +817,7 @@ void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const Aes
         // Open hand while hovering a draggable surface, closed hand while the
         // drag is live: the cursor should say what the pointer is doing.
         const bool dragging = m_isDraggingPlayhead || m_isDraggingLoopStart || m_isDraggingLoopEnd ||
-                              m_isDraggingRulerSelection ||
+                              m_isDraggingRulerSelection || m_loopMove ||
                               (m_timelineMinimap && m_timelineMinimap->isViewportDragActive());
         AestraUI::drawNuiCursor(renderer, dragging ? AestraUI::NUICursorStyle::Grabbing : AestraUI::NUICursorStyle::Grab, position);
         return;

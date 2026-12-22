@@ -29,6 +29,7 @@
 #include <cmath>
 #include <map>
 #include <memory>
+#include <utility>
 
 #include "TrackManagerUIInternal.h"
 
@@ -178,6 +179,13 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             return true;
         }
         updateInstantClipDrag(event.position);
+        return true;
+    }
+
+    // Inside the selected stretch a right-click is about the time. It comes before the clips, whose plain right-click
+    // deletes them.
+    if (event.pressed && event.button == AestraUI::NUIMouseButton::Right && localPos.y >= kTimelineTimeBandHeight &&
+        openTimeMenu(event.position)) {
         return true;
     }
 
@@ -742,6 +750,15 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
             return false;
         }
 
+        // The middle of the loop's bar takes the whole loop with it, and the selection too.
+        if (m_hoveringLoopBody && event.pressed && event.button == AestraUI::NUIMouseButton::Left &&
+            !(event.modifiers & AestraUI::NUIModifiers::Ctrl)) {
+            m_loopMove = LoopMove{(localPos.x - gridStartX + m_timelineScrollOffset) / m_pixelsPerBeat, m_loopStartBeat, m_loopEndBeat};
+            updateSelectionLoopRegion(m_loopStartBeat, m_loopEndBeat); // taken hold of: it is what is selected now
+            invalidateCache();
+            return true;
+        }
+
         // Right-click or Ctrl+Left-click starts ruler selection for looping
         bool isSelectionClick = (event.pressed && event.button == AestraUI::NUIMouseButton::Right) ||
                                 (event.pressed && event.button == AestraUI::NUIMouseButton::Left &&
@@ -756,6 +773,8 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
         if (isSelectionClick) {
             // Start ruler selection
             m_isDraggingRulerSelection = true;
+            m_selectionBeforePress.reset();
+            if (m_hasRulerSelection && event.button == AestraUI::NUIMouseButton::Right) m_selectionBeforePress = getSelectionBeatRange();
 
             float gridStartX = controlAreaWidth + kTimelineGridInsetX;
 
@@ -808,7 +827,8 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
 // A handle is live exactly where and when it is drawn: in the loop lane, while a loop shows. It used to answer over the
 // whole ruler, so a press on a bar number beside a loop end moved the loop, and to go dead once the ruler zone was
 // cleared, though the loop still ran.
-bool TrackManagerUI::hitLoopHandle(const AestraUI::NUIPoint& localPos, float gridStartX, bool& hitStart) const {
+bool TrackManagerUI::hitLoopHandle(const AestraUI::NUIPoint& localPos, float gridStartX, bool& hitStart, bool& onBody) const {
+    onBody = false;
     if (!m_loopEnabled || m_loopEndBeat <= m_loopStartBeat || localPos.y < kTimelineRulerTop ||
         localPos.y >= kTimelineRulerTop + kTimelineLoopLaneHeight) {
         return false;
@@ -818,24 +838,22 @@ bool TrackManagerUI::hitLoopHandle(const AestraUI::NUIPoint& localPos, float gri
     const float loopEndX =
         gridStartX + (static_cast<float>(m_loopEndBeat) * m_pixelsPerBeat) - m_timelineScrollOffset;
 
-    constexpr float hitZone = 12.0f; // Hit zone around markers
-    const bool nearLoopStart = std::abs(localPos.x - loopStartX) < hitZone;
-    const bool nearLoopEnd = std::abs(localPos.x - loopEndX) < hitZone;
-    if (nearLoopStart == nearLoopEnd) {
-        return false; // neither zone, or ambiguous double overlap
-    }
-    hitStart = nearLoopStart;
-    return true;
+    const auto part = AestraUI::SpanTool::hit(localPos.x, loopStartX, loopEndX);
+    hitStart = part == AestraUI::SpanTool::Part::Start;
+    onBody = part == AestraUI::SpanTool::Part::Body;
+    return hitStart || part == AestraUI::SpanTool::Part::End;
 }
 
 void TrackManagerUI::updateLoopHandleHover(const AestraUI::NUIPoint& localPos, float gridStartX) {
-    bool hitStart = false;
-    const bool hit = hitLoopHandle(localPos, gridStartX, hitStart);
+    bool hitStart = false, onBody = false;
+    const bool hit = hitLoopHandle(localPos, gridStartX, hitStart, onBody);
+    const bool wasHoveringBody = m_hoveringLoopBody;
+    m_hoveringLoopBody = onBody && localPos.x >= gridStartX;
     const bool wasHoveringStart = m_hoveringLoopStart;
     const bool wasHoveringEnd = m_hoveringLoopEnd;
     m_hoveringLoopStart = hit && hitStart;
     m_hoveringLoopEnd = hit && !hitStart;
-    if (wasHoveringStart != m_hoveringLoopStart || wasHoveringEnd != m_hoveringLoopEnd) {
+    if (wasHoveringStart != m_hoveringLoopStart || wasHoveringEnd != m_hoveringLoopEnd || wasHoveringBody != m_hoveringLoopBody) {
         invalidateCache(); // Hover state changed
     }
 }
@@ -857,8 +875,8 @@ bool TrackManagerUI::tryBeginLoopHandleDrag(const AestraUI::NUIMouseEvent& event
 
     updateLoopHandleHover(localPos, gridStartX);
 
-    bool hitStart = false;
-    if (!hitLoopHandle(localPos, gridStartX, hitStart)) {
+    bool hitStart = false, onBody = false;
+    if (!hitLoopHandle(localPos, gridStartX, hitStart, onBody)) {
         return false;
     }
     if (hitStart) {
@@ -910,6 +928,11 @@ bool TrackManagerUI::handleRulerSelectionDrag(const AestraUI::NUIMouseEvent& eve
 
                 Log::info("[TrackManagerUI] Ruler selection: " + std::to_string(selStartBeat) + " to " +
                           std::to_string(selEndBeat) + " beats");
+            } else if (const auto had = std::exchange(m_selectionBeforePress, std::nullopt);
+                       had && positionInBeats >= had->first && positionInBeats <= had->second) {
+                // A right-click on the selection itself asks what to do with it.
+                updateSelectionLoopRegion(had->first, had->second);
+                openTimeMenu(event.position);
             } else {
                 // Click without drag - clear selection and disable loop
                 clearLoopRange();
@@ -924,6 +947,21 @@ bool TrackManagerUI::handleRulerSelectionDrag(const AestraUI::NUIMouseEvent& eve
 }
 
 bool TrackManagerUI::handleLoopMarkerDrag(const AestraUI::NUIMouseEvent& event, const AestraUI::NUIPoint& localPos) {
+    if (m_loopMove) {
+        const float gridStartX =
+            AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth + kTimelineGridInsetX;
+        moveLoopTo(localPos.x - gridStartX);
+        if (event.released && event.button == AestraUI::NUIMouseButton::Left) {
+            const bool moved = m_loopStartBeat != m_loopMove->startBeat;
+            m_loopMove.reset();
+            if (moved) {
+                m_loopPreset = TimelineLoopPreset::Selection;
+                if (m_onLoopPresetChanged) m_onLoopPresetChanged(timelineLoopPresetId(TimelineLoopPreset::Selection));
+            }
+            invalidateCache();
+        }
+        return true;
+    }
     // Handle loop marker dragging
     if (m_isDraggingLoopStart || m_isDraggingLoopEnd) {
         auto& themeManager = AestraUI::NUIThemeManager::getInstance();

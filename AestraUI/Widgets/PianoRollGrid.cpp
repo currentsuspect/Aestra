@@ -29,14 +29,6 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
     // The timeline's canvas (owner, 5 Dec 2026): warm charcoal in dark, the light bed in light. FD-63's true black read harsh.
     renderer.fillRect(bounds, canvasBed());
 
-    // The ruler loop zone: pattern playback loops only this range (SPEC 3 §5.2).
-    if (loopZoneActive_ && loopZoneEnd_ > loopZoneStart_) {
-        const float x1 = bounds.x + static_cast<float>(loopZoneStart_ * pixelsPerBeat_) - scrollX_;
-        const float x2 = bounds.x + static_cast<float>(loopZoneEnd_ * pixelsPerBeat_) - scrollX_;
-        renderer.fillRect(NUIRect(x1, bounds.y, x2 - x1, bounds.height),
-                          theme.getColor("selectionTint"));
-    }
-
     const auto gridInk = theme.getCurrentTheme().textPrimary;
 
     int startPitch = 127 - static_cast<int>(scrollY_ / keyHeight_);
@@ -90,6 +82,12 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
     gridStyle.zebraAlpha = 0.0f;
     renderTimelineGrid(renderer, bounds, bounds.x, bounds.right(), scrollX_, pixelsPerBeat_, beatsPerBar_, gridInk,
                        gridStyle, getSnapSubdivisionBeats());
+
+    // The loop zone, over the rows and lines and under the notes: pattern playback loops only this range (SPEC 3 §5.2).
+    // It was drawn before the rows, which are opaque, so it never showed.
+    if (loopZoneActive_)
+        SpanTool::drawSpan(renderer, bounds, bounds.x + static_cast<float>(loopZoneStart_ * pixelsPerBeat_) - scrollX_,
+                           bounds.x + static_cast<float>(loopZoneEnd_ * pixelsPerBeat_) - scrollX_, true);
 
     const float patternEndX =
         beatToScreenX(totalDurationBeats_, pixelsPerBeat_, scrollX_, bounds.x);

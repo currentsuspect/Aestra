@@ -6,6 +6,7 @@
 #include "ClipInstance.h"
 #include "Commands/CompStateCommand.h"
 #include "Commands/DeleteSilenceCommand.h"
+#include "Commands/TimeRangeCommand.h"
 #include "MixerPanel.h"
 #include "PianoRollPanel.h"
 #include "PlaylistModel.h"
@@ -31,6 +32,7 @@
 #include "../Core/SelectionId.h"
 #include "../Core/SelectionModel.h"
 #include "../AestraUI/Widgets/InlineRename.h"
+#include "../AestraUI/Widgets/SpanTool.h"
 #include "TrackManagerUILayout.h"
 #include "TrackManagerUIMath.h"
 #include "WaveformCache.h"
@@ -451,6 +453,8 @@ public:
 
     // Selection query for looping
     std::pair<double, double> getSelectionBeatRange() const;
+    bool isContextMenuOpen() const { return m_activeContextMenu && m_activeContextMenu->isVisible(); }
+    void closeContextMenu() { if (m_activeContextMenu) m_activeContextMenu->hide(); }
 
     /**
      * @brief A left press on empty grid in the Select tool (SPEC 3 §1.2): the default marquee.
@@ -765,6 +769,19 @@ private:
     bool m_loopEnabled = false; // Default OFF - no loop until user makes selection
     double m_loopStartBeat = 0.0;
     double m_loopEndBeat = 4.0;
+    /// The whole loop being moved by its bar: where it was taken hold of and where it was then.
+    struct LoopMove {
+        double pressBeat, startBeat, endBeat;
+    };
+    std::optional<LoopMove> m_loopMove;
+    bool m_hoveringLoopBody = false;
+    void moveLoopTo(float gridX);
+    /// The selected stretch of time, for a right-click on it: add, delete or clear it. True when the menu opened.
+    bool openTimeMenu(const ::AestraUI::NUIPoint& windowPos);
+    void editSelectedTime(TimeEdit edit);
+    std::optional<std::pair<double, double>> m_selectionBeforePress; ///< what a right press in the ruler may put back
+    /// A clip dragged against the top or bottom of the tracks scrolls them.
+    void scrollTracksUnderDrag(double deltaTime);
     bool m_isDraggingLoopStart = false;
     bool m_isDraggingLoopEnd = false;
     bool m_hoveringLoopStart = false;
@@ -1012,7 +1029,7 @@ private:
     bool handleSelectionBoxMouse(const ::AestraUI::NUIMouseEvent& event, const ::AestraUI::NUIPoint& localPos);
     bool handleTimelineWheel(const ::AestraUI::NUIMouseEvent& event, const ::AestraUI::NUIPoint& localPos,
                              bool isInRuler, bool isInTrackArea);
-    bool hitLoopHandle(const ::AestraUI::NUIPoint& localPos, float gridStartX, bool& hitStart) const;
+    bool hitLoopHandle(const ::AestraUI::NUIPoint& localPos, float gridStartX, bool& hitStart, bool& onBody) const;
     void updateLoopHandleHover(const ::AestraUI::NUIPoint& localPos, float gridStartX);
     bool tryBeginLoopHandleDrag(const ::AestraUI::NUIMouseEvent& event, const ::AestraUI::NUIPoint& localPos);
     bool handleRulerPress(const ::AestraUI::NUIMouseEvent& event, const ::AestraUI::NUIPoint& localPos,

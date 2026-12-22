@@ -222,7 +222,7 @@ void testTimelineFollowsTracksMadeElsewhere() {
     auto& tm = *f.trackManager;
     Aestra::Testing::NullRenderer renderer;
     const auto shown = [&] {
-        f.ui->onRender(renderer);
+        static_cast<AestraUI::NUIComponent&>(*f.ui).onRender(renderer);
         f.ui->selectAllTracks();
         return f.ui->getSelectedTracks().size();
     };
@@ -231,6 +231,45 @@ void testTimelineFollowsTracksMadeElsewhere() {
     check(shown() == before + 1, "a track made outside the timeline shows on the next paint");
     tm.getCommandHistory().undo();
     check(shown() == before, "and its undo takes the row away");
+}
+
+// The loop's bar moves the loop and the selection; its length stays (owner, 22 Dec 2026).
+void testBarMovesTheLoop() {
+    using T = AestraUI::NUIMouseEventType;
+    const auto left = AestraUI::NUIMouseButton::Left;
+    const float lane = kTimelineRulerTop + kTimelineLoopLaneHeight * 0.5f;
+    Fixture f;
+    f.makeRulerZone();
+    const auto x = [&](double beat) { return f.gridX + static_cast<float>(beat * f.ui->getHorizontalZoom()); };
+    const double start = f.ui->getLoopStartBeat(), end = f.ui->getLoopEndBeat(), middle = (start + end) * 0.5;
+    f.ui->onMouseEvent(mouse(T::Down, left, x(middle), lane));
+    f.ui->onMouseEvent(mouse(T::Up, left, x(middle), lane));
+    check(f.ui->getLoopStartBeat() == start && f.ui->getLoopEndBeat() == end, "a click on the bar leaves the loop where it is");
+    f.ui->onMouseEvent(mouse(T::Down, left, x(middle), lane));
+    f.ui->onMouseEvent(mouse(T::Move, left, x(middle + 4.0), lane));
+    f.ui->onMouseEvent(mouse(T::Up, left, x(middle + 4.0), lane));
+    check(f.ui->getLoopStartBeat() == start + 4.0 && f.ui->getLoopEndBeat() == end + 4.0, "dragging the bar moves the whole loop");
+    check(f.ui->hasRulerSelection() && f.ui->getSelectionBeatRange().first == start + 4.0, "and the selection with it");
+    f.ui->onMouseEvent(mouse(T::Down, left, x(middle + 4.0), lane));
+    f.ui->onMouseEvent(mouse(T::Move, left, x(-40.0), lane));
+    f.ui->onMouseEvent(mouse(T::Up, left, x(-40.0), lane));
+    check(f.ui->getLoopStartBeat() == 0.0 && f.ui->getLoopEndBeat() == end - start, "it stops at the song's start at full length");
+}
+
+// A right-click in the selection asks about the time; it neither drops the selection nor deletes a clip.
+void testRightClickInTheSelectionKeepsIt() {
+    using T = AestraUI::NUIMouseEventType;
+    const auto right = AestraUI::NUIMouseButton::Right;
+    Fixture f;
+    f.makeRulerZone();
+    const auto range = f.ui->getSelectionBeatRange();
+    for (const float y : {kTimelineRulerTop + 6.0f, kTimelineTimeBandHeight + 30.0f}) {
+        f.ui->onMouseEvent(mouse(T::Down, right, f.gridX + 250.0f, y));
+        f.ui->onMouseEvent(mouse(T::Up, right, f.gridX + 250.0f, y));
+        check(f.ui->hasRulerSelection() && f.ui->getSelectionBeatRange() == range, "a right-click on the selection keeps it");
+        check(f.ui->isContextMenuOpen(), "and opens its menu");
+        f.ui->closeContextMenu();
+    }
 }
 
 } // namespace
@@ -244,6 +283,8 @@ int main() {
     testEscClearsALoneRulerZone();
     testDeleteTakesEverySelectedTrack();
     testTimelineFollowsTracksMadeElsewhere();
+    testBarMovesTheLoop();
+    testRightClickInTheSelectionKeepsIt();
     if (g_failures == 0) {
         std::cout << "Timeline grid selection tests passed\n";
         return 0;

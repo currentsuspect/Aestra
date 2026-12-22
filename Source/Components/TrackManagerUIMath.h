@@ -34,8 +34,7 @@ constexpr float kTimelineToolbarHeight = 30.0f;
 constexpr float kTimelineMarkerLaneHeight = 18.0f;
 // Above both, the loop has a lane of its own (owner, 22 Dec 2026). It used to fill the whole ruler behind the markers
 // and the numbers, which put the loudest colour on screen under the smallest text.
-constexpr float kTimelineLoopBarHeight = 13.0f;
-constexpr float kTimelineLoopLaneHeight = kTimelineLoopBarHeight + 4.0f; // 2 px clear above and below
+constexpr float kTimelineLoopLaneHeight = 17.0f; // SpanTool::kLaneHeight (checked where it is drawn)
 constexpr float kTimelineRulerHeight = 28.0f + kTimelineMarkerLaneHeight + kTimelineLoopLaneHeight;
 constexpr float kTimelineMinimapHeight = 24.0f;
 constexpr float kTimelineMinimapTop = kTimelineToolbarHeight;

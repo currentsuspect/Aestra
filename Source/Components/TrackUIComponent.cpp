@@ -2168,8 +2168,8 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
 
         // === TRACK CONTEXT MENU (Right Click on Header/Control Area) ===
         if (event.pressed && event.button == AestraUI::NUIMouseButton::Right && event.position.x <= controlAreaEndX) {
-            // Select track on right-click too
-            if (m_onTrackSelectedCallback) {
+            // Select track on right-click too (one of several selected keeps them: the menu acts on them all)
+            if (m_onTrackSelectedCallback && !isSelected()) {
                 m_onTrackSelectedCallback(this, TrackSelectionIntent::Replace);
             }
             if (m_onClipSelectedCallback) m_onClipSelectedCallback(this, ClipInstanceID{});

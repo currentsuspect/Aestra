@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "MusicHelpers.h"
+#include "SpanTool.h"
 
 namespace AestraUI {
 
@@ -251,6 +252,12 @@ public:
     std::function<void(double startBeat, double endBeat)> onLoopZoneDrawn;
     /** @brief A zone gesture (right-click, Ctrl+click) that ended without dragging out a range: the owner clears the zone. */
     std::function<void()> onLoopZoneCleared;
+    /** @brief The zone while it is being drawn, moved or resized, so the grid can follow it. */
+    std::function<void(double startBeat, double endBeat)> onLoopZonePreview;
+    /** @brief The last beat a zone may reach (the pattern's end); unset = no limit. */
+    std::function<double()> zoneLimitBeat;
+    /** @brief The height of the zone's own lane above the numbers; 0 for a host without zones. */
+    float loopLaneHeight() const { return allowLoopZone_ ? SpanTool::kLaneHeight : 0.0f; }
     /** @brief Whether a right-drag (or Ctrl+left-drag) draws a loop zone; off for hosts that only want numbers, ticks and scrub. */
     void setLoopZoneEnabled(bool enabled) { allowLoopZone_ = enabled; }
     /** @brief The zone to draw (the view owns it). */
@@ -282,6 +289,10 @@ private:
     bool loopZoneActive_ = false;
     double loopZoneStart_ = 0.0;
     double loopZoneEnd_ = 0.0;
+    // Taken hold of by its bar: the part, where the press was and the zone it had then.
+    SpanTool::Part zoneHover_ = SpanTool::Part::None;
+    SpanTool::Part zoneGrab_ = SpanTool::Part::None;
+    double grabBeat_ = 0.0, grabStart_ = 0.0, grabEnd_ = 0.0;
 };
 
 // -----------------------------------------------------------------------------
