@@ -478,7 +478,7 @@ int main() {
 
     std::cout << "[11] torture: random hands on a project that keeps changing\n";
     int chosen = 0;
-    for (unsigned seed = 1; seed <= 12; ++seed) {
+    for (unsigned seed = 1; seed <= 40; ++seed) {
         Rig rig;
         std::mt19937 rng(seed);
         auto n = [&](int lo, int hi) { return std::uniform_int_distribution<int>(lo, hi)(rng); };
@@ -498,10 +498,11 @@ int main() {
                                           : item;
                     if (keep->getOnClick()) {
                         ++chosen;
+                        const bool behind = rig.stale; // a track may already be gone with no frame drawn since
                         rig.stale = true; // a menu may outlive its track; the model answers for that
                         const auto choose = keep->getOnClick();
                         choose();
-                        rig.stale = false;
+                        rig.stale = behind;
                     }
                 }
                 continue;
