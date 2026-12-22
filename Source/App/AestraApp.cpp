@@ -928,7 +928,7 @@ void AestraApp::openSettings(const std::string& pageId) {
 void AestraApp::buildMenuBar() {
     auto menuBar = std::make_shared<AestraUI::NUIMenuBar>();
 
-    buildProjectBrowserDialog(); buildFilePicker(); // File > Open Project browser (#19, slice 1); Aestra's file picker
+    buildProjectBrowserDialog(); buildFilePicker(); buildFirstRunCard(); // File > Open Project browser (#19, slice 1); Aestra's file picker
 
     // File Menu
     menuBar->addItem("File", [this]() {

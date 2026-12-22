@@ -944,7 +944,9 @@ void NUIContextMenu::drawItem(NUIRenderer& renderer, std::shared_ptr<NUIContextM
     // Draw shortcut
     if (!item->getShortcut().empty())
     {
-        drawShortcut(renderer, item->getShortcut(), itemRect, litRow ? labelOnSelected(shortcutColor_) : shortcutColor_);
+        const NUIColor ink = litRow ? labelOnSelected(shortcutColor_) : shortcutColor_;
+        if (item->hasNote()) drawNote(renderer, item->getShortcut(), itemRect, ink);
+        else drawShortcut(renderer, item->getShortcut(), itemRect, ink);
     }
     
     // Draw submenu arrow using NUIIcon
@@ -1189,7 +1191,7 @@ void NUIContextMenu::measureAndFit(NUIRenderer& renderer)
         float row = renderer.measureText(header ? headerCaps(item->getText()) : item->getText(),
                                          header ? props.fontSizeXS : props.fontSizeM).width;
         if (!item->getShortcut().empty()) {
-            row += kMenuShortcutGap + shortcutWidth(renderer, item->getShortcut());
+            row += kMenuShortcutGap + (item->hasNote() ? noteWidth(renderer, item->getShortcut()) : shortcutWidth(renderer, item->getShortcut()));
         }
         if (item->getType() == NUIContextMenuItem::Type::Choice) row += 24.0f + choiceWidth(&renderer, item);
         widest = std::max(widest, row + decorationWidthFor(item));

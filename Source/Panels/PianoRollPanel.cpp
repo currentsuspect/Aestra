@@ -413,7 +413,7 @@ void PianoRollPanel::loadPattern(PatternID patternId) {
             m_pianoRoll->setSnapToScale(ctx.snapToScale);
         } else {
             m_pianoRoll->setScale(0, AestraUI::ScaleType::Chromatic);
-            m_pianoRoll->setSnapToScale(false);
+            m_pianoRoll->setSnapToScale(m_snapNewPatternsToScale);
         }
 
         // Convert backend notes to UI notes. Only the editing unit's notes are

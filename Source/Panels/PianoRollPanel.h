@@ -102,6 +102,8 @@ public:
     /** @brief Muse's waiting ideas (V83-MU1), and the mode switch, for tests and the host. */
     const std::vector<AestraUI::PianoRollIdea>& getMuseIdeas() const { return m_pianoRoll->getMuseIdeas(); }
     void setMuseMode(AestraUI::MuseMode mode) { m_pianoRoll->setMuseMode(mode); }
+    /** @brief A pattern that has no scale of its own yet starts with Snap to scale on (SPEC-021, newcomers). */
+    void setSnapNewPatternsToScale(bool snap) { m_snapNewPatternsToScale = snap; }
     /** @brief Apply one complete harmony edit through the editor view. */
     void applyHarmonyContextEdit(int rootKey, AestraUI::ScaleType scaleType, bool snapToScale);
     /** @brief Return the complete harmony context currently shown by the editor. */
@@ -163,6 +165,7 @@ private:
     AestraUI::TimelineSummaryCache m_timelineSummaryCache;
     AestraUI::TimelineSummarySnapshot m_timelineSummarySnapshot;
     PatternID m_currentPatternId;
+    bool m_snapNewPatternsToScale = false;
     UnitID m_editingUnitId{0};
     Aestra::SelectionModel* m_selectionModel{nullptr};
     Aestra::Subscription m_selectionSub;

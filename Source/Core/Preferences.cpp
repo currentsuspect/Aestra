@@ -219,6 +219,7 @@ void Preferences::createDefaults() {
     autoSaveIntervalSeconds = 30;
     journalLocation = "appdata";
     confirmArsenalPaste = true;
+    firstRun = {};
     recentFiles.clear();
 }
 
@@ -265,6 +266,16 @@ JSON Preferences::toJson() const {
     JSON questions = JSON::object();
     questions.set("arsenalPaste", JSON(confirmArsenalPaste));
     root.set("questions", questions);
+
+    if (firstRun.asked()) {
+        JSON first = JSON::object();
+        first.set("version", JSON(static_cast<double>(firstRun.version)));
+        first.set("completedAt", JSON(firstRun.completedAt));
+        first.set("skipped", JSON(firstRun.skipped));
+        first.set("experience", JSON(firstRun.experience));
+        first.set("makeFirst", JSON(firstRun.makeFirst));
+        root.set("firstRun", first);
+    }
     
     return root;
 }
@@ -322,6 +333,18 @@ void Preferences::fromJson(const JSON& json) {
         const JSON& questions = json["questions"];
         if (questions.has("arsenalPaste") && questions["arsenalPaste"].isBool())
             confirmArsenalPaste = questions["arsenalPaste"].asBool();
+    }
+    if (json.has("firstRun") && json["firstRun"].isObject()) {
+        const JSON& first = json["firstRun"];
+        const auto text = [&first](const char* key, std::string& into) {
+            if (first.has(key) && first[key].isString()) into = first[key].asString();
+        };
+        if (first.has("version") && first["version"].isNumber())
+            firstRun.version = checkedPreferenceInt(first["version"], "firstRun.version");
+        if (first.has("skipped") && first["skipped"].isBool()) firstRun.skipped = first["skipped"].asBool();
+        text("completedAt", firstRun.completedAt);
+        text("experience", firstRun.experience);
+        text("makeFirst", firstRun.makeFirst);
     }
 }
 

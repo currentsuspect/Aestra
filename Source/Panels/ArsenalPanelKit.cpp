@@ -89,7 +89,7 @@ void ArsenalPanel::openSoundTypePicker() {
     for (const auto& kind : kinds) {
         auto item = std::make_shared<NUIContextMenuItem>(kind.name);
         item->setIconObject(std::make_shared<NUIIcon>(kind.icon));
-        item->setShortcut(kind.hint);
+        item->setNote(kind.hint);
         item->setOnClick([this, type = kind.type] { createUnitOfType(type); });
         m_addSoundMenu->addItem(item);
     }

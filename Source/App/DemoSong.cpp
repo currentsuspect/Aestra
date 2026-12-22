@@ -29,10 +29,10 @@ using namespace Aestra;
 void AestraApp::addDemoSongItem(AestraUI::NUIContextMenu& menu) {
     auto item = std::make_shared<AestraUI::NUIContextMenuItem>("Demo song: " + demoSongPack().title);
     if (m_demoSongDownload) {
-        item->setShortcut("Downloading " + std::to_string(m_demoSongDownload->percent.load()) + "%");
+        item->setNote("Downloading " + std::to_string(m_demoSongDownload->percent.load()) + "%");
         item->setEnabled(false);
     } else if (installedPackProject(demoSongPack(), aestraDocumentsFolder()).empty()) {
-        item->setShortcut(std::to_string((demoSongPack().size + 500000) / 1000000) + " MB download");
+        item->setNote(std::to_string((demoSongPack().size + 500000) / 1000000) + " MB download");
     }
     item->setOnClick([this]() { openDemoSong(); });
     menu.addItem(item);

@@ -55,6 +55,8 @@ class AboutPanel;
 class ProjectLoadingOverlay;
 struct ProjectOpenJob;
 struct DemoSongDownload;
+struct FirstRunAnswers;
+class FirstRunCard;
 struct ContentPackResult;
 namespace Audio { class TakesPanel; class DecodedProjectAssets; }
 }
@@ -147,6 +149,10 @@ private:
     void buildRecoveryDialog(); // lightweight — needed during startup
     void buildMissingAssetsDialog(); // lightweight — needed before the first project load (T-7)
     void buildProjectBrowserDialog(); // File > Open Project: Aestra project browser (#19, slice 1)
+    void buildFirstRunCard();   // Muse's greeting, once (FirstRunSetup.cpp, SPEC-021)
+    void offerFirstRun();       // waits for recovery and any other question to be answered first
+    void applyFirstRun(const Aestra::FirstRunAnswers& answers);
+    std::shared_ptr<Aestra::FirstRunCard> m_firstRunCard;
     void buildFilePicker(); // Aestra's own file picker, for every open/import that used the system picker (FilePickerWiring.cpp)
     /// Relink in Aestra's picker (Browse… = the system picker); falls back to the system picker without one.
     void relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEntry& entry);

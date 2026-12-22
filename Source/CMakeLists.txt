@@ -41,6 +41,7 @@ set(Aestra_SOURCES
     App/ContentPack.cpp
     App/ContentPack.h
     App/DemoSong.cpp
+    App/FirstRunSetup.cpp
     App/MidiFileMenu.cpp
     App/FilePickerWiring.cpp
 	
@@ -149,6 +150,8 @@ set(Aestra_SOURCES
 	Settings/InAppFilePicker.h
 	Settings/FilePickerDialog.h
 	Settings/FilePickerDialog.cpp
+	Settings/FirstRunCard.h
+	Settings/FirstRunCard.cpp
 	Settings/ProjectBrowserModel.h
 	Settings/ProjectBrowserModel.cpp
 	Settings/SettingsDialog.h

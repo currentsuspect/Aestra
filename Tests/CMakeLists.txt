@@ -4212,6 +4212,23 @@ if(AESTRA_ENABLE_UI)
     add_test(NAME ProjectBrowserDialogTextFitTest COMMAND ProjectBrowserDialogTextFitTest)
     set_tests_properties(ProjectBrowserDialogTextFitTest PROPERTIES LABELS "ui;project-browser;regression;contract:application")
 
+    # Muse's greeting, shown once (SPEC-021 v1).
+    aestra_require_ui_targets(FirstRunCardTest AestraUI_Core AestraUI_Platform)
+    add_executable(FirstRunCardTest
+        AestraUI/FirstRunCardTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/FirstRunCard.cpp
+    )
+    target_link_libraries(FirstRunCardTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(FirstRunCardTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME FirstRunCardTest COMMAND FirstRunCardTest)
+    set_tests_properties(FirstRunCardTest PROPERTIES LABELS "ui;first-run;contract:application")
+
     # Aestra's own file picker (owner, 16 Dec 2026): opening and auditioning files stays inside Aestra.
     aestra_require_ui_targets(FilePickerDialogTest AestraUI_Core AestraUI_Platform)
     add_executable(FilePickerDialogTest
@@ -6423,6 +6440,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         ProjectBrowserModelTest
         ProjectBrowserDialogTextFitTest
         FilePickerDialogTest
+        FirstRunCardTest
         ArsenalDropOrderTest
         ExportDialogWidgetsTest
         AutomationClipLayerTest
