@@ -10,8 +10,7 @@ namespace Aestra {
 struct AudioDeviceNotice {
     bool show = false;
     std::string text;
-    // No duration here on purpose: every toast stays kToastSeconds (ToastStack.h), no caller picks its own. A field
-    // that claims 15 s while the toast shows 3.5 s is a lie in the type (CodeRabbit, #1491).
+    bool lasting = false; ///< there is no sound for as long as this is true: it stays, with a way to the audio settings
 };
 
 class AudioDeviceNoticeState {
@@ -20,7 +19,7 @@ public:
     AudioDeviceNotice onLost() {
         if (m_substituted) return {};
         m_substituted = true;
-        return {true, "Your audio interface disconnected. Aestra keeps running without sound until it's back."};
+        return {true, "No sound: your audio interface disconnected", true};
     }
 
     /// Output is on a real device again. Only said if we told the user it had gone.
@@ -36,7 +35,7 @@ public:
     AudioDeviceNotice onUnavailableAtStart() {
         if (m_unavailableAtStartSaid) return {};
         m_unavailableAtStartSaid = true;
-        return {true, "Aestra couldn't open an audio device, so it's running without sound. Check your sound settings, then restart Aestra."};
+        return {true, "No sound: Aestra couldn't open an audio device", true};
     }
 
     bool substituted() const { return m_substituted; }

@@ -536,6 +536,7 @@ public:
     void showToast(const std::string& message); // one wait time for every toast (ToastStack.h)
     /// A toast with buttons, in the same bottom slot (the "no sound yet" notice; AestraContentEmptyNotice.cpp).
     void showActionToast(AestraUI::ActionToastSpec spec);
+    void dismissLastingToast() { if (m_notificationToast) m_notificationToast->dismissLasting(); }
     /// Queues silent units for the "no sound yet" toast; it shows when the rules allow (once per unit, never while recording).
     void noteEmptySounds(const std::vector<Aestra::Audio::UnitID>& units);
     void updateEmptySoundNotice();

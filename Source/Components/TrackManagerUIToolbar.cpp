@@ -557,7 +557,7 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
         if (m_foldedEmptyTracks > 0)
             count += " \xc2\xb7 " + std::to_string(m_foldedEmptyTracks) + " EMPTY";
         renderer.drawText(count, {corner.x, renderer.calculateTextY(corner, smallSize)}, smallSize,
-                          text.withAlpha(0.4f));
+                          AestraUI::NUIThemeManager::getInstance().getColor("textMuted")); // 6:1; the ink at 40% was 3.5:1
     }
 
     // Follow playhead: the existing icon toggle, filled while on.

@@ -3941,6 +3941,15 @@ endif()
 
 # The clip editor's hierarchy, headless: Space plays, the song's playhead, trim, zoom, slicing on the hero, text fit.
 if(AESTRA_ENABLE_UI)
+    # A notice about a state that lasts (no sound) stays until it is answered or over.
+    aestra_require_ui_targets(NotificationToastTest AestraUI_Core AestraUI_Platform)
+    add_executable(NotificationToastTest AestraUI/NotificationToastTest.cpp)
+    target_link_libraries(NotificationToastTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(NotificationToastTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraUI ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets)
+    add_test(NAME NotificationToastTest COMMAND NotificationToastTest)
+    set_tests_properties(NotificationToastTest PROPERTIES LABELS "unit;ui;contract:ui")
+
     aestra_require_ui_targets(ClipEditorPanelTest AestraUI_Core AestraUI_Platform)
     add_executable(ClipEditorPanelTest
         AestraUI/ClipEditorPanelTest.cpp
@@ -6461,6 +6470,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         ClipEditorMathTest
         ClipEditorPanelTest
         PanelReachTest
+        NotificationToastTest
     )
     foreach(_t IN LISTS AESTRA_REQUIRED_UI_TESTS)
         if(NOT TARGET ${_t})

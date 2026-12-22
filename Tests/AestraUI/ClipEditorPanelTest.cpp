@@ -255,6 +255,22 @@ void testTrim() {
           "undo restores Start and the length together");
     tick(panel);
 
+    // Both grips are at the top and reach into the clip: a press anywhere on one takes that handle.
+    {
+        const float sx = view->heroXOfFrame(static_cast<double>(view->startFrame())), ex = view->heroXOfFrame(static_cast<double>(view->endFrame()));
+        const auto before3 = history.getUndoStack().size();
+        view->onMouseEvent(mouse({ex - 9.0f, hero.y + 6.0f}, true, false));
+        view->onMouseEvent(mouse({ex - 60.0f, hero.y + 6.0f}, false, false, NUIMouseButton::None));
+        check(view->endFrame() < static_cast<uint64_t>(4 * rate), "the end grip is taken at its inner side, at the top");
+        view->onMouseEvent(mouse({ex - 60.0f, hero.y + 6.0f}, false, true));
+        view->onMouseEvent(mouse({sx + 9.0f, hero.y + 6.0f}, true, false));
+        view->onMouseEvent(mouse({sx + 60.0f, hero.y + 6.0f}, false, false, NUIMouseButton::None));
+        check(view->startFrame() > 0, "and the start grip at its own");
+        view->onMouseEvent(mouse({sx + 60.0f, hero.y + 6.0f}, false, true));
+        while (history.getUndoStack().size() > before3) history.undo();
+        panel.onUpdate(0.016);
+    }
+
     // A handle can't cross the other or pass the source's end.
     view->onMouseEvent(mouse({view->heroXOfFrame(static_cast<double>(view->endFrame())) - 1.0f, ey}, true, false));
     view->onMouseEvent(mouse({hero.x - 40.0f, ey}, false, false)); // far left of everything
