@@ -80,6 +80,7 @@ public:
     bool initialize(double sampleRate, uint32_t maxBlockSize) override {
         (void)maxBlockSize;
         m_sampleRate = std::max(1.0, sampleRate);
+        pictureFeed()->setSampleRate(m_sampleRate);
         seedDefaultsOnce();
         resetRuntimeState();
         snapSmoothedParams();
@@ -284,6 +285,7 @@ public:
         }
 
         m_lfoLevel.store(u01(m_lfoSlewed), std::memory_order_relaxed);
+        m_shownPhase.store(m_prevPhase, std::memory_order_relaxed);
     }
 
     // Declarative parameter table: this is the whole plugin-side surface now.
@@ -375,6 +377,8 @@ public:
 
     // Metering (for the editor's LFO position indicator), 0..1.
     float getLfoLevel() const { return m_lfoLevel.load(std::memory_order_relaxed); }
+    /// Where the wave is in its cycle now, 0..1, with Phase already in it.
+    float getCyclePhase() const { return m_shownPhase.load(std::memory_order_relaxed); }
 
     // ── Parameter mapping (public: shared with editor/tests) ──
     static float rateHzFromNorm(float value) {
@@ -562,6 +566,7 @@ private:
     float m_ca3 = 0.0f;
 
     std::atomic<float> m_lfoLevel{1.0f};
+    std::atomic<float> m_shownPhase{0.0f};
 };
 
 } // namespace Plugins

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "PluginHost.h"
+#include "PluginPictureFeed.h"
 #include "RealtimeThreadGuard.h"
 
 #include <algorithm>
@@ -395,6 +396,8 @@ public:
     // Stubs — owned here
     // ==================================================================
 
+    PluginPictureFeed* pictureFeed() noexcept override { return &m_pictureFeed; }
+
     bool hasEditor() const override { return false; }
     bool openEditor(void* /*parentWindow*/) override { return false; }
     void closeEditor() override {}
@@ -492,6 +495,7 @@ private:
 
     std::array<std::atomic<float>, kMaxSpecParams> m_params{};
     std::atomic<bool> m_defaultsSeeded{false};
+    PluginPictureFeed m_pictureFeed;
 };
 
 } // namespace Audio

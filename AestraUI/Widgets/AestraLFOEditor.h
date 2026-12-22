@@ -5,8 +5,10 @@
 #include "EmberControls.h"
 #include "NUITypes.h"
 #include "PluginHost.h"
+#include "PluginPicture.h"
 
 #include <memory>
+#include <vector>
 #include <string>
 
 namespace AestraUI {
@@ -25,9 +27,13 @@ public:
 
 private:
     void layoutControls();
-    void drawShape(NUIRenderer& renderer, bool bypassed);
+    void drawPicture(NUIRenderer& renderer, bool bypassed);
 
     std::shared_ptr<Aestra::Audio::IPluginInstance> m_instance;
+    EditorKit::PictureHistory m_history;
+    std::vector<float> m_levels; ///< the LFO's own level for each column of the history, newest last
+    uint64_t m_seen = 0;
+    float m_scale = 0.1f; ///< loudest recent input: the sound is drawn against it
     EditorKit::EmberKnobBoard m_board;
     EditorKit::EmberSegments m_target;
     EditorKit::EmberSegments m_sync;
@@ -39,7 +45,7 @@ private:
     double m_meterTimer = 0.0;
 
     static constexpr float kWinW = 560.0f;
-    static constexpr float kContentH = 298.0f;
+    static constexpr float kContentH = 378.0f;
     static constexpr float kWinH = kContentH + 2.0f * AestraPanelWindow::TITLE_BAR_H; // two-row header
 };
 

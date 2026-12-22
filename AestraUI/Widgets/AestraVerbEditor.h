@@ -5,6 +5,7 @@
 #include "EmberControls.h"
 #include "NUITypes.h"
 #include "PluginHost.h"
+#include "VerbPicture.h"
 
 #include <memory>
 
@@ -14,7 +15,7 @@ namespace AestraUI {
  * @brief The Verb in the Ember look, laid out as the FD-73 mock's Verb tab.
  *
  *   [Mode ▾]                                             [■ FREEZE]
- *   ┌ decay display: predelay gap, early ticks, tail to -60 dB ┐
+ *   ┌ the room: each sound walks away and fades (VerbPicture) ┐
  *   SPACE  Decay(L) Size Predelay Width   TONE  Damping Diffusion Low Cut High Cut
  *   MOTION Mod Rate Mod Depth  EARLY Attack Shape   TIMING AND CHARACTER  Pre Sync ▾ / Mod Char
  *   Mix ───────────────────────────────────────────────
@@ -33,7 +34,7 @@ public:
     using AestraPanelWindow::onResize;
     void onResize() { layoutControls(); }
 
-    /// The decay display's numbers, for tests: what the well draws from the plugin's own values.
+    /// The room's numbers, for tests: what the well draws from the plugin's own values.
     struct DecayView {
         float t60Seconds = 0.0f;  ///< the mid-band T60 the Decay knob reports
         float predelayMs = 0.0f;  ///< Predelay, or the Pre Sync time at the tempo, capped at 500 ms
@@ -43,9 +44,10 @@ public:
 
 private:
     void layoutControls();
-    void drawDecay(NUIRenderer& renderer, bool bypassed);
+    void drawRoom(NUIRenderer& renderer, bool bypassed);
 
     std::shared_ptr<Aestra::Audio::IPluginInstance> m_instance;
+    VerbPicture m_picture;
     EditorKit::EmberKnobBoard m_space;  ///< Space + Tone row
     EditorKit::EmberKnobBoard m_motion; ///< Motion + Early row
     EditorKit::EmberDropdown m_mode;
@@ -56,9 +58,10 @@ private:
     NUIRect m_well;
     NUIRect m_timingHeader;
     double m_repaintTimer = 0.0;
+    static constexpr float kPictureH = 248.0f;
 
     static constexpr float kWinW = 760.0f;
-    static constexpr float kContentH = 468.0f;
+    static constexpr float kContentH = 576.0f;
     static constexpr float kWinH = kContentH + 2.0f * AestraPanelWindow::TITLE_BAR_H; // two-row header
 };
 

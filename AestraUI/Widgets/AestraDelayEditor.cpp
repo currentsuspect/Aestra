@@ -7,6 +7,7 @@
 #include "PluginEditorKit.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <vector>
@@ -17,18 +18,14 @@ namespace {
 using Delay = Aestra::Audio::Plugins::AestraDelay;
 
 constexpr float kDragRangePx = 160.0f;
-constexpr float kLaneH = 44.0f;
-
-struct Tap {
-    int lane;     // 0 = L, 1 = R
-    float ms;
-    float db;
-};
+constexpr double kShownSeconds = 3.4;
+constexpr size_t kColumns = 304; // two pixels each
+constexpr int kMostHops = 14;
 
 } // namespace
 
 AestraDelayEditor::AestraDelayEditor(std::shared_ptr<Aestra::Audio::IPluginInstance> instance)
-    : m_instance(std::move(instance)) {
+    : m_instance(std::move(instance)), m_history(m_instance, kColumns, kShownSeconds / kColumns) {
     setId("AestraDelayEditor");
     setPanelTitle("Delay");
     setTwoRowHeader(true);
@@ -54,16 +51,16 @@ void AestraDelayEditor::setPlatformBridge(NUIPlatformBridge* bridge) {
 void AestraDelayEditor::layoutControls() {
     const auto b = getBounds();
     const float ox = b.x, oy = b.y + headerHeight();
-    m_well = NUIRect(ox + 12.0f, oy + 12.0f, 656.0f, 132.0f);
-    m_sync.rect = NUIRect(ox + 12.0f, oy + 156.0f, 128.0f, 24.0f);
-    m_division.rect = NUIRect(ox + 148.0f, oy + 156.0f, 96.0f, 24.0f);
-    m_stereoMode.rect = NUIRect(ox + 256.0f, oy + 156.0f, 176.0f, 24.0f);
-    m_mix.rect = NUIRect(ox + 12.0f, oy + 302.0f, 656.0f, 24.0f);
+    m_well = NUIRect(ox + 12.0f, oy + 12.0f, 656.0f, 220.0f);
+    m_sync.rect = NUIRect(ox + 12.0f, oy + 244.0f, 128.0f, 24.0f);
+    m_division.rect = NUIRect(ox + 148.0f, oy + 244.0f, 96.0f, 24.0f);
+    m_stereoMode.rect = NUIRect(ox + 256.0f, oy + 244.0f, 176.0f, 24.0f);
+    m_mix.rect = NUIRect(ox + 12.0f, oy + 390.0f, 656.0f, 24.0f);
 
     using K = EditorKit::EmberKnobBoard;
     constexpr auto kMedium = EditorKit::KnobSize::Medium;
     m_board.clear();
-    m_board.layoutRow({ox + 12.0f, oy + 192.0f}, 656.0f,
+    m_board.layoutRow({ox + 12.0f, oy + 280.0f}, 656.0f,
                       {K::Group{"Time", {{Delay::kTime, "Time"}}},
                        K::Group{"Repeats", {{Delay::kFeedback, "Feedback"}, {Delay::kDamping, "Damping"},
                                             {Delay::kFeedbackHighpass, "Low Cut"}}},
@@ -80,12 +77,29 @@ float AestraDelayEditor::effectiveMs() const {
 void AestraDelayEditor::onUpdate(double deltaTime) {
     AestraPanelWindow::onUpdate(deltaTime);
     m_repaintTimer += deltaTime;
-    if (m_repaintTimer < 1.0 / 20.0) return; // the tempo can move under a synced delay
+    if (m_repaintTimer < 1.0 / 30.0) return;
+    m_history.update(m_repaintTimer);
     m_repaintTimer = 0.0;
+    const uint64_t count = m_history.count(), fresh = std::min<uint64_t>(count - m_seen, kColumns);
+    m_seen = count;
+    for (uint64_t age = fresh; age-- > 0;) {
+        const float level = m_history.at(static_cast<size_t>(age)).inPeak();
+        if (m_finder.isHit(level, m_history.columnSeconds(), 0.09)) m_hits.push_back({count - 1 - age, level});
+        else if (!m_hits.empty() && count - 1 - age - m_hits.back().column < 3)
+            m_hits.back().level = std::max(m_hits.back().level, level); // still rising
+    }
+    // A hit is done once its last repeat has left the picture (2 s apart at the most).
+    const auto keep = static_cast<uint64_t>((kShownSeconds + 2.0 * kMostHops) / m_history.columnSeconds());
+    m_hits.erase(std::remove_if(m_hits.begin(), m_hits.end(), [&](const Hit& h) { return count - h.column > keep; }),
+                 m_hits.end());
+    float loudest = 0.02f;
+    for (size_t i = 0; i < kColumns; ++i)
+        loudest = std::max({loudest, m_history.at(i).inPeak(), m_history.at(i).outPeak()});
+    m_scale += (loudest - m_scale) * (loudest > m_scale ? 0.5f : 0.03f);
     repaint();
 }
 
-void AestraDelayEditor::drawTaps(NUIRenderer& renderer, bool bypassed) {
+void AestraDelayEditor::drawPicture(NUIRenderer& renderer, bool bypassed) {
     const auto c = EditorKit::emberColors();
     const NUIRect& w = m_well;
     EditorKit::drawWell(renderer, w);
@@ -98,50 +112,64 @@ void AestraDelayEditor::drawTaps(NUIRenderer& renderer, bool bypassed) {
     const float fb = m_instance->getParameter(Delay::kFeedback) * 0.95f;
     const bool pingPong = m_instance->getParameter(Delay::kStereoMode) > 0.5f;
 
-    // Each repeat n sits at n x the lane's time and is fb^(n-1) as loud, cut off at -48 dB.
-    std::vector<Tap> taps;
-    auto levelDb = [&](int n) { return 20.0f * std::log10(std::max(1.0e-9f, std::pow(fb, static_cast<float>(n - 1)))); };
-    if (pingPong) {
-        const float per = (tL + tR) * 0.5f;
-        for (int n = 1; n <= 24; ++n) {
-            const float db = levelDb(n);
-            if (db < -48.0f) break;
-            taps.push_back({n % 2 ? 0 : 1, static_cast<float>(n) * per, db});
-        }
-    } else {
-        for (int n = 1; n <= 24; ++n) {
-            const float db = levelDb(n);
-            if (db < -48.0f) break;
-            taps.push_back({0, static_cast<float>(n) * tL, db});
-            taps.push_back({1, static_cast<float>(n) * tR, db});
-        }
-    }
-    float lastMs = t;
-    for (const auto& tap : taps) lastMs = std::max(lastMs, tap.ms);
-    const float win = std::min(std::max(lastMs * 1.08f, t * 4.2f), 12000.0f);
-    const float step = win > 6000.0f ? 1000.0f : win > 2400.0f ? 500.0f : win > 1000.0f ? 250.0f : 100.0f;
-    auto tx = [&](float ms) { return w.x + 28.0f + (ms / win) * (w.width - 40.0f); };
-
-    for (float ms = step; ms < win; ms += step) {
-        const float gx = std::round(tx(ms));
-        renderer.fillRect(NUIRect(gx, w.y + 1.0f, 1.0f, w.height - 19.0f), c.gridMinor);
+    const float x0 = w.x + 28.0f, across = static_cast<float>(kColumns) * 2.0f;
+    const float mid = std::round(w.y + w.height * 0.5f + 8.0f), amp = w.height * 0.36f;
+    const auto xOf = [&](double secondsAgo) { return x0 + across * (1.0f - static_cast<float>(secondsAgo / kShownSeconds)); };
+    for (int half = 1; half < 7; ++half) {
+        const float gx = std::round(xOf(half * 0.5));
+        renderer.fillRect(NUIRect(gx, w.y + 36.0f, 1.0f, w.height - 56.0f), c.gridMinor);
         char buf[16];
-        if (ms >= 1000.0f) std::snprintf(buf, sizeof(buf), "%g s", static_cast<double>(ms / 1000.0f));
-        else std::snprintf(buf, sizeof(buf), "%d ms", static_cast<int>(ms));
-        const float tw = renderer.measureText(buf, 9.0f).width;
-        EditorKit::drawTextLeft(renderer, buf, gx - tw * 0.5f, w.bottom() - 9.0f, 9.0f, c.inkMuted);
+        std::snprintf(buf, sizeof(buf), "%g s ago", half * 0.5);
+        if (half % 2 == 0)
+            EditorKit::drawTextLeft(renderer, buf, gx - renderer.measureText(buf, 9.0f).width * 0.5f, w.bottom() - 10.0f,
+                                    9.0f, c.inkMuted);
     }
-    const float laneY[2] = {w.y + 12.0f, w.y + 62.0f};
-    for (int i = 0; i < 2; ++i) {
-        renderer.fillRect(NUIRect(w.x + 28.0f, laneY[i] + kLaneH, w.width - 40.0f, 1.0f), c.border);
-        EditorKit::drawCaps(renderer, i ? "R" : "L", w.x + 12.0f, laneY[i] + kLaneH - 8.0f, 10.0f, c.inkMuted);
-        renderer.fillRect(NUIRect(tx(0.0f) - 1.0f, laneY[i], 2.0f, kLaneH), c.inkMuted);
+    renderer.fillRect(NUIRect(x0, mid, across, 1.0f), c.gridMajor);
+    EditorKit::drawCaps(renderer, "L", w.x + 12.0f, mid - 40.0f, 10.0f, c.inkMuted);
+    EditorKit::drawCaps(renderer, "R", w.x + 12.0f, mid + 40.0f, 10.0f, c.inkMuted);
+
+    // Measured: teal is what came out, with your own sound in front of it. Left goes up, right goes down.
+    for (size_t i = 0; i < kColumns; ++i) {
+        const auto& column = m_history.at(kColumns - 1 - i);
+        const float x = x0 + static_cast<float>(i) * 2.0f;
+        const auto bar = [&](const float (&level)[2], NUIColor color) {
+            const float up = std::min(1.0f, level[0] / m_scale) * amp, down = std::min(1.0f, level[1] / m_scale) * amp;
+            if (up + down > 0.5f) renderer.fillRect(NUIRect(x, mid - up, 2.0f, up + down), color);
+        };
+        if (!bypassed) bar(column.out, c.meter.withAlpha(0.75f));
+        bar(column.in, bypassed ? c.inkOff : c.inkSoft);
     }
-    for (const auto& tap : taps) {
-        if (tap.ms > win) continue;
-        const float hh = std::max(2.0f, kLaneH * (tap.db + 48.0f) / 48.0f);
-        renderer.fillRect(NUIRect(std::round(tx(tap.ms)) - 2.0f, laneY[tap.lane] + kLaneH - hh, 4.0f, hh),
-                          bypassed ? c.inkOff : c.secondary);
+
+    // Each hit skips forward like a stone; every landing is a repeat.
+    const auto skip = [&](const Hit& hit, float periodMs, float side, bool alternate) {
+        const double age = static_cast<double>(m_history.count() - 1 - hit.column) * m_history.columnSeconds();
+        const double period = periodMs * 0.001;
+        for (int n = 1; n <= kMostHops; ++n) {
+            const double from = age - (n - 1) * period, to = age - n * period; // seconds ago
+            const float level = std::min(1.0f, hit.level / m_scale) * std::pow(fb, static_cast<float>(n - 1));
+            if (from <= 0.0 || level < 0.03f) break;
+            if (from > kShownSeconds) continue;
+            const float flown = to >= 0.0 ? 1.0f : static_cast<float>(from / period);
+            const float up = (alternate && n % 2 == 0 ? -1.0f : 1.0f) * side;
+            constexpr int kSteps = 20;
+            std::array<NUIPoint, kSteps + 1> arc;
+            const auto at = [&](float k) {
+                return NUIPoint(xOf(from - k * period), mid - up * std::sin(3.14159265f * k) * (level * amp * 0.8f + 10.0f));
+            };
+            for (int i = 0; i <= kSteps; ++i) arc[static_cast<size_t>(i)] = at(flown * static_cast<float>(i) / kSteps);
+            renderer.drawPolyline(arc.data(), kSteps + 1, 1.25f, c.ink.withAlpha(0.2f + 0.5f * level));
+            if (flown < 1.0f) renderer.fillCircle(at(flown), 3.0f, c.ink);
+        }
+    };
+    if (!bypassed) {
+        for (const Hit& hit : m_hits) {
+            if (pingPong) {
+                skip(hit, (tL + tR) * 0.5f, 1.0f, true);
+            } else {
+                skip(hit, tL, 1.0f, false);
+                if (std::fabs(off) > 0.5f) skip(hit, tR, -1.0f, false);
+            }
+        }
     }
 
     char head[96];
@@ -152,13 +180,14 @@ void AestraDelayEditor::drawTaps(NUIRenderer& renderer, bool bypassed) {
     } else {
         std::snprintf(head, sizeof(head), "%d ms - Free", static_cast<int>(std::lround(t)));
     }
-    EditorKit::drawTextRight(renderer, head, w.right() - 12.0f, w.y + 12.0f, 12.0f, c.ink);
+    EditorKit::drawTextRight(renderer, head, w.right() - 12.0f, w.y + 16.0f, 14.0f, c.ink);
     char sub[64];
     if (pingPong) std::snprintf(sub, sizeof(sub), "Ping-pong, alternating");
     else if (std::fabs(off) > 0.5f)
         std::snprintf(sub, sizeof(sub), "L %d ms - R %d ms", static_cast<int>(std::lround(tL)), static_cast<int>(std::lround(tR)));
     else std::snprintf(sub, sizeof(sub), "L and R together");
-    EditorKit::drawTextRight(renderer, sub, w.right() - 12.0f, w.y + 28.0f, 11.0f, c.inkMuted);
+    EditorKit::drawTextRight(renderer, sub, w.right() - 12.0f, w.y + 32.0f, 11.0f, c.inkMuted);
+    EditorKit::drawLegend(renderer, w.x + 190.0f, w.y + 16.0f, {{c.inkSoft, "Your sound"}, {c.meter, "Repeats"}});
 }
 
 void AestraDelayEditor::drawContent(NUIRenderer& renderer, const NUIRect& contentRect) {
@@ -167,7 +196,7 @@ void AestraDelayEditor::drawContent(NUIRenderer& renderer, const NUIRect& conten
     layoutControls();
     const bool bypassed = EditorKit::isBypassed(*m_instance, Delay::kBypass);
     const bool synced = m_instance->getParameter(Delay::kSyncMode) > 0.5f;
-    drawTaps(renderer, bypassed);
+    drawPicture(renderer, bypassed);
 
     m_sync.draw(renderer, *m_instance, hoverPoint(), bypassed);
     m_division.enabled = synced;

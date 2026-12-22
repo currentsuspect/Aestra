@@ -7,6 +7,7 @@
 #include "PluginEditorKit.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iterator>
 
@@ -16,22 +17,14 @@ namespace {
 using Aestra::Audio::Plugins::AestraSat;
 
 constexpr float kDragRangePx = 160.0f;    // full param range per drag distance
-constexpr float kCurveSize = 200.0f;
 
 float levelDb(float linear) { return linear > 1.0e-8f ? 20.0f * std::log10(linear) : -120.0f; }
 float smooth(float current, float target) { return current + (target - current) * (target > current ? 0.55f : 0.16f); }
-
-// The plugin's own shaper (AestraSat::shape is private): tanh, asymmetric tanh, hard clip.
-float shape(float x, int mode) {
-    if (mode == 0) return std::tanh(x);
-    if (mode == 1) return x >= 0.0f ? std::tanh(x) : std::tanh(1.5f * x) / 1.5f;
-    return std::clamp(x, -1.0f, 1.0f);
-}
-
 } // namespace
 
 AestraSatEditor::AestraSatEditor(std::shared_ptr<Aestra::Audio::IPluginInstance> instance)
-    : m_instance(std::move(instance)) {
+    : m_instance(std::move(instance)), m_sides(m_instance) {
+    m_sides.setLevelMatched(true);
     setId("AestraSatEditor");
     setPanelTitle("Sat");
     setTwoRowHeader(true);
@@ -54,23 +47,26 @@ void AestraSatEditor::layoutControls() {
     m_origin = {b.x, b.y + headerHeight()};
     const float ox = m_origin.x, oy = m_origin.y;
     m_mode.rect = NUIRect(ox + 12.0f, oy + 12.0f, 240.0f, 24.0f);
-    m_curveRect = NUIRect(ox + 12.0f, oy + 44.0f, kCurveSize, kCurveSize);
-    m_meterRects[0] = NUIRect(ox + 236.0f, oy + 60.0f, 10.0f, 168.0f);
-    m_meterRects[1] = NUIRect(ox + 256.0f, oy + 60.0f, 10.0f, 168.0f);
+    m_well = NUIRect(ox + 12.0f, oy + 44.0f, 656.0f, 220.0f);
 
+    const float row = oy + 276.0f;
     m_board.clear();
-    m_board.addHeader(NUIRect(ox + 284.0f, oy + 44.0f, 224.0f, 12.0f), "Shape");
-    m_board.place({AestraSat::kDrive, "Drive", EditorKit::KnobSize::Large}, {ox + 284.0f, oy + 64.0f});
-    m_board.place({AestraSat::kTone, "Tone"}, {ox + 372.0f, oy + 64.0f});
-    m_board.place({AestraSat::kOutput, "Output", EditorKit::KnobSize::Medium, true}, {ox + 444.0f, oy + 64.0f});
-    m_board.addHeader(NUIRect(ox + 284.0f, oy + 176.0f, 224.0f, 12.0f), "Blend");
-    m_mix.rect = NUIRect(ox + 284.0f, oy + 196.0f, 224.0f, 24.0f);
+    m_board.addHeader(NUIRect(ox + 12.0f, row, 248.0f, 12.0f), "Shape");
+    m_board.place({AestraSat::kDrive, "Drive", EditorKit::KnobSize::Large}, {ox + 12.0f, row + 20.0f});
+    m_board.place({AestraSat::kTone, "Tone"}, {ox + 108.0f, row + 20.0f});
+    m_board.place({AestraSat::kOutput, "Output", EditorKit::KnobSize::Medium, true}, {ox + 188.0f, row + 20.0f});
+    m_meterRects[0] = NUIRect(ox + 312.0f, row + 20.0f, 10.0f, 88.0f);
+    m_meterRects[1] = NUIRect(ox + 332.0f, row + 20.0f, 10.0f, 88.0f);
+    m_board.addHeader(NUIRect(ox + 372.0f, row, 296.0f, 12.0f), "Blend");
+    m_mix.rect = NUIRect(ox + 372.0f, row + 32.0f, 296.0f, 24.0f);
 }
 
 void AestraSatEditor::onUpdate(double deltaTime) {
     AestraPanelWindow::onUpdate(deltaTime);
     m_meterTimer += deltaTime;
     if (m_meterTimer < 1.0 / 30.0) return;
+    m_sides.update(m_meterTimer);
+    m_addedDisplay += (m_sides.addedShare() - m_addedDisplay) * 0.15f;
     m_meterTimer = 0.0;
     if (auto sat = std::dynamic_pointer_cast<AestraSat>(m_instance)) {
         m_inputDisplay = smooth(m_inputDisplay, std::clamp(sat->getInputLevel(), 0.0f, 16.0f));
@@ -79,33 +75,58 @@ void AestraSatEditor::onUpdate(double deltaTime) {
     repaint();
 }
 
-void AestraSatEditor::drawTransferCurve(NUIRenderer& renderer, bool bypassed) {
+void AestraSatEditor::drawPicture(NUIRenderer& renderer, bool bypassed) {
     const auto c = EditorKit::emberColors();
-    const NUIRect& w = m_curveRect;
+    const NUIRect& w = m_well;
     EditorKit::drawWell(renderer, w);
-    auto px = [&](float x) { return w.x + 8.0f + (x + 1.0f) * 0.5f * (w.width - 16.0f); };
-    auto py = [&](float y) { return w.y + 8.0f + (1.0f - y) * 0.5f * (w.height - 16.0f); };
-    for (float t : {-0.5f, 0.0f, 0.5f}) {
-        const NUIColor col = t == 0.0f ? c.gridMajor : c.gridMinor;
-        renderer.fillRect(NUIRect(std::round(px(t)), w.y + 1.0f, 1.0f, w.height - 2.0f), col);
-        renderer.fillRect(NUIRect(w.x + 1.0f, std::round(py(t)), w.width - 2.0f, 1.0f), col);
-    }
-    renderer.drawLine({px(-1.0f), py(-1.0f)}, {px(1.0f), py(1.0f)}, 1.0f, c.inkOff);
 
-    const int mode = std::clamp(static_cast<int>(std::lround(m_instance->getParameter(AestraSat::kMode) * 2.0f)), 0, 2);
-    const float gain = std::pow(10.0f, AestraSat::driveDbFromNorm(m_instance->getParameter(AestraSat::kDrive)) / 20.0f);
-    constexpr int kSteps = 200;
-    NUIPoint pts[kSteps + 1];
+    // Both sides measured, with the output brought back to the level it came in at: teal is only what is new.
+    const NUIRect p(w.x + 184.0f, w.y + 32.0f, w.width - 198.0f, w.height - 52.0f);
+    EditorKit::drawFrequencyGrid(renderer, NUIRect(p.x, p.y, p.width, p.height + 20.0f));
+    const auto in = EditorKit::heightsOf(m_sides.in(), -84.0f, -4.0f);
+    const auto out = EditorKit::heightsOf(m_sides.out(), -84.0f, -4.0f);
+    const auto both = EditorKit::lowerOf(in, out);
+    EditorKit::fillBetween(renderer, p, both, {}, c.inkSoft.withAlpha(0.3f));
+    if (!bypassed) {
+        EditorKit::fillBetween(renderer, p, out, both, c.meter.withAlpha(0.5f));
+        EditorKit::fillBetween(renderer, p, in, both, c.warn.withAlpha(0.4f));
+        EditorKit::strokeCurve(renderer, p, out, 1.8f, c.meter);
+    }
+    EditorKit::strokeCurve(renderer, p, in, 1.3f, bypassed ? c.inkOff : c.inkSoft);
+
+    // The same moment as a wave, 24 ms of it, started where the sound rises through zero so it stands still.
+    const NUIRect v(w.x + 14.0f, p.y, 144.0f, p.height);
+    const auto& before = m_sides.inWave();
+    const auto& after = m_sides.outWave();
+    const size_t span = std::min(before.size() / 2, static_cast<size_t>(0.024 * m_sides.sampleRate()));
+    size_t start = before.size() - span - 1;
+    for (size_t back = 0; back < before.size() - span - 1; ++back) {
+        const size_t i = before.size() - span - 1 - back;
+        if (before[i - 1] <= 0.0f && before[i] > 0.0f) {
+            start = i;
+            break;
+        }
+    }
+    float loudest = 0.05f; // quiet sounds are drawn larger, never noise
+    for (size_t i = 0; i < span; ++i) loudest = std::max({loudest, std::abs(before[start + i]), std::abs(after[start + i])});
+    constexpr int kSteps = 180;
+    std::array<NUIPoint, kSteps + 1> dry, wet;
     for (int i = 0; i <= kSteps; ++i) {
-        const float x = -1.0f + static_cast<float>(i) / 100.0f;
-        pts[i] = {px(x), py(bypassed ? x : shape(x * gain, mode))};
+        const size_t at = start + static_cast<size_t>(i) * (span - 1) / kSteps;
+        const float x = v.x + v.width * static_cast<float>(i) / kSteps, mid = v.y + v.height * 0.5f;
+        dry[static_cast<size_t>(i)] = {x, mid - before[at] / loudest * v.height * 0.46f};
+        wet[static_cast<size_t>(i)] = {x, mid - after[at] / loudest * v.height * 0.46f};
     }
-    renderer.drawPolyline(pts, kSteps + 1, 2.0f, bypassed ? c.inkOff : c.secondary);
+    renderer.fillRect(NUIRect(v.x, std::round(v.y + v.height * 0.5f), v.width, 1.0f), c.gridMajor);
+    if (!bypassed) renderer.fillWaveform(wet.data(), dry.data(), kSteps + 1, c.meter.withAlpha(0.26f));
+    renderer.drawPolyline(dry.data(), kSteps + 1, 1.2f, bypassed ? c.inkOff : c.inkSoft.withAlpha(0.8f));
+    if (!bypassed) renderer.drawPolyline(wet.data(), kSteps + 1, 2.0f, c.meter);
+    EditorKit::drawTextLeft(renderer, "24 ms of the wave", v.x, w.bottom() - 8.0f, 9.0f, c.inkMuted);
 
-    EditorKit::drawTextRight(renderer, "in", w.right() - 8.0f, w.y + w.height * 0.5f + 8.0f, 9.0f, c.inkMuted);
-    EditorKit::drawTextLeft(renderer, "out", w.x + w.width * 0.5f + 6.0f, w.y + 12.0f, 9.0f, c.inkMuted);
-    const char* names[3] = {"Tape - tanh", "Tube - asymmetric", "Hard - clip"};
-    EditorKit::drawTextLeft(renderer, names[mode], w.x + 8.0f, w.bottom() - 10.0f, 10.0f, c.inkMuted);
+    EditorKit::drawTextLeft(renderer, "Level matched, so teal is only what is new", p.x, w.y + 16.0f, 11.0f, c.inkMuted);
+    char head[24];
+    std::snprintf(head, sizeof(head), "%d%% added", bypassed ? 0 : static_cast<int>(std::lround(m_addedDisplay * 100.0f)));
+    EditorKit::drawTextRight(renderer, head, p.right(), w.y + 16.0f, 16.0f, c.ink);
 }
 
 void AestraSatEditor::drawMeters(NUIRenderer& renderer, bool bypassed) {
@@ -132,7 +153,10 @@ void AestraSatEditor::drawContent(NUIRenderer& renderer, const NUIRect& contentR
     layoutControls();
     const bool bypassed = EditorKit::isBypassed(*m_instance, AestraSat::kBypass);
     m_mode.draw(renderer, *m_instance, hoverPoint(), bypassed);
-    drawTransferCurve(renderer, bypassed);
+    drawPicture(renderer, bypassed);
+    const auto c = EditorKit::emberColors();
+    EditorKit::drawLegend(renderer, m_well.right(), m_mode.rect.y + 12.0f,
+                          {{c.inkSoft, "Your sound"}, {c.meter, "Added"}, {c.warn, "Taken away"}});
     drawMeters(renderer, bypassed);
     m_board.draw(renderer, *m_instance, hoverPoint(), knobDragParam(), bypassed);
     m_mix.draw(renderer, *m_instance, hoverPoint(), bypassed);

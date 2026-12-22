@@ -17,7 +17,6 @@ namespace {
 using Aestra::Audio::Plugins::AestraOTT;
 
 constexpr float kDragRangePx = 160.0f;    // full param range per drag distance
-constexpr float kPlotRangeDb = 24.0f;     // the band display runs +-24 dB
 constexpr float kHandleHit = 6.0f;
 
 float lowHz(float norm) { return AestraOTT::xoverLowHzFromNorm(norm); }
@@ -26,7 +25,7 @@ float highHz(float norm) { return AestraOTT::xoverHighHzFromNorm(norm); }
 } // namespace
 
 AestraOTTEditor::AestraOTTEditor(std::shared_ptr<Aestra::Audio::IPluginInstance> instance)
-    : m_instance(std::move(instance)) {
+    : m_instance(std::move(instance)), m_sides(m_instance) {
     setId("AestraOTTEditor");
     setPanelTitle("OTT");
     setTwoRowHeader(true);
@@ -42,12 +41,12 @@ void AestraOTTEditor::setPlatformBridge(NUIPlatformBridge* bridge) {
 void AestraOTTEditor::layoutControls() {
     const auto b = getBounds();
     const float ox = b.x, oy = b.y + headerHeight();
-    m_well = NUIRect(ox + 12.0f, oy + 12.0f, kWinW - 24.0f, 160.0f);
-    m_plot = NUIRect(m_well.x + 28.0f, m_well.y + 8.0f, m_well.width - 36.0f, m_well.height - 28.0f);
+    m_well = NUIRect(ox + 12.0f, oy + 32.0f, kWinW - 24.0f, 212.0f);
+    m_plot = NUIRect(m_well.x + 14.0f, m_well.y + 32.0f, m_well.width - 28.0f, m_well.height - 52.0f);
 
     using K = EditorKit::EmberKnobBoard;
     m_board.clear();
-    m_board.layoutRow({ox + 12.0f, oy + 184.0f}, kWinW - 24.0f,
+    m_board.layoutRow({ox + 12.0f, oy + 256.0f}, kWinW - 24.0f,
                       {K::Group{"Global",
                                 {{AestraOTT::kDepth, "Depth"},
                                  {AestraOTT::kTime, "Time", EditorKit::KnobSize::Medium, true},
@@ -71,6 +70,7 @@ void AestraOTTEditor::onUpdate(double deltaTime) {
     AestraPanelWindow::onUpdate(deltaTime);
     m_meterTimer += deltaTime;
     if (m_meterTimer < 1.0 / 30.0) return;
+    m_sides.update(m_meterTimer);
     m_meterTimer = 0.0;
     if (auto ott = std::dynamic_pointer_cast<AestraOTT>(m_instance))
         for (uint32_t i = 0; i < 3; ++i) m_bandGainDb[i] += (ott->getBandGainDb(i) - m_bandGainDb[i]) * 0.4f;
@@ -83,42 +83,39 @@ void AestraOTTEditor::drawBands(NUIRenderer& renderer, bool bypassed) {
     EditorKit::drawWell(renderer, m_well);
     EditorKit::drawFrequencyGrid(renderer, NUIRect(p.x, p.y, p.width, p.height + 20.0f));
 
-    auto gy = [&](float db) { return p.y + p.height * 0.5f - db / kPlotRangeDb * (p.height * 0.5f); };
-    for (int d = 24; d >= -24; d -= 12) {
-        const float y = std::round(gy(static_cast<float>(d)));
-        renderer.fillRect(NUIRect(p.x, y, p.width, 1.0f), d == 0 ? c.border : c.gridMinor);
-        char buf[8];
-        std::snprintf(buf, sizeof(buf), "%s%d", d > 0 ? "+" : "", d);
-        EditorKit::drawTextRight(renderer, buf, m_well.x + 22.0f, y, 9.0f, c.inkMuted);
+    // The sound, measured on both sides: teal is what was lifted, amber what was pressed down.
+    const auto in = EditorKit::heightsOf(m_sides.in(), -78.0f, 0.0f);
+    const auto out = EditorKit::heightsOf(m_sides.out(), -78.0f, 0.0f);
+    EditorKit::fillBetween(renderer, p, EditorKit::lowerOf(in, out), {}, c.inkSoft.withAlpha(0.14f));
+    if (!bypassed) {
+        EditorKit::fillBetween(renderer, p, EditorKit::higherOf(in, out), in, c.meter.withAlpha(0.42f));
+        EditorKit::fillBetween(renderer, p, in, EditorKit::lowerOf(in, out), c.warn.withAlpha(0.42f));
+        EditorKit::strokeCurve(renderer, p, in, 1.0f, c.inkSoft.withAlpha(0.6f));
     }
+    EditorKit::strokeCurve(renderer, p, out, 2.0f, bypassed ? c.inkOff : c.ink);
 
     const float xs[4] = {p.x, crossoverX(0), crossoverX(1), p.right()};
     const char* names[3] = {"Low", "Mid", "High"};
     for (int i = 0; i < 3; ++i) {
-        const float cx = (xs[i] + xs[i + 1]) * 0.5f;
-        const float bw = std::min(28.0f, (xs[i + 1] - xs[i]) * 0.4f);
-        const float g = bypassed ? 0.0f : std::clamp(m_bandGainDb[i], -kPlotRangeDb, kPlotRangeDb);
-        const float y0 = gy(0.0f), y1 = gy(g);
-        renderer.fillRect(NUIRect(cx - bw * 0.5f, std::min(y0, y1), bw, std::abs(y1 - y0)),
-                          bypassed ? c.inkOff : g >= 0.0f ? c.meter : c.warn);
-        char buf[24];
-        std::snprintf(buf, sizeof(buf), "%s%.1f dB", g >= 0.0f ? "+" : "", static_cast<double>(g));
-        const float tw = renderer.measureText(buf, 11.0f).width;
-        EditorKit::drawTextLeft(renderer, buf, cx - tw * 0.5f, p.y + 10.0f, 11.0f, c.ink);
-        const float nw = renderer.measureText(names[i], 9.0f).width + 8.0f;
-        EditorKit::drawCaps(renderer, names[i], cx - nw * 0.5f, p.bottom() - 8.0f, 9.0f, c.inkMuted);
+        const float g = bypassed ? 0.0f : m_bandGainDb[i];
+        char buf[32];
+        std::snprintf(buf, sizeof(buf), "%s %+.1f dB", names[i], static_cast<double>(g));
+        const float half = renderer.measureText(buf, 11.0f).width * 0.5f;
+        const float cx = std::clamp((xs[i] + xs[i + 1]) * 0.5f, p.x + half, p.right() - half);
+        EditorKit::drawTextLeft(renderer, buf, cx - half, m_well.y + 14.0f, 11.0f,
+                                std::fabs(g) < 0.05f ? c.inkMuted : g > 0.0f ? c.meter : c.warn);
     }
 
-    // Crossover handles: 2 px line and a 10 px head, the same parameters the two Crossover knobs set.
+    // Crossover handles: a line and a round head, the same parameters the two Crossover knobs set.
     const NUIPoint* mouse = hoverPoint();
     for (int i = 0; i < 2; ++i) {
         const float xx = std::round(xs[i + 1]);
         const bool hot = m_dragCrossover == i ||
-                         (mouse && std::abs(mouse->x - xx) <= kHandleHit && mouse->y >= p.y - 2.0f &&
+                         (mouse && std::abs(mouse->x - xx) <= kHandleHit && mouse->y >= p.y - kHandleHit &&
                           mouse->y <= p.bottom());
         const NUIColor col = hot ? c.primaryHover : bypassed ? c.inkOff : c.primary;
-        renderer.fillRect(NUIRect(xx - 1.0f, p.y, 2.0f, p.height), col);
-        renderer.fillRect(NUIRect(xx - 5.0f, p.y - 2.0f, 10.0f, 10.0f), col);
+        renderer.fillRect(NUIRect(xx - 0.5f, p.y, 1.0f, p.height), col);
+        renderer.fillCircle({xx, p.y}, hot ? 6.0f : 5.0f, col);
     }
 }
 
@@ -128,6 +125,9 @@ void AestraOTTEditor::drawContent(NUIRenderer& renderer, const NUIRect& contentR
     layoutControls();
     const bool bypassed = EditorKit::isBypassed(*m_instance, AestraOTT::kBypass);
     drawBands(renderer, bypassed);
+    const auto c = EditorKit::emberColors();
+    EditorKit::drawLegend(renderer, m_well.right(), m_well.y - 14.0f,
+                          {{c.inkSoft, "Your sound"}, {c.meter, "Lifted"}, {c.warn, "Pressed down"}});
     m_board.draw(renderer, *m_instance, hoverPoint(), knobDragParam(), bypassed);
 }
 
@@ -155,10 +155,15 @@ bool AestraOTTEditor::onMouseEvent(const NUIMouseEvent& event) {
         }
         return true;
     }
-    if (event.pressed && event.button == NUIMouseButton::Left && event.position.y >= m_plot.y - 2.0f &&
+    if (event.pressed && event.button == NUIMouseButton::Left && event.position.y >= m_plot.y - kHandleHit &&
         event.position.y <= m_plot.bottom()) {
         for (int i = 0; i < 2; ++i)
             if (std::abs(event.position.x - crossoverX(i)) <= kHandleHit) {
+                if (event.doubleClick) {
+                    EditorKit::resetParameter(*m_instance, i == 0 ? AestraOTT::kXoverLow : AestraOTT::kXoverHigh);
+                    setDirty();
+                    return true;
+                }
                 m_dragCrossover = i;
                 return true;
             }

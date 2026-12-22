@@ -41,6 +41,7 @@ public:
     bool initialize(double sampleRate, uint32_t maxBlockSize) override {
         (void)maxBlockSize;
         m_sampleRate = std::max(1.0, sampleRate);
+        pictureFeed()->setSampleRate(m_sampleRate);
         seedDefaultsOnce();
         const uint32_t maxGrainSamples =
             std::max(8u, static_cast<uint32_t>(std::ceil(kMaxGrainMilliseconds * 0.001 * m_sampleRate)));
@@ -304,6 +305,7 @@ public:
         m_writePos = writePos;
         m_tapPhase = tapPhase;
         m_motionPhase = motionPhase;
+        m_shownMotionPhase.store(motionPhase, std::memory_order_relaxed);
         m_pitchSmoothed = pitchSmoothed;
         m_grainSmoothed = grainSmoothed;
         m_mixSmoothed = mixSmoothed;
@@ -404,6 +406,8 @@ public:
     bool resizeEditor(int, int) override { return false; }
 
     const PluginInfo& getInfo() const override { return m_info; }
+    /// Where the Motion wave is in its cycle now, 0..1, for the editor's picture.
+    float getMotionPhase() const { return m_shownMotionPhase.load(std::memory_order_relaxed); }
     uint32_t getLatencySamples() const override { return m_latencySamples; }
     uint32_t getTailSamples() const override { return m_latencySamples * 2u; }
     WatchdogStats getWatchdogStats() const override { return {}; }
@@ -472,6 +476,7 @@ private:
     int m_writePos = 0;
     std::array<float, kTapCount> m_tapPhase{0.0f, 0.5f};
     float m_motionPhase = 0.0f;
+    std::atomic<float> m_shownMotionPhase{0.0f};
 
     // Smoothed automatable params. Drift reads Pitch/Grain/Mix per-sample; without
     // smoothing, automating Mix (a dry/wet gain crossfade) or Pitch/Grain zippers.

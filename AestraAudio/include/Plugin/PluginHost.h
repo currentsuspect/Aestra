@@ -105,6 +105,8 @@ struct PluginParameter {
     uint32_t stepCount = 0; ///< 0 = continuous, >0 = stepped
 };
 
+class PluginPictureFeed;
+
 /**
  * @brief Abstract plugin instance interface
  *
@@ -179,6 +181,9 @@ public:
     virtual void process(const float* const* inputs, float** outputs, uint32_t numInputChannels,
                          uint32_t numOutputChannels, uint32_t numFrames, const MidiBuffer* midiInput = nullptr,
                          MidiBuffer* midiOutput = nullptr) = 0;
+
+    /// Where the effect chain leaves this plugin's sound for its editor's picture; null when it draws none.
+    virtual PluginPictureFeed* pictureFeed() noexcept { return nullptr; }
 
     // ==============================
     // Parameters
