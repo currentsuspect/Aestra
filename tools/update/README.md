@@ -39,8 +39,12 @@ Settings when you say so. The feed is signed; the app trusts the signature, not 
   A changed build needs a new version. If a publish stops part-way, re-run it to finish. A file stored before R2 kept
   its SHA-256 is hashed as it streams from the bucket, so re-uploading the same bytes succeeds for it too. A write that
   fails for any other reason than a wrong SHA-256 gets HTTP 503 and the scripts retry it. If a name ever holds the
-  wrong bytes (the upload key is the only way to write one), only someone with access to the Cloudflare account can
-  clear it: `wrangler r2 object delete aestra-releases/stable/<platform>/<file> --remote`, then publish again.
+  wrong bytes (the upload key is the only way to write one), publish the right build under a new version, hence a new
+  file name, and leave the wrong one unnamed by any pointer. Do not delete it and re-upload under the same name:
+  Cloudflare's edge and browsers may still hold the wrong copy at that URL for up to a year.
+- `/download/<platform>` also checks, on each redirect, that the named installer still has the size and SHA-256 that
+  were signed. If it was replaced some other way (for example while an older Worker without the published-once rule
+  was deployed), the link answers 503 instead of sending people unsigned bytes; publish a new version to recover.
 - `installer.json` is signed with the update signing key, like the feed (`{payload, signature}`, payload carrying
   `kind: "installer"` and the platform). The Worker checks it with `UPDATE_PUBLIC_KEY` (wrangler.toml, the public half
   in `AestraLicense/update_public_key.hex`), so the upload key alone cannot change what the website's buttons give

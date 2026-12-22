@@ -448,6 +448,9 @@ test('versions order as the app orders them', async () => {
   assert.equal(compareVersions('0.9.0-9007199254740993', '0.9.0-9007199254740992'), 1);
   assert.equal(compareVersions('0.9.0-99999999999999999999', '0.9.0-100000000000000000000'), -1);
   assert.equal(compareVersions('0.9.0-9007199254740993', '0.9.0-9007199254740993'), 0);
+  assert.equal(compareVersions('9007199254740992.0.0', '9007199254740993.0.0'), -1);
+  assert.equal(compareVersions('0.9007199254740993.0', '0.9007199254740992.0'), 1);
+  assert.equal(compareVersions('1.0', '1.0.0'), 0);
 });
 
 test('the download link follows only a signed pointer, to the file its signature names', async () => {
@@ -477,17 +480,30 @@ test('two pointer uploads at once cannot leave the older one live', async () => 
   assert.equal((await send(pointer('Aestra-0.9.0-beta.1-windows-x64-setup.exe', 3))).status, 200);
   // Both read beta.1 as live and pass the version check; the newer one writes first.
   const realPut = env.RELEASES.put.bind(env.RELEASES);
-  let release;
+  let release, entered;
   const gate = new Promise((r) => { release = r; });
+  const atGate = new Promise((r) => { entered = r; });
   let held = false;
   env.RELEASES.put = async (key, body, opts) => {
-    if (!held && key.endsWith('installer.json') && String(body).includes('beta.1')) { held = true; await gate; }
+    if (!held && key.endsWith('installer.json') && String(body).includes('beta.1')) { held = true; entered(); await gate; }
     return realPut(key, body, opts);
   };
   const again = send(pointer(SETUP, 3)); // the older (same as live) publish, held at its write
-  await new Promise((r) => setTimeout(r, 10));
+  await atGate; // it has passed the version check and is about to write
   assert.equal((await send(pointer(NEW, 3, '0.9.0-beta.2', sha('MZ2')))).status, 200);
   release();
   assert.equal((await again).status, 409, 'the pointer changed under it, so it is refused, not written');
   assert.equal((await worker.fetch(req('GET', '/download/windows'), env)).headers.get('location'), `/stable/windows-x64/${NEW}`);
+});
+
+test('the download link stops if the installer no longer matches its signed pointer', async () => {
+  const env = setup();
+  await env.RELEASES.put(`stable/windows-x64/${SETUP}`, 'MZ!', { sha256: sha('MZ!') });
+  assert.equal((await worker.fetch(req('PUT', '/stable/windows-x64/installer.json', up, pointer(SETUP, 3)), env)).status, 200);
+  assert.equal((await worker.fetch(req('GET', '/download/windows'), env)).status, 302);
+  // Replaced behind the Worker's back (an older Worker had no published-once rule): same size, other bytes.
+  await env.RELEASES.put(`stable/windows-x64/${SETUP}`, 'MZ?', { sha256: sha('MZ?') });
+  assert.equal((await worker.fetch(req('GET', '/download/windows'), env)).status, 503);
+  await env.RELEASES.put(`stable/windows-x64/${SETUP}`, 'MZ?'); // and without a stored checksum
+  assert.equal((await worker.fetch(req('GET', '/download/windows'), env)).status, 503);
 });
