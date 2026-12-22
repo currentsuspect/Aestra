@@ -304,7 +304,7 @@ public:
         {kStereoShift, "Stereo", "STR", "", 0.5f, 0.0f, 1.0f, true},
         {kModDepth, "Mod Depth", "MOD", "", 0.0f, 0.0f, 1.0f, true},
         {kModRate, "Mod Rate", "RATE", "Hz", 0.1f, 0.0f, 1.0f, true},
-        {kMix, "Mix", "MIX", "%", 1.0f, 0.0f, 1.0f, true},
+        {kMix, "Mix", "MIX", "%", 0.3f, 0.0f, 1.0f, true}, // 1.0 was the echo without the sound (2026-12-22)
         {kBypass, "Bypass", "BYP", "", 0.0f, 0.0f, 1.0f, true, true, false, 1},
         {kSyncMode, "Sync", "SYNC", "", 0.0f, 0.0f, 1.0f, true, false, false, 1},
         {kNoteDivision, "Division", "DIV", "", static_cast<float>(kDiv1_8) / 12.0f, 0.0f, 1.0f, true, false, false, 12},

@@ -103,6 +103,9 @@ struct PluginParameter {
     bool isReadOnly = false;   ///< Read-only (output only)
 
     uint32_t stepCount = 0; ///< 0 = continuous, >0 = stepped
+
+    /// Something the player does, not part of the sound (Verb's Freeze): like bypass, a preset never touches it.
+    bool isPerformance = false;
 };
 
 class PluginPictureFeed;

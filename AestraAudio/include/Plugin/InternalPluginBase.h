@@ -35,6 +35,7 @@ struct ParamSpec {
     bool isBypass = false;
     bool isReadOnly = false;
     uint32_t stepCount = 0;
+    bool isPerformance = false; ///< see PluginParameter::isPerformance
 };
 
 /// Ceiling on a built-in's parameter count. The base's storage reserves this
@@ -193,7 +194,8 @@ public:
                                              spec.isAutomatable,
                                              spec.isBypass,
                                              spec.isReadOnly,
-                                             spec.stepCount});
+                                             spec.stepCount,
+                                             spec.isPerformance});
         }
         return params;
     }

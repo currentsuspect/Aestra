@@ -998,7 +998,7 @@ public:
         {kMode, "Mode", "MOD", "", 0.0f, 0.0f, 1.0f, true, false, false, kModeCount - 1},
         {kLowCut, "Low Cut", "LO", "Hz", 0.0f, 0.0f, 1.0f, true},
         {kHighCut, "High Cut", "HI", "Hz", 1.0f, 0.0f, 1.0f, true},
-        {kFreeze, "Freeze", "FRZ", "", 0.0f, 0.0f, 1.0f, true, false, false, 1},
+        {kFreeze, "Freeze", "FRZ", "", 0.0f, 0.0f, 1.0f, true, false, false, 1, true},
         {kAttack, "Attack", "ATK", "", 0.0f, 0.0f, 1.0f, true},
         {kShape, "Shape", "SHP", "", 0.5f, 0.0f, 1.0f, true},
         {kPredelaySync, "Pre Sync", "PSYNC", "", 0.0f, 0.0f, 1.0f, true, false, false, kPredelaySyncCount - 1},
