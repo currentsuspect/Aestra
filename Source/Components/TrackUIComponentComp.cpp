@@ -249,8 +249,10 @@ void TrackUIComponent::drawCompOverlay(AestraUI::NUIRenderer& renderer, const Ae
             double cursor = clip.startBeat;
             auto shade = [&](double a, double b) {
                 const float x0 = std::max(xOf(a), gridStart), x1 = std::min(xOf(b), bounds.right());
-                if (x1 > x0)
-                    renderer.fillRect(AestraUI::NUIRect(x0, bounds.y, x1 - x0, bounds.height), dim);
+                if (x1 <= x0) return;
+                constexpr float kNameBand = 13.0f; // the clip's name keeps more of itself than the waveform does
+                renderer.fillRect(AestraUI::NUIRect(x0, bounds.y, x1 - x0, kNameBand), dim.withAlpha(0.38f));
+                renderer.fillRect(AestraUI::NUIRect(x0, bounds.y + kNameBand, x1 - x0, bounds.height - kNameBand), dim);
             };
             for (const CompRange& r : track->comp.ranges()) {
                 if (r.laneId != m_laneId || r.endBeat <= clip.startBeat || r.startBeat >= clip.endBeat())
