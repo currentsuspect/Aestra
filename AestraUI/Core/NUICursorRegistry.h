@@ -124,7 +124,8 @@ inline const char* nuiCursorSvg(NUICursorStyle style) {
 }
 
 /**
- * @brief The glyph for the surface it is drawn over: on dark surfaces fill and outline swap.
+ * @brief The glyph in two given colours ("#rrggbb"). The app passes the theme's (NUICursorInk.h): the ground as the
+ * fill and the text as the outline, so on dark surfaces fill and outline are the drawing's swapped.
  *
  * Every glyph is a white fill with a thin near-black outline. On light surfaces the outline
  * carries the silhouette and the cursor reads crisply. On dark surfaces that outline vanishes into
@@ -132,26 +133,43 @@ inline const char* nuiCursorSvg(NUICursorStyle style) {
  * small and is harder to aim (owner, 2026-09-24). Swapping the two keeps the outline, the part that
  * contrasts with the surface, as the silhouette in both themes. The drop shadow is unchanged.
  */
-inline std::string nuiCursorSvgForSurface(NUICursorStyle style, bool darkSurface) {
-    const char* svg = nuiCursorSvg(style);
+inline std::string nuiCursorSvgInked(const char* svg, const std::string& fill, const std::string& edge) {
     if (svg == nullptr) {
         return {};
     }
     std::string out(svg);
-    if (!darkSurface) {
-        return out;
-    }
     // Exact quoted tokens only, via a placeholder, so no other colour can be touched.
     const auto replaceAll = [&out](const std::string& from, const std::string& to) {
         for (size_t pos = out.find(from); pos != std::string::npos; pos = out.find(from, pos + to.size())) {
             out.replace(pos, from.size(), to);
         }
     };
-    replaceAll("\"#fff\"", "\"@INK@\"");
-    replaceAll("\"#141416\"", "\"#fff\"");
-    replaceAll("\"@INK@\"", "\"#141416\"");
+    replaceAll("\"#fff\"", "\"@FILL@\"");
+    replaceAll("\"#141416\"", "\"" + edge + "\"");
+    replaceAll("\"@FILL@\"", "\"" + fill + "\"");
     return out;
 }
+
+inline std::string nuiCursorSvgInked(NUICursorStyle style, const std::string& fill, const std::string& edge) {
+    return nuiCursorSvgInked(nuiCursorSvg(style), fill, edge);
+}
+
+// The timeline's tools, drawn like the glyphs above and centred on the pointer: a clip parted by the blade, a speaker
+// with a cross, and four arrows (Draw over a clip moves it).
+inline constexpr const char* kNuiSplitCursorSvg =
+    R"SVG(<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">)SVG"
+    R"SVG(<g fill="#fff" stroke="#141416" stroke-width="1.35"><rect x="2" y="6.5" width="7.4" height="11" rx="1.6"/><rect x="14.6" y="6.5" width="7.4" height="11" rx="1.6"/></g>)SVG"
+    R"SVG(<path d="M12 3 V21" stroke="#141416" stroke-width="1.6" stroke-linecap="round"/>)SVG"
+    R"SVG(</svg>)SVG";
+inline constexpr const char* kNuiMuteCursorSvg =
+    R"SVG(<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">)SVG"
+    R"SVG(<path d="M2.4 9.2 V14.8 H5.8 L10.8 19 V5 L5.8 9.2 Z" fill="#fff" stroke="#141416" stroke-width="1.35" stroke-linejoin="round"/>)SVG"
+    R"SVG(<path d="M15 8.8 L21.4 15.2 M21.4 8.8 L15 15.2" stroke="#141416" stroke-width="1.8" stroke-linecap="round"/>)SVG"
+    R"SVG(</svg>)SVG";
+inline constexpr const char* kNuiMoveCursorSvg =
+    R"SVG(<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">)SVG"
+    R"SVG(<path d="M12 1.6 L15.8 5.8 H13.4 V10.6 H18.2 V8.2 L22.4 12 L18.2 15.8 V13.4 H13.4 V18.2 H15.8 L12 22.4 L8.2 18.2 H10.6 V13.4 H5.8 V15.8 L1.6 12 L5.8 8.2 V10.6 H10.6 V5.8 H8.2 Z" fill="#fff" stroke="#141416" stroke-width="1.35" stroke-linejoin="round"/>)SVG"
+    R"SVG(</svg>)SVG";
 
 /** @brief Where the click lands inside a glyph, in its 24x24 viewBox. The overlay renderer
  *  offsets each glyph by this so the hotspot sits on the pointer. */

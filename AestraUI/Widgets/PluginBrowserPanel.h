@@ -291,7 +291,7 @@ private:
     float m_targetScrollOffset = 0.0f;
 
     // Star hit rects (parallel to m_filteredPlugins, rebuilt each render)
-    std::vector<NUIRect> m_starRects;
+    std::vector<NUIRect> m_favoriteRects;
 
     // Scanning
     bool m_scanning = false;

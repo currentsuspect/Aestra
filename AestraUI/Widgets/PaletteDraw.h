@@ -54,8 +54,5 @@ inline constexpr const char* kSearchSvg =
     R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/></svg>)";
 inline constexpr const char* kCloseSvg =
     R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>)";
-/// A solid star (the favourite mark): one silhouette, as the house rules want at 14px.
-inline constexpr const char* kStarSvg =
-    R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>)";
 
 } // namespace AestraUI::PaletteDraw

@@ -398,6 +398,8 @@ public:
     ::AestraUI::DropResult placeDrop(const ::AestraUI::DragData& data, const ::AestraUI::NUIPoint& position);
     ::AestraUI::NUIRect getDropBounds() const override { return getBounds(); }
     bool drawsLandingPreview() const override { return true; }
+    /// An Aestra project dropped anywhere on the timeline: open it.
+    void setOnProjectDropped(std::function<void(const std::string&)> cb) { m_onProjectDropped = std::move(cb); }
     /// A dropped file that turned out not to load, with what to tell the producer.
     void setOnImportFailed(std::function<void(const std::string&)> cb) { m_onImportFailed = std::move(cb); }
 
@@ -612,11 +614,6 @@ private:
     std::shared_ptr<::AestraUI::NUIIcon> m_multiSelectToolIcon;
     std::shared_ptr<::AestraUI::NUIIcon> m_paintToolIcon;  // Paint/stamp tool icon
     std::shared_ptr<::AestraUI::NUIIcon> m_muteToolIcon;
-    std::shared_ptr<::AestraUI::NUIIcon> m_moveCursorIcon; // Move (4-way arrow) cursor for Paint tool hovering clips
-    std::shared_ptr<::AestraUI::NUIIcon> m_trimCursorIcon; // Canonical horizontal stretch cursor (registry SVG)
-    std::shared_ptr<::AestraUI::NUIIcon> m_resizeCursorIcon; // Canonical ResizeEW registry glyph (minimap resize)
-    std::shared_ptr<::AestraUI::NUIIcon> m_grabCursorIcon; // Canonical hand glyph (ruler/minimap-pan grab)
-    std::shared_ptr<::AestraUI::NUIIcon> m_grabbingCursorIcon; // Closed hand while a ruler/minimap drag is live
 
     std::shared_ptr<::AestraUI::NUIContextMenu> m_activeContextMenu; // Keep track for cleanup
 
@@ -1032,7 +1029,6 @@ private:
     int trackResizeEdgeAt(const ::AestraUI::NUIPoint& windowPos) const;
     /// A press on a header's bottom edge starts a resize (double-click resets it); the drag and release follow.
     bool handleTrackResizeMouse(const ::AestraUI::NUIMouseEvent& event, bool doubleClick);
-    std::shared_ptr<::AestraUI::NUIIcon> m_resizeNSCursorIcon;
 
     // Split tool
     void performSplitAtPosition(int trackIndex, double timeSeconds);
@@ -1083,6 +1079,7 @@ private:
     };
     std::vector<LandedClip> m_landedClips;
     std::function<void(const std::string&)> m_onImportFailed;
+    std::function<void(const std::string&)> m_onProjectDropped;
     void renderLandedClips(AestraUI::NUIRenderer& renderer);
     void noteClipLanded(const PlaylistLaneID& lane, double startBeat, double durationBeats);
     /// The dragged content's length on this timeline, 0 when it is not known before decoding.

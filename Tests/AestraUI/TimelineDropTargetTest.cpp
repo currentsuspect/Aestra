@@ -205,9 +205,29 @@ void testTheNumberIsTheTracksPlace() {
     check(place == 3, "three rows were numbered");
 }
 
+// Owner, 2026-12-22: dragging an .aes onto the timeline did nothing. It opens, wherever on the timeline it lands.
+void testAProjectDroppedOnTheTimelineOpens() {
+    Fixture f;
+    f.build(1);
+    std::string opened;
+    f.manager->setOnProjectDropped([&](const std::string& path) { opened = path; });
+    AestraUI::DragData data;
+    data.type = AestraUI::DragDataType::Project;
+    data.filePath = "/songs/Fiesta.aes";
+    const float x = AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth + 200.0f;
+    for (const float y : {200.0f, 590.0f}) {
+        opened.clear();
+        check(f.manager->onDragEnter(data, {x, y}) == AestraUI::DropFeedback::Copy &&
+                  f.manager->onDragOver(data, {x, y}) == AestraUI::DropFeedback::Copy, "the timeline says yes to a project");
+        check(f.manager->onDrop(data, {x, y}).accepted && opened == data.filePath, "and opens it");
+        check(f.laneCount() == 1 && f.usedTrackNumber() == 0, "without making a track or a clip of it");
+    }
+}
+
 } // namespace
 
 int main() {
+    testAProjectDroppedOnTheTimelineOpens();
     testAnAddedTrackIsInViewUntilHidden();
     testFirstDropLandsOnTrackOneAndTheNextOnTrackTwo(false);
     testFirstDropLandsOnTrackOneAndTheNextOnTrackTwo(true);

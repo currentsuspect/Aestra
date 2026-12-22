@@ -587,7 +587,7 @@ void AestraContent::setupTrackManagerUI() {
     });
 
     // Wire up TrackManagerUI internal toggles to centralized authority (v3.1)
-    m_trackManagerUI->setOnImportFailed([this](const std::string& message) { showToast(message); });
+    m_trackManagerUI->setOnImportFailed([this](const std::string& message) { showToast(message); }); m_trackManagerUI->setOnProjectDropped([this](const std::string& path) { if (onOpenProjectRequested) onOpenProjectRequested(path); });
     m_trackManagerUI->setOnToggleMixer([this]() { toggleView(Audio::ViewType::Mixer); });
     m_trackManagerUI->setOnTogglePianoRoll([this]() { toggleView(Audio::ViewType::PianoRoll); });
     m_trackManagerUI->setOnOpenPatternInPianoRoll(

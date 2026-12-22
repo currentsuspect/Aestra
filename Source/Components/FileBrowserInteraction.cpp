@@ -231,9 +231,11 @@ bool FileBrowser::handleDragInitiation(const NUIMouseEvent& event, const std::ve
 	        if (dist >= dragManager.getDragThreshold()) {
 	            const FileItem* dragFile = view[dragSourceIndex_];
 
-	            if (!dragFile->isDirectory && dragFile->type != FileType::ProjectFile && FileFilter::isAllowed(dragFile->path)) { // a project is opened, not dropped
+	            if (!dragFile->isDirectory && FileFilter::isAllowed(dragFile->path)) {
 	                AestraUI::DragData dragData;
-	                if (dragFile->type == FileType::MidiFile) {
+	                if (dragFile->type == FileType::ProjectFile) {
+	                    dragData.type = AestraUI::DragDataType::Project;
+	                } else if (dragFile->type == FileType::MidiFile) {
 	                    dragData.type = AestraUI::DragDataType::MidiClip;
 	                } else {
 	                    dragData.type = AestraUI::DragDataType::File;
@@ -403,7 +405,7 @@ bool FileBrowser::handleListMouse(const NUIMouseEvent& event, const std::vector<
                 const FileItem* hoveredItem =
                     hoveredIndex_ >= 0 && hoveredIndex_ < static_cast<int>(view.size()) ? view[hoveredIndex_] : nullptr;
                 const bool canDrag = hoveredItem && !hoveredItem->isDirectory && !hoveredItem->isPlaceholder &&
-                                     hoveredItem->type != FileType::ProjectFile && FileFilter::isAllowed(hoveredItem->path);
+                                     FileFilter::isAllowed(hoveredItem->path);
                 m_platformBridge->setCursorStyle(canDrag ? NUICursorStyle::Grab
                                                          : hoveredItem ? NUICursorStyle::Hand : NUICursorStyle::Arrow);
             }
@@ -484,7 +486,7 @@ bool FileBrowser::handleListMouse(const NUIMouseEvent& event, const std::vector<
 	                }
 
 		                // Store drag potential state for allowed files
-		                if (!clickedFile->isDirectory && clickedFile->type != FileType::ProjectFile && FileFilter::isAllowed(clickedFile->path)) {
+		                if (!clickedFile->isDirectory && FileFilter::isAllowed(clickedFile->path)) {
 		                    dragPotential_ = true;
 	                    dragSourceIndex_ = itemIndex;
 	                    dragStartPos_ = event.position;

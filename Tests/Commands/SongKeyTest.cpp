@@ -151,7 +151,7 @@ int main() {
         check(s.key().empty(), "the only part muted, nothing is offered (" + s.key() + ")");
     }
     {
-        Song s; // eight files take a while to listen to; the song is transposed meanwhile
+        Song s; // eight files take a while to listen to; notes in another key are added meanwhile
         for (int i = 0; i < 8; ++i)
             s.place(s.audio(kFMinor));
         SongKeyWatch watch;
@@ -159,16 +159,19 @@ int main() {
         watch.update(s.tm, now);
         now += SongKeyWatch::kSettle + std::chrono::milliseconds(1);
         watch.update(s.tm, now); // the listening starts
-        ProjectHarmony up;
-        up.transposeSemitones = 2;
-        s.tm.getUnitManager().setHarmony(up);
-        bool old = false;
-        const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(4);
-        while (std::chrono::steady_clock::now() < limit && !old) {
-            old = watch.update(s.tm, now).valid();
+        s.place(s.midi(s.unit(UnitType::Instrument), kDMajor)); // written notes outrank audio
+        s.tm.markModified(); // as every command does
+        watch.update(s.tm, now); // the edit is seen
+        now += SongKeyWatch::kSettle + std::chrono::milliseconds(1);
+        std::string first;
+        const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(60);
+        while (std::chrono::steady_clock::now() < limit && first.empty()) {
+            const Key& guess = watch.update(s.tm, now);
+            if (guess.valid())
+                first = guess.name();
             std::this_thread::sleep_for(std::chrono::milliseconds(2));
         }
-        check(!old, "an answer about the song as it was before an edit is dropped");
+        check(first == "D major", "an answer about the song as it was before an edit is dropped: the first one offered is the new key (" + first + ")");
     }
     {
         Song s;

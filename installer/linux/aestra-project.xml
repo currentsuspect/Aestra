@@ -2,6 +2,7 @@
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-aestra-project">
     <comment>Aestra project</comment>
+    <icon name="studio.aestra.Aestra"/>
     <glob pattern="*.aes" case-sensitive="true"/>
   </mime-type>
 </mime-info>

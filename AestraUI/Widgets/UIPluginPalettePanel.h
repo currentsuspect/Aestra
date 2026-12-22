@@ -123,7 +123,7 @@ private:
     std::vector<Chip> m_chips;
     std::string m_makersNote; // "+12 makers: type a name" when the maker chips ran out of rows
     NUIPoint m_makersNoteAt;
-    NUIRect m_box, m_list, m_detail, m_close, m_insertButton, m_starButton;
+    NUIRect m_box, m_list, m_detail, m_close, m_insertButton, m_favoriteButton;
     std::vector<std::pair<NUIRect, std::string>> m_variantButtons;
     NUIDoubleClickTracker m_doubleClick;
     int m_lastPressedRow{-1};

@@ -512,7 +512,7 @@ void AestraApp::initializeContent() {
     m_content = std::make_shared<AestraContent>();
     m_content->setPlatformBridge(m_windowManager->getWindow());
     m_content->onOpenProjectRequested = [this](const std::string& path) {
-        confirmLeaveProject("opening another project", [this, path]() { openProjectWithProgress(path); });
+        enqueueMainThreadTask([this, path] { confirmLeaveProject("opening another project", [this, path]() { openProjectWithProgress(path); }); }); // not inside the click or drop that asked
     };
     m_content->setAudioStatus(m_audioController->isInitialized());
     if (m_audioController->getEngine()) {

@@ -50,6 +50,7 @@ AestraUI::DropFeedback TrackManagerUI::onDragEnter(const AestraUI::DragData& dat
     // mixer and never imply a Playlist-lane/mixer-insert association. (Timeline clip
     // moves are an internal mouse drag, not a DragData transfer — see
     // m_draggedClipId.)
+    if (data.type == AestraUI::DragDataType::Project) return AestraUI::DropFeedback::Copy; // opens; it has no place on a track
     if (data.type != AestraUI::DragDataType::File && data.type != AestraUI::DragDataType::MidiClip &&
         data.type != AestraUI::DragDataType::Pattern) {
         return AestraUI::DropFeedback::Invalid;
@@ -87,6 +88,7 @@ AestraUI::DropFeedback TrackManagerUI::onDragOver(const AestraUI::DragData& data
     // Same payload allowlist as onDragEnter. Without it, dragging an effect across
     // the timeline showed Copy feedback for the whole traverse — onDragEnter refused
     // it and onDrop refuses it, but the cursor said it would land.
+    if (data.type == AestraUI::DragDataType::Project) return AestraUI::DropFeedback::Copy;
     if (data.type != AestraUI::DragDataType::File && data.type != AestraUI::DragDataType::MidiClip &&
         data.type != AestraUI::DragDataType::Pattern) {
         if (m_showDropPreview) {
@@ -173,6 +175,13 @@ AestraUI::DropResult TrackManagerUI::onDrop(const AestraUI::DragData& data, cons
 
 AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) {
     AestraUI::DropResult result;
+    if (data.type == AestraUI::DragDataType::Project) {
+        clearDropPreview();
+        result.accepted = static_cast<bool>(m_onProjectDropped);
+        result.message = result.accepted ? "Opening the project" : "Nothing opens projects here";
+        if (result.accepted) m_onProjectDropped(data.filePath);
+        return result;
+    }
 
     // 1. Calculate drop location
     int laneIndex = getTrackAtPosition(position.y);

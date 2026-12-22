@@ -18,6 +18,7 @@ class NUIRenderer;
 enum class DragDataType {
     None,
     File,           // File from browser (path string)
+    Project,        // Aestra project from the browser: dropped on the timeline, it opens
     MidiClip,       // MIDI clip being moved
     Pattern,        // Pattern from browser (to timeline)
     Plugin,         // Plugin from browser

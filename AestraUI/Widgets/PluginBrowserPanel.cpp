@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
 #include "PluginBrowserPanel.h"
+#include "PaletteDraw.h"
+#include "../Core/NUIGlyphs.h"
 #include "NUIWheel.h"
 #include "../Platform/NUIPlatformBridge.h"
 #include "NUIRenderer.h"
@@ -58,8 +60,8 @@ namespace Colors {
     NUIColor pillInactiveText() { return NUIThemeManager::getInstance().getColor("textSecondary"); }
 
     // Favorite star
-    NUIColor starActive() { return NUIThemeManager::getInstance().getColor("accentText"); }
-    NUIColor starGhost() { return NUIThemeManager::getInstance().getColor("controlGuide"); }
+    NUIColor favorite() { return NUIThemeManager::getInstance().getColor("textPrimary"); }
+    NUIColor favoriteGhost() { return NUIThemeManager::getInstance().getColor("textMuted"); }
 }
 
 namespace {
@@ -210,7 +212,7 @@ void PluginBrowserPanel::renderPluginList(NUIRenderer& renderer) {
     renderer.setClipRect({bounds.x + 8.0f, listTop, bounds.width - 12.0f, listHeight});
 
     // Rebuild star rects each render
-    m_starRects.assign(m_filteredPlugins.size(), NUIRect{});
+    m_favoriteRects.assign(m_filteredPlugins.size(), NUIRect{});
 
     float yOffset = listTop - m_scrollOffset;
 
@@ -262,18 +264,15 @@ void PluginBrowserPanel::renderPluginRow(NUIRenderer& renderer,
         renderer.fillRect(rowRect, NUIThemeManager::getInstance().getColor("surfaceTertiary"));
     }
 
-    // Star rect (for hit-testing)
-    float starX = rowRect.x + 4;
-    float starY = rowRect.y + (rowRect.height - 14) * 0.5f;
-    float starSize = 14.0f;
-    m_starRects[index] = {starX, starY, starSize, starSize};
+    // Favourite heart (for hit-testing)
+    float heartX = rowRect.x + 4;
+    float heartY = rowRect.y + (rowRect.height - 14) * 0.5f;
+    float heartSize = 14.0f;
+    m_favoriteRects[index] = {heartX, heartY, heartSize, heartSize};
 
-    // Render star
-    if (plugin.isFavorite) {
-        renderer.drawText("\xe2\x98\x85", {starX + 1, starY + 1}, 12.0f, Colors::starActive());
-    } else if (index == m_hoveredRow) {
-        renderer.drawText("\xe2\x98\x85", {starX + 1, starY + 1}, 12.0f, Colors::starGhost());
-    }
+    if (plugin.isFavorite || index == m_hoveredRow)
+        PaletteDraw::icon(renderer, plugin.isFavorite ? Glyphs::kHeart : Glyphs::kHeartLine, {heartX + 1.0f, heartY + 1.0f, 12.0f, 12.0f},
+                          plugin.isFavorite ? Colors::favorite() : Colors::favoriteGhost());
 
     // Type swatch: a 4 px bar in the type's colour (the same swatch language as the Arsenal rows and the pattern list).
     float dotX = rowRect.x + 22;
@@ -413,7 +412,7 @@ bool PluginBrowserPanel::onMouseEvent(const NUIMouseEvent& event) {
                 // The list takes keyboard focus so arrows/Enter navigate it.
                 setFocused(true);
                 // Check star hit first
-                if (rowIndex < static_cast<int>(m_starRects.size()) && m_starRects[rowIndex].contains(mx, my)) {
+                if (rowIndex < static_cast<int>(m_favoriteRects.size()) && m_favoriteRects[rowIndex].contains(mx, my)) {
                     toggleFavorite(m_filteredPlugins[rowIndex].id);
                     repaint();
                     return true;
