@@ -434,6 +434,8 @@ int main() {
         rig.frame();
         check(near(centre(kick).x, held.x, 1) && near(centre(kick).y, held.y, 1), "Escape puts a held box back");
 
+        check(rig.map->isFocused(), "a press gives the map the keyboard, so F and Escape reach it");
+
         // A box held at the edge scrolls the ground under it.
         const auto c = centre(kick);
         const float others = rig.map->boxRect(bus).y;

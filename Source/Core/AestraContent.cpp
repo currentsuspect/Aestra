@@ -2814,7 +2814,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
                 AestraUI::NUIRect allowed = computePlacementRegion();
                 m_routingMapPanel->setBounds(allowed);
                 m_routingMapPanel->setVisible(true);
-                m_routingMapPanel->bringToFrontPriority();
+                m_routingMapPanel->bringToFrontPriority(); m_routingMapPanel->setFocused(true);
                 m_routingMapPanel->setDirty(true);
             }
             // Keep mixer visible so user still sees context. The centralized
@@ -2835,7 +2835,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
             if (isRoutingMap) {
                 m_routingMapPanel->setVisible(true);
             } else if (previousFocus == ViewFocus::RoutingMap) {
-                m_routingMapPanel->setVisible(false);
+                m_routingMapPanel->setVisible(false); m_routingMapPanel->setFocused(false);
             }
         }
 

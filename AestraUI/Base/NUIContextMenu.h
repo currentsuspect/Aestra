@@ -325,6 +325,7 @@ private:
     float rowHeight(int index) const;                ///< each kind of row has its own height (header, choice, rule)
     NUIRect choiceTrack(int index) const;            ///< where a Choice row's chips sit
     int choiceAt(int index, float x) const;          ///< which chip of a Choice row is under @p x, or -1
+    static std::string headerCaps(std::string text); ///< a header as it is drawn: in capitals
     void drawHeader(NUIRenderer& renderer, const std::shared_ptr<NUIContextMenuItem>& item, int index);
     void drawChoice(NUIRenderer& renderer, const std::shared_ptr<NUIContextMenuItem>& item, int index);
     float labelX(const NUIRect& row) const;          ///< where every label starts: past the fixed state gutter

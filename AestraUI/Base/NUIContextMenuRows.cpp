@@ -116,11 +116,16 @@ void NUIContextMenu::drawShortcut(NUIRenderer& renderer, const std::string& shor
     }
 }
 
+std::string NUIContextMenu::headerCaps(std::string text)
+{
+    for (auto& c : text) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    return text;
+}
+
 void NUIContextMenu::drawHeader(NUIRenderer& renderer, const std::shared_ptr<NUIContextMenuItem>& item, int index)
 {
     const NUIRect row = getItemRect(index);
-    std::string caps = item->getText();
-    for (auto& c : caps) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    const std::string caps = headerCaps(item->getText());
     auto& tm = NUIThemeManager::getInstance();
     const float fs = tm.getCurrentTheme().fontSizeXS;
     const NUIRect line(row.x, row.bottom() - 16.0f, row.width, 14.0f); // the name sits on the rows it names

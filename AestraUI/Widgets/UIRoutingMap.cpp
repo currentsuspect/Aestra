@@ -241,6 +241,8 @@ void UIRoutingMap::onUpdate(double deltaTime) {
     if (sig != m_signature) {
         m_signature = sig;
         rebuildGraph();
+        // A view nobody moved follows the graph as it grows, so nothing new hides behind the rail.
+        if (!m_viewMoved && !m_moving && !m_patching && !m_panning) m_fitPending = true;
         repaint();
     }
     if (vmSel != m_lastVmSelection) {
@@ -775,6 +777,7 @@ void UIRoutingMap::openNodeMenu(const NUIPoint& at, uint32_t channelId) {
 bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
     const NUIPoint& p = event.position;
     if (!getBounds().contains(p) && !m_patching && !m_panning && m_pressId == 0 && !m_pressWire) return false; // a press owns its release
+    if (event.pressed && !isFocused()) setFocused(true); // so F fits, and Escape puts back what is held
     const Geometry g = geometry();
     const bool left = event.button == NUIMouseButton::Left;
 
@@ -1024,7 +1027,7 @@ bool UIRoutingMap::onKeyEvent(const NUIKeyEvent& event) {
         m_patchMods = event.modifiers;
         repaint();
     }
-    if (!event.pressed) return false;
+    if (!event.pressed || !isVisible()) return false;
 
     if (m_searchOpen) {
         if (event.keyCode == NUIKeyCode::Escape) {
@@ -1080,7 +1083,7 @@ bool UIRoutingMap::onKeyEvent(const NUIKeyEvent& event) {
         if (m_onCollapse) m_onCollapse();
         return true;
     }
-    if (event.keyCode == NUIKeyCode::F) {
+    if (event.keyCode == NUIKeyCode::F && !(event.modifiers & NUIModifiers::Ctrl)) {
         m_fitPending = true;
         repaint();
         return true;
