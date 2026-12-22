@@ -18,6 +18,8 @@ class TrackManager;
  * and redo together. Going through the command history is what makes a clip edit
  * undoable, mark the project dirty and reach autosave and recovery.
  *
+ * Audio not yet routed anywhere plays through the track it lands on (ClipFollowsTrackCommand).
+ *
  * @return false when the clip could not be placed. Nothing is then recorded and any lane
  *         this call created is rolled back: a failed placement is not history.
  */

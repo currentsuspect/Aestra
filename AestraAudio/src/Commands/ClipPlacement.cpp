@@ -2,6 +2,7 @@
 #include "Commands/ClipPlacement.h"
 
 #include "Commands/AddClipCommand.h"
+#include "Commands/ClipFollowsTrackCommand.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/CreateTrackWithLaneCommand.h"
 #include "Models/TrackManager.h"
@@ -46,6 +47,10 @@ bool placeClipAsOneUndoStep(TrackManager& trackManager, const PlaylistLaneID& la
         transaction->add(laneCommand);
     }
     transaction->add(clipCommand);
+    auto follow = std::make_shared<ClipFollowsTrackCommand>(
+        trackManager, std::vector<ClipFollowsTrackCommand::Landed>{{placed.id, PlaylistLaneID{}}});
+    follow->execute();
+    transaction->add(follow);
     transaction->markExecuted();
     return trackManager.getCommandHistory().pushExecuted(transaction);
 }

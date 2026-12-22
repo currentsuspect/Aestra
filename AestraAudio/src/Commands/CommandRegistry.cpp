@@ -1,5 +1,7 @@
 #include "Commands/CommandRegistry.h"
 #include "CommandRegistryFlags.h"
+#include "Commands/MacroCommand.h"
+#include "Commands/ClipFollowsTrackCommand.h"
 #include "Commands/AddChannelCommand.h"
 #include "Commands/AddClipCommand.h"
 #include "Commands/AddNoteCommand.h"
@@ -490,7 +492,11 @@ void CommandRegistry::initialize() {
 
         ClipInstanceID clipId(*idOpt);
         PlaylistLaneID laneId = pm->getLaneId(static_cast<size_t>(*trackOpt));
-        return std::make_unique<MoveClipCommand>(*pm, clipId, *startOpt, laneId);
+        auto step = std::make_unique<MacroCommand>("Move Clip"); // the sound goes with the clip, as in the app
+        step->addCommand(std::make_shared<MoveClipCommand>(*pm, clipId, *startOpt, laneId));
+        step->addCommand(std::make_shared<ClipFollowsTrackCommand>(
+            *ctx.trackManager, std::vector<ClipFollowsTrackCommand::Landed>{{clipId, pm->findClipLane(clipId)}}));
+        return step;
     });
 
     reg.registerCommand("duplicate_clip", [](const auto& flags, const CommandContext& ctx) -> std::unique_ptr<ICommand> {
