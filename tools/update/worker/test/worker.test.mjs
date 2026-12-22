@@ -247,8 +247,12 @@ const signed = (doc, key = SIGNING.privateKey) => {
   const payload = JSON.stringify(doc);
   return JSON.stringify({ payload, signature: edSign(null, Buffer.from(payload), key).toString('hex') });
 };
+// Each publish signs its own time, as publish_installer.sh does, so no two pointers are the same.
+let clock = Math.floor(Date.now() / 1000) - 600;
 const pointer = (file, size, version = '0.9.0-beta.1', sum = sha('MZ!'), extra = {}) =>
-  signed({ schema: 1, kind: 'installer', platform: 'windows-x64', version, file, size, sha256: sum, ...extra });
+  signed({ schema: 1, kind: 'installer', platform: 'windows-x64', version, file, size, sha256: sum, signed_at: ++clock, ...extra });
+const liveSignature = async (env, platform = 'windows-x64') =>
+  JSON.parse(env.RELEASES.objects.get(`stable/${platform}/installer.json`).toString()).signature;
 
 test('download routes are /download/<windows|linux> and nothing else', () => {
   assert.equal(parseDownloadRoute('/download/windows'), 'windows-x64');
@@ -304,27 +308,33 @@ test('CI names the newest installer, and the download link follows it', async ()
   assert.equal((await worker.fetch(req('GET', '/download/linux'), env)).status, 404, 'Linux has none yet');
 
   // A stale re-run, or an old signed pointer sent again, cannot move the link back to an older build. Going back on
-  // purpose is signed too: over the live version it names, and only soon after it was signed.
+  // purpose is signed too: over the exact live pointer it names, and only soon after it was signed.
   const OLD = 'Aestra-0.9.0-beta.0-windows-x64-setup.exe';
   assert.equal((await put(`/stable/windows-x64/${OLD}`, 'MZ0')).status, 200);
   const older = pointer(OLD, 3, '0.9.0-beta.0', sha('MZ0'));
   const now = Math.floor(Date.now() / 1000);
   const link = async () => (await worker.fetch(req('GET', '/download/windows'), env)).headers.get('location');
+  const back = (extra) => pointer(OLD, 3, '0.9.0-beta.0', sha('MZ0'), extra);
+  const liveSig = await liveSignature(env);
   assert.equal((await put('/stable/windows-x64/installer.json', older)).status, 409);
   assert.equal((await put('/stable/windows-x64/installer.json', older, { 'x-aestra-rollback': '1' })).status, 409, 'an unsigned rollback header does nothing');
-  assert.equal((await put('/stable/windows-x64/installer.json', pointer(OLD, 3, '0.9.0-beta.0', sha('MZ0'), { rollback_from: '0.9.0-beta.2', signed_at: now }))).status, 409, 'signed over another version');
-  assert.equal((await put('/stable/windows-x64/installer.json', pointer(OLD, 3, '0.9.0-beta.0', sha('MZ0'), { rollback_from: '0.9.0-beta.1', signed_at: now - 7200 }))).status, 409, 'signed too long ago');
+  assert.equal((await put('/stable/windows-x64/installer.json', back({ rollback_from: '0.9.0-beta.2', rollback_from_signature: liveSig, signed_at: now }))).status, 409, 'signed over another version');
+  assert.equal((await put('/stable/windows-x64/installer.json', back({ rollback_from: '0.9.0-beta.1', rollback_from_signature: 'f'.repeat(128), signed_at: now }))).status, 409, 'signed over another pointer');
+  assert.equal((await put('/stable/windows-x64/installer.json', back({ rollback_from: '0.9.0-beta.1', rollback_from_signature: liveSig, signed_at: now - 7200 }))).status, 409, 'signed too long ago');
   assert.equal(await link(), `/stable/windows-x64/${SETUP}`);
-  const rollback = pointer(OLD, 3, '0.9.0-beta.0', sha('MZ0'), { rollback_from: '0.9.0-beta.1', signed_at: now });
+  const rollback = back({ rollback_from: '0.9.0-beta.1', rollback_from_signature: liveSig, signed_at: now });
   assert.equal((await put('/stable/windows-x64/installer.json', rollback)).status, 200);
   assert.equal(await link(), `/stable/windows-x64/${OLD}`);
-  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3))).status, 200, 'forward again');
+  assert.equal((await put('/stable/windows-x64/installer.json', rollback)).status, 200, 'the same rollback again, already live: a retry');
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3))).status, 200, 'forward again, to the same version');
+  assert.equal((await put('/stable/windows-x64/installer.json', rollback)).status, 409, 'a used rollback cannot be replayed, even within its hour');
+  assert.equal(await link(), `/stable/windows-x64/${SETUP}`);
   const NEXT = 'Aestra-0.9.0-beta.2-windows-x64-setup.exe';
   assert.equal((await put(`/stable/windows-x64/${NEXT}`, 'MZ2')).status, 200);
   assert.equal((await put('/stable/windows-x64/installer.json', pointer(NEXT, 3, '0.9.0-beta.2', sha('MZ2')))).status, 200);
-  assert.equal((await put('/stable/windows-x64/installer.json', rollback)).status, 409, 'a used rollback cannot be replayed over a later release');
+  assert.equal((await put('/stable/windows-x64/installer.json', rollback)).status, 409, 'nor over a later release');
   assert.equal(await link(), `/stable/windows-x64/${NEXT}`);
-  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, '0.9.0-beta.1', sha('MZ!'), { rollback_from: '0.9.0-beta.2', signed_at: now }))).status, 200);
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, '0.9.0-beta.1', sha('MZ!'), { rollback_from: '0.9.0-beta.2', rollback_from_signature: await liveSignature(env), signed_at: now }))).status, 200);
 
   // The pointer is public and short-lived; the installer is public, immutable and arrives under its own name.
   const p = await worker.fetch(req('GET', '/stable/windows-x64/installer.json'), env);

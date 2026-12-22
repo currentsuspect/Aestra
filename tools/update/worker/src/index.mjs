@@ -377,19 +377,25 @@ async function putInstallerPointer(req, env, route) {
   if (!file || file.size !== doc.size) return json({ error: 'installer missing or size differs' }, 409);
   if ((await storedSha256(env, `stable/${route.platform}/${doc.file}`, file)) !== doc.sha256) return json({ error: 'installer sha256 differs' }, 409);
   // Never back to an older build by accident (a stale re-run or a replayed old pointer). Going back on purpose is
-  // itself signed: the payload names the version it replaces (rollback_from) and when it was signed (signed_at), so
-  // the upload key alone cannot do it, and a signed rollback cannot be replayed later or over another release.
+  // itself signed, and bound to the exact pointer it replaces: the payload names that pointer's version
+  // (rollback_from) and signature (rollback_from_signature), and when it was signed (signed_at). Every publish signs a
+  // fresh signed_at, so once the links move on, even back to the same version, the rollback no longer fits anything.
   const current = await env.RELEASES.get(route.key);
   let live = null;
+  let liveSignature = '';
   try {
     const stored = current ? JSON.parse(await new Response(current.body).text()) : null;
-    live = stored && (await signedByUpdateKey(env, stored.payload, stored.signature)) ? JSON.parse(stored.payload) : null;
+    if (stored && (await signedByUpdateKey(env, stored.payload, stored.signature))) {
+      live = JSON.parse(stored.payload);
+      liveSignature = stored.signature;
+    }
   } catch {
     live = null;
   }
   if (live && typeof live.version === 'string' && compareVersions(doc.version, live.version) < 0) {
     const age = Date.now() / 1000 - Number(doc.signed_at);
-    const rollback = doc.rollback_from === live.version && Number.isFinite(age) && age > -300 && age < ROLLBACK_WINDOW_S;
+    const rollback = doc.rollback_from === live.version && doc.rollback_from_signature === liveSignature &&
+      Number.isFinite(age) && age > -300 && age < ROLLBACK_WINDOW_S;
     if (!rollback)
       return json({ error: `the download links are on ${live.version}, newer than ${doc.version}; a rollback must be signed for it (AESTRA_ROLLBACK=1)` }, 409);
   }

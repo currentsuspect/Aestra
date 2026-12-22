@@ -54,9 +54,10 @@ Settings when you say so. The feed is signed; the app trusts the signature, not 
   build yet" until a signed one is published.
 - `installer.json` must name the stored file's SHA-256, and is refused when it would move the links to an older version
   than the live one (a stale re-run, or an old pointer sent again). To roll back on purpose:
-  `AESTRA_ROLLBACK=1 publish_installer.sh ...`, which signs the live version it replaces (`rollback_from`) and the time
-  (`signed_at`) into the payload; the Worker takes it only over that version and within an hour, so the upload key
-  alone cannot roll back and a signed rollback cannot be kept and used later. Each pointer is written only over the one
+  `AESTRA_ROLLBACK=1 publish_installer.sh ...`, which signs the live pointer it replaces (`rollback_from`, its version,
+  and `rollback_from_signature`) into the payload; the Worker takes it only over that exact pointer and within an hour
+  of `signed_at`. Every pointer carries its own `signed_at`, so once the links move on (even back to the same version)
+  a used rollback fits nothing: the upload key alone cannot roll back or replay one. Each pointer is written only over the one
   its check read (R2 conditional put), so two publishes at once cannot leave the older one live; the loser gets 409.
 
 ## Keys (none are in the repo)
