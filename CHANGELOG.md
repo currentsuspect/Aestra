@@ -282,6 +282,11 @@ family: the UI told you one thing and the engine did another.
 - Removed an unreachable `MixerChannel` processing path that allocated scratch
   buffers per channel for a function nothing called.
 
+### Speed
+
+- **Moving panels is smooth:** 60 frames a second on a 2012 laptop graphics chip, up from 30.
+- **The EQ needs less than half the processing** it did, with exactly the same sound.
+
 ### Known gaps
 
 - The intermittent resize failure (P0) has no reliable reproduction and remains
@@ -712,7 +717,6 @@ The first public beta. Over 90 merges since v0.8.3-alpha: less that is new, more
 - Denoise is on Linux only for now.
 - Undo does not reach knobs inside third-party plugin windows.
 - After Loop record, every pass plays at once until you choose one.
-- The Versions panel is slow to drag.
 
 
 ## Unfiled — shipped before v0.7.0, never assigned to a release
