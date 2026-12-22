@@ -390,6 +390,11 @@ AudioExporter::Result AudioExporter::render(const Config& config) {
     // (parity with a warmed live engine and isolated bounces, #745). Restored
     // by engineStateGuard on every exit path.
     m_engine.setOfflineRenderActive(true);
+    // The same for inserts: one switched or mixed while stopped must not fade in over the start of the file.
+    for (size_t i = 0; i < m_trackManager.getChannelCount(); ++i) {
+        if (auto* channel = m_trackManager.getChannel(i)) channel->getEffectChain().restartBlends();
+    }
+    if (auto* master = m_trackManager.getMasterChannel()) master->getEffectChain().restartBlends();
     // A sandboxed plugin must wait for its helper on every block while rendering: the real-time hand-off drops late blocks and
     // plays them dry, which a render bakes into the audio (OfflineRenderMode.h). Cleared with the engine's flag, on every exit path.
     OfflineRenderMode::setActive(true);

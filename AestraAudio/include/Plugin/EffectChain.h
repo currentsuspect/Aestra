@@ -343,6 +343,9 @@ public:
      */
     void reset();
 
+    /// The next block plays every slot as it is set, with no fade or glide left over: what a render starts with.
+    void restartBlends();
+
     // ==============================
     // Bypass Control
     // ==============================

@@ -1015,12 +1015,22 @@ void EffectChain::refreshLatency() {
     }
 }
 
+void EffectChain::restartBlends() {
+    for (size_t i = 0, n = slotCount(); i < n; ++i) {
+        if (const auto& state = at(i).faultState) {
+            state->blend.restart();
+        }
+    }
+}
+
 void EffectChain::reset() {
     if (reportRealtimeMisuse("EffectChain::reset")) {
         return;
     }
     // 1. Temporarily bypass the chain to silence audio input
     bool wasBypassed = m_chainBypassed.exchange(true);
+
+    restartBlends();
 
     // 2. Reboot each plugin to clear internal buffers (delay lines, etc.)
     for (size_t i_ = 0, n_ = slotCount(); i_ < n_; ++i_) {

@@ -142,6 +142,26 @@ void testOldEchoesDoNotComeBack(bool live, const char* path) {
     check(after < 1.0e-5, std::string(path) + ": switched on again, it does not play old echoes", after);
 }
 
+// A render resets the chain first. What was switched or turned while stopped must be in place from its first sample.
+void testARenderStartsAsTheProjectIs(bool live, const char* path) {
+    for (bool off : {true, false}) {
+        Rig rig(live);
+        auto filter = std::make_shared<AestraFilter>();
+        filter->setParameter(AestraFilter::kCutoff, 0.0f);
+        rig.chain.insertPlugin(0, filter);
+        rig.chain.setSlotBypassed(0, !off);
+        const auto level1 = [](size_t) { return 0.5f; };
+        rig.play(20, level1);
+        rig.chain.setSlotBypassed(0, off);
+        rig.chain.reset();
+        const float first = rig.play(1, level1)[0];
+        const float want = off ? 0.5f : 0.0f; // the sound itself, or the filter's, which has not arrived yet
+        check(std::fabs(first - want) < 0.001f, std::string(path) + (off ? ": a render starts with a switched-off effect off"
+                                                                         : ": a render starts with a switched-on effect on"),
+              first);
+    }
+}
+
 void testFullyWetIsUntouched(bool live, const char* path) {
     Rig rig(live);
     rig.chain.insertPlugin(0, std::make_shared<AestraSat>());
@@ -169,6 +189,7 @@ int main() {
         testTurningTheKnobDoesNotClick(live, path);
         testTheSwitchDoesNotClick(live, path);
         testOldEchoesDoNotComeBack(live, path);
+        testARenderStartsAsTheProjectIs(live, path);
         testFullyWetIsUntouched(live, path);
     }
     std::printf("%d failure(s)\n", g_failures);
