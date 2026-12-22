@@ -113,6 +113,24 @@ int main() {
         check(got.find('5') == std::string::npos, "a bass line with a tune is not a power chord (" + got + ")");
     }
 
+    // Two chords inside one window do not lend each other their colours.
+    {
+        Notes n;
+        add(n, 0, 0.7, {48, 64, 67, 70});
+        add(n, 1, 0.7, {48, 62, 64, 67});
+        const std::string got = names(n);
+        check(got.find('9') == std::string::npos || got.find("add9") != std::string::npos,
+              "C7 then Cadd9 is not a C9 nobody played (" + got + ")");
+    }
+    // An octave does not make a note last twice as long.
+    {
+        Notes n;
+        add(n, 0, 0.75, {48, 60});
+        add(n, 1, 0.75, {55, 67});
+        const std::string got = names(n);
+        check(got.find('5') == std::string::npos, "C octaves then G octaves are not a power chord (" + got + ")");
+    }
+
     // The names a producer types are the names we print.
     for (const Voicing& v : kVoicings) {
         int root = -1, bass = -1;

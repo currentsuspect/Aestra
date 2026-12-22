@@ -16,7 +16,6 @@
 #include <future>
 #include <map>
 #include <memory>
-#include <utility>
 #include <vector>
 
 namespace Aestra {
@@ -29,7 +28,6 @@ namespace Harmony {
 /** One audio file as the song uses it. */
 struct SongKeyAudio {
     ClipSourceID source;
-    uint64_t revision = 0; // the source's content revision, so a re-recorded take is heard again
     std::shared_ptr<const AudioBufferData> buffer;
     double beats = 0.0; // how much of the song it covers
     int semitones = 0;  // how far its clips move it from the file, to the nearest semitone
@@ -42,8 +40,9 @@ struct SongKeyEvidence {
     double beatsPerBar = 4.0;
 };
 
-/** Results of listening to audio, kept between guesses. Used by one guess at a time. */
-using AudioKeyCache = std::map<std::pair<uint64_t, uint64_t>, AudioKeyResult>;
+/** Results of listening to audio, kept between guesses and known by the audio itself: file ids start over in every
+ *  project, and a re-recorded take is new audio under the old id. Used by one guess at a time. */
+using AudioKeyCache = std::map<std::weak_ptr<const AudioBufferData>, AudioKeyResult, std::owner_less<>>;
 
 /** Read the song: the arrangement, or every pattern while nothing is arranged yet. Muted tracks and clips are skipped. */
 SongKeyEvidence gatherSongKeyEvidence(TrackManager& tracks);

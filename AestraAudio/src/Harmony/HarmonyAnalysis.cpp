@@ -156,16 +156,20 @@ struct Window {
     int bass = -1;
     uint16_t struck = 0; // pitch classes of a block chord struck in this window (3+ notes starting together)
     int pitchClasses = 0; // how many pitch classes sound in the window at all
+    std::vector<uint16_t> strikes; // the same, one entry for each chord struck
     uint16_t held = 0;    // pitch classes that sound for most of the window
     bool power = false;   // exactly two pitch classes, a fifth apart, both held: a power chord
 
     /** Whether every tone in `needs` (relative to root) was struck as part of the chord, or is held. */
     bool carries(uint16_t needs, int root) const {
-        const uint16_t sure = struck | held;
-        for (int i = 0; i < 12; ++i)
-            if ((needs >> i & 1) && !(sure >> ((root + i) % 12) & 1))
-                return false;
-        return true;
+        const auto has = [&](uint16_t sure) {
+            for (int i = 0; i < 12; ++i)
+                if ((needs >> i & 1) && !(sure >> ((root + i) % 12) & 1))
+                    return false;
+            return true;
+        };
+        return has(held) || std::any_of(strikes.begin(), strikes.end(),
+                                        [&](uint16_t chord) { return has(static_cast<uint16_t>(chord | held)); });
     }
 };
 
@@ -499,7 +503,7 @@ std::vector<Window> buildWindows(const std::vector<HarmonyNote>& notes, double w
     for (long k = 0; k < count; ++k)
         windows[static_cast<size_t>(k)].start = (first + k) * windowBeats;
 
-    struct Overlap { double amount; int pitch; };
+    struct Overlap { double amount; int pitch; double from; };
     std::vector<std::vector<Overlap>> perWindow(windows.size());
     for (const auto& n : notes) {
         if (n.durationBeats <= 0 || n.pitch < 0 || n.pitch > 127)
@@ -517,7 +521,7 @@ std::vector<Window> buildWindows(const std::vector<HarmonyNote>& notes, double w
             Window& w = windows[static_cast<size_t>(k)];
             w.pcv[n.pitch % 12] += o * velocityWeight(n.velocity);
             w.empty = false;
-            perWindow[static_cast<size_t>(k)].push_back({o, n.pitch});
+            perWindow[static_cast<size_t>(k)].push_back({o, n.pitch, std::max(ns, ws)});
         }
     }
     for (size_t k = 0; k < windows.size(); ++k) {
@@ -538,9 +542,17 @@ std::vector<Window> buildWindows(const std::vector<HarmonyNote>& notes, double w
                 if (o.amount >= longest - 1e-9)
                     lowest = std::min(lowest, o.pitch);
         w.bass = lowest % 12;
-        std::array<double, 12> sounding{};
-        for (const auto& o : perWindow[k])
-            sounding[o.pitch % 12] += o.amount;
+        // How long each pitch class sounds; its octaves sounding together are one stretch, not two.
+        std::array<double, 12> sounding{}, until{};
+        until.fill(w.start);
+        std::sort(perWindow[k].begin(), perWindow[k].end(),
+                  [](const Overlap& a, const Overlap& b) { return a.from < b.from; });
+        for (const auto& o : perWindow[k]) {
+            const int pc = o.pitch % 12;
+            const double end = o.from + o.amount;
+            sounding[pc] += std::max(0.0, end - std::max(o.from, until[pc]));
+            until[pc] = std::max(until[pc], end);
+        }
         for (int pc = 0; pc < 12; ++pc)
             if (sounding[pc] >= kHeldShare * windowBeats)
                 w.held |= static_cast<uint16_t>(1u << pc);
@@ -577,8 +589,10 @@ std::vector<Window> buildWindows(const std::vector<HarmonyNote>& notes, double w
         if (g.count < 3)
             continue;
         const long k = static_cast<long>(std::floor(static_cast<double>(onset) / 32.0 / windowBeats + 1e-9)) - first;
-        if (k >= 0 && k < count)
+        if (k >= 0 && k < count) {
             windows[static_cast<size_t>(k)].struck |= g.mask;
+            windows[static_cast<size_t>(k)].strikes.push_back(g.mask);
+        }
     }
     // A chord struck on the bar holds for the bar: the second half (windows are half a bar) counts it as struck too,
     // unless something new is struck there. A melody note over it (often the chord's fifth) must not re-name it.
@@ -587,8 +601,10 @@ std::vector<Window> buildWindows(const std::vector<HarmonyNote>& notes, double w
         const Window& prev = windows[k - 1];
         const double barIndex = prev.start / (2.0 * windowBeats);
         const bool prevOnBar = std::fabs(barIndex - std::round(barIndex)) < 1e-6;
-        if (!w.empty && w.struck == 0 && prev.struck != 0 && prevOnBar)
+        if (!w.empty && w.struck == 0 && prev.struck != 0 && prevOnBar) {
             w.struck = prev.struck;
+            w.strikes = prev.strikes;
+        }
     }
     return windows;
 }
