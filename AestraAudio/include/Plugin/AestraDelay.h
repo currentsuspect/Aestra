@@ -135,7 +135,6 @@ public:
         const float invSampleRate = 1.0f / static_cast<float>(m_sampleRate);
         const int bufMask = m_bufferMask;
         int pos = m_pos;
-        uint64_t pingPongSampleCounter = m_pingPongSampleCounter;
         float lfoPhase = m_lfoPhase;
         float filtL = m_filtL;
         float filtR = m_filtR;
@@ -195,7 +194,6 @@ public:
             }
             const float maxModSamples = std::min(std::min(delaySamplesBaseL, delaySamplesBaseR) * 0.25f,
                                                  static_cast<float>(m_sampleRate) * 0.0005f);
-            const float pingPongPeriodBase = std::max(1.0f, std::round((delaySamplesBaseL + delaySamplesBaseR) * 0.5f));
 
             for (uint32_t i = blockStart; i < blockEnd; ++i) {
                 lfoPhase += modRate * invSampleRate;
@@ -208,8 +206,6 @@ public:
                 const float inL = sanitizeDelayValue(rawInL);
                 const float inR = sanitizeDelayValue(rawInR);
                 const float monoIn = (inL + inR) * 0.5f;
-                const bool pingPongInjectLeft =
-                    ((pingPongSampleCounter / static_cast<uint64_t>(pingPongPeriodBase)) & 1ULL) == 0ULL;
 
                 float delayOutL = 0.0f;
                 float delayOutR = 0.0f;
@@ -238,29 +234,31 @@ public:
                 const float wetL = pingPong ? (delayOutL + delayOutR * kPingPongBleed) * kPingPongBleedNorm : delayOutL;
                 const float wetR = pingPong ? (delayOutR + delayOutL * kPingPongBleed) * kPingPongBleedNorm : delayOutR;
 
-                const float fbSourceL = pingPong ? delayOutR : delayOutL;
-                const float fbSourceR = pingPong ? delayOutL : delayOutR;
-                const float dampedL = fbSourceL * (1.0f - damping) + filtL * damping;
-                const float dampedR = fbSourceR * (1.0f - damping) + filtR * damping;
+                // Damping and Low Cut act once per repeat. Ping-pong's pair is one sound on two sides, so both
+                // passes happen on the way back to the left, one through each side's filter.
+                const float dampedL = (pingPong ? delayOutR : delayOutL) * (1.0f - damping) + filtL * damping;
                 filtL = dampedL;
-                filtR = dampedR;
                 const float filteredL = hpfCoeff * (hpfPrevOutL + dampedL - hpfPrevInL);
-                const float filteredR = hpfCoeff * (hpfPrevOutR + dampedR - hpfPrevInR);
                 hpfPrevInL = dampedL;
-                hpfPrevInR = dampedR;
                 hpfPrevOutL = sanitizeFilterState(filteredL);
+                const float dampedR = (pingPong ? hpfPrevOutL : delayOutR) * (1.0f - damping) + filtR * damping;
+                filtR = dampedR;
+                const float filteredR = hpfCoeff * (hpfPrevOutR + dampedR - hpfPrevInR);
+                hpfPrevInR = dampedR;
                 hpfPrevOutR = sanitizeFilterState(filteredR);
 
                 if (pingPong) {
-                    m_bufL[pos] = sanitizeDelayValue((pingPongInjectLeft ? monoIn : 0.0f) + hpfPrevOutL * feedback);
-                    m_bufR[pos] = sanitizeDelayValue((pingPongInjectLeft ? 0.0f : monoIn) + hpfPrevOutR * feedback);
+                    // The sound enters on the left and crosses to the right at full level, so every hit answers left
+                    // then right as an even pair wherever it falls, and a held note stays centred without being cut
+                    // from side to side. Each pair fades by what two ordinary repeats would.
+                    m_bufL[pos] = sanitizeDelayValue(monoIn + hpfPrevOutR * feedback * feedback);
+                    m_bufR[pos] = sanitizeDelayValue(delayOutL);
                 } else {
                     m_bufL[pos] = sanitizeDelayValue(inL + hpfPrevOutL * feedback);
                     m_bufR[pos] = sanitizeDelayValue(inR + hpfPrevOutR * feedback);
                 }
 
                 pos = (pos + 1) & bufMask;
-                ++pingPongSampleCounter;
 
                 const float outL = sanitizeDelayValue((inL * (1.0f - mix) + wetL * mix) * outputTrim);
                 const float outR = sanitizeDelayValue((inR * (1.0f - mix) + wetR * mix) * outputTrim);
@@ -285,7 +283,6 @@ public:
         m_hpfPrevOutL = hpfPrevOutL;
         m_hpfPrevOutR = hpfPrevOutR;
         m_pos = pos;
-        m_pingPongSampleCounter = pingPongSampleCounter;
         m_delaySamplesCurrentL = delaySamplesCurrentL;
         m_delaySamplesCurrentR = delaySamplesCurrentR;
         m_delaySamplesTargetL = delaySamplesTargetL;
@@ -471,9 +468,10 @@ public:
 
     uint32_t getTailSamples() const override {
         const float feedback = std::clamp(m_feedbackSmoothed * 0.95f, 0.0f, 0.95f);
-        if (feedback <= 0.0001f)
-            return 0;
-        const float repeatsTo60dB = -60.0f / (20.0f * std::log10(feedback + 1.0e-6f));
+        // The first echo (the first pair in ping-pong) sounds even with no feedback; the repeats come after it.
+        const float first = paramValue(kStereoMode) > 0.5f ? 2.0f : 1.0f;
+        const float repeatsTo60dB =
+            first + (feedback <= 0.0001f ? 0.0f : -60.0f / (20.0f * std::log10(feedback + 1.0e-6f)));
         const float delaySeconds =
             (getParameter(kSyncMode) > 0.5f) ? getSyncedDelaySeconds() : (0.01f + m_timeSmoothed * 1.99f);
         const float tailSeconds = std::clamp(repeatsTo60dB * delaySeconds, 0.0f, 30.0f);
@@ -548,7 +546,6 @@ private:
 
     void resetRuntimeState() {
         m_pos = 0;
-        m_pingPongSampleCounter = 0;
         m_lfoPhase = 0.0f;
         m_filtL = 0.0f;
         m_filtR = 0.0f;
@@ -598,7 +595,6 @@ private:
     std::vector<float> m_bufR;
     int m_bufferMask = 0;
     int m_pos = 0;
-    uint64_t m_pingPongSampleCounter = 0;
     float m_lfoPhase = 0.0f;
     float m_filtL = 0.0f;
     float m_filtR = 0.0f;
