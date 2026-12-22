@@ -331,7 +331,8 @@ function validPointer(doc, platform) {
   return Boolean(doc) && doc.schema === 1 && doc.kind === 'installer' && doc.platform === platform &&
     typeof doc.version === 'string' && typeof doc.file === 'string' &&
     INSTALLER_FILE[platform].test(doc.file) && doc.file === installerName(platform, doc.version) &&
-    Number.isSafeInteger(doc.size) && doc.size > 0 && SHA256.test(doc.sha256 ?? '');
+    Number.isSafeInteger(doc.size) && doc.size > 0 && SHA256.test(doc.sha256 ?? '') &&
+    Number.isSafeInteger(doc.signed_at) && doc.signed_at > 0;
 }
 
 /** The one file name an installer of this version may have, so the pointer's version is exactly the file's. */
@@ -392,6 +393,11 @@ async function putInstallerPointer(req, env, route) {
   } catch {
     live = null;
   }
+  // The same pointer again (a retried upload) changes nothing. Any other must be signed later than the live one, so
+  // no pointer, forward or rollback, can be sent a second time once the links have moved past it.
+  if (live && envelope.signature === liveSignature) return json({ ok: true, unchanged: true });
+  if (live && Number.isSafeInteger(live.signed_at) && doc.signed_at <= live.signed_at)
+    return json({ error: 'this pointer was signed before the live one; sign a new one' }, 409);
   if (live && typeof live.version === 'string' && compareVersions(doc.version, live.version) < 0) {
     const age = Date.now() / 1000 - Number(doc.signed_at);
     const rollback = doc.rollback_from === live.version && doc.rollback_from_signature === liveSignature &&

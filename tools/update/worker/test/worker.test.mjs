@@ -322,10 +322,17 @@ test('CI names the newest installer, and the download link follows it', async ()
   assert.equal((await put('/stable/windows-x64/installer.json', back({ rollback_from: '0.9.0-beta.1', rollback_from_signature: 'f'.repeat(128), signed_at: now }))).status, 409, 'signed over another pointer');
   assert.equal((await put('/stable/windows-x64/installer.json', back({ rollback_from: '0.9.0-beta.1', rollback_from_signature: liveSig, signed_at: now - 7200 }))).status, 409, 'signed too long ago');
   assert.equal(await link(), `/stable/windows-x64/${SETUP}`);
+  const original = JSON.stringify(JSON.parse(env.RELEASES.objects.get('stable/windows-x64/installer.json').toString()));
+  const originalEnvelope = JSON.stringify((({ payload, signature }) => ({ payload, signature }))(JSON.parse(original)));
+  assert.equal((await put('/stable/windows-x64/installer.json', originalEnvelope)).status, 200, 'the live pointer again: a retry');
   const rollback = back({ rollback_from: '0.9.0-beta.1', rollback_from_signature: liveSig, signed_at: now });
   assert.equal((await put('/stable/windows-x64/installer.json', rollback)).status, 200);
   assert.equal(await link(), `/stable/windows-x64/${OLD}`);
   assert.equal((await put('/stable/windows-x64/installer.json', rollback)).status, 200, 'the same rollback again, already live: a retry');
+  // The original beta.1 pointer, saved and sent again, would make the rollback fit again: it is refused as older.
+  assert.equal((await put('/stable/windows-x64/installer.json', originalEnvelope)).status, 409, 'an earlier pointer cannot be sent again');
+  assert.equal(await link(), `/stable/windows-x64/${OLD}`);
+  clock = now; // the next pointers are signed after the rollback
   assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3))).status, 200, 'forward again, to the same version');
   assert.equal((await put('/stable/windows-x64/installer.json', rollback)).status, 409, 'a used rollback cannot be replayed, even within its hour');
   assert.equal(await link(), `/stable/windows-x64/${SETUP}`);
@@ -334,7 +341,7 @@ test('CI names the newest installer, and the download link follows it', async ()
   assert.equal((await put('/stable/windows-x64/installer.json', pointer(NEXT, 3, '0.9.0-beta.2', sha('MZ2')))).status, 200);
   assert.equal((await put('/stable/windows-x64/installer.json', rollback)).status, 409, 'nor over a later release');
   assert.equal(await link(), `/stable/windows-x64/${NEXT}`);
-  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, '0.9.0-beta.1', sha('MZ!'), { rollback_from: '0.9.0-beta.2', rollback_from_signature: await liveSignature(env), signed_at: now }))).status, 200);
+  assert.equal((await put('/stable/windows-x64/installer.json', pointer(SETUP, 3, '0.9.0-beta.1', sha('MZ!'), { rollback_from: '0.9.0-beta.2', rollback_from_signature: await liveSignature(env), signed_at: ++clock }))).status, 200);
 
   // The pointer is public and short-lived; the installer is public, immutable and arrives under its own name.
   const p = await worker.fetch(req('GET', '/stable/windows-x64/installer.json'), env);
