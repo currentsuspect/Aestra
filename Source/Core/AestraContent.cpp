@@ -2471,7 +2471,7 @@ void AestraContent::toggleView(Audio::ViewType view) {
 
 void AestraContent::toggleFileBrowser() {
     if (m_fileBrowser) {
-        bool isVisible = m_fileBrowser->isVisible();
+        const bool isVisible = !m_browserAside.ask(!isBrowserVisible());
         m_fileBrowser->setVisible(!isVisible);
         if (m_pluginBrowser) {
             bool showPlugins = !isVisible && m_fileBrowser->getActiveNavAction() == AestraUI::FileBrowser::BrowserNavAction::Plugins;
@@ -2560,11 +2560,11 @@ void AestraContent::persistDockedRailWidths() {
 }
 
 bool AestraContent::isBrowserVisible() const {
-    return m_fileBrowser ? m_fileBrowser->isVisible() : false;
+    return m_fileBrowser && m_browserAside.chosen(m_fileBrowser->isVisible()); // saved with the session
 }
 
 void AestraContent::setBrowserVisible(bool visible) {
-    if (m_fileBrowser) {
+    if (visible = m_browserAside.ask(visible); m_fileBrowser) {
         bool currentlyVisible = m_fileBrowser->isVisible();
         if (currentlyVisible != visible) {
             m_fileBrowser->setVisible(visible);
