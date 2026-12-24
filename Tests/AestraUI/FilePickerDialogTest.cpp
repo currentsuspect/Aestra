@@ -582,6 +582,29 @@ int main() {
               "the sound shows under its UTF-8 name and its row opens");
     }
 
+    std::cout << "A name for a new folder (Collect and save) is never a question about replacing\n";
+    {
+        touch(root / "Collected.aes");
+        fs::create_directories(root / "Collected", ec);
+        FilePickerDialog dialog;
+        dialog.setBounds(NUIRect(0, 0, 1366, 768));
+        std::string made;
+        FilePickerRequest r;
+        r.kind = FilePicking::Kind::Project;
+        r.actionLabel = "Collect";
+        r.startFolder = root.string();
+        r.save = r.newFolder = true;
+        r.saveName = "Collected";
+        r.hint = "Makes a folder.";
+        r.onPick = [&](const std::string& path) { made = path; };
+        dialog.open(r);
+        RecordingRenderer renderer;
+        dialog.onRender(renderer);
+        check(std::any_of(renderer.texts.begin(), renderer.texts.end(), [](const auto& t) { return t.text == "Makes a folder."; }), "it says what the button does");
+        dialog.pressSave();
+        check(!dialog.isDialogVisible() && fs::path(made).filename() == "Collected", "one press is enough, though a song and a folder have that name");
+    }
+
     if (g_failures) {
         std::cout << g_failures << " check(s) failed\n";
         return 1;

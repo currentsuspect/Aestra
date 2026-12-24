@@ -270,6 +270,7 @@ void FilePickerDialog::pressSave() {
         setDirty(true);
         return;
     }
+    if (m_request.newFolder) return finish(true, target); // the caller finds a free name beside what is here
     std::error_code ec;
     if (std::filesystem::is_directory(target, ec)) {
         m_saveNote = "There is a folder with that name here. Choose another name.";
@@ -475,7 +476,7 @@ void FilePickerDialog::onRender(AestraUI::NUIRenderer& renderer) {
     renderer.clearClipRect();
     const bool noted = saving() && !m_saveNote.empty();
     const std::string hint = noted ? m_saveNote
-                           : saving() ? std::string("Type a name and press ") + mainLabel(m_request) + ". It goes in the folder shown above."
+                           : saving() && m_request.hint.empty() ? std::string("Type a name and press ") + mainLabel(m_request) + ". It goes in the folder shown above."
                                       : hintFor(m_request);
     renderer.drawText(ellipsizeEnd(renderer, hint, 11.0f, m_noteRect.width),
                       {m_noteRect.x, std::round(renderer.calculateTextY(m_noteRect, 11.0f))}, 11.0f,

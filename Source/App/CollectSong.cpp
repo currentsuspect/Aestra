@@ -43,7 +43,7 @@ void AestraApp::collectAndSave() {
     if (!current.empty()) request.startFolder = std::filesystem::path(current).parent_path().string();
     request.save = true;
     request.saveName = m_documentState.displayName();
-    request.saveExtension = "aes";
+    request.newFolder = true; // a name that is taken becomes "name 2"; nothing is replaced
     request.hint = "Makes a folder with this name, holding the song and a copy of every sound it uses.";
     request.onPick = [this, current](const std::string& picked) {
         if (picked.empty() || m_collectJob || !m_content) return;
