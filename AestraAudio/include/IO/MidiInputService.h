@@ -19,10 +19,9 @@ namespace Audio {
  * DAWs) and translates channel-voice messages into live events posted through
  * the sink (AudioEngine::postHardwareMidiEvent).
  *
- * The target unit is an atomic the UI updates (same semantics as musical
- * typing: captured per event at callback time, so note-offs follow their
- * note-ons to the unit that received them... at the queue level each event
- * simply carries the unit current at arrival).
+ * The target unit is an atomic the UI updates. Each port's MidiInputRouter
+ * decides who an event goes to: held keys, the pedal and the wheels stay
+ * correct when the selected unit changes while they are held.
  *
  * Threading: start()/stop()/refreshPorts() are control-thread only. Each open
  * port is its own RtMidiIn with its own callback thread; sink invocations are
@@ -66,19 +65,30 @@ public:
     /**
      * @brief Pure translation of a raw MIDI message to a live event.
      *
-     * Accepts channel-voice note messages; normalizes note-on with velocity 0
-     * to note-off (common controller behavior). Returns nullopt for anything
-     * the live path does not carry yet (CC, pitch bend, sysex, realtime).
+     * Accepts notes, controllers (sustain pedal, mod wheel, ...), pitch bend
+     * and channel pressure; normalizes note-on with velocity 0 to note-off
+     * (common controller behavior). Returns nullopt for the rest: sysex and
+     * realtime, program changes, and polyphonic pressure, whose status byte
+     * carries per-note pan inside Aestra.
      * Header-inline and side-effect free: unit-testable without hardware and
      * without linking the RtMidi-backed platform library.
      */
     static std::optional<TranslatedEvent> translateMessage(const uint8_t* bytes, size_t size) {
-        if (bytes == nullptr || size < 3) {
+        if (bytes == nullptr || size < 2) {
             return std::nullopt;
         }
         const uint8_t status = bytes[0] & 0xF0;
+        if (status == 0xD0) { // channel pressure: one data byte
+            return TranslatedEvent{bytes[0], static_cast<uint8_t>(bytes[1] & 0x7F), 0};
+        }
+        if (size < 3) {
+            return std::nullopt;
+        }
+        if (status == 0xB0 || status == 0xE0) {
+            return TranslatedEvent{bytes[0], static_cast<uint8_t>(bytes[1] & 0x7F), static_cast<uint8_t>(bytes[2] & 0x7F)};
+        }
         if (status != 0x90 && status != 0x80) {
-            return std::nullopt; // only note messages ride the live path for now
+            return std::nullopt;
         }
         const uint8_t note = bytes[1] & 0x7F;
         const uint8_t velocity = bytes[2] & 0x7F;

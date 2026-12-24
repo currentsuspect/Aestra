@@ -8,6 +8,7 @@
 // AestraAudioCore on every CI lane — no RtMidi backend, no devices.
 
 #include "Core/AudioEngine.h"
+#include "IO/MidiInputRouter.h"
 #include "IO/MidiInputService.h"
 #include "Models/PatternManager.h"
 #include "Models/UnitManager.h"
@@ -16,6 +17,7 @@
 #include "Plugin/SamplerPlugin.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -73,11 +75,23 @@ int main() {
         require(norm->status == 0x85 && norm->data1 == 72 && norm->data2 == 0,
                 "velocity-0 note-on not normalized to note-off");
 
-        // Non-note channel voice, realtime, and short/null messages are dropped.
-        const uint8_t cc[3] = {0xB0, 7, 100};
-        require(!MidiInputService::translateMessage(cc, 3).has_value(), "CC not rejected");
-        const uint8_t bend[3] = {0xE0, 0, 64};
-        require(!MidiInputService::translateMessage(bend, 3).has_value(), "pitch bend not rejected");
+        // The sustain pedal, the wheels and channel pressure ride along unchanged.
+        const uint8_t pedal[3] = {0xB2, 64, 127};
+        const auto cc = MidiInputService::translateMessage(pedal, 3);
+        require(cc && cc->status == 0xB2 && cc->data1 == 64 && cc->data2 == 127, "sustain pedal not translated");
+        const uint8_t bend[3] = {0xE0, 0x7F, 0x7F};
+        const auto wheel = MidiInputService::translateMessage(bend, 3);
+        require(wheel && wheel->status == 0xE0 && wheel->data1 == 0x7F && wheel->data2 == 0x7F, "pitch bend not translated");
+        const uint8_t pressure[2] = {0xD0, 90};
+        const auto touch = MidiInputService::translateMessage(pressure, 2);
+        require(touch && touch->status == 0xD0 && touch->data1 == 90, "channel pressure not translated");
+
+        // Polyphonic pressure shares its status with Aestra's per-note pan; program change, realtime, and short/null
+        // messages have no place on the live path.
+        const uint8_t polyPressure[3] = {0xA0, 60, 10};
+        require(!MidiInputService::translateMessage(polyPressure, 3).has_value(), "poly pressure would pan the next note");
+        const uint8_t program[2] = {0xC0, 5};
+        require(!MidiInputService::translateMessage(program, 2).has_value(), "program change not rejected");
         const uint8_t clock[1] = {0xF8};
         require(!MidiInputService::translateMessage(clock, 1).has_value(), "realtime clock not rejected");
         require(!MidiInputService::translateMessage(noteOn, 2).has_value(), "truncated message not rejected");
@@ -88,6 +102,42 @@ int main() {
         const auto masked = MidiInputService::translateMessage(dirty, 3);
         require(masked.has_value() && masked->data1 == 0x7F && masked->data2 == 0x7F,
                 "data bytes not masked to 7 bits");
+    }
+
+    // ---------------- Part 1b: held keys, the pedal and the wheels survive a change of instrument.
+    {
+        using Sent = std::vector<std::array<uint64_t, 4>>;
+        Sent sent;
+        const auto sink = [&](uint64_t unit, uint8_t s, uint8_t a, uint8_t b) { sent.push_back({unit, s, a, b}); };
+        Aestra::Audio::MidiInputRouter router;
+        router.handle(0x90, 60, 100, 1, sink);
+        router.handle(0xB0, 64, 127, 1, sink);
+        router.handle(0xE0, 0, 127, 1, sink);
+        require((sent == Sent{{1, 0x90, 60, 100}, {1, 0xB0, 64, 127}, {1, 0xE0, 0, 127}}), "one instrument: as played");
+
+        sent.clear(); // unit 2 selected, a new key pressed while everything is still held
+        router.handle(0x90, 64, 90, 2, sink);
+        require((sent == Sent{{1, 0xB0, 64, 0}, {1, 0xE0, 0, 64}, {2, 0xB0, 64, 127}, {2, 0xE0, 0, 127}, {2, 0x90, 64, 90}}),
+                "a new instrument takes over the pedal and wheel, and the old one is let go");
+
+        sent.clear();
+        router.handle(0x80, 60, 0, 2, sink);
+        require((sent == Sent{{1, 0x80, 60, 0}}), "the first key's release goes to the instrument it was pressed on");
+
+        sent.clear(); // nothing selected: held things still end
+        router.handle(0x80, 64, 0, 0, sink);
+        require((sent == Sent{{2, 0xB0, 64, 0}, {2, 0xE0, 0, 64}, {2, 0x80, 64, 0}}), "no selection still ends the note");
+        sent.clear();
+        router.handle(0x90, 50, 90, 0, sink);
+        require(sent.empty(), "nothing selected plays nothing");
+
+        router.handle(0x91, 70, 80, 3, sink);
+        sent.clear(); // the cable comes out
+        router.releaseAll(sink);
+        require((sent == Sent{{3, 0x81, 70, 0}}), "unplugging ends the held note");
+        sent.clear();
+        router.releaseAll(sink);
+        require(sent.empty(), "and only once");
     }
 
     // ---------------- Part 2: hardware queue reaches the instrument audibly.

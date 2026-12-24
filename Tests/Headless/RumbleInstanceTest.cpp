@@ -347,7 +347,46 @@ void anAuditionPlaysThePickedSound() {
     check(rest == 0.0f, "and plays once");
 }
 
+// The pitch wheel of a connected keyboard: two semitones each way, and back at rest the approved sound exactly.
+void thePitchWheelBendsTheRingingNote() {
+    const auto tone = [](int wheel, bool reset) {
+        RumbleInstance rumble;
+        rumble.setSound(rumbleSoundOf(kRumbleFactoryPresets[0]));
+        ready(rumble, 48000.0, 256);
+        const auto send = [&](uint8_t status, uint8_t a, uint8_t b) {
+            std::vector<float> left(256), right(256);
+            float* outputs[2] = {left.data(), right.data()};
+            MidiBuffer midi;
+            const uint8_t bytes[3] = {status, a, b};
+            midi.addEvent(0, bytes, 3);
+            rumble.process(nullptr, outputs, 0, 2, 256, &midi, nullptr);
+        };
+        if (wheel != 8192) send(0xE0, wheel & 0x7F, static_cast<uint8_t>(wheel >> 7));
+        if (reset) send(0xB0, 121, 0);
+        return play(rumble, {{0, true, 72}}, 48000, 256);
+    };
+    // The body's pitch, from the time between its first and last upward zero crossing.
+    const auto pitch = [](const std::vector<float>& x) {
+        double first = -1.0, last = -1.0;
+        int cycles = -1;
+        for (size_t i = 14400; i + 1 < 33600; ++i)
+            if (x[i] <= 0.0f && x[i + 1] > 0.0f) {
+                last = static_cast<double>(i) + x[i] / (x[i] - x[i + 1]);
+                if (first < 0.0) first = last;
+                ++cycles;
+            }
+        return cycles > 0 ? 48000.0 * cycles / (last - first) : 0.0;
+    };
+    const auto rest = tone(8192, false);
+    const auto semitones = [&](const std::vector<float>& x) { return 12.0 * std::log2(pitch(x) / pitch(rest)); };
+    const double up = semitones(tone(16383, false)), down = semitones(tone(0, false));
+    check(std::fabs(up - 2.0) < 0.05, "the wheel all the way up is two semitones (" + std::to_string(up) + ")");
+    check(std::fabs(down + 2.0) < 0.05, "all the way down is two semitones (" + std::to_string(down) + ")");
+    check(tone(16383, true) == rest, "after a reset the note is exactly the sound with the wheel never touched");
+}
+
 int main() {
+    thePitchWheelBendsTheRingingNote();
     c3PlaysTheSoundAtItsHomePitch();
     playsTheApprovedVoiceExactly();
     everyNoteIsLevelled();
