@@ -368,6 +368,16 @@ void TrackManagerUI::renderClipToolStroke(AestraUI::NUIRenderer& renderer) {
                 const AestraUI::NUIRect r = span(start, m_stroke.clip.durationBeats);
                 renderer.fillRoundedRect({r.x + 0.5f, r.y, std::max(1.0f, r.width - 1.0f), r.height}, 3.0f, accent.withAlpha(0.36f));
             }
+    } else if (m_currentTool == PlaylistTool::Slip && m_stroke.audio) {
+        // Where the sound cannot go further, say so: a drag that moves nothing looks broken.
+        const auto* now = m_trackManager->getPlaylistModel().getClip(m_stroke.clip.id);
+        const auto first = ClipTools::slip(*m_trackManager, m_stroke.clip, 1.0e6), last = ClipTools::slip(*m_trackManager, m_stroke.clip, -1.0e6);
+        at = span(m_stroke.clip.startBeat, m_stroke.clip.durationBeats);
+        if (now && first && last) {
+            if (last->seconds - first->seconds < 0.001) label = "The whole sound is already showing";
+            else if (now->sourceOffsetSeconds - first->seconds < 0.0005) label = "Start of the sound";
+            else if (last->seconds - now->sourceOffsetSeconds < 0.0005) label = "End of the sound";
+        }
     } else if (m_currentTool == PlaylistTool::Erase) {
         for (const auto& row : m_trackUIComponents) {
             if (!row || !row->isVisible()) continue;
