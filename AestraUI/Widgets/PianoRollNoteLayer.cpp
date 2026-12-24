@@ -87,7 +87,7 @@ void PianoRollNoteLayer::auditionPitch(int pitch, bool addToPress) {
     // jitters within the same row.
     if (pitch == auditionPitch_) return;
     if (onPreviewNote_) {
-        onPreviewNote_(pitch, static_cast<int>(std::lround(lastNoteVelocity_ * 127.0f)));
+        onPreviewNote_(pitch, static_cast<int>(std::lround(nextNote_.velocity * 127.0f)));
     }
     auditionPitch_ = pitch;
 }
@@ -126,6 +126,31 @@ std::vector<int> PianoRollNoteLayer::buildTriad(int rootPitch) const {
     return chord;
 }
 
+MidiNote PianoRollNoteLayer::newNoteAt(int pitch, double startBeat) const {
+    MidiNote note = nextNote_;
+    note.pitch = pitch;
+    note.startBeat = startBeat;
+    note.durationBeats = lastNoteDuration_;
+    note.unitId = defaultUnitId_;
+    note.selected = true;
+    return note;
+}
+
+void PianoRollNoteLayer::rememberExpressions(int pressedIndex) {
+    // The note under the press, else the selected one as it is now (a lane or the inspector may have changed it since
+    // it was clicked); of several, the latest in time. With nothing selected the last ones stay.
+    const MidiNote* from = pressedIndex >= 0 ? &notes_[pressedIndex] : nullptr;
+    if (!from) {
+        for (const auto& n : notes_)
+            if (n.selected && !n.isDeleted && (!from || n.startBeat >= from->startBeat)) from = &n;
+    }
+    if (!from) return;
+    nextNote_.velocity = from->velocity;
+    nextNote_.pan = from->pan;
+    nextNote_.chance = from->chance;
+    nextNote_.ratchet = from->ratchet;
+}
+
 bool PianoRollNoteLayer::paintBrushAt(float localX, float localY) {
     const double snappedBeat = snapPlacementToGrid(std::max(0.0, static_cast<double>(localX) / pixelsPerBeat_));
     const int rootPitch = snapPitchToScale(std::clamp(127 - static_cast<int>(localY / keyHeight_), 0, 127));
@@ -138,15 +163,7 @@ bool PianoRollNoteLayer::paintBrushAt(float localX, float localY) {
         });
         if (occupied) continue;
 
-        MidiNote note;
-        note.pitch = pitch;
-        note.startBeat = snappedBeat;
-        note.durationBeats = lastNoteDuration_;
-        note.velocity = lastNoteVelocity_;
-        note.unitId = defaultUnitId_;
-        note.selected = true;
-        note.animationScale = 1.0f;
-        notes_.push_back(note);
+        notes_.push_back(newNoteAt(pitch, snappedBeat));
         auditionPitch(pitch, /*addToPress=*/true); // a chord holds all its keys down
         changed = true;
     }
@@ -987,7 +1004,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
                 n.velocity = std::clamp(n.velocity + delta, 0.0f, 1.0f);
             }
         }
-        lastNoteVelocity_ = notes_[hoveredNoteIndex_].velocity; // adopt for new notes
+        nextNote_.velocity = notes_[hoveredNoteIndex_].velocity; // adopt for new notes
         velocityBubbleIndex_ = hoveredNoteIndex_;
         // Coalesce a continuous scrub into one undo step instead of one per notch:
         // every notch after the first is a continuation, which the panel folds
@@ -1074,6 +1091,8 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
         lastClickTimeMs_ = isDoubleClick ? 0 : nowMs;
         lastClickPos_ = event.position;
 
+        rememberExpressions(clickedIndex); // before any path below deselects
+
         // DOUBLE CLICK: note → precision properties popup; empty space → add.
         // (Deletion stays on right-click / eraser / Delete.)
         if (isDoubleClick) {
@@ -1100,20 +1119,11 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
                  const double beat = placementBeat;
                  const int pitch = placementPitch;
                  
-                 MidiNote newNote;
-                 newNote.pitch = pitch;
-                 newNote.startBeat = beat;
-                 newNote.durationBeats = lastNoteDuration_; 
-                 newNote.velocity = lastNoteVelocity_;
-                 newNote.unitId = defaultUnitId_;
-                 newNote.selected = true;
-                 newNote.animationScale = 1.0f; // Instant appearance
-
                  if (!(event.modifiers & NUIModifiers::Shift)) {
                     for(auto& n : notes_) n.selected = false;
                  }
                  
-                 notes_.push_back(newNote);
+                 notes_.push_back(newNoteAt(pitch, beat));
                  commitNotes();
                  repaint();
             }
@@ -1183,20 +1193,12 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
                     }
                 }
                 if (occupied) continue;
-                MidiNote note;
-                note.pitch = p;
-                note.startBeat = startBeat;
-                note.durationBeats = lastNoteDuration_;
-                note.velocity = lastNoteVelocity_;
-                note.unitId = defaultUnitId_;
-                note.selected = true;
-                note.animationScale = 1.0f;
-                notes_.push_back(note);
+                notes_.push_back(newNoteAt(p, startBeat));
             }
             // Sound the whole triad — the engine keeps a small pool of
             // audition voices, one command per pitch.
             if (!(isPlayingCallback_ && isPlayingCallback_()) && onPreviewNote_) {
-                const int velocity = static_cast<int>(std::lround(lastNoteVelocity_ * 127.0f));
+                const int velocity = static_cast<int>(std::lround(nextNote_.velocity * 127.0f));
                 for (int p : buildTriad(rootPitch)) {
                     onPreviewNote_(p, velocity);
                 }
@@ -1227,15 +1229,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
             pitch = std::clamp(pitch, 0, 127);
             const int placedPitch = snapPitchToScale(pitch);
 
-            MidiNote newNote;
-            newNote.pitch = placedPitch;
-            newNote.startBeat = startBeat;
-            newNote.durationBeats = lastNoteDuration_;
-            newNote.velocity = lastNoteVelocity_;
-            newNote.unitId = defaultUnitId_;
-            newNote.selected = true;
-            newNote.animationScale = 1.0f; // Instant appearance
-
+            const MidiNote newNote = newNoteAt(placedPitch, startBeat);
             notes_.push_back(newNote);
             dragStartNotes_.push_back(newNote); // the move math reads the placed note as its start
 

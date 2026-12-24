@@ -851,7 +851,10 @@ private:
     
     // Note Memory (Buffer)
     double lastNoteDuration_ = 1.0; // Default 1 beat
-    float lastNoteVelocity_ = 0.79f; // Default velocity (0-1 float, ~MIDI 100)
+    MidiNote nextNote_{60, 0.0, 1.0, 0.79f}; // the expressions a new note starts with (velocity ~MIDI 100)
+    /// A selected new note with the remembered length and expressions: every way of drawing one goes through here.
+    MidiNote newNoteAt(int pitch, double startBeat) const;
+    void rememberExpressions(int pressedIndex);
 
     // Interaction State
     enum class State : uint8_t {
