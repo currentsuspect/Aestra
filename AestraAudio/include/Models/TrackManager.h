@@ -17,6 +17,7 @@
 #include "../RealtimeThreadGuard.h"
 #include "AestraLog.h"
 #include "ClipPrefilterService.h"
+#include "LoopRecordPasses.h"
 #include "MarkerModel.h"
 #include "MeterSnapshot.h"
 #include "PatternManager.h"
@@ -1504,6 +1505,8 @@ public:
      */
     /// Loop record: a recording across timeline loop wraps becomes one take per pass (LoopRecordPasses.h).
     void setLoopRecordEnabled(bool on) { m_loopRecordEnabled.store(on, std::memory_order_relaxed); }
+    /// Moves the engine's loop now, or when the take going round it ends.
+    void changeLoopAfterTake(std::function<void()> apply);
     void setTransportLoopRegion(double startBeats, double endBeats, bool enabled) {
         m_timelineLoopStart.store(startBeats, std::memory_order_relaxed);
         m_timelineLoopEnd.store(endBeats, std::memory_order_relaxed);
@@ -2241,16 +2244,8 @@ private:
         }
     }
 
-    double getCurrentTransportBeat() const {
-        const double bpm = std::max(1.0, m_playlistModel.getBPM());
-        return m_position.load(std::memory_order_relaxed) * bpm / 60.0;
-    }
-
-    double framesToBeats(double frames) const {
-        const double sampleRate = std::max(1.0, m_inputSampleRate > 0.0 ? m_inputSampleRate : m_outputSampleRate);
-        const double bpm = std::max(1.0, m_playlistModel.getBPM());
-        return (frames / sampleRate) * (bpm / 60.0);
-    }
+    double getCurrentTransportBeat() const; // TrackManager.cpp
+    double framesToBeats(double frames) const;
 
     void beginCaptureSession() {
         std::lock_guard<std::mutex> lock(m_recordingMutex);
@@ -2300,13 +2295,14 @@ private:
         }
         m_recordingCaptureAccepting.store(true, std::memory_order_release);
         m_isCapturing.store(true, std::memory_order_relaxed);
-        pushRecordingState(true); // a take isn't itself looping: don't wrap the playhead at the loop end
+        pushRecordingState(!beginLoopRecordSession()); // only Loop record wraps the playhead at the loop end during a take
         publishRecordingCaptureSnapshot();
         startTakeDrainThread();
-        Log::info("[TrackManager] Recording session started. Armed tracks: " + std::to_string(getTrackArmedCount()) +
-  ", input channels: " + std::to_string(m_inputChannelCount));
+        Log::info("[TrackManager] Recording session started. Armed tracks: " + std::to_string(getTrackArmedCount()) + ", input channels: " + std::to_string(m_inputChannelCount));
     }
 
+    bool beginLoopRecordSession(); // TrackManager.cpp
+    LoopTake endLoopTake();
     void finalizeCaptureSession() {
         m_recordingCaptureAccepting.store(false, std::memory_order_release);
         const auto waitDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
@@ -2324,6 +2320,7 @@ private:
             return;
         }
 
+        const LoopTake loop = endLoopTake(); // before another take can start and decide its own
         m_isCapturing.store(false, std::memory_order_relaxed);
         pushRecordingState(false); // recording ended: looping resumes
         stopTakeDrainThread();
@@ -2357,13 +2354,13 @@ private:
                 capture->stream->drain(capture->samples.get(), capture->capacity, capture->totalCapturedFrames);
             }
             if (capture) {
-                commitRecordingTake(capture->trackId, *capture, sessionStartBeat, sessionUsesPlacementOverride);
+                commitRecordingTake(capture->trackId, *capture, sessionStartBeat, sessionUsesPlacementOverride, loop);
             }
         }
     }
 
     void commitRecordingTake(uint64_t trackId, const RecordingCapture& capture, double fallbackStartBeat,
-                             bool forcePlacementStartBeat); // TrackManager.cpp
+                             bool forcePlacementStartBeat, const LoopTake& loop); // TrackManager.cpp
 
     bool commitRecordedTake(std::vector<float> samples, Track& track, uint32_t channelId, double placeBeat,
                             const std::string& takePath, double sampleRateOverride); // TrackManager.cpp
@@ -2673,7 +2670,9 @@ private:
     std::atomic<double> m_timelineLoopEnd{0.0};
     std::atomic<bool> m_timelineLoopEnabled{false};
     std::atomic<bool> m_patternOverrideActive{false};
-    std::atomic<bool> m_loopRecordEnabled{false};
+    std::atomic<bool> m_loopRecordEnabled{false}; // the switch
+    LoopTake m_loopTake;                          // this take (m_recordingMutex)
+    std::function<void()> m_loopChange;           // the engine's new loop, waiting for it to end (m_recordingMutex)
     std::atomic<double> m_patternLoopStart{0.0};
     std::atomic<double> m_patternLoopEnd{0.0};
     std::atomic<bool> m_metronomeEnabled{false};
