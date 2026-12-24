@@ -29,7 +29,7 @@ struct ScheduledEvent {
     uint64_t sampleFrame; // 8 bytes
     /** @brief Destination unit identifier. */
     UnitID unitId;        // 8 bytes (Moved)
-    /** @brief Pattern-instance identifier used for cancellation. */
+    /** @brief Which scheduled instance (slot) the event belongs to. */
     uint32_t instanceId;  // 4 bytes
     /** @brief Resolved MIDI channel index. */
     uint16_t channelIdx;  // 2 bytes
@@ -189,17 +189,10 @@ public:
     /**
      * @brief Remove a slot while playing (non-RT thread). Pair with patternContentEdited().
      *
-     * Unlike cancelPatternInstance(), this does NOT raise the cancellation flag. processAudio()
-     * drops every event of a cancelled slot, note-offs included, so a note sounding at removal
-     * would hang. The next content-edit refill releases the removed slot's held notes instead.
+     * Events already queued for it still play out, note-offs included, or a note sounding at removal
+     * would hang. The next content-edit refill drops them and releases the slot's held notes.
      */
     void removePatternInstance(uint32_t instanceId);
-
-    /**
-     * Cancel pattern instance via atomic flag (RT-safe)
-     * @param instanceId Pattern-instance identifier to cancel.
-     */
-    void cancelPatternInstance(uint32_t instanceId);
 
     /**
      * Refill lookahead window with events (non-RT thread)
@@ -369,15 +362,17 @@ private:
     // The transpose and its followers as of the current refill (FD-76); scheduler thread only.
     std::shared_ptr<const PlaybackHarmony> m_refillHarmony;
 
-    // Active instances (scheduler thread only - LOCK REQUIRED if called from RT)
+    // Active instances (scheduler thread only - LOCK REQUIRED if called from RT), in slot order: one per timeline
+    // clip, so a song has as many as it has clips.
     std::vector<PatternInstance> m_activeInstances;
+    PatternInstance* findInstanceLocked(uint32_t instanceId);
+    // Per refill, parallel to m_activeInstances: can this one sound in the window, or is it holding a note?
+    std::vector<uint8_t> m_instanceNear;
+    void markNearInstancesLocked(uint64_t currentFrame, uint64_t windowEnd, int sampleRate, const ScheduleLoop& loop);
     mutable std::mutex m_mutex;
 
     // RT event queue
     LockFreeSPSCQueue<ScheduledEvent, 8192> m_rtQueue;
-
-    // Cancellation flags (atomic, max 256 instances)
-    std::array<std::atomic<bool>, 256> m_instanceCancelled;
 
     // Diagnostics (atomic counters)
     std::atomic<uint32_t> m_overflowCounter;
