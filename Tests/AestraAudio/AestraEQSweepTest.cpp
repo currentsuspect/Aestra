@@ -174,6 +174,28 @@ int main() {
         report(loudest <= wanted * 1.05, "Prepared again at -18 dB after playing at +18", "%.1fx the level it is set to", loudest / wanted);
     }
 
+    {
+        // The engine cuts its blocks at loop ends and automation points. However small the pieces, a gain change
+        // has to take the same time.
+        const auto levelAfter = [](uint32_t piece) {
+            E eq;
+            eq.initialize(kSampleRate, kHostBlock);
+            eq.activate();
+            std::vector<float> in(kHostBlock, 0.1f), out(kHostBlock);
+            const float* ip = in.data();
+            float* op = out.data();
+            for (int b = 0; b < 20; ++b) eq.process(&ip, &op, 1, 1, kHostBlock);
+            eq.setParameter(E::kParamOutputGain, 30.0f / 36.0f); // 0 to +12 dB
+            for (uint32_t done = 0; done < 240; done += piece) eq.process(&ip, &op, 1, 1, piece);
+            return 20.0 * std::log10(out[piece - 1] / 0.1);
+        };
+        const double whole = levelAfter(16);
+        for (const uint32_t piece : {1u, 5u, 8u}) {
+            const double cut = levelAfter(piece);
+            report(std::abs(cut - whole) < 0.1, "Output gain 5 ms into a 12 dB change, in small pieces", "%.2f dB from whole blocks", cut - whole);
+        }
+    }
+
     std::printf("%s\n", g_failed ? "FAILED" : "ALL PASSED");
     return g_failed ? 1 : 0;
 }

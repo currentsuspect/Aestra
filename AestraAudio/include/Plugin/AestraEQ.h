@@ -421,13 +421,13 @@ public:
             const uint32_t blockFrames = blockEnd - sampleOffset;
 
             const int32_t soloBand = activeSoloBand();
-            if (soloBand != m_runtimeSoloBand) {
-                m_runtimeSoloBand = soloBand;
-            }
+            m_runtimeSoloBand = soloBand;
 
             const bool dynamicPending =
                 updateDynamicEnvelopes(outputs, channelHasInput, channels, sampleOffset, blockFrames, soloBand);
-            const bool smoothingPending = smoothParametersAndCheckPending(smoothCoeff);
+            // A piece shorter than a block moves only its share, or it would run ahead at loop ends and automation points.
+            const bool smoothingPending = smoothParametersAndCheckPending(
+                blockFrames == kBlockSize ? smoothCoeff : 1.0f - std::pow(1.0f - smoothCoeff, static_cast<float>(blockFrames) / kBlockSize));
             if (m_filtersDirty.exchange(false, std::memory_order_acq_rel) || smoothingPending || dynamicPending) {
                 rebuildAllCoefficients();
             }
