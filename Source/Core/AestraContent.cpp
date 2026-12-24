@@ -262,7 +262,7 @@ AestraContent::~AestraContent() {
     // TrackManager may be shared outside this component; clear the stored owner callbacks before member teardown.
     if (m_trackManager) {
         m_trackManager->setStopPreviewCallback(nullptr);
-        m_trackManager->setOnTakeCommitted(nullptr);
+        releaseRecordCallbacks();
     }
 
     // Cancel any running plugin scan, wake pending approvals, and join the
@@ -777,7 +777,7 @@ void AestraContent::setupTransportBar() {
     m_transportBar->setOnMetronomeToggle([this](bool enabled) {
         if (m_trackManager) m_trackManager->enableMetronome(enabled);
     });
-    m_transportBar->setOnLoopRecordToggle([this](bool on) { if (m_trackManager) m_trackManager->setLoopRecordEnabled(on); });
+    wireRecordAids();
     m_transportBar->setOnCountInToggle([this](bool enabled) {
         m_countInEnabled = enabled;
         if (!enabled) {

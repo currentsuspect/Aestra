@@ -742,6 +742,8 @@ private:
     void updateFrameServices(double dt);
     /** @brief Connect the transport bar's KEY module (AestraContentKey.cpp); showKeyModule() keeps it in step each frame. */
     void wireKeyModule();
+    void wireRecordAids(); ///< Loop record and Punch (AestraContentRecordAids.cpp)
+    void releaseRecordCallbacks(); ///< the recorder's callbacks into this, before teardown
     void showKeyModule();
     double m_midiPortPollSeconds = 0.0;
     Aestra::DspLoadReadout m_dspLoad;

@@ -67,6 +67,7 @@ set(Aestra_SOURCES
 	Core/AestraContentPresets.cpp
 	Core/AestraContentPluginCatalog.cpp
 	Core/AestraContentPlacement.cpp
+	Core/AestraContentRecordAids.cpp
 	Core/AestraContentRouting.cpp
 	Core/WorkspaceFocus.h
 	Core/MusicalTypingController.h
