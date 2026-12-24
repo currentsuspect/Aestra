@@ -346,7 +346,28 @@ void testHeaderReadout() {
     check(!e.isNode && nearf(e.value, 0.0), "a curve with no points: the default level");
 }
 
+/// SPEC-033: every knob has a curve of its own.
+void testKnobsAreToldApart() {
+    const auto gain = AutomationRef::knob(7, 2, "EQ: Band 2 Gain", 0.4f);
+    const auto freq = AutomationRef::knob(7, 1, "EQ: Band 2 Freq", 0.5f);
+    const auto otherEq = AutomationRef::knob(9, 2, "EQ: Band 2 Gain", 0.4f);
+    std::vector<AutomationCurve> curves{makeAutomationCurve(AutomationTarget::Pan), makeAutomationCurve(freq), makeAutomationCurve(gain)};
+    check(automationCurveIndexFor(curves, freq) == 1 && automationCurveIndexFor(curves, gain) == 2, "two knobs of one effect have their own curves");
+    check(automationCurveIndexFor(curves, otherEq) == -1, "the same knob on another EQ is another knob");
+    check(automationCurveIndexFor(curves, AutomationTarget::Pan) == 0 && automationCurveIndexFor(curves, AutomationTarget::Volume) == -1,
+          "volume and pan are found as before");
+    check(curves[2].deviceInstanceId == 7 && curves[2].paramId == 2 && near(curves[2].getValueAtBeat(0.0), 0.4),
+          "a new curve is tied to its knob and starts where the knob stands");
+    check(AutomationRef::of(curves[2]) == gain && automationTargetLabel(AutomationRef::of(curves[2])) == "EQ: Band 2 Gain",
+          "a saved curve gives back its knob and its name");
+    auto renamed = gain;
+    renamed.name = "Bright";
+    renamed.rest = 0.9f;
+    check(renamed == gain, "neither its name nor where it stands makes it another knob");
+}
+
 int main() {
+    testKnobsAreToldApart();
     testDeltaLabel();
     testHeaderReadout();
     testVisibleSegmentSpan();

@@ -8,6 +8,8 @@
 #include "TrackUIComponent.h"
 
 #include "AutomationLaneEditing.h"
+#include "Models/KnobAutomation.h"
+#include "TextFit.h"
 #include "NUIContextMenu.h"
 #include "../AestraUI/Core/NUICanvasBed.h"
 #include "TimelineClipPaint.h"
@@ -36,7 +38,7 @@ AestraUI::NUIComponent* rootOf(AestraUI::NUIComponent* component) {
 
 } // namespace
 
-void TrackUIComponent::setAutomationRow(AutomationTarget target, std::function<void(AutomationTarget)> onSwitch,
+void TrackUIComponent::setAutomationRow(const AutomationRef& target, std::function<void(const AutomationRef&)> onSwitch,
                                         std::function<void()> onHide) {
     m_isAutomationRow = true;
     m_playlistMode = PlaylistMode::Automation;
@@ -74,7 +76,14 @@ void TrackUIComponent::renderAutomationRowHeader(AestraUI::NUIRenderer& renderer
 
     // "↳ Volume ▾" — the parameter, and the switch. Arrow and caret are drawn: the UI font has neither glyph.
     const float labelSize = theme.getFontSize("s");
-    const std::string label = automationTargetLabel(m_editedAutomationTarget);
+    // A knob's name is as long as its effect makes it, and gives way to the value at the right: first the effect's name goes
+    // (the ▾ menu still says it), then the end of the knob's.
+    const float labelRoom = std::max(40.0f, controlArea.width - 134.0f);
+    std::string label = automationTargetLabel(m_editedAutomationTarget);
+    if (const size_t knobAt = label.find(": ");
+        knobAt != std::string::npos && renderer.measureText(label, labelSize).width > labelRoom)
+        label.erase(0, knobAt + 2);
+    label = AestraUI::ellipsizeEnd(renderer, label, labelSize, labelRoom);
     const AestraUI::NUIColor text = theme.getColor("textPrimary").withAlpha(0.86f);
     const float cy = std::round(controlArea.y + controlArea.height * 0.5f);
     const float arrowX = controlArea.x + 18.0f;
@@ -101,11 +110,22 @@ void TrackUIComponent::renderAutomationRowHeader(AestraUI::NUIRenderer& renderer
     const int curveIndex = automationCurveIndexFor(lane->automationCurves, m_editedAutomationTarget);
     const double beat = m_trackManager->getUIPosition() * std::max(1.0, m_trackManager->getPlaylistModel().getBPM()) / 60.0;
     // A selected node's level when one is picked (a click says "where is THIS one"), else the level at the playhead.
-    const AutomationHeaderReadout readout = automationHeaderReadout(
+    AutomationHeaderReadout readout = automationHeaderReadout(
         curveIndex >= 0 ? &lane->automationCurves[static_cast<size_t>(curveIndex)] : nullptr,
         makeAutomationCurve(m_editedAutomationTarget).getDefaultValue(), beat);
-    const std::string valueText = automationValueLabel(m_editedAutomationTarget, readout.value);
+    std::string valueText = automationValueLabel(m_editedAutomationTarget.target, readout.value);
+    AutomationRef knob = m_editedAutomationTarget;
+    if (curveIndex >= 0) knob = AutomationRef::of(lane->automationCurves[static_cast<size_t>(curveIndex)]);
+    if (const auto unit = knobText(*m_trackManager, knob)) { // a knob reads in its own unit, as its window writes it
+        valueText = knobValueLabel(*unit, readout.value);
+        const size_t versus = readout.delta.find(" vs ");
+        const std::string delta = knobDeltaLabel(*unit, readout.value, readout.neighbour);
+        if (versus != std::string::npos) readout.delta = delta.empty() ? "" : delta + readout.delta.substr(versus);
+    }
     const float valueSize = theme.getFontSize("xs");
+    const float room = m_automationHideRect.x - 6.0f - (m_automationTargetRect.right() + 6.0f);
+    if (!readout.delta.empty() && renderer.measureText(readout.delta, valueSize).width > room)
+        readout.delta.clear(); // no room beside a long name: the value matters more than the comparison
     const float markerWidth = readout.isNode ? 9.0f : 0.0f; // a node's value wears the node's dot
     // With a neighbour to compare against, the node's level sits above and how far it is from that neighbour below;
     // otherwise the single readout stays centred, as at the playhead.
@@ -157,7 +177,15 @@ void TrackUIComponent::showAutomationTargetMenu(const AestraUI::NUIPoint& anchor
         if (auto* parent = m_automationTargetMenu->getParent()) parent->removeChild(m_automationTargetMenu);
     }
     m_automationTargetMenu = std::make_shared<AestraUI::NUIContextMenu>();
-    for (const AutomationTarget target : {AutomationTarget::Volume, AutomationTarget::Pan}) {
+    // Volume and Pan, then every knob automated on this track, and the one just chosen from an effect's window.
+    std::vector<AutomationRef> refs{AutomationTarget::Volume, AutomationTarget::Pan};
+    const auto offer = [&refs](const AutomationRef& ref) {
+        if (ref.isKnob() && std::find(refs.begin(), refs.end(), ref) == refs.end()) refs.push_back(ref);
+    };
+    if (const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr)
+        for (const auto& curve : lane->automationCurves) offer(AutomationRef::of(curve));
+    offer(m_editedAutomationTarget);
+    for (const AutomationRef& target : refs) {
         m_automationTargetMenu->addRadioItem(automationTargetLabel(target), "automationRowTarget",
                                              target == m_editedAutomationTarget,
                                              [this, weakSelf = weak_from_this(), target]() {

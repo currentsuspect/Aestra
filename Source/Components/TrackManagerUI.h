@@ -157,11 +157,11 @@ public:
     // V82-T1 (FD-50 board 8): one automation row under a track's lane, opened by "Automate Volume/Pan", hidden by
     // its ×. Session-local, like lane collapse. @p deferred rebuilds the rows on the next paint, for requests that
     // come from inside a row (its own handler must not destroy it). TrackManagerUIAutomation.cpp.
-    void showAutomationLane(PlaylistLaneID laneId, AutomationTarget target, bool deferred = false);
+    void showAutomationLane(PlaylistLaneID laneId, const AutomationRef& target, bool deferred = false);
     void hideAutomationLane(PlaylistLaneID laneId, bool deferred = false);
     bool isAutomationLaneShown(PlaylistLaneID laneId) const;
     /// The curve the lane's automation edits: the last one chosen, Volume until one is.
-    AutomationTarget automationLaneTarget(PlaylistLaneID laneId) const;
+    AutomationRef automationLaneTarget(PlaylistLaneID laneId) const;
 
     // Pattern Playback Mode (Arsenal) - Hides playhead/playline
     void setPatternMode(bool enabled);
@@ -538,10 +538,10 @@ public:
     void revealLane(PlaylistLaneID laneId);
     // V82-T1: the row under @p trackRow showing its lane's automation (refreshTracks), and the per-lane state.
     std::shared_ptr<TrackUIComponent> makeAutomationRow(const std::shared_ptr<TrackUIComponent>& trackRow,
-                                                        AutomationTarget target);
+                                                        const AutomationRef& target);
     struct AutomationLaneView {
         PlaylistLaneID laneId;
-        AutomationTarget target{AutomationTarget::Volume};
+        AutomationRef target;
         bool chosen{false}; // until a curve is picked, the lane shows the curve it already has
         bool shown{false};
     };

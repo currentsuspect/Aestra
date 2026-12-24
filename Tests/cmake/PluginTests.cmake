@@ -377,6 +377,16 @@ add_test(NAME ClipFitToBarsTest COMMAND ClipFitToBarsTest)
 set_tests_properties(ClipFitToBarsTest PROPERTIES LABELS "audio;automation;contract:audio")
 
 # Automation Identity Resolution Test (contract I2/I3/I8/I10)
+add_executable(KnobAutomationTest AestraAudio/KnobAutomationTest.cpp)
+target_link_libraries(KnobAutomationTest PRIVATE AestraAudio)
+target_include_directories(KnobAutomationTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME KnobAutomationTest COMMAND KnobAutomationTest)
+set_tests_properties(KnobAutomationTest PROPERTIES LABELS "audio;automation;contract:audio")
+
 add_executable(AutomationIdentityResolutionTest AestraAudio/AutomationIdentityResolutionTest.cpp)
 target_link_libraries(AutomationIdentityResolutionTest PRIVATE AestraAudio)
 target_include_directories(AutomationIdentityResolutionTest PRIVATE

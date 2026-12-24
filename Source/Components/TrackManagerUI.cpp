@@ -181,7 +181,7 @@ void TrackManagerUI::refreshTracks() {
     m_selectedTracks.clear();
     // V8-A3: a chosen automation target belongs to the lane, not to this row
     // generation, so it survives the rebuild.
-    std::vector<std::pair<PlaylistLaneID, AutomationTarget>> chosenTargets;
+    std::vector<std::pair<PlaylistLaneID, AutomationRef>> chosenTargets;
     for (auto& trackUI : m_trackUIComponents) {
         if (trackUI && trackUI->hasChosenAutomationTarget()) {
             chosenTargets.emplace_back(trackUI->getLaneId(), trackUI->getEditedAutomationTarget());
@@ -354,7 +354,7 @@ void TrackManagerUI::refreshTracks() {
         trackUI->setHasHiddenAutomation(!automationShown && hasPoints);
         trackUI->setOnShowAutomationRequested(
             [this, laneId]() { showAutomationLane(laneId, automationLaneTarget(laneId), true); });
-        trackUI->setOnEditedAutomationTargetChanged([this, laneId](AutomationTarget changed) {
+        trackUI->setOnEditedAutomationTargetChanged([this, laneId](const AutomationRef& changed) {
             auto& view = automationLaneView(laneId);
             view.target = changed;
             view.chosen = true;
