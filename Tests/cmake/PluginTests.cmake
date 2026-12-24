@@ -390,6 +390,11 @@ target_include_directories(KnobAutomationTest PRIVATE
 add_test(NAME KnobAutomationTest COMMAND KnobAutomationTest)
 set_tests_properties(KnobAutomationTest PROPERTIES LABELS "audio;automation;contract:audio")
 
+add_executable(KnobPassTest AestraAudio/KnobPassTest.cpp)
+target_include_directories(KnobPassTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
+add_test(NAME KnobPassTest COMMAND KnobPassTest)
+set_tests_properties(KnobPassTest PROPERTIES LABELS "automation;contract:audio")
+
 add_executable(AutomationIdentityResolutionTest AestraAudio/AutomationIdentityResolutionTest.cpp)
 target_link_libraries(AutomationIdentityResolutionTest PRIVATE AestraAudio)
 target_include_directories(AutomationIdentityResolutionTest PRIVATE
