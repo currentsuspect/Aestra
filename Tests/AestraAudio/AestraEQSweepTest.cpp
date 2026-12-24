@@ -74,20 +74,20 @@ void sweepCase(const char* name, uint32_t enable, uint32_t swept, std::vector<st
 // 2. A structural change on a steady tone. A tone's second difference is tiny (A·(2πf/fs)²); a reset or a jump in
 // the waveform shows up as a second difference far above what the settled output ever has.
 void clickCase(const char* name, const std::function<void(E&)>& setup, const std::function<void(E&, int)>& step,
-               int steps, double toneHz) {
+               int steps, double toneHz, double limit = 2.0) {
     E eq;
     eq.initialize(kSampleRate, kHostBlock);
     eq.activate();
     setup(eq);
     uint64_t n = 0;
     double settledD2 = 0.0, changeD2 = 0.0, y1 = 0.0, y2 = 0.0;
-    bool primed = false;
+    int seen = 0; // a second difference needs two samples behind it: with one, the start itself read as a click
     double* target = &settledD2;
     const auto d2 = [&](float v) {
-        if (primed) *target = std::max(*target, std::fabs(v - 2.0 * y1 + y2));
+        if (seen >= 2) *target = std::max(*target, std::fabs(v - 2.0 * y1 + y2));
         y2 = y1;
         y1 = v;
-        primed = true;
+        ++seen;
     };
     runTone(eq, toneHz, 1.0, nullptr, [](float) {}, n);      // settle
     runTone(eq, toneHz, 0.25, nullptr, d2, n);                // the settled waveform's curvature
@@ -98,7 +98,7 @@ void clickCase(const char* name, const std::function<void(E&)>& setup, const std
         runTone(eq, toneHz, 0.3, nullptr, d2, n);             // and after it has settled again
     }
     const double ratio = changeD2 / std::max(1e-12, settledD2);
-    report(ratio <= 2.0, name, "%.2fx the settled curvature at the switch", ratio);
+    report(ratio <= limit, name, "%.2fx the settled curvature at the switch", ratio);
 }
 
 } // namespace
@@ -130,9 +130,18 @@ int main() {
     clickCase("Bell 1 filter type stepped at its frequency",
               [](E& e) { e.setParameter(E::kParamBell1Enable, 1.0f); e.setParameter(E::kParamBell1Freq, 0.3f); e.setParameter(E::kParamBell1Gain, 1.0f); e.setParameter(E::kParamBell1Q, 0.6f); },
               [](E& e, int i) { e.setParameter(E::kParamBell1Type, static_cast<float>((i + 1) % 4) / 3.0f); }, 4, bellHz);
+    // The 10 ms crossfade between two slopes this far apart bends the tone 13x by itself. Without one, 6 -> 12 dB read 257x.
     clickCase("High-pass slope stepped 6 -> 96 dB/oct just above its cutoff",
               [](E& e) { e.setParameter(E::kParamHPFEnable, 1.0f); e.setParameter(E::kParamHPFFreq, 0.5f); e.setParameter(E::kParamHPFSlope, 0.0f); },
-              [](E& e, int i) { e.setParameter(E::kParamHPFSlope, static_cast<float>(i + 1) / 6.0f); }, 6, 130.0);
+              [](E& e, int i) { e.setParameter(E::kParamHPFSlope, static_cast<float>(i + 1) / 6.0f); }, 6, 130.0, 20.0);
+
+    // Automation can jump, and so can a click on a slider: gain, up and down 12 dB.
+    clickCase("Bell 1 gain jumped 12 dB at its frequency",
+              [](E& e) { e.setParameter(E::kParamBell1Enable, 1.0f); e.setParameter(E::kParamBell1Freq, 0.3f); },
+              [](E& e, int i) { e.setParameter(E::kParamBell1Gain, i % 2 == 0 ? 30.0f / 36.0f : 0.5f); }, 4, bellHz);
+    // 12 dB in 5 ms is itself a bend (3.7x); in one step per 16 samples it read 45x.
+    clickCase("Output jumped 12 dB", [](E&) {},
+              [](E& e, int i) { e.setParameter(E::kParamOutputGain, i % 2 == 0 ? 30.0f / 36.0f : 0.5f); }, 4, bellHz, 5.0);
 
     std::printf("%s\n", g_failed ? "FAILED" : "ALL PASSED");
     return g_failed ? 1 : 0;
