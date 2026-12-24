@@ -79,6 +79,8 @@ set(Aestra_SOURCES
 	Core/AlbumModel.cpp
 	Core/AlbumLinks.h
 	Core/AlbumLinks.cpp
+	Core/AlbumShelf.h
+	Core/AlbumShelf.cpp
 	Core/ProjectIdentity.h
 	Core/ProjectVersion.h
 	Core/Sha256.h

@@ -783,10 +783,25 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/AlbumModelTest.cpp")
     target_include_directories(AlbumLinksTest PRIVATE ${AESTRA_ALBUM_TEST_INCLUDES})
     add_test(NAME AlbumLinksTest COMMAND AlbumLinksTest)
     set_tests_properties(AlbumLinksTest PROPERTIES LABELS "integration;audition;albums;contract:durability")
+
+    # The Albums page below the screen: the list of albums, making one, adding songs, and the songs on none
+    add_executable(AlbumShelfTest
+        Integration/AlbumShelfTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumShelf.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumModel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumLinks.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/TakeManager.cpp
+    )
+    target_link_libraries(AlbumShelfTest PRIVATE AestraAudio)
+    target_include_directories(AlbumShelfTest PRIVATE ${AESTRA_ALBUM_TEST_INCLUDES})
+    add_test(NAME AlbumShelfTest COMMAND AlbumShelfTest)
+    set_tests_properties(AlbumShelfTest PROPERTIES LABELS "integration;audition;albums;contract:durability")
     if(MSVC)
         # The tests name folders and songs in Spanish and Japanese; read the sources as UTF-8.
         target_compile_options(AlbumModelTest PRIVATE /utf-8)
         target_compile_options(AlbumLinksTest PRIVATE /utf-8)
+        target_compile_options(AlbumShelfTest PRIVATE /utf-8)
     endif()
 endif()
 
