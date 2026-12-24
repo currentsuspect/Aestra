@@ -12,6 +12,7 @@
 
 #pragma once
 
+#include "BrowserAside.h"
 #include "Harmony/SongKey.h"
 #include "../AestraAudio/include/IO/BounceInPlace.h"
 #include "../AestraUI/Widgets/NotificationToast.h"
@@ -656,8 +657,7 @@ private:
     std::shared_ptr<Aestra::Audio::AuditionEngine> m_auditionEngine;
     std::shared_ptr<Aestra::AuditionHub> m_auditionPanel;
     Aestra::AuditionHooks m_auditionHooks;
-    bool m_browserHiddenByAudition{false};
-    bool m_browserWasVisible{true};
+    Aestra::BrowserAside m_browserAside; ///< the browser is out of the way while Audition is open
 
     std::unique_ptr<Aestra::Audio::PreviewEngine> m_previewEngine;
     /// The one preview owner at a time (browser / clip editor / Audition / Sample Editor); UI thread only.

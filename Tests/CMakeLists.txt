@@ -251,6 +251,12 @@ target_include_directories(KeyRoutingTest PRIVATE
 add_test(NAME KeyRoutingTest COMMAND KeyRoutingTest)
 set_tests_properties(KeyRoutingTest PROPERTIES LABELS "unit;workspace;focus;contract:core")
 
+# The sound browser stepping aside for Audition, and what is saved about it. Pure header.
+add_executable(BrowserAsideTest Integration/BrowserAsideTest.cpp)
+target_include_directories(BrowserAsideTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Core)
+add_test(NAME BrowserAsideTest COMMAND BrowserAsideTest)
+set_tests_properties(BrowserAsideTest PROPERTIES LABELS "unit;ui;contract:core")
+
 # The one selection model: single select across surfaces, the exempt Audition slot, select modes, pressedIn,
 # removeIds, subscription delivery and affectedKeys. Pure header, no libraries.
 add_executable(SelectionModelTest Integration/SelectionModelTest.cpp)
