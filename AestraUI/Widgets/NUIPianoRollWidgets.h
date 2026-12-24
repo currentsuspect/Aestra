@@ -998,10 +998,13 @@ public:
      * note and turned a click on a beat-0 stem into a Velocity/Pan flip.
      */
     void setSidebarWidth(float width) { sidebarWidth_ = std::max(0.0f, width); repaint(); }
+    /// Asked while the Pan lane draws: does this unit's synth pan all its notes together? Then the lane says so.
+    void setPansNotesTogether(std::function<bool()> ask) { pansNotesTogether_ = std::move(ask); }
 
 private:
     std::weak_ptr<PianoRollNoteLayer> noteLayer_;
     std::weak_ptr<PianoRollGrid> grid_; // Grid link
+    std::function<bool()> pansNotesTogether_;
 
     float pixelsPerBeat_;
     float scrollX_;
@@ -1097,6 +1100,7 @@ public:
     void setViewWindow(double startBeat, double durationBeats);
     void setOnNotesChanged(std::function<void(const std::vector<MidiNote>&)> cb);
     void setDefaultUnitId(uint64_t unitId);
+    void setPansNotesTogether(std::function<bool()> ask) { if (m_controls) m_controls->setPansNotesTogether(std::move(ask)); }
     
     void setGhostPatterns(const std::vector<PianoRollNoteLayer::GhostPattern>& ghosts);
     /** @brief The editing unit's colour: its notes are drawn flat in it (FD-48). */

@@ -839,7 +839,11 @@ int main(int argc, char** argv) {
                 }
             }
 #endif
-            reply("OK INIT");
+            bool together = false;
+#ifdef AESTRA_HAS_VST3
+            together = vst3Module.plugin && vst3Module.plugin->pansNotesTogether();
+#endif
+            reply(together ? "OK INIT NOTES-PAN-TOGETHER" : "OK INIT");
         } else if (command == "EDITOR") {
             // V82-H3: EDITOR OPEN <titleHex> [appXid] -> OK EDITOR <w> <h> | ERR; EDITOR RAISE; EDITOR CLOSE; EDITOR STATE -> OK EDITOR OPEN|CLOSED
             std::string sub;

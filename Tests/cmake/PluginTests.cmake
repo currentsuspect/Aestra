@@ -1005,3 +1005,17 @@ if(UNIX AND NOT APPLE AND TARGET AestraPluginHost)
             LABELS "audio;plugins;regression;contract:plugins")
     endif()
 endif()
+
+# A note's own pan reaching a hosted VST3 or CLAP synth, or the host panning for one that cannot.
+if(EXISTS "${CMAKE_SOURCE_DIR}/AestraAudio/External/vst3sdk/pluginterfaces/vst/ivstaudioprocessor.h")
+    add_executable(NotePanTest AestraAudio/NotePanTest.cpp)
+    target_include_directories(NotePanTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/External/vst3sdk
+    )
+    target_compile_definitions(NotePanTest PRIVATE AESTRA_ENABLE_TEST_HOOKS)
+    target_link_libraries(NotePanTest PRIVATE AestraAudio)
+    add_test(NAME NotePanTest COMMAND NotePanTest $<TARGET_FILE:AestraPluginHost>)
+    set_tests_properties(NotePanTest PROPERTIES TIMEOUT 60 LABELS "plugin;vst3;clap;contract:plugins")
+endif()

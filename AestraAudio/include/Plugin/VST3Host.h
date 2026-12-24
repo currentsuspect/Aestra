@@ -1,8 +1,10 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "NotePan.h"
 #include "PluginHost.h"
 
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <filesystem>
@@ -76,6 +78,7 @@ public:
     void activate() override;
     void deactivate() override;
     bool isActive() const override { return m_active; }
+    bool pansNotesTogether() const noexcept override { return m_pansNotesTogether; }
 
     void process(const float* const* inputs, float** outputs, uint32_t numInputChannels, uint32_t numOutputChannels,
                  uint32_t numFrames, const MidiBuffer* midiInput = nullptr, MidiBuffer* midiOutput = nullptr) override;
@@ -179,6 +182,13 @@ private:
     mutable bool m_parameterCacheValid = false;
     std::unique_ptr<Vst3ParamState> m_params;
 
+    // A note expression finds its note by id: the id of the note sounding on each key, and the pan waiting for the next.
+    NotePanLatch m_notePan;
+    std::array<int32_t, 16 * 128> m_noteIds{};
+    int32_t m_lastNoteId = 0;
+    SharedNotePan m_sharedPan;
+    bool m_pansNotesTogether = false; // the plugin lists no pan among its note expressions
+
     // Internal helpers
     void buildParameterCache() const;
     void setupProcessing();
@@ -217,6 +227,10 @@ public:
         instance.m_processor = processor;
         instance.m_active = true; // Force active
         instance.m_sampleRate = 48000.0;
+    }
+    static void setPansNotesTogether(VST3PluginInstance& instance, bool together) {
+        instance.m_pansNotesTogether = together;
+        instance.m_sharedPan.prepare(instance.m_sampleRate);
     }
 };
 
