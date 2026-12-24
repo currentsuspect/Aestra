@@ -136,6 +136,25 @@ static const std::vector<CommandSchema> s_schemas = {
         {"file", FlagType::String, true}
     },
      "Load an audio file into a unit sampler. MIDI pitch 60 plays it unshifted."},
+    {"rename_unit", CommandCategory::Unit, {
+        {"unit", FlagType::Int, true, 1.0},
+        {"name", FlagType::String, true}
+    },
+     "Rename a unit."},
+    {"delete_unit", CommandCategory::Unit, {
+        {"unit", FlagType::Int, true, 1.0}
+    },
+     "Delete a unit and the notes it plays, in every pattern. Undo brings both back."},
+    {"mute_unit", CommandCategory::Unit, {
+        {"unit", FlagType::Int, true, 1.0},
+        {"state", FlagType::Bool, true}
+    },
+     "Mute (true) or unmute (false) a unit."},
+    {"solo_unit", CommandCategory::Unit, {
+        {"unit", FlagType::Int, true, 1.0},
+        {"state", FlagType::Bool, true}
+    },
+     "Solo (true) or unsolo (false) a unit: with any unit soloed, only soloed ones sound. Solo one and render_pattern to measure it alone."},
     {"set_unit_gain", CommandCategory::Unit, {
         {"unit", FlagType::Int, true, 1.0},
         {"value", FlagType::Float, true, 0.0, 2.0}
@@ -454,6 +473,7 @@ std::string schemaToJsonString() {
   {"verb": "get_routing_graph", "args": "none", "description": "Read-only audio topology: stable Arsenal-unit and audio-pattern sources, Master/mixer destinations, main paths, sends/sidechains, unresolved destinations, and explicit positional identity for insert slots and sends."},
   {"verb": "get_latency_report", "args": "none", "description": "The latest published PDC solve: per-node intrinsic/downstream/path latency, node and edge compensation, graph maximum, uncompensated sidechain paths, solver warnings, pending recalculation, and solved-vs-applied mismatches."},
   {"verb": "list_samples", "args": "{\"dir\": <path>}", "description": "audio files under a directory (recursive, depth 3, max 500): path, name, sizeBytes. Feed paths to load_sample."},
+  {"verb": "measure_sound", "args": "{\"unit\": <id>} or {\"file\": <path>}", "description": "What a one-shot is, measured from its audio (the first 10 s): seconds, peakDb, lufs, fadeSeconds (when it has dropped 40 dB), pitched, notes (pitch, cents, db, lowest first), chord (Cm9; empty for a single note, or when none fits) and root (pitch class, -1 if none). A sampled chord plays a whole chord from one MIDI note: with chord Cm9 at pitch 60, a note at 62 sounds Dm9, which get_harmony cannot see. A clap or a hat has pitched false."},
   {"verb": "get_pattern", "args": "{\"pattern\": <id>}", "description": "one pattern with its notes (pitch, start, duration, velocity, pan, chance, ratchet, unit)."},
   {"verb": "get_harmony", "args": "{\"pattern\": <id, optional>, \"from\": <beat, optional>, \"to\": <beat, optional>, \"beatsPerBar\": <default 4>}", "description": "The key and the chords detected from the MIDI: the whole arrangement (every pattern clip at its arranged position), or one pattern alone when pattern is given; from/to limit it to a beat range. Returns key (name, tonic, mode, confidence) and chords (startBeat, endBeat, name such as Dm7 or F/A, roman numeral in the key, root, bass, confidence, userSet). Silence continues the previous chord."},
   {"verb": "get_session_state", "args": "none", "description": "transport + tracks + laneCount + unitCount + canUndo in one call."},
