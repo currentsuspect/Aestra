@@ -53,6 +53,11 @@ public:
     // Export callback
     void setOnExportRequested(std::function<void()> callback) { onExportRequested_ = callback; }
 
+    /// A small "Muse" sign beside the project while an assistant is connected. The project's name makes room for it:
+    /// what is connected to the song always shows. The click gets the sign's left edge, to open something under it.
+    void setMuseConnected(bool connected);
+    void setOnMuseSign(std::function<void(float)> callback) { onMuseSign_ = std::move(callback); }
+
     // Membership callback
     void setOnMembershipClicked(std::function<void()> callback) { onMembershipClicked_ = callback; }
 
@@ -88,6 +93,10 @@ private:
     NUIRect versionChipRect_;
     bool chipHovered_ = false;
     std::function<void(float)> onVersionChip_;
+    bool museConnected_ = false;
+    bool museHovered_ = false;
+    NUIRect museSignRect_;
+    std::function<void(float)> onMuseSign_;
     float height_;
     
     // Window controls
@@ -152,6 +161,7 @@ private:
     
     // Helper methods
     void updateButtonRects();
+    void drawMuseSign(NUIRenderer& renderer, float right, float textY);
     void drawWindowControls(NUIRenderer& renderer);
     bool isPointInButton(const NUIPoint& point, const NUIRect& buttonRect);
     void handleButtonClick(const NUIRect& buttonRect);

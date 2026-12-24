@@ -74,6 +74,9 @@ public:
     // Settings > General turns it back on.
     bool confirmArsenalPaste = true;
 
+    // Muse: LIVE. An assistant on this computer may work in the open song (Settings > General). Off until asked for.
+    bool letMuseConnect = false;
+
     // What someone told Muse the first time Aestra opened, and what it set (SPEC-021). LIVE: read at startup, by
     // FirstRunSetup.cpp.
     FirstRunAnswers firstRun;

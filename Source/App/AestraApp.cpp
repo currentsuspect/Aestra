@@ -455,7 +455,7 @@ bool AestraApp::initialize(const std::string& projectPath) {
         restoreUIState(uiState);
     }
 
-    startMuseSocketIfConfigured();
+    startMuseIfAllowed();
 
     return transitionToRunning();
 }
@@ -859,7 +859,7 @@ void AestraApp::buildSettingsAndDialogs() {
         Preferences::instance().autoSaveEnabled = enabled;
         Log::info(std::string("[AutoSave] ") + (enabled ? "Enabled" : "Disabled"));
     });
-    settingsDialog->addPage(generalPage);
+    wireMuseSwitch(*generalPage); settingsDialog->addPage(generalPage);
 
     auto audioPage = std::make_shared<AudioSettingsPage>(
         m_audioController->getDeviceManager(),
@@ -1767,6 +1767,7 @@ void AestraApp::run() {
 
             // Muse socket: execute agent requests on the main thread, exactly like user edits (shared undo history,
             // shared command system). They wait while a project open decodes, or the open would replace their edits.
+            showMuseConnection();
             if (m_museSocketServer && m_museService && !isProjectOpenInFlight()) {
                 if (m_museSocketServer->processPending(*m_museService) > 0) {
                     // Defeat idle frame elision so agent edits show up.
@@ -1868,50 +1869,6 @@ bool AestraApp::shouldRenderThisFrame() {
     const auto now = std::chrono::steady_clock::now();
     const double sinceLastPresent = std::chrono::duration<double>(now - m_lastPresentedFrame).count();
     return sinceLastPresent >= 0.3 && presentBecause("heartbeat");
-}
-
-void AestraApp::startMuseSocketIfConfigured() {
-    const char* portEnv = std::getenv("AESTRA_MUSE_PORT");
-    if (!portEnv || !*portEnv) return;
-
-    if (!m_content || !m_content->getTrackManager() || !m_audioController ||
-        !m_audioController->getEngine()) {
-        Log::warning("[MuseSocket] AESTRA_MUSE_PORT set but session not ready; not starting");
-        return;
-    }
-
-    int port = 0;
-    try {
-        port = std::stoi(portEnv);
-    } catch (const std::exception&) {
-        port = -1;
-    }
-    if (port < 0 || port > 65535) {
-        Log::warning(std::string("[MuseSocket] invalid AESTRA_MUSE_PORT: ") + portEnv);
-        return;
-    }
-
-    m_museService = std::make_unique<Aestra::Audio::MuseService>(
-        m_content->getTrackManager().get(), m_audioController->getEngine());
-    if (m_projectLoadReport) {
-        m_museService->setProjectLoadReport(*m_projectLoadReport);
-    }
-
-    // Requests are executed from the frame pump (see processPending in UI_Update),
-    // so UI-affine host verbs can be honoured here. Headless processes leave this
-    // false and refuse them with a reason rather than running host code on a
-    // thread that does not own the state it touches.
-    m_museService->setHostUiThreadAvailable(true);
-    registerMuseHostVerbs(*m_museService, *m_content, *this);
-    installMuseRenderOffload(); installMuseClipJobVerbs();
-
-    m_museSocketServer = std::make_unique<Aestra::Audio::MuseSocketServer>();
-    std::string error;
-    if (!m_museSocketServer->start(static_cast<uint16_t>(port), error)) {
-        Log::warning("[MuseSocket] failed to start: " + error);
-        m_museSocketServer.reset();
-        m_museService.reset();
-    }
 }
 
 void AestraApp::cleanupUnreferencedRecordings(const std::string& keeperProjectPath) {

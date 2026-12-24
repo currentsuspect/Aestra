@@ -156,6 +156,9 @@ public:
     /// The branch and version chip beside the project name; a click calls @p onClick with the chip's left edge.
     void setVersionChip(const std::string& branch, const AestraUI::NUIColor& color, const std::string& version);
     void setOnVersionChip(std::function<void(float)> onClick);
+    /// The Muse sign in the title bar: shown while an assistant is connected. @p onClick gets its left edge.
+    void setMuseConnected(bool connected);
+    void setOnMuseSign(std::function<void(float)> onClick);
     /** @brief Toggle fullscreen mode. */
     void toggleFullScreen();
     /** @brief Check whether the native window is fullscreen. */

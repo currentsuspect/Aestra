@@ -51,6 +51,7 @@ class RecoveryDialog;
 class MuseRenderOffload;
 class UpdateNotifier;
 class SettingsDialog;
+class GeneralSettingsPage;
 class AboutPanel;
 class ProjectLoadingOverlay;
 struct ProjectOpenJob;
@@ -361,7 +362,14 @@ private:
     // their queued UI work must only use this struct plus other shared_ptrs
     // (track manager, dialog) — never raw `this` or plain members.
     std::shared_ptr<Aestra::MainThreadQueue> m_mainThreadQueue{std::make_shared<Aestra::MainThreadQueue>()};
-    void startMuseSocketIfConfigured();
+    // Muse's connection to the running app (AestraAppMuse.cpp).
+    void startMuseIfAllowed();                          ///< at startup: the setting, or AESTRA_MUSE_PORT
+    bool startMuse(int port);
+    void allowMuse(bool allow);                         ///< Settings > General > Let Muse connect
+    void showMuseConnection();                          ///< every frame: the title bar's Muse sign
+    void showMuseCard(float x);                         ///< a click on the sign
+    void wireMuseSwitch(Aestra::GeneralSettingsPage& page);
+    std::string m_museProblem; ///< why the last start failed; empty when it did not
     // Updates (AestraAppUpdates.cpp): the background check and its one notification.
     void startUpdateChecks();
     void stopUpdateChecks();

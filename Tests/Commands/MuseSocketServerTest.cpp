@@ -219,6 +219,16 @@ bool serverClosed(SocketHandle sock) {
 #endif
 }
 
+// clientCount() is published by the IO thread once a pass: give it a moment.
+bool countsClients(const MuseSocketServer& server, int wanted) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+    while (std::chrono::steady_clock::now() < deadline) {
+        if (server.clientCount() == wanted) return true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return false;
+}
+
 // Run stop() on a helper thread. A hang must fail the test, not hang it.
 bool stopsWithin(MuseSocketServer& server, int timeoutMs) {
     auto done = std::make_shared<std::atomic<bool>>(false);
@@ -260,8 +270,7 @@ int main() {
     check(server.start(0, error), "server starts on an ephemeral port (" + error + ")");
     check(server.port() != 0, "bound port resolved");
     check(server.isRunning(), "server reports running");
-
-
+    check(server.clientCount() == 0, "nobody is connected yet");
     // --- FD-64 / #1266: token authentication -------------------------------------------------------------------
     const fs::path tokenFile =
         Aestra::MuseToken::candidateDirectories().front() / Aestra::MuseToken::tokenFileName(server.port());
@@ -280,6 +289,16 @@ int main() {
     check(Aestra::MuseToken::loadToken(server.port(), "", g_token, tokenError),
           "client helper reads the token file (" + tokenError + ")");
     check(Aestra::MuseToken::isWellFormedToken(g_token), "token is 256 bits of lowercase hex");
+    {
+        const SocketHandle stranger = connectLoopback(server.port());
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        check(stranger != kInvalidSocket && server.clientCount() == 0, "a client without the token is not counted");
+        const SocketHandle known = connectAuthed(server.port());
+        check(known != kInvalidSocket && countsClients(server, 1), "one that showed it is");
+        closeClient(known);
+        check(countsClients(server, 0), "and is no longer counted once it leaves");
+        closeClient(stranger);
+    }
 
     {
         // No auth line at all: the request is refused and nothing executes.
@@ -454,7 +473,7 @@ int main() {
         std::cout << "stop() hung; aborting\n";
         std::_Exit(1);
     }
-    check(!server.isRunning(), "server stops cleanly");
+    check(!server.isRunning() && server.clientCount() == 0, "server stops cleanly");
     check(!fs::exists(tokenFile, fsError), "token file is removed when the server stops");
     fs::remove_all(tokenRoot, fsError);
 

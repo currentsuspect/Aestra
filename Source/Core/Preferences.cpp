@@ -219,6 +219,7 @@ void Preferences::createDefaults() {
     autoSaveIntervalSeconds = 30;
     journalLocation = "appdata";
     confirmArsenalPaste = true;
+    letMuseConnect = false;
     firstRun = {};
     recentFiles.clear();
 }
@@ -266,6 +267,10 @@ JSON Preferences::toJson() const {
     JSON questions = JSON::object();
     questions.set("arsenalPaste", JSON(confirmArsenalPaste));
     root.set("questions", questions);
+
+    JSON muse = JSON::object();
+    muse.set("letConnect", JSON(letMuseConnect));
+    root.set("muse", muse);
 
     if (firstRun.asked()) {
         JSON first = JSON::object();
@@ -333,6 +338,10 @@ void Preferences::fromJson(const JSON& json) {
         const JSON& questions = json["questions"];
         if (questions.has("arsenalPaste") && questions["arsenalPaste"].isBool())
             confirmArsenalPaste = questions["arsenalPaste"].asBool();
+    }
+    if (json.has("muse") && json["muse"].isObject()) {
+        const JSON& muse = json["muse"];
+        if (muse.has("letConnect") && muse["letConnect"].isBool()) letMuseConnect = muse["letConnect"].asBool();
     }
     if (json.has("firstRun") && json["firstRun"].isObject()) {
         const JSON& first = json["firstRun"];

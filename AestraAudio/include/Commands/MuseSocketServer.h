@@ -25,7 +25,7 @@ class MuseService;
  *    once per frame); that is the only place requests execute, so command
  *    execution is serialized with the UI exactly like user edits.
  *
- * Opt-in: the app only starts a server when AESTRA_MUSE_PORT is set.
+ * Opt-in: the app only starts a server when Settings > General > Let Muse connect is on, or AESTRA_MUSE_PORT is set.
  *
  * Authentication (FD-64, #1266). Loopback limits the network, not the user, so
  * start() makes a random 256-bit token, hex-encoded, and writes it to a file only
@@ -65,6 +65,9 @@ public:
 
     /** @brief True between a successful start() and stop(). */
     bool isRunning() const;
+
+    /** @brief How many clients are connected and have shown the token. 0 once stopped. Any thread. */
+    int clientCount() const;
 
     /**
      * @brief Execute received request lines on the caller's thread, at most 64 per call.
