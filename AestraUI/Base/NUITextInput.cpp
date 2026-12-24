@@ -35,6 +35,7 @@ void NUITextInput::onRender(NUIRenderer& renderer)
     if (!isVisible()) return;
 
     // Calculate layout if needed (requires renderer)
+    if (multiline_ && wrapWidth_ != getBounds().width) invalidateLayout(); // the lines break at the page's width
     if (needsStructuralLayoutUpdate_) {
         updateTextLayout();
     }
@@ -92,8 +93,10 @@ void NUITextInput::onRender(NUIRenderer& renderer)
             totalTextHeight_ += line.height;
         }
         
+        if (multiline_) wrapLines();
         needsMeasurementUpdate_ = false;
     }
+    if (multiline_) keepCaretInView();
 
     // Enhanced background with inner shadows and focus glow
     if (backgroundVisible_) {
@@ -103,7 +106,7 @@ void NUITextInput::onRender(NUIRenderer& renderer)
     // Single-line fields clip their text to the field and scroll horizontally to keep the caret in
     // view: rename fields sit in narrow headers where unclipped text drew over neighbouring controls
     // (CodeRabbit, #1571). The scroll follows the caret and yields when the text fits again.
-    const bool singleLine = !multiline_ || layoutLines_.size() <= 1;
+    const bool singleLine = isSingleLine();
     if (singleLine && justification_ == Justification::Left && !layoutLines_.empty()) {
         const float availW = std::max(0.0f, getBounds().width - padding_ * 2.0f);
         const auto& line0 = layoutLines_[0];
@@ -172,6 +175,7 @@ bool NUITextInput::onMouseEvent(const NUIMouseEvent& event)
 
     NUIRect bounds = getBounds();
     if (!bounds.contains(event.position)) return false;
+    if (event.wheelDelta != 0.0f && multiline_) return scrollPage(event.wheelDelta);
 
     if (event.pressed && event.button == NUIMouseButton::Left)
     {
@@ -673,7 +677,7 @@ void NUITextInput::drawText(NUIRenderer& renderer)
     NUIRect bounds = getBounds();
     float fontSize = textSize();
 
-    if (!multiline_ || layoutLines_.size() <= 1)
+    if (isSingleLine())
     {
         // Single-line fast path: use the same widget-space Y mapping as caret/hit-testing.
         NUIRect textRect(bounds.x + padding_, bounds.y,
@@ -743,7 +747,7 @@ void NUITextInput::drawSelection(NUIRenderer& renderer)
     // getLineRenderY() approximates that centering with lineHeight = fontSize,
     // so on renderers whose lineHeight exceeds fontSize the highlight otherwise
     // lands below the text and covers only its lower half.
-    const bool singleLine = (!multiline_ || layoutLines_.size() <= 1);
+    const bool singleLine = (isSingleLine());
     const float fontSize = textSize();
     const float singleLineTop = std::round(renderer.calculateTextY(textRect, fontSize));
     float singleLineHeight = renderer.getFontMetrics(fontSize).lineHeight;
@@ -794,7 +798,7 @@ float NUITextInput::justificationOffsetForLine(const TextLine& line, float avail
     // ignoring justification. Offsetting the caret and selection here while the
     // glyphs stay left-aligned would desync them, so multiline stays at zero
     // until drawing, hit-testing and this helper are aligned together.
-    if (multiline_ && layoutLines_.size() > 1)
+    if (!isSingleLine())
         return 0.0f;
 
     const float lineWidth = line.charX.empty() ? 0.0f : line.charX.back();
@@ -813,6 +817,7 @@ void NUITextInput::drawCaret(NUIRenderer& renderer)
 void NUITextInput::drawPlaceholder(NUIRenderer& renderer)
 {
     if (placeholderText_.empty()) return;
+    if (multiline_) { drawPagePlaceholder(renderer); return; }
 
     NUIRect bounds = getBounds();
     // Use full height for vertical centering; horizontal padding for icon clearance
@@ -902,9 +907,9 @@ NUIPoint NUITextInput::getTextPosition(int characterIndex) const
 
             // Apply justification offset for single-line
             float baseX = bounds.x + padding_;
-            if ((!multiline_ || layoutLines_.size() <= 1) && justification_ == Justification::Left)
+            if ((isSingleLine()) && justification_ == Justification::Left)
                 baseX -= hScrollX_;  // keep in step with drawText's scrolled glyphs
-            if (!multiline_ || layoutLines_.size() <= 1)
+            if (isSingleLine())
             {
                 if (justification_ == Justification::Center)
                 {
@@ -934,7 +939,7 @@ NUIPoint NUITextInput::getTextPosition(int characterIndex) const
 
             // Apply justification offset for single-line
             float baseX = bounds.x + padding_;
-            if (!multiline_ || layoutLines_.size() <= 1)
+            if (isSingleLine())
             {
                 if (justification_ == Justification::Center)
                 {
@@ -964,18 +969,18 @@ int NUITextInput::getCharacterIndexAtPosition(const NUIPoint& position) const
                      bounds.width - padding_ * 2, bounds.height);
 
     float relativeX = position.x - (bounds.x + padding_);
-    float relativeY = position.y - (bounds.y + padding_);
+    float relativeY = position.y - (bounds.y + padding_) + scrollY_;
 
     // Keep single-line hit testing aligned with the same widget-space mapping used
     // by getTextPosition()/drawText().
-    if (!multiline_ || layoutLines_.size() <= 1) {
+    if (isSingleLine()) {
         if (!layoutLines_.empty()) {
             relativeY = position.y - getLineRenderY(layoutLines_[0]);
         }
     }
 
     // Adjust relativeX for justification (single-line only)
-    if (!multiline_ || layoutLines_.size() <= 1)
+    if (isSingleLine())
     {
         if (justification_ == Justification::Left) relativeX += hScrollX_;
         if (justification_ == Justification::Center)
@@ -1011,7 +1016,7 @@ int NUITextInput::getCharacterIndexAtPosition(const NUIPoint& position) const
                 return line.startIndex;
 
             if (line.charX.size() > 1 && relativeX >= line.charX.back())
-                return line.endIndex;
+                return lastPlaceIn(line);
 
             // Find closest character index in this line
             int bestIndex = line.startIndex;
@@ -1027,7 +1032,7 @@ int NUITextInput::getCharacterIndexAtPosition(const NUIPoint& position) const
                 }
             }
 
-            return bestIndex;
+            return std::min(bestIndex, lastPlaceIn(line));
         }
     }
 
@@ -1371,7 +1376,8 @@ int NUITextInput::findLineForCaret(int caretPos) const
         
         // Use < for endIndex to avoid ambiguity at line boundaries
         // Special case: caret at line end (endIndex) is considered part of that line
-        if (caretPos >= line.startIndex && caretPos <= line.endIndex)
+        const bool wrapped = i + 1 < layoutLines_.size() && layoutLines_[i + 1].startIndex == line.endIndex; // no newline: the place belongs to the next line
+        if (caretPos >= line.startIndex && caretPos <= line.endIndex && !(wrapped && caretPos == line.endIndex))
         {
             return static_cast<int>(i);
         }
@@ -1388,27 +1394,6 @@ int NUITextInput::getColumnInLine(int caretPos, int lineIndex) const
 
     const auto& line = layoutLines_[lineIndex];
     return caretPos - line.startIndex;
-}
-
-float NUITextInput::getLineRenderY(const TextLine& line) const
-{
-    NUIRect bounds = getBounds();
-    NUIRect textRect(bounds.x + padding_, bounds.y,
-                     bounds.width - padding_ * 2, bounds.height);
-
-    // For single-line, vertically center within textRect (same as drawText)
-    if (!multiline_ || layoutLines_.size() <= 1)
-    {
-        float fontSize = textSize();
-        
-        // Inline calculateTextY logic since we don't have renderer access here
-        // Standard fallback metrics: lineHeight = fontSize
-        float lineHeight = fontSize;
-        return std::round(textRect.y + (textRect.height - lineHeight) * 0.5f);
-    }
-
-    // For multiline, use the accumulated line offset
-    return bounds.y + padding_ + line.y;
 }
 
 NUIPoint NUITextInput::getCaretRenderPosition() const
@@ -1531,7 +1516,7 @@ void NUITextInput::drawAnimatedCaret(NUIRenderer& renderer)
     // Get caret X position for this line
     int column = getColumnInLine(caretPosition_, currentLine);
     const float justifyX = justificationOffsetForLine(line, textRect.width) -
-                           ((!multiline_ || layoutLines_.size() <= 1) && justification_ == Justification::Left
+                           ((isSingleLine()) && justification_ == Justification::Left
                                 ? hScrollX_
                                 : 0.0f);
     float caretX = std::round(textRect.x + justifyX);
@@ -1543,7 +1528,7 @@ void NUITextInput::drawAnimatedCaret(NUIRenderer& renderer)
 
     // Use calculateTextY for proper baseline alignment in single-line mode
     float caretY;
-    if (!multiline_ || layoutLines_.size() <= 1) {
+    if (isSingleLine()) {
         caretY = std::round(renderer.calculateTextY(textRect, fontSize));
     } else {
         caretY = std::round(getLineRenderY(line));

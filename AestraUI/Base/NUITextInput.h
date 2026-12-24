@@ -219,6 +219,14 @@ protected:
     int getColumnInLine(int caretPos, int lineIndex) const;
     static bool isWordChar(char c);
 
+    // A page of text (setMultiline), in NUITextInputPage.cpp: lines break at the box's width and the page scrolls.
+    bool isSingleLine() const { return !multiline_ || layoutLines_.empty(); }
+    void wrapLines();                         ///< breaks the measured lines at the box's width, between words
+    int lastPlaceIn(const TextLine& line) const; ///< where a click past the line's end puts the caret
+    void keepCaretInView();
+    bool scrollPage(float wheel);
+    float pageScroll() const { return scrollY_; }
+
     // Coordinate-space helpers: convert local text-space -> widget-space
     float getLineRenderY(const TextLine& line) const;
     NUIPoint getCaretRenderPosition() const;
@@ -248,6 +256,7 @@ private:
     void deleteCharacter(int direction);
     void insertCharacter(char character);
     void triggerTextChange();
+    void drawPagePlaceholder(NUIRenderer& renderer);
 
     // Enhanced drawing methods
     void drawEnhancedBackground(NUIRenderer& renderer);
@@ -265,6 +274,9 @@ private:
     Justification justification_ = Justification::Left;
     bool multiline_ = false;
     bool wordWrap_ = true;
+    float wrapWidth_ = -1.0f; ///< the width the lines were last broken at
+    float scrollY_ = 0.0f;    ///< how far a page of text is scrolled
+    int seenCaret_ = -1;      ///< the caret the page last scrolled to
     bool readOnly_ = false;
     char passwordCharacter_ = '*';
 

@@ -134,6 +134,7 @@ AuditionAlbumsPage::AuditionAlbumsPage() {
         return f;
     };
     m_name = field("Name it");
+    m_name->setShowPlaceholderWhenFocused(true); // it opens ready to type, so it has to say what goes there
     m_name->setTextSize(34.0f);
     m_name->setPadding(0.0f);
     m_name->setMaxLength(80);
