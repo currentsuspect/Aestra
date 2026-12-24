@@ -43,6 +43,7 @@ const char* pageName(AuditionHubLayout::Page p) {
     switch (p) {
         case AuditionHubLayout::Page::Home: return "Home";
         case AuditionHubLayout::Page::Project: return "This project";
+        case AuditionHubLayout::Page::Albums: return "Albums";
         case AuditionHubLayout::Page::References: return "References";
         case AuditionHubLayout::Page::Queue: return "Files & queue";
         case AuditionHubLayout::Page::Search: return "Search";
@@ -71,6 +72,10 @@ AuditionHub::AuditionHub(std::shared_ptr<Audio::AuditionEngine> engine) : m_engi
         play(item);
     });
     m_files->setOnAddReference([this](const std::string& path) { addReference(path); setPage(Page::References); });
+    m_albums = std::make_shared<AuditionAlbumsPage>();
+    m_albums->setVisible(false);
+    addChild(m_albums);
+    m_albums->setOnPlay([this](const std::vector<AuditionAlbumsPage::PlayItem>& items, size_t start) { playAlbum(items, start); });
 }
 
 AuditionHub::~AuditionHub() {
@@ -89,6 +94,18 @@ void AuditionHub::addTimelineTrack(uint32_t trackId, const std::string& trackNam
     setPage(Page::Queue);  // "Send to Audition" lands where the thing it sent is
 }
 
+/// The album takes the queue's place, in track order: next and previous then move through the album.
+void AuditionHub::playAlbum(const std::vector<AuditionAlbumsPage::PlayItem>& items, size_t start) {
+    if (!m_engine || items.empty()) return;
+    requestPlay();
+    m_engine->clearQueue();
+    for (const auto& item : items) m_engine->addToQueue(item.file, item.title, item.line);
+    m_hasNow = false; // the bar follows the queue
+    m_engine->jumpToTrack(start);
+    m_engine->play();
+    setDirty(true);
+}
+
 /// The Queue page: the files column at the left, the queue it feeds beside it.
 void AuditionHub::layoutQueuePage() {
     const NUIRect area = pageArea();
@@ -96,6 +113,7 @@ void AuditionHub::layoutQueuePage() {
     m_files->setBounds({area.x, area.y, filesW, area.height});
     m_files->setVisible(m_page == Page::Queue);
     m_queuePage->setBounds({area.x + filesW, area.y, area.width - filesW, area.height});
+    m_albums->setBounds(area);
 }
 
 void AuditionHub::setLibraryFile(std::string file) {
@@ -163,8 +181,14 @@ void AuditionHub::applyPendingReferences() {
 }
 
 void AuditionHub::setPage(Page page) {
-    if (page == m_page) return;
+    if (page == m_page) {
+        if (page == Page::Albums && m_albums->mode() != AuditionAlbumsPage::Mode::Shelf) m_albums->showShelf(); // back to all of them
+        return;
+    }
+    if (m_page == Page::Albums) m_albums->leave();
     m_page = page;
+    m_albums->setVisible(page == Page::Albums);
+    if (page == Page::Albums) { m_albums->setBounds(pageArea()); m_albums->refresh(); }
     m_scroll = 0.0f;
     m_queuePage->setVisible(page == Page::Queue);
     m_files->setVisible(page == Page::Queue);
@@ -239,7 +263,7 @@ std::vector<AuditionHub::ShelfModel> AuditionHub::shelfModels() const {
             out = {found};
             break;
         }
-        case Page::Queue: case Page::Item: break;
+        case Page::Albums: case Page::Queue: case Page::Item: break;
     }
     return out;
 }
@@ -289,6 +313,7 @@ void AuditionHub::onUpdate(double deltaTime) {
         const auto current = m_engine->getCurrentItem();
         const std::string path = current && m_engine->isPlaying() ? current->filePath : std::string();
         if (path != m_lastEnginePath) { m_lastEnginePath = path; m_onActiveTrackPathChanged(path); }
+        m_albums->setPlaying(path);
     }
     if (++m_tick % 180 == 0) refresh();
     const bool hadLine = !m_bounceTile.message.empty();
@@ -310,7 +335,7 @@ void AuditionHub::onRender(NUIRenderer& r) {
     auto& theme = NUIThemeManager::getInstance();
     r.fillRect(getBounds(), theme.getColor("backgroundPrimary"));
     renderNav(r, f);
-    if (m_page == Page::Queue) renderChildren(r);
+    if (m_page == Page::Queue || m_page == Page::Albums) renderChildren(r);
     else if (m_page == Page::Item) renderItemPage(r, f);
     else renderPage(r, f);
     renderPlayer(r, f);
@@ -582,6 +607,7 @@ void AuditionHub::openListenOnMenu(const NUIPoint& at) {
 bool AuditionHub::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible()) return false;
     if (m_files->dragActive()) return m_files->onMouseEvent(event);  // a file being dragged to the queue
+    if (m_albums->dragActive()) return m_albums->onMouseEvent(event); // a song being dragged to an album
 
     if (m_menu) {  // a menu that is open gets the first word
         if (m_menu->onMouseEvent(event)) return true;
@@ -605,7 +631,7 @@ bool AuditionHub::onMouseEvent(const NUIMouseEvent& event) {
         else if (f.transportPlay.contains(p)) m_hoverControl = "play";
         else if (f.listenOn.contains(p)) m_hoverControl = "listen";
         m_hoverShelf = m_hoverTile = -1;
-        if (m_page != Page::Queue && f.content.contains(p)) {
+        if (m_page != Page::Queue && m_page != Page::Albums && f.content.contains(p)) {
             const auto shelves = layoutShelves();
             for (size_t s = 0; s < shelves.size(); ++s)
                 for (size_t t = 0; t < shelves[s].tiles.size(); ++t)
@@ -633,6 +659,7 @@ bool AuditionHub::onMouseEvent(const NUIMouseEvent& event) {
     }
 
     if (m_page == Page::Queue) return NUIComponent::onMouseEvent(event);
+    if (m_page == Page::Albums) return m_albums->onMouseEvent(event);
     if (m_page == Page::Item) { itemPageMouse(event, f); return true; }
 
     if (event.type == NUIMouseEventType::Scroll && f.content.contains(p)) {

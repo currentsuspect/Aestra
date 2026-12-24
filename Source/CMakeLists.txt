@@ -37,6 +37,7 @@ set(Aestra_SOURCES
     App/ProjectLifecycle.h
     App/ProjectLifecycle.cpp
     App/ProjectBrowserWiring.cpp
+    App/AlbumsWiring.cpp
     App/ProjectOpenWithProgress.cpp
     App/ContentPack.cpp
     App/ContentPack.h
@@ -81,6 +82,9 @@ set(Aestra_SOURCES
 	Core/AlbumLinks.cpp
 	Core/AlbumShelf.h
 	Core/AlbumShelf.cpp
+	Core/AlbumView.h
+	Core/AlbumView.cpp
+	Core/AuditionAlbumsHooks.h
 	Core/ProjectIdentity.h
 	Core/ProjectVersion.h
 	Core/Sha256.h
@@ -111,6 +115,11 @@ set(Aestra_SOURCES
 	# Panels/StepSequencerPanel removed
 	Panels/PatternBrowserPanel.h
 	Panels/PatternBrowserPanel.cpp
+	Panels/AuditionAlbumsDraw.cpp
+	Panels/AuditionAlbumsLayout.h
+	Panels/AuditionAlbumsPage.cpp
+	Panels/AuditionAlbumsPage.h
+	Panels/AuditionAlbumsWords.h
 	Panels/AuditionQueuePage.h
 	Panels/AuditionQueuePage.cpp
 	Panels/AuditionHub.h

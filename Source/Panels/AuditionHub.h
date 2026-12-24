@@ -11,6 +11,7 @@
 #include "../AestraUI/Core/NUIComponent.h"
 #include "../Core/AuditionCompare.h"
 #include "../Core/AuditionLibrary.h"
+#include "AuditionAlbumsPage.h"
 #include "AuditionBounceTile.h"
 #include "AuditionEngine.h"
 #include "AuditionFilesPage.h"
@@ -59,6 +60,8 @@ public:
     /// The user asked to bounce the timeline now: the app starts a job off the UI thread and hands it back at once.
     void setOnBounceNow(std::function<std::shared_ptr<BounceJob>()> cb) { m_onBounceNow = std::move(cb); }
     void addReference(const std::string& path);
+    /// Albums: where they are kept, and the pickers the pages open.
+    void setAlbumsHooks(AuditionAlbumsHooks hooks) { m_albums->setHooks(std::move(hooks)); }
 
     /// Re-read the project's bounces and the reference list (the hub does this when it is shown, and every few seconds).
     void refresh();
@@ -82,7 +85,7 @@ public:
     void setItemTab(ItemTab tab) { m_tab = tab; m_tabScroll = 0.0f; setDirty(true); }
     ItemTab itemTab() const { return m_tab; }
 
-    bool filesDragActive() const { return m_files && m_files->dragActive(); }
+    bool filesDragActive() const { return (m_files && m_files->dragActive()) || (m_albums && m_albums->dragActive()); }
 
     // For tests and hit-testing.
     bool getNavCenter(Page page, AestraUI::NUIPoint& out) const;
@@ -117,6 +120,8 @@ private:
     std::function<void(const std::string&)> m_onActiveTrackPathChanged;
     std::string m_lastEnginePath;
     std::shared_ptr<AuditionFilesPage> m_files;
+    std::shared_ptr<AuditionAlbumsPage> m_albums;
+    void playAlbum(const std::vector<AuditionAlbumsPage::PlayItem>& items, size_t start);
     void layoutQueuePage();
 
     // The item page and the comparison.

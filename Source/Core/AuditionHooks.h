@@ -2,6 +2,7 @@
 #pragma once
 
 #include "../Panels/AuditionBounceTile.h"
+#include "AuditionAlbumsHooks.h"
 
 #include <functional>
 #include <memory>
@@ -17,6 +18,7 @@ struct AuditionHooks {
     std::string libraryFile;                                       ///< where the imported references are listed
     std::function<void()> importReference;                         ///< pick a file, then call addAuditionReference
     std::function<std::shared_ptr<BounceJob>()> bounceNow;         ///< start bouncing the open version off the UI thread
+    AuditionAlbumsHooks albums;                                    ///< where albums are kept, and the pickers their pages open
 };
 
 } // namespace Aestra

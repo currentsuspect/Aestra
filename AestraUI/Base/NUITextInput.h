@@ -151,6 +151,10 @@ public:
     void setPadding(float padding);
     float getPadding() const { return padding_; }
 
+    /// How big the text is drawn: a page's title is typed at the size it will be read. 0 = the theme's text size.
+    void setTextSize(float size);
+    float textSize() const;
+
 
     // Scrolling
     void setScrollBarVisible(bool visible);
@@ -288,6 +292,7 @@ private:
     float borderWidth_ = 1.0f;
     float borderRadius_ = 4.0f;
     float padding_ = 8.0f;
+    float textSize_ = 0.0f;
 
     // Scrolling
     bool scrollBarVisible_ = true;
