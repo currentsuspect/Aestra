@@ -370,6 +370,14 @@ int main() {
         r = call(service, request(26, "render_pattern", pattern));
         const std::string clean = readAll(out);
         check(status(r) == "ok" && !clean.empty(), "clean render_pattern while playing ok");
+
+        // The metronome is for the person playing, never for the file.
+        engine.loadMetronomeClicks(sample, sample);
+        engine.setMetronomeEnabled(true);
+        r = call(service, request(271, "render_pattern", pattern));
+        check(status(r) == "ok" && readAll(out) == clean, "render_pattern leaves the metronome out of the file");
+        check(engine.isMetronomeEnabled(), "render_pattern leaves the metronome on for the user");
+        engine.setMetronomeEnabled(false);
         const uint64_t livePos = engine.getGlobalSamplePos();
         Aestra::Audio::AudioQueueCommand cmd;
         cmd.type = Aestra::Audio::AudioQueueCommandType::SetTransportState;
