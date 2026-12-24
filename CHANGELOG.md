@@ -634,8 +634,9 @@ loop record. The piano roll is calmer and knows your harmony. A polish pass smoo
 
 - **Comping:** the comp model, comp ranges, and a swipe to comp on the timeline. Loop record, and in-monitors.
   (#1305, #1313, #1317, #1323, #1377, #1379)
-- **Crossfades:** landing a clip on another crossfades them. **Freeze** a track, and thaw it after a reopen.
-  (#1392, #1395, #1390)
+- **Crossfades:** landing a clip on another crossfades them. (#1392, #1395)
+- **Freeze, engine only:** a track can be frozen, and thawed after a reopen, but no button or menu reaches it in this
+  version. (#1390)
 - **Song markers** on the ruler; **the loop is the ruler highlight.** (#1337, #1391, #1475)
 - **Track tools:** delete, duplicate, and a loudness target. Also recent projects and delete silence.
   (#1385–#1388, #1378, #1336)
