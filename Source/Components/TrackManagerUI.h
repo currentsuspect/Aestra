@@ -262,6 +262,10 @@ public:
     void setOnSendSelectionToAudition(std::function<void(double startBeat, double endBeat)> cb) {
         m_onSendSelectionToAudition = cb;
     }
+    /// Whether loops dropped on the timeline take the song's tempo (the preview's Follow tempo button).
+    void setLoopsFollowTempo(bool follow) { m_loopsFollowTempo = follow; m_draggedLoopPath.clear(); }
+    /// The file as a loop that would follow the tempo; nothing when it is not a loop or the button is off.
+    std::optional<Aestra::Audio::TempoFollow::Loop> followingLoop(const std::string& path, double seconds) const;
     void setOnClipLibraryChanged(std::function<void()> cb) { m_onClipLibraryChanged = std::move(cb); }
 
     /** @brief Signal emitted when the audio graph needs rebuilding (e.g., after plugin insert/remove). */
@@ -936,6 +940,9 @@ private:
     ConfirmDialogRequest m_onConfirmDialogRequest;
     std::function<void(double, double)> m_onSendSelectionToAudition;      // Called for "Send Selection to Audition"
     std::function<void()> m_onClipLibraryChanged;
+    bool m_loopsFollowTempo = true;
+    mutable std::string m_draggedLoopPath;
+    mutable std::optional<Aestra::Audio::TempoFollow::Loop> m_draggedLoop;
 
     void updateBackgroundCache(::AestraUI::NUIRenderer& renderer);
     void updateControlsCache(::AestraUI::NUIRenderer& renderer);

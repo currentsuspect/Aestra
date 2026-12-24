@@ -208,6 +208,18 @@ target_include_directories(LegacyTrackRepairTest PRIVATE ${CMAKE_SOURCE_DIR}/Aes
 add_test(NAME LegacyTrackRepairTest COMMAND LegacyTrackRepairTest)
 set_tests_properties(LegacyTrackRepairTest PROPERTIES LABELS "project;serialization;regression;contract:durability")
 
+# Follow tempo: a loop keeps its beats and its pitch when the song's tempo changes, measured on what the engine plays.
+add_executable(TempoFollowTest AestraAudio/TempoFollowTest.cpp)
+target_link_libraries(TempoFollowTest PRIVATE AestraAudio)
+target_include_directories(TempoFollowTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME TempoFollowTest COMMAND TempoFollowTest)
+set_tests_properties(TempoFollowTest PROPERTIES TIMEOUT 120 LABELS "audio;model;tempo;contract:durability")
+
 # setBPM re-derived an audio clip's beat span without the varispeed, so a project load flattened every stretched clip.
 add_executable(SetBpmKeepsClipStretchTest AestraAudio/SetBpmKeepsClipStretchTest.cpp)
 target_link_libraries(SetBpmKeepsClipStretchTest PRIVATE AestraAudio)

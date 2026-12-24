@@ -54,6 +54,7 @@ using AestraUI::ellipsizeMiddle;
 using AestraUI::ellipsizeEnd;
 
 
+constexpr float kPreviewLoopRow = 28.0f; // a loop also has its Follow tempo row
 constexpr float kPreviewPanelHeight = 112.0f; // FD-47 preview dock: label, waveform, facts, actions
 constexpr float BROWSER_SEARCH_ROW_H = 56.0f;
 constexpr float BROWSER_TOP_PAD = 7.0f;

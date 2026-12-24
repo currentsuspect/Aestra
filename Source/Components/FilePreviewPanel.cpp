@@ -398,15 +398,22 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
         icon->setColor(isPlaying_ ? live : theme.getColor("textPrimary"));
         icon->onRender(renderer);
     }
-    {
-        const std::string t = "Auto-play";
-        const float w = renderer.measureText(t, xs).width + 24.0f;
-        autoPlayBounds_ = NUIRect(playButtonBounds_.right() + 6.0f, rowY, w, 22.0f);
-        renderer.fillRoundedRect(autoPlayBounds_, buttonRadius(autoPlayBounds_.height), theme.getColor("surfaceRaised"));
-        renderer.fillCircle(NUIPoint(autoPlayBounds_.x + 9.0f, autoPlayBounds_.y + 11.0f), 3.0f,
-                            autoPlay_ ? live : muted.withAlpha(0.45f));
-        renderer.drawText(t, NUIPoint(autoPlayBounds_.x + 16.0f, std::round(renderer.calculateTextY(autoPlayBounds_, xs))),
-                          xs, theme.getColor(autoPlay_ ? "textPrimary" : "textMuted"));
+    const auto drawSwitch = [&](const std::string& t, float x, float y, bool on) {
+        const NUIRect r(x, y, renderer.measureText(t, xs).width + 24.0f, 22.0f);
+        renderer.fillRoundedRect(r, buttonRadius(r.height), theme.getColor("surfaceRaised"));
+        renderer.fillCircle(NUIPoint(r.x + 9.0f, r.y + 11.0f), 3.0f, on ? live : muted.withAlpha(0.45f));
+        renderer.drawText(t, NUIPoint(r.x + 16.0f, std::round(renderer.calculateTextY(r, xs))), xs,
+                          theme.getColor(on ? "textPrimary" : "textMuted"));
+        return r;
+    };
+    autoPlayBounds_ = drawSwitch("Auto-play", playButtonBounds_.right() + 6.0f, rowY, autoPlay_);
+    // A loop's own row: whether it takes the song's tempo, and what that does to it.
+    followBounds_ = NUIRect();
+    if (const std::string tempo = tempoReadout_ ? tempoReadout_(currentFile_) : std::string(); !tempo.empty()) {
+        followBounds_ = drawSwitch("Follow tempo", playButtonBounds_.x, rowY + 28.0f, followTempo_);
+        const NUIRect row(followBounds_.right() + 8.0f, followBounds_.y, 0.0f, followBounds_.height);
+        renderer.drawText(tempo, NUIPoint(row.x, std::round(renderer.calculateTextY(row, xs))), xs,
+                          followTempo_ ? theme.getColor("textPrimary") : muted.withAlpha(0.80f));
     }
     if (onAdd_) {
         const std::string t = addLabel_ ? addLabel_() : "Add to Arsenal";
@@ -470,6 +477,12 @@ bool FilePreviewPanel::onMouseEvent(const NUIMouseEvent& event) {
         if (autoPlayBounds_.contains(event.position)) {
             autoPlay_ = !autoPlay_;
             if (onAutoPlayChanged_) onAutoPlayChanged_(autoPlay_);
+            setDirty(true);
+            return true;
+        }
+        if (!followBounds_.isEmpty() && followBounds_.contains(event.position)) {
+            followTempo_ = !followTempo_;
+            if (onFollowTempoChanged_) onFollowTempoChanged_(followTempo_);
             setDirty(true);
             return true;
         }

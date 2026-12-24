@@ -182,6 +182,9 @@ AudioExporter::Result AudioExporter::render(const Config& config) {
         return result;
     }
 
+    // The same for clips that follow the tempo: until its stretched copy is made, one plays with its pitch moved.
+    m_trackManager.waitForClipStretches();
+
     const bool captureChannel = config.captureMixerChannelId != TrackOutputTap::kNoChannel;
     if (captureChannel && config.numChannels != 2) {
         result.errorMessage = "A track-output render needs stereo output";

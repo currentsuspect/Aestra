@@ -82,6 +82,15 @@ struct ClipEdits {
     float pitchSemitones = 0.0f;
     double sourceStart = 0.0;
 
+    /** Follow tempo: the clip keeps its length in BEATS when the song's tempo changes, by playing its audio stretched
+     *  in time (same pitch). tempoBpm is the tempo the audio was made at, 0 when nobody knows; it is kept when the
+     *  switch is off, so turning it back on needs no guess. */
+    bool followTempo = false;
+    float tempoBpm = 0.0f;
+    /** How much faster than recorded it plays at the song's tempo now. PlaylistModel keeps this current; nothing else
+     *  writes it and it is not saved. Always 1 when the clip does not follow. */
+    float tempoStretch = 1.0f;
+
     /** Crossfade (V83-E10, FD-94). When valid, this clip crossfades from the EARLIER clip with that id on the same
      *  lane across their overlap: this clip's fade-in and that clip's fade-out both become the overlap, in
      *  crossfadeShape. Stored on the later clip; the length is never stored, so it follows the overlap as clips
@@ -111,14 +120,27 @@ struct ClipEdits {
      *  split, trim and the editor; mirrors ClipRenderKernel::renderClipInto
      *  exactly, so editing math always agrees with what the renderer plays
      *  (#746, split/trim varispeed regression). */
-    float effectiveVarispeed() const noexcept {
-        const float rate = std::isfinite(playbackRate) ? std::clamp(playbackRate, 0.25f, 4.0f) : 1.0f;
+    float effectiveVarispeed() const noexcept { return withPitch(timeRate()); }
+
+    /** Speed with the song-tempo stretch in it, without Pitch: what the clip editor's Speed was before clips could
+     *  follow the tempo. */
+    float timeRate() const noexcept { return std::clamp(ownRate() * tempoStretch, 0.25f, 4.0f); }
+
+    /** How far the clip's pitch is moved, as a rate: Speed and Pitch move it, following the tempo does not. */
+    float pitchRate() const noexcept { return withPitch(ownRate()); }
+
+private:
+    float ownRate() const noexcept {
+        return std::isfinite(playbackRate) ? std::clamp(playbackRate, 0.25f, 4.0f) : 1.0f;
+    }
+    float withPitch(float rate) const noexcept {
         const float pitch = std::isfinite(pitchSemitones)
                                 ? std::clamp(pitchSemitones, kMinPitchSemitones, kMaxPitchSemitones)
                                 : 0.0f;
         return std::clamp(rate * std::pow(2.0f, pitch / 12.0f), 0.25f, 4.0f);
     }
 
+public:
     /**
      * Defaults for a newly created audio clip. The value-initialized defaults
      * above intentionally remain unity for legacy project fields and generic
@@ -140,7 +162,8 @@ struct ClipEdits {
                gainLinear == other.gainLinear && pan == other.pan && muted == other.muted &&
                playbackRate == other.playbackRate && pitchSemitones == other.pitchSemitones &&
                sourceStart == other.sourceStart && crossfadeFrom == other.crossfadeFrom &&
-               crossfadeShape == other.crossfadeShape;
+               crossfadeShape == other.crossfadeShape && followTempo == other.followTempo &&
+               tempoBpm == other.tempoBpm && tempoStretch == other.tempoStretch;
     }
     bool operator!=(const ClipEdits& other) const { return !(*this == other); }
 };

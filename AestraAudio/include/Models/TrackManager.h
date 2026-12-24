@@ -17,6 +17,7 @@
 #include "../RealtimeThreadGuard.h"
 #include "AestraLog.h"
 #include "ClipPrefilterService.h"
+#include "ClipStretchService.h"
 #include "LoopRecordPasses.h"
 #include "MarkerModel.h"
 #include "MeterSnapshot.h"
@@ -2717,6 +2718,7 @@ private:
     // Declared LAST so it is destroyed FIRST: the worker joins while every member its
     // completion callback touches (the graph-dirty atomics above) is still alive.
     std::unique_ptr<ClipPrefilterService> m_clipPrefilterService;
+    std::unique_ptr<ClipStretchService> m_clipStretchService; // Follow tempo; destroyed first for the same reason
 
 public:
     /**
@@ -2726,12 +2728,10 @@ public:
      */
     void ensureClipPrefilters();
 
-    /**
-     * @brief Block the calling NON-AUDIO thread until all queued prefilter jobs are
-     * done, then apply them. Deterministic completion for offline render and tests.
-     * A graph rebuild is still required for the engine to pick the copies up.
-     */
+    /// Block the calling NON-AUDIO thread until the queued copies are made, then apply them (offline render, tests). A
+    /// graph rebuild is still required for the engine to pick the copies up.
     void waitForClipPrefilters();
+    void waitForClipStretches(); ///< the same for clips that follow the tempo
 };
 
 } // namespace Audio
