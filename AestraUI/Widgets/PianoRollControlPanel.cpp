@@ -283,6 +283,10 @@ void PianoRollControlPanel::onRender(NUIRenderer& renderer) {
         }
     }
 
+    if (panMode && pansNotesTogether_ && pansNotesTogether_())
+        renderer.drawText("This synth pans all its notes together", NUIPoint(contentRect.x + 8.0f, contentRect.y + 6.0f),
+                          labelSize, themeManager.getColor("textSecondary"));
+
     renderer.clearClipRect();
 }
 

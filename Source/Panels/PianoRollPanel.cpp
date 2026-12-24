@@ -454,6 +454,10 @@ void PianoRollPanel::loadPattern(PatternID patternId) {
         }
 
         m_pianoRoll->setDefaultUnitId(m_editingUnitId);
+        m_pianoRoll->setPansNotesTogether([this] {
+            const auto plugin = m_trackManager ? m_trackManager->getUnitManager().getUnitPlugin(m_editingUnitId) : nullptr;
+            return plugin && plugin->pansNotesTogether();
+        });
         m_pianoRoll->setNotes(uiNotes);
         refreshHarmony();
         if (switchedPattern) m_pianoRoll->frameNotesVertically(); // FD-63: open on the notes, not a fixed octave
