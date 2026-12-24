@@ -17,6 +17,7 @@
 #include "../RealtimeThreadGuard.h"
 #include "AestraLog.h"
 #include "ClipPrefilterService.h"
+#include "LoopRecordPasses.h"
 #include "MarkerModel.h"
 #include "MeterSnapshot.h"
 #include "PatternManager.h"
@@ -1453,6 +1454,8 @@ public:
     bool isPunchEnabled() const { return m_punchEnabled.load(std::memory_order_relaxed); }
     /// Called when a take ends without having reached the punch, so nothing was kept.
     void setOnPunchMissed(std::function<void()> callback) { m_onPunchMissed = std::move(callback); }
+    /// Moves the engine's loop now, or when the take going round it ends.
+    void changeLoopAfterTake(std::function<void()> apply);
     void setTransportLoopRegion(double startBeats, double endBeats, bool enabled) {
         m_timelineLoopStart.store(startBeats, std::memory_order_relaxed);
         m_timelineLoopEnd.store(endBeats, std::memory_order_relaxed);
@@ -2190,16 +2193,8 @@ private:
         }
     }
 
-    double getCurrentTransportBeat() const {
-        const double bpm = std::max(1.0, m_playlistModel.getBPM());
-        return m_position.load(std::memory_order_relaxed) * bpm / 60.0;
-    }
-
-    double framesToBeats(double frames) const {
-        const double sampleRate = std::max(1.0, m_inputSampleRate > 0.0 ? m_inputSampleRate : m_outputSampleRate);
-        const double bpm = std::max(1.0, m_playlistModel.getBPM());
-        return (frames / sampleRate) * (bpm / 60.0);
-    }
+    double getCurrentTransportBeat() const; // TrackManager.cpp
+    double framesToBeats(double frames) const;
 
     void beginCaptureSession() {
         std::lock_guard<std::mutex> lock(m_recordingMutex);
@@ -2255,6 +2250,7 @@ private:
     }
 
     bool beginLoopRecordSession(); // TrackManager.cpp; also fixes the punch window
+    LoopTake endLoopTake();
     void finalizeCaptureSession() {
         m_recordingCaptureAccepting.store(false, std::memory_order_release);
         const auto waitDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
@@ -2272,6 +2268,7 @@ private:
             return;
         }
 
+        const LoopTake loop = endLoopTake(); // before another take can start and decide its own
         m_isCapturing.store(false, std::memory_order_relaxed);
         pushRecordingState(false); // recording ended: looping resumes
         stopTakeDrainThread();
@@ -2305,7 +2302,7 @@ private:
                 capture->stream->drain(capture->samples.get(), capture->capacity, capture->totalCapturedFrames);
             }
             if (capture) {
-                commitRecordingTake(capture->trackId, *capture, sessionStartBeat, sessionUsesPlacementOverride);
+                commitRecordingTake(capture->trackId, *capture, sessionStartBeat, sessionUsesPlacementOverride, loop);
             }
         }
         if (std::exchange(m_punchMissed, false) && m_onPunchMissed) {
@@ -2314,7 +2311,7 @@ private:
     }
 
     void commitRecordingTake(uint64_t trackId, const RecordingCapture& capture, double fallbackStartBeat,
-                             bool forcePlacementStartBeat); // TrackManager.cpp
+                             bool forcePlacementStartBeat, const LoopTake& loop); // TrackManager.cpp
 
     bool commitRecordedTake(std::vector<float> samples, uint32_t channels, Track& track, uint32_t channelId, double placeBeat,
                             const std::string& takePath, double sampleRateOverride,
@@ -2610,7 +2607,9 @@ private:
     PunchWindow m_sessionPunch; // this take's, set when it starts (control thread)
     bool m_punchMissed{false};
     std::function<void()> m_onPunchMissed;
-    std::atomic<bool> m_loopRecordEnabled{false}, m_sessionLoops{false}; // the switch; whether this take wraps
+    std::atomic<bool> m_loopRecordEnabled{false}; // the switch
+    LoopTake m_loopTake;                          // this take (m_recordingMutex)
+    std::function<void()> m_loopChange;           // the engine's new loop, waiting for it to end (m_recordingMutex)
     std::atomic<double> m_patternLoopStart{0.0};
     std::atomic<double> m_patternLoopEnd{0.0};
     std::atomic<bool> m_metronomeEnabled{false};

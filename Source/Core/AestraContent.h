@@ -748,6 +748,7 @@ private:
     bool canRecordNotes() const; ///< a sound is selected and the song, not a pattern, is what plays
     void updateNotesRecording(); ///< each frame: follow a MIDI take, and put it on the timeline when it ends
     Aestra::Audio::NotesRecorder m_notesRecorder;
+    Aestra::Audio::PunchWindow m_notesPunch; ///< for the notes take now running, set when it starts
     void showKeyModule();
     double m_midiPortPollSeconds = 0.0;
     Aestra::DspLoadReadout m_dspLoad;

@@ -598,14 +598,7 @@ void AestraContent::setupTrackManagerUI() {
     m_trackManagerUI->setOnToggleSequencer([this]() { toggleView(Audio::ViewType::Sequencer); });
     m_trackManagerUI->setOnTogglePlaylist([this]() { toggleView(Audio::ViewType::Playlist); });
     m_trackManagerUI->setOnLoopPresetChanged([this](int preset) {
-        if (!m_audioEngine)
-            return;
-        if (preset == 0) {
-            m_audioEngine->setLoopEnabled(false);
-            if (m_trackManager) {
-                m_trackManager->setTransportLoopRegion(0.0, 0.0, false);
-            }
-        }
+        if (preset == 0 && m_playbackContext) m_playbackContext->setTimelineLoopZone(0.0, 0.0);
     });
     // The timeline loop goes through the playback context authority (its one writer), the
     // same path the piano roll's ruler zone uses in song mode.

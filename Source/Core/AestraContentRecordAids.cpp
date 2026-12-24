@@ -59,8 +59,14 @@ void AestraContent::updateNotesRecording() {
     now.frame = m_audioEngine->getGlobalSamplePos();
     now.framesPerBeat = rate * 60.0 / bpm;
     now.loopEndFrame = static_cast<uint64_t>(std::max(0.0, tm.getTimelineLoopEndBeat()) * now.framesPerBeat);
+    const bool wasRunning = m_notesRecorder.running();
     auto played = m_notesRecorder.update(m_audioEngine->liveNoteStamps(), now);
-    if (!played) return;
+    if (!played) {
+        // Fixed when the take starts, as it is for audio: moving the region mid-take does not change this take.
+        if (!wasRunning && m_notesRecorder.running())
+            m_notesPunch = tm.isPunchEnabled() ? PunchWindow{tm.getTimelineLoopStartBeat(), tm.getTimelineLoopEndBeat()} : PunchWindow{};
+        return;
+    }
     const uint32_t lost = m_audioEngine->liveNoteStamps().takeLost();
     if (played->empty()) {
         if (tm.hasArmedTracks()) return;
@@ -73,13 +79,11 @@ void AestraContent::updateNotesRecording() {
 
     const double late = tm.heardLatencySeconds() * bpm / 60.0;
     for (auto& note : *played) note.startBeat = std::max(0.0, note.startBeat - late);
-    PunchWindow punch;
-    if (tm.isPunchEnabled()) punch = {tm.getTimelineLoopStartBeat(), tm.getTimelineLoopEndBeat()};
     const auto* sound = tm.getUnitManager().getUnit(static_cast<UnitID>(played->front().unitId));
     const auto lane = recordNotesTake(tm, std::move(*played), sound ? sound->name : std::string(),
-                                      static_cast<double>(tm.getTimelineClock().getBeatsPerBar()), punch);
+                                      static_cast<double>(tm.getTimelineClock().getBeatsPerBar()), m_notesPunch);
     if (!lane.isValid()) {
-        showToast(punch.active() ? "Nothing recorded: no notes were played inside the punch region."
+        showToast(m_notesPunch.active() ? "Nothing recorded: no notes were played inside the punch region."
                                  : "The notes could not be put on the timeline.");
         return;
     }

@@ -9,10 +9,12 @@
 #include "Core/MixerChannel.h"
 #include "Models/LoopRecordPasses.h"
 #include "Models/TrackManager.h"
+#include "Playback/PlaybackContextController.h"
 
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -129,46 +131,90 @@ void testLoopRecordOffKeepsOneTake() {
 
 // The engine and the recorder together: the playhead has to do what the cutting assumes. Loop record's takes were
 // stacked at the loop start while the engine, told never to wrap during a take, had played on past the loop end.
-void testTheSongReallyLoops(bool loopRecord, bool pressedMidTake) {
-    auto tm = makeRecorder(loopRecord);
+struct Session {
+    std::shared_ptr<TrackManager> tm;
     AudioEngine engine;
-    engine.setSampleRate(kSampleRate);
-    engine.initialize();
-    engine.setBufferConfig(512, 2);
-    engine.setBPM(static_cast<float>(kBpm));
-    engine.setLoopRegion(0.0, 8.0);
-    engine.setLoopEnabled(true);
-    tm->setCommandSink([&engine](const AudioQueueCommand& cmd) { return engine.commandQueue().push(cmd); });
-    const uint64_t trackId = armTrack(*tm);
-    tm->record();
-    engine.setTransportPlaying(true);
-    tm->onTransportStateApplied(true, 0, static_cast<double>(kSampleRate));
-    std::vector<float> out(512 * 2), in(512, 0.25f);
-    uint64_t furthest = 0;
-    const uint32_t blocks = kSampleRate * 6 / 512;
-    for (uint32_t b = 0; b < blocks; ++b) {
-        if (pressedMidTake && b == blocks / 4) tm->setLoopRecordEnabled(!loopRecord);
-        tm->processInput(in.data(), 512, nullptr, engine.getGlobalSamplePos());
-        engine.processBlock(out.data(), nullptr, 512, 0.0);
-        furthest = std::max(furthest, engine.getGlobalSamplePos());
-        if (b % 50 == 0) tm->drainRecordingCaptures();
+    PlaybackContextController context;
+    uint64_t trackId;
+
+    explicit Session(bool loopRecord) : tm(makeRecorder(loopRecord)), context(*tm), trackId(armTrack(*tm)) {
+        engine.setSampleRate(kSampleRate);
+        engine.initialize();
+        engine.setBufferConfig(512, 2);
+        engine.setBPM(static_cast<float>(kBpm));
+        context.setEngine(&engine);
+        context.setTimelineLoopZone(0.0, 8.0); // 4 s
+        tm->setCommandSink([this](const AudioQueueCommand& cmd) { return engine.commandQueue().push(cmd); });
     }
-    const double at = static_cast<double>(engine.getGlobalSamplePos()) / kSampleRate;
-    tm->onTransportStateApplied(false, engine.getGlobalSamplePos(), static_cast<double>(kSampleRate));
-    const size_t count = takes(*tm, trackId).size();
-    const std::string saw = " (playhead at " + std::to_string(at) + " s, " + std::to_string(count) + " takes)";
-    if (loopRecord) {
-        check(furthest <= kSampleRate * 4 && at > 1.5 && at < 2.5, "6 s over a 4 s loop: the song goes round" + saw);
-        check(count == 2, "and gives one take per pass" + saw);
+
+    struct Heard {
+        double furthest{0.0}, end{0.0}; // seconds
+        size_t takes{0};
+    };
+    // Six seconds of recording from the top; `midTake` happens a quarter of the way in.
+    Heard record(const std::function<void()>& midTake = {}) {
+        const size_t before = takes(*tm, trackId).size();
+        engine.setGlobalSamplePos(0); // rewind, both halves of it
+        tm->setPosition(0.0);
+        if (!tm->isRecordArmed()) tm->record(); // it stays armed after a take, and pressing it again would disarm it
+        engine.setTransportPlaying(true);
+        tm->onTransportStateApplied(true, 0, static_cast<double>(kSampleRate));
+        std::vector<float> out(512 * 2), in(512, 0.25f);
+        uint64_t furthest = 0;
+        const uint32_t blocks = kSampleRate * 6 / 512;
+        for (uint32_t b = 0; b < blocks; ++b) {
+            if (midTake && b == blocks / 4) midTake();
+            tm->processInput(in.data(), 512, nullptr, engine.getGlobalSamplePos());
+            engine.processBlock(out.data(), nullptr, 512, 0.0);
+            furthest = std::max(furthest, engine.getGlobalSamplePos());
+            if (b % 50 == 0) tm->drainRecordingCaptures();
+        }
+        Heard heard;
+        heard.furthest = static_cast<double>(furthest) / kSampleRate;
+        heard.end = static_cast<double>(engine.getGlobalSamplePos()) / kSampleRate;
+        engine.setTransportPlaying(false);
+        tm->onTransportStateApplied(false, engine.getGlobalSamplePos(), static_cast<double>(kSampleRate));
+        heard.takes = takes(*tm, trackId).size() - before;
+        return heard;
+    }
+};
+
+void checkLooped(const Session::Heard& h, bool looped, const std::string& which) {
+    const std::string saw = " (playhead at " + std::to_string(h.end) + " s, " + std::to_string(h.takes) + " takes)";
+    if (looped) {
+        check(h.furthest <= 4.0 && h.end > 1.5 && h.end < 2.5, which + ": the song goes round the 4 s loop" + saw);
+        check(h.takes == 2, "  and gives one take per pass" + saw);
     } else {
-        check(at > 5.9, "without Loop record the song plays on past the loop end" + saw);
-        check(count == 1, "and gives one take" + saw);
+        check(h.end > 5.9, which + ": the song plays on past the loop end" + saw);
+        check(h.takes == 1, "  and gives one take" + saw);
     }
+}
+
+void testTheSongReallyLoops(bool loopRecord) {
+    Session s(loopRecord);
+    checkLooped(s.record(), loopRecord, loopRecord ? "Loop record on" : "Loop record off");
+}
+
+void testTheSwitchWaitsForTheNextTake(bool loopRecord) {
+    Session s(loopRecord);
+    checkLooped(s.record([&] { s.tm->setLoopRecordEnabled(!loopRecord); }), loopRecord, "this take");
+    checkLooped(s.record(), !loopRecord, "the next take");
+}
+
+// Clearing or moving the loop while recording: the passes already played stay where they were played.
+void testTheLoopHoldsStillDuringATake(double newStart, double newEnd) {
+    Session s(true);
+    checkLooped(s.record([&] { s.context.setTimelineLoopZone(newStart, newEnd); }), true, "this take");
+    const bool on = newEnd > newStart;
+    check(s.engine.isLoopEnabled() == on && s.context.timelineLoopZone().enabled == on &&
+              (!on || (s.engine.getLoopStartBeat() == newStart && s.engine.getLoopEndBeat() == newEnd)),
+          "  and the change is in place once it ends");
+    if (!on) checkLooped(s.record(), false, "the next take");
 }
 
 // Pressing record a bar or two before the loop: the run-up belongs to the first pass, then every pass is its own take.
 void testStartingBeforeTheLoop() {
-    std::cout << "[6] recording that starts before the loop\n";
+    std::cout << "[8] recording that starts before the loop\n";
     auto tm = makeRecorder(true);
     tm->setTransportLoopRegion(4.0, 8.0, true); // 2 s to 4 s
     AudioEngine engine;
@@ -210,11 +256,15 @@ int main() {
     testLoopRecordMakesOneTakePerPass();
     testLoopRecordOffKeepsOneTake();
     std::cout << "[4] the playhead and the takes agree\n";
-    testTheSongReallyLoops(true, false);
-    testTheSongReallyLoops(false, false);
+    testTheSongReallyLoops(true);
+    testTheSongReallyLoops(false);
     std::cout << "[5] pressing Loop record during a take changes the next one, not this one\n";
-    testTheSongReallyLoops(true, true);
-    testTheSongReallyLoops(false, true);
+    testTheSwitchWaitsForTheNextTake(true);
+    testTheSwitchWaitsForTheNextTake(false);
+    std::cout << "[6] clearing the loop during a take\n";
+    testTheLoopHoldsStillDuringATake(0.0, 0.0);
+    std::cout << "[7] moving the loop during a take\n";
+    testTheLoopHoldsStillDuringATake(2.0, 6.0);
     testStartingBeforeTheLoop();
     if (g_failures > 0) {
         std::cerr << g_failures << " failure(s)\n";
