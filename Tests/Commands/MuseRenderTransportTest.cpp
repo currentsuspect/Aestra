@@ -285,11 +285,11 @@ int main() {
         // render in between hands back the schedule playback had, not one rebuilt from the
         // playlist with the drag's timing in it.
         const auto& live = tm->getScheduledTimelineInstances();
-        // The clip under the playhead first, then the one behind it (a loop or a seek can go back to it).
-        const bool bothClips = live.size() == 2 && live[0].startBeat == 8.0 && live[1].startBeat == 0.0;
-        check(bothClips, "the live set holds the clip at beat 8, then the one at beat 0");
+        // The one behind the playhead too: a loop or a seek can go back to it.
+        const bool bothClips = live.size() == 2 && live[0].startBeat == 0.0 && live[1].startBeat == 8.0;
+        check(bothClips, "the live set holds both clips, in song order");
         if (bothClips) {
-            const auto clipId = live[0].clipId;
+            const auto clipId = live[1].clipId;
             tm->getPlaylistModel().setClipStartBeat(clipId, 12.0);
             const LiveState midDrag = capture(*tm, engine);
             check(sameSchedule(before.schedule, midDrag.schedule), "mid-drag: the scheduler still has the old timing");
