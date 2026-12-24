@@ -25,22 +25,22 @@ void check(bool condition, const std::string& message) {
     }
 }
 
-bool near(double a, double b) { return std::fabs(a - b) < 1e-6; } // float point values carry ~1e-7
+bool isClose(double a, double b) { return std::fabs(a - b) < 1e-6; } // float point values carry ~1e-7
 
 void testValueRanges() {
-    check(near(automationValueAtHeight(AutomationTarget::Volume, 0.0), 0.0), "volume: bottom is silence");
-    check(near(automationValueAtHeight(AutomationTarget::Volume, 1.0), 1.0), "volume: top is unity");
-    check(near(automationValueAtHeight(AutomationTarget::Pan, 0.0), -1.0), "pan: bottom is hard left");
-    check(near(automationValueAtHeight(AutomationTarget::Pan, 0.5), 0.0), "pan: the middle is centre");
-    check(near(automationValueAtHeight(AutomationTarget::Pan, 1.0), 1.0), "pan: top is hard right");
-    check(near(automationHeightOfValue(AutomationTarget::Pan, -0.5), 0.25), "pan draws on its own range");
-    check(near(automationHeightOfValue(AutomationTarget::Volume, 0.25), 0.25), "volume draws on 0…1");
+    check(isClose(automationValueAtHeight(AutomationTarget::Volume, 0.0), 0.0), "volume: bottom is silence");
+    check(isClose(automationValueAtHeight(AutomationTarget::Volume, 1.0), 1.0), "volume: top is unity");
+    check(isClose(automationValueAtHeight(AutomationTarget::Pan, 0.0), -1.0), "pan: bottom is hard left");
+    check(isClose(automationValueAtHeight(AutomationTarget::Pan, 0.5), 0.0), "pan: the middle is centre");
+    check(isClose(automationValueAtHeight(AutomationTarget::Pan, 1.0), 1.0), "pan: top is hard right");
+    check(isClose(automationHeightOfValue(AutomationTarget::Pan, -0.5), 0.25), "pan draws on its own range");
+    check(isClose(automationHeightOfValue(AutomationTarget::Volume, 0.25), 0.25), "volume draws on 0…1");
     for (double f : {0.0, 0.2, 0.5, 0.9, 1.0}) {
-        check(near(automationHeightOfValue(AutomationTarget::Pan, automationValueAtHeight(AutomationTarget::Pan, f)), f),
+        check(isClose(automationHeightOfValue(AutomationTarget::Pan, automationValueAtHeight(AutomationTarget::Pan, f)), f),
               "pan: height -> value -> height round-trips");
     }
-    check(near(automationValueAtHeight(AutomationTarget::Pan, 1.7), 1.0) &&
-              near(automationHeightOfValue(AutomationTarget::Volume, -3.0), 0.0),
+    check(isClose(automationValueAtHeight(AutomationTarget::Pan, 1.7), 1.0) &&
+              isClose(automationHeightOfValue(AutomationTarget::Volume, -3.0), 0.0),
           "outside the lane clamps to the range");
 }
 
@@ -203,10 +203,10 @@ void testRowPositionsLeaveRoomAndRoundTrip() {
                   "with room for a whole selected point");
         for (const double v : {0.0, 0.25, 0.5, 1.0}) {
             const float y = automationYOfValue(AutomationTarget::Volume, v, top, height);
-            check(near(automationFractionAtY(y, top, height), v), "a press on a drawn point reads that point's value");
+            check(isClose(automationFractionAtY(y, top, height), v), "a press on a drawn point reads that point's value");
         }
-        check(near(automationFractionAtY(top - 50.0f, top, height), 1.0), "above the row is the top value");
-        check(near(automationFractionAtY(top + height + 50.0f, top, height), 0.0), "below it the bottom value");
+        check(isClose(automationFractionAtY(top - 50.0f, top, height), 1.0), "above the row is the top value");
+        check(isClose(automationFractionAtY(top + height + 50.0f, top, height), 0.0), "below it the bottom value");
     }
 }
 
@@ -221,34 +221,34 @@ void testGroupMove() {
 
     AutomationCurve curve = fresh();
     moveSelectedAutomationPointsBy(curve, 1.0, 0.1f);
-    check(near(curve.getPoints()[1].beat, 3.0) && near(curve.getPoints()[2].beat, 5.0),
+    check(isClose(curve.getPoints()[1].beat, 3.0) && isClose(curve.getPoints()[2].beat, 5.0),
           "group move: both selected points travel together, offsets kept");
-    check(near(curve.getPoints()[1].value, 0.5) && near(curve.getPoints()[2].value, 0.7),
+    check(isClose(curve.getPoints()[1].value, 0.5) && isClose(curve.getPoints()[2].value, 0.7),
           "group move: values travel by the same delta");
-    check(near(curve.getPoints()[0].beat, 0.0) && near(curve.getPoints()[3].beat, 6.0),
+    check(isClose(curve.getPoints()[0].beat, 0.0) && isClose(curve.getPoints()[3].beat, 6.0),
           "group move: unselected neighbours stay put");
 
     curve = fresh();
     moveSelectedAutomationPointsBy(curve, 10.0, 0.0f); // would cross the beat-6 neighbour
-    check(near(curve.getPoints()[2].beat, 6.0) && near(curve.getPoints()[1].beat, 4.0),
+    check(isClose(curve.getPoints()[2].beat, 6.0) && isClose(curve.getPoints()[1].beat, 4.0),
           "group move clamps at the next outside neighbour instead of crossing it");
     moveSelectedAutomationPointsBy(curve, 1.0, 0.0f); // already touching it: must stay clamped
-    check(near(curve.getPoints()[2].beat, 6.0) && near(curve.getPoints()[1].beat, 4.0),
+    check(isClose(curve.getPoints()[2].beat, 6.0) && isClose(curve.getPoints()[1].beat, 4.0),
           "a group touching its neighbour stays clamped on the next move");
     moveSelectedAutomationPointsBy(curve, -1.0, 0.0f);
-    check(near(curve.getPoints()[2].beat, 5.0), "and moves away freely again");
+    check(isClose(curve.getPoints()[2].beat, 5.0), "and moves away freely again");
 
     curve = fresh();
     moveSelectedAutomationPointsBy(curve, -10.0, -10.0f); // would cross beat 0 and silence
-    check(near(curve.getPoints()[1].beat, 0.0) && near(curve.getPoints()[2].beat, 2.0),
+    check(isClose(curve.getPoints()[1].beat, 0.0) && isClose(curve.getPoints()[2].beat, 2.0),
           "group move clamps at the previous outside neighbour / beat 0");
-    check(near(curve.getPoints()[1].value, 0.0) && near(curve.getPoints()[2].value, 0.2),
+    check(isClose(curve.getPoints()[1].value, 0.0) && isClose(curve.getPoints()[2].value, 0.2),
           "group move clamps values to the curve range, offsets kept");
 
     curve = fresh();
     curve.getPoints()[1].selected = curve.getPoints()[2].selected = false;
     moveSelectedAutomationPointsBy(curve, 2.0, 0.2f);
-    check(near(curve.getPoints()[1].beat, 2.0) && near(curve.getPoints()[1].value, 0.4),
+    check(isClose(curve.getPoints()[1].beat, 2.0) && isClose(curve.getPoints()[1].value, 0.4),
           "group move with no selection is a no-op");
 }
 
@@ -356,7 +356,7 @@ void testKnobsAreToldApart() {
     check(automationCurveIndexFor(curves, otherEq) == -1, "the same knob on another EQ is another knob");
     check(automationCurveIndexFor(curves, AutomationTarget::Pan) == 0 && automationCurveIndexFor(curves, AutomationTarget::Volume) == -1,
           "volume and pan are found as before");
-    check(curves[2].deviceInstanceId == 7 && curves[2].paramId == 2 && near(curves[2].getValueAtBeat(0.0), 0.4),
+    check(curves[2].deviceInstanceId == 7 && curves[2].paramId == 2 && isClose(curves[2].getValueAtBeat(0.0), 0.4),
           "a new curve is tied to its knob and starts where the knob stands");
     check(AutomationRef::of(curves[2]) == gain && automationTargetLabel(AutomationRef::of(curves[2])) == "EQ: Band 2 Gain",
           "a saved curve gives back its knob and its name");
