@@ -1829,7 +1829,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
     if (!isRollbackLoad) {
         SerializeResult preloadSnapshot;
         try {
-            preloadSnapshot = serialize(trackManager, result.tempo, result.playhead, 0, nullptr);
+            preloadSnapshot = serialize(trackManager, trackManager->getPlaylistModel().getBPM(), trackManager->getPosition(), 0, nullptr);
         } catch (...) {
             Log::warning("[ProjectLoad] Could not create preload snapshot — rollback unavailable");
         }
