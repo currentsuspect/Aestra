@@ -77,6 +77,10 @@ public:
         size_t n = 0;
         ParamChange item;
         const size_t cap = max < kMaxParamChangesPerBlock ? max : kMaxParamChangesPerBlock;
+        // Look at the table before emptying the queue. Whatever was queued for a parameter before its table value is then
+        // read below, before that value. Looked at afterwards, a value could be taken while an older one for the same
+        // parameter had just been queued, and the older one was applied last.
+        for (size_t i = 0; i <= m_mask; ++i) m_slots[i].seen = m_slots[i].dirty.load(std::memory_order_acquire);
         while (n < cap && m_queue.pop(item)) scratch[n++] = item;
         size_t m = 0;
         auto put = [&](const ParamChange& c) {
@@ -93,7 +97,7 @@ public:
         if (n < cap) { // the queue is empty: everything older is applied, now the values that did not fit
             for (size_t i = 0; i <= m_mask; ++i) {
                 Slot& slot = m_slots[i];
-                if (!slot.dirty.load(std::memory_order_acquire)) continue;
+                if (!slot.seen) continue; // waiting since the look above; anything newer waits for the next call
                 const uint32_t id = slot.id.load(std::memory_order_acquire);
                 bool room = false;
                 for (size_t j = 0; j < m && !room; ++j) room = out[j].id == id;
@@ -119,6 +123,7 @@ private:
         std::atomic<uint32_t> id{kEmpty};
         std::atomic<uint64_t> bits{0};
         std::atomic<bool> dirty{false};
+        bool seen = false; ///< the consumer's own
     };
     static size_t hash(uint32_t id) { return static_cast<size_t>(id * 2654435761u); }
     Slot* find(uint32_t id) const { // producer and consumer
