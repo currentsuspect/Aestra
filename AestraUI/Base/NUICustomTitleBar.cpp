@@ -119,7 +119,7 @@ void NUICustomTitleBar::setMuseConnected(bool connected) {
     if (!connected) {
         museHovered_ = false;
         museSignRect_ = NUIRect();
-        setTooltip("");
+        hideRemoteTooltip(&museSignRect_);
     }
     setDirty(true);
 }
@@ -430,7 +430,8 @@ bool NUICustomTitleBar::onMouseEvent(const NUIMouseEvent& event) {
     const bool museHit = museConnected_ && museSignRect_.contains(mousePos);
     if (museHit != museHovered_) {
         museHovered_ = museHit;
-        setTooltip(museHit ? "Muse is connected to this song" : "");
+        if (museHit) showRemoteTooltip("Muse is connected to this song", museSignRect_, &museSignRect_);
+        else hideRemoteTooltip(&museSignRect_);
         setDirty(true);
     }
     if (chipHit != chipHovered_) { chipHovered_ = chipHit; setDirty(true); }
