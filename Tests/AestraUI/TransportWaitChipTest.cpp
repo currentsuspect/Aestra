@@ -27,7 +27,7 @@ void expect(bool ok, const std::string& what) {
         ++g_failures;
     }
 }
-bool near(float a, float b, float eps) { return std::fabs(a - b) <= eps; }
+bool isClose(float a, float b, float eps) { return std::fabs(a - b) <= eps; }
 } // namespace
 
 int main() {
@@ -58,7 +58,7 @@ int main() {
     if (chips.size() == 4) {
         const char* names[] = {"Count-in", "Loop record", "Punch", "Metronome"};
         for (size_t i = 0; i < 4; ++i)
-            expect(near(chips[i].width, expectedWidths[i], 1.5f),
+            expect(isClose(chips[i].width, expectedWidths[i], 1.5f),
                    std::string("record chip ") + std::to_string(i + 1) + " is " + names[i] + " (width " +
                        std::to_string(chips[i].width) + ", expected " + std::to_string(expectedWidths[i]) + ")");
     } else {
@@ -71,7 +71,7 @@ int main() {
     const float recordWidth =
         Aestra::TransportBar::requiredWidth(true, true, true) - Aestra::TransportBar::requiredWidth(false, true, true);
     const float expectedRecord = Aestra::TransportModule::kPadX * 2.0f + 79.52f + 94.70f + 61.70f + 45.0f + 4.0f * 3.0f;
-    expect(near(recordWidth, expectedRecord, 0.1f),
+    expect(isClose(recordWidth, expectedRecord, 0.1f),
            "record module width carries the four chips and no Wait chip (got " + std::to_string(recordWidth) +
                ", expected " + std::to_string(expectedRecord) + ")");
 

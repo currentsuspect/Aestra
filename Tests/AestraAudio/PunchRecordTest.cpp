@@ -28,7 +28,7 @@ void check(bool ok, const std::string& label) {
     std::cout << (ok ? "  PASS " : "  FAIL ") << label << "\n";
     if (!ok) ++g_failures;
 }
-bool near(double a, double b) { return std::abs(a - b) < 1e-3; }
+bool isClose(double a, double b) { return std::abs(a - b) < 1e-3; }
 
 struct Session {
     std::shared_ptr<TrackManager> tm = std::make_shared<TrackManager>();
@@ -91,8 +91,8 @@ void onlyThePunchIsKept() {
     Session s(true);
     s.record(5.0);
     const auto h = s.heard();
-    check(h.size() == 1 && near(h[0].from, 4.0) && near(h[0].to, 8.0), "one clip, from punch in to punch out");
-    check(h.size() == 1 && near(h[0].audioFrom, 2.0), "playing what was played there: two seconds in");
+    check(h.size() == 1 && isClose(h[0].from, 4.0) && isClose(h[0].to, 8.0), "one clip, from punch in to punch out");
+    check(h.size() == 1 && isClose(h[0].audioFrom, 2.0), "playing what was played there: two seconds in");
     const auto* clip = s.newest();
     const auto* pattern = clip ? s.tm->getPatternManager().getPattern(clip->patternId) : nullptr;
     const auto* audio = pattern ? std::get_if<AudioSlicePayload>(&pattern->payload) : nullptr;
@@ -107,7 +107,7 @@ void withoutPunchNothingChanges() {
     Session s(false);
     s.record(5.0);
     const auto h = s.heard();
-    check(h.size() == 1 && near(h[0].from, 0.0) && near(h[0].to, 10.0), "one clip, ten beats");
+    check(h.size() == 1 && isClose(h[0].from, 0.0) && isClose(h[0].to, 10.0), "one clip, ten beats");
 }
 
 void stoppedEarly() {
@@ -115,7 +115,7 @@ void stoppedEarly() {
     Session s(true);
     s.record(3.0);
     const auto h = s.heard();
-    check(h.size() == 1 && near(h[0].from, 4.0) && near(h[0].to, 6.0), "stopped at beat 6: the clip ends there");
+    check(h.size() == 1 && isClose(h[0].from, 4.0) && isClose(h[0].to, 6.0), "stopped at beat 6: the clip ends there");
     Session early(true);
     early.record(1.0);
     check(early.heard().empty() && early.missed == 1, "stopped before punch in: no clip, and it says so once");
@@ -130,13 +130,13 @@ void overAnOldTake() {
     const auto before = s.heard();
     s.record(6.0);
     const auto h = s.heard();
-    check(h.size() == 3 && near(h[0].from, 0.0) && near(h[0].to, 4.0) && near(h[1].from, 4.0) && near(h[1].to, 8.0) &&
-              near(h[2].from, 8.0) && near(h[2].to, 12.0),
+    check(h.size() == 3 && isClose(h[0].from, 0.0) && isClose(h[0].to, 4.0) && isClose(h[1].from, 4.0) && isClose(h[1].to, 8.0) &&
+              isClose(h[2].from, 8.0) && isClose(h[2].to, 12.0),
           "old, new, old, with no gap and nothing doubled (" + std::to_string(h.size()) + " pieces)");
-    check(h.size() == 3 && near(h[0].audioFrom, 0.0) && near(h[2].audioFrom, 4.0), "the old take carries on in time");
+    check(h.size() == 3 && isClose(h[0].audioFrom, 0.0) && isClose(h[2].audioFrom, 4.0), "the old take carries on in time");
     check(s.tm->getCommandHistory().undo(), "one undo");
     const auto after = s.heard();
-    check(after.size() == 1 && before.size() == 1 && near(after[0].from, 0.0) && near(after[0].to, 12.0), "brings the old take back whole");
+    check(after.size() == 1 && before.size() == 1 && isClose(after[0].from, 0.0) && isClose(after[0].to, 12.0), "brings the old take back whole");
     check(s.tm->getCommandHistory().redo() && s.heard().size() == 3, "redo punches it in again");
 }
 
@@ -149,7 +149,7 @@ void twice() {
     const size_t lanes = s.tm->getTrack(s.track)->laneIds.size();
     s.record(6.0);
     const auto h = s.heard();
-    check(h.size() == 3 && near(h[1].from, 4.0) && near(h[1].to, 8.0), "still old, new, old");
+    check(h.size() == 3 && isClose(h[1].from, 4.0) && isClose(h[1].to, 8.0), "still old, new, old");
     const Track* t = s.tm->getTrack(s.track);
     check(t->laneIds.size() == lanes + 1 && t->comp.laneAt(5.0) == t->laneIds.back(), "the second try, with the first kept beside it");
 }
@@ -167,7 +167,7 @@ void whileLooping() {
         if (id == t->compLaneId) continue;
         for (const auto& c : s.tm->getPlaylistModel().getLane(id)->clips) {
             ++takes;
-            inside = inside && near(c.startBeat, 4.0) && near(c.endBeat(), 8.0);
+            inside = inside && isClose(c.startBeat, 4.0) && isClose(c.endBeat(), 8.0);
         }
     }
     check(takes == 2 && inside, "two takes, both exactly the punch (" + std::to_string(takes) + ")");

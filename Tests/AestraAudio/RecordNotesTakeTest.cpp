@@ -16,7 +16,7 @@ void check(bool ok, const std::string& what) {
     std::cout << (ok ? "  PASS " : "  FAIL ") << what << "\n";
     if (!ok) ++g_failures;
 }
-bool near(double a, double b) { return std::fabs(a - b) < 1e-6; }
+bool isClose(double a, double b) { return std::fabs(a - b) < 1e-6; }
 MidiNote note(int pitch, double start, double length, uint64_t unit = 1) {
     MidiNote n;
     n.pitch = pitch;
@@ -47,9 +47,9 @@ int main() {
         const auto clips = s.clips();
         check(lane.isValid() && clips.size() == 1, "makes one clip");
         if (clips.size() == 1) {
-            check(near(clips[0].startBeat, 8) && near(clips[0].durationBeats, 8), "on whole bars around what was played");
+            check(isClose(clips[0].startBeat, 8) && isClose(clips[0].durationBeats, 8), "on whole bars around what was played");
             const auto& n = s.notes(clips[0]);
-            check(n.size() == 2 && near(clips[0].startBeat + n[0].startBeat, 9.5) && near(clips[0].startBeat + n[1].startBeat, 12),
+            check(n.size() == 2 && isClose(clips[0].startBeat + n[0].startBeat, 9.5) && isClose(clips[0].startBeat + n[1].startBeat, 12),
                   "and every note sounds where it was played");
         }
         const PatternID made = clips.empty() ? PatternID{} : clips[0].patternId;
@@ -78,9 +78,9 @@ int main() {
         Song s;
         recordNotesTake(*s.tm, {note(60, 3, 2), note(62, 4, 1), note(64, 7, 3), note(65, 8, 1)}, "Piano", 4, PunchWindow{4, 8});
         const auto clips = s.clips();
-        check(clips.size() == 1 && near(clips[0].startBeat, 4) && near(clips[0].durationBeats, 4), "the clip is the punch");
+        check(clips.size() == 1 && isClose(clips[0].startBeat, 4) && isClose(clips[0].durationBeats, 4), "the clip is the punch");
         check(clips.size() == 1 && s.notes(clips[0]).size() == 2 && s.notes(clips[0])[0].pitch == 62, "only notes struck inside it are kept");
-        check(clips.size() == 1 && s.notes(clips[0]).size() == 2 && near(s.notes(clips[0])[1].durationBeats, 1), "and they end with it");
+        check(clips.size() == 1 && s.notes(clips[0]).size() == 2 && isClose(s.notes(clips[0])[1].durationBeats, 1), "and they end with it");
     }
     std::cout << "[4] nothing played\n";
     {

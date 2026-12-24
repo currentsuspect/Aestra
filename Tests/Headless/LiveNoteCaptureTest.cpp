@@ -111,9 +111,9 @@ void run(bool patternMode) {
     if (notes.size() == 2) {
         const double oneBlock = blockSize / framesPerBeat;
         const auto near = [&](double beat, uint64_t frame) { return std::fabs(beat - frame / framesPerBeat) <= oneBlock * 1.01; };
-        check(notes[0].pitch == 64 && near(notes[0].startBeat, on), "the first starts where it was played");
-        check(notes[1].pitch == 67 && near(notes[1].startBeat, second), "so does the second, from the other keyboard");
-        check(near(notes[0].startBeat + notes[0].durationBeats, off), "and it lasts as long as the key was down");
+        check(notes[0].pitch == 64 && isClose(notes[0].startBeat, on), "the first starts where it was played");
+        check(notes[1].pitch == 67 && isClose(notes[1].startBeat, second), "so does the second, from the other keyboard");
+        check(isClose(notes[0].startBeat + notes[0].durationBeats, off), "and it lasts as long as the key was down");
     }
     check(stamps.takeLost() == 0, "nothing was lost");
 }
