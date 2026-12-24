@@ -453,7 +453,7 @@ public:
 
             for (uint32_t ch = 0; ch < channels; ++ch) {
                 if (!channelHasInput[ch] || !outputs[ch]) continue;
-                applyOutputStage(outputs[ch] + sampleOffset, blockFrames);
+                applyOutputStage(outputs[ch] + sampleOffset, blockFrames, m_outputGainFrom[ch]);
             }
 
             sampleOffset = blockEnd;
@@ -1107,9 +1107,7 @@ private:
     }
 
     void computeSmoothingCoeff() {
-        // 5 ms, stepped once per kBlockSize samples. Without that in the sum it took 80 ms, and an automated band was
-        // heard well behind its curve.
-        const float coeff = 1.0f - std::exp(-static_cast<float>(kBlockSize) / std::max(1.0f, static_cast<float>(m_sampleRate) * 0.005f));
+        const float coeff = 1.0f - std::exp(-static_cast<float>(kBlockSize) / std::max(1.0f, static_cast<float>(m_sampleRate) * 0.005f)); // one step per kBlockSize samples
         m_smoothingCoeff.store(coeff, std::memory_order_relaxed);
     }
 
@@ -1851,7 +1849,8 @@ private:
                 continue;
             }
             float current = m_smoothed[i].load(std::memory_order_relaxed);
-            current += (target - current) * coeff;
+            const bool slope = i == kParamHPFSlope || i == kParamLPFSlope; // a list: each step crossfades, so take them slowly
+            current += (target - current) * (slope ? coeff / static_cast<float>(kBlockSize) : coeff);
             m_smoothed[i].store(current, std::memory_order_relaxed);
             changed = changed || (parameterAffectsFilters(i) && std::abs(target - current) > 1.0e-4f);
         }
@@ -1879,7 +1878,8 @@ private:
         return std::abs(target - current) > 1.0e-4f;
     }
 
-    void applyOutputStage(float* buffer, uint32_t numFrames) {
+    // Glides from @p from, the gain this channel ended its last block on: a step per block was heard as stairs.
+    void applyOutputStage(float* buffer, uint32_t numFrames, float& from) {
         if (!buffer || numFrames == 0) return;
         const float gainNorm = m_smoothed[kParamOutputGain].load(std::memory_order_relaxed);
         if (gainNorm != m_outputGainNorm) {
@@ -1887,12 +1887,11 @@ private:
             m_outputGainLinear = outputGainToLinear(gainNorm);
         }
         float gain = m_outputGainLinear;
-        if (m_smoothed[kParamPolarityInvert].load(std::memory_order_relaxed) > 0.5f) {
-            gain = -gain;
-        }
-        for (uint32_t i = 0; i < numFrames; ++i) {
-            buffer[i] = sanitizeSample(buffer[i] * gain);
-        }
+        if (m_smoothed[kParamPolarityInvert].load(std::memory_order_relaxed) > 0.5f) gain = -gain;
+        if (from < -999.0f) from = gain;
+        const float step = (gain - from) / static_cast<float>(numFrames);
+        for (uint32_t i = 0; i < numFrames; ++i) buffer[i] = sanitizeSample(buffer[i] * (gain - step * static_cast<float>(numFrames - 1 - i)));
+        from = gain;
     }
 
     // One band's filter chain over one buffer. `filters` points at that channel slot's kMaxFilterStages stages.
@@ -2100,18 +2099,16 @@ private:
             setDynamicDetectorCoefficients(band, detectorType, detectorFreqNorm, detectorQNorm,
                                            dynamicDetectorEnabled && !soloAudition);
 
-            if (!m_runtimeBandEnabled[band] ||
-                m_runtimeBandTypes[band] != type ||
-                m_runtimeBandStages[band] != stages ||
-                m_runtimeBandModes[band] != slotStereoMode(band) ||
-                m_runtimeBandSoloAudition[band] != soloAudition) {
+            // 6 and 12 dB/oct are one stage each but not the same filter: without telling them apart the change clicked.
+            const bool firstOrderCut = !soloAudition && slotUsesSlope(band) && slopeUsesFirstOrderStage(slopeNorm);
+            const uint32_t structure = firstOrderCut ? kMaxFilterStages + 1u : stages;
+            if (!m_runtimeBandEnabled[band] || m_runtimeBandTypes[band] != type || m_runtimeBandStages[band] != structure ||
+                m_runtimeBandModes[band] != slotStereoMode(band) || m_runtimeBandSoloAudition[band] != soloAudition) {
                 beginBandFade(band);
                 resetBandFilterStates(band);
             }
             m_bandStages[band].store(stages, std::memory_order_relaxed);
             const StereoMode mode = slotStereoMode(band);
-
-            const bool firstOrderCut = !soloAudition && slotUsesSlope(band) && slopeUsesFirstOrderStage(slopeNorm);
 
             for (uint32_t ch = 0; ch < 2; ++ch) {
                 const uint32_t stageBase = filterStageBase(ch, band);
@@ -2136,7 +2133,7 @@ private:
             }
             m_runtimeBandEnabled[band] = true;
             m_runtimeBandTypes[band] = type;
-            m_runtimeBandStages[band] = stages;
+            m_runtimeBandStages[band] = structure;
             m_runtimeBandModes[band] = mode;
             m_runtimeBandSoloAudition[band] = soloAudition;
         }
@@ -2321,6 +2318,7 @@ private:
     std::array<std::array<bool, kAnalyzerStereoModeCount>, kAnalyzerSourceCount> m_analyzerDiscard{};
     AnalyzerDemand m_analyzerDemand;
     float m_outputGainNorm = -1.0f, m_outputGainLinear = 1.0f; ///< applyOutputStage: the last gain, already worked out
+    std::array<float, 2> m_outputGainFrom{-1000.0f, -1000.0f}; ///< per channel; -1000: nothing played yet
 };
 
 } // namespace Plugins
