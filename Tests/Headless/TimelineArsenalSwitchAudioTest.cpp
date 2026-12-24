@@ -223,6 +223,37 @@ int main() {
     std::cout << "[probe R3] post-mid-stream-panic peak=" << peakR3 << "\n";
     require(peakR3 > 0.0, "R3: transport re-triggers keep rendering after a mid-stream panic");
 
+    // R4/R5 (owner, 25 Dec 2026: "it plays nothing until you pause and play"): play from beat 6, past the only
+    // clip (beats 0-4), then go back to it, by the loop wrapping or by a seek. The clip has to sound on that pass;
+    // it was left out of the schedule because it had already ended when play was pressed.
+    const auto startAt = [&](double beat) {
+        resetTransport(trackManager);
+        renderPeak(engine, 0.5);
+        trackManager.setPosition(beat * 0.5); // 120 BPM
+        trackManager.play();
+    };
+    engine.setLoopRegion(0.0, 8.0);
+    engine.setLoopEnabled(true);
+    startAt(6.0);
+    const double beforeWrap = renderPeak(engine, 0.9);
+    const double peakR4 = renderPeak(engine, 1.5);
+    engine.setLoopEnabled(false);
+    std::cout << "[probe R4] before the wrap=" << beforeWrap << " after=" << peakR4 << "\n";
+    require(beforeWrap < 1e-4, "R4: nothing plays past the clip (else the next check proves nothing)");
+    require(peakR4 > 1e-3, "R4: a clip behind the start plays when the loop comes round to it");
+
+    startAt(6.0);
+    const double beforeSeek = renderPeak(engine, 0.5);
+    Aestra::Audio::AudioQueueCommand back;
+    back.type = Aestra::Audio::AudioQueueCommandType::SetTransportState;
+    back.value1 = 1.0f;
+    back.samplePos = 0;
+    engine.commandQueue().pushReliable(back);
+    const double peakR5 = renderPeak(engine, 1.5);
+    std::cout << "[probe R5] before the seek=" << beforeSeek << " after=" << peakR5 << "\n";
+    require(beforeSeek < 1e-4, "R5: nothing plays past the clip");
+    require(peakR5 > 1e-3, "R5: a clip behind the start plays when the playhead is moved back to it");
+
     if (g_failures == 0) {
         std::cout << "All Timeline/Arsenal switch audio checks passed.\n";
         return 0;

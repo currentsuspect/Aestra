@@ -81,8 +81,10 @@ inline constexpr std::size_t kMaxScheduledTimelineMidiInstances = 254;
 /**
  * @brief The clip instances timeline playback actually schedules from @p playStartBeat, in order.
  *
- * Valid instances that have not ended by the play start, capped at
- * kMaxScheduledTimelineMidiInstances: the one selection rule of a full timeline schedule. The
+ * Valid instances, capped at kMaxScheduledTimelineMidiInstances: first the ones that have not ended by the
+ * play start, then the ones behind it. A loop or a seek can go back to those during the same play, and nothing
+ * schedules again until the next one, so leaving them out played silence there. The one selection rule of a full
+ * timeline schedule. The
  * piano-roll playhead reads what the scheduler recorded from it (TrackManager's slot map), so it
  * never follows a clip that produces no MIDI (review, #961).
  * @param truncated Set when eligible instances were dropped at the cap.
@@ -94,17 +96,19 @@ selectScheduledTimelineInstances(const std::vector<MidiClipPlaybackInstance>& in
     if (truncated) {
         *truncated = false;
     }
-    for (const auto& instance : instances) {
-        if (!instance.isValid() || instance.endBeat() <= playStartBeat) {
-            continue;
-        }
-        if (selected.size() >= kMaxScheduledTimelineMidiInstances) {
-            if (truncated) {
-                *truncated = true;
+    for (const bool behind : {false, true}) {
+        for (const auto& instance : instances) {
+            if (!instance.isValid() || (instance.endBeat() <= playStartBeat) != behind) {
+                continue;
             }
-            break;
+            if (selected.size() >= kMaxScheduledTimelineMidiInstances) {
+                if (truncated) {
+                    *truncated = true;
+                }
+                return selected;
+            }
+            selected.push_back(instance);
         }
-        selected.push_back(instance);
     }
     return selected;
 }
