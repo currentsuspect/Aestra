@@ -5384,7 +5384,7 @@ if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(NUIDropdownInteractionTest AestraUI_Core)
     aestra_require_ui_targets(NUIComponentTooltipTest AestraUI_Core)
     aestra_require_ui_targets(NUIHiddenChildDispatchTest AestraUI_Core)
-    aestra_require_ui_targets(NUIWidgetHiddenInputTest AestraUI_Core)
+    aestra_require_ui_targets(NUIWidgetHiddenInputTest AestraUI_Core AestraUI_Platform)
     add_executable(NUIDropdownInteractionTest AestraUI/NUIDropdownInteractionTest.cpp)
     target_link_libraries(NUIDropdownInteractionTest PRIVATE AestraUI_Core)
     target_include_directories(NUIDropdownInteractionTest PRIVATE
@@ -5429,7 +5429,7 @@ if(AESTRA_ENABLE_UI)
     # #672 leaf side: a widget handed an event directly (bypassing the parent-side
     # filter added in #674) must still refuse it while hidden.
     add_executable(NUIWidgetHiddenInputTest AestraUI/NUIWidgetHiddenInputTest.cpp)
-    target_link_libraries(NUIWidgetHiddenInputTest PRIVATE AestraUI_Core)
+    target_link_libraries(NUIWidgetHiddenInputTest PRIVATE AestraUI_Core AestraUI_Platform)
     target_include_directories(NUIWidgetHiddenInputTest PRIVATE
         ${CMAKE_SOURCE_DIR}/AestraUI/Core
         ${CMAKE_SOURCE_DIR}/AestraUI/Base
