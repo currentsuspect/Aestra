@@ -11,7 +11,6 @@
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "../AestraUI/Platform/NUIPlatformBridge.h"
 #include "AudioFileValidator.h"
-#include "BrowserLibrary.h"
 #include "ClipSource.h"
 #include "Commands/AddChannelCommand.h"
 #include "Commands/AddClipCommand.h"
@@ -848,8 +847,8 @@ double TrackManagerUI::draggedLengthBeats(const AestraUI::DragData& data) const 
 }
 
 std::optional<TempoFollow::Loop> TrackManagerUI::followingLoop(const std::string& path, double seconds) const {
-    if (!m_loopsFollowTempo || !m_trackManager) return std::nullopt;
-    return TempoFollow::readLoop(AestraUI::BrowserLibrary::statedTempo(path), seconds, m_trackManager->getPlaylistModel().getBPM());
+    if (!m_loopsFollowTempo || !m_loopTempoOf || !m_trackManager) return std::nullopt;
+    return TempoFollow::readLoop(m_loopTempoOf(path), seconds, m_trackManager->getPlaylistModel().getBPM());
 }
 
 namespace {
