@@ -5,6 +5,7 @@
 // ran over the loop came out as one long clip running past the loop end.
 
 #include "../Support/TestTempDirectory.h"
+#include "Core/AudioEngine.h"
 #include "Core/MixerChannel.h"
 #include "Models/LoopRecordPasses.h"
 #include "Models/TrackManager.h"
@@ -126,6 +127,45 @@ void testLoopRecordOffKeepsOneTake() {
     check(t.size() == 1 && std::abs(t[0].second - 10.0) < 0.01, "one 10 s take");
 }
 
+// The engine and the recorder together: the playhead has to do what the cutting assumes. Loop record's takes were
+// stacked at the loop start while the engine, told never to wrap during a take, had played on past the loop end.
+void testTheSongReallyLoops(bool loopRecord, bool pressedMidTake) {
+    auto tm = makeRecorder(loopRecord);
+    AudioEngine engine;
+    engine.setSampleRate(kSampleRate);
+    engine.initialize();
+    engine.setBufferConfig(512, 2);
+    engine.setBPM(static_cast<float>(kBpm));
+    engine.setLoopRegion(0.0, 8.0);
+    engine.setLoopEnabled(true);
+    tm->setCommandSink([&engine](const AudioQueueCommand& cmd) { return engine.commandQueue().push(cmd); });
+    const uint64_t trackId = armTrack(*tm);
+    tm->record();
+    engine.setTransportPlaying(true);
+    tm->onTransportStateApplied(true, 0, static_cast<double>(kSampleRate));
+    std::vector<float> out(512 * 2), in(512, 0.25f);
+    uint64_t furthest = 0;
+    const uint32_t blocks = kSampleRate * 6 / 512;
+    for (uint32_t b = 0; b < blocks; ++b) {
+        if (pressedMidTake && b == blocks / 4) tm->setLoopRecordEnabled(!loopRecord);
+        tm->processInput(in.data(), 512, nullptr, engine.getGlobalSamplePos());
+        engine.processBlock(out.data(), nullptr, 512, 0.0);
+        furthest = std::max(furthest, engine.getGlobalSamplePos());
+        if (b % 50 == 0) tm->drainRecordingCaptures();
+    }
+    const double at = static_cast<double>(engine.getGlobalSamplePos()) / kSampleRate;
+    tm->onTransportStateApplied(false, engine.getGlobalSamplePos(), static_cast<double>(kSampleRate));
+    const size_t count = takes(*tm, trackId).size();
+    const std::string saw = " (playhead at " + std::to_string(at) + " s, " + std::to_string(count) + " takes)";
+    if (loopRecord) {
+        check(furthest <= kSampleRate * 4 && at > 1.5 && at < 2.5, "6 s over a 4 s loop: the song goes round" + saw);
+        check(count == 2, "and gives one take per pass" + saw);
+    } else {
+        check(at > 5.9, "without Loop record the song plays on past the loop end" + saw);
+        check(count == 1, "and gives one take" + saw);
+    }
+}
+
 } // namespace
 
 int main() {
@@ -134,6 +174,12 @@ int main() {
     testPassesAreCutAtTheLoopEnd();
     testLoopRecordMakesOneTakePerPass();
     testLoopRecordOffKeepsOneTake();
+    std::cout << "[4] the playhead and the takes agree\n";
+    testTheSongReallyLoops(true, false);
+    testTheSongReallyLoops(false, false);
+    std::cout << "[5] pressing Loop record during a take changes the next one, not this one\n";
+    testTheSongReallyLoops(true, true);
+    testTheSongReallyLoops(false, true);
     if (g_failures > 0) {
         std::cerr << g_failures << " failure(s)\n";
         return 1;

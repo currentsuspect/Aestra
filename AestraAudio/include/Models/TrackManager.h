@@ -2300,13 +2300,13 @@ private:
         }
         m_recordingCaptureAccepting.store(true, std::memory_order_release);
         m_isCapturing.store(true, std::memory_order_relaxed);
-        pushRecordingState(true); // a take isn't itself looping: don't wrap the playhead at the loop end
+        pushRecordingState(!beginLoopRecordSession()); // only Loop record wraps the playhead at the loop end during a take
         publishRecordingCaptureSnapshot();
         startTakeDrainThread();
-        Log::info("[TrackManager] Recording session started. Armed tracks: " + std::to_string(getTrackArmedCount()) +
-  ", input channels: " + std::to_string(m_inputChannelCount));
+        Log::info("[TrackManager] Recording session started. Armed tracks: " + std::to_string(getTrackArmedCount()) + ", input channels: " + std::to_string(m_inputChannelCount));
     }
 
+    bool beginLoopRecordSession(); // TrackManager.cpp
     void finalizeCaptureSession() {
         m_recordingCaptureAccepting.store(false, std::memory_order_release);
         const auto waitDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
@@ -2673,7 +2673,7 @@ private:
     std::atomic<double> m_timelineLoopEnd{0.0};
     std::atomic<bool> m_timelineLoopEnabled{false};
     std::atomic<bool> m_patternOverrideActive{false};
-    std::atomic<bool> m_loopRecordEnabled{false};
+    std::atomic<bool> m_loopRecordEnabled{false}, m_sessionLoops{false}; // the switch; whether this take wraps
     std::atomic<double> m_patternLoopStart{0.0};
     std::atomic<double> m_patternLoopEnd{0.0};
     std::atomic<bool> m_metronomeEnabled{false};

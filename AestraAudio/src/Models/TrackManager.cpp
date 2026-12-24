@@ -57,6 +57,16 @@ bool TrackManager::moveClipWithComp(ClipInstanceID clipId, double newStartBeat, 
     return true;
 }
 
+// Decided once, when the take starts: the engine wraps the playhead and the take is cut into passes together, or neither
+// happens, even if the switch is pressed mid-take.
+bool TrackManager::beginLoopRecordSession() {
+    const bool loops = m_loopRecordEnabled.load(std::memory_order_relaxed) &&
+                       m_timelineLoopEnabled.load(std::memory_order_relaxed) &&
+                       !m_patternOverrideActive.load(std::memory_order_relaxed);
+    m_sessionLoops.store(loops, std::memory_order_relaxed);
+    return loops;
+}
+
 void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture& capture, double fallbackStartBeat,
                                        bool forcePlacementStartBeat) {
     auto* track = getTrack(trackId);
@@ -124,9 +134,7 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
         takePath = partial.substr(0, partial.size() - std::strlen(RecordingTakeStream::kPartialExtension));
     }
     // Loop record: capture ran on across the timeline loop's wraps; each pass becomes its own take (newest lane on top).
-    const bool loopRecord = m_loopRecordEnabled.load(std::memory_order_relaxed) &&
-                            m_timelineLoopEnabled.load(std::memory_order_relaxed) &&
-                            !m_patternOverrideActive.load(std::memory_order_relaxed);
+    const bool loopRecord = m_sessionLoops.load(std::memory_order_relaxed);
     const double framesPerBeat = std::max(1.0, m_inputSampleRate > 0.0 ? m_inputSampleRate : m_outputSampleRate) * 60.0 / bpm;
     const double performedStartBeat = forcePlacementStartBeat ? fallbackStartBeat
                                                               : (captureStartBeat > 0.0 ? captureStartBeat : fallbackStartBeat);
