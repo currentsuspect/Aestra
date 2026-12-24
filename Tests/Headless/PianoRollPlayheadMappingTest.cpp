@@ -11,6 +11,7 @@
 #include "Models/PatternManager.h"
 #include "Models/PlaylistModel.h"
 #include "Models/TrackManager.h"
+#include "PatternEditingUnit.h"
 
 #include <algorithm>
 #include <cmath>
@@ -263,7 +264,42 @@ void testPlayheadIgnoresAnUnscheduledLiveMove() {
 
 } // namespace
 
+// Owner, 25 Dec 2026: double-clicking a clip opened the piano roll without the clip's notes. It opened on the
+// Arsenal's selected sound, and the roll shows one sound at a time.
+void testAClipOpensOnASoundItHasNotesFor() {
+    TrackManager tm;
+    auto& units = tm.getUnitManager();
+    const UnitID kick = units.createUnit("Kick", UnitType::Sampler);
+    const UnitID bell = units.createUnit("Bell", UnitType::Sampler);
+    const UnitID stab = units.createUnit("Stab", UnitType::Sampler);
+    const PatternID hook = makeMidiPattern(tm, "Bell hook");
+    const auto put = [&](UnitID unit) {
+        MidiNote n;
+        n.pitch = 60;
+        n.durationBeats = 1.0;
+        n.velocity = 0.8f;
+        n.unitId = unit;
+        std::get<MidiPayload>(tm.getPatternManager().getPattern(hook)->payload).notes.push_back(n);
+    };
+    const auto opensOn = [&](UnitID selected) {
+        return editingUnitForPattern(tm.getPatternManager().getPattern(hook), units, selected);
+    };
+    check(opensOn(kick) == kick, "an empty pattern opens on the selected sound");
+    put(bell);
+    check(opensOn(kick) == bell, "with the Kick selected, a clip of the Bell opens on the Bell");
+    check(opensOn(0) == bell, "and with nothing selected");
+    put(stab);
+    check(opensOn(stab) == stab, "a clip with several sounds opens on the selected one when it is in the clip");
+    check(opensOn(kick) == bell, "and otherwise on the first of them");
+    units.getUnit(kick)->defaultPatternId = hook;
+    check(opensOn(kick) == bell, "the sound the pattern was made for does not win when it has no notes in it");
+    units.getUnit(stab)->defaultPatternId = hook;
+    units.getUnit(kick)->defaultPatternId = PatternID{};
+    check(opensOn(bell) == stab, "and does win when it has");
+}
+
 int main() {
+    testAClipOpensOnASoundItHasNotesFor();
     testSongModeScrubLandsInsideTheEditedClip();
     testInverseSurvivesRoundingAtClipStart();
     testStaleLastHintFallsThroughToOpenedFrom();
