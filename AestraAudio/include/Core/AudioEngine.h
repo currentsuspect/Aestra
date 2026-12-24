@@ -493,9 +493,8 @@ public:
     /**
      * @brief Post a live MIDI event from the hardware MIDI input thread.
      *
-     * Same contract as postLiveMidiEvent, but on a separate SPSC queue whose
-     * single producer is the hardware MIDI callback thread (RtMidi). Both
-     * queues are drained together on the audio thread each block.
+     * Same contract as postLiveMidiEvent, on its own SPSC queue: its producer is the
+     * RtMidi callback thread. Both queues are drained together each block.
      */
     bool postHardwareMidiEvent(uint64_t unitId, uint8_t status, uint8_t data1, uint8_t data2) noexcept {
         return m_hardwareMidiQueue.push(LiveMidiQueue::Event{unitId, status, data1, data2});
@@ -1264,6 +1263,7 @@ private:
     std::atomic<uint32_t> m_waveformWriteIndex{0};
     std::atomic<uint32_t> m_waveformHistoryFrames{0};
     void applyAuditionUnitRt(const AudioQueueCommand& cmd); // AuditionUnit, audio thread (AudioEngineAudition.cpp)
+    bool wakeForLiveNoteRt() noexcept; // a note is waiting while silent, same file
     // Fade state machine
     enum class FadeState { None, FadingIn, FadingOut, Silent };
     std::atomic<FadeState> m_fadeState{FadeState::None};
