@@ -15,6 +15,7 @@
 #include <fstream>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 
 namespace Aestra {
 namespace Audio {
@@ -57,8 +58,51 @@ bool TrackManager::moveClipWithComp(ClipInstanceID clipId, double newStartBeat, 
     return true;
 }
 
+double TrackManager::getCurrentTransportBeat() const {
+    return m_position.load(std::memory_order_relaxed) * std::max(1.0, m_playlistModel.getBPM()) / 60.0;
+}
+
+double TrackManager::framesToBeats(double frames) const {
+    const double sampleRate = std::max(1.0, m_inputSampleRate > 0.0 ? m_inputSampleRate : m_outputSampleRate);
+    return (frames / sampleRate) * (std::max(1.0, m_playlistModel.getBPM()) / 60.0);
+}
+
+// Decided once, when the take starts: the engine wraps the playhead and the take is cut into passes together, or neither
+// happens, even if the switch is pressed or the loop is moved mid-take. Called with m_recordingMutex held.
+bool TrackManager::beginLoopRecordSession() {
+    m_loopTake.start = m_timelineLoopStart.load(std::memory_order_relaxed);
+    m_loopTake.end = m_timelineLoopEnd.load(std::memory_order_relaxed);
+    m_loopTake.on = m_loopRecordEnabled.load(std::memory_order_relaxed) &&
+                       m_timelineLoopEnabled.load(std::memory_order_relaxed) &&
+                       !m_patternOverrideActive.load(std::memory_order_relaxed);
+    return m_loopTake.on;
+}
+
+void TrackManager::changeLoopAfterTake(std::function<void()> apply) {
+    {
+        std::lock_guard<std::mutex> lock(m_recordingMutex);
+        if (m_loopTake.on) {
+            m_loopChange = std::move(apply);
+            return;
+        }
+    }
+    apply();
+}
+
+LoopTake TrackManager::endLoopTake() {
+    LoopTake finished;
+    std::function<void()> change;
+    {
+        std::lock_guard<std::mutex> lock(m_recordingMutex);
+        finished = std::exchange(m_loopTake, {});
+        change = std::exchange(m_loopChange, nullptr);
+    }
+    if (change) change();
+    return finished;
+}
+
 void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture& capture, double fallbackStartBeat,
-                                       bool forcePlacementStartBeat) {
+                                       bool forcePlacementStartBeat, const LoopTake& loop) {
     auto* track = getTrack(trackId);
     if (!track) {
         Log::warning("[TrackManager] Could not resolve Track for recorded take: " + std::to_string(trackId));
@@ -124,16 +168,12 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
         takePath = partial.substr(0, partial.size() - std::strlen(RecordingTakeStream::kPartialExtension));
     }
     // Loop record: capture ran on across the timeline loop's wraps; each pass becomes its own take (newest lane on top).
-    const bool loopRecord = m_loopRecordEnabled.load(std::memory_order_relaxed) &&
-                            m_timelineLoopEnabled.load(std::memory_order_relaxed) &&
-                            !m_patternOverrideActive.load(std::memory_order_relaxed);
     const double framesPerBeat = std::max(1.0, m_inputSampleRate > 0.0 ? m_inputSampleRate : m_outputSampleRate) * 60.0 / bpm;
     const double performedStartBeat = forcePlacementStartBeat ? fallbackStartBeat
                                                               : (captureStartBeat > 0.0 ? captureStartBeat : fallbackStartBeat);
     const std::vector<LoopRecordPass> passes =
-        loopRecord ? loopRecordPasses(conditionedSamples.size(), startBeat, performedStartBeat, recordLatencyBeats,
-                                      m_timelineLoopStart.load(std::memory_order_relaxed),
-                                      m_timelineLoopEnd.load(std::memory_order_relaxed), framesPerBeat,
+        loop.on ? loopRecordPasses(conditionedSamples.size(), startBeat, performedStartBeat, recordLatencyBeats,
+                                      loop.start, loop.end, framesPerBeat,
                                       static_cast<size_t>(framesPerBeat * 0.25))
                    : std::vector<LoopRecordPass>{{0, conditionedSamples.size(), startBeat}};
     bool allWritten = true;

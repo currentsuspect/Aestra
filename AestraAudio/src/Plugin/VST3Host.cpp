@@ -254,6 +254,18 @@ static bool SafeProcessCall(IAudioProcessor* processor, ProcessData& data) {
 #endif
 }
 
+// Whether the plugin says it can pan one note. Few do, and one that cannot ignores the message, so the host pans for it.
+static bool listsNotePan(IEditController* controller) {
+    FUnknownPtr<INoteExpressionController> expressions(controller);
+    if (!expressions) return false;
+    const int32 count = expressions->getNoteExpressionCount(0, 0);
+    for (int32 i = 0; i < count; ++i) {
+        NoteExpressionTypeInfo info{};
+        if (expressions->getNoteExpressionInfo(0, 0, i, info) == kResultOk && info.typeId == kPanTypeID) return true;
+    }
+    return false;
+}
+
 static uint32_t countAudioBusChannels(IComponent* component, BusDirection direction) {
     if (!component) {
         return 0;
@@ -420,6 +432,8 @@ bool VST3PluginInstance::load(const std::filesystem::path& path, int classIndex)
             m_params->toController.reserve(count > 0 ? static_cast<size_t>(count) : 0);
         }
 
+        m_pansNotesTogether = !listsNotePan(static_cast<IEditController*>(m_controller));
+
         // Get I/O configuration from the real component buses.
         const uint32_t discoveredInputs = countAudioBusChannels(comp, kInput);
         const uint32_t discoveredOutputs = countAudioBusChannels(comp, kOutput);
@@ -496,6 +510,7 @@ bool VST3PluginInstance::initialize(double sampleRate, uint32_t maxBlockSize) {
 
     m_sampleRate = sampleRate;
     m_maxBlockSize = maxBlockSize;
+    m_sharedPan.prepare(sampleRate);
 
     auto processor = static_cast<IAudioProcessor*>(m_processor);
 
@@ -665,6 +680,7 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
             if (ev.size < 3) {
                 continue;
             }
+            if (m_notePan.hold(ev.data)) continue;
             const uint8_t status = ev.data[0] & 0xF0;
             if (status != 0x80 && status != 0x90) {
                 continue;
@@ -672,6 +688,7 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
             const uint8_t channel = ev.data[0] & 0x0F;
             const uint8_t pitch = ev.data[1];
             const uint8_t velocity = ev.data[2];
+            int32_t& noteId = m_noteIds[static_cast<size_t>(channel) * 128 + (pitch & 0x7F)];
             Event vstEvent;
             vstEvent.busIndex = 0;
             vstEvent.sampleOffset = ev.sampleOffset;
@@ -682,16 +699,32 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
             vstEvent.noteOn.pitch = pitch;
             vstEvent.noteOn.velocity = velocity / 127.0f;
             vstEvent.noteOn.tuning = 0.0f;
-            vstEvent.noteOn.noteId = -1;
-            if (status == 0x80 || (status == 0x90 && velocity == 0)) {
+            const bool starts = status == 0x90 && velocity != 0;
+            if (starts) noteId = m_lastNoteId = m_lastNoteId < 0x3FFFFFFF ? m_lastNoteId + 1 : 1;
+            vstEvent.noteOn.noteId = noteId;
+            if (!starts) {
                 vstEvent.type = Event::kNoteOffEvent;
                 vstEvent.noteOff.channel = channel;
                 vstEvent.noteOff.pitch = pitch;
                 vstEvent.noteOff.velocity = velocity / 127.0f;
                 vstEvent.noteOff.tuning = 0.0f;
-                vstEvent.noteOff.noteId = -1;
+                vstEvent.noteOff.noteId = noteId;
             }
             inputEvents.addEvent(vstEvent);
+            double pan = 0.5;
+            const bool panned = starts && m_notePan.take(channel, pitch, pan);
+            if (starts && m_pansNotesTogether) m_sharedPan.noteStarts(ev.sampleOffset, pan);
+            if (panned && !m_pansNotesTogether) {
+                Event expression{};
+                expression.busIndex = 0;
+                expression.sampleOffset = ev.sampleOffset;
+                expression.flags = Event::kIsLive;
+                expression.type = Event::kNoteExpressionValueEvent;
+                expression.noteExpressionValue.typeId = kPanTypeID;
+                expression.noteExpressionValue.noteId = noteId;
+                expression.noteExpressionValue.value = pan;
+                inputEvents.addEvent(expression);
+            }
         }
     }
     data.inputEvents = &inputEvents;
@@ -738,6 +771,9 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
         }
         return;
     }
+
+    if (m_pansNotesTogether && numOutputChannels >= 2 && outputs[0] && outputs[1])
+        m_sharedPan.apply(outputs[0], outputs[1], numFrames);
 
     if (m_params->output.getParameterCount() > 0) {
         ParamChange reported[kMaxParamChangesPerBlock];

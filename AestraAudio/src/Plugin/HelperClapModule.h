@@ -16,6 +16,7 @@
 #include "HelperParamCommands.h"
 #include "Plugin/ClapNoteConversion.h"
 #include "Plugin/HostTransport.h"
+#include "Plugin/NotePan.h"
 
 
 #include <algorithm>
@@ -212,6 +213,8 @@ struct ClapModule {
     // pointers recorded in noteEventOrder stay valid for the whole process() call.
     static constexpr size_t kMaxNoteEventsPerBlock = 1024;
     std::vector<ClapEventNote> noteEvents;
+    std::vector<ClapEventNoteExpression> panEvents; // a note's own pan, sent right after it starts
+    Aestra::Audio::NotePanLatch notePan;
     // Heterogeneous in-order view over midiEvents/noteEvents for process.in_events.
     std::vector<const ClapEventHeader*> noteEventOrder;
 
@@ -411,6 +414,7 @@ struct ClapModule {
         outCollector.values.reserve(256);
         midiEvents.reserve(kMaxNoteEventsPerBlock);
         noteEvents.reserve(kMaxNoteEventsPerBlock);
+        panEvents.reserve(kMaxNoteEventsPerBlock);
         noteEventOrder.reserve(kMaxNoteEventsPerBlock + kMaxParamEventsPerBlock);
         inputPlanes[0] = inputStorage[0].data();
         inputPlanes[1] = inputStorage[1].data();
@@ -619,6 +623,7 @@ struct ClapModule {
         // backing vectors are reserved so the recorded header pointers stay valid.
         midiEvents.clear();
         noteEvents.clear();
+        panEvents.clear();
         noteEventOrder.clear();
         // Parameter values waiting for the plugin ride in first, at the start of the block. A producer holding the lock
         // just means they go in next block.
@@ -657,6 +662,7 @@ struct ClapModule {
                 std::memcpy(&sampleOffset, midiData->data() + offset, sizeof(sampleOffset));
                 const uint32_t time = std::min<uint32_t>(sampleOffset, frames > 0 ? frames - 1 : 0);
                 const uint8_t* bytes = midiData->data() + offset + 5;
+                if (notePan.hold(bytes)) continue;
                 const ClapNote::DecodedNote note = ClapNote::decodeMidiMessage(bytes);
                 const bool isNote = note.kind == ClapNote::MidiNoteKind::NoteOn ||
                                     note.kind == ClapNote::MidiNoteKind::NoteOff;
@@ -679,6 +685,22 @@ struct ClapModule {
                         event.velocity = ClapNote::normalizedVelocity(note.velocity);
                         noteEvents.push_back(event);
                         noteEventOrder.push_back(&noteEvents.back().header);
+                        double pan = 0.5;
+                        if (note.kind == ClapNote::MidiNoteKind::NoteOn && notePan.take(note.channel, note.key, pan) &&
+                            noteEventOrder.size() < kMaxNoteEventsPerBlock) {
+                            ClapEventNoteExpression expression{};
+                            expression.header = event.header;
+                            expression.header.size = sizeof(expression);
+                            expression.header.type = kClapEventNoteExpression;
+                            expression.expressionId = kClapNoteExpressionPan;
+                            expression.noteId = -1;
+                            expression.portIndex = 0;
+                            expression.channel = event.channel;
+                            expression.key = event.key;
+                            expression.value = pan;
+                            panEvents.push_back(expression);
+                            noteEventOrder.push_back(&panEvents.back().header);
+                        }
                     } else if (noteDialect == ClapNote::kDialectMidi) {
                         ClapEventMidi event{};
                         event.header.size = sizeof(event);

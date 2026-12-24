@@ -353,6 +353,7 @@ public:
         snapDynamicBandSmoothing();
         snapBandTypes();
         m_fadesPrimed = false;
+        m_outputGainFrom.fill(-1000.0f); // start at the gain it is set to, not the one it last played
         for (auto& fade : m_bandFades) fade.remaining = 0;
         rebuildAllCoefficients();
         return true;
@@ -420,13 +421,13 @@ public:
             const uint32_t blockFrames = blockEnd - sampleOffset;
 
             const int32_t soloBand = activeSoloBand();
-            if (soloBand != m_runtimeSoloBand) {
-                m_runtimeSoloBand = soloBand;
-            }
+            m_runtimeSoloBand = soloBand;
 
             const bool dynamicPending =
                 updateDynamicEnvelopes(outputs, channelHasInput, channels, sampleOffset, blockFrames, soloBand);
-            const bool smoothingPending = smoothParametersAndCheckPending(smoothCoeff);
+            // A piece shorter than a block moves only its share, or it would run ahead at loop ends and automation points.
+            const bool smoothingPending = smoothParametersAndCheckPending(
+                blockFrames == kBlockSize ? smoothCoeff : 1.0f - std::pow(1.0f - smoothCoeff, static_cast<float>(blockFrames) / kBlockSize));
             if (m_filtersDirty.exchange(false, std::memory_order_acq_rel) || smoothingPending || dynamicPending) {
                 rebuildAllCoefficients();
             }
@@ -1859,11 +1860,10 @@ private:
                 snapDynamicBandSmoothing(slot);
                 continue;
             }
-            changed = smoothDynamicBandValue(m_dynamicBandFreqs[slot], m_smoothedDynamicBandFreqs[slot], coeff) ||
-                      changed;
-            changed = smoothDynamicBandValue(m_dynamicBandGains[slot], m_smoothedDynamicBandGains[slot], coeff) ||
-                      changed;
-            changed = smoothDynamicBandValue(m_dynamicBandQs[slot], m_smoothedDynamicBandQs[slot], coeff) || changed;
+            const float qCoeff = slotUsesSlope(slot) ? coeff / static_cast<float>(kBlockSize) : coeff; // slowly, as above
+            changed |= smoothDynamicBandValue(m_dynamicBandFreqs[slot], m_smoothedDynamicBandFreqs[slot], coeff);
+            changed |= smoothDynamicBandValue(m_dynamicBandGains[slot], m_smoothedDynamicBandGains[slot], coeff);
+            changed |= smoothDynamicBandValue(m_dynamicBandQs[slot], m_smoothedDynamicBandQs[slot], qCoeff);
         }
         return changed;
     }

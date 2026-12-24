@@ -27,7 +27,7 @@ void check(bool ok, const std::string& what) {
     std::cout << (ok ? "  PASS " : "  FAIL ") << what << "\n";
     if (!ok) ++g_failures;
 }
-bool near(double a, double b) { return std::fabs(a - b) < 0.02; }
+bool isClose(double a, double b) { return std::fabs(a - b) < 0.02; }
 
 /// As the app makes one: the plugin manager gives it its name.
 PluginInstancePtr newEq() {
@@ -190,8 +190,8 @@ int main() {
         check(place && place->curveLane == s.lane, "an automated knob says so");
         check(!findKnob(*s.tm, s.first.get(), EQ::kParamOutputGain)->curveLane.isValid(), "the same knob on the other EQ is not");
         s.play();
-        check(near(s.second->getParameter(EQ::kParamOutputGain), 0.2) && near(s.second->getParameter(EQ::kParamBell1Gain), 0.9) &&
-                  near(s.first->getParameter(EQ::kParamOutputGain), 0.5),
+        check(isClose(s.second->getParameter(EQ::kParamOutputGain), 0.2) && isClose(s.second->getParameter(EQ::kParamBell1Gain), 0.9) &&
+                  isClose(s.first->getParameter(EQ::kParamOutputGain), 0.5),
               "each knob follows its own curve, and the other EQ stays put");
 
         std::cout << "clearing it\n";
@@ -241,7 +241,7 @@ int main() {
         curve.addPoint(0.0, 0.2f, 24000.0);
         s.tm->getPlaylistModel().getLane(s.other)->automationCurves.push_back(curve);
         s.play();
-        check(near(eq->getParameter(EQ::kParamOutputGain), 0.2), kind + "and the curve moves it");
+        check(isClose(eq->getParameter(EQ::kParamOutputGain), 0.2), kind + "and the curve moves it");
     }
 
     std::cout << "a curve with every point deleted\n";
@@ -251,7 +251,7 @@ int main() {
         s.draw(findKnob(*s.tm, s.first.get(), EQ::kParamOutputGain)->ref);
         s.first->setParameter(EQ::kParamOutputGain, 0.8f); // moved by hand
         s.play();
-        check(near(s.first->getParameter(EQ::kParamOutputGain), 0.8), "does not hold the knob");
+        check(isClose(s.first->getParameter(EQ::kParamOutputGain), 0.8), "does not hold the knob");
     }
 
     std::cout << "in an exported song\n";

@@ -372,6 +372,7 @@ bool CLAPPluginInstance::initialize(double sampleRate, uint32_t maxBlockSize) {
     // Reserve the reusable per-block event scratch now, off the audio thread, so
     // process() is allocation-free and keeps large arrays off the stack (#244).
     m_noteEvents.reserve(kMaxNoteEventsPerBlock);
+    m_panEvents.reserve(kMaxNoteEventsPerBlock);
     m_midiEvents.reserve(kMaxNoteEventsPerBlock);
     m_eventOrder.reserve(kMaxNoteEventsPerBlock);
 
@@ -443,6 +444,7 @@ void CLAPPluginInstance::process(const float* const* inputs, float** outputs, ui
     // arrays. Reserved capacity means the header pointers recorded in m_eventOrder
     // stay valid for the whole call (no reallocation).
     m_noteEvents.clear();
+    m_panEvents.clear();
     m_midiEvents.clear();
     m_eventOrder.clear();
     ClapInputEventList inputEventList{};
@@ -453,6 +455,7 @@ void CLAPPluginInstance::process(const float* const* inputs, float** outputs, ui
             if (event.size != 3) {
                 continue;
             }
+            if (m_notePan.hold(event.data)) continue;
             const uint32_t time = std::min<uint32_t>(event.sampleOffset, numFrames > 0 ? numFrames - 1 : 0);
             const ClapNote::DecodedNote note = ClapNote::decodeMidiMessage(event.data);
             const bool isNote = note.kind == ClapNote::MidiNoteKind::NoteOn ||
@@ -472,6 +475,22 @@ void CLAPPluginInstance::process(const float* const* inputs, float** outputs, ui
                 ev.velocity = ClapNote::normalizedVelocity(note.velocity);
                 m_noteEvents.push_back(ev);
                 m_eventOrder.push_back(&m_noteEvents.back().header);
+                double pan = 0.5;
+                if (note.kind == ClapNote::MidiNoteKind::NoteOn && m_notePan.take(note.channel, note.key, pan) &&
+                    m_eventOrder.size() < kMaxNoteEventsPerBlock) {
+                    clap_event_note_expression expression{};
+                    expression.header = ev.header;
+                    expression.header.size = sizeof(expression);
+                    expression.header.type = CLAP_EVENT_NOTE_EXPRESSION;
+                    expression.expression_id = CLAP_NOTE_EXPRESSION_PAN;
+                    expression.note_id = -1;
+                    expression.port_index = 0;
+                    expression.channel = note.channel;
+                    expression.key = note.key;
+                    expression.value = pan;
+                    m_panEvents.push_back(expression);
+                    m_eventOrder.push_back(&m_panEvents.back().header);
+                }
             } else if (isNote ? (m_noteDialect == ClapNote::kDialectMidi) : m_rawMidiAllowed) {
                 clap_event_midi ev{};
                 ev.header.size = sizeof(ev);
