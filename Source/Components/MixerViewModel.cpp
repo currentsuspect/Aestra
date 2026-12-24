@@ -28,6 +28,12 @@ MixerViewModel::MixerViewModel() {
     m_master->trackColorIndex = 1; // Soft Purple (matches Aestra brand)
 }
 
+namespace {
+std::string stereoPairName(int left) {
+    return "Inputs " + std::to_string(left + 1) + "+" + std::to_string(left + 2) + " (stereo)";
+}
+} // namespace
+
 void MixerViewModel::refreshInputs(const Aestra::Audio::AudioDeviceManager& deviceManager) {
     inputNames.clear();
     inputDeviceIds.clear();
@@ -46,6 +52,10 @@ void MixerViewModel::refreshInputs(const Aestra::Audio::AudioDeviceManager& devi
     for (int i = 0; i < numInputs; ++i) {
         inputNames.push_back("Input " + std::to_string(i + 1));
         inputDeviceIds.push_back(i); // Channel index
+    }
+    for (int left = 0; left + 1 < numInputs; left += 2) {
+        inputNames.push_back(stereoPairName(left));
+        inputDeviceIds.push_back(Audio::InputSelection::stereoPair(left));
     }
 }
 
@@ -87,6 +97,10 @@ void MixerViewModel::updateInputDiagnostics(const Audio::TrackManager& trackMana
             }
         } else if (channel->inputChannelIndex == -1) {
             channel->inputSourceName = "None";
+        } else if (Audio::InputSelection::isStereoPair(channel->inputChannelIndex)) {
+            const int left = Audio::InputSelection::pairLeft(channel->inputChannelIndex);
+            channel->inputSourceName = stereoPairName(left);
+            targetPeak = std::max(trackManager.getInputPeak(left), trackManager.getInputPeak(left + 1));
         } else {
             channel->inputSourceName = "Input " + std::to_string(channel->inputChannelIndex + 1);
             targetPeak = trackManager.getInputPeak(channel->inputChannelIndex);

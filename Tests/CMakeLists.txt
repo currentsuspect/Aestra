@@ -1780,6 +1780,16 @@ target_include_directories(RecordingInputSanitizeTest PRIVATE
 add_test(NAME RecordingInputSanitizeTest COMMAND RecordingInputSanitizeTest)
 set_tests_properties(RecordingInputSanitizeTest PROPERTIES LABELS "audio;recording;regression;contract:audio")
 
+# A pair of inputs records in stereo (FD-114)
+add_executable(StereoRecordingTest AestraAudio/StereoRecordingTest.cpp)
+target_link_libraries(StereoRecordingTest PRIVATE AestraAudio)
+target_include_directories(StereoRecordingTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME StereoRecordingTest COMMAND StereoRecordingTest)
+set_tests_properties(StereoRecordingTest PROPERTIES LABELS "audio;recording;contract:audio")
+
 
 # AudioEngineDiagnostics Test
 add_executable(AestraAudioEngineDiagnosticsTest AestraAudio/AudioEngineDiagnosticsTest.cpp)

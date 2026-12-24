@@ -21,6 +21,7 @@
 #include "MeterSnapshot.h"
 #include "PatternManager.h"
 #include "PlaylistModel.h"
+#include "RecordingCapture.h"
 #include "RecordingTakeStream.h"
 #include "SourceManager.h"
 #include "Track.h"
@@ -62,19 +63,7 @@ struct MeterSnapshots;
  */
 class TrackManager {
 public:
-    struct RecordingCapture {
-        std::unique_ptr<std::atomic<float>[]> samples;
-        size_t capacity{0};
-        std::atomic<size_t> headIndex{0};
-        std::atomic<size_t> size{0};
-        std::atomic<double> startBeat{0.0};
-        std::atomic<uint64_t> totalCapturedFrames{0};
-        std::atomic<bool> hasStarted{false};
-        int inputIndex{-1};
-        uint64_t trackId{0};
-        /** Off the audio thread: carries the take to memory and a .partial file as it records. */
-        std::unique_ptr<RecordingTakeStream> stream;
-    };
+    using RecordingCapture = Audio::RecordingCapture;
 
     struct RtInputMonitorRoute {
         int inputIndex{-1};
@@ -767,7 +756,7 @@ public:
     /**
      * @brief Get a copy of the currently captured waveform for one armed track.
      * @param trackId Target track identifier.
-     * @param recordingData Output buffer for captured samples.
+     * @param recordingData Output buffer for captured samples (left, right, left… for a stereo take).
      * @param startBeat Output start beat for the returned capture.
      * @return True when captured waveform data exists for the target track.
      */
@@ -778,7 +767,7 @@ public:
             return false;
         }
 
-        recordingData = copyCaptureSamples(*it->second);
+        recordingData = it->second->copy();
         if (recordingData.empty()) {
             return false;
         }
@@ -835,9 +824,10 @@ public:
             bool seeded = false;
             float lo = 0.0f;
             float hi = 0.0f;
-            for (size_t k = 0; k < span; ++k) {
-                const float v =
-                    capture->samples[(head + offset + k) % capture->capacity].load(std::memory_order_relaxed);
+            for (size_t k = 0; k < span * capture->channels; ++k) {
+                const size_t frame = (head + offset + k / capture->channels) % capture->capacity;
+                const float v = capture->samples[frame * capture->channels + k % capture->channels].load(
+                    std::memory_order_relaxed);
                 if (!std::isfinite(v)) {
                     continue;
                 }
@@ -1048,18 +1038,10 @@ public:
             if (!capture) {
                 continue;
             }
-            const int requestedInput = routes[r].inputIndex;
-            if (requestedInput < 0 && requestedInput != -2) {
+            if (capture->capacity == 0 || !capture->samples ||
+                !InputSelection::isHeard(capture->inputIndex, m_inputChannelCount)) {
                 continue;
             }
-
-            const size_t capacity = capture->capacity;
-            if (capacity == 0 || !capture->samples) {
-                continue;
-            }
-
-            size_t head = capture->headIndex.load(std::memory_order_relaxed);
-            size_t size = capture->size.load(std::memory_order_relaxed);
             uint32_t startFrame = 0;
             double effectiveCaptureBeat = captureBeat;
 
@@ -1078,43 +1060,7 @@ public:
                 }
             }
 
-            auto appendSample = [&](float sample) {
-                if (!std::isfinite(sample)) {
-                    sample = 0.0f;
-                }
-                size_t writeIndex = (head + size) % capacity;
-                capture->samples[writeIndex].store(sample, std::memory_order_relaxed);
-                if (size < capacity) {
-                    ++size;
-                } else {
-                    // Wrapping is normal: the take stream has already drained
-                    // these frames to memory and disk (RecordingTakeStream).
-                    head = (head + 1) % capacity;
-                }
-            };
-
-            if (requestedInput == -2) {
-                const float channelScale = 1.0f / static_cast<float>(m_inputChannelCount);
-                for (uint32_t frame = startFrame; frame < frames; ++frame) {
-                    const size_t baseIndex = static_cast<size_t>(frame) * static_cast<size_t>(m_inputChannelCount);
-                    float mixedSample = 0.0f;
-                    for (int ch = 0; ch < m_inputChannelCount; ++ch) {
-                        mixedSample += input[baseIndex + static_cast<size_t>(ch)];
-                    }
-                    appendSample(mixedSample * channelScale);
-                }
-            } else {
-                const int inputIndex = requestedInput;
-                if (inputIndex < 0 || inputIndex >= m_inputChannelCount) {
-                    continue;
-                }
-
-                for (uint32_t frame = startFrame; frame < frames; ++frame) {
-                    const size_t sampleIndex = static_cast<size_t>(frame) * static_cast<size_t>(m_inputChannelCount) +
-                                               static_cast<size_t>(inputIndex);
-                    appendSample(input[sampleIndex]);
-                }
-            }
+            capture->append(input, startFrame, frames, m_inputChannelCount);
             bool expectedStart = false;
             if (capture->hasStarted.compare_exchange_strong(expectedStart, true, std::memory_order_acq_rel)) {
                 capture->startBeat.store(effectiveCaptureBeat, std::memory_order_release);
@@ -1122,8 +1068,6 @@ public:
                     startedDeferredCapture = true;
                 }
             }
-            capture->headIndex.store(head, std::memory_order_release);
-            capture->size.store(size, std::memory_order_release);
             // Release: the take stream reads the samples after acquiring this count.
             capture->totalCapturedFrames.fetch_add(frames - startFrame, std::memory_order_release);
             capturedAnyChannel = true;
@@ -1232,34 +1176,26 @@ public:
         const float monitorMixScale = 1.0f / static_cast<float>(monitoredCount);
         for (uint32_t frame = 0; frame < frames; ++frame) {
             const size_t inputBaseIndex = static_cast<size_t>(frame) * static_cast<size_t>(m_inputChannelCount);
-            float monitoredSample = 0.0f;
+            InputSelection::Frame monitored;
 
             const auto& routes = m_inputMonitorSnapshots[snapshotIndex];
             for (uint32_t routeIndex = 0; routeIndex < monitoredCount && routeIndex < routes.size(); ++routeIndex) {
-                const int requestedInput = routes[routeIndex].inputIndex;
-                float sample = 0.0f;
-
-                if (requestedInput == -2) {
-                    const float channelScale = 1.0f / static_cast<float>(m_inputChannelCount);
-                    for (int ch = 0; ch < m_inputChannelCount; ++ch) {
-                        sample += input[inputBaseIndex + static_cast<size_t>(ch)];
-                    }
-                    sample *= channelScale;
-                } else if (requestedInput >= 0 && requestedInput < m_inputChannelCount) {
-                    sample = input[inputBaseIndex + static_cast<size_t>(requestedInput)];
-                }
-
-                monitoredSample += sample * routes[routeIndex].volume;
+                const auto heard =
+                    InputSelection::read(input + inputBaseIndex, routes[routeIndex].inputIndex, m_inputChannelCount);
+                monitored.left += heard.left * routes[routeIndex].volume;
+                monitored.right += heard.right * routes[routeIndex].volume;
             }
 
-            monitoredSample *= monitorMixScale;
+            monitored.left *= monitorMixScale;
+            monitored.right *= monitorMixScale;
+            const float middle = 0.5f * (monitored.left + monitored.right);
             const size_t outputBaseIndex = static_cast<size_t>(frame) * static_cast<size_t>(outputChannels);
-            output[outputBaseIndex] += monitoredSample;
+            output[outputBaseIndex] += outputChannels > 1 ? monitored.left : middle;
             if (outputChannels > 1) {
-                output[outputBaseIndex + 1] += monitoredSample;
+                output[outputBaseIndex + 1] += monitored.right;
             }
             for (uint32_t ch = 2; ch < outputChannels; ++ch) {
-                output[outputBaseIndex + static_cast<size_t>(ch)] += monitoredSample;
+                output[outputBaseIndex + static_cast<size_t>(ch)] += middle;
             }
         }
     }
@@ -2270,18 +2206,17 @@ private:
                 continue;
             }
             auto capture = std::make_unique<RecordingCapture>();
-            capture->samples = std::make_unique<std::atomic<float>[]>(maxSamplesPerCapture);
-            capture->capacity = maxSamplesPerCapture;
+            capture->allocate(requestedInput, maxSamplesPerCapture);
             capture->headIndex.store(0, std::memory_order_relaxed);
             capture->size.store(0, std::memory_order_relaxed);
             capture->startBeat.store(0.0, std::memory_order_relaxed);
             capture->totalCapturedFrames.store(0, std::memory_order_relaxed);
             capture->hasStarted.store(false, std::memory_order_relaxed);
-            capture->inputIndex = requestedInput;
             capture->trackId = trackId;
             capture->stream = std::make_unique<RecordingTakeStream>(
                 buildRecordingTakePath(track.channelId) + RecordingTakeStream::kPartialExtension,
-                static_cast<uint32_t>(std::max(1.0, m_inputSampleRate > 0.0 ? m_inputSampleRate : m_outputSampleRate)));
+                static_cast<uint32_t>(std::max(1.0, m_inputSampleRate > 0.0 ? m_inputSampleRate : m_outputSampleRate)),
+                capture->channels);
             m_recordingCaptures[trackId] = std::move(capture);
         }
         m_recordingSessionStartBeat = getCurrentTransportBeat();
@@ -2365,7 +2300,7 @@ private:
     void commitRecordingTake(uint64_t trackId, const RecordingCapture& capture, double fallbackStartBeat,
                              bool forcePlacementStartBeat); // TrackManager.cpp
 
-    bool commitRecordedTake(std::vector<float> samples, Track& track, uint32_t channelId, double placeBeat,
+    bool commitRecordedTake(std::vector<float> samples, uint32_t channels, Track& track, uint32_t channelId, double placeBeat,
                             const std::string& takePath, double sampleRateOverride); // TrackManager.cpp
 
     /**
@@ -2468,6 +2403,7 @@ public:
         std::string finalPath;
         int64_t frames{0};
         double sampleRate{0.0};
+        uint32_t channels{1};
         uint32_t channelId{0};
         bool hasChannelId{false};
     };
@@ -2575,26 +2511,6 @@ private:
 
     size_t maxRecordingSamplesPerCapture() const {
         return static_cast<size_t>(std::max(1.0, m_outputSampleRate * std::max(1.0, m_maxRecordingSeconds)));
-    }
-
-    std::vector<float> copyCaptureSamples(const RecordingCapture& capture) const {
-        const size_t capacity = capture.capacity;
-        if (capacity == 0 || !capture.samples) {
-            return {};
-        }
-
-        const size_t head = capture.headIndex.load(std::memory_order_acquire);
-        const size_t size = capture.size.load(std::memory_order_acquire);
-        if (size == 0) {
-            return {};
-        }
-
-        std::vector<float> result(size);
-        for (size_t i = 0; i < size; ++i) {
-            const size_t index = (head + i) % capacity;
-            result[i] = capture.samples[index].load(std::memory_order_relaxed);
-        }
-        return result;
     }
 
     bool pushTransportCommand(float playing, double positionSeconds) {
