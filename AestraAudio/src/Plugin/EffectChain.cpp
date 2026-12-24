@@ -114,6 +114,11 @@ void markNonFiniteOutputFault(const std::shared_ptr<EffectSlotFaultState>& fault
     faultState->bypassedByNonFiniteOutput.store(true, std::memory_order_release);
 }
 
+bool isBuiltInCompressor(const PluginInfo& info) noexcept { return info.id == "com.Aestrastudios.comp"; }
+bool takesKeyInput(const PluginInfo& info, uint32_t inputsWithKey) noexcept {
+    return info.numAudioInputs >= inputsWithKey || isBuiltInCompressor(info);
+}
+
 // One slot of a chain: the effect, its dry/wet and its on/off fade. Both process() paths run this.
 void processSlot(IPluginInstance& plugin, const std::shared_ptr<EffectSlotFaultState>& state, bool on, float dryWet,
                  float** buffer, uint32_t numChannels, uint32_t numFrames, const float* const* sidechainInputs,
@@ -130,10 +135,10 @@ void processSlot(IPluginInstance& plugin, const std::shared_ptr<EffectSlotFaultS
     plugin.playOnWhileOff(state != nullptr);
 
     const PluginInfo& pluginInfo = plugin.getInfo();
-    const bool isBuiltInComp = (pluginInfo.id == "com.Aestrastudios.comp");
+    const bool isBuiltInComp = isBuiltInCompressor(pluginInfo);
     const uint32_t requestedInputChannels = numChannels + numSidechainChannels;
     const bool canUseSidechain = sidechainInputs && numSidechainChannels > 0 &&
-                                 (pluginInfo.numAudioInputs >= requestedInputChannels || isBuiltInComp);
+                                 takesKeyInput(pluginInfo, requestedInputChannels);
     std::array<const float*, 4> inputChannels{};
     const float* const* processInputs = reinterpret_cast<const float* const*>(buffer);
     uint32_t processInputChannels = numChannels;
@@ -1010,6 +1015,17 @@ uint32_t EffectChain::getTotalLatency() const {
     }
 
     return total;
+}
+
+std::optional<uint32_t> EffectChain::latencyBeforeKeyInput() const {
+    uint32_t before = 0;
+    for (size_t i = 0, n = slotCount(); i < n; ++i) {
+        const auto& slot = at(i);
+        if (slot.isEmpty() || slot.bypassed.load()) continue;
+        if (takesKeyInput(slot.plugin->getInfo(), 4)) return before; // stereo audio and a stereo key
+        before += slot.plugin->getLatencySamples();
+    }
+    return std::nullopt;
 }
 
 void EffectChain::announceLatency() {

@@ -595,6 +595,20 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/PDCBranchingConvergenceTest.cpp")
 endif()
 
 # PDC v2 P4b.3 — RT path exercises per-send compensation via processBlock
+# Delay compensation heard in the audio: direct against sent, and a sidechain key against what it controls (FD-114).
+add_executable(PDCAudibleTimingTest PDCAudibleTimingTest.cpp)
+target_link_libraries(PDCAudibleTimingTest PRIVATE AestraAudio)
+target_include_directories(PDCAudibleTimingTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+add_test(NAME PDCAudibleTimingTest COMMAND PDCAudibleTimingTest)
+set_tests_properties(PDCAudibleTimingTest PROPERTIES
+    LABELS "headless;pdc;engine;rt;contract:core"
+    ENVIRONMENT "AESTRA_HEADLESS=1"
+)
+
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/PDCRTConsumptionTest.cpp")
     add_executable(PDCRTConsumptionTest PDCRTConsumptionTest.cpp)
     target_link_libraries(PDCRTConsumptionTest PRIVATE AestraAudio)
