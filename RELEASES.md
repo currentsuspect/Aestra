@@ -51,7 +51,7 @@ About 160 merges since v0.8.2-alpha. The last cut before the public beta.
 
 **Rumble, sounds and harmony** — Rumble has its own screen and keeps "Your 808s". Aestra knows each sound's role and can give a role a Drum Bus in one step. Key detection on audio and one KEY module with global transpose. The piano roll gained its frame, smart snap and a chord ruler, then got calmer: other patterns hidden until asked for, the row strip only while you drag, chord names that follow the zoom. MIDI import and export.
 
-**Recording and the timeline** — Comping with swipe-to-comp, loop record and in-monitors. Crossfades when a clip lands on another, and track Freeze. See `CHANGELOG.md` for the full list.
+**Recording and the timeline** — Comping with swipe-to-comp, loop record and in-monitors. Crossfades when a clip lands on another. (Track Freeze was listed here by mistake: the engine can do it, but this version has no button for it.) See `CHANGELOG.md` for the full list.
 
 ### v0.8.2-alpha — Plugins in the sandbox, export formats, the everyday fixes (Oct 2026)
 
