@@ -765,7 +765,6 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/PianoRollPlayheadMappingTest.cpp")
     target_include_directories(PianoRollPlayheadMappingTest PRIVATE
         ${CMAKE_SOURCE_DIR}/AestraAudio/include
         ${CMAKE_SOURCE_DIR}/AestraCore/include
-        ${CMAKE_SOURCE_DIR}/Source/Core
     )
     add_test(NAME PianoRollPlayheadMappingTest COMMAND PianoRollPlayheadMappingTest)
     set_tests_properties(PianoRollPlayheadMappingTest PROPERTIES

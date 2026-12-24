@@ -24,7 +24,7 @@ constexpr int kCountInStartupFrameLimit = 60;
 #include "../AestraUI/Widgets/UIMixerInspector.h"
 #include "../AestraUI/Widgets/UIMixerPanel.h"
 #include "TakesPanel.h"
-#include "PatternEditingUnit.h"
+#include "Models/EditingUnit.h"
 #include "ArsenalPanel.h"
 #include "Models/ProjectReset.h"
 #include "AudioGraphBuilder.h"
@@ -3614,8 +3614,10 @@ Aestra::Audio::UnitID AestraContent::resolveEditingUnitForPattern(PatternID patt
         return 0;
     }
 
-    return Aestra::Audio::editingUnitForPattern(m_trackManager->getPatternManager().getPattern(patternId), m_trackManager->getUnitManager(),
-                                                m_sequencerPanel ? m_sequencerPanel->getSelectedUnitId() : 0);
+    const auto selected = m_sequencerPanel ? m_sequencerPanel->getSelectedUnitId() : 0;
+    const auto unit = Aestra::Audio::editingUnitForPattern(
+        m_trackManager->getUnitManager(), m_trackManager->getPatternManager().getPattern(patternId), patternId, selected);
+    return unit != 0 ? unit : selected; // an empty pattern no unit owns: the selected one, ready to write in
 }
 
 std::shared_ptr<AestraUI::FileBrowser> AestraContent::getFileBrowser() const {
