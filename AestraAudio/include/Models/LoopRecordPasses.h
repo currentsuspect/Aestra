@@ -8,6 +8,13 @@
 namespace Aestra {
 namespace Audio {
 
+/** What a take does at the loop's end, settled when it starts: go round this region (beats), or play on. */
+struct LoopTake {
+    bool on = false;
+    double start = 0.0;
+    double end = 0.0;
+};
+
 /** One pass of a loop recording: a span of the captured frames and where it is placed on the timeline. */
 struct LoopRecordPass {
     size_t offsetFrames = 0;

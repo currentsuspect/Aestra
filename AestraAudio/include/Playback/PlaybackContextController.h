@@ -279,8 +279,11 @@ public:
     /** @brief Restore a saved timeline loop exactly, including a disabled one. */
     void setTimelineLoopZone(const TimelineLoopZone& zone) {
         if (m_engine) {
-            m_engine->setLoopRegion(zone.startBeat, zone.endBeat);
-            m_engine->setLoopEnabled(zone.enabled);
+            // A Loop record take keeps the region it started with; the engine moves on when it ends.
+            m_trackManager.changeLoopAfterTake([engine = m_engine, zone] {
+                engine->setLoopRegion(zone.startBeat, zone.endBeat);
+                engine->setLoopEnabled(zone.enabled);
+            });
         }
         m_trackManager.setTransportLoopRegion(zone.startBeat, zone.endBeat, zone.enabled);
     }
