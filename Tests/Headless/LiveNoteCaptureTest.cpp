@@ -110,7 +110,7 @@ void run(bool patternMode) {
     check(notes.size() == 2, "both notes are kept, and one for a sound that is not there is not");
     if (notes.size() == 2) {
         const double oneBlock = blockSize / framesPerBeat;
-        const auto near = [&](double beat, uint64_t frame) { return std::fabs(beat - frame / framesPerBeat) <= oneBlock * 1.01; };
+        const auto isClose = [&](double beat, uint64_t frame) { return std::fabs(beat - frame / framesPerBeat) <= oneBlock * 1.01; };
         check(notes[0].pitch == 64 && isClose(notes[0].startBeat, on), "the first starts where it was played");
         check(notes[1].pitch == 67 && isClose(notes[1].startBeat, second), "so does the second, from the other keyboard");
         check(isClose(notes[0].startBeat + notes[0].durationBeats, off), "and it lasts as long as the key was down");
