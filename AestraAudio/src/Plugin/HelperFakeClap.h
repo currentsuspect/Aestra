@@ -83,6 +83,12 @@ inline ClapProcessStatus process(const ClapPlugin*, const ClapProcess* proc) {
                 rec.channel = note->channel;
                 rec.key = note->key;
                 rec.velocity = note->velocity;
+            } else if (h->type == kClapEventNoteExpression) {
+                const auto* pan = reinterpret_cast<const ClapEventNoteExpression*>(h);
+                rec.portIndex = pan->portIndex;
+                rec.channel = pan->channel;
+                rec.key = pan->key;
+                rec.velocity = pan->value; // reported in the velocity field
             } else if (h->type == kClapEventMidi) {
                 const auto* midi = reinterpret_cast<const ClapEventMidi*>(h);
                 rec.portIndex = static_cast<int16_t>(midi->portIndex);

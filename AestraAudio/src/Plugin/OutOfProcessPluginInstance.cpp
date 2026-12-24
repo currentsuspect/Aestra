@@ -873,7 +873,7 @@ bool OutOfProcessPluginInstance::initialize(double sampleRate, uint32_t maxBlock
         markCrashed();
         return false;
     }
-    refreshPluginLatency(); // VST3 and CLAP both know it once set up; activation can change it, so activate() asks again
+    readInitReply(response); // latency too: VST3 and CLAP both know it once set up; activation can change it, so activate() asks again
     setupSharedBlock();
     startWorker();
     return true;

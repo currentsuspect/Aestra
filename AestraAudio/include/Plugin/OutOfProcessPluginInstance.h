@@ -84,6 +84,7 @@ public:
     // plugin's own latency, which the helper reports (LATENCY) once the plugin is set up and active. PDC reads this.
     // The chunk is the callback size the engine actually runs at, learned from process(); it was reported as the
     // engine's block CAPACITY (4096+), which put every sandboxed track thousands of samples early against the rest.
+    bool pansNotesTogether() const noexcept override { return m_pansNotesTogether.load(std::memory_order_acquire); }
     uint32_t getLatencySamples() const override {
         return m_chunkFrames.load(std::memory_order_acquire) + m_pluginLatency.load(std::memory_order_acquire);
     }
@@ -202,6 +203,7 @@ private:
     void resetHandOff(double sampleRate, uint32_t maxBlockSize); ///< the hand-off buffers and timeline, before INIT
     static void raiseWorkerPriority();
     void wakeWorker() noexcept; // posts m_wake (WorkerWake is defined in the main .cpp)
+    void readInitReply(const std::string& response); ///< what the helper says about the plugin once it is set up
     void refreshPluginLatency(); ///< asks the helper for the plugin's own latency
     void passThrough(const float* const* inputs, float** outputs, uint32_t numInputChannels, uint32_t numOutputChannels,
                      uint32_t numFrames) const;
@@ -241,6 +243,7 @@ private:
     std::atomic<bool> m_editorResizable{false};
     std::atomic<int> m_editorWidth{0};
     std::atomic<int> m_editorHeight{0};
+    std::atomic<bool> m_pansNotesTogether{false};
     std::atomic<uint32_t> m_pluginLatency{0}; ///< the plugin's own latency in samples, from the helper
 
     double m_sampleRate = 44100.0;
