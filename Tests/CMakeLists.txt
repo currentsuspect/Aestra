@@ -1800,6 +1800,26 @@ target_include_directories(PunchRecordTest PRIVATE
 add_test(NAME PunchRecordTest COMMAND PunchRecordTest)
 set_tests_properties(PunchRecordTest PROPERTIES LABELS "audio;recording;contract:audio")
 
+# The Record button's tooltip names what it would record (FD-114)
+add_executable(RecordHintTest AestraAudio/RecordHintTest.cpp)
+target_link_libraries(RecordHintTest PRIVATE AestraAudio)
+target_include_directories(RecordHintTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME RecordHintTest COMMAND RecordHintTest)
+set_tests_properties(RecordHintTest PROPERTIES LABELS "audio;midi;recording;contract:audio")
+
+# Record MIDI: a take of notes lands on the timeline (FD-114)
+add_executable(RecordNotesTakeTest AestraAudio/RecordNotesTakeTest.cpp)
+target_link_libraries(RecordNotesTakeTest PRIVATE AestraAudio)
+target_include_directories(RecordNotesTakeTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME RecordNotesTakeTest COMMAND RecordNotesTakeTest)
+set_tests_properties(RecordNotesTakeTest PROPERTIES LABELS "audio;midi;recording;contract:audio")
+
 
 # AudioEngineDiagnostics Test
 add_executable(AestraAudioEngineDiagnosticsTest AestraAudio/AudioEngineDiagnosticsTest.cpp)

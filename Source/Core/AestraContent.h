@@ -36,6 +36,7 @@
 #include "KeyboardNoteInput.h"
 #include "PreviewOwnership.h"
 #include "SelectionModel.h"
+#include "Models/NotesRecorder.h"
 #include "MusicalTypingController.h"
 #include "NUILabel.h"
 #include "NUISegmentedControl.h"
@@ -744,6 +745,9 @@ private:
     void wireKeyModule();
     void wireRecordAids(); ///< Loop record and Punch (AestraContentRecordAids.cpp)
     void releaseRecordCallbacks(); ///< the recorder's callbacks into this, before teardown
+    bool canRecordNotes() const; ///< a sound is selected and the song, not a pattern, is what plays
+    void updateNotesRecording(); ///< each frame: follow a MIDI take, and put it on the timeline when it ends
+    Aestra::Audio::NotesRecorder m_notesRecorder;
     void showKeyModule();
     double m_midiPortPollSeconds = 0.0;
     Aestra::DspLoadReadout m_dspLoad;

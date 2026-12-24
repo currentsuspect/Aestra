@@ -1235,10 +1235,16 @@ bool TransportBar::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             && button->isEnabled() && text && text[0] != '\0';
     };
 
+    std::string recordText = "Record (R)";
+    if (m_recordHint && updateTooltipForButton(m_recordButton, "Record")) {
+        recordText = m_recordHint();
+        m_recordButton->setTooltip(recordText); // the button shows its own first; the two must agree
+    }
+
     const std::pair<std::shared_ptr<AestraUI::NUIButton>, const char*> tooltipButtons[] = {
         {m_playButton, "Play (Space)"},
         {m_stopButton, "Stop (Space)"},
-        {m_recordButton, "Record (R)"},
+        {m_recordButton, recordText.c_str()},
         {m_metronomeButton, "Metronome"},
         // Labelled controls: the word on the button already says what it is, so
         // the tooltip confirms and adds the shortcut instead of translating.

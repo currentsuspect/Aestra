@@ -719,6 +719,12 @@ public:
     void setRecordLatencyProvider(std::function<void(double& inputMs, double& outputMs)> provider) {
         m_recordLatencyProvider = std::move(provider);
     }
+    /// How late the player hears the song, in seconds: a note played in time with it lands this much late.
+    double heardLatencySeconds() const {
+        double inMs = 0.0, outMs = 0.0;
+        if (m_recordLatencyProvider) m_recordLatencyProvider(inMs, outMs);
+        return std::max(0.0, outMs) / 1000.0;
+    }
 
     /**
      * @brief Set input channel count

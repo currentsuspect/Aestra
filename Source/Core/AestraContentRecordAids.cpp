@@ -1,11 +1,19 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
-// The transport's record aids that act on the recorder: Loop record and Punch (FD-114). Kept out of AestraContent.cpp,
+// The transport's record aids that act on the recorder: Loop record and Punch; and recording notes (FD-114). Kept out of AestraContent.cpp,
 // which is at its size pin.
 #include "AestraContent.h"
+#include "ArsenalPanel.h"
+#include "Commands/RecordNotesTake.h"
+#include "Core/AudioEngine.h"
+#include "Models/RecordHint.h"
 #include "TrackManager.h"
+#include "TrackManagerUI.h"
 #include "TransportBar.h"
 
+#include <algorithm>
+
 using namespace Aestra;
+using namespace Aestra::Audio;
 
 void AestraContent::wireRecordAids() {
     m_transportBar->setOnLoopRecordToggle([this](bool on) { if (m_trackManager) m_trackManager->setLoopRecordEnabled(on); });
@@ -17,6 +25,12 @@ void AestraContent::wireRecordAids() {
             showToast("Punch records inside the loop region. Right-drag along the ruler to set one.");
         }
     });
+    m_transportBar->setRecordHint([this]() -> std::string {
+        if (!m_trackManager) return "Record";
+        const auto selected = static_cast<UnitID>(m_sequencerPanel ? m_sequencerPanel->getSelectedUnitId() : 0);
+        // While the computer keyboard plays notes, R is a note and not the shortcut.
+        return recordHint(*m_trackManager, m_trackManager->getUnitManager().getUnit(selected)) + (m_musicalTyping.isEnabled() ? "" : " (R)");
+    });
     if (m_trackManager) {
         m_trackManager->setOnPunchMissed(
             [this]() { showToast("Nothing recorded: the take stopped before it reached the punch region."); });
@@ -26,4 +40,55 @@ void AestraContent::wireRecordAids() {
 void AestraContent::releaseRecordCallbacks() {
     m_trackManager->setOnTakeCommitted(nullptr);
     m_trackManager->setOnPunchMissed(nullptr);
+}
+
+bool AestraContent::canRecordNotes() const {
+    return m_trackManager && m_audioEngine && m_sequencerPanel && m_sequencerPanel->getSelectedUnitId() != 0 &&
+           !m_trackManager->isPatternMode();
+}
+
+void AestraContent::updateNotesRecording() {
+    if (!m_trackManager || !m_audioEngine) return;
+    auto& tm = *m_trackManager;
+    const double rate = std::max(1.0, static_cast<double>(m_audioEngine->getSampleRate()));
+    const double bpm = std::max(1.0, tm.getPlaylistModel().getBPM());
+
+    NotesRecorder::Transport now;
+    now.armed = tm.isRecordArmed() && !tm.isPatternMode();
+    now.rolling = m_audioEngine->isTransportPlaying();
+    now.frame = m_audioEngine->getGlobalSamplePos();
+    now.framesPerBeat = rate * 60.0 / bpm;
+    now.loopEndFrame = static_cast<uint64_t>(std::max(0.0, tm.getTimelineLoopEndBeat()) * now.framesPerBeat);
+    auto played = m_notesRecorder.update(m_audioEngine->liveNoteStamps(), now);
+    if (!played) return;
+    const uint32_t lost = m_audioEngine->liveNoteStamps().takeLost();
+    if (played->empty()) {
+        if (tm.hasArmedTracks()) return;
+        const auto* selected = tm.getUnitManager().getUnit(m_sequencerPanel ? m_sequencerPanel->getSelectedUnitId() : 0);
+        // An empty sound is silent under the keys, and the engine has nothing to send its notes to.
+        showToast(selected && !selected->plugin ? "Nothing recorded: " + selected->name + " has no sound loaded yet."
+                                                : "Nothing recorded: no notes were played, and no track was armed for audio.");
+        return;
+    }
+
+    const double late = tm.heardLatencySeconds() * bpm / 60.0;
+    for (auto& note : *played) note.startBeat = std::max(0.0, note.startBeat - late);
+    PunchWindow punch;
+    if (tm.isPunchEnabled()) punch = {tm.getTimelineLoopStartBeat(), tm.getTimelineLoopEndBeat()};
+    const auto* sound = tm.getUnitManager().getUnit(static_cast<UnitID>(played->front().unitId));
+    const auto lane = recordNotesTake(tm, std::move(*played), sound ? sound->name : std::string(),
+                                      static_cast<double>(tm.getTimelineClock().getBeatsPerBar()), punch);
+    if (!lane.isValid()) {
+        showToast(punch.active() ? "Nothing recorded: no notes were played inside the punch region."
+                                 : "The notes could not be put on the timeline.");
+        return;
+    }
+    tm.refreshTimelinePatternInstances();
+    if (m_trackManagerUI) {
+        m_trackManagerUI->refreshTracks();
+        m_trackManagerUI->invalidateCache();
+        m_trackManagerUI->revealLane(lane);
+    }
+    setDirty(true);
+    if (lost > 0) showToast("Some notes came in too fast to record. Check the take.");
 }

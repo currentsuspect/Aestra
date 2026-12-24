@@ -743,7 +743,7 @@ void AestraContent::setupTransportBar() {
         const bool isRecordArmed = m_trackManager->isRecordArmed();
         // Nothing to record on: say so and don't arm. Arming first would set the record-armed flag with no
         // track to capture, so a later press on a new track would toggle it back off instead of recording.
-        if (recording && !m_trackManager->hasArmedTracks()) {
+        if (recording && !m_trackManager->hasArmedTracks() && !canRecordNotes()) {
             if (m_trackManager->getTrackCount() == 0) {
                 showToast("No tracks: there is nothing to record onto. Add a track and arm it.");
             } else {

@@ -98,6 +98,8 @@ public:
     void setOnCountInToggle(std::function<void(bool)> callback) { m_onCountInToggle = callback; }
     void setOnLoopRecordToggle(std::function<void(bool)> callback) { m_onLoopRecordToggle = callback; }
     void setOnPunchToggle(std::function<void(bool)> callback) { m_onPunchToggle = std::move(callback); }
+    /// What Record would record now; asked while the pointer is on the button.
+    void setRecordHint(std::function<std::string()> hint) { m_recordHint = std::move(hint); }
     
     // Access to info container for time signature callback wiring
     TransportInfoContainer* getInfoContainer() const { return m_infoContainer.get(); }
@@ -216,6 +218,7 @@ private:
     std::function<void(bool)> m_onCountInToggle;
     std::function<void(bool)> m_onLoopRecordToggle;
     std::function<void(bool)> m_onPunchToggle;
+    std::function<std::string()> m_recordHint;
     
     // Internal state
     TransportState m_state;

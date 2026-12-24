@@ -566,15 +566,15 @@ void AudioEngine::drainLiveMidi(PatternPlaybackEngine::UnitMidiRoute* routes, si
         }
         return;
     }
-    // MidiBuffer::addEvent itself caps at kMaxEvents. No allocation, no locks.
+    const bool rolling = m_transportPlaying.load(std::memory_order_relaxed); // addEvent caps itself; nothing allocates
     for (auto* queue : queues) {
         for (uint32_t n = 0; n < LiveMidiQueue::kCapacity && queue->pop(ev); ++n) {
             for (size_t i = 0; i < routeCount; ++i) {
                 if (routes[i].unitId == static_cast<UnitID>(ev.unitId) && routes[i].midiBuffer != nullptr) {
                     const uint8_t data[3] = {ev.status, ev.data1, ev.data2};
-                    // Offset 0: live events sound at the start of the block they
-                    // were drained in (worst-case latency = one block).
+                    // Offset 0: live events sound at the start of the block they were drained in (one block at worst).
                     routes[i].midiBuffer->addEvent(0, data, 3);
+                    m_liveNoteStamps.stamp(ev, rolling, m_globalSamplePos.load(std::memory_order_relaxed));
                     break;
                 }
             }
