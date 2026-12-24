@@ -20,20 +20,21 @@ void check(bool ok, const std::string& what) {
     std::cout << (ok ? "PASS: " : "FAIL: ") << what << std::endl;
     if (!ok) ++g_failures;
 }
-bool near(double a, double b, double by) { return std::abs(a - b) <= by; }
+bool isNear(double a, double b, double by) { return std::abs(a - b) <= by; }
 
 constexpr double kRate = 48000.0;
+constexpr double kPi = 3.14159265358979323846; // Windows has no M_PI unless asked
 
 // Eight beats at 100 BPM: a click on every beat over a steady quiet 440 Hz tone, or only one of the two.
 std::vector<float> loopAt100(bool clicks, bool tone) {
     const size_t beat = static_cast<size_t>(kRate * 0.6);
     std::vector<float> audio(beat * 8 * 2, 0.0f);
     for (size_t f = 0; f < audio.size() / 2; ++f) {
-        float v = tone ? 0.25f * static_cast<float>(std::sin(2.0 * M_PI * 440.0 * static_cast<double>(f) / kRate)) : 0.0f;
+        float v = tone ? 0.25f * static_cast<float>(std::sin(2.0 * kPi * 440.0 * static_cast<double>(f) / kRate)) : 0.0f;
         const size_t in = f % beat;
         if (clicks && in < 480)
             v += 0.8f * static_cast<float>(std::exp(-static_cast<double>(in) / 90.0) *
-                                           std::sin(2.0 * M_PI * 1500.0 * static_cast<double>(in) / kRate));
+                                           std::sin(2.0 * kPi * 1500.0 * static_cast<double>(in) / kRate));
         audio[f * 2] = audio[f * 2 + 1] = v;
     }
     return audio;
@@ -94,13 +95,13 @@ int main() {
     using TempoFollow::readLoop;
     {
         const auto four = readLoop(92, 4 * 4 * 60.0 / 92.0, 120);
-        check(four && near(four->bpm, 92, 1e-6) && near(four->beats, 16, 1e-9), "a 4-bar loop named 92 is 16 beats at 92");
+        check(four && isNear(four->bpm, 92, 1e-6) && isNear(four->beats, 16, 1e-9), "a 4-bar loop named 92 is 16 beats at 92");
         const auto loose = readLoop(92, 4 * 4 * 60.0 / 92.3, 120);
-        check(loose && near(loose->bpm, 92.3, 0.01), "the tempo is taken from its length, so it fills its bars exactly");
+        check(loose && isNear(loose->bpm, 92.3, 0.01), "the tempo is taken from its length, so it fills its bars exactly");
         const auto slow = readLoop(70, 8 * 60.0 / 70.0, 140);
-        check(slow && near(slow->bpm, 140, 1e-6) && near(slow->beats, 16, 1e-9), "70 in a 140 song is counted double, not raced");
+        check(slow && isNear(slow->bpm, 140, 1e-6) && isNear(slow->beats, 16, 1e-9), "70 in a 140 song is counted double, not raced");
         const auto fast = readLoop(174, 16 * 60.0 / 174.0, 87);
-        check(fast && near(fast->bpm, 87, 1e-6) && near(fast->beats, 8, 1e-9), "174 in an 87 song is counted half");
+        check(fast && isNear(fast->bpm, 87, 1e-6) && isNear(fast->beats, 8, 1e-9), "174 in an 87 song is counted half");
         check(!readLoop(120, 0.5, 120), "a hit named with a tempo is not a loop");
         check(!readLoop(120, 7.27, 120), "a file that is not a whole number of beats is not a loop");
         check(!readLoop(0, 8.0, 120), "no tempo, no loop");
@@ -110,7 +111,7 @@ int main() {
         const std::string at = " at " + std::to_string(static_cast<int>(bpm));
         const double beat = 60.0 / bpm;
         Song clicks(loopAt100(true, false), true, bpm);
-        check(near(clicks.clip().durationBeats, 8.0, 1e-9), "it is still 8 beats long" + at);
+        check(isNear(clicks.clip().durationBeats, 8.0, 1e-9), "it is still 8 beats long" + at);
         const auto heard = clicks.play(8 * beat);
         double worst = 0.0;
         for (int n = 1; n < 8; ++n) worst = std::max(worst, std::abs(clickOffMs(heard, beat, n)));
@@ -119,14 +120,14 @@ int main() {
         Song tone(loopAt100(false, true), true, bpm);
         const double hz = pitchHz(tone.play(8 * beat), 1.0, 3.0);
         std::cout << "  the tone sounds at " << hz << " Hz" << at << std::endl;
-        check(near(hz, 440.0, 3.0), "a 440 Hz tone is still 440 Hz" + at);
+        check(isNear(hz, 440.0, 3.0), "a 440 Hz tone is still 440 Hz" + at);
         const double early = pitchHz(Song(loopAt100(false, true), true, bpm).play(3.1, false), 1.0, 3.0);
-        check(near(early, 440.0 * bpm / 100.0, 3.0), "before its copy is made it plays in time, its pitch moved" + at);
+        check(isNear(early, 440.0 * bpm / 100.0, 3.0), "before its copy is made it plays in time, its pitch moved" + at);
     }
 
     {
         Song still(loopAt100(true, false), false, 125.0);
-        check(near(still.clip().durationBeats, 10.0, 1e-6), "a clip that does not follow keeps its seconds, as before");
+        check(isNear(still.clip().durationBeats, 10.0, 1e-6), "a clip that does not follow keeps its seconds, as before");
         check(still.clip().edits.tempoStretch == 1.0f, "and is never stretched");
     }
     {
