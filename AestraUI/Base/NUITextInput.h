@@ -152,7 +152,7 @@ public:
     float getPadding() const { return padding_; }
 
     /// How big the text is drawn: a page's title is typed at the size it will be read. 0 = the theme's text size.
-    void setTextSize(float size);
+    void setTextSize(float size) { textSize_ = size; needsStructuralLayoutUpdate_ = needsMeasurementUpdate_ = true; setDirty(true); }
     float textSize() const;
 
 

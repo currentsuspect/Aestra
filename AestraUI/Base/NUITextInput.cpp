@@ -41,7 +41,6 @@ void NUITextInput::onRender(NUIRenderer& renderer)
     
     // Complete layout measurements when renderer is available
     if (needsMeasurementUpdate_) {
-        auto& themeManager = NUIThemeManager::getInstance();
         float fontSize = textSize();
         
         totalTextHeight_ = 0.0f;
@@ -535,14 +534,6 @@ void NUITextInput::setBorderRadius(float radius)
     setDirty(true);
 }
 
-void NUITextInput::setTextSize(float size)
-{
-    textSize_ = size;
-    needsStructuralLayoutUpdate_ = true;
-    needsMeasurementUpdate_ = true;
-    setDirty(true);
-}
-
 float NUITextInput::textSize() const
 {
     return textSize_ > 0.0f ? textSize_ : NUIThemeManager::getInstance().getFontSize("m");
@@ -680,7 +671,6 @@ void NUITextInput::drawText(NUIRenderer& renderer)
     if (text_.empty()) return;
 
     NUIRect bounds = getBounds();
-    auto& themeManager = NUIThemeManager::getInstance();
     float fontSize = textSize();
 
     if (!multiline_ || layoutLines_.size() <= 1)
@@ -829,7 +819,6 @@ void NUITextInput::drawPlaceholder(NUIRenderer& renderer)
     NUIRect textRect(bounds.x + padding_, bounds.y,
                     bounds.width - padding_ * 2, bounds.height);
 
-    auto& themeManager = NUIThemeManager::getInstance();
     float fontSize = textSize();
     float textY = std::round(renderer.calculateTextY(textRect, fontSize));
 
@@ -1410,7 +1399,6 @@ float NUITextInput::getLineRenderY(const TextLine& line) const
     // For single-line, vertically center within textRect (same as drawText)
     if (!multiline_ || layoutLines_.size() <= 1)
     {
-        auto& themeManager = NUIThemeManager::getInstance();
         float fontSize = textSize();
         
         // Inline calculateTextY logic since we don't have renderer access here
@@ -1529,7 +1517,6 @@ void NUITextInput::drawAnimatedCaret(NUIRenderer& renderer)
     NUIRect textRect(bounds.x + padding_, bounds.y,
                      bounds.width - padding_ * 2, bounds.height);
 
-    auto& themeManager = NUIThemeManager::getInstance();
     const float fontSize = textSize();
     const auto metrics = renderer.getFontMetrics(fontSize);
     const float caretHeight = std::max(1.0f, std::round(metrics.lineHeight));

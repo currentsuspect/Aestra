@@ -6517,6 +6517,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         ArsenalSoundSetTest
         VersionsTimelineTest
         AuditionHubLayoutTest
+        AuditionAlbumsLayoutTest
         ArsenalKitTest
         UIMixerPanelGroupingTest
         PluginRackBindingLifecycleTest
