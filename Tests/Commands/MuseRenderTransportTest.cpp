@@ -264,8 +264,7 @@ int main() {
     check(tm->isPlaying() && engine.isTransportPlaying(), "transport playing from beat 10");
     {
         const LiveState before = capture(*tm, engine);
-        // The live set was scheduled from beat 10, so it lacks the clip at beat 0. A render
-        // that used it would come out silent over beats 0-8.
+        // The render starts before the playhead, at a clip the live transport has already passed.
         r = call(service, request(11, "render_song", firstHalf));
         check(status(r) == "ok", "render_song while playing ok (" + message(r) + ")");
         check(status(r) == "ok" && r["result"]["peakDb"].asNumber() > -60.0,
@@ -286,8 +285,10 @@ int main() {
         // render in between hands back the schedule playback had, not one rebuilt from the
         // playlist with the drag's timing in it.
         const auto& live = tm->getScheduledTimelineInstances();
-        check(live.size() == 1, "the live set holds the clip at beat 8");
-        if (live.size() == 1) {
+        // The clip under the playhead first, then the one behind it (a loop or a seek can go back to it).
+        const bool bothClips = live.size() == 2 && live[0].startBeat == 8.0 && live[1].startBeat == 0.0;
+        check(bothClips, "the live set holds the clip at beat 8, then the one at beat 0");
+        if (bothClips) {
             const auto clipId = live[0].clipId;
             tm->getPlaylistModel().setClipStartBeat(clipId, 12.0);
             const LiveState midDrag = capture(*tm, engine);
