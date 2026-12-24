@@ -1790,6 +1790,16 @@ target_include_directories(StereoRecordingTest PRIVATE
 add_test(NAME StereoRecordingTest COMMAND StereoRecordingTest)
 set_tests_properties(StereoRecordingTest PROPERTIES LABELS "audio;recording;contract:audio")
 
+# Punch in and out (FD-114)
+add_executable(PunchRecordTest AestraAudio/PunchRecordTest.cpp)
+target_link_libraries(PunchRecordTest PRIVATE AestraAudio)
+target_include_directories(PunchRecordTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME PunchRecordTest COMMAND PunchRecordTest)
+set_tests_properties(PunchRecordTest PROPERTIES LABELS "audio;recording;contract:audio")
+
 
 # AudioEngineDiagnostics Test
 add_executable(AestraAudioEngineDiagnosticsTest AestraAudio/AudioEngineDiagnosticsTest.cpp)

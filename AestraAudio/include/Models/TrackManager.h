@@ -21,6 +21,7 @@
 #include "MeterSnapshot.h"
 #include "PatternManager.h"
 #include "PlaylistModel.h"
+#include "PunchWindow.h"
 #include "RecordingCapture.h"
 #include "RecordingTakeStream.h"
 #include "SourceManager.h"
@@ -50,6 +51,7 @@
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace Aestra {
@@ -1440,6 +1442,11 @@ public:
      */
     /// Loop record: a recording across timeline loop wraps becomes one take per pass (LoopRecordPasses.h).
     void setLoopRecordEnabled(bool on) { m_loopRecordEnabled.store(on, std::memory_order_relaxed); }
+    /// Punch: keep only what was played inside the timeline's loop region, whether or not the song is looping.
+    void setPunchEnabled(bool on) { m_punchEnabled.store(on, std::memory_order_relaxed); }
+    bool isPunchEnabled() const { return m_punchEnabled.load(std::memory_order_relaxed); }
+    /// Called when a take ends without having reached the punch, so nothing was kept.
+    void setOnPunchMissed(std::function<void()> callback) { m_onPunchMissed = std::move(callback); }
     void setTransportLoopRegion(double startBeats, double endBeats, bool enabled) {
         m_timelineLoopStart.store(startBeats, std::memory_order_relaxed);
         m_timelineLoopEnd.store(endBeats, std::memory_order_relaxed);
@@ -2241,7 +2248,7 @@ private:
         Log::info("[TrackManager] Recording session started. Armed tracks: " + std::to_string(getTrackArmedCount()) + ", input channels: " + std::to_string(m_inputChannelCount));
     }
 
-    bool beginLoopRecordSession(); // TrackManager.cpp
+    bool beginLoopRecordSession(); // TrackManager.cpp; also fixes the punch window
     void finalizeCaptureSession() {
         m_recordingCaptureAccepting.store(false, std::memory_order_release);
         const auto waitDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
@@ -2295,13 +2302,17 @@ private:
                 commitRecordingTake(capture->trackId, *capture, sessionStartBeat, sessionUsesPlacementOverride);
             }
         }
+        if (std::exchange(m_punchMissed, false) && m_onPunchMissed) {
+            m_onPunchMissed();
+        }
     }
 
     void commitRecordingTake(uint64_t trackId, const RecordingCapture& capture, double fallbackStartBeat,
                              bool forcePlacementStartBeat); // TrackManager.cpp
 
     bool commitRecordedTake(std::vector<float> samples, uint32_t channels, Track& track, uint32_t channelId, double placeBeat,
-                            const std::string& takePath, double sampleRateOverride); // TrackManager.cpp
+                            const std::string& takePath, double sampleRateOverride,
+                            const PunchWindow& punch); // TrackManager.cpp
 
     /**
      * @brief Remove recording files that no session can reference anymore.
@@ -2589,6 +2600,10 @@ private:
     std::atomic<double> m_timelineLoopEnd{0.0};
     std::atomic<bool> m_timelineLoopEnabled{false};
     std::atomic<bool> m_patternOverrideActive{false};
+    std::atomic<bool> m_punchEnabled{false};
+    PunchWindow m_sessionPunch; // this take's, set when it starts (control thread)
+    bool m_punchMissed{false};
+    std::function<void()> m_onPunchMissed;
     std::atomic<bool> m_loopRecordEnabled{false}, m_sessionLoops{false}; // the switch; whether this take wraps
     std::atomic<double> m_patternLoopStart{0.0};
     std::atomic<double> m_patternLoopEnd{0.0};

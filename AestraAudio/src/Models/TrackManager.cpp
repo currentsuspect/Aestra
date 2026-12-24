@@ -1,6 +1,7 @@
 #include "TrackManager.h"
 
 #include "ClipPrefilterService.h"
+#include "Commands/PunchTake.h"
 #include "Commands/CompStateCommand.h"
 #include "Commands/CompSync.h"
 #include "Commands/CreateTrackWithLaneCommand.h"
@@ -64,6 +65,7 @@ bool TrackManager::beginLoopRecordSession() {
                        m_timelineLoopEnabled.load(std::memory_order_relaxed) &&
                        !m_patternOverrideActive.load(std::memory_order_relaxed);
     m_sessionLoops.store(loops, std::memory_order_relaxed);
+    m_sessionPunch = isPunchEnabled() ? PunchWindow{getTimelineLoopStartBeat(), getTimelineLoopEndBeat()} : PunchWindow{};
     return loops;
 }
 
@@ -125,7 +127,7 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
     // Writes one take (a whole recording, or one pass of a loop recording) and places it. False = its file was not
     // written, so the capture's partial file must stay as the only copy.
     const auto commitTake = [&](std::vector<float> samples, double placeBeat, const std::string& takePath) -> bool {
-        return commitRecordedTake(std::move(samples), capture.channels, *track, channelId, placeBeat, takePath, 0.0);
+        return commitRecordedTake(std::move(samples), capture.channels, *track, channelId, placeBeat, takePath, 0.0, m_sessionPunch);
     };
 
     std::string takePath = buildRecordingTakePath(channelId);
@@ -145,9 +147,13 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
                                       m_timelineLoopEnd.load(std::memory_order_relaxed), framesPerBeat,
                                       static_cast<size_t>(framesPerBeat * 0.25))
                    : std::vector<LoopRecordPass>{{0, capturedFrames, startBeat}};
-    bool allWritten = true;
+    bool allWritten = true, kept = false;
     for (size_t i = 0; i < passes.size(); ++i) {
         const auto& pass = passes[i];
+        if (m_sessionPunch.active() &&
+            !m_sessionPunch.touches(pass.startBeat, pass.startBeat + static_cast<double>(pass.lengthFrames) / framesPerBeat))
+            continue; // played outside the punch
+        kept = true;
         std::string path = takePath;
         if (passes.size() > 1) {
             const std::filesystem::path base(takePath);
@@ -157,13 +163,15 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
         allWritten = commitTake(std::vector<float>(first, first + static_cast<std::ptrdiff_t>(pass.lengthFrames * capture.channels)),
                                 pass.startBeat, path) && allWritten;
     }
+    m_punchMissed = m_punchMissed || !kept;
     if (allWritten && capture.stream) {
         capture.stream->discardPartialFile();
     }
 }
 
 bool TrackManager::commitRecordedTake(std::vector<float> samples, uint32_t channels, Track& track, uint32_t channelId,
-                                      double placeBeat, const std::string& takePath, double sampleRateOverride) {
+                                      double placeBeat, const std::string& takePath, double sampleRateOverride,
+                                      const PunchWindow& punch) {
     const double sampleRate = sampleRateOverride > 0.0 ? sampleRateOverride : std::max(1.0, m_inputSampleRate);
     const size_t frames = samples.size() / channels;
     const double durationSeconds = static_cast<double>(frames) / sampleRate;
@@ -226,6 +234,16 @@ bool TrackManager::commitRecordedTake(std::vector<float> samples, uint32_t chann
     clip.patternId = patternId;
     clip.sourceId = patternId.value;
     clip.edits.gainLinear = 1.0f;
+    punch.trim(clip, m_playlistModel.getBPM());
+    // A punched take plays over what the track had there, as part of the same undo step.
+    const auto playPunch = [&](PlaylistLaneID lane) -> std::shared_ptr<ICommand> {
+        const auto steps = playPunchOverTrack(*this, track.trackId, lane, clip.startBeat, clip.endBeat());
+        if (steps.empty()) return nullptr;
+        auto all = std::make_shared<CommandTransaction>("Punch");
+        for (const auto& step : steps) all->add(step);
+        all->markExecuted();
+        return all;
+    };
 
     const bool compedActive =
         track.compLaneId.isValid() && track.activeLaneId != track.compLaneId &&
@@ -236,6 +254,7 @@ bool TrackManager::commitRecordedTake(std::vector<float> samples, uint32_t chann
             beforeCompActive = captureComp(m_playlistModel, track);
     };
     auto finalizeCompActive = [&]() -> std::shared_ptr<ICommand> {
+        if (punch.active()) return playPunch(track.activeLaneId);
         if (!compedActive)
             return nullptr;
         rebuildComp(m_playlistModel, track);
@@ -264,6 +283,7 @@ bool TrackManager::commitRecordedTake(std::vector<float> samples, uint32_t chann
                     beforeCompReusable = captureComp(m_playlistModel, track);
             };
             auto finalizeCompReusable = [&]() -> std::shared_ptr<ICommand> {
+                if (punch.active()) return playPunch(reusable);
                 if (!compedReusable)
                     return nullptr;
                 rebuildComp(m_playlistModel, track);
@@ -318,8 +338,11 @@ bool TrackManager::commitRecordedTake(std::vector<float> samples, uint32_t chann
     transaction->add(createLane);
     transaction->add(addClip);
     transaction->add(attachLane);
+    const std::shared_ptr<ICommand> overOldTake = punch.active() ? playPunch(laneId) : nullptr;
+    if (overOldTake) transaction->add(overOldTake);
     transaction->markExecuted();
     if (!m_commandHistory.pushExecuted(transaction)) {
+        if (overOldTake) overOldTake->undo();
         attachLane->undo();
         addClip->undo();
         createLane->undo();
@@ -460,7 +483,8 @@ bool TrackManager::recoverUnfinishedRecording(const std::string& partialPath) {
     }
 
     const double placeBeat = m_playlistModel.secondsToBeats(getPosition());
-    if (!commitRecordedTake(std::move(samples), rec.channels, *track, track->channelId, placeBeat, finalPath, rec.sampleRate))
+    if (!commitRecordedTake(std::move(samples), rec.channels, *track, track->channelId, placeBeat, finalPath, rec.sampleRate,
+                            PunchWindow{}))
         return false;
 
     std::error_code ec;
