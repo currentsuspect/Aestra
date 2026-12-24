@@ -1113,10 +1113,10 @@ void AestraContent::setupPianoRollPanel() {
         // The Piano Roll's own unit switcher changed the editing unit — route it
         // through the Arsenal's selection choke point so hardware MIDI, musical
         // typing, and the Arsenal highlight all follow the same unit.
-        if (m_sequencerPanel) {
-            m_sequencerPanel->setSelectedUnit(unitId);
-        }
+        if (m_sequencerPanel) m_sequencerPanel->setSelectedUnit(unitId);
     });
+    // Its pattern menu too: the Arsenal's active pattern is what plays, and it switches playback at the same beat.
+    m_pianoRollPanel->setOnPatternChosen([this](PatternID id) { if (m_sequencerPanel) { m_sequencerPanel->setSelectedUnit(m_pianoRollPanel->getEditingUnitId()); m_sequencerPanel->setActivePattern(id); } });
     m_pianoRollPanel->setOnClose([this]() {
         m_pianoRollPanel->savePattern();
         setViewOpen(Audio::ViewType::PianoRoll, false);
