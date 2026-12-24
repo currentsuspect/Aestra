@@ -1107,7 +1107,9 @@ private:
     }
 
     void computeSmoothingCoeff() {
-        const float coeff = 1.0f - std::exp(-1.0f / std::max(1.0f, static_cast<float>(m_sampleRate) * 0.005f));
+        // 5 ms, stepped once per kBlockSize samples. Without that in the sum it took 80 ms, and an automated band was
+        // heard well behind its curve.
+        const float coeff = 1.0f - std::exp(-static_cast<float>(kBlockSize) / std::max(1.0f, static_cast<float>(m_sampleRate) * 0.005f));
         m_smoothingCoeff.store(coeff, std::memory_order_relaxed);
     }
 

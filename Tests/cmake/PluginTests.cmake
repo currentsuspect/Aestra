@@ -380,6 +380,9 @@ set_tests_properties(ClipFitToBarsTest PROPERTIES LABELS "audio;automation;contr
 add_executable(KnobAutomationTest AestraAudio/KnobAutomationTest.cpp)
 target_link_libraries(KnobAutomationTest PRIVATE AestraAudio)
 target_include_directories(KnobAutomationTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Tests
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
     ${CMAKE_SOURCE_DIR}/AestraAudio/include
     ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
     ${CMAKE_SOURCE_DIR}/AestraCore/include
