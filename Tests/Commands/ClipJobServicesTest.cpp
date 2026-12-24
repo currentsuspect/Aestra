@@ -500,6 +500,7 @@ struct BounceHarness {
     std::vector<std::string> toasts;
     std::vector<ClipInstanceID> applied;
     int inApp = 0;
+    bool inAppFreeze = false;
     std::unique_ptr<MuseRenderOffload> offload;
     std::unique_ptr<BounceService> service;
     std::vector<float> seen;
@@ -527,8 +528,9 @@ struct BounceHarness {
         bh.trackManager = [this]() { return fx.tm; };
         bh.notify = [this](const std::string& m) { toasts.push_back(m); };
         bh.onApplied = [this](ClipInstanceID id) { applied.push_back(id); };
-        bh.bounceInApp = [this](const std::vector<ClipInstanceID>&) {
+        bh.bounceInApp = [this](const std::vector<ClipInstanceID>&, bool freeze) {
             ++inApp;
+            inAppFreeze = freeze;
             BounceOutcomeInfo info;
             info.ok = true;
             info.inApp = true;
@@ -615,7 +617,39 @@ void testBounceServiceFallsBack(const std::string& dir) {
     h.service->request({h.fx.clipId}, [&](const BounceOutcomeInfo& i) { got = i; });
     check(h.queue.pumpUntil([&] { return got.has_value(); }), "answered");
     check(h.inApp == 1 && got && got->ok && got->inApp, "the in-app path ran, unchanged");
+    check(!h.inAppFreeze, "a bounce stays a bounce");
     check(!h.board.get(h.fx.clipId.toString()).active, "the board is cleared");
+}
+
+void testFreezeService(const std::string& dir) {
+    std::cout << "freeze: the same off-thread render, applied as a freeze\n";
+    writeToneWav(dir + "/bounced.wav", 4800);
+    BounceHarness h(dir, dir + "/bounced.wav", "0.4", true);
+    h.fx.tm->getPatternManager().setPatternMixerChannel(h.fx.pattern, h.fx.tm->addChannel("Lane")->getChannelId());
+    std::optional<BounceOutcomeInfo> got;
+    bool sawLabel = false;
+    h.service->request({h.fx.clipId}, [&](const BounceOutcomeInfo& i) { got = i; }, true);
+    check(h.queue.pumpUntil([&] {
+        sawLabel = sawLabel || h.board.get(h.fx.clipId.toString()).label.find("Freezing 25%") != std::string::npos;
+        return got.has_value();
+    }),
+          "the freeze finishes");
+    check(got && got->ok && !got->inApp, "applied from the snapshot render: " + (got ? got->error : std::string()));
+    check(sawLabel, "the progress says Freezing");
+    const ClipInstance* source = h.fx.tm->getPlaylistModel().getClip(h.fx.clipId);
+    check(source && source->edits.muted, "the source clip stays in the project, muted");
+    check(frozenChannelOf(*h.fx.tm, h.fx.lane) != 0, "the row is frozen");
+    check(h.toasts.size() == 1 && h.toasts[0].find("Unfreeze") != std::string::npos, "the toast says how to go back");
+}
+
+void testFreezeFallsBack(const std::string& dir) {
+    std::cout << "freeze: no helper -> the in-app path is told it is a freeze\n";
+    BounceHarness h(dir, "", "0", false);
+    h.fx.tm->getPatternManager().setPatternMixerChannel(h.fx.pattern, h.fx.tm->addChannel("Lane")->getChannelId());
+    std::optional<BounceOutcomeInfo> got;
+    h.service->request({h.fx.clipId}, [&](const BounceOutcomeInfo& i) { got = i; }, true);
+    check(h.queue.pumpUntil([&] { return got.has_value(); }), "answered");
+    check(h.inApp == 1 && h.inAppFreeze, "frozen in-app, not bounced");
 }
 
 } // namespace
@@ -641,6 +675,8 @@ int main() {
     testBounceServiceApplies(dir());
     testBounceServiceDropsEditedProject(dir());
     testBounceServiceFallsBack(dir());
+    testFreezeService(dir());
+    testFreezeFallsBack(dir());
     fs::remove_all(root);
     std::cout << (g_failures == 0 ? "ALL PASSED\n" : std::to_string(g_failures) + " FAILED\n");
     return g_failures == 0 ? 0 : 1;

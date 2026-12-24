@@ -43,7 +43,7 @@ void AestraContent::bounceClipsInPlace(const std::vector<Aestra::Audio::ClipInst
 }
 
 Aestra::Audio::BounceInPlaceResult
-AestraContent::bounceClipsInPlaceBlocking(const std::vector<Aestra::Audio::ClipInstanceID>& clipIds) {
+AestraContent::bounceClipsInPlaceBlocking(const std::vector<Aestra::Audio::ClipInstanceID>& clipIds, bool freeze) {
     if (!m_audioEngine || !m_trackManager) {
         return {};
     }
@@ -54,11 +54,13 @@ AestraContent::bounceClipsInPlaceBlocking(const std::vector<Aestra::Audio::ClipI
     if (resume) {
         deviceManager->stopStream();
     }
-    const auto result = Aestra::Audio::bounceClipsInPlace(*m_audioEngine, *m_trackManager, clipIds);
+    const auto result = Aestra::Audio::bounceClipsInPlace(*m_audioEngine, *m_trackManager, clipIds, freeze);
     if (resume) {
         deviceManager->startStream();
     }
-    showToast(result.ok ? "Bounced in place. Undo puts the clips and effects back." : result.error);
+    showToast(!result.ok ? result.error
+              : freeze   ? "Track frozen. Right-click it and choose Unfreeze Track to edit it again."
+                         : "Bounced in place. Undo puts the clips and effects back.");
     return result;
 }
 

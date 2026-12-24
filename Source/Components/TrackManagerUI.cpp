@@ -979,6 +979,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
                 scheduleTimelineMinimapRebuild();
                 if (cmd->newHeadLane().isValid()) revealLane(cmd->newHeadLane());
             });
+        addFreezeMenuItem(*menu, laneId);
         // Reorder: the row swaps with its neighbour and the track's lanes travel with it (one undo step).
         std::vector<PlaylistLaneID> shown; // rows the timeline shows: a move steps over folded empty tracks
         for (const auto& row : m_trackUIComponents)

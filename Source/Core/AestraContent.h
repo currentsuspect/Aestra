@@ -533,7 +533,7 @@ public:
     void updatePreviewPlayhead();
 
     /// Today's bounce: stops the stream and renders on the UI thread. The fallback when the off-thread one cannot run.
-    Aestra::Audio::BounceInPlaceResult bounceClipsInPlaceBlocking(const std::vector<Aestra::Audio::ClipInstanceID>& clipIds);
+    Aestra::Audio::BounceInPlaceResult bounceClipsInPlaceBlocking(const std::vector<Aestra::Audio::ClipInstanceID>& clipIds, bool freeze = false);
     /// FD-105 / FD-106: the long clip jobs (Denoise, Bounce in Place) the views start and show (AestraContentEditorPreview.cpp).
     void setClipJobHooks(Aestra::ClipJobUiHooks hooks);
     /// A clip job finished and changed the project: refresh the editor and the timeline.

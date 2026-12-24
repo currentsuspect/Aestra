@@ -226,6 +226,7 @@ public:
     /// FD-106: Denoise and Bounce in Place rows for a clip's right-click menu. Each row is its own progress bar: it
     /// keeps the menu open while its job runs, fills left to right, and the menu closes itself when the job is done.
     void addClipJobMenuItems(::AestraUI::NUIContextMenu& menu, ClipInstanceID clip, bool audio, bool bounceable);
+    void addFreezeMenuItem(::AestraUI::NUIContextMenu& menu, PlaylistLaneID laneId);
     void setClipJobHooks(ClipJobUiHooks hooks);
     /// A clip job replaced or changed clips: drop the selection and redraw from the model.
     void afterClipJobApplied();

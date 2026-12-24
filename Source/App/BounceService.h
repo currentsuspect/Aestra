@@ -42,7 +42,8 @@ struct BounceServiceHooks {
     std::function<void(const std::string&)> notify;                     ///< UI thread: one plain line
     std::function<void(Audio::ClipInstanceID)> onApplied;               ///< UI thread: refresh the timeline
     /// UI thread. Today's blocking bounce, for when the snapshot path cannot run. Returns the real outcome.
-    std::function<BounceOutcomeInfo(const std::vector<Audio::ClipInstanceID>&)> bounceInApp;
+    /// The flag says freeze (the sources stay, muted) rather than bounce.
+    std::function<BounceOutcomeInfo(const std::vector<Audio::ClipInstanceID>&, bool freeze)> bounceInApp;
     /// The snapshot runner. Null: always the in-app path.
     MuseRenderOffload* offload = nullptr;
     /// Where the helper writes the rendered WAV; empty = the system temp folder.
@@ -58,7 +59,8 @@ public:
     BounceService(const BounceService&) = delete;
     BounceService& operator=(const BounceService&) = delete;
 
-    void request(const std::vector<Audio::ClipInstanceID>& clips, Done done = nullptr);
+    /// @p freeze: Freeze Track instead of Bounce in Place. The same render with a tail; the sources stay, muted.
+    void request(const std::vector<Audio::ClipInstanceID>& clips, Done done = nullptr, bool freeze = false);
 
     /// Drop what is still owed (the offload itself is shut down by its owner).
     void shutdown();
