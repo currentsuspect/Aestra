@@ -6,6 +6,7 @@
 #include "ProjectSerializer.h"
 #include "Support/TestTempDirectory.h"
 
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -81,6 +82,17 @@ int main() {
     require(!document.requiresSaveAs(), "named recovery did not retain direct Save routing");
     require(document.windowTitle() == "Recovered - " + canonicalPath.string() + " - Aestra",
             "recovery state is not visible in the title");
+
+    // Notes are placed by the timeline clock, the song's length by the playlist. A song opened with only the
+    // playlist's tempo set plays its notes at the clock's old tempo, so an offline render drifts and is cut short.
+    auto tempoTracks = std::make_shared<Aestra::Audio::TrackManager>();
+    require(std::abs(tempoTracks->getTimelineClock().getCurrentTempo() - 126.0) > 1.0,
+            "fixture tempo must differ from a new project's");
+    const auto tempoLoad = ProjectSerializer::load(canonicalPath.string(), tempoTracks);
+    require(tempoLoad.ok, "tempo fixture did not load");
+    require(std::abs(tempoTracks->getPlaylistModel().getBPM() - 126.0) < 1e-6, "playlist did not take the song's tempo");
+    require(std::abs(tempoTracks->getTimelineClock().getCurrentTempo() - 126.0) < 1e-6,
+            "the clock that places notes did not take the song's tempo");
 
     std::string mismatchedContents = serialized.contents;
     const auto namePos = mismatchedContents.find("Lifecycle Lane");

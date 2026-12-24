@@ -1877,7 +1877,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         trackManager->clearAllTracks();
         playlist.setPatternManager(&patternManager);
         playlist.setBPM(result.tempo);
-    
+        trackManager->getTimelineClock().setTempo(result.tempo); // the clock that places the notes
         // 2. Load Sources (and decode audio files)
         std::unordered_map<uint64_t, ClipSourceID> idMap;
         if (root.has("sources")) {
