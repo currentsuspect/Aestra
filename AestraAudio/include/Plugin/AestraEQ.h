@@ -353,6 +353,7 @@ public:
         snapDynamicBandSmoothing();
         snapBandTypes();
         m_fadesPrimed = false;
+        m_outputGainFrom.fill(-1000.0f); // start at the gain it is set to, not the one it last played
         for (auto& fade : m_bandFades) fade.remaining = 0;
         rebuildAllCoefficients();
         return true;
@@ -1859,11 +1860,10 @@ private:
                 snapDynamicBandSmoothing(slot);
                 continue;
             }
-            changed = smoothDynamicBandValue(m_dynamicBandFreqs[slot], m_smoothedDynamicBandFreqs[slot], coeff) ||
-                      changed;
-            changed = smoothDynamicBandValue(m_dynamicBandGains[slot], m_smoothedDynamicBandGains[slot], coeff) ||
-                      changed;
-            changed = smoothDynamicBandValue(m_dynamicBandQs[slot], m_smoothedDynamicBandQs[slot], coeff) || changed;
+            const float qCoeff = slotUsesSlope(slot) ? coeff / static_cast<float>(kBlockSize) : coeff; // slowly, as above
+            changed |= smoothDynamicBandValue(m_dynamicBandFreqs[slot], m_smoothedDynamicBandFreqs[slot], coeff);
+            changed |= smoothDynamicBandValue(m_dynamicBandGains[slot], m_smoothedDynamicBandGains[slot], coeff);
+            changed |= smoothDynamicBandValue(m_dynamicBandQs[slot], m_smoothedDynamicBandQs[slot], qCoeff);
         }
         return changed;
     }

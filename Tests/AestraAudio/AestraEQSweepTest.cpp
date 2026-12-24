@@ -135,6 +135,19 @@ int main() {
               [](E& e) { e.setParameter(E::kParamHPFEnable, 1.0f); e.setParameter(E::kParamHPFFreq, 0.5f); e.setParameter(E::kParamHPFSlope, 0.0f); },
               [](E& e, int i) { e.setParameter(E::kParamHPFSlope, static_cast<float>(i + 1) / 6.0f); }, 6, 130.0, 20.0);
 
+    // A band the producer added has its slope beside its Q values, and needs the same slow walk between slopes.
+    const auto addedCut = [](float slope) {
+        E::DynamicBandSlotDefaults cut;
+        cut.enabled = true;
+        cut.type = FilterType::LowCut;
+        cut.frequencyNorm = std::log(100.0f / 20.0f) / std::log(1000.0f);
+        cut.qOrSlopeNorm = slope;
+        return cut;
+    };
+    clickCase("Added low cut's slope jumped between 12 and 96 dB/oct",
+              [&](E& e) { e.setDynamicBandSlot(E::kLegacyBandCount, addedCut(1.0f / 6.0f)); },
+              [&](E& e, int i) { e.setDynamicBandSlot(E::kLegacyBandCount, addedCut(i % 2 == 0 ? 1.0f : 1.0f / 6.0f)); }, 4, 130.0, 20.0);
+
     // Automation can jump, and so can a click on a slider: gain, up and down 12 dB.
     clickCase("Bell 1 gain jumped 12 dB at its frequency",
               [](E& e) { e.setParameter(E::kParamBell1Enable, 1.0f); e.setParameter(E::kParamBell1Freq, 0.3f); },
@@ -142,6 +155,24 @@ int main() {
     // 12 dB in 5 ms is itself a bend (3.7x); in one step per 16 samples it read 45x.
     clickCase("Output jumped 12 dB", [](E&) {},
               [](E& e, int i) { e.setParameter(E::kParamOutputGain, i % 2 == 0 ? 30.0f / 36.0f : 0.5f); }, 4, bellHz, 5.0);
+
+    {
+        // Prepared again (a new sample rate or device), it starts at the gain it is set to, not the one it last played.
+        E eq;
+        eq.initialize(kSampleRate, kHostBlock);
+        eq.activate();
+        eq.setParameter(E::kParamOutputGain, 1.0f);
+        std::vector<float> in(kHostBlock, 0.25f), out(kHostBlock);
+        const float* ip = in.data();
+        float* op = out.data();
+        for (int b = 0; b < 100; ++b) eq.process(&ip, &op, 1, 1, kHostBlock);
+        eq.setParameter(E::kParamOutputGain, 0.0f);
+        eq.initialize(kSampleRate, kHostBlock);
+        eq.process(&ip, &op, 1, 1, kHostBlock);
+        const double wanted = 0.25 * std::pow(10.0, -18.0 / 20.0);
+        const double loudest = *std::max_element(out.begin(), out.end());
+        report(loudest <= wanted * 1.05, "Prepared again at -18 dB after playing at +18", "%.1fx the level it is set to", loudest / wanted);
+    }
 
     std::printf("%s\n", g_failed ? "FAILED" : "ALL PASSED");
     return g_failed ? 1 : 0;
