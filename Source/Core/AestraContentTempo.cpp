@@ -16,7 +16,10 @@ using namespace Aestra::Audio;
 void AestraContent::wireFollowTempo() {
     auto* store = surfaceStore();
     const bool on = !store || store->boolPreference(UISurfaceKeys::kLoopsFollowTempo).value_or(true);
-    if (m_trackManagerUI) m_trackManagerUI->setLoopsFollowTempo(on);
+    if (m_trackManagerUI) {
+        m_trackManagerUI->setLoopsFollowTempo(on);
+        m_trackManagerUI->setLoopTempoReader(&AestraUI::BrowserLibrary::statedTempo);
+    }
     m_previewPanel->setFollowTempo(
         on,
         [this](const AestraUI::FileItem& file) -> std::string {

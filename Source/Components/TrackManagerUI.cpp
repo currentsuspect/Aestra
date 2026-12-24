@@ -604,7 +604,7 @@ void TrackManagerUI::onAddTrackClicked() {
 TimelineLayout TrackManagerUI::currentTimelineLayout() const {
     const AestraUI::NUIRect bounds = getBounds();
     const auto& dims = AestraUI::NUIThemeManager::getInstance().getLayoutDimensions();
-    return resolveTimelineLayout(bounds.width, bounds.height, dims.trackControlsWidth);
+    return resolveTimelineLayout(bounds.width, bounds.height - toolStripHeight(), dims.trackControlsWidth);
 }
 
 void TrackManagerUI::layoutTracks() {
@@ -625,7 +625,7 @@ void TrackManagerUI::layoutTracks() {
     }
     const auto& layoutDims = AestraUI::NUIThemeManager::getInstance().getLayoutDimensions();
     const TimelineLayout layout =
-        resolveTimelineLayout(bounds.width, bounds.height, layoutDims.trackControlsWidth, trace);
+        resolveTimelineLayout(bounds.width, bounds.height - toolStripHeight(), layoutDims.trackControlsWidth, trace);
 
     // In v3.1, panels are floating overlays and do not affect workspace viewport directly.
     // If we wanted docking, we'd subtract their space here based on external state pointers.

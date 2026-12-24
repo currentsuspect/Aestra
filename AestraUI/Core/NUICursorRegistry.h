@@ -166,6 +166,11 @@ inline constexpr const char* kNuiMuteCursorSvg =
     R"SVG(<path d="M2.4 9.2 V14.8 H5.8 L10.8 19 V5 L5.8 9.2 Z" fill="#fff" stroke="#141416" stroke-width="1.35" stroke-linejoin="round"/>)SVG"
     R"SVG(<path d="M15 8.8 L21.4 15.2 M21.4 8.8 L15 15.2" stroke="#141416" stroke-width="1.8" stroke-linecap="round"/>)SVG"
     R"SVG(</svg>)SVG";
+inline constexpr const char* kNuiEraseCursorSvg =
+    R"SVG(<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">)SVG"
+    R"SVG(<path d="M13.6 3.4 L20.6 10.4 L11.4 19.6 H8.2 L3.6 15 V13.4 Z" fill="#fff" stroke="#141416" stroke-width="1.35" stroke-linejoin="round"/>)SVG"
+    R"SVG(<path d="M8.4 8.6 L15.4 15.6" stroke="#141416" stroke-width="1.35"/>)SVG"
+    R"SVG(</svg>)SVG";
 inline constexpr const char* kNuiMoveCursorSvg =
     R"SVG(<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">)SVG"
     R"SVG(<path d="M12 1.6 L15.8 5.8 H13.4 V10.6 H18.2 V8.2 L22.4 12 L18.2 15.8 V13.4 H13.4 V18.2 H15.8 L12 22.4 L8.2 18.2 H10.6 V13.4 H5.8 V15.8 L1.6 12 L5.8 8.2 V10.6 H10.6 V5.8 H8.2 Z" fill="#fff" stroke="#141416" stroke-width="1.35" stroke-linejoin="round"/>)SVG"

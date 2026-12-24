@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -125,33 +126,43 @@ private:
     bool m_executed = false;
 };
 
+/// The offsets Slip would leave a clip with.
+struct Slipped { double seconds = 0.0, beats = 0.0; };
+
 /**
- * @brief Slip a clip's contents by @p beats of the song: positive drags the sound later, as the pointer goes right.
+ * @brief Work out a slip of @p clip's contents by @p beats of the song: positive drags the sound later, as the pointer goes right.
  *
  * Audio stops at either end of its recording, so a slip never brings silence in. A pattern repeats, so its notes go
- * round. False when nothing moved.
+ * round. Nothing when the clip has nothing to slip.
  */
+inline std::optional<Slipped> slip(TrackManager& tracks, const ClipInstance& clip, double beats) {
+    const PlaylistModel& playlist = tracks.getPlaylistModel();
+    const PatternSource* pattern = tracks.getPatternManager().getPattern(clip.patternId);
+    if (!pattern || !std::isfinite(beats)) return std::nullopt;
+    double seconds = clip.sourceOffsetSeconds, offset = clip.sourceOffset;
+    if (const auto* audio = std::get_if<AudioSlicePayload>(&pattern->payload)) {
+        const ClipSource* source = tracks.getSourceManager().getSource(audio->audioSourceId);
+        if (!source) return std::nullopt;
+        const double rate = clip.edits.effectiveVarispeed(), beat = playlist.beatToSeconds(1.0);
+        const double room = source->getDurationSeconds() - clip.durationBeats * beat * rate;
+        seconds = std::clamp(seconds - beats * beat * rate, 0.0, std::max({0.0, room, seconds}));
+        offset = seconds / beat;
+    } else {
+        if (!(pattern->lengthBeats > 0.0)) return std::nullopt;
+        offset = std::fmod(offset - beats, pattern->lengthBeats);
+        if (offset < 0.0) offset += pattern->lengthBeats;
+    }
+    return Slipped{seconds, offset};
+}
+
+/// Slip a clip as one undo step. False when nothing moved.
 inline bool slipClip(TrackManager& tracks, const ClipInstanceID& id, double beats) {
     PlaylistModel& playlist = tracks.getPlaylistModel();
     const ClipInstance* clip = playlist.getClip(id);
-    const PatternSource* pattern = clip ? tracks.getPatternManager().getPattern(clip->patternId) : nullptr;
-    if (!pattern || !std::isfinite(beats)) return false;
-    double seconds = clip->sourceOffsetSeconds, offset = clip->sourceOffset;
-    if (const auto* audio = std::get_if<AudioSlicePayload>(&pattern->payload)) {
-        const ClipSource* source = tracks.getSourceManager().getSource(audio->audioSourceId);
-        if (!source) return false;
-        const double rate = clip->edits.effectiveVarispeed(), beat = playlist.beatToSeconds(1.0);
-        const double room = source->getDurationSeconds() - clip->durationBeats * beat * rate;
-        seconds = std::clamp(seconds - beats * beat * rate, 0.0, std::max({0.0, room, seconds}));
-        if (std::abs(seconds - clip->sourceOffsetSeconds) < 1e-9) return false;
-        offset = seconds / beat;
-    } else {
-        if (!(pattern->lengthBeats > 0.0)) return false;
-        offset = std::fmod(offset - beats, pattern->lengthBeats);
-        if (offset < 0.0) offset += pattern->lengthBeats;
-        if (std::abs(offset - clip->sourceOffset) < 1e-9) return false;
-    }
-    tracks.getCommandHistory().pushAndExecute(std::make_shared<SlipClipCommand>(playlist, id, seconds, offset));
+    const auto to = clip ? slip(tracks, *clip, beats) : std::nullopt;
+    if (!to || (std::abs(to->seconds - clip->sourceOffsetSeconds) < 1e-9 && std::abs(to->beats - clip->sourceOffset) < 1e-9))
+        return false;
+    tracks.getCommandHistory().pushAndExecute(std::make_shared<SlipClipCommand>(playlist, id, to->seconds, to->beats));
     tracks.markModified();
     return true;
 }
