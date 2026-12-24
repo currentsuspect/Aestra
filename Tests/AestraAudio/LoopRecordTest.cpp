@@ -166,6 +166,41 @@ void testTheSongReallyLoops(bool loopRecord, bool pressedMidTake) {
     }
 }
 
+// Pressing record a bar or two before the loop: the run-up belongs to the first pass, then every pass is its own take.
+void testStartingBeforeTheLoop() {
+    std::cout << "[6] recording that starts before the loop\n";
+    auto tm = makeRecorder(true);
+    tm->setTransportLoopRegion(4.0, 8.0, true); // 2 s to 4 s
+    AudioEngine engine;
+    engine.setSampleRate(kSampleRate);
+    engine.initialize();
+    engine.setBufferConfig(512, 2);
+    engine.setBPM(static_cast<float>(kBpm));
+    engine.setLoopRegion(4.0, 8.0);
+    engine.setLoopEnabled(true);
+    tm->setCommandSink([&engine](const AudioQueueCommand& cmd) { return engine.commandQueue().push(cmd); });
+    const uint64_t trackId = armTrack(*tm);
+    tm->record();
+    engine.setTransportPlaying(true);
+    tm->onTransportStateApplied(true, 0, static_cast<double>(kSampleRate));
+    std::vector<float> out(512 * 2), in(512, 0.25f);
+    for (uint32_t b = 0; b < kSampleRate * 7 / 512; ++b) {
+        tm->processInput(in.data(), 512, nullptr, engine.getGlobalSamplePos());
+        engine.processBlock(out.data(), nullptr, 512, 0.0);
+        if (b % 50 == 0) tm->drainRecordingCaptures();
+    }
+    const double at = static_cast<double>(engine.getGlobalSamplePos()) / kSampleRate;
+    tm->onTransportStateApplied(false, engine.getGlobalSamplePos(), static_cast<double>(kSampleRate));
+    check(at > 2.9 && at < 3.1, "7 s from the top: up to 4 s, round once, and 1 s into the next (at " + std::to_string(at) + " s)");
+    const auto t = takes(*tm, trackId);
+    check(t.size() == 3, "three takes (got " + std::to_string(t.size()) + ")");
+    if (t.size() == 3) {
+        check(t[0].first < 0.01 && std::abs(t[0].second - 4.0) < 0.02, "the first keeps the run-up: 4 s from the top");
+        check(std::abs(t[1].first - 4.0) < 0.01 && std::abs(t[1].second - 2.0) < 0.02, "then a whole pass at the loop start");
+        check(std::abs(t[2].first - 4.0) < 0.01 && std::abs(t[2].second - 1.0) < 0.03, "and the last, cut short by the stop");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -180,6 +215,7 @@ int main() {
     std::cout << "[5] pressing Loop record during a take changes the next one, not this one\n";
     testTheSongReallyLoops(true, true);
     testTheSongReallyLoops(false, true);
+    testStartingBeforeTheLoop();
     if (g_failures > 0) {
         std::cerr << g_failures << " failure(s)\n";
         return 1;
