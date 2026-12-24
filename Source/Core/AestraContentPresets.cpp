@@ -3,6 +3,8 @@
 // and the browser can put vocal presets first on a vocal track, and where its undo steps go.
 
 #include "AestraContent.h"
+#include "../Panels/TransportBar.h"
+#include "../AestraUI/Widgets/AestraPanelWindow.h"
 
 #include "../AestraUI/Widgets/PluginUIController.h"
 
@@ -76,6 +78,9 @@ std::vector<uint32_t> automatedParams(Audio::TrackManager& tm, const Audio::IPlu
 
 void AestraContent::wirePluginPresets() {
     if (!m_pluginController) return;
+    // Asked at each press: this runs before the bar is made. Only this content's own windows ask, so it outlives them.
+    AestraUI::AestraPanelWindow::setUsedBeside(
+        [this](const AestraUI::NUIPoint& at) { return m_transportBar && m_transportBar->runsTheSong(at); });
     m_pluginController->setPresetContextProvider(
         [this](const std::shared_ptr<Audio::IPluginInstance>& plugin)
             -> std::optional<AestraUI::PluginUIController::PresetContext> {
@@ -104,6 +109,9 @@ void AestraContent::wirePluginPresets() {
             };
             context.knobMenu = [this, weakPlugin = std::weak_ptr<Audio::IPluginInstance>(plugin)](uint32_t param, const AestraUI::NUIPoint& at) {
                 showKnobMenu(weakPlugin.lock(), param, at);
+            };
+            context.knobsHeld = [this, weakPlugin = std::weak_ptr<Audio::IPluginInstance>(plugin)](const auto& knobs, double dt) {
+                return recordHeldKnobs(weakPlugin.lock(), knobs, dt);
             };
             // "This project only": kept on the project model and written into the project file (FD-72).
             context.projectPresets = [weakTm](const std::string& pluginId) {

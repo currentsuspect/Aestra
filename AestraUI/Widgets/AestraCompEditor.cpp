@@ -460,4 +460,11 @@ bool AestraCompEditor::onMouseEvent(const NUIMouseEvent& event) {
     return NUIComponent::onMouseEvent(event) || consumeInsideBounds(event);
 }
 
+std::vector<uint32_t> AestraCompEditor::knobsInHand() const {
+    if (m_hpfDragging) return {Comp::kDetectorHPF};
+    for (const auto& c : m_controls)
+        if (c.slider && c.slider->isDragging()) return {c.paramId};
+    return AestraPanelWindow::knobsInHand();
+}
+
 } // namespace AestraUI

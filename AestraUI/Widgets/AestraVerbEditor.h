@@ -54,6 +54,9 @@ private:
     EditorKit::EmberDropdown m_preSync;
     EditorKit::EmberSegments m_modChar;
     EditorKit::EmberSliderControl m_mix;
+    std::vector<uint32_t> knobsInHand() const override {
+        return m_mix.dragging ? std::vector<uint32_t>{m_mix.param} : AestraPanelWindow::knobsInHand();
+    }
     NUIRect m_freeze;
     NUIRect m_well;
     NUIRect m_timingHeader;

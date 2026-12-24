@@ -56,6 +56,19 @@ void PluginEditRecorder::passOverAutomated() {
             if (m_ids[i] == id) m_start[i] = m_last[i] = m_now[i];
 }
 
+std::optional<float> PluginEditRecorder::before(uint32_t param) const {
+    for (size_t i = 0; i < m_ids.size() && i < m_start.size(); ++i)
+        if (m_ids[i] == param) return m_start[i];
+    return std::nullopt;
+}
+
+void PluginEditRecorder::passOver(uint32_t param) {
+    const auto plugin = m_plugin.lock();
+    if (!plugin) return;
+    for (size_t i = 0; i < m_ids.size() && i < m_start.size(); ++i)
+        if (m_ids[i] == param) m_start[i] = m_last[i] = plugin->getParameterApproximate(param);
+}
+
 void PluginEditRecorder::update(double deltaTime, bool buttonHeld) {
     const bool released = std::exchange(m_wasHeld, buttonHeld) && !buttonHeld;
     if (!read(m_now)) {

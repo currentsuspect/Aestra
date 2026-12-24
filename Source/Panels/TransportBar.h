@@ -96,6 +96,15 @@ public:
     // View Toggle Callbacks
     void setOnToggleView(std::function<void(Audio::ViewType)> callback) { m_onToggleView = callback; }
     void setOnCountInToggle(std::function<void(bool)> callback) { m_onCountInToggle = callback; }
+    /// Automation: a knob held while the song plays writes its own curve (SPEC-033 KA-2).
+    bool isAutomationArmed() const { return m_automationArmed; }
+    /// Is @p point on play, stop, record or a record aid? Those are used while an effect window is open.
+    bool runsTheSong(const AestraUI::NUIPoint& point) const {
+        for (const auto* button : {&m_playButton, &m_stopButton, &m_recordButton, &m_countInButton, &m_loopRecordButton,
+                                   &m_automationButton, &m_metronomeButton})
+            if (*button && (*button)->isVisible() && (*button)->getBounds().contains(point)) return true;
+        return false;
+    }
     void setOnLoopRecordToggle(std::function<void(bool)> callback) { m_onLoopRecordToggle = callback; }
     
     // Access to info container for time signature callback wiring
@@ -159,6 +168,7 @@ private:
     // Transport Extras
     std::shared_ptr<AestraUI::NUIButton> m_countInButton;
     std::shared_ptr<AestraUI::NUIButton> m_loopRecordButton;
+    std::shared_ptr<AestraUI::NUIButton> m_automationButton;
     
 
 
@@ -231,6 +241,7 @@ private:
     // Transport Extras
     bool m_countInActive{false};
     bool m_loopRecordActive{false};
+    bool m_automationArmed{false};
 
     int m_beatsPerBar{4};  // Time signature numerator (4 for 4/4)
 

@@ -46,6 +46,9 @@ private:
     EditorKit::EmberSegments m_stereoMode;
     EditorKit::EmberDropdown m_division;
     EditorKit::EmberSliderControl m_mix;
+    std::vector<uint32_t> knobsInHand() const override {
+        return m_mix.dragging ? std::vector<uint32_t>{m_mix.param} : AestraPanelWindow::knobsInHand();
+    }
 
     NUIRect m_well;
     double m_repaintTimer = 0.0;

@@ -24,11 +24,13 @@ public:
 
     /// The knob stands at @p value at @p beat. Call it every frame while the knob is held, moved or not.
     void at(double beat, float value) {
-        if (m_stretches.empty() || beat < m_stretches.back().back().beat) m_stretches.push_back({});
+        if (m_stretches.empty() || std::exchange(m_lifted, false) || beat < m_stretches.back().back().beat) m_stretches.push_back({});
         auto& stretch = m_stretches.back();
         if (!stretch.empty() && stretch.back().beat == beat) stretch.back().value = value;
         else stretch.push_back({beat, value});
     }
+    /// The playhead was moved: what comes next is another stretch, and nothing is written between the two.
+    void lift() { m_lifted = !m_stretches.empty(); }
     bool empty() const { return m_stretches.empty(); }
 
     /// @p curve with the pass written into it. @p rest is where the knob stood before: what an empty curve returns to.
@@ -117,6 +119,7 @@ private:
     }
 
     std::vector<std::vector<Move>> m_stretches;
+    bool m_lifted = false;
 };
 
 } // namespace Audio

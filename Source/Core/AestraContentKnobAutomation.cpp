@@ -1,6 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 // SPEC-033 KA-1: right-click a knob in an effect's window to automate it. Its lane opens under the track that plays
-// through the effect, named after the knob; the first point drawn there makes the curve.
+// through the effect, named after the knob; the first point drawn there makes the curve. KA-2: with Automation on in the top
+// bar, a knob held while the song plays writes its own curve.
 #include "AestraContent.h"
 
 #include "NUIContextMenu.h"
@@ -9,8 +10,10 @@
 #include "../Components/TrackManagerUI.h"
 #include "Core/AutomationRef.h"
 #include "Models/KnobAutomation.h"
+#include "Models/KnobRecorder.h"
 #include "Models/TrackManager.h"
 #include "OverlayLayer.h"
+#include "../Panels/TransportBar.h"
 
 #include <algorithm>
 #include <memory>
@@ -57,4 +60,25 @@ void AestraContent::showKnobMenu(const std::shared_ptr<Audio::IPluginInstance>& 
             if (p.id == param) plugin->setParameter(param, std::clamp(p.defaultValue, 0.0f, 1.0f));
     });
     m_pluginController->showEditorMenuOnTop(menu, at);
+}
+
+bool AestraContent::recordHeldKnobs(const std::shared_ptr<Audio::IPluginInstance>& plugin,
+                                    const std::vector<std::pair<uint32_t, float>>& knobs, double deltaTime) {
+    if (!m_trackManager || !m_trackManagerUI) return false;
+    if (!m_knobRecorder) m_knobRecorder = std::make_shared<Audio::KnobRecorder>();
+    auto& tm = *m_trackManager;
+    m_knobRecorder->setArmed(m_transportBar && m_transportBar->isAutomationArmed());
+    std::vector<Audio::KnobRecorder::Knob> held;
+    for (const auto& [param, before] : knobs) held.push_back({param, before});
+    std::optional<double> beat; // a pattern played on its own has no place in the song to write to
+    if (tm.isPlaying() && !tm.isPatternMode()) beat = tm.getPlaylistModel().secondsToBeats(std::max(0.0, tm.getPosition()));
+    const bool recording = m_knobRecorder->update(tm, plugin, held, beat, deltaTime);
+    if (m_knobRecorder->takeNowhere())
+        showToast("No track plays through this effect, so there is nowhere to record its knobs.");
+    if (const auto written = m_knobRecorder->takeWritten(); !written.empty()) {
+        m_trackManagerUI->refreshTracks();
+        for (const auto& w : written) m_trackManagerUI->showAutomationLane(w.lane, w.ref);
+        m_trackManagerUI->invalidateCache();
+    }
+    return recording;
 }

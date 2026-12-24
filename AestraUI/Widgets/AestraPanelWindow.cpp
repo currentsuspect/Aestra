@@ -337,7 +337,7 @@ bool AestraPanelWindow::onMouseEvent(const NUIMouseEvent& event)
 
     // Close on outside click
     if (m_closeOnOutsideClick && event.pressed && event.button == NUIMouseButton::Left
-        && !isInsideForOutsideClick(event.position) && !m_isDraggingWindow) {
+        && !isInsideForOutsideClick(event.position) && !m_isDraggingWindow && !(usedBeside() && usedBeside()(event.position))) {
         if (Aestra::InputTrace::enabled())
             Aestra::InputTrace::log("panel auto-close fired by press at (" + std::to_string(event.position.x) + "," +
                             std::to_string(event.position.y) + ") outside panel bounds (" + std::to_string(b.x) + "," +
@@ -413,11 +413,31 @@ bool AestraPanelWindow::onMouseEvent(const NUIMouseEvent& event)
     return false;
 }
 
+void AestraPanelWindow::reportKnobsHeld(double deltaTime) {
+    if (!m_onKnobsHeld || !m_editRecorder) return;
+    const auto passOver = [this] {
+        if (m_knobsRecording)
+            for (const auto& [param, before] : m_knobsHeld) m_editRecorder->passOver(param);
+    };
+    passOver(); // up to the last move before the release
+    std::vector<std::pair<uint32_t, float>> held;
+    for (const uint32_t param : knobsInHand()) {
+        const auto was = std::find_if(m_knobsHeld.begin(), m_knobsHeld.end(), [&](const auto& k) { return k.first == param; });
+        if (was != m_knobsHeld.end()) held.push_back(*was);
+        else if (const auto before = m_editRecorder->before(param)) held.push_back({param, *before});
+    }
+    if (held.empty() && m_knobsHeld.empty()) return;
+    m_knobsHeld = std::move(held);
+    m_knobsRecording = m_onKnobsHeld(m_knobsHeld, deltaTime);
+    passOver();
+}
+
 void AestraPanelWindow::onUpdate(double deltaTime)
 {
     NUIComponent::onUpdate(deltaTime);
 
     if (m_accessory && m_accessory->onUpdate(deltaTime)) repaint();
+    reportKnobsHeld(deltaTime); // first: a move recorded into a curve is not an edit as well
     if (m_editRecorder) m_editRecorder->update(deltaTime, isPointerButtonHeld() || isCursorCaptureActive());
     if (EditorKit::segmentsSliding()) repaint(); // a plugin's segment thumb is on its way to its new cell
 
