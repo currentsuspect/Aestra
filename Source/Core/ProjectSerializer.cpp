@@ -1301,14 +1301,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     // Content integrity (#263): stamp a canonical-content checksum so load can
     // detect corruption. Must be the LAST field written — the hash covers every
     // other field, computed with the hash slot pinned to "".
-    {
-        const std::string hashHex = computeIntegrityHashHex(root);
-        JSON integrity = JSON::object();
-        integrity.set("algo", JSON(INTEGRITY_ALGO));
-        integrity.set("hash", JSON(hashHex));
-        root.set("integrity", integrity);
-    }
-
+    stampIntegrity(root);
     result.contents = root.toString(indentSpaces);
     result.ok = true;
     return result;
@@ -1377,6 +1370,13 @@ ProjectSerializer::serializeWithAsyncPluginCapture(const std::shared_ptr<TrackMa
 
 bool ProjectSerializer::writeAtomically(const std::string& path, const std::string& contents) {
     return writeAtomicallyImpl(path, contents);
+}
+
+void ProjectSerializer::stampIntegrity(JSON& root) {
+    JSON integrity = JSON::object();
+    integrity.set("algo", JSON(INTEGRITY_ALGO));
+    integrity.set("hash", JSON(computeIntegrityHashHex(root)));
+    root.set("integrity", integrity);
 }
 
 bool ProjectSerializer::save(const std::string& path,
@@ -1582,6 +1582,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
     } else {
         result.resultingSchemaVersion = ProjectSerializer::PROJECT_VERSION_CURRENT;
     }
+    ProjectAssets::locateAssets(root, assetRoot); // a collected song finds its files wherever its folder is now
 
     // ========================================================================
     // PHASE 2: Build load plan and validate references (non-destructive)
@@ -1742,8 +1743,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         for (size_t i = 0; i < sj.size(); ++i) {
             if (!sj[i].has("path")) continue;
             std::string storedPath = sj[i]["path"].asString();
-            std::filesystem::path filePath = resolveProjectAssetPath(assetRoot, storedPath);
-            if (!std::filesystem::exists(filePath) || !std::filesystem::is_regular_file(filePath)) {
+            if (!std::filesystem::is_regular_file(resolveProjectAssetPath(assetRoot, storedPath))) {
                 result.missingAssets.push_back(storedPath);
                 warningLimiter.warning(
                     ProjectLoadWarningCategory::MissingAsset,

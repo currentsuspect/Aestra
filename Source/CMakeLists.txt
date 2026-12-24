@@ -40,6 +40,7 @@ set(Aestra_SOURCES
     App/ProjectOpenWithProgress.cpp
     App/ContentPack.cpp
     App/ContentPack.h
+    App/CollectSong.cpp
     App/DemoSong.cpp
     App/FirstRunSetup.cpp
     App/MidiFileMenu.cpp

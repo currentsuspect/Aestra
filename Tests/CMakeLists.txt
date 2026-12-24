@@ -702,6 +702,29 @@ target_include_directories(ProjectParallelDecodeTest PRIVATE
 add_test(NAME ProjectParallelDecodeTest COMMAND ProjectParallelDecodeTest)
 set_tests_properties(ProjectParallelDecodeTest PROPERTIES LABELS "integration;regression;serialization;contract:durability" TIMEOUT 120)
 
+# Collect and save (FD-114): a song and its files in one folder, which can then be moved
+add_executable(CollectAndSaveTest
+    Integration/CollectAndSaveTest.cpp
+    ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+)
+target_link_libraries(CollectAndSaveTest PRIVATE AestraAudio)
+target_include_directories(CollectAndSaveTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Source
+)
+add_test(NAME CollectAndSaveTest COMMAND CollectAndSaveTest)
+set_tests_properties(CollectAndSaveTest PROPERTIES LABELS "integration;serialization;contract:durability")
+
 # T-7 relink/recovery: SourceManager path-rebind contract + missing-asset
 # load/save round-trip (the dialog's engine half, headless).
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/SourceManagerRelinkTest.cpp")
