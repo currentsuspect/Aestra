@@ -740,6 +740,7 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
                 uint64_t samplePos;
                 bool patternMode;
                 double patternLength;
+                bool metronome;
                 TrackManager::LivePatternSchedule live;
                 ~TransportGuard() {
                     engine.setTransportPlaying(false);
@@ -750,6 +751,7 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
                         engine.performNonRealtimeMaintenance();
                     }
                     engine.setPatternPlaybackMode(patternMode, patternLength);
+                    engine.setMetronomeEnabled(metronome);
                     engine.setGlobalSamplePos(samplePos);
                     if (wasPlaying)
                         engine.setTransportPlaying(true);
@@ -762,6 +764,7 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
                     m_engine->getGlobalSamplePos(),
                     m_engine->isPatternPlaybackMode(),
                     m_engine->getPatternLengthBeats(),
+                    m_engine->isMetronomeEnabled(),
                     m_trackManager->saveLivePatternSchedule()};
 
             // Through the exact live engine path, the way the headless test renderer pumps it:
@@ -771,6 +774,7 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
             // the engine loop is at least 8 beats, as that path resolves it.
             m_engine->setTransportPlaying(false);
             m_engine->setPatternPlaybackMode(true, lengthBeats);
+            m_engine->setMetronomeEnabled(false); // the click is for the person playing, not for the file
             auto& scheduler = m_trackManager->getPatternPlaybackEngine();
             scheduler.clearScheduledInstances();
             scheduler.schedulePatternInstance(patternId, 0.0, 1);

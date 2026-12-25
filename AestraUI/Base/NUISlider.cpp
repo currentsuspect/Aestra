@@ -88,7 +88,7 @@ bool NUISlider::onMouseEvent(const NUIMouseEvent& event)
     const bool isOverSlider = isPointOnSlider(event.position);
     const bool isRotary = (style_ == Style::Rotary);
 
-    if (event.doubleClick && event.pressed && event.button == NUIMouseButton::Left)
+    if (isOverSlider && event.doubleClick && event.pressed && event.button == NUIMouseButton::Left)
     {
         if (doubleClickReturnValueEnabled_)
         {

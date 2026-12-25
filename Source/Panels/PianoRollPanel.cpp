@@ -96,18 +96,7 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
         if (patternValue < 0) {
             return;
         }
-        PatternID patternId(static_cast<uint64_t>(patternValue));
-        if (!patternId.isValid() || patternId == m_currentPatternId) {
-            return;
-        }
-        savePattern();
-        // Never a unit the rack no longer has, or new notes would be written under it and play nothing.
-        const UnitID resolvedUnitId = editingUnitForPattern(
-            m_trackManager->getUnitManager(), m_trackManager->getPatternManager().getPattern(patternId), patternId);
-        if (resolvedUnitId != 0 && resolvedUnitId != m_editingUnitId) {
-            setEditingUnit(resolvedUnitId);
-        }
-        loadPattern(patternId);
+        choosePattern(PatternID(static_cast<uint64_t>(patternValue)));
     });
 
     m_pianoRoll->setOnUnitChoiceSelected([this](int unitValue) {
@@ -375,6 +364,20 @@ void PianoRollPanel::onResize(int width, int height) {
     WindowPanel::onResize(width, height);
 }
 
+void PianoRollPanel::choosePattern(PatternID patternId) {
+    if (!m_trackManager || !patternId.isValid() || patternId == m_currentPatternId) return;
+    savePattern();
+    // Never a unit the rack no longer has, or new notes would be written under it and play nothing.
+    const UnitID resolvedUnitId = editingUnitForPattern(
+        m_trackManager->getUnitManager(), m_trackManager->getPatternManager().getPattern(patternId), patternId);
+    if (resolvedUnitId != 0 && resolvedUnitId != m_editingUnitId) {
+        setEditingUnit(resolvedUnitId);
+    }
+    loadPattern(patternId);
+    // What is on screen is what plays: the Arsenal and the engine follow the menu.
+    if (m_currentPatternId == patternId && m_onPatternChosen) m_onPatternChosen(patternId);
+}
+
 void PianoRollPanel::loadPattern(PatternID patternId) {
     if (!m_trackManager || !patternId.isValid()) return;
     
@@ -454,6 +457,10 @@ void PianoRollPanel::loadPattern(PatternID patternId) {
         }
 
         m_pianoRoll->setDefaultUnitId(m_editingUnitId);
+        m_pianoRoll->setPansNotesTogether([this] {
+            const auto plugin = m_trackManager ? m_trackManager->getUnitManager().getUnitPlugin(m_editingUnitId) : nullptr;
+            return plugin && plugin->pansNotesTogether();
+        });
         m_pianoRoll->setNotes(uiNotes);
         refreshHarmony();
         if (switchedPattern) m_pianoRoll->frameNotesVertically(); // FD-63: open on the notes, not a fixed octave

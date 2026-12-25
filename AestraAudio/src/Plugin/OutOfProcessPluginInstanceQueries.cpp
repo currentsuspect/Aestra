@@ -32,6 +32,11 @@ std::vector<OutOfProcessPluginInstance::ParameterEdit> OutOfProcessPluginInstanc
     return edits;
 }
 
+void OutOfProcessPluginInstance::readInitReply(const std::string& response) {
+    m_pansNotesTogether.store(response == "OK INIT NOTES-PAN-TOGETHER", std::memory_order_release);
+    refreshPluginLatency();
+}
+
 void OutOfProcessPluginInstance::refreshPluginLatency() {
     std::string response;
     uint32_t latency = 0;

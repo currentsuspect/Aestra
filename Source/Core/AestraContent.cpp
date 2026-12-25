@@ -24,6 +24,7 @@ constexpr int kCountInStartupFrameLimit = 60;
 #include "../AestraUI/Widgets/UIMixerInspector.h"
 #include "../AestraUI/Widgets/UIMixerPanel.h"
 #include "TakesPanel.h"
+#include "Models/EditingUnit.h"
 #include "ArsenalPanel.h"
 #include "Models/ProjectReset.h"
 #include "AudioGraphBuilder.h"
@@ -1115,10 +1116,10 @@ void AestraContent::setupPianoRollPanel() {
         // The Piano Roll's own unit switcher changed the editing unit — route it
         // through the Arsenal's selection choke point so hardware MIDI, musical
         // typing, and the Arsenal highlight all follow the same unit.
-        if (m_sequencerPanel) {
-            m_sequencerPanel->setSelectedUnit(unitId);
-        }
+        if (m_sequencerPanel) m_sequencerPanel->setSelectedUnit(unitId);
     });
+    // Its pattern menu too: the Arsenal's active pattern is what plays, and it switches playback at the same beat.
+    m_pianoRollPanel->setOnPatternChosen([this](PatternID id) { if (m_sequencerPanel) { m_sequencerPanel->setSelectedUnit(m_pianoRollPanel->getEditingUnitId()); m_sequencerPanel->setActivePattern(id); } });
     m_pianoRollPanel->setOnClose([this]() {
         m_pianoRollPanel->savePattern();
         setViewOpen(Audio::ViewType::PianoRoll, false);
@@ -2473,7 +2474,7 @@ void AestraContent::toggleView(Audio::ViewType view) {
 
 void AestraContent::toggleFileBrowser() {
     if (m_fileBrowser) {
-        bool isVisible = m_fileBrowser->isVisible();
+        const bool isVisible = !m_browserAside.ask(!isBrowserVisible());
         m_fileBrowser->setVisible(!isVisible);
         if (m_pluginBrowser) {
             bool showPlugins = !isVisible && m_fileBrowser->getActiveNavAction() == AestraUI::FileBrowser::BrowserNavAction::Plugins;
@@ -2562,11 +2563,11 @@ void AestraContent::persistDockedRailWidths() {
 }
 
 bool AestraContent::isBrowserVisible() const {
-    return m_fileBrowser ? m_fileBrowser->isVisible() : false;
+    return m_fileBrowser && m_browserAside.chosen(m_fileBrowser->isVisible()); // saved with the session
 }
 
 void AestraContent::setBrowserVisible(bool visible) {
-    if (m_fileBrowser) {
+    if (visible = m_browserAside.ask(visible); m_fileBrowser) {
         bool currentlyVisible = m_fileBrowser->isVisible();
         if (currentlyVisible != visible) {
             m_fileBrowser->setVisible(visible);
@@ -3615,19 +3616,10 @@ Aestra::Audio::UnitID AestraContent::resolveEditingUnitForPattern(PatternID patt
         return 0;
     }
 
-    const auto& unitManager = m_trackManager->getUnitManager();
-    for (const auto unitId : unitManager.getAllUnitIDs()) {
-        const auto* unit = unitManager.getUnit(unitId);
-        if (unit && unit->defaultPatternId == patternId) {
-            return unitId;
-        }
-    }
-
-    if (m_sequencerPanel) {
-        return m_sequencerPanel->getSelectedUnitId();
-    }
-
-    return 0;
+    const auto selected = m_sequencerPanel ? m_sequencerPanel->getSelectedUnitId() : 0;
+    const auto unit = Aestra::Audio::editingUnitForPattern(
+        m_trackManager->getUnitManager(), m_trackManager->getPatternManager().getPattern(patternId), patternId, selected);
+    return unit != 0 ? unit : selected; // an empty pattern no unit owns: the selected one, ready to write in
 }
 
 std::shared_ptr<AestraUI::FileBrowser> AestraContent::getFileBrowser() const {

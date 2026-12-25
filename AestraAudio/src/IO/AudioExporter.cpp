@@ -22,6 +22,18 @@ namespace Aestra {
 namespace Audio {
 
 static constexpr uint32_t RENDER_BLOCK_FRAMES = 4096;
+/// The engine reads automation once per block. At 4096 frames that is every 85 ms, so an export moved in slow steps behind
+/// what playback did; a song with automation is rendered in blocks as short as playback's.
+static constexpr uint32_t AUTOMATED_BLOCK_FRAMES = 256;
+
+static bool hasAutomation(TrackManager& trackManager) {
+    auto& playlist = trackManager.getPlaylistModel();
+    for (const auto& id : playlist.getLaneIDs())
+        if (const auto* lane = playlist.getLane(id))
+            for (const auto& curve : lane->automationCurves)
+                if (!curve.muted && !curve.getPoints().empty()) return true;
+    return false;
+}
 
 AudioExporter::AudioExporter(AudioEngine& engine, TrackManager& trackManager)
     : m_engine(engine)
@@ -430,12 +442,13 @@ AudioExporter::Result AudioExporter::render(const Config& config) {
     // Beat-one notes are queued before the first block, so they land on their own frame (#1442).
     m_engine.primeOfflineStart();
 
+    const uint32_t longestBlock = hasAutomation(m_trackManager) ? AUTOMATED_BLOCK_FRAMES : RENDER_BLOCK_FRAMES;
     while (framesRemaining > 0 && !shouldCancel()) {
         const uint64_t position = m_engine.getGlobalSamplePos();
         // Clamp the block so it stops exactly at the range end. Without this the
         // swap happens a whole block late and a clip starting at the boundary
         // bleeds up to RENDER_BLOCK_FRAMES of audio into the tail.
-        uint64_t blockLimit = std::min<uint64_t>(RENDER_BLOCK_FRAMES, framesRemaining);
+        uint64_t blockLimit = std::min<uint64_t>(longestBlock, framesRemaining);
         if (!sourcesSilenced && position < rangeEndSample) {
             blockLimit = std::min<uint64_t>(blockLimit, rangeEndSample - position);
         } else if (!sourcesSilenced) {
