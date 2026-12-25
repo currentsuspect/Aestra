@@ -163,8 +163,10 @@ int main() {
     }
 
     // --- D: more notes in one window than the queue holds (8191). Every note that starts also ends: the ones that did
-    // not fit used to be dropped for good, note-offs among them, and those notes rang on.
-    {
+    // not fit used to be dropped for good, note-offs among them, and those notes rang on. Then the same with a stall
+    // until those note-offs are overdue and an edit, or a tempo change, that has everything planned again.
+    enum class Then { Nothing, Edit, Retime };
+    for (const Then then : {Then::Nothing, Then::Edit, Then::Retime}) {
         TimelineClock clock{120.0};
         PatternManager patterns;
         UnitManager units;
@@ -191,7 +193,12 @@ int main() {
             engine.schedulePatternInstance(chords[static_cast<size_t>(c % kUnits)], 0.0, static_cast<uint32_t>(c + 2), 0.0, 4.0, true);
         size_t ons = 0, offs = 0, misplaced = 0;
         for (uint64_t f = 0; f < kBeat; f += kBlockSize) {
-            engine.refillWindow(f, kSampleRate, kLiveLookahead, ScheduleLoop{}.length);
+            const bool stalled = then != Then::Nothing && f > 0 && f < 4 * kBlockSize; // past the note-offs, at 6000
+            if (then != Then::Nothing && f == 4 * kBlockSize) {
+                if (then == Then::Edit) engine.patternContentEdited();
+                else engine.retimeScheduledInstances();
+            }
+            if (!stalled) engine.refillWindow(f, kSampleRate, kLiveLookahead, 0);
             for (auto& b : buffers) b.clear();
             engine.processAudio(f, kBlockSize, routes.data(), routes.size());
             for (const auto& b : buffers) {
@@ -206,7 +213,7 @@ int main() {
         std::cout << "D: " << ons << " note-ons, " << offs << " note-offs\n";
         check(ons == static_cast<size_t>(kClips * kChord), "D: every note of a very dense moment starts");
         check(offs == ons, "D: and every one of them ends");
-        check(misplaced == 0, "D: at its exact frame");
+        check(then != Then::Nothing || misplaced == 0, "D: at its exact frame");
         check(engine.getOverflowCount() > 0, "D: the fixture did fill the queue");
     }
 

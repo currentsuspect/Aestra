@@ -278,7 +278,9 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
                            m_gatedNotes.end());
         for (auto& g : m_gatedNotes) g.carried = true;
         retimed = !m_gatedNotes.empty();
+        const auto overdue = takeOverdueNoteOffsLocked(cut ? 0 : played + 1);
         m_scheduledEpoch = ticket;
+        releaseOverdueLocked(overdue, currentFrame);
     }
 
     if (currentFrame < m_lastRefillFrame) {
@@ -359,7 +361,9 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
         std::vector<ScheduledEvent> deletedOffs;
         const uint64_t playheadPass = loop.passOf(currentFrame);
         const uint64_t loopBase = loop.baseOf(playheadPass);
+        const auto overdue = takeOverdueNoteOffsLocked(currentFrame);
         invalidateQueuedEventsLocked();
+        releaseOverdueLocked(overdue, currentFrame);
         // This post-invalidation snapshot marks both the scheduling frontier and which queued
         // ONs have actually reached the audio thread before this edit.
         const uint64_t dispatched = m_dispatchedThroughFrame.load(std::memory_order_acquire);
@@ -841,6 +845,24 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
 void PatternPlaybackEngine::pushScheduledLocked(ScheduledEvent event) {
     event.epoch = m_scheduledEpoch;
     m_backlog.push_back(event);
+}
+
+// Planning afresh drops what was planned before. A note-off still waiting in the backlog past its frame is the
+// exception: its note has sounded and its gate is over, so nothing would plan that note-off again.
+std::vector<ScheduledEvent> PatternPlaybackEngine::takeOverdueNoteOffsLocked(uint64_t beforeFrame) {
+    std::vector<ScheduledEvent> overdue;
+    for (const auto& event : m_backlog)
+        if (event.epoch == m_scheduledEpoch && event.statusByte == 0x80 && event.sampleFrame < beforeFrame)
+            overdue.push_back(event);
+    m_backlog.clear();
+    return overdue;
+}
+
+void PatternPlaybackEngine::releaseOverdueLocked(const std::vector<ScheduledEvent>& noteOffs, uint64_t frame) {
+    for (auto event : noteOffs) {
+        event.sampleFrame = frame;
+        pushScheduledLocked(event);
+    }
 }
 
 // Hands the queue what it has room for, in order. The rest waits here for the next refill, which comes long before it

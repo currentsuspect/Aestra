@@ -406,6 +406,8 @@ private:
     }
     void pushScheduledLocked(ScheduledEvent event);
     void flushBacklogLocked();
+    std::vector<ScheduledEvent> takeOverdueNoteOffsLocked(uint64_t beforeFrame);
+    void releaseOverdueLocked(const std::vector<ScheduledEvent>& noteOffs, uint64_t frame);
     std::vector<ScheduledEvent> m_backlog; // planned, and not in the queue yet (scheduler thread)
 
     // RT-safe content-edit notification: set by editors (Arsenal grid, Piano Roll)
