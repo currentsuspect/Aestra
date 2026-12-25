@@ -327,10 +327,7 @@ public:
     /** @brief Schedule exactly what snapshotInstances() gave, as fresh slots (control thread). */
     void scheduleSnapshot(const std::vector<InstanceSnapshot>& instances);
 
-    /**
-     * @brief Get the number of scheduler overflows observed so far.
-     * @return Overflow counter value.
-     */
+    /** @brief How many refills had more events than the queue could take. Nothing is lost: the rest waits a refill. */
     uint32_t getOverflowCount() const { return m_overflowCounter.load(std::memory_order_relaxed); }
     /**
      * @brief Get the number of scheduled events processed so far.
@@ -408,6 +405,8 @@ private:
         }
     }
     void pushScheduledLocked(ScheduledEvent event);
+    void flushBacklogLocked();
+    std::vector<ScheduledEvent> m_backlog; // planned, and not in the queue yet (scheduler thread)
 
     // RT-safe content-edit notification: set by editors (Arsenal grid, Piano Roll)
     // when pattern notes change during playback. refillWindow pulls each instance's

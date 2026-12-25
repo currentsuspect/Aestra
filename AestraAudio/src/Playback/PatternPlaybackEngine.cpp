@@ -833,15 +833,26 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
     for (const auto& event : m_scratchEvents) {
         pushScheduledLocked(event);
     }
+    flushBacklogLocked();
     // Published last: once this equals the live epoch, the queue holds this playhead's notes.
     m_plannedEpoch.store(m_scheduledEpoch, std::memory_order_release);
 }
 
 void PatternPlaybackEngine::pushScheduledLocked(ScheduledEvent event) {
     event.epoch = m_scheduledEpoch;
-    if (!m_rtQueue.push(event)) {
-        m_overflowCounter.fetch_add(1, std::memory_order_relaxed);
+    m_backlog.push_back(event);
+}
+
+// Hands the queue what it has room for, in order. The rest waits here for the next refill, which comes long before it
+// is due: dropping it lost note-offs whose note-ons had gone out, and those notes rang on.
+void PatternPlaybackEngine::flushBacklogLocked() {
+    size_t done = 0;
+    for (; done < m_backlog.size(); ++done) {
+        const auto& event = m_backlog[done];
+        if (event.epoch == m_scheduledEpoch && !m_rtQueue.push(event)) break; // an older epoch: planned before a seek
     }
+    m_backlog.erase(m_backlog.begin(), m_backlog.begin() + static_cast<std::ptrdiff_t>(done));
+    if (!m_backlog.empty()) m_overflowCounter.fetch_add(1, std::memory_order_relaxed);
 }
 
 void PatternPlaybackEngine::processAudio(uint64_t currentFrame, int bufferSize, const UnitMidiRoute* routes,

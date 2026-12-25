@@ -162,6 +162,54 @@ int main() {
         check(firesAt(ons, static_cast<uint64_t>(1.75 * kBeat)), "C: untouched hats keep playing");
     }
 
+    // --- D: more notes in one window than the queue holds (8191). Every note that starts also ends: the ones that did
+    // not fit used to be dropped for good, note-offs among them, and those notes rang on.
+    {
+        TimelineClock clock{120.0};
+        PatternManager patterns;
+        UnitManager units;
+        PatternPlaybackEngine engine(&clock, &patterns, &units);
+        constexpr int kUnits = 100, kClips = 300, kChord = 16;
+        std::vector<MidiBuffer> buffers(kUnits);
+        std::vector<PatternPlaybackEngine::UnitMidiRoute> routes;
+        std::vector<PatternID> chords;
+        for (int u = 0; u < kUnits; ++u) {
+            const UnitID unit = units.createUnit("unit", UnitType::Sampler);
+            routes.push_back({unit, &buffers[static_cast<size_t>(u)]});
+            MidiPayload payload;
+            for (int n = 0; n < kChord; ++n) {
+                MidiNote note;
+                note.pitch = 40 + n;
+                note.durationBeats = 0.25;
+                note.velocity = 0.8f;
+                note.unitId = unit;
+                payload.notes.push_back(note);
+            }
+            chords.push_back(patterns.createMidiPattern("chord", 4.0, payload));
+        }
+        for (int c = 0; c < kClips; ++c)
+            engine.schedulePatternInstance(chords[static_cast<size_t>(c % kUnits)], 0.0, static_cast<uint32_t>(c + 2), 0.0, 4.0, true);
+        size_t ons = 0, offs = 0, misplaced = 0;
+        for (uint64_t f = 0; f < kBeat; f += kBlockSize) {
+            engine.refillWindow(f, kSampleRate, kLiveLookahead, ScheduleLoop{}.length);
+            for (auto& b : buffers) b.clear();
+            engine.processAudio(f, kBlockSize, routes.data(), routes.size());
+            for (const auto& b : buffers) {
+                for (size_t i = 0; i < b.getEventCount(); ++i) {
+                    const auto& ev = b.getEvent(i);
+                    const bool on = (ev.data[0] & 0xF0) == 0x90;
+                    ++(on ? ons : offs);
+                    if (f + ev.sampleOffset != (on ? 0 : kStep)) ++misplaced;
+                }
+            }
+        }
+        std::cout << "D: " << ons << " note-ons, " << offs << " note-offs\n";
+        check(ons == static_cast<size_t>(kClips * kChord), "D: every note of a very dense moment starts");
+        check(offs == ons, "D: and every one of them ends");
+        check(misplaced == 0, "D: at its exact frame");
+        check(engine.getOverflowCount() > 0, "D: the fixture did fill the queue");
+    }
+
     if (g_failures == 0) {
         std::cout << "PatternLateRefillTest: all checks passed\n";
         return 0;
