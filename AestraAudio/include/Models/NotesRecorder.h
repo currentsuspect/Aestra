@@ -17,9 +17,8 @@ public:
     struct Transport {
         bool armed{false};   ///< Record is on, and notes can be recorded here
         bool rolling{false};
-        uint64_t frame{0};   ///< the song position now
-        double framesPerBeat{1.0};
-        uint64_t loopEndFrame{0};
+        double beat{0.0};    ///< the song position now
+        double loopEndBeat{0.0};
     };
 
     /// The notes of a take that has just ended (possibly none), or nothing.
@@ -35,29 +34,45 @@ public:
         }
         if (!m_take) {
             stamps.setRecording(true);
-            m_take.emplace(now.framesPerBeat, now.loopEndFrame);
-            m_last = now.frame;
+            m_take.emplace(now.loopEndBeat, stamps.pass());
+            m_last = {now.beat, stamps.pass()};
         }
-        if (!running) stamps.setRecording(false);
-        while (stamps.pop(ev)) {
+        if (!running && !m_ending) {
+            stamps.setRecording(false);
+            m_ending = true;
+            // Stop may already have moved the playhead back, so that take ends where it was last seen rolling.
+            if (now.rolling) m_last = {now.beat, stamps.pass()};
+        }
+        // The last note may still be on its way in; it belongs to this take, so finish on a later frame.
+        const bool complete = m_ending && stamps.settled();
+        // At most a queue-full a frame. Once recording is off nothing is added, so that is all of it.
+        for (uint32_t n = 0; n < LiveNoteStamps::kCapacity && stamps.pop(ev); ++n) {
             m_take->add(ev);
-            m_last = ev.frame;
+            if (ev.pass > m_last.pass || (ev.pass == m_last.pass && ev.beat > m_last.beat)) m_last = {ev.beat, ev.pass};
         }
-        if (running) {
-            m_last = now.frame;
-            return std::nullopt;
-        }
-        // Stop may already have moved the playhead back, so the take ends where it was last seen rolling.
-        auto notes = m_take->finish(m_last);
+        if (!m_ending) m_last = {now.beat, stamps.pass()};
+        if (!complete) return std::nullopt;
+        auto notes = m_take->finish(m_last.beat, m_last.pass);
         m_take.reset();
+        m_ending = false;
         return notes;
+    }
+
+    /// Forget the take: the song it was played over is gone.
+    void discard(LiveNoteStamps& stamps) {
+        stamps.setRecording(false);
+        for (StampedMidiEvent ev; stamps.pop(ev);) {}
+        m_take.reset();
+        m_ending = false;
     }
 
     bool running() const { return m_take.has_value(); }
 
 private:
     std::optional<LiveNoteTake> m_take;
-    uint64_t m_last{0};
+    struct Place { double beat{0.0}; uint32_t pass{0}; };
+    Place m_last;
+    bool m_ending{false};
 };
 
 } // namespace Aestra::Audio

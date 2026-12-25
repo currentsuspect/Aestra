@@ -125,6 +125,7 @@ enum class PlaybackScope {
  */
 class AestraContent : public AestraUI::NUIComponent {
 public:
+    void discardNotesTake(); ///< the project is being replaced: its take goes with it
     /** @brief Create the main application workspace component. */
     AestraContent();
     /** @brief Tear down the workspace and owned panels. */

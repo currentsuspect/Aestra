@@ -47,6 +47,12 @@ bool AestraContent::canRecordNotes() const {
            !m_trackManager->isPatternMode();
 }
 
+void AestraContent::discardNotesTake() {
+    if (m_audioEngine) m_notesRecorder.discard(m_audioEngine->liveNoteStamps());
+    if (m_trackManager) m_trackManager->setNotesTakeRunning(false);
+    m_notesPunch = {};
+}
+
 void AestraContent::updateNotesRecording() {
     if (!m_trackManager || !m_audioEngine) return;
     auto& tm = *m_trackManager;
@@ -56,17 +62,20 @@ void AestraContent::updateNotesRecording() {
     NotesRecorder::Transport now;
     now.armed = tm.isRecordArmed() && !tm.isPatternMode();
     now.rolling = m_audioEngine->isTransportPlaying();
-    now.frame = m_audioEngine->getGlobalSamplePos();
-    now.framesPerBeat = rate * 60.0 / bpm;
-    now.loopEndFrame = static_cast<uint64_t>(std::max(0.0, tm.getTimelineLoopEndBeat()) * now.framesPerBeat);
+    // The engine's own tempo: its position is in frames of that one, and a tempo edit reaches it a block later.
+    now.beat = static_cast<double>(m_audioEngine->getGlobalSamplePos()) * std::max(1.0f, m_audioEngine->getBPM()) / (60.0 * rate);
+    now.loopEndBeat = std::max(0.0, tm.getTimelineLoopEndBeat());
     const bool wasRunning = m_notesRecorder.running();
     auto played = m_notesRecorder.update(m_audioEngine->liveNoteStamps(), now);
     if (!played) {
         // Fixed when the take starts, as it is for audio: moving the region mid-take does not change this take.
-        if (!wasRunning && m_notesRecorder.running())
+        if (!wasRunning && m_notesRecorder.running()) {
+            tm.setNotesTakeRunning(true);
             m_notesPunch = tm.isPunchEnabled() ? PunchWindow{tm.getTimelineLoopStartBeat(), tm.getTimelineLoopEndBeat()} : PunchWindow{};
+        }
         return;
     }
+    tm.setNotesTakeRunning(false);
     const uint32_t lost = m_audioEngine->liveNoteStamps().takeLost();
     if (played->empty()) {
         if (tm.hasArmedTracks()) return;

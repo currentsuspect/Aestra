@@ -83,7 +83,7 @@ bool TrackManager::beginLoopRecordSession() {
 void TrackManager::changeLoopAfterTake(std::function<void()> apply) {
     {
         std::lock_guard<std::mutex> lock(m_recordingMutex);
-        if (m_loopTake.on) {
+        if (m_loopTake.on || m_notesTake) {
             m_loopChange = std::move(apply);
             return;
         }
@@ -97,10 +97,20 @@ LoopTake TrackManager::endLoopTake() {
     {
         std::lock_guard<std::mutex> lock(m_recordingMutex);
         finished = std::exchange(m_loopTake, {});
-        change = std::exchange(m_loopChange, nullptr);
+        if (!m_notesTake) change = std::exchange(m_loopChange, nullptr);
     }
     if (change) change();
     return finished;
+}
+
+void TrackManager::setNotesTakeRunning(bool running) {
+    std::function<void()> change;
+    {
+        std::lock_guard<std::mutex> lock(m_recordingMutex);
+        m_notesTake = running;
+        if (!running && !m_loopTake.on) change = std::exchange(m_loopChange, nullptr);
+    }
+    if (change) change();
 }
 
 void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture& capture, double fallbackStartBeat,
@@ -269,7 +279,7 @@ bool TrackManager::commitRecordedTake(std::vector<float> samples, uint32_t chann
     punch.trim(clip, m_playlistModel.getBPM());
     // A punched take plays over what the track had there, as part of the same undo step.
     const auto playPunch = [&](PlaylistLaneID lane) -> std::shared_ptr<ICommand> {
-        const auto steps = playPunchOverTrack(*this, track.trackId, lane, clip.startBeat, clip.endBeat());
+        const auto steps = playPunchOverTrack(*this, track.trackId, lane, clip.id, clip.startBeat, clip.endBeat());
         if (steps.empty()) return nullptr;
         auto all = std::make_shared<CommandTransaction>("Punch");
         for (const auto& step : steps) all->add(step);

@@ -34,7 +34,7 @@ inline int fromSaved(double saved, int fallback) noexcept {
 }
 
 /** One frame of what @p selection hears, from interleaved hardware input. A pair whose right input is missing (another
- *  interface is plugged in) plays its left on both sides. False when the selection hears nothing. Realtime-safe. */
+ *  interface is plugged in) plays its left on both sides. A sample that is not a number is silence. Realtime-safe. */
 struct Frame {
     float left = 0.0f;
     float right = 0.0f;
@@ -46,15 +46,16 @@ constexpr bool isHeard(int selection, int inputs) noexcept {
 }
 inline Frame read(const float* frame, int selection, int inputs) noexcept {
     if (!isHeard(selection, inputs)) return {};
+    const auto clean = [frame](int ch) { return std::isfinite(frame[ch]) ? frame[ch] : 0.0f; };
     if (selection == kAuto) {
         float sum = 0.0f;
-        for (int ch = 0; ch < inputs; ++ch) sum += frame[ch];
+        for (int ch = 0; ch < inputs; ++ch) sum += clean(ch);
         sum *= 1.0f / static_cast<float>(inputs);
         return {sum, sum};
     }
-    if (!isStereoPair(selection)) return {frame[selection], frame[selection]};
+    if (!isStereoPair(selection)) return {clean(selection), clean(selection)};
     const int left = pairLeft(selection);
-    return {frame[left], frame[left + 1 < inputs ? left + 1 : left]};
+    return {clean(left), clean(left + 1 < inputs ? left + 1 : left)};
 }
 
 } // namespace InputSelection

@@ -104,9 +104,9 @@ void run(bool patternMode) {
     require(second > on && off > second, "the song did not roll");
 
     const double framesPerBeat = sampleRate * 60.0 / 120.0;
-    LiveNoteTake take(framesPerBeat, 0);
+    LiveNoteTake take(0.0, stamps.pass());
     while (stamps.pop(ev)) take.add(ev);
-    const auto notes = take.finish(engine.getGlobalSamplePos());
+    const auto notes = take.finish(engine.getGlobalSamplePos() / framesPerBeat, stamps.pass());
     check(notes.size() == 2, "both notes are kept, and one for a sound that is not there is not");
     if (notes.size() == 2) {
         const double oneBlock = blockSize / framesPerBeat;
@@ -116,6 +116,23 @@ void run(bool patternMode) {
         check(isClose(notes[0].startBeat + notes[0].durationBeats, off), "and it lasts as long as the key was down");
     }
     check(stamps.takeLost() == 0, "nothing was lost");
+    if (patternMode) return;
+
+    // The same beat, before and after a tempo change; and a loop going round is counted.
+    const uint64_t half = engine.getGlobalSamplePos() * 2;
+    engine.setBPM(60.0f);
+    engine.setGlobalSamplePos(half);
+    render(2);
+    const double beat = static_cast<double>(engine.getGlobalSamplePos()) / sampleRate;
+    engine.postLiveMidiEvent(unitId, 0x90, 72, 100);
+    render(1);
+    check(stamps.pop(ev) && std::fabs(ev.beat - beat) < 0.05, "after a tempo change a note is still on the beat it was played");
+    const uint32_t pass = stamps.pass();
+    engine.setLoopRegion(0.0, 1.0);
+    engine.setLoopEnabled(true);
+    engine.setGlobalSamplePos(sampleRate / 2);
+    render(sampleRate / blockSize);
+    check(stamps.pass() == pass + 1, "the loop going round once is counted once");
 }
 } // namespace
 

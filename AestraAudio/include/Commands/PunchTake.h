@@ -12,10 +12,10 @@
 
 namespace Aestra::Audio {
 
-/// After a punched take landed on `takeLane`: the steps, already run, that make the track play it over what was there.
+/// After a punched take landed on `takeLane` as `take`: the steps, already run, that make the track play it over what was there.
 /// Empty when nothing of the track's plays under it. The caller puts them in the same undo step as the take.
 inline std::vector<std::shared_ptr<ICommand>> playPunchOverTrack(TrackManager& tracks, uint64_t trackId,
-                                                                 PlaylistLaneID takeLane, double from, double to) {
+                                                                 PlaylistLaneID takeLane, ClipInstanceID take, double from, double to) {
     std::vector<std::shared_ptr<ICommand>> steps;
     Track* track = tracks.getTrack(trackId);
     if (!track) return steps;
@@ -32,13 +32,13 @@ inline std::vector<std::shared_ptr<ICommand>> playPunchOverTrack(TrackManager& t
         bool under = false;
         std::vector<PlaylistLaneID> order;
         for (const auto& id : track->laneIds)
-            if (id != track->activeLaneId && id != takeLane) order.push_back(id);
-        if (track->activeLaneId != takeLane) order.push_back(track->activeLaneId);
+            if (id != track->activeLaneId) order.push_back(id);
+        order.push_back(track->activeLaneId);
         for (const auto& id : order) {
             const PlaylistLane* lane = playlist.getLane(id);
             if (!lane || lane->muted) continue;
             for (const ClipInstance& clip : lane->clips) {
-                if (clip.edits.muted) continue;
+                if (clip.edits.muted || clip.id == take) continue; // the lane may hold earlier takes too
                 heard.push_back({clip.startBeat, clip.endBeat(), id});
                 under = under || (clip.startBeat < to - kCompEpsilon && clip.endBeat() > from + kCompEpsilon);
             }

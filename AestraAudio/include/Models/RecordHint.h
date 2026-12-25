@@ -12,10 +12,11 @@
 
 namespace Aestra::Audio {
 
-inline std::string recordInputName(int selection) {
+inline std::string recordInputName(int selection, int inputs) {
     if (selection == InputSelection::kAuto) return "all inputs";
     if (!InputSelection::isStereoPair(selection)) return "input " + std::to_string(selection + 1);
     const int left = InputSelection::pairLeft(selection);
+    if (left + 1 >= inputs) return "input " + std::to_string(left + 1); // its other side is not there: heard on both
     return "inputs " + std::to_string(left + 1) + "+" + std::to_string(left + 2);
 }
 
@@ -28,7 +29,7 @@ inline std::string recordHint(TrackManager& tm, const UnitInfo* sound) {
         const auto* channel = tm.getChannelById(track->channelId);
         const int input = channel ? channel->getInputChannelIndex() : InputSelection::kNone;
         if (InputSelection::isHeard(input, tm.getInputChannelCount())) {
-            audio.push_back(track->name + " from " + recordInputName(input));
+            audio.push_back(track->name + " from " + recordInputName(input, tm.getInputChannelCount()));
         } else {
             deaf = track->name;
         }

@@ -174,6 +174,32 @@ void whileLooping() {
     check(s.heard().size() == 1, "one of them is heard");
 }
 
+void intoALaneWithRoom() {
+    std::cout << "[7] the take lands on a lane that already plays something earlier: that is still heard\n";
+    Session s(false);
+    auto& playlist = s.tm->getPlaylistModel();
+    s.record(6.0);
+    const PlaylistLaneID own = s.tm->getTrack(s.track)->activeLaneId;
+    const ClipInstance whole = playlist.getLane(own)->clips.front();
+    const PlaylistLaneID other = playlist.createLane("Other");
+    s.tm->attachLaneToTrack(s.track, other);
+    ClipInstance under = whole;
+    under.id = ClipInstanceID::generate();
+    under.startBeat = 4.0;
+    under.durationBeats = 4.0;
+    playlist.addClip(other, under);
+    ClipInstance start = whole;
+    start.id = ClipInstanceID::generate();
+    start.durationBeats = 2.0;
+    playlist.removeClip(whole.id);
+    playlist.addClip(own, start); // beats 0 to 2, with room for the punch after it
+    s.tm->setPunchEnabled(true);
+    s.record(6.0);
+    const auto h = s.heard();
+    check(h.size() == 2 && isClose(h[0].from, 0.0) && isClose(h[0].to, 2.0) && isClose(h[1].from, 4.0) && isClose(h[1].to, 8.0),
+          "the start, then the punch (" + std::to_string(h.size()) + " pieces)");
+}
+
 } // namespace
 
 int main() {
@@ -185,6 +211,7 @@ int main() {
     overAnOldTake();
     twice();
     whileLooping();
+    intoALaneWithRoom();
     std::cout << (g_failures ? "FAILED\n" : "All punch tests passed.\n");
     return g_failures ? 1 : 0;
 }

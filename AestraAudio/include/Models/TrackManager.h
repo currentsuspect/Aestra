@@ -1456,6 +1456,7 @@ public:
     void setOnPunchMissed(std::function<void()> callback) { m_onPunchMissed = std::move(callback); }
     /// Moves the engine's loop now, or when the take going round it ends.
     void changeLoopAfterTake(std::function<void()> apply);
+    void setNotesTakeRunning(bool running); ///< a take of notes keeps its loop too, with no audio track armed
     void setTransportLoopRegion(double startBeats, double endBeats, bool enabled) {
         m_timelineLoopStart.store(startBeats, std::memory_order_relaxed);
         m_timelineLoopEnd.store(endBeats, std::memory_order_relaxed);
@@ -2609,6 +2610,7 @@ private:
     std::function<void()> m_onPunchMissed;
     std::atomic<bool> m_loopRecordEnabled{false}; // the switch
     LoopTake m_loopTake;                          // this take (m_recordingMutex)
+    bool m_notesTake{false};                      // notes are being recorded (m_recordingMutex)
     std::function<void()> m_loopChange;           // the engine's new loop, waiting for it to end (m_recordingMutex)
     std::atomic<double> m_patternLoopStart{0.0};
     std::atomic<double> m_patternLoopEnd{0.0};
@@ -2628,7 +2630,7 @@ private:
     std::atomic<bool> m_recordingCaptureAccepting{false};
     bool m_recordingState{false}; // last pushed SetRecording value
     std::atomic<bool> m_recordingStateDirty{false}; // a rejected SetRecording is resent on resync
-    std::array<std::atomic<float>, 8> m_inputPeaks{};
+    std::array<std::atomic<float>, 128> m_inputPeaks{};
     std::array<RtInputMonitorRoute, 32> m_inputMonitorSnapshots[2]{};
     std::array<std::atomic<uint32_t>, 2> m_inputMonitorRouteCounts{};
     std::atomic<uint32_t> m_activeInputMonitorSnapshot{0};

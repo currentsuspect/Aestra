@@ -52,6 +52,8 @@ int main() {
     tm = song();
     armed(*tm, "Guitar", InputSelection::stereoPair(1));
     says(recordHint(*tm, nullptr), "Record Guitar from inputs 2+3");
+    tm->setInputChannelCount(2);
+    says(recordHint(*tm, nullptr), "Record Guitar from input 2"); // input 3 is not there: it is heard on both sides
     tm = song();
     armed(*tm, "Room", InputSelection::kAuto);
     says(recordHint(*tm, nullptr), "Record Room from all inputs");

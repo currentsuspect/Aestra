@@ -9,10 +9,11 @@
 
 namespace Aestra::Audio {
 
-/// One live MIDI event, stamped with the song position it sounded at.
+/// One live MIDI event, stamped with where in the song it sounded. In beats: a tempo change moves every frame.
 struct StampedMidiEvent {
     uint64_t unitId{0};
-    uint64_t frame{0};
+    double beat{0.0};
+    uint32_t pass{0}; ///< how many times the loop had gone round by then
     uint8_t status{0}, data1{0}, data2{0};
 };
 
@@ -22,19 +23,25 @@ struct StampedMidiEvent {
  */
 class LiveNoteStamps {
 public:
-    /// Control thread. The recorder pops what is left from an earlier take before it starts the next.
-    void setRecording(bool on) noexcept { m_on.store(on, std::memory_order_release); }
+    static constexpr uint32_t kCapacity = 4096; // popped every UI frame; this covers a UI stalled for seconds
 
-    /// Audio thread: keep `ev`, sounding at song position `frame`, if a take is running and the song rolls.
-    void stamp(const LiveMidiQueue::Event& ev, bool rolling, uint64_t frame) noexcept {
-        if (!rolling || !m_on.load(std::memory_order_acquire)) return;
-        const uint32_t head = m_head.load(std::memory_order_relaxed), next = (head + 1) & (kCapacity - 1);
-        if (next == m_tail.load(std::memory_order_acquire)) {
-            m_lost.fetch_add(1, std::memory_order_relaxed);
-            return;
-        }
-        m_events[head] = {ev.unitId, frame, ev.status, ev.data1, ev.data2};
-        m_head.store(next, std::memory_order_release);
+    /// Control thread. The recorder pops what is left from an earlier take before it starts the next.
+    void setRecording(bool on) noexcept { m_on.store(on, std::memory_order_seq_cst); }
+
+    /// Control thread, after setRecording(false): false while the audio thread is still putting one last event in.
+    bool settled() const noexcept { return !m_stamping.load(std::memory_order_seq_cst); }
+
+    /// Audio thread: the playhead went from the loop end to its start.
+    void loopWrapped() noexcept { m_pass.fetch_add(1, std::memory_order_release); }
+    uint32_t pass() const noexcept { return m_pass.load(std::memory_order_acquire); }
+
+    /// Audio thread: keep `ev`, sounding at song position `beat`, if a take is running and the song rolls.
+    void stamp(const LiveMidiQueue::Event& ev, bool rolling, double beat) noexcept {
+        if (!rolling) return;
+        // Raised before m_on is read (both seq_cst), so a take that switched it off either stops this event or sees it coming.
+        m_stamping.store(true, std::memory_order_seq_cst);
+        if (m_on.load(std::memory_order_seq_cst)) push(ev, beat);
+        m_stamping.store(false, std::memory_order_seq_cst);
     }
 
     /// Control thread. False when there is nothing waiting.
@@ -50,10 +57,20 @@ public:
     uint32_t takeLost() noexcept { return m_lost.exchange(0, std::memory_order_relaxed); }
 
 private:
-    static constexpr uint32_t kCapacity = 4096; // popped every UI frame; this covers a UI stalled for seconds
+    void push(const LiveMidiQueue::Event& ev, double beat) noexcept {
+        const uint32_t head = m_head.load(std::memory_order_relaxed), next = (head + 1) & (kCapacity - 1);
+        if (next == m_tail.load(std::memory_order_acquire)) {
+            m_lost.fetch_add(1, std::memory_order_relaxed);
+            return;
+        }
+        m_events[head] = {ev.unitId, beat, m_pass.load(std::memory_order_relaxed), ev.status, ev.data1, ev.data2};
+        m_head.store(next, std::memory_order_release);
+    }
+
     std::array<StampedMidiEvent, kCapacity> m_events{};
     std::atomic<uint32_t> m_head{0}, m_tail{0}, m_lost{0};
-    std::atomic<bool> m_on{false};
+    std::atomic<uint32_t> m_pass{0};
+    std::atomic<bool> m_on{false}, m_stamping{false};
 };
 
 } // namespace Aestra::Audio

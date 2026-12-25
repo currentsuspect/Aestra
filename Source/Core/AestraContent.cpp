@@ -3760,6 +3760,7 @@ void AestraContent::resetToDefaultProject() {
     // Every caller replaces the project wholesale, so nothing of the old one
     // survives: clips, patterns, Arsenal units, tracks and the undo history
     // (which must go before the channels it refers to, #611).
+    discardNotesTake();
     Aestra::Audio::clearProjectContent(*m_trackManager);
 
     // Recreate the defaults a fresh launch has: one track and its mixer channel, then the Arsenal's

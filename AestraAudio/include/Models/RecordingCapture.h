@@ -42,12 +42,11 @@ struct RecordingCapture {
     void append(const float* input, uint32_t from, uint32_t to, int inputs) noexcept {
         size_t head = headIndex.load(std::memory_order_relaxed);
         size_t held = size.load(std::memory_order_relaxed);
-        const auto clean = [](float v) { return std::isfinite(v) ? v : 0.0f; };
         for (uint32_t f = from; f < to; ++f) {
             const auto heard = InputSelection::read(input + static_cast<size_t>(f) * static_cast<size_t>(inputs), inputIndex, inputs);
             const size_t at = ((head + held) % capacity) * channels;
-            samples[at].store(clean(heard.left), std::memory_order_relaxed);
-            if (channels == 2) samples[at + 1].store(clean(heard.right), std::memory_order_relaxed);
+            samples[at].store(heard.left, std::memory_order_relaxed);
+            if (channels == 2) samples[at + 1].store(heard.right, std::memory_order_relaxed);
             // Wrapping is normal: the take stream has already drained these frames to memory and disk.
             if (held < capacity) ++held;
             else head = (head + 1) % capacity;

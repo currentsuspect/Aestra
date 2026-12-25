@@ -566,6 +566,8 @@ void AudioEngine::drainLiveMidi(PatternPlaybackEngine::UnitMidiRoute* routes, si
         }
         return;
     }
+    const double songBeat = static_cast<double>(m_globalSamplePos.load(std::memory_order_relaxed)) * std::max(1.0f, m_metronomeEngine.getBPM()) /
+                            (60.0 * std::max(1u, m_sampleRate.load(std::memory_order_relaxed)));
     const bool rolling = m_transportPlaying.load(std::memory_order_relaxed); // addEvent caps itself; nothing allocates
     for (auto* queue : queues) {
         for (uint32_t n = 0; n < LiveMidiQueue::kCapacity && queue->pop(ev); ++n) {
@@ -574,7 +576,7 @@ void AudioEngine::drainLiveMidi(PatternPlaybackEngine::UnitMidiRoute* routes, si
                     const uint8_t data[3] = {ev.status, ev.data1, ev.data2};
                     // Offset 0: live events sound at the start of the block they were drained in (one block at worst).
                     routes[i].midiBuffer->addEvent(0, data, 3);
-                    m_liveNoteStamps.stamp(ev, rolling, m_globalSamplePos.load(std::memory_order_relaxed));
+                    m_liveNoteStamps.stamp(ev, rolling, songBeat);
                     break;
                 }
             }
@@ -1246,6 +1248,7 @@ int AudioEngine::processBlockWithinCapacity(float* outputBuffer, const float* in
                 if (patternMode || isPlaying) {
                     m_patternLoopIteration.fetch_add(1, std::memory_order_release);
                 }
+                m_liveNoteStamps.loopWrapped();
                 if (!patternMode && isPlaying) {
                     resetCachedSamplerVoicesRt(true); // notes held at the wrap must not ring into the loop top
                 }

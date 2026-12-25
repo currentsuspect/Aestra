@@ -14,6 +14,7 @@
 #include <cmath>
 #include <filesystem>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <string>
 #include <thread>
@@ -157,6 +158,15 @@ int main() {
         float out[4] = {};
         tm->mixInputMonitoring(in, out, 2, 2);
         check(out[0] == 0.5f && out[1] == -0.25f && out[2] == 0.1f && out[3] == 0.2f, "each side is heard on its own side");
+        const float broken[4] = {std::numeric_limits<float>::quiet_NaN(), 0.25f, 0.5f, std::numeric_limits<float>::infinity()};
+        float clean[4] = {};
+        tm->mixInputMonitoring(broken, clean, 2, 2);
+        check(clean[0] == 0.0f && clean[1] == 0.25f && clean[2] == 0.5f && clean[3] == 0.0f, "a broken sample is silence, on its own side only");
+        tm->setInputChannelCount(18);
+        std::vector<float> wide(18, 0.0f);
+        wide[8] = 0.5f;
+        tm->updateInputDiagnostics(wide.data(), 1);
+        check(tm->getInputPeak(8) == 0.5f && tm->getInputPeak(9) == 0.0f, "inputs 9+10 have a meter too");
     }
 
     std::cout << "[7] a crash mid-take: the unfinished file is stereo and comes back stereo\n";
