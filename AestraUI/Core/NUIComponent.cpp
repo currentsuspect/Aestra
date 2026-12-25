@@ -1098,27 +1098,35 @@ void NUIComponent::renderGlobalTooltip(NUIRenderer& renderer, const NUIRect& vie
     const float padY = 6.0f;
     const float fontSize = props.fontSizeS;
     const float keySize = props.fontSizeXS;
-    const TooltipParts parts = splitTooltipShortcut(s_tooltipState.text);
+    // "Stretch (5)\nLonger or shorter": the name and its key, then a quieter line saying what it does.
+    const auto lineBreak = s_tooltipState.text.find('\n');
+    const std::string detail = lineBreak == std::string::npos ? std::string() : s_tooltipState.text.substr(lineBreak + 1);
+    const TooltipParts parts = splitTooltipShortcut(s_tooltipState.text.substr(0, lineBreak));
+    const auto detailSize = detail.empty() ? NUISize{} : renderer.measureText(detail, keySize);
     const auto labelSize = renderer.measureText(parts.label, fontSize);
     float keyW = 0.0f;
     if (!parts.key.empty())
         keyW = renderer.measureText(parts.key, keySize).width + 10.0f;
     const float gap = parts.key.empty() ? 0.0f : 8.0f;
-    const float h = std::max(labelSize.height, keySize + 6.0f) + padY * 2.0f;
-    const float w = labelSize.width + gap + keyW + padX * 2.0f;
+    const float nameH = std::max(labelSize.height, keySize + 6.0f) + padY * 2.0f;
+    const float h = nameH + (detail.empty() ? 0.0f : detailSize.height + padY - 2.0f);
+    const float w = std::max(labelSize.width + gap + keyW, detailSize.width) + padX * 2.0f;
 
     const NUIRect tipRect = calculateTooltipBounds(s_tooltipState.anchor, {w, h}, viewport);
     renderer.setOpacity(alpha);
     Depth::floatingCard(renderer, tipRect, 8.0f, props.surfaceRaised);
-    const NUIRect labelRect{tipRect.x + padX, tipRect.y, labelSize.width, tipRect.height};
+    const NUIRect labelRect{tipRect.x + padX, tipRect.y, labelSize.width, nameH};
     renderer.drawTextCentered(parts.label, labelRect, fontSize, props.textPrimary);
     if (!parts.key.empty()) {
         const float tagH = keySize + 6.0f;
-        const NUIRect tag{labelRect.right() + gap, tipRect.y + (tipRect.height - tagH) * 0.5f, keyW, tagH};
+        const NUIRect tag{labelRect.right() + gap, tipRect.y + (nameH - tagH) * 0.5f, keyW, tagH};
         renderer.fillRoundedRect(tag, Depth::Radius::small, props.backgroundPrimary);
         renderer.drawInnerShadow(tag, Depth::Radius::small, 1.0f, 1.0f, props.neuLo);
         renderer.drawTextCentered(parts.key, tag, keySize, props.textSecondary);
     }
+    if (!detail.empty())
+        renderer.drawTextCentered(detail, {tipRect.x + padX, tipRect.y + nameH - 4.0f, detailSize.width, detailSize.height}, keySize,
+                                  props.textSecondary);
     renderer.setOpacity(1.0f);
 }
 

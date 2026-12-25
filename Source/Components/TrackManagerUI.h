@@ -37,6 +37,7 @@
 #include "TrackManagerUIMath.h"
 #include "WaveformCache.h"
 
+#include <array>
 #include <atomic>
 #include <functional>
 #include <memory>
@@ -68,7 +69,9 @@ enum class PlaylistTool {
     Draw,        // Draw automation/MIDI
     Erase,       // Erase clips/notes
     Mute,        // Click to mute clips
-    Slip         // Adjust content within clip bounds
+    Slip,        // Move the sound inside a clip; the clip stays
+    Stretch,     // Drag a clip's end: longer or shorter, same audio
+    Brush        // Hold and drag: copies end to end
 };
 
 /**
@@ -666,6 +669,39 @@ private:
     // Animation state
     float m_menuIconRotation = 0.0f;
     float m_menuIconTargetRotation = 0.0f;
+
+    // The strip along the bottom: Stretch, Brush, Slip, Erase, and the active one's options (TrackManagerUIClipTools.cpp).
+    // One gesture at a time, begun on a track row and owning the pointer until release.
+    struct ClipToolStroke {
+        bool active = false;
+        ClipInstance clip;       // as it was at the press; for Brush, what is being painted
+        PlaylistLaneID lane;
+        ::AestraUI::NUIRect row; // window space: where the ghosts are drawn
+        double pressBeat = 0.0, beat = 0.0;
+        double from = 0.0;       // Brush: the first copy
+        bool leftEnd = false;    // Stretch: which end was taken
+        bool audio = false;
+        ::AestraUI::NUIPoint last; // Erase: where the pointer was, so a fast sweep skips nothing
+        std::vector<ClipInstanceID> crossed; // Erase: goes on release, all in one step
+    };
+    ClipToolStroke m_stroke;
+    bool m_stretchKeepsPitch = true;
+    std::array<::AestraUI::NUIRect, 4> m_stripToolBounds;
+    ::AestraUI::NUIRect m_keepPitchBounds;
+    int m_stripHover = -1; // a tool's index, 4 = Keep pitch
+    ::AestraUI::NUISlidingIndicator m_stripIndicator;
+    std::array<std::shared_ptr<::AestraUI::NUIIcon>, 4> m_stripIcons;
+    float toolStripHeight() const;
+    ::AestraUI::NUIRect toolStripBounds() const;
+    static int stripIndexOf(PlaylistTool tool); // -1: a tool of the top row
+    void updateToolStripBounds();
+    void renderToolStrip(::AestraUI::NUIRenderer& renderer);
+    void renderClipToolStroke(::AestraUI::NUIRenderer& renderer);
+    bool handleToolStripMouse(const ::AestraUI::NUIMouseEvent& event);
+    bool beginClipToolStroke(const ::AestraUI::NUIMouseEvent& event);
+    void continueClipToolStroke(const ::AestraUI::NUIMouseEvent& event);
+    void endClipToolStroke(bool commit);
+    void clipToolChangedSong();
 
     ::AestraUI::NUIRect m_menuIconBounds;
     ::AestraUI::NUIRect m_selectToolBounds;

@@ -220,6 +220,18 @@ target_include_directories(TempoFollowTest PRIVATE
 add_test(NAME TempoFollowTest COMMAND TempoFollowTest)
 set_tests_properties(TempoFollowTest PROPERTIES TIMEOUT 120 LABELS "audio;model;tempo;contract:durability")
 
+# The timeline tools: Stretch keeps the audio and the far end, Slip keeps the clip, Brush never overlaps.
+add_executable(ClipToolsTest AestraAudio/ClipToolsTest.cpp)
+target_link_libraries(ClipToolsTest PRIVATE AestraAudio)
+target_include_directories(ClipToolsTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME ClipToolsTest COMMAND ClipToolsTest)
+set_tests_properties(ClipToolsTest PROPERTIES TIMEOUT 120 LABELS "audio;model;tempo;contract:durability")
+
 # setBPM re-derived an audio clip's beat span without the varispeed, so a project load flattened every stretched clip.
 add_executable(SetBpmKeepsClipStretchTest AestraAudio/SetBpmKeepsClipStretchTest.cpp)
 target_link_libraries(SetBpmKeepsClipStretchTest PRIVATE AestraAudio)

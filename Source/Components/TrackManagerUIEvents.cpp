@@ -56,6 +56,10 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     if (m_marquee.active()) {
         return handleSelectionBoxMouse(event, localPos);
     }
+    if (m_stroke.active) { // Stretch, Brush, Slip or Erase under way: the same rule
+        continueClipToolStroke(event);
+        return true;
+    }
     // An open track rename takes its own clicks; a press elsewhere commits it and goes on as usual.
     if (m_trackRename.onMouseEvent(event)) {
         repaint();
@@ -135,6 +139,10 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         return true;
     }
 
+    if (handleToolStripMouse(event)) {
+        return true;
+    }
+
     // === DROPDOWNS removed (now via Context Menu) ===
 
     // Handle toolbar clicks (icons only, not dropdowns - they handled themselves above)
@@ -179,6 +187,10 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             return true;
         }
         updateInstantClipDrag(event.position);
+        return true;
+    }
+
+    if (beginClipToolStroke(event)) {
         return true;
     }
 
@@ -320,6 +332,7 @@ void TrackManagerUI::updateToolbarHover(const AestraUI::NUIMouseEvent& event) {
         bool oldFollowHovered = m_followPlayheadHovered;
         const bool oldMuteHovered = m_muteToolHovered;
         const bool oldBoardHovered = m_muteToolHovered || m_snapHovered || m_fitSongHovered;
+        const bool oldSnapHovered = m_snapHovered, oldFitHovered = m_fitSongHovered;
         m_muteToolHovered = m_muteToolBounds.contains(event.position);
         m_snapHovered = m_snapBounds.contains(event.position);
         m_fitSongHovered = m_fitSongBounds.contains(event.position);
@@ -334,26 +347,32 @@ void TrackManagerUI::updateToolbarHover(const AestraUI::NUIMouseEvent& event) {
 
         // Toolbar Tooltips
         bool anyToolbarHovered = m_menuHovered || m_selectToolHovered || m_splitToolHovered ||
-                                 m_multiSelectToolHovered || m_paintToolHovered || m_followPlayheadHovered || m_muteToolHovered;
+                                 m_multiSelectToolHovered || m_paintToolHovered || m_followPlayheadHovered || m_muteToolHovered ||
+                                 m_snapHovered || m_fitSongHovered;
         bool anyOldHovered = oldMenuHovered || oldSelectHovered || oldSplitHovered ||
-                             oldMultiSelectHovered || oldPaintHovered || oldFollowHovered || oldMuteHovered;
+                             oldMultiSelectHovered || oldPaintHovered || oldFollowHovered || oldMuteHovered ||
+                             oldSnapHovered || oldFitHovered;
 
-        if (m_toolbarBounds.contains(event.position) && anyToolbarHovered) {
+        if (anyToolbarHovered) {
             std::string tooltipText;
             if (m_menuHovered && !oldMenuHovered)
-                tooltipText = "Menu";
+                tooltipText = "Timeline menu\nLoop, snap and Audition";
             else if (m_selectToolHovered && !oldSelectHovered)
-                tooltipText = "Select (1)";
+                tooltipText = "Select (1)\nPick, move and trim clips";
             else if (m_splitToolHovered && !oldSplitHovered)
-                tooltipText = "Split: click a clip to cut it at the line (3)";
+                tooltipText = "Split (3)\nClick a clip to cut it at the line";
             else if (m_muteToolHovered && !oldMuteHovered)
-                tooltipText = "Mute: click a clip to silence it, drag to sweep; Alt+Click does it with any tool (4)";
+                tooltipText = "Mute (4)\nClick or sweep clips to silence them; Alt+Click with any tool";
             else if (m_multiSelectToolHovered && !oldMultiSelectHovered)
                 tooltipText = "Multi-select tool";
             else if (m_paintToolHovered && !oldPaintHovered)
-                tooltipText = "Draw: click empty grid to stamp the copied clip (2)";
+                tooltipText = "Draw (2)\nClick the grid to place the copied clip once";
             else if (m_followPlayheadHovered && !oldFollowHovered)
-                tooltipText = "Follow playhead";
+                tooltipText = "Follow playhead\nThe view moves with the song; right-click to choose how";
+            else if (m_snapHovered && !oldSnapHovered)
+                tooltipText = "Snap\nThe grid that clips and edits line up to";
+            else if (m_fitSongHovered && !oldFitHovered)
+                tooltipText = "Fit song\nZoom so the whole song is in view";
             if (!tooltipText.empty()) {
                 AestraUI::NUIComponent::showRemoteTooltip(tooltipText, event.position, this);
             }
@@ -1247,6 +1266,23 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
             setCurrentTool(PlaylistTool::Mute);
             return true;
         }
+        // The strip's tools, left to right.
+        if (event.keyCode == AestraUI::NUIKeyCode::Num5) {
+            setCurrentTool(PlaylistTool::Stretch);
+            return true;
+        }
+        if (event.keyCode == AestraUI::NUIKeyCode::Num6) {
+            setCurrentTool(PlaylistTool::Brush);
+            return true;
+        }
+        if (event.keyCode == AestraUI::NUIKeyCode::Num7) {
+            setCurrentTool(PlaylistTool::Slip);
+            return true;
+        }
+        if (event.keyCode == AestraUI::NUIKeyCode::Num8) {
+            setCurrentTool(PlaylistTool::Erase);
+            return true;
+        }
 
         // Ctrl+Shift+X: Delete Silence on the selected audio clips, ripple on their own lane (founder request
         // 2026-11-07). Ahead of Ctrl+X (cut), which does not look at Shift.
@@ -1276,6 +1312,12 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         // Last in line: the selected tracks. A held key must not run on from a clip delete into its track.
         if ((event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace) &&
             !event.repeat && deleteSelectedTracks()) {
+            return true;
+        }
+
+        // Esc drops a clip tool's gesture: nothing it was about to do is done.
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && m_stroke.active) {
+            endClipToolStroke(false);
             return true;
         }
 

@@ -219,6 +219,7 @@ set(Aestra_SOURCES
 	Components/TrackManagerUIMarkers.cpp
 	Components/TrackManagerUIView.cpp
 	Components/TrackManagerUIFold.cpp
+	Components/TrackManagerUIClipTools.cpp
 	Components/TimelineFold.h
 	Components/TrackManagerUIDragDrop.cpp
 	Components/MixerView.h
