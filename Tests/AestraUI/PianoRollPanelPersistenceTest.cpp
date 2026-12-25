@@ -519,7 +519,27 @@ void testNotesAreOneSelection() {
            "and the cleared notes do not take it back");
 }
 
+// The pattern menu changed the notes on screen while the old pattern kept playing: nobody was told (owner, 24 Dec 2026).
+void testChoosingAPatternReportsIt() {
+    auto trackManager = std::make_shared<TrackManager>();
+    auto& patterns = trackManager->getPatternManager();
+    const PatternID first = patterns.createMidiPattern("First", 4.0, MidiPayload{});
+    const PatternID second = patterns.createMidiPattern("Second", 8.0, MidiPayload{});
+    PianoRollPanel editor(trackManager);
+    std::vector<uint64_t> chosen;
+    editor.setOnPatternChosen([&](PatternID id) { chosen.push_back(id.value); });
+
+    editor.loadPattern(first);
+    expect(chosen.empty(), "a load from outside is not reported back, or the two would call each other");
+    editor.choosePattern(second);
+    expect(editor.getCurrentPatternId() == second, "the chosen pattern is on screen");
+    expect(chosen.size() == 1 && chosen[0] == second.value, "and it is reported once, so playback can follow");
+    editor.choosePattern(second);
+    expect(chosen.size() == 1, "choosing the pattern already open does nothing");
+}
+
 int main() {
+    testChoosingAPatternReportsIt();
     testPanelShellMatchesOtherPanels();
     testDuplicateKeepsChanceAndRatchet();
     testChordsReachTheRulerAndFollowEdits();

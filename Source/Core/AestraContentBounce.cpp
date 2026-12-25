@@ -176,6 +176,10 @@ void AestraContent::setAuditionActive(bool active) {
     m_auditionPanel->setVisible(active);
     // Audition has its own way of showing files; the browser steps aside while it is shown and comes back as it was.
     if (!m_fileBrowser) return;
-    if (active && !m_browserHiddenByAudition) { m_browserWasVisible = m_fileBrowser->isVisible(); m_browserHiddenByAudition = true; m_fileBrowser->setVisible(false); }
-    else if (!active && m_browserHiddenByAudition) { m_browserHiddenByAudition = false; m_fileBrowser->setVisible(m_browserWasVisible); }
+    if (active) {
+        m_browserAside.enter(isBrowserVisible());
+        m_fileBrowser->setVisible(false);
+    } else {
+        m_fileBrowser->setVisible(m_browserAside.leave(m_fileBrowser->isVisible()));
+    }
 }

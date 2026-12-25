@@ -251,6 +251,12 @@ target_include_directories(KeyRoutingTest PRIVATE
 add_test(NAME KeyRoutingTest COMMAND KeyRoutingTest)
 set_tests_properties(KeyRoutingTest PROPERTIES LABELS "unit;workspace;focus;contract:core")
 
+# The sound browser stepping aside for Audition, and what is saved about it. Pure header.
+add_executable(BrowserAsideTest Integration/BrowserAsideTest.cpp)
+target_include_directories(BrowserAsideTest PRIVATE ${CMAKE_SOURCE_DIR}/Source/Core)
+add_test(NAME BrowserAsideTest COMMAND BrowserAsideTest)
+set_tests_properties(BrowserAsideTest PROPERTIES LABELS "unit;ui;contract:core")
+
 # The one selection model: single select across surfaces, the exempt Audition slot, select modes, pressedIn,
 # removeIds, subscription delivery and affectedKeys. Pure header, no libraries.
 add_executable(SelectionModelTest Integration/SelectionModelTest.cpp)
@@ -5384,7 +5390,7 @@ if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(NUIDropdownInteractionTest AestraUI_Core)
     aestra_require_ui_targets(NUIComponentTooltipTest AestraUI_Core)
     aestra_require_ui_targets(NUIHiddenChildDispatchTest AestraUI_Core)
-    aestra_require_ui_targets(NUIWidgetHiddenInputTest AestraUI_Core)
+    aestra_require_ui_targets(NUIWidgetHiddenInputTest AestraUI_Core AestraUI_Platform)
     add_executable(NUIDropdownInteractionTest AestraUI/NUIDropdownInteractionTest.cpp)
     target_link_libraries(NUIDropdownInteractionTest PRIVATE AestraUI_Core)
     target_include_directories(NUIDropdownInteractionTest PRIVATE
@@ -5429,7 +5435,7 @@ if(AESTRA_ENABLE_UI)
     # #672 leaf side: a widget handed an event directly (bypassing the parent-side
     # filter added in #674) must still refuse it while hidden.
     add_executable(NUIWidgetHiddenInputTest AestraUI/NUIWidgetHiddenInputTest.cpp)
-    target_link_libraries(NUIWidgetHiddenInputTest PRIVATE AestraUI_Core)
+    target_link_libraries(NUIWidgetHiddenInputTest PRIVATE AestraUI_Core AestraUI_Platform)
     target_include_directories(NUIWidgetHiddenInputTest PRIVATE
         ${CMAKE_SOURCE_DIR}/AestraUI/Core
         ${CMAKE_SOURCE_DIR}/AestraUI/Base
