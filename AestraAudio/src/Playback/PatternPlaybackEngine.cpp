@@ -278,7 +278,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
                            m_gatedNotes.end());
         for (auto& g : m_gatedNotes) g.carried = true;
         retimed = !m_gatedNotes.empty();
-        const auto overdue = takeOverdueNoteOffsLocked(cut ? 0 : played + 1);
+        const auto overdue = cut ? std::vector<ScheduledEvent>{} : takeOverdueNoteOffsLocked(played + 1);
         m_scheduledEpoch = ticket;
         releaseOverdueLocked(overdue, currentFrame);
     }
@@ -530,7 +530,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
             off.statusByte = 0x80;
             off.data1 = gated.noteNumber;
             off.data2 = 0;
-            off.priority = 0;
+            off.priority = ScheduledEvent::kOverdue; // its gate goes below, so this is its only one
             off.noteId = gated.noteId;
             deletedOffs.push_back(off);
             consumedGates.push_back(gateIndex);
@@ -852,7 +852,8 @@ void PatternPlaybackEngine::pushScheduledLocked(ScheduledEvent event) {
 std::vector<ScheduledEvent> PatternPlaybackEngine::takeOverdueNoteOffsLocked(uint64_t beforeFrame) {
     std::vector<ScheduledEvent> overdue;
     for (const auto& event : m_backlog)
-        if (event.epoch == m_scheduledEpoch && event.statusByte == 0x80 && event.sampleFrame < beforeFrame)
+        if (event.epoch == m_scheduledEpoch && event.statusByte == 0x80 &&
+            (event.sampleFrame < beforeFrame || (event.priority & ScheduledEvent::kOverdue)))
             overdue.push_back(event);
     m_backlog.clear();
     return overdue;
@@ -861,6 +862,7 @@ std::vector<ScheduledEvent> PatternPlaybackEngine::takeOverdueNoteOffsLocked(uin
 void PatternPlaybackEngine::releaseOverdueLocked(const std::vector<ScheduledEvent>& noteOffs, uint64_t frame) {
     for (auto event : noteOffs) {
         event.sampleFrame = frame;
+        event.priority |= ScheduledEvent::kOverdue;
         pushScheduledLocked(event);
     }
 }
@@ -870,7 +872,8 @@ void PatternPlaybackEngine::releaseOverdueLocked(const std::vector<ScheduledEven
 void PatternPlaybackEngine::flushBacklogLocked() {
     size_t done = 0;
     for (; done < m_backlog.size(); ++done) {
-        const auto& event = m_backlog[done];
+        auto& event = m_backlog[done];
+        if (event.statusByte == 0x80 && event.sampleFrame < m_lastRefillFrame) event.priority |= ScheduledEvent::kOverdue;
         if (event.epoch == m_scheduledEpoch && !m_rtQueue.push(event)) break; // an older epoch: planned before a seek
     }
     m_backlog.erase(m_backlog.begin(), m_backlog.begin() + static_cast<std::ptrdiff_t>(done));
@@ -887,19 +890,21 @@ void PatternPlaybackEngine::processAudio(uint64_t currentFrame, int bufferSize, 
     uint16_t epoch = m_queueEpoch.load(std::memory_order_acquire);
 
     while (m_rtQueue.peek(ev)) {
+        const bool overdue = ev.priority & ScheduledEvent::kOverdue;
         // Queued before the last rewind: drop it unplayed. A mismatch re-reads the epoch
         // once, because an event published after a bump on another thread can be newer
         // than the value loaded above.
         if (ev.epoch != epoch) {
             epoch = m_queueEpoch.load(std::memory_order_acquire);
-            if (ev.epoch != epoch) {
+            const bool cut = static_cast<int16_t>(m_cutEpoch.load(std::memory_order_acquire) - ev.epoch) > 0;
+            if (ev.epoch != epoch && (cut || !overdue)) {
                 m_rtQueue.pop();
                 continue;
             }
         }
 
         // Check if event is in current buffer
-        if (ev.sampleFrame >= currentFrame + static_cast<uint64_t>(bufferSize)) {
+        if (!overdue && ev.sampleFrame >= currentFrame + static_cast<uint64_t>(bufferSize)) {
             break; // Event is in the future
         }
 
@@ -911,7 +916,7 @@ void PatternPlaybackEngine::processAudio(uint64_t currentFrame, int bufferSize, 
         }
 
         // Calculate offset in buffer
-        int offset = static_cast<int>(ev.sampleFrame - currentFrame);
+        int offset = overdue ? 0 : static_cast<int>(ev.sampleFrame - currentFrame);
         offset = std::max(0, std::min(offset, bufferSize - 1));
 
         // Route to Unit

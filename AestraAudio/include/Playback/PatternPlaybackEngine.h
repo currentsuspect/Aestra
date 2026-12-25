@@ -39,7 +39,7 @@ struct ScheduledEvent {
     uint8_t data1;        // 1 byte (note number)
     /** @brief Second MIDI data byte, usually velocity. */
     uint8_t data2;        // 1 byte (velocity)
-    /** @brief Event priority inside a frame (low 7 bits) plus the kReplanned flag (top bit). */
+    /** @brief Event priority inside a frame (low 6 bits) plus the kOverdue and kReplanned flags. */
     uint8_t priority;     // 1 byte (0=note-off, 1=per-note pan, 2=note-on)
     /** @brief Queue epoch the event was scheduled in; stale epochs are dropped unplayed. */
     uint16_t epoch;       // 2 bytes (fills the former padding before noteId)
@@ -47,7 +47,7 @@ struct ScheduledEvent {
     uint32_t noteId;
 
     /** Order bits of `priority`; compare these, never the raw byte. */
-    static constexpr uint8_t kPriorityMask = 0x7F;
+    static constexpr uint8_t kPriorityMask = 0x3F;
     /**
      * Set on a note-on (and its pan) re-queued by a content-edit replan for a frame the old queue
      * already covered. The replan plans from the playhead the audio thread published one or more
@@ -56,6 +56,11 @@ struct ScheduledEvent {
      * (the doubled hi-hat / restruck 808 on an edit, duplicate or Piano Roll open while playing).
      */
     static constexpr uint8_t kReplanned = 0x80;
+    /**
+     * Set on a note-off whose time has passed: play it at once. It is the last one its note will get, so it outlives
+     * the planning it came from, as long as the voices do (an edit or a tempo change, not a stop or a seek).
+     */
+    static constexpr uint8_t kOverdue = 0x40;
 };
 static_assert(sizeof(ScheduledEvent) == 32, "ScheduledEvent must be 32 bytes");
 

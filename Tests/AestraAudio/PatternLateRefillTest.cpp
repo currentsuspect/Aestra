@@ -164,9 +164,10 @@ int main() {
 
     // --- D: more notes in one window than the queue holds (8191). Every note that starts also ends: the ones that did
     // not fit used to be dropped for good, note-offs among them, and those notes rang on. Then the same with a stall
-    // until those note-offs are overdue and an edit, or a tempo change, that has everything planned again.
-    enum class Then { Nothing, Edit, Retime };
-    for (const Then then : {Then::Nothing, Then::Edit, Then::Retime}) {
+    // until those note-offs are overdue and an edit, or a tempo change, that has everything planned again: while they
+    // still wait for room, or (Late) when they are in the queue and the audio thread has not been round yet.
+    enum class Then { Nothing, Edit, Retime, LateEdit, LateRetime };
+    for (const Then then : {Then::Nothing, Then::Edit, Then::Retime, Then::LateEdit, Then::LateRetime}) {
         TimelineClock clock{120.0};
         PatternManager patterns;
         UnitManager units;
@@ -195,10 +196,13 @@ int main() {
         for (uint64_t f = 0; f < kBeat; f += kBlockSize) {
             const bool stalled = then != Then::Nothing && f > 0 && f < 4 * kBlockSize; // past the note-offs, at 6000
             if (then != Then::Nothing && f == 4 * kBlockSize) {
-                if (then == Then::Edit) engine.patternContentEdited();
+                if (then == Then::LateEdit || then == Then::LateRetime) engine.refillWindow(f, kSampleRate, kLiveLookahead, 0);
+                if (then == Then::Edit || then == Then::LateEdit) engine.patternContentEdited();
                 else engine.retimeScheduledInstances();
             }
-            if (!stalled) engine.refillWindow(f, kSampleRate, kLiveLookahead, 0);
+            // A tempo change can reach the audio thread a block before the next refill does.
+            const bool audioFirst = then == Then::LateRetime && f == 4 * kBlockSize;
+            if (!stalled && !audioFirst) engine.refillWindow(f, kSampleRate, kLiveLookahead, 0);
             for (auto& b : buffers) b.clear();
             engine.processAudio(f, kBlockSize, routes.data(), routes.size());
             for (const auto& b : buffers) {
