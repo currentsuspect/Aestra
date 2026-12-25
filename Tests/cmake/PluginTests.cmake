@@ -377,6 +377,19 @@ add_test(NAME ClipFitToBarsTest COMMAND ClipFitToBarsTest)
 set_tests_properties(ClipFitToBarsTest PROPERTIES LABELS "audio;automation;contract:audio")
 
 # Automation Identity Resolution Test (contract I2/I3/I8/I10)
+add_executable(AutomationExportTest AestraAudio/AutomationExportTest.cpp)
+target_link_libraries(AutomationExportTest PRIVATE AestraAudio)
+target_include_directories(AutomationExportTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Tests
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME AutomationExportTest COMMAND AutomationExportTest)
+set_tests_properties(AutomationExportTest PROPERTIES LABELS "audio;automation;offline;contract:audio")
+
 add_executable(AutomationIdentityResolutionTest AestraAudio/AutomationIdentityResolutionTest.cpp)
 target_link_libraries(AutomationIdentityResolutionTest PRIVATE AestraAudio)
 target_include_directories(AutomationIdentityResolutionTest PRIVATE
@@ -1004,4 +1017,18 @@ if(UNIX AND NOT APPLE AND TARGET AestraPluginHost)
         set_tests_properties(SandboxEditorStressTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 180
             LABELS "audio;plugins;regression;contract:plugins")
     endif()
+endif()
+
+# A note's own pan reaching a hosted VST3 or CLAP synth, or the host panning for one that cannot.
+if(EXISTS "${CMAKE_SOURCE_DIR}/AestraAudio/External/vst3sdk/pluginterfaces/vst/ivstaudioprocessor.h")
+    add_executable(NotePanTest AestraAudio/NotePanTest.cpp)
+    target_include_directories(NotePanTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/External/vst3sdk
+    )
+    target_compile_definitions(NotePanTest PRIVATE AESTRA_ENABLE_TEST_HOOKS)
+    target_link_libraries(NotePanTest PRIVATE AestraAudio)
+    add_test(NAME NotePanTest COMMAND NotePanTest $<TARGET_FILE:AestraPluginHost>)
+    set_tests_properties(NotePanTest PROPERTIES TIMEOUT 60 LABELS "plugin;vst3;clap;contract:plugins")
 endif()

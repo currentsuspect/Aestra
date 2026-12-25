@@ -1176,6 +1176,83 @@ static void test_draw_press_places_and_drag_moves_the_new_note() {
     PASS("Draw press places and the drag moves the new note");
 }
 
+// Click a note, place another: the new one took the length only, and lost Velocity, Pan, Chance and Ratchet
+// (owner, 24 Dec 2026). Every way of making a note after another must carry all four.
+static void test_a_new_note_takes_the_selected_notes_expressions() {
+    constexpr float kPpb = 80.0f;
+    constexpr float kKey = 24.0f;
+    const auto press = [](PianoRollNoteLayer& layer, float beat, int pitch, NUIModifiers mods, bool twice = false) {
+        NUIMouseEvent e;
+        e.type = NUIMouseEventType::Down;
+        e.position = NUIPoint(beat * kPpb, (127.0f - pitch) * kKey + kKey * 0.5f);
+        e.button = NUIMouseButton::Left;
+        e.pressed = true;
+        e.doubleClick = twice;
+        e.modifiers = mods;
+        layer.onMouseEvent(e);
+        e.type = NUIMouseEventType::Up;
+        e.pressed = false;
+        e.released = true;
+        e.doubleClick = false;
+        layer.onMouseEvent(e);
+    };
+    const auto key = [](PianoRollNoteLayer& layer, NUIKeyCode code) {
+        NUIKeyEvent e;
+        e.keyCode = code;
+        e.pressed = true;
+        e.modifiers = NUIModifiers::Ctrl;
+        layer.onKeyEvent(e);
+    };
+    const auto setUp = [&](PianoRollNoteLayer& layer) {
+        layer.setBounds(NUIRect(0.0f, 0.0f, 1600.0f, 128.0f * kKey));
+        layer.setPixelsPerBeat(kPpb);
+        layer.setKeyHeight(kKey);
+        layer.setSnap(SnapGrid::Beat);
+        layer.setTool(GlobalTool::Pencil);
+        layer.setVisible(true);
+        layer.setFocused(true);
+        MidiNote plain{50, 0.0, 1.0, 0.79f};
+        MidiNote shaped{60, 0.0, 1.0, 0.3f};
+        shaped.pan = -0.5f;
+        shaped.chance = 0.4f;
+        shaped.ratchet = 3;
+        layer.setNotes({plain, shaped});
+        press(layer, 0.5f, 60, NUIModifiers::None); // select the shaped note
+    };
+    // Every note but the plain one carries the expressions, and there are as many as expected.
+    const auto allCarry = [](const PianoRollNoteLayer& layer, size_t expected, float velocity = 0.3f) {
+        size_t n = 0;
+        for (const auto& note : layer.getNotes()) {
+            if (note.isDeleted || note.pitch == 50) continue;
+            ++n;
+            if (std::abs(note.velocity - velocity) > 1e-5f || std::abs(note.pan + 0.5f) > 1e-5f ||
+                std::abs(note.chance - 0.4f) > 1e-5f || note.ratchet != 3)
+                return false;
+        }
+        return n == expected;
+    };
+
+    { PianoRollNoteLayer l; setUp(l); press(l, 4.1f, 62, NUIModifiers::None); press(l, 5.1f, 64, NUIModifiers::None);
+      ASSERT(allCarry(l, 3), "a drawn note, and the one after it, take the selected note's expressions"); }
+    { PianoRollNoteLayer l; setUp(l); press(l, 4.1f, 62, NUIModifiers::Shift);
+      ASSERT(allCarry(l, 2), "a brushed note takes them"); }
+    { PianoRollNoteLayer l; setUp(l); l.setChordMode(true); press(l, 4.1f, 62, NUIModifiers::None);
+      ASSERT(allCarry(l, 4), "every note of a stamped chord takes them"); }
+    { PianoRollNoteLayer l; setUp(l); l.setTool(GlobalTool::Pointer); press(l, 4.1f, 62, NUIModifiers::None, true);
+      ASSERT(allCarry(l, 2), "a note added by double-click takes them"); }
+    { PianoRollNoteLayer l; setUp(l); key(l, NUIKeyCode::C); l.setPlayheadBeat(8.0); key(l, NUIKeyCode::V);
+      ASSERT(allCarry(l, 2), "a pasted note keeps them"); }
+    { PianoRollNoteLayer l; setUp(l); key(l, NUIKeyCode::D);
+      ASSERT(allCarry(l, 2), "a duplicated note keeps them"); }
+    { // An edit made after selecting (the lanes and the inspector write to the note) counts too.
+      PianoRollNoteLayer l; setUp(l);
+      auto notes = l.getNotes();
+      for (auto& n : notes) if (n.pitch == 60) { n.velocity = 0.9f; n.selected = true; }
+      l.setNotes(notes); press(l, 4.1f, 62, NUIModifiers::None);
+      ASSERT(allCarry(l, 2, 0.9f), "an edit to the selected note reaches the next one"); }
+    PASS("a new note takes the selected note's expressions");
+}
+
 // SPEC 3 §5.2: a plain Select-tool press on empty grid is the selection exit and clears the
 // ruler loop zone — including a press INSIDE the zone (the view-level rule only clears outside
 // presses). The note layer fires onEmptyGridPress; PianoRollView must wire it to the same
@@ -1479,6 +1556,7 @@ int main() {
 
     test_alt_drag_copy_is_one_gesture_and_moves_only_the_clone();
     test_draw_press_places_and_drag_moves_the_new_note();
+    test_a_new_note_takes_the_selected_notes_expressions();
     test_pointer_press_inside_the_zone_on_empty_grid_clears_it();
     test_pointer_plain_drag_on_empty_space_selects_inside();
 

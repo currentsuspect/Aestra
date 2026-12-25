@@ -6,6 +6,7 @@
 #include "ProjectSerializer.h"
 #include "Support/TestTempDirectory.h"
 
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -81,6 +82,47 @@ int main() {
     require(!document.requiresSaveAs(), "named recovery did not retain direct Save routing");
     require(document.windowTitle() == "Recovered - " + canonicalPath.string() + " - Aestra",
             "recovery state is not visible in the title");
+
+    // Notes are placed by the timeline clock, the song's length by the playlist. A song opened with only the
+    // playlist's tempo set plays its notes at the clock's old tempo, so an offline render drifts and is cut short.
+    auto tempoTracks = std::make_shared<Aestra::Audio::TrackManager>();
+    require(std::abs(tempoTracks->getTimelineClock().getCurrentTempo() - 126.0) > 1.0,
+            "fixture tempo must differ from a new project's");
+    const auto tempoLoad = ProjectSerializer::load(canonicalPath.string(), tempoTracks);
+    require(tempoLoad.ok, "tempo fixture did not load");
+    require(std::abs(tempoTracks->getPlaylistModel().getBPM() - 126.0) < 1e-6, "playlist did not take the song's tempo");
+    require(std::abs(tempoTracks->getTimelineClock().getCurrentTempo() - 126.0) < 1e-6,
+            "the clock that places notes did not take the song's tempo");
+
+    // A song that fails halfway through opening puts the old one back, at the old one's tempo.
+    const auto brokenPath = tempDir.path() / "broken.aes";
+    Aestra::JSON broken = Aestra::JSON::parse(serialized.contents);
+    Aestra::JSON brokenSource = Aestra::JSON::object();
+    brokenSource.set("id", Aestra::JSON(1.0));
+    brokenSource.set("path", Aestra::JSON(std::string("gone.wav")));
+    Aestra::JSON brokenSources = Aestra::JSON::array();
+    brokenSources.push(brokenSource);
+    Aestra::JSON brokenPattern = Aestra::JSON::object();
+    brokenPattern.set("id", Aestra::JSON(1.0));
+    brokenPattern.set("type", Aestra::JSON(std::string("audio")));
+    brokenPattern.set("sourceId", Aestra::JSON(1.0));
+    brokenPattern.set("length", Aestra::JSON(4.0));
+    brokenPattern.set("pieces", Aestra::JSON(false));
+    Aestra::JSON brokenPatterns = Aestra::JSON::array();
+    brokenPatterns.push(brokenPattern);
+    broken.set("sources", brokenSources);
+    broken.set("patterns", brokenPatterns);
+    require(ProjectSerializer::writeAtomically(brokenPath.string(), broken.toString()), "broken fixture write failed");
+    auto keptTracks = makeProject("Still Here");
+    keptTracks->getPlaylistModel().setBPM(90.0);
+    keptTracks->getTimelineClock().setTempo(90.0);
+    const auto brokenLoad = ProjectSerializer::load(brokenPath.string(), keptTracks);
+    require(!brokenLoad.ok && brokenLoad.errorMessage.find("piece data") != std::string::npos,
+            "the broken song must fail partway, at its clip data: " + brokenLoad.errorMessage);
+    require(keptTracks->getChannelCount() == 1, "the old song was not put back");
+    require(std::abs(keptTracks->getPlaylistModel().getBPM() - 90.0) < 1e-6, "the old song came back at the broken one's tempo");
+    require(std::abs(keptTracks->getTimelineClock().getCurrentTempo() - 90.0) < 1e-6,
+            "the old song's notes came back at the broken one's tempo");
 
     std::string mismatchedContents = serialized.contents;
     const auto namePos = mismatchedContents.find("Lifecycle Lane");

@@ -1101,7 +1101,7 @@ int AudioEngine::processBlockWithinCapacity(float* outputBuffer, const float* in
     // that block still renders (and is silenced below) so instrument plugins receive the panic.
     // Skipped, the panic waited for the next play while the plugins kept their notes held, and
     // the next thing to wake the engine (auditioning a pad) brought the hung note back.
-    if (m_fadeState.load(std::memory_order_relaxed) == FadeState::Silent && !transportHardStop) {
+    if (m_fadeState.load(std::memory_order_relaxed) == FadeState::Silent && !transportHardStop && !wakeForLiveNoteRt()) {
         std::memset(outputBuffer, 0, static_cast<size_t>(numFrames) * numOutputChannels * sizeof(float));
         // Clear meters so UI doesn't freeze on the last loud block.
         m_peakL.store(0.0f, std::memory_order_relaxed);

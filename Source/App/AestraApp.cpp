@@ -1028,8 +1028,8 @@ void AestraApp::buildMenuBar() {
     menuBar->addItem("View", [this]() {
         auto menu = std::make_shared<AestraUI::NUIContextMenu>();
 
-        // Show Timeline and Show Arsenal only logged "not yet implemented": gone (the view switcher does both).
         menu->addHeader("Panels");
+        menu->addItem(m_content && m_content->isBrowserVisible() ? "Hide sound browser (F4)" : "Show sound browser (F4)", [this]() { if (m_content) m_content->toggleFileBrowser(); });
         auto showVersions = std::make_shared<AestraUI::NUIContextMenuItem>("Versions");
         showVersions->setShortcut("Ctrl+H"); showVersions->setOnClick([this]() { if (m_content) m_content->toggleTakesPanel(); }); menu->addItem(showVersions);
         menu->addItem("Routing graph", [this]() { if (m_content) m_content->showRoutingGraph(0); });
