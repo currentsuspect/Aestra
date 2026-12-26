@@ -141,6 +141,18 @@ int main() {
         check(heard == 2, "both clips have their sound (" + std::to_string(heard) + ")");
     }
 
+    std::cout << "[4c] a song from someone else that names a file which is no sound\n";
+    {
+        const fs::path dir = home / "Stranger";
+        fs::create_directories(dir);
+        std::ofstream(dir / "private.txt") << "mine";
+        const std::string song = R"({"version": 1, "tempo": 120.0, "playhead": 0.0, "sources": [{"id": 1, "path": "private.txt", "name": "a"}],
+            "patterns": [], "lanes": [], "arsenal": {"nextId": 1, "units": []}})";
+        const auto collected = CollectAndSave::collect(song, (dir / "song.aes").string(), home, "Stranger collected");
+        check(collected.ok && collected.files == 0 && fs::is_empty(home / "Stranger collected" / "Samples") &&
+              collected.missing.size() == 1, "it stays out of the folder, and is reported");
+    }
+
     std::cout << "[5] when it cannot be done\n";
     const std::atomic<bool> stop{true};
     const auto again3 = read(home / "Another computer" / "My song.aes");

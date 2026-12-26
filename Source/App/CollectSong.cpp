@@ -54,7 +54,8 @@ void AestraApp::collectAndSave() {
         if (!song.ok) return m_content->showToast("Collect and save stopped: the song could not be read.");
         m_collectJob = std::make_shared<CollectJob>();
         auto* job = m_collectJob.get(); // outlives its worker: the destructor joins
-        job->worker = std::thread([this, job, contents = song.contents, current, where = path.parent_path(), name]() {
+        const bool olderSettings = song.pluginStateCaptureFailed;
+        job->worker = std::thread([this, job, olderSettings, contents = song.contents, current, where = path.parent_path(), name]() {
             CollectAndSave::Result result;
             try {
                 result = CollectAndSave::collect(contents, current, where, name, &job->stop);
@@ -62,7 +63,9 @@ void AestraApp::collectAndSave() {
                 result.error = e.what();
             }
             if (job->stop.load()) return;
-            enqueueMainThreadTask([this, text = CollectAndSave::message(result)]() {
+            std::string text = CollectAndSave::message(result);
+            if (result.ok && olderSettings) text += " A plugin's latest settings couldn't be read; the ones before went in.";
+            enqueueMainThreadTask([this, text]() {
                 m_collectJob.reset();
                 if (m_content) m_content->showToast(text);
             });

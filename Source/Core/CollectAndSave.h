@@ -78,7 +78,8 @@ inline Result collect(const std::string& contents, const std::string& projectPat
         if (!problem.empty()) return stored;
         const fs::path file = ProjectAssets::locateAsset(projectPath, stored);
         std::error_code e;
-        if (file.empty() || !fs::is_regular_file(file, e)) {
+        // Only sounds are taken along: a song from someone else could name any file here, and this folder is made to be sent.
+        if (file.empty() || !ProjectAssets::hasDecodableAudioExtension(file) || !fs::is_regular_file(file, e)) {
             missing.insert(stored);
             return stored;
         }
