@@ -98,6 +98,16 @@ int main() {
         const Saved s = save(plugin.it);
         check(s.ok && std::fabs(s.gain - 0.25) < 1e-3, "a knob moved with nothing playing is in the save (" + std::to_string(s.gain) + ")");
     }
+    { // The sound card changes while a knob move waits for a plugin that restarts: it is not lost with the old worker.
+        Plugin plugin;
+        check(plugin.it.sendRawCommandForTest("LATER TESTHOLD 700") == "OK LATER", "premise: the plugin is held");
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        plugin.it.setParameter(7, 0.375f);
+        std::this_thread::sleep_for(std::chrono::milliseconds(100)); // the worker has it, and is told to wait
+        check(plugin.it.initialize(48000.0, 480), "premise: and set up again meanwhile");
+        const Saved s = save(plugin.it);
+        check(s.ok && std::fabs(s.gain - 0.375) < 1e-3, "a knob moved just before is still in the save (" + std::to_string(s.gain) + ")");
+    }
     setVariable("AESTRA_TEST_GAIN_BLOCK_MS", "4"); // most saves meet a block
     {
         Plugin plugin;

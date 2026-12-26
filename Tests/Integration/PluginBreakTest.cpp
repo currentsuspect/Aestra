@@ -419,7 +419,7 @@ void Bench::windowAgainAndAgain() {
         slowest = std::max(slowest, ms([&] { p->closeEditor(); }));
     }
     const bool afterCycles = !p->isCrashed();
-    if (afterCycles) p->openEditor(nullptr); // and the plugin is removed with its window up
+    if (afterCycles && !p->openEditor(nullptr)) ++failed; // and the plugin is removed with its window up
     const double gone = ms([&] { close(p); });
     verdict(failed == 0 && afterCycles && run.finite && size.first > 0 && size.second > 0 && gone < 3000.0, "window opened 8 times, removed while open",
             std::to_string(size.first) + "x" + std::to_string(size.second) + ", slowest open or close " + num(slowest, 0) + " ms, removed in " +
@@ -447,7 +447,8 @@ void Bench::windowWhilePlaying() {
     });
     std::this_thread::sleep_for(std::chrono::milliseconds(500));
     const uint64_t dry = sandboxed->dryBlockCount(), wet = sandboxed->helperBlockCount();
-    const double opened = ms([&] { p->openEditor(nullptr); });
+    bool up = false;
+    const double opened = ms([&] { up = p->openEditor(nullptr); });
     const auto until = Clock::now() + std::chrono::milliseconds(700);
     while (Clock::now() < until) {
         for (size_t i = 0; i < std::min<size_t>(4, params.size()); ++i) (void)p->getParameterApproximate(params[i].id); // as the app's own panel does
@@ -458,8 +459,8 @@ void Bench::windowWhilePlaying() {
     stop = true;
     audio.join();
     OfflineRenderMode::setActive(true);
-    verdict(!p->isCrashed() && run.finite && lost * 20 <= lost + played, "window opened while playing",
-            std::to_string(lost) + " of " + std::to_string(lost + played) + " blocks lost, window up in " + num(opened, 0) + " ms" + (run.finite ? "" : ", NOT FINITE"));
+    verdict(up && !p->isCrashed() && run.finite && lost * 20 <= lost + played, "window opened while playing",
+            std::to_string(lost) + " of " + std::to_string(lost + played) + " blocks lost, window " + (up ? "up" : "NOT up") + " in " + num(opened, 0) + " ms" + (run.finite ? "" : ", NOT FINITE"));
     close(p);
 }
 
@@ -556,6 +557,7 @@ void Bench::together() {
             run.seconds(*copies[0], 0.05, 256, !inst);
             run.seconds(*copies[1], 0.05, 256, !inst);
             leaked = std::fabs(copies[1]->getParameter(prm.id) - was) > 0.01f ? 1 : 0;
+            ok = run.finite && !copies[0]->isCrashed() && !copies[1]->isCrashed();
             break;
         }
     }
@@ -630,6 +632,7 @@ int main(int argc, char** argv) {
     }
     const std::set<std::string> known = {"", "blocks", "knobs", "notes", "settings", "damaged", "window", "live", "saves", "killed", "copies", "switched"};
     if (!known.count(g_check)) return usage("--check " + g_check);
+    if (!format.empty() && format != "vst3" && format != "clap") return usage("--format " + format);
 #ifdef HELPER_PATH
     setVariable("AESTRA_PLUGIN_HOST_PATH", HELPER_PATH);
 #endif
@@ -639,7 +642,6 @@ int main(int argc, char** argv) {
     scanner.setFirstLoadWarningCallback([](const std::filesystem::path&, const std::string&) { return true; });
     OfflineRenderMode::setActive(true);
     std::map<std::string, int> perFile, listed;
-    size_t index = 0;
     for (const auto& info : scanner.scanBlocking()) {
         if (info.format == PluginFormat::Internal) continue;
         const std::string f = info.format == PluginFormat::VST3 ? "vst3" : "clap";
@@ -651,7 +653,9 @@ int main(int argc, char** argv) {
             ++g_failures;
         }
         if (listed[f + " " + info.id] > 1) continue;
-        if (index++ % shards != shard) continue;
+        size_t name = 0; // by name, not by place in the list: a file one run fails to scan would move all the others
+        for (const char c : f + info.id) name = name * 31 + static_cast<unsigned char>(c);
+        if (name % shards != shard) continue;
         Bench{manager, info, info.type == PluginType::Instrument, f + " | " + info.name, {}}.run();
     }
     manager.shutdown();
