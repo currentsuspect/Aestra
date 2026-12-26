@@ -903,6 +903,16 @@ target_include_directories(PluginScannerSnapshotTest PRIVATE
 add_test(NAME PluginScannerSnapshotTest COMMAND PluginScannerSnapshotTest)
 set_tests_properties(PluginScannerSnapshotTest PROPERTIES LABELS "audio;plugin;threading;contract:security")
 
+# A VST3 bundle is one plugin, though the file inside it ends in .vst3 as well on Windows.
+add_executable(PluginScanBundleTest AestraAudio/PluginScanBundleTest.cpp)
+target_link_libraries(PluginScanBundleTest PRIVATE AestraAudioCore)
+target_include_directories(PluginScanBundleTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME PluginScanBundleTest COMMAND PluginScanBundleTest)
+set_tests_properties(PluginScanBundleTest PROPERTIES LABELS "audio;plugins;vst3;regression;contract:plugins")
+
 # The first-load prompt's message wrapping: a path longer than a line is split to fit, never drawn past the edge,
 # and never cut inside a UTF-8 character (CodeRabbit on #1493). Header-only, no UI libraries.
 add_executable(ConfirmationDialogWrapTest AestraUI/ConfirmationDialogWrapTest.cpp)
