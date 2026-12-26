@@ -224,7 +224,7 @@ void AestraContent::chooseWorkspace(ViewFocus newFocus) {
 void AestraContent::choosePanel(Audio::ViewType view) {
     // Audition and the routing map hide the panels but remember them, so a plain toggle there would close a panel
     // nobody can see. Choosing one goes to where it lives and shows it.
-    if (WorkspaceFocusModel::hidesPanels(m_viewFocus)) {
+    if (WorkspaceFocusModel::hidesPanels(m_viewFocus) && !isPanelInFront(view)) { // the routing map leaves an open mixer on screen
         setViewFocus(WorkspaceFocusModel::homeOfPanel(view == Audio::ViewType::Sequencer));
         if (view == Audio::ViewType::Sequencer) setArsenalPanelVisible(true);
         else setViewOpen(view, true);
