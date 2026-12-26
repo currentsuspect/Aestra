@@ -154,6 +154,7 @@ int main() {
     const double hz = 220.0;
     const auto source = pluck(hz);
     const double sourceHalfLife = halfLife(source);
+    const double resampledDown5 = sourceHalfLife * std::pow(2.0, 5.0 / 12.0); // a note 5 down, played slower instead of stretched
     std::cout << "source half-life " << sourceHalfLife << " s\n";
 
     std::cout << "1. keep-length, prewarmed: exact pitch, the source's decay\n";
@@ -189,7 +190,7 @@ int main() {
         auto s = makeSampler(source);
         s->setPitchMode(SamplerPlugin::PitchMode::KeepLength);
         const double first = halfLife(play(*s, kRoot - 5));
-        check(first > sourceHalfLife * 1.2, "first hit falls back to resampling (" + std::to_string(first) + " s)");
+        check(std::abs(first / resampledDown5 - 1.0) < 0.06, "first hit falls back to resampling (" + std::to_string(first) + " s)");
         check(s->prewarmKeepLength({kRoot - 5}, true), "the first hit queued the render; it finishes");
         const double second = halfLife(play(*s, kRoot - 5));
         check(std::abs(second / sourceHalfLife - 1.0) < 0.06,
@@ -254,7 +255,7 @@ int main() {
         check(std::abs(own / sourceHalfLife - 1.0) < 0.06,
               "the unit's own note plays at the source's length (" + std::to_string(own) + " s)");
         const double notOwn = halfLife(play(*shared, kRoot - 5));
-        check(notOwn > sourceHalfLife * 1.2,
+        check(std::abs(notOwn / resampledDown5 - 1.0) < 0.06,
               "another unit's pitch was not rendered for this unit (first hit resampled: " + std::to_string(notOwn) +
                   " s)");
     }

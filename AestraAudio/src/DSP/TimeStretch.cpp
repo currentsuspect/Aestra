@@ -220,7 +220,7 @@ void addHits(const Sound& in, const std::vector<long>& strong, Sound& out, doubl
         const long made = outCount + (last ? 0 : fade);
         Sound piece(in.size(), Channel(static_cast<size_t>(made), 0.0f));
         long previous = 0;
-        for (long at = -half; at < made; at += half) {
+        for (long at = -half; at < made && !stopped(stop); at += half) {
             const double centre = static_cast<double>(at + half);
             long pick = from + std::lround(centre <= head ? centre : head + (centre - head) * pace) - half;
             pick = std::max(std::min(pick, to - grain), from - half);
@@ -262,13 +262,29 @@ void addHits(const Sound& in, const std::vector<long>& strong, Sound& out, doubl
     }
 }
 
-// One steady stretch of tone. False when there is too little of it for the window.
-bool stretchTone(const Sound& in, Sound& out, double rate, double blockSeconds) {
+// The library stretches a whole piece in one call, seconds for a long one. It asks for its input block by block, which is
+// where it can be stopped.
+struct Stopped {};
+struct WatchedInput {
+    const Sound& sound;
+    const std::atomic<bool>* stop;
+    const Channel& operator[](int channel) const {
+        if (stopped(stop)) throw Stopped{};
+        return sound[static_cast<size_t>(channel)];
+    }
+};
+
+// One steady stretch of tone. False when there is too little of it for the window, or when stopped.
+bool stretchTone(const Sound& in, Sound& out, double rate, double blockSeconds, const std::atomic<bool>* stop) {
     if (in[0].size() > INT32_MAX || out[0].size() > INT32_MAX) return false;
     signalsmith::stretch::SignalsmithStretch<float> stretcher(kSeed);
     const int block = std::max(64, static_cast<int>(rate * blockSeconds));
     stretcher.configure(static_cast<int>(in.size()), block, block / 4);
-    return stretcher.exact(in, static_cast<int>(in[0].size()), out, static_cast<int>(out[0].size()));
+    try {
+        return stretcher.exact(WatchedInput{in, stop}, static_cast<int>(in[0].size()), out, static_cast<int>(out[0].size()));
+    } catch (const Stopped&) {
+        return false;
+    }
 }
 
 // Going from the recording to the stretched sound, or back: how alike the two are over the join. Two waves that do not line
@@ -328,8 +344,8 @@ bool addRinging(const Sound& in, const std::vector<long>& onsets, Sound& out, do
                 piece[c][static_cast<size_t>(i)] = in[c][static_cast<size_t>(from + k)];
             }
         const double seconds = static_cast<double>(had) / rate;
-        if (!stretchTone(piece, longer, rate, std::min(kToneBlock, std::max(kShortestBlock, seconds * 0.5))) &&
-            !stretchTone(piece, longer, rate, kShortestBlock * 0.25))
+        if (!stretchTone(piece, longer, rate, std::min(kToneBlock, std::max(kShortestBlock, seconds * 0.5)), stop) &&
+            !stretchTone(piece, longer, rate, kShortestBlock * 0.25, stop))
             return false;
 
         // Where the stretched sound lies best under the recording it takes over from.
@@ -363,11 +379,23 @@ bool addRinging(const Sound& in, const std::vector<long>& onsets, Sound& out, do
 }
 } // namespace
 
-std::vector<std::vector<float>> stretchKeepingPitch(const std::vector<std::vector<float>>& in, std::size_t outFrames, double sampleRate,
-                                                    const std::atomic<bool>* stop) {
-    if (in.empty() || in[0].empty() || outFrames == 0 || !(sampleRate > 0.0)) return {};
-    for (const Channel& channel : in)
-        if (channel.size() != in[0].size()) return {};
+std::vector<std::vector<float>> stretchKeepingPitch(const std::vector<std::vector<float>>& recording, std::size_t outFrames,
+                                                    double sampleRate, const std::atomic<bool>* stop) {
+    if (recording.empty() || recording[0].empty() || outFrames == 0 || !(sampleRate > 0.0) || stopped(stop)) return {};
+    bool broken = false;
+    for (const Channel& channel : recording) {
+        if (channel.size() != recording[0].size()) return {};
+        broken = broken || !std::all_of(channel.begin(), channel.end(), [](float v) { return std::isfinite(v); });
+    }
+    // One broken sample would reach everything measured around it, so it is silenced first. Copied only when there is one.
+    Sound cleaned;
+    if (broken) {
+        cleaned = recording;
+        for (Channel& channel : cleaned)
+            for (float& value : channel)
+                if (!std::isfinite(value)) value = 0.0f;
+    }
+    const Sound& in = broken ? cleaned : recording;
     if (outFrames == in[0].size()) return in;
 
     Sound out(in.size(), Channel(outFrames, 0.0f));
