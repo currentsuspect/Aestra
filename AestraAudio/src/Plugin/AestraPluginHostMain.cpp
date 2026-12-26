@@ -342,6 +342,8 @@ int main(int argc, char** argv) {
     (void)argv;
 
 #ifdef _WIN32
+    // A plugin that crashes or misses a file ends this process, with no message box to keep it, and the app waiting, there.
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
     // This is a binary protocol, not console text. In Windows' default text mode
     // every '\n' written to stdout becomes "\r\n", which put a stray '\r' at the end
     // of every reply. Commands that only checked for an "OK" prefix never noticed,
