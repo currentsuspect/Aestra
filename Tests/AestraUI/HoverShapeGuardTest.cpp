@@ -81,6 +81,7 @@ const std::map<std::string, std::string>& allowlist() {
         {"AestraUI/Base/NUICustomTitleBar.cpp", "the version chip is a sharp filled and stroked rectangle"},
         {"AestraUI/Widgets/NUIStepSequencer.cpp", "step cells are sharp rectangles with a 1 px stroke"},
         {"AestraUI/Widgets/PluginPresetBar.cpp", "2 px dots of the more-menu glyph"},
+        {"AestraUI/Widgets/SpanTool.h", "the marker's bar in the ruler is flat and sharp (FD-115, the owner's pick)"},
         {"AestraUI/Widgets/UIInsertRoutePicker.cpp", "sharp trigger and list rows (Design Spec: dropdown lists are radius none)"},
         {"AestraUI/Widgets/UIRoutingMapDraw.cpp", "routing list rows are full-width sharp rows"},
         {"Source/Components/TrackUIComponent.cpp", "a track header is a full-width lane row"},

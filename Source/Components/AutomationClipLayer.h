@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Commands/EditAutomationCurvesCommand.h"
+#include "Core/AutomationRef.h"
 #include "Core/AutomationRegions.h"
 #include "Models/PlaylistModel.h"
 #include "NUIComponent.h"
@@ -43,7 +44,7 @@ public:
         float gridStartX = 0.0f;
         float pixelsPerBeat = 40.0f;
         float scrollOffset = 0.0f;
-        AutomationTarget editedTarget = AutomationTarget::Volume; ///< what a new clip automates (the lane's edited curve)
+        AutomationRef editedTarget; ///< what a new clip automates (the lane's edited curve)
         AestraUI::NUIColor identity = AestraUI::NUIColor::white(); ///< the track's colour (ClipPaint::laneIdentity)
     };
     struct Hooks {

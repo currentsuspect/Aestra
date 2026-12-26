@@ -2262,11 +2262,11 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                                                        event.position.x, event.position.y, 12.0f, screenOf)
                                   : AutomationPointHit{};
                 if (hit.found()) {
-                    setEditedAutomationTarget(lane->automationCurves[static_cast<size_t>(hit.curve)].getAutomationTarget());
+                    setEditedAutomationTarget(AutomationRef::of(lane->automationCurves[static_cast<size_t>(hit.curve)]));
                 }
                 if (!m_automationTargetChosen && !lane->automationCurves.empty() &&
                     automationCurveIndexFor(lane->automationCurves, m_editedAutomationTarget) < 0) {
-                    m_editedAutomationTarget = lane->automationCurves.front().getAutomationTarget();
+                    m_editedAutomationTarget = AutomationRef::of(lane->automationCurves.front());
                 }
 
                 // Prompt 1 C: Ctrl+drag marquee (handler in the AutomationRow file).
@@ -2285,7 +2285,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                     AutomationCurve curve = makeAutomationCurve(m_editedAutomationTarget);
                     const uint32_t resolvedId = m_trackManager->resolveLaneChannelId(lane->id);
                     const uint32_t defaultChannelId = resolvedId != 0 ? resolvedId : MASTER_MIXER_CHANNEL_ID;
-                    if (const auto* ch = m_trackManager->getChannelById(defaultChannelId)) {
+                    if (const auto* ch = curve.mixerChannelId ? nullptr : m_trackManager->getChannelById(defaultChannelId)) { // a knob's is its effect's
                         curve.mixerChannelId = ch->getChannelId();
                     }
                     lane->automationCurves.push_back(std::move(curve));

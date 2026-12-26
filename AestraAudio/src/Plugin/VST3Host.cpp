@@ -2,6 +2,7 @@
 
 #include "Plugin/VST3Host.h"
 #include "Plugin/HostTransport.h"
+#include "Plugin/OfflineRenderMode.h"
 
 #include "AestraLog.h"
 #include "Plugin/EditorLoopPump.h"
@@ -254,6 +255,18 @@ static bool SafeProcessCall(IAudioProcessor* processor, ProcessData& data) {
 #endif
 }
 
+// Whether the plugin says it can pan one note. Few do, and one that cannot ignores the message, so the host pans for it.
+static bool listsNotePan(IEditController* controller) {
+    FUnknownPtr<INoteExpressionController> expressions(controller);
+    if (!expressions) return false;
+    const int32 count = expressions->getNoteExpressionCount(0, 0);
+    for (int32 i = 0; i < count; ++i) {
+        NoteExpressionTypeInfo info{};
+        if (expressions->getNoteExpressionInfo(0, 0, i, info) == kResultOk && info.typeId == kPanTypeID) return true;
+    }
+    return false;
+}
+
 static uint32_t countAudioBusChannels(IComponent* component, BusDirection direction) {
     if (!component) {
         return 0;
@@ -420,6 +433,8 @@ bool VST3PluginInstance::load(const std::filesystem::path& path, int classIndex)
             m_params->toController.reserve(count > 0 ? static_cast<size_t>(count) : 0);
         }
 
+        m_pansNotesTogether = !listsNotePan(static_cast<IEditController*>(m_controller));
+
         // Get I/O configuration from the real component buses.
         const uint32_t discoveredInputs = countAudioBusChannels(comp, kInput);
         const uint32_t discoveredOutputs = countAudioBusChannels(comp, kOutput);
@@ -496,6 +511,7 @@ bool VST3PluginInstance::initialize(double sampleRate, uint32_t maxBlockSize) {
 
     m_sampleRate = sampleRate;
     m_maxBlockSize = maxBlockSize;
+    m_sharedPan.prepare(sampleRate);
 
     auto processor = static_cast<IAudioProcessor*>(m_processor);
 
@@ -634,12 +650,13 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
     }
 
     // MIDI input events
+    static constexpr int32 kMaxNotesPerBlock = 1024; // as for CLAP: past it a note-off is lost and the note hangs
     struct EventList : public IEventList {
-        Event events[256];
+        Event events[kMaxNotesPerBlock];
         int32 count = 0;
 
         tresult addEvent(Event& e) override {
-            if (count < 256) {
+            if (count < kMaxNotesPerBlock) {
                 events[count++] = e;
                 return kResultOk;
             }
@@ -660,11 +677,12 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
 
     if (midiInput && !midiInput->isEmpty()) {
         size_t eventCount = midiInput->getEventCount();
-        for (size_t i = 0; i < eventCount && inputEvents.count < 256; ++i) {
+        for (size_t i = 0; i < eventCount && inputEvents.count < kMaxNotesPerBlock; ++i) {
             const auto& ev = midiInput->getEvent(i);
             if (ev.size < 3) {
                 continue;
             }
+            if (m_notePan.hold(ev.data)) continue;
             const uint8_t status = ev.data[0] & 0xF0;
             if (status != 0x80 && status != 0x90) {
                 continue;
@@ -672,6 +690,7 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
             const uint8_t channel = ev.data[0] & 0x0F;
             const uint8_t pitch = ev.data[1];
             const uint8_t velocity = ev.data[2];
+            int32_t& noteId = m_noteIds[static_cast<size_t>(channel) * 128 + (pitch & 0x7F)];
             Event vstEvent;
             vstEvent.busIndex = 0;
             vstEvent.sampleOffset = ev.sampleOffset;
@@ -682,16 +701,32 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
             vstEvent.noteOn.pitch = pitch;
             vstEvent.noteOn.velocity = velocity / 127.0f;
             vstEvent.noteOn.tuning = 0.0f;
-            vstEvent.noteOn.noteId = -1;
-            if (status == 0x80 || (status == 0x90 && velocity == 0)) {
+            const bool starts = status == 0x90 && velocity != 0;
+            if (starts) noteId = m_lastNoteId = m_lastNoteId < 0x3FFFFFFF ? m_lastNoteId + 1 : 1;
+            vstEvent.noteOn.noteId = noteId;
+            if (!starts) {
                 vstEvent.type = Event::kNoteOffEvent;
                 vstEvent.noteOff.channel = channel;
                 vstEvent.noteOff.pitch = pitch;
                 vstEvent.noteOff.velocity = velocity / 127.0f;
                 vstEvent.noteOff.tuning = 0.0f;
-                vstEvent.noteOff.noteId = -1;
+                vstEvent.noteOff.noteId = noteId;
             }
             inputEvents.addEvent(vstEvent);
+            double pan = 0.5;
+            const bool panned = starts && m_notePan.take(channel, pitch, pan);
+            if (starts && m_pansNotesTogether) m_sharedPan.noteStarts(ev.sampleOffset, pan);
+            if (panned && !m_pansNotesTogether) {
+                Event expression{};
+                expression.busIndex = 0;
+                expression.sampleOffset = ev.sampleOffset;
+                expression.flags = Event::kIsLive;
+                expression.type = Event::kNoteExpressionValueEvent;
+                expression.noteExpressionValue.typeId = kPanTypeID;
+                expression.noteExpressionValue.noteId = noteId;
+                expression.noteExpressionValue.value = pan;
+                inputEvents.addEvent(expression);
+            }
         }
     }
     data.inputEvents = &inputEvents;
@@ -739,6 +774,9 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
         return;
     }
 
+    if (m_pansNotesTogether && numOutputChannels >= 2 && outputs[0] && outputs[1])
+        m_sharedPan.apply(outputs[0], outputs[1], numFrames);
+
     if (m_params->output.getParameterCount() > 0) {
         ParamChange reported[kMaxParamChangesPerBlock];
         const size_t n = m_params->output.collect(reported, kMaxParamChangesPerBlock);
@@ -773,7 +811,7 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
     // We allow a small margin (e.g. 100% CPU usage) but if it exceeds strict budget it's a violation
     // A stricter budget might be 80% to leave room for other tracks.
     // For now, let's use 100% of the block time.
-    if (durationNs > budgetNs) {
+    if (m_overloadGuard && !OfflineRenderMode::active() && durationNs > budgetNs) { // an export has no deadline to miss
         const auto violationCount = m_watchdogViolationCount.fetch_add(1, std::memory_order_acq_rel) + 1;
 
         if (violationCount > WATCHDOG_VIOLATION_LIMIT) {
@@ -839,6 +877,11 @@ void VST3PluginInstance::setParameter(uint32_t id, float value) {
     m_params->toProcessor.push(id, value);
 }
 
+void VST3PluginInstance::setParameterBesideProcess(uint32_t id, float value) {
+    m_params->toProcessor.push(id, value);
+    m_params->toController.push(id, value);
+}
+
 void VST3PluginInstance::setEditListener(std::function<void(uint32_t, double)> listener) {
     std::lock_guard<std::mutex> lock(m_params->listenerMutex);
     m_params->listener = std::move(listener);
@@ -851,7 +894,9 @@ void VST3PluginInstance::pumpControllerSync() {
     size_t n;
     while ((n = m_params->toController.drain(reported, kMaxParamChangesPerBlock)) > 0)
         for (size_t i = 0; i < n; ++i) ctrl->setParamNormalized(reported[i].id, reported[i].value);
-    if (m_params->handler->takeRestartFlags() & kParamValuesChanged) m_parameterCacheValid = false;
+    const int32 asked = m_params->handler->takeRestartFlags();
+    if (asked & (kParamValuesChanged | kParamTitlesChanged | kReloadComponent)) m_parameterCacheValid = false;
+    if (asked & (kParamTitlesChanged | kReloadComponent)) m_parameterListChanged = true;
 }
 
 std::string VST3PluginInstance::getParameterDisplay(uint32_t id) const {
@@ -965,7 +1010,10 @@ bool VST3PluginInstance::saveStateWithResult(std::vector<uint8_t>& outState) con
     } stream;
 
     // Save component state (audio processing state)
-    if (component->getState(&stream) != kResultOk)
+    const tresult got = component->getState(&stream);
+    if (got == kNotImplemented)
+        return true; // it has no settings to save (the SDK's default answer): empty, not failed
+    if (got != kResultOk)
         return false;
 
     // Also save controller state (UI/parameter state) if different

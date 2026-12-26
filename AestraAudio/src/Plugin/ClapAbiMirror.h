@@ -177,6 +177,19 @@ struct ClapEventNote {
     double velocity;   // 0..1
 };
 
+// clap_event_note_expression ABI: one note's pan (0 left, 0.5 centre, 1 right).
+struct ClapEventNoteExpression {
+    ClapEventHeader header;
+    int32_t expressionId;
+    int32_t noteId;
+    int16_t portIndex;
+    int16_t channel;
+    int16_t key;
+    double value;
+};
+constexpr uint16_t kClapEventNoteExpression = 4;
+constexpr int32_t kClapNoteExpressionPan = 1;
+
 constexpr uint16_t kClapEventNoteOn = 0;
 constexpr uint16_t kClapEventNoteOff = 1;
 
@@ -236,6 +249,7 @@ constexpr uint32_t kClapParamIsHidden = (1u << 2);
 constexpr uint32_t kClapParamIsReadOnly = (1u << 3);
 constexpr uint32_t kClapParamIsBypass = (1u << 4);
 constexpr uint32_t kClapParamIsAutomatable = (1u << 5);
+constexpr uint32_t kClapParamRequiresProcess = (1u << 15);
 
 struct ClapPluginParams {
     uint32_t (*count)(const ClapPlugin* plugin);

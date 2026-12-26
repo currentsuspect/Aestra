@@ -174,11 +174,15 @@ void fillPathLink(const std::string& albumFolder, const fs::path& target, PathLi
     // points at), a file inside the album still climbs out of it by its spelling. Compared as the system reaches both
     // folders, it is inside, and is kept relative so it moves with the album. A folder link inside the album keeps
     // its own spelling, so a file reached through it still moves with the album too.
+    // A file outside it, beside the album, has the same trouble: the way there climbs to the top of the disk and down
+    // again, which leads nowhere from where the album really is. Then the way between the two real folders is kept.
     if (rel.empty() || *rel.begin() == "..") {
         const fs::path albumDir = reachedDir(album), fileDir = reachedDir(abs.parent_path());
         if (!albumDir.empty() && !fileDir.empty()) {
             const fs::path real = (fileDir / abs.filename()).lexically_relative(albumDir);
-            if (!real.empty() && *real.begin() != "..")
+            const auto steps = [](const fs::path& way) { return std::distance(way.begin(), way.end()); };
+            const bool leads = !rel.empty() && reachedDir((albumDir / rel).parent_path()) == fileDir;
+            if (!real.empty() && (*real.begin() != ".." || !leads || steps(real) < steps(rel)))
                 rel = real;
         }
     }

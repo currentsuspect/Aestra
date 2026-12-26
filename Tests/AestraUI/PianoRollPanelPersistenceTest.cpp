@@ -200,6 +200,51 @@ void testNoteEditsSizeThePatternToItsNotes() {
     expect(stored && std::abs(stored->lengthBeats - 16.0) < 0.001,
            "deleting the grown note returns a hand-sized pattern to its explicit length");
 
+    // The owner's case (26 Dec 2026): notes took a pattern to 8 bars, and "-" is pressed until it says 4.
+    {
+        MidiPayload payload;
+        Aestra::Audio::MidiNote n;
+        n.pitch = 60; n.durationBeats = 1.0; n.velocity = 0.8f;
+        for (const double start : {0.0, 14.0, 30.0}) {
+            n.startBeat = start;
+            payload.notes.push_back(n);
+        }
+        const PatternID cut = pm.createMidiPattern("Cut", 32.0, payload);
+        const auto is = [&](double beats, size_t notes) {
+            const auto* p = pm.getPattern(cut);
+            return p && std::abs(p->lengthBeats - beats) < 0.001 && std::get<MidiPayload>(p->payload).notes.size() == notes;
+        };
+        editor.loadPattern(cut);
+        for (int i = 0; i < 4; ++i) editor.adjustPatternLengthBars(-1);
+        expect(is(16.0, 3), "minus goes to 4 bars with a note in bar 8, and keeps the note");
+        AestraUI::NUIKeyEvent key;
+        key.pressed = true;
+        key.keyCode = AestraUI::NUIKeyCode::A;
+        key.modifiers = AestraUI::NUIModifiers::Ctrl;
+        editor.handleKeyEvent(key);
+        key.keyCode = AestraUI::NUIKeyCode::Up;
+        key.modifiers = AestraUI::NUIModifiers::None;
+        editor.handleKeyEvent(key);
+        expect(std::get<MidiPayload>(pm.getPattern(cut)->payload).notes[0].pitch != 60, "premise: every note moved up a key");
+        expect(is(16.0, 3), "changing the notes' keys does not bring the 8 bars back");
+        nudgeAll(editor);
+        expect(is(32.0, 3), "moving them later does make room for them");
+        trackManager->getCommandHistory().undo();
+        expect(is(16.0, 3), "and undo is 4 bars again");
+        for (int i = 0; i < 4; ++i) editor.adjustPatternLengthBars(1);
+        expect(is(32.0, 3), "plus goes back to 8 bars, with every note");
+        for (int i = 0; i < 20; ++i) editor.adjustPatternLengthBars(-1);
+        expect(is(8.0, 3), "and minus ends at the 2 bars the roll can show");
+    }
+
+    // Note times are floats: one that ends a hair past the bar line does not ask for another bar.
+    const PatternID hair = oneNotePattern(pm, "Hair", 14.000001, 16.0);
+    editor.loadPattern(hair);
+    nudgeAll(editor);
+    stored = pm.getPattern(hair);
+    expect(stored && std::abs(stored->lengthBeats - 16.0) < 0.001,
+           "a note ending a rounding error past bar 4 keeps the pattern at 4 bars");
+
     // The bars controls record explicit length through SetPatternLengthCommand
     // (markExplicit) in the same undo step; a plain length set (the note-edit
     // path) must leave the recorded explicit length untouched.
@@ -519,7 +564,27 @@ void testNotesAreOneSelection() {
            "and the cleared notes do not take it back");
 }
 
+// The pattern menu changed the notes on screen while the old pattern kept playing: nobody was told (owner, 24 Dec 2026).
+void testChoosingAPatternReportsIt() {
+    auto trackManager = std::make_shared<TrackManager>();
+    auto& patterns = trackManager->getPatternManager();
+    const PatternID first = patterns.createMidiPattern("First", 4.0, MidiPayload{});
+    const PatternID second = patterns.createMidiPattern("Second", 8.0, MidiPayload{});
+    PianoRollPanel editor(trackManager);
+    std::vector<uint64_t> chosen;
+    editor.setOnPatternChosen([&](PatternID id) { chosen.push_back(id.value); });
+
+    editor.loadPattern(first);
+    expect(chosen.empty(), "a load from outside is not reported back, or the two would call each other");
+    editor.choosePattern(second);
+    expect(editor.getCurrentPatternId() == second, "the chosen pattern is on screen");
+    expect(chosen.size() == 1 && chosen[0] == second.value, "and it is reported once, so playback can follow");
+    editor.choosePattern(second);
+    expect(chosen.size() == 1, "choosing the pattern already open does nothing");
+}
+
 int main() {
+    testChoosingAPatternReportsIt();
     testPanelShellMatchesOtherPanels();
     testDuplicateKeepsChanceAndRatchet();
     testChordsReachTheRulerAndFollowEdits();

@@ -79,6 +79,10 @@ public:
      *        Piano Roll's own unit dropdown (so the rest of the app can follow).
      */
     void setOnEditingUnitChanged(std::function<void(UnitID)> callback) { m_onEditingUnitChanged = std::move(callback); }
+    /// Switch to another pattern, as this panel's own pattern menu does: saves this one, shows that one, and reports it.
+    void choosePattern(PatternID patternId);
+    /// Fired after choosePattern() switched, so the Arsenal and playback follow. loadPattern() never fires it.
+    void setOnPatternChosen(std::function<void(PatternID)> callback) { m_onPatternChosen = std::move(callback); }
     /**
      * @brief Get the currently loaded pattern.
      * @return Active pattern identifier.
@@ -133,8 +137,10 @@ public:
     void setPlatformBridge(AestraUI::NUIPlatformBridge* bridge);
     bool handleKeyEvent(const AestraUI::NUIKeyEvent& event);
     
-private:
+    /// The - and + beside the length. Shorter always works: notes past the end are kept, unheard, until it is long enough again.
     void adjustPatternLengthBars(int barsDelta);
+
+private:
     void rebuildPatternSwitcher();
     void rebuildUnitSwitcher();
     void updateGhostChannels();
@@ -175,6 +181,7 @@ private:
     int beatsPerBar() const; // Time-signature numerator from the timeline clock
     std::function<void(PatternID)> m_onPatternEdited;
     std::function<void(UnitID)> m_onEditingUnitChanged;
+    std::function<void(PatternID)> m_onPatternChosen;
     double m_patternDurationBeats{8.0};
 
     // Undo/redo support

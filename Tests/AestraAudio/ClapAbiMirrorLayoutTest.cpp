@@ -29,6 +29,7 @@ SAME_SIZE(ClapAudioBuffer, clap_audio_buffer_t);
 SAME_SIZE(ClapEventHeader, clap_event_header_t);
 SAME_SIZE(ClapEventParamValue, clap_event_param_value_t);
 SAME_SIZE(ClapEventNote, clap_event_note_t);
+SAME_SIZE(ClapEventNoteExpression, clap_event_note_expression_t);
 SAME_SIZE(ClapEventMidi, clap_event_midi_t);
 SAME_SIZE(ClapInputEvents, clap_input_events_t);
 SAME_SIZE(ClapOutputEvents, clap_output_events_t);
@@ -98,7 +99,8 @@ static_assert(M::kClapParamIsStepped == CLAP_PARAM_IS_STEPPED && M::kClapParamIs
                   M::kClapParamIsAutomatable == CLAP_PARAM_IS_AUTOMATABLE,
               "parameter flag values differ from the SDK");
 static_assert(M::kClapEventParamValue == CLAP_EVENT_PARAM_VALUE && M::kClapEventNoteOn == CLAP_EVENT_NOTE_ON &&
-                  M::kClapEventNoteOff == CLAP_EVENT_NOTE_OFF && M::kClapEventMidi == CLAP_EVENT_MIDI &&
+                  M::kClapEventNoteOff == CLAP_EVENT_NOTE_OFF && M::kClapEventNoteExpression == CLAP_EVENT_NOTE_EXPRESSION &&
+                  M::kClapNoteExpressionPan == CLAP_NOTE_EXPRESSION_PAN && M::kClapEventMidi == CLAP_EVENT_MIDI &&
                   M::kClapEventTransport == CLAP_EVENT_TRANSPORT,
               "event type ids differ from the SDK");
 

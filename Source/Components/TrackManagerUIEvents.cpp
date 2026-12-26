@@ -797,6 +797,8 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
             // Start dragging playhead (existing behavior)
             // Don't start if we're already doing a ruler selection!
             m_isDraggingPlayhead = true;
+            m_scrubPressX = localPos.x;
+            m_scrubMoved = false;
             selectMarker(0); // a scrub is not a marker gesture; nothing stays selected
             if (m_trackManager) {
                 m_trackManager->setUserScrubbing(true);
@@ -926,6 +928,8 @@ bool TrackManagerUI::handleRulerSelectionDrag(const AestraUI::NUIMouseEvent& eve
                 double selEndBeat = std::max(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
 
                 selectLoopRange(selStartBeat, selEndBeat);
+                clearClipSelection(); // the stretch is what is selected now: Copy and Cut act on it
+                selectClip(ClipInstanceID{});
 
                 Log::info("[TrackManagerUI] Ruler selection: " + std::to_string(selStartBeat) + " to " +
                           std::to_string(selEndBeat) + " beats");
@@ -1020,8 +1024,11 @@ bool TrackManagerUI::handlePlayheadDrag(const AestraUI::NUIMouseEvent& event, co
             if (m_trackManager) {
                 m_trackManager->setUserScrubbing(false);
             }
+            if (!m_scrubMoved) leaveLoopAt(gridOffsetToBeat(localPos.x - timelineGridStartX(
+                0.0f, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth)));
             return true;
         }
+        m_scrubMoved = m_scrubMoved || std::abs(localPos.x - m_scrubPressX) >= 3.0f;
 
         // Update playhead position while dragging (even outside ruler bounds for smooth scrubbing)
         auto& themeManager = AestraUI::NUIThemeManager::getInstance();
@@ -1301,7 +1308,7 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
             clearClipSelection();
             selectClip(ClipInstanceID{});
             clearSelection();
-            clearRulerSelection();
+            if (m_hasRulerSelection) clearLoopRange(); // the loop it set goes with it
             selectMarker(0);
             return true;
         }
@@ -1336,15 +1343,16 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
                 return true;
             }
             if (event.keyCode == AestraUI::NUIKeyCode::X &&
-                (m_selectedClipId.isValid() || !m_clipSelection.empty())) {
+                (m_selectedClipId.isValid() || !m_clipSelection.empty() || m_hasRulerSelection)) {
                 cutSelectedClip();
                 return true;
             }
-            if (event.keyCode == AestraUI::NUIKeyCode::C && (m_selectedClipId.isValid() || !m_clipSelection.empty())) {
+            if (event.keyCode == AestraUI::NUIKeyCode::C &&
+                (m_selectedClipId.isValid() || !m_clipSelection.empty() || m_hasRulerSelection)) {
                 copySelectedClip();
                 return true;
             }
-            if (event.keyCode == AestraUI::NUIKeyCode::V && hasClipboardClip()) {
+            if (event.keyCode == AestraUI::NUIKeyCode::V && (hasClipboardClip() || hasCopiedTime())) {
                 pasteClipboardAtCursor();
                 return true;
             }

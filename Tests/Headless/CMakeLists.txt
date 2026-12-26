@@ -298,6 +298,21 @@ if(TARGET AestraAudioCore AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/LiveMidiInputT
     )
 endif()
 
+# Record MIDI (FD-114): live notes stamped by the engine during a take, and a performance turned into notes.
+foreach(live_note_test LiveNoteCaptureTest LiveNoteTakeTest)
+    add_executable(${live_note_test} ${live_note_test}.cpp)
+    target_link_libraries(${live_note_test} PRIVATE AestraAudioCore)
+    target_include_directories(${live_note_test} PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ${live_note_test} COMMAND ${live_note_test})
+    set_tests_properties(${live_note_test} PROPERTIES
+        LABELS "headless;audio;midi;recording;contract:audio"
+        ENVIRONMENT "AESTRA_HEADLESS=1"
+    )
+endforeach()
+
 # Hardware MIDI Input Test — RtMidi message translation (pure) plus the
 # hardware SPSC queue path (AudioEngine::postHardwareMidiEvent) audible with
 # transport stopped. Uses only header-inline APIs, so it links AestraAudioCore

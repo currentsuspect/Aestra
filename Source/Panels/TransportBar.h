@@ -97,6 +97,9 @@ public:
     void setOnToggleView(std::function<void(Audio::ViewType)> callback) { m_onToggleView = callback; }
     void setOnCountInToggle(std::function<void(bool)> callback) { m_onCountInToggle = callback; }
     void setOnLoopRecordToggle(std::function<void(bool)> callback) { m_onLoopRecordToggle = callback; }
+    void setOnPunchToggle(std::function<void(bool)> callback) { m_onPunchToggle = std::move(callback); }
+    /// What Record would record now; asked while the pointer is on the button.
+    void setRecordHint(std::function<std::string()> hint) { m_recordHint = std::move(hint); }
     
     // Access to info container for time signature callback wiring
     TransportInfoContainer* getInfoContainer() const { return m_infoContainer.get(); }
@@ -159,6 +162,7 @@ private:
     // Transport Extras
     std::shared_ptr<AestraUI::NUIButton> m_countInButton;
     std::shared_ptr<AestraUI::NUIButton> m_loopRecordButton;
+    std::shared_ptr<AestraUI::NUIButton> m_punchButton;
     
 
 
@@ -213,6 +217,8 @@ private:
     // Extra Transport Callbacks
     std::function<void(bool)> m_onCountInToggle;
     std::function<void(bool)> m_onLoopRecordToggle;
+    std::function<void(bool)> m_onPunchToggle;
+    std::function<std::string()> m_recordHint;
     
     // Internal state
     TransportState m_state;
@@ -231,6 +237,7 @@ private:
     // Transport Extras
     bool m_countInActive{false};
     bool m_loopRecordActive{false};
+    bool m_punchActive{false};
 
     int m_beatsPerBar{4};  // Time signature numerator (4 for 4/4)
 

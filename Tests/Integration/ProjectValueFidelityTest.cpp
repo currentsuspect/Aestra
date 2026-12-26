@@ -259,6 +259,7 @@ void assertAllValues(Aestra::Audio::TrackManager& tm, const ProjectSerializer::L
         require(param.effectSlot == 3, tag("param curve effectSlot"));
         require(param.deviceInstanceId == 0x1000000000001ull, tag("param curve instanceId"));
         require(param.paramId == 17, tag("param curve paramId"));
+        require(param.name == "cutoff", tag("param curve name")); // its lane is called by it
         require(param.points.size() == 1, tag("param curve point count"));
         if (param.points.size() == 1) {
             requireExactD(param.points[0].beat, 1.0, tag("param curve point beat"));

@@ -32,8 +32,8 @@ namespace Aestra {
 namespace Audio {
 namespace {
 
-constexpr float kChipHeight = 16.0f;
-constexpr float kChipTop = 1.0f;      // inside the marker lane: 1 px above and below
+constexpr float kChipHeight = 18.0f; // the whole marker lane
+constexpr float kChipTop = 0.0f;
 constexpr float kChipPadX = 6.0f;
 constexpr float kCharWidth = 6.4f;    // an 11 px label's advance, for a width both paint and hit-test compute
 constexpr float kChipGap = 4.0f;      // a chip never covers the next marker's chip
@@ -169,11 +169,10 @@ void TrackManagerUI::renderSongMarkers(::AestraUI::NUIRenderer& renderer,
         renderer.drawLine({tickX, chip.y + 4.0f}, {tickX, tickBottom}, 1.0f,
                           selected ? theme.getColor("selectionEdge") : theme.getColor("textSecondary"));
 
-        // A flag on its pole: the left edge is square and sits on the tick, the free end is rounded. A solid fill, no
-        // outline; the text on it is the theme's own full-strength ink.
+        // A flat flag on its pole, as the loop's bar above it is flat. A solid fill, no outline; the text on it is the
+        // theme's own full-strength ink.
         const ::AestraUI::NUIColor fill = selected ? accent : chipFill;
-        renderer.fillRoundedRect(chip, 4.0f, fill);
-        renderer.fillRect({chip.x, chip.y, std::min(4.0f, chip.width), chip.height}, fill);
+        renderer.fillRect(chip, fill);
 
         const std::string label = ::AestraUI::ellipsizeEnd(renderer, marker.name, kLabelFontSize,
                                                            std::max(0.0f, chip.width - kChipPadX * 2.0f));

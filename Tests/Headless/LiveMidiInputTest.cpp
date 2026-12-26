@@ -233,6 +233,42 @@ int main() {
     const auto unknownStats = analyze(unknownUnit);
     require(unknownStats.peak < 1.0e-3f, "Event for unknown unit produced audio");
 
+    // ---------------- 7. A double Stop, or opening a project, leaves the engine silent until something wakes it. Playing
+    // a note must: it used to stay dead until Play was pressed, and then every note tried in between came at once.
+    const auto playAfter = [&](const char* what) {
+        std::vector<float> quiet, heard;
+        renderBlocks(8, &quiet);
+        require(analyze(quiet).peak < 1.0e-6f, "the engine did not go silent");
+        // Letting go of a key must not wake it: whatever was cut (a reverb tail) would come back.
+        engine.postHardwareMidiEvent(unitId, kNoteOff, kMiddleC, 0);
+        renderBlocks(8, &quiet);
+        require(analyze(quiet).peak < 1.0e-6f, "a note-off broke the silence");
+        require(engine.postHardwareMidiEvent(unitId, kNoteOn, kMiddleC, 110), "hardware note rejected");
+        renderBlocks(32, &heard);
+        std::cout << "Live note after " << what << ": peak " << analyze(heard).peak << "\n";
+        require(analyze(heard).peak > 1.0e-4f, "a live note stayed silent");
+        engine.postHardwareMidiEvent(unitId, kNoteOff, kMiddleC, 0);
+        renderBlocks(112, nullptr);
+    };
+    engine.panic();
+    playAfter("opening a project");
+    AudioQueueCommand hardStop;
+    hardStop.type = AudioQueueCommandType::SetTransportState;
+    hardStop.value1 = 0.0f;
+    hardStop.samplePos = 0;
+    require(engine.commandQueue().push(hardStop), "stop rejected");
+    renderBlocks(2, nullptr);
+    playAfter("a stop");
+    // A wheel or pedal that never rests must not fill the queue and lock notes out.
+    engine.panic();
+    for (int i = 0; i < 2000; ++i) {
+        engine.postHardwareMidiEvent(unitId, 0xB0, 1, static_cast<uint8_t>(i & 127));
+        if (i % 50 == 0) renderBlocks(1, nullptr);
+    }
+    require(engine.postHardwareMidiEvent(unitId, kNoteOn, kMiddleC, 110), "controller moves filled the queue");
+    engine.postHardwareMidiEvent(unitId, kNoteOff, kMiddleC, 0);
+    renderBlocks(112, nullptr);
+
     std::cout << "Live note peak: " << noteStats.peak << ", chord peak: " << chordStats.peak << "\n";
     std::cout << "[PASS] LiveMidiInputTest\n";
     return 0;

@@ -132,6 +132,8 @@ public:
     /// Whether a press at @p p belongs to this panel for the close-on-outside-click rule (default: inside its bounds).
     virtual bool isInsideForOutsideClick(const NUIPoint& p) const { return getBounds().contains(p); }
     void setCloseOnOutsideClick(bool close) { m_closeOnOutsideClick = close; }
+    /// Closes it as a press outside would, unless the producer keeps it open.
+    void closeUnlessKept() { if (m_closeOnOutsideClick && m_onClose) m_onClose(); }
     bool closesOnOutsideClick() const { return m_closeOnOutsideClick; }
     // SPEC 3 section 1.1: a docked panel is locked where it is; a right-click on the title bar asks for its menu.
     void setLocked(bool locked) { m_locked = locked; }
@@ -222,9 +224,19 @@ protected:
 
 public:
     /// The plugin whose knobs this window shows, so a double-click on a knob can put it back to the plugin's default.
+    /// Asks for a knob's own menu (automate, reset): the parameter and where the pointer is.
+    void setOnKnobMenu(std::function<void(uint32_t, const NUIPoint&)> callback) { m_onKnobMenu = std::move(callback); }
     void setKnobDefaultsFrom(std::weak_ptr<Aestra::Audio::IPluginInstance> plugin) { m_knobPlugin = std::move(plugin); }
 
 protected:
+    /// A right press on the control in @p rect opens its menu. False when it is something else, or nobody made a menu.
+    bool knobMenuAt(const NUIMouseEvent& event, const NUIRect& rect, uint32_t param) const {
+        if (!m_onKnobMenu || !event.pressed || event.button != NUIMouseButton::Right || !rect.contains(event.position)) return false;
+        m_onKnobMenu(param, event.position);
+        return true;
+    }
+
+    std::function<void(uint32_t, const NUIPoint&)> m_onKnobMenu;
     std::weak_ptr<Aestra::Audio::IPluginInstance> m_knobPlugin;
 
     int m_knobDragParam = -1;

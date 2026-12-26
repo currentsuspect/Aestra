@@ -283,6 +283,12 @@ void PianoRollControlPanel::onRender(NUIRenderer& renderer) {
         }
     }
 
+    if (panMode && pansNotesTogether_ && pansNotesTogether_()) { // on the right: patterns start on the left
+        const std::string said = "This synth pans all its notes together";
+        renderer.drawText(said, NUIPoint(contentRect.right() - renderer.measureText(said, labelSize).width - 12.0f, contentRect.y + 6.0f),
+                          labelSize, themeManager.getColor("textSecondary"));
+    }
+
     renderer.clearClipRect();
 }
 

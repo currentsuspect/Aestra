@@ -12,6 +12,7 @@
 
 #pragma once
 
+#include "BrowserAside.h"
 #include "Harmony/SongKey.h"
 #include "../AestraAudio/include/IO/BounceInPlace.h"
 #include "../AestraUI/Widgets/NotificationToast.h"
@@ -36,6 +37,7 @@
 #include "KeyboardNoteInput.h"
 #include "PreviewOwnership.h"
 #include "SelectionModel.h"
+#include "Models/NotesRecorder.h"
 #include "MusicalTypingController.h"
 #include "NUILabel.h"
 #include "NUISegmentedControl.h"
@@ -124,6 +126,7 @@ enum class PlaybackScope {
  */
 class AestraContent : public AestraUI::NUIComponent {
 public:
+    void discardNotesTake(); ///< the project is being replaced: its take goes with it
     /** @brief Create the main application workspace component. */
     AestraContent();
     /** @brief Tear down the workspace and owned panels. */
@@ -355,6 +358,8 @@ public:
     AestraUI::PanelMode panelMode(Aestra::Audio::ViewType view) const;
     void applyPanelMode(Aestra::Audio::ViewType view);
     void wireEditorMode();  ///< the plugin editors' shared mode, from the store
+    void showKnobMenu(const std::shared_ptr<Aestra::Audio::IPluginInstance>& plugin, uint32_t param,
+                      const AestraUI::NUIPoint& at); ///< AestraContentKnobAutomation.cpp: automate, clear, reset
     void wirePluginPresets(); ///< AestraContentPresets.cpp: the preset bar's track name and undo (FD-72)
     void wirePanelMode(const std::shared_ptr<Aestra::Audio::WindowPanel>& panel, Aestra::Audio::ViewType view);
     void showPanelMenu(Aestra::Audio::ViewType view, const AestraUI::NUIPoint& at);
@@ -598,6 +603,10 @@ private:
     // Pattern loop length helpers
     double getActivePatternLengthBeats() const;
     void updatePatternLoopLength(Aestra::Audio::PatternID patternId);
+    /// Each frame: when the open pattern's length changed with no edit in a panel (undo, redo, Muse), what plays and the
+    /// Arsenal's grid follow it.
+    void followPatternLength();
+    std::pair<uint64_t, double> m_patternLengthSeen{0, 0.0}; ///< the open pattern and its length at the last frame
 
     std::shared_ptr<AestraUI::NUIComponent> m_workspaceLayer;
     std::shared_ptr<OverlayLayer> m_overlayLayer;
@@ -656,8 +665,7 @@ private:
     std::shared_ptr<Aestra::Audio::AuditionEngine> m_auditionEngine;
     std::shared_ptr<Aestra::AuditionHub> m_auditionPanel;
     Aestra::AuditionHooks m_auditionHooks;
-    bool m_browserHiddenByAudition{false};
-    bool m_browserWasVisible{true};
+    Aestra::BrowserAside m_browserAside; ///< the browser is out of the way while Audition is open
 
     std::unique_ptr<Aestra::Audio::PreviewEngine> m_previewEngine;
     /// The one preview owner at a time (browser / clip editor / Audition / Sample Editor); UI thread only.
@@ -742,6 +750,12 @@ private:
     void updateFrameServices(double dt);
     /** @brief Connect the transport bar's KEY module (AestraContentKey.cpp); showKeyModule() keeps it in step each frame. */
     void wireKeyModule();
+    void wireRecordAids(); ///< Loop record and Punch (AestraContentRecordAids.cpp)
+    void releaseRecordCallbacks(); ///< the recorder's callbacks into this, before teardown
+    bool canRecordNotes() const; ///< a sound is selected and the song, not a pattern, is what plays
+    void updateNotesRecording(); ///< each frame: follow a MIDI take, and put it on the timeline when it ends
+    Aestra::Audio::NotesRecorder m_notesRecorder;
+    Aestra::Audio::PunchWindow m_notesPunch; ///< for the notes take now running, set when it starts
     void showKeyModule();
     double m_midiPortPollSeconds = 0.0;
     Aestra::DspLoadReadout m_dspLoad;

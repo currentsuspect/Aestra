@@ -23,7 +23,7 @@
 #include "MetronomeEngine.h"     // [NEW]
 #include "Plugin/HostTransport.h"
 #include "Models/TrackManager.h" // [NEW] For headless rendering
-#include "Playback/LiveMidiQueue.h"
+#include "Playback/LiveNoteStamps.h"
 #include "Playback/ScheduleSnapshot.h"
 #include "Core/TransportStart.h"
 #include "Core/RealtimeSharedSlot.h"
@@ -493,13 +493,13 @@ public:
     /**
      * @brief Post a live MIDI event from the hardware MIDI input thread.
      *
-     * Same contract as postLiveMidiEvent, but on a separate SPSC queue whose
-     * single producer is the hardware MIDI callback thread (RtMidi). Both
-     * queues are drained together on the audio thread each block.
+     * Same contract as postLiveMidiEvent, on its own SPSC queue: its producer is the
+     * RtMidi callback thread. Both queues are drained together each block.
      */
     bool postHardwareMidiEvent(uint64_t unitId, uint8_t status, uint8_t data1, uint8_t data2) noexcept {
         return m_hardwareMidiQueue.push(LiveMidiQueue::Event{unitId, status, data1, data2});
     }
+    LiveNoteStamps& liveNoteStamps() noexcept { return m_liveNoteStamps; } ///< for the recorder (control thread)
 
     /** @brief Enable or disable Arsenal pattern playback mode. */
     void setPatternPlaybackMode(bool enabled, double lengthBeats);
@@ -941,9 +941,8 @@ private:
                                    uint32_t numFrames) noexcept;
     void drainLiveMidi(PatternPlaybackEngine::UnitMidiRoute* routes, size_t routeCount) noexcept;
 
-    // Live note input. One SPSC queue per producer thread — UI keyboard and
-    // the hardware MIDI callback thread — both drained on the audio thread
-    // each block by drainLiveMidi().
+    // Live note input, one SPSC queue per producer thread; drainLiveMidi() empties both each block.
+    LiveNoteStamps m_liveNoteStamps; ///< what it drained during a take, for the recorder
     LiveMidiQueue m_liveMidiQueue;
     LiveMidiQueue m_hardwareMidiQueue;
 
@@ -1264,6 +1263,7 @@ private:
     std::atomic<uint32_t> m_waveformWriteIndex{0};
     std::atomic<uint32_t> m_waveformHistoryFrames{0};
     void applyAuditionUnitRt(const AudioQueueCommand& cmd); // AuditionUnit, audio thread (AudioEngineAudition.cpp)
+    bool wakeForLiveNoteRt() noexcept; // a note is waiting while silent, same file
     // Fade state machine
     enum class FadeState { None, FadingIn, FadingOut, Silent };
     std::atomic<FadeState> m_fadeState{FadeState::None};

@@ -2,13 +2,20 @@
 //
 // Auditioning a unit outside the transport: the piano roll's click (an eighth of a second) and the editors'
 // Preview (the sample's length, and a stop). Runs on the audio thread from the command drain; bounded, no
-// allocation, no locks.
+// allocation, no locks. Also how a live note wakes the engine, the same way an audition does.
 #include "Core/AudioEngine.h"
 
 #include <algorithm>
 
 namespace Aestra {
 namespace Audio {
+
+bool AudioEngine::wakeForLiveNoteRt() noexcept {
+    if (!m_liveMidiQueue.wantsWaking() && !m_hardwareMidiQueue.wantsWaking())
+        return false;
+    m_fadeState.store(FadeState::None, std::memory_order_relaxed);
+    return true;
+}
 
 void AudioEngine::applyAuditionUnitRt(const AudioQueueCommand& cmd) {
     // A negative note stops this unit's auditions (the Sample Editor's Preview, pressed again).

@@ -152,9 +152,14 @@ public:
         std::function<void(std::shared_ptr<Aestra::Audio::ICommand>)> record;
         std::function<uint64_t()> historyVersion; ///< CommandHistory::mutationCount
         std::function<std::vector<uint32_t>()> automated; ///< parameters of this plugin that automation drives
+        std::function<void(uint32_t param, const NUIPoint& at)> knobMenu; ///< a right-click on one of its knobs
         Aestra::Audio::Presets::PresetSession::ProjectPresets projectPresets;
         Aestra::Audio::Presets::PresetSession::SaveToProject saveToProject;
     };
+    /// Opens @p menu in front of every plugin window, and closes the one that was open. Also for a menu the app makes.
+    void showEditorMenuOnTop(const std::shared_ptr<NUIContextMenu>& menu, const NUIPoint& at);
+    /// Closes every effect window the producer has not set to stay open, to show what is behind them.
+    void closeEditorsNotKept();
     using PresetContextProvider =
         std::function<std::optional<PresetContext>(const std::shared_ptr<Aestra::Audio::IPluginInstance>&)>;
     void setPresetContextProvider(PresetContextProvider provider) { m_presetContext = std::move(provider); }
@@ -397,7 +402,6 @@ private:
     EditorModeSaver m_editorModeSaver;
     std::vector<std::pair<std::weak_ptr<NUIComponent>, std::string>> m_editorKeys; ///< editor -> its anchor key
     void applyEditorMode(const std::shared_ptr<AestraPanelWindow>& editor, const std::string& anchorKey);
-    void showEditorMenuOnTop(const std::shared_ptr<NUIContextMenu>& menu, const NUIPoint& at);
     std::weak_ptr<NUIContextMenu> m_openEditorMenu; // at most one plugin title-bar menu at a time
     void showEditorMenu(const std::shared_ptr<AestraPanelWindow>& editor, const std::string& anchorKey,
                         const NUIPoint& at, std::function<void()> resetToDefault = {});

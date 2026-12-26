@@ -24,6 +24,7 @@ constexpr int kCountInStartupFrameLimit = 60;
 #include "../AestraUI/Widgets/UIMixerInspector.h"
 #include "../AestraUI/Widgets/UIMixerPanel.h"
 #include "TakesPanel.h"
+#include "Models/EditingUnit.h"
 #include "ArsenalPanel.h"
 #include "Models/ProjectReset.h"
 #include "AudioGraphBuilder.h"
@@ -262,7 +263,7 @@ AestraContent::~AestraContent() {
     // TrackManager may be shared outside this component; clear the stored owner callbacks before member teardown.
     if (m_trackManager) {
         m_trackManager->setStopPreviewCallback(nullptr);
-        m_trackManager->setOnTakeCommitted(nullptr);
+        releaseRecordCallbacks();
     }
 
     // Cancel any running plugin scan, wake pending approvals, and join the
@@ -598,14 +599,7 @@ void AestraContent::setupTrackManagerUI() {
     m_trackManagerUI->setOnToggleSequencer([this]() { toggleView(Audio::ViewType::Sequencer); });
     m_trackManagerUI->setOnTogglePlaylist([this]() { toggleView(Audio::ViewType::Playlist); });
     m_trackManagerUI->setOnLoopPresetChanged([this](int preset) {
-        if (!m_audioEngine)
-            return;
-        if (preset == 0) {
-            m_audioEngine->setLoopEnabled(false);
-            if (m_trackManager) {
-                m_trackManager->setTransportLoopRegion(0.0, 0.0, false);
-            }
-        }
+        if (preset == 0 && m_playbackContext) m_playbackContext->setTimelineLoopZone(0.0, 0.0);
     });
     // The timeline loop goes through the playback context authority (its one writer), the
     // same path the piano roll's ruler zone uses in song mode.
@@ -743,7 +737,7 @@ void AestraContent::setupTransportBar() {
         const bool isRecordArmed = m_trackManager->isRecordArmed();
         // Nothing to record on: say so and don't arm. Arming first would set the record-armed flag with no
         // track to capture, so a later press on a new track would toggle it back off instead of recording.
-        if (recording && !m_trackManager->hasArmedTracks()) {
+        if (recording && !m_trackManager->hasArmedTracks() && !canRecordNotes()) {
             if (m_trackManager->getTrackCount() == 0) {
                 showToast("No tracks: there is nothing to record onto. Add a track and arm it.");
             } else {
@@ -777,7 +771,7 @@ void AestraContent::setupTransportBar() {
     m_transportBar->setOnMetronomeToggle([this](bool enabled) {
         if (m_trackManager) m_trackManager->enableMetronome(enabled);
     });
-    m_transportBar->setOnLoopRecordToggle([this](bool on) { if (m_trackManager) m_trackManager->setLoopRecordEnabled(on); });
+    wireRecordAids();
     m_transportBar->setOnCountInToggle([this](bool enabled) {
         m_countInEnabled = enabled;
         if (!enabled) {
@@ -1120,10 +1114,10 @@ void AestraContent::setupPianoRollPanel() {
         // The Piano Roll's own unit switcher changed the editing unit — route it
         // through the Arsenal's selection choke point so hardware MIDI, musical
         // typing, and the Arsenal highlight all follow the same unit.
-        if (m_sequencerPanel) {
-            m_sequencerPanel->setSelectedUnit(unitId);
-        }
+        if (m_sequencerPanel) m_sequencerPanel->setSelectedUnit(unitId);
     });
+    // Its pattern menu too: the Arsenal's active pattern is what plays, and it switches playback at the same beat.
+    m_pianoRollPanel->setOnPatternChosen([this](PatternID id) { if (m_sequencerPanel) { m_sequencerPanel->setSelectedUnit(m_pianoRollPanel->getEditingUnitId()); m_sequencerPanel->setActivePattern(id); } });
     m_pianoRollPanel->setOnClose([this]() {
         m_pianoRollPanel->savePattern();
         setViewOpen(Audio::ViewType::PianoRoll, false);
@@ -2478,7 +2472,7 @@ void AestraContent::toggleView(Audio::ViewType view) {
 
 void AestraContent::toggleFileBrowser() {
     if (m_fileBrowser) {
-        bool isVisible = m_fileBrowser->isVisible();
+        const bool isVisible = !m_browserAside.ask(!isBrowserVisible());
         m_fileBrowser->setVisible(!isVisible);
         if (m_pluginBrowser) {
             bool showPlugins = !isVisible && m_fileBrowser->getActiveNavAction() == AestraUI::FileBrowser::BrowserNavAction::Plugins;
@@ -2567,11 +2561,11 @@ void AestraContent::persistDockedRailWidths() {
 }
 
 bool AestraContent::isBrowserVisible() const {
-    return m_fileBrowser ? m_fileBrowser->isVisible() : false;
+    return m_fileBrowser && m_browserAside.chosen(m_fileBrowser->isVisible()); // saved with the session
 }
 
 void AestraContent::setBrowserVisible(bool visible) {
-    if (m_fileBrowser) {
+    if (visible = m_browserAside.ask(visible); m_fileBrowser) {
         bool currentlyVisible = m_fileBrowser->isVisible();
         if (currentlyVisible != visible) {
             m_fileBrowser->setVisible(visible);
@@ -3620,19 +3614,10 @@ Aestra::Audio::UnitID AestraContent::resolveEditingUnitForPattern(PatternID patt
         return 0;
     }
 
-    const auto& unitManager = m_trackManager->getUnitManager();
-    for (const auto unitId : unitManager.getAllUnitIDs()) {
-        const auto* unit = unitManager.getUnit(unitId);
-        if (unit && unit->defaultPatternId == patternId) {
-            return unitId;
-        }
-    }
-
-    if (m_sequencerPanel) {
-        return m_sequencerPanel->getSelectedUnitId();
-    }
-
-    return 0;
+    const auto selected = m_sequencerPanel ? m_sequencerPanel->getSelectedUnitId() : 0;
+    const auto unit = Aestra::Audio::editingUnitForPattern(
+        m_trackManager->getUnitManager(), m_trackManager->getPatternManager().getPattern(patternId), patternId, selected);
+    return unit != 0 ? unit : selected; // an empty pattern no unit owns: the selected one, ready to write in
 }
 
 std::shared_ptr<AestraUI::FileBrowser> AestraContent::getFileBrowser() const {
@@ -3767,6 +3752,7 @@ void AestraContent::resetToDefaultProject() {
     // Every caller replaces the project wholesale, so nothing of the old one
     // survives: clips, patterns, Arsenal units, tracks and the undo history
     // (which must go before the channels it refers to, #611).
+    discardNotesTake();
     Aestra::Audio::clearProjectContent(*m_trackManager);
 
     // Recreate the defaults a fresh launch has: one track and its mixer channel, then the Arsenal's

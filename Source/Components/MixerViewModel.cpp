@@ -28,6 +28,15 @@ MixerViewModel::MixerViewModel() {
     m_master->trackColorIndex = 1; // Soft Purple (matches Aestra brand)
 }
 
+namespace {
+/// Says so when a side is not connected: the track then hears the left one on both sides.
+std::string stereoPairName(int left, int available) {
+    if (left + 1 >= available && left < available)
+        return "Input " + std::to_string(left + 1) + " (" + std::to_string(left + 2) + " not connected)";
+    return "Inputs " + std::to_string(left + 1) + "+" + std::to_string(left + 2) + " (stereo)";
+}
+} // namespace
+
 void MixerViewModel::refreshInputs(const Aestra::Audio::AudioDeviceManager& deviceManager) {
     inputNames.clear();
     inputDeviceIds.clear();
@@ -46,6 +55,10 @@ void MixerViewModel::refreshInputs(const Aestra::Audio::AudioDeviceManager& devi
     for (int i = 0; i < numInputs; ++i) {
         inputNames.push_back("Input " + std::to_string(i + 1));
         inputDeviceIds.push_back(i); // Channel index
+    }
+    for (int left = 0; left + 1 < numInputs; left += 2) {
+        inputNames.push_back(stereoPairName(left, numInputs));
+        inputDeviceIds.push_back(Audio::InputSelection::stereoPair(left));
     }
 }
 
@@ -87,6 +100,10 @@ void MixerViewModel::updateInputDiagnostics(const Audio::TrackManager& trackMana
             }
         } else if (channel->inputChannelIndex == -1) {
             channel->inputSourceName = "None";
+        } else if (Audio::InputSelection::isStereoPair(channel->inputChannelIndex)) {
+            const int left = Audio::InputSelection::pairLeft(channel->inputChannelIndex);
+            channel->inputSourceName = stereoPairName(left, availableInputs);
+            targetPeak = std::max(trackManager.getInputPeak(left), trackManager.getInputPeak(left + 1));
         } else {
             channel->inputSourceName = "Input " + std::to_string(channel->inputChannelIndex + 1);
             targetPeak = trackManager.getInputPeak(channel->inputChannelIndex);
@@ -477,6 +494,14 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
         channel->role = busIds.count(channel->id) ? ChannelViewModel::Role::Bus
                        : returnIds.count(channel->id) ? ChannelViewModel::Role::Return
                                                       : ChannelViewModel::Role::Track;
+    }
+
+    // A pair chosen on another interface stays chosen, so the menu has to show it too.
+    for (const auto& channel : m_channels) {
+        if (!channel || !Audio::InputSelection::isStereoPair(channel->inputChannelIndex)) continue;
+        if (std::find(inputDeviceIds.begin(), inputDeviceIds.end(), channel->inputChannelIndex) != inputDeviceIds.end()) continue;
+        inputNames.push_back(stereoPairName(Audio::InputSelection::pairLeft(channel->inputChannelIndex), trackManager.getInputChannelCount()));
+        inputDeviceIds.push_back(channel->inputChannelIndex);
     }
 }
 

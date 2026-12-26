@@ -269,6 +269,9 @@ public:
     /// Its saved sound is still loading (a sampler reading samples): it is silent until that is done.
     virtual bool isStillLoading() const noexcept { return false; }
 
+    /// True when a note's own pan moves the plugin's whole output, because the plugin says it cannot pan one note.
+    virtual bool pansNotesTogether() const noexcept { return false; }
+
     /**
      * @brief Get parameter value as display string
      * @param id Parameter ID

@@ -761,6 +761,8 @@ void TrackManagerUI::cancelInstantClipDrag() {
     invalidateCache();
 }
 void TrackManagerUI::copySelectedClip() {
+    if (copySelectedTime())
+        return;
     if (!m_trackManager || (!m_selectedClipId.isValid() && m_clipSelection.empty()))
         return;
 
@@ -777,6 +779,7 @@ void TrackManagerUI::copySelectedClip() {
 
 // A selection of several clips is copied as a block: every clip with its lane, so a paste keeps their layout.
 void TrackManagerUI::captureClipboardBlock(const std::vector<ClipInstanceID>& targets) {
+    m_timeCopy = {}; // the newest copy is the one a paste brings back
     m_clipboardBlock.clear();
     if (targets.size() < 2 || !m_trackManager)
         return;
@@ -826,6 +829,8 @@ void TrackManagerUI::pasteClipboardBlock() {
 }
 
 void TrackManagerUI::cutSelectedClip() {
+    if (cutSelectedTime())
+        return;
     if (!m_trackManager || !m_selectedClipId.isValid())
         return;
 
@@ -865,6 +870,8 @@ void TrackManagerUI::cutSelectedClip() {
 }
 
 void TrackManagerUI::pasteClipboardAtCursor() {
+    if (hasCopiedTime())
+        return pasteTime();
     if (!m_clipboardClip.id.isValid())
         return;
     if (!m_clipboardBlock.empty()) {

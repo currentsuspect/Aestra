@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "NotePan.h"
 #include "PluginHost.h"
 
 #include <filesystem>
@@ -132,6 +133,8 @@ private:
     static constexpr size_t kMaxNoteEventsPerBlock = 1024;
 #ifdef AESTRA_HAS_CLAP
     std::vector<clap_event_note> m_noteEvents;
+    std::vector<clap_event_note_expression> m_panEvents; ///< a note's own pan, sent right after it starts
+    NotePanLatch m_notePan;
     std::vector<clap_event_midi> m_midiEvents;
     std::vector<const clap_event_header*> m_eventOrder;
 #endif

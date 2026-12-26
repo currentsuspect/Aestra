@@ -55,6 +55,21 @@ int main() {
     check(editingUnitForPattern(units, patterns.getPattern(empty), empty) == 0, "an empty pattern of no unit has none");
     check(editingUnitForPattern(units, nullptr, PatternID{}) == 0, "no pattern has no unit");
 
+    // A clip opens on a unit it has notes for, whatever the Arsenal has selected.
+    const UnitID stab = units.createUnit("Stab", UnitType::Sampler);
+    const UnitID kick = units.createUnit("Kick", UnitType::Sampler);
+    MidiPayload two;
+    two.notes = {MidiNote{60, 0.0, 1.0, 0.8f, 0.0f, keys}, MidiNote{64, 1.0, 1.0, 0.8f, 0.0f, stab}};
+    const PatternID hook = patterns.createMidiPattern("Hook", 8.0, two);
+    const auto opensOn = [&](UnitID selected) {
+        return editingUnitForPattern(units, patterns.getPattern(hook), hook, selected);
+    };
+    check(opensOn(stab) == stab, "the selected unit, when it has notes in the pattern");
+    check(opensOn(kick) == keys, "not the selected unit when it has none: the roll would be empty");
+    check(opensOn(bass) == keys, "nor a selected unit that is gone");
+    if (auto* unit = units.getUnit(kick)) unit->defaultPatternId = hook;
+    check(opensOn(kick) == keys, "nor the unit it was made for, once it has no notes there");
+
     if (failures == 0) std::cout << "EditingUnitTest passed\n";
     return failures == 0 ? 0 : 1;
 }

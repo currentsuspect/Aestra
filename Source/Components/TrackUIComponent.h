@@ -20,6 +20,7 @@
 #include "NUIButton.h"
 #include "NUISlider.h"
 #include "NUIDragDrop.h"
+#include "Core/AutomationRef.h"
 #include <memory>
 #include <map>
 #include <unordered_map>
@@ -91,7 +92,7 @@ public:
     // V82-T1 (FD-50 board 8): a row of its own under the track that shows one automation curve, instead of the
     // old view that drew every curve over every track's clips. Same lane as the track row above it; it draws no
     // clips, and its header names the parameter (▾ switches it), shows its value at the playhead, and × hides it.
-    void setAutomationRow(AutomationTarget target, std::function<void(AutomationTarget)> onSwitch,
+    void setAutomationRow(const AutomationRef& target, std::function<void(const AutomationRef&)> onSwitch,
                           std::function<void()> onHide);
     bool isAutomationRow() const { return m_isAutomationRow; }
     // Prompt 1 B/H: the point selection and selected automation clip of this
@@ -104,7 +105,7 @@ public:
     /// Clears the lane's point selection; true when anything was selected.
     bool clearSelectedAutomationPoints();
     /// Called when the curve this lane edits changes (picked in the header, or a press on another curve's point).
-    void setOnEditedAutomationTargetChanged(std::function<void(AutomationTarget)> callback) {
+    void setOnEditedAutomationTargetChanged(std::function<void(const AutomationRef&)> callback) {
         m_onEditedAutomationTargetChanged = std::move(callback);
     }
     /// The track row marks a lane whose automation lane is hidden but still holds points (board 8).
@@ -221,7 +222,7 @@ public:
 
     // V8-A2: the curve automation edits on this lane. A press on another curve's
     // point makes that curve the edited one; the target picker (V8-A3) sets it.
-    void setEditedAutomationTarget(AutomationTarget target) {
+    void setEditedAutomationTarget(const AutomationRef& target) {
         m_automationTargetChosen = true;
         if (m_editedAutomationTarget != target) {
             m_editedAutomationTarget = target;
@@ -229,7 +230,7 @@ public:
             if (m_onEditedAutomationTargetChanged) m_onEditedAutomationTargetChanged(target);
         }
     }
-    AutomationTarget getEditedAutomationTarget() const { return m_editedAutomationTarget; }
+    const AutomationRef& getEditedAutomationTarget() const { return m_editedAutomationTarget; }
     bool hasChosenAutomationTarget() const { return m_automationTargetChosen; }
     
     // Timeline zoom settings
@@ -306,9 +307,9 @@ private:
     bool m_isNestedLane = false; // Owned non-primary lane row (FD-14 §10 nesting)
     bool m_isAutomationRow = false; // V82-T1: the automation lane under a track (setAutomationRow)
     bool m_hasHiddenAutomation = false;
-    std::function<void(AutomationTarget)> m_onAutomationRowSwitch;
+    std::function<void(const AutomationRef&)> m_onAutomationRowSwitch;
     std::function<void()> m_onAutomationRowHide;
-    std::function<void(AutomationTarget)> m_onEditedAutomationTargetChanged;
+    std::function<void(const AutomationRef&)> m_onEditedAutomationTargetChanged;
     std::function<void()> m_onShowAutomation;
     AestraUI::NUIRect m_automationTargetRect; // header hit areas, set when the header is drawn
     AestraUI::NUIRect m_automationHideRect;
@@ -484,7 +485,7 @@ private:
     };
     WaveformFade m_waveformFade{};
 
-    AutomationTarget m_editedAutomationTarget = AutomationTarget::Volume;
+    AutomationRef m_editedAutomationTarget;
     bool m_automationTargetChosen = false; // until then, a lane edits the curve it already has
     bool m_isDraggingPoint = false;
     bool m_pressAddedPoint = false; ///< the last single press added a point, so its pair is not a reset

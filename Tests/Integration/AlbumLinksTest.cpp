@@ -789,6 +789,17 @@ void testAliasedFolder(const fs::path& dir) {
                 real / "Projects" / "Old" / fs::u8path(u8"Kibao — 夜.aes"), true);
     r = resolveProject((mount / "Album").u8string(), link);
     check(r.state == LinkState::Moved, "a moved project is found through the mount point" + got(r));
+
+    // The search names what it found by the drive's own path, and the album is open through the mount point. The way
+    // from one to the other must still be the short one, so both can move together. (macOS reaches its temporary folder
+    // through such a link, which is how the nightly found this.)
+    check(relinkProject((mount / "Album").u8string(), link, r.path), "relink it through the mount point");
+    check(link.rel == u8"../Projects/Old/Kibao — 夜.aes", "the relative path leads from the album (" + link.rel + ")");
+    const fs::path elsewhere = dir / "Drives" / "Backup";
+    fs::rename(real, elsewhere, ec);
+    check(!ec, "move the whole drive");
+    r = resolveProject((elsewhere / "Album").u8string(), link);
+    check(r.state == LinkState::Found, "album and project moved together are still linked" + got(r));
 }
 
 } // namespace
@@ -1197,6 +1208,9 @@ void testPlacesAndProofs(const fs::path& root) {
 
 int main() {
     const Aestra::Tests::ScopedTempDirectory temp{"AlbumLinks"};
+    // By its own path: paths are compared as text below, and macOS reaches this folder through a link. What a link does
+    // is tested on purpose in testAliasedFolder.
+    const fs::path root = fs::canonical(temp.path());
     const std::vector<std::pair<const char*, void (*)(const fs::path&)>> tests = {
         {"fingerprint", testFingerprint},
         {"file links", testFileLinks},
@@ -1219,7 +1233,7 @@ int main() {
     // A filesystem error in one part is reported with its part's name, and the other parts still run.
     for (const auto& [name, test] : tests) {
         try {
-            test(temp.path());
+            test(root);
         } catch (const std::exception& e) {
             check(false, std::string(name) + " threw: " + e.what());
         }

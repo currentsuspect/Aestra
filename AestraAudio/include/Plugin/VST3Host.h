@@ -1,14 +1,17 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "NotePan.h"
 #include "PluginHost.h"
 
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <unordered_map>
 
 // Forward declarations from VST3 SDK
@@ -76,6 +79,7 @@ public:
     void activate() override;
     void deactivate() override;
     bool isActive() const override { return m_active; }
+    bool pansNotesTogether() const noexcept override { return m_pansNotesTogether; }
 
     void process(const float* const* inputs, float** outputs, uint32_t numInputChannels, uint32_t numOutputChannels,
                  uint32_t numFrames, const MidiBuffer* midiInput = nullptr, MidiBuffer* midiOutput = nullptr) override;
@@ -133,6 +137,14 @@ public:
     WatchdogStats getWatchdogStats() const override;
     void resetWatchdog() override;
     bool isBypassedByWatchdog() const override;
+    /// setParameter() for the thread that calls process(): the processor gets the value with the next block, the controller (whose
+    /// thread may be busy painting the window) at the next pumpControllerSync().
+    void setParameterBesideProcess(uint32_t id, float value);
+    /// True once after the plugin said its knobs' names or number changed (restartComponent). After pumpControllerSync().
+    bool takeParameterListChanged() { return std::exchange(m_parameterListChanged, false); }
+    /// Whether to switch the plugin off after too many blocks that took longer than they last. On for a plugin in the app's own
+    /// process, where a slow one starves the whole engine; the sandbox helper turns it off, because there only its own sound is late.
+    void setOverloadGuard(bool on) { m_overloadGuard = on; }
     bool isCrashed() const override;
 
 private:
@@ -148,6 +160,8 @@ private:
     std::atomic<uint64_t> m_watchdogAvgExecutionTimeNs{0};
     std::atomic<uint64_t> m_watchdogViolationCount{0};
     std::atomic<bool> m_watchdogBypassed{false};
+    bool m_overloadGuard = true;
+    bool m_parameterListChanged = false;
     std::atomic<bool> m_crashed{false};
 
     PluginInfo m_info;
@@ -178,6 +192,13 @@ private:
     mutable std::vector<PluginParameter> m_parameterCache;
     mutable bool m_parameterCacheValid = false;
     std::unique_ptr<Vst3ParamState> m_params;
+
+    // A note expression finds its note by id: the id of the note sounding on each key, and the pan waiting for the next.
+    NotePanLatch m_notePan;
+    std::array<int32_t, 16 * 128> m_noteIds{};
+    int32_t m_lastNoteId = 0;
+    SharedNotePan m_sharedPan;
+    bool m_pansNotesTogether = false; // the plugin lists no pan among its note expressions
 
     // Internal helpers
     void buildParameterCache() const;
@@ -217,6 +238,10 @@ public:
         instance.m_processor = processor;
         instance.m_active = true; // Force active
         instance.m_sampleRate = 48000.0;
+    }
+    static void setPansNotesTogether(VST3PluginInstance& instance, bool together) {
+        instance.m_pansNotesTogether = together;
+        instance.m_sharedPan.prepare(instance.m_sampleRate);
     }
 };
 

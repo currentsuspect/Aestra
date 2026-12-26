@@ -16,13 +16,17 @@
 #include "HelperParamCommands.h"
 #include "Plugin/ClapNoteConversion.h"
 #include "Plugin/HostTransport.h"
+#include "Plugin/NotePan.h"
 
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <iostream>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -212,6 +216,8 @@ struct ClapModule {
     // pointers recorded in noteEventOrder stay valid for the whole process() call.
     static constexpr size_t kMaxNoteEventsPerBlock = 1024;
     std::vector<ClapEventNote> noteEvents;
+    std::vector<ClapEventNoteExpression> panEvents; // a note's own pan, sent right after it starts
+    Aestra::Audio::NotePanLatch notePan;
     // Heterogeneous in-order view over midiEvents/noteEvents for process.in_events.
     std::vector<const ClapEventHeader*> noteEventOrder;
 
@@ -379,6 +385,7 @@ struct ClapModule {
     void loadFakeForTest() {
         close();
         plugin = &fakeclap::g_plugin;
+        hostContext.plugin = plugin;
         paramsExt = nullptr;
         notePortsExt = plugin->getExtension
                            ? static_cast<const ClapPluginNotePorts*>(
@@ -411,6 +418,7 @@ struct ClapModule {
         outCollector.values.reserve(256);
         midiEvents.reserve(kMaxNoteEventsPerBlock);
         noteEvents.reserve(kMaxNoteEventsPerBlock);
+        panEvents.reserve(kMaxNoteEventsPerBlock);
         noteEventOrder.reserve(kMaxNoteEventsPerBlock + kMaxParamEventsPerBlock);
         inputPlanes[0] = inputStorage[0].data();
         inputPlanes[1] = inputStorage[1].data();
@@ -619,6 +627,7 @@ struct ClapModule {
         // backing vectors are reserved so the recorded header pointers stay valid.
         midiEvents.clear();
         noteEvents.clear();
+        panEvents.clear();
         noteEventOrder.clear();
         // Parameter values waiting for the plugin ride in first, at the start of the block. A producer holding the lock
         // just means they go in next block.
@@ -657,6 +666,7 @@ struct ClapModule {
                 std::memcpy(&sampleOffset, midiData->data() + offset, sizeof(sampleOffset));
                 const uint32_t time = std::min<uint32_t>(sampleOffset, frames > 0 ? frames - 1 : 0);
                 const uint8_t* bytes = midiData->data() + offset + 5;
+                if (notePan.hold(bytes)) continue;
                 const ClapNote::DecodedNote note = ClapNote::decodeMidiMessage(bytes);
                 const bool isNote = note.kind == ClapNote::MidiNoteKind::NoteOn ||
                                     note.kind == ClapNote::MidiNoteKind::NoteOff;
@@ -679,6 +689,22 @@ struct ClapModule {
                         event.velocity = ClapNote::normalizedVelocity(note.velocity);
                         noteEvents.push_back(event);
                         noteEventOrder.push_back(&noteEvents.back().header);
+                        double pan = 0.5;
+                        if (note.kind == ClapNote::MidiNoteKind::NoteOn && notePan.take(note.channel, note.key, pan) &&
+                            noteEventOrder.size() < kMaxNoteEventsPerBlock) {
+                            ClapEventNoteExpression expression{};
+                            expression.header = event.header;
+                            expression.header.size = sizeof(expression);
+                            expression.header.type = kClapEventNoteExpression;
+                            expression.expressionId = kClapNoteExpressionPan;
+                            expression.noteId = -1;
+                            expression.portIndex = 0;
+                            expression.channel = event.channel;
+                            expression.key = event.key;
+                            expression.value = pan;
+                            panEvents.push_back(expression);
+                            noteEventOrder.push_back(&panEvents.back().header);
+                        }
                     } else if (noteDialect == ClapNote::kDialectMidi) {
                         ClapEventMidi event{};
                         event.header.size = sizeof(event);
@@ -763,8 +789,7 @@ struct ClapModule {
         if (onParamOut)
             for (const auto& v : outCollector.values)
                 if (const ParamMeta* meta = metaOf(v.first)) onParamOut(v.first, normalize(*meta, v.second));
-        if (hostContext.callbackRequested.exchange(false, std::memory_order_acq_rel) && plugin->onMainThread)
-            plugin->onMainThread(plugin);
+        // A callback it asked for is not made here: on_main_thread() belongs to the thread that runs its timers (service()).
 
         interleavedOutput.resize(static_cast<size_t>(channels) * frames);
         for (uint32_t frame = 0; frame < frames; ++frame) {
@@ -775,10 +800,24 @@ struct ClapModule {
         return true;
     }
 
-    // Apply queued host parameter edits through params.flush() so state capture cannot read a
-    // value from before an acknowledged edit. Legal here: SAVESTATE runs on the protocol thread,
-    // never inside process(). False (edits restored to the queue) when the plugin cannot flush.
-    bool flushPendingParams() {
+    /// Is a waiting knob change one that only a block may bring? The rest can also be flushed.
+    bool waitingForBlock() {
+        std::lock_guard<std::mutex> lock(paramMutex);
+        if (pendingParams.empty() || !active) return false;
+        if (!paramsExt || !paramsExt->flush) return true;
+        for (const auto& [id, value] : pendingParams)
+            for (const auto& m : paramMeta)
+                if (m.id == id && (m.flags & kClapParamRequiresProcess)) return true;
+        return false;
+    }
+
+    // Apply queued host parameter edits through params.flush() so state capture cannot read a value from before an
+    // acknowledged edit. While the plugin is active CLAP wants this on the audio thread and never beside process(): for us
+    // the audio thread is whoever holds `gate`. False (edits left in the queue) when they cannot be brought in.
+    bool flushPendingParams(std::timed_mutex& gate) {
+        for (int i = 0; i < 100 && waitingForBlock(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        std::lock_guard<std::timed_mutex> noBlock(gate);
+        if (waitingForBlock()) return false; // nothing is playing
         std::vector<std::pair<uint32_t, double>> pending;
         {
             std::lock_guard<std::mutex> lock(paramMutex);
@@ -786,20 +825,9 @@ struct ClapModule {
         }
         if (pending.empty())
             return true;
-        if (active) {
-            // params.flush() must run on the audio thread for an active plugin; this protocol
-            // thread is not it, and REQUIRES_PROCESS parameters must ride process() anyway.
-            // Restore the edits and fail the capture so the caller falls back safely.
-            std::lock_guard<std::mutex> lock(paramMutex);
-            pendingParams.insert(pendingParams.begin(), pending.begin(), pending.end());
-            return false;
-        }
-        const auto restore = [&]() {
-            std::lock_guard<std::mutex> lock(paramMutex);
-            pendingParams.insert(pendingParams.begin(), pending.begin(), pending.end());
-        };
         if (!paramsExt || !paramsExt->flush) {
-            restore();
+            std::lock_guard<std::mutex> lock(paramMutex);
+            pendingParams.insert(pendingParams.begin(), pending.begin(), pending.end());
             return false;
         }
         std::vector<ClapEventParamValue> events;
@@ -826,20 +854,23 @@ struct ClapModule {
             order.push_back(&event.header);
         ClapInputEvents in{&order, orderedEventsSize, orderedEventsGet};
         ClapOutputEvents out{nullptr, dropOutputEvent};
+        ClapHostContext::inProcess() = active;
         paramsExt->flush(plugin, &in, &out);
+        ClapHostContext::inProcess() = false;
         return true;
     }
 
-    bool saveState(std::vector<uint8_t>& stateData) {
+    /// Main thread; the plugin may be playing meanwhile.
+    bool saveState(std::vector<uint8_t>& stateData, std::timed_mutex& gate) {
         stateData.clear();
         if (!plugin || !plugin->getExtension) {
             return false;
         }
         auto* state = static_cast<const ClapPluginState*>(plugin->getExtension(plugin, kClapExtState));
         if (!state || !state->save) {
-            return false;
+            return true; // it has no settings to save: an empty answer, not a failed one (as in CLAPHost)
         }
-        if (!flushPendingParams())
+        if (!flushPendingParams(gate))
             return false;
         ClapOstream stream = {&stateData, writeStateStream};
         return state->save(plugin, &stream);
@@ -873,6 +904,22 @@ struct ClapModule {
                 return false;
             }
         }
+        return true;
+    }
+
+    /// What the plugin asked for since the last look: to be activated again (how a CLAP plugin changes its latency), and to
+    /// have its knobs read again. Main thread, while no block is being processed (@p gate). True when the list of knobs is new.
+    bool answerRequests(std::timed_mutex& gate) {
+        if (!hostContext.restartRequested.load(std::memory_order_acquire) && !hostContext.paramsChanged.load(std::memory_order_acquire))
+            return false; // nearly always: the audio is not held up to find that out
+        std::lock_guard<std::timed_mutex> noBlock(gate);
+        if (!plugin) return false;
+        if (hostContext.restartRequested.load(std::memory_order_acquire) && active) {
+            active = reactivateClapPlugin(plugin, activeSampleRate, maxBlockSize, [](bool in) { ClapHostContext::inProcess() = in; });
+            hostContext.restartRequested.store(false, std::memory_order_release); // asked again while restarting: not a loop
+        }
+        if (!hostContext.paramsChanged.exchange(false, std::memory_order_acq_rel)) return false;
+        readParamRanges();
         return true;
     }
 

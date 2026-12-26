@@ -91,6 +91,7 @@ bool AestraEQEditor::handleRightClickActions(const NUIMouseEvent& event) {
     m_graphCursorVisible = false; // a menu is opening; the add preview would sit under it
     setDirty(true);
 
+    if (knobMenuAt(event, m_outputSlider.rect, EQ::kParamOutputGain)) return true;
     if (m_outputSlider.rect.contains(event.position)) {
         resetParameterToDefault(EQ::kParamOutputGain);
         return true;
@@ -108,6 +109,14 @@ bool AestraEQEditor::handleRightClickActions(const NUIMouseEvent& event) {
     }
     for (const auto& item : m_inspectorItems) {
         if (item.rect.contains(event.position) && m_selectedBand >= 0) {
+            // The first bands' knobs are parameters; an added band's live in the plugin's state, with nothing to automate.
+            const auto& band = m_bands[static_cast<size_t>(m_selectedBand)];
+            const int id = !band.legacySlot            ? -1
+                           : item.knob == Knob::Freq   ? static_cast<int>(band.freqId)
+                           : item.knob == Knob::Gain   ? static_cast<int>(band.gainId)
+                           : item.knob == Knob::Q      ? static_cast<int>(band.qId)
+                                                       : -1;
+            if (id >= 0 && knobMenuAt(event, item.rect, static_cast<uint32_t>(id))) return true;
             openBandContextMenu(m_selectedBand, event.position);
             return true;
         }

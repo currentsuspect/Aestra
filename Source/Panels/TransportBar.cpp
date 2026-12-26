@@ -47,6 +47,7 @@ constexpr float TRANSPORT_PRIMARY_ICON = 18.0f;
 constexpr const char* TRANSPORT_LABEL_COUNT_IN = "Count-in";
 // Wait for Input: hidden until recording can wait for the first MIDI note (owner decision).
 constexpr const char* TRANSPORT_LABEL_LOOP_REC = "Loop record";
+constexpr const char* TRANSPORT_LABEL_PUNCH = "Punch"; // keeps only what is played inside the loop region (FD-114)
 constexpr float CHIP_H = TransportPill::kHeight; // one height for every pill
 constexpr float CHIP_FONT = 11.0f;
 constexpr float CHIP_PAD_X = 10.0f; // bed edge to lamp: the 3 px inset plus 7, as on both sides of the label
@@ -93,7 +94,7 @@ inline float transportModuleWidth() {
 
 inline float recordModuleWidth() {
     return TM::kPadX * 2.0f + chipWidth(TRANSPORT_LABEL_COUNT_IN) + chipWidth(TRANSPORT_LABEL_LOOP_REC) +
-           CHIP_METRONOME_W + CHIP_GAP * 2.0f;
+           chipWidth(TRANSPORT_LABEL_PUNCH) + CHIP_METRONOME_W + CHIP_GAP * 3.0f;
 }
 
 inline float panelsModuleWidth() {
@@ -434,6 +435,13 @@ void TransportBar::createButtons() {
         setDirty(true);
     });
     m_loopRecordButton->setTooltip("Loop record");
+
+    createBtn(m_punchButton, [this]() {
+        m_punchActive = !m_punchActive;
+        if (m_onPunchToggle) m_onPunchToggle(m_punchActive);
+        setDirty(true);
+    });
+    m_punchButton->setTooltip("Punch: record only inside the loop region");
 
     // View Toggles
     auto createViewButton = [&](std::shared_ptr<AestraUI::NUIButton>& btn, std::function<void()> onClick) {
@@ -796,6 +804,7 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
     };
     lampChip(m_countInButton, m_countInActive, TRANSPORT_LABEL_COUNT_IN, nullptr);
     lampChip(m_loopRecordButton, m_loopRecordActive, TRANSPORT_LABEL_LOOP_REC, nullptr);
+    lampChip(m_punchButton, m_punchActive, TRANSPORT_LABEL_PUNCH, nullptr);
     lampChip(m_metronomeButton, m_metronomeActive, nullptr, m_metronomeIcon);
 
     // Panel switches: the three share one sunk bed, like the view switcher. A panel in front is a thumb in the
@@ -925,6 +934,7 @@ void TransportBar::layoutComponents() {
     const std::pair<std::shared_ptr<AestraUI::NUIButton>, float> chipSpecs[] = {
         {m_countInButton, chipWidth(TRANSPORT_LABEL_COUNT_IN)},
         {m_loopRecordButton, chipWidth(TRANSPORT_LABEL_LOOP_REC)},
+        {m_punchButton, chipWidth(TRANSPORT_LABEL_PUNCH)},
         {m_metronomeButton, CHIP_METRONOME_W}};
     std::vector<std::shared_ptr<AestraUI::NUIButton>> chips;
     std::vector<float> chipWidths;
@@ -1225,15 +1235,22 @@ bool TransportBar::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             && button->isEnabled() && text && text[0] != '\0';
     };
 
+    std::string recordText = "Record (R)";
+    if (m_recordHint && updateTooltipForButton(m_recordButton, "Record")) {
+        recordText = m_recordHint();
+        m_recordButton->setTooltip(recordText); // the button shows its own first; the two must agree
+    }
+
     const std::pair<std::shared_ptr<AestraUI::NUIButton>, const char*> tooltipButtons[] = {
         {m_playButton, "Play (Space)"},
         {m_stopButton, "Stop (Space)"},
-        {m_recordButton, "Record (R)"},
+        {m_recordButton, recordText.c_str()},
         {m_metronomeButton, "Metronome"},
         // Labelled controls: the word on the button already says what it is, so
         // the tooltip confirms and adds the shortcut instead of translating.
         {m_countInButton, "Count in"},
         {m_loopRecordButton, "Loop record"},
+        {m_punchButton, "Punch: record only inside the loop region"},
         {m_mixerButton, "Mixer (F3)"},
         {m_sequencerButton, "Arsenal (F6)"},
         {m_pianoRollButton, "Piano roll (F7)"}

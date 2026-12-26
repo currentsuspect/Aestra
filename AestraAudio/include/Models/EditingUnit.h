@@ -16,11 +16,17 @@ inline UnitID liveUnitOrNone(const UnitManager& units, UnitID id) {
     return id != 0 && units.getUnit(id) != nullptr ? id : UnitID{0};
 }
 
-/// The unit a pattern opens under: the first note's unit that still exists, else the unit whose own pattern it is,
-/// else 0. Notes that point at a missing unit are kept as they are, but their unit is never adopted for new notes.
-inline UnitID editingUnitForPattern(const UnitManager& units, const PatternSource* pattern, PatternID patternId) {
+/// The unit a pattern opens under: @p selected (the Arsenal's) if it has notes in it, else the first note's unit that
+/// still exists, else the unit whose own pattern it is, else 0. The piano roll shows one unit's notes, so opening on a
+/// selected unit with none in the pattern showed an empty roll (owner, 25 Dec 2026). Notes that point at a missing unit are kept as they are, but their unit is never adopted for new notes.
+inline UnitID editingUnitForPattern(const UnitManager& units, const PatternSource* pattern, PatternID patternId,
+                                    UnitID selected = 0) {
     if (pattern && pattern->isMidi()) {
-        for (const auto& note : std::get<MidiPayload>(pattern->payload).notes)
+        const auto& notes = std::get<MidiPayload>(pattern->payload).notes;
+        if (liveUnitOrNone(units, selected) != 0)
+            for (const auto& note : notes)
+                if (note.unitId == selected) return selected;
+        for (const auto& note : notes)
             if (liveUnitOrNone(units, note.unitId) != 0) return note.unitId;
     }
     if (!patternId.isValid()) return 0;
