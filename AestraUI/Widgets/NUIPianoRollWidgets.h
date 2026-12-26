@@ -281,6 +281,8 @@ private:
     bool showBeatNumbers_ = false;
     double playheadBeat_ = 0.0;
     bool isScrubbing_ = false;
+    float scrubPressX_ = 0.0f;
+    bool scrubMoved_ = false;
     bool isDrawingZone_ = false;
     NUIMouseButton zoneButton_ = NUIMouseButton::None;
     double zoneAnchorBeat_ = 0.0;

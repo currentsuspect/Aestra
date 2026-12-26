@@ -297,7 +297,10 @@ int main() {
         check(!view.getLoopZone(), "a right click on the ruler, without dragging out a new range, clears it");
         raise();
         press(NUIMouseButton::Left, ruler.x + static_cast<float>(10.0 * ppb), ruler.y + ruler.height * 0.5f);
-        check(view.getLoopZone().has_value(), "a left press on the ruler is the scrub: it leaves the highlight");
+        check(!view.getLoopZone(), "a left click on the ruler outside it clears it (FD-115)");
+        raise();
+        press(NUIMouseButton::Left, ruler.x + static_cast<float>(6.0 * ppb), ruler.bottom() - 6.0f);
+        check(view.getLoopZone().has_value(), "inside it, it only moves the playhead");
 
         raise();
         press(NUIMouseButton::Left, grid.x - 20.0f, gy);

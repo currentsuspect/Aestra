@@ -37,6 +37,7 @@
 #include "KeyboardNoteInput.h"
 #include "PreviewOwnership.h"
 #include "SelectionModel.h"
+#include "Models/NotesRecorder.h"
 #include "MusicalTypingController.h"
 #include "NUILabel.h"
 #include "NUISegmentedControl.h"
@@ -125,6 +126,7 @@ enum class PlaybackScope {
  */
 class AestraContent : public AestraUI::NUIComponent {
 public:
+    void discardNotesTake(); ///< the project is being replaced: its take goes with it
     /** @brief Create the main application workspace component. */
     AestraContent();
     /** @brief Tear down the workspace and owned panels. */
@@ -744,6 +746,12 @@ private:
     void updateFrameServices(double dt);
     /** @brief Connect the transport bar's KEY module (AestraContentKey.cpp); showKeyModule() keeps it in step each frame. */
     void wireKeyModule();
+    void wireRecordAids(); ///< Loop record and Punch (AestraContentRecordAids.cpp)
+    void releaseRecordCallbacks(); ///< the recorder's callbacks into this, before teardown
+    bool canRecordNotes() const; ///< a sound is selected and the song, not a pattern, is what plays
+    void updateNotesRecording(); ///< each frame: follow a MIDI take, and put it on the timeline when it ends
+    Aestra::Audio::NotesRecorder m_notesRecorder;
+    Aestra::Audio::PunchWindow m_notesPunch; ///< for the notes take now running, set when it starts
     void showKeyModule();
     double m_midiPortPollSeconds = 0.0;
     Aestra::DspLoadReadout m_dspLoad;
