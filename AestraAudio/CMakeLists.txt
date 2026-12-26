@@ -290,12 +290,14 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Commands/CommandParser.cpp
     src/Commands/CommandRegistry.cpp
     src/Commands/PianoRollVerbs.cpp
+    src/Commands/UnitVerbs.cpp
     src/Commands/SessionLog.cpp
     src/Commands/MuseStubs.cpp
     src/Commands/HostVerbRegistry.cpp
     src/Commands/MuseService.cpp
     src/Harmony/HarmonyAnalysis.cpp
     src/Harmony/AudioKeyDetect.cpp
+    src/Harmony/SoundNotes.cpp
     src/Harmony/HarmonyGather.cpp
     src/Harmony/SongKey.cpp
     src/Muse/MuseIdeas.cpp

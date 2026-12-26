@@ -138,6 +138,7 @@ bool resolveEffectParamValue(IPluginInstance& plugin, uint32_t paramId, const st
 } // namespace
 
 void registerPianoRollVerbs(CommandRegistry& reg); // PianoRollVerbs.cpp (V82-M3)
+void registerUnitVerbs(CommandRegistry& reg);      // UnitVerbs.cpp
 
 CommandRegistry& CommandRegistry::instance() {
     static CommandRegistry s_instance;
@@ -174,6 +175,7 @@ std::unique_ptr<ICommand> CommandRegistry::build(
 void CommandRegistry::initialize() {
     auto& reg = instance();
     registerPianoRollVerbs(reg);
+    registerUnitVerbs(reg);
 
     // ===== Transport (3) =====
     reg.registerCommand("set_bpm", [](const auto& flags, const CommandContext& ctx) -> std::unique_ptr<ICommand> {
