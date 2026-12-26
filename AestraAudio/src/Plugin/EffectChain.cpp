@@ -734,8 +734,7 @@ std::vector<uint8_t> EffectChain::saveState(const PluginStateCaptureFn* capturer
         if (!(capturer != nullptr ? (*capturer)(*slot.plugin, pluginState)
                                   : slot.plugin->saveStateWithResult(pluginState))) {
             m_lastCaptureFailed = true;
-            if (!slot.plugin->isCrashed()) // it can crash over this very save
-                m_pluginsNotRead.push_back(info.name);
+            m_pluginsNotRead.push_back(info.name); // also when this very save is what marked it crashed
             if (slot.lastGoodInstanceId == slot.instanceId)
                 pluginState = slot.lastGoodPluginState;
         } else if (!pluginState.empty() && !(capturer != nullptr && slot.plugin->isOutOfProcess())) {

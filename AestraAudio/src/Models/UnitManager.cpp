@@ -915,13 +915,14 @@ JSON UnitManager::saveToJSON(const PluginStateCaptureFn* capturer) const {
         std::vector<uint8_t> state = unit->pluginState;
         if (unit->plugin) {
             std::vector<uint8_t> captured;
+            const bool wasRunning = !unit->plugin->isCrashed(); // this very save can mark it crashed
             const bool capturedOk = capturer != nullptr ? (*capturer)(*unit->plugin, captured)
                                                         : unit->plugin->saveStateWithResult(captured);
             if (capturedOk)
                 state = std::move(captured);
             else {
                 m_lastCaptureFailed = true;
-                if (!unit->plugin->isCrashed())
+                if (wasRunning)
                     m_pluginsNotRead.push_back(unit->plugin->getInfo().name);
             }
         }

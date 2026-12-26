@@ -128,7 +128,8 @@ public:
             std::unique_lock<std::mutex> lock(mutex);
             wakeCv.wait(lock, [&] { return gate->load(std::memory_order_acquire); });
         }
-        if (!succeeds)
+        if (crashesOverSave) crashed = true;
+        if (!succeeds || crashed)
             return false;
         out = blob;
         return true;
@@ -157,10 +158,12 @@ public:
     WatchdogStats getWatchdogStats() const override { return {}; }
     void resetWatchdog() override {}
     bool isBypassedByWatchdog() const override { return false; }
-    bool isCrashed() const override { return false; }
+    bool isCrashed() const override { return crashed; }
 
     std::vector<uint8_t> blob{0x01, 0x02, 0x03};
     mutable std::atomic<int> saveCalls{0};
+    bool crashesOverSave{false}; ///< a plugin that does not answer is marked crashed by the save that asked it
+    mutable std::atomic<bool> crashed{false};
     bool succeeds{true};
     std::atomic<bool>* gate{nullptr};
     mutable std::atomic<bool> entered{false};
@@ -637,6 +640,12 @@ int main() {
         require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead) && notRead.empty(),
                 "Saving again must clear the notice");
         require(Aestra::pluginSaveNotice(notRead).empty(), "Nothing missed, nothing said");
+        failing->crashesOverSave = true;
+        require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead) && notRead.size() == 1,
+                "A plugin that stops answering during the save must be named");
+        notRead.clear();
+        require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead) && notRead.empty(),
+                "One that had crashed before is not: saving again would not read it");
         for (const char* end : {"", ".bak"}) std::filesystem::remove(file + end);
     }
 
