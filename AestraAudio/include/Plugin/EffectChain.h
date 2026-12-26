@@ -65,6 +65,7 @@ struct EffectSlot {
     // memoization, hence mutable.
     mutable std::vector<uint8_t> lastGoodPluginState;
     mutable uint64_t lastGoodInstanceId{0};
+    mutable uint64_t lastGoodReading{0}; ///< when it was read (nextPluginReading)
 
     /// RT predicate: is there a plugin to process here? Placeholders answer true.
     bool isEmpty() const { return plugin == nullptr; }

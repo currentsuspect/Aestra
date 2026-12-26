@@ -75,7 +75,7 @@ void UnitNameLabel::onRender(NUIRenderer& renderer) {
     auto& theme = NUIThemeManager::getInstance();
     auto bounds = getBounds();
 
-    const std::string displayName = fitText(renderer, m_unitName.empty() ? "Unit" : m_unitName,
+    const std::string displayName = fitText(renderer, (m_stopped && m_compact ? "Stopped: " : "") + (m_unitName.empty() ? "Unit" : m_unitName),
                                             13.0f, std::max(0.0f, bounds.width - 20.0f));
 
     NUIRect clip = bounds;

@@ -71,6 +71,8 @@ void AestraContent::updateStoppedPlugins(double dt) {
     m_stoppedTold.erase(std::remove_if(m_stoppedTold.begin(), m_stoppedTold.end(), [](const auto& known) { return known.expired(); }),
                         m_stoppedTold.end());
     if (std::all_of(stopped.begin(), stopped.end(), [this](const auto& s) { return contains(m_stoppedTold, s.plugin); })) return;
+    // A message that stays (the audio device is gone) would turn this one away: it waits until that one is closed.
+    if (m_notificationToast && m_notificationToast->lastingShowing()) return showStoppedState();
 
     // Something new. While the last message is still up, the new one speaks for its plugins too.
     if (!m_notificationToast || !m_notificationToast->actionShowing()) m_stoppedOnToast.clear();
@@ -123,8 +125,7 @@ void AestraContent::restartPlugins(const std::vector<std::shared_ptr<IPluginInst
         auto& units = m_trackManager->getUnitManager();
         auto fresh = manager.createInstanceById(s.channel ? s.plugin->getInfo().id : units.getUnitPluginId(s.unit));
         const bool back = s.channel ? s.channel->getEffectChain().restartPlugin(s.slot, fresh)
-                                    : fresh && fresh->initialize(manager.getDefaultSampleRate(), manager.getDefaultBlockSize()) &&
-                                          units.restartPlugin(s.unit, fresh);
+                                    : units.restartPlugin(s.unit, fresh);
         if (back) Aestra::Log::info("[PluginHost] Restarted " + name);
         else {
             Aestra::Log::warning("[PluginHost] Could not restart " + name);

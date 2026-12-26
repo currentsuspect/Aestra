@@ -154,6 +154,7 @@ public:
 
     // Stand in for the helper, so a test decides when each result comes back (#1229): set up the hand-off
     // without a process, take the chunk process() sent, hand a result back. Same protocol as workerLoop().
+    double preparedSampleRateForTest() const { return m_sampleRate; }
     void prepareHandOffForTest(double sampleRate, uint32_t maxBlockSize) { resetHandOff(sampleRate, maxBlockSize); }
     bool takeChunkForTest(std::vector<float>& interleaved, uint32_t& frames) {
         uint8_t posted = 2;

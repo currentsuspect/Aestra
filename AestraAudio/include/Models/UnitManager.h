@@ -122,6 +122,7 @@ struct UnitInfo {
      *  no longer answers (as EffectChain's lastGoodPluginState). Not part of the song. */
     mutable std::vector<uint8_t> lastGoodState;
     mutable std::weak_ptr<IPluginInstance> lastGoodFrom;
+    mutable uint64_t lastGoodReading{0}; ///< when it was read (nextPluginReading)
 
     /** @brief User-facing unit name. */
     std::string name;
@@ -468,6 +469,8 @@ private:
     RealtimeSharedSlot<const AudioArsenalSnapshot> m_realtimeSnapshot{std::make_shared<const AudioArsenalSnapshot>()};
 
 public:
+    double sampleRate() const { return m_sampleRate.load(std::memory_order_relaxed); }
+    uint32_t blockSize() const { return m_blockSize.load(std::memory_order_relaxed); }
     void setSampleRate(double rate) { m_sampleRate.store(rate, std::memory_order_relaxed); }
     void setBlockSize(uint32_t size) { m_blockSize.store(size, std::memory_order_relaxed); }
 };

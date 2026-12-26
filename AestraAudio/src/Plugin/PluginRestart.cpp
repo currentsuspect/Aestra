@@ -25,6 +25,7 @@ bool EffectChain::restartPlugin(size_t slotIndex, PluginInstancePtr fresh) {
         !fresh->loadState(slot.lastGoodPluginState))
         return false;
     fresh->activate();
+    if (fresh->isCrashed()) return false; // it would not switch on
     (void)fresh->getInfo(); // off the audio thread, as insertPlugin() does (#432)
 
     slot.plugin = std::move(fresh);
@@ -38,15 +39,18 @@ bool UnitManager::restartPlugin(UnitID id, std::shared_ptr<IPluginInstance> fres
     auto* unit = getUnit(id);
     if (!unit || !fresh || !unit->plugin || !unit->plugin->isCrashed()) return false;
 
+    if (!fresh->initialize(sampleRate(), blockSize())) return false;
     const bool haveLastGood = unit->lastGoodFrom.lock() == unit->plugin && !unit->lastGoodState.empty();
     const std::vector<uint8_t> settings = haveLastGood ? unit->lastGoodState : unit->pluginState;
     if (!settings.empty() && !fresh->loadState(settings)) return false;
     if (unit->enabled || unit->isEnabled) fresh->activate();
+    if (fresh->isCrashed()) return false; // it would not switch on
 
     unit->plugin = std::move(fresh);
     unit->pluginState = settings;
     unit->lastGoodState = settings;
     unit->lastGoodFrom = unit->plugin;
+    unit->lastGoodReading = nextPluginReading();
     publishSnapshot();
     return true;
 }

@@ -57,6 +57,7 @@ bool dieWhileStopped(const Plugin& plugin) {
 }
 
 const std::vector<uint8_t> kSound{0xCA, 0xFE, 0x12, 0x34};
+const std::vector<uint8_t> kEdited{0xED, 0x17, 0x56, 0x78};
 } // namespace
 
 int main(int argc, char** argv) {
@@ -95,6 +96,17 @@ int main(int argc, char** argv) {
 
         check(dieWhileStopped(fresh) && chain.restartPlugin(1, makePlugin()), "it can be restarted again, with no save in between");
         check(chain.getPlugin(1)->saveState() == kSound, "and still has its settings");
+
+        // Autosave reads the settings ahead of writing them. Restart brings back what the newest one read.
+        auto edited = chain.getPlugin(1);
+        check(edited->loadState(kEdited), "premise: the sound was edited");
+        PluginStatePreCapture ahead;
+        ahead.targets = {edited};
+        ahead.captureAll();
+        auto capturer = ahead.capturer();
+        (void)chain.saveState(&capturer);
+        check(dieWhileStopped(std::dynamic_pointer_cast<OutOfProcessPluginInstance>(edited)) && chain.restartPlugin(1, makePlugin()) && chain.getPlugin(1)->saveState() == kEdited,
+              "the settings of the last autosave come back, not those of the one before");
     }
     { // An instrument in the Arsenal.
         UnitManager units;
@@ -109,6 +121,19 @@ int main(int argc, char** argv) {
         check(dieWhileStopped(plugin), "an instrument that dies while the song is stopped is noticed");
         check(units.restartPlugin(id, spare) && units.getUnitPlugin(id) == spare, "restarting puts a fresh one in its place");
         check(spare->isActive() && spare->saveState() == kSound, "running, with the sound it had, though nothing was saved since");
+        check(spare->loadState(kEdited), "premise: the sound was edited");
+        PluginStatePreCapture ahead;
+        ahead.targets = {spare};
+        ahead.captureAll();
+        auto capturer = ahead.capturer();
+        (void)units.saveToJSON(&capturer);
+        check(dieWhileStopped(spare), "premise: it stops again");
+        units.setSampleRate(96000.0);
+        units.setBlockSize(1024);
+        spare = makePlugin(PluginType::Instrument);
+        check(units.restartPlugin(id, spare) && spare->saveState() == kEdited, "the settings of the last autosave come back");
+        check(spare->preparedSampleRateForTest() == 96000.0, "and it is told the rate the Arsenal plays at");
+
         units.setUnitEnabled(id, false);
         auto quiet = makePlugin(PluginType::Instrument);
         check(dieWhileStopped(spare) && units.restartPlugin(id, quiet) && !quiet->isActive(), "a unit that is switched off stays off");

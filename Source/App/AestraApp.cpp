@@ -588,7 +588,7 @@ std::chrono::seconds AestraApp::resolveAutosaveInterval() {
 }
 
 Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer(std::function<bool()> stopping) {
-    return [this, stopping, patience = AutosavePatience{}](std::string& outData) mutable -> bool {
+    return [this, stopping, patience = std::make_shared<AutosavePatience>()](std::string& outData) -> bool {
         if (!m_content || !m_content->getTrackManager())
             return false;
         // Tempo/playhead are sampled on the model thread inside the final
@@ -608,7 +608,7 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer
             m_content->getTrackManager(), 120.0, 0.0, 0, nullptr,
             [this](std::function<void()> task) { return enqueueMainThreadTask(std::move(task)); },
             std::chrono::seconds(10), sampler, stopping); // stopping: the owner's shutdown runs on the main thread
-        if (!ser.ok || !patience.goAhead(ser.pluginStateCaptureFailed, stopping && stopping()))
+        if (!ser.ok || !patience->goAhead(ser.pluginStateCaptureFailed, stopping && stopping()))
             return false;
         outData = std::move(ser.contents);
         return true;
@@ -2510,7 +2510,7 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
                 m_content->getTrackManager()->setModified(false);
                 m_autoSaveManager.markClean();
                 m_journalManager.clearJournal(); // clean save: journal has nothing left to replay
-            }
+            } else m_content->getTrackManager()->markModified(); // autosave tries those plugins again, without waiting for an edit
             syncRecordingProjectPath(m_content, m_documentState.canonicalPath());
             updateWindowTitle();
         } else {
