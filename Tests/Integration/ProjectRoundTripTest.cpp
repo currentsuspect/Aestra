@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
+#include "../../Source/Core/AutosavePatience.h"
 #include "../../Source/Core/ProjectSerializer.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "../Support/TestTempDirectory.h"
@@ -617,6 +618,15 @@ int main() {
         }
         failWorker.join();
         require(result.pluginStateCaptureFailed, "A failed async capture must report pluginStateCaptureFailed");
+    }
+
+    {   // One plugin that never answers again must not end autosave for the session (26 Dec 2026).
+        Aestra::AutosavePatience patience;
+        require(patience.goAhead(false), "An autosave with everything in it goes ahead");
+        require(!patience.goAhead(true), "The first miss waits for one more try");
+        require(patience.goAhead(true) && patience.goAhead(true), "After that the song is saved, every time");
+        require(!patience.goAhead(true, true) && patience.goAhead(false, true), "While closing, only a whole one");
+        require(patience.goAhead(false) && !patience.goAhead(true), "A plugin that answered again gets its try back");
     }
 
     {   // A capture whose UI-thread hop never runs must stop waiting as soon as its owner
