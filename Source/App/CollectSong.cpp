@@ -1,0 +1,72 @@
+// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+// File > Save a copy, and Collect and save (FD-114): the song and a copy of every audio file it uses, in a folder of
+// its own. The open song is not touched and stays open. Copying runs on its own thread; the menu item says so meanwhile.
+#include "../Core/CollectAndSave.h"
+#include "../Settings/InAppFilePicker.h"
+#include "AestraApp.h"
+
+#include <atomic>
+#include <filesystem>
+#include <thread>
+
+namespace Aestra {
+struct CollectJob {
+    std::atomic<bool> stop{false};
+    std::thread worker;
+    ~CollectJob() {
+        stop = true;
+        if (worker.joinable()) worker.join(); // it stops after the file it is on
+    }
+};
+} // namespace Aestra
+
+using namespace Aestra;
+
+void AestraApp::addSaveCopyItems(AestraUI::NUIContextMenu& menu) {
+    menu.addItem("Save a copy...", [this]() { saveProjectCopy(); }); // FilePickerWiring.cpp
+    auto item = std::make_shared<AestraUI::NUIContextMenuItem>("Collect and save...");
+    if (m_collectJob) {
+        item->setNote("Copying");
+        item->setEnabled(false);
+    }
+    item->setOnClick([this]() { collectAndSave(); });
+    menu.addItem(item);
+}
+
+void AestraApp::collectAndSave() {
+    if (m_collectJob || !m_content) return;
+    const std::string current = m_documentState.canonicalPath();
+    FilePickerRequest request;
+    request.title = "Collect and save";
+    request.kind = FilePicking::Kind::Project;
+    request.actionLabel = "Collect";
+    if (!current.empty()) request.startFolder = std::filesystem::path(current).parent_path().string();
+    request.save = true;
+    request.saveName = m_documentState.displayName();
+    request.newFolder = true; // a name that is taken becomes "name 2"; nothing is replaced
+    request.hint = "Makes a folder with this name, holding the song and a copy of every sound it uses.";
+    request.onPick = [this, current](const std::string& picked) {
+        if (picked.empty() || m_collectJob || !m_content) return;
+        const std::filesystem::path path(picked);
+        const std::string name = path.extension() == ".aes" ? path.stem().string() : path.filename().string();
+        const auto uiState = captureUIState();
+        const auto song = serializeCurrentProject(0, &uiState);
+        if (!song.ok) return m_content->showToast("Collect and save stopped: the song could not be read.");
+        m_collectJob = std::make_shared<CollectJob>();
+        auto* job = m_collectJob.get(); // outlives its worker: the destructor joins
+        job->worker = std::thread([this, job, contents = song.contents, current, where = path.parent_path(), name]() {
+            CollectAndSave::Result result;
+            try {
+                result = CollectAndSave::collect(contents, current, where, name, &job->stop);
+            } catch (const std::exception& e) {
+                result.error = e.what();
+            }
+            if (job->stop.load()) return;
+            enqueueMainThreadTask([this, text = CollectAndSave::message(result)]() {
+                m_collectJob.reset();
+                if (m_content) m_content->showToast(text);
+            });
+        });
+    };
+    if (!InAppFilePicker::open(std::move(request))) m_content->showToast("Collect and save needs Aestra's own file window.");
+}

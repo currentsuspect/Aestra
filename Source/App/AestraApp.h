@@ -55,6 +55,7 @@ class AboutPanel;
 class ProjectLoadingOverlay;
 struct ProjectOpenJob;
 struct DemoSongDownload;
+struct CollectJob;
 struct FirstRunAnswers;
 class FirstRunCard;
 struct ContentPackResult;
@@ -226,6 +227,8 @@ private:
     void saveProjectAs(std::function<void(bool)> onDone = {});
     /// Writes the project to a new file and stays on the open one (its saved state unchanged).
     void saveProjectCopy();
+    void addSaveCopyItems(AestraUI::NUIContextMenu& menu); // CollectSong.cpp
+    void collectAndSave();
     /// Show a native picker without blocking the UI thread; @p onPicked runs on
     /// the UI thread (empty = cancelled). One picker at a time: returns false,
     /// without calling @p onPicked, if one is already open.
@@ -297,6 +300,7 @@ private:
     std::shared_ptr<Aestra::BounceJob> m_bounceJob;
     std::shared_ptr<Aestra::ProjectOpenJob> m_projectOpen; ///< an open whose audio is decoding (openProjectWithProgress)
     std::thread m_projectOpenThread;
+    std::shared_ptr<Aestra::CollectJob> m_collectJob; ///< set while a song's files are being copied into its own folder
     std::shared_ptr<Aestra::DemoSongDownload> m_demoSongDownload; ///< set while the demo song is coming down
     std::shared_ptr<Aestra::ProjectLoadingOverlay> m_projectLoadingOverlay;
     const Aestra::Audio::DecodedProjectAssets* m_predecodedAssets = nullptr; ///< set only around that open's final load

@@ -949,7 +949,7 @@ void AestraApp::buildMenuBar() {
         saveItem->setShortcut("Ctrl+S"); saveItem->setOnClick([this]() { saveCurrentProject(); }); menu->addItem(saveItem);
 
         menu->addItem("Save as...", [this]() { saveProjectAs(); });
-        menu->addItem("Save a copy...", [this]() { saveProjectCopy(); }); // ProjectLifecycle.cpp
+        addSaveCopyItems(*menu); // CollectSong.cpp: Save a copy, Collect and save
 
         // Versions = every saved state of the song and the steps inside it (Takes and History, merged: V81-V1).
         auto versionsItem = std::make_shared<AestraUI::NUIContextMenuItem>("Versions");
