@@ -318,6 +318,27 @@ void testShiftClickTakesARangeOfTracks() {
     check(picked() == "000111", "and the next range starts there: " + picked());
 }
 
+// "Automate" on an effect's knob: the lane it opens is on screen, also for a track that was just out of it.
+void testAnOpenedAutomationLaneIsOnScreen() {
+    Fixture f;
+    for (int i = 0; i < 14; ++i) CreateTrackWithLaneCommand(*f.trackManager, "Track " + std::to_string(i)).execute();
+    f.ui->refreshTracks();
+    auto& playlist = f.trackManager->getPlaylistModel();
+    const auto last = playlist.getLaneId(playlist.getLaneCount() - 1);
+    const AutomationRef knob = AutomationRef::knob(7, 3, "EQ: Output", 0.5f);
+    check(f.ui->getVerticalScroll() == 0.0f, "starts at the top");
+    f.ui->revealAutomationLane(last, knob);
+    const float shown = f.ui->getVerticalScroll();
+    check(f.ui->isAutomationLaneShown(last) && shown > 0.0f, "it scrolls down to the lane");
+    f.ui->revealLane(last);
+    check(f.ui->getVerticalScroll() <= shown, "far enough for the lane under the track, not only the track");
+    f.ui->setVerticalScroll(0.0f);
+    f.ui->revealAutomationLane(last, knob);
+    check(f.ui->getVerticalScroll() == shown, "and again when it was open already");
+    f.ui->showAutomationLane(last, AutomationRef::knob(7, 3, "EQ: Output", 0.8f));
+    check(f.ui->automationLaneTarget(last).rest == 0.8f, "a knob that has moved starts its curve where it is now");
+}
+
 // A right-click in the selection asks about the time; it neither drops the selection nor deletes a clip.
 void testRightClickInTheSelectionKeepsIt() {
     using T = AestraUI::NUIMouseEventType;
@@ -348,6 +369,7 @@ int main() {
     testBarMovesTheLoop();
     testARowNeverUnclipsTheRuler();
     testShiftClickTakesARangeOfTracks();
+    testAnOpenedAutomationLaneIsOnScreen();
     testRightClickInTheSelectionKeepsIt();
     if (g_failures == 0) {
         std::cout << "Timeline grid selection tests passed\n";

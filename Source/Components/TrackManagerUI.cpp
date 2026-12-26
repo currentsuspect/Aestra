@@ -181,7 +181,7 @@ void TrackManagerUI::refreshTracks() {
     m_selectedTracks.clear();
     // V8-A3: a chosen automation target belongs to the lane, not to this row
     // generation, so it survives the rebuild.
-    std::vector<std::pair<PlaylistLaneID, AutomationTarget>> chosenTargets;
+    std::vector<std::pair<PlaylistLaneID, AutomationRef>> chosenTargets;
     for (auto& trackUI : m_trackUIComponents) {
         if (trackUI && trackUI->hasChosenAutomationTarget()) {
             chosenTargets.emplace_back(trackUI->getLaneId(), trackUI->getEditedAutomationTarget());
@@ -354,7 +354,7 @@ void TrackManagerUI::refreshTracks() {
         trackUI->setHasHiddenAutomation(!automationShown && hasPoints);
         trackUI->setOnShowAutomationRequested(
             [this, laneId]() { showAutomationLane(laneId, automationLaneTarget(laneId), true); });
-        trackUI->setOnEditedAutomationTargetChanged([this, laneId](AutomationTarget changed) {
+        trackUI->setOnEditedAutomationTargetChanged([this, laneId](const AutomationRef& changed) {
             auto& view = automationLaneView(laneId);
             view.target = changed;
             view.chosen = true;
@@ -480,23 +480,27 @@ void TrackManagerUI::revealLane(PlaylistLaneID laneId) {
     if (owner && owner->activeLaneId == laneId) return;
     for (size_t i = 0; i < m_trackUIComponents.size(); ++i) {
         if (m_trackUIComponents[i] && m_trackUIComponents[i]->getLaneId() == laneId) {
-            // Bring the row into view only if it is not already, and by the least that does it. It used to put the row at the
-            // top of the screen every time, so finishing a recording threw the whole timeline to that lane (owner,
-            // 2026-10-21: "when recording on a lane it moves to that lane"; it already sits where you were looking).
-            const auto layout = currentTimelineLayout();
-            const TimelineRowHeights heights = rowHeights();
-            const float rowTop = timelineRowTopY(layout, heights, static_cast<float>(m_trackSpacing), static_cast<int>(i), 0.0f) - layout.rows.y;
-            const float rowBottom = rowTop + heights.at(i);
-            const float viewHeight = layout.rows.height;
-            if (rowTop < m_scrollOffset) {
-                setVerticalScroll(rowTop);
-            } else if (rowBottom > m_scrollOffset + viewHeight + 0.5f) {
-                // No more than it takes: the rows above slide up and every other row stays where the
-                // producer left it (owner, 2026-10-31: the screen is full, so move one down, do not focus the take).
-                setVerticalScroll(rowBottom - viewHeight);
-            }
+            scrollRowIntoView(i);
             break;
         }
+    }
+}
+
+void TrackManagerUI::scrollRowIntoView(size_t i) {
+    // Bring the row into view only if it is not already, and by the least that does it. It used to put the row at the
+    // top of the screen every time, so finishing a recording threw the whole timeline to that lane (owner,
+    // 2026-10-21: "when recording on a lane it moves to that lane"; it already sits where you were looking).
+    const auto layout = currentTimelineLayout();
+    const TimelineRowHeights heights = rowHeights();
+    const float rowTop = timelineRowTopY(layout, heights, static_cast<float>(m_trackSpacing), static_cast<int>(i), 0.0f) - layout.rows.y;
+    const float rowBottom = rowTop + heights.at(i);
+    const float viewHeight = layout.rows.height;
+    if (rowTop < m_scrollOffset) {
+        setVerticalScroll(rowTop);
+    } else if (rowBottom > m_scrollOffset + viewHeight + 0.5f) {
+        // No more than it takes: the rows above slide up and every other row stays where the
+        // producer left it (owner, 2026-10-31: the screen is full, so move one down, do not focus the take).
+        setVerticalScroll(rowBottom - viewHeight);
     }
 }
 
