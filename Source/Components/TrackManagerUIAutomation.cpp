@@ -35,18 +35,19 @@ bool TrackManagerUI::isAutomationLaneShown(PlaylistLaneID laneId) const {
     return view && view->shown;
 }
 
-AutomationTarget TrackManagerUI::automationLaneTarget(PlaylistLaneID laneId) const {
+AutomationRef TrackManagerUI::automationLaneTarget(PlaylistLaneID laneId) const {
     const auto* view = findAutomationLaneView(laneId);
     if (view && view->chosen) return view->target;
     // Nothing picked yet: the curve the lane already has (a pan-only lane edits its pan), else Volume.
     const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(laneId) : nullptr;
-    if (lane && !lane->automationCurves.empty()) return lane->automationCurves.front().getAutomationTarget();
+    if (lane && !lane->automationCurves.empty()) return AutomationRef::of(lane->automationCurves.front());
     return AutomationTarget::Volume;
 }
 
-void TrackManagerUI::showAutomationLane(PlaylistLaneID laneId, AutomationTarget target, bool deferred) {
+void TrackManagerUI::showAutomationLane(PlaylistLaneID laneId, const AutomationRef& target, bool deferred) {
     auto& view = automationLaneView(laneId);
-    const bool changed = !view.shown || view.target != target || !view.chosen;
+    const bool changed = !view.shown || view.target != target || !view.chosen ||
+                         view.target.rest != target.rest || view.target.name != target.name; // the row holds a copy of these
     view.shown = true;
     view.target = target;
     view.chosen = true;
@@ -58,6 +59,18 @@ void TrackManagerUI::showAutomationLane(PlaylistLaneID laneId, AutomationTarget 
         return;
     }
     refreshTracks();
+}
+
+void TrackManagerUI::revealAutomationLane(PlaylistLaneID laneId, const AutomationRef& target) {
+    const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(laneId) : nullptr;
+    if (!lane) return;
+    if (lane->trackId != 0) expandTrack(lane->trackId);
+    showAutomationLane(laneId, target);
+    refreshTracks();
+    for (size_t i = 0; i < m_trackUIComponents.size(); ++i) {
+        const auto& row = m_trackUIComponents[i];
+        if (row && row->isAutomationRow() && row->getLaneId() == laneId) return scrollRowIntoView(i);
+    }
 }
 
 void TrackManagerUI::hideAutomationLane(PlaylistLaneID laneId, bool deferred) {
@@ -100,7 +113,7 @@ void TrackManagerUI::setPlaylistMode(PlaylistMode mode) {
 }
 
 std::shared_ptr<TrackUIComponent> TrackManagerUI::makeAutomationRow(const std::shared_ptr<TrackUIComponent>& trackRow,
-                                                                    AutomationTarget target) {
+                                                                    const AutomationRef& target) {
     const PlaylistLaneID laneId = trackRow->getLaneId();
     auto row = std::make_shared<TrackUIComponent>(laneId, nullptr, m_trackManager.get());
     row->setOnCacheInvalidationNeeded([this]() { this->invalidateCache(); });
@@ -122,14 +135,14 @@ std::shared_ptr<TrackUIComponent> TrackManagerUI::makeAutomationRow(const std::s
     row->setSnapSetting(m_snapSetting);
     row->setSnapEnabled(m_snapEnabled);
     row->setPlatformBridge(m_window);
-    row->setOnEditedAutomationTargetChanged([this, laneId](AutomationTarget changed) {
+    row->setOnEditedAutomationTargetChanged([this, laneId](const AutomationRef& changed) {
         auto& view = automationLaneView(laneId);
         view.target = changed;
         view.chosen = true;
     });
     // Both arrive from inside the row's own handlers, so the rebuild waits for the next paint.
     row->setAutomationRow(
-        target, [this, laneId](AutomationTarget picked) { showAutomationLane(laneId, picked, true); },
+        target, [this, laneId](const AutomationRef& picked) { showAutomationLane(laneId, picked, true); },
         [this, laneId]() { hideAutomationLane(laneId, true); });
     row->updateUI();
     return row;

@@ -570,6 +570,21 @@ bool TrackManagerUI::openTimeMenu(const AestraUI::NUIPoint& windowPos) {
         menu->addItem(item);
         return item;
     };
+    const auto act = [&](const char* label, const char* keys, bool enabled, void (TrackManagerUI::*action)()) {
+        auto item = std::make_shared<AestraUI::NUIContextMenuItem>(label);
+        item->setShortcut(keys);
+        item->setEnabled(enabled);
+        item->setOnClick([this, action]() {
+            clearClipSelection(); // it was asked of the stretch, whatever clip is selected too
+            selectClip(ClipInstanceID{});
+            (this->*action)();
+        });
+        menu->addItem(item);
+    };
+    act("Cut", "Ctrl+X", idle, &TrackManagerUI::cutSelectedClip);
+    act("Copy", "Ctrl+C", true, &TrackManagerUI::copySelectedClip);
+    act("Paste", "Ctrl+V", idle && hasCopiedTime(), &TrackManagerUI::pasteClipboardAtCursor);
+    menu->addSeparator();
     add("Add time" + much, TimeEdit::Add);
     add("Clear clips here", TimeEdit::Clear);
     menu->addSeparator();
@@ -585,6 +600,41 @@ void TrackManagerUI::editSelectedTime(TimeEdit edit) {
     refreshTracks();
     invalidateCache();
     scheduleTimelineMinimapRebuild();
+}
+
+bool TrackManagerUI::copySelectedTime() {
+    if (!m_hasRulerSelection || !m_trackManager || m_selectedClipId.isValid() || !m_clipSelection.empty()) return false;
+    const auto [start, end] = getSelectionBeatRange();
+    auto copy = copyTime(*m_trackManager, start, end);
+    if (!copy.empty()) m_timeCopy = std::move(copy); // nothing there to copy: the last copy stays
+    return true;
+}
+
+bool TrackManagerUI::cutSelectedTime() {
+    if (m_trackManager && m_trackManager->isRecording() && m_hasRulerSelection) return true;
+    if (!copySelectedTime()) return false;
+    editSelectedTime(TimeEdit::Clear);
+    return true;
+}
+
+void TrackManagerUI::pasteTime() {
+    if (!m_trackManager || m_trackManager->isRecording() || m_timeCopy.empty()) return;
+    const double at = m_hasRulerSelection ? getSelectionBeatRange().first : snapBeatToGrid(secondsToBeats(m_trackManager->getPosition()));
+    m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<PasteTimeCommand>(*m_trackManager, m_timeCopy, at));
+    m_trackManager->refreshTimelinePatternInstances();
+    refreshTracks();
+    invalidateCache();
+    scheduleTimelineMinimapRebuild();
+}
+
+// A click on the ruler outside the loop is the way out of it (owner, 26 Dec 2026). Inside it, or on a drag, only the
+// playhead moves; and a loop that follows the whole song is not a selection to leave.
+void TrackManagerUI::leaveLoopAt(double beat) {
+    if (m_loopPreset == TimelineLoopPreset::Project) return;
+    const bool outsideLoop = m_loopEnabled && (beat < m_loopStartBeat || beat > m_loopEndBeat);
+    const auto [start, end] = getSelectionBeatRange();
+    const bool outsideZone = m_hasRulerSelection && (beat < start || beat > end);
+    if (outsideLoop || outsideZone) clearLoopRange();
 }
 
 void TrackManagerUI::moveLoopTo(float gridX) {

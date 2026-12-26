@@ -123,6 +123,8 @@ bool PianoRollRuler::onMouseEvent(const NUIMouseEvent& event) {
 
     if (event.pressed && event.button == NUIMouseButton::Left) {
         isScrubbing_ = true;
+        scrubPressX_ = event.position.x;
+        scrubMoved_ = false;
         scrubToPointer();
         return true;
     }
@@ -131,8 +133,12 @@ bool PianoRollRuler::onMouseEvent(const NUIMouseEvent& event) {
             scrubToPointer();
             isScrubbing_ = false;
             if (onPlayheadScrubbed) onPlayheadScrubbed(playheadBeat_, false);
+            // A click outside the zone is the way out of it, as on the timeline.
+            if (!scrubMoved_ && loopZoneActive_ && (playheadBeat_ < loopZoneStart_ || playheadBeat_ > loopZoneEnd_) && onLoopZoneCleared)
+                onLoopZoneCleared();
             return true;
         }
+        scrubMoved_ = scrubMoved_ || std::abs(event.position.x - scrubPressX_) >= 3.0f;
         scrubToPointer();
         return true;
     }

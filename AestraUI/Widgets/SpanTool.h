@@ -14,10 +14,11 @@
 /// it, its middle moves it.
 namespace AestraUI::SpanTool {
 
-constexpr float kBarHeight = 13.0f;
-constexpr float kLaneHeight = kBarHeight + 4.0f; ///< 2 px clear above and below
+constexpr float kBarHeight = 17.0f;
+constexpr float kLaneHeight = kBarHeight; ///< the bar is flat and fills its lane, edge to edge (owner, 26 Dec 2026)
 constexpr float kGrab = 12.0f;                   ///< how near an end the pointer takes that end
 constexpr float kStripePeriod = 16.0f;
+constexpr float kLitEnd = 5.0f; ///< how much of the bar lights up at an end
 
 enum class Part { None, Start, End, Body };
 
@@ -54,18 +55,14 @@ inline void drawBar(NUIRenderer& renderer, const NUIRect& view, float startX, fl
     // Cut near the view before rounding: a long span at a close zoom is wider than the renderer's coordinates like.
     const float left = std::max(std::round(startX), view.x - 20.0f), right = std::min(std::round(endX), view.right() + 20.0f);
     if (right <= left) return;
-    const float top = view.y + 2.0f;
-    renderer.fillRoundedRect({left, top, right - left, kBarHeight}, 4.0f, lit == Part::Body ? theme.getColor("hoverSelected") : fill);
-    if (!grips || endX - startX < 20.0f) return; // narrower than that, two grips would be one blot
-    const auto grip = [&](float at, float inward, bool on) {
-        const float x = std::round(at);
-        if (x < view.x - 20.0f || x > view.right() + 20.0f) return;
-        if (on) renderer.fillRoundedRect({inward > 0.0f ? x : x - 9.0f, top, 9.0f, kBarHeight}, 4.0f, theme.getColor("hoverSelected"));
-        renderer.fillRoundedRect({x + inward * 4.5f - 1.0f, top + 3.0f, 2.0f, kBarHeight - 6.0f}, 1.0f,
-                                 theme.getColor("selectedText").withAlpha(on ? 1.0f : 0.75f));
-    };
-    grip(startX, 1.0f, lit == Part::Start);
-    grip(endX, -1.0f, lit == Part::End);
+    const float top = view.y;
+    // One pixel wider than the span: its end lines are a pixel each, and the bar covers both.
+    renderer.fillRect({left, top, right - left + 1.0f, kBarHeight}, lit == Part::Body ? theme.getColor("hoverSelected") : fill);
+    // No grips at rest: the end the pointer is near lights up, which says it can be taken.
+    if (!grips || (lit != Part::Start && lit != Part::End)) return;
+    const float x = std::round(lit == Part::Start ? startX : endX - kLitEnd + 1.0f);
+    if (x < view.x - 20.0f || x > view.right() + 20.0f) return;
+    renderer.fillRect({x, top, std::min(kLitEnd, right - left + 1.0f), kBarHeight}, theme.getColor("selectedText"));
 }
 
 /// The span over the lanes or the notes: an edge line at each end, top to bottom, and stripes through it when it is

@@ -118,6 +118,10 @@ struct UnitInfo {
     std::string pluginId;
     /** @brief Serialized plugin state blob. */
     std::vector<uint8_t> pluginState;
+    /** @brief What the running plugin last handed over to a save, and which plugin that was: what a save writes when it
+     *  no longer answers (as EffectChain's lastGoodPluginState). Not part of the song. */
+    mutable std::vector<uint8_t> lastGoodState;
+    mutable std::weak_ptr<IPluginInstance> lastGoodFrom;
 
     /** @brief User-facing unit name. */
     std::string name;

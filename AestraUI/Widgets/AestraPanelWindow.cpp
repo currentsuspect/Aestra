@@ -93,6 +93,8 @@ bool AestraPanelWindow::handleKnobDrag(const NUIMouseEvent& event, const KnobTar
             return true;
         }
     }
+    for (size_t i = 0; i < count; ++i)
+        if (knobMenuAt(event, targets[i].rect, targets[i].paramId)) return true;
     // A double-click on a knob puts it back to the plugin's default and takes no drag. Without a plugin to ask, or a
     // default for that parameter, it falls through to an ordinary press.
     if (event.pressed && event.button == NUIMouseButton::Left && event.doubleClick) {

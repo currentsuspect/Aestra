@@ -6,6 +6,7 @@
 #include "Commands/CompSync.h"
 #include "Commands/CreateLaneCommand.h"
 #include "Commands/CreateTrackWithLaneCommand.h"
+#include "Commands/PasteTimeCommand.h"
 #include "Commands/SetCompRangeCommand.h"
 #include "Commands/TimeRangeCommand.h"
 #include "Models/TrackManager.h"
@@ -228,7 +229,66 @@ void testRandom() {
 }
 } // namespace
 
+void testCopyAndPaste() {
+    Song s(3);
+    s.clip(0, 0.0, 16.0);  // runs across the stretch
+    s.clip(1, 6.0, 4.0);   // starts inside it and runs out
+    s.clip(1, 20.0, 8.0);  // where the paste lands
+    s.clip(2, 20.0, 4.0);  // on a track the copy has nothing from
+    s.tm->getPlaylistModel().getLane(s.lane(0))->clips[0].sourceOffset = 1.0;
+    const auto copy = copyTime(*s.tm, 4.0, 8.0);
+    check(copy.pieces.size() == 2 && copy.lengthBeats == 4.0, "copy: a piece from each track with something there");
+    const std::string original = s.state();
+    const auto paste = [&](double at) { s.tm->getCommandHistory().pushAndExecute(std::make_shared<PasteTimeCommand>(*s.tm, copy, at)); };
+    paste(22.0);
+    check(s.places(0) == "0-16 22-26 ", "paste: cut to the stretch: " + s.places(0));
+    check(s.places(1) == "6-10 20-22 24-26 26-28 ", "paste: in place inside it, and instead of what was there: " + s.places(1));
+    check(s.places(2) == "20-24 ", "paste: other tracks are left alone: " + s.places(2));
+    for (const auto& c : s.tm->getPlaylistModel().getLane(s.lane(0))->clips)
+        if (c.startBeat == 22.0) check(c.sourceOffset == 5.0, "paste: it plays what was played there");
+    const std::string pasted = s.state();
+    s.tm->getCommandHistory().undo();
+    check(s.state() == original, "paste: one undo gives everything back");
+    s.tm->getCommandHistory().redo();
+    check(s.state() == pasted, "paste: redo repeats it");
+    s.tm->getCommandHistory().undo();
+    paste(0.0);
+    check(s.places(0) == "0-4 4-16 ", "paste: at the very start, though the clip it came from began long before: " + s.places(0));
+
+    // Audio plays by the second, and faster than the song when it is sped up.
+    ClipInstance audio;
+    audio.startBeat = 2.0;
+    audio.durationBeats = 8.0;
+    audio.edits.playbackRate = 2.0f;
+    audio.edits.fadeInBeats = audio.edits.fadeOutBeats = 1.0f;
+    audio.durationSeconds = 8.0 * 0.5 / audio.edits.effectiveVarispeed();
+    const auto part = clipBetween(audio, 4.0, 6.0, 120.0);
+    const double speed = audio.edits.effectiveVarispeed();
+    check(speed == 2.0 && std::abs(part.sourceOffsetSeconds - 1.0 * speed) < 1e-9 && std::abs(part.durationSeconds - 1.0 / speed) < 1e-9,
+          "copy: audio reads from the matching second");
+    check(part.edits.fadeInBeats == 0.0f && part.edits.fadeOutBeats == 0.0f, "copy: a cut edge has no fade");
+    check(clipBetween(audio, 0.0, 20.0, 120.0).edits.fadeInBeats == 1.0f, "copy: an edge that was not cut keeps it");
+}
+
+void testPasteOnAComp() {
+    Song s(1);
+    s.clip(0, 0.0, 16.0);
+    const uint64_t track = s.tm->getPlaylistModel().getLane(s.lane(0))->trackId;
+    SetCompRangeCommand(*s.tm, track, 0.0, 16.0, s.lane(0)).execute();
+    const auto copy = copyTime(*s.tm, 0.0, 4.0);
+    check(copy.pieces.size() == 1, "comp: what is heard is copied once, not once a take");
+    const std::string original = s.state();
+    s.tm->getCommandHistory().pushAndExecute(std::make_shared<PasteTimeCommand>(*s.tm, copy, 8.0));
+    const Track* t = s.tm->getTrack(track);
+    check(t->comp.laneAt(9.0) == t->laneIds.back() && t->comp.laneAt(9.0) != s.lane(0) && t->comp.laneAt(13.0) == s.lane(0),
+          "comp: the paste is a new take, played only there");
+    s.tm->getCommandHistory().undo();
+    check(s.state() == original, "comp: one undo gives everything back");
+}
+
 int main() {
+    testCopyAndPaste();
+    testPasteOnAComp();
     testClipsAndMarkers();
     testAutomation();
     testComp();

@@ -100,9 +100,13 @@ int main() {
     check(engine.getActiveInstanceCount() == 1,
           "scheduler still usable after clearScheduledInstances()");
 
-    // Out-of-range ids are rejected without corrupting the census.
+    // Any id is a slot (they stopped at 255 once, which is what limited a song to 254 clips), and a high one is
+    // reused and removed like a low one.
     engine.schedulePatternInstance(patternA, 0.0, 999);
-    check(engine.getActiveInstanceCount() == 1, "out-of-range instance id is rejected, census unchanged");
+    engine.schedulePatternInstance(patternB, 4.0, 999);
+    check(engine.getActiveInstanceCount() == 2, "slot 999 is taken once, however often it is re-armed");
+    engine.removePatternInstance(999);
+    check(engine.getActiveInstanceCount() == 1, "and removed");
 
     // --- ISOLATION: an Arsenal preview must not carry timeline clip instances. ---
     //

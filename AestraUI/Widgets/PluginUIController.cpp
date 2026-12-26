@@ -224,6 +224,12 @@ void PluginUIController::centreEditor(const std::shared_ptr<NUIComponent>& edito
 }
 
 // Gather: the position the editor is at, clamped into the layer by the capture, then placed.
+void PluginUIController::closeEditorsNotKept() {
+    const auto open = m_activeEditors; // closing one takes it off the list
+    for (const auto& editor : open)
+        if (auto panel = std::dynamic_pointer_cast<AestraPanelWindow>(editor)) panel->closeUnlessKept();
+}
+
 void PluginUIController::gatherEditors() {
     if (!m_popupLayer)
         return;
@@ -1259,6 +1265,7 @@ void PluginUIController::attachPresetBar(const std::shared_ptr<AestraPanelWindow
     editor->setKnobDefaultsFrom(instance);
     auto context = m_presetContext(instance);
     if (!context) return;
+    editor->setOnKnobMenu(context->knobMenu);
     if (!m_presetLibrary)
         m_presetLibrary = std::make_unique<Aestra::Audio::Presets::PresetLibrary>(
             Aestra::Audio::Presets::PresetLibrary::defaultUserRoot());

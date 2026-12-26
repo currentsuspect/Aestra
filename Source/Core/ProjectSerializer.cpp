@@ -1159,7 +1159,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                     // slot stays for older-build compatibility and v1 readers.
                     cj.set("slot", JSON(static_cast<double>(curve.effectSlot)));
                     cj.set("paramId", JSON(static_cast<double>(curve.paramId)));
-                    cj.set("instanceId", JSON(std::to_string(curve.deviceInstanceId)));
+                    cj.set("instanceId", JSON(std::to_string(curve.deviceInstanceId))); cj.set("name", JSON(curve.name)); // "EQ: Output", for its lane
                 }
 
                 JSON ptsJson = JSON::array();
@@ -2171,8 +2171,8 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     channel->setArmed(channels[i]["armed"].asBool());
                 if (channels[i].has("monitorInput") && channels[i]["monitorInput"].isBool())
                     channel->setMonitoringEnabled(channels[i]["monitorInput"].asBool());
-                channel->setInputChannelIndex(
-                    static_cast<int>(finiteNumberOr(channels[i], "inputChannelIndex", -1.0, -2.0, 1024.0)));
+                channel->setInputChannelIndex(InputSelection::fromSaved(
+                    finiteNumberOr(channels[i], "inputChannelIndex", -1.0, -1e9, 1e9), InputSelection::kNone));
                 channel->setWidth(static_cast<float>(finiteNumberOr(channels[i], "width", 1.0, 0.0, 4.0)));
                 channel->setTrimDb(static_cast<float>(finiteNumberOr(channels[i], "trim", 0.0, -24.0, 24.0)));
                 channel->setTrackColorIndex(
@@ -2394,7 +2394,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                             const double raw = lj[i]["inputChannelIndex"].asNumber();
                             if (std::isfinite(raw)) {
                                 channel->setInputChannelIndex(
-                                    static_cast<int>(std::clamp(raw, -2.0, 1024.0)));
+                                    InputSelection::fromSaved(raw, InputSelection::kNone));
                             }
                         }
                         if (lj[i].has("width") && lj[i]["width"].isNumber()) {
@@ -2482,7 +2482,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                         double samplesPerBeat = (projectSampleRate * 60.0) / std::max(projectBPM, 1.0);
                         for (size_t a = 0; a < aj.size(); ++a) {
                             if (!aj[a].isObject()) continue;
-                            std::string param = boundedStringOr(aj[a], "param", "", PROJECT_MAX_STRING_BYTES);
+                            std::string param = boundedStringOr(aj[a], aj[a].has("name") ? "name" : "param", "", PROJECT_MAX_STRING_BYTES); // older files: "param"
                             auto target = automationTargetFromRawInt(
                                 static_cast<int>(finiteNumberOr(aj[a], "targetEnum", 0.0, 0.0, 255.0)));
                             // Warn for unrecognized targets (preserved non-fatally).

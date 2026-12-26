@@ -18,6 +18,7 @@
 #include <iostream>
 #include <optional>
 #include <string>
+#include <vector>
 
 using namespace Aestra::Audio;
 
@@ -55,76 +56,42 @@ ClipInstanceID place(TrackManager& tm, PlaylistLaneID lane, PatternID pattern, d
 // Not "near": <windef.h> defines near/far as empty macros, which breaks MSVC.
 bool approxEqual(const std::optional<double>& got, double want) { return got && std::abs(*got - want) < 1e-9; }
 
-// Review, #961: timeline playback schedules only the first kMaxScheduledTimelineMidiInstances
-// eligible clips, so a clip past the cap makes no MIDI. The playhead must not follow it.
-void testPlayheadIgnoresClipsPastTheSchedulerCap() {
-    TrackManager tm;
-    const PatternID filler = makeMidiPattern(tm, "Filler");
-    const PatternID lead = makeMidiPattern(tm, "Lead");
-    const PlaylistLaneID laneA = tm.getPlaylistModel().createLane("A");
-    const PlaylistLaneID laneB = tm.getPlaylistModel().createLane("B");
-    for (std::size_t i = 0; i < kMaxScheduledTimelineMidiInstances; ++i) {
-        place(tm, laneA, filler, static_cast<double>(i), 1.0);
-    }
-    // The 255th eligible instance (lane B is collected after lane A): the only Lead clip.
-    place(tm, laneB, lead, 300.0, 8.0);
-
-    const auto all = tm.getPlaylistModel().collectMidiClipInstances(tm.getPatternManager());
-    check(all.size() == kMaxScheduledTimelineMidiInstances + 1, "the fixture has one clip past the cap");
-    check(approxEqual(patternLocalBeatAt(all, lead, 302.0), 2.0),
-          "unfiltered, the Lead clip would answer (so the next check is not vacuous)");
-
-    // A schedule from the top: the cap takes every Filler clip and drops Lead.
-    tm.scheduleTimelineForOfflineRender(0.0);
-    bool truncated = false;
-    const auto fromTop = selectScheduledTimelineInstances(all, 0.0, &truncated);
-    check(truncated && fromTop.size() == kMaxScheduledTimelineMidiInstances, "a schedule from 0 truncates at the cap");
-    check(!patternLocalBeatAt(tm.getScheduledTimelineInstances(), lead, 302.0).has_value(),
-          "a clip past the scheduler's cap makes no MIDI, so the playhead does not follow it");
-
-    // Played from beat 260, every Filler clip has ended: Lead is scheduled, and followed.
-    const double bpm = std::max(1.0, tm.getPlaylistModel().getBPM());
-    tm.scheduleTimelineForOfflineRender(260.0 * 60.0 / bpm);
-    check(approxEqual(patternLocalBeatAt(tm.getScheduledTimelineInstances(), lead, 302.0), 2.0),
-          "played from past the Filler clips, the Lead clip is scheduled and the playhead follows it");
-}
-
-// The scheduled set is the scheduler's record, not a recomputation. A live refresh holds a
-// removed clip's slot for one refresh (its held notes still release by slot), so after removing
-// one Filler the Lead clip is NOT scheduled yet, though only 254 eligible clips remain. The
-// playhead must agree with the scheduler: Lead is followed only once the next refresh gives it
-// the freed slot.
-void testPlayheadTracksTheSchedulerAcrossALiveRefresh() {
+// There used to be room for 254 pattern clips in a song. Clips past that made no MIDI, live or in an export. Every
+// clip is scheduled now, so the playhead follows one however many come before it.
+void testClipsPast254AreScheduledAndFollowed() {
+    constexpr std::size_t kFillers = 600;
     TrackManager tm;
     const PatternID filler = makeMidiPattern(tm, "Filler");
     const PatternID lead = makeMidiPattern(tm, "Lead");
     const PlaylistLaneID laneA = tm.getPlaylistModel().createLane("A");
     const PlaylistLaneID laneB = tm.getPlaylistModel().createLane("B");
     ClipInstanceID firstFiller;
-    for (std::size_t i = 0; i < kMaxScheduledTimelineMidiInstances; ++i) {
+    for (std::size_t i = 0; i < kFillers; ++i) {
         const auto id = place(tm, laneA, filler, static_cast<double>(i), 1.0);
-        if (i == 0) {
-            firstFiller = id;
-        }
+        if (i == 0) firstFiller = id;
     }
-    place(tm, laneB, lead, 300.0, 8.0);
+    place(tm, laneB, lead, 700.0, 8.0); // collected last: the first one a limit would drop
+    const auto follows = [&](double beat) { return patternLocalBeatAt(tm.getScheduledTimelineInstances(), lead, beat); };
+    const auto playing = [&] { return tm.getPatternPlaybackEngine().getActiveInstanceCount(); };
 
-    tm.play(); // from 0: the cap drops Lead
-    check(!patternLocalBeatAt(tm.getScheduledTimelineInstances(), lead, 302.0).has_value(),
-          "played from 0, Lead is past the cap and not followed");
+    tm.scheduleTimelineForOfflineRender(0.0);
+    check(playing() == kFillers + 1, "an export schedules every clip");
+    check(approxEqual(follows(702.0), 2.0), "and the last of them is followed");
 
+    tm.play();
+    check(playing() == kFillers + 1, "so does pressing play");
+    check(approxEqual(follows(702.0), 2.0), "and the last of them is followed");
+
+    // Edits while playing: one clip away, one more in. Every clip keeps a slot of its own.
     tm.getPlaylistModel().removeClip(firstFiller);
+    place(tm, laneB, lead, 720.0, 8.0);
     tm.refreshTimelinePatternInstances();
-    const auto eligible = selectScheduledTimelineInstances(
-        tm.getPlaylistModel().collectMidiClipInstances(tm.getPatternManager()), 0.0);
-    check(approxEqual(patternLocalBeatAt(eligible, lead, 302.0), 2.0),
-          "recomputing the selection would already take Lead (so the next check is not vacuous)");
-    check(!patternLocalBeatAt(tm.getScheduledTimelineInstances(), lead, 302.0).has_value(),
-          "but the refresh held the freed slot, so Lead makes no MIDI yet and is not followed");
-
-    tm.refreshTimelinePatternInstances();
-    check(approxEqual(patternLocalBeatAt(tm.getScheduledTimelineInstances(), lead, 302.0), 2.0),
-          "the next refresh gives Lead the slot, and the playhead follows it");
+    check(playing() == kFillers + 1, "a clip removed and one added while playing: the count is the song's");
+    check(approxEqual(follows(702.0), 2.0) && approxEqual(follows(723.0), 3.0), "both Lead clips are followed");
+    std::vector<uint32_t> slots;
+    for (const auto& i : tm.getPatternPlaybackEngine().snapshotInstances()) slots.push_back(i.instanceId);
+    std::sort(slots.begin(), slots.end());
+    check(std::adjacent_find(slots.begin(), slots.end()) == slots.end(), "no two clips share a slot");
     tm.stop();
 }
 
@@ -270,8 +237,7 @@ int main() {
     testInverseHandlesALargeSourceOffset();
     testInverseWrapsInsideASourceOffsetClip();
     testPlayheadIgnoresAnUnscheduledLiveMove();
-    testPlayheadTracksTheSchedulerAcrossALiveRefresh();
-    testPlayheadIgnoresClipsPastTheSchedulerCap();
+    testClipsPast254AreScheduledAndFollowed();
 
     TrackManager tm;
     const PatternID drums = makeMidiPattern(tm, "Drums");

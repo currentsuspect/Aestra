@@ -657,10 +657,22 @@ static void test_ruler_draws_and_clears_a_loop_zone() {
            "the zone snaps to the editor's grid: [4, 8)");
     ASSERT(view.getLoopZone().has_value(), "the view keeps the zone");
 
-    // A plain left press scrubs: no new zone.
-    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(2.0), y));
-    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(2.0), y));
-    ASSERT(notifications == 1 && view.getLoopZone().has_value(), "a plain left press on the ruler still just scrubs");
+    // A scrub, or a click inside the zone, only moves the playhead. A click outside is the way out of the zone (owner,
+    // 26 Dec 2026), as on the timeline.
+    const float numbers = ruler.bottom() - 6.0f; // below the zone's own lane
+    const auto click = [&](double from, double to) {
+        view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(from), numbers));
+        if (to != from) view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, xAt(to), numbers));
+        view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(to), numbers));
+    };
+    click(1.0, 2.0);
+    click(6.0, 6.0);
+    ASSERT(notifications == 1 && view.getLoopZone().has_value(), "a scrub outside and a click inside keep the zone");
+    click(2.0, 2.0);
+    ASSERT(notifications == 2 && !view.getLoopZone(), "a click outside clears it");
+    view.setLoopZone(std::make_pair(4.0, 8.0));
+    notifications = 1;
+    last = std::make_pair(4.0, 8.0);
 
     // Esc clears it.
     NUIKeyEvent esc;

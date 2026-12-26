@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <cstdio>
 #include <iostream>
 #include <memory>
 #include <mutex>
@@ -43,6 +44,7 @@
 
 // CLAP hosting in this child: Linux, macOS and Windows (HelperDynLib.h).
 #include "HelperClapModule.h"
+#include "HelperReplyChannel.h"
 
 #if defined(AESTRA_ENABLE_TEST_HOOKS) && !defined(_WIN32)
 #if defined(__linux__)
@@ -114,6 +116,8 @@ struct Vst3Module {
             error = "invalid-vst3-init";
             return false;
         }
+        // The app plays a late block dry and carries on (and an export waits), so a slow plugin is never switched off here.
+        plugin->setOverloadGuard(false);
         if (!plugin->initialize(sampleRate, blockSize)) {
             error = "vst3-initialize-failed";
             return false;
@@ -308,17 +312,12 @@ void installFatalSignalHandlers() noexcept {
 #endif
 }
 
-// Two threads answer: the pipe thread (audio blocks) and the main thread (everything else). One at a time, never one
-// reply cut into the middle of another.
-std::mutex& replyMutex() {
-    static std::mutex m;
-    return m;
-}
+/// Set by main() on the main thread only: a command posted for later keeps its answer in the mailbox.
+thread_local AestraHelper::CommandMailbox* t_mailbox = nullptr;
 
 void reply(const std::string& line) {
-    std::lock_guard<std::mutex> lock(replyMutex());
-    std::cout << line << '\n';
-    std::cout.flush();
+    if (t_mailbox && t_mailbox->keepForLater(line)) return;
+    AestraHelper::ReplyChannel::send(line + '\n');
 }
 
 } // namespace
@@ -342,6 +341,8 @@ int main(int argc, char** argv) {
     (void)argv;
 
 #ifdef _WIN32
+    // A plugin that crashes or misses a file ends this process, with no message box to keep it, and the app waiting, there.
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
     // This is a binary protocol, not console text. In Windows' default text mode
     // every '\n' written to stdout becomes "\r\n", which put a stray '\r' at the end
     // of every reply. Commands that only checked for an "OK" prefix never noticed,
@@ -352,6 +353,7 @@ int main(int argc, char** argv) {
     _setmode(_fileno(stdout), _O_BINARY);
     _setmode(_fileno(stdin), _O_BINARY);
 #endif
+    AestraHelper::ReplyChannel::open(); // before anything can print: only answers may reach the app
 
     installFatalSignalHandlers();
 
@@ -373,7 +375,7 @@ int main(int argc, char** argv) {
     // test can observe the change behaviorally rather than trusting a log (#238).
     bool echoPlugin = false;
     // Like LSP's limiters, the echo fake only knows its own latency after it has processed a block (LATENCY command).
-    bool echoHasProcessed = false;
+    std::atomic<bool> echoHasProcessed{false};
     std::array<float, 16> echoParams{};
     echoParams.fill(0.0f);
     echoParams[0] = 1.0f; // unity gain until set
@@ -524,7 +526,82 @@ int main(int argc, char** argv) {
     // (handleProcess); every other command goes to the main thread, which owns the plugin and its editor and runs the
     // plugin's timers and the window's events between commands (HelperCommandMailbox.h). The pipe thread waits for each
     // command to be answered before it reads the next, so the app still sees one command at a time, in order.
+    // A knob the app moved. Handled on the pipe thread, like the blocks it goes with, so automation keeps time while the main
+    // thread paints the plugin's window. Both plugin formats only queue the value here.
+    auto handleSetParam = [&](std::istringstream& input) {
+        if (!loaded) {
+            reply("ERR not-loaded");
+            return;
+        }
+        uint32_t paramId = 0;
+        double value = 0.0;
+        if (!(input >> paramId >> value)) {
+            reply("ERR invalid-setparam");
+            return;
+        }
+        if (!std::isfinite(value)) {
+            reply("ERR non-finite-value");
+            return;
+        }
+#ifdef AESTRA_ENABLE_TEST_HOOKS
+        if (echoPlugin) {
+            if (paramId >= echoParams.size()) {
+                reply("ERR param-id-out-of-range");
+                return;
+            }
+            echoParams[paramId] = static_cast<float>(value);
+            reply("OK SETPARAM");
+            return;
+        }
+#endif
+        if (clapModule.plugin) {
+            reply(clapModule.setParameter(paramId, value) ? "OK SETPARAM" : "ERR setparam-failed");
+            return;
+        }
+#ifdef AESTRA_HAS_VST3
+        if (vst3Module.plugin) {
+            vst3Module.plugin->setParameterBesideProcess(paramId, static_cast<float>(std::clamp(value, 0.0, 1.0)));
+            reply("OK SETPARAM");
+            return;
+        }
+#endif
+        reply("ERR no-plugin");
+    };
+
+    // Held for each block and knob, and by the main thread while it restarts the plugin on the plugin's request or runs its timers
+    // with no window open. Some plugins (Riverflux) rebuild their sound in a timer, and crash if a block is playing just then.
+    // With the window open the timers paint it, which can take a second, so they do not hold up the audio: as in other hosts.
+    std::timed_mutex pluginGate;
+    // A restart can take seconds. A block that does not get its turn in this time is answered BUSY and sent again: the app must
+    // hear something before its own deadline, or it takes the plugin for hung.
+    constexpr auto kTurnWait = std::chrono::milliseconds(100);
     AestraHelper::CommandMailbox mailbox;
+    t_mailbox = &mailbox;
+    // LATENCY: the plugin's own latency in samples (V82-H2); the app adds the sandbox's one block of transport delay. It asks
+    // once in a while as it plays, so this is also when the main thread does what the plugin asked of the host. "P" after the
+    // number: its knobs are not the ones the app read before.
+    auto latencyAnswer = [&] {
+        uint32_t pluginLatency = 0;
+        bool newKnobs = clapModule.answerRequests(pluginGate);
+#ifdef AESTRA_ENABLE_TEST_HOOKS
+        if (echoPlugin) pluginLatency = echoHasProcessed ? Aestra::Audio::kEchoTestLatencySamples : 0;
+#endif
+        if (clapModule.plugin) pluginLatency = clapModule.latencySamples();
+#ifdef AESTRA_HAS_VST3
+        if (vst3Module.plugin) {
+            pluginLatency = vst3Module.latencySamples();
+            vst3Module.plugin->pumpControllerSync();
+            newKnobs = vst3Module.plugin->takeParameterListChanged();
+        }
+#endif
+        return "OK LATENCY " + std::to_string(pluginLatency) + (newKnobs ? " P" : "");
+    };
+    // The window half of a VST3 plugin hears of the app's knob moves here, before anything is read from it.
+    auto syncController = [&] {
+#ifdef AESTRA_HAS_VST3
+        if (vst3Module.plugin) vst3Module.plugin->pumpControllerSync();
+#endif
+    };
     std::thread pipeThread([&] {
 #if defined(__linux__)
         // This thread does the plugin's audio. The app runs its own sandbox worker at SCHED_FIFO mid-range minus one so
@@ -552,7 +629,27 @@ int main(int argc, char** argv) {
             name.clear();
             parsed >> name;
             if (name == "PROCESS" || name == "PROCESSMIDI" || name == "PROCESSSHM") {
+                std::unique_lock<std::timed_mutex> turn(pluginGate, kTurnWait);
+                if (!turn.owns_lock()) {
+                    reply("BUSY");
+                    continue;
+                }
                 handleProcess(name, parsed);
+                if (clapModule.hostContext.callbackRequested.load(std::memory_order_acquire)) mailbox.nudge();
+            } else if (name == "SETPARAM") {
+                std::unique_lock<std::timed_mutex> turn(pluginGate, kTurnWait);
+                if (turn.owns_lock()) handleSetParam(parsed);
+                else reply("BUSY");
+            } else if (name == "EDITS") {
+                reply(editLog.take());
+            } else if (name == "LATENCYSOON") { // the LATENCY answer, or WAIT until the main thread has had a look
+                const std::string known = mailbox.latencyWhenKnown();
+                reply(known.empty() ? "WAIT" : known);
+            } else if (name == "LATER") { // LATER <command> -> OK LATER at once; its own answer comes with RESULT
+                reply(mailbox.postForLater(text.size() > 6 ? text.substr(6) : std::string()) ? "OK LATER" : "BUSY");
+            } else if (name == "RESULT") {
+                const std::string answer = mailbox.later();
+                reply(answer.empty() ? "WAIT" : answer);
             } else if (!mailbox.postAndWait(text)) {
                 break;
             }
@@ -579,7 +676,15 @@ int main(int argc, char** argv) {
             // Windows messages first: a WM_CLOSE already queued finishes in the service pass below, so a RAISE taken
             // next sees the window gone and says so, instead of answering for a window about to be destroyed.
             pumpWindowsMessages();
-            clapModule.hostContext.service();
+            {
+                bool windowOpen = false;
+#if defined(AESTRA_HELPER_HAS_EDITORS)
+                windowOpen = editorHost.isOpen();
+#endif
+                std::unique_lock<std::timed_mutex> turn(pluginGate, std::defer_lock);
+                // Not taken in time (a long block, or an export's blocks one after another): the timers run on the next round.
+                if (windowOpen || turn.try_lock_for(std::chrono::milliseconds(5))) clapModule.hostContext.service();
+            }
 #if defined(AESTRA_HELPER_HAS_EDITORS)
             editorHost.service();
 #endif
@@ -587,6 +692,7 @@ int main(int argc, char** argv) {
                 commandInFlight = true;
                 return true;
             }
+            if (mailbox.latencyAsked()) mailbox.setLatency(latencyAnswer());
             if (mailbox.closed()) return false;
 #ifdef _WIN32
             int timeoutMs = -1;
@@ -903,6 +1009,7 @@ int main(int argc, char** argv) {
         // to answer first whenever VST3 was built in, so every CLAP plugin reported
         // no parameters through the sandbox (V82-H7).
         } else if (command == "PARAMS") {
+            syncController();
             std::string list = "OK 0";
 #ifdef AESTRA_HAS_VST3
             if (vst3Module.plugin) list = AestraHelper::paramsReply(*vst3Module.plugin);
@@ -910,6 +1017,7 @@ int main(int argc, char** argv) {
             if (clapModule.plugin) list = clapModule.paramsReply();
             reply(list);
         } else if (command == "GETPARAM") {
+            syncController();
             uint32_t paramId = 0;
             std::string answer = "ERR no-plugin";
             if (input >> paramId) {
@@ -919,19 +1027,8 @@ int main(int argc, char** argv) {
                 if (clapModule.plugin) answer = clapModule.getParamReply(paramId);
             }
             reply(answer);
-        } else if (command == "EDITS") {
-            reply(editLog.take());
         } else if (command == "LATENCY") {
-            // The plugin's own latency in samples (V82-H2). The app adds the sandbox's one block of transport delay.
-            uint32_t pluginLatency = 0;
-#ifdef AESTRA_ENABLE_TEST_HOOKS
-            if (echoPlugin) pluginLatency = echoHasProcessed ? Aestra::Audio::kEchoTestLatencySamples : 0;
-#endif
-            if (clapModule.plugin) pluginLatency = clapModule.latencySamples();
-#ifdef AESTRA_HAS_VST3
-            if (vst3Module.plugin) pluginLatency = vst3Module.latencySamples();
-#endif
-            reply("OK LATENCY " + std::to_string(pluginLatency));
+            reply(latencyAnswer());
         } else if (command == "ACTIVATE") {
             if (!loaded) {
                 reply("ERR not-loaded");
@@ -962,44 +1059,6 @@ int main(int argc, char** argv) {
             vst3Module.deactivate();
 #endif
             reply("OK INACTIVE");
-        } else if (command == "SETPARAM") {
-            if (!loaded) {
-                reply("ERR not-loaded");
-                continue;
-            }
-            uint32_t paramId = 0;
-            double value = 0.0;
-            if (!(input >> paramId >> value)) {
-                reply("ERR invalid-setparam");
-                continue;
-            }
-            if (!std::isfinite(value)) {
-                reply("ERR non-finite-value");
-                continue;
-            }
-#ifdef AESTRA_ENABLE_TEST_HOOKS
-            if (echoPlugin) {
-                if (paramId >= echoParams.size()) {
-                    reply("ERR param-id-out-of-range");
-                    continue;
-                }
-                echoParams[paramId] = static_cast<float>(value);
-                reply("OK SETPARAM");
-                continue;
-            }
-#endif
-            if (clapModule.plugin) {
-                reply(clapModule.setParameter(paramId, value) ? "OK SETPARAM" : "ERR setparam-failed");
-                continue;
-            }
-#ifdef AESTRA_HAS_VST3
-            if (vst3Module.plugin) {
-                vst3Module.plugin->setParameter(paramId, static_cast<float>(value));
-                reply("OK SETPARAM");
-                continue;
-            }
-#endif
-            reply("ERR no-plugin");
 #if defined(AESTRA_ENABLE_TEST_HOOKS)
         } else if (command == "TESTNOTES") {
             // Dump the events the fake CLAP plugin actually received through
@@ -1032,7 +1091,7 @@ int main(int argc, char** argv) {
                     }
                     const int fd = atoi(entry->d_name);
                     // The mailbox's wake pipe is the helper's own, not inherited from the app.
-                    if (fd != dirFd && !mailbox.ownsFd(fd)) {
+                    if (fd != dirFd && !mailbox.ownsFd(fd) && !AestraHelper::ReplyChannel::ownsFd(fd)) {
                         fds.push_back(fd);
                     }
                 }
@@ -1050,7 +1109,7 @@ int main(int argc, char** argv) {
                 for (size_t i = 0; i < count; ++i) {
                     const int fd = static_cast<int>(infos[i].proc_fd);
                     // As on Linux: the mailbox's wake pipe is the helper's own, not inherited from the app.
-                    if (!mailbox.ownsFd(fd)) {
+                    if (!mailbox.ownsFd(fd) && !AestraHelper::ReplyChannel::ownsFd(fd)) {
                         fds.push_back(fd);
                     }
                 }
@@ -1079,9 +1138,9 @@ int main(int argc, char** argv) {
             // wide margin without making the test slow. Deliberately not
             // Windows-guarded: this exercises the transport, which both platforms
             // now have.
-            std::cout << "OK stalled" << std::flush; // no '\n' yet, on purpose
+            AestraHelper::ReplyChannel::send("OK stalled"); // no '\n' yet, on purpose
             std::this_thread::sleep_for(std::chrono::milliseconds(3000));
-            std::cout << "-completed\n" << std::flush;
+            AestraHelper::ReplyChannel::send("-completed\n");
         } else if (command == "TESTPAINT") {
             input >> testPaintMs;
             reply("OK");
@@ -1102,22 +1161,58 @@ int main(int argc, char** argv) {
             std::this_thread::sleep_for(std::chrono::milliseconds(echoStateMs));
             if (echoStateOk) input >> echoState;
             reply(echoStateOk ? "OK STATE" : "ERR state-load-failed");
+        } else if (command == "TESTASK") {
+            // A CLAP plugin asking its host for a restart, or to read its knobs again.
+            std::string what;
+            input >> what;
+            if (what == "RESTART") clapModule.host.requestRestart(&clapModule.host);
+            if (what == "RESCAN") hostParamsRescan(&clapModule.host, 1u << 2);
+            auto& rebuild = AestraHelper::FakeClap::g_rebuild;
+            if (what == "TIMER" && !rebuild.on) {
+                uint32_t timerId = 0;
+                rebuild.mainThread = std::this_thread::get_id();
+                rebuild.host = &clapModule.host;
+                hostRegisterTimer(&clapModule.host, 3, &timerId);
+                rebuild.on = true;
+            }
+            reply("OK TESTASK " + std::to_string(rebuild.timers) + " " + std::to_string(rebuild.callbacks) + " " +
+                  std::to_string(rebuild.met) + " " + std::to_string(rebuild.wrongThread));
+        } else if (command == "TESTHOLD") {
+            // A plugin that takes this long to restart, or in a timer.
+            int ms = 0;
+            input >> ms;
+            std::lock_guard<std::timed_mutex> turn(pluginGate);
+            std::this_thread::sleep_for(std::chrono::milliseconds(std::clamp(ms, 0, 5000)));
+            reply("OK TESTHOLD");
+        } else if (command == "TESTBUSY") {
+            // A window that takes this long to open.
+            int ms = 0;
+            input >> ms;
+            std::this_thread::sleep_for(std::chrono::milliseconds(std::clamp(ms, 0, 5000)));
+            reply("OK TESTBUSY");
+        } else if (command == "TESTPRINT") {
+            // What a plugin (or our own log) that prints does in the middle of a command: none of it may reach the app.
+            std::cout << "OK from a plugin's cout" << std::endl;
+            std::printf("[ERROR] a plugin's printf\n");
+            std::fflush(stdout);
+            reply("OK TESTPRINT");
         } else if (command == "TESTCRLF") {
             // Terminate a reply with CRLF explicitly. This is what Windows' default
             // text-mode stdout did to EVERY reply before _setmode above, and it broke
             // PROCESS and SAVESTATE while leaving prefix-checked commands looking
             // fine. Written literally so the parent's normalization is exercised on
             // every platform instead of only where the bug reproduced.
-            std::cout << "OK 0badc0de\r\n" << std::flush;
+            AestraHelper::ReplyChannel::send("OK 0badc0de\r\n");
 #endif
         } else if (command == "SAVESTATE") {
             if (!loaded) {
                 reply("ERR not-loaded");
                 continue;
             }
+            syncController();
             if (clapModule.plugin) {
                 stateBuffer.clear();
-                if (!clapModule.saveState(stateBuffer)) {
+                if (!clapModule.saveState(stateBuffer, pluginGate)) {
                     reply("ERR state-unavailable");
                     continue;
                 }

@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "InputSelection.h"
 #include "../AestraUUID.h"
 #include "../DSP/AudioProcessor.h"
 #include "../Drivers/AudioDriverTypes.h"
@@ -183,12 +184,12 @@ public:
     }
     /** @brief Check whether input monitoring is enabled. */
     bool isMonitoringEnabled() const { return m_monitorInput.load(); }
-    /** @brief Select the monitored input channel index (-2 = Auto, -1 = None, >=0 = explicit input). */
+    /** @brief Choose what the track listens to: one input, a stereo pair, Auto or None (see InputSelection). */
     void setInputChannelIndex(int index) {
         m_inputChannelIndex.store(index);
         notifyInputMonitoringStateChanged();
     }
-    /** @brief Get the monitored input channel index (-2 = Auto, -1 = None, >=0 = explicit input). */
+    /** @brief What the track listens to (see InputSelection). */
     int getInputChannelIndex() const { return m_inputChannelIndex.load(); }
 
     /** @brief What freeze did to this track, saved with the project so thaw works after a reopen (V83-E11). Control thread only. */

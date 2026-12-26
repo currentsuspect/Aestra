@@ -219,7 +219,7 @@ bool AestraVerbEditor::onMouseEvent(const NUIMouseEvent& event) {
     const auto set = [this](uint32_t id, float v) { m_instance->setParameter(id, v); };
     if (handleKnobDrag(event, knobs.data(), knobs.size(), kDragRangePx, get, set)) return true;
 
-    if (m_mix.onMouse(event, *m_instance)) {
+    if (knobMenuAt(event, m_mix.rect, m_mix.param) || m_mix.onMouse(event, *m_instance)) {
         setDirty();
         return true;
     }
