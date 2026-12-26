@@ -465,9 +465,8 @@ void PluginHostProcess::stop() {
     }
     m_stdoutRead.reset();
     if (m_process) {
-        // Same 100ms grace as POSIX before escalating. A wedged plugin must not be
-        // able to hold shutdown open indefinitely, which is the whole point of
-        // hosting it out of process.
+        // Same 100ms grace as POSIX before escalating. A wedged plugin must not be able to hold shutdown open
+        // indefinitely, which is the whole point of hosting it out of process.
         if (WaitForSingleObject(m_process.get(), 100) != WAIT_OBJECT_0) {
             TerminateProcess(m_process.get(), 1);
             // TerminateProcess only *requests* termination; it returns before the
