@@ -588,6 +588,7 @@ void PluginUIController::refreshRackDisplay(EffectChainRack* rack) {
             info.isEmpty = false;
             info.bypassed = chain->isSlotBypassed(i);
             info.nonFiniteOutputFault = chain->isSlotBypassedByNonFiniteOutput(i);
+            info.stopped = instance->isCrashed();
         } else {
             info.name = "Empty";
             info.isEmpty = true;
@@ -717,6 +718,16 @@ void PluginUIController::closeNativeEditorsFor(
                            return true;
                        }),
         m_nativeEditors.end());
+}
+
+void PluginUIController::closeEditorsOf(const std::shared_ptr<Aestra::Audio::IPluginInstance>& instance) {
+    closeNativeEditorsFor(instance);
+    for (const auto& [weakEditor, weakInstance] : m_editorInstances) {
+        const auto editor = weakEditor.lock();
+        if (!editor || weakInstance.lock() != instance) continue;
+        if (m_popupLayer && editor->getParent() == m_popupLayer) m_popupLayer->removeChild(editor);
+        m_activeEditors.erase(std::remove(m_activeEditors.begin(), m_activeEditors.end(), editor), m_activeEditors.end());
+    }
 }
 
 void PluginUIController::openPluginEditor(

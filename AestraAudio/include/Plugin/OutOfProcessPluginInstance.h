@@ -207,6 +207,7 @@ private:
                               const std::vector<uint8_t>& midiData, size_t midiBytes, const HostTransport& transport,
                               std::vector<float>& output, bool& busy); ///< @p busy: not now, send it again
     void markCrashed();
+    void noticeDeadHelper(); ///< worker thread: a helper that died while nothing plays is noticed too
     std::string editorUnavailableReason() const; ///< for the log: why an editor could not be opened
     void setupSharedBlock();     ///< audio through shared memory when the helper can map it (V82-H7 follow-up)
     void resetHandOff(double sampleRate, uint32_t maxBlockSize); ///< the hand-off buffers and timeline, before INIT
@@ -364,6 +365,7 @@ private:
     void reportLostBlocks(); ///< worker thread: once a second, log blocks lost since the last report (nothing when none)
     uint64_t m_reportedDry = 0, m_reportedUnsent = 0;
     std::chrono::steady_clock::time_point m_lastLostReport{};
+    std::chrono::steady_clock::time_point m_lastAliveCheck{}; ///< worker thread only
     std::atomic<uint64_t> m_dryBlocks{0};
     std::atomic<uint64_t> m_unsentBlocks{0};
 
