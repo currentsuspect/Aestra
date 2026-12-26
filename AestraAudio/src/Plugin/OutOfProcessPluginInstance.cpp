@@ -7,6 +7,7 @@
 #include "ChildProcess.h"
 #include "Plugin/PluginHostStatus.h"
 #include "HelperEditorProtocol.h"
+#include "PluginHostProcess.h"
 #include "SharedAudioBlock.h"
 
 #include <cstdio>
@@ -263,91 +264,8 @@ std::string defaultHostPath() {
     return defaultExternalPluginHostPath();
 }
 
-#ifdef _WIN32
-// Owns one Win32 HANDLE. start() juggles five of them across four exit paths, and
-// every future early return would otherwise have to remember the right subset of
-// CloseHandle calls by hand.
-class ScopedHandle {
-public:
-    ScopedHandle() = default;
-    explicit ScopedHandle(HANDLE handle) : m_handle(handle) {}
-    ~ScopedHandle() { reset(); }
-
-    ScopedHandle(const ScopedHandle&) = delete;
-    ScopedHandle& operator=(const ScopedHandle&) = delete;
-
-    void reset(HANDLE handle = nullptr) {
-        if (m_handle && m_handle != INVALID_HANDLE_VALUE) {
-            CloseHandle(m_handle);
-        }
-        m_handle = handle;
-    }
-
-    HANDLE get() const { return m_handle; }
-    HANDLE* put() { return &m_handle; }
-
-    // Hand ownership to a long-lived member once the call has fully succeeded.
-    HANDLE release() {
-        HANDLE handle = m_handle;
-        m_handle = nullptr;
-        return handle;
-    }
-
-    explicit operator bool() const { return m_handle && m_handle != INVALID_HANDLE_VALUE; }
-
-private:
-    HANDLE m_handle = nullptr;
-};
-#endif
-
 constexpr std::chrono::milliseconds kLongestRestore = std::chrono::minutes(3); ///< a big sample library on a slow disk
 } // namespace
-
-class PluginHostProcess {
-public:
-    explicit PluginHostProcess(std::string executablePath) : m_executablePath(std::move(executablePath)) {}
-    ~PluginHostProcess() { stop(); }
-
-    bool start();
-    void stop();
-    bool isRunning();
-    bool sendLine(const std::string& line);
-    bool readLine(std::string& line, std::chrono::milliseconds timeout);
-
-    // True once a command or a response was truncated part-way through a line.
-    // The newline framing cannot be recovered from that: the next read returns the
-    // tail of the abandoned response, so every later request/response pair is
-    // mismatched. Callers must fail the instance instead of continuing to talk.
-    //
-    // A reply that arrives complete but late is sendCommandLocked()'s business: the
-    // helper answers every command with one line, in order, so it counts the replies
-    // still owed and drops them before it reads its own.
-    bool framingLost() const { return m_framingLost; }
-
-    /// How many times the reply pipe was read. A reply costs a read or two however long it is; the test that
-    /// pins this is ClapSandboxParamsTest (one read per byte made a hex block reply cost about 4,100).
-    uint64_t readCalls() const { return m_readCalls.load(std::memory_order_relaxed); }
-
-private:
-    static constexpr size_t kMaxLineBytes = 128ull << 20; // one saved state in hex; longer: a broken child
-
-    std::string m_executablePath;
-    bool m_framingLost = false;
-    // Bytes read past the current line. A bulk read can cross a response boundary,
-    // so the remainder is kept here rather than thrown away. Both platforms read in bulk.
-    std::string m_readCarry;
-    std::atomic<uint64_t> m_readCalls{0};
-#ifdef _WIN32
-    ScopedHandle m_process;     // child process
-    ScopedHandle m_stdinWrite;  // our end of the child's stdin
-    ScopedHandle m_stdoutRead;  // our end of the child's stdout
-#else
-    // Written when the helper is reaped, read from the worker and the UI without a lock (isRunning): atomic.
-    std::atomic<pid_t> m_pid{-1};
-    int m_stdinFd = -1;
-    int m_stdoutFd = -1;
-#endif
-};
 
 bool PluginHostProcess::start() {
     m_readCarry.clear(); // a new child: nothing an earlier one left unread is its reply
@@ -547,9 +465,8 @@ void PluginHostProcess::stop() {
     }
     m_stdoutRead.reset();
     if (m_process) {
-        // Same 100ms grace as POSIX before escalating. A wedged plugin must not be
-        // able to hold shutdown open indefinitely, which is the whole point of
-        // hosting it out of process.
+        // Same 100ms grace as POSIX before escalating. A wedged plugin must not be able to hold shutdown open
+        // indefinitely, which is the whole point of hosting it out of process.
         if (WaitForSingleObject(m_process.get(), 100) != WAIT_OBJECT_0) {
             TerminateProcess(m_process.get(), 1);
             // TerminateProcess only *requests* termination; it returns before the
@@ -589,8 +506,19 @@ void PluginHostProcess::stop() {
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
+        // A plugin can make its process deaf to SIGTERM, and one stuck in the kernel does not even die at once of SIGKILL.
+        // Closing a song must not wait for either: as on Windows above, it is given up on after two seconds.
         kill(m_pid, SIGTERM);
-        waitpid(m_pid, &status, 0);
+        for (int i = 0; i < 250; ++i) {
+            if (i == 50) kill(m_pid, SIGKILL);
+            const pid_t gone = waitpid(m_pid, &status, WNOHANG);
+            if (gone == m_pid || (gone < 0 && errno != EINTR)) {
+                m_pid = -1;
+                return;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        Log::warning("[PluginHost] helper process did not terminate; abandoning it to keep shutdown bounded");
         m_pid = -1;
     }
 #endif
@@ -656,6 +584,8 @@ bool PluginHostProcess::sendLine(const std::string& line) {
     if (m_stdinFd < 0 || m_framingLost || !isRunning()) {
         return false;
     }
+    // It ran a moment ago; it may be gone by the write. noSigpipeOnWrite() covers macOS, this covers Linux.
+    const ChildProcess::ScopedSigpipeBlock noSigpipe;
     std::string framed = line;
     framed.push_back('\n');
     const char* data = framed.data();
@@ -677,7 +607,7 @@ bool PluginHostProcess::sendLine(const std::string& line) {
 #endif
 }
 
-bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds timeout) {
+bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds timeout, bool comingBack) {
 #ifdef _WIN32
     if (!m_stdoutRead || m_framingLost) {
         return false;
@@ -744,7 +674,7 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
     // without a newline mean this response was abandoned part-way through: the
     // caller gives up and issues its next command, and the tail still sitting here
     // would come back as that command's reply. Framing is unrecoverable then.
-    if (!m_readCarry.empty()) {
+    if (!m_readCarry.empty() && !comingBack) {
         m_framingLost = true;
     }
     return false;
@@ -797,7 +727,7 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
     }
     // A clean timeout consumed nothing, so the channel stays usable. Bytes taken without a newline mean this
     // response was abandoned part-way: see the Windows branch for why that cannot be recovered from.
-    if (!m_readCarry.empty()) {
+    if (!m_readCarry.empty() && !comingBack) {
         m_framingLost = true;
     }
     return false;

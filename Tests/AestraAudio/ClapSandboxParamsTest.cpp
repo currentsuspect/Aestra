@@ -211,6 +211,12 @@ int main() {
     runInProcess();
 
     // A blocking scan after a cancel still walks the folders.
+    // Scanning is the helper's work, and the app looks for it beside itself: here it is somewhere else.
+#ifdef _WIN32
+    _putenv_s("AESTRA_PLUGIN_HOST_PATH", HELPER_PATH);
+#else
+    setenv("AESTRA_PLUGIN_HOST_PATH", HELPER_PATH, 1);
+#endif
     PluginScanner scanner;
     scanner.clearSearchPaths();
     scanner.addSearchPath(std::filesystem::path(FIXTURE_PATH).parent_path());
