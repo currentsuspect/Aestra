@@ -65,6 +65,8 @@ namespace Colors {
 }
 
 namespace {
+/// The Restart button of a crashed plugin's row, at the row's end.
+NUIRect restartRect(const NUIRect& slot) { return {slot.right() - 60.0f, slot.y + slot.height * 0.5f - 10.0f, 56.0f, 20.0f}; }
 /// The power key on an insert row, after the chain number (Design Spec, "Panels: inspector").
 NUIRect powerKeyRect(const NUIRect& slot) { return {slot.x + 20.0f, slot.y + slot.height * 0.5f - 9.0f, 18.0f, 18.0f}; }
 
@@ -902,6 +904,11 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
     std::snprintf(numBuf, sizeof(numBuf), "%d", index + 1);
     renderer.drawTextCentered(numBuf, {slotRect.x + 2.0f, slotRect.y, 16.0f, slotRect.height}, theme.fontSizeMicro, muted);
 
+    if (slot.stopped) {
+        drawStoppedSlot(renderer, slotRect, slot);
+        return;
+    }
+
     const bool on = !slot.bypassed;
     const NUIRect key = powerKeyRect(slotRect);
     renderer.fillRoundedRect(key, buttonRadius(key.height), on ? theme.primary : theme.surfaceRaised);
@@ -949,6 +956,26 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
     const float range = 1.5f * 3.14159f;
     drawArc(startAng, startAng + range, theme.backgroundPrimary);
     drawArc(startAng, startAng + range * slot.dryWet, on ? theme.textSecondary : muted.withAlpha(0.5f));
+}
+
+// A crashed plugin (owner's pick, 26 Dec 2026): an amber mark where the power key was, and a button that says what it does.
+void EffectChainRack::drawStoppedSlot(NUIRenderer& renderer, const NUIRect& slotRect, const EffectSlotInfo& slot) {
+    const auto& theme = NUIThemeManager::getInstance().getCurrentTheme();
+    const NUIColor ink = NUIThemeManager::getInstance().getColor("textOnStatus");
+    const NUIRect mark = powerKeyRect(slotRect);
+    const NUIPoint c = mark.center();
+    renderer.fillRoundedRect(mark, buttonRadius(mark.height), NUIThemeManager::getInstance().getColor("warning"));
+    renderer.drawLine({c.x, c.y - 4.5f}, {c.x, c.y + 1.0f}, 2.0f, ink);
+    renderer.fillRoundedRect({c.x - 1.1f, c.y + 2.8f, 2.2f, 2.2f}, 1.1f, ink);
+
+    const NUIRect button = restartRect(slotRect);
+    const bool hot = button.contains(m_currentMousePos.x, m_currentMousePos.y);
+    renderer.fillRoundedRect(button, buttonRadius(button.height), hot ? theme.primary : theme.surfaceRaised);
+    renderer.drawTextCentered("Restart", button, theme.fontSizeS, hot ? theme.textOnPrimary : theme.textPrimary);
+
+    const float x = mark.right() + 8.0f;
+    renderer.drawText(fitText(renderer, slot.name, theme.fontSizeS, std::max(0.0f, button.x - 8.0f - x)),
+                      {x, slotRect.y + slotRect.height * 0.5f - theme.fontSizeS * 0.62f}, theme.fontSizeS, theme.textSecondary);
 }
 
 NUIRect EffectChainRack::slotRectForTop(float slotY) const {
@@ -1100,6 +1127,16 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
 
     if (event.pressed && event.button == NUIMouseButton::Left) {
         if (slotIdx >= 0 && slotIdx < MAX_SLOTS) {
+             // A crashed plugin's row has no knob and no power key; the rest of it still drags and opens the menu.
+             if (!m_slots[slotIdx].isEmpty && m_slots[slotIdx].stopped) {
+                 if (restartRect(getSlotBounds(slotIdx)).contains(mx, my)) {
+                     if (m_onSlotRestartRequested) m_onSlotRestartRequested(slotIdx);
+                 } else {
+                     m_draggingSlotIndex = slotIdx;
+                     m_dragStartPos = event.position;
+                 }
+                 return true;
+             }
              // 1. Knob Hit Test (non-empty slots only; an empty slot's knob
              // region must not swallow the add-effect click below).
              if (!m_slots[slotIdx].isEmpty && isOverKnob(slotIdx)) {
@@ -1260,7 +1297,7 @@ void EffectChainRack::setSlot(int index, const EffectSlotInfo& info) {
         const EffectSlotInfo& after = m_slots[index];
         if (after.name == before.name && after.bypassed == before.bypassed && after.isEmpty == before.isEmpty &&
             after.dryWet == before.dryWet && after.pendingRemoval == before.pendingRemoval &&
-            after.nonFiniteOutputFault == before.nonFiniteOutputFault) {
+            after.nonFiniteOutputFault == before.nonFiniteOutputFault && after.stopped == before.stopped) {
             return;
         }
         // Removing a plugin shrinks the drawn row set, which can leave the

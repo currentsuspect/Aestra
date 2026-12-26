@@ -1303,6 +1303,7 @@ void OutOfProcessPluginInstance::workerLoop() {
         if (!m_pendingState.compare_exchange_strong(pendingReady, 3, std::memory_order_acq_rel)) {
             // process() posts the moment it hands a block over; the timeout keeps knob moves flowing while stopped.
             m_wake->wait(std::chrono::milliseconds(2));
+            noticeDeadHelper();
             continue;
         }
 

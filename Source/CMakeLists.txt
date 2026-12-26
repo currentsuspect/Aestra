@@ -56,6 +56,8 @@ set(Aestra_SOURCES
 	Core/AestraContent.cpp
 	Core/AestraContentBounce.cpp
 	Core/AestraContentEmptyNotice.cpp
+	Core/AestraContentPluginStopped.cpp
+	Core/PluginStoppedNotice.h
 	Core/AestraContentMidiFile.cpp
 	Core/AestraContentEditorPreview.cpp
 	Core/AestraContentMeters.cpp

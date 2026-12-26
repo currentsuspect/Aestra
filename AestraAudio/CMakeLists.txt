@@ -341,6 +341,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Plugin/SamplerPlugin.cpp
     src/Plugin/KeepLengthCache.cpp
     src/Plugin/EffectChain.cpp
+    src/Plugin/PluginRestart.cpp
     src/CommandManager.cpp
 )
 
