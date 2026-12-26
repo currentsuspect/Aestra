@@ -34,7 +34,7 @@ on:
     paths:
       - 'installer/**'
       - '.github/workflows/beta-installer.yml'
-      - 'tools/ci/windows_click_check.ps1'
+      - 'tools/ci/windows_click_check.py'
   push:
     branches: ['release/**']
   workflow_dispatch:
@@ -758,8 +758,7 @@ jobs:
           Expand-Archive (Get-ChildItem dl -Recurse -Filter "*-windows-x64.zip" | Select-Object -First 1).FullName app
           Copy-Item mesa\x64\*.dll app\
       - name: Click the tabs
-        shell: powershell
-        run: .\tools\ci\windows_click_check.ps1 -App app -Scale ${{ matrix.scale }} -Out click-check
+        run: python tools/ci/windows_click_check.py --app app --scale ${{ matrix.scale }} --out click-check
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
