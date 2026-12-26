@@ -102,6 +102,11 @@ UIMixerInspector::UIMixerInspector(Aestra::MixerViewModel* viewModel)
         }
     });
 
+    m_effectRack->setOnSlotRestartRequested([this](int slot) {
+        auto* ch = m_viewModel ? m_viewModel->getSelectedChannel() : nullptr;
+        if (ch && ch->channel && m_viewModel->onRestartInsert) m_viewModel->onRestartInsert(*ch->channel, static_cast<size_t>(slot));
+    });
+
     m_effectRack->setOnSlotMixFinished([this] {
         if (m_viewModel) m_viewModel->finishInsertMix();
     });
@@ -503,6 +508,7 @@ void UIMixerInspector::rebuildInsertRack(const Aestra::ChannelViewModel* channel
                 info.isEmpty = false;
                 info.name = vmInsert.name.empty() ? "Plugin" : vmInsert.name;
                 info.bypassed = vmInsert.bypassed;
+                info.stopped = vmInsert.stopped;
                 info.dryWet = vmInsert.mix;
             } else {
                 // Mark as empty if actually empty OR if pending removal

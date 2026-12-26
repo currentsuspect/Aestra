@@ -6,6 +6,7 @@ namespace Aestra {
 /// Whether an autosave goes ahead when a plugin's settings could not be read (26 Dec 2026). A busy plugin gets one more
 /// try, so a good recovery file is not replaced for nothing. After that the song is written with the plugin's last good
 /// settings: a crashed one never answers again, and refusing for ever left the rest of the session without autosave.
+/// One is shared by every copy of the function that autosaves: the journal copies it for each entry it writes.
 class AutosavePatience {
 public:
     /// @param missed a plugin's settings are missing from this autosave

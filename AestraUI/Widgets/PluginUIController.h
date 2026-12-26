@@ -286,6 +286,9 @@ public:
      * @brief Signal emitted when a bound effect chain changes and the audio graph needs republishing.
      */
     Aestra::Events::Signal<void> effectChainChanged;
+
+    /** @brief Close every editor of @p instance, the plugin's own and Aestra's: the plugin crashed and is being replaced. */
+    void closeEditorsOf(const std::shared_ptr<Aestra::Audio::IPluginInstance>& instance);
     
     /**
      * @brief Set callback when scan completes

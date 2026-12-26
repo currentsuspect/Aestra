@@ -56,6 +56,7 @@ public:
     void dismissAction();
     /** Removes the action toast if it is one that stays: what it was about is over. */
     void dismissLasting() { if (action_ && action_->stays) dismissAction(); }
+    bool lastingShowing() const { return action_ && action_->stays; }
     bool actionShowing() const { return action_.has_value(); }
     /** Tells the toast where the pointer is, for every mouse event the app sees (a move may never reach the overlay itself). */
     void trackPointer(const NUIPoint& position);

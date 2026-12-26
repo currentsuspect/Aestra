@@ -258,6 +258,12 @@ public:
     void setMixerVisible(bool visible);
     /** @brief Set the active workspace mode. */
     void setViewFocus(ViewFocus focus);
+    /** @brief The user picked a workspace (its title-bar tab, or View > Go to): the mode and what its panels do. */
+    void chooseWorkspace(ViewFocus focus);
+    /** @brief The user picked a panel in the View menu: shown, brought forward or hidden, leaving Audition for it. */
+    void choosePanel(Aestra::Audio::ViewType view);
+    /** @brief Whether View should offer to hide this panel: it is on screen with nothing over it. */
+    bool isPanelInFront(Aestra::Audio::ViewType view) { return isViewOpen(view) && !isCovered(view); }
     /// Open the routing graph (V81-R1), selecting `channelId` first when it is not 0. Remembers where to go back.
     void showRoutingGraph(uint32_t channelId);
     /** @brief Get the active workspace mode. */
@@ -568,6 +574,15 @@ public:
     void updateEmptySoundNotice();
     void wireEmptySoundNotice();
     Aestra::ArsenalEmptyNotice::Tracker m_emptyNotice;
+
+    // Plugins that crashed (AestraContentPluginStopped.cpp): said once each, restarted when the user asks.
+    void wirePluginRestart();
+    void updateStoppedPlugins(double dt);
+    void restartPlugins(const std::vector<std::shared_ptr<Aestra::Audio::IPluginInstance>>& plugins);
+    void showStoppedState();
+    double m_stoppedLookSeconds = 0.0;
+    std::vector<std::weak_ptr<Aestra::Audio::IPluginInstance>> m_stoppedTold;    ///< the user has been told about these
+    std::vector<std::weak_ptr<Aestra::Audio::IPluginInstance>> m_stoppedOnToast; ///< the last message was about these
 
     /** @brief Load an effect plugin onto the selected track. */
     void loadEffectToSelectedTrack(const std::string& pluginId);
