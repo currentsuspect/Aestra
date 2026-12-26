@@ -1212,7 +1212,7 @@ int main(int argc, char** argv) {
             syncController();
             if (clapModule.plugin) {
                 stateBuffer.clear();
-                if (!clapModule.saveState(stateBuffer)) {
+                if (!clapModule.saveState(stateBuffer, pluginGate)) {
                     reply("ERR state-unavailable");
                     continue;
                 }

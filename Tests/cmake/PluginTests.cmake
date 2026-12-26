@@ -609,6 +609,19 @@ if(TARGET AestraPluginHost AND EXISTS ${CMAKE_SOURCE_DIR}/AestraAudio/External/c
     add_dependencies(ClapSandboxParamsTest AestraPluginHost ClapGainFixture)
     add_test(NAME ClapSandboxParamsTest COMMAND ClapSandboxParamsTest)
     set_tests_properties(ClapSandboxParamsTest PROPERTIES LABELS "audio;plugins;clap;parameters;regression;contract:plugins")
+    add_executable(ClapSaveWhilePlayingTest AestraAudio/ClapSaveWhilePlayingTest.cpp)
+    target_link_libraries(ClapSaveWhilePlayingTest PRIVATE AestraAudio)
+    target_include_directories(ClapSaveWhilePlayingTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    target_compile_definitions(ClapSaveWhilePlayingTest PRIVATE
+        HELPER_PATH="$<TARGET_FILE:AestraPluginHost>"
+        FIXTURE_PATH="$<TARGET_FILE:ClapGainFixture>")
+    add_dependencies(ClapSaveWhilePlayingTest AestraPluginHost ClapGainFixture)
+    add_test(NAME ClapSaveWhilePlayingTest COMMAND ClapSaveWhilePlayingTest)
+    set_tests_properties(ClapSaveWhilePlayingTest PROPERTIES TIMEOUT 60 LABELS "audio;plugins;clap;parameters;regression;contract:plugins")
 endif()
 
 # Aestra Comp external sidechain (Sidechain param; key on channels 3-4)

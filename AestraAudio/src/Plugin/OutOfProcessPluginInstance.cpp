@@ -1048,10 +1048,8 @@ bool OutOfProcessPluginInstance::saveStateWithResult(std::vector<uint8_t>& outSt
     }
     std::string response;
     auto* self = const_cast<OutOfProcessPluginInstance*>(this);
-    // An autosave while the song plays: VST3 allows reading the state beside process(). CLAP's may flush values first, which not.
-    const bool beside = m_info.format == PluginFormat::VST3;
-    const auto send = beside ? &OutOfProcessPluginInstance::sendBesideAudio : &OutOfProcessPluginInstance::sendCommand;
-    if (!(self->*send)("SAVESTATE", &response, std::chrono::seconds(5))) return false;
+    // An autosave while the song plays: both formats allow reading the state beside process().
+    if (!self->sendBesideAudio("SAVESTATE", &response, std::chrono::seconds(5))) return false;
     constexpr const char* kPrefix = "OK ";
     if (response.compare(0, 3, kPrefix) != 0) {
         return false;

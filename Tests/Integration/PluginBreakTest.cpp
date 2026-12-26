@@ -202,6 +202,7 @@ struct Bench {
     void damagedSettings();
     void windowAgainAndAgain();
     void windowWhilePlaying();
+    void savedWhilePlaying();
     void killed();
     void together();
     void onAndOff();
@@ -462,6 +463,49 @@ void Bench::windowWhilePlaying() {
     close(p);
 }
 
+// An autosave: the song plays on. Each save follows a knob change, and a plugin that rebuilds its sound for that knob loses
+// blocks over it whether it is saved or not (RF-2A and RF-67, in both formats).
+void Bench::savedWhilePlaying() {
+    auto p = open(48000.0, 512);
+    auto* sandboxed = dynamic_cast<OutOfProcessPluginInstance*>(p.get());
+    if (!sandboxed) return close(p);
+    const auto params = p->getParameters();
+    OfflineRenderMode::setActive(false);
+    std::atomic<bool> stop{false};
+    Player run(48000.0); // the audio thread's until it is joined
+    std::thread audio([&] {
+        auto next = Clock::now();
+        for (int i = 0; !stop; ++i) {
+            MidiBuffer notes;
+            if (inst && i % 20 == 0) midi(notes, i % 40 ? 0x80 : 0x90, 60, 100);
+            run.block(*p, 512, !inst, &notes);
+            next += std::chrono::microseconds(10667);
+            if (next < Clock::now()) next = Clock::now();
+            std::this_thread::sleep_until(next);
+        }
+    });
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    const uint64_t dry = sandboxed->dryBlockCount(), wet = sandboxed->helperBlockCount();
+    int saved = 0;
+    double slowest = 0.0;
+    size_t bytes = 0;
+    for (int i = 0; i < 30 && !p->isCrashed(); ++i) {
+        if (!params.empty()) p->setParameter(params[static_cast<size_t>(i) % params.size()].id, 0.5f); // a knob is on its way too
+        std::vector<uint8_t> state;
+        slowest = std::max(slowest, ms([&] { saved += p->saveStateWithResult(state); }));
+        bytes = state.size();
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    const uint64_t lost = sandboxed->dryBlockCount() - dry, played = sandboxed->helperBlockCount() - wet;
+    stop = true;
+    audio.join();
+    OfflineRenderMode::setActive(true);
+    verdict(!p->isCrashed() && run.finite && saved == 30 && lost * 10 <= lost + played, "saved 30 times while playing",
+            std::to_string(lost) + " of " + std::to_string(lost + played) + " blocks lost, " + std::to_string(saved) + " saved, " + std::to_string(bytes / 1024) +
+                " KB, slowest " + num(slowest, 0) + " ms" + (p->isCrashed() ? ", CRASHED" : "") + (run.finite ? "" : ", NOT FINITE"));
+    close(p);
+}
+
 void Bench::killed() {
     const auto before = helpers();
     auto p = open();
@@ -554,7 +598,7 @@ void Bench::run() {
     close(p);
     const std::pair<const char*, void (Bench::*)()> checks[] = {
         {"blocks", &Bench::blocksAndRates}, {"knobs", &Bench::wildKnobs},      {"notes", &Bench::everyNote},
-        {"settings", &Bench::allSettings},  {"damaged", &Bench::damagedSettings}, {"window", &Bench::windowAgainAndAgain}, {"live", &Bench::windowWhilePlaying},
+        {"settings", &Bench::allSettings},  {"damaged", &Bench::damagedSettings}, {"window", &Bench::windowAgainAndAgain}, {"live", &Bench::windowWhilePlaying}, {"saves", &Bench::savedWhilePlaying},
         {"killed", &Bench::killed},         {"copies", &Bench::together},      {"switched", &Bench::onAndOff}};
     for (const auto& [name, check] : checks)
         if (g_check.empty() || g_check == name) (this->*check)();
@@ -575,14 +619,14 @@ int main(int argc, char** argv) {
         const std::string a = argv[i], v = argv[i + 1];
         if (a == "--only") only = lower(v);
         else if (a == "--format") format = lower(v);
-        else if (a == "--check") g_check = v; // blocks knobs notes settings damaged window live killed copies switched
+        else if (a == "--check") g_check = v; // blocks knobs notes settings damaged window live saves killed copies switched
         else if (a == "--shard") {
             char more = 0;
             if (std::sscanf(v.c_str(), "%zu/%zu%c", &shard, &shards, &more) != 2 || shard >= shards) return usage("--shard " + v);
         }
         else if (a == "--out") g_out.open(v);
     }
-    const std::set<std::string> known = {"", "blocks", "knobs", "notes", "settings", "damaged", "window", "live", "killed", "copies", "switched"};
+    const std::set<std::string> known = {"", "blocks", "knobs", "notes", "settings", "damaged", "window", "live", "saves", "killed", "copies", "switched"};
     if (!known.count(g_check)) return usage("--check " + g_check);
 #ifdef HELPER_PATH
     setVariable("AESTRA_PLUGIN_HOST_PATH", HELPER_PATH);
