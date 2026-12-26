@@ -87,7 +87,14 @@ endif()
 
 find_package(CURL QUIET)
 if(CURL_FOUND)
-    target_link_libraries(AestraLicense PRIVATE CURL::libcurl)
+    message(STATUS "AestraLicense: libcurl found; Aestra can go online.") # the release build looks for this line
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        # Loaded when first needed, not linked: Aestra must start on a computer without it (src/SystemCurl.h).
+        target_include_directories(AestraLicense PRIVATE ${CURL_INCLUDE_DIRS})
+        target_link_libraries(AestraLicense PRIVATE ${CMAKE_DL_LIBS})
+    else()
+        target_link_libraries(AestraLicense PRIVATE CURL::libcurl)
+    endif()
     target_compile_definitions(AestraLicense PRIVATE AESTRA_LICENSE_HAS_CURL=1)
 else()
     message(STATUS "AestraLicense: libcurl not found; native account HTTP transport will report unavailable.")
