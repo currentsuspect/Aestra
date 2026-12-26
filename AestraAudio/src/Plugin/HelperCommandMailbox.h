@@ -63,10 +63,61 @@ public:
 #endif
     }
 
+    /// Pipe thread: hand @p line to the main thread and carry on without its answer, which later() keeps. The main thread may
+    /// be painting or opening the plugin's window, for up to a second or two, and audio blocks arrive all the while.
+    /// False when the main thread still has another command: ask again.
+    bool postForLater(const std::string& line) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_closed || m_state != State::Idle) return false;
+        m_later.clear();
+        m_answerLater = true;
+        m_line = line;
+        m_state = State::Posted;
+        wake();
+        return true;
+    }
+    /// The answer to the command posted for later, or empty while the main thread is still at it.
+    std::string later() const {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        return m_answerLater ? std::string() : m_later;
+    }
+    /// Main thread, answering a command: true when the answer is to be kept for later() and not sent.
+    bool keepForLater(const std::string& answer) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (!m_answerLater || m_state != State::Running) return false;
+        m_later = answer;
+        m_answerLater = false;
+        return true;
+    }
+
+    /// Pipe thread: the plugin's latency (the LATENCY answer) once the main thread has looked, which this asks it to do. Empty
+    /// until then: it is not waited for.
+    std::string latencyWhenKnown() {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        std::string known;
+        known.swap(m_latency);
+        if (known.empty() && !m_latencyAsked) {
+            m_latencyAsked = true;
+            wake();
+        }
+        return known;
+    }
+    /// Main thread, between commands.
+    bool latencyAsked() const {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        return m_latencyAsked;
+    }
+    void setLatency(const std::string& answer) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_latency = answer;
+        m_latencyAsked = false;
+    }
+
     /// Pipe thread: hand @p line to the main thread and wait until it has finished it. False when the main thread is
     /// gone (the mailbox was closed), so the caller stops reading.
     bool postAndWait(const std::string& line) {
         std::unique_lock<std::mutex> lock(m_mutex);
+        m_cv.wait(lock, [&] { return m_state == State::Idle || m_closed; }); // a command posted for later comes first
         if (m_closed) return false;
         m_line = line;
         m_state = State::Posted;
@@ -106,6 +157,12 @@ public:
         m_cv.notify_all();
     }
 
+    /// Any thread: the main thread has something to do between commands.
+    void nudge() {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        wake();
+    }
+
     /// Pipe thread: no more commands (end of input). The main thread sees closed() once the slot is empty.
     void close() {
         {
@@ -137,7 +194,7 @@ public:
     /// Windows has no pollable pipe here: the main thread waits on this with its own timers' limit.
     void waitFor(std::chrono::milliseconds timeout) {
         std::unique_lock<std::mutex> lock(m_mutex);
-        m_wakeCv.wait_for(lock, timeout, [&] { return m_state == State::Posted || m_closed; });
+        m_wakeCv.wait_for(lock, timeout, [&] { return m_state == State::Posted || m_latencyAsked || m_closed; });
     }
 #endif
 
@@ -161,6 +218,10 @@ private:
     std::condition_variable m_cv;
     std::string m_line;
     State m_state = State::Idle;
+    std::string m_later;        ///< the answer to a command posted for later
+    bool m_answerLater = false; ///< such a command has not been answered yet
+    std::string m_latency;
+    bool m_latencyAsked = false;
     bool m_closed = false;
 #ifndef _WIN32
     int m_wake[2] = {-1, -1};

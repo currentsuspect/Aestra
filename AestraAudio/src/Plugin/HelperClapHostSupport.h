@@ -46,6 +46,9 @@ struct ClapHostContext {
 
     std::atomic<bool> callbackRequested{false}; // clap_host.request_callback: call plugin->on_main_thread()
 
+    std::atomic<bool> restartRequested{false};  // clap_host.request_restart: deactivate and activate the plugin again
+    std::atomic<bool> paramsChanged{false};     // clap_host_params.rescan: the knobs themselves changed, not only their values
+
     static bool& inProcess() {
         static thread_local bool flag = false;
         return flag;
@@ -74,8 +77,9 @@ struct ClapHostContext {
         limitWait(timeoutMs);
     }
 #endif
-    /// Run due timers and ready descriptors. Never blocks.
+    /// The callback the plugin asked for, due timers and ready descriptors. Never blocks. Main thread only, as CLAP says of all three.
     void service() {
+        if (plugin && callbackRequested.exchange(false, std::memory_order_acq_rel) && plugin->onMainThread) plugin->onMainThread(plugin);
 #ifndef _WIN32
         std::vector<pollfd> ready;
         for (const int fd : pump.fds()) ready.push_back({fd, POLLIN, 0});
@@ -95,7 +99,11 @@ bool hostIsMainThread(const ClapHost*) { return !ClapHostContext::inProcess(); }
 bool hostIsAudioThread(const ClapHost*) { return ClapHostContext::inProcess(); }
 const ClapHostThreadCheck kHostThreadCheck = {hostIsMainThread, hostIsAudioThread};
 
-void hostParamsRescan(const ClapHost*, uint32_t) {}
+void hostParamsRescan(const ClapHost* host, uint32_t flags) {
+    constexpr uint32_t kInfoOrAll = (1u << 2) | (1u << 3); // CLAP_PARAM_RESCAN_INFO, CLAP_PARAM_RESCAN_ALL
+    auto* ctx = contextOf(host);
+    if (ctx && (flags & kInfoOrAll)) ctx->paramsChanged.store(true, std::memory_order_release);
+}
 void hostParamsClear(const ClapHost*, uint32_t, uint32_t) {}
 void hostParamsRequestFlush(const ClapHost*) {}
 const ClapHostParams kHostParams = {hostParamsRescan, hostParamsClear, hostParamsRequestFlush};
@@ -209,7 +217,9 @@ const void* hostGetExtension(const ClapHost* host, const char* id) {
     return nullptr;
 }
 
-void hostRequestRestart(const ClapHost*) {}
+void hostRequestRestart(const ClapHost* host) {
+    if (auto* ctx = contextOf(host)) ctx->restartRequested.store(true, std::memory_order_release);
+}
 void hostRequestProcess(const ClapHost*) {} // process() runs every block regardless
 void hostRequestCallback(const ClapHost* host) {
     if (auto* ctx = contextOf(host)) ctx->callbackRequested.store(true, std::memory_order_release);

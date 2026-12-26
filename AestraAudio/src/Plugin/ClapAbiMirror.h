@@ -249,6 +249,7 @@ constexpr uint32_t kClapParamIsHidden = (1u << 2);
 constexpr uint32_t kClapParamIsReadOnly = (1u << 3);
 constexpr uint32_t kClapParamIsBypass = (1u << 4);
 constexpr uint32_t kClapParamIsAutomatable = (1u << 5);
+constexpr uint32_t kClapParamRequiresProcess = (1u << 15);
 
 struct ClapPluginParams {
     uint32_t (*count)(const ClapPlugin* plugin);
