@@ -221,6 +221,42 @@ int main() {
         check(engine.getOverflowCount() > 0, "D: the fixture did fill the queue");
     }
 
+    // --- E: a note deleted while it sounds, with a tempo change, then an edit before the audio thread comes round: its
+    // release was queued by the first and dropped by the second.
+    {
+        TimelineClock clock{120.0};
+        PatternManager patterns;
+        UnitManager units;
+        PatternPlaybackEngine engine(&clock, &patterns, &units);
+        MidiNote held;
+        held.unitId = units.createUnit("pad", UnitType::Sampler);
+        held.pitch = 60;
+        held.durationBeats = 2.0;
+        held.velocity = 0.8f;
+        MidiPayload payload;
+        payload.notes.push_back(held);
+        const PatternID pattern = patterns.createMidiPattern("pad", 4.0, payload);
+        engine.schedulePatternInstance(pattern, 0.0, 1);
+        MidiBuffer buffer;
+        const PatternPlaybackEngine::UnitMidiRoute route{held.unitId, &buffer};
+        const auto count = [&](uint8_t kind) {
+            size_t n = 0;
+            for (size_t i = 0; i < buffer.getEventCount(); ++i) n += (buffer.getEvent(i).data[0] & 0xF0) == kind;
+            return n;
+        };
+        engine.refillWindow(0, kSampleRate, kLiveLookahead, 0);
+        engine.processAudio(0, kBlockSize, &route, 1);
+        check(count(0x90) == 1, "E: the note sounds");
+        buffer.clear();
+        patterns.applyPatch(pattern, [](PatternSource& p) { std::get<MidiPayload>(p.payload).notes.clear(); });
+        engine.retimeScheduledInstances();
+        engine.refillWindow(kBlockSize, kSampleRate, kLiveLookahead, 0);
+        engine.patternContentEdited();
+        engine.refillWindow(kBlockSize, kSampleRate, kLiveLookahead, 0);
+        engine.processAudio(kBlockSize, kBlockSize, &route, 1);
+        check(count(0x80) == 1, "E: and it is released, once");
+    }
+
     if (g_failures == 0) {
         std::cout << "PatternLateRefillTest: all checks passed\n";
         return 0;

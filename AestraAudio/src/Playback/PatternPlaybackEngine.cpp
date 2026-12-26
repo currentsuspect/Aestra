@@ -820,6 +820,7 @@ void PatternPlaybackEngine::refillWindow(uint16_t ticket, uint64_t currentFrame,
         off.statusByte = 0x80;
         off.data1 = g.noteNumber;
         off.noteId = g.noteId;
+        off.priority = ScheduledEvent::kOverdue; // the only one it gets
         m_scratchEvents.push_back(off);
     }
     m_gatedNotes.erase(std::remove_if(m_gatedNotes.begin(), m_gatedNotes.end(), [](const GatedNote& g) { return g.carried; }),
