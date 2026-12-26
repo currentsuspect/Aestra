@@ -2164,8 +2164,8 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     channel->setArmed(channels[i]["armed"].asBool());
                 if (channels[i].has("monitorInput") && channels[i]["monitorInput"].isBool())
                     channel->setMonitoringEnabled(channels[i]["monitorInput"].asBool());
-                channel->setInputChannelIndex(
-                    static_cast<int>(finiteNumberOr(channels[i], "inputChannelIndex", -1.0, -2.0, 1024.0)));
+                channel->setInputChannelIndex(InputSelection::fromSaved(
+                    finiteNumberOr(channels[i], "inputChannelIndex", -1.0, -1e9, 1e9), InputSelection::kNone));
                 channel->setWidth(static_cast<float>(finiteNumberOr(channels[i], "width", 1.0, 0.0, 4.0)));
                 channel->setTrimDb(static_cast<float>(finiteNumberOr(channels[i], "trim", 0.0, -24.0, 24.0)));
                 channel->setTrackColorIndex(
@@ -2387,7 +2387,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                             const double raw = lj[i]["inputChannelIndex"].asNumber();
                             if (std::isfinite(raw)) {
                                 channel->setInputChannelIndex(
-                                    static_cast<int>(std::clamp(raw, -2.0, 1024.0)));
+                                    InputSelection::fromSaved(raw, InputSelection::kNone));
                             }
                         }
                         if (lj[i].has("width") && lj[i]["width"].isNumber()) {
