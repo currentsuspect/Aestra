@@ -36,7 +36,9 @@ namespace {
 double quantizePatternLengthBeats(double contentEndBeat, int beatsPerBar) {
     const double barBeats = static_cast<double>(std::max(1, beatsPerBar));
     const double safeContentEnd = std::max(0.0, contentEndBeat);
-    const double barsNeeded = std::max(1.0, std::ceil(safeContentEnd / barBeats));
+    // Note times are floats: a note that ends on the bar line can end a hair past it, which is not another bar.
+    constexpr double kHairBeats = 1.0e-3;
+    const double barsNeeded = std::max(1.0, std::ceil((safeContentEnd - kHairBeats) / barBeats));
     return barsNeeded * barBeats;
 }
 // Space reserved left of the tool strip for the "PIANO ROLL" title on the panel shell.
@@ -535,8 +537,23 @@ void PianoRollPanel::savePattern() {
     double newLengthBeats = m_patternDurationBeats;
     if (!diff.empty()) {
         double longestBeat = 0.0;
-        for (const auto& note : currentNotes) {
-            longestBeat = std::max(longestBeat, note.startBeat + note.durationBeats);
+        const auto count = [&longestBeat](const MidiNote& note) { longestBeat = std::max(longestBeat, note.startBeat + note.durationBeats); };
+        const auto* sized = pm.getPattern(m_currentPatternId);
+        if (sized && std::abs(sized->lengthBeats - sized->explicitLengthBeats) < 0.001) {
+            // Cut to this length by hand: the notes left past its end do not make it longer again, only one that is put
+            // there now does. A new key for a note is a note removed and one added at the same time and length.
+            const auto fits = [end = sized->lengthBeats + 0.001](const MidiNote& note) { return note.startBeat + note.durationBeats <= end; };
+            const auto wasThere = [&diff](const MidiNote& note) {
+                return std::any_of(diff.removed.begin(), diff.removed.end(), [&note](const MidiNote& old) {
+                    return std::abs(old.startBeat - note.startBeat) < 0.001 && std::abs(old.durationBeats - note.durationBeats) < 0.001;
+                });
+            };
+            for (const auto& note : currentNotes) if (fits(note)) count(note);
+            for (const auto& note : diff.added) if (!wasThere(note)) count(note);
+            for (const auto* changed : {&diff.moved, &diff.resized})
+                for (const auto& [before, after] : *changed) count(after);
+        } else {
+            for (const auto& note : currentNotes) count(note);
         }
         // Keep patterns musical in whole bars, sized to their notes: an edit
         // grows the pattern to fit, and removing the notes that grew it
@@ -661,16 +678,11 @@ void PianoRollPanel::adjustPatternLengthBars(int barsDelta) {
     auto* pattern = pm.getPattern(m_currentPatternId);
     if (!pattern || !pattern->isMidi()) return;
 
-    const auto& midiPayload = std::get<MidiPayload>(pattern->payload);
-    double contentEndBeat = 0.0;
-    for (const auto& note : midiPayload.notes) {
-        contentEndBeat = std::max(contentEndBeat, note.startBeat + note.durationBeats);
-    }
-
-    const double barBeats = static_cast<double>(beatsPerBar());
-    const double minLengthBeats = quantizePatternLengthBeats(contentEndBeat, beatsPerBar());
-    const double requestedLengthBeats = m_patternDurationBeats + (static_cast<double>(barsDelta) * barBeats);
-    const double newLengthBeats = std::max(barBeats, std::max(minLengthBeats, requestedLengthBeats));
+    // Not held at the last note, which made "-" do nothing (owner, 26 Dec 2026); the Arsenal's never was.
+    // 8 beats is the shortest the roll shows. A pattern that is shorter already stays as it is.
+    const double shortest = std::min(8.0, m_patternDurationBeats);
+    const double newLengthBeats =
+        std::max(shortest, m_patternDurationBeats + static_cast<double>(barsDelta) * static_cast<double>(beatsPerBar()));
 
     if (std::abs(newLengthBeats - m_patternDurationBeats) <= 0.001) {
         m_pianoRoll->setPatternLengthBeats(m_patternDurationBeats);
@@ -1031,6 +1043,7 @@ void PianoRollPanel::refreshMuseIdeas() {
     std::vector<Aestra::Audio::Harmony::HarmonyNote> mine;
     for (const auto& n : std::get<MidiPayload>(pattern->payload).notes) {
         if (m_editingUnitId != 0 && n.unitId != 0 && n.unitId != m_editingUnitId) continue;
+        if (n.startBeat >= pattern->lengthBeats) continue; // kept past the end of a shortened pattern, and not heard
         mine.push_back({n.startBeat, n.durationBeats, n.pitch, n.velocity});
     }
     namespace M = Aestra::Audio::Muse;

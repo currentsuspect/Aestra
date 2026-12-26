@@ -603,6 +603,10 @@ private:
     // Pattern loop length helpers
     double getActivePatternLengthBeats() const;
     void updatePatternLoopLength(Aestra::Audio::PatternID patternId);
+    /// Each frame: when the open pattern's length changed with no edit in a panel (undo, redo, Muse), what plays and the
+    /// Arsenal's grid follow it.
+    void followPatternLength();
+    std::pair<uint64_t, double> m_patternLengthSeen{0, 0.0}; ///< the open pattern and its length at the last frame
 
     std::shared_ptr<AestraUI::NUIComponent> m_workspaceLayer;
     std::shared_ptr<OverlayLayer> m_overlayLayer;
