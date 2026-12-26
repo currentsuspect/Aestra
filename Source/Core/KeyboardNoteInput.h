@@ -46,6 +46,9 @@ public:
         using AestraUI::NUIKeyCode;
         using AestraUI::NUIModifiers;
 
+        // A key coming up ends its note first of all: with Ctrl held by then, the check below would leave it sounding.
+        if (event.released) return releaseKey(event.keyCode);
+
         if ((event.modifiers & NUIModifiers::Ctrl) || (event.modifiers & NUIModifiers::Alt) ||
             (event.modifiers & NUIModifiers::Super)) {
             return false;
@@ -93,16 +96,6 @@ public:
             return true;
         }
 
-        if (event.released && m_held[slot].down) {
-            m_held[slot].down = false;
-            if (m_activeCount > 0)
-                --m_activeCount;
-            if (m_sink) {
-                m_sink(m_held[slot].note, 0, false, m_held[slot].tag);
-            }
-            return true;
-        }
-
         return false;
     }
 
@@ -124,6 +117,16 @@ public:
     void setOctave(int octave) { m_octave = octave < kMinOctave ? kMinOctave : (octave > kMaxOctave ? kMaxOctave : octave); }
 
 private:
+    bool releaseKey(AestraUI::NUIKeyCode key) {
+        if (semitoneForKey(key) < 0) return false;
+        HeldKey& held = m_held[keySlot(key)];
+        if (!held.down) return false;
+        held.down = false;
+        if (m_activeCount > 0) --m_activeCount;
+        if (m_sink) m_sink(held.note, 0, false, held.tag);
+        return true;
+    }
+
     static constexpr uint8_t kVelocity = 100;
     // Octave addressing is note = octave*12 + semitone, so octave 5 puts the
     // A key on MIDI 60 (middle C). Range keeps the full two-row layout legal.

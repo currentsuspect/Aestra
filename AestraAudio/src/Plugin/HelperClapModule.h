@@ -6,6 +6,7 @@
 // one translation unit only, so the helpers below live in an anonymous namespace.
 
 
+#include "Plugin/HeldNotes.h"
 #include "ClapAbiMirror.h"
 #include "ClapGuiResize.h"
 #include "ClapReactivate.h"
@@ -218,6 +219,7 @@ struct ClapModule {
     std::vector<ClapEventNote> noteEvents;
     std::vector<ClapEventNoteExpression> panEvents; // a note's own pan, sent right after it starts
     Aestra::Audio::NotePanLatch notePan;
+    Aestra::Audio::HeldNotes heldNotes; ///< audio thread only
     // Heterogeneous in-order view over midiEvents/noteEvents for process.in_events.
     std::vector<const ClapEventHeader*> noteEventOrder;
 
@@ -670,6 +672,28 @@ struct ClapModule {
                 const ClapNote::DecodedNote note = ClapNote::decodeMidiMessage(bytes);
                 const bool isNote = note.kind == ClapNote::MidiNoteKind::NoteOn ||
                                     note.kind == ClapNote::MidiNoteKind::NoteOff;
+
+                // Stop is a MIDI controller. A port that only takes CLAP notes never hears it, so each held note is ended.
+                if (Aestra::Audio::HeldNotes::endsAll(bytes) && noteDialect == ClapNote::kDialectClap) {
+                    heldNotes.endAll(bytes[0] & 0x0F, [&](uint8_t key) {
+                        if (noteEventOrder.size() >= kMaxNoteEventsPerBlock) return false;
+                        ClapEventNote off{};
+                        off.header.size = sizeof(off);
+                        off.header.time = time;
+                        off.header.spaceId = kClapCoreEventSpaceId;
+                        off.header.type = kClapEventNoteOff;
+                        off.noteId = -1;
+                        off.channel = static_cast<int16_t>(bytes[0] & 0x0F);
+                        off.key = static_cast<int16_t>(key);
+                        noteEvents.push_back(off);
+                        noteEventOrder.push_back(&noteEvents.back().header);
+                        return true;
+                    });
+                    if (noteEventOrder.size() >= kMaxNoteEventsPerBlock) break;
+                }
+                if (isNote && noteDialect == ClapNote::kDialectClap)
+                    heldNotes.note(static_cast<uint8_t>(note.channel), static_cast<uint8_t>(note.key),
+                                   note.kind == ClapNote::MidiNoteKind::NoteOn);
 
                 if (isNote) {
                     // A note goes out in the selected dialect. noteDialect==0 means

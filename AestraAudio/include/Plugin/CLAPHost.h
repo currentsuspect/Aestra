@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "HeldNotes.h"
 #include "NotePan.h"
 #include "PluginHost.h"
 
@@ -135,6 +136,7 @@ private:
     std::vector<clap_event_note> m_noteEvents;
     std::vector<clap_event_note_expression> m_panEvents; ///< a note's own pan, sent right after it starts
     NotePanLatch m_notePan;
+    HeldNotes m_heldNotes;
     std::vector<clap_event_midi> m_midiEvents;
     std::vector<const clap_event_header*> m_eventOrder;
 #endif
