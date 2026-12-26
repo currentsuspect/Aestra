@@ -608,7 +608,7 @@ bool PluginHostProcess::sendLine(const std::string& line) {
 #endif
 }
 
-bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds timeout) {
+bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds timeout, bool comingBack) {
 #ifdef _WIN32
     if (!m_stdoutRead || m_framingLost) {
         return false;
@@ -675,7 +675,7 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
     // without a newline mean this response was abandoned part-way through: the
     // caller gives up and issues its next command, and the tail still sitting here
     // would come back as that command's reply. Framing is unrecoverable then.
-    if (!m_readCarry.empty()) {
+    if (!m_readCarry.empty() && !comingBack) {
         m_framingLost = true;
     }
     return false;
@@ -728,7 +728,7 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
     }
     // A clean timeout consumed nothing, so the channel stays usable. Bytes taken without a newline mean this
     // response was abandoned part-way: see the Windows branch for why that cannot be recovered from.
-    if (!m_readCarry.empty()) {
+    if (!m_readCarry.empty() && !comingBack) {
         m_framingLost = true;
     }
     return false;
