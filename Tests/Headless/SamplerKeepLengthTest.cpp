@@ -101,18 +101,36 @@ double peakHz(const std::vector<float>& x, double want) {
     return hz;
 }
 
-// Seconds for the level to fall to half of its 50-70 ms level.
-double halfLife(const std::vector<float>& x) {
-    const auto windowPeak = [&](size_t a) {
-        float m = 0.0f;
-        for (size_t i = a; i < a + 960 && i < x.size(); ++i) m = std::max(m, std::abs(x[i]));
-        return m;
-    };
-    const size_t ref = static_cast<size_t>(0.05 * kRate);
-    const float level = windowPeak(ref);
-    for (size_t a = ref; a + 960 < x.size(); a += 480)
-        if (windowPeak(a) < 0.5f * level) return static_cast<double>(a - ref) / kRate;
-    return -1.0;
+// How a note fades: the straight line through its level in dB over 0.1-1.5 s. The level is the energy, not the highest sample:
+// stretching moves the harmonics against each other, which changes how high they add up (by 4 dB here), not how loud it is.
+struct Fade {
+    double dbPerSecond = 0.0, dbAtStart = 0.0;
+};
+double levelDb(const std::vector<float>& x, double from) {
+    const size_t a = static_cast<size_t>(from * kRate), n = static_cast<size_t>(0.02 * kRate);
+    double sum = 0.0;
+    for (size_t i = a; i < a + n && i < x.size(); ++i) sum += static_cast<double>(x[i]) * x[i];
+    return 10.0 * std::log10(sum / static_cast<double>(n) + 1.0e-12);
+}
+Fade fadeOf(const std::vector<float>& x) {
+    double n = 0.0, st = 0.0, sl = 0.0, stt = 0.0, stl = 0.0;
+    for (double t = 0.1; t < 1.48; t += 0.01) {
+        const double level = levelDb(x, t);
+        n += 1.0, st += t, sl += level, stt += t * t, stl += t * level;
+    }
+    const double slope = (n * stl - st * sl) / (n * stt - st * st);
+    return {slope, (sl - slope * st) / n};
+}
+
+// Seconds for the level to fall to half.
+double halfLife(const std::vector<float>& x) { return -20.0 * std::log10(2.0) / fadeOf(x).dbPerSecond; }
+
+// How far the level strays from that line just after the attack, where the copied start hands over to the stretched part.
+double strayAfterAttackDb(const std::vector<float>& x) {
+    const Fade fade = fadeOf(x);
+    double most = 0.0;
+    for (double t = 0.02; t < 0.1; t += 0.005) most = std::max(most, std::abs(levelDb(x, t) - fade.dbAtStart - fade.dbPerSecond * t));
+    return most;
 }
 
 double cents(double got, double want) { return 1200.0 * std::log2(got / want); }
@@ -152,6 +170,8 @@ int main() {
             check(std::abs(hl / sourceHalfLife - 1.0) < 0.06,
                   "shift " + std::to_string(shift) + ": decays like the source (" + std::to_string(hl) + " s vs " +
                       std::to_string(sourceHalfLife) + " s)");
+            const double stray = strayAfterAttackDb(x);
+            check(stray < 2.0, "shift " + std::to_string(shift) + ": no hole after the attack (" + std::to_string(stray) + " dB)");
         }
     }
 
