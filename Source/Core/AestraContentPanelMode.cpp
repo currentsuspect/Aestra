@@ -194,3 +194,41 @@ bool AestraContent::placeFullWindowPanel(Audio::WindowPanel& panel) {
         panel.setBounds(whole);
     return true;
 }
+
+void AestraContent::chooseWorkspace(ViewFocus newFocus) {
+    // Read before the switch moves anything (WorkspaceFocusModel::panelOpenForTabClick has the rule).
+    const auto open = [this, newFocus](Audio::ViewType view) {
+        const auto state = getViewOpenState(view);
+        return WorkspaceFocusModel::panelOpenForTabClick(newFocus, state.visible, state.requestedOpen);
+    };
+    const bool pianoRollOpen = open(Audio::ViewType::PianoRoll);
+    const bool arsenalOpen = open(Audio::ViewType::Sequencer);
+
+    // This is the user's choice: setViewFocus() mirrors programmatic switches into the tabs with
+    // syncSelectedIndex(), which does not land here, so a mode change alone never opens a panel.
+    setViewFocus(newFocus);
+
+    switch (WorkspaceFocusModel::panelRequestForTabClick(newFocus, pianoRollOpen, arsenalOpen)) {
+    case WorkspaceFocusModel::TabPanelRequest::ShowArsenal:
+        setArsenalPanelVisible(true); // opens it, or raises it when it is open but covered
+        break;
+    case WorkspaceFocusModel::TabPanelRequest::HideArsenalPanels:
+        setViewOpen(Audio::ViewType::PianoRoll, false); // the piano roll is an Arsenal editor, not a workspace
+        setArsenalPanelVisible(false);
+        break;
+    case WorkspaceFocusModel::TabPanelRequest::None:
+        break;
+    }
+}
+
+void AestraContent::choosePanel(Audio::ViewType view) {
+    // Audition and the routing map hide the panels but remember them, so a plain toggle there would close a panel
+    // nobody can see. Choosing one goes to where it lives and shows it.
+    if (WorkspaceFocusModel::hidesPanels(m_viewFocus)) {
+        setViewFocus(WorkspaceFocusModel::homeOfPanel(view == Audio::ViewType::Sequencer));
+        if (view == Audio::ViewType::Sequencer) setArsenalPanelVisible(true);
+        else setViewOpen(view, true);
+        return;
+    }
+    toggleView(view);
+}

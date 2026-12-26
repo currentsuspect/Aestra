@@ -13,6 +13,7 @@ set(Aestra_SOURCES
 	App/AestraApp.h
 	App/AestraApp.cpp
 	App/AestraAppVersions.cpp
+	App/AestraAppViewMenu.cpp
 	App/AestraAppUpdates.cpp
 	App/AestraAppAudioStatus.cpp
 	App/AudioDeviceNotice.h

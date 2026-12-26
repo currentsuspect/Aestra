@@ -1025,28 +1025,7 @@ void AestraApp::buildMenuBar() {
     });
 
     // View Menu
-    menuBar->addItem("View", [this]() {
-        auto menu = std::make_shared<AestraUI::NUIContextMenu>();
-
-        menu->addHeader("Panels");
-        menu->addItem(m_content && m_content->isBrowserVisible() ? "Hide sound browser (F4)" : "Show sound browser (F4)", [this]() { if (m_content) m_content->toggleFileBrowser(); });
-        auto showVersions = std::make_shared<AestraUI::NUIContextMenuItem>("Versions");
-        showVersions->setShortcut("Ctrl+H"); showVersions->setOnClick([this]() { if (m_content) m_content->toggleTakesPanel(); }); menu->addItem(showVersions);
-        menu->addItem("Routing graph", [this]() { if (m_content) m_content->showRoutingGraph(0); });
-        menu->addItem("Gather panels", [this]() { if (m_content) m_content->gatherPanels(); });
-        menu->addItem("Reset panel positions", [this]() { if (m_content) m_content->resetPanelPositions(); });
-        menu->addHeader("Window");
-        menu->addItem(m_windowManager && m_windowManager->isFullScreen() ? "Exit full screen" : "Full screen", [this]() {
-            if (m_windowManager) m_windowManager->toggleFullScreen();
-        });
-        menu->addItem("Performance stats", [this]() {
-            if (auto hud = m_windowManager->getUnifiedHUD()) {
-                hud->setVisible(!hud->isVisible());
-            }
-        });
-
-        m_windowManager->showDropdownMenu(menu, 100.0f);
-    });
+    menuBar->addItem("View", [this]() { openViewMenu(); });
 
     // Help Menu
     menuBar->addItem("Help", [this]() {

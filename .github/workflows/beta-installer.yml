@@ -26,12 +26,15 @@ name: Beta Installer
 # screenshot at each stage. Windows clicks through the setup wizard, lets it open Aestra, closes the window and runs
 # the uninstaller; Linux runs the AppImage and the tar.gz (install.sh, then the app-menu entry). The screenshots are
 # uploaded as Aestra-<version>-windows-walkthrough and Aestra-<version>-linux-walkthrough.
+# Display scale (one more job): the Windows build is started at 125 % and 150 % and its tabs are clicked with a real
+# mouse. The other jobs run at 100 %, where a click that lands in the wrong place at another scale still looks right.
 
 on:
   pull_request:
     paths:
       - 'installer/**'
       - '.github/workflows/beta-installer.yml'
+      - 'tools/ci/windows_click_check.ps1'
   push:
     branches: ['release/**']
   workflow_dispatch:
@@ -725,6 +728,46 @@ jobs:
 
   # Linux: a fresh Ubuntu 22.04 runner (Xvfb on 24.04 offers no GLX visual Aestra can use), a virtual screen, and the
   # two ways a tester starts Aestra: the AppImage (make executable, run) and the tar.gz (install.sh, then the app-menu entry).
+  windows-display-scale:
+    name: Windows clicks at ${{ matrix.scale }} %
+    needs: [version, windows]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        scale: [125, 150]
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          submodules: false
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Aestra-${{ needs.version.outputs.version }}-windows-x64
+          path: dl
+      - name: Unpack, with software OpenGL for the runner
+        shell: pwsh
+        run: |
+          $ver = "26.2.4"
+          Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$ver/mesa3d-$ver-release-msvc.7z" -OutFile mesa.7z
+          # Pinned: the DLLs are loaded into Aestra on the runner, so only these exact bytes are used.
+          $sha = "351fc8c8b695878ffb3eaa044b3ead08672a48b1a045e3c3e3975811df0f6695"
+          if ((Get-FileHash mesa.7z -Algorithm SHA256).Hash -ne $sha) { Write-Error "mesa.7z does not match its pinned SHA-256"; exit 1 }
+          7z x mesa.7z -omesa -y | Out-Null
+          Expand-Archive (Get-ChildItem dl -Recurse -Filter "*-windows-x64.zip" | Select-Object -First 1).FullName app
+          Copy-Item mesa\x64\*.dll app\
+      - name: Click the tabs
+        shell: powershell
+        run: .\tools\ci\windows_click_check.ps1 -App app -Scale ${{ matrix.scale }} -Out click-check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: windows-clicks-${{ matrix.scale }}
+          path: click-check
+          if-no-files-found: ignore
+          retention-days: 14
+
   linux-walkthrough:
     name: Linux tester walkthrough
     needs: [version, linux]
@@ -821,7 +864,7 @@ jobs:
   # only different bytes under a published name).
   publish:
     name: Publish to the stable channel
-    needs: [version, windows, linux, linux-appimage-check, windows-walkthrough, linux-walkthrough]
+    needs: [version, windows, linux, linux-appimage-check, windows-walkthrough, windows-display-scale, linux-walkthrough]
     if: >-
       github.event_name == 'workflow_dispatch' && inputs.publish == 'stable' &&
       (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
