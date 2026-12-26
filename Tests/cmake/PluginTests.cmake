@@ -537,6 +537,16 @@ if(UNIX AND TARGET AestraPluginHost)
     )
     target_compile_definitions(AestraPluginCompatTest PRIVATE HELPER_PATH="$<TARGET_FILE:AestraPluginHost>")
     add_dependencies(AestraPluginCompatTest AestraPluginHost)
+    # The rough one: every plugin installed here, treated badly (PluginBreakTest.cpp). Run by hand.
+    add_executable(AestraPluginBreakTest Integration/PluginBreakTest.cpp)
+    target_link_libraries(AestraPluginBreakTest PRIVATE AestraAudio)
+    target_include_directories(AestraPluginBreakTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    target_compile_definitions(AestraPluginBreakTest PRIVATE HELPER_PATH="$<TARGET_FILE:AestraPluginHost>")
+    add_dependencies(AestraPluginBreakTest AestraPluginHost)
     option(AESTRA_PLUGIN_COMPAT_TESTS "Run the third-party plugin compatibility set under ctest" OFF)
     if(AESTRA_PLUGIN_COMPAT_TESTS)
         add_test(NAME AestraPluginCompatTest COMMAND AestraPluginCompatTest)
@@ -894,6 +904,18 @@ target_compile_definitions(SandboxReactivateTest PRIVATE AESTRA_ENABLE_TEST_HOOK
 target_link_libraries(SandboxReactivateTest PRIVATE AestraAudio)
 add_test(NAME SandboxReactivateTest COMMAND SandboxReactivateTest $<TARGET_FILE:AestraPluginHost>)
 set_tests_properties(SandboxReactivateTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
+    LABELS "audio;plugins;regression;contract:plugins")
+
+# A plugin that prints text to standard output does not break its conversation with the app.
+add_executable(SandboxPrintingPluginTest AestraAudio/SandboxPrintingPluginTest.cpp)
+target_include_directories(SandboxPrintingPluginTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include)
+target_compile_definitions(SandboxPrintingPluginTest PRIVATE AESTRA_ENABLE_TEST_HOOKS)
+target_link_libraries(SandboxPrintingPluginTest PRIVATE AestraAudio)
+add_test(NAME SandboxPrintingPluginTest COMMAND SandboxPrintingPluginTest $<TARGET_FILE:AestraPluginHost>)
+set_tests_properties(SandboxPrintingPluginTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
     LABELS "audio;plugins;regression;contract:plugins")
 
 # After a CLAP plugin loads state the helper reactivates it: the Riverflux plugins crash on the next block otherwise.

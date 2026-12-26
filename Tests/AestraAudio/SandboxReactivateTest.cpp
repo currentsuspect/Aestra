@@ -16,6 +16,7 @@
 #include <chrono>
 #include <filesystem>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -103,6 +104,41 @@ int main(int argc, char** argv) {
     check(!created->isCrashed(), "blocks that reach a deactivated plugin are dropped, not taken for a crash");
     created->activate();
     check(instance.sendRawCommandForTest(block).rfind("OK", 0) == 0, "and the plugin works once it is activated again");
+
+    // A CLAP plugin changes its latency by asking to be activated again; the request used to be ignored, so its delay stayed
+    // uncompensated until the project was reopened. The fake's latency is 100 samples per activation.
+    {
+        const auto latency = [&] { return instance.sendRawCommandForTest("LATENCY"); };
+        const std::string before = latency();
+        check(before.rfind("OK LATENCY ", 0) == 0 && latency() == before, "nothing asked: the plugin is left alone (" + before + ")");
+        instance.sendRawCommandForTest("TESTASK RESTART");
+        const std::string restarted = latency();
+        check(restarted == "OK LATENCY " + std::to_string(std::stoul(before.substr(11)) + 100),
+              "a restart it asked for is carried out, and its new latency read (" + restarted + ")");
+        check(latency() == restarted, "once");
+        check(instance.sendRawCommandForTest(block).rfind("OK", 0) == 0, "and it plays on");
+        instance.sendRawCommandForTest("TESTASK RESCAN");
+        check(latency() == restarted + " P", "a plugin whose knobs changed is reported, so the app reads them again");
+        check(latency() == restarted, "once");
+    }
+
+    // Riverflux's CLAP plugins rebuild their sound in a timer, and crashed when a block was playing just then. The helper runs
+    // timers and blocks on two threads; with no window open they take turns. A callback the plugin asks for in a block is made
+    // on its main thread, as CLAP has it: it used to be made on the audio thread.
+    {
+        instance.sendRawCommandForTest("TESTASK TIMER");
+        for (int i = 0; i < 300; ++i) {
+            instance.sendRawCommandForTest(block);
+            std::this_thread::sleep_for(std::chrono::microseconds(i % 7 * 500)); // so they meet at every point of the timer
+        }
+        std::istringstream seen(instance.sendRawCommandForTest("TESTASK REPORT").substr(11));
+        uint32_t timers = 0, callbacks = 0, met = 0, wrongThread = 0;
+        seen >> timers >> callbacks >> met >> wrongThread;
+        std::cout << timers << " timers, " << callbacks << " callbacks, " << met << " met a block, " << wrongThread << " on the wrong thread\n";
+        check(timers > 30 && callbacks > 30, "premise: timers and callbacks ran between the blocks");
+        check(met == 0, "a plugin's timer never runs while it plays a block");
+        check(wrongThread == 0, "a callback it asked for comes on its main thread");
+    }
 
     // The race itself, hammered: the audio path keeps handing blocks over while the plugin is deactivated and activated over
     // and over, as a double stop does. Checking "is it active" and then sending is not enough when deactivate() can run in

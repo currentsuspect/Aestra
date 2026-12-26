@@ -955,12 +955,12 @@ bool hexToText(const std::string& hex, std::string& out) {
 
 std::vector<PluginParameter> OutOfProcessPluginInstance::getParameters() const {
     std::lock_guard<std::mutex> lock(m_paramListMutex);
-    if (m_paramListValid) return m_paramList;
+    if (m_paramListValid && !m_paramListStale.exchange(false, std::memory_order_acq_rel)) return m_paramList;
     if (!m_loaded.load(std::memory_order_acquire) || m_crashed.load(std::memory_order_acquire)) return {};
 
     std::string response;
     auto* self = const_cast<OutOfProcessPluginInstance*>(this);
-    if (!self->sendCommand("PARAMS", &response, std::chrono::seconds(10)) || response.rfind("OK ", 0) != 0) return {};
+    if (!self->sendBesideAudio("PARAMS", &response, std::chrono::seconds(10)) || response.rfind("OK ", 0) != 0) return {};
     std::istringstream in(response.substr(3));
     size_t count = 0;
     in >> count;
@@ -1005,13 +1005,11 @@ float OutOfProcessPluginInstance::getParameter(uint32_t id) const {
         return 0.0f;
     std::string response;
     auto* self = const_cast<OutOfProcessPluginInstance*>(this);
-    if (!self->sendCommand("GETPARAM " + std::to_string(id), &response) || response.rfind("OK GETPARAM ", 0) != 0)
+    if (!self->sendBesideAudio("GETPARAM " + std::to_string(id), &response) || response.rfind("OK GETPARAM ", 0) != 0)
         return 0.0f;
     const float value = std::strtof(response.c_str() + 12, nullptr);
-    {
-        std::lock_guard<std::mutex> cacheLock(m_paramCacheMutex);
-        m_paramCache[id] = value;
-    }
+    std::lock_guard<std::mutex> cacheLock(m_paramCacheMutex);
+    m_paramCache[id] = value;
     return value;
 }
 
@@ -1022,18 +1020,16 @@ float OutOfProcessPluginInstance::getParameterApproximate(uint32_t id) const {
         const auto it = m_paramCache.find(id);
         return it != m_paramCache.end() ? it->second : 0.0f;
     };
-    std::unique_lock<std::mutex> lock(m_ipcMutex, std::try_to_lock);
-    if (!lock.owns_lock())
-        return cachedValue();
+    const std::unique_lock<std::recursive_mutex> mainThread(m_mainThreadMutex, std::try_to_lock);
+    if (!mainThread.owns_lock()) return cachedValue();
     auto* self = const_cast<OutOfProcessPluginInstance*>(this);
     std::string response;
-    if (!self->sendCommandLocked("GETPARAM " + std::to_string(id), &response) || response.rfind("OK GETPARAM ", 0) != 0)
+    if (!self->sendBesideAudio("GETPARAM " + std::to_string(id), &response, std::chrono::milliseconds(20)) ||
+        response.rfind("OK GETPARAM ", 0) != 0)
         return cachedValue();
     const float value = std::strtof(response.c_str() + 12, nullptr);
-    {
-        std::lock_guard<std::mutex> cacheLock(m_paramCacheMutex);
-        m_paramCache[id] = value;
-    }
+    std::lock_guard<std::mutex> cacheLock(m_paramCacheMutex);
+    m_paramCache[id] = value;
     return value;
 }
 
@@ -1089,7 +1085,7 @@ void OutOfProcessPluginInstance::drainParamQueueToChild() {
         std::ostringstream command;
         command << "SETPARAM " << change.id << " " << change.value;
         std::string response;
-        const bool responded = sendCommand(command.str(), &response);
+        const bool responded = sendFromWorker(command.str(), response);
         if (!responded || response.find("OK") != 0) {
             // A dead/unresponsive child fails the whole instance safely; a plugin
             // that rejects one parameter (ERR) is logged but does not crash us.
@@ -1116,7 +1112,7 @@ std::string OutOfProcessPluginInstance::getParameterDisplay(uint32_t id) const {
     if (!m_loaded.load(std::memory_order_acquire) || m_crashed.load(std::memory_order_acquire)) return {};
     std::string response;
     auto* self = const_cast<OutOfProcessPluginInstance*>(this);
-    if (!self->sendCommand("GETPARAM " + std::to_string(id), &response) || response.rfind("OK GETPARAM ", 0) != 0)
+    if (!self->sendBesideAudio("GETPARAM " + std::to_string(id), &response) || response.rfind("OK GETPARAM ", 0) != 0)
         return {};
     const size_t space = response.find(' ', 12);
     std::string text;
@@ -1156,9 +1152,10 @@ bool OutOfProcessPluginInstance::saveStateWithResult(std::vector<uint8_t>& outSt
     }
     std::string response;
     auto* self = const_cast<OutOfProcessPluginInstance*>(this);
-    if (!self->sendCommand("SAVESTATE", &response, std::chrono::seconds(5))) {
-        return false;
-    }
+    // An autosave while the song plays: VST3 allows reading the state beside process(). CLAP's may flush values first, which not.
+    const bool beside = m_info.format == PluginFormat::VST3;
+    const auto send = beside ? &OutOfProcessPluginInstance::sendBesideAudio : &OutOfProcessPluginInstance::sendCommand;
+    if (!(self->*send)("SAVESTATE", &response, std::chrono::seconds(5))) return false;
     constexpr const char* kPrefix = "OK ";
     if (response.compare(0, 3, kPrefix) != 0) {
         return false;
@@ -1196,7 +1193,7 @@ bool OutOfProcessPluginInstance::openEditor(void* parentWindow) {
         return false;
     }
     std::string response;
-    if (!sendCommand(AestraHelper::formatEditorOpenCommand(hexEncode(m_info.name), transientParent), &response,
+    if (!sendBesideAudio(AestraHelper::formatEditorOpenCommand(hexEncode(m_info.name), transientParent), &response,
                      std::chrono::seconds(15))) {
         Log::warning("[PluginHost] " + m_info.name + ": EDITOR OPEN got no answer from the helper (" +
                      editorUnavailableReason() + ")");
@@ -1215,7 +1212,7 @@ bool OutOfProcessPluginInstance::openEditor(void* parentWindow) {
 
 void OutOfProcessPluginInstance::closeEditor() {
     if (!m_editorOpen.exchange(false, std::memory_order_acq_rel)) return;
-    sendCommand("EDITOR CLOSE", nullptr, std::chrono::seconds(5));
+    sendBesideAudio("EDITOR CLOSE", nullptr, std::chrono::seconds(5));
 }
 
 std::uintptr_t OutOfProcessPluginInstance::openEditorEmbedded(std::uintptr_t parentWindow) {
@@ -1225,7 +1222,7 @@ std::uintptr_t OutOfProcessPluginInstance::openEditorEmbedded(std::uintptr_t par
         return 0;
     }
     std::string response;
-    if (!sendCommand("EDITOR EMBED " + hexEncode(m_info.name) + " " +
+    if (!sendBesideAudio("EDITOR EMBED " + hexEncode(m_info.name) + " " +
                          std::to_string(static_cast<unsigned long long>(parentWindow)),
                      &response, std::chrono::seconds(15))) {
         Log::warning("[PluginHost] " + m_info.name + ": EDITOR EMBED got no answer from the helper (" +
@@ -1300,6 +1297,7 @@ bool OutOfProcessPluginInstance::sendCommand(const std::string& command, std::st
     if (busyRestoring()) {
         return false; // the helper is reading samples: nobody waits for that
     }
+    std::lock_guard<std::recursive_mutex> mainThread(m_mainThreadMutex);
     std::lock_guard<std::mutex> lock(m_ipcMutex);
     return sendCommandLocked(command, response, timeout);
 }
@@ -1478,9 +1476,7 @@ void OutOfProcessPluginInstance::workerLoop() {
             const uint64_t blocks = m_processedBlocks.fetch_add(1, std::memory_order_acq_rel) + 1;
             // A plugin may only know its own latency once it has processed a block (LSP's limiters report theirs
             // then), and it can change later: ask after the first block and every kLatencyCheckEveryBlocks after.
-            if (blocks == 1 || blocks % kLatencyCheckEveryBlocks == 0) {
-                refreshPluginLatency();
-            }
+            if (m_latencyPending || blocks == 1 || blocks % kLatencyCheckEveryBlocks == 0) pollPluginLatency();
         }
     }
 }

@@ -126,6 +126,11 @@ public:
         sendCommand(command, &response, std::chrono::seconds(2));
         return response;
     }
+    std::string sendBesideAudioForTest(const std::string& command) {
+        std::string response;
+        sendBesideAudio(command, &response, std::chrono::seconds(5));
+        return response;
+    }
 
     /**
      * @brief Blocks the worker has finished, monotonically increasing.
@@ -176,6 +181,10 @@ public:
 private:
     bool sendCommand(const std::string& command, std::string* response = nullptr,
                      std::chrono::milliseconds timeout = std::chrono::milliseconds(500));
+    /// A command the plugin can answer while it plays (its window, a knob's value): the caller waits, the audio does not. The
+    /// helper's main thread answers it, and that thread may be painting or opening the plugin's window for a second or two.
+    bool sendBesideAudio(const std::string& command, std::string* response,
+                         std::chrono::milliseconds timeout = std::chrono::milliseconds(500));
     /// sendCommand() for a caller that already holds m_ipcMutex (std::mutex is not recursive). The worker needs it: "is the
     /// plugin active" and the PROCESS that follows must be one transaction, or deactivate() can slip in between.
     bool sendCommandLocked(const std::string& command, std::string* response = nullptr,
@@ -204,7 +213,10 @@ private:
     static void raiseWorkerPriority();
     void wakeWorker() noexcept; // posts m_wake (WorkerWake is defined in the main .cpp)
     void readInitReply(const std::string& response); ///< what the helper says about the plugin once it is set up
-    void refreshPluginLatency(); ///< asks the helper for the plugin's own latency
+    void refreshPluginLatency(); ///< asks the helper for the plugin's own latency, and waits for it
+    bool sendFromWorker(const std::string& command, std::string& response); ///< what the pipe thread answers itself
+    void pollPluginLatency();    ///< audio worker: the same without waiting, unless this is an export
+    void takeLatencyAnswer(const std::string& response);
     void passThrough(const float* const* inputs, float** outputs, uint32_t numInputChannels, uint32_t numOutputChannels,
                      uint32_t numFrames) const;
 
@@ -215,6 +227,9 @@ private:
     std::unique_ptr<SharedAudioBlock> m_shm; ///< null: the block travels hex-encoded over the pipe
     std::unique_ptr<WorkerWake> m_wake;
     mutable std::mutex m_ipcMutex;
+    /// One question for the helper's main thread at a time. Taken before m_ipcMutex; the audio worker never takes it.
+    mutable std::recursive_mutex m_mainThreadMutex;
+    bool m_latencyPending = false; ///< audio worker: it asked for the plugin's latency and has no answer yet
     unsigned m_owedReplies = 0; ///< replies the helper still owes to commands that timed out (under m_ipcMutex)
 
     struct WantedPrepare {
@@ -332,6 +347,7 @@ private:
     mutable std::mutex m_paramListMutex;
     mutable std::vector<PluginParameter> m_paramList;
     mutable bool m_paramListValid = false;
+    mutable std::atomic<bool> m_paramListStale{false};
     mutable std::mutex m_paramCacheMutex;
     mutable std::unordered_map<uint32_t, float> m_paramCache;
     std::atomic<uint64_t> m_paramDrops{0};

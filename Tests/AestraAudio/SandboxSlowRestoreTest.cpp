@@ -106,7 +106,9 @@ int main(int argc, char** argv) {
         check(processOnce(*plugin, 0.5f) == 0.5f, "audio passes while it restores");
 
         check(waitFor([&] { return plugin->isActive(); }, 9000), "it switches on by itself once restored");
-        check(!plugin->isStillLoading(), "and is no longer loading then");
+        // Switching it on is the restore's last step but one: "still loading" ends a moment after "active" begins.
+        check(waitFor([&] { return !plugin->isStillLoading() && plugin->sendRawCommandForTest("STATUS") == "OK ACTIVE"; }, 1000),
+              "and is no longer loading then");
         check(!plugin->isCrashed() && plugin->saveState() == kGuitar, "with the sound the song was saved with");
         check(plugin->sendRawCommandForTest("STATUS") == "OK ACTIVE", "and replies still belong to the question asked");
     }

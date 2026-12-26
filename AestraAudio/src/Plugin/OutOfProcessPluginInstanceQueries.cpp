@@ -4,11 +4,17 @@
 
 #include "Plugin/OutOfProcessPluginInstance.h"
 
+#include "Plugin/OfflineRenderMode.h"
+
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cstdlib>
 #include <exception>
+#include <mutex>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace Aestra {
@@ -37,10 +43,38 @@ void OutOfProcessPluginInstance::readInitReply(const std::string& response) {
     refreshPluginLatency();
 }
 
-void OutOfProcessPluginInstance::refreshPluginLatency() {
-    std::string response;
+bool OutOfProcessPluginInstance::sendBesideAudio(const std::string& command, std::string* response,
+                                                 std::chrono::milliseconds timeout) {
+    std::lock_guard<std::recursive_mutex> mainThread(m_mainThreadMutex);
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    auto nap = std::chrono::microseconds(50); // most answers are there at once
+    std::string answer;
+    bool posted = false;
+    do {
+        if (!sendCommand(posted ? "RESULT" : "LATER " + command, &answer)) return false;
+        if (!posted) {
+            posted = answer == "OK LATER"; // BUSY: an earlier question that was given up on is still being answered
+            if (!posted && answer != "BUSY") return false;
+            if (posted) continue;
+        } else if (answer != "WAIT") {
+            if (response) *response = std::move(answer);
+            return true;
+        }
+        std::this_thread::sleep_for(nap);
+        nap = std::min(nap * 2, std::chrono::microseconds(3000));
+    } while (std::chrono::steady_clock::now() < deadline);
+    return false;
+}
+
+bool OutOfProcessPluginInstance::sendFromWorker(const std::string& command, std::string& response) {
+    if (busyRestoring()) return false; // the helper is reading samples
+    std::lock_guard<std::mutex> lock(m_ipcMutex);
+    return sendCommandLocked(command, &response);
+}
+
+void OutOfProcessPluginInstance::takeLatencyAnswer(const std::string& response) {
     uint32_t latency = 0;
-    if (sendCommand("LATENCY", &response) && response.rfind("OK LATENCY ", 0) == 0) {
+    if (response.rfind("OK LATENCY ", 0) == 0) {
         try {
             // A hostile or broken helper must not be able to claim an absurd delay: more than ten seconds at 192 kHz
             // is not a latency, it is garbage, and PDC would delay every other track by it.
@@ -51,6 +85,24 @@ void OutOfProcessPluginInstance::refreshPluginLatency() {
         }
     }
     m_pluginLatency.store(latency, std::memory_order_release);
+    if (response.size() > 2 && response.compare(response.size() - 2, 2, " P") == 0)
+        m_paramListStale.store(true, std::memory_order_release); // read again when next asked for
+}
+
+void OutOfProcessPluginInstance::refreshPluginLatency() {
+    std::string response;
+    if (!sendCommand("LATENCY", &response)) response.clear();
+    takeLatencyAnswer(response);
+}
+
+void OutOfProcessPluginInstance::pollPluginLatency() {
+    // Live, the main thread may be busy with the plugin's window, and the next block will not wait: the answer comes with a
+    // later one. An export has no deadline and must come out the same every time, so it waits.
+    const bool live = !OfflineRenderMode::active();
+    std::string response;
+    if (!sendFromWorker(live ? "LATENCYSOON" : "LATENCY", response)) response.clear();
+    m_latencyPending = live && response == "WAIT";
+    if (!m_latencyPending) takeLatencyAnswer(response);
 }
 
 } // namespace Audio

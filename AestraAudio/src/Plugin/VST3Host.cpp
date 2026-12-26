@@ -2,6 +2,7 @@
 
 #include "Plugin/VST3Host.h"
 #include "Plugin/HostTransport.h"
+#include "Plugin/OfflineRenderMode.h"
 
 #include "AestraLog.h"
 #include "Plugin/EditorLoopPump.h"
@@ -649,12 +650,13 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
     }
 
     // MIDI input events
+    static constexpr int32 kMaxNotesPerBlock = 1024; // as for CLAP: past it a note-off is lost and the note hangs
     struct EventList : public IEventList {
-        Event events[256];
+        Event events[kMaxNotesPerBlock];
         int32 count = 0;
 
         tresult addEvent(Event& e) override {
-            if (count < 256) {
+            if (count < kMaxNotesPerBlock) {
                 events[count++] = e;
                 return kResultOk;
             }
@@ -675,7 +677,7 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
 
     if (midiInput && !midiInput->isEmpty()) {
         size_t eventCount = midiInput->getEventCount();
-        for (size_t i = 0; i < eventCount && inputEvents.count < 256; ++i) {
+        for (size_t i = 0; i < eventCount && inputEvents.count < kMaxNotesPerBlock; ++i) {
             const auto& ev = midiInput->getEvent(i);
             if (ev.size < 3) {
                 continue;
@@ -809,7 +811,7 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
     // We allow a small margin (e.g. 100% CPU usage) but if it exceeds strict budget it's a violation
     // A stricter budget might be 80% to leave room for other tracks.
     // For now, let's use 100% of the block time.
-    if (durationNs > budgetNs) {
+    if (m_overloadGuard && !OfflineRenderMode::active() && durationNs > budgetNs) { // an export has no deadline to miss
         const auto violationCount = m_watchdogViolationCount.fetch_add(1, std::memory_order_acq_rel) + 1;
 
         if (violationCount > WATCHDOG_VIOLATION_LIMIT) {
@@ -875,6 +877,11 @@ void VST3PluginInstance::setParameter(uint32_t id, float value) {
     m_params->toProcessor.push(id, value);
 }
 
+void VST3PluginInstance::setParameterBesideProcess(uint32_t id, float value) {
+    m_params->toProcessor.push(id, value);
+    m_params->toController.push(id, value);
+}
+
 void VST3PluginInstance::setEditListener(std::function<void(uint32_t, double)> listener) {
     std::lock_guard<std::mutex> lock(m_params->listenerMutex);
     m_params->listener = std::move(listener);
@@ -887,7 +894,9 @@ void VST3PluginInstance::pumpControllerSync() {
     size_t n;
     while ((n = m_params->toController.drain(reported, kMaxParamChangesPerBlock)) > 0)
         for (size_t i = 0; i < n; ++i) ctrl->setParamNormalized(reported[i].id, reported[i].value);
-    if (m_params->handler->takeRestartFlags() & kParamValuesChanged) m_parameterCacheValid = false;
+    const int32 asked = m_params->handler->takeRestartFlags();
+    if (asked & (kParamValuesChanged | kParamTitlesChanged | kReloadComponent)) m_parameterCacheValid = false;
+    if (asked & (kParamTitlesChanged | kReloadComponent)) m_parameterListChanged = true;
 }
 
 std::string VST3PluginInstance::getParameterDisplay(uint32_t id) const {
