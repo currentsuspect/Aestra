@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Core/AutomationCurve.h"
+#include "Core/AutomationRef.h"
 
 #include <algorithm>
 #include <cmath>
@@ -28,6 +29,7 @@ struct AutomationHeaderReadout {
     /// For a node: how far it sits from its neighbour, e.g. "+3.2 dB vs prev"; "vs next" for the first node; empty when it
     /// is the only node. The reason for clicking a node is usually to compare it with the one next to it.
     std::string delta;
+    double neighbour{0.0}; ///< the value it was compared with, when there is a delta
 };
 inline std::string automationDeltaLabel(AutomationTarget target, double value, double neighbour); // below
 inline AutomationHeaderReadout automationHeaderReadout(const AutomationCurve* curve, double defaultValue,
@@ -46,6 +48,7 @@ inline AutomationHeaderReadout automationHeaderReadout(const AutomationCurve* cu
         if (points.size() > 1) {
             const bool hasPrevious = onlyIndex > 0;
             const AutomationPoint& neighbour = points[hasPrevious ? onlyIndex - 1 : onlyIndex + 1];
+            readout.neighbour = neighbour.value;
             readout.delta = automationDeltaLabel(curve->getAutomationTarget(), readout.value, neighbour.value) +
                             (hasPrevious ? " vs prev" : " vs next");
         }
@@ -130,21 +133,6 @@ inline float automationYOfValue(AutomationTarget target, double value, float top
 inline double automationFractionAtY(float y, float top, float height) {
     const double pad = automationRowPad(height);
     return height <= 0.0f ? 0.0 : 1.0 - std::clamp((static_cast<double>(y) - top - pad) / (height - 2.0 * pad), 0.0, 1.0);
-}
-
-/// Index of the lane's curve for @p target, or -1 when it has none.
-inline int automationCurveIndexFor(const std::vector<AutomationCurve>& curves, AutomationTarget target) {
-    for (size_t i = 0; i < curves.size(); ++i) {
-        if (curves[i].getAutomationTarget() == target) return static_cast<int>(i);
-    }
-    return -1;
-}
-
-/// A new, neutral curve for @p target: unity volume, centre pan.
-inline AutomationCurve makeAutomationCurve(AutomationTarget target) {
-    AutomationCurve curve(target == AutomationTarget::Pan ? "Pan" : "Volume", target);
-    curve.setDefaultValue(target == AutomationTarget::Pan ? 0.0f : 1.0f);
-    return curve;
 }
 
 /// A point under the pointer: which curve, which point. -1/-1 for none.
@@ -355,15 +343,6 @@ inline std::pair<double, float> moveSelectedAutomationPointsBy(AutomationCurve& 
     }
     curve.sortPoints();
     return {appliedBeat, appliedValue};
-}
-
-/// The parameter an automation lane's header names (V82-T1).
-inline std::string automationTargetLabel(AutomationTarget target) {
-    switch (target) {
-        case AutomationTarget::Volume: return "Volume";
-        case AutomationTarget::Pan: return "Pan";
-        default: return "Parameter";
-    }
 }
 
 /// A value as the lane header shows it at the playhead: volume (a gain, unity at 1) in dB with one decimal and

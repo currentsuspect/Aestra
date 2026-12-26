@@ -431,6 +431,10 @@ bool AestraCompEditor::onMouseEvent(const NUIMouseEvent& event) {
         if (m_curveRect.contains(event.position)) return true;
     }
 
+    if (knobMenuAt(event, m_hpfRect, Comp::kDetectorHPF)) return true;
+    for (const auto& c : m_controls)
+        if (knobMenuAt(event, c.cell, c.paramId)) return true;
+
     // Double-click reset
     if (event.pressed && event.button == NUIMouseButton::Left && event.doubleClick) {
         for (auto& c : m_controls) {

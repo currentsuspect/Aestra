@@ -5,6 +5,7 @@
 #include "Plugin/OutOfProcessPluginInstance.h"
 
 #include "Plugin/OfflineRenderMode.h"
+#include "AestraLog.h"
 
 #include <algorithm>
 #include <atomic>
@@ -52,6 +53,7 @@ bool OutOfProcessPluginInstance::sendBesideAudio(const std::string& command, std
     bool posted = false;
     do {
         {
+            if (busyRestoring()) return false; // the restore holds the pipe for as long as it takes
             // A block may be holding the pipe for as long as the plugin takes over it: that wait counts too.
             std::unique_lock<std::mutex> pipe(m_ipcMutex, std::try_to_lock);
             while (!pipe.owns_lock()) {
@@ -94,7 +96,7 @@ void OutOfProcessPluginInstance::drainParamQueueToChild() {
         if (!responded || response.find("OK") != 0) {
             // A dead/unresponsive child fails the whole instance safely; a plugin
             // that rejects one parameter (ERR) is logged but does not crash us.
-            if (!m_process || !m_process->isRunning()) {
+            if (!helperRunning()) {
                 markCrashed();
                 return;
             }

@@ -273,6 +273,23 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/AestraAudio/External/clap/include/clap/clap.h)
     set_tests_properties(ClapAbiMirrorLayoutTest PROPERTIES LABELS "audio;plugins;clap;regression;contract:plugins")
 endif()
 
+# A plugin that crashes while it is scanned does not take the app with it. Every system: Windows had no such protection.
+if(TARGET AestraPluginHost)
+    add_library(CrashingPluginFixture MODULE AestraAudio/fixtures/CrashingPlugin.cpp)
+    add_executable(PluginScanCrashTest AestraAudio/PluginScanCrashTest.cpp)
+    target_link_libraries(PluginScanCrashTest PRIVATE AestraAudioCore)
+    target_include_directories(PluginScanCrashTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include)
+    if(EXISTS ${CMAKE_SOURCE_DIR}/AestraAudio/External/vst3sdk/pluginterfaces/base/funknown.cpp)
+        target_compile_definitions(PluginScanCrashTest PRIVATE AESTRA_TEST_HAS_VST3)
+    endif()
+    add_dependencies(PluginScanCrashTest AestraPluginHost CrashingPluginFixture)
+    add_test(NAME PluginScanCrashTest COMMAND PluginScanCrashTest $<TARGET_FILE:AestraPluginHost> $<TARGET_FILE:CrashingPluginFixture>)
+    set_tests_properties(PluginScanCrashTest PROPERTIES TIMEOUT 120
+        LABELS "audio;plugins;clap;vst3;regression;contract:plugins")
+endif()
+
 # The helper's SCANALL lists every plugin in a CLAP bundle (V82-H6); the fixture bundle holds three.
 if(UNIX AND TARGET AestraPluginHost AND EXISTS ${CMAKE_SOURCE_DIR}/AestraAudio/External/clap/include/clap/clap.h)
     add_library(ClapMultiPluginFixture MODULE AestraAudio/fixtures/ClapMultiPlugin.cpp)
@@ -377,6 +394,19 @@ add_test(NAME ClipFitToBarsTest COMMAND ClipFitToBarsTest)
 set_tests_properties(ClipFitToBarsTest PROPERTIES LABELS "audio;automation;contract:audio")
 
 # Automation Identity Resolution Test (contract I2/I3/I8/I10)
+add_executable(KnobAutomationTest AestraAudio/KnobAutomationTest.cpp)
+target_link_libraries(KnobAutomationTest PRIVATE AestraAudio)
+target_include_directories(KnobAutomationTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Tests
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME KnobAutomationTest COMMAND KnobAutomationTest)
+set_tests_properties(KnobAutomationTest PROPERTIES LABELS "audio;automation;contract:audio")
+
 add_executable(AutomationExportTest AestraAudio/AutomationExportTest.cpp)
 target_link_libraries(AutomationExportTest PRIVATE AestraAudio)
 target_include_directories(AutomationExportTest PRIVATE

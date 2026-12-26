@@ -260,7 +260,7 @@ void AutomationClipLayer::showCreateMenu(TrackManager& tm, PlaylistLaneID laneId
     closeMenu();
     m_menu = std::make_shared<AestraUI::NUIContextMenu>();
     TrackManager* manager = &tm;
-    const AutomationTarget target = g.editedTarget;
+    const AutomationRef target = g.editedTarget;
     const double start = hooks.snapBeat ? hooks.snapBeat(std::max(0.0, beat)) : std::max(0.0, beat);
 
     const uint32_t channelId = [&]() {
@@ -268,13 +268,14 @@ void AutomationClipLayer::showCreateMenu(TrackManager& tm, PlaylistLaneID laneId
         return resolved != 0 ? resolved : static_cast<uint32_t>(MASTER_MIXER_CHANNEL_ID);
     }();
     const auto* channel = tm.getChannelById(channelId);
-    const float level = target == AutomationTarget::Pan ? (channel ? channel->getPan() : 0.0f)
+    const float level = target.isKnob() ? target.rest
+                        : target == AutomationTarget::Pan ? (channel ? channel->getPan() : 0.0f)
                                                          : (channel ? channel->getVolume() : 1.0f);
     const auto build = [target, channelId, level, start](std::vector<AutomationCurve>& curves) -> bool {
         int index = automationCurveIndexFor(curves, target);
         if (index < 0) {
             AutomationCurve curve = makeAutomationCurve(target);
-            curve.mixerChannelId = channelId;
+            if (curve.mixerChannelId == 0) curve.mixerChannelId = channelId; // a knob's is its effect's
             curves.push_back(std::move(curve));
             index = static_cast<int>(curves.size()) - 1;
         }

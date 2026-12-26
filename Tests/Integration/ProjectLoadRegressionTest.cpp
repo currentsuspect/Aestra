@@ -985,6 +985,7 @@ void testV1AutomationCurveMigratesToInstanceId() {
     assert(migratedId == mintedId);
     assert(lane->automationCurves[0].paramId == 17);
     assert(lane->automationCurves[0].effectSlot == 0);
+    assert(lane->automationCurves[0].name == "cutoff"); // an old file keeps it in "param"
 
     // Save (v2) and reload: the instanceId key is on the wire now, so the
     // second load restores the SAME id without re-migrating.
