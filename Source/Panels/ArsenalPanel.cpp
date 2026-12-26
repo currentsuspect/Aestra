@@ -34,6 +34,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <limits>
+#include <utility>
 
 using namespace AestraUI;
 
@@ -809,9 +810,7 @@ void ArsenalPanel::revealRowsFrom(size_t firstNewRow) {
 }
 
 void ArsenalPanel::onResize(int width, int height) {
-    // Custom resize logic is now handled by the WindowPanel base class.
-    // We only need to ensure our internal content (m_listContainer) is laid out.
-    WindowPanel::onResize(width, height); // Call base class first
+    WindowPanel::onResize(width, height); // the resize itself; here only the content is laid out
     layoutUnits(); // Layout units within the content area
 }
 
@@ -828,7 +827,8 @@ void ArsenalPanel::onUpdate(double dt) {
     if (auto picked = m_kitPicker.takeResult()) loadKitFromFolder(*picked); // the kit picker closed: a folder or one sound
     const float maxScroll = maxScrollY();
     m_targetScrollY = safeClampPanelScroll(m_targetScrollY, maxScroll);
-    m_scrollY = safeClampPanelScroll(m_scrollY, maxScroll);
+    const float scrolled = std::exchange(m_scrollY, safeClampPanelScroll(m_scrollY, maxScroll));
+    if (scrolled != m_scrollY) layoutUnits(); // the list got shorter: the rows come down with it
     const float delta = m_targetScrollY - m_scrollY;
     if (std::abs(delta) > 0.1f) {
         const float ease = 1.0f - std::exp(-static_cast<float>(dt) * 18.0f);

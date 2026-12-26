@@ -36,7 +36,9 @@ namespace {
 double quantizePatternLengthBeats(double contentEndBeat, int beatsPerBar) {
     const double barBeats = static_cast<double>(std::max(1, beatsPerBar));
     const double safeContentEnd = std::max(0.0, contentEndBeat);
-    const double barsNeeded = std::max(1.0, std::ceil(safeContentEnd / barBeats));
+    // Note times are floats: a note that ends on the bar line can end a hair past it, which is not another bar.
+    constexpr double kHairBeats = 1.0e-3;
+    const double barsNeeded = std::max(1.0, std::ceil((safeContentEnd - kHairBeats) / barBeats));
     return barsNeeded * barBeats;
 }
 // Space reserved left of the tool strip for the "PIANO ROLL" title on the panel shell.

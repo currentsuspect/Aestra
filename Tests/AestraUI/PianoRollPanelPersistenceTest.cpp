@@ -200,6 +200,14 @@ void testNoteEditsSizeThePatternToItsNotes() {
     expect(stored && std::abs(stored->lengthBeats - 16.0) < 0.001,
            "deleting the grown note returns a hand-sized pattern to its explicit length");
 
+    // Note times are floats: one that ends a hair past the bar line does not ask for another bar.
+    const PatternID hair = oneNotePattern(pm, "Hair", 14.000001, 16.0);
+    editor.loadPattern(hair);
+    nudgeAll(editor);
+    stored = pm.getPattern(hair);
+    expect(stored && std::abs(stored->lengthBeats - 16.0) < 0.001,
+           "a note ending a rounding error past bar 4 keeps the pattern at 4 bars");
+
     // The bars controls record explicit length through SetPatternLengthCommand
     // (markExplicit) in the same undo step; a plain length set (the note-edit
     // path) must leave the recorded explicit length untouched.
