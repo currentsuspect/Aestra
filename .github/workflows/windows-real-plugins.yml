@@ -108,12 +108,15 @@ jobs:
           echo "exit $code"
           {
             echo "### Real plugins on Windows (exit $code)"
-            echo '```'; grep -E '^FAIL' report.txt || echo "no failures"; echo '```'
+            echo '```'; grep -E '^(FAIL|look)' report.txt || echo "no failures"; echo '```'
             echo "$(grep -c '^ok' report.txt) checks passed"
           } >> "$GITHUB_STEP_SUMMARY"
           # Fewer plugins than were installed means the scan lost one: as bad as a failure.
           test "$(grep -c 'starts and sounds' report.txt)" -ge 6 || { echo "::error::not every plugin was tested"; exit 1; }
-          exit $code
+          # Known: some knobs of Surge XT Effects change their meaning with the effect, and its VST3 settles that late.
+          # Its CLAP does not. Everything else counts, and so does the test itself dying (2 is a wrong argument, 124 a hang).
+          if grep '^FAIL' report.txt | grep -v 'vst3 | Surge XT Effects | saved a second time'; then exit 1; fi
+          [ "$code" -le 1 ] || exit "$code"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
