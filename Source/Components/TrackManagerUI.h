@@ -536,6 +536,9 @@ public:
     void expandTrack(uint64_t trackId) { m_collapsedTrackIds.erase(trackId); }
     /** Expand the lane's owning track, rebuild rows, and scroll it into view. */
     void revealLane(PlaylistLaneID laneId);
+    /// Opens the lane for @p target under its track and brings that row into view.
+    void revealAutomationLane(PlaylistLaneID laneId, const AutomationRef& target);
+    void scrollRowIntoView(size_t row);
     // V82-T1: the row under @p trackRow showing its lane's automation (refreshTracks), and the per-lane state.
     std::shared_ptr<TrackUIComponent> makeAutomationRow(const std::shared_ptr<TrackUIComponent>& trackRow,
                                                         const AutomationRef& target);

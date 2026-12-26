@@ -46,7 +46,8 @@ AutomationRef TrackManagerUI::automationLaneTarget(PlaylistLaneID laneId) const 
 
 void TrackManagerUI::showAutomationLane(PlaylistLaneID laneId, const AutomationRef& target, bool deferred) {
     auto& view = automationLaneView(laneId);
-    const bool changed = !view.shown || view.target != target || !view.chosen;
+    const bool changed = !view.shown || view.target != target || !view.chosen ||
+                         view.target.rest != target.rest || view.target.name != target.name; // the row holds a copy of these
     view.shown = true;
     view.target = target;
     view.chosen = true;
@@ -58,6 +59,18 @@ void TrackManagerUI::showAutomationLane(PlaylistLaneID laneId, const AutomationR
         return;
     }
     refreshTracks();
+}
+
+void TrackManagerUI::revealAutomationLane(PlaylistLaneID laneId, const AutomationRef& target) {
+    const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(laneId) : nullptr;
+    if (!lane) return;
+    if (lane->trackId != 0) expandTrack(lane->trackId);
+    showAutomationLane(laneId, target);
+    refreshTracks();
+    for (size_t i = 0; i < m_trackUIComponents.size(); ++i) {
+        const auto& row = m_trackUIComponents[i];
+        if (row && row->isAutomationRow() && row->getLaneId() == laneId) return scrollRowIntoView(i);
+    }
 }
 
 void TrackManagerUI::hideAutomationLane(PlaylistLaneID laneId, bool deferred) {

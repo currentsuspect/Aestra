@@ -77,6 +77,7 @@ inline std::optional<KnobPlace> findKnob(TrackManager& tm, const IPluginInstance
     place.ref = AutomationRef::knob(instance, param, knobName(*plugin, param), plugin->getParameter(param));
     place.ref.channel = channelId;
     PlaylistLaneID playing;
+    bool playingOwn = false;
     for (const auto& id : tm.getPlaylistModel().getLaneIDs()) {
         const auto* lane = tm.getPlaylistModel().getLane(id);
         if (!lane) continue;
@@ -86,10 +87,16 @@ inline std::optional<KnobPlace> findKnob(TrackManager& tm, const IPluginInstance
             place.ref = AutomationRef::of(lane->automationCurves[static_cast<size_t>(curve)]);
         }
         if (channelId == MASTER_MIXER_CHANNEL_ID) continue; // the engine moves no knobs on the master yet
-        if (!place.lane.isValid() && tm.resolveLaneChannelId(id) == channelId) place.lane = id;
-        if (!playing.isValid() && lanePlaysThrough(tm, *lane, channelId)) playing = id;
+        const bool own = tm.resolveLaneChannelId(id) == channelId, plays = lanePlaysThrough(tm, *lane, channelId);
+        if (own && !place.lane.isValid()) place.lane = id;
+        if (plays && (!playing.isValid() || (own && !playingOwn))) {
+            playing = id;
+            playingOwn = own;
+        }
     }
-    if (!place.lane.isValid()) place.lane = playing;
+    // Where its music is: the channel's own track when that plays, else a track whose clips do. A track with nothing on it
+    // yet comes last, but it does count: a knob can be drawn before the part is recorded.
+    if (playing.isValid()) place.lane = playing;
     if (place.curveLane.isValid()) place.lane = place.curveLane;
     return place;
 }
@@ -106,6 +113,16 @@ inline std::optional<ParameterTextInfo> knobText(TrackManager& tm, const Automat
         if (plugin && chain.getSlotInstanceId(i) == ref.device)
             return plugin->describeParameterText(ref.param, text) ? std::optional(text) : std::nullopt;
     }
+    return std::nullopt;
+}
+
+/// Where the knob stands now; nothing when its effect is not on that channel any more.
+inline std::optional<float> knobValueNow(TrackManager& tm, const AutomationRef& ref) {
+    const auto* channel = ref.isKnob() ? tm.getChannelById(ref.channel) : nullptr;
+    if (!channel) return std::nullopt;
+    const auto& chain = channel->getEffectChain();
+    for (size_t i = 0; i < chain.slotCount(); ++i)
+        if (const auto plugin = chain.getPlugin(i); plugin && chain.getSlotInstanceId(i) == ref.device) return plugin->getParameter(ref.param);
     return std::nullopt;
 }
 
@@ -147,6 +164,7 @@ inline bool clearKnobAutomation(TrackManager& tm, PlaylistLaneID laneId, const A
     lane->automationCurves.erase(lane->automationCurves.begin() + index);
     tm.getCommandHistory().pushAndExecute(
         std::make_shared<EditAutomationCurvesCommand>(tm, laneId, before, lane->automationCurves, "Clear automation"));
+    tm.requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged); // the command counts as done, so it asks for none itself
     return true;
 }
 

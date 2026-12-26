@@ -112,7 +112,9 @@ void TrackUIComponent::renderAutomationRowHeader(AestraUI::NUIRenderer& renderer
     // A selected node's level when one is picked (a click says "where is THIS one"), else the level at the playhead.
     AutomationHeaderReadout readout = automationHeaderReadout(
         curveIndex >= 0 ? &lane->automationCurves[static_cast<size_t>(curveIndex)] : nullptr,
-        makeAutomationCurve(m_editedAutomationTarget).getDefaultValue(), beat);
+        knobValueNow(*m_trackManager, m_editedAutomationTarget) // with no points the knob is free: say where it stands
+            .value_or(makeAutomationCurve(m_editedAutomationTarget).getDefaultValue()),
+        beat);
     std::string valueText = automationValueLabel(m_editedAutomationTarget.target, readout.value);
     AutomationRef knob = m_editedAutomationTarget;
     if (curveIndex >= 0) knob = AutomationRef::of(lane->automationCurves[static_cast<size_t>(curveIndex)]);

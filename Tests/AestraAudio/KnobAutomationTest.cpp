@@ -195,7 +195,9 @@ int main() {
               "each knob follows its own curve, and the other EQ stays put");
 
         std::cout << "clearing it\n";
+        s.tm->consumePendingGraphRebuild();
         check(clearKnobAutomation(*s.tm, s.lane, place->ref), "clears");
+        check(s.tm->hasPendingGraphRebuild(), "and playback is told at once, so the knob stops moving");
         check(s.tm->getPlaylistModel().getLane(s.lane)->automationCurves.size() == 1 &&
                   !findKnob(*s.tm, s.second.get(), EQ::kParamOutputGain)->curveLane.isValid() &&
                   findKnob(*s.tm, s.second.get(), EQ::kParamBell1Gain)->curveLane.isValid(),
@@ -203,6 +205,23 @@ int main() {
         s.tm->getCommandHistory().undo();
         check(findKnob(*s.tm, s.second.get(), EQ::kParamOutputGain)->curveLane == s.lane, "one undo brings it back");
         check(!clearKnobAutomation(*s.tm, s.other, place->ref), "nothing to clear on another track");
+    }
+
+    std::cout << "which track, when there is a choice\n";
+    {
+        Song s; // the Vocal track is tied to the channel and has nothing on it
+        auto& patterns = s.tm->getPatternManager();
+        const auto clipOn = [&](PlaylistLaneID on) {
+            const auto pattern = patterns.createAudioPattern("Take", 4.0, AudioSlicePayload{});
+            patterns.getPattern(pattern)->setMixerChannelId(s.channel->getChannelId());
+            s.tm->getPlaylistModel().addClipFromPattern(on, pattern, 0.0, 4.0);
+        };
+        const auto where = [&] { return findKnob(*s.tm, s.first.get(), EQ::kParamOutputGain)->lane; };
+        check(where() == s.lane, "an empty track of its own, before anything is recorded");
+        clipOn(s.other);
+        check(where() == s.other, "the track that plays through it, once one does");
+        clipOn(s.lane);
+        check(where() == s.lane, "its own track again, once that plays too");
     }
 
     // A clip plays where its pattern (or its sounds) say, not where its track does: a song can have a mixer channel no
@@ -248,10 +267,13 @@ int main() {
     {
         Song s;
         s.first->setParameter(EQ::kParamOutputGain, 0.5f);
-        s.draw(findKnob(*s.tm, s.first.get(), EQ::kParamOutputGain)->ref);
+        const auto ref = findKnob(*s.tm, s.first.get(), EQ::kParamOutputGain)->ref;
+        s.draw(ref);
         s.first->setParameter(EQ::kParamOutputGain, 0.8f); // moved by hand
         s.play();
         check(isClose(s.first->getParameter(EQ::kParamOutputGain), 0.8), "does not hold the knob");
+        const auto now = knobValueNow(*s.tm, ref);
+        check(now && isClose(*now, 0.8), "and its lane reads where the knob is now, not where it was");
     }
 
     std::cout << "in an exported song\n";

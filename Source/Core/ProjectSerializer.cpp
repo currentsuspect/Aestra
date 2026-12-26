@@ -2478,7 +2478,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                         double samplesPerBeat = (projectSampleRate * 60.0) / std::max(projectBPM, 1.0);
                         for (size_t a = 0; a < aj.size(); ++a) {
                             if (!aj[a].isObject()) continue;
-                            std::string param = boundedStringOr(aj[a], "name", "", PROJECT_MAX_STRING_BYTES);
+                            std::string param = boundedStringOr(aj[a], aj[a].has("name") ? "name" : "param", "", PROJECT_MAX_STRING_BYTES); // older files: "param"
                             auto target = automationTargetFromRawInt(
                                 static_cast<int>(finiteNumberOr(aj[a], "targetEnum", 0.0, 0.0, 255.0)));
                             // Warn for unrecognized targets (preserved non-fatally).

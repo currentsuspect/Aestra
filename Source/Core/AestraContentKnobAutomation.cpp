@@ -31,9 +31,8 @@ void AestraContent::showKnobMenu(const std::shared_ptr<Audio::IPluginInstance>& 
         if (!m_trackManager->getPlaylistModel().getLane(place->lane)) return; // deleted while the menu was open
         setViewFocus(ViewFocus::Timeline);
         m_pluginController->closeEditorsNotKept(); // the mixer and the effect's window lie over the lane
-        setMixerVisible(false);
-        m_trackManagerUI->revealLane(place->lane);
-        m_trackManagerUI->showAutomationLane(place->lane, place->ref);
+        setMixerVisible(false); // also when it is set to stay open, as it is from the start: it floats over the timeline
+        m_trackManagerUI->revealAutomationLane(place->lane, place->ref);
     };
     if (place->curveLane.isValid()) {
         menu->addItem("Show automation", open);
