@@ -179,6 +179,13 @@ public:
         /// last-good blob). Save keeps today's behaviour; the FD-104 snapshot render treats
         /// this as snapshot failure and renders in-app instead.
         bool pluginStateCaptureFailed{false};
+        std::vector<std::string> pluginsNotRead; ///< of those, the running ones by name (PluginSaveNotice.h)
+
+        /// Takes in what a chain or the Arsenal reports about the save it just made.
+        template <typename Source> void noteCapture(const Source& source, bool failed) {
+            pluginStateCaptureFailed |= failed;
+            pluginsNotRead.insert(pluginsNotRead.end(), source.pluginsNotRead().begin(), source.pluginsNotRead().end());
+        }
     };
 
     struct CandidateLoadResult {
@@ -197,7 +204,8 @@ public:
                      const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager,
                      double tempo,
                      double playheadSeconds,
-                     const UIState* uiState = nullptr);
+                     const UIState* uiState = nullptr,
+                     std::vector<std::string>* pluginsNotRead = nullptr); ///< added to: plugins saved with older settings
 
     // Serialize project state into a JSON string (used for async autosave).
     // indentSpaces=0 produces compact output (faster + smaller).
