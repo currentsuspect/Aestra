@@ -5,6 +5,7 @@
 #include "MuseProjectLoadReport.h"
 #include "MuseRenderOffload.h"
 #include "ProjectLifecycle.h"
+#include "../Core/AutosavePatience.h"
 #include "../Core/ProjectIdentity.h"
 #include "AppLifecycle.h"
 #include "CrashFlagPath.h"
@@ -586,7 +587,7 @@ std::chrono::seconds AestraApp::resolveAutosaveInterval() {
 }
 
 Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer(std::function<bool()> stopping) {
-    return [this, stopping](std::string& outData) -> bool {
+    return [this, stopping, patience = AutosavePatience{}](std::string& outData) mutable -> bool {
         if (!m_content || !m_content->getTrackManager())
             return false;
         // Tempo/playhead are sampled on the model thread inside the final
@@ -606,7 +607,7 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer
             m_content->getTrackManager(), 120.0, 0.0, 0, nullptr,
             [this](std::function<void()> task) { return enqueueMainThreadTask(std::move(task)); },
             std::chrono::seconds(10), sampler, stopping); // stopping: the owner's shutdown runs on the main thread
-        if (!ser.ok || ser.pluginStateCaptureFailed)
+        if (!ser.ok || !patience.goAhead(ser.pluginStateCaptureFailed, stopping && stopping()))
             return false;
         outData = std::move(ser.contents);
         return true;
@@ -615,8 +616,7 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer
 
 Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeSyncAutosaveSerializer() {
     // Emergency path (forceAutosave from the model thread, signal-exit
-    // recovery): serialize inline on the caller thread. The async hop would
-    // deadlock or time out empty in exactly these cases.
+    // recovery): serialize inline on the caller thread. The async hop would deadlock or time out empty here.
     return [this](std::string& outData) -> bool {
         if (!m_content || !m_content->getTrackManager())
             return false;
@@ -627,7 +627,7 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeSyncAutosaveSerial
                                                 : 120.0);
         const double playhead = m_content->getTrackManager()->getPosition();
         auto ser = ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, 0, nullptr);
-        if (!ser.ok || ser.pluginStateCaptureFailed)
+        if (!ser.ok) // there may be no second try: with a plugin's last good settings is better than not at all
             return false;
         outData = std::move(ser.contents);
         return true;
