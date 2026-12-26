@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "HeldNotes.h"
 #include "NotePan.h"
 #include "PluginHost.h"
 
@@ -197,6 +198,7 @@ private:
     NotePanLatch m_notePan;
     std::array<int32_t, 16 * 128> m_noteIds{};
     int32_t m_lastNoteId = 0;
+    HeldNotes m_heldNotes;
     SharedNotePan m_sharedPan;
     bool m_pansNotesTogether = false; // the plugin lists no pan among its note expressions
 

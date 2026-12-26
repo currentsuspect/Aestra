@@ -104,6 +104,32 @@ void vst3SynthThatPansNotes() {
     check(rig.left[400] == 0.5f && rig.right[400] == 0.5f, "the host leaves the audio alone");
 }
 
+// Stop is a MIDI controller (123), which VST3 has no event for: it was dropped, and a note held at Stop sounded on.
+void stopEndsHeldNotes() {
+    std::cout << "stop ends what a VST3 synth holds\n";
+    Rig rig(false);
+    MidiBuffer notes;
+    on(notes, 0, 60);
+    on(notes, 0, 64);
+    off(notes, 100, 64);
+    rig.play(notes);
+    const auto held = rig.synth.events.empty() ? 0 : rig.synth.events[0].noteOn.noteId;
+    rig.synth.events.clear();
+    MidiBuffer stop;
+    const uint8_t pedalUp[3] = {0xB0, 64, 0}, otherChannel[3] = {0xB1, 123, 0}, allOff[3] = {0xB0, 123, 0};
+    stop.addEvent(0, otherChannel, 3);
+    stop.addEvent(0, pedalUp, 3);
+    rig.play(stop);
+    check(rig.synth.events.empty(), "another channel's stop, or the pedal, ends nothing here");
+    stop.addEvent(7, allOff, 3);
+    stop.addEvent(9, allOff, 3);
+    rig.play(stop);
+    const auto& e = rig.synth.events;
+    check(e.size() == 1 && e[0].type == SV::Event::kNoteOffEvent && e[0].noteOff.pitch == 60 && e[0].noteOff.noteId == held &&
+              e[0].sampleOffset == 7,
+          "the note still held ends once, by its id (" + std::to_string(e.size()) + " events)");
+}
+
 void vst3SynthThatCannot() {
     std::cout << "a VST3 synth that cannot\n";
     Rig rig(true);
@@ -176,6 +202,7 @@ void clapSynth(const char* helper) {
 int main(int argc, char** argv) {
     vst3SynthThatPansNotes();
     vst3SynthThatCannot();
+    stopEndsHeldNotes();
     if (argc > 1 && std::filesystem::exists(argv[1])) clapSynth(argv[1]);
     std::cout << (g_failures == 0 ? "NotePanTest passed\n" : "NotePanTest FAILED\n");
     return g_failures == 0 ? 0 : 1;

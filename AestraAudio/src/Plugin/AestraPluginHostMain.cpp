@@ -28,6 +28,8 @@
 #if defined(__linux__)
 #include <pthread.h> // SCHED_FIFO for the audio thread
 #include <sched.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 #endif
 
 #ifdef _WIN32
@@ -45,6 +47,8 @@
 // CLAP hosting in this child: Linux, macOS and Windows (HelperDynLib.h).
 #include "HelperClapModule.h"
 #include "HelperReplyChannel.h"
+#include "PluginThreadPriority.h"
+#include "TypedNoteGuard.h"
 
 #if defined(AESTRA_ENABLE_TEST_HOOKS) && !defined(_WIN32)
 #if defined(__linux__)
@@ -402,6 +406,7 @@ int main(int argc, char** argv) {
     // An audio block: answered on the pipe thread, the moment it arrives, so it never waits behind the window's work on
     // the main thread. It only touches what the other commands leave alone while it runs: the app sends one command at a
     // time, and the pipe thread does not read the next until the main thread has finished the last.
+    AestraHelper::TypedNoteGuard typedNotes; // notes the plugin's own window plays from the computer keyboard
     auto handleProcess = [&](const std::string& command, std::istringstream& input) {
         if (shuttingDown.load(std::memory_order_acquire)) {
             reply("ERR shutting-down");
@@ -466,6 +471,7 @@ int main(int argc, char** argv) {
             Aestra::Audio::HostTransportClock::publish(
                 marker == "T" ? HostTransport::fromWire(transportFields.data(), fieldCount) : HostTransport{});
         }
+        typedNotes.apply(midiBuffer);
         auto answer = [&](std::vector<float>& out) {
             if (out.size() < sampleCount) {
                 out.resize(sampleCount, 0.0f);
@@ -602,6 +608,11 @@ int main(int argc, char** argv) {
         if (vst3Module.plugin) vst3Module.plugin->pumpControllerSync();
 #endif
     };
+#if defined(__linux__)
+    std::atomic<pid_t> audioThread{0}; // set once it runs at real-time priority
+    std::atomic<int> audioPriority{0};
+    auto threadsCheckedAt = std::chrono::steady_clock::time_point{};
+#endif
     std::thread pipeThread([&] {
 #if defined(__linux__)
         // This thread does the plugin's audio. The app runs its own sandbox worker at SCHED_FIFO mid-range minus one so
@@ -610,7 +621,10 @@ int main(int argc, char** argv) {
         // late). Best effort: without RLIMIT_RTPRIO the call fails and the thread stays a normal one.
         sched_param param{};
         param.sched_priority = (sched_get_priority_max(SCHED_FIFO) + sched_get_priority_min(SCHED_FIFO)) / 2 - 2;
-        pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
+        if (pthread_setschedparam(pthread_self(), SCHED_FIFO, &param) == 0) {
+            audioPriority.store(param.sched_priority);
+            audioThread.store(static_cast<pid_t>(syscall(SYS_gettid)));
+        }
         pthread_setname_np(pthread_self(), "aestra-audio"); // so a test (and top -H) can find this thread
 #endif
         AestraHelper::LineReader lineReader;
@@ -687,6 +701,16 @@ int main(int argc, char** argv) {
             }
 #if defined(AESTRA_HELPER_HAS_EDITORS)
             editorHost.service();
+#if defined(__linux__)
+            if (editorHost.isOpen()) editorHost.watchKeys(typedNotes);
+#endif
+#endif
+#if defined(__linux__)
+            // Once a second: a plugin starts its drawing threads when it likes, not when it is asked for its editor.
+            if (const auto now = std::chrono::steady_clock::now(); now - threadsCheckedAt > std::chrono::seconds(1)) {
+                threadsCheckedAt = now;
+                AestraHelper::keepThreadsBelowAudio(audioThread.load(), audioPriority.load());
+            }
 #endif
             if (mailbox.take(out)) {
                 commandInFlight = true;

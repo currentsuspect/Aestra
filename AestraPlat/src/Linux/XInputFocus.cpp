@@ -102,6 +102,15 @@ bool childUnder(Display* display, ::Window aestra, int x, int y) {
     return hit;
 }
 
+bool anyKeyDown(Display* display) {
+    if (!display) return false;
+    char keys[32] = {};
+    XQueryKeymap(display, keys);
+    for (const char byte : keys)
+        if (byte) return true;
+    return false;
+}
+
 void reclaim(Display* display, ::Window aestra) {
     if (!display || !aestra) return;
     XErrorGuard guard(display); // BadMatch when the window is not viewable
