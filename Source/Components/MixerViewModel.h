@@ -54,7 +54,7 @@ struct ChannelViewModel {
     bool soloed{false};                  ///< Solo state
     bool armed{false};                   ///< Record arm state
     bool monitored{false};               ///< Input monitor state
-    int inputChannelIndex{-1};           ///< Input channel index (0-based, -1 = none)
+    int inputChannelIndex{-1};           ///< Input channel index (see InputSelection: one input, a pair, Auto or None)
     float inputPeak{0.0f};               ///< Smoothed live hardware-input peak (0..1)
     std::string inputSourceName{"None"}; ///< Human-readable current input source
 
