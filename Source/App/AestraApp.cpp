@@ -1,10 +1,12 @@
 // © 2025 Aestra Studios - All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraApp.h"
+#include "../Core/PluginSaveNotice.h"
 #include "RunLog.h"
 #include "MuseHostVerbs.h"
 #include "MuseProjectLoadReport.h"
 #include "MuseRenderOffload.h"
 #include "ProjectLifecycle.h"
+#include "../Core/AutosavePatience.h"
 #include "../Core/ProjectIdentity.h"
 #include "AppLifecycle.h"
 #include "CrashFlagPath.h"
@@ -586,7 +588,7 @@ std::chrono::seconds AestraApp::resolveAutosaveInterval() {
 }
 
 Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer(std::function<bool()> stopping) {
-    return [this, stopping](std::string& outData) -> bool {
+    return [this, stopping, patience = AutosavePatience{}](std::string& outData) mutable -> bool {
         if (!m_content || !m_content->getTrackManager())
             return false;
         // Tempo/playhead are sampled on the model thread inside the final
@@ -606,7 +608,7 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer
             m_content->getTrackManager(), 120.0, 0.0, 0, nullptr,
             [this](std::function<void()> task) { return enqueueMainThreadTask(std::move(task)); },
             std::chrono::seconds(10), sampler, stopping); // stopping: the owner's shutdown runs on the main thread
-        if (!ser.ok || ser.pluginStateCaptureFailed)
+        if (!ser.ok || !patience.goAhead(ser.pluginStateCaptureFailed, stopping && stopping()))
             return false;
         outData = std::move(ser.contents);
         return true;
@@ -615,8 +617,7 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer
 
 Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeSyncAutosaveSerializer() {
     // Emergency path (forceAutosave from the model thread, signal-exit
-    // recovery): serialize inline on the caller thread. The async hop would
-    // deadlock or time out empty in exactly these cases.
+    // recovery): serialize inline on the caller thread. The async hop would deadlock or time out empty here.
     return [this](std::string& outData) -> bool {
         if (!m_content || !m_content->getTrackManager())
             return false;
@@ -627,7 +628,7 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeSyncAutosaveSerial
                                                 : 120.0);
         const double playhead = m_content->getTrackManager()->getPosition();
         auto ser = ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, 0, nullptr);
-        if (!ser.ok || ser.pluginStateCaptureFailed)
+        if (!ser.ok) // there may be no second try: with a plugin's last good settings is better than not at all
             return false;
         outData = std::move(ser.contents);
         return true;
@@ -2179,7 +2180,7 @@ void AestraApp::requestClose() {
                          // Save As answers asynchronously; keep the close
                          // pending until the save has actually landed.
                          saveCurrentProject([this](bool saved) {
-                             if (saved) {
+                             if (savedEverything(saved)) {
                                  m_running = false;
                              } else {
                                  m_pendingClose = false;
@@ -2493,11 +2494,8 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
     const std::string idBefore = projectId;
     const auto idPlan = ProjectIdentity::planSave(idBefore, path, m_documentState.canonicalPath(), establishCanonical);
     projectId = idPlan.write;
-    const bool ok = ProjectSerializer::save(path,
-                                            m_content->getTrackManager(),
-                                            tempo,
-                                            playhead,
-                                            &uiState);
+    std::vector<std::string> notRead; // plugins the file holds older settings of
+    const bool ok = ProjectSerializer::save(path, m_content->getTrackManager(), tempo, playhead, &uiState, &notRead);
     projectId = ok ? idPlan.after : idBefore;
     if (ok && establishCanonical) {
         m_documentState.adoptCanonical(path);
@@ -2507,10 +2505,12 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
     if (ok && path == m_documentState.canonicalPath()) {
         m_documentState.adoptCanonical(path);
         rememberRecentProject(path);
-        if (saveActiveTakeSnapshot(&uiState)) {
-            m_content->getTrackManager()->setModified(false);
-            m_autoSaveManager.markClean();
-            m_journalManager.clearJournal(); // clean save: journal has nothing left to replay
+        if (saveActiveTakeSnapshot(&uiState, &notRead)) {
+            if (notRead.empty()) { // else there is still something to save
+                m_content->getTrackManager()->setModified(false);
+                m_autoSaveManager.markClean();
+                m_journalManager.clearJournal(); // clean save: journal has nothing left to replay
+            }
             syncRecordingProjectPath(m_content, m_documentState.canonicalPath());
             updateWindowTitle();
         } else {
@@ -2518,8 +2518,8 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
             return false;
         }
     }
-    // A save updates the active take's timestamp — keep an open Takes panel honest.
-    if (ok) {
+    if (ok) { // a save updates the active take's timestamp: keep an open Takes panel honest
+        if (!notRead.empty()) m_content->showToast(pluginSaveNotice(notRead));
         if (auto takesPanel = m_content->getTakesPanel(); takesPanel && takesPanel->isVisible()) {
             takesPanel->refreshTakes();
         }
@@ -2527,7 +2527,7 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
     return ok || sayNotSaved();
 }
 
-bool AestraApp::saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState) {
+bool AestraApp::saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState, std::vector<std::string>* pluginsNotRead) {
     if (m_documentState.canonicalPath().empty() || !m_content || !m_content->getTrackManager()) {
         return false;
     }
@@ -2544,7 +2544,7 @@ bool AestraApp::saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState
         Log::warning("[Takes] Could not serialize active Take");
         return false;
     }
-
+    if (pluginsNotRead) pluginsNotRead->insert(pluginsNotRead->end(), ser.pluginsNotRead.begin(), ser.pluginsNotRead.end());
     auto result = TakeManager::saveActiveTake(m_documentState.canonicalPath(), ser.contents);
     if (!result.ok) {
         Log::warning("[Takes] Could not save active Take: " + result.errorMessage);

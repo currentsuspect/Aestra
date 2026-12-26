@@ -859,7 +859,7 @@ struct ClapModule {
         }
         auto* state = static_cast<const ClapPluginState*>(plugin->getExtension(plugin, kClapExtState));
         if (!state || !state->save) {
-            return false;
+            return true; // it has no settings to save: an empty answer, not a failed one (as in CLAPHost)
         }
         if (!flushPendingParams())
             return false;

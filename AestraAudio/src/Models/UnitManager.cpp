@@ -863,6 +863,7 @@ std::vector<PluginInstancePtr> UnitManager::livePluginInstances() const {
 
 JSON UnitManager::saveToJSON(const PluginStateCaptureFn* capturer) const {
     m_lastCaptureFailed = false;
+    m_pluginsNotRead.clear();
     JSON root = JSON::object();
     root.set("nextId", JSON(static_cast<double>(nextId)));
 
@@ -914,12 +915,23 @@ JSON UnitManager::saveToJSON(const PluginStateCaptureFn* capturer) const {
         std::vector<uint8_t> state = unit->pluginState;
         if (unit->plugin) {
             std::vector<uint8_t> captured;
+            const bool wasRunning = !unit->plugin->isCrashed(); // this very save can mark it crashed
             const bool capturedOk = capturer != nullptr ? (*capturer)(*unit->plugin, captured)
                                                         : unit->plugin->saveStateWithResult(captured);
-            if (capturedOk)
+            const bool haveLastGood = unit->lastGoodFrom.lock() == unit->plugin && !unit->lastGoodState.empty();
+            if (capturedOk) {
                 state = std::move(captured);
-            else
+                // Settings captured ahead may be older than the cached ones: they only fill an empty cache.
+                if (capturer == nullptr || !unit->plugin->isOutOfProcess() || !haveLastGood) {
+                    unit->lastGoodState = state;
+                    unit->lastGoodFrom = unit->plugin;
+                }
+            } else {
                 m_lastCaptureFailed = true;
+                if (haveLastGood) state = unit->lastGoodState;
+                if (wasRunning)
+                    m_pluginsNotRead.push_back(unit->plugin->getInfo().name);
+            }
         }
         if (!state.empty()) {
             u.set("pluginStateHex", JSON(bytesToHex(state)));

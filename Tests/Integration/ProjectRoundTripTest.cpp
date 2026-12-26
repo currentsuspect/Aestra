@@ -1,5 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
+#include "../../Source/Core/AutosavePatience.h"
+#include "../../Source/Core/PluginSaveNotice.h"
 #include "../../Source/Core/ProjectSerializer.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "../Support/TestTempDirectory.h"
@@ -127,7 +129,8 @@ public:
             std::unique_lock<std::mutex> lock(mutex);
             wakeCv.wait(lock, [&] { return gate->load(std::memory_order_acquire); });
         }
-        if (!succeeds)
+        if (crashesOverSave) crashed = true;
+        if (!succeeds || crashed)
             return false;
         out = blob;
         return true;
@@ -156,10 +159,12 @@ public:
     WatchdogStats getWatchdogStats() const override { return {}; }
     void resetWatchdog() override {}
     bool isBypassedByWatchdog() const override { return false; }
-    bool isCrashed() const override { return false; }
+    bool isCrashed() const override { return crashed; }
 
     std::vector<uint8_t> blob{0x01, 0x02, 0x03};
     mutable std::atomic<int> saveCalls{0};
+    bool crashesOverSave{false}; ///< a plugin that does not answer is marked crashed by the save that asked it
+    mutable std::atomic<bool> crashed{false};
     bool succeeds{true};
     std::atomic<bool>* gate{nullptr};
     mutable std::atomic<bool> entered{false};
@@ -617,6 +622,41 @@ int main() {
         }
         failWorker.join();
         require(result.pluginStateCaptureFailed, "A failed async capture must report pluginStateCaptureFailed");
+
+        // Save names the plugin whose settings it could not read, says it in the owner's words, and stays quiet once it can.
+        const auto file = (std::filesystem::temp_directory_path() / "aestra_save_names_plugin.aes").string();
+        std::vector<std::string> notRead;
+        require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead), "A save must go on without one plugin");
+        require(notRead == std::vector<std::string>{"test.roundtrip-oop"}, "Save must name the plugin it could not read");
+        require(Aestra::pluginSaveNotice(notRead) ==
+                    "Saved, but test.roundtrip-oop's latest settings couldn't be read. Save again.", "Save notice wording");
+        require(Aestra::pluginSaveNotice({"Vital", "Vital"}) ==
+                    "Saved, but Vital's latest settings couldn't be read. Save again.", "Two copies are one name");
+        require(Aestra::pluginSaveNotice({"Vital", "Dexed"}) ==
+                    "Saved, but the latest settings of Vital and Dexed couldn't be read. Save again.", "Two names");
+        require(Aestra::pluginSaveNotice({"A", "B", "C"}) ==
+                    "Saved, but the latest settings of 3 plugins couldn't be read. Save again.", "Many plugins");
+        failing->succeeds = true;
+        notRead.clear();
+        require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead) && notRead.empty(),
+                "Saving again must clear the notice");
+        require(Aestra::pluginSaveNotice(notRead).empty(), "Nothing missed, nothing said");
+        failing->crashesOverSave = true;
+        require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead) && notRead.size() == 1,
+                "A plugin that stops answering during the save must be named");
+        notRead.clear();
+        require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead) && notRead.empty(),
+                "One that had crashed before is not: saving again would not read it");
+        for (const char* end : {"", ".bak"}) std::filesystem::remove(file + end);
+    }
+
+    {   // One plugin that never answers again must not end autosave for the session (26 Dec 2026).
+        Aestra::AutosavePatience patience;
+        require(patience.goAhead(false), "An autosave with everything in it goes ahead");
+        require(!patience.goAhead(true), "The first miss waits for one more try");
+        require(patience.goAhead(true) && patience.goAhead(true), "After that the song is saved, every time");
+        require(!patience.goAhead(true, true) && patience.goAhead(false, true), "While closing, only a whole one");
+        require(patience.goAhead(false) && !patience.goAhead(true), "A plugin that answered again gets its try back");
     }
 
     {   // A capture whose UI-thread hop never runs must stop waiting as soon as its owner

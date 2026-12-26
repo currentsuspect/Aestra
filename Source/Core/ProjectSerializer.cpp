@@ -1061,9 +1061,9 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         routingJson.set("sends", sendsJson); routingPositionToJson(routingJson, *channel);
         mjs.set("routing", routingJson);
 
-        const auto effectChainState = channel->getEffectChain().saveState(capturer);
-        if (channel->getEffectChain().lastSaveStateFailed() || channel->getEffectChain().hasFaultBypassedOccupant())
-            result.pluginStateCaptureFailed = true;
+        const auto& chain = channel->getEffectChain();
+        const auto effectChainState = chain.saveState(capturer);
+        result.noteCapture(chain, chain.lastSaveStateFailed() || chain.hasFaultBypassedOccupant());
         if (!effectChainState.empty()) {
             mjs.set("effectChainStateHex", JSON(bytesToHex(effectChainState)));
         }
@@ -1075,9 +1075,9 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     // terminal sink: no routing, no lane, just its insert chain).
     if (const auto* master = trackManager->getMasterChannel()) {
         JSON masterJson = JSON::object();
-        const auto masterChainState = master->getEffectChain().saveState(capturer);
-        if (master->getEffectChain().lastSaveStateFailed() || master->getEffectChain().hasFaultBypassedOccupant())
-            result.pluginStateCaptureFailed = true;
+        const auto& chain = master->getEffectChain();
+        const auto masterChainState = chain.saveState(capturer);
+        result.noteCapture(chain, chain.lastSaveStateFailed() || chain.hasFaultBypassedOccupant());
         if (!masterChainState.empty()) {
             masterJson.set("effectChainStateHex", JSON(bytesToHex(masterChainState)));
         }
@@ -1133,10 +1133,9 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                 routingJson.set("sends", sendsJson);
                 ljs.set("routing", routingJson);
 
-                const auto effectChainState = channel->getEffectChain().saveState(capturer);
-                if (channel->getEffectChain().lastSaveStateFailed() ||
-                    channel->getEffectChain().hasFaultBypassedOccupant())
-                    result.pluginStateCaptureFailed = true;
+                const auto& chain = channel->getEffectChain();
+                const auto effectChainState = chain.saveState(capturer);
+                result.noteCapture(chain, chain.lastSaveStateFailed() || chain.hasFaultBypassedOccupant());
                 if (!effectChainState.empty()) {
                     ljs.set("effectChainStateHex", JSON(bytesToHex(effectChainState)));
                 }
@@ -1270,8 +1269,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
 
     // 4. Save Arsenal Units
     root.set("arsenal", trackManager->getUnitManager().saveToJSON(capturer));
-    if (trackManager->getUnitManager().lastCaptureFailed())
-        result.pluginStateCaptureFailed = true;
+    result.noteCapture(trackManager->getUnitManager(), trackManager->getUnitManager().lastCaptureFailed());
     saveMarkers(root, trackManager->markers()); // only when the project has some (MarkerJson.h)
     if (!trackManager->projectPresets().empty()) root.set("presets", projectPresetsToJson(trackManager->projectPresets()));
     if (ProjectIdentity::isValid(trackManager->projectId())) root.set(ProjectIdentity::kKey, JSON(trackManager->projectId()));
@@ -1383,9 +1381,8 @@ bool ProjectSerializer::save(const std::string& path,
                              const std::shared_ptr<TrackManager>& trackManager,
                              double tempo,
                              double playheadSeconds,
-                             const UIState* uiState) {
+                             const UIState* uiState, std::vector<std::string>* pluginsNotRead) {
     namespace fs = std::filesystem;
-
     // Serialize first — if this fails, we never touch the existing file
     auto ser = serialize(trackManager, tempo, playheadSeconds, 2, uiState);
     if (!ser.ok) return false;
@@ -1410,7 +1407,7 @@ bool ProjectSerializer::save(const std::string& path,
     }
 
     writeHistorySnapshot(path, ser.contents);
-
+    if (pluginsNotRead) pluginsNotRead->insert(pluginsNotRead->end(), ser.pluginsNotRead.begin(), ser.pluginsNotRead.end());
     Log::info("Project saved to " + path);
     return true;
 }
