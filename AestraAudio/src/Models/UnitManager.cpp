@@ -863,6 +863,7 @@ std::vector<PluginInstancePtr> UnitManager::livePluginInstances() const {
 
 JSON UnitManager::saveToJSON(const PluginStateCaptureFn* capturer) const {
     m_lastCaptureFailed = false;
+    m_pluginsNotRead.clear();
     JSON root = JSON::object();
     root.set("nextId", JSON(static_cast<double>(nextId)));
 
@@ -918,8 +919,11 @@ JSON UnitManager::saveToJSON(const PluginStateCaptureFn* capturer) const {
                                                         : unit->plugin->saveStateWithResult(captured);
             if (capturedOk)
                 state = std::move(captured);
-            else
+            else {
                 m_lastCaptureFailed = true;
+                if (!unit->plugin->isCrashed())
+                    m_pluginsNotRead.push_back(unit->plugin->getInfo().name);
+            }
         }
         if (!state.empty()) {
             u.set("pluginStateHex", JSON(bytesToHex(state)));

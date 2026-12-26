@@ -85,8 +85,8 @@ void AestraApp::confirmLeaveProject(const std::string& what, std::function<void(
     showUnsavedPrompt(*dialog, what,
                  [this, proceed = std::move(proceed)](Aestra::DialogResponse response) {
                      if (response == Aestra::DialogResponse::Save) {
-                         saveCurrentProject([proceed](bool saved) {
-                             if (saved) proceed();
+                         saveCurrentProject([this, proceed](bool saved) {
+                             if (savedEverything(saved)) proceed();
                          });
                      } else if (response == Aestra::DialogResponse::DontSave) {
                          proceed();
@@ -141,6 +141,11 @@ void AestraApp::sayWhatStillLoads() {
     }
     if (count == 1) m_content->showToast(first + " is still loading its sounds. It plays as soon as it is ready.");
     if (count > 1) m_content->showToast(std::to_string(count) + " plugins are still loading their sounds. They play as soon as they are ready.");
+}
+
+bool AestraApp::savedEverything(bool saved) const {
+    // Save leaves the song marked as changed when it missed something, and says so: stay, or nobody reads it.
+    return saved && !(m_content && m_content->getTrackManager() && m_content->getTrackManager()->isModified());
 }
 
 bool AestraApp::sayNotSaved() {

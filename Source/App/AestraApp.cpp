@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios - All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraApp.h"
+#include "../Core/PluginSaveNotice.h"
 #include "RunLog.h"
 #include "MuseHostVerbs.h"
 #include "MuseProjectLoadReport.h"
@@ -2179,7 +2180,7 @@ void AestraApp::requestClose() {
                          // Save As answers asynchronously; keep the close
                          // pending until the save has actually landed.
                          saveCurrentProject([this](bool saved) {
-                             if (saved) {
+                             if (savedEverything(saved)) {
                                  m_running = false;
                              } else {
                                  m_pendingClose = false;
@@ -2492,11 +2493,8 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
     const std::string idBefore = projectId;
     const auto idPlan = ProjectIdentity::planSave(idBefore, path, m_documentState.canonicalPath(), establishCanonical);
     projectId = idPlan.write;
-    const bool ok = ProjectSerializer::save(path,
-                                            m_content->getTrackManager(),
-                                            tempo,
-                                            playhead,
-                                            &uiState);
+    std::vector<std::string> notRead; // plugins the file holds older settings of
+    const bool ok = ProjectSerializer::save(path, m_content->getTrackManager(), tempo, playhead, &uiState, &notRead);
     projectId = ok ? idPlan.after : idBefore;
     if (ok && establishCanonical) {
         m_documentState.adoptCanonical(path);
@@ -2506,10 +2504,12 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
     if (ok && path == m_documentState.canonicalPath()) {
         m_documentState.adoptCanonical(path);
         rememberRecentProject(path);
-        if (saveActiveTakeSnapshot(&uiState)) {
-            m_content->getTrackManager()->setModified(false);
-            m_autoSaveManager.markClean();
-            m_journalManager.clearJournal(); // clean save: journal has nothing left to replay
+        if (saveActiveTakeSnapshot(&uiState, &notRead)) {
+            if (notRead.empty()) { // else there is still something to save
+                m_content->getTrackManager()->setModified(false);
+                m_autoSaveManager.markClean();
+                m_journalManager.clearJournal(); // clean save: journal has nothing left to replay
+            }
             syncRecordingProjectPath(m_content, m_documentState.canonicalPath());
             updateWindowTitle();
         } else {
@@ -2517,8 +2517,8 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
             return false;
         }
     }
-    // A save updates the active take's timestamp — keep an open Takes panel honest.
-    if (ok) {
+    if (ok) { // a save updates the active take's timestamp: keep an open Takes panel honest
+        if (!notRead.empty()) m_content->showToast(pluginSaveNotice(notRead));
         if (auto takesPanel = m_content->getTakesPanel(); takesPanel && takesPanel->isVisible()) {
             takesPanel->refreshTakes();
         }
@@ -2526,7 +2526,7 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
     return ok || sayNotSaved();
 }
 
-bool AestraApp::saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState) {
+bool AestraApp::saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState, std::vector<std::string>* pluginsNotRead) {
     if (m_documentState.canonicalPath().empty() || !m_content || !m_content->getTrackManager()) {
         return false;
     }
@@ -2543,7 +2543,7 @@ bool AestraApp::saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState
         Log::warning("[Takes] Could not serialize active Take");
         return false;
     }
-
+    if (pluginsNotRead) pluginsNotRead->insert(pluginsNotRead->end(), ser.pluginsNotRead.begin(), ser.pluginsNotRead.end());
     auto result = TakeManager::saveActiveTake(m_documentState.canonicalPath(), ser.contents);
     if (!result.ok) {
         Log::warning("[Takes] Could not save active Take: " + result.errorMessage);

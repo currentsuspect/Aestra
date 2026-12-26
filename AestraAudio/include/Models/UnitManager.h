@@ -412,6 +412,9 @@ public:
     /// the FD-104 snapshot gate treats this as snapshot failure and renders in-app.
     bool lastCaptureFailed() const { return m_lastCaptureFailed; }
 
+    /// The running plugins the most recent saveToJSON() could not read, by name (see EffectChain::pluginsNotRead).
+    const std::vector<std::string>& pluginsNotRead() const { return m_pluginsNotRead; }
+
     std::vector<PluginInstancePtr> livePluginInstances() const;
     /** @brief Restore unit state from JSON. */
     void loadFromJSON(const JSON& json);
@@ -436,6 +439,7 @@ private:
     std::unordered_map<UnitID, UnitInfo> m_units;
     std::vector<UnitID> m_unitOrder;
     mutable bool m_lastCaptureFailed{false};
+    mutable std::vector<std::string> m_pluginsNotRead;
     std::function<uint32_t(size_t)> m_defaultColor;
     std::atomic<double> m_sampleRate{48000.0};
     std::atomic<uint32_t> m_blockSize{512};

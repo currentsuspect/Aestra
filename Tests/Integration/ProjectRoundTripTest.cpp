@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
+#include "../../Source/Core/PluginSaveNotice.h"
 #include "../../Source/Core/ProjectSerializer.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "../Support/TestTempDirectory.h"
@@ -617,6 +618,26 @@ int main() {
         }
         failWorker.join();
         require(result.pluginStateCaptureFailed, "A failed async capture must report pluginStateCaptureFailed");
+
+        // Save names the plugin whose settings it could not read, says it in the owner's words, and stays quiet once it can.
+        const auto file = (std::filesystem::temp_directory_path() / "aestra_save_names_plugin.aes").string();
+        std::vector<std::string> notRead;
+        require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead), "A save must go on without one plugin");
+        require(notRead == std::vector<std::string>{"test.roundtrip-oop"}, "Save must name the plugin it could not read");
+        require(Aestra::pluginSaveNotice(notRead) ==
+                    "Saved, but test.roundtrip-oop's latest settings couldn't be read. Save again.", "Save notice wording");
+        require(Aestra::pluginSaveNotice({"Vital", "Vital"}) ==
+                    "Saved, but Vital's latest settings couldn't be read. Save again.", "Two copies are one name");
+        require(Aestra::pluginSaveNotice({"Vital", "Dexed"}) ==
+                    "Saved, but the latest settings of Vital and Dexed couldn't be read. Save again.", "Two names");
+        require(Aestra::pluginSaveNotice({"A", "B", "C"}) ==
+                    "Saved, but the latest settings of 3 plugins couldn't be read. Save again.", "Many plugins");
+        failing->succeeds = true;
+        notRead.clear();
+        require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead) && notRead.empty(),
+                "Saving again must clear the notice");
+        require(Aestra::pluginSaveNotice(notRead).empty(), "Nothing missed, nothing said");
+        for (const char* end : {"", ".bak"}) std::filesystem::remove(file + end);
     }
 
     {   // A capture whose UI-thread hop never runs must stop waiting as soon as its owner

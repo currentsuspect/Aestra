@@ -437,6 +437,10 @@ public:
     /// state — the FD-104 snapshot render — fall back instead of rendering the wrong sound.
     bool lastSaveStateFailed() const { return m_lastCaptureFailed; }
 
+    /// The running plugins the most recent saveState() could not read, by name. A crashed one is not here: saving again
+    /// would not read it either.
+    const std::vector<std::string>& pluginsNotRead() const { return m_pluginsNotRead; }
+
     std::vector<PluginInstancePtr> livePluginInstances() const;
 
     /**
@@ -540,6 +544,7 @@ private:
     std::function<void()> m_onLatencyChanged;
     uint32_t m_announcedLatency{0}; ///< the total the owner was last told (refreshLatency compares against it)
     mutable bool m_lastCaptureFailed{false};
+    mutable std::vector<std::string> m_pluginsNotRead;
     void announceLatency();
 
     uint32_t m_maxBlockSize = 0;
