@@ -68,6 +68,68 @@ BounceRender renderRefuse(std::string why) {
     return r;
 }
 
+/// The lanes of the row's track, the row itself first; just the row when it belongs to no track.
+std::vector<PlaylistLaneID> trackLanes(TrackManager& trackManager, const PlaylistLaneID& laneId) {
+    std::vector<PlaylistLaneID> lanes{laneId};
+    const PlaylistLane* lane = trackManager.getPlaylistModel().getLane(laneId);
+    if (const Track* track = lane && lane->trackId != 0 ? trackManager.getTrack(lane->trackId) : nullptr)
+        for (const auto& id : track->laneIds)
+            if (id != laneId)
+                lanes.push_back(id);
+    return lanes;
+}
+
+/// Why these clips cannot be frozen as things stand now; empty when they can. A freeze stands in for the track until
+/// it is thawed, so it must not store silence, and the inserts it bypasses must serve nothing but these clips.
+std::string whyNotFreeze(TrackManager& trackManager, const std::vector<ClipInstanceID>& clipIds,
+                         const std::vector<uint32_t>& channels, bool toMaster) {
+    if (toMaster)
+        return channels.size() > 1
+                   ? "This track plays sounds from several mixer tracks, so it can't be frozen. Bounce in Place works on it."
+                   : "This track plays straight to Master, so there are no effects to freeze.";
+    const MixerChannel* target = trackManager.getChannelById(channels.front());
+    if (target && target->frozenTrack().active())
+        return "This track is already frozen.";
+
+    auto& playlist = trackManager.getPlaylistModel();
+    bool anySolo = false;
+    for (size_t l = 0; l < playlist.getLaneCount(); ++l)
+        if (const PlaylistLane* lane = playlist.getLane(playlist.getLaneId(l)))
+            anySolo = anySolo || (lane->solo && !lane->muted);
+    std::vector<uint64_t> tracks;
+    for (const auto& id : clipIds) {
+        const PlaylistLane* lane = playlist.getLane(playlist.findClipLane(id));
+        if (!lane)
+            continue;
+        if (lane->muted)
+            return "This track is muted, so the freeze would be silent. Unmute it first.";
+        if (anySolo && !lane->solo)
+            return "Another track is soloed, so the freeze would be silent. Turn solo off first.";
+        const Track* track = lane->trackId != 0 ? trackManager.getTrack(lane->trackId) : nullptr;
+        if (track && track->compLaneId.isValid())
+            return "This track plays a comp, and Freeze can't hold a comp yet.";
+        if (track)
+            tracks.push_back(track->trackId);
+    }
+
+    for (size_t l = 0; l < playlist.getLaneCount(); ++l) {
+        const PlaylistLane* lane = playlist.getLane(playlist.getLaneId(l));
+        // A muted take of the same track is silent now and stays as it is.
+        if (!lane || (lane->muted && std::find(tracks.begin(), tracks.end(), lane->trackId) != tracks.end()))
+            continue;
+        for (const auto& other : lane->clips) {
+            if (other.edits.muted || std::find(clipIds.begin(), clipIds.end(), other.id) != clipIds.end())
+                continue;
+            const PatternSource* pattern = trackManager.getPatternManager().getPattern(other.patternId);
+            std::vector<uint32_t> used;
+            if (pattern && patternChannels(trackManager, *pattern, used, nullptr) &&
+                std::find(used.begin(), used.end(), channels.front()) != used.end())
+                return "Another track plays through the same mixer track, so freezing this one would take its effects away.";
+        }
+    }
+    return {};
+}
+
 bool shares(const std::vector<uint32_t>& a, const std::vector<uint32_t>& b) {
     return std::any_of(a.begin(), a.end(), [&b](uint32_t c) { return std::find(b.begin(), b.end(), c) != b.end(); });
 }
@@ -106,20 +168,17 @@ BouncePlan planBounce(TrackManager& trackManager, const std::vector<ClipInstance
     // sounds the same, rendered after each track's fader and pan and summed, placed on Master, so it passes
     // through none of those tracks and nothing is applied twice.
     const bool toMaster = channels.size() != 1 || channels.front() == MASTER_MIXER_CHANNEL_ID;
-    if (freeze) {
-        if (toMaster)
-            return planRefuse("Freeze works on a track that plays through one mixer track of its own.");
-        MixerChannel* target = trackManager.getChannelById(channels.front());
-        if (target && target->frozenTrack().active())
-            return planRefuse("This track is already frozen.");
-    }
+    if (freeze)
+        if (const std::string why = whyNotFreeze(trackManager, clipIds, channels, toMaster); !why.empty())
+            return planRefuse(why);
 
     // Anything else playing through the same tracks across the span would be baked into the bounce and then
     // play again from its own source.
     const auto isSelected = [&clipIds](const ClipInstanceID& id) {
         return std::find(clipIds.begin(), clipIds.end(), id) != clipIds.end();
     };
-    for (size_t l = 0; l < playlist.getLaneCount(); ++l) {
+    // Freeze has already looked at the whole song, above.
+    for (size_t l = 0; !freeze && l < playlist.getLaneCount(); ++l) {
         const PlaylistLane* lane = playlist.getLane(playlist.getLaneId(l));
         if (!lane)
             continue;
@@ -262,13 +321,45 @@ BounceInPlaceResult freezeTrack(AudioEngine& engine, TrackManager& trackManager,
     const PlaylistLane* lane = trackManager.getPlaylistModel().getLane(laneId);
     if (!lane)
         return refuse("That track no longer exists.");
-    std::vector<ClipInstanceID> ids;
-    for (const auto& clip : lane->clips)
-        if (!clip.edits.muted)
-            ids.push_back(clip.id);
+    const std::vector<ClipInstanceID> ids = freezableClips(trackManager, laneId);
     if (ids.empty())
         return refuse("This track has nothing to freeze.");
     return bounceClipsInPlace(engine, trackManager, ids, true);
+}
+
+std::vector<ClipInstanceID> freezableClips(TrackManager& trackManager, const PlaylistLaneID& laneId) {
+    std::vector<ClipInstanceID> ids;
+    auto& playlist = trackManager.getPlaylistModel();
+    for (const auto& id : trackLanes(trackManager, laneId)) {
+        const PlaylistLane* lane = playlist.getLane(id);
+        // The row that was asked for is listed even when muted, so the plan can say why it refuses.
+        if (!lane || (lane->muted && id != laneId))
+            continue;
+        for (const auto& clip : lane->clips) {
+            const PatternSource* pattern = trackManager.getPatternManager().getPattern(clip.patternId);
+            // A pattern with no notes plays nothing; any other problem is the plan's to report.
+            if (!clip.edits.muted && pattern && !(pattern->isMidi() && pattern->getMidiNotes().empty()))
+                ids.push_back(clip.id);
+        }
+    }
+    return ids;
+}
+
+uint32_t frozenChannelOf(TrackManager& trackManager, const PlaylistLaneID& laneId) {
+    const auto& playlist = trackManager.getPlaylistModel();
+    const std::vector<PlaylistLaneID> lanes = trackLanes(trackManager, laneId);
+    const auto here = [&](const ClipInstanceID& clip) {
+        return std::find(lanes.begin(), lanes.end(), playlist.findClipLane(clip)) != lanes.end();
+    };
+    for (size_t i = 0; i < trackManager.getChannelCount(); ++i) {
+        const MixerChannel* channel = trackManager.getChannel(i);
+        if (!channel || !channel->frozenTrack().active())
+            continue;
+        const FrozenTrackState& state = channel->frozenTrack();
+        if (here(state.frozenClip) || std::any_of(state.mutedClips.begin(), state.mutedClips.end(), here))
+            return channel->getChannelId();
+    }
+    return 0;
 }
 
 bool thawTrack(TrackManager& trackManager, uint32_t mixerChannelId) {

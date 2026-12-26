@@ -97,12 +97,12 @@ void AestraApp::installClipJobs() {
         if (m_content)
             m_content->clipJobApplied(clip);
     };
-    bounce.bounceInApp = [this](const std::vector<Audio::ClipInstanceID>& clips) -> BounceOutcomeInfo {
+    bounce.bounceInApp = [this](const std::vector<Audio::ClipInstanceID>& clips, bool freeze) -> BounceOutcomeInfo {
         BounceOutcomeInfo info;
         info.inApp = true;
         if (!m_content)
             return info;
-        const auto result = m_content->bounceClipsInPlaceBlocking(clips);
+        const auto result = m_content->bounceClipsInPlaceBlocking(clips, freeze);
         info.ok = result.ok;
         info.error = result.error;
         if (result.clip.isValid())
@@ -121,6 +121,9 @@ void AestraApp::installClipJobs() {
         denoiseService->request(clip, Audio::kDefaultDenoiseAttenuationDb);
     };
     ui.bounce = [bounceService](const std::vector<Audio::ClipInstanceID>& clips) { bounceService->request(clips); };
+    ui.freeze = [bounceService](const std::vector<Audio::ClipInstanceID>& clips) {
+        bounceService->request(clips, nullptr, true);
+    };
     ui.denoiseUnavailable = []() {
         return std::getenv("AESTRA_DEEPFILTER_PATH") ? std::string() : denoiseUnavailableReason();
     };

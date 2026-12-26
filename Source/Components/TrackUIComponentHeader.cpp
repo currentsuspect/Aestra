@@ -6,6 +6,7 @@
 #include "TrackUIComponent.h"
 
 #include "ChannelSlotMap.h"
+#include "IO/BounceInPlace.h"
 #include "MeterSnapshot.h"
 #include "MixerChannel.h"
 #include "PatternManager.h"
@@ -88,6 +89,7 @@ const std::string& TrackUIComponent::headerSourceLine() {
             }
         }
     }
+    source.frozen = frozenChannelOf(*m_trackManager, m_laneId) != 0;
     m_headerSourceLine = TrackHeader::sourceLine(source, output);
     return m_headerSourceLine;
 }

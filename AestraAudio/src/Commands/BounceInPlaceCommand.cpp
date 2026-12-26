@@ -41,7 +41,7 @@ void BounceInPlaceCommand::execute() {
         ClipRenderService service(m_manager.getSourceManager(), m_manager.getPatternManager());
         const std::string baseName = (m_removed.front().clip.name.empty() ? std::string("Clip")
                                                                           : m_removed.front().clip.name) +
-                                     " Bounced";
+                                     (m_freeze ? " Frozen" : " Bounced");
         const auto result =
             !m_prerenderedPath.empty()
                 ? service.commitWrittenFile(m_prerenderedPath, *m_rendered, baseName, m_lengthBeats, m_mixerChannelId)

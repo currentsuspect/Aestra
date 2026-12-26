@@ -18,18 +18,22 @@ namespace TrackHeader {
 struct LaneSource {
     std::vector<std::string> unitNames;
     bool hasAudio = false;
+    bool frozen = false; ///< Freeze Track: one rendered clip stands in for everything else
 };
 
 /// The line under the track name. `outputName` is empty when the track goes to Master. Empty when there is
 /// nothing to say (an empty track routed to Master).
 inline std::string sourceLine(const LaneSource& source, const std::string& outputName) {
     std::string line;
-    if (source.unitNames.size() == 1) {
+    if (source.frozen) {
+        // Said instead of what plays it: until it is unfrozen, nothing on the track can be edited and heard.
+        line = "Frozen";
+    } else if (source.unitNames.size() == 1) {
         line = source.unitNames.front();
     } else if (source.unitNames.size() > 1) {
         line = std::to_string(source.unitNames.size()) + " sounds";
     }
-    if (source.hasAudio) line = line.empty() ? "Audio" : line + " + audio";
+    if (source.hasAudio && !source.frozen) line = line.empty() ? "Audio" : line + " + audio";
     if (!outputName.empty()) line = line.empty() ? "→ " + outputName : line + " → " + outputName;
     return line;
 }

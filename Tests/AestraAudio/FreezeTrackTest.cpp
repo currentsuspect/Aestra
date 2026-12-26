@@ -7,13 +7,18 @@
 //   2. thaw brings back the sources, the inserts and the automation, as one undo step each way;
 //   3. NEGATIVE CONTROL: a frozen project saved and reopened still thaws, with no undo history to lean on;
 //   4. it refuses, changing nothing: already frozen, nothing to freeze;
-//   5. a clip the user had already muted stays muted through freeze and thaw.
+//   5. a clip the user had already muted stays muted through freeze and thaw;
+//   6. from a timeline row the app finds what to freeze and which mixer channel is frozen, even once the frozen clip is
+//      deleted, so there is always a way back;
+//   7. it never stores silence (a muted track, or another track soloed) and never strips the effects from a clip
+//      elsewhere in the song that plays through the same channel.
 
 #include "GoldenAudio/GoldenAudioHarness.h"
 
 #include "../../Source/Core/ProjectSerializer.h"
 #include "../Support/TestTempDirectory.h"
 #include "Commands/CommandHistory.h"
+#include "Commands/DuplicateTrackCommand.h"
 #include "IO/AudioExporter.h"
 #include "IO/BounceInPlace.h"
 #include "Plugin/EffectChain.h"
@@ -195,6 +200,8 @@ int main() {
         check(s.tm->getPlaylistModel().getClip(r.clip) != nullptr, "the frozen clip exists");
         check(s.tm->getPlaylistModel().getClip(s.clip) != nullptr && clipMuted(s, s.clip),
               "the source clip is still there, muted");
+        check(s.tm->getPatternManager().getPattern(s.tm->getPlaylistModel().getClip(r.clip)->patternId)->name.find("Frozen") !=
+                  std::string::npos, "and says it is frozen");
         check(s.channel->getEffectChain().isSlotBypassed(0), "the insert is bypassed");
         check(s.channel->frozenTrack().active() && s.channel->frozenTrack().frozenClip == r.clip,
               "the channel records the freeze");
@@ -334,6 +341,83 @@ int main() {
         check(s.channel->frozenTrack().mutedClips.size() == 1, "only the audible clip is recorded as ours");
         check(thawTrack(*s.tm, s.channel->getChannelId()), "thaw");
         check(clipMuted(s, extra) && !clipMuted(s, s.clip), "the user's muted clip is still muted");
+    }
+
+    std::cout << "[8] the row knows it is frozen, and thaw works after the frozen clip was deleted\n";
+    {
+        Session s;
+        const uint32_t channel = s.channel->getChannelId();
+        check(frozenChannelOf(*s.tm, firstLane(s)) == 0, "a live row has no frozen channel");
+        check(freezableClips(*s.tm, firstLane(s)) == std::vector<ClipInstanceID>{s.clip}, "it lists its audible clip");
+        const auto r = freezeTrack(*s.engine, *s.tm, firstLane(s));
+        check(r.ok && frozenChannelOf(*s.tm, firstLane(s)) == channel, "a frozen row names its channel");
+        s.tm->getPlaylistModel().removeClip(r.clip);
+        check(frozenChannelOf(*s.tm, firstLane(s)) == channel, "still frozen after its clip was deleted");
+        check(thawTrack(*s.tm, channel) && !clipMuted(s, s.clip) && frozenChannelOf(*s.tm, firstLane(s)) == 0,
+              "thaw brings the source back");
+    }
+
+    std::cout << "[9] it never stores silence\n";
+    {
+        Session s;
+        auto& pm = s.tm->getPlaylistModel();
+        pm.getLane(firstLane(s))->muted = true;
+        const auto r = freezeTrack(*s.engine, *s.tm, firstLane(s));
+        check(!r.ok && s.clipCount() == 1 && !clipMuted(s, s.clip), "a muted track is refused: " + r.error);
+    }
+    {
+        Session s;
+        auto& pm = s.tm->getPlaylistModel();
+        pm.getLane(pm.createLane("Other"))->solo = true;
+        const auto r = freezeTrack(*s.engine, *s.tm, firstLane(s));
+        check(!r.ok && s.clipCount() == 1 && !clipMuted(s, s.clip), "another track soloed is refused: " + r.error);
+    }
+    {
+        Session s;
+        s.channel->setMute(true); // the mixer strip, not the row: Freeze renders before it
+        const auto r = freezeTrack(*s.engine, *s.tm, firstLane(s));
+        s.channel->setMute(false);
+        prepareEngine(*s.engine, s.tm, s.cfg);
+        check(!r.ok || peak(s.masterRender()) > 0.01, "a muted mixer strip does not become a silent freeze");
+    }
+
+    std::cout << "[10] a clip elsewhere in the song on the same channel keeps its effects\n";
+    {
+        Session s;
+        auto& pm = s.tm->getPlaylistModel();
+        const PlaylistLaneID other = pm.createLane("Elsewhere");
+        pm.addClipFromPattern(other, pm.getClip(s.clip)->patternId, 64.0, 4.0); // far outside the frozen span
+        const auto r = freezeTrack(*s.engine, *s.tm, firstLane(s));
+        check(!r.ok && !s.channel->getEffectChain().isSlotBypassed(0), "refused, inserts untouched: " + r.error);
+    }
+
+    std::cout << "[11] a muted take on the same track does not stop a freeze\n";
+    {
+        Session s;
+        auto& pm = s.tm->getPlaylistModel();
+        const uint64_t track = s.tm->createTrack(firstLane(s), "A", s.channel->getChannelId());
+        const PlaylistLaneID take = pm.createLane("Take 2");
+        s.tm->attachLaneToTrack(track, take);
+        pm.addClipFromPattern(take, pm.getClip(s.clip)->patternId, 0.0, 4.0);
+        pm.getLane(take)->muted = true;
+        const auto r = freezeTrack(*s.engine, *s.tm, firstLane(s));
+        check(r.ok && pm.findClipLane(r.clip) == firstLane(s), "frozen onto the row that plays: " + r.error);
+    }
+
+    std::cout << "[12] a copy of a frozen track can be unfrozen on its own\n";
+    {
+        Session s;
+        auto& pm = s.tm->getPlaylistModel();
+        s.tm->createTrack(firstLane(s), "A", s.channel->getChannelId());
+        check(freezeTrack(*s.engine, *s.tm, firstLane(s)).ok, "freeze");
+        auto copy = std::make_shared<DuplicateTrackCommand>(*s.tm, firstLane(s));
+        s.tm->getCommandHistory().pushAndExecute(copy);
+        const uint32_t channel = frozenChannelOf(*s.tm, copy->newHeadLane());
+        check(channel != 0 && channel != s.channel->getChannelId(), "the copy is frozen, on its own channel");
+        check(thawTrack(*s.tm, channel), "it unfreezes");
+        const PlaylistLane* lane = pm.getLane(copy->newHeadLane());
+        check(lane && lane->clips.size() == 1 && !lane->clips.front().edits.muted, "with its source clip audible");
+        check(s.channel->frozenTrack().active() && clipMuted(s, s.clip), "and the original stays frozen");
     }
 
     std::cout << (g_failures ? "FAILED\n" : "All freeze tests passed.\n");
