@@ -7,11 +7,15 @@
 
 #include "../Support/TestTempDirectory.h"
 #include "Plugin/PluginScanner.h"
+#include "PluginHostProcess.h"
 
 #include <cstdlib>
+#include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
+#include <thread>
 
 namespace fs = std::filesystem;
 using namespace Aestra::Audio;
@@ -77,6 +81,20 @@ int main(int argc, char** argv) {
     setVariable("AESTRA_PLUGIN_HOST_PATH", (scope.path() / "no-such-helper").string());
     check(scan(plugins / "Boom.clap").empty() && !fs::exists(mark), "without the helper a CLAP is not loaded at all");
     check(scan(plugins / "Boom.vst3").empty() && !fs::exists(mark), "nor a VST3");
+
+#ifndef _WIN32
+    // A helper can die between the check that it runs and the write. The write must fail, not end the app with SIGPIPE.
+    {
+        const fs::path deaf = scope.path() / "deaf-helper";
+        std::ofstream(deaf) << "#!/bin/sh\nexec 0<&-\nexec sleep 5\n"; // still running, and nobody reads
+        fs::permissions(deaf, fs::perms::owner_all);
+        PluginHostProcess process(deaf);
+        const bool started = process.start();
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        check(started && process.isRunning(), "premise: the helper runs");
+        check(!process.sendLine("PING"), "a command to a helper that is gone fails, and the app lives");
+    }
+#endif
 
     std::cout << (g_failures ? "FAILED" : "plugin scan crash passed") << std::endl;
     return g_failures ? 1 : 0;

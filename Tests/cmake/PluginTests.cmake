@@ -279,6 +279,7 @@ if(TARGET AestraPluginHost)
     add_executable(PluginScanCrashTest AestraAudio/PluginScanCrashTest.cpp)
     target_link_libraries(PluginScanCrashTest PRIVATE AestraAudioCore)
     target_include_directories(PluginScanCrashTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/src/Plugin
         ${CMAKE_SOURCE_DIR}/AestraAudio/include
         ${CMAKE_SOURCE_DIR}/AestraCore/include)
     if(EXISTS ${CMAKE_SOURCE_DIR}/AestraAudio/External/vst3sdk/pluginterfaces/base/funknown.cpp)

@@ -585,6 +585,8 @@ bool PluginHostProcess::sendLine(const std::string& line) {
     if (m_stdinFd < 0 || m_framingLost || !isRunning()) {
         return false;
     }
+    // It ran a moment ago; it may be gone by the write. noSigpipeOnWrite() covers macOS, this covers Linux.
+    const ChildProcess::ScopedSigpipeBlock noSigpipe;
     std::string framed = line;
     framed.push_back('\n');
     const char* data = framed.data();
