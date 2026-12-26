@@ -2994,7 +2994,7 @@ void AudioEngine::renderTrack(const AudioGraph& graph, size_t orderedIndex, cons
                 // Automation Identity Contract: resolve by instance id, never
                 // by slot position; a dangling instance is skipped, never
                 // re-pointed at whatever now occupies a slot.
-                if (track.effectChainSnapshot && curve.deviceInstanceId != 0) {
+                if (track.effectChainSnapshot && curve.deviceInstanceId != 0 && !curve.points.empty()) { // no points: the knob is free
                     const size_t slotIndex =
                         track.effectChainSnapshot->findSlotByInstanceId(curve.deviceInstanceId);
                     if (slotIndex != EffectChain::kNoSlot) {

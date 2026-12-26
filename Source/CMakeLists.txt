@@ -65,6 +65,7 @@ set(Aestra_SOURCES
 	Core/AestraContentKit.cpp
 	Core/AestraContentPanelMode.cpp
 	Core/AestraContentPresets.cpp
+	Core/AestraContentKnobAutomation.cpp
 	Core/AestraContentPluginCatalog.cpp
 	Core/AestraContentPlacement.cpp
 	Core/AestraContentRecordAids.cpp

@@ -102,6 +102,9 @@ void AestraContent::wirePluginPresets() {
                 auto tm = weakTm.lock();
                 return tm ? automatedParams(*tm, weakPlugin.lock().get()) : std::vector<uint32_t>{};
             };
+            context.knobMenu = [this, weakPlugin = std::weak_ptr<Audio::IPluginInstance>(plugin)](uint32_t param, const AestraUI::NUIPoint& at) {
+                showKnobMenu(weakPlugin.lock(), param, at);
+            };
             // "This project only": kept on the project model and written into the project file (FD-72).
             context.projectPresets = [weakTm](const std::string& pluginId) {
                 std::vector<Audio::Presets::Preset> out;
