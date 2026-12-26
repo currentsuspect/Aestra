@@ -22,6 +22,7 @@ struct FilePickerRequest {
     bool save{false};                  ///< saving: a name field, and onPick gets the folder plus that name
     std::string saveName;              ///< saving: what the name field starts with ("Untitled")
     std::string saveExtension;         ///< saving: added to the name when it doesn't end in it ("aes")
+    bool newFolder{false};             ///< saving: the name is for a new folder the caller makes, so nothing here is replaced
     /// A folder picker that also lists the sounds in each folder, to hear them: the second button, which hands back the
     /// chosen sound instead of the folder ("Load this sound"). Empty = a plain folder picker, folders only.
     std::string soundLabel;

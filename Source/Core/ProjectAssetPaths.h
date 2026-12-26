@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <set>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -25,6 +26,12 @@ namespace ProjectAssets {
 inline constexpr uintmax_t kMaxProjectFileBytes = 256ull * 1024ull * 1024ull; // same cap the loader applies
 inline constexpr size_t kMaxStoredPathBytes = 32768;
 inline constexpr size_t kMaxStoredNameBytes = 4096;
+inline constexpr const char* kSamplesFolder = "Samples"; ///< beside a collected project (CollectAndSave.h)
+
+inline std::string lowerCase(std::string text) {
+    std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return text;
+}
 
 /// A name as the project file can hold it. A save checks its own file with the loader's limits, so a longer name (a wall
 /// of text pasted into a track) stopped the whole song from saving. It is cut instead, never inside a letter.
@@ -36,8 +43,7 @@ inline std::string storedName(const std::string& name) {
 }
 
 inline bool hasDecodableAudioExtension(const std::filesystem::path& path) {
-    std::string ext = path.extension().string();
-    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const std::string ext = lowerCase(path.extension().string());
     return ext == ".wav" || ext == ".wave" || ext == ".mp3" || ext == ".flac" || ext == ".ogg" || ext == ".aiff" ||
            ext == ".aif" || ext == ".m4a";
 }
@@ -55,6 +61,57 @@ inline std::filesystem::path resolveProjectAssetPath(const std::filesystem::path
 inline bool isRegularDecodableAsset(const std::filesystem::path& path) {
     std::error_code ec;
     return hasDecodableAudioExtension(path) && std::filesystem::is_regular_file(path, ec) && !ec;
+}
+
+/// Where a stored path's file is: where it says, else in the Samples folder beside the project, for a song that was
+/// collected and then moved or sent. Empty when it is in neither.
+inline std::filesystem::path locateAsset(const std::filesystem::path& projectPath, const std::string& storedPath) {
+    if (storedPath.empty() || storedPath.size() > kMaxStoredPathBytes) return {};
+    std::error_code ec;
+    const auto resolved = resolveProjectAssetPath(projectPath, storedPath);
+    if (std::filesystem::is_regular_file(resolved, ec)) return resolved;
+    // The last part of the path by hand: a path stored on Windows has to be found on Linux too.
+    const std::string fileName = storedPath.substr(storedPath.find_last_of("/\\") + 1);
+    if (fileName.empty() || fileName == "." || fileName == ".." || !projectPath.has_parent_path()) return {};
+    const auto collected = projectPath.parent_path() / kSamplesFolder / fileName;
+    return std::filesystem::is_regular_file(collected, ec) ? collected.lexically_normal() : std::filesystem::path{};
+}
+
+/// Every place a project file names an audio file: its sources, and the sounds in Arsenal. @p visit answers with the
+/// path to store there instead (the same one, to leave it), and is told whether it is a source.
+template <typename Visit>
+inline void forEachAudioPath(JSON& root, Visit&& visit) {
+    const auto inList = [&visit](JSON& list, const char* key, bool source) {
+        for (size_t i = 0; i < list.size(); ++i) {
+            JSON& entry = list[i];
+            if (!entry.isObject() || !entry.has(key) || !entry[key].isString() || entry[key].asString().empty()) continue;
+            const std::string stored = entry[key].asString();
+            const std::string now = visit(stored, source);
+            if (now != stored) entry.set(key, JSON(now));
+        }
+    };
+    if (root.has("sources") && root["sources"].isArray()) inList(root["sources"], "path", true);
+    if (root.has("arsenal") && root["arsenal"].isObject() && root["arsenal"].has("units") && root["arsenal"]["units"].isArray())
+        inList(root["arsenal"]["units"], "audioClipPath", false);
+}
+
+/// Point every audio path in a loaded project at the file it means, in full. Left as it is when the file is missing.
+/// In full, because the song in memory can be saved somewhere else, where a relative path would mean another file.
+inline void locateAssets(JSON& root, const std::filesystem::path& projectPath) {
+    std::set<std::string> inUse; // the loader keeps one source per path, so two on one file must stay written differently
+    forEachAudioPath(root, [&](const std::string& stored, bool source) {
+        if (source) inUse.insert(stored);
+        return stored;
+    });
+    forEachAudioPath(root, [&](const std::string& stored, bool source) {
+        const auto found = locateAsset(projectPath, stored);
+        if (found.empty() || found == std::filesystem::path(stored)) return stored;
+        std::error_code ec;
+        const std::string whole = std::filesystem::absolute(found, ec).lexically_normal().generic_string();
+        if (ec || (source && !inUse.insert(whole).second && std::filesystem::is_regular_file(resolveProjectAssetPath(projectPath, stored), ec)))
+            return stored;
+        return whole;
+    });
 }
 
 /// The audio files a project's "sources" section points at that exist and can be decoded, resolved the way
@@ -89,8 +146,10 @@ inline std::vector<std::string> listProjectAudioAssets(const std::string& projec
         const std::string& stored = entry["path"].asString();
         if (stored.empty() || stored.size() > kMaxStoredPathBytes)
             continue;
-        const auto resolved = resolveProjectAssetPath(assetRoot, stored);
-        if (isRegularDecodableAsset(resolved))
+        const auto found = locateAsset(assetRoot, stored);
+        std::error_code whole;
+        const auto resolved = std::filesystem::absolute(found, whole).lexically_normal(); // as locateAssets gives the loader
+        if (!found.empty() && !whole && isRegularDecodableAsset(resolved))
             paths.push_back(resolved.string());
     }
     return paths;
