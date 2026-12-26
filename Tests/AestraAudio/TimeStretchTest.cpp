@@ -96,15 +96,64 @@ double deepestHoleDb(const std::vector<float>& x, double hz) {
     const long window = std::lround(std::ceil(0.012 * hz) / hz * kRate), size = static_cast<long>(x.size());
     const long middle = std::lround(std::round(0.2 * hz) / hz * kRate);
     const double usual = energy(x, static_cast<long>(at(0.25)), middle) / static_cast<double>(middle);
-    if (!(usual > 1e-6)) return -200.0; // nothing there at all is the deepest hole
+    if (!(usual > 1e-6) || !std::isfinite(usual)) return -200.0; // nothing there at all is the deepest hole
     double hole = 0.0;
     for (long from = static_cast<long>(at(0.012)); from + window < size; from += 96)
         hole = std::min(hole, 10.0 * std::log10((energy(x, from, window) / static_cast<double>(window) + 1e-12) / usual));
     return hole;
 }
+void stopsInTheMiddle() {
+    // One held note is one piece, however long: closing the app must not wait for all of it.
+    const Sound held(1, [] {
+        std::vector<float> x(at(10.0));
+        for (size_t i = 0; i < x.size(); ++i) x[i] = 0.3f * static_cast<float>(std::sin(2.0 * kPi * 220.0 * static_cast<double>(i) / kRate));
+        return x;
+    }());
+    using Clock = std::chrono::steady_clock;
+    const auto secondsOf = [&](double stopAfter) {
+        std::atomic<bool> closing{false};
+        std::thread closer([&] {
+            if (stopAfter > 0.0) std::this_thread::sleep_for(std::chrono::duration<double>(stopAfter)), closing = true;
+        });
+        const auto from = Clock::now();
+        const bool gaveUp = stretchKeepingPitch(held, at(12.5), kRate, &closing).empty();
+        const double took = std::chrono::duration<double>(Clock::now() - from).count();
+        closer.join();
+        return std::pair<bool, double>{gaveUp, took};
+    };
+    const double whole = secondsOf(0.0).second;
+    double latest = 0.0;
+    bool always = true;
+    for (const double part : {0.3, 0.5, 0.7}) {
+        const auto [gaveUp, took] = secondsOf(whole * part);
+        always = always && gaveUp;
+        latest = std::max(latest, took - whole * part);
+    }
+    std::cout << "  a 10 s note takes " << whole << " s; told to stop, it stops within " << latest << " s" << std::endl;
+    check(always && latest < whole * 0.2 + 0.05, "it stops in the middle of a long note");
+}
+
+// ThreadSanitizer makes this some 50 times slower and looks for one thing, two threads on the same memory. Only the stop flag
+// has that, so there only it is run; how the result sounds is measured in every other build.
+#if defined(__SANITIZE_THREAD__)
+constexpr bool kThreadsOnly = true;
+#elif defined(__has_feature)
+#if __has_feature(thread_sanitizer)
+constexpr bool kThreadsOnly = true;
+#else
+constexpr bool kThreadsOnly = false;
+#endif
+#else
+constexpr bool kThreadsOnly = false;
+#endif
 } // namespace
 
 int main() {
+    if (kThreadsOnly) {
+        stopsInTheMiddle();
+        std::cout << (g_failures ? "FAILED" : "TimeStretchTest: the stop flag passed") << std::endl;
+        return g_failures ? 1 : 0;
+    }
     Sound drums = silence(kLength);
     addHits(drums, 0.7f);
     Sound groove = drums; // the same hits over a held note
@@ -213,36 +262,7 @@ int main() {
     std::atomic<bool> stop{true};
     check(stretchKeepingPitch(note, at(3.0), kRate, &stop).empty(), "it gives up when it is told to");
     check(stretchKeepingPitch(note, note[0].size(), kRate, &stop).empty(), "also with nothing to stretch");
-    {
-        // One held note is one piece, however long: closing the app must not wait for all of it.
-        const Sound held(1, [] {
-            std::vector<float> x(at(20.0));
-            for (size_t i = 0; i < x.size(); ++i) x[i] = 0.3f * static_cast<float>(std::sin(2.0 * kPi * 220.0 * static_cast<double>(i) / kRate));
-            return x;
-        }());
-        using Clock = std::chrono::steady_clock;
-        const auto secondsOf = [&](double stopAfter) {
-            std::atomic<bool> closing{false};
-            std::thread closer([&] {
-                if (stopAfter > 0.0) std::this_thread::sleep_for(std::chrono::duration<double>(stopAfter)), closing = true;
-            });
-            const auto from = Clock::now();
-            const bool gaveUp = stretchKeepingPitch(held, at(25.0), kRate, &closing).empty();
-            const double took = std::chrono::duration<double>(Clock::now() - from).count();
-            closer.join();
-            return std::pair<bool, double>{gaveUp, took};
-        };
-        const double whole = secondsOf(0.0).second;
-        double latest = 0.0;
-        bool always = true;
-        for (const double part : {0.3, 0.5, 0.7}) {
-            const auto [gaveUp, took] = secondsOf(whole * part);
-            always = always && gaveUp;
-            latest = std::max(latest, took - whole * part);
-        }
-        std::cout << "  a 20 s note takes " << whole << " s; told to stop, it stops within " << latest << " s" << std::endl;
-        check(always && latest < whole * 0.2 + 0.05, "it stops in the middle of a long note");
-    }
+    stopsInTheMiddle();
 
     std::cout << (g_failures ? "FAILED" : "TimeStretchTest: all checks passed") << std::endl;
     return g_failures ? 1 : 0;

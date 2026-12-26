@@ -225,8 +225,7 @@ add_executable(TimeStretchTest AestraAudio/TimeStretchTest.cpp)
 target_link_libraries(TimeStretchTest PRIVATE AestraAudioCore)
 target_include_directories(TimeStretchTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
 add_test(NAME TimeStretchTest COMMAND TimeStretchTest)
-# Seconds natively; ThreadSanitizer needed more than the 120 it had.
-set_tests_properties(TimeStretchTest PROPERTIES TIMEOUT 400 LABELS "audio;dsp;contract:core")
+set_tests_properties(TimeStretchTest PROPERTIES TIMEOUT 300 LABELS "audio;dsp;contract:core")
 
 # The timeline tools: Stretch keeps the audio and the far end, Slip keeps the clip, Brush never overlaps.
 add_executable(ClipToolsTest AestraAudio/ClipToolsTest.cpp)
