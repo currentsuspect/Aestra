@@ -85,6 +85,18 @@ double dirtDb(const std::vector<float>& x, double hz) {
     }
     return 10.0 * std::log10(std::max(left, 1e-12) / all);
 }
+
+// The deepest hole in a held sound against its own middle, from just after its start to its last moment. The recording takes over
+// from the stretched sound at both ends; two waves that do not line up cancel there.
+double deepestHoleDb(const std::vector<float>& x, double hz) {
+    const long window = std::lround(std::ceil(0.012 * hz) / hz * kRate), size = static_cast<long>(x.size());
+    const long middle = std::lround(std::round(0.2 * hz) / hz * kRate);
+    const double usual = energy(x, static_cast<long>(at(0.25)), middle) / static_cast<double>(middle);
+    double hole = 0.0;
+    for (long from = static_cast<long>(at(0.012)); from + window < size; from += 96)
+        hole = std::min(hole, 10.0 * std::log10((energy(x, from, window) / static_cast<double>(window) + 1e-12) / usual));
+    return hole;
+}
 } // namespace
 
 int main() {
@@ -131,6 +143,21 @@ int main() {
         for (size_t i = 0; i < mixed[0].size(); ++i) apart = std::max(apart, std::abs(static_cast<double>(mixed[0][i]) - mixed[1][i]));
         std::cout << "  sides differ by " << apart << std::endl;
         check(apart < 1.0e-4, "two equal sides stay equal" + by);
+    }
+
+    for (const double ratio : {0.667, 1.25}) {
+        double deepest = 0.0, sum = 0.0;
+        int count = 0;
+        for (const int harmonics : {1, 8})
+            for (double hz = 82.4; hz < 900.0; hz *= 1.3, ++count) {
+                Sound held = silence(1.0);
+                for (int h = 1; h <= harmonics; ++h) addTone(held, hz * h, 0.25f / static_cast<float>(h));
+                const double hole = deepestHoleDb(stretched(held, ratio)[0], hz);
+                deepest = std::min(deepest, hole);
+                sum += hole;
+            }
+        std::cout << "  held notes (" << ratio << "): deepest hole " << deepest << " dB, usually " << sum / count << " dB" << std::endl;
+        check(deepest > -3.0 && sum / count > -1.5, "no hole where the recording and the stretched sound meet");
     }
 
     check(stretched(groove, 1.25) == stretched(groove, 1.25), "the same recording always gives the same sound");

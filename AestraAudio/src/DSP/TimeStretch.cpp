@@ -38,6 +38,7 @@ constexpr double kHitFade = 0.003;
 constexpr double kToneBlock = 0.12, kShortestBlock = 0.03;
 constexpr double kShortestTone = 0.10;
 constexpr double kToneHead = 0.03, kToneHeadFade = 0.015;
+constexpr double kJoinSearch = 0.0065; // half a period of the lowest notes, so their waves can be laid on top of each other
 constexpr double kLoopEnd = 0.01; // the last moments are the recording too, so a loop still meets its own beginning
 constexpr double kToneFadeIn = 0.003, kToneFadeOut = 0.025; // in before the hit is there: a slower one softens it
 
@@ -270,6 +271,29 @@ bool stretchTone(const Sound& in, Sound& out, double rate, double blockSeconds) 
     return stretcher.exact(in, static_cast<int>(in[0].size()), out, static_cast<int>(out[0].size()));
 }
 
+// Going from the recording to the stretched sound, or back: how alike the two are over the join. Two waves that do not line
+// up cancel a little halfway through, and the note would dip there.
+struct Join {
+    double alike = 1.0;
+    // What to multiply the mix by, so that it is as loud as the two it is made of. @p recorded: the recording's share.
+    float level(float recorded) const {
+        const double a = recorded, b = 1.0 - a;
+        return static_cast<float>(1.0 / std::sqrt(std::max(0.12, a * a + b * b + 2.0 * a * b * alike)));
+    }
+};
+
+Join compare(const Sound& recording, long from, const Sound& stretched, long at, long count) {
+    double both = 0.0, one = 1.0e-12, other = 1.0e-12;
+    for (size_t c = 0; c < recording.size(); ++c)
+        for (long i = 0; i < count; ++i) {
+            const long k = from + i, m = at + i;
+            if (k < 0 || m < 0 || k >= static_cast<long>(recording[c].size()) || m >= static_cast<long>(stretched[c].size())) continue;
+            const double a = recording[c][static_cast<size_t>(k)], b = stretched[c][static_cast<size_t>(m)];
+            both += a * b, one += a * a, other += b * b;
+        }
+    return {both / std::sqrt(one * other)};
+}
+
 // What rings, begun again at every strong start in the recording: a long window would otherwise spread each new chord back
 // over the one before it.
 bool addRinging(const Sound& in, const std::vector<long>& onsets, Sound& out, double rate, const std::atomic<bool>* stop) {
@@ -291,8 +315,13 @@ bool addRinging(const Sound& in, const std::vector<long>& onsets, Sound& out, do
         const long made = outTo - outFrom + (last ? 0 : fadeOut);
         if (made <= 0) continue;
         // The piece goes on a little under the next one. What it goes on with is its own end mirrored, never the next start.
-        const long needed = std::max(1L, std::lround(static_cast<double>(made) * static_cast<double>(had) / static_cast<double>(room)));
-        Sound piece(in.size(), Channel(static_cast<size_t>(needed))), longer(in.size(), Channel(static_cast<size_t>(made)));
+        const long head = std::min(samples(kToneHead, rate), had / 2), headFade = samples(kToneHeadFade, rate), end = samples(kLoopEnd, rate);
+        const bool endsRecorded = last && had > head + 2 * headFade + end;
+        // Room to slide the stretched sound under the recording. A short last piece has none: it must end where it ends.
+        const long slide = last && !endsRecorded ? 0 : std::min(samples(kJoinSearch, rate), head);
+        const long stretchedTo = made + slide;
+        const long needed = std::max(1L, std::lround(static_cast<double>(stretchedTo) * static_cast<double>(had) / static_cast<double>(room)));
+        Sound piece(in.size(), Channel(static_cast<size_t>(needed))), longer(in.size(), Channel(static_cast<size_t>(stretchedTo)));
         for (size_t c = 0; c < in.size(); ++c)
             for (long i = 0; i < needed; ++i) {
                 const long turn = i % (2 * had), k = turn < had ? turn : 2 * had - 1 - turn;
@@ -303,18 +332,25 @@ bool addRinging(const Sound& in, const std::vector<long>& onsets, Sound& out, do
             !stretchTone(piece, longer, rate, kShortestBlock * 0.25))
             return false;
 
-        const long head = std::min(samples(kToneHead, rate), had / 2), headFade = samples(kToneHeadFade, rate), end = samples(kLoopEnd, rate);
+        // Where the stretched sound lies best under the recording it takes over from.
+        long shift = 0;
+        Join start = compare(in, from + head, longer, head, headFade);
+        for (long by = -slide; by <= slide; ++by) {
+            const Join here = compare(in, from + head, longer, head + by, headFade);
+            if (here.alike > start.alike + 1.0e-6) start = here, shift = by;
+        }
+        const Join finish = endsRecorded ? compare(in, length - end - headFade, longer, made - end - headFade + shift, headFade) : Join{};
         for (size_t c = 0; c < in.size(); ++c)
             for (long i = 0; i < std::min(made, outLength - outFrom); ++i) {
-                float value = longer[c][static_cast<size_t>(i)];
+                float value = longer[c][static_cast<size_t>(std::clamp(i + shift, 0L, stretchedTo - 1))];
                 if (i < head + headFade && from + i < length) {
                     const float recorded = i < head ? 1.0f : 1.0f - static_cast<float>(i - head) / static_cast<float>(headFade);
-                    value += recorded * (in[c][static_cast<size_t>(from + i)] - value);
+                    value = (value + recorded * (in[c][static_cast<size_t>(from + i)] - value)) * start.level(recorded);
                 }
                 const long left = made - 1 - i;
-                if (last && left < end + headFade && had > head + 2 * headFade + end) {
+                if (endsRecorded && left < end + headFade) {
                     const float recorded = left < end ? 1.0f : 1.0f - static_cast<float>(left - end) / static_cast<float>(headFade);
-                    value += recorded * (in[c][static_cast<size_t>(length - 1 - left)] - value);
+                    value = (value + recorded * (in[c][static_cast<size_t>(length - 1 - left)] - value)) * finish.level(recorded);
                 }
                 double gain = 1.0;
                 if (!first && i < fadeIn) gain = std::sin(kPi / 2.0 * (static_cast<double>(i) + 0.5) / static_cast<double>(fadeIn));
