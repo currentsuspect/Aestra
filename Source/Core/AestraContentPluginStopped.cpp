@@ -78,7 +78,11 @@ void AestraContent::updateStoppedPlugins(double dt) {
     std::vector<std::weak_ptr<IPluginInstance>> listed;
     for (const auto& s : stopped) {
         const bool known = contains(m_stoppedTold, s.plugin);
-        if (!known) m_stoppedTold.push_back(s.plugin);
+        if (!known) {
+            m_stoppedTold.push_back(s.plugin);
+            // What the plugin drew died with it: its window is an empty frame, often right over the slot's Restart.
+            if (m_pluginController) m_pluginController->closeEditorsOf(s.plugin);
+        }
         if (known && !contains(m_stoppedOnToast, s.plugin)) continue;
         names.push_back({s.plugin->getInfo().name, s.channel ? s.channel->getName() : std::string{}});
         listed.push_back(s.plugin);
