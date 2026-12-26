@@ -137,8 +137,10 @@ public:
     void setPlatformBridge(AestraUI::NUIPlatformBridge* bridge);
     bool handleKeyEvent(const AestraUI::NUIKeyEvent& event);
     
-private:
+    /// The - and + beside the length. Shorter always works: notes past the end are kept, unheard, until it is long enough again.
     void adjustPatternLengthBars(int barsDelta);
+
+private:
     void rebuildPatternSwitcher();
     void rebuildUnitSwitcher();
     void updateGhostChannels();

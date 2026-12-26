@@ -12,6 +12,7 @@
 // are verified by build + code review; the assertions here pin the bounds
 // math that the render-time fixes depend on.
 
+#include "Models/ProjectReset.h"
 #include "AudioClipEditorPanel.h"
 #include "ClipPiecesView.h"
 #include "NUIButton.h"
@@ -417,6 +418,46 @@ void testAddedSoundIsRevealed() {
     expect(row.bottom() <= viewport.bottom() + 1.0f, "the added row is out of view below the rack");
 }
 
+// A list scrolled down that gets much shorter shows what is left. A new song after a long one had its first sound above the
+// top of the list, out of sight, with only the "Drums 1" header left (owner, 26 Dec 2026).
+void testShorterListIsInView() {
+    std::cout << "[PanelResizeLayoutTest] shorter list after a long scrolled one...\n";
+    auto tm = std::make_shared<Aestra::Audio::TrackManager>();
+    auto& units = tm->getUnitManager();
+    ArsenalPanel panel(tm);
+    panel.setBounds({0.0f, 0.0f, 520.0f, 360.0f});
+    const auto container = panel.getContent();
+    expect(container != nullptr, "the Arsenal has no list container");
+    if (!container) return;
+    const auto firstRowTop = [&] {
+        for (const auto& child : container->getChildren())
+            if (auto* row = dynamic_cast<AestraUI::UnitRow*>(child.get())) return row->getBounds().y;
+        return -1.0e6f;
+    };
+    const auto fillAndScrollDown = [&] {
+        for (int i = 0; i < 12; ++i) units.createUnit("Audio " + std::to_string(i), Aestra::Audio::UnitGroup::Audio);
+        panel.refreshUnits();
+        units.createUnit("Last", Aestra::Audio::UnitGroup::Audio);
+        panel.refreshUnits(); // one more: the list goes down to it
+        for (int frame = 0; frame < 60; ++frame) panel.onUpdate(0.05);
+        expect(firstRowTop() < container->getBounds().y, "premise: the list is scrolled down");
+    };
+
+    fillAndScrollDown();
+    Aestra::Audio::clearProjectContent(*tm);
+    panel.resetToDefault();
+    expect(firstRowTop() > container->getBounds().y, "a new song's first sound is in view at once");
+    for (int frame = 0; frame < 5; ++frame) panel.onUpdate(0.05);
+    expect(firstRowTop() > container->getBounds().y, "and stays there");
+
+    fillAndScrollDown();
+    const auto ids = units.getAllUnitIDs();
+    for (size_t i = 1; i < ids.size(); ++i) units.removeUnit(ids[i]);
+    panel.refreshUnits();
+    for (int frame = 0; frame < 5; ++frame) panel.onUpdate(0.05);
+    expect(firstRowTop() > container->getBounds().y, "the one sound left after deleting the others is in view");
+}
+
 // Clip Editor output "+ Add Channel": create the mixer channel, route this clip's
 // source to it, and show it as the output immediately.
 void testAddChannelAndRouteOutput() {
@@ -470,6 +511,7 @@ int main() {
     testStretchToTargetFitRow();
     testAddChannelAndRouteOutput();
     testAddedSoundIsRevealed();
+    testShorterListIsInView();
     testSendToArsenalAfterReload();
     testClipEditorSelectAllPieces();
 

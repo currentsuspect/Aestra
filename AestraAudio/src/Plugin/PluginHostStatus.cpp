@@ -11,6 +11,9 @@
 #else
 #include <unistd.h>
 #endif
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
 
 namespace Aestra {
 namespace Audio {
@@ -51,6 +54,14 @@ std::string defaultExternalPluginHostPath() {
     const DWORD len = GetModuleFileNameA(nullptr, exePath, MAX_PATH);
     if (len > 0 && len < MAX_PATH) {
         return (std::filesystem::path(exePath).parent_path() / "AestraPluginHost.exe").string();
+    }
+#elif defined(__APPLE__)
+    char exePath[4096] = {}; // no /proc there
+    uint32_t size = sizeof(exePath);
+    if (_NSGetExecutablePath(exePath, &size) == 0) {
+        std::error_code ec;
+        const auto real = std::filesystem::canonical(exePath, ec);
+        return ((ec ? std::filesystem::path(exePath) : real).parent_path() / "AestraPluginHost").string();
     }
 #else
     char exePath[4096] = {};

@@ -263,6 +263,7 @@ void ArsenalPanel::resetToDefault() {
         m_selectionModel->clear(Reason::Command);
     ensureDefaultPattern();
     if (m_trackManager) ensureDefaultUnit();
+    m_scrollY = m_targetScrollY = 0.0f; // the last song's scroll is not this one's
     refreshUnits();
 }
 
