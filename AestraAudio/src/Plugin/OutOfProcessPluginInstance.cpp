@@ -1236,7 +1236,8 @@ bool OutOfProcessPluginInstance::sendCommandLocked(const std::string& command, s
     while (m_owedReplies > 0) {
         const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
         const auto slice = cancelled ? std::min(left, std::chrono::milliseconds(100)) : left;
-        // Half a reply at the deadline is kept: it is owed like a whole one, and the next command reads the rest and drops it.
+        // Half a reply at a short deadline is kept: it is owed like a whole one, and the next command reads the rest and drops
+        // it. A helper stuck half-way through a line for longer is broken, and its channel is not used again.
         if (m_process->readLine(localResponse, std::max(slice, std::chrono::milliseconds(0)), true)) {
             --m_owedReplies;
             continue;
@@ -1245,8 +1246,10 @@ bool OutOfProcessPluginInstance::sendCommandLocked(const std::string& command, s
             markCrashed();
             return false;
         }
-        const bool expired = std::chrono::steady_clock::now() >= deadline;
-        if (expired || !cancelled || cancelled() || !m_process->isRunning()) {
+        // Without a hook to ask, that wait was all the time there was (rounded down, so the clock can be just short of it).
+        const bool expired = !cancelled || std::chrono::steady_clock::now() >= deadline;
+        if (expired && timeout >= std::chrono::seconds(1) && m_process->abandonHalfReply()) markCrashed();
+        if (expired || cancelled() || !m_process->isRunning()) {
             return false;
         }
     }

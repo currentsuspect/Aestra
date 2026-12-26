@@ -84,6 +84,8 @@ public:
     // helper answers every command with one line, in order, so it counts the replies
     // still owed and drops them before it reads its own.
     bool framingLost() const { return m_framingLost; }
+    /// Gives up on a reply of which only a part came. @return false when there is no such part.
+    bool abandonHalfReply() { return !m_readCarry.empty() && (m_framingLost = true); }
 
     /// How many times the reply pipe was read. A reply costs a read or two however long it is; the test that
     /// pins this is ClapSandboxParamsTest (one read per byte made a hex block reply cost about 4,100).
