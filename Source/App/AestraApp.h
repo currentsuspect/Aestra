@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../Core/AuditionAlbumsHooks.h"
+
 #include "../Core/TransportSeek.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "../Core/UIState.h"
@@ -288,6 +290,7 @@ private:
     void wireVersionsPanel(Aestra::Audio::TakesPanel& panel);
     void refreshVersionChip();
     void wireAudition();
+    Aestra::AuditionAlbumsHooks albumsHooks(); ///< AlbumsWiring.cpp
     void stopBounceWorker(); ///< cancel and join the Audition bounce worker, if any
     void ensureMuseRenderOffload();  ///< the snapshot runner exists with or without a Muse socket (Bounce in Place uses it)
     void installClipJobs();          ///< FD-105 / FD-106: Denoise and Bounce in Place off the UI thread (AestraAppClipJobs.cpp)

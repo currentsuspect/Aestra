@@ -309,6 +309,7 @@ void AestraApp::wireAudition() {
         });
         return job;
     };
+    hooks.albums = albumsHooks(); // AlbumsWiring.cpp
     m_content->setAuditionHooks(std::move(hooks));
     // Input is held while a bounce is rendering the live song (and released on the frame its result lands), and while a
     // project opens behind the loading screen (openProjectWithProgress).

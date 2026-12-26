@@ -164,6 +164,7 @@ void AestraContent::applyAuditionHooks() {
     m_auditionPanel->setLibraryFile(m_auditionHooks.libraryFile);
     m_auditionPanel->setOnImportReference(m_auditionHooks.importReference);
     m_auditionPanel->setOnBounceNow(m_auditionHooks.bounceNow);
+    m_auditionPanel->setAlbumsHooks(m_auditionHooks.albums);
     m_auditionPanel->refresh();
 }
 

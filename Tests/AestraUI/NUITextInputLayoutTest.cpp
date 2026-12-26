@@ -16,6 +16,7 @@
 #include <cassert>
 #include <iostream>
 #include <string>
+#include <vector>
 
 using namespace AestraUI;
 
@@ -47,6 +48,20 @@ public:
     }
 
     const std::vector<TextLine>& getLayoutLines() const { return layoutLines_; }
+
+    /// Lays the text out with every byte 10 px wide and breaks it at the box's width, as a render does.
+    void layOutPage() {
+        updateTextLayout();
+        for (auto& line : layoutLines_) {
+            line.charX.clear();
+            for (int i = line.startIndex; i <= line.endIndex; ++i) line.charX.push_back(10.0f * static_cast<float>(i - line.startIndex));
+            line.height = 10.0f;
+        }
+        wrapLines();
+    }
+    void callKeepCaretInView() { keepCaretInView(); }
+    bool callScrollPage(float wheel) { return scrollPage(wheel); }
+    float scrolled() const { return pageScroll(); }
 
     // Inject synthetic line heights for hit-testing tests (avoids renderer dependency)
     void injectLineHeights(float height) {
@@ -323,6 +338,76 @@ static void test_blink_timer_is_per_instance() {
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// A page of text: notes, lyrics
+// ---------------------------------------------------------------------------
+/// Ten characters wide.
+static void makePage(TestableTextInput& page, float height) {
+    page.setMultiline(true);
+    page.setPadding(5.0f);
+    page.setBounds(NUIRect(0, 0, 110, height));
+}
+
+static void test_page_wraps_between_words() {
+    const std::string text = "side one is slow\n\nabcdefghijklmno";
+    TestableTextInput page(text);
+    makePage(page, 400);
+    page.layOutPage();
+    std::vector<std::string> shown;
+    for (const auto& l : page.getLayoutLines()) shown.push_back(text.substr(l.startIndex, l.endIndex - l.startIndex));
+    const std::vector<std::string> wanted{"side one ", "is slow", "", "abcdefghij", "klmno"};
+    ASSERT(shown == wanted, "lines break between words, blank lines stay, a word too long is broken");
+    for (const auto& l : page.getLayoutLines())
+        ASSERT(static_cast<int>(l.charX.size()) == l.endIndex - l.startIndex + 1 && l.charX[0] == 0.0f, "each line is measured from its own start");
+    PASS("a page wraps between words");
+}
+
+static void test_page_keeps_letters_whole() {
+    TestableTextInput page("aaaaaaaaa\xc3\xa9\xc3\xa9\xc3\xa9");
+    makePage(page, 400);
+    page.layOutPage();
+    ASSERT(page.getLayoutLines().size() == 2 && page.getLayoutLines()[0].endIndex == 9, "a letter of two bytes is never cut in half");
+    PASS("a page keeps its letters whole");
+}
+
+static void test_page_starts_at_the_top() {
+    TestableTextInput page("hi");
+    makePage(page, 400);
+    page.layOutPage();
+    ASSERT(page.callGetLineRenderY(page.getLayoutLines()[0]) == 5.0f, "one line sits at the top of a page, not in its middle");
+    PASS("a page starts at the top");
+}
+
+static void test_page_caret_at_a_wrap() {
+    TestableTextInput page("side one is slow");
+    makePage(page, 400);
+    page.layOutPage();
+    ASSERT(page.callFindLineForCaret(8) == 0 && page.callFindLineForCaret(9) == 1, "the place where a line wraps is the next line's start");
+    const auto& first = page.getLayoutLines()[0];
+    const int clicked = page.callGetCharacterIndexAtPosition(NUIPoint(108, page.callGetLineRenderY(first) + 2));
+    ASSERT(page.callFindLineForCaret(clicked) == 0, "a click past the end of a wrapped line stays on that line");
+    PASS("the caret at a wrap");
+}
+
+static void test_page_scrolls() {
+    TestableTextInput page("a\nb\nc\nd\ne\nf\ng\nh");
+    makePage(page, 60);
+    page.layOutPage();
+    ASSERT(page.callScrollPage(-1.0f) && page.scrolled() > 0.0f, "the wheel moves a long page");
+    page.callScrollPage(-100.0f);
+    const auto& last = page.getLayoutLines().back();
+    ASSERT(page.callGetLineRenderY(last) + last.height <= 55.5f, "to its last line and no further");
+    page.setFocused(true);
+    page.setCaretPosition(0);
+    page.callKeepCaretInView();
+    ASSERT(page.scrolled() == 0.0f, "it follows the caret back up");
+    TestableTextInput note("a");
+    makePage(note, 60);
+    note.layOutPage();
+    ASSERT(!note.callScrollPage(-1.0f), "a page that all shows leaves the wheel alone");
+    PASS("a page scrolls");
+}
+
 int main() {
     std::cout << "========================================\n";
     std::cout << "  NUITextInput Layout Regression Tests\n";
@@ -343,6 +428,11 @@ int main() {
     test_justification_offset_never_negative_when_overflowing();
     test_justification_offset_empty_line();
     test_blink_timer_is_per_instance();
+    test_page_wraps_between_words();
+    test_page_keeps_letters_whole();
+    test_page_starts_at_the_top();
+    test_page_caret_at_a_wrap();
+    test_page_scrolls();
 
     std::cout << "\n========================================\n";
     if (testsFailed == 0) {

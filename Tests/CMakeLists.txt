@@ -789,10 +789,41 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/AlbumModelTest.cpp")
     target_include_directories(AlbumLinksTest PRIVATE ${AESTRA_ALBUM_TEST_INCLUDES})
     add_test(NAME AlbumLinksTest COMMAND AlbumLinksTest)
     set_tests_properties(AlbumLinksTest PROPERTIES LABELS "integration;audition;albums;contract:durability")
+
+    # The Albums page below the screen: the list of albums, making one, adding songs, and the songs on none
+    add_executable(AlbumShelfTest
+        Integration/AlbumShelfTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumShelf.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumModel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumLinks.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/TakeManager.cpp
+    )
+    target_link_libraries(AlbumShelfTest PRIVATE AestraAudio)
+    target_include_directories(AlbumShelfTest PRIVATE ${AESTRA_ALBUM_TEST_INCLUDES})
+    add_test(NAME AlbumShelfTest COMMAND AlbumShelfTest)
+    set_tests_properties(AlbumShelfTest PROPERTIES LABELS "integration;audition;albums;contract:durability")
+
+    # An album's page below the screen: its rows, its changes, and songs whose files moved
+    add_executable(AlbumViewTest
+        Integration/AlbumViewTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumView.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumShelf.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumModel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AlbumLinks.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/TakeManager.cpp
+    )
+    target_link_libraries(AlbumViewTest PRIVATE AestraAudio)
+    target_include_directories(AlbumViewTest PRIVATE ${AESTRA_ALBUM_TEST_INCLUDES})
+    add_test(NAME AlbumViewTest COMMAND AlbumViewTest)
+    set_tests_properties(AlbumViewTest PROPERTIES LABELS "integration;audition;albums;contract:durability")
     if(MSVC)
         # The tests name folders and songs in Spanish and Japanese; read the sources as UTF-8.
         target_compile_options(AlbumModelTest PRIVATE /utf-8)
         target_compile_options(AlbumLinksTest PRIVATE /utf-8)
+        target_compile_options(AlbumShelfTest PRIVATE /utf-8)
+        target_compile_options(AlbumViewTest PRIVATE /utf-8)
     endif()
 endif()
 
@@ -4798,6 +4829,24 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(AuditionHubLayoutTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
 endif()
 
+# The album pages: the shelf, New album and one album's page (24 Dec 2026)
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(AuditionAlbumsLayoutTest AestraUI_Core)
+    add_executable(AuditionAlbumsLayoutTest AestraUI/AuditionAlbumsLayoutTest.cpp)
+    target_link_libraries(AuditionAlbumsLayoutTest PRIVATE AestraUI_Core)
+    target_include_directories(AuditionAlbumsLayoutTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Panels
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME AuditionAlbumsLayoutTest COMMAND AuditionAlbumsLayoutTest)
+    set_tests_properties(AuditionAlbumsLayoutTest PROPERTIES LABELS "ui;interaction;regression;contract:application")
+endif()
+
 # The Audition hub's bounce tile: "Bouncing..." on screen before the render, then what happened (owner, 2026-11-08).
 add_executable(AuditionBounceTileTest AestraUI/AuditionBounceTileTest.cpp)
 add_test(NAME AuditionBounceTileTest COMMAND AuditionBounceTileTest)
@@ -6474,6 +6523,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         ArsenalSoundSetTest
         VersionsTimelineTest
         AuditionHubLayoutTest
+        AuditionAlbumsLayoutTest
         ArsenalKitTest
         UIMixerPanelGroupingTest
         PluginRackBindingLifecycleTest

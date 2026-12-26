@@ -139,6 +139,8 @@ public:
 
     /// Add a file to the queue
     void addToQueue(const std::string& filePath, bool isReference = false);
+    /// The same, called what the caller calls it: a bounce's file name says nothing about the song.
+    void addToQueue(const std::string& filePath, const std::string& title, const std::string& artist);
 
     /// Add a timeline track to the queue (renders to temp file)
     void addTimelineTrack(uint32_t trackId, const std::string& trackName);
@@ -283,6 +285,7 @@ public:
     void setReferenceGainDb(float db) { m_referenceGain.store(dbToGain(db)); }
 
 private:
+    void enqueue(AuditionQueueItem item); ///< the end of every addToQueue: into the queue, tell the page, load the first
     void loadCurrentTrack(bool startPlayback);
     /// Internal: queue decode and publish track. Caller must NOT hold m_queueMutex.
     void loadCurrentTrackImpl(const std::string& filePath, double lastPosition, bool isTimeline,

@@ -71,6 +71,20 @@ void AuditionEngine::addToQueue(const std::string& filePath, bool isReference) {
         }
     }
 
+    enqueue(std::move(item));
+}
+
+void AuditionEngine::addToQueue(const std::string& filePath, const std::string& title, const std::string& artist) {
+    AuditionQueueItem item;
+    item.id = std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+    item.filePath = filePath;
+    item.durationSeconds = MetadataParser::parse(filePath).durationSeconds;
+    item.title = title;
+    item.artist = artist;
+    enqueue(std::move(item));
+}
+
+void AuditionEngine::enqueue(AuditionQueueItem item) {
     // Only hold the lock for queue mutation
     bool shouldPreload = false;
     std::function<void()> onQueueUpdated;

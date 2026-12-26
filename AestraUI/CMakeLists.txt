@@ -61,6 +61,7 @@ set(AESTRAUI_CORE_SOURCES
     Base/NUISlider.cpp
     Base/NUITextInput.h
     Base/NUITextInput.cpp
+    Base/NUITextInputPage.cpp
     Base/NUILabel.h
     Base/NUILabel.cpp
     Base/NUIProgressBar.h

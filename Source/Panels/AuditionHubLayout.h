@@ -17,8 +17,8 @@ namespace Aestra {
  * without a window.
  */
 struct AuditionHubLayout {
-    enum class Page { Home, Project, References, Queue, Search, Item };  // Item is a page of one thing, reached from a tile; it has no nav entry
-    static constexpr int kPages = 5;  ///< pages in the navigation
+    enum class Page { Home, Project, Albums, References, Queue, Search, Item };  // Item is a page of one thing, reached from a tile; it has no nav entry
+    static constexpr int kPages = 6;  ///< pages in the navigation
 
     static constexpr float kNavW = 232.0f;
     static constexpr float kPlayerH = 88.0f;
