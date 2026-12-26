@@ -263,7 +263,7 @@ AestraContent::~AestraContent() {
     // TrackManager may be shared outside this component; clear the stored owner callbacks before member teardown.
     if (m_trackManager) {
         m_trackManager->setStopPreviewCallback(nullptr);
-        m_trackManager->setOnTakeCommitted(nullptr);
+        releaseRecordCallbacks();
     }
 
     // Cancel any running plugin scan, wake pending approvals, and join the
@@ -737,7 +737,7 @@ void AestraContent::setupTransportBar() {
         const bool isRecordArmed = m_trackManager->isRecordArmed();
         // Nothing to record on: say so and don't arm. Arming first would set the record-armed flag with no
         // track to capture, so a later press on a new track would toggle it back off instead of recording.
-        if (recording && !m_trackManager->hasArmedTracks()) {
+        if (recording && !m_trackManager->hasArmedTracks() && !canRecordNotes()) {
             if (m_trackManager->getTrackCount() == 0) {
                 showToast("No tracks: there is nothing to record onto. Add a track and arm it.");
             } else {
@@ -771,7 +771,7 @@ void AestraContent::setupTransportBar() {
     m_transportBar->setOnMetronomeToggle([this](bool enabled) {
         if (m_trackManager) m_trackManager->enableMetronome(enabled);
     });
-    m_transportBar->setOnLoopRecordToggle([this](bool on) { if (m_trackManager) m_trackManager->setLoopRecordEnabled(on); });
+    wireRecordAids();
     m_transportBar->setOnCountInToggle([this](bool enabled) {
         m_countInEnabled = enabled;
         if (!enabled) {
@@ -3752,6 +3752,7 @@ void AestraContent::resetToDefaultProject() {
     // Every caller replaces the project wholesale, so nothing of the old one
     // survives: clips, patterns, Arsenal units, tracks and the undo history
     // (which must go before the channels it refers to, #611).
+    discardNotesTake();
     Aestra::Audio::clearProjectContent(*m_trackManager);
 
     // Recreate the defaults a fresh launch has: one track and its mixer channel, then the Arsenal's
