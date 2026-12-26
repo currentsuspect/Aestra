@@ -735,7 +735,9 @@ std::vector<uint8_t> EffectChain::saveState(const PluginStateCaptureFn* capturer
             m_lastCaptureFailed = true;
             if (slot.lastGoodInstanceId == slot.instanceId)
                 pluginState = slot.lastGoodPluginState;
-        } else if (!pluginState.empty() && !(capturer != nullptr && slot.plugin->isOutOfProcess())) {
+        } else if (!pluginState.empty() && (capturer == nullptr || !slot.plugin->isOutOfProcess() ||
+                                            slot.lastGoodInstanceId != slot.instanceId)) {
+            // Settings captured ahead may be older than the cached ones: they only fill an empty cache.
             slot.lastGoodPluginState = pluginState;
             slot.lastGoodInstanceId = slot.instanceId;
         }
@@ -944,11 +946,13 @@ bool EffectChain::loadState(const std::vector<uint8_t>& state, PluginManager& ma
             }
         }
 
+        std::vector<uint8_t> loaded; // the settings a running plugin took
         if (instance) {
             instance->activate();
 
             at(i).plugin = std::move(instance);
             at(i).clearMissingPlugin();
+            loaded = std::move(pluginState);
         } else {
             // The plugin is unavailable, or its state was unreadable. Retain
             // the record instead of dropping it (#647) — dropping it here is
@@ -986,6 +990,10 @@ bool EffectChain::loadState(const std::vector<uint8_t>& state, PluginManager& ma
         // Automation addressed to a plugin that failed to load has to survive
         // the round trip exactly as the placeholder does (Contract I6).
         at(i).instanceId = resolveSlotIdentity(wireInstanceId, i);
+        // What it was opened with is its last good state: without this, a plugin that crashed before the first save
+        // was saved with no settings at all.
+        at(i).lastGoodInstanceId = loaded.empty() ? 0 : at(i).instanceId;
+        at(i).lastGoodPluginState = std::move(loaded);
         at(i).bypassed.store(bypassed);
         at(i).dryWetMix.store(dryWet);
         at(i).faultState = std::make_shared<EffectSlotFaultState>();

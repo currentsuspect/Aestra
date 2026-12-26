@@ -776,6 +776,14 @@ void unitManagerSaveToJSONUsesCapturerForOutOfProcessPlugin() {
     require(manager.lastCaptureFailed(), "unitManagerCapturer: a capture miss must fail the unit save");
     require(plugin->saveCalls.load(std::memory_order_relaxed) == 0,
             "unitManagerCapturer: a miss must not fall back to calling the plugin inline");
+    // The song was opened with 0A0B, a save got 010203, and then the plugin stops answering.
+    unit->pluginState = {0x0A, 0x0B};
+    require(manager.saveToJSON().toString().find("010203") != std::string::npos, "unitLastGood: a direct save reads it");
+    const auto afterwards = manager.saveToJSON(&missing).toString();
+    require(afterwards.find("010203") != std::string::npos, "unitLastGood: a miss must write the last settings read");
+    unit->plugin = std::make_shared<ScriptedCapturePlugin>("test.unit-other", true);
+    require(manager.saveToJSON(&missing).toString().find("010203") == std::string::npos,
+            "unitLastGood: another plugin must not inherit them");
     std::cout << "PASS: unitManagerSaveToJSONUsesCapturerForOutOfProcessPlugin\n";
 }
 
