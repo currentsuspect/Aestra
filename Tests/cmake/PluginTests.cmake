@@ -1055,6 +1055,19 @@ add_test(NAME SandboxSlowRestoreTest COMMAND SandboxSlowRestoreTest $<TARGET_FIL
 set_tests_properties(SandboxSlowRestoreTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 90
     LABELS "audio;plugins;regression;contract:plugins")
 
+# A plugin that stopped working is noticed while nothing plays, and Restart brings it back as the user had it.
+add_executable(PluginRestartTest AestraAudio/PluginRestartTest.cpp)
+target_include_directories(PluginRestartTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include)
+target_compile_definitions(PluginRestartTest PRIVATE AESTRA_ENABLE_TEST_HOOKS)
+target_link_libraries(PluginRestartTest PRIVATE AestraAudio)
+add_dependencies(PluginRestartTest AestraPluginHost) # the test drives the real helper
+add_test(NAME PluginRestartTest COMMAND PluginRestartTest $<TARGET_FILE:AestraPluginHost>)
+set_tests_properties(PluginRestartTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
+    LABELS "audio;plugins;regression;contract:plugins")
+
 # A slow plugin's reply is read as soon as the helper sends it, not a Windows timer tick later (#1597).
 add_executable(SandboxReplyWakeTest AestraAudio/SandboxReplyWakeTest.cpp)
 target_include_directories(SandboxReplyWakeTest PRIVATE

@@ -816,6 +816,22 @@ void UnitManager::attachPlugin(UnitID id, const std::string& pluginId, std::shar
     }
 }
 
+void UnitManager::preparePlugins(double sampleRate, uint32_t maxBlockSize) {
+    if (sampleRate <= 0.0 || maxBlockSize == 0) return;
+    setSampleRate(sampleRate);
+    setBlockSize(maxBlockSize);
+    for (auto& [id, unit] : m_units) {
+        if (!unit.plugin) continue;
+        const bool wasActive = unit.plugin->isActive();
+        if (!unit.plugin->initialize(sampleRate, maxBlockSize)) {
+            Log::warning("[UnitManager] " + unit.plugin->getInfo().name + " could not be set up for " +
+                         std::to_string(static_cast<int>(sampleRate)) + " Hz");
+        } else if (wasActive && !unit.plugin->isActive()) {
+            unit.plugin->activate();
+        }
+    }
+}
+
 void UnitManager::setUnitPluginState(UnitID id, const std::vector<uint8_t>& state) {
     if (auto* u = getUnit(id)) {
         u->pluginState = state;
@@ -921,10 +937,13 @@ JSON UnitManager::saveToJSON(const PluginStateCaptureFn* capturer) const {
             const bool haveLastGood = unit->lastGoodFrom.lock() == unit->plugin && !unit->lastGoodState.empty();
             if (capturedOk) {
                 state = std::move(captured);
-                // Settings captured ahead may be older than the cached ones: they only fill an empty cache.
-                if (capturer == nullptr || !unit->plugin->isOutOfProcess() || !haveLastGood) {
+                // Settings read ahead may be older than the cached ones: the newer reading is kept.
+                const bool readAhead = capturer != nullptr && unit->plugin->isOutOfProcess();
+                const uint64_t reading = readAhead ? capturer->reading : nextPluginReading();
+                if (!haveLastGood || reading > unit->lastGoodReading) {
                     unit->lastGoodState = state;
                     unit->lastGoodFrom = unit->plugin;
+                    unit->lastGoodReading = reading;
                 }
             } else {
                 m_lastCaptureFailed = true;

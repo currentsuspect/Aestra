@@ -238,21 +238,8 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
 
     // Wire up precise Hit Test callback logic
     m_window->setHitTestCallback([this](int x, int y) {
-        if (m_customWindow && m_customWindow->getTitleBar()) {
-            // Convert physical pixels (OS) to logical pixels (NUI)
-            float dpi = m_window->getDPIScale();
-            if (dpi <= 0.0f) dpi = 1.0f;
-
-            float lx = static_cast<float>(x) / dpi;
-            float ly = static_cast<float>(y) / dpi;
-            AestraUI::NUIPoint logicPt(lx, ly);
-
-            auto titleBar = m_customWindow->getTitleBar();
-            if (titleBar->isVisible() && titleBar->getBounds().contains(logicPt)) {
-                return titleBar->hitTest(logicPt);
-            }
-        }
-        return Aestra::HitTestResult::Default;
+        auto titleBar = m_customWindow ? m_customWindow->getTitleBar() : nullptr;
+        return titleBar ? titleBar->hitTestWindow(x, y) : Aestra::HitTestResult::Default;
     });
 
     // Connect window and renderer to bridge

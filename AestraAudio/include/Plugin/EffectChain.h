@@ -65,6 +65,7 @@ struct EffectSlot {
     // memoization, hence mutable.
     mutable std::vector<uint8_t> lastGoodPluginState;
     mutable uint64_t lastGoodInstanceId{0};
+    mutable uint64_t lastGoodReading{0}; ///< when it was read (nextPluginReading)
 
     /// RT predicate: is there a plugin to process here? Placeholders answer true.
     bool isEmpty() const { return plugin == nullptr; }
@@ -249,6 +250,17 @@ public:
      * @return true if inserted successfully
      */
     bool insertPlugin(size_t slotIndex, PluginInstancePtr plugin, uint64_t preservedInstanceId = 0);
+
+    /**
+     * @brief Put @p fresh in the place of a crashed plugin, with that plugin's last good settings
+     *
+     * The slot keeps its identity (so its automation), its bypass and its dry/wet.
+     *
+     * @param fresh A new, not yet initialized instance of the same plugin
+     * @return false, with the crashed plugin left in place, when the slot holds no crashed plugin or @p fresh does not
+     *         start or refuses the settings
+     */
+    bool restartPlugin(size_t slotIndex, PluginInstancePtr fresh);
 
     /**
      * @brief Remove plugin from slot

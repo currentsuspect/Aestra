@@ -112,6 +112,8 @@ public:
     void setOnRequestLoadSample(std::function<void(UnitID)> cb) { m_onRequestLoadSample = cb; }
     /// A pad on this row was pressed and released (the "no sound yet" notice asks whether the unit is silent).
     void setOnStepGestureEnd(std::function<void(UnitID)> cb) { m_onStepGestureEnd = std::move(cb); }
+    /// "Restart" was pressed on a unit whose plugin crashed.
+    void setOnRestartPlugin(std::function<void(UnitID)> cb) { m_onRestartPlugin = std::move(cb); }
     /// A unit was just added with "+ Add a sound" (the app hands the keys to the Arsenal so F2 and Delete act on it).
     void setOnUnitAdded(std::function<void(UnitID)> cb) { m_onUnitAdded = std::move(cb); }
     /// True when the unit makes no sound yet (ArsenalEmptyNotice.h defines "empty" per unit type).
@@ -305,6 +307,7 @@ private:
     std::function<void(PatternID, UnitID)> m_onRequestPatternEditor;
     std::function<void(UnitID)> m_onRequestLoadSample;
     std::function<void(UnitID)> m_onStepGestureEnd;
+    std::function<void(UnitID)> m_onRestartPlugin;
     std::function<void(UnitID)> m_onUnitAdded;
     float m_bottomInset = 0.0f;
     AestraUI::NUIRect m_keepClear{};

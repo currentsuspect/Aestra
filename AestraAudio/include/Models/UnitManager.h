@@ -122,6 +122,7 @@ struct UnitInfo {
      *  no longer answers (as EffectChain's lastGoodPluginState). Not part of the song. */
     mutable std::vector<uint8_t> lastGoodState;
     mutable std::weak_ptr<IPluginInstance> lastGoodFrom;
+    mutable uint64_t lastGoodReading{0}; ///< when it was read (nextPluginReading)
 
     /** @brief User-facing unit name. */
     std::string name;
@@ -397,6 +398,9 @@ public:
      * @param plugin Plugin instance to attach.
      */
     void attachPlugin(UnitID id, const std::string& pluginId, std::shared_ptr<IPluginInstance> plugin);
+    /** @brief Put @p fresh (a new, initialized instance of the same plugin) in the place of a unit's crashed plugin, with that
+     *  plugin's last good settings. @return false, with nothing changed, when the plugin has not crashed or @p fresh refuses them. */
+    bool restartPlugin(UnitID id, std::shared_ptr<IPluginInstance> fresh);
     /** @brief Replace the serialized plugin state blob for a unit. */
     void setUnitPluginState(UnitID id, const std::vector<uint8_t>& state);
     /** @brief Capture the current plugin state back into the unit model. */
@@ -465,6 +469,11 @@ private:
     RealtimeSharedSlot<const AudioArsenalSnapshot> m_realtimeSnapshot{std::make_shared<const AudioArsenalSnapshot>()};
 
 public:
+    /// The rate and largest block every instrument is set up for: the ones here now, and the ones added, copied or loaded
+    /// later. Not while audio is running: it sets up each plugin again.
+    void preparePlugins(double sampleRate, uint32_t maxBlockSize);
+    double sampleRate() const { return m_sampleRate.load(std::memory_order_relaxed); }
+    uint32_t blockSize() const { return m_blockSize.load(std::memory_order_relaxed); }
     void setSampleRate(double rate) { m_sampleRate.store(rate, std::memory_order_relaxed); }
     void setBlockSize(uint32_t size) { m_blockSize.store(size, std::memory_order_relaxed); }
 };

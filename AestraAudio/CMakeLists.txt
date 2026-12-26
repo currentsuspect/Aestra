@@ -194,6 +194,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     # Core
     src/Core/AudioEngine.cpp
     src/Core/AudioEngineBlockSplit.cpp
+    src/Core/AudioEnginePlugins.cpp
     src/Core/AudioEngineScheduling.cpp
     src/Core/AudioEngineAudition.cpp
     src/Core/ProjectTempo.cpp
@@ -341,6 +342,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Plugin/SamplerPlugin.cpp
     src/Plugin/KeepLengthCache.cpp
     src/Plugin/EffectChain.cpp
+    src/Plugin/PluginRestart.cpp
     src/CommandManager.cpp
 )
 

@@ -23,6 +23,7 @@ public:
         std::string name;
         bool bypassed{false};
         int slot{-1}; ///< the insert's slot in the channel's chain (rows skip empty slots); -1 when unknown
+        bool stopped{false}; ///< the plugin crashed: its name and dot are amber
     };
 
     UIMixerInsertList() = default;

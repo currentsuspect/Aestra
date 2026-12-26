@@ -737,11 +737,15 @@ std::vector<uint8_t> EffectChain::saveState(const PluginStateCaptureFn* capturer
             m_pluginsNotRead.push_back(info.name); // also when this very save is what marked it crashed
             if (slot.lastGoodInstanceId == slot.instanceId)
                 pluginState = slot.lastGoodPluginState;
-        } else if (!pluginState.empty() && (capturer == nullptr || !slot.plugin->isOutOfProcess() ||
-                                            slot.lastGoodInstanceId != slot.instanceId)) {
-            // Settings captured ahead may be older than the cached ones: they only fill an empty cache.
-            slot.lastGoodPluginState = pluginState;
-            slot.lastGoodInstanceId = slot.instanceId;
+        } else if (!pluginState.empty()) {
+            // Settings read ahead may be older than the cached ones: the newer reading is kept.
+            const bool readAhead = capturer != nullptr && slot.plugin->isOutOfProcess();
+            const uint64_t reading = readAhead ? capturer->reading : nextPluginReading();
+            if (slot.lastGoodInstanceId != slot.instanceId || reading > slot.lastGoodReading) {
+                slot.lastGoodPluginState = pluginState;
+                slot.lastGoodInstanceId = slot.instanceId;
+                slot.lastGoodReading = reading;
+            }
         }
         const bool bypassed = slot.bypassed.load();
         const float dryWet = slot.dryWetMix.load();
@@ -996,6 +1000,7 @@ bool EffectChain::loadState(const std::vector<uint8_t>& state, PluginManager& ma
         // was saved with no settings at all.
         at(i).lastGoodInstanceId = loaded.empty() ? 0 : at(i).instanceId;
         at(i).lastGoodPluginState = std::move(loaded);
+        at(i).lastGoodReading = nextPluginReading();
         at(i).bypassed.store(bypassed);
         at(i).dryWetMix.store(dryWet);
         at(i).faultState = std::make_shared<EffectSlotFaultState>();

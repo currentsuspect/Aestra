@@ -532,4 +532,9 @@ Aestra::HitTestResult NUICustomTitleBar::hitTest(const NUIPoint& point) {
     return Aestra::HitTestResult::Caption;
 }
 
+Aestra::HitTestResult NUICustomTitleBar::hitTestWindow(int x, int y) {
+    const NUIPoint point(static_cast<float>(x), static_cast<float>(y));
+    return isVisible() && getBounds().contains(point) ? hitTest(point) : Aestra::HitTestResult::Default;
+}
+
 } // namespace AestraUI

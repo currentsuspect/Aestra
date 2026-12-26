@@ -321,7 +321,19 @@ void testStopReturnsToLoopTop() {
     require(stopReturnsToTop(ViewFocus::Timeline, true), "a timeline hard stop goes to zero");
 }
 
+// View > Panels. Audition remembers the panels it hides, so a toggle there closed one nobody could see.
+void testPanelsPickedFromTheMenu() {
+    using namespace WorkspaceFocusModel;
+    require(hidesPanels(ViewFocus::Audition) && hidesPanels(ViewFocus::RoutingMap), "Audition and routing hide the panels");
+    require(!hidesPanels(ViewFocus::Arsenal) && !hidesPanels(ViewFocus::Timeline), "Arsenal and Timeline show them");
+    for (const ViewFocus from : {ViewFocus::Audition, ViewFocus::RoutingMap, ViewFocus::Timeline, ViewFocus::Arsenal})
+        for (const bool arsenal : {false, true})
+            require(!hidesPanels(from) || !hidesPanels(homeOfPanel(arsenal)), "a picked panel always lands where it can be seen");
+    require(homeOfPanel(true) == ViewFocus::Arsenal && homeOfPanel(false) == ViewFocus::Timeline, "each to its own workspace");
+}
+
 int main() {
+    testPanelsPickedFromTheMenu();
     testStopReturnsToLoopTop();
     testTabClickPanelRequest();
     testPanelPresence();

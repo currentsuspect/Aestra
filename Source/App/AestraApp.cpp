@@ -588,7 +588,7 @@ std::chrono::seconds AestraApp::resolveAutosaveInterval() {
 }
 
 Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer(std::function<bool()> stopping) {
-    return [this, stopping, patience = AutosavePatience{}](std::string& outData) mutable -> bool {
+    return [this, stopping, patience = std::make_shared<AutosavePatience>()](std::string& outData) -> bool {
         if (!m_content || !m_content->getTrackManager())
             return false;
         // Tempo/playhead are sampled on the model thread inside the final
@@ -608,7 +608,7 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer
             m_content->getTrackManager(), 120.0, 0.0, 0, nullptr,
             [this](std::function<void()> task) { return enqueueMainThreadTask(std::move(task)); },
             std::chrono::seconds(10), sampler, stopping); // stopping: the owner's shutdown runs on the main thread
-        if (!ser.ok || !patience.goAhead(ser.pluginStateCaptureFailed, stopping && stopping()))
+        if (!ser.ok || !patience->goAhead(ser.pluginStateCaptureFailed, stopping && stopping()))
             return false;
         outData = std::move(ser.contents);
         return true;
@@ -1026,28 +1026,7 @@ void AestraApp::buildMenuBar() {
     });
 
     // View Menu
-    menuBar->addItem("View", [this]() {
-        auto menu = std::make_shared<AestraUI::NUIContextMenu>();
-
-        menu->addHeader("Panels");
-        menu->addItem(m_content && m_content->isBrowserVisible() ? "Hide sound browser (F4)" : "Show sound browser (F4)", [this]() { if (m_content) m_content->toggleFileBrowser(); });
-        auto showVersions = std::make_shared<AestraUI::NUIContextMenuItem>("Versions");
-        showVersions->setShortcut("Ctrl+H"); showVersions->setOnClick([this]() { if (m_content) m_content->toggleTakesPanel(); }); menu->addItem(showVersions);
-        menu->addItem("Routing graph", [this]() { if (m_content) m_content->showRoutingGraph(0); });
-        menu->addItem("Gather panels", [this]() { if (m_content) m_content->gatherPanels(); });
-        menu->addItem("Reset panel positions", [this]() { if (m_content) m_content->resetPanelPositions(); });
-        menu->addHeader("Window");
-        menu->addItem(m_windowManager && m_windowManager->isFullScreen() ? "Exit full screen" : "Full screen", [this]() {
-            if (m_windowManager) m_windowManager->toggleFullScreen();
-        });
-        menu->addItem("Performance stats", [this]() {
-            if (auto hud = m_windowManager->getUnifiedHUD()) {
-                hud->setVisible(!hud->isVisible());
-            }
-        });
-
-        m_windowManager->showDropdownMenu(menu, 100.0f);
-    });
+    menuBar->addItem("View", [this]() { openViewMenu(); });
 
     // Help Menu
     menuBar->addItem("Help", [this]() {
@@ -1560,7 +1539,7 @@ void AestraApp::connectAudioToUI() {
 
 void AestraApp::finalizeAudioSetup() {
     bool streamOpened = false; // the deferred open's result, delivered once (Linux opens it off the UI thread)
-    if (m_audioStreamReady || !m_audioController->pollDeferredOpen(streamOpened)) return;
+    if (m_audioStreamReady || !m_audioController->pollDeferredOpen(streamOpened)) return m_audioController->followLiveRate();
     if (streamOpened) {
         // Establish the effective DSP configuration BEFORE the stream starts
         // producing callbacks. This is not merely tidier ordering: setThreadCount
@@ -2510,7 +2489,7 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
                 m_content->getTrackManager()->setModified(false);
                 m_autoSaveManager.markClean();
                 m_journalManager.clearJournal(); // clean save: journal has nothing left to replay
-            }
+            } else m_content->getTrackManager()->markModified(); // autosave tries those plugins again, without waiting for an edit
             syncRecordingProjectPath(m_content, m_documentState.canonicalPath());
             updateWindowTitle();
         } else {

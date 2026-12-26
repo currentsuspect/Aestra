@@ -221,6 +221,9 @@ public:
      * engine unchanged and logs a critical error.
      */
     bool setBufferConfig(uint32_t maxFrames, uint32_t numChannels);
+    /// Every plugin (inserts, instruments) set up for the engine's rate. Stream stopped only. The app names its project: it only feeds graphs.
+    void preparePlugins(uint32_t maxBlockSize = 0); void preparePluginsOf(TrackManager& project, uint32_t maxBlockSize = 0); // 0 = as configured
+    uint32_t getMaxBufferFrames() const { return m_maxBufferFrames.load(std::memory_order_relaxed); }
     /** @brief Set transport running state and mirror it onto the audio command queue. */
     void setTransportPlaying(bool playing) {
         // Update immediately for UI queries, but also enqueue a command so the audio thread
@@ -728,14 +731,11 @@ public:
                     return;
                 }
                 const uint32_t maxBlockSize = prepareConfig->maxBlockSize.load(std::memory_order_relaxed);
-                if (maxBlockSize == 0) {
-                    return;
-                }
-                const double sampleRate =
-                    static_cast<double>(prepareConfig->sampleRate.load(std::memory_order_relaxed));
-                channel.getEffectChain().prepare(sampleRate, maxBlockSize);
+                if (maxBlockSize > 0)
+                    channel.getEffectChain().prepare(prepareConfig->sampleRate.load(std::memory_order_relaxed), maxBlockSize);
             };
             current->setChannelPrepareCallback(prepareChannel);
+            current->getUnitManager().preparePlugins(prepareConfig->sampleRate.load(), prepareConfig->maxBlockSize.load());
             const size_t channelCount = current->getChannelCount();
             for (size_t i = 0; i < channelCount; ++i) {
                 if (auto* channel = current->getChannel(i)) {
