@@ -5,13 +5,13 @@
 #include "AestraJSON.h"
 #include "AestraLog.h"
 #include "AestraPlatform.h"
-#include "ChildProcess.h"
 #include "Plugin/BuiltInPlugins.h"
 #include "Plugin/InternalPluginRegistry.h"
+#include "Plugin/PluginHostStatus.h"
 #include "Plugin/PluginScanProtocol.h"
+#include "PluginHostProcess.h"
 
 #include <algorithm>
-#include <cerrno>
 #include <cctype>
 #include <chrono>
 #include <cstdlib>
@@ -19,22 +19,6 @@
 #include <iterator>
 #include <sstream>
 #include <thread>
-
-#ifndef _WIN32
-#include <fcntl.h>
-#include <signal.h>
-#include <sys/types.h>
-#include <sys/wait.h>
-#include <unistd.h>
-#endif
-
-#ifdef AESTRA_HAS_VST3
-#include "Plugin/VST3Host.h"
-#endif
-
-#ifdef AESTRA_HAS_CLAP
-#include "Plugin/CLAPHost.h"
-#endif
 
 namespace Aestra {
 namespace Audio {
@@ -102,332 +86,63 @@ bool pathIsOrUnder(const std::filesystem::path& path, const std::filesystem::pat
            candidate[base.size()] == '/';
 }
 
-std::string hexEncodeString(const std::string& input) {
-    static constexpr char kHex[] = "0123456789ABCDEF";
-    std::string out;
-    out.reserve(input.size() * 2);
-    for (unsigned char c : input) {
-        out.push_back(kHex[c >> 4]);
-        out.push_back(kHex[c & 0x0F]);
-    }
-    return out;
-}
+/// The plugins in one VST3 or CLAP file, as the helper process sees them. Finding out means running the plugin's own code, and
+/// a plugin that crashes there takes its process with it: so it is never loaded here, on any system, not even when the helper is
+/// missing or got nowhere (nothing external can play without the helper anyway). Such a plugin is left out, with a log line
+/// that names it. Until 0.9.0-beta.1 Windows scanned inside the app, and one bad plugin closed Aestra at every start.
+std::vector<PluginInfo> scanInHelper(PluginFormat format, const std::filesystem::path& path, const std::atomic<bool>& cancelled) {
+    // A first load can be slow: a big sample library, a licence check, a cold disk.
+    constexpr auto kLongestScan = std::chrono::seconds(30);
+    const bool vst3 = format == PluginFormat::VST3;
+    const std::string file = path.string();
+    const auto leaveOut = [&](const std::string& why) {
+        Log::warning("[PluginScanner] Left out " + file + ": " + why);
+        return std::vector<PluginInfo>{};
+    };
+    Log::info("[PluginScanner] Scanning " + file);
+    if (const auto host = externalPluginHostStatus(); host.status != PluginHostStatus::Ok) return leaveOut(host.message);
+    PluginHostProcess helper(defaultExternalPluginHostPath());
+    if (!helper.start()) return leaveOut("the plugin helper did not start");
+    if (!helper.sendLine(std::string("SCANALL ") + (vst3 ? "vst3 " : "clap ") + ScanProtocol::hexEncode(file)))
+        return leaveOut("the plugin helper stopped");
 
-int hexValue(char c) {
-    if (c >= '0' && c <= '9')
-        return c - '0';
-    if (c >= 'a' && c <= 'f')
-        return 10 + c - 'a';
-    if (c >= 'A' && c <= 'F')
-        return 10 + c - 'A';
-    return -1;
-}
-
-std::string hexDecodeString(const std::string& input) {
-    if ((input.size() % 2) != 0) {
-        return {};
+    std::string reply;
+    const auto deadline = std::chrono::steady_clock::now() + kLongestScan;
+    while (!helper.readLine(reply, std::chrono::milliseconds(200), true)) { // a long list can take several rounds
+        if (cancelled.load()) return {};
+        if (!helper.isRunning() || helper.framingLost()) return leaveOut("it crashed while being scanned");
+        if (std::chrono::steady_clock::now() >= deadline) return leaveOut("it did not answer in 30 seconds");
     }
-    std::string out;
-    out.reserve(input.size() / 2);
-    for (size_t i = 0; i < input.size(); i += 2) {
-        const int hi = hexValue(input[i]);
-        const int lo = hexValue(input[i + 1]);
-        if (hi < 0 || lo < 0) {
-            return {};
-        }
-        out.push_back(static_cast<char>((hi << 4) | lo));
-    }
-    return out;
-}
+    if (reply.compare(0, 2, "OK") != 0) return leaveOut("the helper said: " + reply);
+    const std::string payload = reply.size() > 3 ? reply.substr(3) : std::string();
+    if (vst3) return ScanProtocol::decodeRecords(payload, path);
 
-std::string defaultPluginHostPath() {
-    if (const char* env = std::getenv("AESTRA_PLUGIN_HOST_PATH")) {
-        if (*env != '\0') {
-            return env;
-        }
-    }
-#ifndef _WIN32
-    char exePath[4096] = {};
-    const ssize_t len = readlink("/proc/self/exe", exePath, sizeof(exePath) - 1);
-    if (len > 0) {
-        exePath[len] = '\0';
-        return (std::filesystem::path(exePath).parent_path() / "AestraPluginHost").string();
-    }
-#endif
-    return "AestraPluginHost";
-}
-
-#ifndef _WIN32
-class ScopedSigpipeBlock {
-public:
-    ScopedSigpipeBlock() {
-        sigset_t mask;
-        sigemptyset(&mask);
-        sigaddset(&mask, SIGPIPE);
-        m_valid = pthread_sigmask(SIG_BLOCK, &mask, &m_previous) == 0;
-    }
-
-    ~ScopedSigpipeBlock() {
-        if (m_valid) {
-            pthread_sigmask(SIG_SETMASK, &m_previous, nullptr);
-        }
-    }
-
-    bool isValid() const { return m_valid; }
-
-private:
-    sigset_t m_previous {};
-    bool m_valid{false};
-};
-
-bool isSigpipePending() {
-    sigset_t pending;
-    return sigpending(&pending) == 0 && sigismember(&pending, SIGPIPE) == 1;
-}
-
-void consumePendingSigpipe() {
-    sigset_t mask;
-    sigemptyset(&mask);
-    sigaddset(&mask, SIGPIPE);
-    int signal = 0;
-    sigwait(&mask, &signal);
-}
-
-// The write end was made with ChildProcess::noSigpipeOnWrite, which is what keeps a dead helper from killing the app
-// on macOS, where the SIGPIPE goes to the whole process and the block below covers only this thread. The block is
-// what covers Linux.
-bool sendAll(int fd, const std::string& line) {
-    ScopedSigpipeBlock sigpipeBlock;
-    if (!sigpipeBlock.isValid()) {
-        return false;
-    }
-
-    std::string framed = line;
-    framed.push_back('\n');
-    const char* data = framed.data();
-    size_t remaining = framed.size();
-    while (remaining > 0) {
-        const bool sigpipeWasPending = isSigpipePending();
-        const ssize_t written = write(fd, data, remaining);
-        if (written < 0 && errno == EINTR) {
-            continue;
-        }
-        // Only when this write raised one: with noSigpipeOnWrite (macOS) EPIPE comes with no signal, and an
-        // unconditional sigwait would wait for it forever.
-        if (written < 0 && errno == EPIPE && !sigpipeWasPending && isSigpipePending()) {
-            consumePendingSigpipe();
-        }
-        if (written <= 0) {
-            return false;
-        }
-        data += written;
-        remaining -= static_cast<size_t>(written);
-    }
-    return true;
-}
-
-bool readLineWithTimeout(int fd, pid_t pid, std::string& line, std::chrono::milliseconds timeout, bool& childReaped) {
-    line.clear();
-    const auto deadline = std::chrono::steady_clock::now() + timeout;
-    while (std::chrono::steady_clock::now() < deadline) {
-        char ch = '\0';
-        const ssize_t n = read(fd, &ch, 1);
-        if (n == 1) {
-            if (ch == '\n') {
-                return true;
-            }
-            line.push_back(ch);
-            if (line.size() > (1u << 20)) { // a bundle of ~200 plugins answers in about 30 KB
-                return false;
-            }
-        } else {
-            int status = 0;
-            if (waitpid(pid, &status, WNOHANG) == pid) {
-                childReaped = true;
-                return false;
-            }
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        }
-    }
-    return false;
-}
-
-bool waitForChildExit(pid_t pid, int& status, int attempts, std::chrono::milliseconds delay) {
-    for (int i = 0; i < attempts; ++i) {
-        const pid_t waitResult = waitpid(pid, &status, WNOHANG);
-        if (waitResult == pid) {
-            return true;
-        }
-        if (waitResult < 0 && errno == ECHILD) {
-            return true;
-        }
-        if (waitResult < 0 && errno == EINTR) {
-            continue;
-        }
-        std::this_thread::sleep_for(delay);
-    }
-    return false;
-}
-
-void reapChildAfterKill(pid_t pid, int& status) {
-    while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
-    }
-}
-#endif
-
-/// Ask the helper process to scan one VST3 bundle. Loading a bundle keeps it mapped in whoever loaded it, so the
-/// helper does it and exits (the app was holding 40 MB of Surge XT it never used). `helperRan` is false only when
-/// there is no helper to ask; a helper that ran and found nothing, timed out or died means the plugin is skipped, never
-/// that the app loads it itself: that is the point of scanning out of process.
-std::vector<PluginInfo> scanVst3MetadataOutOfProcess(const std::filesystem::path& path, bool& helperRan) {
-    helperRan = false;
-#ifdef _WIN32
-    (void)path;
-    return {};
-#else
-    const std::string hostPath = defaultPluginHostPath();
-    if (access(hostPath.c_str(), X_OK) != 0) {
-        return {};
-    }
-    int inPipe[2] = {-1, -1};
-    int outPipe[2] = {-1, -1};
-    if (pipe(inPipe) != 0 || pipe(outPipe) != 0) {
-        return {};
-    }
-    const pid_t pid = fork();
-    if (pid < 0) {
-        close(inPipe[0]);
-        close(inPipe[1]);
-        close(outPipe[0]);
-        close(outPipe[1]);
-        return {};
-    }
-    if (pid == 0) {
-        dup2(inPipe[0], STDIN_FILENO);
-        dup2(outPipe[1], STDOUT_FILENO);
-        close(inPipe[0]);
-        close(inPipe[1]);
-        close(outPipe[0]);
-        close(outPipe[1]);
-        execl(hostPath.c_str(), hostPath.c_str(), "--stdio", static_cast<char*>(nullptr));
-        _exit(127);
-    }
-    close(inPipe[0]);
-    close(outPipe[1]);
-    ChildProcess::noSigpipeOnWrite(inPipe[1]); // the scan may run on a worker thread: see sendAll
-    fcntl(outPipe[0], F_SETFL, fcntl(outPipe[0], F_GETFL, 0) | O_NONBLOCK);
-    helperRan = true;
-
+    // One record per plugin in the bundle, ';' apart; fields (id,name,vendor,version,features) are hex, ',' apart.
     std::vector<PluginInfo> result;
-    std::string response;
-    bool childReaped = false;
-    // A first load can be slow (big sample libraries); the budget is longer than the CLAP scan's.
-    if (sendAll(inPipe[1], "SCANALL vst3 " + ScanProtocol::hexEncode(path.string())) &&
-        readLineWithTimeout(outPipe[0], pid, response, std::chrono::milliseconds(15000), childReaped) &&
-        response.compare(0, 3, "OK ") == 0) {
-        result = ScanProtocol::decodeRecords(response.substr(3), path);
-    }
-    sendAll(inPipe[1], "EXIT");
-    close(inPipe[1]);
-    close(outPipe[0]);
-    int status = 0;
-    if (!childReaped && !waitForChildExit(pid, status, 10, std::chrono::milliseconds(10))) {
-        if (!(kill(pid, SIGTERM) == 0 && waitForChildExit(pid, status, 10, std::chrono::milliseconds(10)))) {
-            kill(pid, SIGKILL);
-            reapChildAfterKill(pid, status);
-        }
+    std::istringstream records(payload);
+    std::string record;
+    while (std::getline(records, record, ';')) {
+        std::vector<std::string> field;
+        std::istringstream parts(record);
+        std::string part;
+        while (std::getline(parts, part, ',')) field.push_back(ScanProtocol::hexDecode(part));
+        field.resize(std::max<size_t>(field.size(), 5));
+        PluginInfo info;
+        info.id = field[0];
+        info.name = field[1];
+        info.vendor = field[2];
+        info.version = field[3];
+        info.category = field[4];
+        info.format = PluginFormat::CLAP;
+        info.type = info.category.find("instrument") != std::string::npos ||
+                            info.category.find("synthesizer") != std::string::npos
+                        ? PluginType::Instrument
+                        : PluginType::Effect;
+        info.path = path;
+        info.hasEditor = true;
+        if (info.isValid()) result.push_back(std::move(info));
     }
     return result;
-#endif
-}
-
-std::vector<PluginInfo> scanClapMetadataOutOfProcess(const std::filesystem::path& path) {
-#ifdef _WIN32
-    (void)path;
-    return {};
-#else
-    const std::string hostPath = defaultPluginHostPath();
-    int inPipe[2] = {-1, -1};
-    int outPipe[2] = {-1, -1};
-    if (pipe(inPipe) != 0 || pipe(outPipe) != 0) {
-        return {};
-    }
-
-    const pid_t pid = fork();
-    if (pid < 0) {
-        close(inPipe[0]);
-        close(inPipe[1]);
-        close(outPipe[0]);
-        close(outPipe[1]);
-        return {};
-    }
-
-    if (pid == 0) {
-        dup2(inPipe[0], STDIN_FILENO);
-        dup2(outPipe[1], STDOUT_FILENO);
-        close(inPipe[0]);
-        close(inPipe[1]);
-        close(outPipe[0]);
-        close(outPipe[1]);
-        execl(hostPath.c_str(), hostPath.c_str(), "--stdio", static_cast<char*>(nullptr));
-        _exit(127);
-    }
-
-    close(inPipe[0]);
-    close(outPipe[1]);
-    ChildProcess::noSigpipeOnWrite(inPipe[1]); // the scan may run on a worker thread: see sendAll
-    fcntl(outPipe[0], F_SETFL, fcntl(outPipe[0], F_GETFL, 0) | O_NONBLOCK);
-
-    std::vector<PluginInfo> result;
-    const std::string command = "SCANALL clap " + hexEncodeString(path.string());
-    std::string response;
-    bool childReaped = false;
-    if (sendAll(inPipe[1], command) &&
-        readLineWithTimeout(outPipe[0], pid, response, std::chrono::milliseconds(5000), childReaped) &&
-        response.compare(0, 3, "OK ") == 0) {
-        // One record per plugin in the bundle, ';' apart; fields (id,name,vendor,version,features) are hex, ',' apart.
-        std::istringstream records(response.substr(3));
-        std::string record;
-        while (std::getline(records, record, ';')) {
-            std::vector<std::string> field;
-            std::istringstream parts(record);
-            std::string part;
-            while (std::getline(parts, part, ',')) field.push_back(part);
-            while (field.size() < 5) field.emplace_back();
-            PluginInfo info;
-            info.id = hexDecodeString(field[0]);
-            info.name = hexDecodeString(field[1]);
-            info.vendor = hexDecodeString(field[2]);
-            info.version = hexDecodeString(field[3]);
-            info.category = hexDecodeString(field[4]);
-            info.format = PluginFormat::CLAP;
-            info.type = info.category.find("instrument") != std::string::npos ||
-                                info.category.find("synthesizer") != std::string::npos
-                            ? PluginType::Instrument
-                            : PluginType::Effect;
-            info.path = path;
-            info.hasEditor = true;
-            if (info.isValid()) result.push_back(std::move(info));
-        }
-    }
-
-    sendAll(inPipe[1], "EXIT");
-    close(inPipe[1]);
-    close(outPipe[0]);
-    int status = 0;
-    if (childReaped) {
-        return result;
-    }
-    if (waitForChildExit(pid, status, 10, std::chrono::milliseconds(10))) {
-        return result;
-    }
-    if (kill(pid, SIGTERM) == 0 && waitForChildExit(pid, status, 10, std::chrono::milliseconds(10))) {
-        return result;
-    }
-    kill(pid, SIGKILL);
-    reapChildAfterKill(pid, status);
-    return result;
-#endif
 }
 } // namespace
 
@@ -968,6 +683,14 @@ void PluginScanner::scanDirectory(const std::filesystem::path& dir, std::vector<
             if (!isVst3 && !isClap) {
                 continue;
             }
+            // On Windows a name can hold letters its language setting has no code for, and string() throws (#1625). That is
+            // one plugin left out, not the rest of the folder.
+            try {
+                (void)path.string();
+            } catch (const std::exception&) {
+                Log::warning("[PluginScanner] Left out " + path.u8string() + ": its name cannot be read here");
+                continue;
+            }
 
             if (!checkPathTrusted(path)) {
                 FirstLoadWarningCallback warningCb;
@@ -1039,55 +762,11 @@ void PluginScanner::scanDirectory(const std::filesystem::path& dir, std::vector<
 }
 
 std::vector<PluginInfo> PluginScanner::scanVST3Plugin(const std::filesystem::path& path) {
-#ifdef AESTRA_HAS_VST3
-    // The helper process loads the bundle and exits, so the plugin never stays mapped in the app.
-    bool helperRan = false;
-    auto isolated = scanVst3MetadataOutOfProcess(path, helperRan);
-    if (helperRan) {
-        return isolated; // empty means the helper found, or survived, nothing: skip it rather than load it here
-    }
-    // No helper to ask (a build without it): scan in this process, as before.
-    return VST3PluginFactory::scanPlugin(path);
-#else
-    // Fallback: create a placeholder entry based on filename
-    PluginInfo info;
-    info.id = path.stem().string();
-    info.name = path.stem().string();
-    info.vendor = "Unknown";
-    info.version = "1.0.0";
-    info.category = "Effect";
-    info.format = PluginFormat::VST3;
-    info.type = PluginType::Effect;
-    info.path = path;
-    info.hasEditor = true;
-
-    return {info};
-#endif
+    return scanInHelper(PluginFormat::VST3, path, m_cancelRequested);
 }
 
 std::vector<PluginInfo> PluginScanner::scanCLAPPlugin(const std::filesystem::path& path) {
-    if (auto isolated = scanClapMetadataOutOfProcess(path); !isolated.empty()) {
-        return isolated;
-    }
-
-#ifdef AESTRA_HAS_CLAP
-    // Use CLAP SDK to properly scan the plugin
-    return CLAPPluginFactory::scanPlugin(path);
-#else
-    // Fallback: create a placeholder entry based on filename
-    PluginInfo info;
-    info.id = path.stem().string();
-    info.name = path.stem().string();
-    info.vendor = "Unknown";
-    info.version = "1.0.0";
-    info.category = "Effect";
-    info.format = PluginFormat::CLAP;
-    info.type = PluginType::Effect;
-    info.path = path;
-    info.hasEditor = true;
-
-    return {info};
-#endif
+    return scanInHelper(PluginFormat::CLAP, path, m_cancelRequested);
 }
 
 int PluginScanner::countPluginFiles() const {

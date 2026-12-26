@@ -382,6 +382,7 @@ struct ClapModule {
     void loadFakeForTest() {
         close();
         plugin = &fakeclap::g_plugin;
+        hostContext.plugin = plugin;
         paramsExt = nullptr;
         notePortsExt = plugin->getExtension
                            ? static_cast<const ClapPluginNotePorts*>(
@@ -785,8 +786,7 @@ struct ClapModule {
         if (onParamOut)
             for (const auto& v : outCollector.values)
                 if (const ParamMeta* meta = metaOf(v.first)) onParamOut(v.first, normalize(*meta, v.second));
-        if (hostContext.callbackRequested.exchange(false, std::memory_order_acq_rel) && plugin->onMainThread)
-            plugin->onMainThread(plugin);
+        // A callback it asked for is not made here: on_main_thread() belongs to the thread that runs its timers (service()).
 
         interleavedOutput.resize(static_cast<size_t>(channels) * frames);
         for (uint32_t frame = 0; frame < frames; ++frame) {
@@ -895,6 +895,22 @@ struct ClapModule {
                 return false;
             }
         }
+        return true;
+    }
+
+    /// What the plugin asked for since the last look: to be activated again (how a CLAP plugin changes its latency), and to
+    /// have its knobs read again. Main thread, while no block is being processed (@p gate). True when the list of knobs is new.
+    bool answerRequests(std::timed_mutex& gate) {
+        if (!hostContext.restartRequested.load(std::memory_order_acquire) && !hostContext.paramsChanged.load(std::memory_order_acquire))
+            return false; // nearly always: the audio is not held up to find that out
+        std::lock_guard<std::timed_mutex> noBlock(gate);
+        if (!plugin) return false;
+        if (hostContext.restartRequested.load(std::memory_order_acquire) && active) {
+            active = reactivateClapPlugin(plugin, activeSampleRate, maxBlockSize, [](bool in) { ClapHostContext::inProcess() = in; });
+            hostContext.restartRequested.store(false, std::memory_order_release); // asked again while restarting: not a loop
+        }
+        if (!hostContext.paramsChanged.exchange(false, std::memory_order_acq_rel)) return false;
+        readParamRanges();
         return true;
     }
 

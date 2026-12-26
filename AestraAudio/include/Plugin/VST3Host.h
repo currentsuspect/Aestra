@@ -11,6 +11,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <unordered_map>
 
 // Forward declarations from VST3 SDK
@@ -136,6 +137,14 @@ public:
     WatchdogStats getWatchdogStats() const override;
     void resetWatchdog() override;
     bool isBypassedByWatchdog() const override;
+    /// setParameter() for the thread that calls process(): the processor gets the value with the next block, the controller (whose
+    /// thread may be busy painting the window) at the next pumpControllerSync().
+    void setParameterBesideProcess(uint32_t id, float value);
+    /// True once after the plugin said its knobs' names or number changed (restartComponent). After pumpControllerSync().
+    bool takeParameterListChanged() { return std::exchange(m_parameterListChanged, false); }
+    /// Whether to switch the plugin off after too many blocks that took longer than they last. On for a plugin in the app's own
+    /// process, where a slow one starves the whole engine; the sandbox helper turns it off, because there only its own sound is late.
+    void setOverloadGuard(bool on) { m_overloadGuard = on; }
     bool isCrashed() const override;
 
 private:
@@ -151,6 +160,8 @@ private:
     std::atomic<uint64_t> m_watchdogAvgExecutionTimeNs{0};
     std::atomic<uint64_t> m_watchdogViolationCount{0};
     std::atomic<bool> m_watchdogBypassed{false};
+    bool m_overloadGuard = true;
+    bool m_parameterListChanged = false;
     std::atomic<bool> m_crashed{false};
 
     PluginInfo m_info;
