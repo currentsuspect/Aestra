@@ -59,7 +59,8 @@ struct Song { ///< blocks at the pace a sound card asks for them, on their own t
                   plugin.process(ins, outs, 2, 2, 480);
                   next += std::chrono::milliseconds(10);
                   if (next < Clock::now()) next = Clock::now();
-                  while (Clock::now() < next) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                  // Not a sleep: on Windows even a short one can last 15.6 ms, and the next two blocks then come at once.
+                  while (Clock::now() < next) std::this_thread::yield();
               }
           }) {}
     ~Song() {
