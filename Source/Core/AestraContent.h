@@ -258,6 +258,12 @@ public:
     void setMixerVisible(bool visible);
     /** @brief Set the active workspace mode. */
     void setViewFocus(ViewFocus focus);
+    /** @brief The user picked a workspace (its title-bar tab, or View > Go to): the mode and what its panels do. */
+    void chooseWorkspace(ViewFocus focus);
+    /** @brief The user picked a panel in the View menu: shown, brought forward or hidden, leaving Audition for it. */
+    void choosePanel(Aestra::Audio::ViewType view);
+    /** @brief Whether View should offer to hide this panel: it is on screen with nothing over it. */
+    bool isPanelInFront(Aestra::Audio::ViewType view) { return isViewOpen(view) && !isCovered(view); }
     /// Open the routing graph (V81-R1), selecting `channelId` first when it is not 0. Remembers where to go back.
     void showRoutingGraph(uint32_t channelId);
     /** @brief Get the active workspace mode. */

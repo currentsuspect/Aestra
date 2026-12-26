@@ -493,30 +493,7 @@ AestraContent::AestraContent()
                                  WorkspaceFocusModel::kSegmentLabels.end()));
     m_viewToggle->setCornerRadius(themeProps.radiusL);             // tokenized: 12.0
     m_viewToggle->setAccentColor(theme.getColor("primary"));        // tokenized: theme accent
-    m_viewToggle->setOnSelectionChanged([this](size_t index) {
-        ViewFocus newFocus = WorkspaceFocusModel::focusForSegmentIndex(index);
-
-        // Read before the switch moves anything (WorkspaceFocusModel::panelOpenForTabClick has the rule).
-        const auto open = [this, newFocus](Audio::ViewType view) { const auto state = getViewOpenState(view); return WorkspaceFocusModel::panelOpenForTabClick(newFocus, state.visible, state.requestedOpen); };
-        const bool pianoRollOpen = open(Audio::ViewType::PianoRoll);
-        const bool arsenalOpen = open(Audio::ViewType::Sequencer);
-
-        // This callback is the user's click: setViewFocus() mirrors programmatic switches into the tabs with
-        // syncSelectedIndex(), which does not land here, so a mode change alone never opens a panel.
-        setViewFocus(newFocus);
-
-        switch (WorkspaceFocusModel::panelRequestForTabClick(newFocus, pianoRollOpen, arsenalOpen)) {
-        case WorkspaceFocusModel::TabPanelRequest::ShowArsenal:
-            setArsenalPanelVisible(true); // opens it, or raises it when it is open but covered
-            break;
-        case WorkspaceFocusModel::TabPanelRequest::HideArsenalPanels:
-            setViewOpen(Audio::ViewType::PianoRoll, false); // the piano roll is an Arsenal editor, not a workspace
-            setArsenalPanelVisible(false);
-            break;
-        case WorkspaceFocusModel::TabPanelRequest::None:
-            break;
-        }
-    });
+    m_viewToggle->setOnSelectionChanged([this](size_t index) { chooseWorkspace(WorkspaceFocusModel::focusForSegmentIndex(index)); });
 
     // Initialize with Timeline mode as default (panel closed)
     m_viewToggle->setSelectedIndex(1); // Select "Timeline"
@@ -2603,6 +2580,8 @@ void AestraContent::setViewFocus(ViewFocus focus) {
     if (isUpdating)
         return;
     isUpdating = true;
+    // Let go however this ends: left set by an exception, no workspace could be opened again until a restart.
+    const std::shared_ptr<void> release(nullptr, [](void*) { isUpdating = false; });
 
     bool wasPlaying = (m_transportBar && m_transportBar->getState() == TransportState::Playing);
     ViewFocus previousFocus = m_viewFocus;
@@ -2903,8 +2882,6 @@ void AestraContent::setViewFocus(ViewFocus focus) {
         AESTRA_LOG_DEBUG("[Focus] Hot-swapping playback mode");
         m_transportBar->stop(); m_transportBar->play();
     }
-
-    isUpdating = false;
 }
 
 void AestraContent::restoreWorkspaceState(ViewFocus focus, bool pianoRollOpen, bool sequencerOpen) {

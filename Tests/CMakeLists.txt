@@ -4939,6 +4939,24 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(SelectionLookTest PROPERTIES LABELS "ui;theme;contrast;selection;contract:application")
 endif()
 
+# Every title-bar control is a control to the system too, so Windows hands it the click (beta report, 26 Dec 2026).
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(TitleBarClickAreaTest AestraUI_Core)
+    add_executable(TitleBarClickAreaTest AestraUI/TitleBarClickAreaTest.cpp)
+    target_link_libraries(TitleBarClickAreaTest PRIVATE AestraUI_Core AestraCore)
+    target_include_directories(TitleBarClickAreaTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Graphics
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/AestraPlat/include
+    )
+    add_test(NAME TitleBarClickAreaTest COMMAND TitleBarClickAreaTest)
+    set_tests_properties(TitleBarClickAreaTest PROPERTIES LABELS "ui;input;contract:application")
+endif()
+
 # Ink theme: the bed, card and control greys keep their order, and the big areas the 21 Nov sweep corrected stay on the bed or card.
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(InkSurfaceStepTest AestraUI_Core)
@@ -6589,6 +6607,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         UnitRowLookTest
         SelectionLookTest
         TrackPaletteVioletTest
+        TitleBarClickAreaTest
         InkSurfaceStepTest
         ThemeChangeCacheTest
         SelectionTokenGuardTest

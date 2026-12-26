@@ -335,6 +335,14 @@ inline constexpr bool panelOpenForTabClick(ViewFocus target, bool visible, bool 
     return visible || (target == ViewFocus::Timeline && remembered);
 }
 
+/// The workspaces that put the mixer, the piano roll and the Arsenal away while they are shown.
+inline constexpr bool hidesPanels(ViewFocus focus) {
+    return focus == ViewFocus::Audition || focus == ViewFocus::RoutingMap;
+}
+
+/// Where a panel picked from the View menu is shown when the open workspace hides panels.
+inline constexpr ViewFocus homeOfPanel(bool isArsenal) { return isArsenal ? ViewFocus::Arsenal : ViewFocus::Timeline; }
+
 /**
  * @brief How a panel's switch shows it: closed, open under another panel, or open in front.
  *
