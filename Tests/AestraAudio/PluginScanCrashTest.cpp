@@ -112,6 +112,9 @@ int main(int argc, char** argv) {
         PluginHostProcess process(stubborn);
         std::string said;
         check(process.start() && process.readLine(said, std::chrono::seconds(10)) && said == "here", "premise: a helper that will not end");
+#ifdef __linux__
+        check(process.sendLine(std::string(65535, 'x')), "premise: its pipe is full, and it reads nothing"); // 64 KiB with the newline
+#endif
         const auto start = std::chrono::steady_clock::now();
         process.stop();
         check(std::chrono::steady_clock::now() - start < std::chrono::seconds(5), "is ended all the same, in good time");

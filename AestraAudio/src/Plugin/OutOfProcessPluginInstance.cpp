@@ -460,6 +460,8 @@ void PluginHostProcess::stop() {
     // Ask first, then insist. Closing stdin is itself a shutdown signal: the child
     // sees EOF on its read loop even if it ignored EXIT.
     if (m_stdinWrite) {
+        DWORD noWait = PIPE_NOWAIT; // a stuck helper's pipe can be full: the write then fails at once
+        SetNamedPipeHandleState(m_stdinWrite.get(), &noWait, nullptr, nullptr);
         sendLine("EXIT");
         m_stdinWrite.reset(); // closing stdin is itself the second signal
     }
@@ -490,6 +492,7 @@ void PluginHostProcess::stop() {
     }
 #else
     if (m_stdinFd >= 0) {
+        fcntl(m_stdinFd, F_SETFL, fcntl(m_stdinFd, F_GETFL, 0) | O_NONBLOCK); // a stuck helper's pipe can be full: do not wait
         sendLine("EXIT");
         close(m_stdinFd);
         m_stdinFd = -1;
@@ -886,8 +889,9 @@ bool hexToText(const std::string& hex, std::string& out) {
 
 std::vector<PluginParameter> OutOfProcessPluginInstance::getParameters() const {
     std::lock_guard<std::mutex> lock(m_paramListMutex);
-    if (m_paramListValid && !m_paramListStale.exchange(false, std::memory_order_acq_rel)) return m_paramList;
-    if (!m_loaded.load(std::memory_order_acquire) || m_crashed.load(std::memory_order_acquire)) return {};
+    if (m_paramListValid && !m_paramListStale.load(std::memory_order_acquire)) return m_paramList;
+    if (!m_loaded.load(std::memory_order_acquire) || m_crashed.load(std::memory_order_acquire)) return {}; // still stale
+    m_paramListStale.store(false, std::memory_order_release); // before asking: a change while the answer is on its way counts
 
     std::string response;
     auto* self = const_cast<OutOfProcessPluginInstance*>(this);
@@ -1232,7 +1236,8 @@ bool OutOfProcessPluginInstance::sendCommandLocked(const std::string& command, s
     while (m_owedReplies > 0) {
         const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
         const auto slice = cancelled ? std::min(left, std::chrono::milliseconds(100)) : left;
-        if (m_process->readLine(localResponse, std::max(slice, std::chrono::milliseconds(0)))) {
+        // Half a reply at the deadline is kept: it is owed like a whole one, and the next command reads the rest and drops it.
+        if (m_process->readLine(localResponse, std::max(slice, std::chrono::milliseconds(0)), true)) {
             --m_owedReplies;
             continue;
         }
