@@ -863,6 +863,7 @@ std::vector<PluginInstancePtr> UnitManager::livePluginInstances() const {
 
 JSON UnitManager::saveToJSON(const PluginStateCaptureFn* capturer) const {
     m_lastCaptureFailed = false;
+    m_pluginsNotRead.clear();
     JSON root = JSON::object();
     root.set("nextId", JSON(static_cast<double>(nextId)));
 
@@ -914,6 +915,7 @@ JSON UnitManager::saveToJSON(const PluginStateCaptureFn* capturer) const {
         std::vector<uint8_t> state = unit->pluginState;
         if (unit->plugin) {
             std::vector<uint8_t> captured;
+            const bool wasRunning = !unit->plugin->isCrashed(); // this very save can mark it crashed
             const bool capturedOk = capturer != nullptr ? (*capturer)(*unit->plugin, captured)
                                                         : unit->plugin->saveStateWithResult(captured);
             const bool haveLastGood = unit->lastGoodFrom.lock() == unit->plugin && !unit->lastGoodState.empty();
@@ -927,6 +929,8 @@ JSON UnitManager::saveToJSON(const PluginStateCaptureFn* capturer) const {
             } else {
                 m_lastCaptureFailed = true;
                 if (haveLastGood) state = unit->lastGoodState;
+                if (wasRunning)
+                    m_pluginsNotRead.push_back(unit->plugin->getInfo().name);
             }
         }
         if (!state.empty()) {
