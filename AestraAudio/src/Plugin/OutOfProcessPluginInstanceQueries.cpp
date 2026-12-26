@@ -61,7 +61,9 @@ bool OutOfProcessPluginInstance::sendBesideAudio(const std::string& command, std
                 std::this_thread::sleep_for(std::chrono::microseconds(100));
                 (void)pipe.try_lock();
             }
-            if (busyRestoring() || !sendCommandLocked(posted ? "RESULT" : "LATER " + command, &answer)) return false;
+            const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
+            const auto patience = std::clamp(left, std::chrono::milliseconds(1), std::chrono::milliseconds(500));
+            if (busyRestoring() || !sendCommandLocked(posted ? "RESULT" : "LATER " + command, &answer, patience)) return false;
         }
         if (!posted) {
             posted = answer == "OK LATER"; // BUSY: an earlier question that was given up on is still being answered

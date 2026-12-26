@@ -328,9 +328,9 @@ void Bench::allSettings() {
     }
     // A knob can be a button (it springs back), or one the plugin itself moved when another changed: worth a look, not a fault.
     // What must hold is that a sound once saved survives being saved again, below.
-    say(!took ? "FAIL" : different ? "look" : "ok", "all settings saved",
+    say(!took || !run.finite ? "FAIL" : different ? "look" : "ok", "all settings saved",
             std::to_string(moved) + " moved, " + std::to_string(different) + " came back different" + which + "; " +
-                std::to_string(blob.size() / 1024) + " KB, save " + num(save, 0) + " ms, load " + num(load, 0) + " ms");
+                std::to_string(blob.size() / 1024) + " KB, save " + num(save, 0) + " ms, load " + num(load, 0) + " ms" + (run.finite ? "" : ", NOT FINITE"));
     // saved again at once, the second copy must give settings that load as well
     const auto again = q->saveState();
     auto r = open();
@@ -615,6 +615,7 @@ int main(int argc, char** argv) {
     };
     std::string only, format;
     size_t shard = 0, shards = 1;
+    if (argc % 2 == 0) return usage(std::string(argv[argc - 1]) + " (every option takes a value)");
     for (int i = 1; i + 1 < argc; i += 2) {
         const std::string a = argv[i], v = argv[i + 1];
         if (a == "--only") only = lower(v);
@@ -625,6 +626,7 @@ int main(int argc, char** argv) {
             if (std::sscanf(v.c_str(), "%zu/%zu%c", &shard, &shards, &more) != 2 || shard >= shards) return usage("--shard " + v);
         }
         else if (a == "--out") g_out.open(v);
+        else return usage(a);
     }
     const std::set<std::string> known = {"", "blocks", "knobs", "notes", "settings", "damaged", "window", "live", "saves", "killed", "copies", "switched"};
     if (!known.count(g_check)) return usage("--check " + g_check);

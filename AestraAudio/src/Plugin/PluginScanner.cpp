@@ -116,7 +116,7 @@ std::vector<PluginInfo> scanInHelper(PluginFormat format, const std::filesystem:
 
     std::string reply;
     const auto deadline = std::chrono::steady_clock::now() + kLongestScan;
-    while (!helper.readLine(reply, std::chrono::milliseconds(200))) {
+    while (!helper.readLine(reply, std::chrono::milliseconds(200), true)) { // a long list can take several rounds
         if (cancelled.load()) return {};
         if (!helper.isRunning() || helper.framingLost()) return leaveOut("it crashed while being scanned");
         if (std::chrono::steady_clock::now() >= deadline) return leaveOut("it did not answer in 30 seconds");
