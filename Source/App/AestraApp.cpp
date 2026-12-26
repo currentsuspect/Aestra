@@ -1559,7 +1559,7 @@ void AestraApp::connectAudioToUI() {
 
 void AestraApp::finalizeAudioSetup() {
     bool streamOpened = false; // the deferred open's result, delivered once (Linux opens it off the UI thread)
-    if (m_audioStreamReady || !m_audioController->pollDeferredOpen(streamOpened)) return;
+    if (m_audioStreamReady || !m_audioController->pollDeferredOpen(streamOpened)) return m_audioController->followLiveRate();
     if (streamOpened) {
         // Establish the effective DSP configuration BEFORE the stream starts
         // producing callbacks. This is not merely tidier ordering: setThreadCount

@@ -816,6 +816,22 @@ void UnitManager::attachPlugin(UnitID id, const std::string& pluginId, std::shar
     }
 }
 
+void UnitManager::preparePlugins(double sampleRate, uint32_t maxBlockSize) {
+    if (sampleRate <= 0.0 || maxBlockSize == 0) return;
+    setSampleRate(sampleRate);
+    setBlockSize(maxBlockSize);
+    for (auto& [id, unit] : m_units) {
+        if (!unit.plugin) continue;
+        const bool wasActive = unit.plugin->isActive();
+        if (!unit.plugin->initialize(sampleRate, maxBlockSize)) {
+            Log::warning("[UnitManager] " + unit.plugin->getInfo().name + " could not be set up for " +
+                         std::to_string(static_cast<int>(sampleRate)) + " Hz");
+        } else if (wasActive && !unit.plugin->isActive()) {
+            unit.plugin->activate();
+        }
+    }
+}
+
 void UnitManager::setUnitPluginState(UnitID id, const std::vector<uint8_t>& state) {
     if (auto* u = getUnit(id)) {
         u->pluginState = state;

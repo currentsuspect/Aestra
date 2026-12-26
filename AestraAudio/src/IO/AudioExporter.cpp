@@ -342,7 +342,9 @@ AudioExporter::Result AudioExporter::render(const Config& config) {
                 // Take the timeline out again so the next Play starts clean (#1397).
                 self.m_trackManager.getPatternPlaybackEngine().clearScheduledInstances();
             }
+            const bool rateChanged = self.m_engine.getSampleRate() != savedSampleRate;
             self.m_engine.setSampleRate(savedSampleRate);
+            if (rateChanged) self.m_engine.preparePlugins();
             self.m_trackManager.setOutputSampleRate(static_cast<double>(savedSampleRate));
             self.m_engine.setGraph(AudioGraphBuilder::buildFromTrackManager(self.m_trackManager));
             self.m_engine.setMetronomeEnabled(savedMetronomeEnabled);
@@ -369,6 +371,8 @@ AudioExporter::Result AudioExporter::render(const Config& config) {
     }
 
     m_engine.setSampleRate(config.sampleRate);
+    // The plugins too: one still set up for the live rate plays the file at the wrong pitch.
+    if (config.sampleRate != originalSampleRate) m_engine.preparePlugins();
     m_trackManager.setOutputSampleRate(sampleRate);
     // Clip start/end samples in AudioGraph are derived from timeline beats at
     // graph-build time. Rebuild after changing the project/output rate or a

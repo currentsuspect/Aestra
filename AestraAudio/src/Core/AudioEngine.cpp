@@ -1919,21 +1919,9 @@ bool AudioEngine::setBufferConfig(uint32_t maxFrames, uint32_t numChannels) {
         compileGraph();
     }
 
-    // Prepare insert chains at a safe point (may allocate). This prevents RT prepare() calls.
+    // Prepare every plugin at a safe point (may allocate). This prevents RT prepare() calls.
     // Snapshot publication still depends on EffectChain::prepare(), so this remains required.
-    const double sampleRate = static_cast<double>(m_sampleRate.load(std::memory_order_relaxed));
-    const uint32_t maxBlockSize = maxBufferFrames;
-    if (auto trackMgr = m_trackManager.lock()) {
-        const size_t channelCount = trackMgr->getChannelCount();
-        for (size_t i = 0; i < channelCount; ++i) {
-            if (auto* channel = trackMgr->getChannel(i)) {
-                channel->getEffectChain().prepare(sampleRate, maxBlockSize);
-            }
-        }
-        if (auto* master = trackMgr->getMasterChannel()) {
-            master->getEffectChain().prepare(sampleRate, maxBlockSize);
-        }
-    }
+    preparePlugins(maxBufferFrames);
 
     // Publish the new config only after every allocation succeeded, so an
     // exception mid-config leaves the engine fully on its previous config.
