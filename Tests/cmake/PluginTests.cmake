@@ -965,7 +965,8 @@ target_include_directories(SandboxReactivateTest PRIVATE
 target_compile_definitions(SandboxReactivateTest PRIVATE AESTRA_ENABLE_TEST_HOOKS)
 target_link_libraries(SandboxReactivateTest PRIVATE AestraAudio)
 add_test(NAME SandboxReactivateTest COMMAND SandboxReactivateTest $<TARGET_FILE:AestraPluginHost>)
-set_tests_properties(SandboxReactivateTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
+# 39 to 56 s on the Windows runner, so 60 cut a healthy run off.
+set_tests_properties(SandboxReactivateTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 180
     LABELS "audio;plugins;regression;contract:plugins")
 
 # A plugin that prints text to standard output does not break its conversation with the app.
