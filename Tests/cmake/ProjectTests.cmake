@@ -220,6 +220,13 @@ target_include_directories(TempoFollowTest PRIVATE
 add_test(NAME TempoFollowTest COMMAND TempoFollowTest)
 set_tests_properties(TempoFollowTest PROPERTIES TIMEOUT 120 LABELS "audio;model;tempo;contract:durability")
 
+# The stretcher itself: hits keep their attack and their moment, tones stay clean, nothing ticks.
+add_executable(TimeStretchTest AestraAudio/TimeStretchTest.cpp)
+target_link_libraries(TimeStretchTest PRIVATE AestraAudioCore)
+target_include_directories(TimeStretchTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
+add_test(NAME TimeStretchTest COMMAND TimeStretchTest)
+set_tests_properties(TimeStretchTest PROPERTIES TIMEOUT 120 LABELS "audio;dsp;contract:core")
+
 # The timeline tools: Stretch keeps the audio and the far end, Slip keeps the clip, Brush never overlaps.
 add_executable(ClipToolsTest AestraAudio/ClipToolsTest.cpp)
 target_link_libraries(ClipToolsTest PRIVATE AestraAudio)
