@@ -1,0 +1,126 @@
+name: Real plugins on Windows
+
+# Runs AestraPluginBreakTest against real, freely released Windows plugins: load, sound, odd block sizes, every setting
+# saved and restored, damaged settings, the window opened again and again, the helper killed, several copies, off and on.
+# Every other Windows lane uses a small plugin of our own, and most people who use Aestra are on Windows.
+#
+# Not on every pull request: nightly, by hand, and when this file or the test changes. It publishes nothing. The plugins
+# come from their makers' GitHub releases, are checked against a pinned hash, and stay on the runner.
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-real-plugins.yml'
+      - 'Tests/Integration/PluginBreakTest.cpp'
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-real-plugins-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VCPKG_REF: 52f5569a8e867859fac967c1e3f10ca0a8a3cc39 # vcpkg tag 2026.03.18, same as ci.yml
+
+jobs:
+  windows:
+    name: Real plugins (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: Setup sccache
+        uses: ./.github/actions/setup-sccache
+
+      - name: Fetch the VST3 SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule update --init --depth 1 AestraAudio/External/vst3sdk
+          git -C AestraAudio/External/vst3sdk submodule update --init --depth 1 base pluginterfaces public.sdk
+
+      - name: Install the plugins
+        shell: bash
+        run: |
+          set -euo pipefail
+          vst3="/c/Program Files/Common Files/VST3"; clap="/c/Program Files/Common Files/CLAP"
+          mkdir -p "$vst3" "$clap" "$RUNNER_TEMP/plugins"; cd "$RUNNER_TEMP/plugins"
+          get() { # name, sha256, url
+            curl -fsSL --retry 3 -o "$1.zip" "$3"
+            echo "$2  $1.zip" | sha256sum -c -
+            mkdir "$1"; unzip -q "$1.zip" -d "$1"
+            find "$1" -maxdepth 3 -name '*.vst3' -not -path '*.vst3/*' -exec cp -r {} "$vst3/" \;
+            find "$1" -maxdepth 3 -name '*.clap' -exec cp -r {} "$clap/" \;
+          }
+          get surge 564e162c560af07ad4ed47fe1bfcd827cf97a575de30d06c48249aad2e7c35e6 \
+            https://github.com/surge-synthesizer/releases-xt/releases/download/1.3.4/surge-xt-win64-1.3.4-pluginsonly.zip
+          get dexed 567eabcfd15674aaae51ca8cbe30b003c6562aeb18ee5bef1f86249cbb3e319c \
+            https://github.com/asb2m10/dexed/releases/download/v1.1.1/Dexed-1.1.1-win.zip
+          ls "$vst3" "$clap"
+          test "$(ls "$vst3" "$clap" | grep -cE '\.(vst3|clap)$')" -ge 6
+
+      - name: Setup vcpkg and libsodium
+        shell: pwsh
+        run: |
+          $env:VCPKG_ROOT = "$env:RUNNER_TEMP\vcpkg"
+          git clone -q https://github.com/microsoft/vcpkg.git $env:VCPKG_ROOT
+          git -C $env:VCPKG_ROOT checkout -q --force $env:VCPKG_REF
+          & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics
+          & "$env:VCPKG_ROOT\vcpkg.exe" install libsodium:x64-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Setup MSVC environment
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DAestra_CORE_MODE=ON -DAESTRA_HEADLESS_ONLY=ON -DAESTRA_ENABLE_TESTS=ON `
+            -DCMAKE_TOOLCHAIN_FILE="$env:RUNNER_TEMP\vcpkg\scripts\buildsystems\vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows `
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache 2>&1 | Tee-Object -FilePath configure.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($f in @("VST3 SDK: Found", "CLAP SDK: Found")) {
+            if (-not (Select-String -Path configure.log -Pattern $f -Quiet)) { Write-Output "::error::$f is missing"; exit 1 }
+          }
+
+      - name: Build the helper and the test
+        run: cmake --build build --target AestraPluginHost AestraPluginBreakTest PluginScanCrashTest
+
+      - name: A plugin that crashes while scanned, in both formats
+        run: ctest --test-dir build -R "^PluginScanCrashTest$" --output-on-failure --no-tests=error
+
+      # The runner has a desktop session, so the plugins' windows really open.
+      - name: Try to break them
+        shell: bash
+        run: |
+          set -uo pipefail
+          exe=$(find build -name AestraPluginBreakTest.exe | head -1)
+          timeout 1500 "$exe" --out report.txt > break.log 2>&1; code=$?
+          cat report.txt
+          echo "exit $code"
+          {
+            echo "### Real plugins on Windows (exit $code)"
+            echo '```'; grep -E '^FAIL' report.txt || echo "no failures"; echo '```'
+            echo "$(grep -c '^ok' report.txt) checks passed"
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Fewer plugins than were installed means the scan lost one: as bad as a failure.
+          test "$(grep -c 'starts and sounds' report.txt)" -ge 6 || { echo "::error::not every plugin was tested"; exit 1; }
+          exit $code
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: windows-real-plugins
+          path: |
+            report.txt
+            break.log
+          if-no-files-found: ignore
+          retention-days: 14

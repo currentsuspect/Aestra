@@ -33,7 +33,15 @@
 #include <thread>
 #include <vector>
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <tlhelp32.h>
+#else
 #include <unistd.h>
+#endif
 
 using namespace Aestra::Audio;
 using Clock = std::chrono::steady_clock;
@@ -97,8 +105,33 @@ void midi(MidiBuffer& b, uint8_t status, uint8_t d1, uint8_t d2, uint32_t at = 0
     b.addEvent(at, bytes, 3, 1);
 }
 
-std::set<pid_t> helpers() {
-    std::set<pid_t> out;
+#ifdef _WIN32
+using ProcessId = DWORD;
+std::set<ProcessId> helpers() {
+    std::set<ProcessId> out;
+    const HANDLE all = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (all == INVALID_HANDLE_VALUE) return out;
+    PROCESSENTRY32W e{};
+    e.dwSize = sizeof(e);
+    for (BOOL more = Process32FirstW(all, &e); more; more = Process32NextW(all, &e))
+        if (e.th32ParentProcessID == GetCurrentProcessId() && std::wstring(e.szExeFile) == L"AestraPluginHost.exe") out.insert(e.th32ProcessID);
+    CloseHandle(all);
+    return out;
+}
+void killHelper(ProcessId id) {
+    if (const HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, id)) {
+        TerminateProcess(h, 9);
+        CloseHandle(h);
+    }
+}
+bool hasScreen() { return true; }
+void setVariable(const char* name, const char* value) {
+    if (!std::getenv(name)) _putenv_s(name, value);
+}
+#else
+using ProcessId = pid_t;
+std::set<ProcessId> helpers() {
+    std::set<ProcessId> out;
     std::error_code ec;
     for (const auto& e : std::filesystem::directory_iterator("/proc", ec)) {
         const std::string n = e.path().filename().string();
@@ -116,6 +149,10 @@ std::set<pid_t> helpers() {
     }
     return out;
 }
+void killHelper(ProcessId id) { kill(id, SIGKILL); }
+bool hasScreen() { return std::getenv("DISPLAY") != nullptr; }
+void setVariable(const char* name, const char* value) { setenv(name, value, 0); }
+#endif
 
 struct Bench {
     PluginManager& manager;
@@ -136,6 +173,9 @@ struct Bench {
         auto p = manager.createInstance(info);
         if (!p || !p->initialize(rate, block)) return nullptr;
         p->activate();
+        if (info.name.rfind("A/B Tester", 0) == 0) // starts with no channel chosen, which is silence by design: choose the first
+            for (const auto& k : p->getParameters())
+                if (k.name == "Channel selector") p->setParameter(k.id, 1.0f / static_cast<float>(info.name[info.name.find('x') + 1] - '0'));
         return p->isCrashed() ? nullptr : p;
     }
     static void close(PluginInstancePtr& p) {
@@ -358,7 +398,7 @@ void Bench::damagedSettings() {
 }
 
 void Bench::windowAgainAndAgain() {
-    if (!std::getenv("DISPLAY")) return;
+    if (!hasScreen()) return;
     auto p = open();
     if (!p) return verdict(false, "window", "did not start");
     if (!p->hasEditor()) {
@@ -387,7 +427,7 @@ void Bench::windowAgainAndAgain() {
 
 /// Played live, at the pace of a sound card, while its window opens, is asked about a knob, and closes.
 void Bench::windowWhilePlaying() {
-    if (!std::getenv("DISPLAY")) return;
+    if (!hasScreen()) return;
     auto p = open(48000.0, 512);
     auto* sandboxed = dynamic_cast<OutOfProcessPluginInstance*>(p.get());
     if (!sandboxed || !p->hasEditor()) return close(p);
@@ -426,8 +466,8 @@ void Bench::killed() {
     const auto before = helpers();
     auto p = open();
     if (!p) return verdict(false, "helper killed", "did not start");
-    pid_t mine = 0;
-    for (const pid_t h : helpers())
+    ProcessId mine = 0;
+    for (const ProcessId h : helpers())
         if (!before.count(h)) mine = h;
     if (!mine) {
         say("-", "helper killed", "no helper found");
@@ -435,7 +475,7 @@ void Bench::killed() {
     }
     Player run(48000.0);
     sound(*p, run, 256, 0.1);
-    kill(mine, SIGKILL);
+    killHelper(mine);
     const double t = ms([&] { run.seconds(*p, 0.5, 256, !inst); });
     const bool known = p->isCrashed();
     double calls = ms([&] {
@@ -545,7 +585,7 @@ int main(int argc, char** argv) {
     const std::set<std::string> known = {"", "blocks", "knobs", "notes", "settings", "damaged", "window", "live", "killed", "copies", "switched"};
     if (!known.count(g_check)) return usage("--check " + g_check);
 #ifdef HELPER_PATH
-    setenv("AESTRA_PLUGIN_HOST_PATH", HELPER_PATH, 0);
+    setVariable("AESTRA_PLUGIN_HOST_PATH", HELPER_PATH);
 #endif
     auto& manager = PluginManager::getInstance();
     if (!manager.initialize()) return 1;
@@ -558,7 +598,7 @@ int main(int argc, char** argv) {
         if (info.format == PluginFormat::Internal) continue;
         const std::string f = info.format == PluginFormat::VST3 ? "vst3" : "clap";
         if ((!only.empty() && lower(info.name).find(only) == std::string::npos) || (!format.empty() && f != format)) continue;
-        if (only.empty() && ++perFile[info.path.string()] > 4) continue; // a file can hold two hundred plugins: four of each
+        if (only.empty() && ++perFile[info.path.u8string()] > 4) continue; // a file can hold two hundred plugins: four of each
         if (index++ % shards != shard) continue;
         Bench{manager, info, info.type == PluginType::Instrument, f + " | " + info.name, {}}.run();
     }

@@ -555,6 +555,20 @@ set_tests_properties(TruePeakMeterParityTest PROPERTIES
     TIMEOUT 120)
 
 
+# The rough one: every plugin installed here, treated badly (PluginBreakTest.cpp). Run by hand, and on Windows by
+# .github/workflows/windows-real-plugins.yml.
+if(TARGET AestraPluginHost)
+    add_executable(AestraPluginBreakTest Integration/PluginBreakTest.cpp)
+    target_link_libraries(AestraPluginBreakTest PRIVATE AestraAudio)
+    target_include_directories(AestraPluginBreakTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    target_compile_definitions(AestraPluginBreakTest PRIVATE HELPER_PATH="$<TARGET_FILE:AestraPluginHost>")
+    add_dependencies(AestraPluginBreakTest AestraPluginHost)
+endif()
+
 # The plugin compatibility set through the sandbox: load, sound, state, editor (V82-H7, FD-04).
 # Needs the set installed, so it only joins ctest when asked; run it directly otherwise:
 #   build/Tests/AestraPluginCompatTest report.md
@@ -568,16 +582,6 @@ if(UNIX AND TARGET AestraPluginHost)
     )
     target_compile_definitions(AestraPluginCompatTest PRIVATE HELPER_PATH="$<TARGET_FILE:AestraPluginHost>")
     add_dependencies(AestraPluginCompatTest AestraPluginHost)
-    # The rough one: every plugin installed here, treated badly (PluginBreakTest.cpp). Run by hand.
-    add_executable(AestraPluginBreakTest Integration/PluginBreakTest.cpp)
-    target_link_libraries(AestraPluginBreakTest PRIVATE AestraAudio)
-    target_include_directories(AestraPluginBreakTest PRIVATE
-        ${CMAKE_SOURCE_DIR}/AestraAudio/include
-        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
-        ${CMAKE_SOURCE_DIR}/AestraCore/include
-    )
-    target_compile_definitions(AestraPluginBreakTest PRIVATE HELPER_PATH="$<TARGET_FILE:AestraPluginHost>")
-    add_dependencies(AestraPluginBreakTest AestraPluginHost)
     option(AESTRA_PLUGIN_COMPAT_TESTS "Run the third-party plugin compatibility set under ctest" OFF)
     if(AESTRA_PLUGIN_COMPAT_TESTS)
         add_test(NAME AestraPluginCompatTest COMMAND AestraPluginCompatTest)
