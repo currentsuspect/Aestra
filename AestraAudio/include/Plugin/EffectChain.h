@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -484,6 +485,9 @@ public:
      * Sum of latencies from all active plugins.
      */
     uint32_t getTotalLatency() const;
+
+    /// The delay ahead of the first switched-on effect that listens to a sidechain key; nothing when none does.
+    std::optional<uint32_t> latencyBeforeKeyInput() const;
 
     /**
      * @brief Tell the owner when the chain's total latency is not what it last announced.

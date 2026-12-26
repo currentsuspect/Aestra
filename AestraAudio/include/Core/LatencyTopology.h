@@ -51,6 +51,10 @@ struct LatencyGraph {
         uint32_t srcNodeIdx{0};
         uint32_t dstNodeIdx{0};
         bool sidechainOnly{false};
+        /// Sidechain edges: an effect on the destination listens to the key, after this much delay on its own track.
+        /// A key nobody listens to costs no latency.
+        bool keyHeard{false};
+        uint32_t latencyBeforeKey{0};
     };
 
     std::vector<Node> nodes;

@@ -45,8 +45,8 @@ SolvedLatencyTopology solveLatency(const LatencyGraph& graph) {
 
     // Build adjacency: outgoing edge indices per source node + per-node
     // "has audible incoming edge" flag. Sidechain edges do not count for
-    // either downstream latency or audible-source identification (§5 / G2;
-    // sidechain compensation lands in P5).
+    // audible-source identification (§5 / G2). For timing, a key that is heard
+    // counts: it has to reach the listening effect when the audio does.
     std::vector<std::vector<size_t>> outEdges(N);
     std::vector<bool> hasIncomingAudible(N, false);
     std::vector<bool> edgeOutOfRange(graph.edges.size(), false);
@@ -75,6 +75,15 @@ SolvedLatencyTopology solveLatency(const LatencyGraph& graph) {
     std::vector<bool> nodeOnCycle(N, false);
     bool cycleDetected = false;
 
+    bool timeKeys = std::any_of(graph.edges.begin(), graph.edges.end(),
+                                [](const auto& edge) { return edge.sidechainOnly && edge.keyHeard; });
+    // How long a signal leaving the edge's source takes to the master (audio), or how much earlier than that the
+    // listening effect needs it (key).
+    const auto pathVia = [&](const LatencyGraph::Edge& edge) {
+        const uint32_t path = contributedIntrinsic(graph.nodes[edge.dstNodeIdx]) + topology.nodes[edge.dstNodeIdx].downstreamLatency;
+        return edge.sidechainOnly ? path - std::min(path, edge.latencyBeforeKey) : path;
+    };
+
     std::function<void(size_t)> visit = [&](size_t idx) {
         if (color[idx] == 2) return;
         if (color[idx] == 1) {
@@ -87,8 +96,7 @@ SolvedLatencyTopology solveLatency(const LatencyGraph& graph) {
         uint32_t maxDownstream = 0;
         for (size_t edgeIdx : outEdges[idx]) {
             const auto& edge = graph.edges[edgeIdx];
-            if (edge.sidechainOnly) {
-                // Sidechain edges do not propagate audio path latency.
+            if (edge.sidechainOnly && !(timeKeys && edge.keyHeard)) {
                 continue;
             }
             const size_t dst = edge.dstNodeIdx;
@@ -103,8 +111,7 @@ SolvedLatencyTopology solveLatency(const LatencyGraph& graph) {
             }
             visit(dst);
 
-            const uint32_t pathViaEdge =
-                contributedIntrinsic(graph.nodes[dst]) + topology.nodes[dst].downstreamLatency;
+            const uint32_t pathViaEdge = pathVia(edge);
             if (pathViaEdge > maxDownstream) {
                 maxDownstream = pathViaEdge;
             }
@@ -118,6 +125,13 @@ SolvedLatencyTopology solveLatency(const LatencyGraph& graph) {
 
     for (size_t i = 0; i < N; ++i) {
         visit(i);
+    }
+    if (cycleDetected && timeKeys) {
+        // Two tracks keying each other cannot both be on time. The audio comes first: solve it alone, and let each key
+        // wait as far as that leaves room.
+        timeKeys = cycleDetected = false;
+        std::fill(color.begin(), color.end(), uint8_t{0});
+        for (size_t i = 0; i < N; ++i) visit(i);
     }
 
     if (cycleDetected) {
@@ -139,17 +153,14 @@ SolvedLatencyTopology solveLatency(const LatencyGraph& graph) {
         sol.sidechain = edge.sidechainOnly;
         sol.compensationSamples = 0;
 
-        if (edgeOutOfRange[e] || edge.sidechainOnly) {
-            // Sidechain edge compensation is P5 (G2). Out-of-range edges are
-            // already warned above.
+        if (edgeOutOfRange[e] || (edge.sidechainOnly && !edge.keyHeard)) {
+            // Nobody hears it, or already warned above.
             topology.edges.push_back(sol);
             continue;
         }
 
         const uint32_t srcDownstream = topology.nodes[edge.srcNodeIdx].downstreamLatency;
-        const uint32_t viaThisEdge =
-            contributedIntrinsic(graph.nodes[edge.dstNodeIdx]) +
-            topology.nodes[edge.dstNodeIdx].downstreamLatency;
+        const uint32_t viaThisEdge = pathVia(edge);
         sol.compensationSamples = (srcDownstream >= viaThisEdge) ? (srcDownstream - viaThisEdge) : 0;
         topology.edges.push_back(sol);
     }
@@ -162,10 +173,15 @@ SolvedLatencyTopology solveLatency(const LatencyGraph& graph) {
     // Backward compatibility: an empty edge list makes every node a source
     // (hasIncomingAudible[i] = false for all i), so the result reduces to the
     // flat P2 behavior exactly.
+    // A muted track can still key another (a pre-fader key), and then it has to be waited for.
+    std::vector<bool> keysAnother(N, false);
+    for (size_t e = 0; e < graph.edges.size(); ++e)
+        if (!edgeOutOfRange[e] && graph.edges[e].sidechainOnly && graph.edges[e].keyHeard)
+            keysAnother[graph.edges[e].srcNodeIdx] = true;
     uint32_t maxAlignment = 0;
     for (size_t i = 0; i < N; ++i) {
         const auto& node = graph.nodes[i];
-        if (node.muted) continue;
+        if (node.muted && !keysAnother[i]) continue;
         if (node.domain == LatencyDomain::Realtime) continue;
         if (hasIncomingAudible[i]) continue; // not an audible source
         if (topology.nodes[i].totalPathLatency > maxAlignment) {

@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AudioEngine.h"
 #include "Core/RTConfigAdmission.h"
+#include "Core/TrackDelayMix.h"
 
 #include "../../AestraCore/include/AestraLog.h"
 #include "Core/ManualRenderLease.h"
@@ -2604,67 +2605,6 @@ void AudioEngine::mixAndMeterTrack(const TrackRenderState& track, uint32_t track
     MeterSnapshotBuffer* const cachedSnaps = ctx.cachedSnaps;
     const ChannelSlotMap* const slotMap = ctx.cachedSlotMap;
 
-    // === Apply Plugin Delay Compensation ===
-    // Compensation must apply to dry tracks too; those are often the tracks
-    // delayed to align with a parallel latent path elsewhere in the graph.
-    // The ring is prepared off-RT and only for tracks with a nonzero delay, so a
-    // null pointer here means "nothing to compensate" rather than an error.
-    //
-    // The published unit is one immutable CompensationRingDescriptor behind an
-    // atomic pointer (PR #730 follow-up): RT acquire-loads it once per block and
-    // reads {buffer, capacity, delay, generation} from it, so publications never
-    // interleave into a mixed-generation snapshot. The `delay < capacity` guard
-    // stays verbatim: delays at or beyond the old 16384-frame ring pass through
-    // uncompensated, and changing that would silently alter mix alignment.
-    auto* const comp = state.compensation.get();
-    const CompensationRingDescriptor* desc = comp ? comp->published.load(std::memory_order_acquire) : nullptr;
-    if (desc != nullptr && desc->delaySamples > 0 && desc->buffer != nullptr) {
-        const uint32_t delay = desc->delaySamples;
-        const uint32_t capacity = desc->capacityFrames;
-        if (capacity > 0 && delay < capacity) {
-            float* const ring = desc->buffer;
-            double* dOut = buffer.data();
-            uint32_t writePos = comp->compensationWritePos;
-            // The ring length is not a power of two, so the wrap is a conditional
-            // subtract rather than a mask. `delay < capacity` is checked above,
-            // so `writePos + capacity - delay` is always in
-            // [capacity - delay, 2 * capacity - delay) and one subtract brings it
-            // back inside the ring. The old `% capacity` cost a real division
-            // sequence twice per sample, in the one loop that runs for every
-            // sample of every track with a delay to compensate.
-            for (uint32_t k = 0; k < numFrames; ++k) {
-                uint32_t readPos = writePos + capacity - delay;
-                if (readPos >= capacity) {
-                    readPos -= capacity;
-                }
-
-                ring[writePos * 2] = static_cast<float>(dOut[k * 2]);
-                ring[writePos * 2 + 1] = static_cast<float>(dOut[k * 2 + 1]);
-
-                dOut[k * 2] = static_cast<double>(ring[readPos * 2]);
-                dOut[k * 2 + 1] = static_cast<double>(ring[readPos * 2 + 1]);
-
-                ++writePos;
-                if (writePos == capacity) {
-                    writePos = 0;
-                }
-            }
-            comp->compensationWritePos = writePos;
-        }
-    }
-
-    // RT acknowledgement: once this block is done with the descriptor it observed,
-    // publish that generation. Control acquire-loads it before reclaiming retired
-    // generations, so no buffer is freed while an RT block may still read it.
-    // Monotonic (control publishes ascending generations), so a relaxed read suffices.
-    if (comp != nullptr) {
-        const uint32_t observed = desc ? desc->generation : 0;
-        const uint32_t acked = comp->ackedGeneration.load(std::memory_order_relaxed);
-        if (observed > acked) {
-            comp->ackedGeneration.store(observed, std::memory_order_release);
-        }
-    }
-
     // V8-W5: Bounce in Place reads the strip's output here, after the inserts and delay
     // compensation, before fader/pan, which stay live on the bounced clip.
     if (m_trackOutputTap.wantsAt(track.trackId, false))
@@ -2742,8 +2682,12 @@ void AudioEngine::mixAndMeterTrack(const TrackRenderState& track, uint32_t track
                                    : nullptr;
 
     TrackMeterAccumulators meters;
-    mixTrackStereo(trackData, buffer.data(), destBuffer, numFrames, state.gainL, state.gainR, meters,
+    // A main path that has to wait for a slower send goes through its delay; the meters and the sends do not.
+    EdgeDelayState* const mainDelay = delayInUse(state.mainOutEdgeDelay.get());
+    mixTrackStereo(trackData, buffer.data(), mainDelay ? nullptr : destBuffer, numFrames, state.gainL, state.gainR, meters,
                    lfStateL, lfStateR, m_meterLfCoeff, publishTrackSnapshot, peakTrackL, peakTrackR);
+
+    if (mainDelay) mixThroughEdge(mainDelay, muted ? nullptr : buffer.data(), destBuffer, numFrames);
 
     rmsAccTrackL = meters.rmsL;
     rmsAccTrackR = meters.rmsR;
@@ -2826,61 +2770,7 @@ void AudioEngine::mixAndMeterTrack(const TrackRenderState& track, uint32_t track
         }
 
         for (const auto& route : m_preparedRoutesScratch) {
-            // Fast path: no per-edge compensation. v1 behavior.
-            EdgeDelayState* const edge = route.edgeDelay;
-            const uint32_t edgeComp = edge ? edge->compensationSamples.load(std::memory_order_acquire) : 0u;
-            if (!edge || edgeComp == 0u) {
-                for (uint32_t i = 0; i < numFrames; ++i) {
-                    const double sendGainL = route.gainL->next();
-                    const double sendGainR = route.gainR->next();
-                    route.dest[i * 2] += route.source[i * 2] * sendGainL;
-                    route.dest[i * 2 + 1] += route.source[i * 2 + 1] * sendGainR;
-                }
-                continue;
-            }
-
-            // PDC v2 (P4b.3): per-edge ring-buffer delay path.
-            // Acquire the buffer pointer + mask in one block-stable snapshot.
-            float* const buf = edge->bufferPtr.load(std::memory_order_acquire);
-            const uint32_t mask = edge->capacityMask.load(std::memory_order_acquire);
-            if (!buf || mask == 0u) {
-                // Buffer not yet committed; fall back to direct mix this block.
-                for (uint32_t i = 0; i < numFrames; ++i) {
-                    const double sendGainL = route.gainL->next();
-                    const double sendGainR = route.gainR->next();
-                    route.dest[i * 2] += route.source[i * 2] * sendGainL;
-                    route.dest[i * 2 + 1] += route.source[i * 2 + 1] * sendGainR;
-                }
-                continue;
-            }
-            const uint32_t capacityFrames = mask + 1u;
-            if (edgeComp >= capacityFrames) {
-                // Defensive: requested delay exceeds buffer (should not
-                // happen — off-RT sizes buffer to delay + headroom). Fall
-                // back to direct mix rather than read garbage.
-                for (uint32_t i = 0; i < numFrames; ++i) {
-                    const double sendGainL = route.gainL->next();
-                    const double sendGainR = route.gainR->next();
-                    route.dest[i * 2] += route.source[i * 2] * sendGainL;
-                    route.dest[i * 2 + 1] += route.source[i * 2 + 1] * sendGainR;
-                }
-                continue;
-            }
-            uint32_t writePos = edge->writePos.load(std::memory_order_relaxed);
-            for (uint32_t i = 0; i < numFrames; ++i) {
-                const double sendGainL = route.gainL->next();
-                const double sendGainR = route.gainR->next();
-                const uint32_t w = writePos & mask;
-                buf[w * 2] = static_cast<float>(route.source[i * 2]);
-                buf[w * 2 + 1] = static_cast<float>(route.source[i * 2 + 1]);
-                const uint32_t r = (writePos + capacityFrames - edgeComp) & mask;
-                const double delayedL = static_cast<double>(buf[r * 2]);
-                const double delayedR = static_cast<double>(buf[r * 2 + 1]);
-                route.dest[i * 2] += delayedL * sendGainL;
-                route.dest[i * 2 + 1] += delayedR * sendGainR;
-                ++writePos;
-            }
-            edge->writePos.store(writePos, std::memory_order_release);
+            mixThroughEdge(route.edgeDelay, route.source, route.dest, numFrames, *route.gainL, *route.gainR);
         }
     }
 
@@ -3073,7 +2963,12 @@ void AudioEngine::renderTrack(const AudioGraph& graph, size_t orderedIndex, cons
 
     renderTrackUnits(track.trackId, buffer, ctx);
 
+    // Delay compensation. A track with a key input waits before its effects, so the key, which can be late, meets the
+    // audio at the compressor; any other track waits after them.
+    const bool keyed = !graph.sidechainIncoming[orderedIndex].empty();
+    if (keyed) applyTrackCompensation(state.compensation.get(), buffer.data(), numFrames);
     float trackSidechainPeak = processTrackEffects(track, trackIdx, buffer, numFrames);
+    if (!keyed) applyTrackCompensation(state.compensation.get(), buffer.data(), numFrames);
 
     // Output stage (PDC + routing/sends + metering) — verbatim extraction,
     // see mixAndMeterTrack() directly above.
@@ -3958,8 +3853,8 @@ void AudioEngine::calculateLatencyCompensation() {
             }
         }
 
-        // Explicit sends. Skip muted sends; preserve sidechainOnly flag so
-        // the solver can keep sidechain edges out of audio path latency (G2/P5).
+        // Explicit sends. Skip muted sends; a sidechain send
+        // says where on the destination its key is heard, so the solver can time it (G2/P5).
         const auto sends = channel->getSends();
         for (size_t sendSlot = 0; sendSlot < sends.size(); ++sendSlot) {
             const auto& send = sends[sendSlot];
@@ -3974,6 +3869,11 @@ void AudioEngine::calculateLatencyCompensation() {
             edge.srcNodeIdx = static_cast<uint32_t>(srcNodeIdx);
             edge.dstNodeIdx = static_cast<uint32_t>(dit->second);
             edge.sidechainOnly = send.sidechainOnly;
+            if (send.sidechainOnly && nodeTrackIdx[dit->second] < trackCount) {
+                const auto heard = trackManager->getChannel(nodeTrackIdx[dit->second])->getEffectChain().latencyBeforeKeyInput();
+                edge.keyHeard = heard.has_value();
+                edge.latencyBeforeKey = heard.value_or(0);
+            }
             trackEdgeIndices[i].sendEdgeBySlot.emplace_back(sendSlot, graph.edges.size());
             graph.edges.push_back(edge);
         }
