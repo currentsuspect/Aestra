@@ -60,7 +60,7 @@ bool UIMixerInsertList::hits(const NUIPoint& p) const {
 void UIMixerInsertList::setRows(std::vector<Row> rows) {
     const bool same = rows.size() == m_rows.size() &&
                       std::equal(rows.begin(), rows.end(), m_rows.begin(), [](const Row& a, const Row& b) {
-                          return a.name == b.name && a.bypassed == b.bypassed && a.slot == b.slot;
+                          return a.name == b.name && a.bypassed == b.bypassed && a.slot == b.slot && a.stopped == b.stopped;
                       });
     if (same)
         return;
@@ -121,7 +121,8 @@ void UIMixerInsertList::onRender(NUIRenderer& renderer) {
         renderer.fillRoundedRect(chip, kRadius, theme.getColor(m_hovered ? "surfaceRaised" : "surfaceTertiary"));
         // A dot per insert: lit when it is processing, dim when bypassed.
         const NUIRect dot{chip.x + 5.0f, chip.y + (kChipH - kDotSize) * 0.5f, kDotSize, kDotSize};
-        renderer.fillRoundedRect(dot, kDotSize * 0.5f, row.bypassed ? textSecondary.withAlpha(0.35f) : accent);
+        const NUIColor amber = theme.getColor("warning");
+        renderer.fillRoundedRect(dot, kDotSize * 0.5f, row.stopped ? amber : row.bypassed ? textSecondary.withAlpha(0.35f) : accent);
 
         const float textX = dot.right() + 4.0f;
         float rightInset = 5.0f;
@@ -148,7 +149,7 @@ void UIMixerInsertList::onRender(NUIRenderer& renderer) {
         if (cut)
             name += "\xE2\x80\xA6";
         const float textY = SlotText::slotTextY(renderer, chip, kFont);
-        renderer.drawText(name, {textX, textY}, kFont, textPrimary.withAlpha(alpha));
+        renderer.drawText(name, {textX, textY}, kFont, row.stopped ? amber : textPrimary.withAlpha(alpha));
         if (row.bypassed) {
             const float w = std::min(avail, renderer.measureText(name, kFont).width);
             renderer.fillRect(NUIRect{textX, y + kChipH * 0.5f, w, 1.0f}, textSecondary.withAlpha(0.45f));

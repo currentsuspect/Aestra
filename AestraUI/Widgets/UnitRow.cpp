@@ -137,10 +137,8 @@ void UnitRow::updateState() {
                 m_onEditUnit(m_unitId);
             }
         };
-        m_nameLabel->m_onRename = [this](const std::string& name) {
-            if (m_onRenameUnit)
-                m_onRenameUnit(m_unitId, name);
-        };
+        m_nameLabel->m_onRename = [this](const std::string& name) { if (m_onRenameUnit) m_onRenameUnit(m_unitId, name); };
+        m_nameLabel->m_onRestart = [this] { if (m_onRestartPlugin) m_onRestartPlugin(m_unitId); };
     } else {
         m_nameLabel->setUnitName(m_name);
         m_nameLabel->setUnitType(displayType);
@@ -166,7 +164,7 @@ void UnitRow::setFitToWidth(bool fit) {
 void UnitRow::onRender(NUIRenderer& renderer) {
     if (m_nameLabel) {
         m_nameLabel->setUnitType(shouldUseNoteRoll() ? Aestra::Audio::UnitType::Instrument : m_type);
-        m_nameLabel->setRole(m_manager.unitRole(m_unitId));
+        m_nameLabel->setRole(m_manager.unitRole(m_unitId)); showPluginStopped();
     }
 
     // Invalidate cache if flagged (e.g. state change or hover)
