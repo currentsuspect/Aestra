@@ -1043,6 +1043,7 @@ void PianoRollPanel::refreshMuseIdeas() {
     std::vector<Aestra::Audio::Harmony::HarmonyNote> mine;
     for (const auto& n : std::get<MidiPayload>(pattern->payload).notes) {
         if (m_editingUnitId != 0 && n.unitId != 0 && n.unitId != m_editingUnitId) continue;
+        if (n.startBeat >= pattern->lengthBeats) continue; // kept past the end of a shortened pattern, and not heard
         mine.push_back({n.startBeat, n.durationBeats, n.pitch, n.velocity});
     }
     namespace M = Aestra::Audio::Muse;
