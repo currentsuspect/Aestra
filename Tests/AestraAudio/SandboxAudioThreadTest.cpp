@@ -11,6 +11,7 @@
 #include "Plugin/PluginFactory.h"
 #include "Plugin/PluginHostTestHooks.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -131,7 +132,13 @@ int main(int argc, char** argv) {
             for (; !done; ++sent) {
                 instance.setParameter(1, static_cast<float>(sent % 100) / 100.0f);
                 instance.process(in, out, 2, 2, 256);
-                std::this_thread::sleep_until(next += std::chrono::microseconds(5333));
+                next += std::chrono::microseconds(5333);
+#ifdef _WIN32
+                // A sleep there lasts up to 15.6 ms, so blocks came three at a time; a sound card asks for them evenly.
+                while (std::chrono::steady_clock::now() < next) std::this_thread::yield();
+#else
+                std::this_thread::sleep_until(next);
+#endif
             }
             ui.join();
             return std::pair<uint64_t, uint64_t>{instance.helperBlockCount() - before, sent};
@@ -144,6 +151,39 @@ int main(int argc, char** argv) {
         check(answer == "OK TESTBUSY", "the question's own answer still arrives (got \"" + answer + "\")");
         check(of > 60 && played * 10 > of * 8, "the plugin plays on while its window opens");
         check(instance.sendRawCommandForTest("PING").rfind("OK", 0) == 0 && !instance.isCrashed(), "and the conversation stays in step");
+    }
+
+    // A plugin that takes longer to restart than a block is given: the plugin is not taken for hung, the block is played late.
+    // And the app's window, which reads knobs all the time, does not wait for it either.
+    {
+        instance.sendRawCommandForTest("LATER TESTHOLD 900"); // its answer is not waited for
+        std::this_thread::sleep_for(std::chrono::milliseconds(50)); // the plugin is held, and what it played before is ready
+        float buffer[4][256] = {};
+        const float* in[2] = {buffer[0], buffer[1]};
+        float* out[2] = {buffer[2], buffer[3]};
+        instance.process(in, out, 2, 2, 256); // takes the last block from before: it is counted when it is taken
+        const uint64_t before = instance.helperBlockCount();
+        std::vector<double> asked; // how long the app waited for a knob's value, while the plugin was held
+        uint64_t during = 0;
+        const auto start = std::chrono::steady_clock::now();
+        for (;;) {
+            const auto from = std::chrono::steady_clock::now();
+            if (from - start > std::chrono::milliseconds(1300)) break;
+            instance.process(in, out, 2, 2, 256);
+            const auto ask = std::chrono::steady_clock::now();
+            (void)instance.getParameterApproximate(1);
+            if (from - start < std::chrono::milliseconds(700)) {
+                asked.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - ask).count());
+                during = instance.helperBlockCount() - before;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        std::sort(asked.begin(), asked.end());
+        const double typical = asked.empty() ? 1e9 : asked[asked.size() / 2];
+        check(during == 0, "premise: no block gets through while the plugin restarts (" + std::to_string(during) + ")");
+        check(!instance.isCrashed(), "a plugin that takes 900 ms to restart is not taken for crashed");
+        check(instance.helperBlockCount() > before, "and plays on afterwards");
+        check(typical < 60.0, "asking about a knob meanwhile takes about its 20 ms (" + std::to_string(typical) + " ms)");
     }
 
     if (g_failures > 0) {

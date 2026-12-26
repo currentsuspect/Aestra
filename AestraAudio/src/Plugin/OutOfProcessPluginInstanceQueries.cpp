@@ -51,7 +51,16 @@ bool OutOfProcessPluginInstance::sendBesideAudio(const std::string& command, std
     std::string answer;
     bool posted = false;
     do {
-        if (!sendCommand(posted ? "RESULT" : "LATER " + command, &answer)) return false;
+        {
+            // A block may be holding the pipe for as long as the plugin takes over it: that wait counts too.
+            std::unique_lock<std::mutex> pipe(m_ipcMutex, std::try_to_lock);
+            while (!pipe.owns_lock()) {
+                if (std::chrono::steady_clock::now() >= deadline) return false;
+                std::this_thread::sleep_for(std::chrono::microseconds(100));
+                (void)pipe.try_lock();
+            }
+            if (busyRestoring() || !sendCommandLocked(posted ? "RESULT" : "LATER " + command, &answer)) return false;
+        }
         if (!posted) {
             posted = answer == "OK LATER"; // BUSY: an earlier question that was given up on is still being answered
             if (!posted && answer != "BUSY") return false;
@@ -66,10 +75,52 @@ bool OutOfProcessPluginInstance::sendBesideAudio(const std::string& command, std
     return false;
 }
 
+void OutOfProcessPluginInstance::drainParamQueueToChild() {
+    // Worker-thread only. Each change is a single SETPARAM round-trip on the IPC
+    // channel this thread owns. Bounded per pass (kMaxParamDrainPerPass) so a big
+    // burst against a slow child cannot starve PROCESS; the remainder drains on
+    // the next worker iteration, in order.
+    ParamChange change;
+    for (size_t drained = 0; drained < kMaxParamDrainPerPass; ++drained) {
+        bool fromAuto = false;
+        if (m_autoQueue.pop(change))
+            fromAuto = true;
+        else if (!m_paramQueue.pop(change))
+            break;
+        std::ostringstream command;
+        command << "SETPARAM " << change.id << " " << change.value;
+        std::string response;
+        const bool responded = sendFromWorker(command.str(), response);
+        if (!responded || response.find("OK") != 0) {
+            // A dead/unresponsive child fails the whole instance safely; a plugin
+            // that rejects one parameter (ERR) is logged but does not crash us.
+            if (!m_process || !m_process->isRunning()) {
+                markCrashed();
+                return;
+            }
+            Log::warning("[PluginHost] SETPARAM rejected for " + m_info.name + " (id=" +
+                         std::to_string(change.id) + ")");
+            if (!responded)
+                m_unconfirmedDeliveries.fetch_add(1, std::memory_order_relaxed);
+        } else {
+            std::lock_guard<std::mutex> lock(m_paramCacheMutex);
+            m_paramCache[change.id] = change.value;
+        }
+        if (fromAuto)
+            m_autoDrained.fetch_add(1, std::memory_order_relaxed);
+        else
+            m_manualDrained.fetch_add(1, std::memory_order_relaxed);
+    }
+}
+
 bool OutOfProcessPluginInstance::sendFromWorker(const std::string& command, std::string& response) {
     if (busyRestoring()) return false; // the helper is reading samples
-    std::lock_guard<std::mutex> lock(m_ipcMutex);
-    return sendCommandLocked(command, &response);
+    bool sent = false;
+    do { // BUSY: the plugin is restarting, so ask again, with the lock free in between
+        std::lock_guard<std::mutex> lock(m_ipcMutex);
+        sent = sendCommandLocked(command, &response);
+    } while (sent && response == "BUSY" && !m_workerStop.load(std::memory_order_acquire));
+    return sent;
 }
 
 void OutOfProcessPluginInstance::takeLatencyAnswer(const std::string& response) {

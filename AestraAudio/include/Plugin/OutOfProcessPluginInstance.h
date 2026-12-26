@@ -205,7 +205,7 @@ private:
     /// The caller holds m_ipcMutex.
     bool processBlockInHelper(const std::vector<float>& input, uint32_t channels, uint32_t frames,
                               const std::vector<uint8_t>& midiData, size_t midiBytes, const HostTransport& transport,
-                              std::vector<float>& output);
+                              std::vector<float>& output, bool& busy); ///< @p busy: not now, send it again
     void markCrashed();
     std::string editorUnavailableReason() const; ///< for the log: why an editor could not be opened
     void setupSharedBlock();     ///< audio through shared memory when the helper can map it (V82-H7 follow-up)

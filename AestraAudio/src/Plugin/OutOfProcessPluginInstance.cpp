@@ -589,8 +589,19 @@ void PluginHostProcess::stop() {
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
+        // A plugin can make its process deaf to SIGTERM, and one stuck in the kernel does not even die at once of SIGKILL.
+        // Closing a song must not wait for either: as on Windows above, it is given up on after two seconds.
         kill(m_pid, SIGTERM);
-        waitpid(m_pid, &status, 0);
+        for (int i = 0; i < 250; ++i) {
+            if (i == 50) kill(m_pid, SIGKILL);
+            const pid_t gone = waitpid(m_pid, &status, WNOHANG);
+            if (gone == m_pid || (gone < 0 && errno != EINTR)) {
+                m_pid = -1;
+                return;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        Log::warning("[PluginHost] helper process did not terminate; abandoning it to keep shutdown bounded");
         m_pid = -1;
     }
 #endif
@@ -960,7 +971,10 @@ std::vector<PluginParameter> OutOfProcessPluginInstance::getParameters() const {
 
     std::string response;
     auto* self = const_cast<OutOfProcessPluginInstance*>(this);
-    if (!self->sendBesideAudio("PARAMS", &response, std::chrono::seconds(10)) || response.rfind("OK ", 0) != 0) return {};
+    if (!self->sendBesideAudio("PARAMS", &response, std::chrono::seconds(10)) || response.rfind("OK ", 0) != 0) {
+        m_paramListStale.store(true, std::memory_order_release); // still to be read: the next call asks again
+        return {};
+    }
     std::istringstream in(response.substr(3));
     size_t count = 0;
     in >> count;
@@ -1067,44 +1081,6 @@ void OutOfProcessPluginInstance::setParameter(uint32_t id, float value) {
         }
     } else {
         m_manualQueued.fetch_add(1, std::memory_order_relaxed);
-    }
-}
-
-void OutOfProcessPluginInstance::drainParamQueueToChild() {
-    // Worker-thread only. Each change is a single SETPARAM round-trip on the IPC
-    // channel this thread owns. Bounded per pass (kMaxParamDrainPerPass) so a big
-    // burst against a slow child cannot starve PROCESS; the remainder drains on
-    // the next worker iteration, in order.
-    ParamChange change;
-    for (size_t drained = 0; drained < kMaxParamDrainPerPass; ++drained) {
-        bool fromAuto = false;
-        if (m_autoQueue.pop(change))
-            fromAuto = true;
-        else if (!m_paramQueue.pop(change))
-            break;
-        std::ostringstream command;
-        command << "SETPARAM " << change.id << " " << change.value;
-        std::string response;
-        const bool responded = sendFromWorker(command.str(), response);
-        if (!responded || response.find("OK") != 0) {
-            // A dead/unresponsive child fails the whole instance safely; a plugin
-            // that rejects one parameter (ERR) is logged but does not crash us.
-            if (!m_process || !m_process->isRunning()) {
-                markCrashed();
-                return;
-            }
-            Log::warning("[PluginHost] SETPARAM rejected for " + m_info.name + " (id=" +
-                         std::to_string(change.id) + ")");
-            if (!responded)
-                m_unconfirmedDeliveries.fetch_add(1, std::memory_order_relaxed);
-        } else {
-            std::lock_guard<std::mutex> lock(m_paramCacheMutex);
-            m_paramCache[change.id] = change.value;
-        }
-        if (fromAuto)
-            m_autoDrained.fetch_add(1, std::memory_order_relaxed);
-        else
-            m_manualDrained.fetch_add(1, std::memory_order_relaxed);
     }
 }
 
@@ -1427,13 +1403,15 @@ void OutOfProcessPluginInstance::workerLoop() {
         const bool oversize = sampleCount > m_workerInput.size() || midiBytes > m_workerMidiData.size();
         bool dropped = false;
         bool answered = false;
-        {
+        // BUSY: the plugin is restarting. Sent again rather than dropped, for the note-offs in it; the lock is free in between.
+        for (bool busy = true; busy && !dropped;) {
+            busy = false;
             std::lock_guard<std::mutex> lock(m_ipcMutex);
-            if (!m_active.load(std::memory_order_acquire)) {
+            if (!m_active.load(std::memory_order_acquire) || m_workerStop.load(std::memory_order_acquire)) {
                 dropped = true;
             } else if (!oversize) {
                 answered = processBlockInHelper(m_workerInput, m_transportChannels, frames, m_workerMidiData, midiBytes,
-                                                m_workerTransport, m_workerOutput);
+                                                m_workerTransport, m_workerOutput, busy);
             }
         }
         if (dropped) {
@@ -1496,7 +1474,7 @@ void OutOfProcessPluginInstance::raiseWorkerPriority() {
 bool OutOfProcessPluginInstance::processBlockInHelper(const std::vector<float>& input, uint32_t channels,
                                                       uint32_t frames, const std::vector<uint8_t>& midiData,
                                                       size_t midiBytes, const HostTransport& transport,
-                                                      std::vector<float>& output) {
+                                                      std::vector<float>& output, bool& busy) {
     const size_t sampleCount = static_cast<size_t>(channels) * frames;
     // A render waits up to 5 s for each block (OutOfProcessPluginInstanceRt.cpp); the request must allow as long, or a heavy plugin
     // is marked crashed half-way through a bounce. Live keeps the short deadline.
@@ -1514,6 +1492,7 @@ bool OutOfProcessPluginInstance::processBlockInHelper(const std::vector<float>& 
                                     std::to_string(midiBytes) + transport.toWire();
         std::string response;
         if (!sendCommandLocked(command, &response, blockTimeout) || response != "OK") {
+            busy = response == "BUSY";
             return false;
         }
         if (output.size() < sampleCount) {
@@ -1538,6 +1517,7 @@ bool OutOfProcessPluginInstance::processBlockInHelper(const std::vector<float>& 
     }
     constexpr const char* kPrefix = "OK ";
     if (response.compare(0, 3, kPrefix) != 0) {
+        busy = response == "BUSY";
         return false;
     }
     return hexDecodeBytes(response.substr(3), output) && output.size() >= sampleCount;

@@ -296,13 +296,16 @@ void Bench::allSettings() {
     if (again.empty() || !r || !r->loadState(again)) {
         verdict(false, "saved a second time", again.empty() ? "nothing" : "did not load");
     } else {
+        for (int i = 0; i < 100 && r->isStillLoading(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(50));
         run.seconds(*r, 0.4, 256, !inst);
+        const bool alive = !p->isCrashed() && !q->isCrashed() && !r->isCrashed() && !r->isStillLoading();
         int lost = 0;
         std::string names;
         for (const auto& prm : params)
             if (std::fabs(r->getParameter(prm.id) - q->getParameter(prm.id)) > 0.011f && r->getParameterDisplay(prm.id) != q->getParameterDisplay(prm.id) && ++lost <= 3)
                 names += " \"" + prm.name + "\"";
-        verdict(lost == 0, "saved a second time", std::to_string(lost) + " came back different" + names);
+        verdict(lost == 0 && alive && run.finite, "saved a second time",
+                std::to_string(lost) + " came back different" + names + (alive ? "" : ", CRASHED or still loading") + (run.finite ? "" : ", NOT FINITE"));
     }
     close(r);
     goodState = blob;
@@ -377,9 +380,9 @@ void Bench::windowAgainAndAgain() {
     const bool afterCycles = !p->isCrashed();
     if (afterCycles) p->openEditor(nullptr); // and the plugin is removed with its window up
     const double gone = ms([&] { close(p); });
-    verdict(failed == 0 && afterCycles && size.first > 0 && size.second > 0 && gone < 3000.0, "window opened 8 times, removed while open",
+    verdict(failed == 0 && afterCycles && run.finite && size.first > 0 && size.second > 0 && gone < 3000.0, "window opened 8 times, removed while open",
             std::to_string(size.first) + "x" + std::to_string(size.second) + ", slowest open or close " + num(slowest, 0) + " ms, removed in " +
-                num(gone, 0) + " ms" + (failed ? ", " + std::to_string(failed) + " did not open" : "") + (afterCycles ? "" : ", CRASHED"));
+                num(gone, 0) + " ms" + (failed ? ", " + std::to_string(failed) + " did not open" : "") + (afterCycles ? "" : ", CRASHED") + (run.finite ? "" : ", NOT FINITE"));
 }
 
 /// Played live, at the pace of a sound card, while its window opens, is asked about a knob, and closes.
@@ -391,8 +394,8 @@ void Bench::windowWhilePlaying() {
     const auto params = p->getParameters();
     OfflineRenderMode::setActive(false);
     std::atomic<bool> stop{false};
+    Player run(48000.0); // the audio thread's until it is joined
     std::thread audio([&] {
-        Player run(48000.0);
         auto next = Clock::now();
         while (!stop) {
             run.block(*p, 512, !inst);
@@ -414,8 +417,8 @@ void Bench::windowWhilePlaying() {
     stop = true;
     audio.join();
     OfflineRenderMode::setActive(true);
-    verdict(!p->isCrashed() && lost * 20 <= lost + played, "window opened while playing",
-            std::to_string(lost) + " of " + std::to_string(lost + played) + " blocks lost, window up in " + num(opened, 0) + " ms");
+    verdict(!p->isCrashed() && run.finite && lost * 20 <= lost + played, "window opened while playing",
+            std::to_string(lost) + " of " + std::to_string(lost + played) + " blocks lost, window up in " + num(opened, 0) + " ms" + (run.finite ? "" : ", NOT FINITE"));
     close(p);
 }
 
@@ -522,6 +525,10 @@ void Bench::run() {
 } // namespace
 
 int main(int argc, char** argv) {
+    const auto usage = [](const std::string& what) { // a slip here would otherwise be a run that tests nothing and says OK
+        std::cerr << "not understood: " << what << std::endl;
+        return 2;
+    };
     std::string only, format;
     size_t shard = 0, shards = 1;
     for (int i = 1; i + 1 < argc; i += 2) {
@@ -529,10 +536,14 @@ int main(int argc, char** argv) {
         if (a == "--only") only = lower(v);
         else if (a == "--format") format = lower(v);
         else if (a == "--check") g_check = v; // blocks knobs notes settings damaged window live killed copies switched
-        else if (a == "--shard") std::sscanf(v.c_str(), "%zu/%zu", &shard, &shards);
+        else if (a == "--shard") {
+            char more = 0;
+            if (std::sscanf(v.c_str(), "%zu/%zu%c", &shard, &shards, &more) != 2 || shard >= shards) return usage("--shard " + v);
+        }
         else if (a == "--out") g_out.open(v);
     }
-    shards = std::max<size_t>(1, shards);
+    const std::set<std::string> known = {"", "blocks", "knobs", "notes", "settings", "damaged", "window", "live", "killed", "copies", "switched"};
+    if (!known.count(g_check)) return usage("--check " + g_check);
 #ifdef HELPER_PATH
     setenv("AESTRA_PLUGIN_HOST_PATH", HELPER_PATH, 0);
 #endif

@@ -570,6 +570,9 @@ int main(int argc, char** argv) {
     // with no window open. Some plugins (Riverflux) rebuild their sound in a timer, and crash if a block is playing just then.
     // With the window open the timers paint it, which can take a second, so they do not hold up the audio: as in other hosts.
     std::timed_mutex pluginGate;
+    // A restart can take seconds. A block that does not get its turn in this time is answered BUSY and sent again: the app must
+    // hear something before its own deadline, or it takes the plugin for hung.
+    constexpr auto kTurnWait = std::chrono::milliseconds(100);
     AestraHelper::CommandMailbox mailbox;
     t_mailbox = &mailbox;
     // LATENCY: the plugin's own latency in samples (V82-H2); the app adds the sandbox's one block of transport delay. It asks
@@ -624,12 +627,17 @@ int main(int argc, char** argv) {
             name.clear();
             parsed >> name;
             if (name == "PROCESS" || name == "PROCESSMIDI" || name == "PROCESSSHM") {
-                std::lock_guard<std::timed_mutex> lock(pluginGate);
+                std::unique_lock<std::timed_mutex> turn(pluginGate, kTurnWait);
+                if (!turn.owns_lock()) {
+                    reply("BUSY");
+                    continue;
+                }
                 handleProcess(name, parsed);
                 if (clapModule.hostContext.callbackRequested.load(std::memory_order_acquire)) mailbox.nudge();
             } else if (name == "SETPARAM") {
-                std::lock_guard<std::timed_mutex> lock(pluginGate);
-                handleSetParam(parsed);
+                std::unique_lock<std::timed_mutex> turn(pluginGate, kTurnWait);
+                if (turn.owns_lock()) handleSetParam(parsed);
+                else reply("BUSY");
             } else if (name == "EDITS") {
                 reply(editLog.take());
             } else if (name == "LATENCYSOON") { // the LATENCY answer, or WAIT until the main thread has had a look
@@ -1167,6 +1175,13 @@ int main(int argc, char** argv) {
             }
             reply("OK TESTASK " + std::to_string(rebuild.timers) + " " + std::to_string(rebuild.callbacks) + " " +
                   std::to_string(rebuild.met) + " " + std::to_string(rebuild.wrongThread));
+        } else if (command == "TESTHOLD") {
+            // A plugin that takes this long to restart, or in a timer.
+            int ms = 0;
+            input >> ms;
+            std::lock_guard<std::timed_mutex> turn(pluginGate);
+            std::this_thread::sleep_for(std::chrono::milliseconds(std::clamp(ms, 0, 5000)));
+            reply("OK TESTHOLD");
         } else if (command == "TESTBUSY") {
             // A window that takes this long to open.
             int ms = 0;
