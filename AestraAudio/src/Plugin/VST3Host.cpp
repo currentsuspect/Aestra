@@ -1001,7 +1001,10 @@ bool VST3PluginInstance::saveStateWithResult(std::vector<uint8_t>& outState) con
     } stream;
 
     // Save component state (audio processing state)
-    if (component->getState(&stream) != kResultOk)
+    const tresult got = component->getState(&stream);
+    if (got == kNotImplemented)
+        return true; // it has no settings to save (the SDK's default answer): empty, not failed
+    if (got != kResultOk)
         return false;
 
     // Also save controller state (UI/parameter state) if different
