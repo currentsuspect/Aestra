@@ -3,6 +3,7 @@
 
 #include "LiveMidiQueue.h"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstdint>
@@ -31,9 +32,23 @@ public:
     /// Control thread, after setRecording(false): false while the audio thread is still putting one last event in.
     bool settled() const noexcept { return !m_stamping.load(std::memory_order_seq_cst); }
 
+    /// Where the song is: the beat, and how many times the loop had gone round by then. Always from one moment.
+    struct Place {
+        double beat{0.0};
+        uint32_t pass{0};
+    };
     /// Audio thread: the playhead went from the loop end to its start.
-    void loopWrapped() noexcept { m_pass.fetch_add(1, std::memory_order_release); }
-    uint32_t pass() const noexcept { return m_pass.load(std::memory_order_acquire); }
+    void loopWrapped() noexcept { m_pass = (m_pass + 1) & kPassMask; }
+    /// Audio thread, while the song rolls: it is at `beat` now.
+    void rolledTo(double beat) noexcept {
+        const auto steps = static_cast<uint64_t>(std::max(0.0, beat) * kStepsPerBeat + 0.5);
+        m_place.store((steps << kPassBits) | m_pass, std::memory_order_release);
+    }
+    /// Control thread: the last place the song was at while it rolled. Stop moving the playhead does not change it.
+    Place place() const noexcept {
+        const uint64_t both = m_place.load(std::memory_order_acquire);
+        return {static_cast<double>(both >> kPassBits) / kStepsPerBeat, static_cast<uint32_t>(both & kPassMask)};
+    }
 
     /// Audio thread: keep `ev`, sounding at song position `beat`, if a take is running and the song rolls.
     void stamp(const LiveMidiQueue::Event& ev, bool rolling, double beat) noexcept {
@@ -63,13 +78,17 @@ private:
             m_lost.fetch_add(1, std::memory_order_relaxed);
             return;
         }
-        m_events[head] = {ev.unitId, beat, m_pass.load(std::memory_order_relaxed), ev.status, ev.data1, ev.data2};
+        m_events[head] = {ev.unitId, beat, m_pass, ev.status, ev.data1, ev.data2};
         m_head.store(next, std::memory_order_release);
     }
 
     std::array<StampedMidiEvent, kCapacity> m_events{};
     std::atomic<uint32_t> m_head{0}, m_tail{0}, m_lost{0};
-    std::atomic<uint32_t> m_pass{0};
+    // One word, so the two are never from different moments: 44 bits of beat in steps of a millionth, 20 of pass.
+    static constexpr uint32_t kPassBits = 20, kPassMask = (1u << kPassBits) - 1;
+    static constexpr double kStepsPerBeat = 1 << 20;
+    std::atomic<uint64_t> m_place{0};
+    uint32_t m_pass{0}; // audio thread
     std::atomic<bool> m_on{false}, m_stamping{false};
 };
 

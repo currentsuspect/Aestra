@@ -162,6 +162,8 @@ int main() {
         float clean[4] = {};
         tm->mixInputMonitoring(broken, clean, 2, 2);
         check(clean[0] == 0.0f && clean[1] == 0.25f && clean[2] == 0.5f && clean[3] == 0.0f, "a broken sample is silence, on its own side only");
+        const float huge[2] = {std::numeric_limits<float>::max(), std::numeric_limits<float>::max()};
+        check(InputSelection::read(huge, InputSelection::kAuto, 2).left == 0.0f, "nor do all inputs together ever make one");
         tm->setInputChannelCount(18);
         std::vector<float> wide(18, 0.0f);
         wide[8] = 0.5f;

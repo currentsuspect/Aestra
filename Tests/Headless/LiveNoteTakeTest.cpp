@@ -70,46 +70,98 @@ int main() {
     {
         LiveNoteStamps stamps;
         NotesRecorder rec;
-        const auto at = [](bool armed, bool rolling, double beat) {
-            return NotesRecorder::Transport{armed, rolling, beat, 4.0};
+        const auto at = [&](bool armed, bool rolling, double beat) { // as the engine does: it only says where it is while it rolls
+            if (rolling) stamps.rolledTo(beat);
+            return rec.update(stamps, {armed, rolling, 4.0});
         };
         const LiveMidiQueue::Event down{kUnit, 0x90, 60, 100}, up{kUnit, 0x80, 60, 0};
-        rec.update(stamps, at(false, true, 0));
+        at(false, true, 0);
         stamps.stamp(down, true, 0.1);
-        check(!rec.update(stamps, at(false, true, 1)) && !rec.running(), "Record off: nothing is recorded");
-        rec.update(stamps, at(true, false, 2));
+        check(!at(false, true, 1) && !rec.running(), "Record off: nothing is recorded");
+        at(true, false, 2);
         stamps.stamp(down, true, 2.0); // the first beat, before the next frame
-        check(!rec.update(stamps, at(true, true, 2.1)) && rec.running(), "a take starts when the song rolls");
+        check(!at(true, true, 2.1) && rec.running(), "a take starts when the song rolls");
         stamps.stamp(up, true, 3.0);
         stamps.stamp(down, true, 3.5);
-        rec.update(stamps, at(true, true, 4));
-        const auto taken = rec.update(stamps, at(true, false, 2)); // stop puts the playhead back
+        at(true, true, 4);
+        const auto taken = at(true, false, 2); // stop puts the playhead back
         check(taken && taken->size() == 2 && is((*taken)[0], 60, 2, 1) && is((*taken)[1], 60, 3.5, 0.5),
               "stopping hands back what was played, from the first beat to where it stopped");
-        check(!rec.running() && !rec.update(stamps, at(true, false, 2)), "once");
-        rec.update(stamps, at(true, true, 5));
-        const auto quiet = rec.update(stamps, at(false, true, 6));
+        check(!rec.running() && !at(true, false, 2), "once");
+        at(true, true, 5);
+        const auto quiet = at(false, true, 6);
         check(quiet && quiet->empty(), "switching Record off ends a take too, and nothing carries over");
 
-        rec.update(stamps, at(true, true, 1));
+        at(true, true, 1);
         stamps.stamp(down, true, 1.0);
-        rec.update(stamps, at(true, true, 1.5));
-        const auto off = rec.update(stamps, at(false, true, 2.25));
+        at(true, true, 1.5);
+        const auto off = at(false, true, 2.25);
         check(off && off->size() == 1 && is((*off)[0], 60, 1, 1.25), "Record off while the song plays on: a held note lasts until then");
 
-        rec.update(stamps, at(true, true, 1));
+        at(true, true, 1);
         stamps.stamp(down, true, 1.0);
         stamps.loopWrapped();
-        const auto round = rec.update(stamps, at(false, true, 2));
+        const auto round = at(false, true, 2);
         check(round && round->size() == 1 && is((*round)[0], 60, 1, 3), "the loop going round is seen between two frames");
 
-        rec.update(stamps, at(true, true, 1));
+        at(true, true, 1);
         stamps.stamp(down, true, 1.0);
         rec.discard(stamps);
-        check(!rec.running() && !rec.update(stamps, at(false, false, 0)), "a new project: the take is gone");
-        rec.update(stamps, at(true, true, 0));
-        const auto fresh = rec.update(stamps, at(true, false, 0));
+        check(!rec.running() && !at(false, false, 0), "a new project: the take is gone");
+        at(true, true, 0);
+        const auto fresh = at(true, false, 0);
         check(fresh && fresh->empty(), "and none of it reaches the next one");
+    }
+
+    std::cout << "a note arriving just as a take is forgotten\n";
+    {
+        // The song is replaced while one note is on its way in. Whenever it lands, the next take must not have it.
+        LiveNoteStamps stamps;
+        NotesRecorder rec;
+        std::atomic<int> round{0}, played{0};
+        constexpr int kRounds = 20000;
+        std::thread audio([&] {
+            for (int r = 1; r <= kRounds; ++r) {
+                while (round.load() < r) {}
+                stamps.stamp({kUnit, 0x90, 60, 100}, true, 1.0);
+                played.store(r);
+            }
+        });
+        int leaked = 0;
+        for (int r = 1; r <= kRounds; ++r) {
+            rec.update(stamps, {true, true, 0.0});
+            round.store(r);
+            for (volatile int gap = 0; gap < r % 64; gap = gap + 1) {}
+            rec.discard(stamps);
+            while (played.load() < r) {}
+            rec.update(stamps, {true, false, 0.0}); // Record is still on in the new song
+            StampedMidiEvent late;
+            while (stamps.pop(late)) ++leaked;
+        }
+        audio.join();
+        check(leaked == 0, "the next take never has it (" + std::to_string(leaked) + " of " + std::to_string(kRounds) + ")");
+    }
+
+    std::cout << "the place the song is at\n";
+    {
+        LiveNoteStamps stamps;
+        std::atomic<bool> done{false};
+        std::thread audio([&] {
+            for (uint32_t pass = 0; pass < 200000; ++pass) { // beat and pass always match, if they are from one moment
+                stamps.rolledTo(pass % 1000);
+                stamps.loopWrapped();
+            }
+            done = true;
+        });
+        int torn = 0;
+        while (!done) {
+            const auto place = stamps.place();
+            if (static_cast<uint32_t>(place.beat) != place.pass % 1000) ++torn;
+        }
+        audio.join();
+        check(torn == 0, "beat and pass are always from the same moment");
+        stamps.rolledTo(123456.789);
+        check(std::fabs(stamps.place().beat - 123456.789) < 1e-5, "far into a song too");
     }
 
     std::cout << "a note arriving just as the take ends\n";
@@ -124,16 +176,14 @@ int main() {
                 for (volatile int gap = 0; gap < 300; gap = gap + 1) {} // or there is always one more to read
             }
         });
-        double last = 0.0;
         int carried = 0, takes = 0;
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
         while (takes < 20000 && std::chrono::steady_clock::now() < deadline) {
-            rec.update(stamps, {true, true, last, 0.0});
+            rec.update(stamps, {true, true, 0.0});
             std::optional<std::vector<MidiNote>> notes;
-            while (!(notes = rec.update(stamps, {false, false, 0.0, 0.0}))) {}
+            while (!(notes = rec.update(stamps, {false, false, 0.0}))) {}
             StampedMidiEvent late;
             if (stamps.pop(late)) ++carried;
-            if (!notes->empty()) last = notes->back().startBeat;
             ++takes;
         }
         done = true;

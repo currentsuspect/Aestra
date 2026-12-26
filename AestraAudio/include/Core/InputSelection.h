@@ -51,6 +51,7 @@ inline Frame read(const float* frame, int selection, int inputs) noexcept {
         float sum = 0.0f;
         for (int ch = 0; ch < inputs; ++ch) sum += clean(ch);
         sum *= 1.0f / static_cast<float>(inputs);
+        if (!std::isfinite(sum)) sum = 0.0f; // samples can be sound one by one and too big together
         return {sum, sum};
     }
     if (!isStereoPair(selection)) return {clean(selection), clean(selection)};

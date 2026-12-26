@@ -16,7 +16,7 @@ inline std::string recordInputName(int selection, int inputs) {
     if (selection == InputSelection::kAuto) return "all inputs";
     if (!InputSelection::isStereoPair(selection)) return "input " + std::to_string(selection + 1);
     const int left = InputSelection::pairLeft(selection);
-    if (left + 1 >= inputs) return "input " + std::to_string(left + 1); // its other side is not there: heard on both
+    if (left + 1 >= inputs) return "input " + std::to_string(left + 1) + " (" + std::to_string(left + 2) + " not connected)";
     return "inputs " + std::to_string(left + 1) + "+" + std::to_string(left + 2);
 }
 

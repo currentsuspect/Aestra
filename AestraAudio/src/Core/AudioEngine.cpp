@@ -558,6 +558,10 @@ void AudioEngine::drainLiveMidi(PatternPlaybackEngine::UnitMidiRoute* routes, si
     // never accumulated (for live input, late is worse than lost).
     LiveMidiQueue* queues[2] = {&m_liveMidiQueue, &m_hardwareMidiQueue};
     LiveMidiQueue::Event ev;
+    const double songBeat = static_cast<double>(m_globalSamplePos.load(std::memory_order_relaxed)) * std::max(1.0f, m_metronomeEngine.getBPM()) /
+                            (60.0 * std::max(1u, m_sampleRate.load(std::memory_order_relaxed)));
+    const bool rolling = m_transportPlaying.load(std::memory_order_relaxed); // addEvent caps itself; nothing allocates
+    if (rolling) m_liveNoteStamps.rolledTo(songBeat);
     if (!routes || routeCount == 0) {
         // No routable units this block: drain and drop so the queues can never
         // build a backlog of stale notes that would all fire at once later.
@@ -566,9 +570,6 @@ void AudioEngine::drainLiveMidi(PatternPlaybackEngine::UnitMidiRoute* routes, si
         }
         return;
     }
-    const double songBeat = static_cast<double>(m_globalSamplePos.load(std::memory_order_relaxed)) * std::max(1.0f, m_metronomeEngine.getBPM()) /
-                            (60.0 * std::max(1u, m_sampleRate.load(std::memory_order_relaxed)));
-    const bool rolling = m_transportPlaying.load(std::memory_order_relaxed); // addEvent caps itself; nothing allocates
     for (auto* queue : queues) {
         for (uint32_t n = 0; n < LiveMidiQueue::kCapacity && queue->pop(ev); ++n) {
             for (size_t i = 0; i < routeCount; ++i) {

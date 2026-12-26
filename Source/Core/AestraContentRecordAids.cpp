@@ -56,14 +56,11 @@ void AestraContent::discardNotesTake() {
 void AestraContent::updateNotesRecording() {
     if (!m_trackManager || !m_audioEngine) return;
     auto& tm = *m_trackManager;
-    const double rate = std::max(1.0, static_cast<double>(m_audioEngine->getSampleRate()));
     const double bpm = std::max(1.0, tm.getPlaylistModel().getBPM());
 
     NotesRecorder::Transport now;
     now.armed = tm.isRecordArmed() && !tm.isPatternMode();
     now.rolling = m_audioEngine->isTransportPlaying();
-    // The engine's own tempo: its position is in frames of that one, and a tempo edit reaches it a block later.
-    now.beat = static_cast<double>(m_audioEngine->getGlobalSamplePos()) * std::max(1.0f, m_audioEngine->getBPM()) / (60.0 * rate);
     now.loopEndBeat = std::max(0.0, tm.getTimelineLoopEndBeat());
     const bool wasRunning = m_notesRecorder.running();
     auto played = m_notesRecorder.update(m_audioEngine->liveNoteStamps(), now);

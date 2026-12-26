@@ -104,9 +104,9 @@ void run(bool patternMode) {
     require(second > on && off > second, "the song did not roll");
 
     const double framesPerBeat = sampleRate * 60.0 / 120.0;
-    LiveNoteTake take(0.0, stamps.pass());
+    LiveNoteTake take(0.0, stamps.place().pass);
     while (stamps.pop(ev)) take.add(ev);
-    const auto notes = take.finish(engine.getGlobalSamplePos() / framesPerBeat, stamps.pass());
+    const auto notes = take.finish(stamps.place().beat, stamps.place().pass);
     check(notes.size() == 2, "both notes are kept, and one for a sound that is not there is not");
     if (notes.size() == 2) {
         const double oneBlock = blockSize / framesPerBeat;
@@ -127,12 +127,13 @@ void run(bool patternMode) {
     engine.postLiveMidiEvent(unitId, 0x90, 72, 100);
     render(1);
     check(stamps.pop(ev) && std::fabs(ev.beat - beat) < 0.05, "after a tempo change a note is still on the beat it was played");
-    const uint32_t pass = stamps.pass();
+    check(std::fabs(stamps.place().beat - beat) < 0.05, "and so is the place the song is at");
+    const uint32_t pass = stamps.place().pass;
     engine.setLoopRegion(0.0, 1.0);
     engine.setLoopEnabled(true);
     engine.setGlobalSamplePos(sampleRate / 2);
     render(sampleRate / blockSize);
-    check(stamps.pass() == pass + 1, "the loop going round once is counted once");
+    check(stamps.place().pass == pass + 1, "the loop going round once is counted once");
 }
 } // namespace
 
