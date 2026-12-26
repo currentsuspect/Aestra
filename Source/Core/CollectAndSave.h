@@ -57,35 +57,67 @@ inline Result collect(const std::string& contents, const std::string& projectPat
         return result;
     }
 
+    const auto isCancelled = [cancelled]() { return cancelled && cancelled->load(std::memory_order_relaxed); };
+    if (isCancelled()) {
+        result.error = "it was cancelled";
+        return result;
+    }
+    fs::create_directories(where, ec);
     const fs::path target = freeName(where / name);
-    fs::path building = target;
-    building += ".collecting";
-    building = freeName(building);
+    // Made here or not used: create_directory says so in one step, where another Aestra could pick the same name.
+    fs::path building;
+    for (int tries = 0; tries < 20; ++tries) {
+        building = target;
+        building += ".collecting";
+        building = freeName(building);
+        if (fs::create_directory(building, ec) || ec) break;
+        building.clear();
+    }
+    if (ec || building.empty()) {
+        result.error = "a folder could not be made in " + where.string();
+        return result;
+    }
     const auto fail = [&](const std::string& why) {
         std::error_code ignored;
         fs::remove_all(building, ignored); // made by this call, under a name nothing else had
         result.error = why;
         return result;
     };
-    if (!fs::create_directories(building / ProjectAssets::kSamplesFolder, ec) || ec)
+    if (!fs::create_directory(building / ProjectAssets::kSamplesFolder, ec) || ec)
         return fail("a folder could not be made in " + where.string());
 
     std::map<std::string, std::string> collected; // resolved file -> its new stored path
     std::set<std::string> taken;                  // names used, in lower case: Windows and macOS see one file
     std::set<std::string> missing;
+    std::set<std::string> sourcePaths;            // as stored in the new project: the loader keeps one source per path
     std::string problem;
-    ProjectAssets::forEachAudioPath(root, [&](const std::string& stored, bool) -> std::string {
-        if (!problem.empty()) return stored;
+    const auto soundFor = [&](const std::string& stored) {
         const fs::path file = ProjectAssets::locateAsset(projectPath, stored);
         std::error_code e;
         // Only sounds are taken along: a song from someone else could name any file here, and this folder is made to be sent.
-        if (file.empty() || !ProjectAssets::hasDecodableAudioExtension(file) || !fs::is_regular_file(file, e)) {
+        const bool sound = !file.empty() && ProjectAssets::hasDecodableAudioExtension(file) && fs::is_regular_file(file, e);
+        return sound ? file : fs::path{};
+    };
+    // A missing file is looked for by name in the new Samples folder, so no other sound may take that name.
+    ProjectAssets::forEachAudioPath(root, [&](const std::string& stored, bool) {
+        if (soundFor(stored).empty()) {
             missing.insert(stored);
-            return stored;
+            taken.insert(ProjectAssets::lowerCase(ProjectAssets::fileNameOf(stored)));
         }
+        return stored;
+    });
+    const auto storedAs = [&](std::string path, bool source) {
+        while (source && !sourcePaths.insert(path).second) path = ProjectAssets::sameFileOtherwise(path);
+        return path;
+    };
+    ProjectAssets::forEachAudioPath(root, [&](const std::string& stored, bool source) -> std::string {
+        if (!problem.empty()) return stored;
+        const fs::path file = soundFor(stored);
+        if (file.empty()) return stored;
+        std::error_code e;
         const std::string key = file.string();
-        if (const auto done = collected.find(key); done != collected.end()) return done->second;
-        if (cancelled && cancelled->load(std::memory_order_relaxed)) {
+        if (const auto done = collected.find(key); done != collected.end()) return storedAs(done->second, source);
+        if (isCancelled()) {
             problem = "it was cancelled";
             return stored;
         }
@@ -100,7 +132,8 @@ inline Result collect(const std::string& contents, const std::string& projectPat
         }
         ++result.files;
         result.bytes += size;
-        return collected[key] = std::string(ProjectAssets::kSamplesFolder) + "/" + fileName;
+        collected[key] = std::string(ProjectAssets::kSamplesFolder) + "/" + fileName;
+        return storedAs(collected[key], source);
     });
     if (!problem.empty()) return fail(problem);
     result.missing.assign(missing.begin(), missing.end());
@@ -113,6 +146,7 @@ inline Result collect(const std::string& contents, const std::string& projectPat
         out.close();
         if (!out) return fail("the project could not be written");
     }
+    if (isCancelled()) return fail("it was cancelled");
     fs::rename(building, target, ec);
     if (ec) return fail("the folder could not be finished (" + ec.message() + ")");
     result.projectFile = (target / (name + ".aes")).string();

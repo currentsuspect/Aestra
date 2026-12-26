@@ -1935,7 +1935,7 @@ void AestraApp::cleanupUnreferencedRecordings(const std::string& keeperProjectPa
             return false;
         };
     }
-    const auto removed = trackManager->cleanupOrphanedRecordings(keepCheck);
+    const auto removed = trackManager->cleanupOrphanedRecordings([&](const std::string& path) { return isBeingCollected(path) || (keepCheck && keepCheck(path)); });
     if (!removed.has_value()) {
         // Realtime misuse: refused rather than attempted (never expected on the
         // UI thread). Observable instead of silently conflated with a

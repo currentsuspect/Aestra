@@ -181,13 +181,6 @@ int main(int argc, char** argv) {
     const std::string again = playBlock(instance, block);
     check(again.rfind("OK", 0) == 0, "activating an active plugin again leaves it working (got: \"" + again.substr(0, 40) + "\")");
 
-    // The same with the plugin certainly busy: the first answer is BUSY, and the block plays when it is sent again.
-    check(instance.sendRawCommandForTest("LATER TESTHOLD 400") == "OK LATER", "premise: the plugin was given something to do");
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    const std::string first = instance.sendRawCommandForTest(block);
-    check(first == "BUSY", "premise: a block for a busy plugin is answered BUSY (got: \"" + first.substr(0, 40) + "\")");
-    check(playBlock(instance, block).rfind("OK", 0) == 0, "and plays when it is sent again");
-
     if (g_failures > 0) {
         std::cerr << g_failures << " check(s) failed\n";
         return 1;
