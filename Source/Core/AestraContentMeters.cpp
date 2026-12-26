@@ -29,9 +29,6 @@ void AestraContent::updateDspLoadReadout(double dt) {
     }
 }
 
-// #456: MidiInputService::refreshPorts() re-scans and opens newly connected ports, but nothing called it, so a
-// controller plugged in after startup was never picked up. The UI thread is a control thread, so it polls here, at a
-// low rate: a rescan enumerates the system's MIDI ports, which is cheap but not free.
 void AestraContent::followPatternLength() {
     if (!m_trackManager || !m_sequencerPanel) return;
     const Aestra::Audio::PatternID open = m_sequencerPanel->getActivePatternID();
@@ -44,6 +41,9 @@ void AestraContent::followPatternLength() {
     updatePatternLoopLength(open);
 }
 
+// #456: MidiInputService::refreshPorts() re-scans and opens newly connected ports, but nothing called it, so a
+// controller plugged in after startup was never picked up. The UI thread is a control thread, so it polls here, at a
+// low rate: a rescan enumerates the system's MIDI ports, which is cheap but not free.
 void AestraContent::updateFrameServices(double dt) {
     updateDspLoadReadout(dt);
     updateNotesRecording();
