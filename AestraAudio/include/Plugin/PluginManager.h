@@ -214,7 +214,7 @@ private:
     std::vector<std::weak_ptr<IPluginInstance>> m_activeInstances;
     std::unique_ptr<IPluginFactory> m_factory; // [NEW] Abstract factory
 
-    double m_defaultSampleRate = 44100.0;
+    double m_defaultSampleRate = 48000.0; // what the engine starts at
     uint32_t m_defaultBlockSize = 512;
 
     // Cleanup expired weak_ptrs

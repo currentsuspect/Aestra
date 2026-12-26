@@ -2365,6 +2365,19 @@ target_include_directories(ExportPitchAcrossRatesTest PRIVATE
 add_test(NAME ExportPitchAcrossRatesTest COMMAND ExportPitchAcrossRatesTest)
 set_tests_properties(ExportPitchAcrossRatesTest PROPERTIES LABELS "audio;offline;regression;contract:audio")
 
+# Every plugin is told the rate it really plays at (26 Dec 2026).
+add_executable(PluginSampleRateTest AestraAudio/PluginSampleRateTest.cpp)
+target_link_libraries(PluginSampleRateTest PRIVATE AestraAudio)
+target_include_directories(PluginSampleRateTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Tests
+)
+add_test(NAME PluginSampleRateTest COMMAND PluginSampleRateTest)
+set_tests_properties(PluginSampleRateTest PROPERTIES LABELS "audio;offline;regression;contract:audio")
+
 # Arsenal live/export parity hardening test (Phase 3)
 add_executable(ArsenalExportLiveParityTest AestraAudio/ArsenalExportLiveParityTest.cpp)
 target_link_libraries(ArsenalExportLiveParityTest PRIVATE AestraAudio)
