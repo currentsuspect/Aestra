@@ -22,6 +22,7 @@
 #include <iostream>
 #include <memory>
 #include <mutex>
+#include <random>
 #include <string>
 #include <thread>
 
@@ -624,7 +625,9 @@ int main() {
         require(result.pluginStateCaptureFailed, "A failed async capture must report pluginStateCaptureFailed");
 
         // Save names the plugin whose settings it could not read, says it in the owner's words, and stays quiet once it can.
-        const auto file = (std::filesystem::temp_directory_path() / "aestra_save_names_plugin.aes").string();
+        // Its own name each run: this program is two ctest entries, and side by side they replaced each other's file.
+        const auto file = (std::filesystem::temp_directory_path() /
+                           ("aestra_save_names_plugin_" + std::to_string(std::random_device{}()) + ".aes")).string();
         std::vector<std::string> notRead;
         require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead), "A save must go on without one plugin");
         require(notRead == std::vector<std::string>{"test.roundtrip-oop"}, "Save must name the plugin it could not read");
