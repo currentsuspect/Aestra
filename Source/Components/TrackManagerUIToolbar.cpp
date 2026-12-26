@@ -140,8 +140,8 @@ bool TrackManagerUI::isTrimCursorShown() const {
     // move or leave, and the transport bar or a panel over the timeline takes those moves: the hover goes stale
     // and the arrow rode the pointer along the whole transport (28 Nov 2026). The window reports every move, so
     // a hover is only honoured from a current pointer position. An active trim owns the pointer wherever it goes.
-    // With one of the strip's tools a press on an edge is the tool's, not a trim.
-    const bool hoverCurrent = isHoverPointerCurrent() && stripIndexOf(m_currentTool) < 0;
+    // With Stretch, Brush, Slip or Erase a press on an edge is the tool's, not a trim.
+    const bool hoverCurrent = isHoverPointerCurrent() && clipToolIndexOf(m_currentTool) < 0;
     for (const auto& trackUI : m_trackUIComponents) {
         if (trackUI && (trackUI->isTrimming() || (hoverCurrent && trackUI->isHoveringTrimEdge()))) {
             return true;
@@ -216,7 +216,7 @@ bool TrackManagerUI::isCustomCursorActive() const {
     // already window-absolute, so getGlobalBounds() (gone since V8-X2b 6b) double-counted the parent
     // offset and shifts the region down, leaving a top strip where the arrow is
     // not suppressed while the tool cursor still draws (both cursors visible).
-    if (hoverCurrent && !toolStripBounds().contains(m_lastMousePos) && toolOwnsCursor(m_currentTool, canPaintClip())) {
+    if (hoverCurrent && toolOwnsCursor(m_currentTool, canPaintClip())) {
         AestraUI::NUIRect bounds = getBounds();
         auto& themeManager = AestraUI::NUIThemeManager::getInstance();
         const auto& layout = themeManager.getLayoutDimensions();
@@ -325,7 +325,9 @@ void TrackManagerUI::setSnapSetting(AestraUI::SnapGrid snap) {
 // Tools are words, not bare icons; the snap value is always visible and opens the snap menu.
 namespace {
 constexpr float kToolbarControlHeight = 22.0f;
-constexpr float kToolButtonWidth = 30.0f; // Select, Draw, Split, Mute: a 14 px white glyph each; the active one is named beside the group
+constexpr float kToolButtonWidth = 30.0f; // a 14 px glyph each; the active one is named beside the group
+constexpr float kToolGroupGap = 9.0f; // between Mute and Stretch, with a hairline in it
+constexpr float kKeepPitchWidth = 104.0f;
 constexpr float kToolNameSlot = 52.0f;
 } // namespace
 
@@ -337,8 +339,10 @@ void TrackManagerUI::updateToolbarBounds() {
 
     float x = bounds.x + 10.0f;
     const float groupLeft = x;
-    AestraUI::NUIRect* tools[] = {&m_selectToolBounds, &m_paintToolBounds, &m_splitToolBounds, &m_muteToolBounds};
-    for (int i = 0; i < 4; ++i) {
+    AestraUI::NUIRect* tools[] = {&m_selectToolBounds,   &m_paintToolBounds,    &m_splitToolBounds,    &m_muteToolBounds,
+                                  &m_clipToolBounds[0], &m_clipToolBounds[1], &m_clipToolBounds[2], &m_clipToolBounds[3]};
+    for (int i = 0; i < 8; ++i) {
+        if (i == 4) x += kToolGroupGap;
         *tools[i] = AestraUI::NUIRect(x + 2.0f, y + 2.0f, kToolButtonWidth, h - 4.0f);
         x += kToolButtonWidth;
     }
@@ -368,6 +372,10 @@ void TrackManagerUI::updateToolbarBounds() {
     m_fitSongBounds = AestraUI::NUIRect(right - 66.0f, y, 66.0f, h);
     right -= 66.0f + 8.0f;
     m_menuIconBounds = AestraUI::NUIRect(right - h, y, h, h);
+
+    m_keepPitchBounds = AestraUI::NUIRect(m_followPlayheadBounds.right() + 18.0f, y, kKeepPitchWidth, h);
+    if (m_currentTool != PlaylistTool::Stretch || m_keepPitchBounds.right() + 8.0f > m_menuIconBounds.x)
+        m_keepPitchBounds = AestraUI::NUIRect();
 
     // Hit testing for "is this press on the toolbar" covers the whole row.
     m_toolbarCornerBounds = AestraUI::NUIRect(bounds.x, rowY, bounds.width - kTimelineScrollbarWidth,
@@ -460,12 +468,14 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     };
     constexpr float kGlyph = 14.0f;
     {
-        if (stripIndexOf(m_currentTool) < 0) { // no thumb here while the strip has the tool
-        const float thumbX = m_toolbarBounds.x + 3.0f + m_toolIndicator.position() * kToolButtonWidth;
+        const float at = m_toolIndicator.position();
+        const float thumbX = m_toolbarBounds.x + 3.0f + at * kToolButtonWidth + std::clamp(at - 3.0f, 0.0f, 1.0f) * kToolGroupGap;
         const AestraUI::NUIRect thumb(thumbX, m_toolbarBounds.y + 3.0f, kToolButtonWidth - 2.0f, m_toolbarBounds.height - 6.0f);
         AestraUI::Depth::object(renderer, thumb, AestraUI::buttonRadius(thumb.height));
-        }
+        renderer.fillRect({std::round(m_muteToolBounds.right() + kToolGroupGap * 0.5f), m_toolbarBounds.y + 5.0f, 1.0f,
+                           m_toolbarBounds.height - 10.0f}, border.withAlpha(0.6f));
     }
+    const char* name = clipToolName(m_currentTool);
     for (const auto& t : tools) {
         const bool active = m_currentTool == t.tool;
         const auto& glyph = t.tool == PlaylistTool::Select ? m_selectToolIcon
@@ -478,11 +488,11 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
             glyph->setColor(theme.getColor(active || t.hovered ? "textPrimary" : "textMuted"));
             glyph->onRender(renderer);
         }
-        if (active) {
-            const AestraUI::NUIRect slot(m_toolbarBounds.right() + 8.0f, m_toolbarBounds.y, kToolNameSlot, m_toolbarBounds.height);
-            renderer.drawText(t.label, {slot.x, renderer.calculateTextY(slot, fontSize)}, fontSize, text.withAlpha(0.8f));
-        }
+        if (active) name = t.label;
     }
+    renderClipToolButtons(renderer);
+    const AestraUI::NUIRect slot(m_toolbarBounds.right() + 8.0f, m_toolbarBounds.y, kToolNameSlot, m_toolbarBounds.height);
+    renderer.drawText(name, {slot.x, renderer.calculateTextY(slot, fontSize)}, fontSize, text.withAlpha(0.8f));
 
     // SNAP value: small caps label, then the current value and a caret.
     if (m_snapValueMaxW <= 0.0f) {
@@ -848,7 +858,7 @@ void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const Aes
                                  bounds.height - kTimelineTimeBandHeight);
 
     // If mouse is outside grid, don't render tool cursor (Main.cpp renders default arrow)
-    if (!gridBounds.contains(position) || (toolStripBounds().contains(position) && !m_stroke.active)) {
+    if (!gridBounds.contains(position)) {
         return;
     }
 
