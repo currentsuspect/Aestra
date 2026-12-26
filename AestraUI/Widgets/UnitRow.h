@@ -89,6 +89,11 @@ public:
     /** @brief Callback fired after the shared pattern backing this row is edited. */
     std::function<void(Aestra::Audio::PatternID)> m_onPatternEdited;
     std::function<void(Aestra::Audio::UnitID)> m_onStepGestureEnd;
+    std::function<void(Aestra::Audio::UnitID)> m_onRestartPlugin;
+    void showPluginStopped() { // read each frame: a plugin crashes on its own time
+        const auto plugin = m_manager.getUnitPlugin(m_unitId);
+        m_nameLabel->setStopped(plugin && plugin->isCrashed(), m_isSelected);
+    }
     /** @brief Callback used to open the full Piano Roll editor. */
     std::function<void(Aestra::Audio::PatternID, Aestra::Audio::UnitID)> m_onOpenPatternEditor;
     /** @brief Callback fired when the unit name is renamed. */
@@ -116,6 +121,8 @@ public:
     void setOnPatternEdited(std::function<void(Aestra::Audio::PatternID)> cb) { m_onPatternEdited = cb; }
     /** @brief Called when a press on the step grid is released (a pad was pressed and let go on this row). */
     void setOnStepGestureEnd(std::function<void(Aestra::Audio::UnitID)> cb) { m_onStepGestureEnd = cb; }
+    /** @brief Called when "Restart" is pressed on a row whose plugin crashed. */
+    void setOnRestartPlugin(std::function<void(Aestra::Audio::UnitID)> cb) { m_onRestartPlugin = std::move(cb); }
     // The pattern and the unit whose row asked: the piano roll opens on that unit's notes, not the pattern's first unit.
     void setOnOpenPatternEditor(std::function<void(Aestra::Audio::PatternID, Aestra::Audio::UnitID)> cb) { m_onOpenPatternEditor = cb; }
     void setOnRenameUnit(std::function<void(Aestra::Audio::UnitID, const std::string&)> cb) { m_onRenameUnit = cb; }

@@ -67,6 +67,11 @@ public:
 
     // Hit Testing
     Aestra::HitTestResult hitTest(const NUIPoint& point);
+    /// What the window holds at (x, y), for the system's own question (Windows' WM_NCHITTEST). The point is in the
+    /// window's pixels, the same ones mouse events carry and the interface is laid out in. There is deliberately no
+    /// display scale here: dividing by it (as this once did) moved the answer away from what is on screen at 125 %
+    /// and 150 %, and Windows then took a click on a workspace tab as dragging the title bar.
+    Aestra::HitTestResult hitTestWindow(int x, int y);
 
     // Component overrides
     void onUpdate(double deltaTime) override;

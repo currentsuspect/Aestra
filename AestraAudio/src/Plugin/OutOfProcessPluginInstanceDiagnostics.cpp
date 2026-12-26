@@ -41,6 +41,17 @@ void OutOfProcessPluginInstance::markCrashed() {
     m_watchdogViolationCount.fetch_add(1, std::memory_order_acq_rel);
 }
 
+void OutOfProcessPluginInstance::noticeDeadHelper() {
+    // With audio running, the next block fails and says so. With the song stopped nothing was sent, so a plugin that died
+    // looked fine until the user pressed play.
+    const auto now = std::chrono::steady_clock::now();
+    if (now - m_lastAliveCheck < std::chrono::milliseconds(250)) return;
+    m_lastAliveCheck = now;
+    // A command in flight finds out by itself; do not wait behind it.
+    std::unique_lock<std::mutex> lock(m_ipcMutex, std::try_to_lock);
+    if (lock.owns_lock() && m_loaded.load(std::memory_order_acquire) && !helperRunning()) markCrashed();
+}
+
 void OutOfProcessPluginInstance::reportLostBlocks() {
     // A late block plays dry and an unsent one is skipped: to the ear that is crackle on a quiet DSP meter. Nothing else says
     // which plugin it is or when it started, so say it here, off the audio thread, and only while it is happening.

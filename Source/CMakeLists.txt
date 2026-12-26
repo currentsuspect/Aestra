@@ -13,6 +13,7 @@ set(Aestra_SOURCES
 	App/AestraApp.h
 	App/AestraApp.cpp
 	App/AestraAppVersions.cpp
+	App/AestraAppViewMenu.cpp
 	App/AestraAppUpdates.cpp
 	App/AestraAppAudioStatus.cpp
 	App/AudioDeviceNotice.h
@@ -57,6 +58,8 @@ set(Aestra_SOURCES
 	Core/AestraContent.cpp
 	Core/AestraContentBounce.cpp
 	Core/AestraContentEmptyNotice.cpp
+	Core/AestraContentPluginStopped.cpp
+	Core/PluginStoppedNotice.h
 	Core/AestraContentMidiFile.cpp
 	Core/AestraContentEditorPreview.cpp
 	Core/AestraContentMeters.cpp

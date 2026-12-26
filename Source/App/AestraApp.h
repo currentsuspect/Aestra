@@ -171,6 +171,7 @@ private:
     void ensureSettingsAndDialogs(); // lazy guard
     void openSettings(const std::string& pageId = {}); // builds the dialogs if needed, then shows Settings
     void openAboutPanel();
+    void openViewMenu(); ///< View: the other workspaces, every panel, the window
     void buildMenuBar();
     void initializePlugins();
     void loadOrRecoverProject(const std::string& projectPath, bool crashedSession);

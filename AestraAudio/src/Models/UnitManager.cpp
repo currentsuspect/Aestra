@@ -937,10 +937,13 @@ JSON UnitManager::saveToJSON(const PluginStateCaptureFn* capturer) const {
             const bool haveLastGood = unit->lastGoodFrom.lock() == unit->plugin && !unit->lastGoodState.empty();
             if (capturedOk) {
                 state = std::move(captured);
-                // Settings captured ahead may be older than the cached ones: they only fill an empty cache.
-                if (capturer == nullptr || !unit->plugin->isOutOfProcess() || !haveLastGood) {
+                // Settings read ahead may be older than the cached ones: the newer reading is kept.
+                const bool readAhead = capturer != nullptr && unit->plugin->isOutOfProcess();
+                const uint64_t reading = readAhead ? capturer->reading : nextPluginReading();
+                if (!haveLastGood || reading > unit->lastGoodReading) {
                     unit->lastGoodState = state;
                     unit->lastGoodFrom = unit->plugin;
+                    unit->lastGoodReading = reading;
                 }
             } else {
                 m_lastCaptureFailed = true;

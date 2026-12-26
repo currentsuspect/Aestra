@@ -721,10 +721,10 @@ void UIMixerStrip::onUpdate(double deltaTime)
             const auto& insert = channel->inserts[slot];
             if (insert.isEmpty || insert.pendingRemoval)
                 continue;
-            rows.push_back({insert.name, insert.bypassed, static_cast<int>(slot)});
+            rows.push_back({insert.name, insert.bypassed, static_cast<int>(slot), insert.stopped});
             // The slot is part of the row: an insert moved to another slot keeps its name, and a click on it must
             // open the slot it is in now (CodeRabbit, #1570).
-            sig += insert.name + "@" + std::to_string(slot) + (insert.bypassed ? "~|" : "|");
+            sig += insert.name + "@" + std::to_string(slot) + (insert.bypassed ? "~" : "") + (insert.stopped ? "!|" : "|");
         }
         if (m_cachedInsertSig != sig) {
             m_cachedInsertSig = sig;

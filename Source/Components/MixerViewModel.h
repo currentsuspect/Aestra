@@ -67,6 +67,7 @@ struct ChannelViewModel {
         bool pendingRemoval{false}; // UI has requested removal, waiting for engine
         float mix{1.0f};
         bool isEmpty{true};
+        bool stopped{false}; ///< the plugin crashed and waits for a restart
     };
     std::vector<InsertViewModel> inserts; // Fixed size usually, or dynamic
     int fxCount{0};                      ///< Number of insert effects
@@ -348,6 +349,8 @@ public:
     // Graph/project state change signals (scoped subscription)
     Aestra::Events::Signal<void> graphDirty;
     Aestra::Events::Signal<void> projectModified;
+    /// "Restart" was pressed on an insert whose plugin crashed.
+    std::function<void(Audio::MixerChannel& channel, size_t slot)> onRestartInsert;
 
 private:
     std::unordered_map<uint32_t, std::string> m_blockedRoutingWarnings;
