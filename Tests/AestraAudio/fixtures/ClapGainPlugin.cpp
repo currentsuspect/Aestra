@@ -157,7 +157,10 @@ clap_process_status process(const clap_plugin_t* p, const clap_process_t* proc) 
         explicit Inside(std::atomic<bool>& f) : flag(f) { flag = true; }
         ~Inside() { flag = false; }
     } inside(g->inBlock);
-    if (const char* wait = std::getenv("AESTRA_TEST_GAIN_BLOCK_MS")) std::this_thread::sleep_for(std::chrono::milliseconds(std::atoi(wait)));
+    if (const char* work = std::getenv("AESTRA_TEST_GAIN_BLOCK_MS")) { // busy, not asleep: a Windows sleep lasts up to 15.6 ms
+        const auto done = std::chrono::steady_clock::now() + std::chrono::milliseconds(std::atoi(work));
+        while (std::chrono::steady_clock::now() < done) {}
+    }
     applyEvents(g, proc->in_events);
     if (proc->transport && (proc->transport->flags & CLAP_TRANSPORT_HAS_TEMPO)) {
         g->hostTempo = proc->transport->tempo;
