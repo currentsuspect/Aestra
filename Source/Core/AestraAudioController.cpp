@@ -457,10 +457,16 @@ void AestraAudioController::tellProjectTheRate() {
 void AestraAudioController::followLiveRate() {
     if (m_projectRate == 0 || m_liveRate.load(std::memory_order_acquire) == m_projectRate) return; // 0: startStream() is yet to
     tellProjectTheRate();
+    auto content = m_content.lock();
+    auto tm = content ? content->getTrackManager() : nullptr;
+    if (!tm || !m_audioEngine) return;
+    // Here and not in the reopen hook: that one can run on the device monitor's thread, and the project's plugins belong
+    // to this one. No callback may be playing them while they are set up again.
+    const bool wasRunning = content->pauseStreamForRender();
+    m_audioEngine->preparePluginsOf(*tm);
+    content->resumeStreamAfterRender(wasRunning);
     // Where every clip starts and ends was worked out in samples of the old rate.
-    if (auto content = m_content.lock()) {
-        if (auto tm = content->getTrackManager()) tm->requestAudioGraphRebuild();
-    }
+    tm->requestAudioGraphRebuild();
 }
 
 bool AestraAudioController::startStream() {
@@ -492,6 +498,9 @@ bool AestraAudioController::startStream() {
         m_audioEngine->setSampleRate(m_streamConfig.sampleRate);
         m_audioEngine->setBufferConfig(m_streamConfig.bufferSize, m_streamConfig.numOutputChannels);
         setNewPluginsUpFor(*m_audioEngine);
+        // A song opened at launch loaded its plugins before the stream was there to ask.
+        if (auto content = m_content.lock())
+            if (auto tm = content->getTrackManager()) m_audioEngine->preparePluginsOf(*tm);
 
         // Live playback parks a play start until its notes are queued (sample-accurate starts).
         m_audioEngine->setHoldStartForSchedule(true);

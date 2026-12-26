@@ -184,6 +184,19 @@ int main() {
     s.engine->setBufferConfig(1024, 2);
     check(s.synth->toldRate == 96000.0 && s.effect->toldRate == 96000.0, "a new device rate reaches every plugin");
 
+    // The app itself: it feeds the engine graphs and never hands it the project, so nothing above reached its plugins. An
+    // export and a device change have to say which project they mean.
+    Session app;
+    app.engine->setTrackManager(nullptr);
+    const double hz = app.exportAt(44100);
+    std::printf("export in the app at 44100 Hz: %.2f Hz (440 expected)\n", hz);
+    check(std::fabs(hz - 440.0) < 1.0, "an instrument keeps its pitch in the app's own export");
+    check(app.effect->renderedAtRate == 44100.0 && app.effect->toldRate == app.cfg.sampleRate, "so does an effect, and it is put back");
+    app.engine->setSampleRate(96000);
+    app.engine->preparePluginsOf(*app.tm);
+    check(app.synth->toldRate == 96000.0 && app.effect->toldRate == 96000.0, "a new device rate reaches the app's plugins");
+    check(app.effect->toldBlock == app.engine->getMaxBufferFrames(), "with the longest block the engine can send");
+
     if (g_failures) { std::printf("%d check(s) failed\n", g_failures); return 1; }
     std::printf("PluginSampleRateTest: all checks passed\n");
     return 0;

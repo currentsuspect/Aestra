@@ -221,8 +221,8 @@ public:
      * engine unchanged and logs a critical error.
      */
     bool setBufferConfig(uint32_t maxFrames, uint32_t numChannels);
-    /// Every plugin, inserts and Arsenal instruments, set up for the engine's current sample rate. Stream stopped only.
-    void preparePlugins(uint32_t maxBlockSize = 0); // 0 = the configured block size
+    /// Every plugin (inserts, instruments) set up for the engine's rate. Stream stopped only. The app names its project: it only feeds graphs.
+    void preparePlugins(uint32_t maxBlockSize = 0); void preparePluginsOf(TrackManager& project, uint32_t maxBlockSize = 0); // 0 = as configured
     uint32_t getMaxBufferFrames() const { return m_maxBufferFrames.load(std::memory_order_relaxed); }
     /** @brief Set transport running state and mirror it onto the audio command queue. */
     void setTransportPlaying(bool playing) {
