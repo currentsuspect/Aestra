@@ -5,6 +5,7 @@
 
 #include "AestraLog.h"
 #include "Plugin/EditorLoopPump.h"
+#include "Plugin/Vst3ControllerMap.h"
 #include "Plugin/Vst3ParamBridge.h"
 
 #include <chrono>
@@ -292,6 +293,7 @@ struct Vst3ParamState {
     LockFreeParamBridge toController; ///< values the processor reported, for the controller to show (lock-free SPSC)
     HostParameterChanges input;  ///< this block's IParameterChanges, rebuilt every block
     OutputParameterChanges output;
+    Vst3ControllerMap controllers; ///< which parameter the pedal, the wheels and each CC move
     std::mutex listenerMutex;
     std::function<void(uint32_t, double)> listener;
     std::unique_ptr<HostComponentHandler> handler;
@@ -430,6 +432,7 @@ bool VST3PluginInstance::load(const std::filesystem::path& path, int classIndex)
             // Room for one waiting value per parameter, so a reported value is never lost (here, before audio runs).
             const int32 count = ctrl->getParameterCount();
             m_params->toController.reserve(count > 0 ? static_cast<size_t>(count) : 0);
+            m_params->controllers.build(ctrl);
         }
 
         m_pansNotesTogether = !listsNotePan(static_cast<IEditController*>(m_controller));
@@ -618,7 +621,10 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
     data.outputs = &outputBus;
     // Parameter values for the processor (host sets and edits from the plugin's window), and its answers back.
     ParamChange pending[kMaxParamChangesPerBlock];
-    m_params->input.fill(pending, m_params->toProcessor.drain(pending, kMaxParamChangesPerBlock));
+    size_t changes = m_params->toProcessor.drain(pending, kMaxParamChangesPerBlock);
+    if (midiInput)
+        changes = m_params->controllers.append(*midiInput, pending, changes, kMaxParamChangesPerBlock);
+    m_params->input.fill(pending, changes);
     m_params->output.clear();
     data.inputParameterChanges = &m_params->input;
     data.outputParameterChanges = &m_params->output;

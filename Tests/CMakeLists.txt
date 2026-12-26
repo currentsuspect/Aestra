@@ -1264,6 +1264,16 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/SamplerReleaseAllTest.cpp")
     set_tests_properties(SamplerReleaseAllTest PROPERTIES LABELS "audio;sampler;regression;contract:audio")
 endif()
 
+add_executable(SamplerControllersTest AestraAudio/SamplerControllersTest.cpp)
+target_link_libraries(SamplerControllersTest PRIVATE AestraAudio)
+target_include_directories(SamplerControllersTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME SamplerControllersTest COMMAND SamplerControllersTest)
+set_tests_properties(SamplerControllersTest PROPERTIES LABELS "audio;sampler;midi;contract:audio")
+
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/SamplerCutSelfTest.cpp")
     add_executable(SamplerCutSelfTest AestraAudio/SamplerCutSelfTest.cpp)
     target_link_libraries(SamplerCutSelfTest PRIVATE AestraAudio)

@@ -71,6 +71,7 @@ public:
     // level scales the whole note (velocity); 1.0 is the approved sound exactly.
     void start(const RumbleSound& sound, int note, double rawPeak, double level = 1.0);
     void slideTo(int note); // a new overlapping note with Slide on: the ringing sound bends to it
+    void bendTo(double semitones); // the pitch wheel: pitch only, the sound keeps its length
     void stop();            // a fast fade, for a note that cuts this one off
     bool active() const { return m_active; }
     float next();
@@ -94,6 +95,8 @@ private:
     // Slide plays the rest of the sound faster or slower, as the sketch's sample playback did.
     double m_rate = 1.0, m_rateTarget = 1.0, m_rateCoeff = 0.0;
     int m_note = 36;
+    // The pitch wheel. Kept by start(), so a note played with the wheel up starts bent.
+    double m_bend = 1.0, m_bendTarget = 1.0;
     // Cut-off fade.
     double m_cutFade = 1.0, m_cutFadeStep = 0.0;
 };
