@@ -4,6 +4,7 @@
 #include "AestraLog.h"
 #include "Commands/RenderedName.h"
 #include "Models/ClipRenderService.h"
+#include "Models/ClipStretchService.h"
 #include "Models/TrackManager.h"
 
 #include <algorithm>
@@ -155,6 +156,9 @@ std::shared_ptr<AudioBufferData> CommitAudioClipEditsCommand::renderBuffer(const
 
     // Varispeed changes both pitch and duration. Bake it before time-domain
     // fades so their lengths continue to match what the user heard.
+    if (clip.edits.tempoStretch != 1.0f)
+        if (auto inTime = stretchedInTime(*buffer, clip.edits.tempoStretch))
+            buffer = std::move(inTime);
     ClipRenderService::applyPlaybackRate(*buffer, clip.edits.playbackRate);
 
     // Fades are authored in beats, so they only become frame counts at the
@@ -183,6 +187,7 @@ void CommitAudioClipEditsCommand::adjustEditsAfterRender(ClipEdits& edits) const
     edits.fadeInBeats = 0.0f;
     edits.fadeOutBeats = 0.0f;
     edits.playbackRate = 1.0f;
+    edits.tempoBpm = static_cast<float>(m_manager.getPlaylistModel().getBPM()); // the audio is at the song's tempo now
 }
 
 } // namespace Audio

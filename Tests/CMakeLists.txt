@@ -2164,6 +2164,12 @@ target_link_libraries(VersionBouncePreviewTest PRIVATE AestraAudio)
 add_test(NAME VersionBouncePreviewTest COMMAND VersionBouncePreviewTest)
 set_tests_properties(VersionBouncePreviewTest PROPERTIES LABELS "audio;preview;versions;regression;contract:audio")
 
+# Follow tempo in the preview: comes in on the song's next bar, hits on its beats.
+add_executable(PreviewInTimeTest AestraAudio/PreviewInTimeTest.cpp)
+target_link_libraries(PreviewInTimeTest PRIVATE AestraAudio)
+add_test(NAME PreviewInTimeTest COMMAND PreviewInTimeTest)
+set_tests_properties(PreviewInTimeTest PROPERTIES TIMEOUT 60 LABELS "audio;preview;tempo;contract:audio")
+
 # SamplePool Test
 add_executable(SamplePoolTest AestraAudio/SamplePoolTest.cpp)
 target_link_libraries(SamplePoolTest PRIVATE AestraAudio)
@@ -2381,6 +2387,19 @@ target_include_directories(ExportPitchAcrossRatesTest PRIVATE
 )
 add_test(NAME ExportPitchAcrossRatesTest COMMAND ExportPitchAcrossRatesTest)
 set_tests_properties(ExportPitchAcrossRatesTest PROPERTIES LABELS "audio;offline;regression;contract:audio")
+
+# Every plugin is told the rate it really plays at (26 Dec 2026).
+add_executable(PluginSampleRateTest AestraAudio/PluginSampleRateTest.cpp)
+target_link_libraries(PluginSampleRateTest PRIVATE AestraAudio)
+target_include_directories(PluginSampleRateTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Tests
+)
+add_test(NAME PluginSampleRateTest COMMAND PluginSampleRateTest)
+set_tests_properties(PluginSampleRateTest PROPERTIES LABELS "audio;offline;regression;contract:audio")
 
 # Arsenal live/export parity hardening test (Phase 3)
 add_executable(ArsenalExportLiveParityTest AestraAudio/ArsenalExportLiveParityTest.cpp)
@@ -5545,6 +5564,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipTools.cpp
         # Referenced by the TrackManagerUI set; same files PianoRollPanelPersistenceTest
         # compiles in.
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
@@ -5608,6 +5628,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipTools.cpp
         # Referenced by the TrackManagerUI set; same files PianoRollPanelPersistenceTest
         # compiles in.
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
@@ -5676,6 +5697,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipTools.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapRenderer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineSummaryCache.cpp
@@ -5732,6 +5754,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipTools.cpp
         # Referenced by the TrackManagerUI set; same files PianoRollPanelPersistenceTest
         # compiles in.
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
@@ -5799,6 +5822,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipTools.cpp
         # Referenced by the TrackManagerUI set; same files PianoRollPanelPersistenceTest
         # compiles in.
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
@@ -5868,6 +5892,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipTools.cpp
         # Referenced by the TrackManagerUI set; same files PianoRollPanelPersistenceTest
         # compiles in.
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
@@ -5936,6 +5961,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipTools.cpp
         # Referenced by the TrackManagerUI set; same files PianoRollPanelPersistenceTest
         # compiles in.
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
@@ -6004,6 +6030,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipTools.cpp
         # Referenced by the TrackManagerUI set; same files PianoRollPanelPersistenceTest
         # compiles in.
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
@@ -6074,6 +6101,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipTools.cpp
         # Referenced by the TrackManagerUI set; same files PianoRollPanelPersistenceTest
         # compiles in.
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
@@ -6143,6 +6171,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipTools.cpp
         # Referenced by the TrackManagerUI set; same files PianoRollPanelPersistenceTest
         # compiles in.
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
@@ -6210,6 +6239,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipTools.cpp
         # Referenced by the TrackManagerUI set; same files PianoRollPanelPersistenceTest
         # compiles in.
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
@@ -6279,6 +6309,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipTools.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapRenderer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineSummaryCache.cpp
@@ -6339,6 +6370,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIAutomation.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIView.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIFold.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackManagerUIClipTools.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapRenderer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineSummaryCache.cpp

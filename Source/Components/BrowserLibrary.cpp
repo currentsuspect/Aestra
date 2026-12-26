@@ -364,6 +364,12 @@ bool readAudioInfo(const std::string& path, AudioInfo& out) {
     return false;
 }
 
+double statedTempo(const std::string& path) {
+    if (const int named = parseBpmFromFilename(std::filesystem::path(path).filename().string()); named > 0) return named;
+    AudioInfo info;
+    return readAudioInfo(path, info) ? static_cast<double>(info.tempo) : 0.0;
+}
+
 int parseBpmFromFilename(const std::string& name) {
     // Matches: "kick_120bpm", "loop 128 BPM", "90bpm_hat", "140_bpm_loop"
     for (size_t i = 0; i + 2 < name.size(); ++i) {

@@ -41,7 +41,8 @@ namespace Audio {
 // The tools that draw their own glyph beside the pointer while it is over the grid.
 // Draw only shows its pencil when it has a clip to stamp; with nothing to stamp it behaves like Select and keeps the arrow.
 inline bool toolOwnsCursor(PlaylistTool t, bool canPaint) {
-    return t == PlaylistTool::Split || t == PlaylistTool::Mute || (t == PlaylistTool::Paint && canPaint);
+    return t == PlaylistTool::Split || t == PlaylistTool::Mute || (t == PlaylistTool::Paint && canPaint) ||
+           t == PlaylistTool::Stretch || t == PlaylistTool::Brush || t == PlaylistTool::Slip || t == PlaylistTool::Erase;
 }
 
 // =============================================================================
@@ -110,6 +111,7 @@ void TrackManagerUI::createToolIcons() {
 
 void TrackManagerUI::setCurrentTool(PlaylistTool tool) {
     if (m_currentTool != tool) {
+        if (m_stroke.active) endClipToolStroke(false); // a tool key mid-drag: the drag was the old tool's
         m_currentTool = tool;
         // Split AND Paint tools manage their own cursor visibility
         m_showSplitCursor = toolOwnsCursor(tool, true);
@@ -123,7 +125,7 @@ void TrackManagerUI::setCurrentTool(PlaylistTool tool) {
 
         // Note: System cursor is now always hidden by Main.cpp custom cursor system
 
-        const char* toolNames[] = {"Select", "Split", "MultiSelect", "Paint", "Loop", "Draw", "Erase", "Mute", "Slip"};
+        const char* toolNames[] = {"Select", "Split", "MultiSelect", "Paint", "Loop", "Draw", "Erase", "Mute", "Slip", "Stretch", "Brush"};
         Log::info("Active tool changed to: " + std::string(toolNames[static_cast<int>(tool)]));
     }
 }
@@ -138,7 +140,8 @@ bool TrackManagerUI::isTrimCursorShown() const {
     // move or leave, and the transport bar or a panel over the timeline takes those moves: the hover goes stale
     // and the arrow rode the pointer along the whole transport (28 Nov 2026). The window reports every move, so
     // a hover is only honoured from a current pointer position. An active trim owns the pointer wherever it goes.
-    const bool hoverCurrent = isHoverPointerCurrent();
+    // With one of the strip's tools a press on an edge is the tool's, not a trim.
+    const bool hoverCurrent = isHoverPointerCurrent() && stripIndexOf(m_currentTool) < 0;
     for (const auto& trackUI : m_trackUIComponents) {
         if (trackUI && (trackUI->isTrimming() || (hoverCurrent && trackUI->isHoveringTrimEdge()))) {
             return true;
@@ -213,7 +216,7 @@ bool TrackManagerUI::isCustomCursorActive() const {
     // already window-absolute, so getGlobalBounds() (gone since V8-X2b 6b) double-counted the parent
     // offset and shifts the region down, leaving a top strip where the arrow is
     // not suppressed while the tool cursor still draws (both cursors visible).
-    if (hoverCurrent && toolOwnsCursor(m_currentTool, canPaintClip())) {
+    if (hoverCurrent && !toolStripBounds().contains(m_lastMousePos) && toolOwnsCursor(m_currentTool, canPaintClip())) {
         AestraUI::NUIRect bounds = getBounds();
         auto& themeManager = AestraUI::NUIThemeManager::getInstance();
         const auto& layout = themeManager.getLayoutDimensions();
@@ -271,6 +274,7 @@ bool TrackManagerUI::minimapClaimsGrab() const {
 }
 
 void TrackManagerUI::onWindowMouseReleased(float x, float y) {
+    if (m_stroke.active) endClipToolStroke(true); // released over a panel: the timeline is never sent it
     // A minimap drag released over the transport bar never hears the release: on Linux and macOS nothing else
     // ends it (the minimap's own button poll is Windows-only), so the drag, its claim and a closed hand stuck.
     if (m_timelineMinimap && m_timelineMinimap->isViewportDragActive()) {
@@ -456,9 +460,11 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     };
     constexpr float kGlyph = 14.0f;
     {
+        if (stripIndexOf(m_currentTool) < 0) { // no thumb here while the strip has the tool
         const float thumbX = m_toolbarBounds.x + 3.0f + m_toolIndicator.position() * kToolButtonWidth;
         const AestraUI::NUIRect thumb(thumbX, m_toolbarBounds.y + 3.0f, kToolButtonWidth - 2.0f, m_toolbarBounds.height - 6.0f);
         AestraUI::Depth::object(renderer, thumb, AestraUI::buttonRadius(thumb.height));
+        }
     }
     for (const auto& t : tools) {
         const bool active = m_currentTool == t.tool;
@@ -842,7 +848,7 @@ void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const Aes
                                  bounds.height - kTimelineTimeBandHeight);
 
     // If mouse is outside grid, don't render tool cursor (Main.cpp renders default arrow)
-    if (!gridBounds.contains(position)) {
+    if (!gridBounds.contains(position) || (toolStripBounds().contains(position) && !m_stroke.active)) {
         return;
     }
 
@@ -882,6 +888,20 @@ void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const Aes
             // Render PAINT cursor
             AestraUI::drawNuiCursor(renderer, AestraUI::NUICursorStyle::Pencil, position); // its tip is on the pointer
         }
+        return;
+    }
+
+    if (m_currentTool == PlaylistTool::Stretch || m_currentTool == PlaylistTool::Slip || m_currentTool == PlaylistTool::Brush) {
+        AestraUI::drawNuiCursor(renderer,
+                                m_currentTool == PlaylistTool::Stretch ? AestraUI::NUICursorStyle::ResizeEW
+                                : m_currentTool == PlaylistTool::Brush ? AestraUI::NUICursorStyle::Pencil
+                                : m_stroke.active                      ? AestraUI::NUICursorStyle::Grabbing
+                                                                       : AestraUI::NUICursorStyle::Grab,
+                                position);
+        return;
+    }
+    if (m_currentTool == PlaylistTool::Erase) {
+        AestraUI::drawNuiCursorSvg(renderer, AestraUI::kNuiEraseCursorSvg, position);
         return;
     }
 

@@ -8,6 +8,7 @@
 
 #include "../../Source/Core/ProjectSerializer.h"
 #include "../Support/TestTempDirectory.h"
+#include "Commands/FollowTempoCommand.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/SetClipEditsCommand.h"
 #include "Commands/TrimClipCommand.h"
@@ -205,6 +206,37 @@ int main() {
         static_cast<double>(reloaded.edits.effectiveVarispeed());
     require(std::abs(reloaded.durationSeconds - reloadedInvariant) < 1e-9,
             "edited clip canonical invariant did not survive roundtrip");
+
+    // --- Follow tempo: the switch, the tempo the clip was made at and its beats come back, and it goes on following.
+    {
+        auto& clip = *playlist3.getClip(reloaded.id);
+        ClipEdits plain;
+        plain.tempoBpm = 100.0f;
+        require(playlist3.setClipEdits(clip.id, plain), "could not reset the clip");
+        clip.durationBeats = 4.0;
+        clip.durationSeconds = 2.0;
+        require(setClipFollowsTempo(*tm3, clip.id, true), "the clip did not start following");
+        require(std::abs(clip.durationBeats - 4.0 * 100.0 / 120.0) < 1e-5, "following must keep the audio it plays");
+        tm3->getCommandHistory().undo();
+        require(!clip.edits.followTempo && std::abs(clip.durationBeats - 4.0) < 1e-5, "one undo must take it back");
+        tm3->getCommandHistory().redo();
+        const double beats = clip.durationBeats;
+
+        const auto followPath = tempDir / "following.aes";
+        require(ProjectSerializer::save(followPath.string(), tm3, 120.0, 0.0), "save of a following clip failed");
+        auto tm4 = std::make_shared<TrackManager>();
+        tm4->getPlaylistModel().setPatternManager(&tm4->getPatternManager());
+        require(ProjectSerializer::load(followPath.string(), tm4).ok, "load of a following clip failed");
+        auto& playlist4 = tm4->getPlaylistModel();
+        const auto* lane4 = playlist4.getLane(playlist4.getLaneId(0));
+        require(lane4 != nullptr && lane4->clips.size() == 1, "following clip missing after load");
+        const auto& back = lane4->clips[0];
+        require(back.edits.followTempo && std::abs(back.edits.tempoBpm - 100.0f) < 1e-4f, "follow tempo was not saved");
+        require(std::abs(back.edits.tempoStretch - 1.2f) < 1e-5f, "its stretch was not worked out on load");
+        playlist4.setBPM(90.0);
+        require(std::abs(back.durationBeats - beats) < 1e-9 && std::abs(back.edits.tempoStretch - 0.9f) < 1e-5f,
+                "it stopped following after a reload");
+    }
 
     // --- Legacy-file legs: files saved BEFORE the canonical invariant.
     // v3-era writer stored canonical seconds only (stale for rate-edited

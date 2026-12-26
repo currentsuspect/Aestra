@@ -42,6 +42,9 @@ public:
 
     PreviewResult play(const std::string& path, float gainDb = -6.0f, double maxSeconds = 30.0,
                        float playbackRate = 1.0f);
+    /// play(), but @p stretch times as fast at the same pitch, and while the song plays it comes in on the next bar.
+    /// With the song stopped it starts at once.
+    PreviewResult playInTime(const std::string& path, float gainDb, double maxSeconds, double stretch);
     /// Play a whole file, decoded on the worker like play(), up to @p maxSeconds: play() stops at the browser
     /// preview's 60 seconds, and a version's bounce runs up to ten minutes. Pending while it decodes; Failed when
     /// @p path is empty or @p maxSeconds is not a positive length.
@@ -105,6 +108,8 @@ private:
         /// across threads is a data race, and no lock may be taken in the callback).
         std::atomic<double> publishedSeconds{0.0};
         std::atomic<double> publishedPhaseFrames{0.0};
+        double stretch{1.0};     ///< set before the decode; the worker stretches what it decoded
+        bool waitForBar{false};  ///< silent until the song's next bar (audio thread, once published)
         bool loop{false}; ///< wraps at the end instead of stopping (set before publish, read on the audio thread)
         std::atomic<bool> stopRequested{false};
         /// Bumped by every stop() before it sets stopRequested: lets a seek being applied on the audio thread
@@ -131,7 +136,7 @@ private:
     void decodeAsync(const std::string& path, std::shared_ptr<PreviewVoice> voice, double decodeSeconds);
     /// play() and playWhole(): a voice that sounds once the worker has decoded @p decodeSeconds of @p path.
     PreviewResult startPendingVoice(const std::string& path, float gainDb, double maxPlaySeconds, double decodeSeconds,
-                                    float playbackRate);
+                                    float playbackRate, double stretch = 1.0, bool onNextBar = false);
     PreviewResult startVoiceWithBuffer(std::shared_ptr<AudioBuffer> buffer, const std::string& path, float gainDb,
                                        double maxSeconds, double startSeconds = 0.0, bool loop = false);
     void publishActiveVoice(std::shared_ptr<PreviewVoice> voice);

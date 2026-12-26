@@ -26,6 +26,7 @@ namespace Audio {
 // FD-50 board 7 makes the toolbar the band's first row: labelled tools, the snap value, Follow, Fit song and
 // + Track, across the whole width. Every position below is measured from the component's top edge.
 constexpr float kTimelineToolbarHeight = 30.0f;
+constexpr float kTimelineToolStripHeight = 38.0f; ///< the strip of clip tools along the bottom, below the track rows
 // The ruler's lower rows: a marker lane, then the bar numbers over the
 // ticks. Song markers are wide (they carry a name) and a chip drawn over the
 // number row hides the bar it sits on — the one thing you read while placing a

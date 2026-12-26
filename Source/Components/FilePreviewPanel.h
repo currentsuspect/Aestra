@@ -44,6 +44,14 @@ public:
     void setOnAutoPlayChanged(std::function<void(bool)> callback) { onAutoPlayChanged_ = std::move(callback); }
     void setAutoPlay(bool on) { autoPlay_ = on; setDirty(true); }
     bool isAutoPlay() const { return autoPlay_; }
+    /// Follow tempo: @p readout gives "92 -> 120 BPM" for a loop, or nothing for a sound that is not one (which
+    /// then has no button). Asked on each draw, since the song's tempo can change under an open preview.
+    void setFollowTempo(bool on, std::function<std::string(const FileItem&)> readout, std::function<void(bool)> changed) {
+        followTempo_ = on;
+        tempoReadout_ = std::move(readout);
+        onFollowTempoChanged_ = std::move(changed);
+    }
+    bool followsTempo() const { return followTempo_; }
     void setPlayheadPosition(double seconds);
     void setDuration(double seconds);
     bool hasFileSelection() const { return hasCurrentFile_ && !currentFile_.isDirectory; }
@@ -83,6 +91,10 @@ private:
     NUIRect autoPlayBounds_;
     NUIRect addBounds_;
     bool autoPlay_ = true;
+    NUIRect followBounds_;
+    bool followTempo_ = true;
+    std::function<std::string(const FileItem&)> tempoReadout_;
+    std::function<void(bool)> onFollowTempoChanged_;
     std::function<std::string()> addLabel_;
     std::function<void(const FileItem&)> onAdd_;
     std::function<void(bool)> onAutoPlayChanged_;

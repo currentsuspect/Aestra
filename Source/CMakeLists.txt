@@ -63,6 +63,7 @@ set(Aestra_SOURCES
 	Core/AestraContentKey.cpp
 	Panels/DspLoadReadout.h
 	Core/AestraContentImport.cpp
+	Core/AestraContentTempo.cpp
 	Core/AestraContentKit.cpp
 	Core/AestraContentPanelMode.cpp
 	Core/AestraContentPresets.cpp
@@ -221,6 +222,7 @@ set(Aestra_SOURCES
 	Components/TrackManagerUIMarkers.cpp
 	Components/TrackManagerUIView.cpp
 	Components/TrackManagerUIFold.cpp
+	Components/TrackManagerUIClipTools.cpp
 	Components/TimelineFold.h
 	Components/TrackManagerUIDragDrop.cpp
 	Components/MixerView.h
