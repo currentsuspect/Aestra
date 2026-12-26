@@ -59,6 +59,17 @@ std::string blockCommand(uint32_t frames) {
     }
     return "PROCESS 2 " + std::to_string(frames) + " " + hex;
 }
+
+/// Sends a block and returns the answer. BUSY is not a failure: the plugin's own timer has its turn, and the app's worker sends
+/// the block again. This test's timers never stop, and on Windows they often had the turn just then.
+std::string playBlock(OutOfProcessPluginInstance& instance, const std::string& block) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    std::string answer;
+    do {
+        answer = instance.sendRawCommandForTest(block);
+    } while (answer == "BUSY" && std::chrono::steady_clock::now() < deadline);
+    return answer;
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -167,7 +178,15 @@ int main(int argc, char** argv) {
 
     // Activating a plugin that is already active changes nothing.
     created->activate();
-    check(instance.sendRawCommandForTest(block).rfind("OK", 0) == 0, "activating an active plugin again leaves it working");
+    const std::string again = playBlock(instance, block);
+    check(again.rfind("OK", 0) == 0, "activating an active plugin again leaves it working (got: \"" + again.substr(0, 40) + "\")");
+
+    // The same with the plugin certainly busy: the first answer is BUSY, and the block plays when it is sent again.
+    check(instance.sendRawCommandForTest("LATER TESTHOLD 400") == "OK LATER", "premise: the plugin was given something to do");
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    const std::string first = instance.sendRawCommandForTest(block);
+    check(first == "BUSY", "premise: a block for a busy plugin is answered BUSY (got: \"" + first.substr(0, 40) + "\")");
+    check(playBlock(instance, block).rfind("OK", 0) == 0, "and plays when it is sent again");
 
     if (g_failures > 0) {
         std::cerr << g_failures << " check(s) failed\n";
