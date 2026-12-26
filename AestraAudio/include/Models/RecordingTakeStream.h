@@ -33,8 +33,9 @@ namespace Aestra::Audio {
  */
 class RecordingTakeStream {
 public:
-    /** @param partialPath where the in-progress take is written (may be empty: memory only). */
-    RecordingTakeStream(std::string partialPath, uint32_t sampleRate);
+    /** @param partialPath where the in-progress take is written (may be empty: memory only).
+     *  @param channels samples per frame, 1 or 2 (left then right). */
+    RecordingTakeStream(std::string partialPath, uint32_t sampleRate, uint32_t channels = 1);
     ~RecordingTakeStream();
 
     RecordingTakeStream(const RecordingTakeStream&) = delete;
@@ -42,14 +43,14 @@ public:
 
     /**
      * @brief Copy every frame published since the last drain.
-     * @param ring the capture ring (frame f lives at f % capacity).
+     * @param ring the capture ring (frame f lives at f % capacity, all its channels together).
      * @param capacity ring length in frames.
      * @param published running count of frames the audio thread has written,
      *        read with acquire after the samples were stored.
      */
     void drain(const std::atomic<float>* ring, size_t capacity, const std::atomic<uint64_t>& published);
 
-    /** @brief Every frame of the take so far, in order, silence where frames were lost. */
+    /** @brief Every frame of the take so far, in order (interleaved when stereo), silence where frames were lost. */
     const std::vector<float>& samples() const { return m_samples; }
     /** @brief Frames the audio thread overwrote before they could be drained. */
     uint64_t lostFrames() const { return m_lostFrames; }
@@ -66,13 +67,15 @@ public:
 
     /**
      * @brief Read the frame count a partial take's header claims (header of a
-     *        mono float WAV as written here). For recovery and tests.
+     *        mono or stereo float WAV as written here). For recovery and tests.
      * @return -1 when the file is not a partial take this class wrote.
      */
     static int64_t readPartialFrameCount(const std::string& path);
 
     /** @brief The sample rate a partial take's header claims, or 0 when it is not one of ours. */
     static uint32_t readPartialSampleRate(const std::string& path);
+    /** @brief 1 or 2: samples per frame in a partial take, or 0 when it is not one of ours. */
+    static uint32_t readPartialChannels(const std::string& path);
     /**
      * @brief The shape of a partial take for a waveform: @p bins peaks (0..1, max |sample| per bin), read in chunks
      *        so a long take never sits in memory whole. Empty when the file is not a partial take. Not for the audio
@@ -87,6 +90,7 @@ private:
 
     std::string m_partialPath;
     uint32_t m_sampleRate{0};
+    uint32_t m_channels{1};
     std::ofstream m_file;
     bool m_fileHealthy{false};
     std::vector<float> m_samples;

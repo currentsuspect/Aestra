@@ -2305,6 +2305,7 @@ void AestraApp::clearProjectLoadReport() {
 ProjectSerializer::LoadResult AestraApp::applyLoadedProject(const std::string& path, ProjectLoadSource source,
                                                             const std::string& canonicalPath,
                                                             ProjectSerializer::LoadResult result) {
+    if (m_content) m_content->discardNotesTake(); // played over the project this one replaced
 
     // Snapshot callers may pass the current canonical path by reference.
     // Resolve it before mutating the document state.
