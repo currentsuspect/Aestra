@@ -46,6 +46,7 @@ void AestraContent::followPatternLength() {
 
 void AestraContent::updateFrameServices(double dt) {
     updateDspLoadReadout(dt);
+    updateNotesRecording();
     followPatternLength();
     showKeyModule(); // undo, redo and Muse change the song key behind the bar
     constexpr double kMidiPortPollSeconds = 2.0;

@@ -212,6 +212,20 @@ void testTheLoopHoldsStillDuringATake(double newStart, double newEnd) {
     if (!on) checkLooped(s.record(), false, "the next take");
 }
 
+// Recording notes needs no armed track, but its loop holds still in the same way, and so do both together.
+void testNotesHoldTheLoopToo() {
+    std::cout << "[notes] a take of notes keeps its loop\n";
+    Session s(false);
+    const double start = s.engine.getLoopStartBeat(), end = s.engine.getLoopEndBeat();
+    s.tm->setNotesTakeRunning(true);
+    s.context.setTimelineLoopZone(2.0, 6.0);
+    check(s.engine.getLoopStartBeat() == start && s.engine.getLoopEndBeat() == end, "moved while recording: the song goes on round the old one");
+    s.tm->setNotesTakeRunning(false);
+    check(s.engine.getLoopStartBeat() == 2.0 && s.engine.getLoopEndBeat() == 6.0, "and the new one starts when the take ends");
+    s.context.setTimelineLoopZone(0.0, 4.0);
+    check(s.engine.getLoopEndBeat() == 4.0, "with no take running it moves at once");
+}
+
 // Pressing record a bar or two before the loop: the run-up belongs to the first pass, then every pass is its own take.
 void testStartingBeforeTheLoop() {
     std::cout << "[8] recording that starts before the loop\n";
@@ -265,6 +279,7 @@ int main() {
     testTheLoopHoldsStillDuringATake(0.0, 0.0);
     std::cout << "[7] moving the loop during a take\n";
     testTheLoopHoldsStillDuringATake(2.0, 6.0);
+    testNotesHoldTheLoopToo();
     testStartingBeforeTheLoop();
     if (g_failures > 0) {
         std::cerr << g_failures << " failure(s)\n";
