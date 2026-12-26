@@ -41,7 +41,7 @@ void gatherAudio(TrackManager& tracks, std::vector<SongKeyAudio>& out) {
             const ClipSource* source = slice ? sources.getSource(slice->audioSourceId) : nullptr;
             if (!source || !source->isReady())
                 continue;
-            const double rate = clip.edits.effectiveVarispeed();
+            const double rate = clip.edits.pitchRate();
             const int semitones = rate > 0.0 ? static_cast<int>(std::lround(12.0 * std::log2(rate))) : 0;
             const auto same = std::find_if(out.begin(), out.end(), [&](const SongKeyAudio& a) {
                 return a.source == source->getID() && a.semitones == semitones;

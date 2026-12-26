@@ -194,6 +194,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     # Core
     src/Core/AudioEngine.cpp
     src/Core/AudioEngineBlockSplit.cpp
+    src/Core/AudioEnginePlugins.cpp
     src/Core/AudioEngineScheduling.cpp
     src/Core/AudioEngineAudition.cpp
     src/Core/ProjectTempo.cpp
@@ -223,6 +224,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Models/FrozenTrackState.cpp
     src/Models/RecordingTakeStream.cpp
     src/Models/ClipPrefilterService.cpp
+    src/Models/ClipStretchService.cpp
     src/Models/PlaylistModel.cpp
     src/Models/UnitManager.cpp
     src/Models/PatternManager.cpp
@@ -583,7 +585,8 @@ endif()
 
 # Signalsmith Stretch + Linear (MIT, header-only; see External/signalsmith/VERSION.md).
 # Include paths only: their own CMake is not used, so no per-arch flags (-mavx*) enter
-# the build. Private: only KeepLengthCache.cpp includes them.
+# the build. Private: only KeepLengthCache.cpp and
+# ClipStretchService.cpp include them.
 target_include_directories(AestraAudioCore PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/External/signalsmith/stretch/include
     ${CMAKE_CURRENT_SOURCE_DIR}/External/signalsmith/linear/include

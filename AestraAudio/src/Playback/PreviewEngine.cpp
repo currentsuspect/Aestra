@@ -4,6 +4,8 @@
 #include "AestraLog.h"
 #include "DSP/PanLaw.h"
 #include "FastMath.h"
+#include "Models/ClipStretchService.h"
+#include "Plugin/HostTransport.h"
 #include "MiniAudioDecoder.h"
 #include "PathUtils.h"
 
@@ -147,6 +149,40 @@ void PreviewEngine::decodeAsync(const std::string& path, std::shared_ptr<Preview
     m_workerCV.notify_one();
 }
 
+namespace {
+// Too short to stretch: the sound as it is.
+std::shared_ptr<AudioBuffer> stretchedBuffer(const std::shared_ptr<AudioBuffer>& from, double stretch) {
+    AudioBufferData in;
+    in.interleavedData = from->data;
+    in.sampleRate = from->sampleRate;
+    in.numChannels = from->channels;
+    in.numFrames = from->numFrames;
+    const auto made = stretchedInTime(in, stretch);
+    if (!made)
+        return from;
+    auto out = std::make_shared<AudioBuffer>();
+    out->data = std::move(made->interleavedData);
+    out->channels = made->numChannels;
+    out->sampleRate = made->sampleRate;
+    out->numFrames = made->numFrames;
+    out->sourcePath = from->sourcePath;
+    out->ready.store(true, std::memory_order_release);
+    return out;
+}
+
+// How far into this block the song's next bar starts: 0 when the song is stopped (nothing to wait for), at least
+// @p numFrames when it is in a later block. Audio thread, after the engine has published the block's position.
+uint32_t framesToNextBar(uint32_t numFrames) noexcept {
+    const HostTransport song = HostTransportClock::current();
+    if (!song.valid || !song.playing)
+        return 0;
+    const double beatsIn = song.ppqPosition - song.barStartPpq;
+    const double framesPerBeat = song.sampleRate * 60.0 / song.tempo;
+    const double frames = beatsIn * framesPerBeat < 1.0 ? 0.0 : (song.timeSigNumerator - beatsIn) * framesPerBeat;
+    return frames < static_cast<double>(numFrames) ? static_cast<uint32_t>(std::lround(frames)) : numFrames;
+}
+} // namespace
+
 void PreviewEngine::workerLoop() {
     while (true) {
         DecodeJob job;
@@ -175,6 +211,8 @@ void PreviewEngine::workerLoop() {
         // 2. Decode
         uint32_t sr = 0, ch = 0;
         auto buffer = loadBuffer(job.path, sr, ch, job.decodeSeconds);
+        if (buffer && job.voice && job.voice->stretch != 1.0)
+            buffer = stretchedBuffer(buffer, job.voice->stretch);
 
         // 3. Late Generation Check (Correctness)
         if (m_decodeGeneration.load(std::memory_order_acquire) != job.generation) {
@@ -230,6 +268,10 @@ PreviewResult PreviewEngine::play(const std::string& path, float gainDb, double 
     return startPendingVoice(path, gainDb, maxSeconds, previewDecodeSecondsLimit(maxSeconds), playbackRate);
 }
 
+PreviewResult PreviewEngine::playInTime(const std::string& path, float gainDb, double maxSeconds, double stretch) {
+    return startPendingVoice(path, gainDb, maxSeconds, previewDecodeSecondsLimit(maxSeconds), 1.0f, stretch, true);
+}
+
 PreviewResult PreviewEngine::playWhole(const std::string& path, float gainDb, double maxSeconds) {
     if (path.empty() || !std::isfinite(maxSeconds) || maxSeconds <= 0.0)
         return PreviewResult::Failed;
@@ -238,7 +280,8 @@ PreviewResult PreviewEngine::playWhole(const std::string& path, float gainDb, do
 }
 
 PreviewResult PreviewEngine::startPendingVoice(const std::string& path, float gainDb, double maxPlaySeconds,
-                                               double decodeSeconds, float playbackRate) {
+                                               double decodeSeconds, float playbackRate, double stretch,
+                                               bool onNextBar) {
     // Stop any currently playing preview
     stop();
 
@@ -250,6 +293,8 @@ PreviewResult PreviewEngine::startPendingVoice(const std::string& path, float ga
     voice->path = path;
     voice->gain = dbToLinear(gainDb + m_globalGainDb.load(std::memory_order_relaxed));
     voice->maxPlaySeconds = maxPlaySeconds;
+    voice->stretch = stretch;
+    voice->waitForBar = onNextBar;
     voice->phaseFrames = 0.0;
     voice->elapsedSeconds = 0.0;
     voice->fadeInPos = 0.0;
@@ -385,6 +430,19 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
         voice->fadeOutActive = false;
         voice->fadeOutPos = 0.0;
         voice->fadeInPos = 0.0; // Smooth transition
+        voice->waitForBar = false; // moved by hand: heard at once
+    }
+
+    uint32_t i = 0;
+    if (voice->waitForBar) {
+        i = framesToNextBar(numFrames);
+        if (i >= numFrames) {
+            m_lastOutputPeak.store(0.0f, std::memory_order_release);
+            m_audibleLastBlock.store(false, std::memory_order_release);
+            return;
+        }
+        voice->waitForBar = false;
+        voice->fadeInPos = fadeInSamples * 0.95; // 1 ms: the usual 20 ms would take the punch off the first hit
     }
 
     const double ratio = (voice->sampleRate / streamRate) * m_playbackRate.load(std::memory_order_relaxed);
@@ -399,8 +457,6 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
     // equal-power centre factor — preview and project playback now agree.
     const float effectiveGain = gain;
     float blockPreviewPeak = 0.0f;
-
-    uint32_t i = 0;
 
 #if defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
     // SIMD Helper: 4-wide Cubic Hermite Spline

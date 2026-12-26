@@ -221,6 +221,7 @@ public:
     
     // Preview panel
     void setPreviewPanelVisible(bool visible);
+    void setPreviewHasLoop(bool loop) { previewHasLoop_ = loop; } ///< before the layout pass that sizes the dock
     bool isPreviewPanelVisible() const { return previewPanelVisible_; }
     
     // Favorites (files or folders, anywhere on disk)
@@ -728,6 +729,7 @@ public:
     
     // Preview panel state
         bool previewPanelVisible_{false};
+        bool previewHasLoop_{false};
         float previewPanelWidth_{0.0f};
         std::vector<float> waveformData_;  // Cached waveform amplitude data
         bool isLoadingPreview_{false};     // True while loading waveform/preview

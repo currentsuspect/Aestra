@@ -23,6 +23,7 @@
 #include "TimelineClipGeometry.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -297,6 +298,118 @@ void testSplitToolEdgeTrims() {
     f.up(x, y);
 }
 
+// The strip along the bottom (24 Dec 2026): Stretch, Brush, Slip and Erase, picked by a click and used by a drag.
+struct StripFixture : Fixture {
+    float beat = 0.0f; // pixels
+    bool build() {
+        if (!Fixture::build()) return false;
+        manager->setSnapSetting(AestraUI::SnapGrid::Beat);
+        const auto c = clip();
+        beat = c.width / 8.0f;
+        return beat > 1.0f;
+    }
+    void pick(int tool) {
+        const float x = 13.0f + 86.0f * (static_cast<float>(tool) + 0.5f), y = 600.0f - 19.0f;
+        down(x, y);
+        up(x, y);
+    }
+    float mid() const { return clip().y + clip().height * 0.5f; }
+    size_t undoSteps() {
+        size_t n = 0;
+        for (auto& h = trackManager->getCommandHistory(); h.canUndo() && n < 20; ++n) h.undo();
+        return n;
+    }
+};
+
+void testStripStretch() {
+    for (const bool left : {false, true}) {
+        StripFixture f;
+        if (!f.build()) return check(false, "strip fixture");
+        f.pick(0);
+        check(f.manager->getCurrentTool() == PlaylistTool::Stretch, "clicking Stretch on the strip picks it");
+        const auto c = f.clip();
+        const float x = left ? c.x + 3.0f : c.x + c.width - 3.0f, to = x + (left ? 4.0f : -4.0f) * f.beat;
+        f.down(x, f.mid());
+        f.move((x + to) * 0.5f, f.mid());
+        check(f.clipModel()->durationBeats == 8.0, "nothing changes until the button comes up");
+        f.move(to, f.mid());
+        f.up(to, f.mid());
+        const auto* clip = f.clipModel();
+        check(std::abs(clip->durationBeats - 4.0) < 1e-3 && clip->sourceOffsetSeconds == 0.0 && clip->edits.followTempo,
+              "the clip is half as long and still has all its audio");
+        check(std::abs(clip->startBeat - (left ? 8.0 : 4.0)) < 1e-3, "the other end has not moved");
+        check(f.undoSteps() == 1 && f.clipModel()->durationBeats == 8.0, "one undo step");
+    }
+    StripFixture f;
+    if (!f.build()) return;
+    f.pick(0);
+    const auto c = f.clip();
+    f.down(c.x + 5.0f, f.mid());
+    f.up(c.x + 5.0f, f.mid());
+    check(f.undoSteps() == 0, "a click without a drag stretches nothing");
+    const float off = 13.0f + 86.0f * 4.0f + 26.0f + 20.0f;
+    f.down(off, 581.0f);
+    f.up(off, 581.0f);
+    f.down(c.x + c.width - 3.0f, f.mid());
+    f.move(c.x + c.width - 3.0f - 4.0f * f.beat, f.mid());
+    f.up(c.x + c.width - 3.0f - 4.0f * f.beat, f.mid());
+    check(f.clipModel()->edits.playbackRate == 2.0f && !f.clipModel()->edits.followTempo, "Keep pitch off: Speed changes instead");
+}
+
+void testStripBrushAndErase() {
+    StripFixture f;
+    if (!f.build()) return check(false, "strip fixture");
+    const auto c = f.clip();
+    f.pick(1);
+    f.down(c.x + c.width * 0.5f, f.mid());
+    f.move(c.x + f.beat * 20.0f, f.mid());
+    check(f.clipCount() == 1, "Brush only shows where copies will go");
+    f.up(c.x + f.beat * 20.0f, f.mid());
+    check(f.clipCount() == 3, "copies at 12 and 20, none on top of the one pressed");
+    f.pick(3);
+    f.down(c.x + c.width * 0.5f, f.mid());
+    f.move(c.x + c.width * 2.5f, f.mid()); // so fast that the pointer is never seen on the middle clip
+    check(f.clipCount() == 3, "Erase waits for the button to come up");
+    f.up(c.x + c.width * 2.5f, f.mid());
+    check(f.clipCount() == 0, "every clip swept over is gone");
+    f.trackManager->getCommandHistory().undo();
+    check(f.clipCount() == 3, "one undo brings them all back");
+
+    f.paint();
+    f.down(c.x + c.width * 0.5f, f.mid());
+    AestraUI::NUIKeyEvent esc;
+    esc.keyCode = AestraUI::NUIKeyCode::Escape;
+    esc.pressed = true;
+    f.manager->onKeyEvent(esc);
+    f.up(c.x + c.width * 0.5f, f.mid());
+    check(f.clipCount() == 3, "Escape drops the sweep");
+}
+
+void testStripSlipAndKeys() {
+    StripFixture f;
+    if (!f.build()) return check(false, "strip fixture");
+    auto& model = f.trackManager->getPlaylistModel();
+    model.removeClip(f.clipId);
+    const PatternID notes = f.trackManager->getPatternManager().createMidiPattern("Notes", 4.0, MidiPayload{});
+    f.clipId = model.addClipFromPattern(f.laneId, notes, 4.0, 8.0);
+    f.manager->refreshTracks();
+    f.lane = findLane(*f.manager);
+    f.paint();
+    AestraUI::NUIKeyEvent seven;
+    seven.keyCode = AestraUI::NUIKeyCode::Num7;
+    seven.pressed = true;
+    f.manager->onKeyEvent(seven);
+    check(f.manager->getCurrentTool() == PlaylistTool::Slip, "7 picks Slip");
+    const float x = f.clip().x + f.clip().width * 0.5f;
+    f.down(x, f.mid());
+    f.move(x + f.beat, f.mid());
+    f.up(x + f.beat, f.mid());
+    check(std::abs(f.clipModel()->sourceOffset - 3.0) < 1e-6, "the notes moved one beat later, and go round");
+    check(f.clipModel()->startBeat == 4.0 && f.clipModel()->durationBeats == 8.0, "the clip did not move");
+    f.trackManager->getCommandHistory().undo();
+    check(f.clipModel()->sourceOffset == 0.0, "one undo puts them back");
+}
+
 } // namespace
 
 // Live report, 28 Nov 2026: hover a clip's trim edge, then move up into the transport bar. The transport takes those
@@ -423,6 +536,9 @@ void testDoubleClickResetsAPoint() {
 }
 
 int main() {
+    testStripStretch();
+    testStripBrushAndErase();
+    testStripSlipAndKeys();
     testEdgeStripResizesInTheBody();
     testTopCornerGrabsFade();
     testDragEndsOverTheTrackHeader();

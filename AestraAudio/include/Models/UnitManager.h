@@ -465,6 +465,11 @@ private:
     RealtimeSharedSlot<const AudioArsenalSnapshot> m_realtimeSnapshot{std::make_shared<const AudioArsenalSnapshot>()};
 
 public:
+    /// The rate and largest block every instrument is set up for: the ones here now, and the ones added, copied or loaded
+    /// later. Not while audio is running: it sets up each plugin again.
+    void preparePlugins(double sampleRate, uint32_t maxBlockSize);
+    double sampleRate() const { return m_sampleRate.load(std::memory_order_relaxed); }
+    uint32_t blockSize() const { return m_blockSize.load(std::memory_order_relaxed); }
     void setSampleRate(double rate) { m_sampleRate.store(rate, std::memory_order_relaxed); }
     void setBlockSize(uint32_t size) { m_blockSize.store(size, std::memory_order_relaxed); }
 };

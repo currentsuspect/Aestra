@@ -117,7 +117,7 @@ bool TrackUIComponent::drawPiecesForClip(AestraUI::NUIRenderer& renderer, const 
         static_cast<uint64_t>(static_cast<double>(playlist.getClipSourceStartSamples(clip)) * rate / projectRate);
     const auto segments =
         AudioPieces::layout(pieces, n, rate, rate, 0, static_cast<uint64_t>(std::max(0.0, clipFrames)),
-                            clip.edits.playbackRate, clip.edits.pitchSemitones, 1.0f, skip);
+                            clip.edits.timeRate(), clip.edits.pitchSemitones, 1.0f, skip);
     const double visStart = static_cast<double>(offsetRatio) * clipFrames;
     const double visEnd = static_cast<double>(offsetRatio + visibleRatio) * clipFrames;
     if (!(visEnd > visStart))
@@ -135,7 +135,7 @@ bool TrackUIComponent::drawPiecesForClip(AestraUI::NUIRenderer& renderer, const 
         const int columns = std::max(1, static_cast<int>(x1 - x0));
         // The stretch of the source this part of the piece reads (reversed: read backwards from the piece's end).
         const double speed =
-            AudioPieces::varispeed(clip.edits.playbackRate, clip.edits.pitchSemitones, pieces.pieces[seg.pieceIndex]);
+            AudioPieces::varispeed(clip.edits.timeRate(), clip.edits.pitchSemitones, pieces.pieces[seg.pieceIndex]);
         const double r0 = static_cast<double>(seg.sourceStart) + (a - static_cast<double>(seg.startTime)) * speed;
         const double r1 = static_cast<double>(seg.sourceStart) + (b - static_cast<double>(seg.startTime)) * speed;
         const double s0 = std::clamp(seg.reversed ? static_cast<double>(n) - r1 : r0, 0.0, static_cast<double>(n));

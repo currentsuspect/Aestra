@@ -495,6 +495,10 @@ AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, c
                     clip.patternId = patternId;
                     clip.sourceId = patternId.value;
                     clip.edits = ClipEdits::forNewAudioClip();
+                    if (const auto loop = self->followingLoop(source->getFilePath(), durationSeconds)) {
+                        TempoFollow::makeFollow(clip, *loop);
+                        durationBeats = loop->beats;
+                    }
 
                     auto cmd = std::make_shared<AddClipCommand>(playlist, targetLaneId, clip);
                     cmd->execute();
@@ -834,7 +838,17 @@ double TrackManagerUI::draggedLengthBeats(const AestraUI::DragData& data) const 
         const auto pattern = id ? m_trackManager->getPatternManager().getPattern(*id) : nullptr;
         return pattern ? pattern->lengthBeats : 0.0;
     }
-    return data.contentSeconds > 0.0 ? m_trackManager->getPlaylistModel().secondsToBeats(data.contentSeconds) : 0.0;
+    if (data.contentSeconds <= 0.0) return 0.0;
+    if (data.filePath != m_draggedLoopPath) { // asked every frame of a drag; the file is read once
+        m_draggedLoopPath = data.filePath;
+        m_draggedLoop = followingLoop(data.filePath, data.contentSeconds);
+    }
+    return m_draggedLoop ? m_draggedLoop->beats : m_trackManager->getPlaylistModel().secondsToBeats(data.contentSeconds);
+}
+
+std::optional<TempoFollow::Loop> TrackManagerUI::followingLoop(const std::string& path, double seconds) const {
+    if (!m_loopsFollowTempo || !m_loopTempoOf || !m_trackManager) return std::nullopt;
+    return TempoFollow::readLoop(m_loopTempoOf(path), seconds, m_trackManager->getPlaylistModel().getBPM());
 }
 
 namespace {
