@@ -337,7 +337,7 @@ void TrackManagerUI::renderClipToolStroke(AestraUI::NUIRenderer& renderer) {
     const AestraUI::NUIRect grid(gridX, top, std::max(0.0f, bounds.right() - kTimelineScrollbarWidth - gridX),
                                  std::max(0.0f, toolStripBounds().y - top));
     if (grid.isEmpty()) return;
-    const auto accent = theme.getColor("primary"), text = theme.getColor("textPrimary");
+    const auto ghost = theme.getColor("selectionFill"), text = theme.getColor("textPrimary");
     const auto span = [&](double start, double beats) {
         return AestraUI::NUIRect(gridX + beatToGridOffset(start), m_stroke.row.y + 1.0f,
                                  static_cast<float>(beats * m_pixelsPerBeat), m_stroke.row.height - 2.0f);
@@ -356,7 +356,7 @@ void TrackManagerUI::renderClipToolStroke(AestraUI::NUIRenderer& renderer) {
                                                moved ? snapBeatToGrid(end + m_stroke.beat - m_stroke.pressBeat) : end,
                                                m_stretchKeepsPitch, m_trackManager->getPlaylistModel().getBPM());
             at = span(to.startBeat, to.beats);
-            renderer.fillRect(at, accent.withAlpha(0.28f));
+            renderer.fillRect(at, ghost.withAlpha(0.56f));
             renderer.fillRect({m_stroke.leftEnd ? at.x : at.right() - 2.0f, at.y, 2.0f, at.height}, text);
             label = lengthText(m_stroke.clip.durationBeats, m_beatsPerBar) + " \xe2\x86\x92 " + lengthText(to.beats, m_beatsPerBar);
         }
@@ -366,7 +366,7 @@ void TrackManagerUI::renderClipToolStroke(AestraUI::NUIRenderer& renderer) {
             for (const double start :
                  ClipTools::brushStarts(lane->clips, m_stroke.clip.durationBeats, m_stroke.from, m_stroke.beat)) {
                 const AestraUI::NUIRect r = span(start, m_stroke.clip.durationBeats);
-                renderer.fillRoundedRect({r.x + 0.5f, r.y, std::max(1.0f, r.width - 1.0f), r.height}, 3.0f, accent.withAlpha(0.36f));
+                renderer.fillRoundedRect({r.x + 0.5f, r.y, std::max(1.0f, r.width - 1.0f), r.height}, 3.0f, ghost.withAlpha(0.72f));
             }
     } else if (m_currentTool == PlaylistTool::Slip && m_stroke.audio) {
         // Where the sound cannot go further, say so: a drag that moves nothing looks broken.
