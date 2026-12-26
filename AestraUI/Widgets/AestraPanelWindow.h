@@ -9,6 +9,8 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace Aestra {
 namespace Audio {
@@ -131,6 +133,8 @@ public:
     static const AestraPanelWindow* panelContaining(const NUIPoint& p);
     /// Whether a press at @p p belongs to this panel for the close-on-outside-click rule (default: inside its bounds).
     virtual bool isInsideForOutsideClick(const NUIPoint& p) const { return getBounds().contains(p); }
+    /// A press there leaves every effect window open: play, stop and record are used with a knob on screen.
+    static void setUsedBeside(std::function<bool(const NUIPoint&)> where) { usedBeside() = std::move(where); }
     void setCloseOnOutsideClick(bool close) { m_closeOnOutsideClick = close; }
     /// Closes it as a press outside would, unless the producer keeps it open.
     void closeUnlessKept() { if (m_closeOnOutsideClick && m_onClose) m_onClose(); }
@@ -226,6 +230,10 @@ public:
     /// The plugin whose knobs this window shows, so a double-click on a knob can put it back to the plugin's default.
     /// Asks for a knob's own menu (automate, reset): the parameter and where the pointer is.
     void setOnKnobMenu(std::function<void(uint32_t, const NUIPoint&)> callback) { m_onKnobMenu = std::move(callback); }
+    /// Told every frame which knobs are in the hand and where each stood before it (SPEC-033 KA-2); an empty list when they
+    /// are let go. Answers whether the moves are being recorded.
+    using KnobsHeld = std::function<bool(const std::vector<std::pair<uint32_t, float>>&, double deltaTime)>;
+    void setOnKnobsHeld(KnobsHeld callback) { m_onKnobsHeld = std::move(callback); }
     void setKnobDefaultsFrom(std::weak_ptr<Aestra::Audio::IPluginInstance> plugin) { m_knobPlugin = std::move(plugin); }
 
 protected:
@@ -236,6 +244,20 @@ protected:
         return true;
     }
 
+    /// The parameters the pointer is dragging now. An editor with controls of its own adds them.
+    virtual std::vector<uint32_t> knobsInHand() const {
+        return m_knobDragParam >= 0 ? std::vector<uint32_t>{static_cast<uint32_t>(m_knobDragParam)} : std::vector<uint32_t>{};
+    }
+    void reportKnobsHeld(double deltaTime);
+
+    static std::function<bool(const NUIPoint&)>& usedBeside() {
+        static std::function<bool(const NUIPoint&)> where;
+        return where;
+    }
+
+    KnobsHeld m_onKnobsHeld;
+    std::vector<std::pair<uint32_t, float>> m_knobsHeld;
+    bool m_knobsRecording = false;
     std::function<void(uint32_t, const NUIPoint&)> m_onKnobMenu;
     std::weak_ptr<Aestra::Audio::IPluginInstance> m_knobPlugin;
 

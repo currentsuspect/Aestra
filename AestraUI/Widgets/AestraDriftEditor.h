@@ -46,6 +46,9 @@ private:
     EditorKit::EmberKnobBoard m_board;
     EditorKit::EmberSegments m_intervals; ///< shortcuts that write Pitch; not a parameter of their own
     EditorKit::EmberSliderControl m_mix;
+    std::vector<uint32_t> knobsInHand() const override {
+        return m_mix.dragging ? std::vector<uint32_t>{m_mix.param} : AestraPanelWindow::knobsInHand();
+    }
 
     NUIRect m_well;
 

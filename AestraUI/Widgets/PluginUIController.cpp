@@ -1266,6 +1266,7 @@ void PluginUIController::attachPresetBar(const std::shared_ptr<AestraPanelWindow
     auto context = m_presetContext(instance);
     if (!context) return;
     editor->setOnKnobMenu(context->knobMenu);
+    editor->setOnKnobsHeld(context->knobsHeld);
     if (!m_presetLibrary)
         m_presetLibrary = std::make_unique<Aestra::Audio::Presets::PresetLibrary>(
             Aestra::Audio::Presets::PresetLibrary::defaultUserRoot());

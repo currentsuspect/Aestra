@@ -43,6 +43,7 @@ private:
     bool handleWheel(const NUIMouseEvent& event);
     bool handlePress(const NUIMouseEvent& event);
     bool handleDragUpdate(const NUIMouseEvent& event);
+    std::vector<uint32_t> knobsInHand() const override;
     void handleHoverUpdate(const NUIMouseEvent& event);
 
     enum class Knob {

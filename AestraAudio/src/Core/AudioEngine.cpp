@@ -7,6 +7,7 @@
 #include "../../AestraCore/include/AestraMath.h"
 #include "AuditionEngine.h"
 #include "Core/ClipRenderKernel.h"
+#include "Core/KnobsInHand.h"
 #include "DSP/PanLaw.h"
 #include "DSP/KWeighting.h"
 #include "EffectChain.h" // [NEW]
@@ -2983,10 +2984,8 @@ void AudioEngine::renderTrack(const AudioGraph& graph, size_t orderedIndex, cons
                 // queue (#467). A plugin that does not declare support is
                 // skipped and counted, never guessed at. Applied before the
                 // chain processes this block.
-                //
-                // The plugin owns smoothing: the raw target is handed over once
-                // per block, the same contract as UI knob moves, so automation
-                // and manual edits never double-smooth.
+                // The plugin owns smoothing: the raw target is handed over once per block, as a UI knob move is, so the
+                // two never double-smooth. A knob somebody is holding is left to the hand (KnobsInHand.h), but not in a render.
                 // Automation Identity Contract: resolve by instance id, never
                 // by slot position; a dangling instance is skipped, never
                 // re-pointed at whatever now occupies a slot.
@@ -2998,7 +2997,8 @@ void AudioEngine::renderTrack(const AudioGraph& graph, size_t orderedIndex, cons
                         const float value = curve.getValueAtBeat(currentBeat);
                         if (slot.plugin && !slot.plugin->supportsRealtimeAutomation()) {
                             m_automationUnsupportedSkips.fetch_add(1, std::memory_order_relaxed);
-                        } else if (slot.plugin && std::isfinite(value)) {
+                        } else if (slot.plugin && std::isfinite(value) &&
+                                   (isOfflineRenderActive() || !KnobsInHand::held(curve.deviceInstanceId, curve.paramId))) {
                             slot.plugin->applyAutomation(curve.paramId, value); // empty slot: nothing to drive
                         }
                     }

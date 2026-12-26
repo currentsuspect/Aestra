@@ -407,4 +407,23 @@ void AestraEQEditor::handleHoverUpdate(const NUIMouseEvent& event) {
     m_hoveredStereoOption = m_stereoMenuBand >= 0 ? rowUnder(m_stereoOptionRects) : -1;
 }
 
+std::vector<uint32_t> AestraEQEditor::knobsInHand() const {
+    if (m_outputSlider.dragging) return {Aestra::Audio::Plugins::AestraEQ::kParamOutputGain};
+    if (m_draggingGraphBand >= 0 && m_draggingGraphBand < static_cast<int>(m_bands.size())) {
+        const auto& band = m_bands[static_cast<size_t>(m_draggingGraphBand)];
+        if (!band.legacySlot) return {}; // an added band lives in the plugin's state, with nothing to automate
+        if (band.usesGain) return {band.freqId, band.gainId};
+        return {band.freqId};
+    }
+    if (knobDragParam() >= 0 && bandIndexOfSlot(m_inspectorDragSlot) >= 0) {
+        const auto& band = m_bands[static_cast<size_t>(bandIndexOfSlot(m_inspectorDragSlot))];
+        const auto knob = static_cast<Knob>(static_cast<uint32_t>(knobDragParam()) - kInspectorKnobBase);
+        if (!band.legacySlot) return {};
+        if (knob == Knob::Freq) return {band.freqId};
+        if (knob == Knob::Gain) return {band.gainId};
+        if (knob == Knob::Q) return {band.qId};
+    }
+    return {};
+}
+
 } // namespace AestraUI

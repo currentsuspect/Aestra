@@ -153,6 +153,7 @@ public:
         std::function<uint64_t()> historyVersion; ///< CommandHistory::mutationCount
         std::function<std::vector<uint32_t>()> automated; ///< parameters of this plugin that automation drives
         std::function<void(uint32_t param, const NUIPoint& at)> knobMenu; ///< a right-click on one of its knobs
+        AestraPanelWindow::KnobsHeld knobsHeld; ///< every frame one of its knobs is held (SPEC-033 KA-2)
         Aestra::Audio::Presets::PresetSession::ProjectPresets projectPresets;
         Aestra::Audio::Presets::PresetSession::SaveToProject saveToProject;
     };

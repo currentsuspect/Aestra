@@ -390,6 +390,24 @@ target_include_directories(KnobAutomationTest PRIVATE
 add_test(NAME KnobAutomationTest COMMAND KnobAutomationTest)
 set_tests_properties(KnobAutomationTest PROPERTIES LABELS "audio;automation;contract:audio")
 
+add_executable(KnobRecorderTest AestraAudio/KnobRecorderTest.cpp)
+target_link_libraries(KnobRecorderTest PRIVATE AestraAudio)
+target_include_directories(KnobRecorderTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Tests
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME KnobRecorderTest COMMAND KnobRecorderTest)
+set_tests_properties(KnobRecorderTest PROPERTIES LABELS "audio;automation;contract:audio")
+
+add_executable(KnobPassTest AestraAudio/KnobPassTest.cpp)
+target_include_directories(KnobPassTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
+add_test(NAME KnobPassTest COMMAND KnobPassTest)
+set_tests_properties(KnobPassTest PROPERTIES LABELS "automation;contract:audio")
+
 add_executable(AutomationExportTest AestraAudio/AutomationExportTest.cpp)
 target_link_libraries(AutomationExportTest PRIVATE AestraAudio)
 target_include_directories(AutomationExportTest PRIVATE

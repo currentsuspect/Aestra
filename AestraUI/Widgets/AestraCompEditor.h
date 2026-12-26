@@ -35,6 +35,7 @@ private:
 
     void buildControls();
     void layoutControls();
+    std::vector<uint32_t> knobsInHand() const override;
     void syncControlsFromPlugin();
     void drawTransferCurve(NUIRenderer& renderer);
     void drawMeters(NUIRenderer& renderer);

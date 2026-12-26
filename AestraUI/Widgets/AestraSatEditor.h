@@ -34,6 +34,9 @@ private:
     EditorKit::EmberKnobBoard m_board;
     EditorKit::EmberSegments m_mode;
     EditorKit::EmberSliderControl m_mix;
+    std::vector<uint32_t> knobsInHand() const override {
+        return m_mix.dragging ? std::vector<uint32_t>{m_mix.param} : AestraPanelWindow::knobsInHand();
+    }
 
     NUIRect m_well;
     NUIRect m_meterRects[2]; // In, Out

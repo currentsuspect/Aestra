@@ -76,6 +76,7 @@ namespace Aestra::Audio {
     class AudioEngine;
     class MidiInputService;
     class PlaybackContextController;
+    class KnobRecorder;
     class ImportMidiPatternsCommand;
     class TrackManager;
     class TrackManagerUI;
@@ -358,6 +359,8 @@ public:
     void wireEditorMode();  ///< the plugin editors' shared mode, from the store
     void showKnobMenu(const std::shared_ptr<Aestra::Audio::IPluginInstance>& plugin, uint32_t param,
                       const AestraUI::NUIPoint& at); ///< AestraContentKnobAutomation.cpp: automate, clear, reset
+    bool recordHeldKnobs(const std::shared_ptr<Aestra::Audio::IPluginInstance>& plugin,
+                         const std::vector<std::pair<uint32_t, float>>& knobs, double deltaTime); ///< ditto: KA-2
     void wirePluginPresets(); ///< AestraContentPresets.cpp: the preset bar's track name and undo (FD-72)
     void wirePanelMode(const std::shared_ptr<Aestra::Audio::WindowPanel>& panel, Aestra::Audio::ViewType view);
     void showPanelMenu(Aestra::Audio::ViewType view, const AestraUI::NUIPoint& at);
@@ -649,6 +652,7 @@ private:
     Aestra::KeyboardNoteInput m_keyboardNoteInput;
     std::shared_ptr<Aestra::Audio::ArsenalPanel> m_sequencerPanel;
     std::shared_ptr<Aestra::Audio::TakesPanel> m_takesPanel;
+    std::shared_ptr<Aestra::Audio::KnobRecorder> m_knobRecorder; ///< SPEC-033 KA-2; before the windows that report to it
     std::shared_ptr<AestraUI::PluginUIController> m_pluginController;
     std::shared_ptr<AestraUI::UIRoutingMap> m_routingMapPanel;
 

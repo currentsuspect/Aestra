@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -44,6 +45,10 @@ public:
     /// the order they were made. @p asLastSeen: up to the last frame only, because what is about to be recorded (a
     /// preset) has already changed the sound.
     void recordPending(bool asLastSeen = false);
+    /// Where a knob stood before the gesture now going on, or nothing for one this window does not know.
+    std::optional<float> before(uint32_t param) const;
+    /// What just moved this knob was recorded into its curve: it is not an edit as well.
+    void passOver(uint32_t param);
 
 private:
     static constexpr double kQuiet = 0.3;  ///< seconds without change that end a scroll or a run of key presses
