@@ -86,13 +86,38 @@ int main(int argc, char** argv) {
     // A helper can die between the check that it runs and the write. The write must fail, not end the app with SIGPIPE.
     {
         const fs::path deaf = scope.path() / "deaf-helper";
-        std::ofstream(deaf) << "#!/bin/sh\nexec 0<&-\nexec sleep 5\n"; // still running, and nobody reads
+        std::ofstream(deaf) << "#!/bin/sh\nexec 0<&-\necho deaf\nexec sleep 5\n"; // still running, and nobody reads
         fs::permissions(deaf, fs::perms::owner_all);
         PluginHostProcess process(deaf);
         const bool started = process.start();
-        std::this_thread::sleep_for(std::chrono::milliseconds(300));
-        check(started && process.isRunning(), "premise: the helper runs");
+        std::string said;
+        check(started && process.readLine(said, std::chrono::seconds(10)) && said == "deaf" && process.isRunning(),
+              "premise: the helper runs and has stopped listening");
         check(!process.sendLine("PING"), "a command to a helper that is gone fails, and the app lives");
+    }
+    // A long answer can come in pieces, with the scanner looking for a cancel in between.
+    {
+        const fs::path slow = scope.path() / "slow-helper";
+        std::ofstream(slow) << "#!/bin/sh\nread command\nprintf 'OK 612e62,'\nsleep 1\nprintf '536c6f77,,,\\n'\nread command\n";
+        fs::permissions(slow, fs::perms::owner_all);
+        setVariable("AESTRA_PLUGIN_HOST_PATH", slow.string());
+        const auto found = scan(plugins / "Boom.clap");
+        check(found.size() == 1 && found[0].name == "Slow", "an answer that comes in two parts is read whole");
+    }
+    // A plugin can hold off the polite way to end its helper.
+    {
+        const fs::path stubborn = scope.path() / "stubborn-helper";
+        std::ofstream(stubborn) << "#!/bin/sh\ntrap '' TERM\necho here\nexec sleep 20\n";
+        fs::permissions(stubborn, fs::perms::owner_all);
+        PluginHostProcess process(stubborn);
+        std::string said;
+        check(process.start() && process.readLine(said, std::chrono::seconds(10)) && said == "here", "premise: a helper that will not end");
+#ifdef __linux__
+        check(process.sendLine(std::string(65535, 'x')), "premise: its pipe is full, and it reads nothing"); // 64 KiB with the newline
+#endif
+        const auto start = std::chrono::steady_clock::now();
+        process.stop();
+        check(std::chrono::steady_clock::now() - start < std::chrono::seconds(5), "is ended all the same, in good time");
     }
 #endif
 
