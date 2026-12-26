@@ -71,7 +71,9 @@ public:
     void stop();
     bool isRunning();
     bool sendLine(const std::string& line);
-    bool readLine(std::string& line, std::chrono::milliseconds timeout);
+    /// @p comingBack: a reply still half here at the timeout is kept for the next call, which must come. Otherwise it is
+    /// given up, and the framing with it.
+    bool readLine(std::string& line, std::chrono::milliseconds timeout, bool comingBack = false);
 
     // True once a command or a response was truncated part-way through a line.
     // The newline framing cannot be recovered from that: the next read returns the
