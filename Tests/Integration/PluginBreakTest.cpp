@@ -636,13 +636,19 @@ int main(int argc, char** argv) {
     auto& scanner = manager.getScanner();
     scanner.setFirstLoadWarningCallback([](const std::filesystem::path&, const std::string&) { return true; });
     OfflineRenderMode::setActive(true);
-    std::map<std::string, int> perFile;
+    std::map<std::string, int> perFile, listed;
     size_t index = 0;
     for (const auto& info : scanner.scanBlocking()) {
         if (info.format == PluginFormat::Internal) continue;
         const std::string f = info.format == PluginFormat::VST3 ? "vst3" : "clap";
         if ((!only.empty() && lower(info.name).find(only) == std::string::npos) || (!format.empty() && f != format)) continue;
         if (only.empty() && ++perFile[info.path.u8string()] > 4) continue; // a file can hold two hundred plugins: four of each
+        if (++listed[f + " " + info.id] == 2) {
+            std::cout << "FAIL | " << f << " | " << info.name << " | listed once | twice" << std::endl;
+            if (g_out) g_out << "FAIL | " << f << " | " << info.name << " | listed once | twice" << std::endl;
+            ++g_failures;
+        }
+        if (listed[f + " " + info.id] > 1) continue;
         if (index++ % shards != shard) continue;
         Bench{manager, info, info.type == PluginType::Instrument, f + " | " + info.name, {}}.run();
     }
