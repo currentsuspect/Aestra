@@ -282,7 +282,10 @@ if(TARGET AestraPluginHost)
         ${CMAKE_SOURCE_DIR}/AestraAudio/src/Plugin
         ${CMAKE_SOURCE_DIR}/AestraAudio/include
         ${CMAKE_SOURCE_DIR}/AestraCore/include)
-    if(EXISTS ${CMAKE_SOURCE_DIR}/AestraAudio/External/vst3sdk/pluginterfaces/base/funknown.cpp)
+    # The same three files AestraAudio/CMakeLists.txt asks for before it gives the helper VST3.
+    set(vst3sdk ${CMAKE_SOURCE_DIR}/AestraAudio/External/vst3sdk)
+    if(EXISTS ${vst3sdk}/pluginterfaces/base/funknown.cpp AND EXISTS ${vst3sdk}/public.sdk/source/vst/hosting/module.cpp
+       AND EXISTS ${vst3sdk}/base/source/fstring.cpp)
         target_compile_definitions(PluginScanCrashTest PRIVATE AESTRA_TEST_HAS_VST3)
     endif()
     add_dependencies(PluginScanCrashTest AestraPluginHost CrashingPluginFixture)

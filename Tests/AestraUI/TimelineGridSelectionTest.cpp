@@ -355,9 +355,76 @@ void testRightClickInTheSelectionKeepsIt() {
     }
 }
 
+// Owner, 26 Dec 2026: every spot on the ruler scrubbed the playhead, so there was no plain click out of the loop.
+void testAClickOutsideLeavesTheLoop() {
+    using T = AestraUI::NUIMouseEventType;
+    const auto left = AestraUI::NUIMouseButton::Left;
+    const float numbers = kTimelineTimeBandHeight - 6.0f;
+    const auto press = [&](Fixture& f, float from, float to) {
+        f.ui->onMouseEvent(mouse(T::Down, left, f.gridX + from, numbers));
+        if (to != from) f.ui->onMouseEvent(mouse(T::Move, left, f.gridX + to, numbers));
+        f.ui->onMouseEvent(mouse(T::Up, left, f.gridX + to, numbers));
+    };
+    const auto on = [](Fixture& f) { return f.ui->hasRulerSelection() && f.ui->isLoopEnabled(); };
+    Fixture f;
+    f.makeRulerZone(); // 100 to 400
+    check(on(f), "a zone and its loop");
+    press(f, 250.0f, 250.0f);
+    check(on(f), "a click inside only moves the playhead");
+    press(f, 600.0f, 700.0f);
+    check(on(f), "a scrub outside keeps them");
+    press(f, 600.0f, 600.0f);
+    check(!f.ui->hasRulerSelection() && !f.ui->isLoopEnabled(), "a click outside clears the zone and turns the loop off");
+    check(f.trackManager->getPosition() > 0.0, "and the playhead goes there");
+
+    Fixture g; // the zone already gone, its loop still on
+    g.makeRulerZone();
+    g.ui->clearRulerSelection();
+    check(g.ui->isLoopEnabled(), "a click on the grid leaves the loop on");
+    press(g, 600.0f, 600.0f);
+    check(!g.ui->isLoopEnabled(), "a click outside a loop with no zone turns it off too");
+}
+
+// Copy a stretch, take the bar somewhere else, paste.
+void testCutAndPasteAStretch() {
+    using T = AestraUI::NUIMouseEventType;
+    Fixture f;
+    CreateTrackWithLaneCommand(*f.trackManager, "Drums").execute();
+    auto& playlist = f.trackManager->getPlaylistModel();
+    const auto lane = playlist.getLaneId(0);
+    const auto pattern = f.trackManager->getPatternManager().createMidiPattern("Beat", 32.0, MidiPayload{});
+    playlist.addClipFromPattern(lane, pattern, 0.0, 32.0);
+    f.ui->refreshTracks();
+    f.makeRulerZone();
+    const auto [start, end] = f.ui->getSelectionBeatRange();
+    const auto key = [&](AestraUI::NUIKeyCode code) {
+        AestraUI::NUIKeyEvent e;
+        e.keyCode = code;
+        e.pressed = true;
+        e.modifiers = AestraUI::NUIModifiers::Ctrl;
+        return f.ui->onKeyEvent(e);
+    };
+    const auto covered = [&](double beat) {
+        int n = 0;
+        for (const auto& c : playlist.getLane(lane)->clips) n += c.containsBeat(beat);
+        return n;
+    };
+    const double inside = (start + end) * 0.5;
+    check(key(AestraUI::NUIKeyCode::X), "Ctrl+X on a stretch is taken");
+    check(covered(inside) == 0 && covered(end + 0.5) == 1, "it leaves a gap and moves nothing");
+    f.ui->selectLoopRange(40.0, 40.0 + (end - start)); // where the bar is dragged to
+    check(key(AestraUI::NUIKeyCode::V), "Ctrl+V is taken");
+    check(covered(40.0 + (end - start) * 0.5) == 1 && covered(40.0 + (end - start) + 0.1) == 0, "it lands at the new selection");
+    f.trackManager->getCommandHistory().undo();
+    f.trackManager->getCommandHistory().undo();
+    check(covered(inside) == 1 && covered(41.0) == 0, "a paste and a cut are one undo each");
+}
+
 } // namespace
 
 int main() {
+    testAClickOutsideLeavesTheLoop();
+    testCutAndPasteAStretch();
     testClickOnEmptyGridClearsTheRulerZone();
     testModifiedPressKeepsTheZone();
     testOtherToolsDoNotStartTheGridMarquee();

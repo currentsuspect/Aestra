@@ -465,9 +465,8 @@ void PluginHostProcess::stop() {
     }
     m_stdoutRead.reset();
     if (m_process) {
-        // Same 100ms grace as POSIX before escalating. A wedged plugin must not be
-        // able to hold shutdown open indefinitely, which is the whole point of
-        // hosting it out of process.
+        // Same 100ms grace as POSIX before escalating. A wedged plugin must not be able to hold shutdown open
+        // indefinitely, which is the whole point of hosting it out of process.
         if (WaitForSingleObject(m_process.get(), 100) != WAIT_OBJECT_0) {
             TerminateProcess(m_process.get(), 1);
             // TerminateProcess only *requests* termination; it returns before the
@@ -507,8 +506,19 @@ void PluginHostProcess::stop() {
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
+        // A plugin can make its process deaf to SIGTERM, and one stuck in the kernel does not even die at once of SIGKILL.
+        // Closing a song must not wait for either: as on Windows above, it is given up on after two seconds.
         kill(m_pid, SIGTERM);
-        waitpid(m_pid, &status, 0);
+        for (int i = 0; i < 250; ++i) {
+            if (i == 50) kill(m_pid, SIGKILL);
+            const pid_t gone = waitpid(m_pid, &status, WNOHANG);
+            if (gone == m_pid || (gone < 0 && errno != EINTR)) {
+                m_pid = -1;
+                return;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        Log::warning("[PluginHost] helper process did not terminate; abandoning it to keep shutdown bounded");
         m_pid = -1;
     }
 #endif
@@ -597,7 +607,7 @@ bool PluginHostProcess::sendLine(const std::string& line) {
 #endif
 }
 
-bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds timeout) {
+bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds timeout, bool comingBack) {
 #ifdef _WIN32
     if (!m_stdoutRead || m_framingLost) {
         return false;
@@ -664,7 +674,7 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
     // without a newline mean this response was abandoned part-way through: the
     // caller gives up and issues its next command, and the tail still sitting here
     // would come back as that command's reply. Framing is unrecoverable then.
-    if (!m_readCarry.empty()) {
+    if (!m_readCarry.empty() && !comingBack) {
         m_framingLost = true;
     }
     return false;
@@ -717,7 +727,7 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
     }
     // A clean timeout consumed nothing, so the channel stays usable. Bytes taken without a newline mean this
     // response was abandoned part-way: see the Windows branch for why that cannot be recovered from.
-    if (!m_readCarry.empty()) {
+    if (!m_readCarry.empty() && !comingBack) {
         m_framingLost = true;
     }
     return false;

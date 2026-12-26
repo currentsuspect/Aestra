@@ -6,6 +6,7 @@
 #include "ClipInstance.h"
 #include "Commands/CompStateCommand.h"
 #include "Commands/DeleteSilenceCommand.h"
+#include "Commands/PasteTimeCommand.h"
 #include "Commands/TimeRangeCommand.h"
 #include "MixerPanel.h"
 #include "PianoRollPanel.h"
@@ -791,6 +792,16 @@ private:
     /// The selected stretch of time, for a right-click on it: add, delete or clear it. True when the menu opened.
     bool openTimeMenu(const ::AestraUI::NUIPoint& windowPos);
     void editSelectedTime(TimeEdit edit);
+    /// Copy or cut what is under the selected stretch, on every track; paste puts it at the selection, or the playhead.
+    /// The first two answer false when it is clips that are selected, or nothing is.
+    bool copySelectedTime();
+    bool cutSelectedTime();
+    void pasteTime();
+    bool hasCopiedTime() const { return !m_timeCopy.empty(); }
+    TimeCopy m_timeCopy; ///< set by the newest copy if that was a stretch of time, else empty
+    float m_scrubPressX = 0.0f;
+    bool m_scrubMoved = false;
+    void leaveLoopAt(double beat);
     PlaylistLaneID m_trackRangeStart; ///< where a Shift+click range begins: the last header clicked without Shift
     std::optional<std::pair<double, double>> m_selectionBeforePress; ///< what a right press in the ruler may put back
     /// A clip dragged against the top or bottom of the tracks scrolls them.

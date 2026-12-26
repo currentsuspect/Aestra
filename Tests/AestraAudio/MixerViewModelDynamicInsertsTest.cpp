@@ -8,6 +8,7 @@
 #include "MixerViewModel.h"
 
 #include "Core/ChannelSlotMap.h"
+#include "Core/InputSelection.h"
 #include "Models/TrackManager.h"
 #include "Plugin/EffectChain.h"
 #include "Plugin/PluginManager.h"
@@ -106,6 +107,20 @@ int main() {
     vmGrown = vm.getChannelById(grownId);
     expect(vmGrown && vmGrown->inserts.size() == Audio::EffectChain::kInitialSlots,
            "the insert list shrinks back with the chain");
+
+    // A pair picked on another interface is still picked, so the input menu still has it.
+    const int pair = Audio::InputSelection::stereoPair(2);
+    const auto shown = [&](int inputs) {
+        tm.setInputChannelCount(inputs);
+        vm.inputNames = {"Auto"};
+        vm.inputDeviceIds = {Audio::InputSelection::kAuto};
+        vm.syncFromEngine(tm, *slotMap);
+        vm.syncFromEngine(tm, *slotMap);
+        return vm.inputDeviceIds.size() == 2 && vm.inputDeviceIds[1] == pair ? vm.inputNames[1] : std::string("missing");
+    };
+    plain->setInputChannelIndex(pair);
+    expect(shown(3) == "Input 3 (4 not connected)", "a pair with one side gone says which: " + shown(3));
+    expect(shown(2) == "Inputs 3+4 (stereo)", "a pair with both gone keeps its name");
 
     std::cout << (g_failures == 0 ? "[PASS] MixerViewModelDynamicInsertsTest\n" : "[FAIL] MixerViewModelDynamicInsertsTest\n");
     return g_failures == 0 ? 0 : 1;
