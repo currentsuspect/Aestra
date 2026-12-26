@@ -3,7 +3,7 @@
 # Tests/Guards/file_size_ratchet.cmake for the rules and the regeneration command.
 # <lines> <repo-relative path>
 1511 AestraAudio/include/Core/AudioEngine.h
-2677 AestraAudio/include/Models/TrackManager.h
+2647 AestraAudio/include/Models/TrackManager.h
 2326 AestraAudio/include/Plugin/AestraEQ.h
 1984 AestraAudio/include/Plugin/AestraVerb.h
 4359 AestraAudio/src/Core/AudioEngine.cpp

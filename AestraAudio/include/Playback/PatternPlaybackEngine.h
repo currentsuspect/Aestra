@@ -29,7 +29,7 @@ struct ScheduledEvent {
     uint64_t sampleFrame; // 8 bytes
     /** @brief Destination unit identifier. */
     UnitID unitId;        // 8 bytes (Moved)
-    /** @brief Pattern-instance identifier used for cancellation. */
+    /** @brief Which scheduled instance (slot) the event belongs to. */
     uint32_t instanceId;  // 4 bytes
     /** @brief Resolved MIDI channel index. */
     uint16_t channelIdx;  // 2 bytes
@@ -39,7 +39,7 @@ struct ScheduledEvent {
     uint8_t data1;        // 1 byte (note number)
     /** @brief Second MIDI data byte, usually velocity. */
     uint8_t data2;        // 1 byte (velocity)
-    /** @brief Event priority inside a frame (low 7 bits) plus the kReplanned flag (top bit). */
+    /** @brief Event priority inside a frame (low 6 bits) plus the kOverdue and kReplanned flags. */
     uint8_t priority;     // 1 byte (0=note-off, 1=per-note pan, 2=note-on)
     /** @brief Queue epoch the event was scheduled in; stale epochs are dropped unplayed. */
     uint16_t epoch;       // 2 bytes (fills the former padding before noteId)
@@ -47,7 +47,7 @@ struct ScheduledEvent {
     uint32_t noteId;
 
     /** Order bits of `priority`; compare these, never the raw byte. */
-    static constexpr uint8_t kPriorityMask = 0x7F;
+    static constexpr uint8_t kPriorityMask = 0x3F;
     /**
      * Set on a note-on (and its pan) re-queued by a content-edit replan for a frame the old queue
      * already covered. The replan plans from the playhead the audio thread published one or more
@@ -56,6 +56,11 @@ struct ScheduledEvent {
      * (the doubled hi-hat / restruck 808 on an edit, duplicate or Piano Roll open while playing).
      */
     static constexpr uint8_t kReplanned = 0x80;
+    /**
+     * Set on a note-off whose time has passed: play it at once. It is the last one its note will get, so it outlives
+     * the planning it came from, as long as the voices do (an edit or a tempo change, not a stop or a seek).
+     */
+    static constexpr uint8_t kOverdue = 0x40;
 };
 static_assert(sizeof(ScheduledEvent) == 32, "ScheduledEvent must be 32 bytes");
 
@@ -189,17 +194,10 @@ public:
     /**
      * @brief Remove a slot while playing (non-RT thread). Pair with patternContentEdited().
      *
-     * Unlike cancelPatternInstance(), this does NOT raise the cancellation flag. processAudio()
-     * drops every event of a cancelled slot, note-offs included, so a note sounding at removal
-     * would hang. The next content-edit refill releases the removed slot's held notes instead.
+     * Events already queued for it still play out, note-offs included, or a note sounding at removal
+     * would hang. The next content-edit refill drops them and releases the slot's held notes.
      */
     void removePatternInstance(uint32_t instanceId);
-
-    /**
-     * Cancel pattern instance via atomic flag (RT-safe)
-     * @param instanceId Pattern-instance identifier to cancel.
-     */
-    void cancelPatternInstance(uint32_t instanceId);
 
     /**
      * Refill lookahead window with events (non-RT thread)
@@ -334,10 +332,7 @@ public:
     /** @brief Schedule exactly what snapshotInstances() gave, as fresh slots (control thread). */
     void scheduleSnapshot(const std::vector<InstanceSnapshot>& instances);
 
-    /**
-     * @brief Get the number of scheduler overflows observed so far.
-     * @return Overflow counter value.
-     */
+    /** @brief How many refills had more events than the queue could take. Nothing is lost: the rest waits a refill. */
     uint32_t getOverflowCount() const { return m_overflowCounter.load(std::memory_order_relaxed); }
     /**
      * @brief Get the number of scheduled events processed so far.
@@ -369,15 +364,17 @@ private:
     // The transpose and its followers as of the current refill (FD-76); scheduler thread only.
     std::shared_ptr<const PlaybackHarmony> m_refillHarmony;
 
-    // Active instances (scheduler thread only - LOCK REQUIRED if called from RT)
+    // Active instances (scheduler thread only - LOCK REQUIRED if called from RT), in slot order: one per timeline
+    // clip, so a song has as many as it has clips.
     std::vector<PatternInstance> m_activeInstances;
+    PatternInstance* findInstanceLocked(uint32_t instanceId);
+    // Per refill, parallel to m_activeInstances: can this one sound in the window, or is it holding a note?
+    std::vector<uint8_t> m_instanceNear;
+    void markNearInstancesLocked(uint64_t currentFrame, uint64_t windowEnd, int sampleRate, const ScheduleLoop& loop);
     mutable std::mutex m_mutex;
 
     // RT event queue
     LockFreeSPSCQueue<ScheduledEvent, 8192> m_rtQueue;
-
-    // Cancellation flags (atomic, max 256 instances)
-    std::array<std::atomic<bool>, 256> m_instanceCancelled;
 
     // Diagnostics (atomic counters)
     std::atomic<uint32_t> m_overflowCounter;
@@ -413,6 +410,10 @@ private:
         }
     }
     void pushScheduledLocked(ScheduledEvent event);
+    void flushBacklogLocked();
+    std::vector<ScheduledEvent> takeOverdueNoteOffsLocked(uint64_t beforeFrame);
+    void releaseOverdueLocked(const std::vector<ScheduledEvent>& noteOffs, uint64_t frame);
+    std::vector<ScheduledEvent> m_backlog; // planned, and not in the queue yet (scheduler thread)
 
     // RT-safe content-edit notification: set by editors (Arsenal grid, Piano Roll)
     // when pattern notes change during playback. refillWindow pulls each instance's
