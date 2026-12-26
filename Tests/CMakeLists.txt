@@ -6567,6 +6567,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         UnitRowLookTest
         SelectionLookTest
         TrackPaletteVioletTest
+        TitleBarClickAreaTest
         InkSurfaceStepTest
         ThemeChangeCacheTest
         SelectionTokenGuardTest
