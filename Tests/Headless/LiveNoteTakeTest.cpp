@@ -115,6 +115,19 @@ int main() {
 
     std::cout << "a note arriving just as a take is forgotten\n";
     {
+        // The worst moment, every time: the note is let in, the song is replaced and a frame goes by, and then it lands.
+        LiveNoteStamps stamps;
+        NotesRecorder rec;
+        rec.update(stamps, {true, true, 0.0});
+        stamps.stamp({kUnit, 0x90, 60, 100}, true, 1.0, [&] {
+            rec.discard(stamps);
+            rec.update(stamps, {true, true, 0.0}); // Record is still on, and the new song rolls
+        });
+        rec.update(stamps, {true, true, 0.0});
+        const auto next = rec.update(stamps, {true, false, 0.0});
+        check(next && next->empty(), "the next take does not have it");
+    }
+    {
         // The song is replaced while one note is on its way in. Whenever it lands, the next take must not have it.
         LiveNoteStamps stamps;
         NotesRecorder rec;

@@ -52,10 +52,18 @@ public:
 
     /// Audio thread: keep `ev`, sounding at song position `beat`, if a take is running and the song rolls.
     void stamp(const LiveMidiQueue::Event& ev, bool rolling, double beat) noexcept {
+        stamp(ev, rolling, beat, [] {});
+    }
+    /// `accepted` runs once the event is let in and before it is there to pop: a test puts the control thread's work there.
+    template <typename Accepted>
+    void stamp(const LiveMidiQueue::Event& ev, bool rolling, double beat, Accepted&& accepted) noexcept {
         if (!rolling) return;
         // Raised before m_on is read (both seq_cst), so a take that switched it off either stops this event or sees it coming.
         m_stamping.store(true, std::memory_order_seq_cst);
-        if (m_on.load(std::memory_order_seq_cst)) push(ev, beat);
+        if (m_on.load(std::memory_order_seq_cst)) {
+            accepted();
+            push(ev, beat);
+        }
         m_stamping.store(false, std::memory_order_seq_cst);
     }
 
