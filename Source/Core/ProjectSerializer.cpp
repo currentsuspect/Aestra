@@ -1225,6 +1225,10 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                     ejs.set("crossfadeShape", JSON(static_cast<double>(clip.edits.crossfadeShape)));
                 }
                 ejs.set("sourceStart", JSON(static_cast<double>(clip.edits.sourceStart)));
+                if (clip.edits.tempoBpm > 0.0f) { // Follow tempo: absent = the tempo it was made at is not known
+                    ejs.set("tempoBpm", JSON(static_cast<double>(clip.edits.tempoBpm)));
+                    ejs.set("followTempo", JSON(clip.edits.followTempo));
+                }
                 cjs.set("edits", ejs);
 
                 clipsJson.push(cjs);
@@ -2760,18 +2764,14 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                                                                         ? FadeShape::Linear : FadeShape::EqualPower;
                                     }
                                     clip.edits.sourceStart = finiteNumberOr(ej, "sourceStart", 0.0, 0.0, 1.0e15);
+                                    clip.edits.tempoBpm = static_cast<float>(finiteNumberOr(ej, "tempoBpm", 0.0, 0.0, 1000.0));
+                                    clip.edits.followTempo = clip.edits.tempoBpm > 0.0f && ej.has("followTempo") &&
+                                                             ej["followTempo"].isBool() && ej["followTempo"].asBool();
                                 }
                                 if (isAudioClip) {
-                                    // Beats from the file are the timeline truth
-                                    // whenever the field is PRESENT — including an
-                                    // explicit 0 (a zero-length span is legal state,
-                                    // and replacing it with a derived positive span
-                                    // would shift the timeline on every save cycle).
-                                    // Absent or non-numeric beats mean a pre-
-                                    // co-write era file: keep the historical flat
-                                    // derivation so a rate-edited clip saved with a
-                                    // stale canonical does NOT reload at a shifted
-                                    // span.
+                                    // Beats from the file are the timeline truth whenever the field is PRESENT,
+                                    // an explicit 0 included. Absent or non-numeric: an older file, so keep the
+                                    // flat derivation it was saved under.
                                     clip.durationBeats = hasExplicitDuration
                                                              ? fileDurationBeats
                                                              : playlist.secondsToBeats(clip.durationSeconds);

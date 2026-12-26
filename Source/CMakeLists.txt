@@ -62,6 +62,7 @@ set(Aestra_SOURCES
 	Core/AestraContentKey.cpp
 	Panels/DspLoadReadout.h
 	Core/AestraContentImport.cpp
+	Core/AestraContentTempo.cpp
 	Core/AestraContentKit.cpp
 	Core/AestraContentPanelMode.cpp
 	Core/AestraContentPresets.cpp

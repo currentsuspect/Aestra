@@ -345,11 +345,42 @@ public:
         m_reversedFilteredSpecVersion = m_filteredSpecVersion;
     }
 
+    // ---- Copies stretched in time (Follow tempo) -------------------------------
+    // Made by ClipStretchService, one per song tempo in use. Same threading contract as the filtered variant.
+    struct StretchedCopy {
+        float stretch{1.0f}; ///< ClipEdits::tempoStretch it was made for
+        float speed{1.0f};   ///< the clip speed that plays it at its own pitch
+        std::shared_ptr<const AudioBufferData> from;     ///< the buffer it was made from
+        std::shared_ptr<const AudioBufferData> audio;    ///< null when the source is too short to stretch
+        std::shared_ptr<const AudioBufferData> reversed; ///< back to front, for pieces that play reversed
+    };
+    const StretchedCopy* getStretchedCopy(float stretch) const {
+        for (const auto& copy : m_stretched)
+            if (copy.stretch == stretch && m_stretchedRevision == m_contentRevision) return &copy;
+        return nullptr;
+    }
+    void addStretchedCopy(StretchedCopy copy) {
+        if (m_stretchedRevision != m_contentRevision) m_stretched.clear();
+        m_stretchedRevision = m_contentRevision;
+        m_stretched.erase(std::remove_if(m_stretched.begin(), m_stretched.end(),
+                                         [&](const StretchedCopy& c) { return c.stretch == copy.stretch; }),
+                          m_stretched.end());
+        m_stretched.push_back(std::move(copy));
+    }
+    void keepStretchedCopies(const std::vector<float>& stretches) {
+        m_stretched.erase(std::remove_if(m_stretched.begin(), m_stretched.end(),
+                                         [&](const StretchedCopy& c) {
+                                             return m_stretchedRevision != m_contentRevision ||
+                                                    std::find(stretches.begin(), stretches.end(), c.stretch) ==
+                                                        stretches.end();
+                                         }),
+                          m_stretched.end());
+    }
+
     uint32_t filteredVariantRate() const { return m_filteredForRate; }
     uint32_t filteredVariantSpec() const { return m_filteredSpecVersion; }
     bool hasFilteredVariant() const { return m_filteredBuffer != nullptr; }
 
-private:
     static std::shared_ptr<AudioBufferData> reversedCopyOf(const AudioBufferData& buffer) {
         auto rev = std::make_shared<AudioBufferData>();
         rev->sampleRate = buffer.sampleRate;
@@ -363,6 +394,7 @@ private:
         return rev;
     }
 
+private:
     // Owning manager, bound at creation time inside SourceManager. Null for
     // sources minted elsewhere (e.g. AuditionEngine's standalone preview
     // source) — those have no sweep to wake, so a null owner simply skips the
@@ -385,6 +417,9 @@ private:
     uint32_t m_filteredForRate{0};
     uint64_t m_filteredContentRevision{0};
     uint32_t m_filteredSpecVersion{0};
+
+    std::vector<StretchedCopy> m_stretched;
+    uint64_t m_stretchedRevision{0};
 
     std::shared_ptr<AudioBufferData> m_reversedBuffer;
     uint64_t m_reversedContentRevision{~uint64_t{0}};

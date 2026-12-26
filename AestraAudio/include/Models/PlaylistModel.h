@@ -10,6 +10,7 @@
 #include "PatternManager.h"
 #include "PlaylistRuntimeSnapshot.h"
 #include "SourceManager.h"
+#include "TempoFollow.h"
 
 #include <algorithm>
 #include <cmath>
@@ -377,6 +378,9 @@ public:
         if (!newClip.id.isValid()) {
             newClip.id = ClipInstanceID::generate();
         }
+        setStretchUnlocked(newClip);
+        if (newClip.edits.followTempo && newClip.durationSeconds > 0.0) // its length is in beats (setBPM)
+            newClip.durationSeconds = beatToSeconds(newClip.durationBeats) / newClip.edits.effectiveVarispeed();
 
         auto& clips = m_lanes[it->second].clips;
         clips.insert(clips.begin() + static_cast<std::ptrdiff_t>(std::min(at, clips.size())), newClip);
@@ -459,6 +463,7 @@ public:
                 return false;
             }
             clip->edits = edits;
+            setStretchUnlocked(*clip);
             // #746 canonical invariant: durationSeconds == beatToSeconds(
             // durationBeats) / effectiveVarispeed. A rate/pitch edit that
             // skips this leaves the serializer's canonical field stale and
@@ -466,7 +471,7 @@ public:
             // reloaded at double length). Mirror the trim/split discipline;
             // the field is audio-specific.
             if (isAudioClipUnlocked(*clip)) {
-                clip->durationSeconds = beatToSeconds(clip->durationBeats) / edits.effectiveVarispeed();
+                clip->durationSeconds = beatToSeconds(clip->durationBeats) / clip->edits.effectiveVarispeed();
             }
         }
         notifyClipChanged(clipId);
@@ -741,8 +746,8 @@ public:
                 clipInfo.gainLinear = std::isfinite(clip.edits.gainLinear) ? clip.edits.gainLinear : 1.0f;
                 clipInfo.pan =
                     std::isfinite(clip.edits.pan) ? std::clamp(clip.edits.pan, -1.0f, 1.0f) : 0.0f;
-                clipInfo.playbackRate =
-                    std::isfinite(clip.edits.playbackRate) ? std::clamp(clip.edits.playbackRate, 0.25f, 4.0f) : 1.0f;
+                clipInfo.playbackRate = clip.edits.timeRate();
+                std::shared_ptr<const AudioBufferData> reversedStretched;
                 clipInfo.pitchSemitones =
                     std::isfinite(clip.edits.pitchSemitones)
                         ? std::clamp(clip.edits.pitchSemitones, ClipEdits::kMinPitchSemitones,
@@ -784,6 +789,14 @@ public:
                             if (!renderBuffer) {
                                 renderBuffer = source->getSharedBuffer();
                             }
+                            // A clip that follows the tempo plays its stretched copy once that is made; until
+                            // then the resampled original, which is in time but moves in pitch.
+                            const auto* copy = source->getStretchedCopy(clip.edits.tempoStretch);
+                            if (clip.edits.tempoStretch != 1.0f && copy && copy->audio) {
+                                renderBuffer = copy->audio;
+                                reversedStretched = copy->reversed;
+                                clipInfo.playbackRate *= copy->speed / clip.edits.tempoStretch;
+                            }
                             clipInfo.audioData = const_cast<AudioBufferData*>(renderBuffer.get());
                             clipInfo.sharedAudioData = renderBuffer;
                             if (clipInfo.audioData) {
@@ -798,7 +811,7 @@ public:
 
                 if (pieces && clipInfo.isValid()) {
                     AudioPiecesRuntime::appendSegments(clipInfo, *pieces, *pieceSource, m_projectSampleRate,
-                                                       laneInfo.clips);
+                                                       laneInfo.clips, reversedStretched);
                     continue;
                 }
                 laneInfo.clips.push_back(clipInfo);
@@ -862,6 +875,13 @@ public:
         if (rate > 0) m_projectSampleRate = rate;
     }
 
+    /// Call @p visit with every clip on every lane.
+    template <typename Visit> void forEachClip(Visit&& visit) const {
+        std::shared_lock<std::shared_mutex> lock(m_mutex);
+        for (const auto& lane : m_lanes)
+            for (const auto& clip : lane.clips) visit(clip);
+    }
+
     /**
      * @brief Set BPM
      */
@@ -877,6 +897,15 @@ public:
             for (auto& lane : m_lanes) {
                 for (auto& clip : lane.clips) {
                     if (!isAudioClipUnlocked(clip) || clip.durationSeconds <= 0.0) {
+                        continue;
+                    }
+                    const bool stretched = setStretchUnlocked(clip);
+                    if (clip.edits.followTempo) { // same beats, so other seconds
+                        if (!stretched)
+                            continue;
+                        clip.durationSeconds = beatToSeconds(clip.durationBeats) / clip.edits.effectiveVarispeed();
+                        clip.sourceOffset = secondsToBeatsUnlocked(clip.sourceOffsetSeconds);
+                        changedClips.push_back(clip.id);
                         continue;
                     }
                     // durationSeconds is source-domain (#746), so the time the clip occupies on the timeline is that
@@ -1159,6 +1188,13 @@ private:
         }
         const auto* pattern = m_patternManager->getPattern(clip.patternId);
         return pattern && pattern->isAudio();
+    }
+
+    /// Bring a clip's stretch up to date with the song's tempo. True when it follows the tempo and that changed it.
+    bool setStretchUnlocked(ClipInstance& clip) const {
+        const float before = clip.edits.tempoStretch;
+        clip.edits.tempoStretch = clip.edits.followTempo ? TempoFollow::stretchAt(clip.edits.tempoBpm, m_bpm) : 1.0f;
+        return clip.edits.followTempo && clip.edits.tempoStretch != before;
     }
 
     double secondsToBeatsUnlocked(double seconds) const {

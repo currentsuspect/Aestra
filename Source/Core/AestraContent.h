@@ -80,6 +80,7 @@ namespace Aestra::Audio {
     class TrackManager;
     class TrackManagerUI;
     class PreviewEngine;
+    enum class PreviewResult;
     class MixerPanel;
     class PianoRollPanel;
     class ArsenalPanel;
@@ -503,6 +504,14 @@ public:
 
     /** @brief Start preview playback for a file-browser item. */
     void playSoundPreview(const AestraUI::FileItem& file);
+    // Follow tempo in the browser's preview (AestraContentTempo.cpp).
+    void wireFollowTempo();
+    std::optional<Aestra::Audio::TempoFollow::Loop> previewLoop(const std::string& path) const;
+    Aestra::Audio::PreviewResult startFilePreview(const std::string& path);
+    struct StatedTempo { std::string path; double bpm = 0.0, seconds = 0.0; };
+    const StatedTempo& statedTempoOf(const std::string& path) const; ///< the last file asked about is remembered
+    mutable StatedTempo m_statedTempo;
+    double m_previewStretch = 1.0; ///< how much faster than the file the preview plays
     /** @brief Stop the active file-browser preview. */
     void stopSoundPreview();
     /// True from playSoundPreview until the browser's preview stops: by a stop, at its end, at its time limit, or

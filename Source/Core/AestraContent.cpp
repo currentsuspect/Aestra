@@ -900,6 +900,7 @@ void AestraContent::setupBrowserPanels() {
                 addSampleToArsenal(f.path);
         });
     m_previewPanel->setOnAutoPlayChanged([this](bool on) { if (m_fileBrowser) m_fileBrowser->setAutoPreviewEnabled(on); });
+    wireFollowTempo();
     m_workspaceLayer->addChild(m_previewPanel);
 
     // Link file selection to preview panel
@@ -909,6 +910,7 @@ void AestraContent::setupBrowserPanels() {
             m_previewPanel->setFile(file.type == AestraUI::FileType::ProjectFile ? nullptr : &file); // nothing to audition in a project
             const bool filesTabActive = !m_browserToggle || m_browserToggle->getSelectedIndex() == 0;
             m_previewPanel->setVisible(filesTabActive && m_previewPanel->hasFileSelection());
+            m_fileBrowser->setPreviewHasLoop(previewLoop(file.path).has_value());
         }
         onResize(static_cast<int>(getBounds().width), static_cast<int>(getBounds().height));
     });
@@ -3898,7 +3900,7 @@ void AestraContent::playSoundPreview(const AestraUI::FileItem& file) {
     m_previewOwnership.claim(PreviewOwner::BrowserPreview);
 
     m_previewDuration = AestraUI::PreviewWindow::kSpanSeconds;
-    auto result = m_previewEngine->play(file.path, 0.0f, m_previewDuration);
+    const auto result = startFilePreview(file.path);
 
     if (result == PreviewResult::Success || result == PreviewResult::Pending) {
         m_previewIsPlaying = true;
@@ -4232,14 +4234,14 @@ void AestraContent::seekSoundPreview(double seconds) {
         if (!anotherOwner && (!m_previewIsPlaying || !engineIsPlaying) && !m_currentPreviewFile.empty()) {
             // Restarting our file claims the voice (a direct takeover also clears m_currentPreviewFile).
             m_previewOwnership.claim(PreviewOwner::BrowserPreview);
-            m_previewEngine->play(m_currentPreviewFile, 0.0f, m_previewDuration);
+            startFilePreview(m_currentPreviewFile);
             m_previewIsPlaying = true;
             m_previewStartTime = std::chrono::steady_clock::now();
             if (m_previewPanel)
                 m_previewPanel->setPlaying(true);
         }
         if (m_previewOwnership.current() == PreviewOwner::BrowserPreview)
-            m_previewEngine->seek(seconds); // never seek another owner's voice
+            m_previewEngine->seek(seconds / m_previewStretch); // never seek another owner's voice
     }
 }
 
@@ -4253,13 +4255,6 @@ bool AestraContent::hasRealtimePlaybackVisuals() const {
     if (m_auditionEngine && m_auditionEngine->isPlaying())
         return true;
     return false;
-}
-
-void AestraContent::updatePreviewPlayhead() {
-    if (m_previewPanel && m_previewEngine && m_previewOwnership.current() == PreviewOwner::BrowserPreview) {
-        m_previewPanel->setDuration(m_previewEngine->getDuration());
-        m_previewPanel->setPlayheadPosition(m_previewEngine->getPlaybackPosition());
-    }
 }
 
 // =============================================================================

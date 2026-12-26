@@ -64,6 +64,9 @@ bool readAudioInfo(const std::string& path, AudioInfo& out);
 /// Tempo written in a filename: "loop_120bpm", "90 BPM hat". 0 when absent.
 int parseBpmFromFilename(const std::string& name);
 
+/// The tempo a sound says it was made at: its filename, else its WAV header. 0 when neither does.
+double statedTempo(const std::string& path);
+
 /// Musical key written in a filename, normalised ("Am", "F#", "Bbm"). Only
 /// tokens that cannot be an ordinary letter count: a key needs an accidental
 /// or a mode ("C#", "Am", "Dmin", "Ebmaj"); a bare "A" or "C" is ignored.
