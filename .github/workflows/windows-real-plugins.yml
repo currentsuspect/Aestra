@@ -103,7 +103,7 @@ jobs:
         run: |
           set -uo pipefail
           exe=$(find build -name AestraPluginBreakTest.exe | head -1)
-          timeout 1500 "$exe" --out report.txt > break.log 2>&1; code=$?
+          code=0; timeout 1500 "$exe" --out report.txt > break.log 2>&1 || code=$? # this shell stops at a failure
           cat report.txt
           echo "exit $code"
           {
