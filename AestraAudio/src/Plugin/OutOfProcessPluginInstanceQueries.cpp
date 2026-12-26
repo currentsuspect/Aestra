@@ -13,9 +13,12 @@
 #include <cstdlib>
 #include <exception>
 #include <mutex>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <thread>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 namespace Aestra {
@@ -87,7 +90,9 @@ void OutOfProcessPluginInstance::drainParamQueueToChild() {
     ParamChange change;
     for (size_t drained = 0; drained < kMaxParamDrainPerPass; ++drained) {
         bool fromAuto = false;
-        if (m_autoQueue.pop(change))
+        if (m_heldEdit) { // the worker stopped before the plugin had taken it
+            std::tie(change, fromAuto) = *std::exchange(m_heldEdit, std::nullopt);
+        } else if (m_autoQueue.pop(change))
             fromAuto = true;
         else if (!m_paramQueue.pop(change))
             break;
@@ -95,6 +100,10 @@ void OutOfProcessPluginInstance::drainParamQueueToChild() {
         command << "SETPARAM " << change.id << " " << change.value;
         std::string response;
         const bool responded = sendFromWorker(command.str(), response);
+        if (responded && response == "BUSY") { // stopping: the next worker sends it first, and a save goes on waiting for it
+            m_heldEdit.emplace(change, fromAuto);
+            return;
+        }
         if (!responded || response.find("OK") != 0) {
             // A dead/unresponsive child fails the whole instance safely; a plugin
             // that rejects one parameter (ERR) is logged but does not crash us.
@@ -156,6 +165,7 @@ void OutOfProcessPluginInstance::pollPluginLatency() {
     const bool live = !OfflineRenderMode::active();
     std::string response;
     if (!sendFromWorker(live ? "LATENCYSOON" : "LATENCY", response)) response.clear();
+    if (response == "BUSY") return; // stopping: that is no answer, and the delay stays what it was
     m_latencyPending = live && response == "WAIT";
     if (!m_latencyPending) takeLatencyAnswer(response);
 }
