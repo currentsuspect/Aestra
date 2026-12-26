@@ -1,6 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 // Stretch, Brush, Slip and Erase: the second half of the timeline's tool switch (owner, 26 Dec 2026: at the top, with
-// Select, Draw, Split and Mute), with Keep pitch and a line saying how to use the active one. What each tool does to a clip
+// Select, Draw, Split and Mute), with Keep pitch. How to use one is in its tooltip, not in the row. What each does to a clip
 // is in ClipToolEdits.h; this is the pointer and the picture. Nothing is changed until the button comes up, except Slip,
 // which moves the sound in the clip as you drag so you can see it, and commits once at the end.
 #include "TrackManagerUI.h"
@@ -31,23 +31,18 @@ struct ClipTool {
     PlaylistTool tool;
     const char* name;
     const char* tip;
-    const char* hint;
     const char* svg;
 };
 
 const std::array<ClipTool, 4>& clipTools() {
     static const std::array<ClipTool, 4> tools{{
-        {PlaylistTool::Stretch, "Stretch", "Stretch (5)\nMake a clip longer or shorter",
-         "Drag a clip's end to make it longer or shorter",
+        {PlaylistTool::Stretch, "Stretch", "Stretch (5)\nDrag an audio clip's end to make it longer or shorter",
          R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="8.4" y="5.6" width="7.2" height="12.8" rx="1.6"/><path d="M6.4 7.6v8.8L1.6 12zM17.6 7.6v8.8l4.8-4.4z"/></svg>)"},
-        {PlaylistTool::Brush, "Brush", "Brush (6)\nPaint copies of a clip, end to end",
-         "Press a clip and drag along its track to repeat it",
+        {PlaylistTool::Brush, "Brush", "Brush (6)\nDrag a clip along its track to repeat it",
          R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.6 2.6c.9.7 1 1.9.3 2.8l-6 7.4-3.2-2.6 6-7.3c.7-.8 2-1 2.9-.3z"/><path d="M10.6 11.4l3.2 2.6c-.2 3-2.4 4.6-5.8 4.4.9-1 .9-1.8.9-3 0-2 .7-3.4 1.7-4z"/><rect x="2.4" y="19.6" width="5" height="2.4" rx="1"/><rect x="9.4" y="19.6" width="5" height="2.4" rx="1"/><rect x="16.4" y="19.6" width="5" height="2.4" rx="1"/></svg>)"},
-        {PlaylistTool::Slip, "Slip", "Slip (7)\nMove the sound inside a clip",
-         "Drag inside a clip to move its sound; the clip stays where it is",
+        {PlaylistTool::Slip, "Slip", "Slip (7)\nDrag inside a clip to move its sound",
          R"(<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4 4.6h16a1.8 1.8 0 0 1 1.8 1.8v11.2a1.8 1.8 0 0 1-1.8 1.8H4a1.8 1.8 0 0 1-1.8-1.8V6.4A1.8 1.8 0 0 1 4 4.6zM4.2 6.6v10.8h15.6V6.6z"/><path d="M9.6 8.4v2.7h4.8V8.4L18.2 12l-3.8 3.6v-2.7H9.6v2.7L5.8 12z"/></svg>)"},
-        {PlaylistTool::Erase, "Erase", "Erase (8)\nSweep over clips to remove them",
-         "Click or drag over clips to remove them",
+        {PlaylistTool::Erase, "Erase", "Erase (8)\nClick or drag over clips to remove them",
          R"(<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M13.2 3.6l7.2 7.2a1.8 1.8 0 0 1 0 2.5L14 19.7h7v2H8.4l-4.8-4.8a1.8 1.8 0 0 1 0-2.5L10.7 3.6a1.8 1.8 0 0 1 2.5 0zM9.2 19.7h2l2.3-2.3-5.9-5.9-2.6 2.7a.9.9 0 0 0 0 1.3z"/></svg>)"},
     }};
     return tools;
@@ -93,24 +88,16 @@ void TrackManagerUI::renderClipToolButtons(AestraUI::NUIRenderer& renderer) {
         icon->setColor(i == active || i == m_clipToolHover ? text : muted);
         icon->onRender(renderer);
     }
-    if (active < 0) return;
+    if (m_keepPitchBounds.width <= 0.0f) return;
 
-    // In the row's free middle, so nothing moves when the tool changes.
-    float left = m_followPlayheadBounds.right() + 18.0f;
-    if (m_keepPitchBounds.width > 0.0f) {
-        const auto& r = m_keepPitchBounds;
-        renderer.drawText("Keep pitch", {r.x, renderer.calculateTextY(r, size)}, size,
-                          m_stretchKeepsPitch || m_clipToolHover == kKeepPitch ? text : muted);
-        const AestraUI::NUIRect sw(r.right() - 28.0f, std::round(r.y + (r.height - 15.0f) * 0.5f), 28.0f, 15.0f);
-        renderer.fillRoundedRect(sw, 7.5f, theme.getColor(m_stretchKeepsPitch ? "primary" : "surfaceRaised"));
-        renderer.fillCircle({m_stretchKeepsPitch ? sw.right() - 7.5f : sw.x + 7.5f, sw.y + 7.5f}, 5.0f,
-                            m_stretchKeepsPitch ? theme.getColor("textOnPrimary") : muted);
-        left = r.right() + 18.0f;
-    }
-    // Dropped rather than cut short when the window is narrow: the tooltip says the same.
-    const char* hint = clipTools()[static_cast<size_t>(active)].hint;
-    if (left + renderer.measureText(hint, size).width < m_menuIconBounds.x - 12.0f)
-        renderer.drawText(hint, {left, renderer.calculateTextY(m_followPlayheadBounds, size)}, size, muted);
+    // In the row's free middle, so nothing moves when Stretch is picked.
+    const auto& r = m_keepPitchBounds;
+    renderer.drawText("Keep pitch", {r.x, renderer.calculateTextY(r, size)}, size,
+                      m_stretchKeepsPitch || m_clipToolHover == kKeepPitch ? text : muted);
+    const AestraUI::NUIRect sw(r.right() - 28.0f, std::round(r.y + (r.height - 15.0f) * 0.5f), 28.0f, 15.0f);
+    renderer.fillRoundedRect(sw, 7.5f, theme.getColor(m_stretchKeepsPitch ? "primary" : "surfaceRaised"));
+    renderer.fillCircle({m_stretchKeepsPitch ? sw.right() - 7.5f : sw.x + 7.5f, sw.y + 7.5f}, 5.0f,
+                        m_stretchKeepsPitch ? theme.getColor("textOnPrimary") : muted);
 }
 
 bool TrackManagerUI::handleClipToolMouse(const AestraUI::NUIMouseEvent& event) {
@@ -160,7 +147,7 @@ bool TrackManagerUI::beginClipToolStroke(const AestraUI::NUIMouseEvent& event) {
             if (rect.contains(event.position)) clip = playlist.getClip(id);
 
         if (m_currentTool == PlaylistTool::Brush) {
-            if (!clip && !canPaintClip()) return true; // nothing to paint with: the line beside the tools says what to press
+            if (!clip && !canPaintClip()) return true; // nothing to paint with: the tooltip says how to use it
             stroke.clip = clip ? *clip : m_clipboardClip;
             stroke.from = clip ? clip->startBeat : snapPlacementToGrid(stroke.pressBeat);
         } else if (clip) {
