@@ -246,6 +246,7 @@ private:
     ProjectSerializer::LoadResult loadProject();
     bool saveProject();
     void sayWhatStillLoads(); ///< names the plugins still loading their sound after a song opened
+    bool savedEverything(bool saved) const; ///< safe to leave the song: false when a plugin's settings were missed
     bool sayNotSaved(); ///< tells the user a save failed; always false
     bool saveProjectToPath(const std::string& path, bool establishCanonical = false);
     ProjectSerializer::SerializeResult
@@ -253,7 +254,8 @@ private:
                             const Aestra::Audio::PluginStateCaptureFn* capturer = nullptr) const;
     Aestra::Audio::AutosaveManager::SerializerFunc makeAutosaveSerializer(std::function<bool()> stopping);
     Aestra::Audio::AutosaveManager::SerializerFunc makeSyncAutosaveSerializer();
-    bool saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState = nullptr);
+    bool saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState = nullptr,
+                                std::vector<std::string>* pluginsNotRead = nullptr);
     bool createTakeFromCurrentProject(bool newBranch = false);
     /**
      * @brief Loads a version's snapshot into the open project.
