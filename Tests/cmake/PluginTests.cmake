@@ -620,6 +620,7 @@ if(TARGET AestraPluginHost AND EXISTS ${CMAKE_SOURCE_DIR}/AestraAudio/External/c
         ${CMAKE_SOURCE_DIR}/AestraCore/include
     )
     target_compile_definitions(ClapSaveWhilePlayingTest PRIVATE
+        AESTRA_ENABLE_TEST_HOOKS
         HELPER_PATH="$<TARGET_FILE:AestraPluginHost>"
         FIXTURE_PATH="$<TARGET_FILE:ClapGainFixture>")
     add_dependencies(ClapSaveWhilePlayingTest AestraPluginHost ClapGainFixture)

@@ -7,16 +7,17 @@
 
 #include "AestraThreading.h"
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <functional>
 #include <memory>
-#include <array>
 #include <mutex>
 #include <optional>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace Aestra {
@@ -338,6 +339,7 @@ private:
     // both. A curve hands over its value every block, so only a value that changed is queued (recent[] remembers the
     // last one sent per parameter; a miss in it just sends once more).
     LockFreeRingBuffer<ParamChange, 1024> m_autoQueue;
+    std::optional<std::pair<ParamChange, bool>> m_heldEdit; ///< worker only: taken from a queue (true: automation), not delivered yet
     struct RecentAutomation {
         uint32_t id{0};
         float value{0.0f};

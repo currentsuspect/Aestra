@@ -396,11 +396,9 @@ std::vector<PluginInfo> PluginScanner::scanBlocking() {
 }
 
 std::vector<PluginInfo> PluginScanner::rescanPlugin(const std::filesystem::path& path) {
-    if (path.extension() == ".vst3") {
-        return scanVST3Plugin(path);
-    } else if (path.extension() == ".clap") {
-        return scanCLAPPlugin(path);
-    }
+    const std::atomic<bool> notCancelled{false}; // a folder scan's cancel, which stays set, is not about this file
+    if (path.extension() == ".vst3") return scanInHelper(PluginFormat::VST3, path, notCancelled);
+    if (path.extension() == ".clap") return scanInHelper(PluginFormat::CLAP, path, notCancelled);
     return {};
 }
 
