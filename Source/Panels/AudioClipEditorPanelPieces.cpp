@@ -278,7 +278,7 @@ void AudioClipEditorPanel::refreshPieces() {
     m_shownClipFrames = clipFrames;
     m_shownStartFrames = clipStartFrames();
     m_piecesView->setStart(m_shownStartFrames);
-    m_piecesView->setPieces(m_shownPieces, m_workingEdits.playbackRate, m_workingEdits.pitchSemitones, clipFrames);
+    m_piecesView->setPieces(m_shownPieces, m_workingEdits.timeRate(), m_workingEdits.pitchSemitones, clipFrames);
     syncTrimKnobs();
     m_piecesView->setSnapFrames(snapFrames());
     if (m_clipPlaying)
@@ -305,7 +305,7 @@ bool AudioClipEditorPanel::applyPieces(const AudioPieceList& after, const std::s
 
 double AudioClipEditorPanel::framesPerBeat() const {
     const double bpm = m_trackManager ? m_trackManager->getPlaylistModel().getBPM() : 120.0;
-    return AudioPieces::sourceFramesPerBeat(m_sourceRate, bpm, m_workingEdits.playbackRate,
+    return AudioPieces::sourceFramesPerBeat(m_sourceRate, bpm, m_workingEdits.timeRate(),
                                             m_workingEdits.pitchSemitones);
 }
 

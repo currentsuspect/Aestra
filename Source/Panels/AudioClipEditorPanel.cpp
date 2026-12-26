@@ -5,6 +5,7 @@
 #include "ClipEditorMath.h"
 #include "ClipPiecesView.h"
 #include "ClipSwitch.h"
+#include "Commands/FollowTempoCommand.h"
 #include "Commands/AddChannelAndRouteCommand.h"
 #include "Commands/MakeAudioClipUniqueCommand.h"
 #include "Commands/RenderAudioClipCommand.h"
@@ -304,6 +305,21 @@ std::shared_ptr<NUIContextMenu> AudioClipEditorPanel::buildClipMenu() {
     }
     if (!fit->getItems().empty())
         menu->addSubmenu("Fit to bars", fit);
+    {
+        // "Follow tempo  92 → 120 BPM": what the clip was made at, and what it plays at now.
+        const auto bpm = [](double v) { return std::to_string(std::lround(v)); };
+        const double song = m_trackManager ? m_trackManager->getPlaylistModel().getBPM() : 0.0;
+        std::string text = "Follow tempo";
+        if (m_workingEdits.tempoBpm > 0.0f && std::lround(m_workingEdits.tempoBpm) != std::lround(song))
+            text += "  " + bpm(m_workingEdits.tempoBpm) + " \xe2\x86\x92 " + bpm(song) + " BPM";
+        menu->addCheckbox(text, m_workingEdits.followTempo, [this](bool follow) {
+            if (!m_trackManager || !Audio::setClipFollowsTempo(*m_trackManager, m_clipId, follow))
+                return;
+            syncControlsFromModel();
+            if (m_onClipEditsCommitted)
+                m_onClipEditsCommitted();
+        });
+    }
     menu->addCheckbox("Mute clip", m_workingEdits.muted, [this](bool muted) {
         auto edits = m_workingEdits;
         edits.muted = muted;
@@ -322,7 +338,13 @@ std::shared_ptr<NUIContextMenu> AudioClipEditorPanel::buildClipMenu() {
     menu->addSeparator();
     auto reset = std::make_shared<NUIContextMenuItem>("Reset clip");
     reset->setDestructive(true);
-    reset->setOnClick([this]() { applyDiscreteEdit(ClipEdits::forNewAudioClip()); });
+    reset->setOnClick([this]() {
+        ClipEdits edits = ClipEdits::forNewAudioClip(); // the tempo it was made at is a fact about it, not an edit
+        edits.tempoBpm = m_workingEdits.tempoBpm;
+        edits.followTempo = m_workingEdits.followTempo;
+        edits.tempoStretch = m_workingEdits.tempoStretch;
+        applyDiscreteEdit(edits);
+    });
     menu->addItem(reset);
     return menu;
 }
@@ -618,7 +640,8 @@ bool AudioClipEditorPanel::resolveFitContentSeconds(double& contentSeconds) cons
             .resolveClipRegion(*clip, sampleRate);
     if (!region.isValid())
         return false;
-    contentSeconds = static_cast<double>(region.frameCount) / static_cast<double>(buffer->sampleRate);
+    contentSeconds = static_cast<double>(region.frameCount) / static_cast<double>(buffer->sampleRate) /
+                     static_cast<double>(clip->edits.tempoStretch); // as long as it is once it follows the tempo
     return true;
 }
 

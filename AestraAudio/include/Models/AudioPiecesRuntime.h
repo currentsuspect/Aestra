@@ -26,7 +26,8 @@ namespace AudioPiecesRuntime {
  * playback first (base.sourceStart), so it does not replay the pieces from the top.
  */
 inline void appendSegments(const ClipRuntimeInfo& base, const AudioPieceList& list, const ClipSource& source,
-                           double projectSampleRate, std::vector<ClipRuntimeInfo>& out) {
+                           double projectSampleRate, std::vector<ClipRuntimeInfo>& out,
+                           const std::shared_ptr<const AudioBufferData>& reversedStretched = nullptr) {
     const uint64_t frames = source.getNumFrames();
     const double sourceRate = static_cast<double>(source.getSampleRate());
     const auto segments = AudioPieces::layout(list, frames, sourceRate, projectSampleRate, base.startTime,
@@ -47,7 +48,8 @@ inline void appendSegments(const ClipRuntimeInfo& base, const AudioPieceList& li
         info.gainLinear = seg.gainLinear;
         info.pitchSemitones = seg.pitchSemitones;
         if (seg.reversed) {
-            const auto& buffer = reversedFiltered ? reversedFiltered : reversed;
+            // A clip playing a stretched copy needs that copy reversed; without one the piece still plays in time.
+            const auto& buffer = reversedStretched ? reversedStretched : reversedFiltered ? reversedFiltered : reversed;
             if (!buffer)
                 continue;
             info.sharedAudioData = buffer;

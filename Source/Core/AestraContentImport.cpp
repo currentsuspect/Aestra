@@ -178,6 +178,8 @@ void AestraContent::placeSampleOnTimeline(ClipSourceID sourceId, const std::stri
     clip.durationSeconds = durationSeconds;
     clip.name = patternName;
     clip.edits = Aestra::Audio::ClipEdits::forNewAudioClip();
+    if (const auto loop = m_trackManagerUI ? m_trackManagerUI->followingLoop(filePath, durationSeconds) : std::nullopt)
+        Aestra::Audio::TempoFollow::makeFollow(clip, *loop);
     // V8-W6: one undo step through the command history, so it is undoable, dirty and autosaved.
     if (!Aestra::Audio::placeClipAsOneUndoStep(*m_trackManager, targetLaneId, clip, "Sample Lane",
                                                "Add Sample Clip")) {

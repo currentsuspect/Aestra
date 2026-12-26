@@ -179,6 +179,8 @@ void TrackManagerUI::onRender(AestraUI::NUIRenderer& renderer) {
 
     // Render toolbar OUTSIDE cache (interactive tool selection)
     renderToolbar(renderer);
+    renderClipToolStroke(renderer);
+    renderToolStrip(renderer);
 
     // The split guide belongs to the timeline. The cursor glyphs do not: the window paints them last, over every
     // panel (renderCursorOverlay), drawn only while isCustomCursorActive() claims the cursor, the same answer the
@@ -527,6 +529,9 @@ void TrackManagerUI::onUpdate(double deltaTime) {
         case PlaylistTool::Mute: toolSeg = 3; break;
         default: break;
         }
+        if (const int strip = stripIndexOf(m_currentTool);
+            strip >= 0 && m_stripIndicator.sync(static_cast<float>(strip), deltaTime, AestraUI::NUISegmentedControl::kIndicatorSpeed))
+            AestraUI::NUIComponent::setDirty(true);
         if (toolSeg >= 0 &&
             m_toolIndicator.sync(static_cast<float>(toolSeg), deltaTime, AestraUI::NUISegmentedControl::kIndicatorSpeed))
             AestraUI::NUIComponent::setDirty(true); // thumb only; don't invalidate the playlist cache

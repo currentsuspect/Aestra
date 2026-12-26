@@ -276,6 +276,7 @@ bool TrackManager::commitRecordedTake(std::vector<float> samples, uint32_t chann
     clip.patternId = patternId;
     clip.sourceId = patternId.value;
     clip.edits.gainLinear = 1.0f;
+    clip.edits.tempoBpm = static_cast<float>(m_playlistModel.getBPM()); // known, but only follows if asked to
     punch.trim(clip, m_playlistModel.getBPM());
     // A punched take plays over what the track had there, as part of the same undo step.
     const auto playPunch = [&](PlaylistLaneID lane) -> std::shared_ptr<ICommand> {
@@ -710,6 +711,11 @@ void TrackManager::ensureClipPrefilters() {
         job.source = source->getSharedBuffer();
         m_clipPrefilterService->enqueue(std::move(job)); // dedupes internally
     }
+
+    if (!m_clipStretchService)
+        m_clipStretchService = std::make_unique<ClipStretchService>(
+            [this] { requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged); });
+    m_clipStretchService->update(m_playlistModel, m_patternManager, m_sourceManager);
 }
 
 void TrackManager::waitForClipPrefilters() {
@@ -718,6 +724,14 @@ void TrackManager::waitForClipPrefilters() {
     }
     m_clipPrefilterService->waitIdle();
     ensureClipPrefilters(); // apply the drained results deterministically
+}
+
+void TrackManager::waitForClipStretches() {
+    ensureClipPrefilters(); // asks for whatever is missing
+    if (m_clipStretchService) {
+        m_clipStretchService->waitIdle();
+        ensureClipPrefilters();
+    }
 }
 
 bool TrackManager::prewarmSamplerKeepLength(bool wait) {

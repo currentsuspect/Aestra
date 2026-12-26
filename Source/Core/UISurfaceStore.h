@@ -153,6 +153,7 @@ inline constexpr char kPanelSequencer[] = "panel.sequencer";
 inline constexpr char kPanelHistory[] = "panel.history";
 inline constexpr char kPanelTakes[] = "panel.takes";
 // Timeline follow-playhead (SPEC 3 §3.1): how this user arranges the app, so FD-23's store.
+inline constexpr char kLoopsFollowTempo[] = "browser.loopsFollowTempo"; ///< on until switched off
 inline constexpr char kTimelineFollowPlayhead[] = "panel.timeline.followPlayhead";
 inline constexpr char kTimelineFollowContinuous[] = "panel.timeline.followContinuous";
 // Arsenal grid: fit the whole loop to the width (true) or scroll it at a readable step size (false).

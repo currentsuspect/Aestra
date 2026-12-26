@@ -333,7 +333,7 @@ FileBrowser::BrowserLayout FileBrowser::computeBrowserLayout() const {
     bands.locationRow = embedded ? 0.0f : 30.0f;
     bands.listHeader = embedded ? 0.0f : 26.0f;
     bands.chipsRow = (!embedded && !collections_.empty()) ? 30.0f : 0.0f;
-    bands.preview = previewPanelVisible_ ? kPreviewPanelHeight : 0.0f;
+    bands.preview = previewPanelVisible_ ? kPreviewPanelHeight + (previewHasLoop_ ? kPreviewLoopRow : 0.0f) : 0.0f;
     // The scope chip (Here / Everywhere) sits at the end of the field; the clear
     // button joins it once there is a query.
     const float trailing = (embedded ? 10.0f : 92.0f) + (searchQueryIsEmpty() ? 0.0f : 26.0f);
