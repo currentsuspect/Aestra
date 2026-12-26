@@ -200,6 +200,43 @@ void testNoteEditsSizeThePatternToItsNotes() {
     expect(stored && std::abs(stored->lengthBeats - 16.0) < 0.001,
            "deleting the grown note returns a hand-sized pattern to its explicit length");
 
+    // The owner's case (26 Dec 2026): notes took a pattern to 8 bars, and "-" is pressed until it says 4.
+    {
+        MidiPayload payload;
+        Aestra::Audio::MidiNote n;
+        n.pitch = 60; n.durationBeats = 1.0; n.velocity = 0.8f;
+        for (const double start : {0.0, 14.0, 30.0}) {
+            n.startBeat = start;
+            payload.notes.push_back(n);
+        }
+        const PatternID cut = pm.createMidiPattern("Cut", 32.0, payload);
+        const auto is = [&](double beats, size_t notes) {
+            const auto* p = pm.getPattern(cut);
+            return p && std::abs(p->lengthBeats - beats) < 0.001 && std::get<MidiPayload>(p->payload).notes.size() == notes;
+        };
+        editor.loadPattern(cut);
+        for (int i = 0; i < 4; ++i) editor.adjustPatternLengthBars(-1);
+        expect(is(16.0, 3), "minus goes to 4 bars with a note in bar 8, and keeps the note");
+        AestraUI::NUIKeyEvent key;
+        key.pressed = true;
+        key.keyCode = AestraUI::NUIKeyCode::A;
+        key.modifiers = AestraUI::NUIModifiers::Ctrl;
+        editor.handleKeyEvent(key);
+        key.keyCode = AestraUI::NUIKeyCode::Up;
+        key.modifiers = AestraUI::NUIModifiers::None;
+        editor.handleKeyEvent(key);
+        expect(std::get<MidiPayload>(pm.getPattern(cut)->payload).notes[0].pitch != 60, "premise: every note moved up a key");
+        expect(is(16.0, 3), "changing the notes' keys does not bring the 8 bars back");
+        nudgeAll(editor);
+        expect(is(32.0, 3), "moving them later does make room for them");
+        trackManager->getCommandHistory().undo();
+        expect(is(16.0, 3), "and undo is 4 bars again");
+        for (int i = 0; i < 4; ++i) editor.adjustPatternLengthBars(1);
+        expect(is(32.0, 3), "plus goes back to 8 bars, with every note");
+        for (int i = 0; i < 20; ++i) editor.adjustPatternLengthBars(-1);
+        expect(is(8.0, 3), "and minus ends at the 2 bars the roll can show");
+    }
+
     // Note times are floats: one that ends a hair past the bar line does not ask for another bar.
     const PatternID hair = oneNotePattern(pm, "Hair", 14.000001, 16.0);
     editor.loadPattern(hair);

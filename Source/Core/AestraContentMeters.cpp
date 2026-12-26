@@ -2,6 +2,7 @@
 //
 // The transport bar's DSP load (DspLoadReadout): the last audio callback's time over its buffer's duration, read
 // from the engine's telemetry each UI frame. Relaxed atomic loads only; the audio thread writes them.
+#include "ArsenalPanel.h"
 #include "MidiInputService.h"
 #include "AestraContent.h"
 #include "AudioEngine.h"
@@ -33,7 +34,7 @@ void AestraContent::updateDspLoadReadout(double dt) {
 // low rate: a rescan enumerates the system's MIDI ports, which is cheap but not free.
 void AestraContent::followPatternLength() {
     if (!m_trackManager || !m_sequencerPanel) return;
-    const PatternID open = m_sequencerPanel->getActivePatternID();
+    const Aestra::Audio::PatternID open = m_sequencerPanel->getActivePatternID();
     const auto* pattern = open.isValid() ? m_trackManager->getPatternManager().getPattern(open) : nullptr;
     const std::pair<uint64_t, double> now{open.value, pattern ? pattern->lengthBeats : 0.0};
     const auto before = std::exchange(m_patternLengthSeen, now);
