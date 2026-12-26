@@ -279,8 +279,8 @@ bool PianoRollPanel::handleKeyEvent(const AestraUI::NUIKeyEvent& event) {
 std::vector<MidiClipPlaybackInstance> PianoRollPanel::mappingInstances() const {
     if (!m_trackManager)
         return {};
-    // While the song plays, resolve against what the scheduler actually took (the display
-    // path's rule): a clip past its cap makes no MIDI, so a scrub must not land in it.
+    // While the song plays, resolve against what the scheduler was given (the display path's
+    // rule): a clip mid-drag still sounds where it was scheduled.
     // Stopped, the scheduled set is stale or empty, so resolve against the model.
     if (m_trackManager->isPlaying() && !m_trackManager->isPatternMode()) {
         return m_trackManager->getScheduledTimelineInstances();
@@ -820,7 +820,7 @@ void PianoRollPanel::onUpdate(double deltaTime) {
                         if (m_trackManager->isPlaying()) {
                             auto& playlist = m_trackManager->getPlaylistModel();
                             const double arrangementBeat = playlist.secondsToBeats(positionSeconds);
-                            // Only clips the scheduler actually took: past its cap a clip makes no MIDI.
+                            // What the scheduler was given: a clip mid-drag still sounds where it was.
                             const auto& instances = m_trackManager->getScheduledTimelineInstances();
                             if (const auto local =
                                     Aestra::Audio::patternLocalBeatAt(instances, m_currentPatternId, arrangementBeat)) {

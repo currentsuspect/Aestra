@@ -162,6 +162,101 @@ int main() {
         check(firesAt(ons, static_cast<uint64_t>(1.75 * kBeat)), "C: untouched hats keep playing");
     }
 
+    // --- D: more notes in one window than the queue holds (8191). Every note that starts also ends: the ones that did
+    // not fit used to be dropped for good, note-offs among them, and those notes rang on. Then the same with a stall
+    // until those note-offs are overdue and an edit, or a tempo change, that has everything planned again: while they
+    // still wait for room, or (Late) when they are in the queue and the audio thread has not been round yet.
+    enum class Then { Nothing, Edit, Retime, LateEdit, LateRetime };
+    for (const Then then : {Then::Nothing, Then::Edit, Then::Retime, Then::LateEdit, Then::LateRetime}) {
+        TimelineClock clock{120.0};
+        PatternManager patterns;
+        UnitManager units;
+        PatternPlaybackEngine engine(&clock, &patterns, &units);
+        constexpr int kUnits = 100, kClips = 300, kChord = 16;
+        std::vector<MidiBuffer> buffers(kUnits);
+        std::vector<PatternPlaybackEngine::UnitMidiRoute> routes;
+        std::vector<PatternID> chords;
+        for (int u = 0; u < kUnits; ++u) {
+            const UnitID unit = units.createUnit("unit", UnitType::Sampler);
+            routes.push_back({unit, &buffers[static_cast<size_t>(u)]});
+            MidiPayload payload;
+            for (int n = 0; n < kChord; ++n) {
+                MidiNote note;
+                note.pitch = 40 + n;
+                note.durationBeats = 0.25;
+                note.velocity = 0.8f;
+                note.unitId = unit;
+                payload.notes.push_back(note);
+            }
+            chords.push_back(patterns.createMidiPattern("chord", 4.0, payload));
+        }
+        for (int c = 0; c < kClips; ++c)
+            engine.schedulePatternInstance(chords[static_cast<size_t>(c % kUnits)], 0.0, static_cast<uint32_t>(c + 2), 0.0, 4.0, true);
+        size_t ons = 0, offs = 0, misplaced = 0;
+        for (uint64_t f = 0; f < kBeat; f += kBlockSize) {
+            const bool stalled = then != Then::Nothing && f > 0 && f < 4 * kBlockSize; // past the note-offs, at 6000
+            if (then != Then::Nothing && f == 4 * kBlockSize) {
+                if (then == Then::LateEdit || then == Then::LateRetime) engine.refillWindow(f, kSampleRate, kLiveLookahead, 0);
+                if (then == Then::Edit || then == Then::LateEdit) engine.patternContentEdited();
+                else engine.retimeScheduledInstances();
+            }
+            // A tempo change can reach the audio thread a block before the next refill does.
+            const bool audioFirst = then == Then::LateRetime && f == 4 * kBlockSize;
+            if (!stalled && !audioFirst) engine.refillWindow(f, kSampleRate, kLiveLookahead, 0);
+            for (auto& b : buffers) b.clear();
+            engine.processAudio(f, kBlockSize, routes.data(), routes.size());
+            for (const auto& b : buffers) {
+                for (size_t i = 0; i < b.getEventCount(); ++i) {
+                    const auto& ev = b.getEvent(i);
+                    const bool on = (ev.data[0] & 0xF0) == 0x90;
+                    ++(on ? ons : offs);
+                    if (f + ev.sampleOffset != (on ? 0 : kStep)) ++misplaced;
+                }
+            }
+        }
+        std::cout << "D: " << ons << " note-ons, " << offs << " note-offs\n";
+        check(ons == static_cast<size_t>(kClips * kChord), "D: every note of a very dense moment starts");
+        check(offs == ons, "D: and every one of them ends");
+        check(then != Then::Nothing || misplaced == 0, "D: at its exact frame");
+        check(engine.getOverflowCount() > 0, "D: the fixture did fill the queue");
+    }
+
+    // --- E: a note deleted while it sounds, with a tempo change, then an edit before the audio thread comes round: its
+    // release was queued by the first and dropped by the second.
+    {
+        TimelineClock clock{120.0};
+        PatternManager patterns;
+        UnitManager units;
+        PatternPlaybackEngine engine(&clock, &patterns, &units);
+        MidiNote held;
+        held.unitId = units.createUnit("pad", UnitType::Sampler);
+        held.pitch = 60;
+        held.durationBeats = 2.0;
+        held.velocity = 0.8f;
+        MidiPayload payload;
+        payload.notes.push_back(held);
+        const PatternID pattern = patterns.createMidiPattern("pad", 4.0, payload);
+        engine.schedulePatternInstance(pattern, 0.0, 1);
+        MidiBuffer buffer;
+        const PatternPlaybackEngine::UnitMidiRoute route{held.unitId, &buffer};
+        const auto count = [&](uint8_t kind) {
+            size_t n = 0;
+            for (size_t i = 0; i < buffer.getEventCount(); ++i) n += (buffer.getEvent(i).data[0] & 0xF0) == kind;
+            return n;
+        };
+        engine.refillWindow(0, kSampleRate, kLiveLookahead, 0);
+        engine.processAudio(0, kBlockSize, &route, 1);
+        check(count(0x90) == 1, "E: the note sounds");
+        buffer.clear();
+        patterns.applyPatch(pattern, [](PatternSource& p) { std::get<MidiPayload>(p.payload).notes.clear(); });
+        engine.retimeScheduledInstances();
+        engine.refillWindow(kBlockSize, kSampleRate, kLiveLookahead, 0);
+        engine.patternContentEdited();
+        engine.refillWindow(kBlockSize, kSampleRate, kLiveLookahead, 0);
+        engine.processAudio(kBlockSize, kBlockSize, &route, 1);
+        check(count(0x80) == 1, "E: and it is released, once");
+    }
+
     if (g_failures == 0) {
         std::cout << "PatternLateRefillTest: all checks passed\n";
         return 0;

@@ -1285,10 +1285,10 @@ public:
         // frontier, and the content-edit refill re-queues from the engine's real playhead.
         const auto instances = m_playlistModel.collectMidiClipInstances(m_patternManager);
         std::unordered_map<ClipInstanceID, uint32_t> nextSlots;
-        std::array<bool, 256> used{};
-        used[0] = used[1] = true; // 0 unused; 1 is Arsenal's single-pattern slot
+        std::vector<bool> used(2, true); // 0 unused; 1 is Arsenal's single-pattern slot
         for (const auto& [clip, slot] : m_timelineSlots) {
             (void)clip;
+            if (slot >= used.size()) used.resize(slot + 1, false);
             used[slot] = true; // survivors keep theirs; removed ones are free from the NEXT refresh
         }
         std::vector<const MidiClipPlaybackInstance*> fresh;
@@ -1318,13 +1318,9 @@ public:
             while (cursor < used.size() && used[cursor]) {
                 ++cursor;
             }
-            if (cursor >= used.size()) {
-                Log::warning("[TrackManager] Too many timeline MIDI clip instances to schedule; truncating at 254");
-                break;
-            }
-            used[cursor] = true;
-            nextSlots[instance->clipId] = cursor;
-            m_patternPlaybackEngine.updatePatternInstance(instance->patternId, instance->patternStartBeat(), cursor,
+            const uint32_t slot = cursor++;
+            nextSlots[instance->clipId] = slot;
+            m_patternPlaybackEngine.updatePatternInstance(instance->patternId, instance->patternStartBeat(), slot,
                                                           instance->sourceOffsetBeats, instance->durationBeats, true);
         }
         m_timelineSlots = std::move(nextSlots);
@@ -1431,7 +1427,7 @@ public:
      * scheduler, never read back from the playlist: a live clip drag moves the model on every
      * motion but reschedules only on release, and until then the scheduler still plays the old
      * timing. The piano-roll playhead follows a clip from this set, so it shows what is audible:
-     * never a clip past the scheduler's cap, never a clip's in-drag position (review, #961).
+     * never a clip's in-drag position (review, #961).
      * Main thread, like the scheduler.
      */
     const std::vector<MidiClipPlaybackInstance>& getScheduledTimelineInstances() const {
@@ -2202,42 +2198,16 @@ private:
     void scheduleTimelinePatternInstances(double playStartPositionSeconds) {
         const double bpm = std::max(1.0, m_playlistModel.getBPM());
         const double playStartBeat = playStartPositionSeconds * bpm / 60.0;
-        const auto instances = m_playlistModel.collectMidiClipInstances(m_patternManager);
+        Log::info("[TimelinePattern] scheduling the timeline's MIDI clips from beat " + std::to_string(playStartBeat));
 
-        Log::info("[TimelinePattern] scheduling " + std::to_string(instances.size()) +
-                  " MIDI clip instances from beat " + std::to_string(playStartBeat));
-
-        bool truncated = false;
-        const auto scheduled = selectScheduledTimelineInstances(instances, playStartBeat, &truncated);
-        if (truncated) {
-            Log::warning("[TrackManager] Too many timeline MIDI clip instances to schedule; truncating at " +
-                         std::to_string(kMaxScheduledTimelineMidiInstances));
-        }
-
+        // Every clip, the ones already behind the play start too: a loop or a seek can go back to them during the
+        // same play, and nothing schedules again until the next one.
         uint32_t instanceId = 2; // Reserve 1 for Arsenal-focused single-pattern playback.
         m_timelineSlots.clear(); // a full schedule starts from an empty scheduler
-        m_scheduledTimelineInstances = scheduled;
-        for (const auto& instance : scheduled) {
-
-            std::string routeSummary = "no-pattern";
-            if (auto* pattern = m_patternManager.getPattern(instance.patternId); pattern && pattern->isMidi()) {
-                const auto& midi = std::get<MidiPayload>(pattern->payload);
-                size_t noteCount = midi.notes.size();
-                UnitID firstUnitId = noteCount > 0 ? midi.notes.front().unitId : 0;
-                uint32_t firstMixerChannelId = MASTER_MIXER_CHANNEL_ID;
-                if (firstUnitId != 0) {
-                    if (auto* unit = m_unitManager.getUnit(firstUnitId)) {
-                        firstMixerChannelId = unit->targetMixerChannelId;
-                    }
-                }
-                routeSummary = "notes=" + std::to_string(noteCount) + " firstUnit=" + std::to_string(firstUnitId) +
-                               " firstMixerChannelId=" + std::to_string(firstMixerChannelId);
-            }
-
-            Log::info("[TimelinePattern] pattern=" + std::to_string(instance.patternId.value) +
-                      " clipStart=" + std::to_string(instance.startBeat) +
-                      " sourceOffset=" + std::to_string(instance.sourceOffsetBeats) +
-                      " schedStart=" + std::to_string(instance.patternStartBeat()) + " " + routeSummary);
+        m_scheduledTimelineInstances.clear();
+        for (const auto& instance : m_playlistModel.collectMidiClipInstances(m_patternManager)) {
+            if (!instance.isValid()) continue;
+            m_scheduledTimelineInstances.push_back(instance);
             m_timelineSlots[instance.clipId] = instanceId;
             m_patternPlaybackEngine.schedulePatternInstance(instance.patternId, instance.patternStartBeat(), instanceId++,
                                                             instance.sourceOffsetBeats, instance.durationBeats, true);
