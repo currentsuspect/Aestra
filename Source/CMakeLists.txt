@@ -32,6 +32,7 @@ set(Aestra_SOURCES
     App/AestraAppClipJobs.cpp
     App/MuseRenderOffload.cpp
     App/AestraAppMuseRender.cpp
+    App/AestraAppMuse.cpp
     App/MuseProjectLoadReport.h
     App/MuseProjectLoadReport.cpp
     App/ProjectLifecycle.h

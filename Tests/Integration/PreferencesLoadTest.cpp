@@ -68,6 +68,15 @@ int main() {
         preferences.load();
         require(preferences.autoSaveIntervalSeconds == 120, "a valid preferences document loads");
 
+        require(!preferences.letMuseConnect, "Muse may not connect until someone says so");
+        writePreferences(R"({"muse":{"letConnect":true}})");
+        preferences.load();
+        require(preferences.letMuseConnect, "letting Muse connect is remembered");
+        preferences.letMuseConnect = false;
+        writePreferences(R"({"muse":{"letConnect":"yes"}})");
+        preferences.load();
+        require(!preferences.letMuseConnect, "anything but a plain yes is a no");
+
         preferences.autoSaveIntervalSeconds = 456;
         writePreferences(R"({"autoSave":{"intervalSeconds":120}} trailing-corruption)");
         expectDefaults(preferences, "valid prefix with trailing corruption");

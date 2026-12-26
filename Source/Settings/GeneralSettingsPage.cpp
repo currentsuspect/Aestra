@@ -80,12 +80,33 @@ void GeneralSettingsPage::createUI() {
         Preferences::instance().save();
     });
     addChild(m_askPasteToggle);
+
+    m_museToggle = std::make_shared<AestraUI::NUIToggle>();
+    m_museToggle->setAnimated(false);
+    m_museToggle->setOnToggle([this](bool allow) { if (m_muse.allow) m_muse.allow(allow); });
+    m_museToggle->setVisible(false); // until the app says how Muse connects
+    addChild(m_museToggle);
+}
+
+void GeneralSettingsPage::setMuseConnection(MuseConnection connection) {
+    m_muse = std::move(connection);
+    m_museToggle->setOn(m_muse.allowed && m_muse.allowed());
+    m_museWords = m_muse.words ? m_muse.words() : "";
+    layoutComponents();
 }
 
 void GeneralSettingsPage::onUpdate(double deltaTime) {
     // "Don't ask me again" can turn this off after the page was made.
     if (m_askPasteToggle->isOn() != Preferences::instance().confirmArsenalPaste)
         m_askPasteToggle->setOn(Preferences::instance().confirmArsenalPaste);
+    if (m_muse.allowed && m_museToggle->isOn() != m_muse.allowed()) m_museToggle->setOn(m_muse.allowed()); // the top bar can disconnect too
+    if (m_muse.words) {
+        if (auto words = m_muse.words(); words != m_museWords) {
+            m_museWords = std::move(words);
+            m_form.setHint(m_museToggle.get(), m_museWords);
+            setDirty(true);
+        }
+    }
     AestraUI::NUIComponent::onUpdate(deltaTime);
 }
 
@@ -134,6 +155,10 @@ void GeneralSettingsPage::layoutComponents() {
     m_form.row("Auto-save", m_autoSaveToggle, m_autoSaveDetail->getText(), 40.0f);
     m_form.section("ARSENAL");
     m_form.row("Paste over pads", m_askPasteToggle, "Ask before replacing what is there", 40.0f);
+    if (m_muse.allow) {
+        m_form.section("MUSE");
+        m_form.row("Let Muse connect", m_museToggle, m_museWords, 40.0f);
+    }
     m_form.layout(getBounds());
 
     // Browse sits beside the folder path, in the same row.

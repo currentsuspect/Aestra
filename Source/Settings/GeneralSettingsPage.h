@@ -9,8 +9,16 @@
 #include "SettingsForm.h"
 
 #include <functional>
+#include <string>
 
 namespace Aestra {
+
+/// Whether an assistant may connect, as the app has it. AestraAppMuse.cpp answers.
+struct MuseConnection {
+    std::function<bool()> allowed;
+    std::function<void(bool)> allow;
+    std::function<std::string()> words; ///< beside the switch: waiting, connected, or why not
+};
 
 class GeneralSettingsPage : public ISettingsPage {
 public:
@@ -29,7 +37,8 @@ public:
     void onResize(int width, int height) override;
 
     void setOnAutoSaveToggled(std::function<void(bool)> callback) { m_onAutoSaveToggled = std::move(callback); }
-    
+    void setMuseConnection(MuseConnection connection);
+
 private:
     SettingsForm m_form;
     void createUI();
@@ -48,6 +57,10 @@ private:
     std::shared_ptr<AestraUI::NUILabel> m_autoSaveDetail;
 
     std::shared_ptr<AestraUI::NUIToggle> m_askPasteToggle;
+
+    std::shared_ptr<AestraUI::NUIToggle> m_museToggle;
+    MuseConnection m_muse;
+    std::string m_museWords;
 
     std::function<void(bool)> m_onAutoSaveToggled;
 };

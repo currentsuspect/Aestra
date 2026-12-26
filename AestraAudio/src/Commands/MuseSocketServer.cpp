@@ -28,6 +28,7 @@ using SocketHandle = int;
 static constexpr SocketHandle kInvalidSocket = -1;
 #endif
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstring>
@@ -209,6 +210,7 @@ struct MuseSocketServer::Impl {
     uint16_t boundPort = 0;
     std::thread ioThread;
     std::atomic<bool> running{false};
+    std::atomic<int> authenticated{0}; // clients that have shown the token
 
     struct Client {
         SocketHandle socket = kInvalidSocket;
@@ -407,12 +409,16 @@ struct MuseSocketServer::Impl {
                     clients.erase(it);
                 }
             }
+            authenticated.store(static_cast<int>(std::count_if(clients.begin(), clients.end(), [](const auto& c) {
+                return c.second.authenticated && !c.second.closeWhenFlushed;
+            })), std::memory_order_relaxed);
         }
 
         for (auto& [clientId, client] : clients) {
             closeSocket(client.socket);
         }
         clients.clear();
+        authenticated.store(0, std::memory_order_relaxed);
     }
 };
 
@@ -527,6 +533,8 @@ uint16_t MuseSocketServer::port() const {
 bool MuseSocketServer::isRunning() const {
     return m_impl->running.load(std::memory_order_relaxed);
 }
+
+int MuseSocketServer::clientCount() const { return m_impl->authenticated.load(std::memory_order_relaxed); }
 
 size_t MuseSocketServer::processPending(MuseService& service) {
     // At most kMaxRequestsPerFrame per call; the rest wait for the next frame,

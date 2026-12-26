@@ -113,6 +113,27 @@ void NUICustomTitleBar::setVersionChip(const std::string& branch, const NUIColor
     setDirty(true);
 }
 
+void NUICustomTitleBar::setMuseConnected(bool connected) {
+    if (museConnected_ == connected) return;
+    museConnected_ = connected;
+    if (!connected) {
+        museHovered_ = false;
+        museSignRect_ = NUIRect();
+        hideRemoteTooltip(&museSignRect_);
+    }
+    setDirty(true);
+}
+
+void NUICustomTitleBar::drawMuseSign(NUIRenderer& renderer, float right, float textY) {
+    auto& theme = NUIThemeManager::getInstance();
+    const float font = theme.getCurrentTheme().fontSizeXS;
+    const float w = museSignRect_.width, h = 22.0f;
+    museSignRect_ = NUIRect(std::round(right - w), getBounds().y + std::round((height_ - h) * 0.5f), w, h);
+    renderer.fillRoundedRect(museSignRect_, 7.0f, theme.getColor(museHovered_ ? "surfaceRaised" : "surfaceTertiary"));
+    renderer.fillCircle({museSignRect_.x + 12.0f, museSignRect_.y + h * 0.5f}, 3.0f, theme.getColor("primary"));
+    renderer.drawText("Muse", {museSignRect_.x + 20.0f, textY}, font, theme.getColor("textPrimary"));
+}
+
 void NUICustomTitleBar::setHeight(float height) {
     if (height_ == height) return;
     height_ = height;
@@ -192,7 +213,11 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
     // project name, then "Signed out", then the tier. Primary controls never hide.
     const float toggleRightEdge = bounds.x + bounds.width * 0.5f
                                   + props.layout.viewToggleWidth * 0.5f;
-    constexpr float kClusterGuard = 16.0f;
+    // The Muse sign's place is kept first; the project and the account make do with what is left.
+    constexpr float kMuseGap = 18.0f;
+    museSignRect_.width = museConnected_ ? renderer.measureText("Muse", userFont).width + 30.0f : 0.0f;
+    const float kClusterGuard = 16.0f + (museConnected_ ? museSignRect_.width + kMuseGap : 0.0f);
+    float clusterEdge = minimizeButtonRect_.x - kGapToControls; // the left edge of what is drawn so far
     const bool showBadge = tierX > toggleRightEdge + kClusterGuard;
     const bool showStatus = showBadge && statusX > toggleRightEdge + kClusterGuard;
 
@@ -204,6 +229,7 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
         const float clusterX = showStatus ? statusX : tierX;
         m_statusClusterRect = NUIRect(clusterX, bounds.y + std::round((height_ - kClusterH) * 0.5f),
                                       tierX + tierW - clusterX, kClusterH);
+        clusterEdge = clusterX;
     }
 
     const NUIColor accountInk = m_statusHovered ? text : muted;
@@ -238,6 +264,7 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
         const bool showName = showState || nameOnlyX > toggleRightEdge + kClusterGuard;
         if (showName) {
             const float nameX = showState ? fullX : nameOnlyX;
+            clusterEdge = nameX;
             renderer.drawText(projectName_, {nameX, textY}, userFont, text);
             if (showState) {
                 const NUIColor lamp = (!projectNote_.empty() || projectModified_)
@@ -255,6 +282,7 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
                 const float chipX = nameX - 14.0f - chipW;
                 if (chipX > toggleRightEdge + kClusterGuard) {
                     const float chipH = 24.0f;
+                    clusterEdge = chipX;
                     versionChipRect_ = NUIRect(chipX, bounds.y + std::round((height_ - chipH) * 0.5f), chipW, chipH);
                     renderer.fillRect(versionChipRect_, chipHovered_ ? themeManager.getColor("surfaceRaised") : themeManager.getColor("surfaceTertiary"));
                     renderer.strokeRect(versionChipRect_, 1.0f, themeManager.getColor(chipHovered_ ? "hoverSelected" : "selectionEdge"));
@@ -272,6 +300,8 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
             }
         }
     }
+
+    if (museConnected_) drawMuseSign(renderer, clusterEdge - kMuseGap, textY);
 
     // Render grouped view toggle background so the segmented control reads as
     // a single unit.
@@ -397,6 +427,13 @@ bool NUICustomTitleBar::onMouseEvent(const NUIMouseEvent& event) {
     const bool statusClusterHit = !m_statusClusterRect.isEmpty()
                                   && m_statusClusterRect.contains(mousePos);
     const bool chipHit = !versionChipRect_.isEmpty() && versionChipRect_.contains(mousePos);
+    const bool museHit = museConnected_ && museSignRect_.contains(mousePos);
+    if (museHit != museHovered_) {
+        museHovered_ = museHit;
+        if (museHit) showRemoteTooltip("Muse is connected to this song", museSignRect_, &museSignRect_);
+        else hideRemoteTooltip(&museSignRect_);
+        setDirty(true);
+    }
     if (chipHit != chipHovered_) { chipHovered_ = chipHit; setDirty(true); }
     if (statusClusterHit != m_statusHovered) {
         m_statusHovered = statusClusterHit;
@@ -419,6 +456,10 @@ bool NUICustomTitleBar::onMouseEvent(const NUIMouseEvent& event) {
     }
     
     if (event.pressed && event.button == NUIMouseButton::Left) {
+        if (museHit) {
+            if (onMuseSign_) onMuseSign_(museSignRect_.x);
+            return true;
+        }
         if (chipHit) {
             if (onVersionChip_) onVersionChip_(versionChipRect_.x);
             return true;
@@ -517,6 +558,8 @@ Aestra::HitTestResult NUICustomTitleBar::hitTest(const NUIPoint& point) {
     }
 
     if (!versionChipRect_.isEmpty() && versionChipRect_.contains(point)) return Aestra::HitTestResult::Client;
+
+    if (museConnected_ && museSignRect_.contains(point)) return Aestra::HitTestResult::Client;
 
     // 3. Check Child Components (Menu Bar, Mode Toggle, etc.)
     // Recursively check if point hits any interactive child

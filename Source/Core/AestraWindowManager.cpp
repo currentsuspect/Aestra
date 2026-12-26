@@ -1010,6 +1010,14 @@ void AestraWindowManager::setVersionChip(const std::string& branch, const Aestra
     if (m_customWindow && m_customWindow->getTitleBar()) m_customWindow->getTitleBar()->setVersionChip(branch, color, version);
 }
 
+void AestraWindowManager::setMuseConnected(bool connected) {
+    if (m_customWindow && m_customWindow->getTitleBar()) m_customWindow->getTitleBar()->setMuseConnected(connected);
+}
+
+void AestraWindowManager::setOnMuseSign(std::function<void(float)> onClick) {
+    if (m_customWindow && m_customWindow->getTitleBar()) m_customWindow->getTitleBar()->setOnMuseSign(std::move(onClick));
+}
+
 void AestraWindowManager::setOnVersionChip(std::function<void(float)> onClick) {
     if (m_customWindow && m_customWindow->getTitleBar()) m_customWindow->getTitleBar()->setOnVersionChip(std::move(onClick));
 }
