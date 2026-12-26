@@ -399,9 +399,8 @@ void ArsenalPanel::refreshUnits() {
         row->setOnRequestSampleEditor([this](UnitID id) {
             if (m_onRequestSampleEditor) m_onRequestSampleEditor(id);
         });
-        row->setOnStepGestureEnd([this](UnitID id) {
-            if (m_onStepGestureEnd) m_onStepGestureEnd(id);
-        });
+        row->setOnStepGestureEnd([this](UnitID id) { if (m_onStepGestureEnd) m_onStepGestureEnd(id); });
+        row->setOnRestartPlugin([this](UnitID id) { if (m_onRestartPlugin) m_onRestartPlugin(id); });
 
         row->setOnLoadUnitSample([this](UnitID id) {
             if (m_onRequestLoadSample) m_onRequestLoadSample(id);

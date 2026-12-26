@@ -624,7 +624,8 @@ int main() {
         require(result.pluginStateCaptureFailed, "A failed async capture must report pluginStateCaptureFailed");
 
         // Save names the plugin whose settings it could not read, says it in the owner's words, and stays quiet once it can.
-        const auto file = (std::filesystem::temp_directory_path() / "aestra_save_names_plugin.aes").string();
+        const Aestra::Tests::ScopedTempDirectory own("save-names-plugin"); // this binary runs as two tests at once
+        const auto file = (own.path() / "song.aes").string();
         std::vector<std::string> notRead;
         require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead), "A save must go on without one plugin");
         require(notRead == std::vector<std::string>{"test.roundtrip-oop"}, "Save must name the plugin it could not read");
@@ -647,7 +648,6 @@ int main() {
         notRead.clear();
         require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead) && notRead.empty(),
                 "One that had crashed before is not: saving again would not read it");
-        for (const char* end : {"", ".bak"}) std::filesystem::remove(file + end);
     }
 
     {   // One plugin that never answers again must not end autosave for the session (26 Dec 2026).

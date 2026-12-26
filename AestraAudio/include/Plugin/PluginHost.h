@@ -473,7 +473,17 @@ public:
  */
 using PluginInstancePtr = std::shared_ptr<IPluginInstance>;
 
-using PluginStateCaptureFn = std::function<bool(const IPluginInstance& plugin, std::vector<uint8_t>& outState)>;
+/// Counts up with every reading of a plugin's settings, so that of two readings the newer one can be told.
+inline uint64_t nextPluginReading() {
+    static std::atomic<uint64_t> last{0};
+    return ++last;
+}
+
+/// Hands out settings that were read ahead of the save that writes them.
+struct PluginStateCaptureFn : std::function<bool(const IPluginInstance& plugin, std::vector<uint8_t>& outState)> {
+    using std::function<bool(const IPluginInstance& plugin, std::vector<uint8_t>& outState)>::function;
+    uint64_t reading{0}; ///< when (nextPluginReading)
+};
 
 struct PluginStatePreCapture {
     struct Store {
@@ -482,8 +492,10 @@ struct PluginStatePreCapture {
     };
 
     std::vector<PluginInstancePtr> targets;
+    uint64_t reading{0};
 
     void captureAll(const std::atomic<bool>* stopRequested = nullptr) {
+        reading = nextPluginReading();
         for (const auto& target : targets) {
             if (stopRequested != nullptr && stopRequested->load(std::memory_order_acquire))
                 break;
@@ -499,7 +511,7 @@ struct PluginStatePreCapture {
         auto store = std::make_shared<Store>();
         store->targets = targets;
         store->captured = captured;
-        return [store](const IPluginInstance& plugin, std::vector<uint8_t>& outState) {
+        PluginStateCaptureFn capture = [store](const IPluginInstance& plugin, std::vector<uint8_t>& outState) {
             if (!plugin.isOutOfProcess())
                 return plugin.saveStateWithResult(outState);
             const auto it = store->captured.find(&plugin);
@@ -508,6 +520,8 @@ struct PluginStatePreCapture {
             outState = it->second;
             return true;
         };
+        capture.reading = reading;
+        return capture;
     }
 
     std::unordered_map<const IPluginInstance*, std::vector<uint8_t>> captured;

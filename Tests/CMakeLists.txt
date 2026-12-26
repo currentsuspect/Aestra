@@ -366,6 +366,14 @@ target_include_directories(ArsenalEmptyNoticeTest PRIVATE
 add_test(NAME ArsenalEmptyNoticeTest COMMAND ArsenalEmptyNoticeTest)
 set_tests_properties(ArsenalEmptyNoticeTest PROPERTIES LABELS "unit;arsenal;toast;contract:core")
 
+# What the app says when third-party plugins crash. Pure header.
+add_executable(PluginStoppedNoticeTest Integration/PluginStoppedNoticeTest.cpp)
+target_include_directories(PluginStoppedNoticeTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Core
+)
+add_test(NAME PluginStoppedNoticeTest COMMAND PluginStoppedNoticeTest)
+set_tests_properties(PluginStoppedNoticeTest PROPERTIES LABELS "unit;plugins;toast;contract:core")
+
 # After "+ Add a sound" the list scrolls so the new row (and the add line under it) is in view. Pure header.
 add_executable(ArsenalScrollIntoViewTest Integration/ArsenalScrollIntoViewTest.cpp)
 target_include_directories(ArsenalScrollIntoViewTest PRIVATE

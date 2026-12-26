@@ -353,6 +353,7 @@ public:
         float dryWet = 1.0f;    ///< Dry/Wet mix (0.0 - 1.0), default 1.0 (Wet)
         bool pendingRemoval = false; ///< UI is waiting for engine to confirm removal
         bool nonFiniteOutputFault = false; ///< Auto-bypassed after unsafe plugin output
+        bool stopped = false; ///< The plugin crashed: the row offers Restart in place of the power key and the dry/wet
     };
 
     EffectChainRack();
@@ -384,6 +385,8 @@ public:
     void setOnAddPluginRequested(std::function<void(int slot)> callback);
     void setOnSlotMixChanged(std::function<void(int slot, float mix)> callback);
     /// The dry/wet knob was let go, or reset with a double-click.
+    /// "Restart" was pressed on a slot whose plugin crashed.
+    void setOnSlotRestartRequested(std::function<void(int)> callback) { m_onSlotRestartRequested = std::move(callback); }
     void setOnSlotMixFinished(std::function<void()> callback) { m_onSlotMixFinished = std::move(callback); }
     void setOnSlotMoveRequested(std::function<void(int from, int to)> callback);
 
@@ -410,6 +413,7 @@ private:
     void renderSlot(NUIRenderer& renderer, int index, float slotY);
     int hitTestSlot(float y) const;
     NUIRect slotRectForTop(float slotY) const;
+    void drawStoppedSlot(NUIRenderer& renderer, const NUIRect& slotRect, const EffectSlotInfo& slot);
     /// Drop the open context menu, whichever layer it was added to.
     /// Never called from an item's own callback: the menu owns the item and its handler, so freeing it
     /// mid-click would pull the ground out from under NUIContextMenu::handleItemClick. A chosen item
@@ -456,6 +460,7 @@ private:
     std::function<void(int, bool)> m_onSlotBypassToggled;
     std::function<void(int)> m_onSlotRemoveRequested;
     std::function<void(int)> m_onSlotReplaceRequested;
+    std::function<void(int)> m_onSlotRestartRequested;
     std::function<void(int)> m_onAddPluginRequested;
     std::function<void(int, float)> m_onSlotMixChanged;
     std::function<void()> m_onSlotMixFinished;

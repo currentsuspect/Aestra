@@ -1399,7 +1399,7 @@ void AestraContent::setupArsenalPanels() {
             loadSampleIntoUnitAsync(targetUnit, samplePath, false);
         });
     });
-    wireEmptySoundNotice();
+    wireEmptySoundNotice(); wirePluginRestart();
     m_sequencerPanel->setOnUnitAdded([this](UnitID) { applyKeySurfaceEvent(WorkspaceFocusModel::KeySurfaceEvent::UnitAdded); }); // F2 and Delete act on the new row
     m_sequencerPanel->setOnRequestSampleEditor([this](UnitID id) {
         if (!m_trackManager) return;

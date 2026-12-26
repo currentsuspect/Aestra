@@ -75,7 +75,7 @@ void UnitNameLabel::onRender(NUIRenderer& renderer) {
     auto& theme = NUIThemeManager::getInstance();
     auto bounds = getBounds();
 
-    const std::string displayName = fitText(renderer, m_unitName.empty() ? "Unit" : m_unitName,
+    const std::string displayName = fitText(renderer, (m_stopped && m_compact ? "Stopped: " : "") + (m_unitName.empty() ? "Unit" : m_unitName),
                                             13.0f, std::max(0.0f, bounds.width - 20.0f));
 
     NUIRect clip = bounds;
@@ -90,7 +90,23 @@ void UnitNameLabel::onRender(NUIRenderer& renderer) {
     renderer.drawText(displayName,
                       NUIPoint(bounds.x + 10.0f, nameTop),
                       kNameSize,
-                      m_ink.set ? m_ink.name : theme.getColor("textPrimary"));
+                      m_stopped && m_compact && !m_litRow ? theme.getColor("warning") : m_ink.set ? m_ink.name : theme.getColor("textPrimary"));
+
+    m_restartRect = {};
+    if (m_stopped && !m_compact) {
+        const NUIColor ink = m_litRow && m_ink.set ? m_ink.name : theme.getColor("textPrimary");
+        const float x = bounds.x + 10.0f;
+        renderer.drawText("Stopped", {x, typeTop}, kTypeSize, m_litRow ? ink : theme.getColor("warning"));
+        const float dotX = x + renderer.measureText("Stopped ", kTypeSize).width;
+        renderer.drawText("\xc2\xb7", {dotX, typeTop}, kTypeSize, ink);
+        const float wordX = dotX + renderer.measureText("\xc2\xb7", kTypeSize).width + 6.0f; // room for the pill under the pointer
+        const float wordW = renderer.measureText("Restart", kTypeSize).width;
+        m_restartRect = {wordX - 4.0f, typeTop - 2.0f, wordW + 8.0f, kTypeSize + 6.0f};
+        if (m_restartHot) renderer.fillRoundedRect(m_restartRect, m_restartRect.height * 0.5f, ink.withAlpha(0.18f));
+        renderer.drawText("Restart", {wordX, typeTop}, kTypeSize, ink);
+        renderer.clearClipRect();
+        return;
+    }
 
     if (m_compact) {
         // Compact representation: name only. The type line returns at Full
@@ -144,8 +160,18 @@ bool UnitNameLabel::onMouseEvent(const NUIMouseEvent& event) {
             return true;
     }
 
+    const bool hot = !m_restartRect.isEmpty() && m_restartRect.contains(event.position);
+    if (hot != m_restartHot) {
+        m_restartHot = hot;
+        repaint();
+    }
     if (!containsPoint(event.position))
         return false;
+
+    if (hot && event.pressed && event.button == NUIMouseButton::Left) {
+        if (m_onRestart) m_onRestart();
+        return true;
+    }
 
     if (event.pressed && event.button == NUIMouseButton::Left) {
         auto now = std::chrono::steady_clock::now();

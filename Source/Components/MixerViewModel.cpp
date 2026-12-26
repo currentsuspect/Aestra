@@ -175,6 +175,7 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
                 const auto* slot = chain.getSlot(i);
                 auto& vm = m_master->inserts[i];
                 const bool hasPlugin = (slot && !slot->isEmpty() && slot->plugin);
+                vm.stopped = hasPlugin && slot->plugin->isCrashed();
                 // The chain is authoritative either way: the engine either
                 // confirmed the removal (no plugin) or a plugin occupies the
                 // slot again (re-add before confirmation, or a failed
@@ -420,6 +421,7 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
                     const auto* slotptr = slot; // alias for clarity if needed
 
                     bool hasPlugin = (slot && !slot->isEmpty() && slot->plugin);
+                    vm.stopped = hasPlugin && slot->plugin->isCrashed();
                     
                      if (vm.pendingRemoval) {
                           if (!hasPlugin) {
