@@ -558,6 +558,20 @@ set_tests_properties(TruePeakMeterParityTest PROPERTIES
     TIMEOUT 120)
 
 
+# The rough one: every plugin installed here, treated badly (PluginBreakTest.cpp). Run by hand, and on Windows by
+# .github/workflows/windows-real-plugins.yml.
+if(TARGET AestraPluginHost)
+    add_executable(AestraPluginBreakTest Integration/PluginBreakTest.cpp)
+    target_link_libraries(AestraPluginBreakTest PRIVATE AestraAudio)
+    target_include_directories(AestraPluginBreakTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    target_compile_definitions(AestraPluginBreakTest PRIVATE HELPER_PATH="$<TARGET_FILE:AestraPluginHost>")
+    add_dependencies(AestraPluginBreakTest AestraPluginHost)
+endif()
+
 # The plugin compatibility set through the sandbox: load, sound, state, editor (V82-H7, FD-04).
 # Needs the set installed, so it only joins ctest when asked; run it directly otherwise:
 #   build/Tests/AestraPluginCompatTest report.md
@@ -571,16 +585,6 @@ if(UNIX AND TARGET AestraPluginHost)
     )
     target_compile_definitions(AestraPluginCompatTest PRIVATE HELPER_PATH="$<TARGET_FILE:AestraPluginHost>")
     add_dependencies(AestraPluginCompatTest AestraPluginHost)
-    # The rough one: every plugin installed here, treated badly (PluginBreakTest.cpp). Run by hand.
-    add_executable(AestraPluginBreakTest Integration/PluginBreakTest.cpp)
-    target_link_libraries(AestraPluginBreakTest PRIVATE AestraAudio)
-    target_include_directories(AestraPluginBreakTest PRIVATE
-        ${CMAKE_SOURCE_DIR}/AestraAudio/include
-        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
-        ${CMAKE_SOURCE_DIR}/AestraCore/include
-    )
-    target_compile_definitions(AestraPluginBreakTest PRIVATE HELPER_PATH="$<TARGET_FILE:AestraPluginHost>")
-    add_dependencies(AestraPluginBreakTest AestraPluginHost)
     option(AESTRA_PLUGIN_COMPAT_TESTS "Run the third-party plugin compatibility set under ctest" OFF)
     if(AESTRA_PLUGIN_COMPAT_TESTS)
         add_test(NAME AestraPluginCompatTest COMMAND AestraPluginCompatTest)
@@ -608,6 +612,19 @@ if(TARGET AestraPluginHost AND EXISTS ${CMAKE_SOURCE_DIR}/AestraAudio/External/c
     add_dependencies(ClapSandboxParamsTest AestraPluginHost ClapGainFixture)
     add_test(NAME ClapSandboxParamsTest COMMAND ClapSandboxParamsTest)
     set_tests_properties(ClapSandboxParamsTest PROPERTIES LABELS "audio;plugins;clap;parameters;regression;contract:plugins")
+    add_executable(ClapSaveWhilePlayingTest AestraAudio/ClapSaveWhilePlayingTest.cpp)
+    target_link_libraries(ClapSaveWhilePlayingTest PRIVATE AestraAudio)
+    target_include_directories(ClapSaveWhilePlayingTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    target_compile_definitions(ClapSaveWhilePlayingTest PRIVATE
+        HELPER_PATH="$<TARGET_FILE:AestraPluginHost>"
+        FIXTURE_PATH="$<TARGET_FILE:ClapGainFixture>")
+    add_dependencies(ClapSaveWhilePlayingTest AestraPluginHost ClapGainFixture)
+    add_test(NAME ClapSaveWhilePlayingTest COMMAND ClapSaveWhilePlayingTest)
+    set_tests_properties(ClapSaveWhilePlayingTest PROPERTIES TIMEOUT 60 LABELS "audio;plugins;clap;parameters;regression;contract:plugins")
 endif()
 
 # Aestra Comp external sidechain (Sidechain param; key on channels 3-4)
@@ -901,6 +918,16 @@ target_include_directories(PluginScannerSnapshotTest PRIVATE
 )
 add_test(NAME PluginScannerSnapshotTest COMMAND PluginScannerSnapshotTest)
 set_tests_properties(PluginScannerSnapshotTest PROPERTIES LABELS "audio;plugin;threading;contract:security")
+
+# A VST3 bundle is one plugin, though the file inside it ends in .vst3 as well on Windows.
+add_executable(PluginScanBundleTest AestraAudio/PluginScanBundleTest.cpp)
+target_link_libraries(PluginScanBundleTest PRIVATE AestraAudioCore)
+target_include_directories(PluginScanBundleTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME PluginScanBundleTest COMMAND PluginScanBundleTest)
+set_tests_properties(PluginScanBundleTest PROPERTIES LABELS "audio;plugins;vst3;regression;contract:plugins")
 
 # The first-load prompt's message wrapping: a path longer than a line is split to fit, never drawn past the edge,
 # and never cut inside a UTF-8 character (CodeRabbit on #1493). Header-only, no UI libraries.

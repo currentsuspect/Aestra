@@ -26,6 +26,14 @@ namespace Audio {
 namespace {
 constexpr uint32_t kScanCacheSchemaVersion = 2;
 
+/// On Windows a VST3 bundle is a folder with the plugin itself inside, under the same ending:
+/// Synth.vst3/Contents/x86_64-win/Synth.vst3. The folder is the plugin; what is in it is not a second one.
+bool insideVst3Bundle(const std::filesystem::path& path) {
+    for (auto part = path.parent_path(); part.has_relative_path(); part = part.parent_path())
+        if (part.filename() == "Contents" && part.parent_path().extension() == ".vst3") return true;
+    return false;
+}
+
 bool isVisiblePlugin(const PluginInfo& plugin) {
     auto& registry = InternalPluginRegistry::instance();
     if (plugin.format == PluginFormat::Internal) {
@@ -611,8 +619,8 @@ bool PluginScanner::loadScanCache(const std::filesystem::path& cachePath) {
                 }
             }
 
-            if (!p.isValid() || !integrityOk) {
-                // Skip invalid or tampered entries
+            if (!p.isValid() || !integrityOk || insideVst3Bundle(p.path)) {
+                // Skip invalid or tampered entries, and the doubles an older Aestra listed
                 continue;
             }
             plugins.push_back(std::move(p));
@@ -680,7 +688,7 @@ void PluginScanner::scanDirectory(const std::filesystem::path& dir, std::vector<
 
             const bool isVst3 = path.extension() == ".vst3";
             const bool isClap = path.extension() == ".clap" && entry.is_regular_file();
-            if (!isVst3 && !isClap) {
+            if ((!isVst3 && !isClap) || insideVst3Bundle(path)) {
                 continue;
             }
             // On Windows a name can hold letters its language setting has no code for, and string() throws (#1625). That is
@@ -785,7 +793,8 @@ int PluginScanner::countPluginFiles() const {
 
             for (const auto& entry : std::filesystem::recursive_directory_iterator(
                      path, std::filesystem::directory_options::skip_permission_denied)) {
-                if (entry.path().extension() == ".vst3" || entry.path().extension() == ".clap") {
+                const bool plugin = entry.path().extension() == ".vst3" || entry.path().extension() == ".clap";
+                if (plugin && !insideVst3Bundle(entry.path())) {
                     ++count;
                 }
             }

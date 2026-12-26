@@ -2,10 +2,16 @@
 // A CLAP effect with one parameter, Gain, that the helper can load, play and move: the fixture for
 // parameters through the sandbox (V82-H7). Output = input x gain. Two read-only parameters report the transport the
 // host gave the last block: Host Tempo (bpm / 1000) and Host Playing (1 or 0), so a test can see tempo arrive.
+// Its saved state is "gain overlaps strays": what the gain is, how often a flush met a block, and how often one came on a
+// thread that is not the audio thread. AESTRA_TEST_GAIN_BLOCK_MS makes a block take that long, AESTRA_TEST_GAIN_NEEDS_BLOCK
+// makes Gain a knob that only a block may bring (CLAP_PARAM_REQUIRES_PROCESS).
+#include <atomic>
+#include <chrono>
 #include <clap/clap.h>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <thread>
 
 namespace {
 constexpr clap_id kGainId = 7;
@@ -21,6 +27,9 @@ struct Gain {
     double gain = 0.5;
     double hostTempo = 0.0; // 0: no transport yet
     double hostPlaying = 0.0;
+    const clap_host_t* host = nullptr;
+    std::atomic<bool> inBlock{false};
+    std::atomic<int> overlaps{0}, strays{0};
 };
 Gain* self(const clap_plugin_t* p) {
     return static_cast<Gain*>(p->plugin_data);
@@ -52,6 +61,7 @@ bool paramInfo(const clap_plugin_t*, uint32_t index, clap_param_info_t* info) {
     if (index == 0) {
         info->id = kGainId;
         info->flags = CLAP_PARAM_IS_AUTOMATABLE;
+        if (std::getenv("AESTRA_TEST_GAIN_NEEDS_BLOCK")) info->flags |= CLAP_PARAM_REQUIRES_PROCESS;
         std::snprintf(info->name, sizeof(info->name), "Gain");
         info->default_value = 0.5;
     } else {
@@ -86,8 +96,24 @@ bool textToValue(const clap_plugin_t*, clap_id id, const char* text, double* out
     return true;
 }
 void flush(const clap_plugin_t* p, const clap_input_events_t* in, const clap_output_events_t*) {
-    applyEvents(self(p), in);
+    Gain* g = self(p);
+    if (g->inBlock) ++g->overlaps;
+    const auto* threads = static_cast<const clap_host_thread_check_t*>(g->host->get_extension(g->host, CLAP_EXT_THREAD_CHECK));
+    if (threads && !threads->is_audio_thread(g->host)) ++g->strays;
+    applyEvents(g, in);
 }
+bool save(const clap_plugin_t* p, const clap_ostream_t* stream) {
+    char text[64];
+    const int n = std::snprintf(text, sizeof text, "%.4f %d %d", self(p)->gain, self(p)->overlaps.load(), self(p)->strays.load());
+    return stream->write(stream, text, static_cast<uint64_t>(n)) == n;
+}
+bool restore(const clap_plugin_t* p, const clap_istream_t* stream) {
+    char text[64] = {};
+    if (stream->read(stream, text, sizeof text - 1) <= 0) return false;
+    self(p)->gain = std::atof(text);
+    return true;
+}
+const clap_plugin_state_t kState = {save, restore};
 const clap_plugin_params_t kParams = {paramCount, paramInfo, paramValue, valueToText, textToValue, flush};
 
 // --- audio ports: one stereo in, one stereo out ---
@@ -126,6 +152,15 @@ void stopProcessing(const clap_plugin_t*) {}
 void reset(const clap_plugin_t*) {}
 clap_process_status process(const clap_plugin_t* p, const clap_process_t* proc) {
     Gain* g = self(p);
+    struct Inside {
+        std::atomic<bool>& flag;
+        explicit Inside(std::atomic<bool>& f) : flag(f) { flag = true; }
+        ~Inside() { flag = false; }
+    } inside(g->inBlock);
+    if (const char* work = std::getenv("AESTRA_TEST_GAIN_BLOCK_MS")) { // busy, not asleep: a Windows sleep lasts up to 15.6 ms
+        const auto done = std::chrono::steady_clock::now() + std::chrono::milliseconds(std::atoi(work));
+        while (std::chrono::steady_clock::now() < done) {}
+    }
     applyEvents(g, proc->in_events);
     if (proc->transport && (proc->transport->flags & CLAP_TRANSPORT_HAS_TEMPO)) {
         g->hostTempo = proc->transport->tempo;
@@ -151,6 +186,8 @@ const void* extension(const clap_plugin_t*, const char* id) {
         return &kParams;
     if (std::strcmp(id, CLAP_EXT_AUDIO_PORTS) == 0)
         return &kPorts;
+    if (std::strcmp(id, CLAP_EXT_STATE) == 0)
+        return &kState;
     return nullptr;
 }
 void onMainThread(const clap_plugin_t*) {}
@@ -161,10 +198,11 @@ uint32_t count(const clap_plugin_factory_t*) {
 const clap_plugin_descriptor_t* descriptor(const clap_plugin_factory_t*, uint32_t i) {
     return i == 0 ? &kDescriptor : nullptr;
 }
-const clap_plugin_t* create(const clap_plugin_factory_t*, const clap_host_t*, const char* id) {
+const clap_plugin_t* create(const clap_plugin_factory_t*, const clap_host_t* host, const char* id) {
     if (std::strcmp(id, kDescriptor.id) != 0)
         return nullptr;
     auto* g = new Gain();
+    g->host = host;
     g->plugin = {&kDescriptor,   g,     init,    destroy,   activate,    deactivate, startProcessing,
                  stopProcessing, reset, process, extension, onMainThread};
     return &g->plugin;

@@ -20,10 +20,13 @@
 
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <iostream>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -797,10 +800,24 @@ struct ClapModule {
         return true;
     }
 
-    // Apply queued host parameter edits through params.flush() so state capture cannot read a
-    // value from before an acknowledged edit. Legal here: SAVESTATE runs on the protocol thread,
-    // never inside process(). False (edits restored to the queue) when the plugin cannot flush.
-    bool flushPendingParams() {
+    /// Is a waiting knob change one that only a block may bring? The rest can also be flushed.
+    bool waitingForBlock() {
+        std::lock_guard<std::mutex> lock(paramMutex);
+        if (pendingParams.empty() || !active) return false;
+        if (!paramsExt || !paramsExt->flush) return true;
+        for (const auto& [id, value] : pendingParams)
+            for (const auto& m : paramMeta)
+                if (m.id == id && (m.flags & kClapParamRequiresProcess)) return true;
+        return false;
+    }
+
+    // Apply queued host parameter edits through params.flush() so state capture cannot read a value from before an
+    // acknowledged edit. While the plugin is active CLAP wants this on the audio thread and never beside process(): for us
+    // the audio thread is whoever holds `gate`. False (edits left in the queue) when they cannot be brought in.
+    bool flushPendingParams(std::timed_mutex& gate) {
+        for (int i = 0; i < 100 && waitingForBlock(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        std::lock_guard<std::timed_mutex> noBlock(gate);
+        if (waitingForBlock()) return false; // nothing is playing
         std::vector<std::pair<uint32_t, double>> pending;
         {
             std::lock_guard<std::mutex> lock(paramMutex);
@@ -808,20 +825,9 @@ struct ClapModule {
         }
         if (pending.empty())
             return true;
-        if (active) {
-            // params.flush() must run on the audio thread for an active plugin; this protocol
-            // thread is not it, and REQUIRES_PROCESS parameters must ride process() anyway.
-            // Restore the edits and fail the capture so the caller falls back safely.
-            std::lock_guard<std::mutex> lock(paramMutex);
-            pendingParams.insert(pendingParams.begin(), pending.begin(), pending.end());
-            return false;
-        }
-        const auto restore = [&]() {
-            std::lock_guard<std::mutex> lock(paramMutex);
-            pendingParams.insert(pendingParams.begin(), pending.begin(), pending.end());
-        };
         if (!paramsExt || !paramsExt->flush) {
-            restore();
+            std::lock_guard<std::mutex> lock(paramMutex);
+            pendingParams.insert(pendingParams.begin(), pending.begin(), pending.end());
             return false;
         }
         std::vector<ClapEventParamValue> events;
@@ -848,11 +854,14 @@ struct ClapModule {
             order.push_back(&event.header);
         ClapInputEvents in{&order, orderedEventsSize, orderedEventsGet};
         ClapOutputEvents out{nullptr, dropOutputEvent};
+        ClapHostContext::inProcess() = active;
         paramsExt->flush(plugin, &in, &out);
+        ClapHostContext::inProcess() = false;
         return true;
     }
 
-    bool saveState(std::vector<uint8_t>& stateData) {
+    /// Main thread; the plugin may be playing meanwhile.
+    bool saveState(std::vector<uint8_t>& stateData, std::timed_mutex& gate) {
         stateData.clear();
         if (!plugin || !plugin->getExtension) {
             return false;
@@ -861,7 +870,7 @@ struct ClapModule {
         if (!state || !state->save) {
             return false;
         }
-        if (!flushPendingParams())
+        if (!flushPendingParams(gate))
             return false;
         ClapOstream stream = {&stateData, writeStateStream};
         return state->save(plugin, &stream);

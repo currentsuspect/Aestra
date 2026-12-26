@@ -33,7 +33,15 @@
 #include <thread>
 #include <vector>
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <tlhelp32.h>
+#else
 #include <unistd.h>
+#endif
 
 using namespace Aestra::Audio;
 using Clock = std::chrono::steady_clock;
@@ -97,8 +105,33 @@ void midi(MidiBuffer& b, uint8_t status, uint8_t d1, uint8_t d2, uint32_t at = 0
     b.addEvent(at, bytes, 3, 1);
 }
 
-std::set<pid_t> helpers() {
-    std::set<pid_t> out;
+#ifdef _WIN32
+using ProcessId = DWORD;
+std::set<ProcessId> helpers() {
+    std::set<ProcessId> out;
+    const HANDLE all = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (all == INVALID_HANDLE_VALUE) return out;
+    PROCESSENTRY32W e{};
+    e.dwSize = sizeof(e);
+    for (BOOL more = Process32FirstW(all, &e); more; more = Process32NextW(all, &e))
+        if (e.th32ParentProcessID == GetCurrentProcessId() && std::wstring(e.szExeFile) == L"AestraPluginHost.exe") out.insert(e.th32ProcessID);
+    CloseHandle(all);
+    return out;
+}
+void killHelper(ProcessId id) {
+    if (const HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, id)) {
+        TerminateProcess(h, 9);
+        CloseHandle(h);
+    }
+}
+bool hasScreen() { return true; }
+void setVariable(const char* name, const char* value) {
+    if (!std::getenv(name)) _putenv_s(name, value);
+}
+#else
+using ProcessId = pid_t;
+std::set<ProcessId> helpers() {
+    std::set<ProcessId> out;
     std::error_code ec;
     for (const auto& e : std::filesystem::directory_iterator("/proc", ec)) {
         const std::string n = e.path().filename().string();
@@ -116,6 +149,10 @@ std::set<pid_t> helpers() {
     }
     return out;
 }
+void killHelper(ProcessId id) { kill(id, SIGKILL); }
+bool hasScreen() { return std::getenv("DISPLAY") != nullptr; }
+void setVariable(const char* name, const char* value) { setenv(name, value, 0); }
+#endif
 
 struct Bench {
     PluginManager& manager;
@@ -136,6 +173,9 @@ struct Bench {
         auto p = manager.createInstance(info);
         if (!p || !p->initialize(rate, block)) return nullptr;
         p->activate();
+        if (info.name.rfind("A/B Tester", 0) == 0) // starts with no channel chosen, which is silence by design: choose the first
+            for (const auto& k : p->getParameters())
+                if (k.name == "Channel selector") p->setParameter(k.id, 1.0f / static_cast<float>(info.name[info.name.find('x') + 1] - '0'));
         return p->isCrashed() ? nullptr : p;
     }
     static void close(PluginInstancePtr& p) {
@@ -162,6 +202,7 @@ struct Bench {
     void damagedSettings();
     void windowAgainAndAgain();
     void windowWhilePlaying();
+    void savedWhilePlaying();
     void killed();
     void together();
     void onAndOff();
@@ -358,7 +399,7 @@ void Bench::damagedSettings() {
 }
 
 void Bench::windowAgainAndAgain() {
-    if (!std::getenv("DISPLAY")) return;
+    if (!hasScreen()) return;
     auto p = open();
     if (!p) return verdict(false, "window", "did not start");
     if (!p->hasEditor()) {
@@ -387,7 +428,7 @@ void Bench::windowAgainAndAgain() {
 
 /// Played live, at the pace of a sound card, while its window opens, is asked about a knob, and closes.
 void Bench::windowWhilePlaying() {
-    if (!std::getenv("DISPLAY")) return;
+    if (!hasScreen()) return;
     auto p = open(48000.0, 512);
     auto* sandboxed = dynamic_cast<OutOfProcessPluginInstance*>(p.get());
     if (!sandboxed || !p->hasEditor()) return close(p);
@@ -422,12 +463,55 @@ void Bench::windowWhilePlaying() {
     close(p);
 }
 
+// An autosave: the song plays on. Each save follows a knob change, and a plugin that rebuilds its sound for that knob loses
+// blocks over it whether it is saved or not (RF-2A and RF-67, in both formats).
+void Bench::savedWhilePlaying() {
+    auto p = open(48000.0, 512);
+    auto* sandboxed = dynamic_cast<OutOfProcessPluginInstance*>(p.get());
+    if (!sandboxed) return close(p);
+    const auto params = p->getParameters();
+    OfflineRenderMode::setActive(false);
+    std::atomic<bool> stop{false};
+    Player run(48000.0); // the audio thread's until it is joined
+    std::thread audio([&] {
+        auto next = Clock::now();
+        for (int i = 0; !stop; ++i) {
+            MidiBuffer notes;
+            if (inst && i % 20 == 0) midi(notes, i % 40 ? 0x80 : 0x90, 60, 100);
+            run.block(*p, 512, !inst, &notes);
+            next += std::chrono::microseconds(10667);
+            if (next < Clock::now()) next = Clock::now();
+            std::this_thread::sleep_until(next);
+        }
+    });
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    const uint64_t dry = sandboxed->dryBlockCount(), wet = sandboxed->helperBlockCount();
+    int saved = 0;
+    double slowest = 0.0;
+    size_t bytes = 0;
+    for (int i = 0; i < 30 && !p->isCrashed(); ++i) {
+        if (!params.empty()) p->setParameter(params[static_cast<size_t>(i) % params.size()].id, 0.5f); // a knob is on its way too
+        std::vector<uint8_t> state;
+        slowest = std::max(slowest, ms([&] { saved += p->saveStateWithResult(state); }));
+        bytes = state.size();
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    const uint64_t lost = sandboxed->dryBlockCount() - dry, played = sandboxed->helperBlockCount() - wet;
+    stop = true;
+    audio.join();
+    OfflineRenderMode::setActive(true);
+    verdict(!p->isCrashed() && run.finite && saved == 30 && lost * 10 <= lost + played, "saved 30 times while playing",
+            std::to_string(lost) + " of " + std::to_string(lost + played) + " blocks lost, " + std::to_string(saved) + " saved, " + std::to_string(bytes / 1024) +
+                " KB, slowest " + num(slowest, 0) + " ms" + (p->isCrashed() ? ", CRASHED" : "") + (run.finite ? "" : ", NOT FINITE"));
+    close(p);
+}
+
 void Bench::killed() {
     const auto before = helpers();
     auto p = open();
     if (!p) return verdict(false, "helper killed", "did not start");
-    pid_t mine = 0;
-    for (const pid_t h : helpers())
+    ProcessId mine = 0;
+    for (const ProcessId h : helpers())
         if (!before.count(h)) mine = h;
     if (!mine) {
         say("-", "helper killed", "no helper found");
@@ -435,7 +519,7 @@ void Bench::killed() {
     }
     Player run(48000.0);
     sound(*p, run, 256, 0.1);
-    kill(mine, SIGKILL);
+    killHelper(mine);
     const double t = ms([&] { run.seconds(*p, 0.5, 256, !inst); });
     const bool known = p->isCrashed();
     double calls = ms([&] {
@@ -514,7 +598,7 @@ void Bench::run() {
     close(p);
     const std::pair<const char*, void (Bench::*)()> checks[] = {
         {"blocks", &Bench::blocksAndRates}, {"knobs", &Bench::wildKnobs},      {"notes", &Bench::everyNote},
-        {"settings", &Bench::allSettings},  {"damaged", &Bench::damagedSettings}, {"window", &Bench::windowAgainAndAgain}, {"live", &Bench::windowWhilePlaying},
+        {"settings", &Bench::allSettings},  {"damaged", &Bench::damagedSettings}, {"window", &Bench::windowAgainAndAgain}, {"live", &Bench::windowWhilePlaying}, {"saves", &Bench::savedWhilePlaying},
         {"killed", &Bench::killed},         {"copies", &Bench::together},      {"switched", &Bench::onAndOff}};
     for (const auto& [name, check] : checks)
         if (g_check.empty() || g_check == name) (this->*check)();
@@ -536,7 +620,7 @@ int main(int argc, char** argv) {
         const std::string a = argv[i], v = argv[i + 1];
         if (a == "--only") only = lower(v);
         else if (a == "--format") format = lower(v);
-        else if (a == "--check") g_check = v; // blocks knobs notes settings damaged window live killed copies switched
+        else if (a == "--check") g_check = v; // blocks knobs notes settings damaged window live saves killed copies switched
         else if (a == "--shard") {
             char more = 0;
             if (std::sscanf(v.c_str(), "%zu/%zu%c", &shard, &shards, &more) != 2 || shard >= shards) return usage("--shard " + v);
@@ -544,23 +628,29 @@ int main(int argc, char** argv) {
         else if (a == "--out") g_out.open(v);
         else return usage(a);
     }
-    const std::set<std::string> known = {"", "blocks", "knobs", "notes", "settings", "damaged", "window", "live", "killed", "copies", "switched"};
+    const std::set<std::string> known = {"", "blocks", "knobs", "notes", "settings", "damaged", "window", "live", "saves", "killed", "copies", "switched"};
     if (!known.count(g_check)) return usage("--check " + g_check);
 #ifdef HELPER_PATH
-    setenv("AESTRA_PLUGIN_HOST_PATH", HELPER_PATH, 0);
+    setVariable("AESTRA_PLUGIN_HOST_PATH", HELPER_PATH);
 #endif
     auto& manager = PluginManager::getInstance();
     if (!manager.initialize()) return 1;
     auto& scanner = manager.getScanner();
     scanner.setFirstLoadWarningCallback([](const std::filesystem::path&, const std::string&) { return true; });
     OfflineRenderMode::setActive(true);
-    std::map<std::string, int> perFile;
+    std::map<std::string, int> perFile, listed;
     size_t index = 0;
     for (const auto& info : scanner.scanBlocking()) {
         if (info.format == PluginFormat::Internal) continue;
         const std::string f = info.format == PluginFormat::VST3 ? "vst3" : "clap";
         if ((!only.empty() && lower(info.name).find(only) == std::string::npos) || (!format.empty() && f != format)) continue;
-        if (only.empty() && ++perFile[info.path.string()] > 4) continue; // a file can hold two hundred plugins: four of each
+        if (only.empty() && ++perFile[info.path.u8string()] > 4) continue; // a file can hold two hundred plugins: four of each
+        if (++listed[f + " " + info.id] == 2) {
+            std::cout << "FAIL | " << f << " | " << info.name << " | listed once | twice" << std::endl;
+            if (g_out) g_out << "FAIL | " << f << " | " << info.name << " | listed once | twice" << std::endl;
+            ++g_failures;
+        }
+        if (listed[f + " " + info.id] > 1) continue;
         if (index++ % shards != shard) continue;
         Bench{manager, info, info.type == PluginType::Instrument, f + " | " + info.name, {}}.run();
     }
