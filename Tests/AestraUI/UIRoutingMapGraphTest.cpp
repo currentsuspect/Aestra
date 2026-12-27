@@ -422,6 +422,68 @@ int main() {
         check(rig.tm.getCommandHistory().undo() && near(volume(), start), "and undone in one step");
     }
 
+    std::cout << "[11b] the level beside a send's wire\n"; // owner, 2026-12-27: the label looked like a control and was not
+    {
+        Rig rig;
+        const uint32_t lead = rig.add("Lead"), verb = rig.add("Reverb");
+        Audio::AudioRoute to;
+        to.targetChannelId = verb;
+        rig.tm.getChannelById(lead)->addSend(to);
+        rig.frame();
+        rig.frame();
+        const auto level = [&] { return rig.tm.getChannelById(lead)->getSends()[0].gain; };
+        const uint64_t send = rig.vm.getChannelById(lead)->sends[0].sendId;
+        const auto near = [](float a, float b) { return std::abs(a - b) < 0.01f; };
+        check(rig.map->sendLevelRect(lead, send).isEmpty(), "no level is shown until a channel is picked");
+        rig.vm.setSelectedChannelId(static_cast<int32_t>(verb)); // from the return's end, as in the report
+        rig.frame();
+        rig.frame();
+        const auto r = rig.map->sendLevelRect(lead, send);
+        check(!r.isEmpty(), "the wire shows its level");
+        const float x = r.x + r.width * 0.5f, y = r.y + r.height * 0.5f, start = level();
+        const float fader = rig.tm.getChannelById(lead)->getVolume(), other = rig.tm.getChannelById(verb)->getVolume();
+        const auto dragLeft = [&] {
+            rig.move(x, y);
+            rig.press(x, y);
+            for (int i = 1; i <= 10; ++i) {
+                rig.move(x - 6.0f * i, y);
+                rig.frame(); // the graph is rebuilt under the drag
+            }
+        };
+
+        dragLeft();
+        const float heard = level();
+        check(heard < start * 0.5f, "dragging it left is heard at once (" + std::to_string(heard) + ")");
+        rig.release(x - 60, y);
+        rig.frame();
+        check(near(level(), heard) && !rig.map->arranged() && rig.reroutes == 0, "letting go keeps it and moves nothing");
+        check(near(rig.tm.getChannelById(lead)->getVolume(), fader) && near(rig.tm.getChannelById(verb)->getVolume(), other),
+              "neither channel's own gain changed");
+        check(rig.tm.getCommandHistory().undo() && near(level(), start), "one undo goes back to before the drag");
+        check(!rig.tm.getCommandHistory().canUndo(), "the drag was one step");
+        rig.frame();
+
+        dragLeft();
+        AestraUI::NUIKeyEvent esc;
+        esc.keyCode = AestraUI::NUIKeyCode::Escape;
+        esc.pressed = true;
+        rig.map->onKeyEvent(esc);
+        rig.release(x - 60, y);
+        rig.frame();
+        check(near(level(), start), "Escape puts it back");
+
+        rig.move(x, y);
+        rig.press(x, y);
+        rig.release(x, y);
+        check(rig.map->editingGain(), "a click opens the field to type in");
+        rig.frame();
+        check(rig.map->editingGain(), "and it stays open on the next frame");
+        if (auto* field = dynamic_cast<AestraUI::NUITextInput*>(rig.map->getChildren().back().get())) field->setText("-6");
+        rig.press(700, 420);
+        rig.release(700, 420);
+        check(near(level(), 0.501f), "-6 is typed and kept (" + std::to_string(level()) + ")");
+    }
+
     std::cout << "[12] moving around and arranging\n";
     {
         using AestraUI::NUIMouseButton;
