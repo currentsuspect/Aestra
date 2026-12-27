@@ -395,6 +395,33 @@ int main() {
         std::cout << "[PASS] G1 geometry accessors save on change, stay silent otherwise\n";
     }
 
+    // --- G2. A panel under the mouse: every move is kept in memory, and the file is written once, at the end. ---
+    {
+        const auto path = (tempDir / "owner-drag.json").string();
+        UISurfaceGeometry at;
+        at.width = 640.0;
+        at.height = 400.0;
+        {
+            UISurfaceStoreFile owner(path);
+            for (int i = 0; i < 50; ++i) {
+                at.anchorX = i / 100.0;
+                owner.setSurfaceGeometryLater(UISurfaceKeys::kPanelMixer, at);
+            }
+            require(owner.surfaceGeometry(UISurfaceKeys::kPanelMixer)->anchorX == at.anchorX, "G2: the panel follows at once");
+            require(!std::filesystem::exists(path), "G2: a drag writes nothing while it goes on");
+            require(owner.savePending() && std::filesystem::exists(path), "G2: letting go writes it");
+            std::filesystem::remove(path);
+            require(owner.savePending() && !std::filesystem::exists(path), "G2: and only once");
+            at.anchorX = 0.9;
+            owner.setSurfaceGeometryLater(UISurfaceKeys::kPanelMixer, at);
+        }
+        const UISurfaceStoreFile reopened(path);
+        require(reopened.surfaceGeometry(UISurfaceKeys::kPanelMixer).has_value() &&
+                    reopened.surfaceGeometry(UISurfaceKeys::kPanelMixer)->anchorX == 0.9,
+                "G2: closing the app mid-drag keeps the last place");
+        std::cout << "[PASS] G2 a drag is saved once\n";
+    }
+
     // --- L1. List preferences (V8-C14 favorites): absent vs empty, save on change, reload. ---
     {
         const auto path = (tempDir / "owner-lists.json").string();
