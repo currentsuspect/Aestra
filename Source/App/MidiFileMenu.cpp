@@ -18,25 +18,25 @@ void AestraApp::addImportExportMenu(AestraUI::NUIContextMenu& menu) {
     auto exportMenu = std::make_shared<AestraUI::NUIContextMenu>();
     // One way in for both: Aestra's own picker first, and its Browse… for a file somewhere unusual.
     const auto importFrom = [this](const char* title, Aestra::FilePicking::Kind kind, std::string filter,
-                                   std::function<void(const std::string&)> import) {
+                                   std::function<void(const std::string&)> bringIn) {
         // Import and export wait while a system window is open, as they did when they used it: an Open still pending
         // there could switch the project before this picker answers.
         if (systemPickerOpen()) {
             Aestra::Log::warning("Cannot import: a file picker is already open");
             return;
         }
-        const auto take = [this, import = std::move(import)](const std::string& path) { if (!path.empty() && m_content) import(path); };
+        const auto import = [this, bringIn = std::move(bringIn)](const std::string& path) { if (!path.empty() && m_content) bringIn(path); };
         // A system window opened since this sheet did (its Open could replace the project) wins: this import waits.
-        const auto takeHere = [this, take](const std::string& path) {
+        const auto importHere = [this, import](const std::string& path) {
             if (systemPickerOpen()) {
                 Aestra::Log::warning("Cannot import: a file picker is already open");
                 return;
             }
-            take(path);
+            import(path);
         };
-        Aestra::FilePickerRequest request{title, kind, "Import", {}, takeHere, {}, {}};
-        request.onBrowse = [this, title, filter = std::move(filter), take]() {
-            pickFileAsync([title, filter](Aestra::IPlatformUtils& utils) { return utils.openFileDialog(title, filter); }, take);
+        Aestra::FilePickerRequest request{title, kind, "Import", {}, importHere, {}, {}};
+        request.onBrowse = [this, title, filter = std::move(filter), import]() {
+            pickFileAsync([title, filter](Aestra::IPlatformUtils& utils) { return utils.openFileDialog(title, filter); }, import);
         };
         Aestra::InAppFilePicker::openOrBrowse(std::move(request));
     };
