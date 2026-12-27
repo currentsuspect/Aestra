@@ -71,7 +71,7 @@ public:
 
     // ---- render service -----------------------------------------------------
     /// Render one pending offset if there is one. Returns false when nothing was pending.
-    bool renderOnePending();
+    bool renderOnePending(const std::atomic<bool>* stop = nullptr);
 
 private:
     enum SlotState : uint8_t { Empty = 0, Pending, Rendering, Ready, Unsupported };

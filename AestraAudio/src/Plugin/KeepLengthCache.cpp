@@ -1,9 +1,9 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "Plugin/KeepLengthCache.h"
 
+#include "DSP/TimeStretch.h"
 #include "GarbageCollector.h"
 
-#include "signalsmith-stretch/signalsmith-stretch.h"
 
 #include <algorithm>
 #include <cmath>
@@ -72,7 +72,7 @@ private:
             // One render per cache per pass, so one sampler's backlog can't starve another.
             bool didWork = false;
             for (const auto& c : live) {
-                didWork = c->renderOnePending() || didWork;
+                didWork = c->renderOnePending(&m_stop) || didWork;
             }
             live.clear(); // drop references before sleeping
             if (didWork) continue;
@@ -87,14 +87,10 @@ private:
     std::condition_variable m_cv;
     std::vector<std::weak_ptr<KeepLengthCache>> m_caches;
     std::thread m_thread;
-    bool m_stop = false;
+    std::atomic<bool> m_stop{false}; // also read by the render under way, so closing the app does not wait for it
     bool m_woken = false;
 };
 
-// Stretch blocks of ~50 ms keep attacks tight; pitch accuracy is not at stake here because
-// the stretcher never transposes (the sampler's resampler applies the pitch).
-constexpr double STRETCH_BLOCK_SECONDS = 0.05;
-constexpr long STRETCH_SEED = 0x5eed; // fixed: the same project must render the same audio
 
 } // namespace
 
@@ -168,7 +164,7 @@ void KeepLengthCache::request(int semitones) noexcept {
     m_slots[slotIndex(semitones)].state.compare_exchange_strong(expected, Pending, std::memory_order_acq_rel);
 }
 
-bool KeepLengthCache::renderOnePending() {
+bool KeepLengthCache::renderOnePending(const std::atomic<bool>* stop) {
     for (size_t idx = 0; idx < m_slots.size(); ++idx) {
         uint8_t expected = Pending;
         if (!m_slots[idx].state.compare_exchange_strong(expected, Rendering, std::memory_order_acq_rel)) {
@@ -207,19 +203,14 @@ bool KeepLengthCache::renderOnePending() {
         const size_t frames = source->size() / 2;
         const double ratio = std::pow(2.0, semitones / 12.0);
         const size_t outFrames = static_cast<size_t>(std::llround(static_cast<double>(frames) * ratio));
-        std::vector<float> inL(frames), inR(frames), outL(outFrames), outR(outFrames);
+        std::vector<std::vector<float>> in(2, std::vector<float>(frames));
         for (size_t i = 0; i < frames; ++i) {
-            inL[i] = (*source)[i * 2];
-            inR[i] = (*source)[i * 2 + 1];
+            in[0][i] = (*source)[i * 2];
+            in[1][i] = (*source)[i * 2 + 1];
         }
-
-        signalsmith::stretch::SignalsmithStretch<float> stretch(STRETCH_SEED);
-        const int block = std::max(256, static_cast<int>(rate * STRETCH_BLOCK_SECONDS));
-        stretch.configure(2, block, block / 4);
-        const float* inputs[2] = {inL.data(), inR.data()};
-        float* outputs[2] = {outL.data(), outR.data()};
-        // Time only: transpose stays 1, frequencies pass through untouched.
-        if (!stretch.exact(inputs, static_cast<int>(frames), outputs, static_cast<int>(outFrames))) {
+        // Time only: the pitch is changed by the sampler, which plays this copy at the note's speed.
+        const auto out = stretchKeepingPitch(in, outFrames, rate, stop);
+        if (out.empty()) {
             finish(nullptr, Unsupported); // too short to stretch; the note plays resampled
             return true;
         }
@@ -227,9 +218,8 @@ bool KeepLengthCache::renderOnePending() {
         auto buffer = std::make_shared<Buffer>();
         buffer->interleaved.resize(outFrames * 2);
         for (size_t i = 0; i < outFrames; ++i) {
-            const float l = outL[i], r = outR[i];
-            buffer->interleaved[i * 2] = std::isfinite(l) ? l : 0.0f;
-            buffer->interleaved[i * 2 + 1] = std::isfinite(r) ? r : 0.0f;
+            buffer->interleaved[i * 2] = out[0][i];
+            buffer->interleaved[i * 2 + 1] = out[1][i];
         }
         finish(std::move(buffer), Ready);
         return true;
