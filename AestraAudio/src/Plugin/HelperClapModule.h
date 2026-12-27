@@ -609,8 +609,36 @@ struct ClapModule {
         applyClapGuiResize(*guiExt, plugin, width, height, resizeWindow);
     }
 
+    /// Play sends All Sound Off with the first notes, or just before them. Surge fades out for 256 samples after it and then
+    /// drops every note it has, the new ones too, so a note on the first beat was only a click. The plugin gets that time
+    /// first, unheard: everything up to the All Sound Off, then the block itself with the notes at their own time.
     bool process(const std::vector<float>& interleavedInput, uint32_t channels, uint32_t frames,
                  const std::vector<uint8_t>* midiData, size_t midiBytes, std::vector<float>& interleavedOutput) {
+        const size_t cut = midiData && midiBytes <= midiData->size() ? bytesOfSoundOff(*midiData, midiBytes) : 0;
+        if (cut == 0) return processBlock(interleavedInput, channels, frames, midiData, 0, midiBytes, interleavedOutput);
+        for (uint32_t done = 0; frames > 0 && done < kSilencingFrames; done += frames)
+            if (!processBlock(interleavedInput, channels, frames, midiData, 0, done == 0 ? cut : 0, interleavedOutput)) return false;
+        return processBlock(interleavedInput, channels, frames, midiData, cut, midiBytes, interleavedOutput);
+    }
+
+    static constexpr uint32_t kSilencingFrames = 256;
+
+    /// Where the last All Sound Off at the very start of a block ends, before any note starts. 0 without one.
+    static size_t bytesOfSoundOff(const std::vector<uint8_t>& midi, size_t bytes) {
+        size_t cut = 0;
+        for (size_t at = 0; at + 8 <= bytes; at += 8) {
+            uint32_t offset = 0;
+            std::memcpy(&offset, midi.data() + at, sizeof(offset));
+            const uint8_t* data = midi.data() + at + 5;
+            if ((data[0] & 0xF0) == 0x90 && data[2] > 0) return cut;
+            if (offset == 0 && (data[0] & 0xF0) == 0xB0 && data[1] == 120) cut = at + 8;
+        }
+        return cut;
+    }
+
+    bool processBlock(const std::vector<float>& interleavedInput, uint32_t channels, uint32_t frames,
+                      const std::vector<uint8_t>* midiData, size_t midiFrom, size_t midiBytes,
+                      std::vector<float>& interleavedOutput) {
         if (!active || !plugin || channels == 0 || channels > 2 || frames == 0 || frames > maxBlockSize) {
             return false;
         }
@@ -658,7 +686,7 @@ struct ClapModule {
         }
         for (const auto& event : paramEvents) noteEventOrder.push_back(&event.header);
         if (midiData && midiBytes <= midiData->size() && (midiBytes % 8) == 0) {
-            for (size_t offset = 0; offset < midiBytes && noteEventOrder.size() < kMaxNoteEventsPerBlock;
+            for (size_t offset = midiFrom; offset < midiBytes && noteEventOrder.size() < kMaxNoteEventsPerBlock;
                  offset += 8) {
                 const uint8_t size = (*midiData)[offset + 4];
                 if (size != 3) {
