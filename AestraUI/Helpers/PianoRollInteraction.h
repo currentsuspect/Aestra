@@ -122,6 +122,35 @@ inline std::array<bool, 128> pitchesUnderBeat(const std::vector<MidiNote>& notes
     return under;
 }
 
+/// Moves the selected notes in time as one: they stop together when the first reaches the start, so none lands on another.
+/// False when nothing moved.
+inline bool nudgeSelectedNotes(std::vector<MidiNote>& notes, double beats) {
+    double first = std::numeric_limits<double>::max();
+    for (const auto& n : notes)
+        if (n.selected && !n.isDeleted) first = std::min(first, n.startBeat);
+    if (first == std::numeric_limits<double>::max()) return false;
+    beats = std::max(beats, -std::max(0.0, first));
+    if (beats == 0.0) return false;
+    for (auto& n : notes)
+        if (n.selected && !n.isDeleted) n.startBeat = std::max(0.0, n.startBeat + beats);
+    return true;
+}
+
+/// Moves the selected notes in pitch as one: @p next gives a note's new pitch. When one of them has nowhere to go, all stay.
+template <typename Next>
+bool transposeSelectedNotes(std::vector<MidiNote>& notes, Next next) {
+    bool any = false;
+    for (const auto& n : notes) {
+        if (!n.selected || n.isDeleted) continue;
+        const int pitch = next(n.pitch);
+        if (pitch == n.pitch || pitch < 0 || pitch > 127) return false;
+        any = true;
+    }
+    for (auto& n : notes)
+        if (n.selected && !n.isDeleted) n.pitch = next(n.pitch);
+    return any;
+}
+
 inline bool isNoteActive(const MidiNote& note) {
     return !note.isDeleted;
 }
