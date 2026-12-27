@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "FileBrowserInternal.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 #include "FileBrowserLayout.h"
 #include "../Core/WorkspaceFocus.h"
 #include "../AestraUI/Graphics/NUIDepth.h"
@@ -148,46 +149,33 @@ FileBrowser::FileBrowser()
     searchInput_->setBorderWidth(1.0f);
 
     m_searchIcon = std::make_shared<NUIIcon>();
-    // Search icon (magnifier), split across literals to respect the column limit
-    const char* searchSvg =
-        R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.4 3.2a7.2 7.2 0 1 0 4.55 12.78l4.03 )"
-        R"(4.03 1.7-1.7-4.03-4.03A7.2 7.2 0 0 0 10.4 3.2Zm0 2.4a4.8 4.8 0 1 1 0 9.6 4.8 4.8 )"
-        R"(0 0 1 0-9.6Z"/></svg>)";
-    m_searchIcon->loadSVG(searchSvg);
+    m_searchIcon->loadSVG(Icons::kSearch);
     m_searchIcon->setIconSize(15.0f, 15.0f);
     m_searchIcon->setColor(themeManager.getColor("textSecondary").withAlpha(0.72f));
 
-    // Design Spec, browser rows (locked): 14px line glyphs on a 14-unit grid, square joins, one stroke weight;
-    // the row colours them (renderFileList). The glyph says what the file is, in the fewest strokes:
-    // a page with a waveform = uncompressed audio (wav, aiff), a disc = lossless (flac), a page with a note =
-    // compressed audio (mp3, ogg, m4a), a bare page = anything else.
-    const auto lineIcon = [](const char* paths) {
-        auto icon = std::make_shared<NUIIcon>();
-        icon->loadSVG(std::string(R"(<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.15" )"
-                                  R"(stroke-linejoin="miter">)") + paths + "</svg>");
+    // 14px glyphs from the app's one family (NUIAppIcons.h); the row colours them (renderFileList). A page with a hit =
+    // uncompressed audio (wav, aiff), a disc = lossless (flac), a page with a note = compressed audio (mp3, ogg, m4a),
+    // a page with bars = MIDI, a bare page = anything else. Project: the Aestra mark.
+    const auto fileIcon = [](const char* svg) {
+        auto icon = std::make_shared<NUIIcon>(svg);
         icon->setIconSize(14, 14);
         return icon;
     };
-    folderIcon_ = lineIcon(R"(<path d="M1.5 3h4L7 4.5h5.5v7h-11z"/>)");
-    folderOpenIcon_ = lineIcon(R"(<path d="M1.5 11.5V3h4L7 4.5h4.5V6"/><path d="M1.5 11.5L3.3 6h9.2l-1.8 5.5z"/>)");
-    const char* page = R"(<path d="M3 1.5h5.5L11 4v8.5H3z"/><path d="M8.5 1.5V4H11"/>)";
-    const std::string waveformPage = std::string(page) + R"(<path d="M4.4 8.6c.6-2 1.2-2 1.7 0s1.1 2 1.7 0 1.1-2 1.7 0"/>)";
-    const std::string notePage = std::string(page) + R"(<circle cx="6" cy="10" r="1.2"/><path d="M7.2 10V6"/>)";
-    const std::string disc = R"(<circle cx="7" cy="7" r="5.5"/><circle cx="7" cy="7" r="1.5"/>)";
-    audioFileIcon_ = lineIcon(waveformPage.c_str());
-    wavFileIcon_ = lineIcon(waveformPage.c_str());
-    flacFileIcon_ = lineIcon(disc.c_str());
-    mp3FileIcon_ = lineIcon(notePage.c_str());
-    oggFileIcon_ = lineIcon(notePage.c_str());
-    musicFileIcon_ = lineIcon(notePage.c_str());
-    unknownFileIcon_ = lineIcon(page);
-    // MIDI: note bars on the page (no waveform: MIDI carries no audio). Project: the Aestra mark.
-    midiFileIcon_ = lineIcon(R"(<path d="M3 1.5h5.5L11 4v8.5H3z"/><path d="M4.5 7h2.5M6 9h3M4.5 11h2"/>)");
+    folderIcon_ = fileIcon(Icons::kFolder);
+    folderOpenIcon_ = fileIcon(Icons::kFolderOpen);
+    audioFileIcon_ = fileIcon(Icons::kFileAudio);
+    wavFileIcon_ = fileIcon(Icons::kFileAudio);
+    flacFileIcon_ = fileIcon(Icons::kDisc);
+    mp3FileIcon_ = fileIcon(Icons::kFileNote);
+    oggFileIcon_ = fileIcon(Icons::kFileNote);
+    musicFileIcon_ = fileIcon(Icons::kFileNote);
+    unknownFileIcon_ = fileIcon(Icons::kFileBare);
+    midiFileIcon_ = fileIcon(Icons::kFileMidi);
     projectFileIcon_ = std::make_shared<NUIIcon>(Glyphs::kAestraMark); projectFileIcon_->setIconSize(14, 14);
 
     // Chevron Right (Collapsed)
     chevronIcon_ = std::make_shared<NUIIcon>();
-    const char* chevronSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.3 5.4 16 12l-6.7 6.6-1.7-1.7 4.9-4.9-4.9-4.9z"/></svg>)";
+    const char* chevronSvg = Icons::kChevronRight;
     chevronIcon_->loadSVG(chevronSvg);
     chevronIcon_->setIconSize(16, 16);
     chevronIcon_->setColor(themeManager.getColor("textSecondary"));

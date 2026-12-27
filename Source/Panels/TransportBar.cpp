@@ -5,6 +5,7 @@
  */
 
 #include "TransportBar.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 
 #include "../AestraCore/include/AestraLog.h"
 #include "../AestraCore/include/AestraUnifiedProfiler.h"
@@ -155,18 +156,10 @@ float metronomePoseAngle(int pose) {
 
 std::string metronomeSvgForAngle(float angleDegrees) {
     char rot[48];
-    std::snprintf(rot, sizeof(rot), "rotate(%.1f 12 18.6)", angleDegrees);
-    const std::string r(rot);
-    return std::string(R"SVG(<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">)SVG") +
-           R"SVG(<defs><mask id="arm"><rect width="24" height="24" fill="#fff"/>)SVG" +
-           R"SVG(<g transform=")SVG" + r + R"SVG(">)SVG" +
-           R"SVG(<path d="M12 18.6 V3.4" stroke="#000" stroke-width="3" stroke-linecap="round"/>)SVG" +
-           R"SVG(<rect x="9.7" y="6.9" width="4.6" height="4" rx="1" fill="#000"/></g></mask></defs>)SVG" +
-           R"SVG(<g mask="url(#arm)"><path fill="currentColor" d="M9.1 4.2 H14.9 L19.4 19.4 H4.6 Z"/>)SVG" +
-           R"SVG(<rect x="3.8" y="19.2" width="16.4" height="2.2" rx="1.1" fill="currentColor"/></g>)SVG" +
-           R"SVG(<g transform=")SVG" + r + R"SVG(">)SVG" +
-           R"SVG(<path d="M12 18.6 V3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>)SVG" +
-           R"SVG(<rect x="10.4" y="7.6" width="3.2" height="2.6" rx="0.6" fill="currentColor"/></g></svg>)SVG";
+    std::snprintf(rot, sizeof(rot), "rotate(%.1f 12 16)", angleDegrees);
+    return std::string(R"SVG(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">)SVG") +
+           R"SVG(<path d="M9.2 4H14.8L18.5 20H5.5Z"/><path d="M6.4 16H17.6"/><g transform=")SVG" + rot +
+           R"SVG("><path d="M12 16V3.6"/><path d="M10.4 6.4H13.6V9.4H10.4Z" fill="currentColor" stroke="none"/></g></svg>)SVG";
 }
 
 /** Pose for a transport beat position. The click sounds on each beat, so the
@@ -240,32 +233,20 @@ TransportBar::TransportBar()
 }
 
 void TransportBar::createIcons() {
-    // Play icon (Rounded Triangle) - Electric Purple
-    const char* playSvg = R"(
-        <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M8 6.82v10.36c0 .79.87 1.27 1.54.84l8.14-5.18c.62-.39.62-1.29 0-1.69L9.54 5.98C8.87 5.55 8 6.03 8 6.82z"/>
-        </svg>
-    )";
+    // Play
+    const char* playSvg = AestraUI::Icons::kPlay;
     m_playIcon = std::make_shared<AestraUI::NUIIcon>(playSvg);
     m_playIcon->setIconSize(AestraUI::NUIIconSize::Medium);
     m_playIcon->setColorFromTheme("primary");  // Use primary theme color
     
-    // Pause icon (Thicker Bars)
-    const char* pauseSvg = R"(
-        <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M8 19c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2s-2 .9-2 2v10c0 1.1.9 2 2 2zm6-12v10c0 1.1.9 2 2 2s2-.9 2-2V7c0-1.1-.9-2-2-2s-2 .9-2 2z"/>
-        </svg>
-    )";
+    // Pause
+    const char* pauseSvg = AestraUI::Icons::kPause;
     m_pauseIcon = std::make_shared<AestraUI::NUIIcon>(pauseSvg);
     m_pauseIcon->setIconSize(AestraUI::NUIIconSize::Medium);
     m_pauseIcon->setColorFromTheme("primary");
     
-    // Stop icon (Rounded Square)
-    const char* stopSvg = R"(
-        <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M8 6h8c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2H8c-1.1 0-2-.9-2-2V8c0-1.1.9-2 2-2z"/>
-        </svg>
-    )";
+    // Stop
+    const char* stopSvg = AestraUI::Icons::kStop;
     m_stopIcon = std::make_shared<AestraUI::NUIIcon>(stopSvg);
     m_stopIcon->setIconSize(AestraUI::NUIIconSize::Medium);
     m_stopIcon->setColorFromTheme("primary");
@@ -274,64 +255,25 @@ void TransportBar::createIcons() {
     // Shrunk from r=9 (18px, ~4× the visual area of Play/Stop) to a 12px
     // footprint that matches the Stop square, so the transport controls read
     // as one intentionally-weighted set rather than a dominant red dot.
-    const char* recordSvg = R"(
-        <svg viewBox="0 0 24 24" fill="currentColor">
-            <circle cx="12" cy="12" r="6"/>
-        </svg>
-    )";
+    const char* recordSvg = AestraUI::Icons::kRecord;
     m_recordIcon = std::make_shared<AestraUI::NUIIcon>(recordSvg);
     m_recordIcon->setIconSize(AestraUI::NUIIconSize::Medium);
     m_recordIcon->setColorFromTheme("recording");  // capture colour; the glyph is repainted each frame
 
     // Mixer icon (Stylized Sliders)
-    const char* mixerSvg = R"(
-        <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M5 15h2v4H5v-4zm0-10h2v8H5V5zm6 12h2v2h-2v-2zm0-12h2v10h-2V5zm6 8h2v6h-2v-6zm0-8h2v6h-2V5z"/>
-        </svg>
-    )";
+    const char* mixerSvg = AestraUI::Icons::kMixer;
     m_mixerIcon = std::make_shared<AestraUI::NUIIcon>(mixerSvg);
     m_mixerIcon->setIconSize(AestraUI::NUIIconSize::Medium);
     m_mixerIcon->setColorFromTheme("textSecondary");
 
-    // Arsenal step sequencer icon.
-    //
-    // The previous glyph was three "channel strips" — a pad plus a long lane bar
-    // per row — which reads as a list or a set of sliders, not as steps (spec 2
-    // §10). A step sequencer is steps: equal cells in a grid, some lit, some not.
-    //
-    // Drawn as ONE solid card with the unlit steps punched out of it
-    // (fill-rule="evenodd"), per the icon house rules: loose cells read as
-    // confetti at 16px, whereas a solid silhouette with holes keeps its outline.
-    // The holes are a deliberately uneven 4x3 pattern so it reads as a rhythm
-    // rather than as a checkerboard or an "apps" grid, and no two holes touch, so
-    // none of them cancel back to fill.
-    const char* sequencerSvg = R"(
-        <svg viewBox="0 0 24 24" fill="currentColor">
-            <rect x="2.4" y="6.0" width="3.6" height="5.1" rx="1.2"/>
-            <rect x="7.6" y="6.0" width="3.6" height="5.1" rx="1.2"/>
-            <rect x="12.8" y="6.0" width="3.6" height="5.1" rx="1.2"/>
-            <rect x="18.0" y="6.0" width="3.6" height="5.1" rx="1.2"/>
-            <rect x="2.4" y="12.9" width="3.6" height="5.1" rx="1.2"/>
-            <rect x="7.6" y="12.9" width="3.6" height="5.1" rx="1.2"/>
-            <rect x="12.8" y="12.9" width="3.6" height="5.1" rx="1.2"/>
-            <rect x="18.0" y="12.9" width="3.6" height="5.1" rx="1.2"/>        </svg>
-    )";
+    // Arsenal: steps, some lit.
+    const char* sequencerSvg = AestraUI::Icons::kArsenal;
     m_sequencerIcon = std::make_shared<AestraUI::NUIIcon>(sequencerSvg);
     m_sequencerIcon->setIconSize(AestraUI::NUIIconSize::Medium);
     m_sequencerIcon->setColorFromTheme("textSecondary");
 
-    // Piano Roll icon (MIDI Grid + Vertical Keys)
-    // A literal piano keyboard. This control carries no label, so the glyph has
-    // to be self-evident — the old version was an abstract pane with note
-    // blocks, which at 16px read as a generic panel. Kept to three white keys
-    // and two chunky black keys: a full octave turns into a barcode at this
-    // size, and the black keys need to out-weigh the key dividers to register
-    // as black keys rather than more lines.
-    const char* pianoRollSvg = R"(
-        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path fill="currentColor" fill-rule="evenodd" d="M3 6 H21 V18 H3 Z M7.7 6 H10.3 V13 H7.7 Z M13.7 6 H16.3 V13 H13.7 Z M8.55 13 H9.45 V18 H8.55 Z M14.55 13 H15.45 V18 H14.55 Z"/>
-        </svg>
-    )";
+    // Piano Roll: a keyboard, two black keys.
+    const char* pianoRollSvg = AestraUI::Icons::kPianoRoll;
     m_pianoRollIcon = std::make_shared<AestraUI::NUIIcon>(pianoRollSvg);
     m_pianoRollIcon->setIconSize(AestraUI::NUIIconSize::Medium);
     m_pianoRollIcon->setColorFromTheme("textSecondary");
@@ -353,24 +295,13 @@ void TransportBar::createIcons() {
     // Three swelling beats — a count-in building to the downbeat. Shapes only:
     // the SVG renderer ignores <text>, so the previous version's "3" never drew
     // and all that survived was a row of dots stuck at the top of the viewBox.
-    const char* countInSvg = R"(
-        <svg viewBox="0 0 24 24" fill="currentColor">
-            <circle cx="5" cy="12" r="1.3"/>
-            <circle cx="12" cy="12" r="1.9"/>
-            <circle cx="19" cy="12" r="2.6"/>
-        </svg>
-    )";
+    const char* countInSvg = AestraUI::Icons::kCountIn;
     m_countInIcon = std::make_shared<AestraUI::NUIIcon>(countInSvg);
     m_countInIcon->setIconSize(AestraUI::NUIIconSize::Medium);
     m_countInIcon->setColorFromTheme("textSecondary");
 
     // Loop Record icon (Ouroboros / Cycle arrow with Dot)
-    const char* loopRecordSvg = R"(
-        <svg viewBox="0 0 24 24" fill="currentColor">
-             <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
-             <circle cx="12" cy="12" r="3"/>
-        </svg>
-    )";
+    const char* loopRecordSvg = AestraUI::Icons::kLoopRecord;
     m_loopRecordIcon = std::make_shared<AestraUI::NUIIcon>(loopRecordSvg);
     m_loopRecordIcon->setIconSize(AestraUI::NUIIconSize::Medium);
     m_loopRecordIcon->setColorFromTheme("textSecondary");

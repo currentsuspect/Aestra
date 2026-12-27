@@ -2,6 +2,7 @@
 // TrackManagerUI — toolbar, tools, and tool cursors.
 // Split out of the former monolithic TrackManagerUI.cpp — bodies moved verbatim.
 #include "../AestraUI/Graphics/NUIDepth.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 #include "TrackManagerUI.h"
 
 #include "../AestraCore/include/AestraLog.h"
@@ -59,7 +60,7 @@ void TrackManagerUI::createToolIcons() {
     // Solid arrow. The old one filled grey and outlined it in a 0.5px darker
     // grey that could never resolve at toolbar size.
     const char* selectSvg =
-        R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2.8 L6 19.4 L10.3 15.2 L13.2 21.5 L16 20.2 L13.1 14 L18.9 14 Z"/></svg>)";
+        AestraUI::Icons::kSelect;
     m_selectToolIcon = std::make_shared<AestraUI::NUIIcon>(selectSvg);
 
     // === SPLIT TOOL ICON ===
@@ -67,32 +68,32 @@ void TrackManagerUI::createToolIcons() {
     // glyph was two rings and a grey X that read as scissors at best and as
     // nothing at 16px.
     const char* splitSvg =
-        R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2.4" y="5.6" width="8" height="12.8" rx="1.6"/><rect x="13.6" y="5.6" width="8" height="12.8" rx="1.6"/><rect x="11.3" y="2.6" width="1.4" height="18.8" rx="0.7"/></svg>)";
+        AestraUI::Icons::kSplit;
     m_splitToolIcon = std::make_shared<AestraUI::NUIIcon>(splitSvg);
 
     // === MULTI-SELECT TOOL ICON ===
     // Corner brackets rather than a dashed outline: a 3,2 dash pattern turns to
     // mush once the icon is scaled down to toolbar size.
     const char* multiSelectSvg =
-        R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7v2.1H5.1V10H3V3zm11 0h7v7h-2.1V5.1H14V3zM3 14h2.1v4.9H10V21H3v-7zm15.9 0H21v7h-7v-2.1h4.9V14z"/></svg>)";
+        AestraUI::Icons::kSelectBox;
     m_multiSelectToolIcon = std::make_shared<AestraUI::NUIIcon>(multiSelectSvg);
 
     // === PAINT/DRAW TOOL ICON ===
     // A pencil: you draw clips in with it. The Material paintbrush it replaces
     // was the stock glyph every web app ships, and read as "styling", not "draw".
     const char* paintSvg =
-        R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M15.9 3.1A1.9 1.9 0 0 1 18.6 3.1L20.9 5.4A1.9 1.9 0 0 1 20.9 8.1L9.1 19.9 3.4 20.6 4.1 14.9Z M14.5 6.7L17.3 9.5 18.2 8.6 15.4 5.8Z"/></svg>)";
+        AestraUI::Icons::kDraw;
     m_paintToolIcon = std::make_shared<AestraUI::NUIIcon>(paintSvg);
 
     // === MUTE TOOL ICON ===
     // A speaker with a cross: the clip goes quiet. Solid, like the other tool glyphs.
     const char* muteSvg =
-        R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.6 9.4v5.2h3.7l4.6 4V5.4l-4.6 4z"/><path d="M14.3 9.2l1.4-1.4 2.4 2.4 2.4-2.4 1.4 1.4-2.4 2.4 2.4 2.4-1.4 1.4-2.4-2.4-2.4 2.4-1.4-1.4 2.4-2.4z"/></svg>)";
+        AestraUI::Icons::kMute;
     m_muteToolIcon = std::make_shared<AestraUI::NUIIcon>(muteSvg);
 
     // === MENU ICON (Hamburger) ===
     const char* menuSvg =
-        R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>)";
+        AestraUI::Icons::kList;
     m_menuIcon = std::make_shared<AestraUI::NUIIcon>(menuSvg);
 
     if (!m_addTrackBtn) {
