@@ -598,11 +598,11 @@ bool AuditionHub::onMouseEvent(const NUIMouseEvent& event) {
 
     if (event.type == NUIMouseEventType::Move) {
         if (f.player.contains(p)) {
-            showHints(event, {{f.transportPrev, "Previous"},
+            showHints(event, {{f.toggleA, "A\nYour mix"}, // the order a click looks in: a narrow player lays Next over A
+                              {f.toggleB, "B\nThe reference, to compare your mix with"},
+                              {f.transportPrev, "Previous"},
                               {f.transportPlay, "Play or pause"},
                               {f.transportNext, "Next"},
-                              {f.toggleA, "A\nYour mix"},
-                              {f.toggleB, "B\nThe reference, to compare your mix with"},
                               {f.listenOn, "Listen on\nHear it as it sounds on other speakers"},
                               {NUIRect(f.seek.x, f.seek.y - 6.0f, f.seek.width, f.seek.height + 12.0f), "Click to jump there"}});
         } else {

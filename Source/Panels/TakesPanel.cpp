@@ -1100,14 +1100,14 @@ bool TakesPanel::onMouseEvent(const NUIMouseEvent& event) {
 
     if (event.type == NUIMouseEventType::Move) {
         std::vector<Hint> hints{{layout.saveButton, "Save version\nKeeps the song as it is now, so you can come back to it"},
-                                {layout.branchButton, "Try an alt\nA copy to experiment on; this one stays as it is"}};
+                                {layout.branchButton, "Try an alt\nSaves, then gives you a copy to experiment on"}};
         if (layout.dock.contains(event.position)) {
             const auto what = [](const std::string& id) -> const char* {
                 if (id == "save") return "Save version\nKeeps the song as it is now, so you can come back to it";
                 if (id == "newbranch") return "Save as an alt\nSaves your changes beside this version, not on top of it";
                 if (id == "bounce") return "Bounce\nMakes an audio file of this version, to hear without opening it";
                 if (id == "open") return "Open\nSwitches the song to this version";
-                if (id == "branch") return "Try an alt\nA copy to experiment on; this one stays as it is";
+                if (id == "branch") return "Try an alt\nSaves, then gives you a copy to experiment on";
                 if (id == "bringover") return "Bring over\nPicks parts of this version to add to the open one";
                 if (id == "rename") return "Rename";
                 if (id == "delete") return "Delete this version";

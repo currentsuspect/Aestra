@@ -458,7 +458,7 @@ bool FilePreviewPanel::onMouseEvent(const NUIMouseEvent& event) {
                       {autoPlayBounds_, "Auto play\nPlays a sound as soon as you pick it"},
                       {followBounds_, "Follow tempo\nPlays loops at the song's speed"},
                       {addBounds_, "Add\nPuts this sound in the song"},
-                      {scrubberBounds_, "Click to play from there"}});
+                      {duration_ > 0.0 ? scrubberBounds_ : NUIRect{}, "Click to play from there"}});
 
     auto seekFromPosition = [&](const NUIPoint& pos) {
         if (duration_ <= 0.0 || scrubberBounds_.width <= 0.0f) return;

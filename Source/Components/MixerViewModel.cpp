@@ -873,17 +873,20 @@ void MixerViewModel::setSendLevel(uint32_t channelId, uint64_t sendId, float lin
     }
 }
 
-void MixerViewModel::settleDrags() {
+void MixerViewModel::settleDrags(bool goOn) {
     if (const auto drag = m_sendDrag) {
         float level = drag->startGain;
         if (const auto* ch = getChannelById(drag->channelId))
             for (const auto& send : ch->sends)
                 if (send.sendId == drag->sendId) level = send.gain;
         setSendLevel(drag->channelId, drag->sendId, level);
+        if (goOn) previewSendLevel(drag->channelId, drag->sendId, level);
     }
     if (const auto drag = m_faderDrag) {
         const auto* ch = getChannelById(drag->channelId);
-        setFader(drag->channelId, ch ? ch->faderGainDb : 0.0f); // a strip that has gone only drops the drag
+        const float db = ch ? ch->faderGainDb : 0.0f;
+        setFader(drag->channelId, db); // a strip that has gone only drops the drag
+        if (goOn) previewFader(drag->channelId, db);
     }
 }
 

@@ -732,6 +732,7 @@ bool PianoRollView::onKeyEvent(const NUIKeyEvent& event) {
     }
     // Muse (FD-63 Quiet): with ideas ready, Tab shows the first, Tab again keeps it (one undo step), Shift+Tab shows
     // the next, Esc drops them. Nothing lands in the pattern until it is kept.
+    if (m_notes->editingProperties() && m_notes->onKeyEvent(event)) return true;
     if (event.pressed && event.keyCode == NUIKeyCode::Tab && !m_ideas.empty() && getMuseMode() != MuseMode::Off) {
         if (event.modifiers & NUIModifiers::Shift) previewIdea(m_previewIdea < 0 ? 0 : m_previewIdea + 1);
         else if (m_previewIdea < 0) previewIdea(0);
@@ -750,6 +751,7 @@ bool PianoRollView::onKeyEvent(const NUIKeyEvent& event) {
             m_zoneStriped = false;
             applyLoopZone(m_loopZone, false); // the loop goes on
         } else {
+            m_zoneBeforeDraw.reset(); // a drag still held must not bring it back
             applyLoopZone(std::nullopt, true);
         }
         return true;

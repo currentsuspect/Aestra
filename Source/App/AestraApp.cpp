@@ -600,7 +600,7 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer
         // hop (sampler below), not here on the autosave worker: edits that
         // land during capture would otherwise serialize mixed-time.
         auto sampler = [this]() -> std::pair<double, double> {
-            if (m_content) m_content->settleDrags(); // the model thread: a level still being dragged is saved as an edit
+            // A level still being dragged is in the copy as it is heard. It is not an edit yet: that would end the redo list.
             const double tempo = projectTempo();
             const double playhead =
                 (m_content && m_content->getTrackManager()) ? m_content->getTrackManager()->getPosition() : 0.0;
@@ -2458,7 +2458,7 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
         return false;
     }
 
-    m_content->settleDrags();
+    m_content->settleDrags(true, true);
     const double tempo = projectTempo();
     const double playhead = m_content->getTrackManager()->getPosition();
     const auto uiState = captureUIState();
