@@ -487,6 +487,7 @@ void testAltClickOpensAGhostNote() {
     check(layer.getNotes().empty(), "and writes no note");
     click(64, 2.5, NUIModifiers::Alt);
     check(opened.size() == 1, "a pattern that is not shown cannot be opened by accident");
+    layer.setNotes({}); // that click wrote a note, as Alt+click on an empty cell always did
     layer.setShowOtherPatterns(true);
     click(64, 2.5, NUIModifiers::Alt);
     check(opened.size() == 2 && opened[1].first == 9 && opened[1].second == 4, "with other patterns shown, theirs open too");
