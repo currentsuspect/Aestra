@@ -15,6 +15,7 @@
 #include <atomic>
 #include <cctype>
 #include <cmath>
+#include <filesystem>
 #include <limits>
 #include <iomanip>
 #include <optional>
@@ -59,6 +60,23 @@ UnitGroup unitGroupForType(UnitType type) {
     }
 }
 
+
+/// A row that holds a sample is a sampler row. One that held a plugin kept its Instrument type, so it had no sound strip
+/// to flick through the folder with.
+void becomeSamplerRow(UnitInfo& unit) {
+    if (unit.type != UnitType::Instrument || unit.audioClipPath.empty()) return;
+    if (unit.group == unitGroupForType(unit.type))
+        unit.group = unitGroupForSample(UnitType::Sampler, std::filesystem::path(unit.audioClipPath).stem().string());
+    unit.type = UnitType::Sampler;
+}
+
+/// The same for a sample arriving now: a kit folder or set still on the row belongs to the sound before the plugin.
+void sampleArrivedOnRow(UnitInfo& unit) {
+    if (unit.type != UnitType::Instrument || unit.audioClipPath.empty()) return;
+    unit.soundFolder.clear();
+    unit.soundSet.clear();
+    becomeSamplerRow(unit);
+}
 
 void applySamplerDefaultsForUnitType(const UnitInfo& unit) {
     auto sampler = std::dynamic_pointer_cast<Plugins::SamplerPlugin>(unit.plugin);
@@ -713,6 +731,7 @@ void UnitManager::setUnitAudioClip(UnitID id, const std::string& path) {
         if (sampler->loadSample(path)) {
             u->pluginState = sampler->saveState();
         }
+        sampleArrivedOnRow(*u);
     }
     publishSnapshot();
 }
@@ -767,6 +786,7 @@ bool UnitManager::setUnitAudioClipFromDecoded(UnitID id, const std::string& path
         loaded = sampler->loadSampleData(path, std::move(decodedData), sampleRate, numChannels);
         if (loaded) {
             u->pluginState = sampler->saveState();
+            sampleArrivedOnRow(*u);
         }
     }
 
@@ -1120,6 +1140,7 @@ void UnitManager::loadFromJSON(const JSON& json) {
         if (!hasStoredGroup || unit.group == UnitGroup::Unknown) unit.group = unitGroupForType(unit.type);
 
         unit.pluginId = ju.has("pluginId") ? ju["pluginId"].asString() : std::string{};
+        if (unit.pluginId == BuiltInPlugins::samplerInfo().id) becomeSamplerRow(unit); // saved before a sample changed the type
         if (ju.has("pluginStateHex") && ju["pluginStateHex"].isString()) {
             unit.pluginState = hexToBytes(ju["pluginStateHex"].asString());
         }
