@@ -16,12 +16,5 @@
 3089 Source/Components/FileBrowser.cpp
 3041 Source/Components/TrackUIComponent.cpp
 4757 Source/Core/AestraContent.cpp
-||||||| 289a56f10
-1864 AestraUI/Widgets/PianoRollNoteLayer.cpp
-1942 AestraUI/Widgets/UnitRow.cpp
-2921 Source/App/AestraApp.cpp
-3089 Source/Components/FileBrowser.cpp
-3041 Source/Components/TrackUIComponent.cpp
-4757 Source/Core/AestraContent.cpp
 3076 Source/Core/ProjectSerializer.cpp
 1609 Source/Panels/ArsenalPanel.cpp
