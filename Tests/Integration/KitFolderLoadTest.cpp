@@ -205,6 +205,47 @@ int main() {
               "the old sample comes back with its envelope");
     }
 
+    std::cout << "A sound dropped on a plugin's row can be flicked through its folder, like any other sound\n";
+    {
+        namespace A = Aestra::Audio;
+        A::UnitManager units;
+        const auto sound = (kit / "Snare 2.wav").string();
+        const auto onPlugin = [&] {
+            const auto id = units.createUnit("Lead", A::UnitType::Instrument);
+            auto synth = A::PluginManager::getInstance().createInstanceById(A::BuiltInPlugins::driftInfo().id);
+            synth->initialize(48000.0, 512);
+            units.attachPlugin(id, A::BuiltInPlugins::driftInfo().id, synth);
+            return id;
+        };
+        const auto id = onPlugin();
+        units.setUnitSoundFolder(id, "/an/old/kit");
+        A::LoadSampleCommand cmd(units, id, sound);
+        cmd.execute();
+        check(units.getUnitType(id) == A::UnitType::Sampler, "the row is a sampler row, so it has the sound strip");
+        check(units.getUnit(id)->group == A::UnitGroup::Drums, "and it is grouped by what the sound is");
+        check(units.getUnit(id)->soundFolder.empty(), "the arrows walk the dropped sound's folder, not an older kit");
+        cmd.undo();
+        check(units.getUnitType(id) == A::UnitType::Instrument && units.getUnit(id)->group == A::UnitGroup::Synth &&
+                  units.getUnit(id)->soundFolder == "/an/old/kit",
+              "undo makes it the plugin's row again");
+        cmd.redo();
+        check(units.getUnitType(id) == A::UnitType::Sampler, "redo makes it a sampler row again");
+
+        const auto dropped = onPlugin(); // the way the app loads a dropped sound: decoded first
+        check(units.setUnitAudioClipFromDecoded(dropped, sound, std::vector<float>(4800, 0.1f), 48000, 1, {}, 0.1),
+              "a decoded sound loads");
+        check(units.getUnitType(dropped) == A::UnitType::Sampler, "and that row is a sampler row too");
+
+        units.setUnitType(dropped, A::UnitType::Instrument); // what a song saved before this holds
+        A::UnitManager reopened;
+        reopened.loadFromJSON(units.saveToJSON());
+        check(reopened.getUnitType(dropped) == A::UnitType::Sampler, "a song saved before this opens with it as one");
+        const auto synthRow = onPlugin();
+        A::UnitManager again;
+        again.loadFromJSON(units.saveToJSON());
+        check(again.getUnitType(synthRow) == A::UnitType::Instrument, "a plugin's row stays a plugin's row");
+    }
+
     if (g_failures) {
         std::cout << g_failures << " check(s) failed\n";
         return 1;
