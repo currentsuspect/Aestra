@@ -175,6 +175,7 @@ PatternBrowserPanel::PatternBrowserPanel(TrackManager* trackManager)
     
     // Create icon-based buttons
     m_createButton = std::make_shared<AestraUI::NUIButton>("");
+    m_createButton->setTooltip("New pattern");
     m_createButton->setOnClick([this]() {
         if (m_trackManager) {
             MidiPayload payload;
@@ -187,6 +188,7 @@ PatternBrowserPanel::PatternBrowserPanel(TrackManager* trackManager)
     addChild(m_createButton);
     
     m_duplicateButton = std::make_shared<AestraUI::NUIButton>("");
+    m_duplicateButton->setTooltip("Duplicate pattern");
     m_duplicateButton->setOnClick([this]() {
         if (m_trackManager && m_selectedPatternId.isValid()) {
             auto id = m_trackManager->getPatternManager().clonePattern(m_selectedPatternId);
@@ -198,6 +200,7 @@ PatternBrowserPanel::PatternBrowserPanel(TrackManager* trackManager)
     addChild(m_duplicateButton);
     
     m_deleteButton = std::make_shared<AestraUI::NUIButton>("");
+    m_deleteButton->setTooltip("Delete pattern");
     m_deleteButton->setOnClick([this]() {
         if (m_trackManager && m_selectedPatternId.isValid()) {
              // Safety Check: Is it used?

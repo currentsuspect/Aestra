@@ -105,6 +105,9 @@ bool UIMixerFooter::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible() || !isEnabled())
         return false;
     const auto b = getBounds();
+    const float gainW = m_compact ? b.width : b.width * 0.5f;
+    showHints(event, {{{b.x, b.y, gainW, b.height}, "Gain\nDouble-click to type it"},
+                      {{b.x + gainW, b.y, b.width - gainW, b.height}, "Peak\nThe loudest so far. Click to start again"}});
     if (!(event.pressed && event.button == NUIMouseButton::Left) || !b.contains(event.position))
         return false;
     // The right half is the peak (a click resets it); the left half is the gain (a double-click types it). A Narrow

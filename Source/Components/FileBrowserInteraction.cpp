@@ -162,6 +162,12 @@ bool FileBrowser::handleChromeMouse(const NUIMouseEvent& event, const BrowserLay
                  browserLayout.searchActionButton.contains(event.position))
             newChromeAction = ChromeAction::ClearSearch;
     }
+    showHints(event, {{newChromeAction == ChromeAction::Back ? browserLayout.backButton : NUIRect{}, "Back"},
+                      {newChromeAction == ChromeAction::Forward ? browserLayout.forwardButton : NUIRect{}, "Forward"},
+                      {newChromeAction == ChromeAction::Up ? browserLayout.upButton : NUIRect{}, "Up one folder"},
+                      {newChromeAction == ChromeAction::Filter ? browserLayout.filterButton : NUIRect{}, "Filter the list"},
+                      {newChromeAction == ChromeAction::Sort ? browserLayout.sortButton : NUIRect{}, "Sort the list"},
+                      {newChromeAction == ChromeAction::ClearSearch ? browserLayout.searchActionButton : NUIRect{}, "Clear the search"}});
     if (newChromeAction != hoveredChromeAction_) {
         hoveredChromeAction_ = newChromeAction;
         setDirty(true);

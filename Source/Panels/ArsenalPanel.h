@@ -291,6 +291,7 @@ private:
 
     /// Copy the selected units, or only @p clicked when it is not one of them. One undo step; the copies are selected.
     void duplicateUnits(UnitID clicked);
+    void showControlHints(const ::AestraUI::NUIMouseEvent& event); ///< ArsenalPanelScenes.cpp
     /// Ctrl+D: the selected steps when a row has some, else the selected units.
     bool duplicateSelection(const ::AestraUI::NUIKeyEvent& event);
     bool removeSelectedUnit();

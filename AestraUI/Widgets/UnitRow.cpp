@@ -278,7 +278,6 @@ static void drawKey(NUIRenderer& renderer, const NUIRect& bounds, const char* la
 }
 
 void UnitRow::drawMuteIcon(NUIRenderer& renderer, const NUIRect& bounds, bool active, bool engaged) { drawKey(renderer, bounds, "M", active, m_look, m_look.muteFill); }
-
 void UnitRow::drawSoloIcon(NUIRenderer& renderer, const NUIRect& bounds, bool active, bool engaged) { drawKey(renderer, bounds, "S", active, m_look, m_look.soloFill); }
 
 std::array<NUIRect, 3> UnitRow::controlPillRects(const NUIRect& controlBounds) const {
@@ -639,6 +638,7 @@ bool UnitRow::shouldUseNoteRoll() const {
 }
 
 bool UnitRow::onMouseEvent(const NUIMouseEvent& event) {
+    showControlHints(event);
     // Pointer events outside the panel's list viewport belong to whatever is
     // rendered there (rows scrolled out of view are not clickable). Ongoing
     // drags/step edits keep receiving events so gestures can finish.

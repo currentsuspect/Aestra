@@ -37,6 +37,30 @@ NUIMouseEvent pointerEvent(bool pressed, bool released, float wheel = 0.0f) {
     return e;
 }
 
+// A component that draws its own buttons names the one under the pointer (owner, 2026-12-27: the pan had no hint).
+void testHintsFollowThePointerInsideOneComponent() {
+    resetTooltip();
+    NUIComponent row;
+    const auto at = [&](float x) {
+        NUIMouseEvent e = pointerEvent(false, false);
+        e.position = {x, 5.0f};
+        row.showHints(e, {{{0, 0, 20, 10}, "Mute"}, {{20, 0, 20, 10}, "Solo"}});
+    };
+    const auto& state = NUIComponent::getGlobalTooltipState();
+    at(5.0f);
+    check(state.active && state.text == "Mute", "the area under the pointer is named");
+    at(25.0f);
+    check(state.active && state.text == "Solo", "moving to the next one names that");
+    at(60.0f);
+    check(!state.active, "and nothing is shown over the rest");
+
+    NUIComponent child;
+    child.setBounds({0, 0, 10, 10});
+    NUIComponent::showRemoteTooltip("Child", NUIRect{0, 0, 10, 10}, &child);
+    at(60.0f);
+    check(state.active && state.text == "Child", "a hint that belongs to another control is left alone");
+}
+
 void testHoverTooltipsWaitForStableIntent() {
     resetTooltip();
     int owner = 0;
@@ -355,6 +379,7 @@ int main() {
     testPressDismissesAndAHeldButtonSuppresses();
     testScrollDismisses();
     testFocusLossForgetsAHeldButton();
+    testHintsFollowThePointerInsideOneComponent();
     testHidingAPanelTakesItsChildsTooltip();
     testTooltipSitsBelowItsControl();
     testAScrollTheTargetReshowsStillDismisses();

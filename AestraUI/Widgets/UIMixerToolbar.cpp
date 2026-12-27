@@ -146,6 +146,12 @@ bool UIMixerToolbar::onMouseEvent(const NUIMouseEvent& event) {
     if (resetRect().contains(event.position)) hit = 4;
     if (addRect().contains(event.position)) hit = 5;
 
+    showHints(event, {{densityRect(static_cast<MixerDensity>(0)), "Wide channels"},
+                      {densityRect(static_cast<MixerDensity>(1)), "Normal channels"},
+                      {densityRect(static_cast<MixerDensity>(2)), "Narrow channels\nFits more on the screen"},
+                      {groupRect(), "Group\nPuts channels that go to the same place together"},
+                      {resetRect(), "Reset\nClears every peak and clip light"},
+                      {addRect(), "Add a channel"}});
     if (event.button == NUIMouseButton::None) {
         if (hit != m_hover) { m_hover = hit; repaint(); }
         return false;

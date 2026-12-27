@@ -1004,6 +1004,16 @@ void NUIComponent::dismissHoverTooltipAfterScroll() {
     }
 }
 
+void NUIComponent::showHints(const NUIMouseEvent& event, std::initializer_list<Hint> hints) {
+    if (event.button != NUIMouseButton::None || event.cursorCaptured) return;
+    for (const Hint& hint : hints) {
+        if (!hint.area.contains(event.position)) continue;
+        showRemoteTooltip(hint.text, hint.area, this);
+        return;
+    }
+    hideRemoteTooltip(this);
+}
+
 void NUIComponent::hideRemoteTooltip(const void* owner) {
     constexpr float kDismissGraceSeconds = 0.50f;
 

@@ -174,6 +174,7 @@ UIMixerInspector::UIMixerInspector(Aestra::MixerViewModel* viewModel)
 
     // Channel block (trim, width)
     m_trimBar = std::make_shared<UIParamBar>(UIParamBar::Look::Row);
+    m_trimBar->setTooltip("Trim\nTurns the channel up or down before its fader");
     m_trimBar->setLabel("Trim");
     m_trimBar->setRange(-24.0f, 24.0f, 0.0f);
     m_trimBar->setFormatter([](float db) {
@@ -192,6 +193,7 @@ UIMixerInspector::UIMixerInspector(Aestra::MixerViewModel* viewModel)
     addChild(m_trimBar);
 
     m_widthBar = std::make_shared<UIParamBar>(UIParamBar::Look::Row);
+    m_widthBar->setTooltip("Width\nFrom mono to wider than recorded");
     m_widthBar->setLabel("Width");
     m_widthBar->setRange(0.0f, 3.0f, 1.0f);
     m_widthBar->setFormatter([](float w) {
@@ -1007,6 +1009,13 @@ bool UIMixerInspector::onMouseEvent(const NUIMouseEvent& event)
         const bool inView = m_viewportRect.contains(event.position);
         const int monHover = !inView ? -1 : m_monitorAutoRect.contains(event.position) ? 0
                            : m_monitorArmedRect.contains(event.position) ? 1 : -1;
+        const auto seen = [this](const NUIRect& r) { return m_viewportRect.intersects(r) ? r : NUIRect{}; };
+        if (inView && m_viewModel && m_viewModel->getSelectedChannel())
+            showHints(event, {{seen(m_monitorAutoRect), "Hear the input all the time"},
+                              {seen(m_monitorArmedRect), "Hear the input only while the track is armed"},
+                              {seen(m_addFxRect), "Send a copy of this channel to another one"},
+                              {seen(m_addSidechainRect), "Sidechain\nLets this channel duck or trigger another one"}});
+        else hideRemoteTooltip(this);
         if (monHover != m_hoveredMonitor) { m_hoveredMonitor = monHover; repaint(); }
         const bool addHover = (m_viewModel && m_viewModel->getSelectedChannel()) && m_addFxRect.contains(event.position);
         const bool sidechainHover =
