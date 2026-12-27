@@ -377,6 +377,32 @@ int main() {
                   "back where it began, the old one returns as it was");
         }
 
+        // The bar moved out and back remembers nothing (review, #1709): a Ctrl+click later must not bring a cleared loop back.
+        {
+            raise();
+            const auto had = view.getLoopZone();
+            const double inside = (had->first + had->second) * 0.5;
+            const auto at = [&](double beat, bool down, bool up, bool ctrl) {
+                NUIMouseEvent e;
+                e.position = {ruler.x + static_cast<float>(beat * ppb), ruler.y + 3.0f};
+                e.button = down || up ? NUIMouseButton::Left : NUIMouseButton::None;
+                e.pressed = down;
+                e.released = up;
+                e.modifiers = ctrl ? NUIModifiers::Ctrl : NUIModifiers::None;
+                view.onMouseEvent(e);
+            };
+            at(inside, true, false, false);
+            at(inside + 1.0, false, false, false);
+            check(view.getLoopZone() != had, "the bar carries the loop along");
+            at(inside, false, false, false);
+            at(inside, false, true, false);
+            check(view.getLoopZone() == had, "and back");
+            view.setLoopZone(std::nullopt);
+            at(10.0, true, false, true);
+            at(10.0, false, true, true);
+            check(!view.getLoopZone(), "a cleared loop stays cleared");
+        }
+
         raise();
         press(NUIMouseButton::Left, grid.x - 20.0f, gy);
         check(view.getLoopZone().has_value(), "a press outside the grid (the key lane) is not 'outside the highlight'");

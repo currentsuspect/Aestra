@@ -87,7 +87,9 @@ bool PianoRollRuler::onMouseEvent(const NUIMouseEvent& event) {
         if ((start != loopZoneStart_ || end != loopZoneEnd_) && onLoopZonePreview) onLoopZonePreview(start, end);
         if (event.released && event.button == NUIMouseButton::Left) {
             zoneGrab_ = Part::None;
-            if ((start != grabStart_ || end != grabEnd_) && onLoopZoneDrawn) onLoopZoneDrawn(start, end);
+            const bool moved = start != grabStart_ || end != grabEnd_;
+            if (moved && onLoopZoneDrawn) onLoopZoneDrawn(start, end);
+            else if (!moved && onLoopZoneAbandoned) onLoopZoneAbandoned(); // out and back again: nothing to remember
         }
         repaint();
         return true;

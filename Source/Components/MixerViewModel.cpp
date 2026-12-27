@@ -904,8 +904,12 @@ void MixerViewModel::previewFader(uint32_t channelId, float db) {
 }
 
 void MixerViewModel::cancelFader() {
-    if (const auto drag = m_faderDrag)
-        setFader(drag->channelId, drag->startVolume > 0.0f ? 20.0f * std::log10(drag->startVolume) : -90.0f);
+    const auto drag = std::exchange(m_faderDrag, std::nullopt);
+    auto* ch = drag ? getChannelById(drag->channelId) : nullptr;
+    if (!ch || !ch->channel) return;
+    ch->channel->setVolume(drag->startVolume); // exactly: a project may hold a level below the fader's own range
+    showFader(*ch, drag->startVolume > 0.0f ? std::clamp(20.0f * std::log10(drag->startVolume), -90.0f, 6.0f) : -90.0f);
+    graphDirty.emit();
 }
 
 void MixerViewModel::setFader(uint32_t channelId, float db) {

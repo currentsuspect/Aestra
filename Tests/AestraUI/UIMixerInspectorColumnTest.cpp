@@ -259,6 +259,51 @@ int main() {
         sync();
         check(std::fabs(sends()[0].gain - 0.25f) < 1e-4f, "undo goes back to where the drag began");
 
+        // Settled and undone with the button still down (review, #1709): moving on must not bring the level back.
+        const auto moveBy = [&](auto& move, float dx) {
+            move.type = AestraUI::NUIMouseEventType::Move;
+            move.button = AestraUI::NUIMouseButton::None;
+            move.pressed = false;
+            move.position.x += dx;
+            panel->onMouseEvent(move);
+        };
+        auto held = press(level);
+        panel->onMouseEvent(held);
+        moveBy(held, 10.0f);
+        model.settleDrags();
+        project.getCommandHistory().undo();
+        sync();
+        moveBy(held, 1.0f);
+        moveBy(held, 1.0f);
+        check(std::fabs(sends()[0].gain - 0.25f) < 1e-4f, "a level undone mid-drag stays undone");
+        held.type = AestraUI::NUIMouseEventType::Up;
+        held.button = AestraUI::NUIMouseButton::Left;
+        held.released = true;
+        panel->onMouseEvent(held);
+        check(std::fabs(sends()[0].gain - 0.25f) < 1e-4f, "also after the release");
+        auto again = press(level);
+        panel->onMouseEvent(again);
+        moveBy(again, 10.0f);
+        check(sends()[0].gain > 0.3f, "and the next drag works");
+        model.settleDrags();
+        project.getCommandHistory().undo();
+        again.type = AestraUI::NUIMouseEventType::Up;
+        again.button = AestraUI::NUIMouseButton::Left;
+        again.released = true;
+        panel->onMouseEvent(again);
+        sync();
+
+        // Escape on a fader puts back exactly what was there, even a level below the fader's own range.
+        auto* strip = project.getChannelById(src);
+        const float before = strip->getVolume();
+        strip->setVolume(1e-5f);
+        const size_t edits = project.getCommandHistory().getUndoStack().size();
+        model.previewFader(src, -6.0f);
+        model.cancelFader();
+        check(strip->getVolume() == 1e-5f && project.getCommandHistory().getUndoStack().size() == edits,
+              "a cancelled fader drag is no edit, even from -100 dB");
+        strip->setVolume(before);
+
         click(panel->sendCard()->destinationRect());
         check(choose("Pad") && sends()[0].targetChannelId == pad && sends()[1].targetChannelId == hall, "the destination list moves this send");
         click(panel->sendCard()->removeRect());

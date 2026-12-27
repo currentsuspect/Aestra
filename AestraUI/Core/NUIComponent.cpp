@@ -174,7 +174,7 @@ bool NUIComponent::onMouseEvent(const NUIMouseEvent& event) {
                 for (size_t i = 0; i < children_.size(); ++i) {
                     const auto other = children_[i]; // leaving may remove it
                     if (other == child) continue;
-                    hideRemoteTooltip(other.get());
+                    other->hideHintsWithin();
                     // It never saw the pointer go, and would not show its hint when the pointer comes back.
                     if (other->hovered_ && !other->containsPoint(event.position)) other->setHovered(false);
                 }
@@ -598,9 +598,7 @@ void NUIComponent::setVisible(bool visible) {
             // A tooltip owned anywhere inside this component goes with it. Hiding a panel hides
             // only the panel, and its buttons own their tooltips, so a panel switch used to
             // leave one stuck on screen (SPEC 3 §1.3).
-            if (s_tooltipState.owner != nullptr && subtreeContains(s_tooltipState.owner)) {
-                hideRemoteTooltip();
-            }
+            hideHintsWithin();
         }
         setDirty();
     }
@@ -1041,6 +1039,10 @@ void NUIComponent::showHints(const NUIMouseEvent& event, const Hint* hints, size
         return;
     }
     hideRemoteTooltip(this);
+}
+
+void NUIComponent::hideHintsWithin() {
+    if (s_tooltipState.owner != nullptr && subtreeContains(s_tooltipState.owner)) hideRemoteTooltip();
 }
 
 void NUIComponent::hideRemoteTooltip(const void* owner) {

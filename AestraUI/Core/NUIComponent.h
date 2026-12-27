@@ -305,6 +305,7 @@ public:
                                   bool force = false);
     static void showRemoteTooltip(const std::string& text, const NUIPoint& position, const void* owner = nullptr, bool force = false);
     static void hideRemoteTooltip(const void* owner = nullptr);
+    void hideHintsWithin(); ///< the hint on screen, if this control or anything inside it put it there
     /// A part of a component and what to say about it: "Name", "Name (key)" or "Name\nhow to use it".
     struct Hint {
         NUIRect area; ///< in the coordinates of the event

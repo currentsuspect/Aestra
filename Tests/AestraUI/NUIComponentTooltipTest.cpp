@@ -409,6 +409,30 @@ void testAControlThatHandlesItsOwnMouseStillShowsItsHint() {
     check(state.active && state.text == "Plain", "and comes back with the pointer");
     resetTooltip();
 
+    // A control inside a panel put its hint up, then a panel above took the pointer (review, #1709).
+    {
+        struct Claims : NUIComponent {
+            bool onMouseEvent(const NUIMouseEvent&) override { return true; }
+        };
+        NUIComponent root;
+        root.setBounds(0, 0, 200, 200);
+        auto below = std::make_shared<NUIComponent>();
+        auto inner = std::make_shared<NUIComponent>();
+        auto above = std::make_shared<Claims>();
+        below->setBounds(0, 0, 200, 200);
+        inner->setBounds(0, 0, 50, 50);
+        above->setBounds(0, 0, 200, 200);
+        below->addChild(inner);
+        root.addChild(below);
+        root.addChild(above);
+        NUIComponent::showRemoteTooltip("Inside", {0, 0, 20, 20}, inner.get());
+        NUIMouseEvent e;
+        e.position = {10.0f, 10.0f};
+        root.onMouseEvent(e);
+        check(!state.active, "a hint inside a covered panel goes with it");
+        resetTooltip();
+    }
+
     // The same words on the next row: the hint moves to it.
     NUIComponent::showRemoteTooltip("Play this file", {0, 0, 20, 20}, &row);
     NUIComponent::showRemoteTooltip("Play this file", {0, 40, 20, 20}, &row);
