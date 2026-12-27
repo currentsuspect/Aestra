@@ -676,7 +676,8 @@ void UIRoutingMap::dragGain(const NUIMouseEvent& event) {
 void UIRoutingMap::cancelGain() {
     if (!m_gainDrag) return;
     const GainDrag drag = *std::exchange(m_gainDrag, std::nullopt);
-    if (drag.changed) setGain(drag.id, drag.sendId, drag.startDb, false);
+    if (drag.changed && drag.sendId && m_viewModel) m_viewModel->cancelSendLevel(); // exact: not a trip through decibels
+    else if (drag.changed) setGain(drag.id, drag.sendId, drag.startDb, false);
     repaint();
 }
 

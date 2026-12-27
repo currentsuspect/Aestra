@@ -325,6 +325,8 @@ public:
     void setSendLevel(uint32_t channelId, uint64_t sendId, float linearGain);
     /// Heard at once, no undo step: every move of a drag. End the drag with setSendLevel().
     void previewSendLevel(uint32_t channelId, uint64_t sendId, float linearGain);
+    /// Drops the drag: the exact level it began at comes back, and it is not an edit.
+    void cancelSendLevel() { if (const auto drag = m_sendDrag) setSendLevel(drag->channelId, drag->sendId, drag->startGain); }
     void setSendDestination(uint32_t channelId, uint64_t sendId, uint32_t targetId);
     void setSendPostFader(uint32_t channelId, uint64_t sendId, bool postFader);
     void setSendSidechainOnly(uint32_t channelId, uint64_t sendId, bool sidechainOnly);

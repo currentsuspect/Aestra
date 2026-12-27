@@ -484,6 +484,19 @@ int main() {
         check(std::abs(level() - quiet) < 1e-6f, "a nudge too small to change a quiet level does not silence it");
         rig.frame();
 
+        const float faint = std::pow(10.0f, -100.0f / 20.0f); // a loaded song can hold a level under the field's own floor
+        rig.vm.setSendLevel(lead, send, faint);
+        rig.frame();
+        rig.move(x, y);
+        rig.press(x, y);
+        rig.move(x + 30, y);
+        rig.move(x + 90, y);
+        check(level() > faint * 2.0f, "a drag brings a faint level up");
+        rig.map->onKeyEvent(esc);
+        rig.release(x + 90, y);
+        check(level() == faint, "Escape puts back the exact level, not silence");
+        rig.frame();
+
         rig.move(x, y);
         rig.press(x, y);
         rig.release(x, y);
