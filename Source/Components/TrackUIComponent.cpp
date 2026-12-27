@@ -134,10 +134,9 @@ WaveformInk deriveWaveformInk(const AestraUI::NUIColor& base) {
     // lost. envTop and envBottom were also identical, which made the gradient call
     // a flat fill paying for a gradient it never showed.
     //
-    // The ink lift is shared with clipBodyTone()'s counterpart so the contrast
-    // contract has one authority (see TrackColorPalette.h). Light, not deep:
-    // spec 2 §1 makes every clip foreground read as one white-ish family
-    // regardless of which channel the clip routes to.
+    // The ink is clipBodyTone()'s counterpart, so the contrast contract has one
+    // authority (see TrackColorPalette.h): the track's own colour, light on dark
+    // themes and deep on light ones.
     const AestraUI::NUIColor lifted = AestraUI::waveformInkTone(base, false, AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 1);
     WaveformInk ink;
     ink.rms = lifted.withAlpha(0.95f);
@@ -505,8 +504,9 @@ void TrackUIComponent::drawClipFades(AestraUI::NUIRenderer& renderer, const Aest
     // the way playback bends them (a smooth crossfade used to be drawn straight).
     const PlaylistLane* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
     const AestraUI::NUIColor identity = lane ? ClipPaint::laneIdentity(m_trackManager, *lane) : AestraUI::NUIColor::white();
-    const AestraUI::NUIColor line = AestraUI::NUIColor::lerp(identity, AestraUI::NUIColor::white(), 0.72f).withAlpha(hot ? 1.0f : 0.8f);
-    const AestraUI::NUIColor shade = AestraUI::NUIColor::black().withAlpha(0.34f);
+    const bool light = AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 1;
+    const AestraUI::NUIColor line = AestraUI::waveformInkTone(identity, true, light).withAlpha(hot ? 1.0f : 0.8f);
+    const AestraUI::NUIColor shade = AestraUI::NUIColor::black().withAlpha(light ? 0.12f : 0.34f);
     const float floorY = waveformRect.bottom() - 2.0f;
     const float topY = std::min(std::max(waveformRect.y + 6.0f, clipBounds.y + FADE_BODY_TOP_INSET + 2.0f), floorY - 4.0f);
     const float clipLeft = clipBounds.x;
@@ -524,7 +524,7 @@ void TrackUIComponent::drawClipFades(AestraUI::NUIRenderer& renderer, const Aest
 
     // An existing fade always shows its grip, so you can re-grab what you made. An unset fade's grip appears on hover,
     // in the top corner where a press starts a fade, clear of the strip that trims.
-    const AestraUI::NUIColor ground = AestraUI::clipBodyTone(identity, false, AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 1).withAlpha(0.95f);
+    const AestraUI::NUIColor ground = AestraUI::clipBodyTone(identity, false, light).withAlpha(0.95f);
     const auto drawGrip = [&](float edge, float inward, float fadePx, FadeHandle handle) {
         if (fadePx <= 0.0f && !hot) return;
         const bool pointed = hot && (m_hoverFadeHandle == handle || m_fadeDragHandle == handle);
@@ -806,7 +806,7 @@ void TrackUIComponent::drawWaveformForClip(AestraUI::NUIRenderer& renderer, cons
     auto bufferPtr = source->getBuffer();
     if (!bufferPtr || bufferPtr->numFrames == 0) return;
     if (drawPiecesForClip(renderer, bounds, clip, *source, audioPayload->pieces,
-                          AestraUI::waveformTintTone(resolveClipDisplayColor(clip), isClipHighlighted(clip.id)),
+                          AestraUI::waveformTintTone(resolveClipDisplayColor(clip)),
                           offsetRatio, visibleRatio)) return;
 
     const auto& audioData = *bufferPtr;
@@ -880,8 +880,7 @@ void TrackUIComponent::drawWaveformForClip(AestraUI::NUIRenderer& renderer, cons
 
     // Waveform ink base is the clip hue at full brightness; deriveWaveformInk()
     // lifts it bright + near-opaque so the wave reads boldly over the fill.
-    const bool clipSelected = isClipHighlighted(clip.id);
-    const AestraUI::NUIColor clipTint = AestraUI::waveformTintTone(resolveClipDisplayColor(clip), clipSelected);
+    const AestraUI::NUIColor clipTint = AestraUI::waveformTintTone(resolveClipDisplayColor(clip));
 
     // Keep source-frame coordinates fractional until bins are formed. This makes
     // the deep and cached paths use identical pixel geometry at every zoom level.
