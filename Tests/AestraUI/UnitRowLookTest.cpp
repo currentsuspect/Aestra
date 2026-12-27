@@ -12,6 +12,7 @@
 #include <cmath>
 #include <iostream>
 #include <string>
+#include <tuple>
 #include <utility>
 
 using namespace AestraUI;
@@ -79,12 +80,14 @@ int main() {
             expectRatio(r.kindGuess, r.fill, labelFloor, at + "guessed role");
             expectRatio(r.keyLabel, r.keyFill, labelFloor, at + "M/S letter on its key");
             // Owner, 2026-12-27: on Ink light the keys looked washed out (off 1.29:1 on the card, on = brown under grey).
-            for (const auto& [name, on] : {std::pair{"M", r.muteFill}, std::pair{"S", r.soloFill}}) {
+            for (const auto& [name, on, letter] : {std::tuple{"M", r.muteFill, r.muteLabel}, std::tuple{"S", r.soloFill, r.soloLabel}}) {
                 check(on.a == 1.0f, at + name + " on is solid");
-                expectRatio(on, r.fill, kPart, at + name + " on, against the card");
-                expectRatio(r.keyOnLabel, on, labelFloor, at + name + "'s letter when on");
+                // Some lit cards are too bright for any lamp to be 3:1 off them; there the dark off key is what it differs from.
+                expectRatio(on, r.fill, r.lit ? 2.0f : kPart, at + name + " on, against the card");
+                if (r.lit) expectRatio(on, r.keyFill, kPart, at + name + " on, against the key when off");
+                expectRatio(letter, on, labelFloor, at + name + "'s letter when on");
             }
-            if (kit.mode == 1) expectRatio(r.keyFill, r.fill, 1.65f, at + "an off M/S key against a light card");
+            if (kit.mode == 1 && !r.lit) expectRatio(r.keyFill, r.fill, 1.65f, at + "an off M/S key against a light card");
             if (st.s.selected && !st.s.dropTarget) {
                 check(r.lit, at + "selected is lit");
                 check(r.fill.r == t.primary.r && r.fill.g == t.primary.g && r.fill.b == t.primary.b, at + "a lit row is the primary");
