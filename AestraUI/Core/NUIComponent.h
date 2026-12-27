@@ -3,6 +3,7 @@
 
 #include "NUITypes.h"
 #include "NUIDirtyRegion.h"
+#include <initializer_list>
 #include <vector>
 #include <memory>
 #include <string>
@@ -304,6 +305,14 @@ public:
                                   bool force = false);
     static void showRemoteTooltip(const std::string& text, const NUIPoint& position, const void* owner = nullptr, bool force = false);
     static void hideRemoteTooltip(const void* owner = nullptr);
+    /// A part of a component and what to say about it: "Name", "Name (key)" or "Name\nhow to use it".
+    struct Hint {
+        NUIRect area; ///< in the coordinates of the event
+        const char* text;
+    };
+    /// For a component that draws several controls itself: call it with every mouse event. Shows the hint of the first
+    /// area under the pointer, and takes this component's own hint away when there is none.
+    void showHints(const NUIMouseEvent& event, std::initializer_list<Hint> hints);
     /**
      * @brief A dropdown, menu or picker tells the tooltip system it is open (or closed).
      *

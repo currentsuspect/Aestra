@@ -25,6 +25,7 @@ float UISendCard::heightFor(bool sidechain) {
 
 UISendCard::UISendCard() {
     m_level = std::make_shared<UIParamBar>(UIParamBar::Look::Row);
+    m_level->setTooltip("Send level\nHow much goes to the other channel");
     m_level->setLabel("Level");
     m_level->setRange(kMinDb, 12.0f, 0.0f);
     m_level->setFormatter([](float db) { return UIMixerSendList::formatLevel(db <= kMinDb ? -90.0f : db) + " dB"; });

@@ -25,9 +25,9 @@ inline float ratio(const NUIColor& a, const NUIColor& b) {
     return (std::max(x, y) + 0.05f) / (std::min(x, y) + 0.05f);
 }
 /// @p c brighter or darker, the same hue and as strong, so that it reads at exactly @p want : 1 on @p on.
-inline NUIColor atRatio(NUIColor c, const NUIColor& on, float want) {
+inline NUIColor atRatio(NUIColor c, const NUIColor& on, float want, bool brighter = false) {
     const float base = lum(on);
-    const float goal = base > 0.4f ? (base + 0.05f) / want - 0.05f : (base + 0.05f) * want - 0.05f;
+    const float goal = base > 0.4f && !brighter ? (base + 0.05f) / want - 0.05f : (base + 0.05f) * want - 0.05f;
     const auto enc = [](float v) { return v <= 0.0031308f ? v * 12.92f : 1.055f * std::pow(v, 1.0f / 2.4f) - 0.055f; };
     for (int i = 0; i < 12 && std::fabs(lum(c) - goal) > 0.001f; ++i) { // a channel that is full stops; the others carry on
         const float k = goal / std::max(lum(c), 0.001f);
@@ -37,11 +37,15 @@ inline NUIColor atRatio(NUIColor c, const NUIColor& on, float want) {
 }
 /// An M or S key that is on. The board's colour stays where it already works; on a light card it is a deep tone made
 /// for text, which reads as mud under a letter, so there it becomes the brightest one that still stands 3:1 off the card.
-/// A lit card in some themes is too bright for anything brighter to be 3:1 off it: the board's colour stays, and is told
-/// by its letter and by the off key, which is dark there.
 inline NUIColor keyOn(const NUIColor& c, const NUIColor& card) {
-    const bool roomAbove = (lum(card) + 0.05f) * 3.05f <= 1.0f;
-    return lum(card) > 0.4f || (ratio(c, card) < 3.0f && roomAbove) ? atRatio(c, card, 3.05f) : c;
+    return lum(card) > 0.4f || ratio(c, card) < 3.0f ? atRatio(c, card, 3.05f) : c;
+}
+/// The same on a lit card, where an off key is a chip at the far end of the range: the key must stand off both. The board's
+/// colour stays where it does at 2:1; else it goes halfway between the two, the furthest it can get from both.
+inline NUIColor keyOnLit(const NUIColor& c, const NUIColor& card, const NUIColor& off) {
+    if (ratio(c, card) >= 2.0f && ratio(c, off) >= 2.0f) return c;
+    const NUIColor& dark = lum(card) < lum(off) ? card : off;
+    return atRatio(c, dark, std::sqrt(ratio(card, off)), true);
 }
 /// The letter on a key that is on: the theme's own dark or light where it reads at 4.5:1, else black or white (one always does).
 inline NUIColor letterOn(const NUIColor& key, const NUIThemeProperties& t) {
@@ -111,8 +115,8 @@ inline Row row(const NUIThemeProperties& t, const RowState& s, const NUIColor& i
         r.keyLabel = t.textPrimary;
         r.keyFill = detail::atRatio(t.surfaceRaised, r.fill, 1.7f);
     }
-    r.muteFill = detail::keyOn(t.warning, r.fill);
-    r.soloFill = detail::keyOn(t.success, r.fill);
+    r.muteFill = r.lit ? detail::keyOnLit(t.warning, r.fill, r.keyFill) : detail::keyOn(t.warning, r.fill);
+    r.soloFill = r.lit ? detail::keyOnLit(t.success, r.fill, r.keyFill) : detail::keyOn(t.success, r.fill);
     r.muteLabel = detail::letterOn(r.muteFill, t);
     r.soloLabel = detail::letterOn(r.soloFill, t);
     return r;

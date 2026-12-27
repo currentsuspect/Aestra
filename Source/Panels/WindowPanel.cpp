@@ -74,6 +74,7 @@ WindowPanel::WindowPanel(const std::string& title)
 
     // Create close button (X)
     m_closeButton = std::make_shared<AestraUI::NUIButton>();
+    m_closeButton->setTooltip("Close");
     m_closeButton->setStyle(AestraUI::NUIButton::Style::Text);
     m_closeButton->setText("");
     m_closeButton->setBackgroundColor(AestraUI::NUIColor::transparent());
@@ -85,6 +86,7 @@ WindowPanel::WindowPanel(const std::string& title)
     
     // Create maximize button ([] when normal, [ ] when maximized)
     m_maximizeButton = std::make_shared<AestraUI::NUIButton>();
+    m_maximizeButton->setTooltip("Full size, or back to a window");
     m_maximizeButton->setStyle(AestraUI::NUIButton::Style::Text);
     m_maximizeButton->setText("");
     m_maximizeButton->setBackgroundColor(AestraUI::NUIColor::transparent());
@@ -96,6 +98,7 @@ WindowPanel::WindowPanel(const std::string& title)
     
     // Create minimize button (_)
     m_minimizeButton = std::make_shared<AestraUI::NUIButton>();
+    m_minimizeButton->setTooltip("Roll up to the title bar");
     m_minimizeButton->setStyle(AestraUI::NUIButton::Style::Text);
     m_minimizeButton->setText("");
     m_minimizeButton->setBackgroundColor(AestraUI::NUIColor::transparent());

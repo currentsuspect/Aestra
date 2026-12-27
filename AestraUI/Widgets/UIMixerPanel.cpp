@@ -92,6 +92,7 @@ UIMixerPanel::UIMixerPanel(std::shared_ptr<Aestra::MixerViewModel> viewModel,
 
     m_navigator = std::make_shared<UIMixerNavigator>();
     m_navigator->setVisible(false);
+    m_navigator->setTooltip("All channels\nClick one to go to it, drag the box to scroll");
     m_navigator->onScrollRequested = [this](float scroll) {
         m_targetScrollX = std::clamp(scroll, 0.0f, getChannelMaxScroll());
     };

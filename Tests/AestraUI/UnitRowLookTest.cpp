@@ -82,9 +82,9 @@ int main() {
             // Owner, 2026-12-27: on Ink light the keys looked washed out (off 1.29:1 on the card, on = brown under grey).
             for (const auto& [name, on, letter] : {std::tuple{"M", r.muteFill, r.muteLabel}, std::tuple{"S", r.soloFill, r.soloLabel}}) {
                 check(on.a == 1.0f, at + name + " on is solid");
-                // Some lit cards are too bright for any lamp to be 3:1 off them; there the dark off key is what it differs from.
+                // On a lit card the off key takes the 3:1; a key that is on has to differ from both, and 2:1 each is what fits.
                 expectRatio(on, r.fill, r.lit ? 2.0f : kPart, at + name + " on, against the card");
-                if (r.lit) expectRatio(on, r.keyFill, kPart, at + name + " on, against the key when off");
+                if (r.lit) expectRatio(on, r.keyFill, 2.0f, at + name + " on, against the key when off");
                 expectRatio(letter, on, labelFloor, at + name + "'s letter when on");
             }
             if (kit.mode == 1 && !r.lit) expectRatio(r.keyFill, r.fill, 1.65f, at + "an off M/S key against a light card");

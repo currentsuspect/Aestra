@@ -381,6 +381,7 @@ private:
     void applyClickSelection(int step, bool additive); // click / shift-click select
     void applyRangeSelection(int firstStep, int lastStep); // select painted range
     void notifyStepSelectionChanged();
+    void showControlHints(const NUIMouseEvent& event); // UnitRowRouting.cpp
     void duplicateSelection(); // Ctrl+D: copy selection just after its occupied span
     void deleteSelection();    // Delete/Backspace: remove every selected step
     void moveSelection(int stepDelta);         // Left/Right: move selected notes (per-step, cascading)
