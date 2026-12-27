@@ -773,6 +773,7 @@ void PianoRollView::applyLoopZone(std::optional<std::pair<double, double>> zone,
     const double end = active ? m_loopZone->second : 0.0;
     if (m_ruler) m_ruler->setLoopZone(active, start, end);
     if (m_grid) m_grid->setLoopZone(active, start, end);
+    if (m_notes) m_notes->setLoopZone(m_loopZone);
     if (notify && m_onLoopZoneChanged) {
         m_onLoopZoneChanged(m_loopZone);
     }

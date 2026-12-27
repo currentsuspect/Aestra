@@ -172,18 +172,21 @@ static void test_shared_timeline_grid_density() {
 
 static void test_connect_note_legato() {
     // Note at [0,1) with a follower starting at 2 → elongate end to 2 (gap filled).
-    ASSERT(computeConnectedNoteEnd(0.0, 1.0, {0.0, 2.0}, 0.25) == 2.0,
+    ASSERT(computeConnectedNoteEnd(0.0, 1.0, {0.0, 2.0}, 8.0) == 2.0,
            "connect should extend the note up to the next note's start");
     // Already overlapping the next note (next starts before end) → never shorten.
-    ASSERT(computeConnectedNoteEnd(0.0, 3.0, {0.0, 2.0}, 0.25) == 3.0,
+    ASSERT(computeConnectedNoteEnd(0.0, 3.0, {0.0, 2.0}, 8.0) == 3.0,
            "connect must never shorten a note that already reaches past the next");
-    // No follower → extend to the next snap boundary beyond the end.
-    ASSERT(computeConnectedNoteEnd(0.0, 1.3, {0.0}, 0.5) == 1.5,
-           "connect should fill out to the next snap line when nothing follows");
-    // No follower, end already on a boundary → advance to the next boundary.
-    ASSERT(computeConnectedNoteEnd(0.0, 2.0, {0.0}, 1.0) == 3.0,
-           "connect should reach the next beat when the end sits on one");
-    PASS("Ctrl+L connect elongates to the next note or the next grid line");
+    // No follower → ring until the music loops, wherever the grid is.
+    ASSERT(computeConnectedNoteEnd(18.0, 18.7, {0.0, 18.0}, 20.0) == 20.0,
+           "the last note should reach the loop point when nothing follows");
+    ASSERT(computeConnectedNoteEnd(19.0, 20.0, {19.0}, 20.0) == 20.0,
+           "a note that already ends at the loop point should not go past it");
+    // A follower past the loop point (kept in a shortened pattern, or outside the drawn loop) is not heard after it.
+    ASSERT(computeConnectedNoteEnd(18.0, 19.0, {18.0, 24.0}, 20.0) == 20.0,
+           "the loop point should win over a note behind it");
+    ASSERT(computeConnectedNoteEnd(18.0, 22.0, {18.0}, 20.0) == 22.0, "a note already past the loop point is not shortened");
+    PASS("Ctrl+L connect elongates to the next note or the loop point");
 }
 
 static void test_quantize_to_grid() {
