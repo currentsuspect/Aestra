@@ -84,6 +84,21 @@ int main() {
         check(!released(t.guard), "nothing while a mouse button is down");
     }
     {
+        // The last release waits behind a note Aestra holds; meanwhile a key on the synth's screen is held with the mouse.
+        Tap t;
+        Block on, off;
+        add(on, 0, 0x90, 48, 90);
+        add(off, 0, 0x80, 48, 0);
+        released(t.guard, on);
+        for (const double at : {1.3, 2.0, 4.0}) t.guard.watch(at, false, false, false);
+        t.guard.watch(4.1, false, true, false);
+        released(t.guard, off);
+        check(!released(t.guard), "the last release too is held back by a mouse button");
+        t.guard.watch(4.5, false, false, false);
+        t.guard.watch(7.1, false, false, false);
+        check(released(t.guard) && !released(t.guard), "and sent once the button is up");
+    }
+    {
         AestraHelper::TypedNoteGuard guard;
         guard.watch(1.0, true, false, false);
         guard.watch(1.1, false, false, false);

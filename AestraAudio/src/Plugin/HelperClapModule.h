@@ -611,14 +611,15 @@ struct ClapModule {
 
     /// Play sends All Sound Off with the first notes, or just before them. Surge fades out for 256 samples after it and then
     /// drops every note it has, the new ones too, so a note on the first beat was only a click. The plugin gets that time
-    /// first, unheard: everything up to the All Sound Off, then the block itself with the notes at their own time.
+    /// first, unheard and with silence coming in (an effect must not hear the block twice): everything up to the All Sound
+    /// Off, then the block itself with the notes at their own time.
     bool process(const std::vector<float>& interleavedInput, uint32_t channels, uint32_t frames,
                  const std::vector<uint8_t>* midiData, size_t midiBytes, std::vector<float>& interleavedOutput) {
         const size_t cut = midiData && midiBytes <= midiData->size() ? bytesOfSoundOff(*midiData, midiBytes) : 0;
-        if (cut == 0) return processBlock(interleavedInput, channels, frames, midiData, 0, midiBytes, interleavedOutput);
+        if (cut == 0) return processBlock(&interleavedInput, channels, frames, midiData, 0, midiBytes, interleavedOutput);
         for (uint32_t done = 0; frames > 0 && done < kSilencingFrames; done += frames)
-            if (!processBlock(interleavedInput, channels, frames, midiData, 0, done == 0 ? cut : 0, interleavedOutput)) return false;
-        return processBlock(interleavedInput, channels, frames, midiData, cut, midiBytes, interleavedOutput);
+            if (!processBlock(nullptr, channels, frames, midiData, 0, done == 0 ? cut : 0, interleavedOutput)) return false;
+        return processBlock(&interleavedInput, channels, frames, midiData, cut, midiBytes, interleavedOutput);
     }
 
     static constexpr uint32_t kSilencingFrames = 256;
@@ -636,7 +637,8 @@ struct ClapModule {
         return cut;
     }
 
-    bool processBlock(const std::vector<float>& interleavedInput, uint32_t channels, uint32_t frames,
+    /// @p interleavedInput null: silence.
+    bool processBlock(const std::vector<float>* interleavedInput, uint32_t channels, uint32_t frames,
                       const std::vector<uint8_t>* midiData, size_t midiFrom, size_t midiBytes,
                       std::vector<float>& interleavedOutput) {
         if (!active || !plugin || channels == 0 || channels > 2 || frames == 0 || frames > maxBlockSize) {
@@ -646,7 +648,7 @@ struct ClapModule {
             std::fill(outputStorage[ch].begin(), outputStorage[ch].begin() + frames, 0.0f);
             for (uint32_t frame = 0; frame < frames; ++frame) {
                 inputStorage[ch][frame] =
-                    (ch < channels) ? interleavedInput[static_cast<size_t>(frame) * channels + ch] : 0.0f;
+                    interleavedInput && ch < channels ? (*interleavedInput)[static_cast<size_t>(frame) * channels + ch] : 0.0f;
             }
         }
 

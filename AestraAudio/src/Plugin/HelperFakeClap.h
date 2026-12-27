@@ -44,6 +44,7 @@ struct State {
     uint32_t preferredDialect{0};
     std::vector<Recorded> events;
     uint32_t blocks{0};
+    uint32_t blocksWithInput{0};
     uint32_t activations{0}; ///< and its latency: 100 samples more each time it is activated
 };
 inline State g_state;
@@ -103,6 +104,7 @@ inline ClapProcessStatus process(const ClapPlugin*, const ClapProcess* proc) {
         g_rebuild.host->requestCallback(g_rebuild.host);
     }
     ++g_state.blocks;
+    if (proc && proc->audioInputsCount > 0 && proc->audioInputs[0].data32[0][0] != 0.0f) ++g_state.blocksWithInput;
     if (proc && proc->inEvents && proc->inEvents->size && proc->inEvents->get) {
         const uint32_t n = proc->inEvents->size(proc->inEvents);
         for (uint32_t i = 0; i < n; ++i) {

@@ -367,6 +367,7 @@ int main(int argc, char** argv) {
     double initSampleRate = 0.0; // what INIT activated the plugin at, so ACTIVATE can activate it again after DEACTIVATE
     std::vector<float> processBuffer;
     std::vector<uint8_t> midiBuffer;
+    midiBuffer.reserve(8192); // room for TypedNoteGuard's releases without shared memory too, which sizes it again
     std::vector<uint8_t> stateBuffer;
     std::vector<float> processed; // kept across blocks so a block does not allocate
     Aestra::Audio::SharedAudioBlock sharedBlock;
@@ -1096,6 +1097,7 @@ int main(int argc, char** argv) {
                     << e.key << ':' << e.velocity << ':' << static_cast<int>(e.midi[0]) << ':'
                     << static_cast<int>(e.midi[1]) << ':' << static_cast<int>(e.midi[2]) << ':' << e.block;
             }
+            out << " heard:" << fakeclap::g_state.blocksWithInput; // blocks that brought audio in
             reply(out.str());
 #endif
 #if defined(AESTRA_ENABLE_TEST_HOOKS) && !defined(_WIN32)

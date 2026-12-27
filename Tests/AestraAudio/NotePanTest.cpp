@@ -7,6 +7,7 @@
 #include "pluginterfaces/vst/ivstaudioprocessor.h"
 #include "pluginterfaces/vst/ivstevents.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -202,6 +203,7 @@ void clapSynth(const char* helper) {
     const uint8_t soundOff[3] = {0xB0, 120, 0};
     play.addEvent(0, soundOff, 3);
     on(play, 0, 62);
+    std::fill(a.begin(), a.end(), 0.5f); // audio in, as an effect gets
     created->process(in, out, 2, 2, 256, &play);
     for (int i = 0; i < 100 && got.rfind("OK 4", 0) != 0; ++i) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -216,6 +218,7 @@ void clapSynth(const char* helper) {
     };
     const int ended = blockOf(" 1:0:0:0:60:"), started = blockOf(" 0:0:0:0:62:");
     check(ended > 0 && started > ended, "a first note is not in the block that silences the plugin (" + got + ")");
+    check(got.find(" heard:1") == got.size() - 8, "and the audio coming in is heard once, not again for the silencing (" + got + ")");
 }
 } // namespace
 
