@@ -51,9 +51,9 @@ int main() {
     //   "Count-in"    8 letters              -> 20 + 12 + 47.52 = 79.52
     //   "Loop record" 10 letters + a space   -> 20 + 12 + 62.70 = 94.70
     //   "Punch"       5 letters              -> 20 + 12 + 29.70 = 61.70
-    //   Metronome     lamp + 13px pendulum   -> 20 + 12 + 13    = 45.00
+    //   Metronome     lamp + 16px pendulum   -> 20 + 12 + 16    = 48.00
     // ("Wait" would be 55.76, between Count-in and Loop record.)
-    const float expectedWidths[] = {79.52f, 94.70f, 61.70f, 45.0f};
+    const float expectedWidths[] = {79.52f, 94.70f, 61.70f, 48.0f};
     expect(chips.size() == 4, "the transport shows exactly four record chips (no Wait chip)");
     if (chips.size() == 4) {
         const char* names[] = {"Count-in", "Loop record", "Punch", "Metronome"};
@@ -70,7 +70,7 @@ int main() {
     // requiredWidth: the record module is its two pads, the four chips and the three gaps between them.
     const float recordWidth =
         Aestra::TransportBar::requiredWidth(true, true, true) - Aestra::TransportBar::requiredWidth(false, true, true);
-    const float expectedRecord = Aestra::TransportModule::kPadX * 2.0f + 79.52f + 94.70f + 61.70f + 45.0f + 4.0f * 3.0f;
+    const float expectedRecord = Aestra::TransportModule::kPadX * 2.0f + 79.52f + 94.70f + 61.70f + 48.0f + 4.0f * 3.0f;
     expect(isClose(recordWidth, expectedRecord, 0.1f),
            "record module width carries the four chips and no Wait chip (got " + std::to_string(recordWidth) +
                ", expected " + std::to_string(expectedRecord) + ")");
