@@ -116,9 +116,11 @@ void stopsInTheMiddle() {
             if (stopAfter > 0.0) std::this_thread::sleep_for(std::chrono::duration<double>(stopAfter)), closing = true;
         });
         const auto from = Clock::now();
-        const bool gaveUp = stretchKeepingPitch(held, at(12.5), kRate, &closing).empty();
+        const Sound out = stretchKeepingPitch(held, at(12.5), kRate, &closing);
         const double took = std::chrono::duration<double>(Clock::now() - from).count();
         closer.join();
+        const bool gaveUp = out.empty();
+        if (stopAfter <= 0.0) check(out.size() == 1 && out[0].size() == at(12.5), "left alone, it stretches the whole note");
         return std::pair<bool, double>{gaveUp, took};
     };
     const double whole = secondsOf(0.0).second;
@@ -211,7 +213,7 @@ int main() {
                 sum += hole;
             }
         std::cout << "  held notes (" << ratio << "): deepest hole " << deepest << " dB, usually " << sum / count << " dB" << std::endl;
-        check(deepest > -3.0 && sum / count > -1.5, "no hole where the recording and the stretched sound meet");
+        check(deepest > -2.25 && sum / count > -1.5, "no hole where the recording and the stretched sound meet");
     }
 
     check(stretched(groove, 1.25) == stretched(groove, 1.25), "the same recording always gives the same sound");
@@ -252,6 +254,8 @@ int main() {
     double apart = 0.0;
     for (size_t i = 0; i < hits[1].size(); ++i) apart = std::max(apart, static_cast<double>(std::abs(hits[1][i] - clean[1][i])));
     std::cout << "  one infinite sample moves the other side by " << apart << std::endl;
+    const auto finite = [](const std::vector<float>& side) { return std::all_of(side.begin(), side.end(), [](float v) { return std::isfinite(v); }); };
+    check(finite(hits[0]) && finite(hits[1]), "an infinite sample does not come out as one");
     check(apart < 0.05, "and the hits around it are still found");
     for (const size_t frames : {size_t{1}, size_t{10}, size_t{300}, size_t{3000}}) {
         const Sound tiny(1, std::vector<float>(frames, 0.1f));

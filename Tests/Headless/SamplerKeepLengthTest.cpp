@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -129,7 +130,11 @@ double halfLife(const std::vector<float>& x) { return -20.0 * std::log10(2.0) / 
 double strayAfterAttackDb(const std::vector<float>& x) {
     const Fade fade = fadeOf(x);
     double most = 0.0;
-    for (double t = 0.02; t < 0.1; t += 0.005) most = std::max(most, std::abs(levelDb(x, t) - fade.dbAtStart - fade.dbPerSecond * t));
+    for (double t = 0.02; t < 0.1; t += 0.005) {
+        const double stray = std::abs(levelDb(x, t) - fade.dbAtStart - fade.dbPerSecond * t);
+        if (!std::isfinite(stray)) return std::numeric_limits<double>::infinity(); // max() would skip a NaN
+        most = std::max(most, stray);
+    }
     return most;
 }
 
