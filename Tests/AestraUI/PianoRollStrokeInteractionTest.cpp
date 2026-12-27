@@ -453,7 +453,43 @@ void testPopupOverTheGridHandsThePencilBack() {
     check(bridge.getCursorStyle() == NUICursorStyle::Pencil, "popup: the pencil returns once the popup has closed");
 }
 
+// The arrow keys stop a phrase at the edge as it is; its notes used to pile up on beat 0 (owner, 27 Dec 2026).
+void testArrowKeysKeepThePhrase() {
+    PianoRollNoteLayer layer;
+    layer.setBounds({0.0f, 0.0f, 800.0f, 3072.0f});
+    layer.setSnap(SnapGrid::Beat);
+    int commits = 0;
+    layer.setOnNotesChanged([&](const std::vector<MidiNote>&) { ++commits; });
+    const auto note = [](int pitch, double beat) {
+        MidiNote n;
+        n.pitch = pitch;
+        n.startBeat = beat;
+        n.durationBeats = 0.5;
+        n.selected = true;
+        return n;
+    };
+    layer.setNotes({note(60, 0.5), note(64, 1.0), note(67, 1.75)});
+    layer.setFocused(true);
+    for (int i = 0; i < 4; ++i) layer.onKeyEvent(keyPress(NUIKeyCode::Left));
+    const auto& moved = layer.getNotes();
+    check(hasNote(moved, 60, 0.0) && hasNote(moved, 64, 0.5) && hasNote(moved, 67, 1.25), "Left stops the phrase at the start with its timing kept");
+    check(commits == 1, "and pressing on at the start is no edit");
+    layer.onKeyEvent(keyPress(NUIKeyCode::Right));
+    check(hasNote(layer.getNotes(), 60, 1.0) && hasNote(layer.getNotes(), 67, 2.25), "Right still moves it on");
+
+    layer.setNotes({note(118, 0.0), note(122, 0.0), note(125, 0.0)});
+    for (int i = 0; i < 6; ++i) layer.onKeyEvent(keyPress(NUIKeyCode::Up));
+    layer.onKeyEvent(keyPress(NUIKeyCode::Up, NUIModifiers::Shift));
+    check(hasNote(layer.getNotes(), 120, 0.0) && hasNote(layer.getNotes(), 124, 0.0) && hasNote(layer.getNotes(), 127, 0.0), "Up stops a chord at the top as the same chord");
+    layer.setNotes({note(5, 0.0), note(9, 0.0)});
+    layer.onKeyEvent(keyPress(NUIKeyCode::Down, NUIModifiers::Shift));
+    check(hasNote(layer.getNotes(), 5, 0.0) && hasNote(layer.getNotes(), 9, 0.0), "an octave down with no room leaves the chord alone");
+    layer.onKeyEvent(keyPress(NUIKeyCode::Down));
+    check(hasNote(layer.getNotes(), 4, 0.0) && hasNote(layer.getNotes(), 8, 0.0), "a semitone down still moves it");
+}
+
 int main() {
+    testArrowKeysKeepThePhrase();
     testLeavingTheGridHandsTheCursorBack();
     testPopupOverTheGridHandsThePencilBack();
     testChordBrushPaintsCompleteTriadsAsOneEdit();

@@ -1753,13 +1753,8 @@ bool PianoRollNoteLayer::onKeyEvent(const NUIKeyEvent& event) {
                                 n.durationBeats = std::max(0.125, n.durationBeats - snapStep);
                             }
                         }
-                    } else {
-                        // Nudge left
-                        for (auto& n : notes_) {
-                            if (n.selected && !n.isDeleted) {
-                                n.startBeat = std::max(0.0, n.startBeat - snapStep);
-                            }
-                        }
+                    } else if (!nudgeSelectedNotes(notes_, -snapStep)) {
+                        return true; // already at the start
                     }
                     commitNotes();
                     repaint();
@@ -1774,45 +1769,20 @@ bool PianoRollNoteLayer::onKeyEvent(const NUIKeyEvent& event) {
                             }
                         }
                     } else {
-                        // Nudge right
-                        for (auto& n : notes_) {
-                            if (n.selected && !n.isDeleted) {
-                                n.startBeat += snapStep;
-                            }
-                        }
+                        nudgeSelectedNotes(notes_, snapStep);
                     }
                     commitNotes();
                     repaint();
                     return true;
                 }
-                else if (event.keyCode == NUIKeyCode::Up) {
-                    for (auto& n : notes_) {
-                        if (n.selected && !n.isDeleted) {
-                            if (shift) {
-                                n.pitch = std::min(127, n.pitch + 12); // whole octave
-                            } else if (snapToScale_ && scaleType_ != ScaleType::Chromatic) {
-                                n.pitch = MusicTheory::nextPitchInScale(n.pitch, rootKey_, scaleType_);
-                            } else {
-                                n.pitch = std::min(127, n.pitch + 1);
-                            }
-                        }
-                    }
-                    commitNotes();
-                    repaint();
-                    return true;
-                }
-                else if (event.keyCode == NUIKeyCode::Down) {
-                    for (auto& n : notes_) {
-                        if (n.selected && !n.isDeleted) {
-                            if (shift) {
-                                n.pitch = std::max(0, n.pitch - 12); // whole octave
-                            } else if (snapToScale_ && scaleType_ != ScaleType::Chromatic) {
-                                n.pitch = MusicTheory::previousPitchInScale(n.pitch, rootKey_, scaleType_);
-                            } else {
-                                n.pitch = std::max(0, n.pitch - 1);
-                            }
-                        }
-                    }
+                else if (event.keyCode == NUIKeyCode::Up || event.keyCode == NUIKeyCode::Down) {
+                    const int way = event.keyCode == NUIKeyCode::Up ? 1 : -1;
+                    const bool inScale = !shift && snapToScale_ && scaleType_ != ScaleType::Chromatic;
+                    const bool moved = transposeSelectedNotes(notes_, [&](int pitch) {
+                        if (!inScale) return pitch + way * (shift ? 12 : 1); // Shift: a whole octave
+                        return way > 0 ? MusicTheory::nextPitchInScale(pitch, rootKey_, scaleType_) : MusicTheory::previousPitchInScale(pitch, rootKey_, scaleType_);
+                    });
+                    if (!moved) return true; // the chord is at the edge: it stays as it is
                     commitNotes();
                     repaint();
                     return true;
