@@ -44,6 +44,8 @@ int main() {
         check(nothing.text == "No sound: connect an audio device, then restart Aestra" && nothing.needsRestart,
               "with no audio system at all it says what does help");
         check(!s.onUnavailableAtStart(true).show, "the startup message is said once");
+        check(s.onStartedAfterAll(), "sound that starts later takes the message away");
+        check(!s.onStartedAfterAll() && !AudioDeviceNoticeState{}.onStartedAfterAll(), "once, and only when it was said");
         check(!s.substituted(), "it does not pretend an interface was lost");
         check(!s.onRestored("X").show, "nothing 'is back' follows a startup that never had a device");
     }

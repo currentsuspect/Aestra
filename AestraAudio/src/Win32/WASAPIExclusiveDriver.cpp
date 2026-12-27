@@ -202,6 +202,7 @@ std::vector<AudioDeviceInfo> WASAPIExclusiveDriver::getDevices() {
 
 bool WASAPIExclusiveDriver::enumerateDevices(std::vector<AudioDeviceInfo>& devices) {
     IMMDeviceCollection* deviceCollection = nullptr;
+    m_endpointIds.clear();
 
     HRESULT hr = reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator)
                      ->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &deviceCollection);
@@ -251,6 +252,7 @@ bool WASAPIExclusiveDriver::enumerateDevices(std::vector<AudioDeviceInfo>& devic
                 }
 
                 devices.push_back(info);
+                m_endpointIds.push_back(endpointId(device));
                 device->Release();
             }
         }
@@ -364,7 +366,7 @@ bool WASAPIExclusiveDriver::openDevice(uint32_t deviceId) {
         return false;
     }
 
-    HRESULT hr = openPlaybackEndpoint(reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator), deviceId,
+    HRESULT hr = openPlaybackEndpoint(reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator), m_endpointIds, deviceId,
                                       reinterpret_cast<IMMDevice**>(&m_device));
 
     if (FAILED(hr)) {

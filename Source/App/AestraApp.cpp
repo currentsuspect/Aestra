@@ -871,9 +871,7 @@ void AestraApp::buildSettingsAndDialogs() {
          // for the new stream (the audio thread re-verifies on first callback).
          m_rtStateLogged = false;
          m_audioConfigSynced = false;
-         if (m_audioController->openDefaultStream(nullptr)) {
-             m_audioController->startStream();
-         }
+         if (m_audioController->openDefaultStream(nullptr) && m_audioController->startStream()) soundStarted();
     });
     settingsDialog->addPage(audioPage);
     auto membershipPage = std::make_shared<MembershipSettingsPage>();

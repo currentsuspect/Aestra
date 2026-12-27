@@ -7,6 +7,8 @@
 #include <chrono>
 #include <iostream>
 #include <thread>
+#include <tuple>
+#include <utility>
 
 // Synchronization policy for this file (#391):
 //   m_mutex guards all non-atomic manager state. Public methods lock and delegate
@@ -98,6 +100,7 @@ void AudioDeviceManager::shutdown() {
     closeStreamLocked();
     m_drivers.clear();
     m_activeDriver = nullptr;
+    m_idDriver = nullptr;
     m_initialized = false;
     AESTRA_LOG_DEBUG("Audio system shutdown complete");
 }
@@ -130,6 +133,16 @@ std::vector<AudioDeviceInfo> AudioDeviceManager::getDevicesLocked() const {
     if (m_activeDriver && !onSafetyDriverLocked()) {
         return m_activeDriver->getDevices();
     }
+    const auto playable = [](const std::vector<AudioDeviceInfo>& devices) {
+        return std::any_of(devices.begin(), devices.end(), [](const AudioDeviceInfo& d) { return d.maxOutputChannels > 0; });
+    };
+    // Between closing a stream and opening it again: the driver the device number came from, or the number would be
+    // looked up in another driver's list.
+    if (m_idDriver && m_idDriver->isAvailable()) {
+        if (auto devices = m_idDriver->getDevices(); playable(devices)) {
+            return devices;
+        }
+    }
     // Nothing is open yet, or only the silent safety driver, whose one made-up output is no use to anybody: list what
     // could be heard. The first driver is not enough: on Windows that is ASIO, which says it is available on every PC
     // and has no devices on one without an ASIO driver, so Aestra started with no sound there (beta report, 27 Dec 2026).
@@ -138,8 +151,7 @@ std::vector<AudioDeviceInfo> AudioDeviceManager::getDevicesLocked() const {
             continue;
         }
         auto devices = driver->getDevices();
-        if (std::any_of(devices.begin(), devices.end(),
-                        [](const AudioDeviceInfo& device) { return device.maxOutputChannels > 0; })) {
+        if (playable(devices)) {
             return devices;
         }
     }
@@ -277,6 +289,7 @@ bool AudioDeviceManager::openStreamLocked(const AudioStreamConfig& config, Audio
         own.deviceId = outputIdFor(*driver, config.deviceId, wanted);
         if (tryDriver(driver.get(), own, callback, userData)) {
             m_currentConfig.deviceId = own.deviceId;
+            if (!onSafetyDriverLocked()) m_idDriver = m_activeDriver;
             // Remember which device is really in use, so a later notice can name it (#650).
             if (m_activeDriver && m_activeDriver->getDriverType() != AudioDriverType::DUMMY) {
                 m_activeDeviceName.clear();
@@ -485,6 +498,7 @@ bool AudioDeviceManager::switchDevice(uint32_t deviceId) {
             result = false;
         } else {
             const uint32_t previousDevice = m_currentConfig.deviceId;
+            const auto playedOn = std::make_pair(m_currentConfig.deviceId, m_idDriver);
             m_wasRunning = isStreamRunningLocked();
             if (m_wasRunning) {
                 stopStreamLocked();
@@ -502,6 +516,7 @@ bool AudioDeviceManager::switchDevice(uint32_t deviceId) {
             } else if (!firePreRestartConfigCallbackLocked()) {
                 // Callback rejected the configuration; roll back.
                 closeStreamLocked();
+                std::tie(m_currentConfig.deviceId, m_idDriver) = playedOn;
                 m_currentConfig.deviceId = previousDevice;
                 if (openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) && m_wasRunning) {
                     startStreamLocked();
@@ -541,6 +556,7 @@ bool AudioDeviceManager::switchInputDevice(uint32_t deviceId) {
             } else {
                 const uint32_t previousInput = m_currentConfig.inputDeviceId;
                 const uint32_t previousInChans = m_currentConfig.numInputChannels;
+                const auto playedOn = std::make_pair(m_currentConfig.deviceId, m_idDriver);
                 m_wasRunning = isStreamRunningLocked();
                 if (m_wasRunning) {
                     stopStreamLocked();
@@ -562,6 +578,7 @@ bool AudioDeviceManager::switchInputDevice(uint32_t deviceId) {
                 } else if (!firePreRestartConfigCallbackLocked()) {
                     // Callback rejected the configuration; roll back.
                     closeStreamLocked();
+                    std::tie(m_currentConfig.deviceId, m_idDriver) = playedOn;
                     m_currentConfig.inputDeviceId = previousInput;
                     m_currentConfig.numInputChannels = previousInChans;
                     if (openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) && m_wasRunning) {
@@ -600,6 +617,7 @@ bool AudioDeviceManager::setSampleRate(uint32_t sampleRate) {
             result = false;
         } else {
             const uint32_t previousSampleRate = m_currentConfig.sampleRate;
+            const auto playedOn = std::make_pair(m_currentConfig.deviceId, m_idDriver);
             m_wasRunning = isStreamRunningLocked();
             if (m_wasRunning) {
                 stopStreamLocked();
@@ -627,6 +645,7 @@ bool AudioDeviceManager::setSampleRate(uint32_t sampleRate) {
                                    std::to_string(sampleRate) + ", rolling back to " +
                                    std::to_string(previousSampleRate));
                 closeStreamLocked();
+                std::tie(m_currentConfig.deviceId, m_idDriver) = playedOn;
                 m_currentConfig.sampleRate = previousSampleRate;
                 if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
                     Aestra::Log::error("[AudioDeviceManager] CRITICAL: Failed to restore previous sample rate!");
@@ -659,6 +678,7 @@ bool AudioDeviceManager::setBufferSize(uint32_t bufferSize) {
             result = false;
         } else {
             const uint32_t previousBufferSize = m_currentConfig.bufferSize;
+            const auto playedOn = std::make_pair(m_currentConfig.deviceId, m_idDriver);
             m_wasRunning = isStreamRunningLocked();
             if (m_wasRunning) {
                 stopStreamLocked();
@@ -683,6 +703,7 @@ bool AudioDeviceManager::setBufferSize(uint32_t bufferSize) {
                                  std::to_string(bufferSize) + ", rolling back to " +
                                  std::to_string(previousBufferSize));
                 closeStreamLocked();
+                std::tie(m_currentConfig.deviceId, m_idDriver) = playedOn;
                 m_currentConfig.bufferSize = previousBufferSize;
                 if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
                     AESTRA_LOG_ERROR("[AudioDeviceManager] CRITICAL: Failed to restore previous buffer size!");
@@ -1144,6 +1165,7 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
     AudioStreamConfig config = m_currentConfig;
     config.deviceId = targetDeviceId;
 
+    IAudioDriver* const previousIdDriver = m_idDriver;
     IAudioDriver* dummy = m_activeDriver;
     dummy->stopStream();
     dummy->closeStream();
@@ -1154,6 +1176,7 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
         if (target->openStream(config, m_currentCallback, m_currentUserData)) {
             m_activeDriver = target;
             m_currentConfig = config;
+            m_idDriver = target;
             // Let the engine take the granted rate/buffer before audio flows, as every reopen does.
             // A rejection or a start failure rolls back to the safety driver below.
             if (firePreRestartConfigCallbackLocked() && startStreamLocked()) {
@@ -1175,6 +1198,7 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
     if (!ok) {
         ++m_restoreFailures;
         m_restoreSightings = 0;
+        m_idDriver = previousIdDriver;
         m_currentConfig = previousConfig; // the callback may have seen the new id; the dummy runs on the old one
         AESTRA_LOG_WARNING("[AudioDeviceManager] Could not reopen the preferred device; staying on the safety driver");
         if (dummy->openStream(m_currentConfig, m_currentCallback, m_currentUserData) && dummy->startStream()) {

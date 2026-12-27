@@ -12,6 +12,8 @@
 #include <windows.h>
 
 #include <cwchar>
+#include <string>
+#include <vector>
 
 namespace Aestra {
 namespace Audio {
@@ -28,14 +30,27 @@ inline bool isWindowsDefault(IMMDeviceEnumerator* enumerator, IMMDevice* device,
     return same;
 }
 
-/// The playback device @p deviceId was listed as; Windows' default, and a line in the log, when it is not there any more.
-inline HRESULT openPlaybackEndpoint(IMMDeviceEnumerator* enumerator, UINT deviceId, IMMDevice** device) {
-    IMMDeviceCollection* active = nullptr;
-    HRESULT hr = enumerator->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &active);
-    if (SUCCEEDED(hr) && active) {
-        hr = active->Item(deviceId, device);
-        active->Release();
-        if (SUCCEEDED(hr) && *device) return hr;
+/// The permanent id Windows gives @p device; empty when it will not say.
+inline std::wstring endpointId(IMMDevice* device) {
+    LPWSTR id = nullptr;
+    std::wstring result;
+    if (SUCCEEDED(device->GetId(&id)) && id) result = id;
+    CoTaskMemFree(id);
+    return result;
+}
+
+/// The playback device that was number @p deviceId when the driver listed @p listed (the permanent ids, in that order: a
+/// place in a fresh list is another device once one is unplugged). Windows' default, and a line in the log, when it is
+/// not there any more.
+inline HRESULT openPlaybackEndpoint(IMMDeviceEnumerator* enumerator, const std::vector<std::wstring>& listed, UINT deviceId,
+                                    IMMDevice** device) {
+    HRESULT hr = E_INVALIDARG;
+    if (deviceId < listed.size() && !listed[deviceId].empty()) {
+        hr = enumerator->GetDevice(listed[deviceId].c_str(), device);
+        DWORD state = 0;
+        if (SUCCEEDED(hr) && *device && SUCCEEDED((*device)->GetState(&state)) && state == DEVICE_STATE_ACTIVE) return hr;
+        if (*device) (*device)->Release(); // known to Windows, but unplugged or switched off
+        *device = nullptr;
     }
     Log::warning("[WASAPI] Playback device " + std::to_string(deviceId) + " is not there (" + wasapiHex(hr) + "); using Windows' default");
     return enumerator->GetDefaultAudioEndpoint(eRender, eConsole, device);
