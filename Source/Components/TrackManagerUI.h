@@ -415,6 +415,7 @@ public:
                                         const ::AestraUI::NUIPoint& position) override;
     void onDragLeave() override;
     ::AestraUI::DropResult onDrop(const ::AestraUI::DragData& data, const ::AestraUI::NUIPoint& position) override;
+    std::optional<::AestraUI::DropResult> onDropAnother(const ::AestraUI::DragData& data, const ::AestraUI::NUIPoint& position, int index) override;
     ::AestraUI::DropResult placeDrop(const ::AestraUI::DragData& data, const ::AestraUI::NUIPoint& position);
     ::AestraUI::NUIRect getDropBounds() const override { return getBounds(); }
     bool drawsLandingPreview() const override { return true; }
