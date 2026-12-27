@@ -18,7 +18,6 @@
 #include "Commands/AddUnitCommand.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/DeleteUnitCommand.h"
-#include "Commands/DuplicateUnitCommand.h"
 #include "Commands/PatternMenuCommands.h"
 #include "Commands/RenameUnitCommand.h"
 #include "Commands/SetUnitsGroupCommand.h"
@@ -458,21 +457,7 @@ void ArsenalPanel::refreshUnits() {
             removeSelectedUnit();
         });
         row->setOnGroupChanged([this](UnitID) { refreshUnits(); }); // moved to Synth / Drums: its new header
-        row->setOnDuplicateUnit([this](UnitID id) {
-            if (!m_trackManager) return;
-            std::vector<UnitID> targets;
-            for (const uint64_t selected : selectedUnitIds()) targets.push_back(selected);
-            if (std::find(targets.begin(), targets.end(), id) == targets.end()) targets = {id};
-            // The copies and their mixer channels are one undo step (#1435).
-            auto duplicated = duplicateUnitsAsOneStep(*m_trackManager, targets);
-            if (duplicated.copies.empty()) return;
-            m_trackManager->getCommandHistory().pushExecuted(duplicated.step);
-            const std::vector<UnitID>& duplicates = duplicated.copies;
-            m_unitSelectionAnchor = duplicates.back();
-            m_patternSelectionAnchor = 0;
-            selectUnits(duplicates, Reason::Command);
-            refreshUnits();
-        });
+        row->setOnDuplicateUnit([this](UnitID id) { duplicateUnits(id); });
         row->setHasMultipleSelection([this]() { return selectedUnitIds().size() > 1; });
         row->setGetSelectedUnitIds([this]() { return selectedUnitIds(); });
         row->setOnMoveSelectedToGroup([this](UnitID clicked, UnitGroup group) {
@@ -1578,6 +1563,8 @@ bool ArsenalPanel::onKeyEvent(const NUIKeyEvent& event) {
         pastePattern();
         return true;
     }
+
+    if (isCtrl && event.keyCode == NUIKeyCode::D) return duplicateSelection(event);
 
     // Assign the selected unit to the first unused mixer destination.
     if (isCtrl && event.keyCode == NUIKeyCode::L) {

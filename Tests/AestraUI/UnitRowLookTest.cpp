@@ -12,6 +12,7 @@
 #include <cmath>
 #include <iostream>
 #include <string>
+#include <utility>
 
 using namespace AestraUI;
 namespace Look = AestraUI::UnitRowLook;
@@ -77,6 +78,13 @@ int main() {
             expectRatio(r.kind, r.fill, labelFloor, at + "type line");
             expectRatio(r.kindGuess, r.fill, labelFloor, at + "guessed role");
             expectRatio(r.keyLabel, r.keyFill, labelFloor, at + "M/S letter on its key");
+            // Owner, 2026-12-27: on Ink light the keys looked washed out (off 1.29:1 on the card, on = brown under grey).
+            for (const auto& [name, on] : {std::pair{"M", r.muteFill}, std::pair{"S", r.soloFill}}) {
+                check(on.a == 1.0f, at + name + " on is solid");
+                expectRatio(on, r.fill, kPart, at + name + " on, against the card");
+                expectRatio(r.keyOnLabel, on, labelFloor, at + name + "'s letter when on");
+            }
+            if (kit.mode == 1) expectRatio(r.keyFill, r.fill, 1.65f, at + "an off M/S key against a light card");
             if (st.s.selected && !st.s.dropTarget) {
                 check(r.lit, at + "selected is lit");
                 check(r.fill.r == t.primary.r && r.fill.g == t.primary.g && r.fill.b == t.primary.b, at + "a lit row is the primary");
