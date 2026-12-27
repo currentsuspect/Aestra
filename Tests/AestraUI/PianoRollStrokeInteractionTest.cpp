@@ -497,6 +497,8 @@ void testAltClickOpensAGhostNote() {
     check(opened.size() == 2 && layer.getNotes().size() == before + 1, "a plain click still writes a note over a ghost");
     click(60, 2.5, NUIModifiers::Alt);
     check(opened.size() == 2, "your own note on top keeps Alt for cloning");
+}
+
 // The arrow keys stop a phrase at the edge as it is; its notes used to pile up on beat 0 (owner, 27 Dec 2026).
 void testArrowKeysKeepThePhrase() {
     PianoRollNoteLayer layer;
