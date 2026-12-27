@@ -86,5 +86,24 @@ void ArsenalPanel::sceneMenuChanged(uint64_t active, const std::vector<uint64_t>
     repaint();
 }
 
+void ArsenalPanel::showControlHints(const ::AestraUI::NUIMouseEvent& event) {
+    ::AestraUI::NUIRect caret{};
+    if (m_listViewportRect.contains(event.position))
+        for (const auto& row : m_unitRows)
+            if (row && m_lanes.caretRect(*row).contains(event.position)) caret = m_lanes.caretRect(*row);
+    showHints(event, {{m_scenes.addRect(), "New pattern"},
+                      {m_scenes.swingRect(), "Swing\nPlays every second step a little late"},
+                      {m_scenes.placeRect(), "Place in timeline\nPuts this pattern in the song"},
+                      {m_barsDecrementRect, "Shorter pattern"},
+                      {m_barsValueRect, "Pattern length"},
+                      {m_barsIncrementRect, "Longer pattern"},
+                      {m_stepsDecrementRect, "Fewer steps"},
+                      {m_stepsValueRect, "Steps in the pattern"},
+                      {m_stepsIncrementRect, "More steps"},
+                      {m_fitModeRect, "Show the whole pattern"},
+                      {m_scrollModeRect, "Bigger steps\nScroll to see the rest"},
+                      {caret, "Open the sound and its step settings"}});
+}
+
 } // namespace Audio
 } // namespace Aestra

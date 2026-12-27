@@ -1339,7 +1339,7 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
         const int fitHover = !m_fitToggleRect.contains(event.position) ? -1 : (m_fitModeRect.contains(event.position) ? 0 : 1);
         if (fitHover != m_fitHover) { m_fitHover = fitHover; repaint(); }
     }
-    // Handle color picker first if visible
+    showControlHints(event);
     if (m_colorPicker && m_colorPicker->isShowing()) {
         if (m_colorPicker->onMouseEvent(event)) {
             repaint();

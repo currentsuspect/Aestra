@@ -185,8 +185,8 @@ bool UIMixerButtonRow::onMouseEvent(const NUIMouseEvent& event)
             if (m_hovered != -1) {
                 std::string text;
                 if (m_hovered == 0) text = "Mute";
-                else if (m_hovered == 1) text = "Solo";
-                else if (m_hovered == 2) text = "Input monitor";
+                else if (m_hovered == 1) text = "Solo\nCtrl+Click keeps it heard when others are soloed";
+                else if (m_hovered == 2) text = "Input monitor\nHear the input through this channel";
                 
                 const auto& rect = m_buttonBounds[m_hovered];
                 // m_buttonBounds are window-absolute (from getBounds()); so is the tooltip anchor.

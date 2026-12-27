@@ -903,6 +903,14 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
             m_gainHover = on;
             repaint();
         }
+        const bool free = g.canvas.contains(p) && !overRail(p);
+        showHints(event, {{m_buttons[0], "Only channels with their own routing"},
+                          {m_buttons[1], "Every channel"},
+                          {m_buttons[2], "Signal flow\nWires move while sound goes through"},
+                          {m_buttons[3], "Find a channel"},
+                          {m_buttons[4], "Close (Esc)"},
+                          {g.detail.height > 0 ? m_outputBox : NUIRect{}, "Where this channel goes"},
+                          {free && card ? card->gain : NUIRect{}, "Gain\nDrag it, or click to type"}});
         int hb = -1;
         for (int i = 0; i < 5; ++i)
             if (m_buttons[i].contains(p)) hb = i;

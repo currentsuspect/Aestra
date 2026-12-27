@@ -142,6 +142,7 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
     cacheThemeColors();
 
     m_header = std::make_shared<UIMixerHeader>();
+    if (m_channelId != 0) m_header->setTooltip("Channel\nDouble-click to rename, right-click for colours");
     m_header->setIsMaster(m_channelId == 0);
     m_header->onRenameRequested = [this]() {
         if (onRenameRequested && m_header) onRenameRequested(m_channelId, m_header->getBounds());
@@ -185,6 +186,7 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
     m_panBar = std::make_shared<UIParamBar>(UIParamBar::Look::Bar);
     m_panBar->setRange(-1.0f, 1.0f, 0.0f);
     m_panBar->setBipolar(true);
+    m_panBar->setTooltip("Pan\nDrag left or right, double-click for the centre");
     m_panBar->onValueChanged = [this](float pan) {
         if (!m_viewModel || !m_continuousParams) return;
         auto* channel = m_viewModel->getChannelById(m_channelId);
@@ -200,6 +202,7 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
 
     // Sends by destination and level; a click opens the channel's inspector.
     m_sendList = std::make_shared<UIMixerSendList>();
+    m_sendList->setTooltip("Sends\nClick to change them");
     m_sendList->onClicked = [this]() {
         if (m_viewModel) m_viewModel->setSelectedChannelId(static_cast<int32_t>(m_channelId));
     };
@@ -258,11 +261,13 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
     addChild(m_buttons);
 
     m_meter = std::make_shared<UIMixerMeter>();
+    m_meter->setTooltip("Level\nClick to clear the clip light");
     m_meter->setShowCorrelation(true);
     m_meter->setMasterMode(m_channelId == 0);
     addChild(m_meter);
 
     m_fader = std::make_shared<UIMixerFader>();
+    m_fader->setTooltip("Volume\nDrag, or double-click for 0 dB. Shift is fine");
     m_fader->setRangeDb(-90.0f, 6.0f);
     m_fader->setDefaultDb(0.0f);
     // The master keeps its gain readout above the travel; every fader prints its own scale (MixerLane.h). Only a
