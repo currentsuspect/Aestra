@@ -176,6 +176,11 @@ void AestraContent::placeSampleOnTimeline(ClipSourceID sourceId, const std::stri
     double playheadPositionSeconds = m_transportBar ? m_transportBar->getPosition() : 0.0;
     double startBeat = m_trackManager->getPlaylistModel().secondsToBeats(playheadPositionSeconds);
 
+    // Two imports in a row met at the same playhead, the second hiding the first (27 Dec 2026): when the spot is
+    // taken, the sound gets an untouched track, or a new one.
+    if (targetLaneId.isValid() && !Aestra::Audio::laneHasRoom(playlist, targetLaneId, startBeat, durationBeats))
+        targetLaneId = m_trackManagerUI ? m_trackManagerUI->firstFoldedEmptyLane() : PlaylistLaneID{};
+
     Aestra::Audio::ClipInstance clip;
     clip.id = Aestra::Audio::ClipInstanceID::generate();
     clip.patternId = patternId;
