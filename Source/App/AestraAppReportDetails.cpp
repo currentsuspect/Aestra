@@ -33,8 +33,7 @@ std::string AestraApp::reportDetails() const {
         if (auto* renderer = m_windowManager->getRenderer()) d.graphics = renderer->deviceDescription();
     }
     if (auto* manager = m_audioController ? m_audioController->getDeviceManager() : nullptr) {
-        const auto type = manager->getActiveDriverType();
-        if (type != Audio::AudioDriverType::DUMMY && type != Audio::AudioDriverType::UNKNOWN) d.sound = Audio::DriverTypeToString(type);
+        if (manager->getActiveDriverType() != Audio::AudioDriverType::DUMMY) d.sound = manager->getActiveDriverName();
         d.sampleRate = manager->getStreamSampleRate();
         d.bufferFrames = manager->getStreamBufferSize();
         for (const auto& device : manager->getDevices()) {

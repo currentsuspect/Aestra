@@ -781,6 +781,11 @@ AudioDriverType AudioDeviceManager::getActiveDriverType() const {
     return m_activeDriver ? m_activeDriver->getDriverType() : AudioDriverType::UNKNOWN;
 }
 
+std::string AudioDeviceManager::getActiveDriverName() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_activeDriver ? m_activeDriver->getDisplayName() : std::string();
+}
+
 DriverStatistics AudioDeviceManager::getDriverStatistics() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_activeDriver ? m_activeDriver->getStatistics() : DriverStatistics();
