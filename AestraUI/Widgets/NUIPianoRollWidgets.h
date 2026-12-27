@@ -678,7 +678,9 @@ public:
     NUICursorStyle toolCursor() const;
 
     void onUpdate(double deltaTime) override;
-    
+    /// Shows what a click would do once Alt goes down or up over a pointer at rest.
+    void resolveHover(bool alt);
+
     /** @brief Set the snap grid used for note edits. */
     void setSnap(SnapGrid snap) { snap_ = snap; }
     /** @brief Get the snap grid used for note edits. */
@@ -851,6 +853,10 @@ private:
     std::vector<int> pressedPitches_; // keys shown pressed for the current gesture
     uint64_t defaultUnitId_ = 0;
     void applyCursor(NUICursorStyle style); // the one place this layer sets the cursor (popup-aware)
+    std::optional<std::pair<uint64_t, uint64_t>> ghostToOpen(const NUIMouseEvent& event); // what Alt+click here opens
+    void rememberHover(const NUIMouseEvent& event);
+    NUIPoint hoverPos_, hoverScreenPos_;
+    std::optional<bool> hoverAlt_; // Alt as the hover last saw it; empty = look again
     bool pointerInside_ = false; // the pointer was last over the grid (so leaving it restores the arrow)
 
     // Tool

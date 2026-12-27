@@ -1343,15 +1343,25 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
             return true;
         }
 
-        // Esc is the selection exit, and that includes the ruler zone (SPEC 3 §1.2).
+        // Esc is the selection exit, one step a press (owner, 27 Dec 2026): the highlight's stripes, then what is
+        // selected, then the loop the highlight left behind.
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && (m_hasRulerSelection || m_isDraggingRulerSelection)) {
+            clearRulerSelection();
+            return true;
+        }
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && event.repeat) return true; // a held key is one step
         if (event.keyCode == AestraUI::NUIKeyCode::Escape &&
             (m_selectedClipId.isValid() || !m_selectedTracks.empty() || !m_clipSelection.empty() ||
-             m_hasRulerSelection || m_selectedMarkerId != 0)) {
+             m_selectedMarkerId != 0)) {
             clearClipSelection();
             selectClip(ClipInstanceID{});
             clearSelection();
-            if (m_hasRulerSelection) clearLoopRange(); // the loop it set goes with it
             selectMarker(0);
+            return true;
+        }
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && m_loopEnabled && m_loopPreset == TimelineLoopPreset::Selection) {
+            clearLoopRange();
+            invalidateCache();
             return true;
         }
 

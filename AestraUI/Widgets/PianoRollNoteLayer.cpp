@@ -832,37 +832,6 @@ NUIRect PianoRollNoteLayer::selectionStretchHandleRect() const {
                    SELECTION_STRETCH_HANDLE_WIDTH, SELECTION_STRETCH_HANDLE_HEIGHT);
 }
 
-NUICursorStyle PianoRollNoteLayer::toolCursor() const {
-    // The cursor names the active tool over empty grid (SPEC 3 §3.4).
-    switch (tool_) {
-    case GlobalTool::Pencil:
-        return NUICursorStyle::Pencil;
-    case GlobalTool::Eraser:
-        return NUICursorStyle::Eraser;
-    default:
-        return NUICursorStyle::Arrow;
-    }
-}
-
-// Every cursor this layer sets goes through here. While any popup (menu, dropdown, picker) is open and no gesture
-// is running, the pointer belongs to the popup, not to the grid: the grid shows the arrow instead of the pencil,
-// eraser or edge handle it would otherwise draw under a menu it cannot see.
-void PianoRollNoteLayer::applyCursor(NUICursorStyle style) {
-    if (!platformBridge_) return;
-    const bool popupOwnsPointer = state_ == State::None && NUIComponent::isAnyPopupOpen();
-    platformBridge_->setCursorStyle(popupOwnsPointer ? NUICursorStyle::Arrow : style);
-}
-
-// A menu that opens on top of a pointer already over the grid sends the grid no further moves, so nothing else would
-// take the pencil back: hand it back on the next frame.
-void PianoRollNoteLayer::onUpdate(double deltaTime) {
-    NUIComponent::onUpdate(deltaTime);
-    if (pointerInside_ && state_ == State::None && NUIComponent::isAnyPopupOpen()) {
-        applyCursor(NUICursorStyle::Arrow);
-        pointerInside_ = false;
-    }
-}
-
 bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
     if (state_ == State::None && !getBounds().contains(event.position)) {
         if (pointerInside_ && platformBridge_) applyCursor(NUICursorStyle::Arrow); pointerInside_ = false; // leaving the grid hands the pencil/eraser back
@@ -918,6 +887,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
 
     // --- HOVER / SMART CURSOR (no button activity) ---
     if (state_ == State::None && !event.pressed && !event.released) {
+        rememberHover(event);
         const bool onSelectionStretch =
             tool_ != GlobalTool::Eraser && selectionStretchHandleRect().contains(event.position);
         if (m_hoverOnSelectionStretch != onSelectionStretch) {
@@ -935,11 +905,12 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
         }
 
         int hitIdx = findNoteAt(localX, localY);
+        const bool opensGhost = ghostToOpen(event).has_value();
         // Track the snapped beat the cursor sits on so the pencil can render a
         // phantom of the note a click would place. Only meaningful over empty
         // space with the pencil active; suppressed elsewhere so it never lingers.
         const double snappedHoverBeat =
-            (tool_ == GlobalTool::Pencil && hitIdx == -1)
+            (tool_ == GlobalTool::Pencil && hitIdx == -1 && !opensGhost)
                 ? snapPlacementToGrid(std::max(0.0, static_cast<double>(localX) / pixelsPerBeat_))
                 : -1.0;
         if (hoverBeat_ != snappedHoverBeat) {
@@ -954,7 +925,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
                 repaint();
             }
             if (platformBridge_) {
-                applyCursor(toolCursor());
+                applyCursor(opensGhost ? NUICursorStyle::Hand : toolCursor());
             }
         } else {
             const auto& n = notes_[hitIdx];
@@ -1085,7 +1056,7 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
         lastClickPos_ = event.position;
 
         // Alt+click a ghost note opens what it belongs to. A note of your own on top is cloned, as always.
-        if (const auto ghost = clickedIndex == -1 && (event.modifiers & NUIModifiers::Alt) && onGhostNoteOpened_ ? ghostNoteAt(ghostPatterns_, showOtherPatterns_, localX, localY, pixelsPerBeat_, keyHeight_) : std::nullopt) {
+        if (const auto ghost = ghostToOpen(event)) {
             lastClickTimeMs_ = 0; // a second click is a click in what just opened, not a double-click
             onGhostNoteOpened_(ghost->first, ghost->second);
             return true;
@@ -1826,6 +1797,7 @@ void PianoRollNoteLayer::setNotes(const std::vector<MidiNote>& notes) {
 void PianoRollNoteLayer::setGhostPatterns(const std::vector<GhostPattern>& ghosts) {
     if (sameGhostPatterns(ghostPatterns_, ghosts)) return;
     ghostPatterns_ = ghosts;
+    hoverAlt_.reset(); // what is under the pointer may have changed
     repaint();
 }
 

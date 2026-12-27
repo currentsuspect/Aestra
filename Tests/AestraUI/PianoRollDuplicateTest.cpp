@@ -360,8 +360,18 @@ int main() {
         NUIKeyEvent esc;
         esc.keyCode = NUIKeyCode::Escape;
         esc.pressed = true;
+        auto picked = note(60, 4.5, 0.5);
+        picked.selected = true;
+        view.setNotes({picked});
+        const auto selected = [&] {
+            const auto& notes = view.getNotes();
+            return std::count_if(notes.begin(), notes.end(), [](const auto& n) { return n.selected; });
+        };
+        check(selected() > 0, "with notes selected");
         view.onKeyEvent(esc);
-        check(!view.getLoopZone(), "Esc still clears it too");
+        check(!view.getLoopZone() && selected() > 0, "Esc clears the highlight and keeps the notes selected");
+        view.onKeyEvent(esc);
+        check(selected() == 0, "a second Esc deselects them");
     }
 
     std::cout << "[10] the look (FD-48, board 6): flat opaque notes in the unit's colour, ivory keys, scale rows\n";

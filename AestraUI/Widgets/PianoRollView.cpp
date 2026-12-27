@@ -747,10 +747,9 @@ bool PianoRollView::onKeyEvent(const NUIKeyEvent& event) {
         clearMuseIdeas();
         return true;
     }
-    // Esc is the exit: it clears the loop zone, and the note layer still gets it (deselect).
+    // Esc is the exit, one step a press: the highlight goes first, and the next press deselects the notes.
     if (event.pressed && event.keyCode == NUIKeyCode::Escape && m_loopZone) {
         applyLoopZone(std::nullopt, true);
-        m_notes->onKeyEvent(event);
         return true;
     }
     // Duplicate with a ruler highlight copies the highlighted block and moves the highlight onto the copy (FL).

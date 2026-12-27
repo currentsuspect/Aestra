@@ -172,6 +172,50 @@ void testEscClearsALoneRulerZone() {
     check(f.ui->onKeyEvent(esc), "Esc with only a ruler zone is handled");
     check(!f.ui->hasRulerSelection(), "Esc clears the ruler zone");
     check(!f.ui->minimapShowsSelection(), "and the overview's highlight with it");
+    check(f.ui->isLoopEnabled(), "one press is one step: its loop is still there");
+    esc.repeat = true;
+    f.ui->onKeyEvent(esc);
+    check(f.ui->isLoopEnabled(), "a held key does not run on into the loop");
+    esc.repeat = false;
+    check(f.ui->onKeyEvent(esc) && !f.ui->isLoopEnabled(), "the second press takes the loop");
+    check(!f.ui->onKeyEvent(esc), "and a third has nothing left to do");
+
+    // The report: a click on the grid took the highlight but left a loop Esc could not clear.
+    Fixture g;
+    g.makeRulerZone();
+    g.ui->clearRulerSelection();
+    check(g.ui->onKeyEvent(esc) && !g.ui->isLoopEnabled(), "Esc clears the loop a click left behind");
+}
+
+// Owner, 27 Dec 2026: the highlight stayed over the lanes whatever was selected next.
+void testTheHighlightGivesWayToWhatIsSelectedNext() {
+    Fixture f;
+    CreateTrackWithLaneCommand(*f.trackManager, "Drums").execute();
+    auto& playlist = f.trackManager->getPlaylistModel();
+    const auto pattern = f.trackManager->getPatternManager().createMidiPattern("Beat", 4.0, MidiPayload{});
+    playlist.addClipFromPattern(playlist.getLaneId(0), pattern, 0.0, 4.0);
+    f.ui->refreshTracks();
+    f.makeRulerZone();
+    AestraUI::NUIKeyEvent all;
+    all.keyCode = AestraUI::NUIKeyCode::A;
+    all.modifiers = AestraUI::NUIModifiers::Ctrl;
+    all.pressed = true;
+    f.ui->onKeyEvent(all);
+    check(!f.ui->hasRulerSelection() && !f.ui->minimapShowsSelection(), "selecting a clip drops the highlight");
+    check(f.ui->isLoopEnabled(), "its loop plays on");
+    AestraUI::NUIKeyEvent esc;
+    esc.keyCode = AestraUI::NUIKeyCode::Escape;
+    esc.pressed = true;
+    f.ui->onKeyEvent(esc);
+    check(f.ui->isLoopEnabled(), "Esc lets go of the clip first");
+    f.ui->onKeyEvent(esc);
+    check(!f.ui->isLoopEnabled(), "then of the loop");
+
+    f.makeRulerZone();
+    f.ui->selectAllTracks();
+    check(!f.ui->hasRulerSelection(), "selecting tracks drops it too");
+    f.makeRulerZone();
+    check(f.ui->hasRulerSelection(), "and a new highlight can be made with tracks selected");
 }
 
 // Several selected tracks go with one Delete and come back with one undo (owner, 22 Dec 2026).
@@ -431,6 +475,7 @@ int main() {
     testDrawIsTheDefaultAndFallsBackToTheBandWhenItHasNothingToStamp();
     testLoopEndsAreGrabbedInTheirLane();
     testEscClearsALoneRulerZone();
+    testTheHighlightGivesWayToWhatIsSelectedNext();
     testDeleteTakesEverySelectedTrack();
     testTimelineFollowsTracksMadeElsewhere();
     testBarMovesTheLoop();
