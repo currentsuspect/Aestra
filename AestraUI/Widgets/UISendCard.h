@@ -47,6 +47,7 @@ public:
     NUIRect destinationRect() const { return m_field; }
     NUIRect removeRect() const { return m_remove; }
     NUIRect levelRect() const { return m_level->getBounds(); }
+    void dropLevelDrag() { m_level->dropDrag(); } ///< the level in hand was settled elsewhere (an undo)
     NUIRect tapRect() const { return m_tap->getBounds(); }
     NUIRect kindRect() const { return m_kind->getBounds(); }
 

@@ -119,6 +119,7 @@ public:
     NUIPoint getCursorPosition() const;         // Get current absolute cursor position
     void setCursorStyle(NUICursorStyle style);  // Set cursor appearance
     NUICursorStyle getCursorStyle() const;       // Get current cursor style
+    bool altHeld() const { return m_window && m_window->getCurrentModifiers().alt; }
     
     // Mouse Capture
     void setMouseCapture(bool captured);

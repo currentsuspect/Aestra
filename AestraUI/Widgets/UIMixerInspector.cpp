@@ -555,10 +555,19 @@ void UIMixerInspector::openSend(uint64_t sendId)
         };
         showMenu(list.build(*m_viewModel), field);
     };
-    m_sendCard->onLevel = [this, cid, sendId](float gain, bool commit) {
+    m_sendCard->onLevel = [this, cid, sendId, held = false](float gain, bool commit) mutable {
         if (!m_viewModel) return;
-        if (commit) m_viewModel->setSendLevel(cid, sendId, gain);
-        else m_viewModel->previewSendLevel(cid, sendId, gain);
+        const bool dragging = m_viewModel->dragsLevel(cid, sendId);
+        if (commit) {
+            held = false;
+            if (dragging) m_viewModel->setSendLevel(cid, sendId, gain); // else undone meanwhile
+        } else if (held && !dragging) {
+            held = false;
+            m_sendCard->dropLevelDrag(); // undone with the button still down: a further move must not bring it back
+        } else {
+            m_viewModel->previewSendLevel(cid, sendId, gain);
+            held = m_viewModel->dragsLevel(cid, sendId);
+        }
     };
     m_sendCard->onTap = [this, cid, sendId](bool post) {
         if (m_viewModel) m_viewModel->setSendPostFader(cid, sendId, post);
@@ -1018,7 +1027,7 @@ bool UIMixerInspector::onMouseEvent(const NUIMouseEvent& event)
         else hideRemoteTooltip(this);
         if (!inView) // a control scrolled under the header has no hint there
             for (const auto& child : kids)
-                if (child != m_mainOutputDropdown && child != m_ioInputDropdown) hideRemoteTooltip(child.get());
+                if (child != m_mainOutputDropdown && child != m_ioInputDropdown) child->hideHintsWithin();
         if (monHover != m_hoveredMonitor) { m_hoveredMonitor = monHover; repaint(); }
         const bool addHover = (m_viewModel && m_viewModel->getSelectedChannel()) && m_addFxRect.contains(event.position);
         const bool sidechainHover =

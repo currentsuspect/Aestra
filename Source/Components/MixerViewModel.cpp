@@ -873,6 +873,20 @@ void MixerViewModel::setSendLevel(uint32_t channelId, uint64_t sendId, float lin
     }
 }
 
+void MixerViewModel::settleDrags() {
+    if (const auto drag = m_sendDrag) {
+        float level = drag->startGain;
+        if (const auto* ch = getChannelById(drag->channelId))
+            for (const auto& send : ch->sends)
+                if (send.sendId == drag->sendId) level = send.gain;
+        setSendLevel(drag->channelId, drag->sendId, level);
+    }
+    if (const auto drag = m_faderDrag) {
+        const auto* ch = getChannelById(drag->channelId);
+        setFader(drag->channelId, ch ? ch->faderGainDb : 0.0f); // a strip that has gone only drops the drag
+    }
+}
+
 void MixerViewModel::showFader(ChannelViewModel& ch, float db) {
     ch.faderGainDb = db;
     if (!m_trackManager) return;
@@ -886,6 +900,15 @@ void MixerViewModel::previewFader(uint32_t channelId, float db) {
     db = std::clamp(db, -90.0f, 6.0f);
     ch->channel->setVolume(faderVolume(db));
     showFader(*ch, db);
+    graphDirty.emit();
+}
+
+void MixerViewModel::cancelFader() {
+    const auto drag = std::exchange(m_faderDrag, std::nullopt);
+    auto* ch = drag ? getChannelById(drag->channelId) : nullptr;
+    if (!ch || !ch->channel) return;
+    ch->channel->setVolume(drag->startVolume); // exactly: a project may hold a level below the fader's own range
+    showFader(*ch, drag->startVolume > 0.0f ? std::clamp(20.0f * std::log10(drag->startVolume), -90.0f, 6.0f) : -90.0f);
     graphDirty.emit();
 }
 
