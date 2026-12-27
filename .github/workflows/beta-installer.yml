@@ -117,6 +117,10 @@ jobs:
           git clone https://github.com/microsoft/vcpkg.git $env:VCPKG_ROOT
           git -C $env:VCPKG_ROOT checkout --force $env:VCPKG_REF
           & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics
+          # The port downloads FreeType from gitlab.freedesktop.org, which answered 429 to everyone on 27 Dec 2026. GitHub's
+          # copy is the same file; vcpkg finds it here and still checks its SHA-512. If this fails, vcpkg downloads as before.
+          New-Item -ItemType Directory -Force "$env:VCPKG_ROOT\downloads" | Out-Null
+          curl.exe -fsSL --retry 5 -o "$env:VCPKG_ROOT\downloads\freetype-freetype-VER-2-13-3.tar.gz" https://github.com/freetype/freetype/archive/VER-2-13-3.tar.gz
           & "$env:VCPKG_ROOT\vcpkg.exe" install libsodium:x64-windows freetype:x64-windows
 
       - name: Setup MSVC environment
