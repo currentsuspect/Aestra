@@ -928,8 +928,9 @@ void PianoRollPanel::updateGhostChannels() {
     for (const auto& p : allPatterns) {
         if (!p->isMidi()) continue;
         
-        // Skip the current pattern being edited (it's already shown as foreground)
-        if (p->id == m_currentPatternId) continue;
+        // Skip the current pattern being edited (it's already shown as foreground), and every other while they are
+        // hidden: this runs every frame and copies all their notes
+        if (p->id == m_currentPatternId || !m_pianoRoll->showsOtherPatterns()) continue;
         
         AestraUI::PianoRollNoteLayer::GhostPattern gp;
         gp.color = otherInk;

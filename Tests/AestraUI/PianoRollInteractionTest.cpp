@@ -571,6 +571,20 @@ static void test_grid_tiers_follow_snap() {
 // Scrollable-domain parity with the Track Manager timeline
 // ---------------------------------------------------------------------------
 
+// The panel hands over the unit's colour on every frame. The same colour again is no change: it kept the whole window
+// drawing at full speed for as long as the piano roll was open (28 Dec 2026).
+static void test_the_same_note_colour_is_no_redraw() {
+    PianoRollView view;
+    view.setBounds(NUIRect(0, 0, 900, 600));
+    view.setNoteColor(NUIColor(0.2f, 0.4f, 0.6f, 1.0f));
+    view.setDirty(false);
+    view.setNoteColor(NUIColor(0.2f, 0.4f, 0.6f, 1.0f));
+    ASSERT(!view.isDirty(), "the same colour again asks for no redraw");
+    view.setNoteColor(NUIColor(0.8f, 0.4f, 0.6f, 1.0f));
+    ASSERT(view.isDirty(), "another colour does");
+    PASS("the note colour redraws only when it changes");
+}
+
 // SPEC 3 §2.4 (owner: "the minimap scrollbar on piano roll ... when I come back, it
 // 'remembers' that it was still clicked"). PianoRollView dropped every event outside its
 // bounds, releases included, so a minimap drag released above the editor never ended: back
@@ -1601,6 +1615,7 @@ int main() {
     test_grid_tiers_follow_snap();
     test_snap_tiers_are_visible_not_just_present();
     test_scroll_domain_floor_and_growth();
+    test_the_same_note_colour_is_no_redraw();
     test_minimap_drag_released_outside_the_editor_ends();
     test_ruler_draws_and_clears_a_loop_zone();
     test_pressed_notes_press_their_keys();

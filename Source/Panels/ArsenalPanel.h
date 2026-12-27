@@ -130,6 +130,9 @@ public:
     /// A window-space rectangle (a toast) the list must not run under: the list's bottom edge rises above it and the
     /// list scrolls to stay clear. An empty rectangle releases it.
     void setKeepClear(const AestraUI::NUIRect& rect);
+    /// Every frame: redraws the panel while the playhead moves, and once more when it stops. Redrawing always kept the
+    /// whole window drawing at full speed for as long as the Arsenal was open.
+    void followTransport();
     float bottomInset() const { return m_bottomInset; }
     /** @brief Set the callback used to open the sample editor. */
     void setOnRequestSampleEditor(std::function<void(UnitID)> cb) { m_onRequestSampleEditor = cb; }
@@ -206,6 +209,9 @@ private:
     float m_dropLineY = 0.0f; ///< the insert line under a dragged row, from the rack's top
     Aestra::ArsenalArrivals m_arrivals; ///< rows loading a sound or just given one
     
+    double m_drawnPosition = -1.0; ///< followTransport: where the playhead was, and whether it was playing
+    bool m_drawnPlaying = false;
+
     // Layout & Scrolling
     float m_scrollY = 0.0f;
     float m_targetScrollY = 0.0f;

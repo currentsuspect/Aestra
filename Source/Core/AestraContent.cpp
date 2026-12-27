@@ -1764,9 +1764,9 @@ void AestraContent::onUpdate(double dt) {
         m_waveformVisualizer->setTransportPosition(pos);
     }
 
-    // Update Arsenal panel progress (if visible)
+    // The Arsenal's playhead (if visible)
     if (tm && m_sequencerPanel && m_sequencerPanel->isVisible()) {
-        m_sequencerPanel->repaint();
+        m_sequencerPanel->followTransport();
     }
 
     AestraUI::NUIComponent::onUpdate(dt);
