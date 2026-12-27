@@ -105,19 +105,11 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
         if (unitValue <= 0 || !m_trackManager) {
             return;
         }
-        const UnitID unitId = static_cast<UnitID>(unitValue);
-        if (unitId == m_editingUnitId) {
-            return;
-        }
-        if (!m_trackManager->getUnitManager().getUnit(unitId)) {
-            return;
-        }
-        setEditingUnit(unitId);
-        // Let the rest of the app follow the switch (Arsenal selection, hardware
-        // MIDI + musical-typing target) via the same choke point Arsenal uses.
-        if (m_onEditingUnitChanged) {
-            m_onEditingUnitChanged(unitId);
-        }
+        chooseUnit(static_cast<UnitID>(unitValue));
+    });
+    m_pianoRoll->setOnGhostNoteOpened([this](uint64_t patternId, uint64_t unitId) {
+        choosePattern(PatternID(patternId)); // nothing to do when it is another sound in this pattern
+        chooseUnit(static_cast<UnitID>(unitId));
     });
 
     // Setup playback state check and note preview
@@ -364,6 +356,14 @@ ScaleContext PianoRollPanel::getHarmonyContext() const {
 
 void PianoRollPanel::onResize(int width, int height) {
     WindowPanel::onResize(width, height);
+}
+
+void PianoRollPanel::chooseUnit(UnitID unitId) {
+    if (!m_trackManager || unitId == m_editingUnitId || !m_trackManager->getUnitManager().getUnit(unitId)) return;
+    setEditingUnit(unitId);
+    // Let the rest of the app follow the switch (Arsenal selection, hardware
+    // MIDI + musical-typing target) via the same choke point Arsenal uses.
+    if (m_onEditingUnitChanged) m_onEditingUnitChanged(unitId);
 }
 
 void PianoRollPanel::choosePattern(PatternID patternId) {
@@ -935,6 +935,7 @@ void PianoRollPanel::updateGhostChannels() {
         gp.color = otherInk;
         gp.strokeAlpha = 0.32f;
         gp.otherPattern = true;
+        gp.patternId = p->id.value;
 
         const auto& midiPayload = std::get<MidiPayload>(p->payload);
         for (const auto& vn : midiPayload.notes) {
@@ -945,6 +946,7 @@ void PianoRollPanel::updateGhostChannels() {
             uiNote.velocity = vn.velocity; // already 0..1 (was divided by 127 twice, F19)
             uiNote.selected = false;
             uiNote.isDeleted = false;
+            uiNote.unitId = vn.unitId;
             gp.notes.push_back(uiNote);
         }
         ghosts.push_back(gp);
@@ -969,6 +971,7 @@ void PianoRollPanel::updateGhostChannels() {
                                               (colorValue & 0xff) * scale, 1.0f);
                 gp.fillAlpha = 0.30f;
                 gp.strokeAlpha = 0.45f;
+                gp.patternId = m_currentPatternId.value;
             }
             AestraUI::MidiNote uiNote;
             uiNote.pitch = vn.pitch;
@@ -977,6 +980,7 @@ void PianoRollPanel::updateGhostChannels() {
             uiNote.velocity = vn.velocity;
             uiNote.selected = false;
             uiNote.isDeleted = false;
+            uiNote.unitId = vn.unitId;
             gp.notes.push_back(uiNote);
         }
         for (auto& [unitId, gp] : unitGhosts) {
