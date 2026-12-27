@@ -272,6 +272,7 @@ public:
     void setLoopsFollowTempo(bool follow) { m_loopsFollowTempo = follow; m_draggedLoopPath.clear(); }
     /// Reads the tempo a sound file states, 0 for none. Without it no loop follows the song.
     void setLoopTempoReader(std::function<double(const std::string&)> reader) { m_loopTempoOf = std::move(reader); }
+    PlaylistLaneID firstFoldedEmptyLane() const; // the lane a drop on the folded row fills
     /// The file as a loop that would follow the tempo; nothing when it is not a loop or the button is off.
     std::optional<Aestra::Audio::TempoFollow::Loop> followingLoop(const std::string& path, double seconds) const;
     void setOnClipLibraryChanged(std::function<void()> cb) { m_onClipLibraryChanged = std::move(cb); }
@@ -901,7 +902,6 @@ private:
     AestraUI::NUIRect m_foldedRowRect{};
     AestraUI::NUIRect m_foldedToggleRect{};
     bool isFoldableEmptyLane(const Audio::PlaylistLane& lane, size_t laneCountOfItsTrack) const;
-    PlaylistLaneID firstFoldedEmptyLane() const; // the lane a drop on the folded row fills
     void renderTracksEnd(AestraUI::NUIRenderer& renderer, float viewportBottom);
     void layoutFoldButton();
     bool handleFoldedRowMouse(const AestraUI::NUIMouseEvent& event);
