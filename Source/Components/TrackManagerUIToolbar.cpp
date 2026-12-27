@@ -326,7 +326,7 @@ void TrackManagerUI::setSnapSetting(AestraUI::SnapGrid snap) {
 // Tools are words, not bare icons; the snap value is always visible and opens the snap menu.
 namespace {
 constexpr float kToolbarControlHeight = 22.0f;
-constexpr float kToolButtonWidth = 30.0f; // a 14 px glyph each; the active one is named beside the group
+constexpr float kToolButtonWidth = 30.0f; // a 16 px glyph each; the active one is named beside the group
 constexpr float kToolGroupGap = 9.0f; // between Mute and Stretch, with a hairline in it
 constexpr float kKeepPitchWidth = 104.0f;
 constexpr float kToolNameSlot = 52.0f;
@@ -488,7 +488,7 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
         {&m_splitToolBounds, PlaylistTool::Split, "Split", m_splitToolHovered},
         {&m_muteToolBounds, PlaylistTool::Mute, "Mute", m_muteToolHovered},
     };
-    constexpr float kGlyph = 14.0f;
+    constexpr float kGlyph = 16.0f; // the size the tools are drawn for
     {
         const float at = m_toolIndicator.position();
         const float thumbX = m_toolbarBounds.x + 3.0f + at * kToolButtonWidth + std::clamp(at - 3.0f, 0.0f, 1.0f) * kToolGroupGap;

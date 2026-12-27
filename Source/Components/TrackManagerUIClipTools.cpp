@@ -79,7 +79,7 @@ void TrackManagerUI::renderClipToolButtons(AestraUI::NUIRenderer& renderer) {
     const float size = theme.getFontSize("s");
     const auto text = theme.getColor("textPrimary"), muted = theme.getColor("textMuted");
     const int active = clipToolIndexOf(m_currentTool);
-    constexpr float kGlyph = 14.0f;
+    constexpr float kGlyph = 16.0f;
     for (int i = 0; i < 4; ++i) {
         const auto& r = m_clipToolBounds[static_cast<size_t>(i)];
         auto& icon = m_clipToolIcons[static_cast<size_t>(i)];

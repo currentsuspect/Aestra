@@ -153,12 +153,12 @@ FileBrowser::FileBrowser()
     m_searchIcon->setIconSize(15.0f, 15.0f);
     m_searchIcon->setColor(themeManager.getColor("textSecondary").withAlpha(0.72f));
 
-    // 14px glyphs from the app's one family (NUIAppIcons.h); the row colours them (renderFileList). A page with a hit =
+    // 16px glyphs from the app's one family (NUIAppIcons.h); the row colours them (renderFileList). A page with a hit =
     // uncompressed audio (wav, aiff), a disc = lossless (flac), a page with a note = compressed audio (mp3, ogg, m4a),
     // a page with bars = MIDI, a bare page = anything else. Project: the Aestra mark.
     const auto fileIcon = [](const char* svg) {
         auto icon = std::make_shared<NUIIcon>(svg);
-        icon->setIconSize(14, 14);
+        icon->setIconSize(16, 16);
         return icon;
     };
     folderIcon_ = fileIcon(Icons::kFolder);
@@ -608,7 +608,7 @@ void FileBrowser::onRender(NUIRenderer& renderer) {
         const NUIRect search = layout.searchBar;
         if (m_searchIcon) {
             const NUIRect field = layout.search;
-            m_searchIcon->setBounds({field.x - 19.0f, field.y + (field.height - 13.0f) * 0.5f, 13.0f, 13.0f});
+            m_searchIcon->setBounds({std::round(field.x - 20.0f), std::round(field.y + (field.height - 16.0f) * 0.5f), 16.0f, 16.0f});
             m_searchIcon->setColor(themeManager.getColor("textSecondary").withAlpha(0.72f));
             m_searchIcon->onRender(renderer);
         }
@@ -1614,14 +1614,14 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
             // Centred in the row, like the chevron and the name beside it. A fixed "+5" only
             // centred a 24 px row; at the current row height the icon sat 3 px above its label,
             // so the label read as low (SPEC 3 §3.2, measured on screen).
-            constexpr float ROW_ICON_SIZE = 14.0f;
-            NUIRect iconRect(contentX, std::round(itemRect.y + (itemRect.height - ROW_ICON_SIZE) * 0.5f), ROW_ICON_SIZE,
+            constexpr float ROW_ICON_SIZE = 16.0f;
+            NUIRect iconRect(std::round(contentX), std::round(itemRect.y + (itemRect.height - ROW_ICON_SIZE) * 0.5f), ROW_ICON_SIZE,
                              ROW_ICON_SIZE);
             // renderAt: the shared per-file-type icon was re-tinted per row, invalidating it per frame.
             icon->renderAt(renderer, iconRect, lit ? onLit : selected ? themeProps.textPrimary
                                                : (item->isDirectory && item->isExpanded ? themeProps.textSecondary : themeProps.textMuted));
         }
-        contentX += 20.0f;
+        contentX += 22.0f;
 
         // Key and length sit in two right-hand columns on audio rows (FD-47).
         std::string keyText, lengthText;

@@ -55,7 +55,7 @@ constexpr float CHIP_PAD_X = 10.0f; // bed edge to lamp: the 3 px inset plus 7, 
 constexpr float CHIP_LAMP = 6.0f;
 constexpr float CHIP_LAMP_GAP = 6.0f;
 constexpr float CHIP_GAP = 4.0f;
-constexpr float CHIP_ICON = 13.0f;
+constexpr float CHIP_ICON = 16.0f;
 // The metronome chip carries its pendulum instead of a word: a metronome is
 // universally legible, and the swinging arm is its own state readout.
 constexpr float CHIP_METRONOME_W = CHIP_PAD_X * 2.0f + CHIP_LAMP + CHIP_LAMP_GAP + CHIP_ICON;
@@ -64,7 +64,7 @@ constexpr float CHIP_METRONOME_W = CHIP_PAD_X * 2.0f + CHIP_LAMP + CHIP_LAMP_GAP
 constexpr float PANEL_BTN_W = 28.0f;
 constexpr float PANEL_BTN_H = TransportPill::kHeight;
 constexpr float PANEL_GAP = 4.0f;
-constexpr float PANEL_ICON = 15.0f;
+constexpr float PANEL_ICON = 16.0f; // the size they are drawn for
 
 
 // Song key module (FD-98): [-] key name (+n) [+]
@@ -156,10 +156,10 @@ float metronomePoseAngle(int pose) {
 
 std::string metronomeSvgForAngle(float angleDegrees) {
     char rot[48];
-    std::snprintf(rot, sizeof(rot), "rotate(%.1f 12 16)", angleDegrees);
-    return std::string(R"SVG(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">)SVG") +
-           R"SVG(<path d="M9.2 4H14.8L18.5 20H5.5Z"/><path d="M6.4 16H17.6"/><g transform=")SVG" + rot +
-           R"SVG("><path d="M12 16V3.6"/><path d="M10.4 6.4H13.6V9.4H10.4Z" fill="currentColor" stroke="none"/></g></svg>)SVG";
+    std::snprintf(rot, sizeof(rot), "rotate(%.1f 7.5 11)", angleDegrees);
+    return std::string(R"SVG(<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1">)SVG") +
+           R"SVG(<path d="M5.5 1.5H9.5L12.5 14.5H2.5Z"/><path d="M3 11.5H12"/><g transform=")SVG" + rot +
+           R"SVG("><path d="M7.5 11V2.5"/><path d="M6 5H9V7H6Z" fill="currentColor" stroke="none"/></g></svg>)SVG";
 }
 
 /** Pose for a transport beat position. The click sounds on each beat, so the
