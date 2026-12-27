@@ -81,6 +81,8 @@ public:
     void setOnEditingUnitChanged(std::function<void(UnitID)> callback) { m_onEditingUnitChanged = std::move(callback); }
     /// Switch to another pattern, as this panel's own pattern menu does: saves this one, shows that one, and reports it.
     void choosePattern(PatternID patternId);
+    /// Edit another unit's notes in this pattern, and have the Arsenal follow.
+    void chooseUnit(UnitID unitId);
     /// Fired after choosePattern() switched, so the Arsenal and playback follow. loadPattern() never fires it.
     void setOnPatternChosen(std::function<void(PatternID)> callback) { m_onPatternChosen = std::move(callback); }
     /**

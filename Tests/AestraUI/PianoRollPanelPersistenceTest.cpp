@@ -583,7 +583,25 @@ void testChoosingAPatternReportsIt() {
     expect(chosen.size() == 1, "choosing the pattern already open does nothing");
 }
 
+// Alt+click a ghost note: the panel goes to that pattern and that sound, and the Arsenal is told (owner, 27 Dec 2026).
+void testChoosingAUnitReportsIt() {
+    auto trackManager = std::make_shared<TrackManager>();
+    auto& units = trackManager->getUnitManager();
+    const UnitID kick = units.createUnit("Kick", UnitType::Sampler);
+    const UnitID bass = units.createUnit("Bass", UnitType::Sampler);
+    PianoRollPanel editor(trackManager);
+    std::vector<UnitID> told;
+    editor.setOnEditingUnitChanged([&](UnitID id) { told.push_back(id); });
+    editor.setEditingUnit(kick);
+    editor.chooseUnit(bass);
+    expect(editor.getEditingUnitId() == bass && told.size() == 1 && told[0] == bass, "the sound chosen is edited, and reported once");
+    editor.chooseUnit(bass);
+    editor.chooseUnit(bass + 41);
+    expect(editor.getEditingUnitId() == bass && told.size() == 1, "the same sound, or one that is gone, changes nothing");
+}
+
 int main() {
+    testChoosingAUnitReportsIt();
     testChoosingAPatternReportsIt();
     testPanelShellMatchesOtherPanels();
     testDuplicateKeepsChanceAndRatchet();
