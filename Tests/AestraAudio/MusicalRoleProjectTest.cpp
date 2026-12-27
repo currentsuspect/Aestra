@@ -86,7 +86,9 @@ int main() {
         UnitManager units;
         const UnitID a = units.createUnit("Audio 1", UnitType::Sampler);
         units.setUnitRole(a, userRole(RoleCategory::Bass));
+        units.getUnit(a)->gain = 0.5f;
         const UnitID copy = units.duplicateUnit(a);
+        check(units.getUnit(copy)->gain == 0.5f, "a duplicate is as loud as the original");
         check(units.unitRole(copy).category == RoleCategory::Bass, "a duplicate keeps the user's choice");
     }
 

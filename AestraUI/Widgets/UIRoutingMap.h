@@ -108,6 +108,8 @@ public:
     NUIRect boxRect(uint32_t channelId) const;
     /// The gain on the opened card (empty when no card is open): drag it, or click it to type.
     NUIRect gainRect() const;
+    /// The level written beside a send's wire while its channel is picked (empty when not shown). Works like the gain.
+    NUIRect sendLevelRect(uint32_t channelId, uint64_t sendId) const;
     bool editingGain() const { return m_gainEntry.isOpen(); }
     /// A point on the wire between two channels (@p target 0 = Master), or nullopt when there is none.
     std::optional<NUIPoint> wireMiddle(uint32_t source, uint32_t target) const;
@@ -223,19 +225,33 @@ private:
         float outputY{0.0f};
     };
     std::optional<Card> openCard() const;
+    /// A level you can drag or type: a channel's gain on its card, or a send's beside its wire.
+    struct GainSpot {
+        uint32_t id{0};
+        uint64_t sendId{0}; // 0 = the channel's own gain
+        NUIRect rect;
+    };
+    std::vector<GainSpot> m_sendLabels; ///< rebuilt each render
+    std::optional<GainSpot> gainAt(const NUIPoint& p) const;
+    NUIRect gainField(uint32_t id, uint64_t sendId) const; ///< where its number is typed
+    std::optional<float> gainDb(uint32_t id, uint64_t sendId) const;
+    void setGain(uint32_t id, uint64_t sendId, float db, bool preview);
     struct GainDrag {
         uint32_t id{0};
+        uint64_t sendId{0};
         float startDb{0.0f}, db{0.0f};
-        bool moved{false};
+        bool moved{false};   ///< far enough to be a drag, not a click
+        bool changed{false}; ///< and the level followed
         NUIPoint last{0, 0};
     };
-    std::optional<GainDrag> m_gainDrag; ///< the card's gain under the press
-    bool m_gainHover{false};
+    std::optional<GainDrag> m_gainDrag; ///< the level under the press
+    std::optional<GainSpot> m_gainHover;
     InlineDbEntry m_gainEntry;
     NUIRect m_gainEntryAt{0, 0, 0, 0};
+    GainSpot m_gainEntryFor;
     void dragGain(const NUIMouseEvent& event);
     void cancelGain();
-    void typeGain(uint32_t id);
+    void typeGain(uint32_t id, uint64_t sendId);
     void closeStrayGainEntry();
 
     // Detail strip hit rects (rebuilt each render)

@@ -805,6 +805,12 @@ void MixerViewModel::removeSend(uint32_t channelId, uint64_t sendId) {
     }
 }
 
+namespace {
+float faderVolume(float db) { return db <= -90.0f ? 0.0f : std::pow(10.0f, db / 20.0f); }
+/// The same level, give or take what a trip through decibels costs. Silence is only the same as silence.
+bool sameLevel(float a, float b) { return a == b || (a > 0.0f && b > 0.0f && std::abs(a - b) <= 1e-4f * std::max(a, b)); }
+} // namespace
+
 void MixerViewModel::previewSendLevel(uint32_t channelId, uint64_t sendId, float linearGain) {
     auto* ch = getChannelById(channelId);
     if (!ch || !ch->channel) return;
@@ -850,6 +856,11 @@ void MixerViewModel::setSendLevel(uint32_t channelId, uint64_t sendId, float lin
             route.gain = drag->startGain;
             mc->setSend(sendId, route);
         }
+        if (sameLevel(route.gain, linearGain)) { // put back where it was (Escape): not an edit, so redo stays
+            ch->sends[static_cast<size_t>(localIndex)].gain = route.gain;
+            graphDirty.emit();
+            return;
+        }
         route.gain = linearGain;
         if (m_commandHistory && m_trackManager) {
             m_commandHistory->pushAndExecute(
@@ -861,10 +872,6 @@ void MixerViewModel::setSendLevel(uint32_t channelId, uint64_t sendId, float lin
         projectModified.emit();
     }
 }
-
-namespace {
-float faderVolume(float db) { return db <= -90.0f ? 0.0f : std::pow(10.0f, db / 20.0f); }
-} // namespace
 
 void MixerViewModel::showFader(ChannelViewModel& ch, float db) {
     ch.faderGainDb = db;
@@ -891,7 +898,7 @@ void MixerViewModel::setFader(uint32_t channelId, float db) {
     if (drag && drag->channelId == channelId) mc->setVolume(drag->startVolume);
     showFader(*ch, db);
     const float volume = faderVolume(db);
-    if (std::abs(volume - mc->getVolume()) > 1e-4f) {
+    if (!sameLevel(volume, mc->getVolume())) {
         if (m_commandHistory && m_trackManager)
             m_commandHistory->pushAndExecute(std::make_shared<Audio::SetVolumeCommand>(*m_trackManager, *mc, volume));
         else
