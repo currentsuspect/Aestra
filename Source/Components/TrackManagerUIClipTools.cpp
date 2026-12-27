@@ -4,6 +4,7 @@
 // is in ClipToolEdits.h; this is the pointer and the picture. Nothing is changed until the button comes up, except Slip,
 // which moves the sound in the clip as you drag so you can see it, and commits once at the end.
 #include "TrackManagerUI.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 
 #include "../AestraUI/Base/NUIIcon.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
@@ -37,13 +38,13 @@ struct ClipTool {
 const std::array<ClipTool, 4>& clipTools() {
     static const std::array<ClipTool, 4> tools{{
         {PlaylistTool::Stretch, "Stretch", "Stretch (5)\nDrag an audio clip's end to make it longer or shorter",
-         R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="8.4" y="5.6" width="7.2" height="12.8" rx="1.6"/><path d="M6.4 7.6v8.8L1.6 12zM17.6 7.6v8.8l4.8-4.4z"/></svg>)"},
+         AestraUI::Icons::kStretch},
         {PlaylistTool::Brush, "Brush", "Brush (6)\nDrag a clip along its track to repeat it",
-         R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.6 2.6c.9.7 1 1.9.3 2.8l-6 7.4-3.2-2.6 6-7.3c.7-.8 2-1 2.9-.3z"/><path d="M10.6 11.4l3.2 2.6c-.2 3-2.4 4.6-5.8 4.4.9-1 .9-1.8.9-3 0-2 .7-3.4 1.7-4z"/><rect x="2.4" y="19.6" width="5" height="2.4" rx="1"/><rect x="9.4" y="19.6" width="5" height="2.4" rx="1"/><rect x="16.4" y="19.6" width="5" height="2.4" rx="1"/></svg>)"},
+         AestraUI::Icons::kPaint},
         {PlaylistTool::Slip, "Slip", "Slip (7)\nDrag inside a clip to move its sound",
-         R"(<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4 4.6h16a1.8 1.8 0 0 1 1.8 1.8v11.2a1.8 1.8 0 0 1-1.8 1.8H4a1.8 1.8 0 0 1-1.8-1.8V6.4A1.8 1.8 0 0 1 4 4.6zM4.2 6.6v10.8h15.6V6.6z"/><path d="M9.6 8.4v2.7h4.8V8.4L18.2 12l-3.8 3.6v-2.7H9.6v2.7L5.8 12z"/></svg>)"},
+         AestraUI::Icons::kSlip},
         {PlaylistTool::Erase, "Erase", "Erase (8)\nClick or drag over clips to remove them",
-         R"(<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M13.2 3.6l7.2 7.2a1.8 1.8 0 0 1 0 2.5L14 19.7h7v2H8.4l-4.8-4.8a1.8 1.8 0 0 1 0-2.5L10.7 3.6a1.8 1.8 0 0 1 2.5 0zM9.2 19.7h2l2.3-2.3-5.9-5.9-2.6 2.7a.9.9 0 0 0 0 1.3z"/></svg>)"},
+         AestraUI::Icons::kErase},
     }};
     return tools;
 }
@@ -78,7 +79,7 @@ void TrackManagerUI::renderClipToolButtons(AestraUI::NUIRenderer& renderer) {
     const float size = theme.getFontSize("s");
     const auto text = theme.getColor("textPrimary"), muted = theme.getColor("textMuted");
     const int active = clipToolIndexOf(m_currentTool);
-    constexpr float kGlyph = 14.0f;
+    constexpr float kGlyph = 16.0f;
     for (int i = 0; i < 4; ++i) {
         const auto& r = m_clipToolBounds[static_cast<size_t>(i)];
         auto& icon = m_clipToolIcons[static_cast<size_t>(i)];

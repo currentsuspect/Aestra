@@ -30,11 +30,6 @@ inline AestraUI::NUIRect centredIcon(const AestraUI::NUIRect& cell, float size) 
 /// A pill's corner radius: the corner every button has.
 inline float radius(const AestraUI::NUIRect& pill) { return AestraUI::buttonRadius(pill.height); }
 
-/// The icons in the pills draw their glyphs 1 px below the middle of their 15 px box (measured on the real renderer, 21 Nov:
-/// the glyph's pixel bounding box centre sat 1 px under the pill's centre for the mixer, step-grid, piano-roll and
-/// metronome icons alike). This is the correction applied to those icons, so the glyph pixels are centred, not the box.
-constexpr float kGlyphOpticalDy = -1.0f;
-
 /// Where a chip's content (lamp, gap, word or glyph) starts so the same space is left and right of it. The chip's width
 /// is estimated before any text is measured (the layout runs without a renderer), so the content is centred in whatever
 /// width the chip got rather than pinned to its left edge.

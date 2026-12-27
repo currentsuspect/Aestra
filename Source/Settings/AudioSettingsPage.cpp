@@ -1,4 +1,5 @@
 #include "AudioDeviceChoice.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 #include "AudioSettingsPage.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraCore/include/AestraLog.h"
@@ -57,11 +58,11 @@ std::filesystem::path getAudioSettingsConfigPath(bool* outIsLegacy = nullptr) {
 ThreadCountDisplay::ThreadCountDisplay() 
     : m_value(1), m_min(1), m_max(64), m_dragStartValue(0)
 {
-    const char* upArrowSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>)";
+    const char* upArrowSvg = AestraUI::Icons::kChevronUp;
     m_upArrow = std::make_shared<AestraUI::NUIIcon>(upArrowSvg);
     m_upArrow->setIconSize(AestraUI::NUIIconSize::Small);
     
-    const char* downArrowSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>)";
+    const char* downArrowSvg = AestraUI::Icons::kChevronDown;
     m_downArrow = std::make_shared<AestraUI::NUIIcon>(downArrowSvg);
     m_downArrow->setIconSize(AestraUI::NUIIconSize::Small);
 }

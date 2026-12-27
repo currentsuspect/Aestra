@@ -3,6 +3,7 @@
 // into a sampler. The rules are KitFolderLoad's; this is the panel's side. Its own file because ArsenalPanel.cpp is
 // size-pinned. "+ Add a sound" lives here too.
 #include "ArsenalPanel.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 #include "NUIContextMenu.h"
 #include "NUIIcon.h"
 
@@ -76,13 +77,13 @@ void ArsenalPanel::openSoundTypePicker() {
     struct Kind { UnitType type; const char* name; const char* hint; const char* icon; };
     static const Kind kinds[] = {
         {UnitType::Sampler, "Sampler", "Steps", // four pads
-         R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.4" y="3.8" width="7.6" height="7.6" rx="1.8"/><rect x="13" y="3.8" width="7.6" height="7.6" rx="1.8"/><rect x="3.4" y="13" width="7.6" height="7.6" rx="1.8"/><rect x="13" y="13" width="7.6" height="7.6" rx="1.8"/></svg>)"},
+         AestraUI::Icons::kDrums},
         {UnitType::PitchedSampler, "808", "Bass and slides", // a hit and its long tail
-         R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4.5C5.4 13 11 16.6 21 17.2V19.5H3z"/></svg>)"},
+         AestraUI::Icons::kDecay},
         {UnitType::Instrument, "MIDI", "Notes and chords", // keys, the black ones cut out
-         R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M3 6H21V18H3Z M7.7 6H10.3V13H7.7Z M13.7 6H16.3V13H13.7Z M8.55 13H9.45V18H8.55Z M14.55 13H15.45V18H14.55Z"/></svg>)"},
+         AestraUI::Icons::kInstruments},
         {UnitType::Audio, "Audio", "One clip", // a waveform
-         R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="9.5" width="2.4" height="5" rx="1.2"/><rect x="7" y="6" width="2.4" height="12" rx="1.2"/><rect x="11" y="3.5" width="2.4" height="17" rx="1.2"/><rect x="15" y="7" width="2.4" height="10" rx="1.2"/><rect x="19" y="10" width="2.4" height="4" rx="1.2"/></svg>)"}};
+         AestraUI::Icons::kSamples}};
     // The app's own menu: hover, arrows, Enter and Esc work as in every other one.
     m_addSoundMenu = std::make_shared<NUIContextMenu>();
     m_addSoundMenu->setCloseOnSelection(true);
