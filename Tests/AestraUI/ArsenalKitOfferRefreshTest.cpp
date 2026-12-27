@@ -27,8 +27,8 @@ void check(bool ok, const std::string& what) {
 class TextRecorder : public Aestra::Testing::NullRenderer {
 public:
     std::vector<std::string> texts;
-    void drawText(const std::string& t, const NUIPoint&, float, const NUIColor&) override { texts.push_back(t); }
-    void drawTextCentered(const std::string& t, const NUIRect&, float, const NUIColor&) override { texts.push_back(t); }
+    void drawText(const std::string& t, const NUIPoint&, float, const NUIColor&) override { if (!t.empty()) texts.push_back(t); }
+    void drawTextCentered(const std::string& t, const NUIRect&, float, const NUIColor&) override { if (!t.empty()) texts.push_back(t); }
 };
 
 bool drawsKitOffer(Aestra::Audio::ArsenalPanel& panel) {
