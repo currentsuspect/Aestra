@@ -108,6 +108,8 @@ public:
 
     // Track Management
     void addTrack(const std::string& name = "");
+    /** @brief The toolbar's controls as laid out (tests): the eight tools, Keep pitch, snap, follow, menu, Fit song, + Track. Empty = not in the row. */
+    std::array<AestraUI::NUIRect, 14> toolbarControls() const;
     void refreshTracks();
     /// Full row rebuilds so far (#673/#994: the log shows how often the timeline rebuilds every row).
     uint64_t refreshCount() const { return m_refreshCount; }
@@ -691,18 +693,15 @@ private:
     };
     ClipToolStroke m_stroke;
     bool m_stretchKeepsPitch = true;
-    std::array<::AestraUI::NUIRect, 4> m_stripToolBounds;
+    std::array<::AestraUI::NUIRect, 4> m_clipToolBounds;
     ::AestraUI::NUIRect m_keepPitchBounds;
-    int m_stripHover = -1; // a tool's index, 4 = Keep pitch
-    ::AestraUI::NUISlidingIndicator m_stripIndicator;
-    std::array<std::shared_ptr<::AestraUI::NUIIcon>, 4> m_stripIcons;
-    float toolStripHeight() const;
-    ::AestraUI::NUIRect toolStripBounds() const;
-    static int stripIndexOf(PlaylistTool tool); // -1: a tool of the top row
-    void updateToolStripBounds();
-    void renderToolStrip(::AestraUI::NUIRenderer& renderer);
+    int m_clipToolHover = -1; // a tool's index, 4 = Keep pitch
+    std::array<std::shared_ptr<::AestraUI::NUIIcon>, 4> m_clipToolIcons;
+    static int clipToolIndexOf(PlaylistTool tool); // -1: not one of the four
+    static const char* clipToolName(PlaylistTool tool);
+    void renderClipToolButtons(::AestraUI::NUIRenderer& renderer);
     void renderClipToolStroke(::AestraUI::NUIRenderer& renderer);
-    bool handleToolStripMouse(const ::AestraUI::NUIMouseEvent& event);
+    bool handleClipToolMouse(const ::AestraUI::NUIMouseEvent& event);
     bool beginClipToolStroke(const ::AestraUI::NUIMouseEvent& event);
     void continueClipToolStroke(const ::AestraUI::NUIMouseEvent& event);
     void endClipToolStroke(bool commit);
@@ -1088,6 +1087,8 @@ private:
     // Tool icons initialization and rendering
     void createToolIcons();
     void updateToolbarBounds();
+    void addToolbarOverflow(AestraUI::NUIContextMenu& menu);
+    bool m_toolNameShown{true}; // a narrow row gives the active tool's name up first
     void renderToolbar(::AestraUI::NUIRenderer& renderer);
     bool handleToolbarClick(const ::AestraUI::NUIPoint& position);
     void renderToolCursor(::AestraUI::NUIRenderer& renderer, const ::AestraUI::NUIPoint& position);

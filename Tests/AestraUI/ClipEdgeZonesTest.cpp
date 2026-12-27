@@ -298,7 +298,7 @@ void testSplitToolEdgeTrims() {
     f.up(x, y);
 }
 
-// The strip along the bottom (24 Dec 2026): Stretch, Brush, Slip and Erase, picked by a click and used by a drag.
+// Stretch, Brush, Slip and Erase, in the top row since 26 Dec 2026: picked by a click and used by a drag.
 struct StripFixture : Fixture {
     float beat = 0.0f; // pixels
     bool build() {
@@ -309,7 +309,11 @@ struct StripFixture : Fixture {
         return beat > 1.0f;
     }
     void pick(int tool) {
-        const float x = 13.0f + 86.0f * (static_cast<float>(tool) + 0.5f), y = 600.0f - 19.0f;
+        click(manager->toolbarControls()[4 + static_cast<size_t>(tool)]);
+    }
+    void click(const AestraUI::NUIRect& r) {
+        check(r.width > 0.0f, "the control is in the row");
+        const float x = r.x + r.width * 0.5f, y = r.y + r.height * 0.5f;
         down(x, y);
         up(x, y);
     }
@@ -326,7 +330,7 @@ void testStripStretch() {
         StripFixture f;
         if (!f.build()) return check(false, "strip fixture");
         f.pick(0);
-        check(f.manager->getCurrentTool() == PlaylistTool::Stretch, "clicking Stretch on the strip picks it");
+        check(f.manager->getCurrentTool() == PlaylistTool::Stretch, "clicking Stretch in the row picks it");
         const auto c = f.clip();
         const float x = left ? c.x + 3.0f : c.x + c.width - 3.0f, to = x + (left ? 4.0f : -4.0f) * f.beat;
         f.down(x, f.mid());
@@ -347,13 +351,40 @@ void testStripStretch() {
     f.down(c.x + 5.0f, f.mid());
     f.up(c.x + 5.0f, f.mid());
     check(f.undoSteps() == 0, "a click without a drag stretches nothing");
-    const float off = 13.0f + 86.0f * 4.0f + 26.0f + 20.0f;
-    f.down(off, 581.0f);
-    f.up(off, 581.0f);
+    f.click(f.manager->toolbarControls()[8]);
     f.down(c.x + c.width - 3.0f, f.mid());
     f.move(c.x + c.width - 3.0f - 4.0f * f.beat, f.mid());
     f.up(c.x + c.width - 3.0f - 4.0f * f.beat, f.mid());
     check(f.clipModel()->edits.playbackRate == 2.0f && !f.clipModel()->edits.followTempo, "Keep pitch off: Speed changes instead");
+}
+
+// At 580 px the follow button and the menu shared pixels, and Keep pitch was gone with no other way to reach it.
+void testRowFitsEveryWidth() {
+    StripFixture f;
+    if (!f.build()) return check(false, "strip fixture");
+    f.pick(0);
+    for (float width = 420.0f; width <= 1400.0f; width += 5.0f) {
+        f.manager->setBounds(AestraUI::NUIRect(0.0f, 0.0f, width, 600.0f));
+        f.move(5.0f, 5.0f); // lays the row out
+        const auto controls = f.manager->toolbarControls();
+        bool apart = true, inside = true, always = true;
+        for (size_t i = 0; i < controls.size(); ++i) {
+            const auto& a = controls[i];
+            if (a.width <= 0.0f) {
+                always = always && (i == 8 || i >= 12); // only Keep pitch, Fit song and + Track may move to the menu
+                continue;
+            }
+            inside = inside && a.x >= 0.0f && a.right() <= width;
+            for (size_t j = i + 1; j < controls.size(); ++j) {
+                const auto& b = controls[j];
+                apart = apart && (b.width <= 0.0f || a.right() <= b.x || b.right() <= a.x);
+            }
+        }
+        const std::string at = " at " + std::to_string(static_cast<int>(width)) + " px";
+        if (!apart || !inside || !always) check(false, "the row's controls fit without touching" + at);
+    }
+    const auto wide = f.manager->toolbarControls();
+    check(wide[8].width > 0.0f && wide[12].width > 0.0f && wide[13].width > 0.0f, "a wide row shows them all");
 }
 
 void testStripBrushAndErase() {
@@ -537,6 +568,7 @@ void testDoubleClickResetsAPoint() {
 
 int main() {
     testStripStretch();
+    testRowFitsEveryWidth();
     testStripBrushAndErase();
     testStripSlipAndKeys();
     testEdgeStripResizesInTheBody();

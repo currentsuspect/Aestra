@@ -140,8 +140,8 @@ bool TrackManagerUI::isTrimCursorShown() const {
     // move or leave, and the transport bar or a panel over the timeline takes those moves: the hover goes stale
     // and the arrow rode the pointer along the whole transport (28 Nov 2026). The window reports every move, so
     // a hover is only honoured from a current pointer position. An active trim owns the pointer wherever it goes.
-    // With one of the strip's tools a press on an edge is the tool's, not a trim.
-    const bool hoverCurrent = isHoverPointerCurrent() && stripIndexOf(m_currentTool) < 0;
+    // With Stretch, Brush, Slip or Erase a press on an edge is the tool's, not a trim.
+    const bool hoverCurrent = isHoverPointerCurrent() && clipToolIndexOf(m_currentTool) < 0;
     for (const auto& trackUI : m_trackUIComponents) {
         if (trackUI && (trackUI->isTrimming() || (hoverCurrent && trackUI->isHoveringTrimEdge()))) {
             return true;
@@ -216,7 +216,7 @@ bool TrackManagerUI::isCustomCursorActive() const {
     // already window-absolute, so getGlobalBounds() (gone since V8-X2b 6b) double-counted the parent
     // offset and shifts the region down, leaving a top strip where the arrow is
     // not suppressed while the tool cursor still draws (both cursors visible).
-    if (hoverCurrent && !toolStripBounds().contains(m_lastMousePos) && toolOwnsCursor(m_currentTool, canPaintClip())) {
+    if (hoverCurrent && toolOwnsCursor(m_currentTool, canPaintClip())) {
         AestraUI::NUIRect bounds = getBounds();
         auto& themeManager = AestraUI::NUIThemeManager::getInstance();
         const auto& layout = themeManager.getLayoutDimensions();
@@ -325,7 +325,9 @@ void TrackManagerUI::setSnapSetting(AestraUI::SnapGrid snap) {
 // Tools are words, not bare icons; the snap value is always visible and opens the snap menu.
 namespace {
 constexpr float kToolbarControlHeight = 22.0f;
-constexpr float kToolButtonWidth = 30.0f; // Select, Draw, Split, Mute: a 14 px white glyph each; the active one is named beside the group
+constexpr float kToolButtonWidth = 30.0f; // a 14 px glyph each; the active one is named beside the group
+constexpr float kToolGroupGap = 9.0f; // between Mute and Stretch, with a hairline in it
+constexpr float kKeepPitchWidth = 104.0f;
 constexpr float kToolNameSlot = 52.0f;
 } // namespace
 
@@ -337,44 +339,71 @@ void TrackManagerUI::updateToolbarBounds() {
 
     float x = bounds.x + 10.0f;
     const float groupLeft = x;
-    AestraUI::NUIRect* tools[] = {&m_selectToolBounds, &m_paintToolBounds, &m_splitToolBounds, &m_muteToolBounds};
-    for (int i = 0; i < 4; ++i) {
+    AestraUI::NUIRect* tools[] = {&m_selectToolBounds,   &m_paintToolBounds,    &m_splitToolBounds,    &m_muteToolBounds,
+                                  &m_clipToolBounds[0], &m_clipToolBounds[1], &m_clipToolBounds[2], &m_clipToolBounds[3]};
+    for (int i = 0; i < 8; ++i) {
+        if (i == 4) x += kToolGroupGap;
         *tools[i] = AestraUI::NUIRect(x + 2.0f, y + 2.0f, kToolButtonWidth, h - 4.0f);
         x += kToolButtonWidth;
     }
     m_toolbarBounds = AestraUI::NUIRect(groupLeft, y, x + 4.0f - groupLeft, h);
-    x += 4.0f + 8.0f + kToolNameSlot; // the active tool's name sits here, so nothing shifts when the tool changes
+    x += 4.0f + 8.0f;
     m_multiSelectToolBounds = AestraUI::NUIRect(); // not on the board; empty-grid drag marquees (ruling 2026-09-23)
 
-    x += 10.0f;
     // Wide enough for the widest snap name (measured at first paint, m_snapValueMaxW), so a long value like
     // "1/16 Beat" never runs into the follow arrow and the button never changes width as the value changes.
     float snapW = m_snapValueMaxW > 0.0f ? 40.0f + m_snapValueMaxW + 7.0f + 5.0f + 8.0f : 78.0f;
-    {   // At narrow widths the measured snap width (fat in the fontless fallback) would push the follow
-        // control over the menu: cap it so follow + menu keep their clearance (CodeRabbit, #1571).
-        const float rightEdge = bounds.right() - kTimelineScrollbarWidth - 10.0f;
-        const float menuLeft = rightEdge - (64.0f + 8.0f + 66.0f + 8.0f + h);
-        const float snapRoom = menuLeft - 8.0f - h - 10.0f - x;  // follow (h wide) + its gaps after the snap
-        if (snapRoom > 0.0f) snapW = std::min(snapW, snapRoom);
-        snapW = std::max(snapW, 32.0f);
-    }
+    // A narrow timeline gives things up one at a time instead of stacking them (the row must fit 420 px): the tool's
+    // name first (its button is lit), then Fit song and + Track, which the menu then offers, and last the snap's width.
+    float right = bounds.right() - kTimelineScrollbarWidth - 10.0f;
+    float spare = right - (64.0f + 8.0f + 66.0f + 8.0f + h) - 8.0f - (x + kToolNameSlot + 10.0f + snapW + 10.0f + h);
+    const auto keep = [&spare](float width) {
+        const bool fits = spare >= 0.0f;
+        if (!fits) spare += width;
+        return fits;
+    };
+    m_toolNameShown = keep(kToolNameSlot);
+    const bool fitSongShown = keep(66.0f + 8.0f);
+    const bool addTrackShown = keep(64.0f + 8.0f);
+    snapW = std::max(32.0f, snapW + std::min(0.0f, spare));
+    x += (m_toolNameShown ? kToolNameSlot : 0.0f) + 10.0f; // the name's slot is always there, so nothing shifts when the tool changes
     m_snapBounds = AestraUI::NUIRect(x, y, snapW, h);
     x += snapW + 10.0f;
     m_followPlayheadBounds = AestraUI::NUIRect(x, y, h, h);
 
-    float right = bounds.right() - kTimelineScrollbarWidth - 10.0f;
-    m_addTrackBounds = AestraUI::NUIRect(right - 64.0f, y, 64.0f, h);
-    right -= 64.0f + 8.0f;
-    m_fitSongBounds = AestraUI::NUIRect(right - 66.0f, y, 66.0f, h);
-    right -= 66.0f + 8.0f;
+    m_addTrackBounds = addTrackShown ? AestraUI::NUIRect(right - 64.0f, y, 64.0f, h) : AestraUI::NUIRect();
+    if (addTrackShown) right -= 64.0f + 8.0f;
+    m_fitSongBounds = fitSongShown ? AestraUI::NUIRect(right - 66.0f, y, 66.0f, h) : AestraUI::NUIRect();
+    if (fitSongShown) right -= 66.0f + 8.0f;
     m_menuIconBounds = AestraUI::NUIRect(right - h, y, h, h);
+
+    m_keepPitchBounds = AestraUI::NUIRect(m_followPlayheadBounds.right() + 18.0f, y, kKeepPitchWidth, h);
+    if (m_currentTool != PlaylistTool::Stretch || m_keepPitchBounds.right() + 8.0f > m_menuIconBounds.x)
+        m_keepPitchBounds = AestraUI::NUIRect();
 
     // Hit testing for "is this press on the toolbar" covers the whole row.
     m_toolbarCornerBounds = AestraUI::NUIRect(bounds.x, rowY, bounds.width - kTimelineScrollbarWidth,
                                               kTimelineToolbarHeight);
     if (m_addTrackBtn) {
         m_addTrackBtn->setBounds(m_addTrackBounds);
+        m_addTrackBtn->setVisible(addTrackShown);
     }
+}
+
+std::array<AestraUI::NUIRect, 14> TrackManagerUI::toolbarControls() const {
+    return {m_selectToolBounds,  m_paintToolBounds,   m_splitToolBounds, m_muteToolBounds,       m_clipToolBounds[0],
+            m_clipToolBounds[1], m_clipToolBounds[2], m_clipToolBounds[3], m_keepPitchBounds,    m_snapBounds,
+            m_followPlayheadBounds, m_menuIconBounds, m_fitSongBounds,   m_addTrackBounds};
+}
+
+/// What the row had no room for, first in the timeline menu.
+void TrackManagerUI::addToolbarOverflow(AestraUI::NUIContextMenu& menu) {
+    const bool keepPitch = m_currentTool == PlaylistTool::Stretch && m_keepPitchBounds.width <= 0.0f;
+    const bool fit = m_fitSongBounds.width <= 0.0f, add = m_addTrackBounds.width <= 0.0f;
+    if (keepPitch) menu.addCheckbox("Keep pitch", m_stretchKeepsPitch, [this](bool on) { m_stretchKeepsPitch = on; });
+    if (fit) menu.addItem("Fit song", [this]() { fitSong(); });
+    if (add) menu.addItem("Add track", [this]() { addTrack(); });
+    if (keepPitch || fit || add) menu.addSeparator();
 }
 
 void TrackManagerUI::fitSong() {
@@ -460,12 +489,14 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     };
     constexpr float kGlyph = 14.0f;
     {
-        if (stripIndexOf(m_currentTool) < 0) { // no thumb here while the strip has the tool
-        const float thumbX = m_toolbarBounds.x + 3.0f + m_toolIndicator.position() * kToolButtonWidth;
+        const float at = m_toolIndicator.position();
+        const float thumbX = m_toolbarBounds.x + 3.0f + at * kToolButtonWidth + std::clamp(at - 3.0f, 0.0f, 1.0f) * kToolGroupGap;
         const AestraUI::NUIRect thumb(thumbX, m_toolbarBounds.y + 3.0f, kToolButtonWidth - 2.0f, m_toolbarBounds.height - 6.0f);
         AestraUI::Depth::object(renderer, thumb, AestraUI::buttonRadius(thumb.height));
-        }
+        renderer.fillRect({std::round(m_muteToolBounds.right() + kToolGroupGap * 0.5f), m_toolbarBounds.y + 5.0f, 1.0f,
+                           m_toolbarBounds.height - 10.0f}, border.withAlpha(0.6f));
     }
+    const char* name = clipToolName(m_currentTool);
     for (const auto& t : tools) {
         const bool active = m_currentTool == t.tool;
         const auto& glyph = t.tool == PlaylistTool::Select ? m_selectToolIcon
@@ -478,11 +509,11 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
             glyph->setColor(theme.getColor(active || t.hovered ? "textPrimary" : "textMuted"));
             glyph->onRender(renderer);
         }
-        if (active) {
-            const AestraUI::NUIRect slot(m_toolbarBounds.right() + 8.0f, m_toolbarBounds.y, kToolNameSlot, m_toolbarBounds.height);
-            renderer.drawText(t.label, {slot.x, renderer.calculateTextY(slot, fontSize)}, fontSize, text.withAlpha(0.8f));
-        }
+        if (active) name = t.label;
     }
+    renderClipToolButtons(renderer);
+    const AestraUI::NUIRect slot(m_toolbarBounds.right() + 8.0f, m_toolbarBounds.y, kToolNameSlot, m_toolbarBounds.height);
+    if (m_toolNameShown) renderer.drawText(name, {slot.x, renderer.calculateTextY(slot, fontSize)}, fontSize, text.withAlpha(0.8f));
 
     // SNAP value: small caps label, then the current value and a caret.
     if (m_snapValueMaxW <= 0.0f) {
@@ -497,14 +528,16 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
         const AestraUI::NUIRect& r = m_snapBounds;
         if (m_snapHovered) renderer.fillRoundedRect(r, AestraUI::buttonRadius(r.height), theme.getColor("surfaceTertiary"));
         const float ty = renderer.calculateTextY(r, smallSize);
-        renderer.drawText("SNAP", {r.x + 6.0f, ty}, smallSize, text.withAlpha(0.45f));
+        const bool labelled = r.width >= 40.0f + m_snapValueMaxW; // squeezed: the value alone, not the value over its neighbour
+        const float valueX = r.x + (labelled ? 40.0f : 6.0f);
+        if (labelled) renderer.drawText("SNAP", {r.x + 6.0f, ty}, smallSize, text.withAlpha(0.45f));
         const std::string value = (m_snapEnabled && m_snapSetting != AestraUI::SnapGrid::None)
                                       ? AestraUI::MusicTheory::getSnapName(m_snapSetting)
                                       : std::string("Off");
-        renderer.drawText(value, {r.x + 40.0f, renderer.calculateTextY(r, fontSize)}, fontSize,
+        renderer.drawText(value, {valueX, renderer.calculateTextY(r, fontSize)}, fontSize,
                           text.withAlpha(m_snapHovered ? 1.0f : 0.85f));
         // Caret drawn, not typed: the UI font has no down-triangle glyph.
-        const float cx = r.x + 40.0f + renderer.measureText(value, fontSize).width + 7.0f;
+        const float cx = valueX + renderer.measureText(value, fontSize).width + 7.0f;
         const float cy = std::round(r.y + r.height * 0.5f);
         for (int i = 0; i < 3; ++i) {
             renderer.fillRect({cx - 2.0f + static_cast<float>(i), cy - 1.0f + static_cast<float>(i),
@@ -557,8 +590,11 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
             m_menuIcon->onRender(renderer);
         }
     }
-    outlined(m_fitSongBounds, m_fitSongHovered);
-    renderer.drawTextCentered("Fit song", m_fitSongBounds, fontSize, text.withAlpha(m_fitSongHovered ? 1.0f : 0.8f));
+    if (m_fitSongBounds.width > 0.0f) {
+        outlined(m_fitSongBounds, m_fitSongHovered);
+        renderer.drawTextCentered("Fit song", m_fitSongBounds, fontSize, text.withAlpha(m_fitSongHovered ? 1.0f : 0.8f));
+    }
+    if (m_addTrackBounds.width <= 0.0f) return;
     const bool addHovered = m_addTrackBtn && m_addTrackBtn->isHovered();
     outlined(m_addTrackBounds, addHovered);
     renderer.drawTextCentered("+ Track", m_addTrackBounds, fontSize, text.withAlpha(addHovered ? 1.0f : 0.85f));
@@ -595,6 +631,7 @@ bool TrackManagerUI::handleToolbarClick(const AestraUI::NUIPoint& position) {
         Log::info("TrackManagerUI: Creating new context menu");
         m_activeContextMenu = std::make_shared<AestraUI::NUIContextMenu>();
         auto menu = m_activeContextMenu;
+        addToolbarOverflow(*menu);
 
         // === SNAP SUBMENU ===
         auto snapMenu = std::make_shared<AestraUI::NUIContextMenu>();
@@ -848,7 +885,7 @@ void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const Aes
                                  bounds.height - kTimelineTimeBandHeight);
 
     // If mouse is outside grid, don't render tool cursor (Main.cpp renders default arrow)
-    if (!gridBounds.contains(position) || (toolStripBounds().contains(position) && !m_stroke.active)) {
+    if (!gridBounds.contains(position)) {
         return;
     }
 

@@ -139,7 +139,7 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         return true;
     }
 
-    if (handleToolStripMouse(event)) {
+    if (handleClipToolMouse(event)) {
         return true;
     }
 
