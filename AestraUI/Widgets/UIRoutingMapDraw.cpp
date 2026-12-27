@@ -265,6 +265,7 @@ void UIRoutingMap::drawColumnHeadings(NUIRenderer& r, const Geometry& g) {
 }
 
 void UIRoutingMap::drawEdges(NUIRenderer& r, const Geometry& g) {
+    m_sendLabels.clear();
     const bool tracing = m_selectedId != 0 && !m_patching;
     for (const auto& e : m_edges) {
         const Node* s = nodeById(e.source);
@@ -311,9 +312,11 @@ void UIRoutingMap::drawEdges(NUIRenderer& r, const Geometry& g) {
             const float lx = a.x + (bpt.x - a.x) * 0.45f - w * 0.5f;
             const float ly = bpt.y > a.y + 1.0f ? std::max(a.y, bpt.y) + 8.0f : std::min(a.y, bpt.y) - 26.0f;
             const NUIRect box{lx, ly, w, 18.0f};
-            r.fillRoundedRect(box, 2.0f, m_node);
-            r.strokeRoundedRect(box, 2.0f, 1.0f, m_border);
-            r.drawTextCentered(lbl, box, 9.5f, m_textSecondary);
+            m_sendLabels.push_back({e.source, e.sendId, {box.x - 3.0f, box.y - 3.0f, box.width + 6.0f, box.height + 6.0f}});
+            const auto here = [&](const auto& level) { return level && level->id == e.source && level->sendId == e.sendId; };
+            const bool held = here(m_gainDrag) || (!m_gainDrag && here(m_gainHover));
+            r.fillRoundedRect(box, buttonRadius(box.height), held ? m_raised : m_node);
+            r.drawTextCentered(lbl, box, 9.5f, held ? m_text : m_textSecondary);
         }
         if (m_signalFlow && e.type != Edge::Sidechain && !s->muted && s->peakDb > -60.0f) {
             for (int k = 0; k < 3; ++k) {
@@ -455,7 +458,7 @@ void UIRoutingMap::drawExpanded(NUIRenderer& r, const Card& open) {
         if (const auto* t = m_viewModel->getChannelById(ch->mainOutputId)) out = channelDisplayName(t->id, t->name);
     r.drawText(fit(r, out, 12.5f, open.gain.x - card.x - 20.0f), {card.x + 16.0f, y + 34.0f}, 12.5f, m_text);
     const NUIRect& bar = open.bar;
-    const bool held = m_gainHover || m_gainDrag;
+    const bool held = m_gainDrag ? m_gainDrag->sendId == 0 : m_gainHover && m_gainHover->sendId == 0;
     if (held) r.fillRoundedRect(open.gain, buttonRadius(open.gain.height), m_raised);
     r.fillRect(bar, held ? m_bg : m_raised);
     const float f = std::clamp((ch->faderGainDb + 60.0f) / 66.0f, 0.0f, 1.0f);
