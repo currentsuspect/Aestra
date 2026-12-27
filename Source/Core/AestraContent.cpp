@@ -519,7 +519,7 @@ AestraContent::AestraContent()
     // Status toast: topmost but mouse-transparent (no handlers), so it never
     // steals clicks from the panels beneath it.
     m_notificationToast = std::make_shared<AestraUI::NotificationToast>();
-    m_notificationToast->setVisible(false);
+    m_notificationToast->setVisible(false); m_notificationToast->setClock([] { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); });
     m_notificationToast->setAlwaysOnTop(true); m_overlayLayer->addChild(m_notificationToast); // above plugin windows
 
     // Initialize preview engine
