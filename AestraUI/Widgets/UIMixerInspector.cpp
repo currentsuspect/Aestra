@@ -557,8 +557,8 @@ void UIMixerInspector::openSend(uint64_t sendId)
     };
     m_sendCard->onLevel = [this, cid, sendId](float gain, bool commit) {
         if (!m_viewModel) return;
-        if (commit) m_viewModel->setSendLevel(cid, sendId, gain);
-        else m_viewModel->previewSendLevel(cid, sendId, gain);
+        if (!commit) m_viewModel->previewSendLevel(cid, sendId, gain);
+        else if (m_viewModel->dragsLevel(cid, sendId)) m_viewModel->setSendLevel(cid, sendId, gain); // else undone meanwhile
     };
     m_sendCard->onTap = [this, cid, sendId](bool post) {
         if (m_viewModel) m_viewModel->setSendPostFader(cid, sendId, post);

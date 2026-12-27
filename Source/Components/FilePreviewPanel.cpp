@@ -66,6 +66,7 @@ FilePreviewPanel::FilePreviewPanel() {
 }
 
 void FilePreviewPanel::setFile(const FileItem* file) {
+    hideRemoteTooltip(this); // a hint about the last file: the arrow keys change files with the pointer still on it
     hasCurrentFile_ = file != nullptr;
     m_currentFilePath.clear();
     m_currentFileBpm = 0;
@@ -446,6 +447,7 @@ bool FilePreviewPanel::onMouseEvent(const NUIMouseEvent& event) {
     if (!bounds.contains(event.position)) return false;
 
     if (!hasCurrentFile_ || currentFile_.isDirectory) {
+        hideRemoteTooltip(this);
         if (event.pressed && event.button == NUIMouseButton::Right) {
             return true;
         }

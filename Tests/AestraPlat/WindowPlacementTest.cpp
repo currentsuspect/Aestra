@@ -31,5 +31,16 @@ int main() {
         std::cout << (ok ? "PASS " : "FAIL ") << c.name << "\n";
         failures += ok ? 0 : 1;
     }
+    using Aestra::WindowPlacement::screenFor;
+    const std::vector<Rect> two = {{0, 0, 1920, 1080}, {1920, 0, 1920, 1080}};
+    const auto screen = [&](const char* name, const Rect& window, const std::vector<Rect>& screens, int want) {
+        const bool ok = screenFor(window, screens) == want;
+        std::cout << (ok ? "PASS " : "FAIL ") << name << "\n";
+        failures += ok ? 0 : 1;
+    };
+    screen("mostly on the second screen", {1700, 100, 1280, 720}, two, 1);
+    screen("on neither, nearer the second", {4000, 100, 1280, 720}, two, 1);
+    screen("on neither, nearer the first", {-2000, 100, 1280, 720}, two, 0);
+    screen("no screens", {0, 0, 1280, 720}, {}, -1);
     return failures == 0 ? 0 : 1;
 }

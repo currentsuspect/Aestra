@@ -279,6 +279,7 @@ private:
     void wireTakesPanel();
     void reinitAutosaveManager();
     ProjectSerializer::UIState captureUIState() const;
+    double projectTempo() const;
     void applyUIState(const ProjectSerializer::UIState& state);
     void updateWindowTitle();
     void startExport();

@@ -289,7 +289,7 @@ int main() {
         }
     }
 
-    std::cout << "[9] the highlight clears two ways: a left press outside it, or a right press\n";
+    std::cout << "[9] the highlight clears two ways: a right click, or Esc\n";
     {
         PianoRollView view;
         view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
@@ -322,17 +322,14 @@ int main() {
         };
         const auto raise = [&] { view.setLoopZone(std::make_pair(4.0, 8.0)); };
 
+        // Only a right click or Esc clears it (owner, 27 Dec 2026): a left click is for working, inside it or outside.
+        const auto clearsBefore = clears;
         raise();
-        press(NUIMouseButton::Left, gx(6.0), gy);
-        check(!view.getLoopZone(), "a left press INSIDE the highlight on empty grid clears it (SPEC 3 §5.2)");
-        press(NUIMouseButton::Left, gx(2.0), gy);
-        check(!view.getLoopZone() && clears == 1, "a left press on the grid outside it, before it, clears it");
-        raise();
-        press(NUIMouseButton::Left, gx(12.0), gy);
-        check(!view.getLoopZone(), "a left press outside it, after it, clears it");
-        raise();
-        press(NUIMouseButton::Left, gx(8.0), gy);
-        check(!view.getLoopZone(), "the end is outside: [4, 8) does not include 8");
+        for (const double beat : {6.0, 2.0, 12.0, 8.0}) {
+            press(NUIMouseButton::Left, gx(beat), gy);
+            check(view.getLoopZone().has_value(), "a left press on the grid at beat " + std::to_string(beat) + " keeps it");
+        }
+        check(clears == clearsBefore, "and nobody is told it cleared");
         raise();
         press(NUIMouseButton::Right, gx(6.0), gy);
         check(!view.getLoopZone(), "a right press clears it, even inside it");
@@ -341,18 +338,44 @@ int main() {
         check(!view.getLoopZone(), "and outside it");
 
         raise();
-        press(NUIMouseButton::Left, gx(4.75), grid.y + 6.0f);
-        check(!view.getLoopZone(), "a left press inside it on empty grid clears it (the selection exit)");
-
-        raise();
         press(NUIMouseButton::Right, ruler.x + static_cast<float>(10.0 * ppb), ruler.y + ruler.height * 0.5f);
         check(!view.getLoopZone(), "a right click on the ruler, without dragging out a new range, clears it");
         raise();
         press(NUIMouseButton::Left, ruler.x + static_cast<float>(10.0 * ppb), ruler.y + ruler.height * 0.5f);
-        check(!view.getLoopZone(), "a left click on the ruler outside it clears it (FD-115)");
+        check(view.getLoopZone().has_value() && std::abs(view.getPlayheadBeat() - 10.0) < 0.05,
+              "a left click on the ruler outside it moves the playhead there and keeps it");
         raise();
         press(NUIMouseButton::Left, ruler.x + static_cast<float>(6.0 * ppb), ruler.bottom() - 6.0f);
         check(view.getLoopZone().has_value(), "inside it, it only moves the playhead");
+
+        // Ctrl+drag out and back to where it began: nothing was drawn, so the zone and its stripes are as they were.
+        for (const bool striped : {true, false}) {
+            raise();
+            if (!striped) {
+                NUIKeyEvent off;
+                off.keyCode = NUIKeyCode::Escape;
+                off.pressed = true;
+                view.onKeyEvent(off);
+            }
+            const auto had = view.getLoopZone();
+            const float ry = ruler.bottom() - 6.0f;
+            const auto at = [&](double beat, bool down, bool up) {
+                NUIMouseEvent e;
+                e.position = {ruler.x + static_cast<float>(beat * ppb), ry};
+                e.button = down || up ? NUIMouseButton::Left : NUIMouseButton::None;
+                e.pressed = down;
+                e.released = up;
+                e.modifiers = NUIModifiers::Ctrl;
+                view.onMouseEvent(e);
+            };
+            at(10.0, true, false);
+            at(13.0, false, false);
+            check(view.getLoopZone() != had, "a Ctrl+drag shows the new range as it is drawn");
+            at(10.0, false, false);
+            at(10.0, false, true);
+            check(had && view.getLoopZone() == had && view.isLoopZoneHighlighted() == striped,
+                  "back where it began, the old one returns as it was");
+        }
 
         raise();
         press(NUIMouseButton::Left, grid.x - 20.0f, gy);
@@ -369,9 +392,29 @@ int main() {
         };
         check(selected() > 0, "with notes selected");
         view.onKeyEvent(esc);
-        check(!view.getLoopZone() && selected() > 0, "Esc clears the highlight and keeps the notes selected");
+        check(view.getLoopZone() && !view.isLoopZoneHighlighted() && selected() > 0,
+              "Esc takes the stripes; the loop and the selected notes stay");
+        esc.repeat = true;
         view.onKeyEvent(esc);
-        check(selected() == 0, "a second Esc deselects them");
+        check(selected() > 0, "holding Esc is still the first press");
+        esc.repeat = false;
+        view.onKeyEvent(esc);
+        check(selected() == 0 && view.getLoopZone(), "a second Esc deselects them; the loop stays");
+        view.onKeyEvent(esc);
+        check(!view.getLoopZone(), "a third Esc clears the loop, as on the timeline");
+        raise();
+        view.onKeyEvent(esc);
+        view.setNotes({picked});
+        const auto count = view.getNotes().size();
+        NUIKeyEvent copy;
+        copy.keyCode = NUIKeyCode::D;
+        copy.modifiers = NUIModifiers::Ctrl;
+        copy.pressed = true;
+        view.onKeyEvent(copy);
+        check(view.getNotes().size() == count + 1 && view.getLoopZone()->first == 4.0,
+              "with the stripes gone, Ctrl+D copies the notes and leaves the loop where it is");
+        press(NUIMouseButton::Right, gx(6.0), gy);
+        check(!view.getLoopZone(), "a right click clears a loop without stripes too");
     }
 
     std::cout << "[10] the look (FD-48, board 6): flat opaque notes in the unit's colour, ivory keys, scale rows\n";

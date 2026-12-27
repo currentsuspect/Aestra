@@ -36,6 +36,7 @@ namespace AestraUI {
  */
 class UIMixerStrip : public NUIComponent {
 public:
+    ~UIMixerStrip() override;
     UIMixerStrip(uint32_t channelId,
                  int trackNumber,
                  Aestra::MixerViewModel* viewModel,

@@ -156,9 +156,10 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
             const std::optional<double> lastHint = m_lastArrangementBeatInPattern >= 0.0
                                                        ? std::optional<double>(m_lastArrangementBeatInPattern)
                                                        : std::nullopt;
-            if (const auto song = Aestra::Audio::arrangementLoopZoneBeatAt(mappingInstances(), m_currentPatternId,
-                                                                           zone->first, zone->second, hint, lastHint,
-                                                                           m_openedFromArrangementBeat)) {
+            const auto instances = mappingInstances();
+            if (const auto song = Aestra::Audio::arrangementLoopZoneBeatAt(instances, m_currentPatternId, zone->first,
+                                                                           zone->second, hint, lastHint,
+                                                                           openedClipBeat(instances))) {
                 // Snapshot the loop this zone replaces — unless a snapshot is already held
                 // AND the loop still is ours, in which case a redraw of the zone keeps the
                 // original. If the timeline loop changed under us (its own ruler wrote a
@@ -288,8 +289,28 @@ std::optional<double> PianoRollPanel::arrangementBeatForLocal(double localBeat) 
     const double hint = m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getPosition());
     const std::optional<double> lastHint =
         m_lastArrangementBeatInPattern >= 0.0 ? std::optional<double>(m_lastArrangementBeatInPattern) : std::nullopt;
-    return Aestra::Audio::arrangementBeatForPatternBeat(mappingInstances(), m_currentPatternId, localBeat, hint,
-                                                        lastHint, m_openedFromArrangementBeat);
+    const auto instances = mappingInstances();
+    return Aestra::Audio::arrangementBeatForPatternBeat(instances, m_currentPatternId, localBeat, hint, lastHint,
+                                                        openedClipBeat(instances));
+}
+
+// The clip the editor was opened from. Opened another way (F7, the pattern menu) no clip was named: the one nearest the
+// song's playhead, so the ruler still moves the song.
+std::optional<double> PianoRollPanel::openedClipBeat(const std::vector<MidiClipPlaybackInstance>& instances) const {
+    if (m_openedFromArrangementBeat &&
+        Aestra::Audio::patternInstanceForHint(instances, m_currentPatternId, *m_openedFromArrangementBeat))
+        return m_openedFromArrangementBeat;
+    const double now = m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getPosition());
+    std::optional<double> nearest;
+    double nearestGap = 0.0;
+    for (const auto& clip : instances) {
+        if (clip.patternId != m_currentPatternId) continue;
+        const double gap = std::max({0.0, clip.startBeat - now, now - clip.endBeat()});
+        if (nearest && gap >= nearestGap) continue;
+        nearest = clip.startBeat;
+        nearestGap = gap;
+    }
+    return nearest;
 }
 
 bool PianoRollPanel::timelineLoopIsInstalledZone() const {
@@ -822,25 +843,22 @@ void PianoRollPanel::onUpdate(double deltaTime) {
                         thisPatternPlaying = m_trackManager->isPlaying() &&
                                              m_trackManager->scheduledArsenalPattern() == m_currentPatternId;
                     } else {
-                        // Timeline playback. This editor's X axis is PATTERN-LOCAL beats and the
-                        // transport reports ARRANGEMENT beats, so the playhead goes through the
-                        // clip currently playing this pattern (SPEC 3 §2.1). It used to park at
-                        // 0 because the panel resolved no clip, so it never moved while the song
-                        // played. With no clip of this pattern under the playhead it still parks
-                        // at 0 rather than invent a position.
-                        playheadBeat = 0.0;
-                        if (m_trackManager->isPlaying()) {
-                            auto& playlist = m_trackManager->getPlaylistModel();
-                            const double arrangementBeat = playlist.secondsToBeats(positionSeconds);
-                            // What the scheduler was given: a clip mid-drag still sounds where it was.
-                            const auto& instances = m_trackManager->getScheduledTimelineInstances();
-                            if (const auto local =
-                                    Aestra::Audio::patternLocalBeatAt(instances, m_currentPatternId, arrangementBeat)) {
-                                playheadBeat = *local;
-                                follow = m_followPlayhead;
-                                thisPatternPlaying = true;
-                                m_lastArrangementBeatInPattern = arrangementBeat; // song-mode scrub lands back here
-                            }
+                        // Timeline mode. This editor's X axis is PATTERN-LOCAL beats and the transport reports
+                        // ARRANGEMENT beats, so the playhead goes through the clip of this pattern the song is in
+                        // (SPEC 3 §2.1), playing or stopped (owner, 27 Dec 2026: a seek here must stay where it was
+                        // put). With the song outside every clip of this pattern it parks at 0 rather than invent a
+                        // position.
+                        const bool playing = m_trackManager->isPlaying();
+                        const double seconds = playing ? positionSeconds : m_trackManager->getUIPosition();
+                        // Beats to seconds and back can land a hair before the clip's first beat.
+                        const double arrangementBeat = m_trackManager->getPlaylistModel().secondsToBeats(seconds) + 1e-9;
+                        // Playing, what the scheduler was given: a clip mid-drag still sounds where it was.
+                        if (const auto local = Aestra::Audio::patternLocalBeatAt(mappingInstances(), m_currentPatternId,
+                                                                                 arrangementBeat)) {
+                            playheadBeat = *local;
+                            follow = playing && m_followPlayhead;
+                            thisPatternPlaying = playing;
+                            m_lastArrangementBeatInPattern = arrangementBeat; // a seek from here lands back in this clip
                         }
                     }
                 }

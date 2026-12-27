@@ -587,6 +587,11 @@ std::chrono::seconds AestraApp::resolveAutosaveInterval() {
     return std::chrono::seconds(seconds);
 }
 
+double AestraApp::projectTempo() const {
+    if (m_audioController && m_audioController->getEngine()) return m_audioController->getEngine()->getBPM();
+    return m_content && m_content->getTransportBar() ? m_content->getTransportBar()->getTempo() : 120.0;
+}
+
 Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer(std::function<bool()> stopping) {
     return [this, stopping, patience = std::make_shared<AutosavePatience>()](std::string& outData) -> bool {
         if (!m_content || !m_content->getTrackManager())
@@ -595,11 +600,8 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer
         // hop (sampler below), not here on the autosave worker: edits that
         // land during capture would otherwise serialize mixed-time.
         auto sampler = [this]() -> std::pair<double, double> {
-            const double tempo = (m_audioController && m_audioController->getEngine())
-                                     ? static_cast<double>(m_audioController->getEngine()->getBPM())
-                                     : (m_content && m_content->getTransportBar()
-                                            ? static_cast<double>(m_content->getTransportBar()->getTempo())
-                                            : 120.0);
+            if (m_content) m_content->settleDrags(); // the model thread: a level still being dragged is saved as an edit
+            const double tempo = projectTempo();
             const double playhead =
                 (m_content && m_content->getTrackManager()) ? m_content->getTrackManager()->getPosition() : 0.0;
             return {tempo, playhead};
@@ -621,11 +623,7 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeSyncAutosaveSerial
     return [this](std::string& outData) -> bool {
         if (!m_content || !m_content->getTrackManager())
             return false;
-        const double tempo =
-            (m_audioController && m_audioController->getEngine())
-                ? static_cast<double>(m_audioController->getEngine()->getBPM())
-                : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo())
-                                                : 120.0);
+        const double tempo = projectTempo();
         const double playhead = m_content->getTrackManager()->getPosition();
         auto ser = ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, 0, nullptr);
         if (!ser.ok) // there may be no second try: with a plugin's last good settings is better than not at all
@@ -2443,9 +2441,7 @@ AestraApp::serializeCurrentProject(int indentSpaces, const ProjectSerializer::UI
         return result;
     }
 
-    const double tempo = (m_audioController && m_audioController->getEngine())
-        ? static_cast<double>(m_audioController->getEngine()->getBPM())
-        : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo()) : 120.0);
+    const double tempo = projectTempo();
     const double playhead = m_content->getTrackManager()->getPosition();
 
     return ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, indentSpaces, uiState, capturer);
@@ -2462,9 +2458,8 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
         return false;
     }
 
-    const double tempo = (m_audioController && m_audioController->getEngine())
-        ? static_cast<double>(m_audioController->getEngine()->getBPM())
-        : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo()) : 120.0);
+    m_content->settleDrags();
+    const double tempo = projectTempo();
     const double playhead = m_content->getTrackManager()->getPosition();
     const auto uiState = captureUIState();
 

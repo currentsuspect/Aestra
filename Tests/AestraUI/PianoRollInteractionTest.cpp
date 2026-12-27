@@ -701,8 +701,8 @@ static void test_ruler_draws_and_clears_a_loop_zone() {
            "the zone snaps to the editor's grid: [4, 8)");
     ASSERT(view.getLoopZone().has_value(), "the view keeps the zone");
 
-    // A scrub, or a click inside the zone, only moves the playhead. A click outside is the way out of the zone (owner,
-    // 26 Dec 2026), as on the timeline.
+    // A scrub or a left click, inside the zone or outside, only moves the playhead (owner, 27 Dec 2026), as on the
+    // timeline.
     const float numbers = ruler.bottom() - 6.0f; // below the zone's own lane
     const auto click = [&](double from, double to) {
         view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(from), numbers));
@@ -713,28 +713,33 @@ static void test_ruler_draws_and_clears_a_loop_zone() {
     click(6.0, 6.0);
     ASSERT(notifications == 1 && view.getLoopZone().has_value(), "a scrub outside and a click inside keep the zone");
     click(2.0, 2.0);
-    ASSERT(notifications == 2 && !view.getLoopZone(), "a click outside clears it");
-    view.setLoopZone(std::make_pair(4.0, 8.0));
-    notifications = 1;
-    last = std::make_pair(4.0, 8.0);
+    ASSERT(notifications == 1 && view.getLoopZone().has_value() && std::abs(view.getPlayheadBeat() - 2.0) < 0.05,
+           "a click outside goes there and keeps it");
 
     // Esc clears it.
     NUIKeyEvent esc;
     esc.keyCode = NUIKeyCode::Escape;
     esc.pressed = true;
     view.onKeyEvent(esc);
-    ASSERT(notifications == 2 && !last.has_value() && !view.getLoopZone(), "Esc clears the zone");
+    ASSERT(notifications == 1 && view.getLoopZone() && !view.isLoopZoneHighlighted(), "Esc takes the stripes, not the loop");
+    const float bar = view.getRulerBounds().y + 8.0f;
+    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(8.0), bar));
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(10.0), bar));
+    ASSERT(notifications == 2 && std::abs(view.getLoopZone()->second - 10.0) < 1e-6 && !view.isLoopZoneHighlighted(),
+           "resizing the loop by its bar does not bring the stripes back");
+    view.onKeyEvent(esc);
+    ASSERT(notifications == 3 && !last.has_value() && !view.getLoopZone(), "the next Esc clears the loop");
 
-    // Ctrl+left-drag makes one too; a Select-tool press on empty grid clears it.
+    // Ctrl+left-drag makes one too; a right press on the grid clears it.
     view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(1.0), y, NUIModifiers::Ctrl));
     view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(3.0), y, NUIModifiers::Ctrl));
     ASSERT(view.getLoopZone().has_value(), "Ctrl+left-drag on the ruler makes a zone");
     view.setTool(PianoRollTool::Pointer);
     const NUIRect grid = view.getGridBounds();
     // At beat 0.25: outside the [1, 3) highlight whatever the grid's width (the FD-63 inspector narrows it).
-    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(0.25), grid.y + 40.0f));
-    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(0.25), grid.y + 40.0f));
-    ASSERT(!view.getLoopZone(), "a Select-tool press on empty grid clears the zone");
+    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Right, xAt(0.25), grid.y + 40.0f));
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Right, xAt(0.25), grid.y + 40.0f));
+    ASSERT(!view.getLoopZone(), "a right press on the grid clears the zone");
 
     // A drag past the pattern end is clamped to it: past the end there is only silence to loop
     // (review, #970). The pattern here is 16 beats.
@@ -777,7 +782,7 @@ static void test_ruler_draws_and_clears_a_loop_zone() {
     view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(10.0), lane));
     ASSERT(view.getLoopZone() && std::abs(view.getLoopZone()->first - 10.0) < 1e-6 &&
                std::abs(view.getLoopZone()->second - 16.0) < 1e-6, "its end resizes it");
-    PASS("the ruler makes a loop zone; Esc and an empty-grid click clear it");
+    PASS("the ruler makes a loop zone; Esc and a right click clear it");
 }
 
 
@@ -1309,11 +1314,8 @@ static void test_a_new_note_takes_the_selected_notes_expressions() {
     PASS("a new note takes the selected note's expressions");
 }
 
-// SPEC 3 §5.2: a plain Select-tool press on empty grid is the selection exit and clears the
-// ruler loop zone — including a press INSIDE the zone (the view-level rule only clears outside
-// presses). The note layer fires onEmptyGridPress; PianoRollView must wire it to the same
-// clear path as the ruler's onLoopZoneCleared.
-static void test_pointer_press_inside_the_zone_on_empty_grid_clears_it() {
+// Owner, 27 Dec 2026: a left press never clears the highlight, with the Select tool either; a right press does.
+static void test_only_a_right_press_clears_the_zone() {
     PianoRollView view;
     view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
     view.onResize(900, 600);
@@ -1352,15 +1354,14 @@ static void test_pointer_press_inside_the_zone_on_empty_grid_clears_it() {
         mouse(NUIMouseEventType::Up, NUIMouseButton::Left, NUIModifiers::Shift, xAt(1.5), grid.y + 40.0f));
     ASSERT(view.getLoopZone().has_value(), "a Shift press inside the zone does not clear it");
 
-    // A plain press on empty grid inside the zone clears it. (A different spot than the
-    // Shift press: the same spot within 400 ms would read as a double-click, which places
-    // a note instead — the layer's own rule, not this one's.)
     view.onMouseEvent(
         mouse(NUIMouseEventType::Down, NUIMouseButton::Left, NUIModifiers::None, xAt(2.0), grid.y + 40.0f));
-    ASSERT(!view.getLoopZone() && notifications == 1 && !last.has_value(),
-           "a plain Select-tool press inside the zone on empty grid clears it");
     view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, NUIModifiers::None, xAt(2.0), grid.y + 40.0f));
-    PASS("a plain press on empty grid clears the loop zone");
+    ASSERT(view.getLoopZone().has_value() && notifications == 0, "a plain Select-tool press on empty grid keeps it");
+    view.onMouseEvent(
+        mouse(NUIMouseEventType::Down, NUIMouseButton::Right, NUIModifiers::None, xAt(2.5), grid.y + 40.0f));
+    ASSERT(!view.getLoopZone() && notifications == 1 && !last.has_value(), "a right press clears it");
+    PASS("only a right press clears the loop zone");
 }
 
 // Drag-selection is findable (D): in the Pointer tool a plain drag on empty space marquees.
@@ -1613,7 +1614,7 @@ int main() {
     test_alt_drag_copy_is_one_gesture_and_moves_only_the_clone();
     test_draw_press_places_and_drag_moves_the_new_note();
     test_a_new_note_takes_the_selected_notes_expressions();
-    test_pointer_press_inside_the_zone_on_empty_grid_clears_it();
+    test_only_a_right_press_clears_the_zone();
     test_pointer_plain_drag_on_empty_space_selects_inside();
 
     test_deleted_notes_ignored();

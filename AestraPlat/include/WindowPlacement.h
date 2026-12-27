@@ -7,6 +7,8 @@
 #pragma once
 
 #include <algorithm>
+#include <cstddef>
+#include <vector>
 
 namespace Aestra::WindowPlacement {
 
@@ -22,6 +24,27 @@ inline Rect inside(Rect window, const Rect& area) {
     window.x = std::clamp(window.x, area.x, area.x + area.width - window.width);
     window.y = std::clamp(window.y, area.y, area.y + area.height - window.height);
     return window;
+}
+
+/// Which of @p screens a window belongs to: the one the most of it is on, or the nearest when it is on none. -1 for none.
+inline int screenFor(const Rect& window, const std::vector<Rect>& screens) {
+    int best = -1;
+    long long bestArea = 0, bestGap = 0;
+    for (size_t i = 0; i < screens.size(); ++i) {
+        const Rect& s = screens[i];
+        const auto overlap = [](long long a, long long aLen, long long b, long long bLen) { // negative: the gap between them
+            return std::min(a + aLen, b + bLen) - std::max(a, b);
+        };
+        const long long w = overlap(window.x, window.width, s.x, s.width), h = overlap(window.y, window.height, s.y, s.height);
+        const long long area = w > 0 && h > 0 ? w * h : 0;
+        const long long gap = std::max(0LL, -w) + std::max(0LL, -h);
+        if (best < 0 || area > bestArea || (area == 0 && bestArea == 0 && gap < bestGap)) {
+            best = static_cast<int>(i);
+            bestArea = area;
+            bestGap = gap;
+        }
+    }
+    return best;
 }
 
 } // namespace Aestra::WindowPlacement
