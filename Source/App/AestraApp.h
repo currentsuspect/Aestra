@@ -230,6 +230,8 @@ private:
     void saveProjectCopy();
     void addSaveCopyItems(AestraUI::NUIContextMenu& menu); // CollectSong.cpp
     void collectAndSave();
+    /// Whether @p audioFile belongs to a song whose files are being copied right now.
+    bool isBeingCollected(const std::string& audioFile) const;
     /// Show a native picker without blocking the UI thread; @p onPicked runs on
     /// the UI thread (empty = cancelled). One picker at a time: returns false,
     /// without calling @p onPicked, if one is already open.

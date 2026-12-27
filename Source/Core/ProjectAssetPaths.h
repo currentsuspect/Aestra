@@ -63,6 +63,16 @@ inline bool isRegularDecodableAsset(const std::filesystem::path& path) {
     return hasDecodableAudioExtension(path) && std::filesystem::is_regular_file(path, ec) && !ec;
 }
 
+/// The last part of a stored path, by hand: one stored on Windows has to be read on Linux too.
+inline std::string fileNameOf(const std::string& storedPath) { return storedPath.substr(storedPath.find_last_of("/\\") + 1); }
+
+/// Another way to write @p path, for the same file: "a/b.wav" becomes "a/./b.wav". The loader keeps one source per path, so
+/// two sources on one file have to be written differently to stay two.
+inline std::string sameFileOtherwise(std::string path) {
+    const size_t slash = path.find_last_of('/');
+    return path.insert(slash == std::string::npos ? 0 : slash + 1, "./");
+}
+
 /// Where a stored path's file is: where it says, else in the Samples folder beside the project, for a song that was
 /// collected and then moved or sent. Empty when it is in neither.
 inline std::filesystem::path locateAsset(const std::filesystem::path& projectPath, const std::string& storedPath) {
@@ -70,9 +80,8 @@ inline std::filesystem::path locateAsset(const std::filesystem::path& projectPat
     std::error_code ec;
     const auto resolved = resolveProjectAssetPath(projectPath, storedPath);
     if (std::filesystem::is_regular_file(resolved, ec)) return resolved;
-    // The last part of the path by hand: a path stored on Windows has to be found on Linux too.
-    const std::string fileName = storedPath.substr(storedPath.find_last_of("/\\") + 1);
-    if (fileName.empty() || fileName == "." || fileName == ".." || !projectPath.has_parent_path()) return {};
+    const std::string fileName = fileNameOf(storedPath);
+    if (fileName.empty() || fileName == "." || fileName == ".." || projectPath.empty()) return {};
     const auto collected = projectPath.parent_path() / kSamplesFolder / fileName;
     return std::filesystem::is_regular_file(collected, ec) ? collected.lexically_normal() : std::filesystem::path{};
 }
@@ -105,11 +114,13 @@ inline void locateAssets(JSON& root, const std::filesystem::path& projectPath) {
     });
     forEachAudioPath(root, [&](const std::string& stored, bool source) {
         const auto found = locateAsset(projectPath, stored);
-        if (found.empty() || found == std::filesystem::path(stored)) return stored;
+        // Already in full: left as written, also the second way of writing one file (sameFileOtherwise).
+        const std::filesystem::path written(stored);
+        if (found.empty() || (written.is_absolute() && found == written.lexically_normal())) return stored;
         std::error_code ec;
-        const std::string whole = std::filesystem::absolute(found, ec).lexically_normal().generic_string();
-        if (ec || (source && !inUse.insert(whole).second && std::filesystem::is_regular_file(resolveProjectAssetPath(projectPath, stored), ec)))
-            return stored;
+        std::string whole = std::filesystem::absolute(found, ec).lexically_normal().generic_string();
+        if (ec || whole == stored) return stored;
+        while (source && !inUse.insert(whole).second) whole = sameFileOtherwise(whole);
         return whole;
     });
 }

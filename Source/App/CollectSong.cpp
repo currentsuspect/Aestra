@@ -11,6 +11,7 @@
 
 namespace Aestra {
 struct CollectJob {
+    std::string song; ///< the project being copied: its recordings are not cleaned up meanwhile
     std::atomic<bool> stop{false};
     std::thread worker;
     ~CollectJob() {
@@ -33,8 +34,15 @@ void AestraApp::addSaveCopyItems(AestraUI::NUIContextMenu& menu) {
     menu.addItem(item);
 }
 
+bool AestraApp::isBeingCollected(const std::string& audioFile) const {
+    return m_collectJob && m_collectJob->song.find(std::filesystem::path(audioFile).generic_string()) != std::string::npos;
+}
+
 void AestraApp::collectAndSave() {
     if (m_collectJob || !m_content) return;
+    if (systemPickerOpen()) return m_content->showToast("Close the open file window first."); // it could switch the song
+    // The answer is for the song that was open when it was asked: another one's sounds are elsewhere.
+    const uint64_t documentAtOpen = m_documentGeneration.load(std::memory_order_relaxed);
     const std::string current = m_documentState.canonicalPath();
     FilePickerRequest request;
     request.title = "Collect and save";
@@ -45,14 +53,17 @@ void AestraApp::collectAndSave() {
     request.saveName = m_documentState.displayName();
     request.newFolder = true; // a name that is taken becomes "name 2"; nothing is replaced
     request.hint = "Makes a folder with this name, holding the song and a copy of every sound it uses.";
-    request.onPick = [this, current](const std::string& picked) {
+    request.onPick = [this, current, documentAtOpen](const std::string& picked) {
         if (picked.empty() || m_collectJob || !m_content) return;
+        if (m_documentGeneration.load(std::memory_order_relaxed) != documentAtOpen)
+            return m_content->showToast("Collect and save stopped: another song was opened.");
         const std::filesystem::path path(picked);
         const std::string name = path.extension() == ".aes" ? path.stem().string() : path.filename().string();
         const auto uiState = captureUIState();
         const auto song = serializeCurrentProject(0, &uiState);
         if (!song.ok) return m_content->showToast("Collect and save stopped: the song could not be read.");
         m_collectJob = std::make_shared<CollectJob>();
+        m_collectJob->song = song.contents;
         auto* job = m_collectJob.get(); // outlives its worker: the destructor joins
         const bool olderSettings = song.pluginStateCaptureFailed;
         job->worker = std::thread([this, job, olderSettings, contents = song.contents, current, where = path.parent_path(), name]() {

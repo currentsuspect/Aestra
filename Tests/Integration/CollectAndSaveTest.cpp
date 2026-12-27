@@ -139,6 +139,16 @@ int main() {
             if (pattern && pattern->isAudio())
                 heard += levelOf(*tm, std::get<AudioSlicePayload>(pattern->payload).audioSourceId) == 4000;
         check(heard == 2, "both clips have their sound (" + std::to_string(heard) + ")");
+        const auto both = [](TrackManager& t) {
+            return levelOf(t, ClipSourceID{1}) == 4000 && levelOf(t, ClipSourceID{2}) == 4000;
+        };
+        check(both(*tm), "and they are still two sources");
+        check(ProjectSerializer::save(collected.projectFile, tm, 120.0, 0.0), "saved again");
+        const auto once = read(collected.projectFile);
+        auto next = std::make_shared<TrackManager>();
+        check(ProjectSerializer::load(collected.projectFile, next).ok && both(*next), "still two after that");
+        check(ProjectSerializer::save(collected.projectFile, next, 120.0, 0.0) && read(collected.projectFile).size() == once.size(),
+              "and the paths do not grow each time it is opened");
     }
 
     std::cout << "[4c] a song from someone else that names a file which is no sound\n";
@@ -153,6 +163,29 @@ int main() {
               collected.missing.size() == 1, "it stays out of the folder, and is reported");
     }
 
+    std::cout << "[4d] a missing sound with the name of one that is there\n";
+    {
+        const fs::path dir = home / "Same name";
+        writeWav(dir / "Kit" / "kick.wav", 5000);
+        const std::string song = R"({"version": 1, "tempo": 120.0, "playhead": 0.0, "sources": [{"id": 1, "path": "Kit/kick.wav", "name": "a"},
+            {"id": 2, "path": "Deleted/Kick.wav", "name": "b"}, {"id": 3, "path": "Deleted/kick.wav", "name": "c"}],
+            "patterns": [], "lanes": [], "arsenal": {"nextId": 1, "units": []}})";
+        const auto collected = CollectAndSave::collect(song, (dir / "song.aes").string(), home, "Same name collected");
+        auto tm = std::make_shared<TrackManager>();
+        const auto opened2 = ProjectSerializer::load(collected.projectFile, tm);
+        check(collected.ok && opened2.ok && levelOf(*tm, ClipSourceID{1}) == 5000, "the one that is there plays");
+        check(opened2.missingAssets.size() == 2 && levelOf(*tm, ClipSourceID{3}) == 0, "the missing one stays missing, and is not the other sound");
+    }
+
+    std::cout << "[4e] a project named without its folder\n";
+    {
+        const auto before = fs::current_path();
+        fs::current_path(home / "Another computer");
+        check(!ProjectAssets::locateAsset("My song.aes", "/gone/vocal.wav").empty(), "finds the Samples folder beside it");
+        fs::current_path(before);
+        check(ProjectAssets::locateAsset("", "/gone/vocal.wav").empty(), "a song never saved has none");
+    }
+
     std::cout << "[5] when it cannot be done\n";
     const std::atomic<bool> stop{true};
     const auto again3 = read(home / "Another computer" / "My song.aes");
@@ -160,6 +193,8 @@ int main() {
     fs::create_directories(away);
     const auto stopped = CollectAndSave::collect(again3, (home / "Another computer" / "My song.aes").string(), away, "Stopped", &stop);
     check(!stopped.ok && fs::is_empty(away), "stopping part way leaves nothing behind");
+    const auto nothing = CollectAndSave::collect(R"({"version": 1, "sources": []})", "", away, "Nothing to copy", &stop);
+    check(!nothing.ok && fs::is_empty(away), "also with nothing to copy");
     const auto broken = CollectAndSave::collect("not a project", "", away, "Broken");
     check(!broken.ok && fs::is_empty(away), "nor does a project that cannot be read");
 
