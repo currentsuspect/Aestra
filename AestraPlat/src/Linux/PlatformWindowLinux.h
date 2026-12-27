@@ -101,6 +101,7 @@ public:
     void reclaimInputFocus() override;
     bool queryPointer(int& x, int& y, bool& anythingHeld) const override;
     bool inputFocusInsideChild(std::uintptr_t child) const override;
+    void setFileDropCallback(std::function<void(const std::vector<std::string>&, int, int)> callback) override { m_fileDropCallback = std::move(callback); }
     void setDPIChangeCallback(std::function<void(float dpiScale)> callback) override { m_dpiChangeCallback = callback; }
 
 private:
@@ -157,6 +158,11 @@ private:
     std::function<void()> m_closeCallback;
     std::function<void(bool)> m_focusCallback;
     std::function<void(float)> m_dpiChangeCallback;
+    std::function<void(const std::vector<std::string>&, int, int)> m_fileDropCallback;
+    std::vector<std::string> m_droppedFiles; ///< collected between SDL's drop begin and complete
+    bool m_dropWaitsForPointer = false;      ///< Wayland: where it was let go is only known from the next motion
+    void collectDrop(const SDL_Event& e);
+    void deliverDrop(int x, int y);
 
     // Helpers
     KeyCode translateKey(SDL_Keycode key);

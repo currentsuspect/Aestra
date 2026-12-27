@@ -644,6 +644,13 @@ void NUIPlatformBridge::setFocusCallback(std::function<void(bool)> callback) {
     m_focusCallback = callback;
 }
 
+void NUIPlatformBridge::setFileDropCallback(std::function<void(const std::vector<std::string>&, int, int)> callback) {
+    if (!m_window) return;
+    m_window->setFileDropCallback([this, callback = std::move(callback)](const std::vector<std::string>& paths, int x, int y) {
+        if (callback && isWindowInteractive() && !(m_rootInputBlockedCallback && m_rootInputBlockedCallback())) callback(paths, x, y);
+    });
+}
+
 void NUIPlatformBridge::setHitTestCallback(Aestra::HitTestCallback callback) {
     if (m_window) {
         m_window->setHitTestCallback(callback);

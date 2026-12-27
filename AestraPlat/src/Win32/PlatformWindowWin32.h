@@ -80,6 +80,7 @@ public:
     void setResizeCallback(std::function<void(int, int)> callback) override { m_resizeCallback = callback; }
     void setCloseCallback(std::function<void()> callback) override { m_closeCallback = callback; }
     void setFocusCallback(std::function<void(bool)> callback) override { m_focusCallback = callback; }
+    void setFileDropCallback(std::function<void(const std::vector<std::string>&, int, int)> callback) override { m_fileDropCallback = std::move(callback); }
     void setDPIChangeCallback(std::function<void(float)> callback) override { m_dpiChangeCallback = callback; }
 
     void requestClose() override;
@@ -137,6 +138,7 @@ private:
     std::function<void()> m_closeCallback;
     std::function<void(bool)> m_focusCallback;
     std::function<void(float)> m_dpiChangeCallback;
+    std::function<void(const std::vector<std::string>&, int, int)> m_fileDropCallback;
 
     // Static members
     static const wchar_t* WINDOW_CLASS_NAME;

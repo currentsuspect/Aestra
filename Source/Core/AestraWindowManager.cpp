@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraWindowManager.h"
+#include "ExternalFileDrop.h"
 #include "CharacterRoute.h"
 #include "CursorOwnership.h"
 #include "../AestraUI/Base/NUITextInput.h"
@@ -687,6 +688,12 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.modifiers = m_keyModifiers;
             focused->onKeyEvent(event);
         }
+    });
+
+    m_window->setFileDropCallback([this](const std::vector<std::string>& paths, int x, int y) {
+        if (!m_content || (m_recoveryDialog && m_recoveryDialog->isDialogVisible())) return;
+        const auto note = Aestra::ExternalFileDrop::land(paths, {static_cast<float>(x), static_cast<float>(y)}, m_content->getTrackManagerUI().get());
+        if (!note.empty()) m_content->showToast(note);
     });
 
     m_window->setFocusCallback([this](bool focused) {
