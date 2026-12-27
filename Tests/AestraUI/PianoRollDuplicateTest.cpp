@@ -266,6 +266,22 @@ int main() {
         view.setNotes({note(60, 6.0, 0.5, true), note(62, 9.0, 0.5, false)});
         view.onKeyEvent(ctrlL);
         check(near(endOf(0), 9.0), "with the loop cleared, it reaches the next note again");
+
+        view.setLoopZone(std::make_pair(4.0, 8.0));
+        view.setNotes({note(60, 7.99995, 0.00002, true)});
+        view.onKeyEvent(ctrlL);
+        check(endOf(0) < 8.1, "a note a hair before the loop's end is still inside it");
+        view.setLoopZone(std::nullopt);
+
+        view.setSnap(SnapGrid::Beat);
+        for (const bool lengthFirst : {true, false}) { // a one-bar pattern: the grid shows two bars, the music has one
+            if (lengthFirst) view.setPatternLengthBeats(4.0);
+            view.setTotalDurationBeats(4.0);
+            if (!lengthFirst) view.setPatternLengthBeats(4.0);
+            view.setNotes({note(60, 2.0, 0.5, true)});
+            view.onKeyEvent(ctrlL);
+            check(near(endOf(0), 4.0), "in a one-bar pattern it ends with that bar");
+        }
     }
 
     std::cout << "[9] the highlight clears two ways: a left press outside it, or a right press\n";

@@ -190,8 +190,8 @@ void PianoRollNoteLayer::connectSelectedNotes() {
         const double start = notes_[idx].startBeat;
         const double end = start + notes_[idx].durationBeats;
         // The last note rings until the music comes round: the loop drawn on the ruler, or the pattern's end.
-        const bool inZone = loopZone_ && start >= loopZone_->first - 0.0001 && start < loopZone_->second - 0.0001;
-        const double newEnd = computeConnectedNoteEnd(start, end, starts, inZone ? loopZone_->second : totalDurationBeats_);
+        const bool inZone = loopZone_ && start >= loopZone_->first - 0.0001 && start < loopZone_->second;
+        const double newEnd = computeConnectedNoteEnd(start, end, starts, inZone ? loopZone_->second : patternEnd_.value_or(totalDurationBeats_));
         if (newEnd > end + 0.0001) {
             notes_[idx].durationBeats = newEnd - start;
             changed = true;
