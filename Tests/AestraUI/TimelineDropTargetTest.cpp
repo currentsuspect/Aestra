@@ -318,7 +318,7 @@ void testSoundsDroppedTogetherGetATrackEach() {
     const auto clipsOn = [&](size_t lane) { return lane < playlist.getLaneCount() ? playlist.getLane(playlist.getLaneId(lane))->clips.size() : size_t{0}; };
     const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(20);
     while (clipsOn(0) + clipsOn(1) + clipsOn(2) < 3 && std::chrono::steady_clock::now() < until) {
-        f.manager->onUpdate(0.016); // finished loads are taken in here
+        static_cast<AestraUI::NUIComponent&>(*f.manager).onUpdate(0.016); // finished loads are taken in here
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     check(clipsOn(0) == 1 && clipsOn(1) == 1 && clipsOn(2) == 1, "three sounds dropped together get a track each, got " +
