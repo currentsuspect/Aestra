@@ -369,6 +369,44 @@ void testAControlThatHandlesItsOwnMouseStillShowsItsHint() {
     at(25.0f, 5.0f);
     check(!state.active, "a control lying on top takes the hint of the one under it away");
     resetTooltip();
+
+    // A control on top that does not claim the move (a plain button) keeps its hint too.
+    over->claims = false;
+    over->setTooltip("On top");
+    at(25.0f, 5.0f);
+    check(state.active && state.text == "On top", "the hint is the topmost control's, claimed or not");
+    resetTooltip();
+
+    // From a plain control to one beside it that claims the move, and back: the hint comes back.
+    NUIComponent row;
+    row.setBounds({0, 0, 100, 20});
+    auto plain = std::make_shared<NUIComponent>();
+    plain->setBounds({0, 0, 40, 20});
+    plain->setTooltip("Plain");
+    auto knob = std::make_shared<Own>();
+    knob->setBounds({60, 0, 40, 20});
+    knob->claims = true;
+    row.addChild(plain);
+    row.addChild(knob);
+    const auto over_ = [&](float x) {
+        NUIMouseEvent e = pointerEvent(false, false);
+        e.position = {x, 5.0f};
+        knob->claims = knob->getBounds().contains(e.position); // like a real one, only when the pointer is on it
+        row.onMouseEvent(e);
+    };
+    over_(10.0f);
+    check(state.active && state.text == "Plain", "a plain control shows its hint");
+    over_(70.0f);
+    check(!state.active, "it goes when the pointer is on the next one");
+    over_(10.0f);
+    check(state.active && state.text == "Plain", "and comes back with the pointer");
+    resetTooltip();
+
+    // The same words on the next row: the hint moves to it.
+    NUIComponent::showRemoteTooltip("Play this file", {0, 0, 20, 20}, &row);
+    NUIComponent::showRemoteTooltip("Play this file", {0, 40, 20, 20}, &row);
+    check(state.anchor.y == 40.0f, "the hint follows to the next row");
+    resetTooltip();
 }
 
 // Review (#965): releasing one button while another still drags is still a drag.

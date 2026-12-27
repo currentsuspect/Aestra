@@ -666,8 +666,10 @@ void UIRoutingMap::dragGain(const NUIMouseEvent& event) {
     // Right and up are louder. Shift is fine. The bottom of the bar is silence.
     const float travel = (p.x - drag.last.x) - (p.y - drag.last.y);
     drag.last = p;
+    const float before = drag.db;
     drag.db = std::clamp(drag.db + travel * ((event.modifiers & NUIModifiers::Shift) ? 0.05f : 0.25f), kBarFloorDb,
                          drag.sendId ? kSendTopDb : kFaderTopDb);
+    if (drag.db == before) return; // a level below the bar's floor is not silenced by a move that went nowhere
     drag.changed = true;
     setGain(drag.id, drag.sendId, drag.db <= kBarFloorDb ? kFaderFloorDb : drag.db, true);
     repaint();
@@ -676,7 +678,8 @@ void UIRoutingMap::dragGain(const NUIMouseEvent& event) {
 void UIRoutingMap::cancelGain() {
     if (!m_gainDrag) return;
     const GainDrag drag = *std::exchange(m_gainDrag, std::nullopt);
-    if (drag.changed) setGain(drag.id, drag.sendId, drag.startDb, false);
+    if (drag.changed && drag.sendId && m_viewModel) m_viewModel->cancelSendLevel(); // exact: not a trip through decibels
+    else if (drag.changed) setGain(drag.id, drag.sendId, drag.startDb, false);
     repaint();
 }
 
