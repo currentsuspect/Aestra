@@ -386,6 +386,11 @@ void UIMixerStrip::setDensity(MixerDensity density)
     repaint();
 }
 
+UIMixerStrip::~UIMixerStrip() {
+    if (m_outputMenu && m_outputMenu->isVisible()) m_outputMenu->hide(); // gives the keyboard back to who had it
+    NUIContextMenu::detach(m_outputMenu); // the window holds the menu, and would keep it
+}
+
 void UIMixerStrip::openOutputMenu()
 {
     const auto* channel = m_viewModel ? m_viewModel->getChannelById(m_channelId) : nullptr;

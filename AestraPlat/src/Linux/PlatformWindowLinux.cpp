@@ -346,17 +346,12 @@ void PlatformWindowLinux::getSize(int& width, int& height) const {
 }
 
 WindowPlacement::Rect PlatformWindowLinux::usableScreenArea(const WindowPlacement::Rect& window) const {
-    // The screen the most of it is on; none (a screen that is gone) means the first.
-    int best = 0, bestArea = 0;
-    for (int i = 0; i < SDL_GetNumVideoDisplays(); ++i) {
-        SDL_Rect screen, shared;
-        const SDL_Rect wanted{window.x, window.y, window.width, window.height};
-        if (SDL_GetDisplayBounds(i, &screen) != 0 || !SDL_IntersectRect(&screen, &wanted, &shared)) continue;
-        if (shared.w * shared.h > bestArea) {
-            best = i;
-            bestArea = shared.w * shared.h;
-        }
+    std::vector<WindowPlacement::Rect> screens(static_cast<size_t>(std::max(0, SDL_GetNumVideoDisplays())));
+    for (size_t i = 0; i < screens.size(); ++i) {
+        SDL_Rect r{};
+        if (SDL_GetDisplayBounds(static_cast<int>(i), &r) == 0) screens[i] = {r.x, r.y, r.w, r.h};
     }
+    const int best = std::max(0, WindowPlacement::screenFor(window, screens));
     SDL_Rect usable;
     if (SDL_GetDisplayUsableBounds(best, &usable) != 0) return {};
     return {usable.x, usable.y, usable.w, usable.h};

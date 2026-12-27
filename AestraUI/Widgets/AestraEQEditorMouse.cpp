@@ -54,7 +54,9 @@ void AestraEQEditor::collectHints(std::vector<Hint>& hints) const {
     hints.push_back({m_curveScaleRect, "Range\nHow many dB the graph shows"});
     hints.push_back({m_polarityRect, "Polarity\nTurns the wave upside down"});
     hints.push_back({m_outputSlider.rect, "Output\nThe level after the EQ"});
-    hints.push_back({m_addBandRect, "Add a band\nOr click an empty spot on the graph"});
+    const auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
+    if (eq && eq->findNextAvailableDynamicBandSlot() >= 0) // full: the button is not drawn
+        hints.push_back({m_addBandRect, "Add a band\nOr click an empty spot on the graph"});
     if (m_selectedBand >= 0) hints.push_back({m_viewSegRect, "Static or Dynamic\nShow the settings of this band, or how it reacts to the sound"});
     for (size_t i = 0; i < m_tabRects.size() && i < m_bands.size(); ++i)
         hints.push_back({m_tabRects[i], "Band\nClick to pick it, double-click to turn it on or off"});

@@ -1384,7 +1384,7 @@ void AestraWindowManager::applyWindowState(const WindowState& state) {
     // maximized had no restore geometry to un-maximize back to, and a window
     // restored as non-maximized could not escape the maximized state it was born
     // in (see startMaximized in initialize()).
-    if (state.width >= 640 && state.height >= 480) {
+    if (state.width >= 320 && state.height >= 240) { // smaller than 640 x 480 is what a small screen leaves us
         // All of it on the screen: a first run on a small laptop, or a size saved on a bigger one, went past the edges.
         const WindowPlacement::Rect saved{state.x, state.y, state.width, state.height};
         const auto place = WindowPlacement::inside(saved, m_window->usableScreenArea(saved));

@@ -50,12 +50,24 @@ std::optional<std::pair<uint64_t, uint64_t>> PianoRollNoteLayer::ghostToOpen(con
 void PianoRollNoteLayer::rememberHover(const NUIMouseEvent& event) {
     hoverPos_ = event.position;
     hoverAlt_ = static_cast<bool>(event.modifiers & NUIModifiers::Alt);
+    hoverView_ = hoverView();
     if (platformBridge_) hoverScreenPos_ = platformBridge_->getCursorPosition();
+}
+
+std::array<float, 6> PianoRollNoteLayer::hoverView() const {
+    return {scrollX_, scrollY_, pixelsPerBeat_, keyHeight_, showOtherPatterns_ ? 1.0f : 0.0f, static_cast<float>(notes_.size())};
+}
+
+void PianoRollNoteLayer::pointerIsHere(const NUIMouseEvent& event) {
+    pointerInside_ = true;
+    if (!event.released) return;
+    rememberHover(event); // a drag ends somewhere else than it began
+    hoverAlt_.reset();
 }
 
 // Alt says what a click would do, and it is pressed with the pointer at rest: no move comes to say so.
 void PianoRollNoteLayer::resolveHover(bool alt) {
-    if (!pointerInside_ || state_ != State::None || hoverAlt_ == alt) return;
+    if (!pointerInside_ || state_ != State::None || (hoverAlt_ == alt && hoverView_ == hoverView())) return;
     if (platformBridge_) { // moved without a word to the grid: the pointer is over a window on top of it
         const NUIPoint now = platformBridge_->getCursorPosition();
         if (now.x != hoverScreenPos_.x || now.y != hoverScreenPos_.y) return;
