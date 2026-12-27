@@ -13,7 +13,7 @@
 namespace Aestra {
 namespace Audio {
 
-bool laneHasRoom(const PlaylistModel& playlist, const PlaylistLaneID& laneId, double startBeat, double durationBeats) {
+bool laneHasRoom(PlaylistModel& playlist, const PlaylistLaneID& laneId, double startBeat, double durationBeats) {
     const auto* lane = playlist.getLane(laneId);
     if (!lane) return false;
     constexpr double kTouching = 1e-6; // clips that only meet do not overlap
