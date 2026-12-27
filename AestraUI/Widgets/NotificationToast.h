@@ -7,6 +7,8 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace AestraUI {
 
@@ -44,6 +46,10 @@ public:
         top-most z-order. */
     bool onMouseEvent(const NUIMouseEvent& event) override;
 
+    /** Reads the time from @p seconds (a steady clock) instead of adding up onUpdate's steps, so a toast stays its
+        full time however often it is updated: the app updates its content twice a frame, which halved it (27 Dec 2026). */
+    void setClock(std::function<double()> seconds) { m_clock = std::move(seconds); m_lastTick.reset(); }
+
     /** Shows @p text as the newest toast. It stays as long as its text takes to read (toastSecondsFor). */
     void show(const std::string& text);
 
@@ -71,6 +77,7 @@ private:
     void drawAction(NUIRenderer& renderer);
     void finishAction(const std::function<void()>& callback);
     void applyPointerHold(const NUIPoint& position);
+    double secondsSinceLastUpdate(double deltaTime);
 
     ToastStack stack_;
     std::optional<ActionToastSpec> action_;
@@ -79,6 +86,8 @@ private:
     std::vector<NUIRect> passivePills_; // where each plain toast was drawn, for the hover hold
     NUIPoint m_lastPointer{};           // last tracked pointer position (hold re-evaluated after a rebuild)
     bool m_hasPointer{false};
+    std::function<double()> m_clock;  // empty: onUpdate's own steps
+    std::optional<double> m_lastTick; // the clock at the last update; empty while nothing has been shown since
 };
 
 } // namespace AestraUI
