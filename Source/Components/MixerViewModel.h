@@ -335,8 +335,10 @@ public:
         return m_sendDrag && m_sendDrag->channelId == channelId && m_sendDrag->sendId == sendId;
     }
     /// A level still under the mouse becomes an edit, exactly as if it had been let go. Call before anything that treats the
-    /// mix as final: saving, undo, redo. The drag goes on from there.
+    /// mix as final: saving, undo. The drag goes on from there.
     void settleDrags();
+    /// Before a redo: a level still under the mouse goes back. Keeping it would be a new edit, and that empties the redo list.
+    void dropDrags() { cancelSendLevel(); cancelFader(); }
     void setSendDestination(uint32_t channelId, uint64_t sendId, uint32_t targetId);
     void setSendPostFader(uint32_t channelId, uint64_t sendId, bool postFader);
     void setSendSidechainOnly(uint32_t channelId, uint64_t sendId, bool sidechainOnly);
