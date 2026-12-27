@@ -461,7 +461,28 @@ void CLAPPluginInstance::process(const float* const* inputs, float** outputs, ui
             const bool isNote = note.kind == ClapNote::MidiNoteKind::NoteOn ||
                                 note.kind == ClapNote::MidiNoteKind::NoteOff;
 
+            if (HeldNotes::endsAll(event.data) && m_noteDialect == ClapNote::kDialectClap) {
+                const uint8_t channel = event.data[0] & 0x0F;
+                m_heldNotes.endAll(channel, [&](uint8_t key) {
+                    if (m_eventOrder.size() >= kMaxNoteEventsPerBlock) return false;
+                    clap_event_note off{};
+                    off.header.size = sizeof(off);
+                    off.header.time = time;
+                    off.header.space_id = CLAP_CORE_EVENT_SPACE_ID;
+                    off.header.type = CLAP_EVENT_NOTE_OFF;
+                    off.note_id = -1;
+                    off.channel = channel;
+                    off.key = key;
+                    m_noteEvents.push_back(off);
+                    m_eventOrder.push_back(&m_noteEvents.back().header);
+                    return true;
+                });
+                if (m_eventOrder.size() >= kMaxNoteEventsPerBlock) break;
+            }
+
             if (isNote && m_noteDialect == ClapNote::kDialectClap) {
+                m_heldNotes.note(static_cast<uint8_t>(note.channel), static_cast<uint8_t>(note.key),
+                                 note.kind == ClapNote::MidiNoteKind::NoteOn);
                 clap_event_note ev{};
                 ev.header.size = sizeof(ev);
                 ev.header.time = time;

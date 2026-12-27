@@ -30,6 +30,8 @@ bool isWithin(Display* display, ::Window focus, ::Window child);
 bool childUnder(Display* display, ::Window aestra, int x, int y);
 
 /// Gives Aestra's window X input focus. Does not raise it.
+/// Whether any key of the keyboard is physically down, whoever hears it.
+bool anyKeyDown(Display* display);
 void reclaim(Display* display, ::Window aestra);
 
 } // namespace Aestra::XInputFocus

@@ -1098,6 +1098,20 @@ add_test(NAME SandboxRenderBoundaryRealPluginTest COMMAND SandboxRenderBoundaryR
 set_tests_properties(SandboxRenderBoundaryRealPluginTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120
     LABELS "audio;plugins;regression;contract:plugins")
 
+# A note a synth's own window started from the computer keyboard ends once every key is up.
+add_executable(TypedNoteGuardTest AestraAudio/TypedNoteGuardTest.cpp)
+target_include_directories(TypedNoteGuardTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/src/Plugin)
+add_test(NAME TypedNoteGuardTest COMMAND TypedNoteGuardTest)
+set_tests_properties(TypedNoteGuardTest PROPERTIES LABELS "unit;plugins;regression;contract:plugins" TIMEOUT 30)
+
+# A real instrument lets go of a held note at Stop. Same two variables; skips without them.
+add_executable(SandboxStopEndsNotesTest AestraAudio/SandboxStopEndsNotesTest.cpp)
+target_link_libraries(SandboxStopEndsNotesTest PRIVATE AestraAudio)
+add_dependencies(SandboxStopEndsNotesTest AestraPluginHost) # the test drives the real helper
+add_test(NAME SandboxStopEndsNotesTest COMMAND SandboxStopEndsNotesTest $<TARGET_FILE:AestraPluginHost>)
+set_tests_properties(SandboxStopEndsNotesTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
+    LABELS "audio;plugins;regression;contract:plugins")
+
 # An instrument that is playing keeps its editor and survives a save, over and over. Needs a real plugin and an X server:
 # it runs only when AESTRA_STRESS_PLUGIN and AESTRA_STRESS_PLUGIN_ID are set, and skips otherwise.
 if(UNIX AND NOT APPLE AND TARGET AestraPluginHost)

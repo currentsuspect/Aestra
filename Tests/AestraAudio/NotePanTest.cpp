@@ -7,6 +7,7 @@
 #include "pluginterfaces/vst/ivstaudioprocessor.h"
 #include "pluginterfaces/vst/ivstevents.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -104,6 +105,32 @@ void vst3SynthThatPansNotes() {
     check(rig.left[400] == 0.5f && rig.right[400] == 0.5f, "the host leaves the audio alone");
 }
 
+// Stop is a MIDI controller (123), which VST3 has no event for: it was dropped, and a note held at Stop sounded on.
+void stopEndsHeldNotes() {
+    std::cout << "stop ends what a VST3 synth holds\n";
+    Rig rig(false);
+    MidiBuffer notes;
+    on(notes, 0, 60);
+    on(notes, 0, 64);
+    off(notes, 100, 64);
+    rig.play(notes);
+    const auto held = rig.synth.events.empty() ? 0 : rig.synth.events[0].noteOn.noteId;
+    rig.synth.events.clear();
+    MidiBuffer stop;
+    const uint8_t pedalUp[3] = {0xB0, 64, 0}, otherChannel[3] = {0xB1, 123, 0}, allOff[3] = {0xB0, 123, 0};
+    stop.addEvent(0, otherChannel, 3);
+    stop.addEvent(0, pedalUp, 3);
+    rig.play(stop);
+    check(rig.synth.events.empty(), "another channel's stop, or the pedal, ends nothing here");
+    stop.addEvent(7, allOff, 3);
+    stop.addEvent(9, allOff, 3);
+    rig.play(stop);
+    const auto& e = rig.synth.events;
+    check(e.size() == 1 && e[0].type == SV::Event::kNoteOffEvent && e[0].noteOff.pitch == 60 && e[0].noteOff.noteId == held &&
+              e[0].sampleOffset == 7,
+          "the note still held ends once, by its id (" + std::to_string(e.size()) + " events)");
+}
+
 void vst3SynthThatCannot() {
     std::cout << "a VST3 synth that cannot\n";
     Rig rig(true);
@@ -170,12 +197,36 @@ void clapSynth(const char* helper) {
     }
     check(got.find(" 0:10:0:0:60:0.787402:") != std::string::npos && got.find(" 4:10:0:0:60:1:") != std::string::npos,
           "the note arrives, then its pan as a note expression (" + got + ")");
+
+    // Play: All Sound Off and the first note at once. Surge silences the whole block that carries the former.
+    MidiBuffer play;
+    const uint8_t soundOff[3] = {0xB0, 120, 0};
+    play.addEvent(0, soundOff, 3);
+    on(play, 0, 62);
+    std::fill(a.begin(), a.end(), 0.5f); // audio in, as an effect gets
+    created->process(in, out, 2, 2, 256, &play);
+    for (int i = 0; i < 100 && got.rfind("OK 4", 0) != 0; ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        got = instance.sendRawCommandForTest("TESTNOTES");
+    }
+    // The block number is the last field of an event.
+    const auto blockOf = [&](const std::string& event) {
+        const size_t at = got.find(event);
+        if (at == std::string::npos) return -1;
+        const std::string token = got.substr(at + 1, got.find(' ', at + 1) - at - 1);
+        return std::stoi(token.substr(token.rfind(':') + 1));
+    };
+    const int ended = blockOf(" 1:0:0:0:60:"), started = blockOf(" 0:0:0:0:62:");
+    check(ended > 0 && started > ended, "a first note is not in the block that silences the plugin (" + got + ")");
+    const std::string heard = instance.sendRawCommandForTest("TESTHEARD");
+    check(heard == "OK 1", "and the audio coming in is heard once, not again for the silencing (" + heard + ")");
 }
 } // namespace
 
 int main(int argc, char** argv) {
     vst3SynthThatPansNotes();
     vst3SynthThatCannot();
+    stopEndsHeldNotes();
     if (argc > 1 && std::filesystem::exists(argv[1])) clapSynth(argv[1]);
     std::cout << (g_failures == 0 ? "NotePanTest passed\n" : "NotePanTest FAILED\n");
     return g_failures == 0 ? 0 : 1;

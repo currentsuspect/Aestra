@@ -175,7 +175,7 @@ void NativePluginPanel::onUpdate(double deltaTime) {
 }
 
 // Clicking the plugin gives its window keyboard focus and nothing gave it back, so Space stopped playing. While the pointer
-// is over the plugin, keys stay with it; a moment after the pointer leaves, with no button held, Aestra takes focus back
+// is over the plugin, keys stay with it; a moment after the pointer leaves, with nothing held, Aestra takes focus back
 // (PluginFocusReturn.h). Asked about 20 times a second, and only of the window system, never of the plugin.
 void NativePluginPanel::returnFocusWhenPointerLeaves(double deltaTime) {
     m_focusPoll += deltaTime;
@@ -188,8 +188,8 @@ void NativePluginPanel::returnFocusWhenPointerLeaves(double deltaTime) {
         return;
     }
     int px = 0, py = 0;
-    bool buttonDown = false;
-    if (!m_bridge->queryPointer(px, py, buttonDown))
+    bool held = false;
+    if (!m_bridge->queryPointer(px, py, held))
         return;
     float scale = m_bridge->getDPIScale();
     if (scale <= 0.0f)
@@ -198,7 +198,7 @@ void NativePluginPanel::returnFocusWhenPointerLeaves(double deltaTime) {
     const bool over = px >= view.x * scale && px < (view.x + view.width) * scale && py >= view.y * scale &&
                       py < (view.y + view.height) * scale;
     m_pointerAway = EditorFocus::awaySeconds(m_pointerAway, elapsed, over);
-    if (EditorFocus::shouldReturnFocusToApp(true, over, buttonDown, m_pointerAway)) {
+    if (EditorFocus::shouldReturnFocusToApp(true, over, held, m_pointerAway)) {
         m_bridge->reclaimInputFocus();
         m_pointerAway = 0.0;
     }
