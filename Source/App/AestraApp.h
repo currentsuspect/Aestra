@@ -379,6 +379,9 @@ private:
     // Audio interface lost / back (AestraAppAudioStatus.cpp, #650): tells the user in a toast.
     void watchAudioDevice();
     void showAudioNotice(const Aestra::AudioDeviceNotice& notice);
+    std::string reportDetails() const; // the computer, for a bug report (AestraAppReportDetails.cpp)
+    void logReportDetails() const;
+    void copyReportDetails();
     void announceAudioUnavailableAtStart(bool streamOpened); // no real device at startup: say so, once
     Aestra::AudioDeviceNoticeState m_audioDeviceNotice;
 

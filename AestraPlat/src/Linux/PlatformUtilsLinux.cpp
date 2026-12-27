@@ -2,9 +2,11 @@
 #include "XdgPortalFileChooser.h"
 
 #include <SDL2/SDL.h>
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <pwd.h>
 #include <sys/sysinfo.h>
@@ -158,6 +160,13 @@ std::string PlatformUtilsLinux::getClipboardText() const {
 }
 
 std::string PlatformUtilsLinux::getPlatformName() const {
+    std::ifstream release("/etc/os-release");
+    for (std::string line; std::getline(release, line);) {
+        if (line.rfind("PRETTY_NAME=", 0) != 0) continue;
+        std::string name = line.substr(12);
+        name.erase(std::remove(name.begin(), name.end(), '"'), name.end());
+        return "Linux (" + name + ")";
+    }
     return "Linux";
 }
 

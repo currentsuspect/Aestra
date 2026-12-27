@@ -1028,9 +1028,9 @@ void AestraApp::buildMenuBar() {
     // View Menu
     menuBar->addItem("View", [this]() { openViewMenu(); });
 
-    // Help Menu
     menuBar->addItem("Help", [this]() {
         auto menu = std::make_shared<AestraUI::NUIContextMenu>();
+        menu->addItem("Copy details for a bug report", [this]() { copyReportDetails(); });
         menu->addItem("About Aestra", [this]() { openAboutPanel(); });
         m_windowManager->showDropdownMenu(menu, 145.0f);
     });
