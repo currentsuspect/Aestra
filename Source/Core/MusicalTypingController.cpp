@@ -103,6 +103,15 @@ bool MusicalTypingController::handleKeyEvent(const AestraUI::NUIKeyEvent& event)
         return event.pressed || event.released;
     }
 
+    // A key coming up ends its own note whatever else is held by now (Ctrl for a shortcut). One that has no note here is
+    // not this keyboard's: the piano roll's may be holding it, and taking the release left that note sounding for good.
+    if (event.released) {
+        const auto it = m_activeNotes.find(static_cast<int>(event.keyCode));
+        if (it == m_activeNotes.end()) return false;
+        if (post(it->second.unitId, kNoteOff, it->second.note, 0)) m_activeNotes.erase(it);
+        return true;
+    }
+
     if (!m_enabled) {
         return false;
     }
@@ -129,17 +138,6 @@ bool MusicalTypingController::handleKeyEvent(const AestraUI::NUIKeyEvent& event)
     }
 
     const int key = static_cast<int>(event.keyCode);
-    if (event.released) {
-        const auto it = m_activeNotes.find(key);
-        if (it != m_activeNotes.end()) {
-            const ActiveNote active = it->second;
-            if (post(active.unitId, kNoteOff, active.note, 0)) {
-                m_activeNotes.erase(it);
-            }
-        }
-        return true;
-    }
-
     if (!event.pressed) {
         return false;
     }

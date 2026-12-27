@@ -350,12 +350,12 @@ public:
     /** @brief Take keyboard focus back when an embedded child window (a plugin editor) holds it. Default: nothing. */
     virtual void reclaimInputFocus() {}
     /**
-     * @brief Where the pointer is, in this window's client pixels, and whether any mouse button is down. Asked of the
+     * @brief Where the pointer is, in this window's client pixels, and whether any mouse button or key is held. Asked of the
      * window system, so it answers while the pointer is over a child window that takes the events itself.
      * @return false when the platform cannot say.
      */
-    virtual bool queryPointer(int& x, int& y, bool& anyButtonDown) const {
-        (void)x; (void)y; (void)anyButtonDown;
+    virtual bool queryPointer(int& x, int& y, bool& anythingHeld) const {
+        (void)x; (void)y; (void)anythingHeld;
         return false;
     }
     /** @brief True when @p child, an embedded window (a plugin editor), or a window inside it holds keyboard focus. */

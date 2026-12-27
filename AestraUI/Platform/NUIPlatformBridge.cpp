@@ -669,8 +669,8 @@ void NUIPlatformBridge::reclaimInputFocus() {
     if (m_window) m_window->reclaimInputFocus();
 }
 
-bool NUIPlatformBridge::queryPointer(int& x, int& y, bool& anyButtonDown) const {
-    return m_window && m_window->queryPointer(x, y, anyButtonDown);
+bool NUIPlatformBridge::queryPointer(int& x, int& y, bool& anythingHeld) const {
+    return m_window && m_window->queryPointer(x, y, anythingHeld);
 }
 
 bool NUIPlatformBridge::inputFocusInsideChild(std::uintptr_t child) const {

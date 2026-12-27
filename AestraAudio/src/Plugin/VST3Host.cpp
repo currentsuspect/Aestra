@@ -684,10 +684,23 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
             }
             if (m_notePan.hold(ev.data)) continue;
             const uint8_t status = ev.data[0] & 0xF0;
+            const uint8_t channel = ev.data[0] & 0x0F;
+            if (HeldNotes::endsAll(ev.data)) {
+                m_heldNotes.endAll(channel, [&](uint8_t key) {
+                    Event off{};
+                    off.sampleOffset = ev.sampleOffset;
+                    off.flags = Event::kIsLive;
+                    off.type = Event::kNoteOffEvent;
+                    off.noteOff.channel = channel;
+                    off.noteOff.pitch = key;
+                    off.noteOff.noteId = m_noteIds[static_cast<size_t>(channel) * 128 + key];
+                    return inputEvents.addEvent(off) == kResultOk;
+                });
+                continue;
+            }
             if (status != 0x80 && status != 0x90) {
                 continue;
             }
-            const uint8_t channel = ev.data[0] & 0x0F;
             const uint8_t pitch = ev.data[1];
             const uint8_t velocity = ev.data[2];
             int32_t& noteId = m_noteIds[static_cast<size_t>(channel) * 128 + (pitch & 0x7F)];
@@ -702,6 +715,7 @@ void VST3PluginInstance::process(const float* const* inputs, float** outputs, ui
             vstEvent.noteOn.velocity = velocity / 127.0f;
             vstEvent.noteOn.tuning = 0.0f;
             const bool starts = status == 0x90 && velocity != 0;
+            m_heldNotes.note(channel, pitch, starts);
             if (starts) noteId = m_lastNoteId = m_lastNoteId < 0x3FFFFFFF ? m_lastNoteId + 1 : 1;
             vstEvent.noteOn.noteId = noteId;
             if (!starts) {

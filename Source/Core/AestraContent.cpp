@@ -4733,6 +4733,7 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
 
 void AestraContent::releaseMusicalTypingNotes() {
     m_musicalTyping.releaseAllNotes();
+    m_keyboardNoteInput.releaseAll(); // the piano roll's keys too: their releases go to another window as well
 }
 
 Aestra::Audio::CommandResult AestraContent::executeMuseCommand(const std::string& input) {

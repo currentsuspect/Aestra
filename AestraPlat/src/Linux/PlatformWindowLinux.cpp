@@ -142,6 +142,7 @@ void PlatformWindowLinux::destroy() {
 bool PlatformWindowLinux::pollEvents() {
     SDL_Event e;
     traceFocusOwnerChange();
+    releaseKeysHeardElsewhere();
     while (SDL_PollEvent(&e)) {
         traceInputEvent(e);
         switch (e.type) {
@@ -311,6 +312,8 @@ bool PlatformWindowLinux::pollEvents() {
             if (m_keyCallback) {
                 KeyCode key = translateKey(e.key.keysym.sym);
                 KeyModifiers mods = getModifiers(e.key.keysym.mod);
+                m_keysDown.erase(std::remove(m_keysDown.begin(), m_keysDown.end(), key), m_keysDown.end());
+                if (e.type == SDL_KEYDOWN) m_keysDown.push_back(key);
                 m_keyCallback(key, e.type == SDL_KEYDOWN, mods);
             }
             break;

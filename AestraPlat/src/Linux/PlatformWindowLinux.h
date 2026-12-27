@@ -99,7 +99,7 @@ public:
     void setFocusCallback(std::function<void(bool focused)> callback) override { m_focusCallback = callback; }
     void requestFocus() override;
     void reclaimInputFocus() override;
-    bool queryPointer(int& x, int& y, bool& anyButtonDown) const override;
+    bool queryPointer(int& x, int& y, bool& anythingHeld) const override;
     bool inputFocusInsideChild(std::uintptr_t child) const override;
     void setFileDropCallback(std::function<void(const std::vector<std::string>&, int, int)> callback) override { m_fileDropCallback = std::move(callback); }
     void setDPIChangeCallback(std::function<void(float dpiScale)> callback) override { m_dpiChangeCallback = callback; }
@@ -134,6 +134,9 @@ private:
     std::string describeInputFocus() const;
     void traceInputEvent(const SDL_Event& e);
     void traceFocusOwnerChange();
+    /// A key held when a plugin's window took the keyboard comes up unheard there: says so to the app once nothing is down.
+    void releaseKeysHeardElsewhere();
+    std::vector<KeyCode> m_keysDown; ///< pressed here and not yet released here
     bool pressUnderChild(int x, int y) const;
     void reclaimFocusForPress(int x, int y);
     unsigned long m_lastTracedFocusWindow = ~0ul;
