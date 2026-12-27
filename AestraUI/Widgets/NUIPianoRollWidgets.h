@@ -709,6 +709,9 @@ public:
     /** @brief Set the vertical scroll offset. */
     void setScrollOffsetY(float offset);
     void setTotalDurationBeats(double beats) { totalDurationBeats_ = beats; }
+    void setLoopZone(std::optional<std::pair<double, double>> zone) { loopZone_ = zone; }
+    /** @brief Where the pattern ends and comes round. The view shows at least two bars, so it can end before the grid does. */
+    void setPatternEnd(double beat) { patternEnd_ = beat; }
     double getTotalDurationBeats() const { return totalDurationBeats_; }
 
     /** @brief Call during drag to update edge scrolling and apply scroll offset. */
@@ -762,8 +765,8 @@ public:
      * @brief Elongate selected notes to connect to the following note (legato).
      *
      * Each selected note's end is extended forward to meet the start of the next
-     * note in time; when nothing follows, it extends to the next snap/beat
-     * boundary instead. Only ever lengthens — never shortens.
+     * note in time; when nothing follows, it extends to where the music loops
+     * (setLoopZone, or the pattern's end). Only ever lengthens — never shortens.
      */
     void connectSelectedNotes();
 
@@ -832,6 +835,8 @@ private:
     float scrollY_;
     double playheadBeat_ = 0.0;
     double totalDurationBeats_ = 400.0;
+    std::optional<std::pair<double, double>> loopZone_; // the loop drawn on the ruler
+    std::optional<double> patternEnd_;
     bool isPlaying_ = false;
     int beatsPerBar_ = 4;
 

@@ -177,10 +177,6 @@ void PianoRollNoteLayer::connectSelectedNotes() {
     }
     if (selected.empty()) return;
 
-    // Grid used for the "nothing follows" fallback.
-    double snapDur = MusicTheory::getSnapDuration(snap_);
-    if (snap_ == SnapGrid::None || snapDur <= 0.0001) snapDur = 1.0; // fall back to one beat
-
     // Candidate starts to connect against (own start is excluded by the helper's
     // strict "> start" test, so passing all of them is fine).
     std::vector<double> starts;
@@ -193,7 +189,10 @@ void PianoRollNoteLayer::connectSelectedNotes() {
     for (int idx : selected) {
         const double start = notes_[idx].startBeat;
         const double end = start + notes_[idx].durationBeats;
-        const double newEnd = computeConnectedNoteEnd(start, end, starts, snapDur);
+        // The last note rings until the music comes round: the loop drawn on the ruler, or the pattern's end.
+        const bool inZone = loopZone_ && start >= loopZone_->first - 0.0001 && start < loopZone_->second;
+        const double musicEnd = patternEnd_.value_or(totalDurationBeats_); // a loop can be drawn past it, in the empty bar shown
+        const double newEnd = computeConnectedNoteEnd(start, end, starts, inZone ? std::min(loopZone_->second, musicEnd) : musicEnd);
         if (newEnd > end + 0.0001) {
             notes_[idx].durationBeats = newEnd - start;
             changed = true;
@@ -1641,7 +1640,7 @@ bool PianoRollNoteLayer::onKeyEvent(const NUIKeyEvent& event) {
         // to it (ownership contract F1/F2).
 
         // Ctrl+L: elongate selected notes to connect to the next note (legato),
-        // or out to the next snap/beat boundary when nothing follows.
+        // or out to where the music loops when nothing follows.
         if (ctrl && event.keyCode == NUIKeyCode::L) {
             connectSelectedNotes();
             return true;
