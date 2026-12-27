@@ -19,7 +19,7 @@ namespace Audio {
 /**
  * @brief Duplicate an Arsenal unit as one reversible step (#1435).
  *
- * The first execute copies the unit through UnitManager::duplicateUnit (state, sample, plugin and a cloned default
+ * The first execute copies the unit through UnitManager::duplicateUnit (state, sample, plugin and an empty default
  * pattern). Undo takes the copy out, with its default pattern unless the timeline already uses it; redo puts back the
  * same copy (same id, same pattern id, same place in the rack), so anything that remembered the id still finds it.
  */
@@ -93,6 +93,69 @@ private:
     bool m_executed{false};
 };
 
+/**
+ * @brief Give @p copy the notes @p source has, in every pattern: wherever the source plays, the copy plays.
+ *
+ * Undo takes the copy's notes out again. Steps recorded after this one have been undone by then, so they are these notes.
+ */
+class CopyUnitNotesCommand final : public ICommand {
+public:
+    CopyUnitNotesCommand(TrackManager& manager, UnitID source, UnitID copy)
+        : m_manager(manager), m_source(source), m_copy(copy) {}
+
+    void execute() override {
+        if (m_executed) return;
+        m_patterns.clear();
+        auto& patterns = m_manager.getPatternManager();
+        for (const auto& pattern : patterns.getAllPatterns()) {
+            if (!pattern || !pattern->isMidi()) continue;
+            std::vector<MidiNote> copies;
+            for (const auto& note : std::get<MidiPayload>(pattern->payload).notes) {
+                if (note.unitId != m_source) continue;
+                copies.push_back(note);
+                copies.back().unitId = m_copy;
+            }
+            if (copies.empty()) continue;
+            m_patterns.push_back(pattern->id);
+            patterns.applyPatch(pattern->id, [&copies](PatternSource& target) {
+                auto& notes = std::get<MidiPayload>(target.payload).notes;
+                notes.insert(notes.end(), copies.begin(), copies.end());
+            });
+        }
+        if (m_patterns.empty()) return;
+        m_manager.markModified();
+        m_executed = true;
+    }
+
+    void undo() override {
+        if (!m_executed) return;
+        for (const PatternID id : m_patterns) {
+            m_manager.getPatternManager().applyPatch(id, [this](PatternSource& pattern) {
+                if (!pattern.isMidi()) return;
+                auto& notes = std::get<MidiPayload>(pattern.payload).notes;
+                notes.erase(std::remove_if(notes.begin(), notes.end(), [this](const MidiNote& n) { return n.unitId == m_copy; }),
+                            notes.end());
+            });
+        }
+        m_manager.markModified();
+        m_executed = false;
+    }
+
+    void redo() override { execute(); }
+
+    std::string getName() const override { return "Copy Unit Notes"; }
+    size_t getSizeInBytes() const override { return sizeof(*this) + m_patterns.size() * sizeof(PatternID); }
+    bool changesProjectState() const override { return true; }
+    bool isUndoable() const override { return m_executed; }
+
+private:
+    TrackManager& m_manager;
+    UnitID m_source{0};
+    UnitID m_copy{0};
+    std::vector<PatternID> m_patterns;
+    bool m_executed{false};
+};
+
 /** What duplicateUnitsAsOneStep made: the step to record (null when nothing was copied) and the copies, in order. */
 struct DuplicatedUnits {
     std::shared_ptr<CommandTransaction> step;
@@ -100,12 +163,13 @@ struct DuplicatedUnits {
 };
 
 /**
- * @brief Duplicate @p sources and give each copy its own mixer channel, as one undo step.
+ * @brief Duplicate @p sources and give each copy its own mixer channel, as one undo step. @p withNotes copies the notes too.
  *
  * Runs the edits now and returns an executed transaction for the caller to record with
  * CommandHistory::pushExecuted. A copy whose channel can't be assigned keeps the route it copied, as before.
  */
-inline DuplicatedUnits duplicateUnitsAsOneStep(TrackManager& manager, const std::vector<UnitID>& sources) {
+inline DuplicatedUnits duplicateUnitsAsOneStep(TrackManager& manager, const std::vector<UnitID>& sources,
+                                               bool withNotes = false) {
     DuplicatedUnits result;
     auto transaction = std::make_shared<CommandTransaction>("Duplicate Arsenal Unit(s)");
     for (const UnitID source : sources) {
@@ -121,6 +185,12 @@ inline DuplicatedUnits duplicateUnitsAsOneStep(TrackManager& manager, const std:
             route->execute();
             if (route->isUndoable())
                 transaction->add(route);
+        }
+        if (withNotes) {
+            auto notes = std::make_shared<CopyUnitNotesCommand>(manager, source, copy);
+            notes->execute();
+            if (notes->isUndoable())
+                transaction->add(notes);
         }
         result.copies.push_back(copy);
     }

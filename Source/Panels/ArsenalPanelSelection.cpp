@@ -268,29 +268,36 @@ void ArsenalPanel::resetToDefault() {
     refreshUnits();
 }
 
-void ArsenalPanel::duplicateUnits(UnitID clicked) {
+void ArsenalPanel::duplicateUnits(UnitID clicked, bool withNotes) {
     if (!m_trackManager) return;
     std::vector<UnitID> targets;
     for (const uint64_t selected : selectedUnitIds()) targets.push_back(selected);
     if (std::find(targets.begin(), targets.end(), clicked) == targets.end()) targets = {clicked};
     // The copies and their mixer channels are one undo step (#1435).
-    auto duplicated = duplicateUnitsAsOneStep(*m_trackManager, targets);
+    auto duplicated = duplicateUnitsAsOneStep(*m_trackManager, targets, withNotes);
     if (duplicated.copies.empty()) return;
     m_trackManager->getCommandHistory().pushExecuted(duplicated.step);
     m_unitSelectionAnchor = duplicated.copies.back();
     m_patternSelectionAnchor = 0;
     selectUnits(duplicated.copies, Reason::Command);
     refreshUnits();
+    if (withNotes && m_activePatternID.isValid() && m_onPatternEdited) m_onPatternEdited(m_activePatternID); // heard at once
 }
 
 bool ArsenalPanel::duplicateSelection(const ::AestraUI::NUIKeyEvent& event) {
+    // Ctrl+D: the unit's sound. Ctrl+Shift+D: its notes too (owner, 27 Dec 2026). With steps picked Ctrl+D is the steps'.
+    const bool withNotes = (event.modifiers & ::AestraUI::NUIModifiers::Shift) != 0;
     if (const UnitID owner = stepOwner(); owner != 0 && !selectedSteps(owner).empty()) {
+        if (withNotes) {
+            if (!event.repeat) duplicateUnits(owner, true);
+            return true;
+        }
         for (const auto& row : m_unitRows)
             if (row && row->getUnitId() == owner) return row->onKeyEvent(event);
         return false;
     }
     if (selectedUnitIds().empty()) return false;
-    if (!event.repeat) duplicateUnits(selectedUnitIds().back()); // a held key makes one copy, not a rack full
+    if (!event.repeat) duplicateUnits(selectedUnitIds().back(), withNotes); // a held key makes one copy, not a rack full
     return true;
 }
 

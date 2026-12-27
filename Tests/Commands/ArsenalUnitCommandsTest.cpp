@@ -12,6 +12,7 @@
 #include "Commands/SetUnitSoloCommand.h"
 #include "Models/TrackManager.h"
 
+#include <algorithm>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -179,6 +180,8 @@ int main() {
         check(copyChannel != MASTER_MIXER_CHANNEL_ID && copyChannel != units.getUnitMixerChannel(kick),
               "the copy gets its own mixer channel");
 
+        check(manager.getPatternManager().getPattern(copyPattern)->getMidiNotes().empty(), "a plain copy has no notes");
+
         history.undo();
         check(units.getUnit(kickCopy) == nullptr && units.getUnitCount() == unitsBefore, "undo removes the copies");
         check(manager.getPatternManager().getAllPatterns().size() == patternsBefore,
@@ -194,6 +197,31 @@ int main() {
               "redo puts back the same default pattern");
         check(units.getUnitMixerChannel(kickCopy) == copyChannel, "redo routes the copy to the same channel");
         check(units.getAllUnitIDs().back() == duplicated.copies.back(), "redo keeps the copies in their places");
+
+        // With notes (Ctrl+Shift+D): wherever the kick plays, its copy plays the same, as its own notes; one undo step.
+        history.undo();
+        auto& patterns = manager.getPatternManager();
+        MidiPayload shared;
+        shared.notes = {MidiNote{36, 1.0, 0.25, 0.6f, 0.0f, kick}, MidiNote{38, 2.0, 0.25, 0.8f, 0.0f, snare}};
+        shared.notes[0].ratchet = 3;
+        const PatternID beat = patterns.createMidiPattern("Beat", 8.0, shared);
+        const auto count = [&](PatternID id, UnitID unit) {
+            const auto& notes = patterns.getPattern(id)->getMidiNotes();
+            return std::count_if(notes.begin(), notes.end(), [unit](const MidiNote& n) { return n.unitId == unit; });
+        };
+        auto withNotes = duplicateUnitsAsOneStep(manager, {kick}, true);
+        history.pushExecuted(withNotes.step);
+        const UnitID player = withNotes.copies.front();
+        const PatternID kickHome = units.getUnit(kick)->defaultPatternId;
+        check(count(beat, player) == 1 && count(kickHome, player) == 1, "the copy has the kick's notes in every pattern");
+        check(count(beat, kick) == 1 && count(beat, snare) == 1, "the others' notes stay as they were");
+        const auto& beatNotes = patterns.getPattern(beat)->getMidiNotes();
+        check(beatNotes.back().unitId == player && beatNotes.back().startBeat == 1.0 && beatNotes.back().ratchet == 3,
+              "a copied note keeps its place and its ratchet");
+        history.undo();
+        check(count(beat, player) == 0 && beatNotes.size() == 2 && !units.getUnit(player), "one undo takes the copy and its notes out");
+        history.redo();
+        check(count(beat, player) == 1 && units.getUnit(player), "redo brings both back");
 
         auto nothing = duplicateUnitsAsOneStep(manager, {UnitID{987654}});
         check(nothing.copies.empty() && !history.pushExecuted(nothing.step), "duplicating a missing unit records nothing");
