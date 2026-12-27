@@ -38,7 +38,8 @@ struct GarbageCollectorStats {
  *   - release() is non-RT only. It may lock and allocate on overflow.
  *   - collect() is non-RT only. It uses std::vector and may destroy objects.
  *   - zombieCount() and stats() are for non-RT diagnostics/debug/UI only.
- *   - Destruction happens on the thread that calls collect().
+ *   - Destruction happens on the thread that calls collect(), outside the lock, so a
+ *     destructor may release() further resources; the next collect() reclaims those.
  *   - The real-time audio thread must never call release(), collect(),
  *     drainUntilStable(), zombieCount(), or stats APIs.
  *
@@ -103,6 +104,10 @@ public:
             return;
         noteCollectorThread();
 
+        // Destroyed at the end of this function, after the lock is gone: a destructor may call
+        // release() itself (a sampler's KeepLengthCache does), and m_releaseMutex is not recursive.
+        std::vector<RetiredResource> reclaimed;
+
         // Serialize all non-RT callers to prevent races on m_zombies and counters
         std::lock_guard<std::mutex> lock(m_releaseMutex);
 
@@ -120,7 +125,7 @@ public:
             m_overflowCount.store(0, std::memory_order_relaxed);
         }
 
-        internalCleanup();
+        takeUnreferenced(reclaimed);
         updateMax(m_maxZombieCount, m_currentlyTracked.load(std::memory_order_relaxed));
     }
 
@@ -214,20 +219,16 @@ private:
 #endif
     }
 
-    void internalCleanup() {
-        size_t collected = 0;
-        auto it = std::remove_if(m_zombies.begin(), m_zombies.end(), [&collected](const RetiredResource& resource) {
-            const bool ready = resource.object.use_count() == 1;
-            if (ready) {
-                ++collected;
-            }
-            return ready;
+    // Moves every resource only the collector still holds into `out`. Destroys nothing.
+    void takeUnreferenced(std::vector<RetiredResource>& out) {
+        const auto firstReady = std::partition(m_zombies.begin(), m_zombies.end(), [](const RetiredResource& resource) {
+            return resource.object.use_count() != 1;
         });
-
-        m_zombies.erase(it, m_zombies.end());
-        if (collected > 0) {
-            m_totalCollected.fetch_add(collected, std::memory_order_relaxed);
-            m_currentlyTracked.fetch_sub(collected, std::memory_order_relaxed);
+        out.assign(std::make_move_iterator(firstReady), std::make_move_iterator(m_zombies.end()));
+        m_zombies.erase(firstReady, m_zombies.end());
+        if (!out.empty()) {
+            m_totalCollected.fetch_add(out.size(), std::memory_order_relaxed);
+            m_currentlyTracked.fetch_sub(out.size(), std::memory_order_relaxed);
         }
     }
 };
