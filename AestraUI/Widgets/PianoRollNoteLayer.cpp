@@ -1781,7 +1781,7 @@ bool PianoRollNoteLayer::onKeyEvent(const NUIKeyEvent& event) {
                     const bool inScale = !shift && snapToScale_ && scaleType_ != ScaleType::Chromatic;
                     const bool moved = transposeSelectedNotes(notes_, [&](int pitch) {
                         if (!inScale) return pitch + way * (shift ? 12 : 1); // Shift: a whole octave
-                        return way > 0 ? MusicTheory::nextPitchInScale(pitch, rootKey_, scaleType_) : MusicTheory::previousPitchInScale(pitch, rootKey_, scaleType_);
+                        return stepInKey(pitch, way, rootKey_, scaleType_);
                     });
                     if (!moved) return true; // the chord is at the edge: it stays as it is
                     commitNotes();

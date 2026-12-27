@@ -532,6 +532,20 @@ void testArrowKeysKeepThePhrase() {
     check(hasNote(layer.getNotes(), 5, 0.0) && hasNote(layer.getNotes(), 9, 0.0), "an octave down with no room leaves the chord alone");
     layer.onKeyEvent(keyPress(NUIKeyCode::Down));
     check(hasNote(layer.getNotes(), 4, 0.0) && hasNote(layer.getNotes(), 8, 0.0), "a semitone down still moves it");
+
+    // In a key, the top or bottom note may have no step left inside it: the chord waits there too.
+    layer.setSnapToScale(true);
+    layer.setScaleType(ScaleType::Major);
+    layer.setRootKey(9); // A major: 126 is its highest note
+    layer.setNotes({note(122, 0.0), note(126, 0.0)});
+    layer.onKeyEvent(keyPress(NUIKeyCode::Up));
+    check(hasNote(layer.getNotes(), 122, 0.0) && hasNote(layer.getNotes(), 126, 0.0), "Up in a key stops the chord at the key's top note");
+    layer.onKeyEvent(keyPress(NUIKeyCode::Down));
+    check(hasNote(layer.getNotes(), 121, 0.0) && hasNote(layer.getNotes(), 124, 0.0), "and Down still steps it through the key");
+    layer.setRootKey(2); // D major: 1 is its lowest note
+    layer.setNotes({note(1, 0.0), note(4, 0.0)});
+    layer.onKeyEvent(keyPress(NUIKeyCode::Down));
+    check(hasNote(layer.getNotes(), 1, 0.0) && hasNote(layer.getNotes(), 4, 0.0), "Down in a key stops the chord at the key's bottom note");
 }
 
 int main() {
