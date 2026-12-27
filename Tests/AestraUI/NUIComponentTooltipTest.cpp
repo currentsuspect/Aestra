@@ -337,6 +337,40 @@ void testNestedControlAnchorsToItsOwnBounds() {
     resetTooltip();
 }
 
+// A control that takes the mouse itself never reached the base hover code, so its hint never showed (the mixer's names,
+// 2026-12-27).
+void testAControlThatHandlesItsOwnMouseStillShowsItsHint() {
+    struct Own : NUIComponent {
+        bool claims = false;
+        bool onMouseEvent(const NUIMouseEvent&) override { return claims; }
+    };
+    resetTooltip();
+    NUIComponent panel;
+    panel.setBounds({0, 0, 100, 100});
+    auto under = std::make_shared<Own>();
+    under->setBounds({0, 0, 40, 20});
+    under->setTooltip("Name");
+    auto over = std::make_shared<Own>();
+    over->setBounds({20, 0, 20, 20});
+    over->claims = true;
+    panel.addChild(under);
+    const auto at = [&](float x, float y) {
+        NUIMouseEvent e = pointerEvent(false, false);
+        e.position = {x, y};
+        panel.onMouseEvent(e);
+    };
+    const auto& state = NUIComponent::getGlobalTooltipState();
+    at(5.0f, 5.0f);
+    check(state.active && state.text == "Name", "a control that handles its own mouse shows its hint");
+    at(5.0f, 60.0f);
+    check(!state.active, "and drops it when the pointer leaves");
+    at(5.0f, 5.0f);
+    panel.addChild(over);
+    at(25.0f, 5.0f);
+    check(!state.active, "a control lying on top takes the hint of the one under it away");
+    resetTooltip();
+}
+
 // Review (#965): releasing one button while another still drags is still a drag.
 void testEachHeldButtonIsTrackedUntilItsRelease() {
     resetTooltip();
@@ -385,6 +419,7 @@ int main() {
     testAScrollTheTargetReshowsStillDismisses();
     testNestedControlAnchorsToItsOwnBounds();
     testEachHeldButtonIsTrackedUntilItsRelease();
+    testAControlThatHandlesItsOwnMouseStillShowsItsHint();
 
     resetTooltip();
     if (g_failures != 0) {

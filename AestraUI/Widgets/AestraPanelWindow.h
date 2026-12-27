@@ -162,6 +162,7 @@ public:
     static constexpr float kRadius = 0.0f; // sharp corners, as in the FD-73 mock
     NUIRect getContentRect() const;
     bool hitTestCloseButton(float x, float y) const;
+    NUIRect closeButtonRect() const;
     bool hitTestTitleBar(float x, float y) const;
 
     // Consume any mouse event that lands inside the panel bounds. A floating
@@ -184,6 +185,10 @@ public:
     ~AestraPanelWindow() override; // cancels an active knob capture (see .cpp)
 
 protected:
+    /// What this window's own controls do, for the hint under a resting pointer: "Name\nwhat it does". Asked for on every
+    /// move, after the last layout. Add nothing while one of the window's own lists is open.
+    virtual void collectHints(std::vector<Hint>& /*hints*/) const {}
+
     // Shared infinite-drag capture for editor knobs. Continuous parameter
     // knobs call beginKnobCapture() on press (hides + confines + routes here)
     // and endKnobCapture() on release (restores the cursor at the knob

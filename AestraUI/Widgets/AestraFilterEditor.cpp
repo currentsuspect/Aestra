@@ -144,6 +144,27 @@ void AestraFilterEditor::drawContent(NUIRenderer& renderer, const NUIRect& conte
     m_board.draw(renderer, *m_instance, hoverPoint(), knobDragParam(), bypassed);
 }
 
+void AestraFilterEditor::collectHints(std::vector<Hint>& hints) const {
+    const auto what = [](uint32_t id) -> const char* {
+        switch (id) {
+        case AestraFilter::kCutoff: return "Cutoff\nWhere the filter starts to work";
+        case AestraFilter::kReso: return "Resonance\nBoosts the sound right at the cutoff";
+        case AestraFilter::kDrive: return "Drive\nAdds grit before the filter";
+        case AestraFilter::kEnvAmount: return "Envelope amount\nHow far the loudness of the sound moves the cutoff";
+        case AestraFilter::kEnvAttack: return "Envelope attack\nHow fast it opens";
+        case AestraFilter::kEnvRelease: return "Envelope release\nHow fast it falls back";
+        case AestraFilter::kMix: return "Mix\nHow much of the effect you hear against the dry sound";
+        case AestraFilter::kType: return "Filter type\nLow Pass keeps the lows, High Pass keeps the highs, Band Pass keeps the middle";
+        default: return nullptr;
+        }
+    };
+    const auto add = [&](const NUIRect& area, uint32_t id) {
+        if (const char* text = what(id)) hints.push_back({area, text});
+    };
+    for (const auto& cell : m_board.cells()) add(cell.rect, cell.spec.param);
+    add(m_type.rect, m_type.param);
+}
+
 bool AestraFilterEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible()) return false;
     if (AestraPanelWindow::onMouseEvent(event)) return true;

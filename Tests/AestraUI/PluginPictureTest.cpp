@@ -26,6 +26,7 @@
 #include <cmath>
 #include <iostream>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -332,7 +333,7 @@ void testATailEndsWhereTheNextSoundBegins() {
     check(EditorKit::tailEnd(levels.data(), 80, 300) == 250, "a quiet hat over a kick's tail ends the tail");
 }
 
-template <class Editor, class Plugin> void opensAndDraws(const std::string& name) {
+template <class Editor, class Plugin> void opensAndDraws(const std::string& name, size_t controls) {
     auto plugin = ready<Plugin>();
     Aestra::Testing::NullRenderer renderer;
     Editor editor(plugin);
@@ -346,18 +347,33 @@ template <class Editor, class Plugin> void opensAndDraws(const std::string& name
     check(b.width <= 1366.0f && b.height <= 700.0f,
           name + " opens, draws, and fits the screen (" + std::to_string(static_cast<int>(b.width)) + " x " +
               std::to_string(static_cast<int>(b.height)) + ")");
+
+    // Resting on a control says what it does (owner, 27 Dec 2026): @p controls of its own, and the close button.
+    std::set<std::string> hints;
+    for (float y = b.y + 2.0f; y < b.bottom(); y += 5.0f)
+        for (float x = b.x + 2.0f; x < b.right(); x += 5.0f) {
+            NUIMouseEvent move;
+            move.type = NUIMouseEventType::Move;
+            move.position = {x, y};
+            editor.onMouseEvent(move);
+            const auto& tip = NUIComponent::getGlobalTooltipState();
+            if (tip.active) hints.insert(tip.text);
+        }
+    check(hints.size() == controls + 1 && hints.count("Close"),
+          name + " names its " + std::to_string(controls) + " controls (" + std::to_string(hints.size()) + " hints)");
+    NUIComponent::hideRemoteTooltip();
 }
 
 void testEveryEditorDraws() {
     namespace P = Aestra::Audio::Plugins;
-    opensAndDraws<AestraDelayEditor, P::AestraDelay>("Delay");
-    opensAndDraws<AestraDriftEditor, P::AestraDrift>("Drift");
-    opensAndDraws<AestraFilterEditor, P::AestraFilter>("Filter");
-    opensAndDraws<AestraLFOEditor, P::AestraLFO>("LFO");
-    opensAndDraws<AestraLimitEditor, P::AestraLimit>("Limit");
-    opensAndDraws<AestraOTTEditor, P::AestraOTT>("OTT");
-    opensAndDraws<AestraSatEditor, P::AestraSat>("Sat");
-    opensAndDraws<AestraTransientEditor, P::AestraTransient>("Transient");
+    opensAndDraws<AestraDelayEditor, P::AestraDelay>("Delay", 11);
+    opensAndDraws<AestraDriftEditor, P::AestraDrift>("Drift", 10);
+    opensAndDraws<AestraFilterEditor, P::AestraFilter>("Filter", 8);
+    opensAndDraws<AestraLFOEditor, P::AestraLFO>("LFO", 8);
+    opensAndDraws<AestraLimitEditor, P::AestraLimit>("Limit", 3);
+    opensAndDraws<AestraOTTEditor, P::AestraOTT>("OTT", 9);
+    opensAndDraws<AestraSatEditor, P::AestraSat>("Sat", 5);
+    opensAndDraws<AestraTransientEditor, P::AestraTransient>("Transient", 4);
 }
 
 } // namespace

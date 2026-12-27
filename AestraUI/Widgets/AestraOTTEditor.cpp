@@ -131,6 +131,27 @@ void AestraOTTEditor::drawContent(NUIRenderer& renderer, const NUIRect& contentR
     m_board.draw(renderer, *m_instance, hoverPoint(), knobDragParam(), bypassed);
 }
 
+void AestraOTTEditor::collectHints(std::vector<Hint>& hints) const {
+    const auto what = [](uint32_t id) -> const char* {
+        switch (id) {
+        case AestraOTT::kDepth: return "Depth\nHow much of the effect you hear";
+        case AestraOTT::kTime: return "Time\nFaster is tighter and more aggressive";
+        case AestraOTT::kInGain: return "Input\nLouder in means more squash";
+        case AestraOTT::kOutGain: return "Output\nThe level after the effect";
+        case AestraOTT::kLowGain: return "Low\nThe level of the lows afterwards";
+        case AestraOTT::kMidGain: return "Mid\nThe level of the middle afterwards";
+        case AestraOTT::kHighGain: return "High\nThe level of the highs afterwards";
+        case AestraOTT::kXoverLow: return "Low split\nWhere the lows end and the middle starts";
+        case AestraOTT::kXoverHigh: return "High split\nWhere the middle ends and the highs start";
+        default: return nullptr;
+        }
+    };
+    const auto add = [&](const NUIRect& area, uint32_t id) {
+        if (const char* text = what(id)) hints.push_back({area, text});
+    };
+    for (const auto& cell : m_board.cells()) add(cell.rect, cell.spec.param);
+}
+
 bool AestraOTTEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible())
         return false;

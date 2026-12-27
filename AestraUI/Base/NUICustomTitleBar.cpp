@@ -381,6 +381,11 @@ void NUICustomTitleBar::drawWindowControls(NUIRenderer& renderer) {
 
 bool NUICustomTitleBar::onMouseEvent(const NUIMouseEvent& event) {
     NUIPoint mousePos = event.position;
+    showHints(event, {{versionChipRect_, "Version\nThe one you are working on; click to switch"},
+                      {m_statusClusterRect, "Your account"},
+                      {minimizeButtonRect_, "Minimize"},
+                      {maximizeButtonRect_, "Maximize or restore"},
+                      {closeButtonRect_, "Close Aestra"}});
     
     // Let children handle events first (NUIMenuBar, view toggle, etc.)
     if (NUIComponent::onMouseEvent(event)) {

@@ -155,8 +155,20 @@ bool NUIComponent::onMouseEvent(const NUIMouseEvent& event) {
         if (!cursorCaptureInFlight && !(*it)->isVisible()) {
             continue;  // hidden: not eligible for ordinary input
         }
-        if ((*it)->onMouseEvent(event)) {
-            noteEventClaimer(it->get()); // the innermost loop to see a claim records it first
+        const auto child = *it; // its handler may remove it
+        const bool claimed = child->onMouseEvent(event);
+        // A control that handles the mouse itself never reaches the hover code below, and its hint never showed.
+        if (!child->tooltipText_.empty() && !child->hovered_ && event.button == NUIMouseButton::None && !cursorCaptureInFlight) {
+            if (child->isVisible() && child->containsPoint(event.position))
+                showRemoteTooltip(child->tooltipText_, child->globalTooltipAnchor(), child.get());
+            else
+                hideRemoteTooltip(child.get());
+        }
+        if (claimed) {
+            if (event.button == NUIMouseButton::None) // covered by this one
+                for (const auto& other : children_)
+                    if (other != child) hideRemoteTooltip(other.get());
+            noteEventClaimer(child.get()); // the innermost loop to see a claim records it first
             eventHandledByChild = true;
             break;  // Stop at first child that handles the event
         }
@@ -1004,9 +1016,10 @@ void NUIComponent::dismissHoverTooltipAfterScroll() {
     }
 }
 
-void NUIComponent::showHints(const NUIMouseEvent& event, std::initializer_list<Hint> hints) {
+void NUIComponent::showHints(const NUIMouseEvent& event, const Hint* hints, size_t count) {
     if (event.button != NUIMouseButton::None || event.cursorCaptured) return;
-    for (const Hint& hint : hints) {
+    for (size_t i = 0; i < count; ++i) {
+        const Hint& hint = hints[i];
         if (!hint.area.contains(event.position)) continue;
         showRemoteTooltip(hint.text, hint.area, this);
         return;

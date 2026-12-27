@@ -45,6 +45,7 @@ public:
     void getSize(int& width, int& height) const;
     void setPosition(int x, int y);
     void getPosition(int& x, int& y) const;
+    Aestra::WindowPlacement::Rect usableScreenArea(const Aestra::WindowPlacement::Rect& window) const;
     
     // Window controls
     void minimize();

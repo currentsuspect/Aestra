@@ -120,6 +120,15 @@ bool PianoRollInspector::onMouseEvent(const NUIMouseEvent& event) {
     if (!b.contains(event.position) && drag_ == Drag::None) return false;
     auto layer = layer_.lock();
     const auto grow = [](NUIRect r) { return NUIRect(r.x, r.y - 6.0f, r.width, r.height + 12.0f); };
+    if (event.button == NUIMouseButton::None && drag_ == Drag::None) {
+        std::vector<Hint> hints;
+        if (layer && summarize().count > 0) {
+            hints.push_back({grow(velocityBar()), "Velocity\nHow hard the picked notes play"});
+            hints.push_back({grow(chanceBar()), "Chance\nHow often they play at all"});
+            for (int hits = 1; hits <= 4; ++hits) hints.push_back({ratchetButton(hits), "Ratchet\nSplits a note into this many quick hits"});
+        }
+        showHints(event, hints);
+    }
 
     if (event.pressed && event.button == NUIMouseButton::Left && ideas_ && museMode_ != MuseMode::Off) {
         for (int i = 0; i < static_cast<int>(ideas_->size()); ++i)

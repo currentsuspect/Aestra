@@ -170,6 +170,42 @@ void AestraVerbEditor::drawOverlay(NUIRenderer& renderer) {
     m_preSync.drawMenu(renderer, *m_instance, hoverPoint(), getBounds());
 }
 
+void AestraVerbEditor::collectHints(std::vector<Hint>& hints) const {
+    if (m_mode.open || m_preSync.open) return;
+    const auto what = [](uint32_t id) -> const char* {
+        switch (id) {
+        case Verb::kDecay: return "Decay\nHow long the room rings";
+        case Verb::kSize: return "Size\nHow big the room is";
+        case Verb::kPredelayMs: return "Predelay\nA gap before the room answers";
+        case Verb::kWidth: return "Width\nHow wide the room sounds";
+        case Verb::kDamping: return "Damping\nThe room swallows the highs";
+        case Verb::kDiffusion: return "Diffusion\nFrom separate echoes to a smooth wash";
+        case Verb::kLowCut: return "Low cut\nTakes the lows out of the reverb";
+        case Verb::kHighCut: return "High cut\nTakes the highs out of the reverb";
+        case Verb::kModRate: return "Mod rate\nHow fast the tail moves";
+        case Verb::kModDepth: return "Mod depth\nHow much the tail moves";
+        case Verb::kAttack: return "Attack\nHow slowly the reverb comes in";
+        case Verb::kShape: return "Shape\nHow the first reflections build up";
+        case Verb::kMix: return "Mix\nHow much of the effect you hear against the dry sound";
+        case Verb::kMode: return "Room\nThe kind of space";
+        case Verb::kPredelaySync: return "Pre sync\nLocks Predelay to the song's tempo";
+        case Verb::kModCharacter: return "Movement\nHow the tail moves";
+        case Verb::kFreeze: return "Freeze\nHolds the sound in the room for as long as it is on";
+        default: return nullptr;
+        }
+    };
+    const auto add = [&](const NUIRect& area, uint32_t id) {
+        if (const char* text = what(id)) hints.push_back({area, text});
+    };
+    for (const auto& cell : m_space.cells()) add(cell.rect, cell.spec.param);
+    for (const auto& cell : m_motion.cells()) add(cell.rect, cell.spec.param);
+    add(m_mode.rect, m_mode.param);
+    add(m_preSync.rect, m_preSync.param);
+    add(m_modChar.rect, m_modChar.param);
+    add(m_freeze, Verb::kFreeze);
+    add(m_mix.rect, m_mix.param);
+}
+
 bool AestraVerbEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible()) return false;
     // A Mix drag in progress takes its own release first, even over the header (which would otherwise swallow it

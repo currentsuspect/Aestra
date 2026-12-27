@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "WindowPlacement.h"
+
 #include <cstdint>
 
 #include "../../AestraCore/include/AestraConfig.h"
@@ -178,6 +180,11 @@ public:
     virtual void setPosition(int x, int y) = 0;
     /** @brief Query the current window position. */
     virtual void getPosition(int& x, int& y) const = 0;
+    /** @brief The part of the screen nearest @p window that windows may use (less a taskbar). Empty when not known. */
+    virtual WindowPlacement::Rect usableScreenArea(const WindowPlacement::Rect& window) const {
+        (void)window;
+        return {};
+    }
 
     /** @brief Show the window. */
     virtual void show() = 0;
