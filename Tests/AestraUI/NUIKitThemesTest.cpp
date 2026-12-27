@@ -92,13 +92,35 @@ void testAllKitThemes() {
         check(t.neuLo.a > 0.0f && t.neuHi.a > 0.0f, key + " has depth light and shade");
         check(t.glassEdge.a > 0.0f, key + " has a glass edge");
         if (k.mode != 1)
-            check(same(t.timelineBed, key == "ember-dark" ? NUIColor::fromHex(0x1c1715) : key == "obsidian-moss-dark" ? NUIColor::fromHex(0x141816) : key == "solace-dark" ? NUIColor::fromHex(0x1b1715) : key == "monolith-dark" ? NUIColor::fromHex(0x161616) : t.backgroundPrimary), key + " keeps its outer bed at the panel gray (FD-112)");
+            check(same(t.timelineBed, key == "ember-dark" ? NUIColor::fromHex(0x1c1715) : key == "obsidian-moss-dark" ? NUIColor::fromHex(0x161714) : key == "solace-dark" ? NUIColor::fromHex(0x1b1715) : key == "monolith-dark" ? NUIColor::fromHex(0x181613) : t.backgroundPrimary), key + " keeps its outer bed at the panel gray (FD-112)");
         if (k.mode == 2)
             check(t.neuEdge.a > 0.0f, key + " keeps an inner edge on controls");
         else
             check(t.neuEdge.a == 0.0f, key + " has no control outline");
         check(same(t.buttonBgActive, t.primary.withAlpha(0.30f)), key + " restates legacy fields from its tokens");
     }
+}
+
+// Owner, 27 Dec 2026: every theme is slightly warm. A grey may lean to clay, stone or moss, but blue is never its
+// strongest or even its second channel: light Ember was lavender, dark Moss leaned blue-green, Monolith was screen grey.
+void testNoColdGreys() {
+    std::cout << "no cold greys\n";
+    const auto cold = [](const NUIColor& c) { return c.b >= std::min(c.r, c.g) - 1e-4f; };
+    for (const auto& k : NUIThemePresets::kitThemes()) {
+        if (k.mode == 2) continue; // high contrast is pure black and white on purpose
+        const auto t = NUIThemePresets::createKitTheme(k.key);
+        const std::pair<const char*, NUIColor> greys[] = {
+            {"backgroundPrimary", t.backgroundPrimary}, {"backgroundSecondary", t.backgroundSecondary},
+            {"surfaceTertiary", t.surfaceTertiary}, {"surfaceRaised", t.surfaceRaised}, {"timelineBed", t.timelineBed},
+            {"mixerStripBg", t.mixerStripBg}, {"meterBackground", t.meterBackground}, {"editorCard", t.editorCard},
+            {"editorWell", t.editorWell}, {"editorControl", t.editorControl}, {"borderSubtle", t.borderSubtle},
+            {"border", t.border}, {"borderStrong", t.borderStrong}, {"divider", t.divider}, {"controlEdge", t.controlEdge},
+            {"textPrimary", t.textPrimary}, {"textSecondary", t.textSecondary}, {"textMuted", t.textMuted},
+            {"textDisabled", t.textDisabled}, {"buttonBgDefault", t.buttonBgDefault}, {"inputBgDefault", t.inputBgDefault}};
+        for (const auto& [name, colour] : greys) check(!cold(colour), std::string(k.key) + " " + name + " is warm");
+    }
+    check(cold(NUIColor::fromHex(0xf4f4f7)) && cold(NUIColor::fromHex(0x141816)) && cold(NUIColor::fromHex(0x161616)),
+          "(negative control) lavender and screen grey count as cold");
 }
 
 // Owner, 22 Dec 2026: a guessed key is orange. It must stay orange, and be readable, in every theme.
@@ -173,7 +195,7 @@ void testInk() {
         check(contrast(dark.accentText, dark.timelineBed) >= 4.5f && contrast(dark.accentText, dark.backgroundSecondary) >= 4.5f, "accent text reads on the outer bed and the card");
     }
     check(same(dark.textPrimary, hex(0xf4f0ea)) && same(dark.textSecondary, hex(0xcbc4ba)) &&
-              same(dark.textMuted, hex(0x9f978c)) && same(dark.textDisabled, hex(0x717171)),
+              same(dark.textMuted, hex(0x9f978c)) && same(dark.textDisabled, hex(0x76706a)),
           "Ink dark text greys");
     check(same(dark.primary, hex(0x764bdf)) && same(dark.primaryHover, hex(0x8a66ea)) &&
               same(dark.primaryPressed, hex(0x6538c5)) && same(dark.textOnPrimary, hex(0xffffff)),
@@ -456,6 +478,7 @@ void testKitSpacing() {
 int main() {
     testAllKitThemes();
     testInk();
+    testNoColdGreys();
     testGuessInk();
     testSelectionFamily();
     testCanonicalKeyBeatsAlias();
