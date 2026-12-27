@@ -37,8 +37,18 @@ inline NUIColor atRatio(NUIColor c, const NUIColor& on, float want) {
 }
 /// An M or S key that is on. The board's colour stays where it already works; on a light card it is a deep tone made
 /// for text, which reads as mud under a letter, so there it becomes the brightest one that still stands 3:1 off the card.
+/// A lit card in some themes is too bright for anything brighter to be 3:1 off it: the board's colour stays, and is told
+/// by its letter and by the off key, which is dark there.
 inline NUIColor keyOn(const NUIColor& c, const NUIColor& card) {
-    return lum(card) > 0.4f || ratio(c, card) < 3.0f ? atRatio(c, card, 3.05f) : c;
+    const bool roomAbove = (lum(card) + 0.05f) * 3.05f <= 1.0f;
+    return lum(card) > 0.4f || (ratio(c, card) < 3.0f && roomAbove) ? atRatio(c, card, 3.05f) : c;
+}
+/// The letter on a key that is on: the theme's own dark or light where it reads at 4.5:1, else black or white (one always does).
+inline NUIColor letterOn(const NUIColor& key, const NUIThemeProperties& t) {
+    const bool darkText = lum(t.textPrimary) < lum(t.backgroundPrimary);
+    for (const NUIColor& c : {darkText ? t.textPrimary : t.backgroundPrimary, NUIColor(0.0f, 0.0f, 0.0f, 1.0f)})
+        if (ratio(c, key) >= 4.5f) return c;
+    return NUIColor(1.0f, 1.0f, 1.0f, 1.0f);
 }
 } // namespace detail
 
@@ -64,7 +74,7 @@ struct Row {
     NUIColor keyLabel;               ///< its letter
     NUIColor muteFill;               ///< M when on
     NUIColor soloFill;               ///< S when on
-    NUIColor keyOnLabel;             ///< the letter on either
+    NUIColor muteLabel, soloLabel;   ///< their letters when on
     NUIColor stripRing;              ///< a ring around the colour strip, only on a lit row
     float stripRingWidth = 0.0f;
 };
@@ -97,13 +107,14 @@ inline Row row(const NUIThemeProperties& t, const RowState& s, const NUIColor& i
         r.fill = t.surfaceRaised;
         r.edge = t.borderStrong;
     }
-    if (detail::lum(r.fill) > 0.4f) { // a light card: surfaceTertiary is 1.3:1 on it and the keys wash out
+    if (!r.lit && detail::lum(r.fill) > 0.4f) { // a light card: surfaceTertiary is 1.3:1 on it and the keys wash out
         r.keyLabel = t.textPrimary;
         r.keyFill = detail::atRatio(t.surfaceRaised, r.fill, 1.7f);
     }
     r.muteFill = detail::keyOn(t.warning, r.fill);
     r.soloFill = detail::keyOn(t.success, r.fill);
-    r.keyOnLabel = detail::lum(t.textPrimary) < detail::lum(t.backgroundPrimary) ? t.textPrimary : t.backgroundPrimary;
+    r.muteLabel = detail::letterOn(r.muteFill, t);
+    r.soloLabel = detail::letterOn(r.soloFill, t);
     return r;
 }
 
