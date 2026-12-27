@@ -35,6 +35,10 @@ public:
         m_captured = true;
         m_previousPluginId = unit->pluginId;
         m_previousPlugin = unit->plugin;
+        m_previousType = unit->type;
+        m_previousGroup = unit->group;
+        m_rowFolder = unit->soundFolder;
+        m_rowSet = unit->soundSet;
         m_previousDuration = unit->audioDurationSeconds;
         m_previousWaveform = unit->audioPreviewWaveform;
         m_previousSamplerState.clear(); // a sampler is reused for the new sample, so its settings are kept, not it
@@ -87,6 +91,7 @@ public:
     void undo() override {
         if (!m_executed) return;
         restoreSound();
+        restoreRow();
         m_unitManager.setUnitName(m_unitId, m_previousName);
         m_unitManager.setUnitEnabled(m_unitId, m_previousEnabled);
         if (m_changesSource) {
@@ -107,6 +112,16 @@ public:
     bool isUndoable() const override { return m_executed; }
 
 private:
+    /// A sample on a plugin's row makes it a sampler row: undo makes it the plugin's again.
+    void restoreRow() {
+        UnitInfo* unit = m_unitManager.getUnit(m_unitId);
+        if (!unit || !m_captured || unit->type == m_previousType) return;
+        m_unitManager.setUnitType(m_unitId, m_previousType);
+        m_unitManager.setUnitGroup(m_unitId, m_previousGroup);
+        m_unitManager.setUnitSoundFolder(m_unitId, m_rowFolder);
+        m_unitManager.setUnitSoundSet(m_unitId, m_rowSet);
+    }
+
     void restoreSound() {
         UnitInfo* unit = m_unitManager.getUnit(m_unitId);
         if (!unit) return;
@@ -128,6 +143,10 @@ private:
     std::string m_previousPluginId;
     std::shared_ptr<IPluginInstance> m_previousPlugin;
     std::vector<uint8_t> m_previousSamplerState;
+    UnitType m_previousType{UnitType::Sampler};
+    UnitGroup m_previousGroup{UnitGroup::Unknown};
+    std::string m_rowFolder;
+    std::string m_rowSet;
     double m_previousDuration{0.0};
     decltype(UnitInfo::audioPreviewWaveform) m_previousWaveform;
     std::string m_path;
