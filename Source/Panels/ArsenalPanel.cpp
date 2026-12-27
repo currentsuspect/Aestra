@@ -710,7 +710,6 @@ void ArsenalPanel::renderContent(NUIRenderer& renderer) {
     if (m_addUnitBtn) m_addUnitBtn->onRender(renderer);
     renderDragPreview(renderer); // what is arriving draws above the panel surfaces
 
-
     // The color picker is a tree child now: WindowPanel's child pass draws it.
 }
 
@@ -1305,7 +1304,7 @@ AestraUI::DropResult ArsenalPanel::onDrop(const AestraUI::DragData& data, const 
 }
 
 AestraUI::NUIRect ArsenalPanel::getDropBounds() const {
-    return getBounds();
+    return getShownBounds();
 }
 
 void ArsenalPanel::onUnitDragStart(UnitID unitId) {
@@ -1335,6 +1334,7 @@ void ArsenalPanel::showColorPicker(UnitID unitId, NUIPoint position) {
 // === Event Handlers ===
 
 bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
+    if (isMinimized()) return WindowPanel::onMouseEvent(event); // only the title bar is there
     {
         const int fitHover = !m_fitToggleRect.contains(event.position) ? -1 : (m_fitModeRect.contains(event.position) ? 0 : 1);
         if (fitHover != m_fitHover) { m_fitHover = fitHover; repaint(); }
@@ -1516,7 +1516,7 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
 }
 
 bool ArsenalPanel::onKeyEvent(const NUIKeyEvent& event) {
-    if (!event.pressed) return false;
+    if (!event.pressed || isMinimized()) return false; // rolled up: Delete must not remove a sound nobody can see
     if (m_sceneMenu.key(event)) return true;
     if (bool relayout = false; m_lanes.onKey(event, m_trackManager.get(), relayout)) { if (relayout) layoutUnits(); repaint(); return true; } // the sound drawer owns the keyboard while open
 

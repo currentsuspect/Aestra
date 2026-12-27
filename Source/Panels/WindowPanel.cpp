@@ -172,6 +172,8 @@ void WindowPanel::setMinimized(bool minimized) {
         Log::info("WindowPanel '" + m_title + "' expanded");
     }
     
+    setDropPassThrough(m_minimized); // a sound dropped below the title bar lands on what is there
+    
     // Notify parent to relayout
     if (m_onMinimizeToggle) {
         m_onMinimizeToggle(m_minimized);
@@ -249,14 +251,21 @@ void WindowPanel::renderWithMotion(AestraUI::NUIRenderer& renderer) {
     const float base = renderer.opacityBase();
     renderer.pushTransform(cx * (1.0f - s), cy * (1.0f - s), s); // scale about the panel's centre
     renderer.setOpacityBase(base * m_motion.amount());
-    renderContent(renderer);
+    renderShown(renderer);
     renderer.setOpacityBase(base);
     renderer.popTransform();
 }
 
+void WindowPanel::renderShown(AestraUI::NUIRenderer& renderer) {
+    // Rolled up it is a title bar and nothing else: what a panel draws for itself (the Arsenal's header, ruler and rows)
+    // stayed on screen (owner, 27 Dec 2026).
+    if (m_minimized) renderPanel(renderer);
+    else renderContent(renderer);
+}
+
 void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
     if (!m_motion.moving()) {
-        renderContent(renderer);
+        renderShown(renderer);
         return;
     }
     motionStep();
@@ -395,7 +404,7 @@ bool WindowPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     if (!isVisible() || !isEnabled()) return false;
 
     if (m_contextual && event.pressed && event.button == AestraUI::NUIMouseButton::Left &&
-        !getBounds().contains(event.position) && m_onOutsidePress) {
+        !getShownBounds().contains(event.position) && m_onOutsidePress) {
         m_onOutsidePress();
     }
 
@@ -405,7 +414,7 @@ bool WindowPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         // raise the panel when the press actually lands inside its bounds;
         // otherwise any click on the transport bar would pop every panel to
         // the front.
-        if (getBounds().contains(event.position)) { // both window-absolute
+        if (getShownBounds().contains(event.position)) { // both window-absolute
             bringToFront();
         }
     }
@@ -549,8 +558,7 @@ bool WindowPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     if (handledByChildren) return true;
 
     // Consume events that occur inside the panel bounds to prevent "click-through"
-    if (getBounds().contains(event.position)) {        return true;
-    }
+    if (getShownBounds().contains(event.position)) return true;
 
     return false;
 }
@@ -564,6 +572,7 @@ void WindowPanel::setFullWindow(bool fullWindow) {
     if (m_maximizeButton) m_maximizeButton->setVisible(!fullWindow);
     if (fullWindow) {
         m_minimized = false;
+        setDropPassThrough(false);
         m_maximized = false;
     }
     layoutContent();
