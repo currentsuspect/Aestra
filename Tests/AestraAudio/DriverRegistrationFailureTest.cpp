@@ -41,6 +41,24 @@ std::unique_ptr<AudioDeviceManager> managerWithOnlyTheSilentDriver() {
     return manager;
 }
 
+// A driver that says it is available, with the devices it is given: ASIO on a PC without one has none.
+class ListedDriver : public DummyAudioDriver {
+public:
+    ListedDriver(AudioDriverType type, std::vector<AudioDeviceInfo> devices) : m_type(type), m_devices(std::move(devices)) {}
+    AudioDriverType getDriverType() const override { return m_type; }
+    std::vector<AudioDeviceInfo> getDevices() override { return m_devices; }
+    bool openStream(const AudioStreamConfig& config, AudioCallback callback, void* userData) override {
+        opened = config.deviceId;
+        return works && !m_devices.empty() && DummyAudioDriver::openStream(config, callback, userData);
+    }
+    bool works = true;
+    uint32_t opened = 999; ///< the id it was last asked for
+
+private:
+    AudioDriverType m_type;
+    std::vector<AudioDeviceInfo> m_devices;
+};
+
 AudioStreamConfig silentConfig(AudioDeviceManager& manager) {
     AudioStreamConfig config;
     config.sampleRate = 48000;
@@ -109,6 +127,57 @@ int main() {
               "a new initialization does not keep a fallback reason built from the previous cause");
         manager->shutdown();
 #endif
+    }
+
+    {
+        // Windows without an ASIO driver (beta report, 27 Dec 2026): ASIO comes first, is "available" and lists nothing.
+        AudioDeviceInfo speakers;
+        speakers.id = 0;
+        speakers.name = "Speakers";
+        speakers.maxOutputChannels = 2;
+        speakers.isDefaultOutput = true;
+        speakers.supportedSampleRates = {48000};
+        auto manager = std::make_unique<AudioDeviceManager>();
+        manager->initialize(false);
+        manager->addDriver(std::make_unique<ListedDriver>(AudioDriverType::ASIO_EXTERNAL, std::vector<AudioDeviceInfo>{}));
+        manager->addDriver(std::make_unique<ListedDriver>(AudioDriverType::WASAPI_SHARED, std::vector<AudioDeviceInfo>{speakers}));
+        manager->addDriver(std::make_unique<DummyAudioDriver>());
+        const auto devices = manager->getDevices();
+        check(devices.size() == 1 && devices[0].name == "Speakers", "no ASIO driver: Windows' own devices are listed");
+        check(manager->getDefaultOutputDevice().name == "Speakers", "and the default output is one of them");
+        check(manager->openStream(silentConfig(*manager), silentCallback, nullptr), "and it opens");
+        check(manager->getActiveDriverType() == AudioDriverType::WASAPI_SHARED, "on the real driver, not the silent one");
+        manager->closeStream();
+    }
+
+    {
+        // An ASIO driver that will not open: the next driver has its own ids, so it gets its own device.
+        const auto device = [](uint32_t id, const char* name, bool standard) {
+            AudioDeviceInfo d;
+            d.id = id;
+            d.name = name;
+            d.maxOutputChannels = 2;
+            d.isDefaultOutput = standard;
+            d.supportedSampleRates = {48000};
+            return d;
+        };
+        auto manager = std::make_unique<AudioDeviceManager>();
+        manager->initialize(false);
+        auto asio = std::make_unique<ListedDriver>(AudioDriverType::ASIO_EXTERNAL,
+                                                   std::vector<AudioDeviceInfo>{device(0, "ASIO4ALL", false), device(1, "Headphones", false)});
+        asio->works = false;
+        auto windows = std::make_unique<ListedDriver>(AudioDriverType::WASAPI_SHARED,
+                                                      std::vector<AudioDeviceInfo>{device(0, "Headphones", false), device(1, "Speakers", true)});
+        const ListedDriver* played = windows.get();
+        manager->addDriver(std::move(asio));
+        manager->addDriver(std::move(windows));
+        AudioStreamConfig config = silentConfig(*manager);
+        check(manager->openStream(config, silentCallback, nullptr) && played->opened == 1,
+              "a device the next driver does not have: its default output, not whatever has that number");
+        manager->closeStream();
+        config.deviceId = 1;
+        check(manager->openStream(config, silentCallback, nullptr) && played->opened == 0, "one it does have: found by its name");
+        manager->closeStream();
     }
 
     if (g_failures > 0) {
