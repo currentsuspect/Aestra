@@ -15,18 +15,6 @@
 2926 Source/App/AestraApp.cpp
 3101 Source/Components/FileBrowser.cpp
 3042 Source/Components/TrackUIComponent.cpp
-<<<<<<< HEAD
 4782 Source/Core/AestraContent.cpp
-||||||| merged common ancestors
-<<<<<<<<< Temporary merge branch 1
-4804 Source/Core/AestraContent.cpp
-||||||||| 1fed6ee49
-4809 Source/Core/AestraContent.cpp
-=========
-4786 Source/Core/AestraContent.cpp
->>>>>>>>> Temporary merge branch 2
-=======
-4781 Source/Core/AestraContent.cpp
->>>>>>> origin/develop
 3076 Source/Core/ProjectSerializer.cpp
 1622 Source/Panels/ArsenalPanel.cpp
