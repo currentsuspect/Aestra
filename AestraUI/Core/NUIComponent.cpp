@@ -1042,7 +1042,16 @@ void NUIComponent::showHints(const NUIMouseEvent& event, const Hint* hints, size
 }
 
 void NUIComponent::hideHintsWithin() {
-    if (s_tooltipState.owner != nullptr && subtreeContains(s_tooltipState.owner)) hideRemoteTooltip();
+    const void* owner = s_tooltipState.owner;
+    if (owner == nullptr || !subtreeContains(owner)) return;
+    hideRemoteTooltip();
+    forgetHover(owner); // or it would think the pointer never left, and keep its hint to itself when it is seen again
+}
+
+void NUIComponent::forgetHover(const void* owner) {
+    if (owner == static_cast<const void*>(this)) return setHovered(false);
+    for (size_t i = 0; i < children_.size(); ++i)
+        if (const auto child = children_[i]; child && child->subtreeContains(owner)) return child->forgetHover(owner);
 }
 
 void NUIComponent::hideRemoteTooltip(const void* owner) {

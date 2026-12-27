@@ -311,6 +311,35 @@ int main() {
               "a cancelled fader drag is no edit, even from -100 dB");
         strip->setVolume(before);
 
+        // Redo with a fader and a send still held: they go back, and what could be redone is still there.
+        auto& history = project.getCommandHistory();
+        check(history.canRedo(), "there is something to redo");
+        model.previewFader(src, -6.0f);
+        model.previewSendLevel(src, sends()[0].sendId, 0.9f);
+        model.dropDrags();
+        check(history.canRedo() && std::fabs(strip->getVolume() - before) < 1e-6f && std::fabs(sends()[0].gain - 0.25f) < 1e-4f,
+              "a held level does not cost the redo list");
+
+        // A save with a send still under the mouse: the level is kept, and the drag goes on (review, #1718).
+        notADoubleClick();
+        const auto stepsBefore = history.getUndoStack().size();
+        auto saving = press(level);
+        panel->onMouseEvent(saving);
+        moveBy(saving, 10.0f);
+        const float saved = sends()[0].gain;
+        model.settleDrags(true);
+        check(history.getUndoStack().size() == stepsBefore + 1, "a save keeps the level heard, as an edit");
+        moveBy(saving, 10.0f);
+        check(sends()[0].gain > saved + 1e-3f, "and the bar still follows the mouse");
+        saving.type = AestraUI::NUIMouseEventType::Up;
+        saving.button = AestraUI::NUIMouseButton::Left;
+        saving.released = true;
+        panel->onMouseEvent(saving);
+        history.undo();
+        history.undo();
+        sync();
+        check(std::fabs(sends()[0].gain - 0.25f) < 1e-4f, "two undos go back to where it was");
+
         click(panel->sendCard()->destinationRect());
         check(choose("Pad") && sends()[0].targetChannelId == pad && sends()[1].targetChannelId == hall, "the destination list moves this send");
         click(panel->sendCard()->removeRect());

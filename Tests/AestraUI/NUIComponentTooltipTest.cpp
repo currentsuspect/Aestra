@@ -433,6 +433,34 @@ void testAControlThatHandlesItsOwnMouseStillShowsItsHint() {
         resetTooltip();
     }
 
+    // The pointer stays over the control underneath, and something in front covers half of it (review, #1718).
+    {
+        struct Front : NUIComponent {
+            bool onMouseEvent(const NUIMouseEvent& e) override { return getBounds().contains(e.position); }
+        };
+        NUIComponent root;
+        root.setBounds(0, 0, 200, 200);
+        auto under = std::make_shared<NUIComponent>();
+        under->setBounds(0, 0, 100, 20);
+        under->setTooltip("Under");
+        auto front = std::make_shared<Front>();
+        front->setBounds(0, 0, 50, 20);
+        root.addChild(under);
+        root.addChild(front);
+        const auto to = [&](float x) {
+            NUIMouseEvent e = pointerEvent(false, false);
+            e.position = {x, 5.0f};
+            root.onMouseEvent(e);
+        };
+        to(75.0f);
+        check(state.active && state.text == "Under", "the uncovered half shows the hint");
+        to(25.0f);
+        check(!state.active, "the covered half does not");
+        to(75.0f);
+        check(state.active && state.text == "Under", "back on the uncovered half, the hint is back");
+        resetTooltip();
+    }
+
     // The same words on the next row: the hint moves to it.
     NUIComponent::showRemoteTooltip("Play this file", {0, 0, 20, 20}, &row);
     NUIComponent::showRemoteTooltip("Play this file", {0, 40, 20, 20}, &row);

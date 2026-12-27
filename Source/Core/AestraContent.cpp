@@ -4477,7 +4477,7 @@ void AestraContent::refreshProjectViews() {
     setDirty(true);
 }
 
-void AestraContent::settleDrags() { if (m_mixerPanel) m_mixerPanel->getViewModel()->settleDrags(); }
+void AestraContent::settleDrags(bool keep, bool goOn) { if (m_mixerPanel) keep ? m_mixerPanel->getViewModel()->settleDrags(goOn) : m_mixerPanel->getViewModel()->dropDrags(); }
 
 void AestraContent::refreshAfterHistoryChange() {
     if (!m_trackManager)
@@ -4641,7 +4641,7 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
     // undo/redo works regardless of which panel has focus
     if (event.modifiers & AestraUI::NUIModifiers::Ctrl) {
         bool performed = false;
-        if (event.keyCode == AestraUI::NUIKeyCode::Z || event.keyCode == AestraUI::NUIKeyCode::Y) settleDrags();
+        if (event.keyCode == AestraUI::NUIKeyCode::Z || event.keyCode == AestraUI::NUIKeyCode::Y) settleDrags(event.keyCode == AestraUI::NUIKeyCode::Z && !(event.modifiers & AestraUI::NUIModifiers::Shift));
         if (m_trackManager) {
             if ((event.keyCode == AestraUI::NUIKeyCode::Z && (event.modifiers & AestraUI::NUIModifiers::Shift)) ||
                 event.keyCode == AestraUI::NUIKeyCode::Y) {

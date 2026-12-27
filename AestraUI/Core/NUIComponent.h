@@ -263,7 +263,10 @@ private:
     /** This component's global bounds: what its own tooltip must not cover. */
     NUIRect globalTooltipAnchor() const;
     /** True if @p candidate is this component or any descendant (tooltip owners are raw pointers). */
-    bool subtreeContains(const void* candidate) const;
+protected:
+    virtual bool subtreeContains(const void* candidate) const;
+private:
+    void forgetHover(const void* owner); ///< @p owner, somewhere in here, enters again on the next move over it
     
     // Static Global Tooltip State
     static TooltipState s_tooltipState;

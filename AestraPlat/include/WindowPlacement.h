@@ -21,8 +21,8 @@ inline Rect inside(Rect window, const Rect& area) {
     if (area.width <= 0 || area.height <= 0) return window;
     window.width = std::min(window.width, area.width);
     window.height = std::min(window.height, area.height);
-    window.x = std::clamp(window.x, area.x, area.x + area.width - window.width);
-    window.y = std::clamp(window.y, area.y, area.y + area.height - window.height);
+    window.x = std::clamp(window.x, area.x, area.x + (area.width - window.width));
+    window.y = std::clamp(window.y, area.y, area.y + (area.height - window.height));
     return window;
 }
 

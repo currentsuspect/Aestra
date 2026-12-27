@@ -115,6 +115,7 @@ void PianoRollInspector::onUpdate(double deltaTime) {
     // Repaint only when what the inspector shows has changed: the selection or its values.
     const Summary s = summarize();
     if (!(s == lastShown_)) {
+        if (s.count == 0) hideRemoteTooltip(this); // Escape let the notes go with the pointer still on Velocity
         lastShown_ = s;
         repaint();
     }

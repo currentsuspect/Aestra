@@ -204,6 +204,7 @@ private:
     bool m_wasVisible{false};
     bool m_followPlayhead{false}; // Opt-in viewport tracking (0.7.0 triage)
     double m_lastPlayheadBeat{-1.0}; // Gates idle repaint; only redraw when the playhead actually moves
+    std::optional<double> m_heldScrubBeat; ///< Where the ruler is pressed: two clips of one pattern can overlap there.
     double m_lastArrangementBeatInPattern{
         -1.0}; // Last song beat inside this pattern's clips (<0 = never); scrub fallback hint
     std::optional<double> m_openedFromArrangementBeat; // Clip the editor was opened from (song-mode mapping fallback)
