@@ -600,6 +600,8 @@ public:
         float strokeAlpha{0.2f};
         /** @brief Another pattern's notes (not another unit in this one): hidden until "Show Other Patterns" is on. */
         bool otherPattern{false};
+        /** @brief The pattern these notes are in (each note carries its unit): Alt+click opens it. */
+        uint64_t patternId{0};
     };
 
     /** @brief Create the editable piano-roll note layer. */
@@ -654,6 +656,8 @@ public:
     
     /** @brief Set ghost patterns rendered behind the active notes. */
     void setGhostPatterns(const std::vector<GhostPattern>& ghosts);
+    /** @brief Alt+click on a ghost note: its pattern and its unit. */
+    void setOnGhostNoteOpened(std::function<void(uint64_t patternId, uint64_t unitId)> cb) { onGhostNoteOpened_ = std::move(cb); }
     /// Other patterns' notes are off by default (owner, 5 Dec 2026): your notes are the bright thing; turn this on to
     /// write against another pattern. Other units in this pattern always show.
     void setShowOtherPatterns(bool on) { if (showOtherPatterns_ == on) return; showOtherPatterns_ = on; repaint(); }
@@ -818,6 +822,7 @@ public:
 private:
     std::vector<MidiNote> notes_;
     std::vector<GhostPattern> ghostPatterns_;
+    std::function<void(uint64_t patternId, uint64_t unitId)> onGhostNoteOpened_;
     bool showOtherPatterns_ = false;
     NUIColor noteColor_ = NUIColor(0.40f, 0.62f, 0.95f, 1.0f); ///< the unit's colour until the panel says which
     /// One note, flat: the unit's colour (lifted by state), grips when selected or hovered at an edge, the pitch name inside.
@@ -1110,6 +1115,7 @@ public:
     void setPansNotesTogether(std::function<bool()> ask) { if (m_controls) m_controls->setPansNotesTogether(std::move(ask)); }
     
     void setGhostPatterns(const std::vector<PianoRollNoteLayer::GhostPattern>& ghosts);
+    void setOnGhostNoteOpened(std::function<void(uint64_t patternId, uint64_t unitId)> cb) { m_notes->setOnGhostNoteOpened(std::move(cb)); }
     /** @brief The editing unit's colour: its notes are drawn flat in it (FD-48). */
     void setNoteColor(const NUIColor& color);
 

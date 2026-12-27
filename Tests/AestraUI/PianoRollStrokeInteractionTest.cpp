@@ -453,7 +453,53 @@ void testPopupOverTheGridHandsThePencilBack() {
     check(bridge.getCursorStyle() == NUICursorStyle::Pencil, "popup: the pencil returns once the popup has closed");
 }
 
+// Alt+click a ghost note opens the pattern and sound it is in (owner, 27 Dec 2026).
+void testAltClickOpensAGhostNote() {
+    PianoRollNoteLayer layer;
+    layer.setBounds({0.0f, 0.0f, 800.0f, 3072.0f});
+    layer.setTool(GlobalTool::Pencil);
+    layer.setSnap(SnapGrid::Beat);
+    const auto ghost = [](uint64_t pattern, uint64_t unit, int pitch, double beat, bool other) {
+        PianoRollNoteLayer::GhostPattern g;
+        MidiNote n;
+        n.pitch = pitch;
+        n.startBeat = beat;
+        n.durationBeats = 1.0;
+        n.unitId = unit;
+        g.notes.push_back(n);
+        g.patternId = pattern;
+        g.otherPattern = other;
+        return g;
+    };
+    layer.setGhostPatterns({ghost(7, 3, 60, 2.0, false), ghost(9, 4, 64, 2.0, true)});
+    const float ppb = 80.0f;
+    layer.setPixelsPerBeat(ppb);
+    std::vector<std::pair<uint64_t, uint64_t>> opened;
+    layer.setOnGhostNoteOpened([&](uint64_t p, uint64_t u) { opened.push_back({p, u}); });
+    const auto click = [&](int pitch, double beat, NUIModifiers mods) {
+        const float x = static_cast<float>(beat * ppb), y = pitchRowCenter(pitch);
+        layer.onMouseEvent(mouseDown(x, y, NUIMouseButton::Left, mods));
+        layer.onMouseEvent(mouseUp(x, y, NUIMouseButton::Left, mods));
+    };
+
+    click(60, 2.5, NUIModifiers::Alt);
+    check(opened.size() == 1 && opened[0] == std::make_pair<uint64_t, uint64_t>(7, 3), "Alt+click opens the ghost note's pattern and sound");
+    check(layer.getNotes().empty(), "and writes no note");
+    click(64, 2.5, NUIModifiers::Alt);
+    check(opened.size() == 1, "a pattern that is not shown cannot be opened by accident");
+    layer.setShowOtherPatterns(true);
+    click(64, 2.5, NUIModifiers::Alt);
+    check(opened.size() == 2 && opened[1].first == 9 && opened[1].second == 4, "with other patterns shown, theirs open too");
+
+    const auto before = layer.getNotes().size();
+    click(60, 2.5, NUIModifiers::None);
+    check(opened.size() == 2 && layer.getNotes().size() == before + 1, "a plain click still writes a note over a ghost");
+    click(60, 2.5, NUIModifiers::Alt);
+    check(opened.size() == 2, "your own note on top keeps Alt for cloning");
+}
+
 int main() {
+    testAltClickOpensAGhostNote();
     testLeavingTheGridHandsTheCursorBack();
     testPopupOverTheGridHandsThePencilBack();
     testChordBrushPaintsCompleteTriadsAsOneEdit();

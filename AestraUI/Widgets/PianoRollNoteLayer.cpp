@@ -623,13 +623,10 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
             float y = b.y + (127 - n.pitch) * keyHeight_ - scrollY_;
             float w = std::max(1.0f, std::round(static_cast<float>(n.durationBeats * pixelsPerBeat_)));
             float h = keyHeight_;
-            
             if (x + w < b.x || x > b.x + b.width || y + h < b.y || y > b.y + b.height) continue;
-            
             renderer.fillRect(NUIRect(x + 1.0f, y + 2.0f, std::max(4.0f, w - 2.0f), std::max(5.0f, h - 4.0f)), tint);
         }
     }
-    
     const double visibleEndBeat = (scrollX_ + b.width) / pixelsPerBeat_;
     // notes_ is sorted by start, so the first note past the view ends the scan,
     // except mid copy-drag: the clones sit unsorted at the end until release.
@@ -646,12 +643,9 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
         float y = b.y + (127 - n.pitch) * keyHeight_ - scrollY_;
         float w = std::max(1.0f, std::round(static_cast<float>(n.durationBeats * pixelsPerBeat_)));
         float h = keyHeight_;
-        
         if (x + w < b.x || y + h < b.y || y > b.y + b.height) continue;
-        
         // Skip deleted notes
         if (n.isDeleted) continue;
-        
         NUIRect r(x + 1.0f, y + 2.0f, std::max(6.0f, w - 2.0f), std::max(5.0f, h - 4.0f));
 
         // A note "sounds" while the playhead sits within its span during playback, so the ear and eye stay in sync.
@@ -1089,6 +1083,12 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
         lastClickTimeMs_ = isDoubleClick ? 0 : nowMs;
         lastClickPos_ = event.position;
 
+        // Alt+click a ghost note opens what it belongs to. A note of your own on top is cloned, as always.
+        if (const auto ghost = clickedIndex == -1 && (event.modifiers & NUIModifiers::Alt) && onGhostNoteOpened_ ? ghostNoteAt(ghostPatterns_, showOtherPatterns_, localX, localY, pixelsPerBeat_, keyHeight_) : std::nullopt) {
+            lastClickTimeMs_ = 0; // a second click is a click in what just opened, not a double-click
+            onGhostNoteOpened_(ghost->first, ghost->second);
+            return true;
+        }
         rememberExpressions(clickedIndex); // before any path below deselects
 
         // DOUBLE CLICK: note → precision properties popup; empty space → add.
