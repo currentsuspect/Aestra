@@ -112,6 +112,11 @@ public:
     bool isAutoHide() const { return autoHide_; }
 
     void setAutoHideDelay(double delay);
+
+    /** @brief Lies on its content's edge: invisible at rest, shown while scrolling or under the pointer, then fades. */
+    void setFadesAtRest(bool fades);
+    float getOpacity() const { return opacity_; }
+
     double getAutoHideDelay() const { return autoHideDelay_; }
 
     // Visual properties
@@ -189,6 +194,11 @@ private:
     double autoHideDelay_ = 1.0;
     double autoHideTimer_ = 0.0;
     bool isAutoHidden_ = false;
+
+    // Fade at rest
+    bool fadesAtRest_ = false;
+    float opacity_ = 1.0f;
+    double shownFor_ = 0.0; ///< seconds left before it starts to fade
 
     // Interaction state
     bool isHovered_ = false;
