@@ -376,6 +376,7 @@ bool AestraAudioController::prepareDefaultStream(void* userData) {
         // Configure audio stream
         AudioStreamConfig config;
         config.deviceId = outputDevice->id;
+        config.outputName = outputDevice->name;
         config.inputDeviceId = inputDevice ? inputDevice->id : outputDevice->id;
         // Apply the persisted rate/buffer if present. Absent means "no stored
         // intent", NOT "apply the default" — the two are indistinguishable
@@ -576,6 +577,7 @@ void AestraAudioController::stopStream() {
 void AestraAudioController::closeStream() {
     waitForDeferredOpen(); // never close under an open still in flight
     if (m_audioManager) m_audioManager->closeStream();
+    m_isAudioRunning = false; // or the next startStream() does nothing: "Test sound" ended in silence
     m_rtTrackManager.store(nullptr, std::memory_order_release);
     m_rtPreviewEngine.store(nullptr, std::memory_order_release);
     m_rtContent.store(nullptr, std::memory_order_release);

@@ -26,7 +26,8 @@ void AestraApp::showAudioNotice(const AudioDeviceNotice& notice) {
 }
 
 void AestraApp::soundStarted() {
-    if (!m_content) return;
+    const auto* manager = m_audioController ? m_audioController->getDeviceManager() : nullptr;
+    if (!m_content || !manager || manager->getActiveDriverType() == Audio::AudioDriverType::DUMMY) return; // silent still
     m_content->setAudioStatus(true);
     if (m_audioDeviceNotice.onStartedAfterAll()) m_content->dismissLastingToast();
 }
