@@ -74,8 +74,18 @@ void NotificationToast::onRender(NUIRenderer& renderer)
     if (m_hasPointer) applyPointerHold(m_lastPointer);
 }
 
+double NotificationToast::secondsSinceLastUpdate(double deltaTime)
+{
+    if (!m_clock) return deltaTime;
+    const double now = m_clock();
+    const double passed = m_lastTick ? std::max(0.0, now - *m_lastTick) : 0.0;
+    m_lastTick = now;
+    return passed;
+}
+
 void NotificationToast::onUpdate(double deltaTime)
 {
+    deltaTime = secondsSinceLastUpdate(deltaTime);
     if (action_) {
         if (actionTimer_.update(deltaTime) && !action_->stays)
             finishAction(action_->onClose); // its time is up: the same as the x
@@ -149,6 +159,7 @@ void NotificationToast::showAction(ActionToastSpec spec)
     action_ = std::move(spec);
     actionTimer_ = ActionToastTimer{};
     pill_ = {};
+    if (!isVisible()) m_lastTick.reset(); // the time spent hidden is not this toast's
     setVisible(true);
     repaint();
 }
@@ -213,6 +224,7 @@ void NotificationToast::drawAction(NUIRenderer& renderer)
 void NotificationToast::show(const std::string& text)
 {
     stack_.push(text);
+    if (!isVisible()) m_lastTick.reset(); // the time spent hidden is not this toast's
     setVisible(true);
     repaint();
 }

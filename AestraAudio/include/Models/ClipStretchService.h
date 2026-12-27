@@ -3,6 +3,7 @@
 
 #include "ClipSource.h"
 
+#include <atomic>
 #include <condition_variable>
 #include <cstdint>
 #include <functional>
@@ -20,7 +21,7 @@ class SourceManager;
 
 /// @p source played @p stretch times as fast at the same pitch (2 = half as long). Never call it on the audio thread.
 /// Null when there is too little audio to stretch.
-std::shared_ptr<AudioBufferData> stretchedInTime(const AudioBufferData& source, double stretch);
+std::shared_ptr<AudioBufferData> stretchedInTime(const AudioBufferData& source, double stretch, const std::atomic<bool>* stop = nullptr);
 
 /**
  * @brief Keeps a time-stretched copy of each recording a "Follow tempo" clip plays.
@@ -60,7 +61,7 @@ private:
     std::vector<Job> m_wanted; ///< not started yet; replaced whole by each update()
     std::vector<Job> m_done;
     std::unique_ptr<Job> m_running;
-    bool m_quit = false;
+    std::atomic<bool> m_quit{false}; // also read by the stretch under way, so closing the app does not wait for it
     std::thread m_worker;
 };
 

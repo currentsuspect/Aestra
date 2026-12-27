@@ -60,7 +60,7 @@ aestra_contract_test(ContractSplitUndoExactTest ContractClipModelTest split-undo
 # timeline handing the scheduler the pattern's origin (SPEC 3 section 5.2 side finding); TimelineMidiTrimTimingTest too.
 aestra_contract_test(ContractMidiOffsetWindowTest ContractClipModelTest midi-offset GUARDS F24)
 # guards: F10 — splitting an offset MIDI clip changes what plays. Fix: Pass 3.
-aestra_contract_test(ContractMidiSplitOffsetTest ContractClipModelTest midi-split-offset GUARDS F10 KNOWN_VIOLATION)
+aestra_contract_test(ContractMidiSplitOffsetTest ContractClipModelTest midi-split-offset GUARDS F10)
 # guards: F11 — left-trim slides MIDI notes instead of hiding them. Fix: Pass 3.
 aestra_contract_test(ContractMidiLeftTrimTest ContractClipModelTest midi-left-trim GUARDS F11 KNOWN_VIOLATION)
 aestra_contract_test(ContractIdenticalNotesCharacterizationTest ContractClipModelTest identical-notes GUARDS F4)

@@ -950,7 +950,7 @@ void AestraApp::buildMenuBar() {
         saveItem->setShortcut("Ctrl+S"); saveItem->setOnClick([this]() { saveCurrentProject(); }); menu->addItem(saveItem);
 
         menu->addItem("Save as...", [this]() { saveProjectAs(); });
-        menu->addItem("Save a copy...", [this]() { saveProjectCopy(); }); // ProjectLifecycle.cpp
+        addSaveCopyItems(*menu); // CollectSong.cpp: Save a copy, Collect and save
 
         // Versions = every saved state of the song and the steps inside it (Takes and History, merged: V81-V1).
         auto versionsItem = std::make_shared<AestraUI::NUIContextMenuItem>("Versions");
@@ -1935,7 +1935,7 @@ void AestraApp::cleanupUnreferencedRecordings(const std::string& keeperProjectPa
             return false;
         };
     }
-    const auto removed = trackManager->cleanupOrphanedRecordings(keepCheck);
+    const auto removed = trackManager->cleanupOrphanedRecordings([&](const std::string& path) { return isBeingCollected(path) || (keepCheck && keepCheck(path)); });
     if (!removed.has_value()) {
         // Realtime misuse: refused rather than attempted (never expected on the
         // UI thread). Observable instead of silently conflated with a

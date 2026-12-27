@@ -519,7 +519,7 @@ AestraContent::AestraContent()
     // Status toast: topmost but mouse-transparent (no handlers), so it never
     // steals clicks from the panels beneath it.
     m_notificationToast = std::make_shared<AestraUI::NotificationToast>();
-    m_notificationToast->setVisible(false);
+    m_notificationToast->setVisible(false); m_notificationToast->setClock([] { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); });
     m_notificationToast->setAlwaysOnTop(true); m_overlayLayer->addChild(m_notificationToast); // above plugin windows
 
     // Initialize preview engine
@@ -870,12 +870,7 @@ void AestraContent::setupBrowserPanels() {
     // The Add button follows the mode: a sampler row in the Arsenal, a placement on the arrangement in the Timeline.
     m_previewPanel->setAddAction(
         [this]() { return std::string(WorkspaceFocusModel::previewAddLabel(WorkspaceFocusModel::previewAddTarget(m_viewFocus))); },
-        [this](const AestraUI::FileItem& f) {
-            if (WorkspaceFocusModel::previewAddTarget(m_viewFocus) == WorkspaceFocusModel::PreviewAddTarget::Timeline)
-                loadSampleIntoSelectedTrack(f.path);
-            else
-                addSampleToArsenal(f.path);
-        });
+        [this](const AestraUI::FileItem& f) { addSoundWhereYouAre(f.path); });
     m_previewPanel->setOnAutoPlayChanged([this](bool on) { if (m_fileBrowser) m_fileBrowser->setAutoPreviewEnabled(on); });
     wireFollowTempo();
     m_workspaceLayer->addChild(m_previewPanel);

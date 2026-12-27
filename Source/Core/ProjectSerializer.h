@@ -207,6 +207,9 @@ public:
                      const UIState* uiState = nullptr,
                      std::vector<std::string>* pluginsNotRead = nullptr); ///< added to: plugins saved with older settings
 
+    /// Write the content checksum into a project's JSON: the last thing done to it before it is written.
+    static void stampIntegrity(Aestra::JSON& root);
+
     // Serialize project state into a JSON string (used for async autosave).
     // indentSpaces=0 produces compact output (faster + smaller).
     static SerializeResult serialize(const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager, double tempo,

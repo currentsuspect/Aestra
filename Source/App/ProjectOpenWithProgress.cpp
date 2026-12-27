@@ -93,6 +93,7 @@ void AestraApp::finishProjectOpen(const std::shared_ptr<Aestra::ProjectOpenJob>&
 }
 
 void AestraApp::stopProjectOpenWorker() {
+    m_collectJob.reset(); // stops and joins its copying, while the queue it answers on is still here
     stopDemoSongDownload();
     if (m_projectOpen)
         m_projectOpen->progress->cancel.store(true);

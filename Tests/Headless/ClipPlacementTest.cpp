@@ -87,9 +87,24 @@ void testClipWithoutIdStillSucceeds() {
     check(manager.getPlaylistModel().getLaneCount() == 1, "and is placed");
 }
 
+// A second import at the same playhead landed on the first and hid it (27 Dec 2026): the caller asks for room first.
+void testRoomOnALane() {
+    TrackManager manager;
+    auto& playlist = manager.getPlaylistModel();
+    const PlaylistLaneID lane = playlist.createLane("Lane");
+    check(laneHasRoom(playlist, lane, 0.0, 100.0), "an empty lane has room");
+    check(placeClipAsOneUndoStep(manager, lane, makeClip(4.0), "unused", "Add Clip"), "a clip goes on beats 4 to 8");
+    check(!laneHasRoom(playlist, lane, 4.0, 4.0), "the same spot is taken");
+    check(!laneHasRoom(playlist, lane, 0.0, 16.0), "so is one that covers it");
+    check(!laneHasRoom(playlist, lane, 5.0, 1.0) && !laneHasRoom(playlist, lane, 7.0, 4.0), "and one inside it or over its end");
+    check(laneHasRoom(playlist, lane, 0.0, 4.0) && laneHasRoom(playlist, lane, 8.0, 4.0), "clips that only meet it fit");
+    check(!laneHasRoom(playlist, PlaylistLaneID::generate(), 0.0, 1.0), "a lane that is not there has none");
+}
+
 } // namespace
 
 int main() {
+    testRoomOnALane();
     testEmptyProjectGetsLaneTrackAndClipAsOneStep();
     testExistingLaneRecordsOnlyTheClip();
     testFailedPlacementLeavesNothing();

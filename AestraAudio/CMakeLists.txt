@@ -238,6 +238,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/DSP/AudioProcessor.cpp
     src/DSP/Oscillator.cpp
     src/DSP/ReverbSIMD.cpp
+    src/DSP/TimeStretch.cpp
     src/DSP/SincAVX512.cpp
     src/DSP/SampleRateConverter.cpp
     src/DSP/ClipPrefilter.cpp
@@ -586,8 +587,7 @@ endif()
 
 # Signalsmith Stretch + Linear (MIT, header-only; see External/signalsmith/VERSION.md).
 # Include paths only: their own CMake is not used, so no per-arch flags (-mavx*) enter
-# the build. Private: only KeepLengthCache.cpp and
-# ClipStretchService.cpp include them.
+# the build. Private: only src/DSP/TimeStretch.cpp includes them.
 target_include_directories(AestraAudioCore PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/External/signalsmith/stretch/include
     ${CMAKE_CURRENT_SOURCE_DIR}/External/signalsmith/linear/include

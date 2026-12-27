@@ -335,7 +335,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build libasound2-dev libgl1-mesa-dev libx11-dev libsodium-dev libsecret-1-dev libsdl2-dev libfreetype-dev patchelf
+          sudo apt-get install -y build-essential cmake ninja-build libasound2-dev libgl1-mesa-dev libx11-dev libsodium-dev libsecret-1-dev libsdl2-dev libfreetype-dev libcurl4-openssl-dev patchelf
 
       - name: Configure (UI enabled)
         run: |
@@ -343,6 +343,8 @@ jobs:
           cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DAestra_CORE_MODE=ON -DAESTRA_ENABLE_UI=ON -DAESTRA_ENABLE_TESTS=OFF -DAESTRA_UPDATE_VERSION="$AESTRA_BUILD_VERSION" | tee configure.log
           grep -q "VST3 SDK: Found" configure.log || { echo "::error::VST3 SDK missing"; exit 1; }
           grep -q "CLAP SDK: Found" configure.log || { echo "::error::CLAP SDK missing"; exit 1; }
+          # 0.9.0-beta.1 shipped without this: no update check, sign-in or downloads on Linux.
+          grep -q "libcurl found; Aestra can go online" configure.log || { echo "::error::libcurl missing: this build could not go online"; exit 1; }
 
       - name: Build
         run: cmake --build build --target Aestra AestraPluginHost AestraUpdater --parallel
@@ -495,6 +497,10 @@ jobs:
           for b in Aestra AestraPluginHost AestraUpdater; do
             if ldd "squashfs-root/app/$b" | grep "not found"; then echo "::error::$b has a library that does not resolve"; exit 1; fi
           done
+
+          # It can go online, and does not need libcurl just to start.
+          grep -aq "libcurl.so.4" squashfs-root/app/Aestra || { echo "::error::Aestra was built without internet support"; exit 1; }
+          if readelf -d squashfs-root/app/Aestra | grep -q "NEEDED.*libcurl"; then echo "::error::Aestra would not start on a computer without libcurl"; exit 1; fi
 
           # Start it the way a double-click does, in a throwaway home, on software OpenGL.
           export HOME="$PWD/home" XDG_STATE_HOME= XDG_DATA_HOME= XDG_CONFIG_HOME=

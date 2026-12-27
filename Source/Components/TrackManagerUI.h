@@ -108,6 +108,8 @@ public:
 
     // Track Management
     void addTrack(const std::string& name = "");
+    /** @brief The toolbar's controls as laid out (tests): the eight tools, Keep pitch, snap, follow, menu, Fit song, + Track. Empty = not in the row. */
+    std::array<AestraUI::NUIRect, 14> toolbarControls() const;
     void refreshTracks();
     /// Full row rebuilds so far (#673/#994: the log shows how often the timeline rebuilds every row).
     uint64_t refreshCount() const { return m_refreshCount; }
@@ -270,6 +272,7 @@ public:
     void setLoopsFollowTempo(bool follow) { m_loopsFollowTempo = follow; m_draggedLoopPath.clear(); }
     /// Reads the tempo a sound file states, 0 for none. Without it no loop follows the song.
     void setLoopTempoReader(std::function<double(const std::string&)> reader) { m_loopTempoOf = std::move(reader); }
+    PlaylistLaneID firstFoldedEmptyLane() const; // the lane a drop on the folded row fills
     /// The file as a loop that would follow the tempo; nothing when it is not a loop or the button is off.
     std::optional<Aestra::Audio::TempoFollow::Loop> followingLoop(const std::string& path, double seconds) const;
     void setOnClipLibraryChanged(std::function<void()> cb) { m_onClipLibraryChanged = std::move(cb); }
@@ -415,6 +418,7 @@ public:
                                         const ::AestraUI::NUIPoint& position) override;
     void onDragLeave() override;
     ::AestraUI::DropResult onDrop(const ::AestraUI::DragData& data, const ::AestraUI::NUIPoint& position) override;
+    std::optional<::AestraUI::DropResult> onDropAnother(const ::AestraUI::DragData& data, const ::AestraUI::NUIPoint& position, int index) override;
     ::AestraUI::DropResult placeDrop(const ::AestraUI::DragData& data, const ::AestraUI::NUIPoint& position);
     ::AestraUI::NUIRect getDropBounds() const override { return getBounds(); }
     bool drawsLandingPreview() const override { return true; }
@@ -690,18 +694,15 @@ private:
     };
     ClipToolStroke m_stroke;
     bool m_stretchKeepsPitch = true;
-    std::array<::AestraUI::NUIRect, 4> m_stripToolBounds;
+    std::array<::AestraUI::NUIRect, 4> m_clipToolBounds;
     ::AestraUI::NUIRect m_keepPitchBounds;
-    int m_stripHover = -1; // a tool's index, 4 = Keep pitch
-    ::AestraUI::NUISlidingIndicator m_stripIndicator;
-    std::array<std::shared_ptr<::AestraUI::NUIIcon>, 4> m_stripIcons;
-    float toolStripHeight() const;
-    ::AestraUI::NUIRect toolStripBounds() const;
-    static int stripIndexOf(PlaylistTool tool); // -1: a tool of the top row
-    void updateToolStripBounds();
-    void renderToolStrip(::AestraUI::NUIRenderer& renderer);
+    int m_clipToolHover = -1; // a tool's index, 4 = Keep pitch
+    std::array<std::shared_ptr<::AestraUI::NUIIcon>, 4> m_clipToolIcons;
+    static int clipToolIndexOf(PlaylistTool tool); // -1: not one of the four
+    static const char* clipToolName(PlaylistTool tool);
+    void renderClipToolButtons(::AestraUI::NUIRenderer& renderer);
     void renderClipToolStroke(::AestraUI::NUIRenderer& renderer);
-    bool handleToolStripMouse(const ::AestraUI::NUIMouseEvent& event);
+    bool handleClipToolMouse(const ::AestraUI::NUIMouseEvent& event);
     bool beginClipToolStroke(const ::AestraUI::NUIMouseEvent& event);
     void continueClipToolStroke(const ::AestraUI::NUIMouseEvent& event);
     void endClipToolStroke(bool commit);
@@ -901,7 +902,6 @@ private:
     AestraUI::NUIRect m_foldedRowRect{};
     AestraUI::NUIRect m_foldedToggleRect{};
     bool isFoldableEmptyLane(const Audio::PlaylistLane& lane, size_t laneCountOfItsTrack) const;
-    PlaylistLaneID firstFoldedEmptyLane() const; // the lane a drop on the folded row fills
     void renderTracksEnd(AestraUI::NUIRenderer& renderer, float viewportBottom);
     void layoutFoldButton();
     bool handleFoldedRowMouse(const AestraUI::NUIMouseEvent& event);
@@ -1087,6 +1087,8 @@ private:
     // Tool icons initialization and rendering
     void createToolIcons();
     void updateToolbarBounds();
+    void addToolbarOverflow(AestraUI::NUIContextMenu& menu);
+    bool m_toolNameShown{true}; // a narrow row gives the active tool's name up first
     void renderToolbar(::AestraUI::NUIRenderer& renderer);
     bool handleToolbarClick(const ::AestraUI::NUIPoint& position);
     void renderToolCursor(::AestraUI::NUIRenderer& renderer, const ::AestraUI::NUIPoint& position);

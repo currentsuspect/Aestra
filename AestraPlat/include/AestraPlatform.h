@@ -363,6 +363,8 @@ public:
         (void)child;
         return false;
     }
+    /** @brief Files dropped on the window from another program: their UTF-8 paths, and where, in mouse coordinates. */
+    virtual void setFileDropCallback(std::function<void(const std::vector<std::string>& paths, int x, int y)> callback) { (void)callback; }
     /** @brief Set the DPI-change callback. */
     virtual void setDPIChangeCallback(std::function<void(float dpiScale)> callback) = 0;
 };

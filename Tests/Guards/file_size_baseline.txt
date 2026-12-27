@@ -10,11 +10,11 @@
 1561 AestraUI/Base/NUITextInput.cpp
 3500 AestraUI/Graphics/OpenGL/NUIRendererGL.cpp
 3355 AestraUI/Widgets/AestraEQEditor.cpp
-1929 AestraUI/Widgets/PianoRollNoteLayer.cpp
+1898 AestraUI/Widgets/PianoRollNoteLayer.cpp
 1947 AestraUI/Widgets/UnitRow.cpp
 2926 Source/App/AestraApp.cpp
 3101 Source/Components/FileBrowser.cpp
 3042 Source/Components/TrackUIComponent.cpp
-4782 Source/Core/AestraContent.cpp
+4777 Source/Core/AestraContent.cpp
 3076 Source/Core/ProjectSerializer.cpp
 1622 Source/Panels/ArsenalPanel.cpp

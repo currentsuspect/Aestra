@@ -533,6 +533,7 @@ public:
     void addSampleToArsenal(const std::string& filePath);
     /** @brief Load a sample into the currently selected track. */
     void loadSampleIntoSelectedTrack(const std::string& filePath);
+    void addSoundWhereYouAre(const std::string& filePath); ///< the dock's Add and File > Import: at the playhead, or a row in the Arsenal
     /** @brief Decode and publish a sample to an Arsenal unit off the UI/drop path. */
     void loadSampleIntoUnitAsync(Aestra::Audio::UnitID unitId, const std::string& samplePath, bool openEditorWhenReady);
     /** @brief Browse a folder in the Arsenal (AestraContentKit.cpp): a folder of sounds or one sound into a sampler. */

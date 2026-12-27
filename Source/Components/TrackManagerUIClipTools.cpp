@@ -1,6 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
-// The strip along the timeline's bottom (owner, 24 Dec 2026): Stretch, Brush, Slip and Erase, with the active one's
-// options and a line saying how to use it. The top row keeps Select, Draw, Split and Mute. What each tool does to a clip
+// Stretch, Brush, Slip and Erase: the second half of the timeline's tool switch (owner, 26 Dec 2026: at the top, with
+// Select, Draw, Split and Mute), with Keep pitch. How to use one is in its tooltip, not in the row. What each does to a clip
 // is in ClipToolEdits.h; this is the pointer and the picture. Nothing is changed until the button comes up, except Slip,
 // which moves the sound in the clip as you drag so you can see it, and commits once at the end.
 #include "TrackManagerUI.h"
@@ -25,31 +25,24 @@ namespace Aestra {
 namespace Audio {
 
 namespace {
-constexpr float kButtonWidth = 86.0f;
-constexpr float kButtonHeight = 25.0f;
-constexpr int kKeepPitch = 4; // m_stripHover
+constexpr int kKeepPitch = 4; // m_clipToolHover
 
-struct StripTool {
+struct ClipTool {
     PlaylistTool tool;
     const char* name;
     const char* tip;
-    const char* hint;
     const char* svg;
 };
 
-const std::array<StripTool, 4>& stripTools() {
-    static const std::array<StripTool, 4> tools{{
-        {PlaylistTool::Stretch, "Stretch", "Stretch (5)\nMake a clip longer or shorter",
-         "Drag a clip's end to make it longer or shorter",
+const std::array<ClipTool, 4>& clipTools() {
+    static const std::array<ClipTool, 4> tools{{
+        {PlaylistTool::Stretch, "Stretch", "Stretch (5)\nDrag an audio clip's end to make it longer or shorter",
          R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="8.4" y="5.6" width="7.2" height="12.8" rx="1.6"/><path d="M6.4 7.6v8.8L1.6 12zM17.6 7.6v8.8l4.8-4.4z"/></svg>)"},
-        {PlaylistTool::Brush, "Brush", "Brush (6)\nPaint copies of a clip, end to end",
-         "Press a clip and drag along its track to repeat it",
+        {PlaylistTool::Brush, "Brush", "Brush (6)\nDrag a clip along its track to repeat it",
          R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.6 2.6c.9.7 1 1.9.3 2.8l-6 7.4-3.2-2.6 6-7.3c.7-.8 2-1 2.9-.3z"/><path d="M10.6 11.4l3.2 2.6c-.2 3-2.4 4.6-5.8 4.4.9-1 .9-1.8.9-3 0-2 .7-3.4 1.7-4z"/><rect x="2.4" y="19.6" width="5" height="2.4" rx="1"/><rect x="9.4" y="19.6" width="5" height="2.4" rx="1"/><rect x="16.4" y="19.6" width="5" height="2.4" rx="1"/></svg>)"},
-        {PlaylistTool::Slip, "Slip", "Slip (7)\nMove the sound inside a clip",
-         "Drag inside a clip to move its sound; the clip stays where it is",
+        {PlaylistTool::Slip, "Slip", "Slip (7)\nDrag inside a clip to move its sound",
          R"(<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4 4.6h16a1.8 1.8 0 0 1 1.8 1.8v11.2a1.8 1.8 0 0 1-1.8 1.8H4a1.8 1.8 0 0 1-1.8-1.8V6.4A1.8 1.8 0 0 1 4 4.6zM4.2 6.6v10.8h15.6V6.6z"/><path d="M9.6 8.4v2.7h4.8V8.4L18.2 12l-3.8 3.6v-2.7H9.6v2.7L5.8 12z"/></svg>)"},
-        {PlaylistTool::Erase, "Erase", "Erase (8)\nSweep over clips to remove them",
-         "Click or drag over clips to remove them",
+        {PlaylistTool::Erase, "Erase", "Erase (8)\nClick or drag over clips to remove them",
          R"(<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M13.2 3.6l7.2 7.2a1.8 1.8 0 0 1 0 2.5L14 19.7h7v2H8.4l-4.8-4.8a1.8 1.8 0 0 1 0-2.5L10.7 3.6a1.8 1.8 0 0 1 2.5 0zM9.2 19.7h2l2.3-2.3-5.9-5.9-2.6 2.7a.9.9 0 0 0 0 1.3z"/></svg>)"},
     }};
     return tools;
@@ -69,121 +62,72 @@ std::string lengthText(double beats, int beatsPerBar) {
 }
 } // namespace
 
-int TrackManagerUI::stripIndexOf(PlaylistTool tool) {
-    for (size_t i = 0; i < stripTools().size(); ++i)
-        if (stripTools()[i].tool == tool) return static_cast<int>(i);
+int TrackManagerUI::clipToolIndexOf(PlaylistTool tool) {
+    for (size_t i = 0; i < clipTools().size(); ++i)
+        if (clipTools()[i].tool == tool) return static_cast<int>(i);
     return -1;
 }
 
-float TrackManagerUI::toolStripHeight() const {
-    // A timeline squeezed to a sliver keeps its rows; the tools stay on their keys.
-    return getBounds().height >= kTimelineTimeBandHeight + 3.0f * kTimelineToolStripHeight ? kTimelineToolStripHeight : 0.0f;
+const char* TrackManagerUI::clipToolName(PlaylistTool tool) {
+    const int i = clipToolIndexOf(tool);
+    return i < 0 ? "" : clipTools()[static_cast<size_t>(i)].name;
 }
 
-AestraUI::NUIRect TrackManagerUI::toolStripBounds() const {
-    const AestraUI::NUIRect bounds = getBounds();
-    const float h = m_playlistVisible ? toolStripHeight() : 0.0f;
-    return {bounds.x, bounds.bottom() - h, bounds.width, h};
-}
-
-void TrackManagerUI::updateToolStripBounds() {
-    const AestraUI::NUIRect strip = toolStripBounds();
-    const float y = std::round(strip.y + (strip.height - kButtonHeight) * 0.5f);
-    for (size_t i = 0; i < m_stripToolBounds.size(); ++i)
-        m_stripToolBounds[i] = strip.height > 0.0f
-                                   ? AestraUI::NUIRect(strip.x + 13.0f + kButtonWidth * static_cast<float>(i), y, kButtonWidth, kButtonHeight)
-                                   : AestraUI::NUIRect();
-    m_keepPitchBounds = strip.height > 0.0f && m_currentTool == PlaylistTool::Stretch
-                            ? AestraUI::NUIRect(m_stripToolBounds.back().right() + 26.0f, y, 104.0f, kButtonHeight)
-                            : AestraUI::NUIRect();
-}
-
-void TrackManagerUI::renderToolStrip(AestraUI::NUIRenderer& renderer) {
-    updateToolStripBounds();
-    const AestraUI::NUIRect strip = toolStripBounds();
-    if (strip.height <= 0.0f) return;
+void TrackManagerUI::renderClipToolButtons(AestraUI::NUIRenderer& renderer) {
     auto& theme = AestraUI::NUIThemeManager::getInstance();
     const float size = theme.getFontSize("s");
     const auto text = theme.getColor("textPrimary"), muted = theme.getColor("textMuted");
-    renderer.fillRect(strip, theme.getColor("backgroundPrimary"));
-    renderer.fillRect({strip.x, strip.y, strip.width, 1.0f}, theme.getColor("border").withAlpha(0.35f));
-
-    // The same segment switch as the top row: a sunk track, the active tool on a lit thumb.
-    const AestraUI::NUIRect track(m_stripToolBounds.front().x - 3.0f, m_stripToolBounds.front().y,
-                                  kButtonWidth * 4.0f + 6.0f, kButtonHeight);
-    AestraUI::Depth::bed(renderer, track, AestraUI::buttonRadius(track.height), AestraUI::Depth::Cut::Shallow);
-    const int active = stripIndexOf(m_currentTool);
-    if (active >= 0) {
-        const AestraUI::NUIRect thumb(track.x + 3.0f + m_stripIndicator.position() * kButtonWidth, track.y + 3.0f, kButtonWidth,
-                                      track.height - 6.0f);
-        AestraUI::Depth::object(renderer, thumb, AestraUI::buttonRadius(thumb.height));
-    }
+    const int active = clipToolIndexOf(m_currentTool);
     constexpr float kGlyph = 14.0f;
     for (int i = 0; i < 4; ++i) {
-        const auto& r = m_stripToolBounds[static_cast<size_t>(i)];
-        const auto colour = i == active || i == m_stripHover ? text : muted;
-        auto& icon = m_stripIcons[static_cast<size_t>(i)];
-        if (!icon) icon = std::make_shared<AestraUI::NUIIcon>(stripTools()[static_cast<size_t>(i)].svg);
-        const char* name = stripTools()[static_cast<size_t>(i)].name;
-        const float w = kGlyph + 6.0f + renderer.measureText(name, size).width;
-        const float x = std::round(r.x + (r.width - w) * 0.5f);
+        const auto& r = m_clipToolBounds[static_cast<size_t>(i)];
+        auto& icon = m_clipToolIcons[static_cast<size_t>(i)];
+        if (!icon) icon = std::make_shared<AestraUI::NUIIcon>(clipTools()[static_cast<size_t>(i)].svg);
         icon->setIconSize(kGlyph, kGlyph);
-        icon->setBounds({x, std::round(r.y + (r.height - kGlyph) * 0.5f), kGlyph, kGlyph});
-        icon->setColor(colour);
+        icon->setBounds({std::round(r.x + (r.width - kGlyph) * 0.5f), std::round(r.y + (r.height - kGlyph) * 0.5f), kGlyph, kGlyph});
+        icon->setColor(i == active || i == m_clipToolHover ? text : muted);
         icon->onRender(renderer);
-        renderer.drawText(name, {x + kGlyph + 6.0f, renderer.calculateTextY(r, size)}, size, colour);
     }
+    if (m_keepPitchBounds.width <= 0.0f) return;
 
-    float left = track.right() + 14.0f;
-    if (m_keepPitchBounds.width > 0.0f) {
-        const auto& r = m_keepPitchBounds;
-        renderer.fillRect({r.x - 14.0f, r.y + 4.0f, 1.0f, r.height - 8.0f}, theme.getColor("border").withAlpha(0.5f));
-        renderer.drawText("Keep pitch", {r.x, renderer.calculateTextY(r, size)}, size,
-                          m_stretchKeepsPitch || m_stripHover == kKeepPitch ? text : muted);
-        const AestraUI::NUIRect sw(r.right() - 28.0f, std::round(r.y + (r.height - 15.0f) * 0.5f), 28.0f, 15.0f);
-        renderer.fillRoundedRect(sw, 7.5f, theme.getColor(m_stretchKeepsPitch ? "primary" : "surfaceRaised"));
-        renderer.fillCircle({m_stretchKeepsPitch ? sw.right() - 7.5f : sw.x + 7.5f, sw.y + 7.5f}, 5.0f,
-                            m_stretchKeepsPitch ? theme.getColor("textOnPrimary") : muted);
-        left = r.right() + 14.0f;
-    }
-    if (active >= 0) {
-        // Dropped rather than cut short when the window is narrow: the tooltip says the same.
-        const char* hint = stripTools()[static_cast<size_t>(active)].hint;
-        const float x = strip.right() - 14.0f - renderer.measureText(hint, size).width;
-        if (x > left) renderer.drawText(hint, {x, renderer.calculateTextY(strip, size)}, size, muted);
-    }
+    // In the row's free middle, so nothing moves when Stretch is picked.
+    const auto& r = m_keepPitchBounds;
+    renderer.drawText("Keep pitch", {r.x, renderer.calculateTextY(r, size)}, size,
+                      m_stretchKeepsPitch || m_clipToolHover == kKeepPitch ? text : muted);
+    const AestraUI::NUIRect sw(r.right() - 28.0f, std::round(r.y + (r.height - 15.0f) * 0.5f), 28.0f, 15.0f);
+    renderer.fillRoundedRect(sw, 7.5f, theme.getColor(m_stretchKeepsPitch ? "primary" : "surfaceRaised"));
+    renderer.fillCircle({m_stretchKeepsPitch ? sw.right() - 7.5f : sw.x + 7.5f, sw.y + 7.5f}, 5.0f,
+                        m_stretchKeepsPitch ? theme.getColor("textOnPrimary") : muted);
 }
 
-bool TrackManagerUI::handleToolStripMouse(const AestraUI::NUIMouseEvent& event) {
-    updateToolStripBounds();
+bool TrackManagerUI::handleClipToolMouse(const AestraUI::NUIMouseEvent& event) {
     int over = -1;
     for (int i = 0; i < 4; ++i)
-        if (m_stripToolBounds[static_cast<size_t>(i)].contains(event.position)) over = i;
+        if (m_clipToolBounds[static_cast<size_t>(i)].contains(event.position)) over = i;
     if (m_keepPitchBounds.contains(event.position)) over = kKeepPitch;
-    if (over != m_stripHover && !event.cursorCaptured) {
-        m_stripHover = over;
+    if (over != m_clipToolHover && !event.cursorCaptured) {
+        m_clipToolHover = over;
         if (over >= 0)
             showRemoteTooltip(over == kKeepPitch ? "Keep pitch\nOff: slower is lower, like tape"
-                                                 : stripTools()[static_cast<size_t>(over)].tip,
-                              over == kKeepPitch ? m_keepPitchBounds : m_stripToolBounds[static_cast<size_t>(over)], this);
-        else
-            hideRemoteTooltip(this);
+                                                 : clipTools()[static_cast<size_t>(over)].tip,
+                              over == kKeepPitch ? m_keepPitchBounds : m_clipToolBounds[static_cast<size_t>(over)], this);
+        else if (!m_selectToolHovered && !m_paintToolHovered && !m_splitToolHovered && !m_muteToolHovered)
+            hideRemoteTooltip(this); // straight from Stretch onto Mute, the tooltip is already Mute's
         AestraUI::NUIComponent::setDirty(true);
     }
-    // Only a press is the strip's: a clip dragged down here still needs its moves and its release.
-    if (!event.pressed || !toolStripBounds().contains(event.position)) return false;
+    if (!event.pressed || over < 0) return false;
     if (event.button != AestraUI::NUIMouseButton::Left) return true;
     if (over == kKeepPitch) {
         m_stretchKeepsPitch = !m_stretchKeepsPitch;
         AestraUI::NUIComponent::setDirty(true);
-    } else if (over >= 0) {
-        setCurrentTool(stripTools()[static_cast<size_t>(over)].tool);
+    } else {
+        setCurrentTool(clipTools()[static_cast<size_t>(over)].tool);
     }
     return true;
 }
 
 bool TrackManagerUI::beginClipToolStroke(const AestraUI::NUIMouseEvent& event) {
-    if (stripIndexOf(m_currentTool) < 0 || !event.pressed || event.button != AestraUI::NUIMouseButton::Left || !m_trackManager)
+    if (clipToolIndexOf(m_currentTool) < 0 || !event.pressed || event.button != AestraUI::NUIMouseButton::Left || !m_trackManager)
         return false;
     const AestraUI::NUIRect bounds = getBounds();
     const float gridX = timelineGridStartX(bounds.x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
@@ -203,7 +147,7 @@ bool TrackManagerUI::beginClipToolStroke(const AestraUI::NUIMouseEvent& event) {
             if (rect.contains(event.position)) clip = playlist.getClip(id);
 
         if (m_currentTool == PlaylistTool::Brush) {
-            if (!clip && !canPaintClip()) return true; // nothing to paint with: the strip's hint says what to press
+            if (!clip && !canPaintClip()) return true; // nothing to paint with: the tooltip says how to use it
             stroke.clip = clip ? *clip : m_clipboardClip;
             stroke.from = clip ? clip->startBeat : snapPlacementToGrid(stroke.pressBeat);
         } else if (clip) {
@@ -335,7 +279,7 @@ void TrackManagerUI::renderClipToolStroke(AestraUI::NUIRenderer& renderer) {
     const float gridX = timelineGridStartX(bounds.x, theme.getLayoutDimensions().trackControlsWidth);
     const float top = bounds.y + kTimelineTimeBandHeight;
     const AestraUI::NUIRect grid(gridX, top, std::max(0.0f, bounds.right() - kTimelineScrollbarWidth - gridX),
-                                 std::max(0.0f, toolStripBounds().y - top));
+                                 std::max(0.0f, bounds.bottom() - top));
     if (grid.isEmpty()) return;
     const auto ghost = theme.getColor("selectionFill"), text = theme.getColor("textPrimary");
     const auto span = [&](double start, double beats) {

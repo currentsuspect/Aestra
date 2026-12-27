@@ -177,10 +177,6 @@ void PianoRollNoteLayer::connectSelectedNotes() {
     }
     if (selected.empty()) return;
 
-    // Grid used for the "nothing follows" fallback.
-    double snapDur = MusicTheory::getSnapDuration(snap_);
-    if (snap_ == SnapGrid::None || snapDur <= 0.0001) snapDur = 1.0; // fall back to one beat
-
     // Candidate starts to connect against (own start is excluded by the helper's
     // strict "> start" test, so passing all of them is fine).
     std::vector<double> starts;
@@ -193,7 +189,10 @@ void PianoRollNoteLayer::connectSelectedNotes() {
     for (int idx : selected) {
         const double start = notes_[idx].startBeat;
         const double end = start + notes_[idx].durationBeats;
-        const double newEnd = computeConnectedNoteEnd(start, end, starts, snapDur);
+        // The last note rings until the music comes round: the loop drawn on the ruler, or the pattern's end.
+        const bool inZone = loopZone_ && start >= loopZone_->first - 0.0001 && start < loopZone_->second;
+        const double musicEnd = patternEnd_.value_or(totalDurationBeats_); // a loop can be drawn past it, in the empty bar shown
+        const double newEnd = computeConnectedNoteEnd(start, end, starts, inZone ? std::min(loopZone_->second, musicEnd) : musicEnd);
         if (newEnd > end + 0.0001) {
             notes_[idx].durationBeats = newEnd - start;
             changed = true;
@@ -625,13 +624,10 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
             float y = b.y + (127 - n.pitch) * keyHeight_ - scrollY_;
             float w = std::max(1.0f, std::round(static_cast<float>(n.durationBeats * pixelsPerBeat_)));
             float h = keyHeight_;
-            
             if (x + w < b.x || x > b.x + b.width || y + h < b.y || y > b.y + b.height) continue;
-            
             renderer.fillRect(NUIRect(x + 1.0f, y + 2.0f, std::max(4.0f, w - 2.0f), std::max(5.0f, h - 4.0f)), tint);
         }
     }
-    
     const double visibleEndBeat = (scrollX_ + b.width) / pixelsPerBeat_;
     // notes_ is sorted by start, so the first note past the view ends the scan,
     // except mid copy-drag: the clones sit unsorted at the end until release.
@@ -648,12 +644,9 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
         float y = b.y + (127 - n.pitch) * keyHeight_ - scrollY_;
         float w = std::max(1.0f, std::round(static_cast<float>(n.durationBeats * pixelsPerBeat_)));
         float h = keyHeight_;
-        
         if (x + w < b.x || y + h < b.y || y > b.y + b.height) continue;
-        
         // Skip deleted notes
         if (n.isDeleted) continue;
-        
         NUIRect r(x + 1.0f, y + 2.0f, std::max(6.0f, w - 2.0f), std::max(5.0f, h - 4.0f));
 
         // A note "sounds" while the playhead sits within its span during playback, so the ear and eye stay in sync.
@@ -1091,6 +1084,12 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
         lastClickTimeMs_ = isDoubleClick ? 0 : nowMs;
         lastClickPos_ = event.position;
 
+        // Alt+click a ghost note opens what it belongs to. A note of your own on top is cloned, as always.
+        if (const auto ghost = clickedIndex == -1 && (event.modifiers & NUIModifiers::Alt) && onGhostNoteOpened_ ? ghostNoteAt(ghostPatterns_, showOtherPatterns_, localX, localY, pixelsPerBeat_, keyHeight_) : std::nullopt) {
+            lastClickTimeMs_ = 0; // a second click is a click in what just opened, not a double-click
+            onGhostNoteOpened_(ghost->first, ghost->second);
+            return true;
+        }
         rememberExpressions(clickedIndex); // before any path below deselects
 
         // DOUBLE CLICK: note → precision properties popup; empty space → add.
@@ -1641,7 +1640,7 @@ bool PianoRollNoteLayer::onKeyEvent(const NUIKeyEvent& event) {
         // to it (ownership contract F1/F2).
 
         // Ctrl+L: elongate selected notes to connect to the next note (legato),
-        // or out to the next snap/beat boundary when nothing follows.
+        // or out to where the music loops when nothing follows.
         if (ctrl && event.keyCode == NUIKeyCode::L) {
             connectSelectedNotes();
             return true;
@@ -1755,13 +1754,8 @@ bool PianoRollNoteLayer::onKeyEvent(const NUIKeyEvent& event) {
                                 n.durationBeats = std::max(0.125, n.durationBeats - snapStep);
                             }
                         }
-                    } else {
-                        // Nudge left
-                        for (auto& n : notes_) {
-                            if (n.selected && !n.isDeleted) {
-                                n.startBeat = std::max(0.0, n.startBeat - snapStep);
-                            }
-                        }
+                    } else if (!nudgeSelectedNotes(notes_, -snapStep)) {
+                        return true; // already at the start
                     }
                     commitNotes();
                     repaint();
@@ -1776,45 +1770,20 @@ bool PianoRollNoteLayer::onKeyEvent(const NUIKeyEvent& event) {
                             }
                         }
                     } else {
-                        // Nudge right
-                        for (auto& n : notes_) {
-                            if (n.selected && !n.isDeleted) {
-                                n.startBeat += snapStep;
-                            }
-                        }
+                        nudgeSelectedNotes(notes_, snapStep);
                     }
                     commitNotes();
                     repaint();
                     return true;
                 }
-                else if (event.keyCode == NUIKeyCode::Up) {
-                    for (auto& n : notes_) {
-                        if (n.selected && !n.isDeleted) {
-                            if (shift) {
-                                n.pitch = std::min(127, n.pitch + 12); // whole octave
-                            } else if (snapToScale_ && scaleType_ != ScaleType::Chromatic) {
-                                n.pitch = MusicTheory::nextPitchInScale(n.pitch, rootKey_, scaleType_);
-                            } else {
-                                n.pitch = std::min(127, n.pitch + 1);
-                            }
-                        }
-                    }
-                    commitNotes();
-                    repaint();
-                    return true;
-                }
-                else if (event.keyCode == NUIKeyCode::Down) {
-                    for (auto& n : notes_) {
-                        if (n.selected && !n.isDeleted) {
-                            if (shift) {
-                                n.pitch = std::max(0, n.pitch - 12); // whole octave
-                            } else if (snapToScale_ && scaleType_ != ScaleType::Chromatic) {
-                                n.pitch = MusicTheory::previousPitchInScale(n.pitch, rootKey_, scaleType_);
-                            } else {
-                                n.pitch = std::max(0, n.pitch - 1);
-                            }
-                        }
-                    }
+                else if (event.keyCode == NUIKeyCode::Up || event.keyCode == NUIKeyCode::Down) {
+                    const int way = event.keyCode == NUIKeyCode::Up ? 1 : -1;
+                    const bool inScale = !shift && snapToScale_ && scaleType_ != ScaleType::Chromatic;
+                    const bool moved = transposeSelectedNotes(notes_, [&](int pitch) {
+                        if (!inScale) return pitch + way * (shift ? 12 : 1); // Shift: a whole octave
+                        return stepInKey(pitch, way, rootKey_, scaleType_);
+                    });
+                    if (!moved) return true; // the chord is at the edge: it stays as it is
                     commitNotes();
                     repaint();
                     return true;

@@ -12,6 +12,7 @@
 #include "TrackManager.h"
 #include "TrackManagerUI.h"
 
+#include <algorithm>
 #include <functional>
 #include <string>
 
@@ -34,6 +35,9 @@ PlaylistLaneID TrackManagerUI::firstFoldedEmptyLane() const {
     auto& playlist = m_trackManager->getPlaylistModel();
     for (size_t i = 0; i < playlist.getLaneCount(); ++i) {
         const auto laneId = playlist.getLaneId(i);
+        // A sound still loading has its track already: the next one of the same drop landed on top of it.
+        if (std::any_of(m_pendingImports.begin(), m_pendingImports.end(), [&](const PendingImport& p) { return p.laneId == laneId; }))
+            continue;
         const auto* lane = playlist.getLane(laneId);
         const auto* track = lane && lane->trackId != 0 ? m_trackManager->getTrack(lane->trackId) : nullptr;
         if (track && !track->laneIds.empty() && track->laneIds.front() == laneId &&

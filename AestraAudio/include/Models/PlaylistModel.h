@@ -4,6 +4,7 @@
 #include <atomic>
 
 #include "../AestraUUID.h"
+#include "Playback/PatternRepeat.h"
 #include "AudioPiecesRuntime.h"
 #include "ClipInstance.h"
 #include "CrossfadeResolve.h"
@@ -225,20 +226,29 @@ inline bool prunePatternToRegion(PatternManager* patternManager, PatternID patte
     auto& notes = pattern->getMidiNotes();
     std::vector<MidiNote> kept;
     kept.reserve(notes.size());
-    for (auto& note : notes) {
-        const double noteEnd = note.startBeat + note.durationBeats;
-        if (noteEnd <= regionStart || note.startBeat >= regionEnd) {
-            continue;
+    // A clip longer than its pattern plays it again and again, so the region can lie in a later pass, or span several.
+    const double length = pattern->lengthBeats;
+    const bool repeats = PatternRepeat::repeats(length, regionEnd);
+    const auto passes = PatternRepeat::inSource(length, regionStart, regionEnd);
+    for (int64_t pass = passes.first; pass <= passes.last; ++pass) {
+        const double passStart = repeats ? static_cast<double>(pass) * length : 0.0;
+        for (MidiNote note : notes) {
+            if (repeats && note.startBeat >= length) continue; // past the pattern's end: never heard
+            note.startBeat += passStart;
+            const double noteEnd = note.startBeat + note.durationBeats;
+            if (noteEnd <= regionStart || note.startBeat >= regionEnd) {
+                continue;
+            }
+            if (note.startBeat < regionStart) {
+                note.startBeat = regionStart;
+                note.durationBeats = noteEnd - regionStart;
+            }
+            if (note.startBeat + note.durationBeats > regionEnd) {
+                note.durationBeats = regionEnd - note.startBeat;
+            }
+            note.startBeat -= regionStart;
+            kept.push_back(note);
         }
-        if (note.startBeat < regionStart) {
-            note.startBeat = regionStart;
-            note.durationBeats = noteEnd - regionStart;
-        }
-        if (note.startBeat + note.durationBeats > regionEnd) {
-            note.durationBeats = regionEnd - note.startBeat;
-        }
-        note.startBeat -= regionStart;
-        kept.push_back(note);
     }
     notes = std::move(kept);
     pattern->lengthBeats = regionBeats;
@@ -659,8 +669,8 @@ public:
                 // the clone carries the whole original pattern and only the
                 // engine's region filter keeps playback honest — the editor
                 // shows content the scheduler can never play.
-                rebased = prunePatternToRegion(m_patternManager, clonedId, splitBeat - clip->startBeat,
-                                               newClip.durationBeats);
+                rebased = prunePatternToRegion(m_patternManager, clonedId,
+                                               clip->sourceOffset + (splitBeat - clip->startBeat), newClip.durationBeats);
             } else {
                 newClip.patternId = clip->patternId; // fallback: share if clone fails
             }

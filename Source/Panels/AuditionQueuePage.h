@@ -33,6 +33,7 @@ public:
     AestraUI::DropFeedback onDragOver(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) override;
     void onDragLeave() override { m_dropHover = false; setDirty(true); }
     AestraUI::DropResult onDrop(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) override;
+    std::optional<AestraUI::DropResult> onDropAnother(const AestraUI::DragData& data, const AestraUI::NUIPoint& position, int) override { return onDrop(data, position); }
     AestraUI::NUIRect getDropBounds() const override { return getBounds(); }
 
     // For tests and hit-testing.

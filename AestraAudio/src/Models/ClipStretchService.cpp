@@ -1,10 +1,10 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "Models/ClipStretchService.h"
 
+#include "DSP/TimeStretch.h"
 #include "Models/PatternManager.h"
 #include "Models/PlaylistModel.h"
 #include "Models/SourceManager.h"
-#include "signalsmith-stretch/signalsmith-stretch.h"
 
 #include <algorithm>
 #include <cmath>
@@ -13,12 +13,7 @@
 namespace Aestra {
 namespace Audio {
 
-namespace {
-constexpr double kBlockSeconds = 0.05; // short blocks keep drum attacks tight; nothing is transposed here
-constexpr long kSeed = 0x5eed;         // fixed: the same project must export the same audio
-} // namespace
-
-std::shared_ptr<AudioBufferData> stretchedInTime(const AudioBufferData& source, double stretch) {
+std::shared_ptr<AudioBufferData> stretchedInTime(const AudioBufferData& source, double stretch, const std::atomic<bool>* stop) {
     if (!source.isValid() || !(stretch > 0.0) || !std::isfinite(stretch))
         return nullptr;
     const size_t channels = source.numChannels;
@@ -27,16 +22,14 @@ std::shared_ptr<AudioBufferData> stretchedInTime(const AudioBufferData& source, 
     if (outFrames == 0 || frames > INT32_MAX || outFrames > INT32_MAX)
         return nullptr;
 
-    std::vector<std::vector<float>> in(channels, std::vector<float>(frames)), out(channels, std::vector<float>(outFrames));
+    std::vector<std::vector<float>> in(channels, std::vector<float>(frames));
     std::vector<float> frame(channels);
     for (size_t f = 0; f < frames; ++f) {
         source.copyFloats(f * channels, channels, frame.data());
         for (size_t c = 0; c < channels; ++c) in[c][f] = frame[c];
     }
-    signalsmith::stretch::SignalsmithStretch<float> stretcher(kSeed);
-    const int block = std::max(256, static_cast<int>(source.sampleRate * kBlockSeconds));
-    stretcher.configure(static_cast<int>(channels), block, block / 4);
-    if (!stretcher.exact(in, static_cast<int>(frames), out, static_cast<int>(outFrames)))
+    const auto out = stretchKeepingPitch(in, outFrames, source.sampleRate, stop);
+    if (out.empty())
         return nullptr;
 
     auto made = std::make_shared<AudioBufferData>();
@@ -46,7 +39,7 @@ std::shared_ptr<AudioBufferData> stretchedInTime(const AudioBufferData& source, 
     made->interleavedData.resize(outFrames * channels);
     for (size_t c = 0; c < channels; ++c)
         for (size_t f = 0; f < outFrames; ++f)
-            made->interleavedData[f * channels + c] = std::isfinite(out[c][f]) ? out[c][f] : 0.0f;
+            made->interleavedData[f * channels + c] = out[c][f];
     return made;
 }
 
@@ -153,7 +146,7 @@ void ClipStretchService::work() {
         // then lands on the right moment AND the right pitch, so nothing that places, trims or slices a clip has to
         // know the audio was swapped.
         const uint32_t rate = static_cast<uint32_t>(std::lround(job.from->sampleRate / static_cast<double>(job.stretch)));
-        auto made = rate > 0 ? stretchedInTime(*job.from, static_cast<double>(job.from->sampleRate) / rate) : nullptr;
+        auto made = rate > 0 ? stretchedInTime(*job.from, static_cast<double>(job.from->sampleRate) / rate, &m_quit) : nullptr;
         job.made.stretch = job.stretch;
         job.made.from = job.from;
         if (made) {

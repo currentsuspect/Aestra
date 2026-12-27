@@ -275,6 +275,7 @@ void PianoRollView::renderShortcutHelp(NUIRenderer& renderer) {
         {"Shift+Drag", "paint a run of notes"},
         {"Ctrl+Drag", "marquee select (any tool)"},
         {"Alt+Drag", "clone the selection"},
+        {"Alt+Click a ghost note", "open the pattern or sound it is in"},
         {"Hold Alt", "bypass snap while dragging"},
         {"Alt+Wheel", "adjust velocity under cursor"},
         {"Right-click", "erase"},
@@ -773,6 +774,7 @@ void PianoRollView::applyLoopZone(std::optional<std::pair<double, double>> zone,
     const double end = active ? m_loopZone->second : 0.0;
     if (m_ruler) m_ruler->setLoopZone(active, start, end);
     if (m_grid) m_grid->setLoopZone(active, start, end);
+    if (m_notes) m_notes->setLoopZone(m_loopZone);
     if (notify && m_onLoopZoneChanged) {
         m_onLoopZoneChanged(m_loopZone);
     }
@@ -1087,6 +1089,7 @@ void PianoRollView::setPatternLengthBeats(double beats) {
     } else {
         repaint();
     }
+    m_notes->setPatternEnd(beats);
 }
 
 void PianoRollView::applyZoom(float factor, float anchorX) {
@@ -1164,6 +1167,7 @@ bool PianoRollView::isKeyPlaying(int pitch) const { return m_keys && m_keys->isK
 
 void PianoRollView::setTotalDurationBeats(double beats) {
     m_totalDurationBeats = std::max(8.0, beats);
+    m_notes->setPatternEnd(beats);
     m_patternLengthBeats = m_totalDurationBeats;
     if (m_toolbar) {
         m_toolbar->setPatternLengthBeats(m_patternLengthBeats);
