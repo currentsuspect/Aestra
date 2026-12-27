@@ -133,6 +133,33 @@ int main() {
         return 1;
     }
 
+    // A clip made longer than its pattern plays it again: the half after the cut keeps what was heard there.
+    const auto heardAfterSplit = [&](double clipBeats, double sourceOffset, double cut) {
+        ClipInstance repeated;
+        repeated.patternId = patternId;
+        repeated.sourceId = patternId.value;
+        repeated.startBeat = 100.0;
+        repeated.durationBeats = clipBeats;
+        repeated.sourceOffset = sourceOffset;
+        const ClipInstanceID id = playlist.addClip(playlist.createLane("Repeats"), repeated);
+        const auto* half = playlist.getClip(playlist.splitClip(id, 100.0 + cut));
+        std::vector<double> starts;
+        if (half)
+            for (const auto& note : patternManager.getPattern(half->patternId)->getMidiNotes())
+                if (note.unitId == unitKick) starts.push_back(note.startBeat);
+        return starts;
+    };
+    // Kicks at 0, 1 and 3.5 of every 4 beats. Cut at 6 of 12 beats: 7.5, 8, 9 and 11.5 were still to come.
+    if (heardAfterSplit(12.0, 0.0, 6.0) != std::vector<double>{1.5, 2.0, 3.0, 5.5}) {
+        std::cerr << "FAIL: the half after the cut lost the repeated notes\n";
+        return 1;
+    }
+    // The same clip starting one beat into its pattern: cut at 6 is beat 7 of it.
+    if (heardAfterSplit(12.0, 1.0, 6.0) != std::vector<double>{0.5, 1.0, 2.0, 4.5, 5.0}) {
+        std::cerr << "FAIL: the half after the cut ignores where the clip starts in its pattern\n";
+        return 1;
+    }
+
     std::cout << "pattern split region prune passed\n";
     return 0;
 }
