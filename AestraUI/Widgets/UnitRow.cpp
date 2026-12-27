@@ -1905,14 +1905,13 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
         ? "Organize " + std::to_string(selectedCount) + " units"
         : "Organize unit", categoryMenu);
 
-    m_rowContextMenu->addItem(m_hasMultipleSelection && m_hasMultipleSelection()
-                                  ? "Duplicate Selected Units"
-                                  : "Duplicate Unit", [this]() {
-        if (!m_manager.getUnit(m_unitId))
-            return;
-        if (m_onDuplicateUnit)
-            m_onDuplicateUnit(m_unitId);
-    });
+    for (const bool withNotes : {false, true}) {
+        const std::string what = selectedCount > 1 ? "Duplicate selected units" : "Duplicate unit";
+        auto item = std::make_shared<NUIContextMenuItem>(withNotes ? what + " with notes" : what);
+        item->setShortcut(withNotes ? "Ctrl+Shift+D" : "Ctrl+D");
+        item->setOnClick([this, withNotes]() { if (m_manager.getUnit(m_unitId) && m_onDuplicateUnit) m_onDuplicateUnit(m_unitId, withNotes); });
+        m_rowContextMenu->addItem(item);
+    }
     addUnitGroupMoveItem(*m_rowContextMenu, m_trackManager.get(), m_unitId, m_onGroupChanged); // the first group was a guess
 
     m_rowContextMenu->addSeparator();

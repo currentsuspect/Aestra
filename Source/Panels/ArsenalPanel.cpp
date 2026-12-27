@@ -457,7 +457,7 @@ void ArsenalPanel::refreshUnits() {
             removeSelectedUnit();
         });
         row->setOnGroupChanged([this](UnitID) { refreshUnits(); }); // moved to Synth / Drums: its new header
-        row->setOnDuplicateUnit([this](UnitID id) { duplicateUnits(id); });
+        row->setOnDuplicateUnit([this](UnitID id, bool withNotes) { duplicateUnits(id, withNotes); });
         row->setHasMultipleSelection([this]() { return selectedUnitIds().size() > 1; });
         row->setGetSelectedUnitIds([this]() { return selectedUnitIds(); });
         row->setOnMoveSelectedToGroup([this](UnitID clicked, UnitGroup group) {

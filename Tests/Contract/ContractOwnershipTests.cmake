@@ -74,8 +74,9 @@ add_executable(ContractUnitSourceTest
 target_link_libraries(ContractUnitSourceTest PRIVATE AestraAudio)
 target_include_directories(ContractUnitSourceTest PRIVATE ${_contract_audio_includes})
 
-# guards: F12 — duplicateUnit clones the home pattern with the old unitId. Fix: Pass 4.
-aestra_contract_test(ContractDuplicateUnitNoNotesTest ContractUnitSourceTest duplicate-no-notes GUARDS F12 KNOWN_VIOLATION)
+# guards: F12 — a duplicated unit owns no notes, and none of its patterns play the original. Fixed 27 Dec 2026.
+aestra_contract_test(ContractDuplicateUnitNoNotesTest ContractUnitSourceTest duplicate-no-notes GUARDS F12)
+aestra_contract_test(ContractDuplicateUnitKeepsSoundTest ContractUnitSourceTest duplicate-keeps-sound GUARDS F12)
 # guards: F23 — sampler audio is a private decode, not a SourceManager Source. Fix: Pass 4.
 aestra_contract_test(ContractSamplerSharedSourceTest ContractUnitSourceTest sampler-shared-source GUARDS F23 KNOWN_VIOLATION)
 # guards: F13 — sampler reverse is in-memory only; lost on reload. Fix: Pass 4.
