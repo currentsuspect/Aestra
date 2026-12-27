@@ -150,16 +150,16 @@ void testInk() {
             check(std::string(k.name) == "Ink", std::string(k.key) + " is named simply Ink");
         }
     check(inkRows == 3, "Ink has dark, light and high contrast");
-    check(same(dark.timelineBed, hex(0x1a1816)) && same(dark.editorWell, hex(0x1a1816)) &&
-              same(dark.meterBackground, hex(0x1a1816)),
+    check(same(dark.timelineBed, hex(0x100e0c)) && same(dark.editorWell, hex(0x100e0c)) &&
+              same(dark.meterBackground, hex(0x100e0c)),
           "Ink dark: the outer bed, editor well and meter background are the panel ground (FD-112, 15 Dec)");
-    check(same(dark.backgroundPrimary, hex(0x1a1816)) && same(dark.backgroundSecondary, hex(0x211e1c)) &&
-              same(dark.surfaceTertiary, hex(0x2f2b29)) && same(dark.surfaceRaised, hex(0x3d3835)),
-          "Ink dark surfaces are the warm charcoal ladder: panel, card, control, raised");
-    check(same(dark.mixerStripBg, hex(0x211e1c)) && same(dark.editorCard, hex(0x211e1c)) &&
-              same(dark.editorControl, hex(0x1a1816)),
+    check(same(dark.backgroundPrimary, hex(0x100e0c)) && same(dark.backgroundSecondary, hex(0x181513)) &&
+              same(dark.surfaceTertiary, hex(0x272421)) && same(dark.surfaceRaised, hex(0x36322f)),
+          "Ink dark surfaces are the deep warm black ladder (owner, 27 Dec 2026): panel, card, control, raised");
+    check(same(dark.mixerStripBg, hex(0x181513)) && same(dark.editorCard, hex(0x181513)) &&
+              same(dark.editorControl, hex(0x100e0c)),
           "Ink dark mixer strip, editor card and control");
-    check(same(dark.borderSubtle, hex(0x2f2b29)) && same(dark.border, hex(0x4f4943)) &&
+    check(same(dark.borderSubtle, hex(0x272421)) && same(dark.border, hex(0x4f4943)) &&
               same(dark.borderStrong, hex(0x756d65)) && same(dark.controlEdge, hex(0x756d65)),
           "Ink dark borders are warm charcoal");
     {
