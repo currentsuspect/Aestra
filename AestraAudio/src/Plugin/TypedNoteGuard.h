@@ -27,12 +27,15 @@ public:
             m_release.store(false, std::memory_order_release); // a key is held again: its note must not be cut
             return;
         }
-        if (!m_typed) return;
-        if (keyDown || buttonDown) {
+        if (keyDown || buttonDown) { // something is held: it must not be cut, and what was not sent yet waits for it
             m_upSince = -1.0;
-            m_release.store(false, std::memory_order_release);
+            if (m_release.exchange(false, std::memory_order_acq_rel)) {
+                m_typed = true;
+                --m_told;
+            }
             return;
         }
+        if (!m_typed) return;
         if (m_upSince < 0.0) m_upSince = seconds;
         static constexpr double kTellAfter[] = {0.15, 0.8, 2.5};
         if (seconds - m_upSince < kTellAfter[m_told]) return;

@@ -125,8 +125,8 @@ int main() {
         rollEvents.push_back({tag, on ? uint8_t{0x90} : uint8_t{0x80}, note, velocity});
     });
     const auto keyUp = [&](const AestraUI::NUIKeyEvent& e) { return typing.handleKeyEvent(e) || roll.handleKeyEvent(e); };
-    require(typing.isEnabled() && roll.handleKeyEvent(press(AestraUI::NUIKeyCode::A)), "the roll's keyboard plays A");
-    require(keyUp(release(AestraUI::NUIKeyCode::A)) && rollEvents.size() == 2 && rollEvents.back().status == 0x80,
+    require(typing.isEnabled() && roll.handleKeyEvent(press(AestraUI::NUIKeyCode::W)), "the roll's keyboard plays W, a key both keyboards know");
+    require(keyUp(release(AestraUI::NUIKeyCode::W)) && rollEvents.size() == 2 && rollEvents.back().status == 0x80,
             "and hears it come up while Caps Lock typing is on");
 
     // Ctrl pressed before the note's key came up (reaching for a shortcut): the note still ends, on both keyboards.

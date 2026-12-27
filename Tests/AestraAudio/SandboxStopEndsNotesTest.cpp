@@ -66,9 +66,17 @@ int main(int argc, char** argv) {
         stop.addEvent(0, pedalUp, 3);
         stop.addEvent(0, allOff, 3);
     }
+    // First without Stop: a sound that dies away by itself would prove nothing.
+    play(&on, 2.0);
+    const double sustained = play(nullptr, 4.0);
+    play(&stop, 4.0);
     const double held = play(&on, 2.0);
     const double after = play(&stop, 4.0);
-    std::cout << id << ": held " << held << " dB, four seconds after Stop " << after << " dB\n";
+    if (sustained < -60.0) {
+        std::cout << id << ": its sound ends by itself (" << sustained << " dB); choose one that sustains. Skipping.\n";
+        return 77;
+    }
+    std::cout << id << ": left on " << sustained << " dB, held " << held << " dB, four seconds after Stop " << after << " dB\n";
     const bool ok = held > -60.0 && after < held - 40.0 && !plugin->isCrashed();
     std::cout << (ok ? "PASS" : "FAIL") << ": the note ends at Stop\n";
     return ok ? 0 : 1;
