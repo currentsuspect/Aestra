@@ -15,6 +15,8 @@
 #include "Core/ChannelSlotMap.h"
 #include "Models/TrackManager.h"
 
+#include <chrono>
+#include <thread>
 #include <cmath>
 #include "Plugin/PluginManager.h"
 
@@ -267,6 +269,10 @@ int main() {
             move.position.x += dx;
             panel->onMouseEvent(move);
         };
+        const auto notADoubleClick = [] {
+            std::this_thread::sleep_for(std::chrono::milliseconds(AestraUI::NUIDoubleClickTracker::kDoubleClickMs + 50));
+        };
+        notADoubleClick();
         auto held = press(level);
         panel->onMouseEvent(held);
         moveBy(held, 10.0f);
@@ -281,6 +287,7 @@ int main() {
         held.released = true;
         panel->onMouseEvent(held);
         check(std::fabs(sends()[0].gain - 0.25f) < 1e-4f, "also after the release");
+        notADoubleClick();
         auto again = press(level);
         panel->onMouseEvent(again);
         moveBy(again, 10.0f);
